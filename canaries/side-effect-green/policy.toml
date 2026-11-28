@@ -17,11 +17,11 @@ trusted = ["gate//ctest:ctest"]
 level = "L3"
 impl = ["core/core.c"]
 allow = []
-exports = ["util_first", "util_make_ramp", "util_sum"]
+exports = ["core_add", "core_sign"]
 
 [module."//core:core_test"]
 allow = []
-exports = ["util_first", "util_make_ramp", "util_sum"]
+exports = ["main"]
 
 [module."//util:util"]
 level = "L2"
@@ -31,8 +31,8 @@ exports = ["util_first", "util_make_ramp", "util_sum"]
 
 [module."//util:core_test"]
 allow = []
-exports = ["util_first", "util_make_ramp", "util_sum"]
+exports = ["main"]
 
 [module."//util:util_test"]
 allow = ["free"]
-exports = ["util_first", "util_make_ramp", "util_sum"]
+exports = ["main"]
