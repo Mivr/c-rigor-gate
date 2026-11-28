@@ -224,6 +224,7 @@ LEVEL=L3 gate nameok
 import json, sys
 ok, bad = (json.load(open(p)) for p in sys.argv[1:])
 names = {(n["name"], n["kind"], n["scope"], n["linkage"]) for u in ok["units"] for n in u["names"]}
+assert all(isinstance(n["defined"], bool) for u in ok["units"] for n in u["names"])
 assert ("_first", "member", "member", "none") in names and ("_w", "object", "block", "none") in names, names
 assert ("name_twice", "function", "file", "internal") in names and ("name_sum_tags", "function", "file", "external") in names, names
 assert ("_Count", "object", "file", "internal") in {(n["name"], n["kind"], n["scope"], n["linkage"]) for u in bad["units"] for n in u["names"]}

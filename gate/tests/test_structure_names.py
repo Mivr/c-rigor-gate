@@ -3,8 +3,9 @@
 from tests.test_structure import StructureCase, func, module, one, unit
 
 
-def name(text, kind="function", scope="file", linkage="external", line=3, file="p/a.c"):
-    return {"file": file, "line": line, "name": text, "kind": kind, "scope": scope, "linkage": linkage}
+def name(text, kind="function", scope="file", linkage="external", line=3, file="p/a.c", defined=True):
+    return {"file": file, "line": line, "name": text, "kind": kind, "scope": scope, "linkage": linkage,
+            "defined": defined}
 
 
 def with_names(label, *decls, kind="c_library", src="p/a.c"):
@@ -45,6 +46,15 @@ class ReservedTest(StructureCase):
             self.assertEqual(self.reserved(name(text)), ["reserved-identifier"], text)
         self.assertEqual(self.reserved(name("tolerance", "object")), ["reserved-identifier"])
 
+    def test_a_prototype_of_a_library_name_is_not_a_definition(self):
+        self.green(name("strdup", defined=False), name("tolerance", "object", defined=False))
+        self.assertEqual(self.reserved(name("__strdup", defined=False)), ["reserved-identifier"])
+
+    def test_one_name_declared_at_two_places_is_one_finding(self):
+        found = self.findings([with_names("//p:a", name("_Count", "object", line=9), name("_Count", "object", line=4))],
+                              1, policy=policy("//p:a"))
+        self.assertEqual([f["line"] for f in found], [4])
+
     def test_the_same_names_are_fine_without_external_linkage_or_in_other_kinds(self):
         self.green(name("strip", linkage="internal"), name("tolerance", "type", linkage="none"),
                    name("Err", "enumerator", linkage="none"), name("tolerance", "object", "block", "none"))
@@ -73,9 +83,9 @@ class ReservedTest(StructureCase):
         self.green()
 
     def test_an_unknown_kind_scope_or_linkage_is_exit_2(self):
-        for key in ("kind", "scope", "linkage"):
+        for key, value in (("kind", "sometimes"), ("scope", "sometimes"), ("linkage", "sometimes"), ("defined", "yes")):
             bad = name("x")
-            bad[key] = "sometimes"
+            bad[key] = value
             self.run_gate([with_names("//p:a", bad)], policy=policy("//p:a"), expect=2)
 
 
@@ -108,7 +118,8 @@ class CollisionTest(StructureCase):
                          ["identifier-collision", "identifier-collision"])
 
     def test_one_name_declared_twice_is_no_collision(self):
-        self.assertEqual(self.rules([with_names("//p:a", name("util_sum", line=3), name("util_sum", line=9))], 0), [])
+        self.assertEqual(self.rules([with_names("//p:a", name("util_sum", line=3, defined=False),
+                                                name("util_sum", line=9))], 0), [])
 
     def test_static_and_member_names_are_not_external_identifiers(self):
         self.assertEqual(self.rules([with_names("//p:a", name("util_x", linkage="internal"),

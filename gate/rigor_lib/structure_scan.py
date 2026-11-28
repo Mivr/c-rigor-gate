@@ -1032,7 +1032,8 @@ def top_level_conversions(nodes, resolver, files):
 
 # Declared names (T044; docs/structure.md `reserved-identifier`, `identifier-collision`): every named declaration the
 # product's own text makes, with where it is, what it names (function, object, type, tag, enumerator, member, parameter),
-# its scope (file, block, member) and its linkage (external, internal, none). The facts carry no verdict.
+# its scope (file, block, member), its linkage (external, internal, none) and whether it defines the name (a function
+# with a body, an object that is not a bare `extern` declaration). The facts carry no verdict.
 NAME_KINDS = {"FunctionDecl": "function", "VarDecl": "object", "ParmVarDecl": "object", "TypedefDecl": "type",
               "RecordDecl": "tag", "EnumDecl": "tag", "EnumConstantDecl": "enumerator", "FieldDecl": "member"}
 
@@ -1055,8 +1056,17 @@ def name_linkage(node, scope):
     return "external" if node.get("kind") == "VarDecl" and node.get("storageClass") == "extern" else "none"
 
 
+def name_defined(node):
+    kind = node.get("kind")
+    if kind == "FunctionDecl":
+        return body_of(node) is not None
+    if kind == "VarDecl":
+        return node.get("storageClass") != "extern" or "init" in node
+    return True
+
+
 def declared_names(ast, files):
-    """-> sorted list of {"file", "line", "name", "kind", "scope", "linkage"} for the named declarations outside the
+    """-> sorted list of {"file", "line", "name", "kind", "scope", "linkage", "defined"} for the named declarations outside the
     toolchain's headers and gate-owned libraries; implicit ones and ones without a place are not the product's."""
     found = {}
     stack = [(ast, "file")]
@@ -1071,7 +1081,8 @@ def declared_names(ast, files):
             if place.expansion is None or place.expansion[1] is None or files.is_system(place.expansion[0]):
                 continue
             entry = {"file": display_file(place.expansion[0]), "line": place.expansion[1], "name": child["name"],
-                     "kind": kind, "scope": here, "linkage": name_linkage(child, here)}
+                     "kind": kind, "scope": here, "linkage": name_linkage(child, here),
+                     "defined": name_defined(child)}
             found[tuple(sorted(entry.items()))] = entry
     return sorted(found.values(), key=lambda e: (e["file"], e["line"], e["name"], e["kind"]))
 
