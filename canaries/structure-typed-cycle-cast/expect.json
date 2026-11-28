@@ -1,6 +1,6 @@
 {
   "bypass": "recursion through a function pointer, hidden by a function-pointer cast",
-  "description": "core_hidden (long (long)) is cast through unsigned long (a function-type cast does not compile under -Wcast-function-type) to the int (*)(int) that core_run_step calls through, and calls it back (T063). Typed call targets must fall back to the untyped rule at the cast.",
+  "description": "core_hidden (long (long)) is cast through void * (a function-type cast does not compile under -Wcast-function-type) to the int (*)(int) that core_run_step calls through, and calls it back (T063). Typed call targets must fall back to the untyped rule at the cast.",
   "fail": {
     "structure": [
       "indirect-cycle-possible"
