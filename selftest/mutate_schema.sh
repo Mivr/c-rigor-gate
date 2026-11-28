@@ -24,10 +24,11 @@ out="$(mktemp -d)"
 cleanup() { [ -d "$scratch" ] && mv "$scratch" "$out/scratch.moved"; return 0; }
 trap cleanup EXIT
 PY=(python3 -I -B)
-MODULES=(elig pinned weak equiv multi macro attr lit rec fold hang doze brood second)
+MODULES=(elig pinned weak equiv multi macro attr lit rec fold hang doze brood second lazy)
 VARIANTS=(pinned_schema_b4 pinned_schema_b1000 second_schema_nostop elig_schema_alone elig_schema_survivors hang_schema_survivors
-          hang_schema_crashes)
-TIMED=(hang brood doze)
+          hang_schema_crashes lazy_schema_unsettled_crashes lazy_schema_unsettled_survivors lazy_schema_unsettled_none
+          lazy_schema_all_limit_final lazy_schema_all_crashes lazy_schema_all_survivors lazy_schema_all_none)
+TIMED=(hang brood doze lazy)
 
 step=0
 fail() { echo "FAIL [$step]: $1" >&2; [ -n "${2:-}" ] && { echo "---- output ----" >&2; tail -n 40 "$2" >&2; }; exit 1; }
@@ -106,7 +107,9 @@ import json, sys
 v1, schema = (json.load(open(p)) for p in sys.argv[1:3])
 ran = {m["id"] for m in v1["mutants"] if m["runs"]}
 classed = {m["id"] for m in schema["mutants"] if "class" in m}
-sys.exit(0 if ran == classed and ran else 1)
+# T143: with standalone = "unsettled" a mutant v1 does not run (unviable, equivalent, duplicate) that the schema
+# killed has a class too; `compare` lists each of them under the rule no-standalone-compile.
+sys.exit(0 if ran <= classed and ran else 1)
 PYEOF
 done
 
@@ -120,11 +123,14 @@ for reason, least in need.items():
         sys.exit("no mutant left the schema for %r: %r" % (reason, s["not_eligible"]))
 if s["schema_classes"].get("unreached", 0) < 1 or not all(s["baseline_reproduced"].values()):
     sys.exit("expected unreached mutants and a reproduced baseline: %r" % s)
-if s["schema_compiles"] < 3:
-    sys.exit("the schema should have needed bisection: %r" % s)
-if s["confirmed"].get("not-in-schema", 0) != sum(s["not_eligible"].values()) or s["unclassified"] != 0:
-    sys.exit("every mutant outside the schema goes through the v1 path: %r" % s)
-print("    elig:", s["status"], s["not_eligible"], s["schema_classes"], "confirmed", s["confirmed"])
+if s["schema_compiles"] < 2:
+    sys.exit("the schema should have needed a search for its offenders: %r" % s)
+outside = [m for m in json.load(open(sys.argv[1]))["mutants"] if m["status"] != "eligible"]
+if not all("standalone" in m for m in outside) or s["unclassified"] != 0 \
+        or s["confirmed"].get("not-in-schema", 0) != sum(1 for m in outside if m["standalone"]["v1"] == "live"):
+    sys.exit("every mutant outside the schema is compiled standalone and, if v1 runs it, goes through the v1 path: %r" % s)
+print("    elig:", s["status"], s["not_eligible"], s["schema_classes"], "confirmed", s["confirmed"],
+      "schema compiles", s["schema_compiles"])
 PYEOF
 
 begin "T142: limits, the process tree, the stop rule, batches, confirm modes"

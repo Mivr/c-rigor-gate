@@ -16,7 +16,8 @@ that is in IDS (the ids v1 would run) and is schema-eligible is compiled in, swi
 Eligibility is decided from the clang AST (the one the module's exact command prints), never from text: the AST
 parent says whether a site is a constant-expression context, a string literal initialising an array, and so on.
 Mutants whose expression ranges nest are wrapped inside the outer one's `original` arm; ranges that overlap only
-partly are not eligible. A schema that does not compile is searched for the offending mutants by bisection.
+partly are not eligible. A schema that does not compile is searched for the offending mutants (T143: from the
+compiler's diagnostics, mapped back to the wrappers they point into; by bisection when an error points into none).
 
 The table (`--out-table`) says, for every mutant of IDS, what became of it: an entry with its index, a reason code
 for "not eligible", or `schema-unviable`.
@@ -54,6 +55,7 @@ NO_RANGE_KINDS = ("insert",)
 DIRECTIVE_AT = re.compile(rb"\n[ \t]*#")
 LITERAL = re.compile(r"(0[xX][0-9a-fA-F]+|0|[1-9][0-9]*)([uUlL]*)")
 PROLOGUE = '#include "schema_rt.h"\n#line 1\n'
+ANSI = re.compile(rb"\x1b\[[0-9;]*m")  # the toolchain colours its diagnostics
 
 
 def load_module(path, name):
@@ -342,18 +344,24 @@ class Planner:
         return bad
 
 
-def wrap(anchor, inner):
+def wrap_parts(anchor):
+    """(head, tail): the wrapper of an anchor is head + the wrapped text (with the inner wrappers) + tail."""
     n = anchor.index
     if anchor.kind == "expr":
-        return b"(rigor_hit(%d) ? (%s) : (%s))" % (n, anchor.extra["arm"], inner)
+        return b"(rigor_hit(%d) ? (%s) : (" % (n, anchor.extra["arm"]), b"))"
     if anchor.kind == "cond":
-        return b"((%s) ? !rigor_hit(%d) : rigor_hit(%d))" % (inner, n, n)
+        return b"((", b") ? !rigor_hit(%d) : rigor_hit(%d))" % (n, n)
     if anchor.kind == "stmt":
-        return b"if (!rigor_hit(%d)) { %s }" % (n, inner)
+        return b"if (!rigor_hit(%d)) { " % n, b" }"
     body = anchor.mutant["replacement"]
     if not re.search(r"\breturn\b", body):  # v1's body for a void function has no `return`: it replaces the whole body
         body = body[:-1].rstrip() + " return; }"
-    return b"if (rigor_hit(%d)) %s" % (n, body.encode("latin-1"))
+    return b"if (rigor_hit(%d)) %s" % (n, body.encode("latin-1")), b""
+
+
+def wrap(anchor, inner):
+    head, tail = wrap_parts(anchor)
+    return head + inner + tail
 
 
 def nest(anchors):
@@ -369,26 +377,45 @@ def nest(anchors):
     return roots
 
 
-def render_node(data, entry):
+class Writer:
+    """The schema source being written, and where in it each anchor's wrapper went."""
+
+    def __init__(self):
+        self.parts, self.size, self.spans = [], 0, []
+
+    def put(self, text):
+        self.parts.append(text)
+        self.size += len(text)
+
+
+def render_node(writer, data, entry):
     anchor, children = entry
-    pieces, pos = [], anchor.begin
+    start = writer.size
+    head, tail = wrap_parts(anchor)
+    writer.put(head)
+    pos = anchor.begin
     for child in children:
-        pieces.append(data[pos:child[0].begin])
-        pieces.append(render_node(data, child))
+        writer.put(data[pos:child[0].begin])
+        render_node(writer, data, child)
         pos = child[0].end
-    pieces.append(data[pos:anchor.end])
-    return wrap(anchor, b"".join(pieces))
+    writer.put(data[pos:anchor.end])
+    writer.put(tail)
+    writer.spans.append((start, writer.size, anchor))
 
 
-def render(data, anchors):
-    """The schema source: the original text with every anchor wrapped. A pure function of the anchor set."""
-    out, pos = [PROLOGUE.encode("ascii")], 0
+def render(data, anchors, spans=None):
+    """The schema source: the original text with every anchor wrapped. A pure function of the anchor set. SPANS, if
+    given, gets (begin, end, anchor) per anchor: the bytes of the source its wrapper (with what it wraps) became."""
+    writer, pos = Writer(), 0
+    writer.put(PROLOGUE.encode("ascii"))
     for entry in nest(anchors):
-        out.append(data[pos:entry[0].begin])
-        out.append(render_node(data, entry))
+        writer.put(data[pos:entry[0].begin])
+        render_node(writer, data, entry)
         pos = entry[0].end
-    out.append(data[pos:])
-    return b"".join(out)
+    writer.put(data[pos:])
+    if spans is not None:
+        spans.extend(writer.spans)
+    return b"".join(writer.parts)
 
 
 class Compiler:
@@ -398,10 +425,14 @@ class Compiler:
         self.prefix, self.rt_include, self.src_path, self.scratch = prefix, rt_include, src_path, scratch
         self.count = 0
         self.last_error = ""
+        self.text, self.spans = b"", []
+        self.rounds = []  # per diagnostics round: how many anchors its errors pointed into (0: bisection followed)
 
     def ok(self, data, anchors, obj=None):
         self.count += 1
-        text = render(data, anchors)
+        self.spans = []
+        text = render(data, anchors, self.spans)
+        self.text = text
         with open(self.src_path, "wb") as handle:
             handle.write(text)
         target = obj or os.path.join(self.scratch, "probe.o")
@@ -416,14 +447,59 @@ class Compiler:
         return False
 
 
-def bisect_unviable(compiler, data, anchors):
+def blamed(compiler):
+    """The anchors the errors of the last failed compile point into: for each error located in the schema source, the
+    innermost wrapper that holds its position (the mutated arm of an expression holds only its own mutant's text; any
+    other text of a wrapper compiles in the baseline, so an error there comes from that wrapper or one inside it). An
+    anchor blamed wrongly is not lost: like every mutant outside the schema it goes through the v1 path."""
+    starts = [0]
+    for at, byte in enumerate(compiler.text):
+        if byte == 10:
+            starts.append(at + 1)
+    found = []
+    path = re.escape(compiler.src_path.encode())
+    for match in re.finditer(rb"^" + path + rb":([0-9]+):([0-9]+): (?:fatal )?error: ",
+                             ANSI.sub(b"", compiler.last_error.encode("utf-8", "replace")), re.M):
+        line = int(match.group(1)) + PROLOGUE.count("\n")  # `#line 1` follows the prologue
+        if line > len(starts):
+            continue
+        offset = starts[line - 1] + int(match.group(2)) - 1
+        holding = [(end - begin, anchor) for begin, end, anchor in compiler.spans if begin <= offset < end]
+        if holding:
+            anchor = min(holding, key=lambda pair: pair[0])[1]
+            if anchor not in found:
+                found.append(anchor)
+    return found
+
+
+def diagnose_unviable(compiler, data, anchors, obj):
+    """(anchors that compile together, anchors that were left out, whether OBJ holds their object), from the
+    compiler's diagnostics, after a failed compile of ANCHORS: the anchors the errors point into are left out and the
+    rest compiled again (into OBJ), until it compiles. When no error points into an anchor (an error at a function,
+    such as its frame size), the rest is searched by bisection."""
+    keep, left_out = list(anchors), []
+    while True:
+        blame = blamed(compiler)
+        compiler.rounds.append(len(blame))
+        if not blame:
+            base, more = bisect_unviable(compiler, data, keep, first_fails=True)
+            return base, left_out + more, False
+        keep = [a for a in keep if a not in blame]
+        left_out += blame
+        if compiler.ok(data, keep, obj):
+            return keep, left_out, True
+
+
+def bisect_unviable(compiler, data, anchors, first_fails=False):
     """(anchors that compile together, anchors that were left out). Finds each offender by bisection on the shortest
-    failing prefix: with `base` known to compile, the shortest prefix of the rest that fails ends at an offender."""
+    failing prefix: with `base` known to compile, the shortest prefix of the rest that fails ends at an offender.
+    FIRST_FAILS: ANCHORS were just compiled and failed (that compile is not made again)."""
     base, rest, left_out = [], list(anchors), []
     while rest:
-        if compiler.ok(data, base + rest):
+        if not first_fails and compiler.ok(data, base + rest):
             base += rest
             break
+        first_fails = False
         lo, hi = 1, len(rest)
         while lo < hi:
             mid = (lo + hi) // 2
@@ -437,8 +513,9 @@ def bisect_unviable(compiler, data, anchors):
     return base, left_out
 
 
-def build_table(rel, mutants, live, planner, compiler, data, first_index, obj):
-    """Plan, number, compile (bisecting if needed) and write the object; returns the table."""
+def build_table(rel, mutants, live, planner, compiler, data, first_index, obj, search="diagnostics"):
+    """Plan, number, compile (searching for the offenders if needed: SEARCH is "diagnostics" or "bisect") and write
+    the object; returns the table."""
     chosen = [m for m in mutants if m["id"] in live]
     anchors, rejected = planner.plan(chosen)
     eligible = len(anchors)
@@ -448,9 +525,12 @@ def build_table(rel, mutants, live, planner, compiler, data, first_index, obj):
         sys.exit("schema.py: %s: %d mutants do not fit the %d of schema_rt.h" % (rel, len(anchors), MAX_INDEX))
     unviable = []
     if not compiler.ok(data, anchors, obj):
-        anchors, left_out = bisect_unviable(compiler, data, anchors)
+        if search == "diagnostics":
+            anchors, left_out, done = diagnose_unviable(compiler, data, anchors, obj)
+        else:
+            (anchors, left_out), done = bisect_unviable(compiler, data, anchors, first_fails=True), False
         unviable = [a.mutant["id"] for a in left_out]
-        if not compiler.ok(data, anchors, obj):
+        if not done and not compiler.ok(data, anchors, obj):
             sys.exit("schema.py: %s: no schema compiles, even without its offenders:\n%s" % (rel, compiler.last_error))
     counts = {}
     for reason in rejected.values():
@@ -461,7 +541,8 @@ def build_table(rel, mutants, live, planner, compiler, data, first_index, obj):
                 "function": a.mutant["function"], "line": a.mutant["line"], "kind": a.kind} for a in anchors]
     return {"schema": SCHEMA_TABLE, "file": rel, "live": len(chosen), "eligible": len(entries),
             "entries": entries, "ineligible": dict(sorted(rejected.items())), "unviable": sorted(unviable),
-            "reasons": dict(sorted(counts.items())), "compiles": compiler.count, "static_eligible": eligible}
+            "reasons": dict(sorted(counts.items())), "compiles": compiler.count, "static_eligible": eligible,
+            "search": search, "rounds": compiler.rounds}
 
 
 def read_json(path):
@@ -483,6 +564,7 @@ def cmd_generate(argv):
     for name in ("src", "gen-json", "live", "gen-py", "rt-include", "out-src", "out-obj", "out-table"):
         parser.add_argument("--" + name, required=True)
     parser.add_argument("--first-index", type=int, required=True)
+    parser.add_argument("--search", choices=("diagnostics", "bisect"), default="diagnostics")
     parser.add_argument("--system-root", action="append", default=[])
     args = parser.parse_args(argv)
     if not command:
@@ -500,7 +582,7 @@ def cmd_generate(argv):
     with tempfile.TemporaryDirectory(prefix="schema-") as scratch:
         compiler = Compiler(command, args.rt_include, args.out_src, scratch)
         table = build_table(listing["file"], listing["mutants"], set(read_json(args.live)), Planner(index), compiler,
-                            data, args.first_index, args.out_obj)
+                            data, args.first_index, args.out_obj, args.search)
     write_json(args.out_table, table)
 
 

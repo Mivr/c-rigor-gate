@@ -36,9 +36,13 @@ c_test(name = "second_a_test", srcs = ["second_a_test.c"], deps = [":second"])
 c_test(name = "second_b_test", srcs = ["second_b_test.c"], deps = [":second"])
 c_test(name = "second_c_test", srcs = ["second_c_test.c"], deps = [":second"])
 
+# T143: the two owner decisions of 2026-11-28 (a limit stop is final, standalone compiles only for what is not settled).
+c_library(name = "lazy", srcs = ["lazy.c"], headers = ["lazy.h"])
+c_test(name = "lazy_test", srcs = ["lazy_test.c"], deps = [":lazy"])
+
 _SECOND_TESTS = [":second_a_test", ":second_b_test", ":second_c_test", "//selftest/scratch_mutsch/m/far:second_far_test"]
 
-_MODULES = ["elig", "pinned", "weak", "equiv", "multi", "macro", "attr", "lit", "rec", "fold", "doze", "brood"]
+_MODULES = ["elig", "pinned", "weak", "equiv", "multi", "macro", "attr", "lit", "rec", "fold", "doze", "brood", "lazy"]
 _HANG_TESTS = [":hang_again_test", ":hang_test"]
 
 [
@@ -56,7 +60,7 @@ c_mutants_schema(name = "second_schema", module = ":second", tests = _SECOND_TES
 c_mutants(name = "hang_v1", module = ":hang", tests = _HANG_TESTS)
 c_mutants_schema(name = "hang_schema", module = ":hang", tests = _HANG_TESTS)
 
-# The same modules cut differently: the mutants of a report must not depend on the batch size (`pinned`: 26 mutants in
+# The same modules cut differently: the mutants of a report must not depend on the batch size (`pinned`: 34 mutants in
 # batches of 4, and in one kill batch of 1000 with the compiles still in batches of 16), on the stop rule except for the runs it skips (`second`), or on the confirm mode except
 # for who settles a mutant (`elig`: the schema runs alone, and with the v1 path for the survivors only; `hang`: the
 # schema pays the limit of a hanging mutant in every test when its own runs decide the class).
@@ -67,3 +71,11 @@ c_mutants_schema(name = "elig_schema_alone", module = ":elig", tests = [":elig_t
 c_mutants_schema(name = "elig_schema_survivors", module = ":elig", tests = [":elig_test"], confirm = "survivors")
 c_mutants_schema(name = "hang_schema_survivors", module = ":hang", tests = _HANG_TESTS, confirm = "survivors")
 c_mutants_schema(name = "hang_schema_crashes", module = ":hang", tests = _HANG_TESTS, confirm = "crashes")
+
+# T143: both values of `standalone` and the four of `confirm` on one module (`lazy_schema` is unsettled + limit-final).
+[
+    c_mutants_schema(name = "lazy_schema_{}_{}".format(s, c.replace("-", "_")), module = ":lazy", tests = [":lazy_test"], standalone = s, confirm = c)
+    for s in ["unsettled", "all"]
+    for c in ["limit-final", "crashes", "survivors", "none"]
+    if (s, c) != ("unsettled", "limit-final")
+]

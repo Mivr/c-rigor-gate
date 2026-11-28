@@ -6,11 +6,18 @@ DIR holds `<target>.json` (the report of every schema target and of `<module>_v1
 for hang_schema, brood_schema and doze_schema. Prints one line per check; exits 1 at the first that fails.
 """
 
+import importlib.util
 import json
 import os
 import sys
 
 DIR = sys.argv[1]
+_SPEC = importlib.util.spec_from_file_location(
+    "schema_compare", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "mutate", "schema",
+                                   "schema_compare.py"))
+compare = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(compare)
+DECISION = "owner decision 2026-11-28"
 A, B, C, FAR = ("selftest_scratch_mutsch_m__second_a_test", "selftest_scratch_mutsch_m__second_b_test",
                 "selftest_scratch_mutsch_m__second_c_test", "selftest_scratch_mutsch_m_far__second_far_test")
 
@@ -56,6 +63,13 @@ def sound(name):
     need(s["action_baselines_differ"] == [] and s["reach_mismatches"] == [], name + ": an action's baseline differs")
     need("missing" not in s["status"], name + ": a mutant v1 would run is in no table")
     need(s["confirm_mode"] == "none" or s["unclassified"] == 0, name + ": a mutant v1 would run has no class")
+    # T143: with standalone = "all" every mutant is compiled standalone; one that v1 calls equivalent cannot fail a
+    # check, so a schema run that killed one is a defect of the schema or of the equivalence test.
+    need(s["standalone_mode"] != "all" or s["equivalent_killed"] == [],
+         name + ": mutants v1 calls equivalent were killed by the schema: %r" % s["equivalent_killed"])
+    need(s["standalone_mode"] != "all" or s["classed_without_standalone"] == 0, name + ": a mutant was not compiled")
+    need(s["confirm_mode"] == "none" or s["classed_without_standalone"] == s["killed_without_standalone"],
+         name + ": a mutant the schema did not kill has a class without a standalone compile")
     return s
 
 
@@ -152,22 +166,25 @@ def check_stop_rule():
 
 
 def check_batches():
-    # multi: 20 mutants of two sources in batches of 16: two batches, two kill actions.
+    # multi: the mutants of two sources (T143: every listed one is in the schema) in batches of 16: two batches.
     s = sound("multi_schema")
-    need((s["batches"], s["kill_actions"], s["status"]["eligible"]) == (2, 2, 20), "multi: not two batches: %r" % s)
+    need((s["batches"], s["kill_actions"], s["status"]["eligible"]) == (2, 2, s["mutants"]), "multi: not two batches: %r" % s)
     # pinned: the same module in batches of 16, 4 and 1000: the mutants of the report do not depend on the cut.
     reports = {name: load(name) for name in ("pinned_schema", "pinned_schema_b4", "pinned_schema_b1000")}
     cuts = {name: r["summary"]["batches"] for name, r in reports.items()}
-    need(cuts == {"pinned_schema": 2, "pinned_schema_b4": 7, "pinned_schema_b1000": 1}, "pinned: batches %r" % cuts)
+    need(cuts == {"pinned_schema": 3, "pinned_schema_b4": 10, "pinned_schema_b1000": 1}, "pinned: batches %r" % cuts)
     need(all(r["mutants"] == reports["pinned_schema"]["mutants"] for r in reports.values()),
          "pinned: the report depends on the batch size")
-    print("    multi: 20 mutants in 2 batches; pinned: 26 mutants, identical in 2, 7 and 1 batch(es)")
+    print("    multi: %d mutants in 2 batches; pinned: %d mutants, identical in 3, 10 and 1 batch(es)" % (
+        s["mutants"], len(reports["pinned_schema"]["mutants"])))
 
 
 def check_confirm_modes():
     full, alone, survivors = (load(n) for n in ("elig_schema", "elig_schema_alone", "elig_schema_survivors"))
-    need(not any("confirm" in m for m in alone["mutants"]) and alone["summary"]["unclassified"] == 10,
-         "elig (confirm = none): expected no v1-path run and the 10 mutants outside the schema left without a class")
+    outside = sum(1 for m in alone["mutants"] if m["status"] != "eligible")
+    need(not any("confirm" in m for m in alone["mutants"]) and alone["summary"]["unclassified"] == outside > 0,
+         "elig (confirm = none): expected no v1-path run and the %d mutants outside the schema left without a class"
+         % outside)
     # "crashes" and "survivors" differ only for mutants whose schema runs crashed or were stopped at a limit without
     # a failed check: elig has none, so the two reports hold the same mutants; hang has two (the hanging ones).
     need(full["mutants"] == survivors["mutants"] and full["summary"]["confirmed"] == survivors["summary"]["confirmed"],
@@ -180,9 +197,104 @@ def check_confirm_modes():
     need(all(one(kept, id=m["id"]).get("class") == m["class"] for m in crashes["mutants"]), "hang: a class depends on the confirm mode")
     need(all(one(final, id=m["id"]).get("class") == ("killed-limit" if m.get("class") == "killed-crash" else m.get("class"))
              for m in crashes["mutants"]), "hang: limit-final changed more than killed-crash into killed-limit")
-    print("    confirm modes: none leaves the 10 elig mutants outside the schema unclassified; crashes sends the 2 "
+    print("    confirm modes: none leaves the elig mutants outside the schema unclassified; crashes sends the 2 "
           "hanging mutants of hang through the v1 path, survivors and limit-final do not; the classes are the same "
           "(limit-final calls the two killed-limit)")
+
+
+LAZY = {(s, c): "lazy_schema" if (s, c) == ("unsettled", "limit-final") else "lazy_schema_%s_%s" % (s, c.replace("-", "_"))
+        for s in ("unsettled", "all") for c in ("limit-final", "crashes", "survivors", "none")}
+
+
+def by_id(report):
+    return {m["id"]: m for m in report["mutants"]}
+
+
+def check_lazy_fixtures():
+    """The three fixtures of lazy.c under the defaults (standalone = "unsettled", confirm = "limit-final")."""
+    r, v1 = load("lazy_schema"), load("lazy_v1")
+    decided = {mid: verdict for (_, mid), verdict in compare.v1_decisions(v1).items()}
+    old = by_id(v1)
+    # 1. Two mutants break the schema compile; the diagnostics find both in one round; the others run.
+    bad = [m for m in r["mutants"] if m["status"] == "schema-unviable"]
+    need(sorted((m["function"], m["operator"], m["replacement"]) for m in bad)
+         == [("lazy_any", "logical", "&&"), ("lazy_mask", "arithmetic", "&")]
+         and all(m["standalone"]["status"] == "unviable" and m["standalone"]["v1"] == "unviable"
+                 and "within" in m["standalone"]["detail"] and decided[m["id"]] == "unviable" for m in bad),
+         "lazy: the two mutants that do not compile are not both found and unviable: %r" % bad)
+    table = r["sources"][0]["table"]
+    need((table["search"], table["compiles"], table["rounds"]) == ("diagnostics", 2, [2]),
+         "lazy: expected the two offenders from the diagnostics of one failed compile: %r" % table)
+    rest = [m for m in r["mutants"] if m not in bad]
+    need(all(m["status"] == "eligible" and any(compare.made(run) for run in m["runs"].values()) for m in rest),
+         "lazy: a mutant other than the two offenders did not run in the schema")
+    print("    lazy: the 2 mutants that do not compile found from the diagnostics of 1 failed schema compile "
+          "(2 compiles), unviable with the compiler's message; the other %d ran" % len(rest))
+    # 2. The standalone -O2 object passes, the schema run is stopped at the CPU limit.
+    spin = one(r, function="lazy_sum", operator="increment")
+    base = [src["baseline"]["hash"] for src in v1["sources"]]
+    standalone = old[spin["id"]]
+    need(decided[spin["id"]] == "live" and standalone["compile"]["hash"] not in base and "o0" not in standalone["compile"]
+         and [kind(run) for run in standalone["runs"].values()] == ["pass"],
+         "lazy: v1 does not run the -O2 object of the counting mutant to a pass: %r" % standalone)
+    need([kind(run) for run in spin["runs"].values()] == ["limit"] and spin["class"] == "killed-limit"
+         and "confirm" not in spin and "standalone" not in spin,
+         "lazy: the counting mutant is not stopped at a limit and classed killed-limit by the engine: %r" % spin)
+    times = load("lazy_schema.timing")
+    need((times["timeouts_cpu"], times["timeouts_wall"]) == (1, 0), "lazy: not one stop at the CPU limit: %r" % times)
+    print("    lazy: %s (`i++` made `i--` in lazy_sum): v1 survived, its -O2 object passes at once; the schema run was "
+          "stopped at the CPU limit and the class is killed-limit. This is the accepted difference: a limit stop "
+          "is final (%s)." % (spin["id"], DECISION))
+    # 3. A duplicate pair, both killed.
+    pair = [m for m in r["mutants"] if m["function"] == "lazy_twice" and m["operator"] == "statement-deletion"]
+    need(len(pair) == 2 and sorted(decided[m["id"]] for m in pair) == ["duplicate", "live"]
+         and all(m["class"] == "killed-assert" and "standalone" not in m for m in pair),
+         "lazy: the duplicate pair is not killed in both with standalone = \"unsettled\": %r" % pair)
+    dup = [m for m in pair if decided[m["id"]] == "duplicate"][0]
+    every = by_id(load(LAZY[("all", "limit-final")]))
+    need("class" not in every[dup["id"]] and every[dup["id"]]["standalone"]["v1"] == "duplicate"
+         and every[[m for m in pair if m is not dup][0]["id"]]["class"] == "killed-assert",
+         "lazy: with standalone = \"all\" the duplicate is not v1's duplicate: %r" % every[dup["id"]])
+    print("    lazy: duplicate pair %s / %s: both killed-assert with standalone = \"unsettled\" (no standalone compile), "
+          "killed-assert and duplicate with \"all\"" % (pair[0]["id"], pair[1]["id"]))
+
+
+def check_lazy_modes():
+    """Both values of `standalone` and the four of `confirm` on lazy: what each changes, and nothing else."""
+    reports = {key: by_id(load(name)) for key, name in LAZY.items()}
+    for key, name in LAZY.items():
+        sound(name)
+    for c in ("limit-final", "crashes", "survivors", "none"):
+        lazy, full = reports[("unsettled", c)], reports[("all", c)]
+        for mid, m in full.items():
+            mine = lazy[mid]
+            if "class" in m:
+                need(mine.get("class") == m["class"], "lazy (%s): %s is %s with all, %s with unsettled" % (
+                    c, mid, m["class"], mine.get("class")))
+            elif "class" in mine:  # v1 does not run it; the schema settled it, or v1's decision among the unsettled
+                need(m["standalone"]["v1"] in compare.NOT_RUN and (
+                    "standalone" not in mine or mine["standalone"]["v1"] == "live"), "lazy (%s): %s" % (c, mid))
+            else:
+                need(mine.get("standalone", {}).get("v1") == m.get("standalone", {}).get("v1") or c == "none",
+                     "lazy (%s): %s has another v1 verdict" % (c, mid))
+    for s in ("unsettled", "all"):
+        final, crashes, survivors, none = (reports[(s, c)] for c in ("limit-final", "crashes", "survivors", "none"))
+        for mid, m in crashes.items():
+            if final[mid].get("class") == "killed-limit":  # a limit stop is final: no v1-path run
+                need("confirm" in m and "confirm" not in final[mid], "lazy (%s): %s" % (s, mid))
+            else:
+                need(final[mid].get("class") == m.get("class"), "lazy (%s): limit-final moved %s" % (s, mid))
+            if "confirm" not in m or m.get("schema_class") in ("survived", "unreached"):
+                need(survivors[mid].get("class") == m.get("class"), "lazy (%s): survivors moved %s" % (s, mid))
+            need("confirm" not in none[mid], "lazy (%s): confirm = none ran the v1 path" % s)
+    lines = []
+    for key, name in LAZY.items():
+        summary = load(name)["summary"]
+        lines.append("      %-9s %-11s classes %s, v1 not run %s, standalone compiles %d, killed without one %d" % (
+            key + (summary["classes"], summary["v1_not_run"], summary["standalone_compiled"],
+                   summary["killed_without_standalone"])))
+    print("    lazy, both values of standalone and the four of confirm (classes compared mutant by mutant):")
+    print("\n".join(lines))
 
 
 def main():
@@ -196,6 +308,8 @@ def main():
     check_stop_rule()
     check_batches()
     check_confirm_modes()
+    check_lazy_fixtures()
+    check_lazy_modes()
 
 
 if __name__ == "__main__":

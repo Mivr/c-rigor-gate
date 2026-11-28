@@ -169,8 +169,32 @@ def check_limit_by(mid, runs):
                          % (mid, run["limit_by"]))
 
 
-def mutant_entry(m, tests, table, live, runs, confirm, limits=False):
-    """The report entry of one mutant of a list. LIMITS: a run stopped at a limit is final (`limit-final`)."""
+# The classes the schema runs may settle a mutant with, by confirm mode (rules/mutate_schema.bzl `_SETTLED`): a class
+# from the schema runs alone outside these means a mutant missed the v1 path, and `collect` fails.
+SETTLED_CLASSES = {
+    LIMIT_FINAL: (KILLED_ASSERT, KILLED_LIMIT, BAD),
+    "crashes": (KILLED_ASSERT, BAD),
+    "survivors": (KILLED_ASSERT, KILLED_CRASH, BAD),
+    "none": (KILLED_ASSERT, KILLED_LIMIT, KILLED_CRASH, BAD, SURVIVED, UNREACHED),
+}
+NOT_RUN = ("unviable", "equivalent", "duplicate", "unrun")  # v1's verdicts for a mutant it does not run
+
+
+def standalone_entry(spec):
+    """What the standalone compile of a mutant says (T143: only the mutants the schema did not settle have one with
+    `standalone = "unsettled"`): the -O2 record, the -O0 one of a candidate, and v1's decision among those mutants."""
+    info = read_json(spec["info"])
+    entry = {"status": info["status"], "hash": info["hash"], "v1": spec["v1"]}
+    if "detail" in info:
+        entry["detail"] = info["detail"]
+    if spec.get("o0"):
+        low = read_json(spec["o0"])
+        entry["o0"] = {"status": low["status"], "hash": low["hash"]}
+    return entry
+
+
+def mutant_entry(m, tests, table, runs, confirm, standalone, mode):
+    """The report entry of one mutant of a list. MODE: {"confirm", "standalone"} of the rule."""
     by_id = {e["id"]: e for e in table["entries"]}
     item = {k: m[k] for k in ("id", "file", "function", "line", "operator", "original", "replacement")}
     mid = m["id"]
@@ -179,39 +203,53 @@ def mutant_entry(m, tests, table, live, runs, confirm, limits=False):
         if mine is None or set(mine) != set(tests):
             sys.exit("schema_compare.py: mutant %s is in a schema but has no run entry for every test" % mid)
         check_limit_by(mid, mine)
-        item.update(status="eligible", index=by_id[mid]["index"], runs=mine, schema_class=classify(mine, limits),
-                    saved=saved_runs(tests, mine))
-        item["class"] = item["schema_class"]
+        item.update(status="eligible", index=by_id[mid]["index"], runs=mine,
+                    schema_class=classify(mine, mode["confirm"] == LIMIT_FINAL), saved=saved_runs(tests, mine))
     elif mid in table["ineligible"]:
         item.update(status="ineligible", reason=table["ineligible"][mid])
     elif mid in table["unviable"]:
         item.update(status="schema-unviable", reason="schema-unviable")
     else:
-        item.update(status="v1-not-run" if mid not in live else "missing")
+        sys.exit("schema_compare.py: mutant %s of the list is in no table" % mid)
+    if mid in standalone:
+        item["standalone"] = standalone_entry(standalone[mid])
+    elif mode["standalone"] == "all" or (item["status"] != "eligible" and mode["confirm"] != "none"):
+        sys.exit("schema_compare.py: mutant %s has no standalone compile, which it needs" % mid)
+    v1 = item.get("standalone", {}).get("v1")
     if mid not in confirm and any("left_to_v1" in run for run in item.get("runs", {}).values()):
         sys.exit("schema_compare.py: mutant %s was left to the v1 path, which has no run of it" % mid)
     if mid in confirm and any("limit_by" in run for run in item.get("runs", {}).values()):
         sys.exit("schema_compare.py: mutant %s was stopped at a limit, which is final, and went through the v1 path" % mid)
     if mid in confirm:
-        if set(confirm[mid]) != set(tests):
-            sys.exit("schema_compare.py: the v1 path has no run entry of mutant %s for every test" % mid)
+        if set(confirm[mid]) != set(tests) or v1 != "live":
+            sys.exit("schema_compare.py: the v1 path has no run entry of mutant %s for every test, or v1 does not "
+                     "run it" % mid)
         item["confirm"] = confirm[mid]
         item["class"] = classify(confirm[mid])
+    elif v1 in NOT_RUN:
+        pass  # v1 does not run it: no class (with "all" also when a schema run killed it; `equivalent_killed`)
+    elif "schema_class" in item:
+        if item["schema_class"] not in SETTLED_CLASSES[mode["confirm"]]:
+            sys.exit("schema_compare.py: mutant %s is %s by its schema runs and did not go through the v1 path"
+                     % (mid, item["schema_class"]))
+        item["class"] = item["schema_class"]
+    elif mode["confirm"] != "none":
+        sys.exit("schema_compare.py: mutant %s is in no schema and did not go through the v1 path" % mid)
     return item
 
 
 EMPTY_TABLE = {"entries": [], "ineligible": {}, "unviable": [], "reasons": {}, "compiles": 0, "live": 0, "eligible": 0}
 
 
-def source_entry(spec, tests, runs, confirm, given, limits=False):
+def source_entry(spec, tests, runs, confirm, given, standalone, mode):
     listing = read_json(spec["gen"])
     table = read_json(spec["table"]) if spec.get("table") else EMPTY_TABLE
-    live = set(spec["live"])
-    if live - given:
-        sys.exit("schema_compare.py: %d mutant(s) of %s that v1 would run are in no kill batch" % (len(live - given), spec["rel"]))
-    mutants = [mutant_entry(m, tests, table, live, runs, confirm, limits) for m in listing["mutants"]]
-    return {"file": listing["file"], "sha256": listing["sha256"], "table": {k: table[k] for k in (
-        "live", "eligible", "reasons", "compiles")}}, mutants
+    listed = set(spec["listed"])
+    if listed != {m["id"] for m in listing["mutants"]} or listed - given:
+        sys.exit("schema_compare.py: %d listed mutant(s) of %s are in no kill batch" % (len(listed - given), spec["rel"]))
+    mutants = [mutant_entry(m, tests, table, runs, confirm, standalone, mode) for m in listing["mutants"]]
+    return {"file": listing["file"], "sha256": listing["sha256"], "table": {k: table.get(k) for k in (
+        "live", "eligible", "reasons", "compiles", "search", "rounds")}}, mutants
 
 
 def count_by(items):
@@ -259,6 +297,18 @@ def confirm_reasons(mutants):
     return count_by(why)
 
 
+def v1_of(m):
+    """v1's decision for a mutant that was compiled standalone, None for one that was not."""
+    return m.get("standalone", {}).get("v1")
+
+
+def final_of(m):
+    """The final class, or v1's reason for not running it, or "unclassified"."""
+    if "class" in m:
+        return m["class"]
+    return "v1-not-run:" + v1_of(m) if v1_of(m) in NOT_RUN else "unclassified"
+
+
 def summary(manifest, sources, mutants, checks, baselines):
     tests = manifest["tests"]
     reach = {t: set(read_json(p)["reached"]) for t, p in manifest["reach"].items()}
@@ -269,7 +319,16 @@ def summary(manifest, sources, mutants, checks, baselines):
            "classes": count_by(m["class"] for m in mutants if "class" in m),
            "killed_limit": sorted(m["id"] for m in mutants if m.get("class") == KILLED_LIMIT),
            "schema_classes": count_by(m["schema_class"] for m in mutants if "schema_class" in m),
-           "unclassified": sum(1 for m in mutants if "class" not in m and m["status"] != "v1-not-run"),
+           "unclassified": sum(1 for m in mutants if "class" not in m and v1_of(m) not in NOT_RUN),
+           "standalone_mode": manifest.get("standalone_mode"),
+           "standalone_compiled": sum(1 for m in mutants if "standalone" in m),
+           "killed_without_standalone": sum(1 for m in mutants if "standalone" not in m and m.get("class") in (
+               KILLED_ASSERT, KILLED_LIMIT, KILLED_CRASH)),
+           "classed_without_standalone": sum(1 for m in mutants if "class" in m and "standalone" not in m),
+           "v1_not_run": count_by(v1_of(m) for m in mutants if v1_of(m) in NOT_RUN),
+           "equivalent_killed": sorted(m["id"] for m in mutants if v1_of(m) == "equivalent" and m.get("schema_class") in (
+               KILLED_ASSERT, KILLED_LIMIT, KILLED_CRASH)),
+           "transitions": count_by("%s -> %s" % (m.get("schema_class", m["status"]), final_of(m)) for m in mutants),
            "v1_runs_without_stop": eligible * len(tests), "baseline_reproduced": checks,
            "action_baselines": len(baselines),
            "action_baselines_differ": sorted([number, test] for number, test, record in baselines if record != expected[test]),
@@ -292,13 +351,16 @@ def cmd_collect(argv):
     tests = manifest["tests"]
     runs, baselines = load_kills(manifest)
     confirm, given = load_confirm(manifest), batched(manifest)
-    limits = manifest.get("confirm_mode") == LIMIT_FINAL
+    mode = {"confirm": manifest["confirm_mode"], "standalone": manifest["standalone_mode"]}
+    standalone = manifest.get("standalone", {})
+    if set(standalone) - {m for spec in manifest["sources"] for m in spec["listed"]}:
+        sys.exit("schema_compare.py: a standalone compile of a mutant that is not listed")
     sources, mutants = [], []
     for spec in manifest["sources"]:
-        source, found = source_entry(spec, tests, runs, confirm, given, limits)
+        source, found = source_entry(spec, tests, runs, confirm, given, standalone, mode)
         sources.append(source)
         mutants.extend(found)
-    write_json(args.out, {"schema": 2, "engine": "schema", "label": manifest["label"], "tests": tests,
+    write_json(args.out, {"schema": 3, "engine": "schema", "label": manifest["label"], "tests": tests,
                           "sources": sources, "mutants": mutants,
                           "summary": summary(manifest, sources, mutants, baseline_check(manifest), baselines)})
 
@@ -345,13 +407,67 @@ def folded_live(report):
     return found
 
 
-def disagreement(m, old, v1_class, folded):
-    why = "v1 ran the -O0 object of a mutant the optimiser folded at -O2" if (m["file"], m["id"]) in folded else None
+LIMIT_RULE, STANDALONE_RULE, NO_RULE = "limit-final", "no-standalone-compile", "neither"
+RULE_TEXT = {
+    LIMIT_RULE: "a run stopped at a limit is final: classed killed-limit, no v1-path run (owner decision 2026-11-28)",
+    STANDALONE_RULE: "no standalone compile: the schema settled it, so v1's unviable / equivalent / duplicate was "
+                     "never decided for it, or decided among the unsettled mutants only (owner decision 2026-11-28)",
+}
+
+
+def v1_decisions(report):
+    """{(file, id): "live" | "unviable" | "equivalent" | "duplicate" | "unrun"} of a v1 report, by the rule of
+    `mutants_verdict.derive` (B15: a folded mutant is equivalent or a duplicate only if its -O0 object is too)."""
+    base = {s["file"]: (s["baseline"]["hash"], s["baseline_o0"]["hash"]) for s in report["sources"]}
+    same = {(f, h, low): None for f, (h, low) in base.items()}
+    seen, out = set(), {}
+    for m in report["mutants"]:
+        comp = m["compile"]
+        key, low = (m["file"], comp["hash"]), comp.get("o0")
+        triple = (m["file"], comp["hash"], low["hash"]) if low and low["status"] == "ok" else None
+        if comp["status"] != "ok":
+            verdict = "unviable"
+        elif comp["hash"] == base[m["file"]][0] or key in seen:
+            if triple is None:
+                verdict = "unrun"
+            elif triple in same:
+                verdict = "equivalent" if same[triple] is None else "duplicate"
+            else:
+                verdict = "live"
+                same[triple] = m["id"]
+        else:
+            verdict = "live"
+            if triple is not None:
+                same.setdefault(triple, m["id"])
+        if comp["status"] == "ok":
+            seen.add(key)
+        out[(m["file"], m["id"])] = verdict
+    return out
+
+
+def rule_of(m, v1_class):
+    """Which T143 rule makes the final class of M differ from v1's class V1_CLASS (None: neither)."""
+    if v1_class in NOT_RUN and "class" in m:
+        return STANDALONE_RULE
+    if m.get("class") == KILLED_LIMIT:
+        return LIMIT_RULE
+    return None
+
+
+def disagreement(m, old, v1_class, mine, folded):
+    rule = rule_of(m, v1_class)
+    if rule is not None:
+        why = RULE_TEXT[rule]
+    elif (m["file"], m["id"]) in folded:
+        why = "v1 ran the -O0 object of a mutant the optimiser folded at -O2"
+    else:
+        why = None
     return {"file": m["file"], "line": m["line"], "operator": m["operator"], "id": m["id"],
             "function": m["function"], "original": m["original"], "replacement": m["replacement"],
-            "v1": v1_class, "schema": m["class"], "schema_runs_class": m.get("schema_class"),
+            "v1": v1_class, "schema": mine, "schema_runs_class": m.get("schema_class"),
+            "rule": rule or NO_RULE, "standalone": "standalone" in m,
             "confirmed": "confirm" in m, "explained": why is not None, "why": why,
-            "v1_runs": old["runs"], "schema_runs": m.get("runs"), "confirm_runs": m.get("confirm")}
+            "v1_runs": old.get("runs"), "schema_runs": m.get("runs"), "confirm_runs": m.get("confirm")}
 
 
 def same_class(one, other):
@@ -360,44 +476,51 @@ def same_class(one, other):
 
 def compare(v1, schema):
     """{"agree": n, "disagreements": [...], "unexplained": n, "raw": {...}} of two reports of one module. Compared:
-    every mutant with a class in the schema report. "raw" counts the same comparison for the class the schema runs
-    alone gave (before any confirm run), with the ids that disagree."""
+    every mutant with a final class or a v1 verdict in the schema report (`unviable`, `equivalent`, `duplicate` count
+    as classes here), against v1's class or verdict. Each disagreement names the rule that caused it: `limit-final`,
+    `no-standalone-compile` (both accepted by the owner, 2026-11-28, so explained) or `neither` (explained only by
+    the -O0 construction). "raw" counts the same comparison for the class the schema runs alone gave."""
     by_key = {(m["file"], m["id"]): m for m in v1["mutants"]}
-    folded = folded_live(v1)
+    decided, folded = v1_decisions(v1), folded_live(v1)
     agree, found, raw_agree, raw_found = 0, [], 0, []
     for m in schema["mutants"]:
-        if "class" not in m:
-            continue
         old = by_key.get((m["file"], m["id"]))
-        if old is None or not old.get("runs"):
+        if old is None:
             found.append({"file": m["file"], "line": m["line"], "operator": m["operator"], "id": m["id"],
-                          "v1": None, "schema": m["class"], "explained": None, "why": "v1 has no run of it"})
+                          "v1": None, "schema": m.get("class"), "rule": NO_RULE, "explained": False,
+                          "why": "v1 has no such mutant"})
             continue
-        v1_class = classify(old["runs"])
-        if "schema_class" in m or m.get("status") == "eligible":
-            raw = m.get("schema_class", m["class"])
-            if same_class(v1_class, raw):
+        verdict = decided[(m["file"], m["id"])]
+        v1_class = classify(old["runs"]) if verdict == "live" else verdict
+        mine = final_of(m)
+        mine = mine[len("v1-not-run:"):] if mine.startswith("v1-not-run:") else mine
+        if mine == "unclassified":
+            continue  # confirm = "none": counted in the summary, nothing to compare
+        if "schema_class" in m:
+            if same_class(v1_class, m["schema_class"]):
                 raw_agree += 1
             else:
                 raw_found.append({"id": m["id"], "file": m["file"], "line": m["line"], "operator": m["operator"],
-                                  "v1": v1_class, "schema_runs_class": raw, "final": m["class"]})
-        if same_class(v1_class, m["class"]):
+                                  "v1": v1_class, "schema_runs_class": m["schema_class"], "final": mine})
+        if same_class(v1_class, mine):
             agree += 1
         else:
-            found.append(disagreement(m, old, v1_class, folded))
+            found.append(disagreement(m, old, v1_class, mine, folded))
     return {"compared": agree + len(found), "agree": agree, "disagreements": found,
             "unexplained": sum(1 for d in found if not d["explained"]),
+            "by_rule": count_by(d["rule"] for d in found),
             "raw": {"compared": raw_agree + len(raw_found), "agree": raw_agree, "disagreements": raw_found}}
 
 
 def render(result, label):
     raw = result["raw"]
-    lines = ["%s: %d mutants compared, %d agree, %d disagree (%d unexplained); schema runs alone: %d of %d agree"
+    lines = ["%s: %d mutants compared, %d agree, %d disagree (%d unexplained; by rule %s); schema runs alone: %d of %d agree"
              % (label, result["compared"], result["agree"], len(result["disagreements"]), result["unexplained"],
-                raw["agree"], raw["compared"])]
+                result["by_rule"], raw["agree"], raw["compared"])]
     for d in result["disagreements"]:
-        lines.append("  %s:%s %s %s: v1 %s, schema %s%s" % (d["file"], d["line"], d["operator"], d["id"], d["v1"], d["schema"],
-                                                           " (explained: %s)" % d["why"] if d["explained"] else ""))
+        lines.append("  %s:%s %s %s: v1 %s, schema %s, rule %s%s" % (
+            d["file"], d["line"], d["operator"], d["id"], d["v1"], d["schema"], d["rule"],
+            " (explained: %s)" % d["why"] if d["explained"] else ""))
     for d in raw["disagreements"]:
         lines.append("  raw %s:%s %s %s: v1 %s, schema runs %s, final %s" % (d["file"], d["line"], d["operator"], d["id"],
                                                                          d["v1"], d["schema_runs_class"], d["final"]))

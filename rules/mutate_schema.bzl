@@ -34,20 +34,18 @@ _H = mutate_helpers
 def _declared(cfg, outputs):
     return [outputs[cfg.report].as_output(), outputs[cfg.timing].as_output()]
 
-def _s1(dctx, artifacts, outputs, cfg):
-    """Compile every mutant standalone, as v1's `_stage1`."""
-    actions = dctx.actions
-    compiled = {}
+def _read_lists(artifacts, cfg):
+    """(ordered, specs, function_of) of the mutant lists: every mutant in list order, its spec, its function."""
     ordered = []
     specs = {}
     function_of = {}
     for rel in sorted(cfg.gens.keys()):
-        compiled[rel] = {}
+        seen = {}
         for mutant in artifacts[cfg.gens[rel]].read_json()["mutants"]:
             mid = mutant["id"]
-            if mid in compiled[rel]:
+            if mid in seen:
                 fail("duplicate mutant id {} in {}".format(mid, rel))
-            compiled[rel][mid] = None
+            seen[mid] = True
             specs[(rel, mid)] = {
                 "begin": mutant["begin_offset"],
                 "end": mutant["end_offset"],
@@ -56,46 +54,54 @@ def _s1(dctx, artifacts, outputs, cfg):
             }
             function_of[(rel, mid)] = mutant["function"]
             ordered.append((rel, mid))
-    for batch in _H.batches(_H.batch_order(ordered, function_of), function_of, cfg.batch):
-        for item, pair in _H.compile_batch(cfg, actions, batch, specs, "mutant/{}/{}".format(batch[0][0], batch[0][1])).items():
-            compiled[item[0]][item[1]] = pair
-    infos = [compiled[rel][mid][1] for rel, mid in ordered] + [cfg.base_info[r] for r in sorted(cfg.base_info.keys())]
-    actions.dynamic_output(
-        dynamic = infos,
-        inputs = [],
-        outputs = _declared(cfg, outputs),
-        f = lambda d, a, o: _s2(d, a, o, cfg, compiled, ordered, specs, function_of),
-    )
+    return ordered, specs, function_of
 
-def _s2(dctx, artifacts, outputs, cfg, compiled, ordered, specs, function_of):
-    """The -O0 compile of the candidates for equivalent/duplicate, as v1's `_stage2`."""
+def _compile_o2(cfg, actions, items, specs, function_of):
+    """The standalone -O2 compile of ITEMS, in v1's batches (`_stage1`): {(rel, id): (object, record)}."""
+    compiled = {}
+    for batch in _H.batches(_H.batch_order(items, function_of), function_of, cfg.batch):
+        compiled.update(_H.compile_batch(cfg, actions, batch, specs, "mutant/{}/{}".format(batch[0][0], batch[0][1])))
+    return compiled
+
+def _s1(dctx, artifacts, outputs, cfg):
+    """4a to 4d for EVERY listed mutant (T143: also those v1 would not run, and before any standalone compile); with
+    `standalone = "all"` also the standalone -O2 compile of every mutant, beside them."""
     actions = dctx.actions
-    baseline_hash = {r: artifacts[cfg.base_info[r]].read_json()["hash"] for r in cfg.base_info}
-    results = {}
-    count = {}
-    for rel, mid in ordered:
-        result = artifacts[compiled[rel][mid][1]].read_json()
-        results[(rel, mid)] = result
-        if result["status"] == "ok":
-            count[(rel, result["hash"])] = count.get((rel, result["hash"]), 0) + 1
-    o0 = {}
-    candidates = [
-        (rel, mid)
-        for rel, mid in ordered
-        if results[(rel, mid)]["status"] == "ok" and (results[(rel, mid)]["hash"] == baseline_hash[rel] or count[(rel, results[(rel, mid)]["hash"])] > 1)
-    ]
-    for batch in _H.batches(_H.batch_order(candidates, function_of), function_of, cfg.batch):
-        o0.update(_H.compile_batch(cfg, actions, batch, specs, "o0/mutant/{}/{}".format(batch[0][0], batch[0][1]), ["-O0"]))
-    watched = [info for _, info in o0.values()] + [cfg.base_info_o0[r] for r in sorted(cfg.base_info_o0.keys())]
+    ordered, specs, function_of = _read_lists(artifacts, cfg)
+    listed = {rel: [mid for r, mid in ordered if r == rel] for rel in cfg.rels}
+    tables = {}
+    objs = {}
+    first = 1
+    for rel in cfg.rels:
+        if len(listed[rel]) == 0:
+            objs[rel] = cfg.base_obj[rel]
+            continue
+        objs[rel], tables[rel] = _schema_gen(cfg, actions, rel, listed[rel], first)
+        first += len(listed[rel])
+    binaries = {}
+    reach = {}
+    for test in cfg.test_names:
+        binaries[test], reach[test] = _link_and_reach(cfg, actions, objs, test)
+    kills = []
+    for batch in _H.batches(_H.batch_order(ordered, function_of), function_of, cfg.kill_batch):
+        prior = None
+        outs = []
+        for number, group in enumerate(cfg.test_groups):
+            prior, timing = _kill_group(cfg, actions, batch, tables, binaries, reach, group, prior, "{}/{}/g{}".format(batch[0][0], batch[0][1], number))
+            outs.append((prior, timing))
+        kills.append((batch, outs))
+    compiled = _compile_o2(cfg, actions, ordered, specs, function_of) if cfg.standalone == "all" else {}
+    st = struct(ordered = ordered, specs = specs, function_of = function_of, listed = listed, tables = tables, reach = reach, kills = kills)
+    watched = [outs[-1][0] for _, outs in kills] + [info for _, info in compiled.values()] + [cfg.base_info[r] for r in sorted(cfg.base_info.keys())]
     actions.dynamic_output(
         dynamic = watched,
         inputs = [],
         outputs = _declared(cfg, outputs),
-        f = lambda d, a, o: _s3(d, a, o, cfg, compiled, ordered, results, baseline_hash, o0, function_of),
+        f = lambda d, a, o: _s2(d, a, o, cfg, st, compiled),
     )
 
-# Which v1-run mutants go through the v1 path (4e), by the state the schema runs left them in (`schema_run.py`):
-# the listed states are settled by the schema. A mutant that is in no schema is always confirmed (except "none").
+# Which mutants go through the v1 path (4e), by the state the schema runs left them in (`schema_run.py`): the listed
+# states are settled by the schema. A mutant that is in no schema is never settled by it (except under "none").
 # "limit-final" (T143, the default; owner decision 2026-11-28): as "crashes", except that a mutant with a run stopped
 # at a limit is settled by the schema (`killed-limit`).
 _SETTLED = {
@@ -105,33 +111,91 @@ _SETTLED = {
     "none": ["assert", "limit", "crash", "pass"],
 }
 
-def _live(artifacts, cfg, compiled, ordered, results, baseline_hash, o0):
-    """The mutants v1 runs, in list order, and the object v1 runs each with ({(rel, id): object}): v1's `_stage3`
-    decision, nothing else of it (the -O0 object for a mutant the optimiser folded at -O2)."""
+def _s2(dctx, artifacts, outputs, cfg, st, compiled):
+    """The mutants the schema did not settle; with `standalone = "unsettled"` (T143) their standalone -O2 compile, and
+    only theirs. With "all" every mutant is compiled (in `_s1`) and counts as unsettled here: v1's decision is made
+    over the whole list, as at T142."""
+    actions = dctx.actions
+    state = {}
+    for _, outs in st.kills:
+        state.update(artifacts[outs[-1][0]].read_json()["state"])
+    settled = _SETTLED[cfg.confirm]
+    if cfg.standalone == "all":
+        unsettled = st.ordered
+    else:
+        unsettled = [item for item in st.ordered if cfg.confirm != "none" and state.get(item[1]) not in settled]
+        compiled = _compile_o2(cfg, actions, unsettled, st.specs, st.function_of)
+    watched = [compiled[item][1] for item in unsettled] + [cfg.base_info[r] for r in sorted(cfg.base_info.keys())]
+    actions.dynamic_output(
+        dynamic = watched,
+        inputs = [],
+        outputs = _declared(cfg, outputs),
+        f = lambda d, a, o: _s3(d, a, o, cfg, st, state, unsettled, compiled),
+    )
+
+def _s3(dctx, artifacts, outputs, cfg, st, state, unsettled, compiled):
+    """The -O0 compile of the candidates for equivalent/duplicate among UNSETTLED, as v1's `_stage2` over the list."""
+    actions = dctx.actions
+    baseline_hash = {r: artifacts[cfg.base_info[r]].read_json()["hash"] for r in cfg.base_info}
+    results = {}
+    count = {}
+    for item in unsettled:
+        result = artifacts[compiled[item][1]].read_json()
+        results[item] = result
+        if result["status"] == "ok":
+            count[(item[0], result["hash"])] = count.get((item[0], result["hash"]), 0) + 1
+    candidates = [
+        item
+        for item in unsettled
+        if results[item]["status"] == "ok" and (results[item]["hash"] == baseline_hash[item[0]] or count[(item[0], results[item]["hash"])] > 1)
+    ]
+    o0 = {}
+    for batch in _H.batches(_H.batch_order(candidates, st.function_of), st.function_of, cfg.batch):
+        o0.update(_H.compile_batch(cfg, actions, batch, st.specs, "o0/mutant/{}/{}".format(batch[0][0], batch[0][1]), ["-O0"]))
+    watched = [info for _, info in o0.values()] + [cfg.base_info_o0[r] for r in sorted(cfg.base_info_o0.keys())]
+    actions.dynamic_output(
+        dynamic = watched,
+        inputs = [],
+        outputs = _declared(cfg, outputs),
+        f = lambda d, a, o: _s4(d, a, o, cfg, st, state, unsettled, compiled, results, baseline_hash, o0),
+    )
+
+def _decide(artifacts, cfg, compiled, items, results, baseline_hash, o0):
+    """v1's `_stage3` decision (and `mutants_verdict.derive`'s), made over ITEMS in list order: ({item: "live",
+    "unviable", "equivalent", "duplicate" or "unrun"}, {item: the object v1 runs it with}). A folded mutant (its -O2
+    object is the baseline's or an earlier mutant's) is live only if its -O0 object tells it apart; then v1 runs the
+    -O0 object. With `standalone = "unsettled"` ITEMS are the mutants the schema did not settle, so "an earlier mutant"
+    is one of those (T143)."""
     base_o0 = {r: artifacts[cfg.base_info_o0[r]].read_json()["hash"] for r in cfg.base_info_o0}
     seen = {}
     pairs = {(rel, baseline_hash[rel], base_o0[rel]): "baseline" for rel in cfg.base_info}
+    decided = {}
     run_objs = {}
-    for rel, mid in ordered:
-        result = results[(rel, mid)]
-        runs = False
-        run_obj = compiled[rel][mid][0]
-        if result["status"] == "ok":
-            folded = result["hash"] == baseline_hash[rel] or (rel, result["hash"]) in seen
-            if (rel, mid) in o0:
-                low = artifacts[o0[(rel, mid)][1]].read_json()
-                if low["status"] == "ok":
-                    key = (rel, result["hash"], low["hash"])
-                    if folded and key not in pairs:
-                        runs = True
-                        run_obj = o0[(rel, mid)][0]
-                    if key not in pairs:
-                        pairs[key] = mid
-            seen[(rel, result["hash"])] = mid
-            runs = runs or not folded
-        if runs:
-            run_objs[(rel, mid)] = run_obj
-    return run_objs
+    for item in items:
+        rel = item[0]
+        result = results[item]
+        if result["status"] != "ok":
+            decided[item] = "unviable"
+            continue
+        folded = result["hash"] == baseline_hash[rel] or (rel, result["hash"]) in seen
+        verdict = "unrun" if folded else "live"
+        run_obj = compiled[item][0]
+        if item in o0:
+            low = artifacts[o0[item][1]].read_json()
+            if low["status"] == "ok":
+                key = (rel, result["hash"], low["hash"])
+                if folded and key not in pairs:
+                    verdict = "live"
+                    run_obj = o0[item][0]
+                elif folded:
+                    verdict = "equivalent" if pairs[key] == "baseline" else "duplicate"
+                if key not in pairs:
+                    pairs[key] = item[1]
+        seen[(rel, result["hash"])] = item[1]
+        decided[item] = verdict
+        if verdict == "live":
+            run_objs[item] = run_obj
+    return decided, run_objs
 
 def _schema_gen(cfg, actions, rel, ids, first):
     """4a: the schema object of one source and its table."""
@@ -151,6 +215,8 @@ def _schema_gen(cfg, actions, rel, ids, first):
             listing,
             "--first-index",
             str(first),
+            "--search",
+            cfg.unviable_search,
             "--gen-py",
             cfg.gen_py,
             "--rt-include",
@@ -231,78 +297,50 @@ def _kill_group(cfg, actions, batch, tables, binaries, reach, group, prior, iden
     )
     return out, timing
 
-def _s3(dctx, artifacts, outputs, cfg, compiled, ordered, results, baseline_hash, o0, function_of):
-    """4a schema compiles, 4b links, 4c reach runs, 4d kill actions."""
+def _s4(dctx, artifacts, outputs, cfg, st, state, unsettled, compiled, results, baseline_hash, o0):
+    """v1's decision among the unsettled mutants, 4e the v1 path for the live ones the schema did not settle, then
+    the report."""
     actions = dctx.actions
-    run_objs = _live(artifacts, cfg, compiled, ordered, results, baseline_hash, o0)
-    live = {rel: [mid for r, mid in ordered if r == rel and (r, mid) in run_objs] for rel in cfg.rels}
-    tables = {}
-    objs = {}
-    first = 1
-    for rel in cfg.rels:
-        if len(live[rel]) == 0:
-            objs[rel] = cfg.base_obj[rel]
-            continue
-        objs[rel], tables[rel] = _schema_gen(cfg, actions, rel, live[rel], first)
-        first += len(live[rel])
-    binaries = {}
-    reach = {}
-    for test in cfg.test_names:
-        binaries[test], reach[test] = _link_and_reach(cfg, actions, objs, test)
-    kills = []
-    items = [item for item in ordered if item in run_objs]
-    for batch in _H.batches(_H.batch_order(items, function_of), function_of, cfg.kill_batch):
-        prior = None
-        outs = []
-        for number, group in enumerate(cfg.test_groups):
-            prior, timing = _kill_group(cfg, actions, batch, tables, binaries, reach, group, prior, "{}/{}/g{}".format(batch[0][0], batch[0][1], number))
-            outs.append((prior, timing))
-        kills.append((batch, outs))
-    watched = [outs[-1][0] for _, outs in kills]
-    actions.dynamic_output(
-        dynamic = watched,
-        inputs = [],
-        outputs = _declared(cfg, outputs),
-        f = lambda d, a, o: _s4(d, a, o, cfg, run_objs, live, tables, reach, kills, function_of),
-    )
-
-def _s4(dctx, artifacts, outputs, cfg, run_objs, live, tables, reach, kills, function_of):
-    """4e the v1 path for the mutants the schema did not settle, then the report."""
-    actions = dctx.actions
-    state = {}
-    for batch, outs in kills:
-        state.update(artifacts[outs[-1][0]].read_json()["state"])
+    decided, run_objs = _decide(artifacts, cfg, compiled, unsettled, results, baseline_hash, o0)
     settled = _SETTLED[cfg.confirm]
-    items = [item for item in run_objs if cfg.confirm != "none" and state.get(item[1]) not in settled]
+    items = [item for item in unsettled if item in run_objs and cfg.confirm != "none" and state.get(item[1]) not in settled]
     confirm = {}
-    for batch in _H.batches(_H.batch_order(items, function_of), function_of, cfg.batch):
+    for batch in _H.batches(_H.batch_order(items, st.function_of), st.function_of, cfg.batch):
         priors = {item: None for item in batch}
         for number, group in enumerate(cfg.test_groups):
             outs = _H.link_run_batch(cfg, actions, batch, run_objs, group, priors, "confirm/{}/{}/g{}".format(batch[0][0], batch[0][1], number))
             for item in batch:
                 confirm.setdefault(item[1], []).append(outs[item])
                 priors[item] = outs[item]
+    standalone = {}
+    for item in unsettled:
+        entry = {"info": compiled[item][1], "v1": decided[item]}
+        if item in o0:
+            entry["o0"] = o0[item][1]
+        standalone[item[1]] = entry
     manifest = actions.write_json("schema/manifest.json", {
         "label": cfg.label,
         "tests": cfg.test_names,
         "test_groups": cfg.test_groups,
         "batch": cfg.kill_batch,
         "confirm_mode": cfg.confirm,
+        "standalone_mode": cfg.standalone,
         "stop_on": cfg.stop_on,
         "sources": [
-            {"rel": r, "gen": cfg.gens[r], "table": tables.get(r), "live": live[r]}
+            {"rel": r, "gen": cfg.gens[r], "table": st.tables.get(r), "listed": st.listed[r]}
             for r in cfg.rels
         ],
         "baseline_runs": cfg.baseline_runs,
-        "reach": {t: reach[t] for t in cfg.test_names},
-        "kills": [{"mutants": [mid for _, mid in batch], "groups": [out for out, _ in outs]} for batch, outs in kills],
+        "reach": {t: st.reach[t] for t in cfg.test_names},
+        "kills": [{"mutants": [mid for _, mid in batch], "groups": [out for out, _ in outs]} for batch, outs in st.kills],
+        "standalone": standalone,
         "confirm": confirm,
     }, with_inputs = True)
     actions.run(
         cmd_args(_H.python(cfg.compare_py), "collect", "--manifest", manifest, "--out", outputs[cfg.report].as_output()),
         category = "schema_report",
     )
-    times = actions.write_json("schema/timing.in.json", [timing for _, outs in kills for _, timing in outs], with_inputs = True)
+    times = actions.write_json("schema/timing.in.json", [timing for _, outs in st.kills for _, timing in outs], with_inputs = True)
     actions.run(
         cmd_args(_H.python(cfg.compare_py), "timing", "--manifest", times, "--out", outputs[cfg.timing].as_output()),
         category = "schema_timing",
@@ -323,6 +361,8 @@ def _schema_impl(ctx: AnalysisContext) -> list[Provider]:
         fail("{}: batch must be at least 1 and kill_batch not negative".format(ctx.label))
     if ctx.attrs.confirm not in _SETTLED or ctx.attrs.stop_on not in ("assert", "never"):
         fail("{}: confirm is one of {} and stop_on is assert or never".format(ctx.label, _SETTLED.keys()))
+    if ctx.attrs.standalone not in ("unsettled", "all") or ctx.attrs.unviable_search not in ("diagnostics", "bisect"):
+        fail("{}: standalone is unsettled or all, unviable_search is diagnostics or bisect".format(ctx.label))
     report = ctx.actions.declare_output("report.json")
     timing = ctx.actions.declare_output("timing.json")
     libs = _H.link_inputs(ctx.label, ctx.attrs.deps + [ctx.attrs._ctest])
@@ -352,12 +392,14 @@ def _schema_impl(ctx: AnalysisContext) -> list[Provider]:
         "schema_libs": libs + _H.link_inputs(ctx.label, [ctx.attrs._rt]) + system,
         "schema_py": ctx.attrs._schema,
         "src_by_rel": {s.short_path: s for s in srcs},
+        "standalone": ctx.attrs.standalone,
         "stop_on": ctx.attrs.stop_on,
         "test_groups": _H.test_groups(ctx.attrs.module.label, tests),
         "test_names": test_names,
         "test_objects": {n: sorted(_H.objects(tests[n]).items()) for n in test_names},
         "timing": timing,
         "tool": ctx.attrs._tool,
+        "unviable_search": ctx.attrs.unviable_search,
     }
     cfg = struct(**base)
     for src in srcs:
@@ -412,8 +454,10 @@ c_mutants_schema_rule = rule(
         "link_flags": attrs.list(attrs.string(), default = []),
         "module": attrs.dep(),
         "module_src": attrs.dep(providers = [MutSources]),
+        "standalone": attrs.string(default = "unsettled"),
         "stop_on": attrs.string(default = "assert"),
         "test_targets": attrs.list(attrs.dep()),
+        "unviable_search": attrs.string(default = "diagnostics"),
         "_compare": attrs.source(default = "gate//mutate/schema:schema_compare.py"),
         "_ctest": attrs.dep(default = "gate//ctest:ctest"),
         "_gen": attrs.source(default = "gate//mutate:gen.py"),
@@ -427,7 +471,17 @@ c_mutants_schema_rule = rule(
     },
 )
 
-def c_mutants_schema(name, module, tests, deps = [], batch = None, kill_batch = None, confirm = "limit-final", stop_on = "assert"):
+def c_mutants_schema(
+        name,
+        module,
+        tests,
+        deps = [],
+        batch = None,
+        kill_batch = None,
+        confirm = "limit-final",
+        stop_on = "assert",
+        standalone = "unsettled",
+        unviable_search = "diagnostics"):
     """The schema engine for a `c_library` and its `c_test`s (release mode only), beside `c_mutants`.
 
     `batch`: at most this many mutants per compile, kill and confirm action (default: v1's 16).
@@ -438,7 +492,14 @@ def c_mutants_schema(name, module, tests, deps = [], batch = None, kill_batch = 
     `killed-limit`); "crashes": every one no schema run killed by a failed check; "survivors": only those no schema
     run killed at all; "none": no v1 path (the schema runs alone, as the T124 prototype). Except with "none", a
     mutant that is in no schema always goes through the v1 path.
-    `stop_on`: "assert" (v1's stop at the first failed check) or "never" (every reached test of every mutant runs)."""
+    `stop_on`: "assert" (v1's stop at the first failed check) or "never" (every reached test of every mutant runs).
+    `standalone` (T143): "unsettled" (default): every listed mutant goes into the schema, and only the mutants the schema
+    did not settle are compiled standalone (-O2, and -O0 for the candidates), so `unviable`, `equivalent` and
+    `duplicate` are decided among those; a mutant the schema killed is killed. "all": every mutant is compiled
+    standalone and v1 decides over the whole list, as at T142 (the schema still holds every listed mutant: the report
+    counts the `equivalent` mutants it killed, which must be none).
+    `unviable_search`: how the mutants that break a schema compile are found: "diagnostics" (default: the compiler's
+    errors mapped back to the mutants, bisection only for an error outside every mutant) or "bisect"."""
     c_mutants_schema_rule(
         name = name,
         module = module,
@@ -449,6 +510,8 @@ def c_mutants_schema(name, module, tests, deps = [], batch = None, kill_batch = 
         kill_batch = kill_batch if kill_batch != None else 0,
         confirm = confirm,
         stop_on = stop_on,
+        standalone = standalone,
+        unviable_search = unviable_search,
         link_flags = [],
         target_compatible_with = ["toolchains//:release"],
     )
