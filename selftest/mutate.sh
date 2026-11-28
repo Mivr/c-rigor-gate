@@ -1697,7 +1697,17 @@ base = d["baseline_runs"]
 assert base and all(r["rc"] == 0 and not r["timed_out"] and r["results"] for r in base.values()), "baseline run did not pass: %r" % base
 runs = [r for m in d["mutants"] for r in m["runs"].values()]
 assert runs, "no mutant was run"
-assert all(r["results"] is not None for r in runs), "a mutant binary did not link or crashed before results"
+# A run is a binary that linked and ran: it left a results file, or it was stopped at the per-binary CPU limit (T141:
+# a timeout record is {"rc": -9, "timed_out": true, "results": null} and keeps no partial file). A record without
+# results that is not exactly that timeout record is a binary that did not link or died before it wrote anything.
+bad = [r for r in runs if r["results"] is None and not (r["timed_out"] and r["rc"] == -9)]
+assert not bad, "a mutant binary did not link or crashed before results: %r" % bad[:3]
+timed_out = [(m["function"], m["operator"], m["replacement"]) for m in d["mutants"] for r in m["runs"].values() if r["timed_out"]]
+assert all(r["rc"] == -9 and r["results"] is None for r in runs if r["timed_out"]), "a timeout is not the timeout record"
+# The fixture has exactly this one timeout (T141), so a link failure or a crash cannot hide behind it: the mutant
+# `i <= n` -> `i > n` in thread.c's job_run, stopped at the per-binary CPU limit. `outer` has none.
+expected = [("job_run", "relational", ">")] if sys.argv[2] == "thread" else []
+assert timed_out == expected, "the timeouts of %s are not the expected ones: %r" % (sys.argv[2], timed_out)
 killed = sum(1 for r in runs if r["rc"] != 0)
 assert killed > 0, "no mutant was killed"
 print("    %s: baseline passes, %d mutant runs, %d killed, every one linked" % (sys.argv[2], len(runs), killed))
