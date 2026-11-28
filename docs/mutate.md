@@ -38,7 +38,7 @@ Now `c_mutants` has an attribute `batch` (default 16):
 | What | One action per |
 |---|---|
 | `mutant_compile` (`-O2`) and `mutant_compile_o0` | batch of at most `batch` mutants (of one or more sources); `tool.py compile-batch` compiles each mutant on its own, in its own scratch directory, and writes its object and its record. A mutant the compiler rejects is `unviable`, the others still compile. A compiler crash or a stale spec fails the batch (as it failed the single action) |
-| `mutant_run` | batch and test (resource limits: every mutant binary runs under the ctest harness limits, 64 MiB per file, 20 s CPU per test, 256 descriptors, no core, a 256 MiB scratch quota per test, see "Runaway tests" below); `tool.py linkrun-batch` links and runs each mutant in a fresh process and scratch directory, one after another, with the timeouts of before (10 s per test inside ctest) and an adaptive limit per binary instead of a fixed 180 s (T122, "Adaptive run limit" below). A crash or timeout is that mutant's record only; a failed link fails the batch. **Stop at the first kill (T121):** the action is per batch and *group* of tests (the module's own package's tests first, then the others, in groups of 16, every order fixed by the labels). A mutant's runs stop at the first one that fails a check; the later runs of that mutant, in the group and in every later group (each group action reads the previous group's record of the mutant), are not made and are recorded as `{"killed_by": <test>}`. A surviving mutant, or one that only crashes, runs every test. The report's `tests` is this order; `runs` holds every test, the skipped ones as `killed_by` records. Measured on business-apps (lk/audit): 78,126 of about 86,800 test runs ran after the mutant was already dead |
+| `mutant_run` | batch and test (resource limits: every mutant binary runs under the ctest harness limits, 64 MiB per file, 20 s CPU per test, 256 descriptors, no core, a 256 MiB scratch quota per test, see "Runaway tests" below); `tool.py linkrun-batch` links and runs each mutant in a fresh process and scratch directory, one after another, with the timeout of before inside ctest (10 s per test) and, per binary, a limit on the CPU time of its process tree with a wall-clock backstop, both derived from the binary's unmutated run, instead of a fixed 180 s (T122, T141, "Adaptive run limit" below). No run leaves a process behind (T141, "No process outlives its run"). A crash or timeout is that mutant's record only; a failed link fails the batch. **Stop at the first kill (T121):** the action is per batch and *group* of tests (the module's own package's tests first, then the others, in groups of 16, every order fixed by the labels). A mutant's runs stop at the first one that fails a check; the later runs of that mutant, in the group and in every later group (each group action reads the previous group's record of the mutant), are not made and are recorded as `{"killed_by": <test>}`. A surviving mutant, or one that only crashes, runs every test. The report's `tests` is this order; `runs` holds every test, the skipped ones as `killed_by` records. Measured on business-apps (lk/audit): 78,126 of about 86,800 test runs ran after the mutant was already dead |
 
 The records are the same files as before (`obj/.../<id>.json`, `run/.../<id>.json`), one per mutant (and test), so
 `collect` and `rigor mutants` are unchanged; a missing record fails the build (exit 2, never a pass). A batch that fails
@@ -99,7 +99,8 @@ or past an array must give the same stored text every time. `tool.py linkrun` th
 | a failed-check reason `N of M checks failed; first: f.c:L: CHECK_X(a, b): got != want` | the constant `0 of 0 checks failed; first: (not stored)` (the verdict code only asks for the prefix; counts, observed values, and which check failed first are dropped, T067: for a mutant that reads uninitialised memory the first failing check depends on the garbage, and its place and text reached the report) |
 | any other reason (`killed by signal 11`, `timeout after 10 s`, ...) | the same words with every number (decimal or `0x...`) turned into `#` |
 | `asserts` of a test line | 0 or 1 (the verdicts only ask for at least one) |
-| `rc` of the test binary | 0 or 1 as is, -9 for the timeout kill, -1 for any other way of dying |
+| `rc` of the test binary | 0 or 1 as is, -9 for a timeout, -1 for any other way of dying |
+| the results of a run that is a timeout | `null` (T141): a timeout is the one record `{"rc": -9, "timed_out": true, "results": null}`, whether the run was killed at its limit or ended over it just before the tool looked |
 | a results line that is not a JSON object | the line `!`, which still does not parse |
 
 Normalising never turns a crash into a check failure or back, and keeps `status` and test ids, so no verdict changes
@@ -328,7 +329,7 @@ leaves the map correct and makes every operation O(n). The module's complexity i
 | `equivalent` | object byte-identical to the unmutated object at `-O2` and at `-O0` (trivial compiler equivalence, TCE) |
 | `duplicate` | object identical to an earlier mutant's in the same file at `-O2` and at `-O0`; that mutant's verdict stands |
 | `killed-assert` | some test failed with a check failure (`N of M checks failed; first: ...`) |
-| `killed-crash` | no check failure, but a test crashed, was killed, timed out (ctest 10 s per test, the adaptive per-binary limit of at most 180 s), tripped a sanitizer exit, or the binary died |
+| `killed-crash` | no check failure, but a test crashed, was killed, timed out (ctest 10 s per test, the per-binary CPU and wall limits of "Adaptive run limit"), tripped a sanitizer exit, or the binary died |
 | `killed-perf` | every test passed, but a perf target of the module (`perf = [...]`) left its declared complexity class with this mutant (T090, below). Counted as killed, reported separately |
 | `survived` | every test passed |
 | `unrun` | a live mutant has no usable run (a `missing-run`, `bad-results` or `bad-skip` finding says why) |
@@ -376,7 +377,8 @@ Approvals never cover anything but a survivor.
   macro writes is a finding (`macro-hidden-code`), not a silent skip. `rigor mutants` reads `hidden` in the report; a report without it is exit 2.
 - Pointer arithmetic is not mutated. Complex-valued and function-pointer-valued returns get no `function-body` mutant. File-scope initializers (constant tables)
   are not mutated; only function bodies are.
-- The 10 s per-test limit (ctest, unchanged) and the per-binary limit (adaptive, at most 180 s, see "Adaptive run limit") are wall-clock.
+- The 10 s per-test limit (ctest, unchanged) is wall-clock. The per-binary limit is on CPU time (T141); its backstop
+  for a run that blocks is wall-clock (see "Adaptive run limit").
 - Mull cross-check: not done. A Mull release for LLVM 19 would have to be fetched by a sha256 that is not
   known in advance, and the sandbox has no network apart from Buck2's pinned archives.
 - Report integrity rests on the build: `rigor mutants` re-derives every verdict from the raw facts, but a
@@ -387,30 +389,99 @@ Approvals never cover anything but a survivor.
 - In `c_mutants` a test is named `<package>__<name>` in the report (every character outside `[a-z0-9_]` becomes
   `_`), because two packages may each have a test called `arena_test` and both can depend on the same module.
 
-## Adaptive run limit (T122)
+## Adaptive run limit (T122, T141)
 
 A mutant can make a test loop forever, and every test binary that depends on the module then ran until the fixed 180 s
-kill (about 175 binaries x 180 s = 8.7 h for one mutant on business-apps lk/inventory). The kill limit is now per test
-binary and derived from that binary's own unmutated run:
+kill (about 175 binaries x 180 s = 8.7 h for one mutant on business-apps lk/inventory). The limit is per test binary
+and derived from that binary's own unmutated run (T122). Since T141 it is a limit on CPU time, with T122's wall-clock
+limit kept as the backstop:
 
-    limit = clamp(20 x baseline_wall, 5 s, 180 s)        a baseline that itself timed out: 180 s
+| Limit of one run of a mutant's test binary | Value | Ends |
+|---|---|---|
+| CPU time of the whole process tree (the ctest runner, its test children, whatever they start; every thread) | `clamp(20 x baseline_cpu, 0.5 s, 180 s)` | a run that spins |
+| wall time (backstop; T122's limit, unchanged) | `clamp(20 x baseline_wall, 5 s, 180 s)` | a run that sleeps or blocks |
+| a baseline that itself timed out, or no `--baseline` | 180 s of wall time, no CPU limit | |
+| one test inside the binary (ctest, `TIMEOUT_S`, unchanged, not set by the tool) | 10 s of wall time, 20 s of CPU | |
+
+A run over either limit is the timeout record of before (`timed_out`, rc -9, results null: `killed-crash` unless
+another test fails a check).
 
 - The `mutant_run` action (batch and group of tests) runs each test binary unmutated once (`tool.py linkrun-batch
   --baseline`, the objects of the baseline link), the first time a mutant of the action needs that binary (a group whose
-  mutants are all skipped by a kill runs nothing extra), on the machine and at the load of the mutant runs. Its wall
-  time is never stored, so every record stays a function of the verdict and cache hits are unchanged. The one extra run
-  per binary and action is small next to the mutant runs of a batch.
-- K = 20 and MIN = 5 s: the fixture's baseline binaries run in a few milliseconds, so MIN decides, and 5 s is 500 times
-  that, far beyond load jitter, yet a hanging binary costs 5 s instead of 180 s. K = 20 leaves a mutant that is
-  legitimately slower (more iterations, a slower path) a margin of twenty times before it is called a hang. The ctest
-  per-test limit (10 s, in the harness, not set by the tool) is unchanged; with several hanging tests it already
-  bounded a binary by 10 s x tests, now also by the limit.
-- A timeout is the same record as before (`timed_out`, rc -9, reason words unchanged), so verdict classes do not change.
-  The only run whose record changes is one that took between the new limit and 180 s: it was a pass (or a check
-  failure) and is now a timeout. For a deterministic test a run over 20 times its unmutated time is a behaviour change
-  of the mutant (a livelock or a runaway loop), which is what `killed-crash` already says for a timeout; it cannot make a
-  failed-check kill out of anything, and a survivor can only become `killed-crash` (never `killed-assert`), and only when
-  a run was slower than 20x its baseline. A mutant that fails a check still is `killed-assert`, whatever else timed out.
-- Not done (optional step): giving later runs of a mutant the limit MIN after one of its runs timed out. Verdicts are
-  not the same: a later test that needs 6 s but fails a check would be cut at 5 s and `killed-assert` would become
+  mutants are all skipped by a kill runs nothing extra), on the machine and at the load of the mutant runs. Its CPU and
+  wall time are never stored, so every record stays a function of the verdict and cache hits are unchanged. The one
+  extra run per binary and action is small next to the mutant runs of a batch.
+- **Why CPU time (T141).** Measured on business-apps (120 modules, 36,655 mutants, local Buck2, a 32-thread and a
+  56-thread machine): lowering T122's wall minimum from 5 s to 0.5 s cut the 96-module sample from 573 s / 532 s to
+  336 s / 354 s (0.1 s gained nothing more), but on the slower, loaded machine it turned 220 failed-check kills into
+  timeouts (0.1 s: 412). Load stretches the wall time of a healthy run, not what it computes. The time the tree has
+  used is read from `/proc/<pid>/stat` (utime, stime and the reaped children's) of every process below the tool, at
+  most every 50 ms and at least every second; the first look is when one busy thread could first have reached the
+  limit, so a run that ends inside its limit is usually never looked at (a look costs about 1 ms of CPU per 100
+  processes on the machine). The verdict does not depend on when the tool looks:
+  after the run the exact CPU time of everything it started is known (`getrusage`, all of it reaped), and a run that
+  ended by itself over the limit is the same timeout record as one that was killed.
+- **The numbers.** K = 20 as in T122: a mutant that is legitimately slower gets twenty times the unmutated run before
+  it is called a hang. MIN = 0.5 s of CPU: the measurement above (0.1 s gains nothing). An unmutated ctest binary of the
+  selftest uses about 2 ms of CPU, so MIN decides for a typical binary and is about 250 times its run. The CPU limit is
+  capped at 180 s like the wall limit (a single-threaded run cannot reach it first).
+- **The backstop** is T122's wall limit as it was, MIN 5 s, for three reasons. (1) The numbers: at 5 s the same
+  measurement showed no timeout caused by load on either machine (3 to 7 of 36,655 verdict classes differed from the
+  farm's, all flaky tests), and that was with the leak below, at a load of 250 to 850; 0.5 s was too short. (2) It
+  must stay under ctest's own 10 s per test: a backstop above it would hand a hang to the harness whenever load keeps
+  the run from reaching its CPU limit in 10 s, the record would be ctest's (`timeout after 10 s`, the binary's other
+  tests still run) instead of the tool's, and which of the two a hang gets would depend on the load. Under 10 s a hang
+  is the tool's timeout record at any load: by the CPU limit after about 0.5 s on a free core, by the backstop on a
+  machine that gives the run less than a tenth of a core. (3) Being the T122 limit unchanged, it times out exactly the
+  runs T122 timed out: every difference from T122's records comes from the CPU limit. A run that blocks costs what it
+  cost before, 5 s; the ctest runner polls while a test blocks (measured: about 0.03 s of CPU per second), far from
+  0.5 s in 5 s, so a blocked run is ended by the backstop, not by the CPU limit.
+- A timeout is the same record as before, so verdict classes do not change. The only run whose record changes is one
+  that used more CPU than `max(20 x baseline_cpu, 0.5 s)` and was inside T122's wall limit: it was a pass (or a check
+  failure) and is now a timeout. **A CPU limit cannot make a kill out of a survivor of a deterministic test because
+  of the machine:** such a test executes the same instructions on every run of the same binary, so the CPU time of the
+  run is a property of the mutant; competing processes delay it, they do not add to it. The limit is at least twenty
+  times what the same binary used unmutated, in the same action on the same machine, so a run is over it only when the
+  mutant computes over twenty times as much, which is a behaviour change (a livelock or a runaway loop), and that is
+  what `killed-crash` already says for a timeout. It cannot make a failed-check kill out of anything, and a survivor
+  can only become `killed-crash` (never `killed-assert`). A mutant that fails a check still is `killed-assert`,
+  whatever else timed out. **Load no longer turns a failed check into a timeout:** the run that fails its check after
+  0.3 s of CPU uses 0.3 s of CPU on a busy machine too (`gate/tests/test_mutate_run_limits.py`, `BusyMachineTest`: with
+  three spinning processes per CPU a wall limit of 0.5 s calls it a timeout, the CPU limit of 0.5 s does not).
+- What is left of the machine in a verdict: the 0.5 s minimum is absolute, so a run of a small binary that needs
+  between 0.5 s of CPU on the fastest machine and on the slowest is a timeout on one and not on the other (T122's 5 s
+  had the same property ten times higher up); the 20 x part scales with the machine. CPU time itself moves a little
+  with the load (SMT siblings, shared caches, clock frequency), by far less than a factor of 20. And ctest's 10 s per
+  test and the 5 s backstop are still wall-clock.
+- Not done (T122's optional step): giving later runs of a mutant the limit MIN after one of its runs timed out. Verdicts
+  are not the same: a later test that needs more but fails a check would be cut and `killed-assert` would become
   `killed-crash`, so a hang in one binary is not allowed to shorten the others.
+
+### No process outlives its run (T141)
+
+ctest runs every test in a child that puts itself in a process group of its own (`setpgid(0, 0)`), so that the runner
+can kill a test and whatever it started. The tool used to kill a timed-out binary by its process group, which holds
+the runner only: the hanging test child lived on and spun until its `RLIMIT_CPU` of 20 s. On a 32-thread machine in the
+middle of a business-apps run there were 1,119 such orphans that had used 17,204 s of CPU, and the load was 250 to 850.
+
+Now the tool is a **child subreaper** (`prctl(PR_SET_CHILD_SUBREAPER)`, through `ctypes`) for the time of a run. An
+orphaned descendant of a subreaper becomes its child instead of init's, so nothing the binary starts can leave the
+tool's process tree, whatever process group or session it moves to. When the binary has ended, or is over a limit, the
+tool kills every process below itself (found by parent pid in `/proc`) and reaps, again and again, until `waitpid`
+says it has no child left; only then is the run over. "No child" of a subreaper means no descendant, alive or zombie,
+so `run_binary` does not return while anything the run started exists. If that does not happen within 30 s the tool
+fails (an error, never a verdict).
+
+- Why a subreaper and not "kill the session": the binary is a session leader, and killing every process of its session
+  would have caught the ctest children too, but a process that calls `setsid` leaves a session, and a killed orphan is
+  reaped by whatever is init where the action runs, which on a farm worker may be a process that never reaps (zombies
+  until the worker ends). A subreaper needs no such assumption and gives a postcondition the tool can check itself,
+  with one system call.
+- "Everything below the tool" is the run only if the tool has no other child. It has none (a link has ended before its
+  binary runs, one run at a time), and `run_binary` checks it before it starts anything: a process with another child
+  gets an error, and no process of anybody else is ever killed or reaped. The subreaper flag is cleared after the run.
+- A run that ends by itself is checked the same way: one `waitpid`, and a look at `/proc` only if something is left.
+  The cost per run is not measurable (link and run of a small ctest binary: 47 ms before and after).
+- Not covered: the tool itself being killed (an action timeout). The run then lives on as before.
+- `selftest/mutate.sh` (module `hang`): the hanging test names its process, and a second test of the same mutant,
+  which runs right after it in the same action, fails if a process of that name is there without its runner.
