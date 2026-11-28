@@ -95,7 +95,7 @@ cat > clean.c <<'EOF'
 /* Words that only look dangerous: asm, __attribute__((weak)), _Pragma, __builtin_trap, and a
    line such as #pragma clang diagnostic ignored "-Wall" inside a comment are not code. */
 static const char *const k_words = "asm __asm__ #pragma _Pragma(\"x\") __builtin_trap";
-__attribute__((noreturn)) static void clean_die(void) { for (;;) { } }
+static void clean_die(void) { for (;;) { } }
 __attribute__((unused)) static int clean_spare(void) { return 0; }
 int clean_len(void) {
     if (k_words == 0) { clean_die(); }
@@ -552,7 +552,7 @@ cp "$(awk '/libc_symbols/ && /buck-out/ {print $2}' "$out/facts.log" | tail -1)"
 for sym in write kill open fopen _exit; do grep -qx "$sym" "$out/libc.symbols" || fail "$CUR: libc list lacks $sym"; done
 ls "$out/facts" | wc -l | xargs echo "  fact files:"
 
-begin "green: clean library, test and binary pass both gates (comments, strings, noreturn and unused are not findings)"
+begin "green: clean library, test and binary pass both gates (comments, strings and unused are not findings; noreturn is guarded since T045)"
 tool policy "$out/p_clean.toml" clean clean_test "clean_bin;allow=printf"
 gate_case clean $SEM 0 "$out/p_clean.toml" clean clean_test clean_bin --
 gate_case clean $SYM 0 "$out/p_clean.toml" clean clean_test clean_bin --
