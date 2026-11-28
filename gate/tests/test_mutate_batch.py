@@ -317,7 +317,9 @@ class StopAtFirstKillTest(Base):
 
 
 class AdaptiveLimitTest(Base):
-    """T122: a mutant's run of a test binary is killed after clamp(20 x the unmutated run's wall time, 5 s, 180 s)."""
+    """T122, T141: the limit of a mutant's run of a test binary comes from the unmutated run of that binary. The fake
+    binaries here sleep (no CPU time), so what ends them is the wall-clock backstop, T122's limit as it was:
+    clamp(20 x the unmutated run's wall time, 5 s, 180 s). The CPU limit itself: tests/test_mutate_run_limits.py."""
 
     linker = StopAtFirstKillTest.linker
 
@@ -340,17 +342,27 @@ class AdaptiveLimitTest(Base):
         return {name: json.loads(self.read("m_%s.json" % name))["runs"] for name in mutants}
 
     def setLimits(self, factor, minimum, maximum):
-        for name, value in (("TIMEOUT_FACTOR", factor), ("TIMEOUT_MIN_SECONDS", minimum), ("RUN_TIMEOUT_SECONDS", maximum)):
+        for name, value in (("TIMEOUT_FACTOR", factor), ("TIMEOUT_MIN_SECONDS", minimum),
+                            ("RUN_TIMEOUT_SECONDS", maximum), ("UNMEASURED", tool.Limit(tool.math.inf, maximum))):
             old = getattr(tool, name)
             setattr(tool, name, value)
             self.addCleanup(setattr, tool, name, old)
 
     def test_the_limit_is_the_factor_times_the_baseline_clamped(self):
-        self.assertEqual(tool.adaptive_limit(0.01, False), 5)
-        self.assertEqual(tool.adaptive_limit(1.0, False), 20)
-        self.assertEqual(tool.adaptive_limit(100.0, False), 180)
-        self.assertEqual(tool.adaptive_limit(0.01, True), 180)
-        self.assertEqual(tool.adaptive_limit(100.0, True), 180)
+        inf = tool.math.inf
+        self.assertEqual(tool.adaptive_limit(0.002, 0.01, False), (0.5, 5))     # (CPU seconds, wall seconds)
+        self.assertEqual(tool.adaptive_limit(0.1, 0.1, False), (2, 5))
+        self.assertEqual(tool.adaptive_limit(1.0, 1.0, False), (20, 20))
+        self.assertEqual(tool.adaptive_limit(100.0, 100.0, False), (180, 180))
+        self.assertEqual(tool.adaptive_limit(0.002, 2.0, False), (0.5, 40))     # an unmutated run that mostly waits
+        self.assertEqual(tool.adaptive_limit(0.5, 0.1, False), (10, 5))         # ... and one with several busy threads
+        self.assertEqual(tool.adaptive_limit(0.002, 0.01, True), (inf, 180))
+        self.assertEqual(tool.adaptive_limit(100.0, 100.0, True), (inf, 180))
+
+    def test_the_wall_backstop_is_the_wall_limit_of_t122(self):
+        for cpu, wall in ((0.0, 0.0), (0.001, 0.004), (0.01, 0.3), (0.2, 1.0), (0.05, 6.0), (3.0, 3.5), (50.0, 60.0)):
+            with self.subTest(cpu=cpu, wall=wall):
+                self.assertEqual(tool.adaptive_limit(cpu, wall, False).wall, min(max(20 * wall, 5), 180))
 
     def test_a_hanging_mutant_is_killed_at_the_limit_not_at_the_old_one(self):
         self.setLimits(20, 1, 60)
@@ -384,14 +396,14 @@ class AdaptiveLimitTest(Base):
 
     def test_without_baseline_objects_the_limit_is_the_old_one_and_nothing_is_run(self):
         limits = tool.Limits([self.linker(), tool.TEST_SLOT, tool.OBJECT_SLOT], None)
-        self.assertEqual(limits.of("t1", [self.object_of("t1")]), tool.RUN_TIMEOUT_SECONDS)
+        self.assertEqual(limits.of("t1", [self.object_of("t1")]), (tool.math.inf, tool.RUN_TIMEOUT_SECONDS))
         self.assertEqual(limits.known, {})
 
     def test_a_limit_is_measured_once_per_test(self):
         limits = tool.Limits([self.linker(), tool.TEST_SLOT, tool.OBJECT_SLOT], [self.write("o_base", "#id-base\n")])
         first = limits.of("t1", [self.object_of("t1")])
         self.assertEqual(limits.of("t1", [self.object_of("t1")]), first)
-        self.assertEqual(first, tool.TIMEOUT_MIN_SECONDS)    # a baseline of a few ms
+        self.assertEqual(first, (tool.CPU_MIN_SECONDS, tool.TIMEOUT_MIN_SECONDS))    # a baseline of a few ms
         self.assertEqual(list(limits.known), ["t1"])
 
 
