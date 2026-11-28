@@ -8,12 +8,17 @@ actions: a GitHub-hosted runner, a remote-execution worker host, a developer or 
 
 ## What happens
 
-- `kernel.core_pattern` on Ubuntu is a pipe: `|/usr/share/apport/apport -p%p -s%s ...`. For a piped pattern the
-  kernel starts the handler for every process that dies by a core-dumping signal. `RLIMIT_CORE = 0`, which
-  `ctest` sets, does **not** stop that: it only makes the handler skip writing the core file at the end.
-- The handler is a Python program. It takes one system-wide lock (`/var/run/apport.lock`, waiting up to 30 s),
-  reads the core dump from the kernel, inspects the dead process, and only then finds that the executable belongs
-  to no package and drops the report (`executable does not belong to a package, ignoring` in `/var/log/apport.log`).
+- `kernel.core_pattern` on Ubuntu is a pipe. For a piped pattern the kernel starts the handler for every process
+  that dies by a core-dumping signal. `RLIMIT_CORE = 0`, which `ctest` sets, does **not** stop that: it only makes
+  the handler skip writing the core file at the end.
+- Two forms were seen. A server install pipes straight to the reporter (`|/usr/share/apport/apport -p%p -s%s ...`);
+  the kernel then runs at most ten at a time (`core_pipe_limit`, set by the reporter's service). The GitHub-hosted
+  runner image pipes to `|/usr/lib/systemd/systemd-coredump ...`, and one `apport` process per crash still appears
+  behind it, with no limit on how many are alive (how the image starts it was not inspected).
+- The reporter is a Python program. It takes one system-wide lock (`/var/run/apport.lock`, waiting up to 30 s),
+  reads the core dump, inspects the dead process, and only then finds that the executable belongs to no package
+  and drops the report (`executable does not belong to a package, ignoring` in `/var/log/apport.log`). So one
+  works and the rest wait in memory.
 - The setting belongs to the host kernel, not to a container. A test that crashes inside a container starts the
   handler on the host.
 
@@ -26,14 +31,16 @@ actions) and of eleven modules in one build (612 actions):
 
 | Job | Handler on (image default) | `core_pattern = core` |
 |---|---|---|
-| one module's mutants | 3 of 6 runners lost; 371 to 536 s when it finished | 5 of 5 passed, 279 to 308 s |
+| one module's mutants | 4 of 8 runners lost; 342 to 536 s when it finished | 5 of 5 passed, 279 to 308 s |
 | eleven modules' mutants, one job | 0 of 5 finished | 2 of 2 passed, 400 s and 515 s |
 | peak memory in use | 11 to 12.5 GB | 1.5 GB |
 | peak load average | about 270 | 5 to 23 |
+| `apport` processes alive at the peak | 353 (one sampled job; about 14 GB of anonymous memory in total) | 0 |
 
-With the handler on, the samples show `apport` processes of about 120 MB each at the top of the memory list while
-memory and load climb until the runner agent stops answering ("The runner has received a shutdown signal", or a
-job that hangs to its timeout). A lost runner keeps no artifacts, so the cause is not visible in the job itself.
+With the handler on, the number of `apport` processes climbs steadily through the mutants phase (5, 103, 179, 281,
+353 in samples a minute apart) and memory with it, until the runner agent stops answering ("The runner has received
+a shutdown signal", or a job that hangs to its timeout). A lost runner keeps no artifacts, so the cause is not
+visible in the job itself.
 
 A machine with 4 cores of a faster desktop CPU and `core_pattern = core` ran the same single-module job in 239 s
 at 2.7 GB. A host with many cores survives the handler but still pays for it: one worker host with the default
@@ -63,8 +70,8 @@ sudo systemctl disable --now apport.service
 cat /proc/sys/kernel/core_pattern    # core
 ```
 
-Other distributions pipe to `systemd-coredump` instead; the check is the same and the fix is the same `sysctl`
-line (made permanent in `/etc/sysctl.d/`).
+Where the pattern pipes to `systemd-coredump` instead, the check is the same and the fix is the same `sysctl` line
+(made permanent with a file in `/etc/sysctl.d/`).
 
 `.github/workflows/unit.yml` does this in its first step.
 
