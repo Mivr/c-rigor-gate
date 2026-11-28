@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Unit tests of mutate/schema/schema_run.py `kill-group` (T142): the stop at the first failed check, the chain from
+one test group to the next, what the state says. No binary is started: `run_test` is replaced. stdlib only.
+
+    python3 -I -B selftest/mutate_schema/unit_test.py
+"""
+
+import importlib.util
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+
+
+def load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+runner = load(ROOT / "mutate" / "schema" / "schema_run.py", "schema_run_under_test")
+tool = load(ROOT / "mutate" / "tool.py", "mutate_tool_for_schema_run")
+
+PASS = {"rc": 0, "timed_out": False, "results": '{"asserts":1,"id":"t/a","reason":"","status":"pass"}\n'}
+FAIL = {"rc": 1, "timed_out": False,
+        "results": '{"asserts":1,"id":"t/a","reason":"0 of 0 checks failed; first: (not stored)","status":"fail"}\n'}
+CRASH = {"rc": 1, "timed_out": False, "results": '{"asserts":1,"id":"t/a","reason":"killed by signal #","status":"fail"}\n'}
+LIMIT = {"rc": -9, "timed_out": True, "results": None}
+UNREACHED = {"unreached": True}
+
+
+class KillGroupTest(unittest.TestCase):
+    def group(self, plan, mutants, tests, prior=None, stop="assert", index=None):
+        """Run kill_group with PLAN = {test: {id: run}} in place of the binaries; returns (out, the starts made)."""
+        starts = []
+
+        def fake(_tool, binary, wanted):
+            starts.append((binary, [mid for _, mid in wanted]))
+            return {mid: plan[binary][mid] for _, mid in wanted}, PASS, {"binary_wall_ms": 1, "runs": {}}
+
+        saved, runner.run_test = runner.run_test, fake
+        try:
+            index = index if index is not None else {mid: n for n, mid in enumerate(mutants, 1)}
+            out, _ = runner.kill_group(tool, stop, mutants, index, [(t, t) for t in tests], prior or {})
+        finally:
+            runner.run_test = saved
+        return out, starts
+
+    def test_a_failed_check_stops_the_later_tests_of_that_mutant_only(self):
+        plan = {"t1": {"a": PASS, "b": FAIL}, "t2": {"a": FAIL}, "t3": {}}
+        out, starts = self.group(plan, ["a", "b"], ["t1", "t2", "t3"])
+        self.assertEqual(out["runs"]["a"], {"t1": PASS, "t2": FAIL, "t3": {"killed_by": "t2"}})
+        self.assertEqual(out["runs"]["b"], {"t1": FAIL, "t2": {"killed_by": "t1"}, "t3": {"killed_by": "t1"}})
+        self.assertEqual((out["killed"], out["state"]), ({"a": "t2", "b": "t1"}, {"a": "assert", "b": "assert"}))
+        # t2 is started for `a` alone, and t3, which no open mutant needs, is not started: no baseline of it
+        self.assertEqual(starts, [("t1", ["a", "b"]), ("t2", ["a"])])
+        self.assertEqual(sorted(out["baseline"]), ["t1", "t2"])
+
+    def test_a_crash_or_a_run_stopped_at_a_limit_does_not_stop(self):
+        plan = {"t1": {"a": CRASH, "b": LIMIT}, "t2": {"a": PASS, "b": FAIL}}
+        out, starts = self.group(plan, ["a", "b"], ["t1", "t2"])
+        self.assertEqual(starts, [("t1", ["a", "b"]), ("t2", ["a", "b"])])
+        self.assertEqual((out["killed"], out["state"]), ({"b": "t2"}, {"a": "crash", "b": "assert"}))
+        out, _ = self.group({"t1": {"a": LIMIT}, "t2": {"a": PASS}}, ["a"], ["t1", "t2"])
+        self.assertEqual((out["killed"], out["state"]), ({}, {"a": "crash"}))
+
+    def test_a_test_that_does_not_reach_the_mutant_is_not_a_run_and_not_a_kill(self):
+        out, _ = self.group({"t1": {"a": UNREACHED}, "t2": {"a": UNREACHED}}, ["a"], ["t1", "t2"])
+        self.assertEqual(out["runs"]["a"], {"t1": UNREACHED, "t2": UNREACHED})
+        self.assertEqual((out["killed"], out["state"]), ({}, {"a": "pass"}))
+
+    def test_a_kill_of_the_group_before_skips_every_test_and_the_state_is_carried(self):
+        prior = {"killed": {"a": "t0", "zz": "t0"}, "state": {"a": "assert", "b": "crash", "c": "pass"}}
+        plan = {"t1": {"b": PASS, "c": PASS}, "t2": {"b": PASS, "c": PASS}}
+        out, starts = self.group(plan, ["a", "b", "c"], ["t1", "t2"], prior)
+        self.assertEqual(out["runs"]["a"], {"t1": {"killed_by": "t0"}, "t2": {"killed_by": "t0"}})
+        self.assertEqual(starts, [("t1", ["b", "c"]), ("t2", ["b", "c"])])
+        self.assertEqual((out["killed"], out["state"]), ({"a": "t0"}, {"a": "assert", "b": "crash", "c": "pass"}))
+        # all killed before: nothing is started at all
+        out, starts = self.group({}, ["a"], ["t1", "t2"], {"killed": {"a": "t0"}, "state": {"a": "assert"}})
+        self.assertEqual((starts, out["baseline"]), ([], {}))
+
+    def test_without_the_stop_rule_everything_runs_and_the_state_is_still_kept(self):
+        plan = {"t1": {"a": FAIL}, "t2": {"a": FAIL}}
+        out, starts = self.group(plan, ["a"], ["t1", "t2"], {"killed": {"a": "t0"}, "state": {"a": "assert"}}, stop="never")
+        self.assertEqual(out["runs"]["a"], {"t1": FAIL, "t2": FAIL})
+        self.assertEqual((out["killed"], out["state"], len(starts)), ({}, {"a": "assert"}, 2))
+
+    def test_a_mutant_that_is_in_no_schema_gets_no_runs_here(self):
+        out, starts = self.group({"t1": {"a": PASS}}, ["a", "outside"], ["t1"], index={"a": 7})
+        self.assertEqual((sorted(out["runs"]), out["state"], starts), (["a"], {"a": "pass"}, [("t1", ["a"])]))
+
+    def test_the_stop_is_the_one_v1_makes(self):
+        for record, stops in ((PASS, False), (FAIL, True), (CRASH, False), (LIMIT, False),
+                              (dict(FAIL, rc=0), False), (dict(FAIL, timed_out=True), False)):
+            self.assertEqual(tool.stop_kill(record), stops)
+            out, _ = self.group({"t1": {"a": record}, "t2": {"a": PASS}}, ["a"], ["t1", "t2"])
+            self.assertEqual("killed_by" in out["runs"]["a"]["t2"], stops)
+
+
+class StatusTest(unittest.TestCase):
+    def read(self, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "status.txt")
+            with open(path, "w", encoding="ascii") as handle:
+                handle.write(text)
+            return runner.read_status(path)
+
+    def test_lines(self):
+        self.assertEqual(self.read("baseline 0 0 12 3\nab12 unreached\ncd34 -1 1 600 510\n"),
+                         {"baseline": (0, 0, 12, 3), "ab12": None, "cd34": (-1, 1, 600, 510)})
+
+    def test_a_mutant_named_twice_or_a_broken_line_is_an_error(self):
+        for text in ("a 0 0 1 1\na unreached\n", "a 0 0 1\n", "a reached\n"):
+            with self.assertRaises(SystemExit):
+                self.read(text)
+
+    def test_the_tables_give_each_mutant_one_index(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = []
+            for n, entries in enumerate(([{"id": "a", "index": 1}], [{"id": "b", "index": 2}], [{"id": "a", "index": 3}])):
+                paths.append(os.path.join(tmp, "t%d.json" % n))
+                runner.write_json(paths[-1], {"entries": entries})
+            self.assertEqual(runner.schema_index(paths[:2]), {"a": 1, "b": 2})
+            with self.assertRaises(SystemExit):
+                runner.schema_index(paths)
+
+
+if __name__ == "__main__":
+    unittest.main()

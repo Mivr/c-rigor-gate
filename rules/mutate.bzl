@@ -683,10 +683,12 @@ mutate_helpers = struct(
     label_text = _label_text,
     link_inputs = _link_inputs,
     link_run = _link_run,
+    link_run_batch = _link_run_batch,
     objects = _objects,
     python = _python,
     run_compile = _run_compile,
     system_lib_flags = _system_lib_flags,
+    test_groups = _test_groups,
     test_key = _test_key,
     test_order = _test_order,
 )

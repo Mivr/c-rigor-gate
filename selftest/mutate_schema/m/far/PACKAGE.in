@@ -1,0 +1,2 @@
+# `c_test` takes no visibility, and the mutants targets of //selftest/scratch_mutsch/m name this package's test.
+package(visibility = ["PUBLIC"])

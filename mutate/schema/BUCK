@@ -4,8 +4,8 @@ load("@gate//rules:c.bzl", "c_library")
 
 c_library(
     name = "schema_rt",
-    srcs = ["schema_rt.c"],
-    headers = ["schema_rt.h"],
+    srcs = ["schema_rt.c", "schema_tree.c"],
+    headers = ["schema_rt.h", "schema_tree.h"],
     visibility = ["PUBLIC"],
 )
 

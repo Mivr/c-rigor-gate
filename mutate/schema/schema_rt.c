@@ -4,30 +4,45 @@
  * (__real_main) with the arguments that are not ours:
  *
  *   (none of ours)                                   run the real main once, nothing active
- *   --rigor-mode reach --rigor-reach FILE            run it once with no mutant active; the sites that ran are
- *                                                    written to FILE, one index per line (the bitmap is shared memory,
- *                                                    because ctest runs every test in a forked child)
+ *   --rigor-mode reach --rigor-reach FILE --rigor-dir DIR
+ *                                                    the unmutated run alone, as the first step of `kill` below; the
+ *                                                    sites that ran are written to FILE, one index per line (the
+ *                                                    bitmap is shared memory, because ctest runs every test in a
+ *                                                    forked child)
  *   --rigor-mode kill --rigor-list FILE --rigor-dir DIR
- *                                                    FILE has one "INDEX NAME" per line. A baseline run with no
- *                                                    mutant first fixes the limit clamp(20 x its wall time, 5 s,
- *                                                    180 s) (a baseline that timed out: 180 s, T122); then for each
- *                                                    line: fork, activate INDEX in the child, run the real main with
- *                                                    `--out DIR/NAME.res`, wait under the limit, write "RC TIMEDOUT"
- *                                                    to DIR/NAME.st (RC is the exit status, -1 if it died of a signal;
- *                                                    TIMEDOUT is 1 when the process group was killed at the limit).
+ *                                                    FILE has one "INDEX NAME" per line. First the real main runs
+ *                                                    once in a child with no mutant active (`--out DIR/baseline.res`):
+ *                                                    it records which sites this test executes and how much CPU and
+ *                                                    wall time the unmutated run takes, which fixes the limits of
+ *                                                    this invocation (below). Then, per line, in the order of the
+ *                                                    file: a mutant whose site the baseline did not execute is not
+ *                                                    run (`unreached`); any other is run in a forked child with INDEX
+ *                                                    active and `--out DIR/NAME.res`. One line per run is appended to
+ *                                                    DIR/status.txt: "NAME RC TIMEDOUT WALL_MS CPU_MS" (the baseline's
+ *                                                    NAME is "baseline") or "NAME unreached". RC is the exit status, -1
+ *                                                    if the child died of a signal; TIMEDOUT is 0, 1 (CPU limit) or
+ *                                                    2 (wall-clock backstop).
+ *
+ * Limits (T142). CPU: clamp(20 x the baseline's CPU time, 0.5 s, 180 s), summed over every process of the mutant.
+ * Wall-clock backstop, for a mutant that sleeps: clamp(max(20 x the baseline's wall time, 4 x the CPU limit), 30 s,
+ * 180 s). A baseline that itself ran into its limit (180 s of either) gives both their maximum. At a limit, and after
+ * every run that ended by itself, every descendant is killed and reaped (schema_tree.c), whatever process group or
+ * session it is in: no process of one mutant runs beside the next, none outlives this process.
  *
  * The ctest resource limits (RLIMIT_FSIZE, RLIMIT_CPU, RLIMIT_NOFILE, scratch quota) are set by the real main in each
- * child. No allocation: static buffers, and one anonymous shared mapping in reach mode.
+ * child. No allocation: static buffers, and one anonymous shared mapping for the reach bitmap.
  */
 #define _GNU_SOURCE
 #include "schema_rt.h"
+#include "schema_tree.h"
 
 #include <errno.h>
-#include <signal.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/resource.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -40,11 +55,16 @@ enum {
     ARGS_MAX = 32,
     PATH_MAX_LEN = 4096,
     LIST_CAP = 1 << 22,
-    BASE_MS_PER_RUN = 20,
-    LIMIT_MIN_MS = 5000,
-    LIMIT_MAX_MS = 180000,
-    POLL_MIN_US = 100,
-    POLL_MAX_US = 4000,
+    LINE_CAP = 256,
+    LIMIT_FACTOR = 20,       /* a mutant may use this many times the baseline's time */
+    CPU_MIN_MS = 500,
+    CPU_MAX_MS = 180000,
+    WALL_PER_CPU = 4,        /* the backstop is at least this many times the CPU limit ... */
+    WALL_MIN_MS = 30000,     /* ... and never below this: only a mutant that sleeps gets here */
+    WALL_MAX_MS = 180000,    /* the most a whole test binary may run (v1's RUN_TIMEOUT_SECONDS) */
+    CHECK_MIN_MS = 5,        /* the CPU time of a running mutant is read at most this often */
+    TIMED_OUT_CPU = 1,
+    TIMED_OUT_WALL = 2,
     EXIT_RT = 2
 };
 
@@ -59,6 +79,7 @@ static unsigned char g_idle_map[RIGOR_SCHEMA_MAX]; /* where hits go when nobody 
 static char g_list[LIST_CAP];
 static char g_res[PATH_MAX_LEN];  /* path buffers are static: the sealed frame limit is 512 bytes */
 static char g_st[PATH_MAX_LEN];
+static char g_line[LINE_CAP];
 static char *g_rest[ARGS_MAX + 3];
 static int g_nrest;
 
@@ -113,6 +134,20 @@ static long now_ms(void) {
     return (long)ts.tv_sec * 1000L + (long)(ts.tv_nsec / 1000000L);
 }
 
+/* CPU ms of every child this process has reaped so far, their own reaped children included. */
+static long reaped_cpu_ms(void) {
+    struct rusage ru;
+    if (getrusage(RUSAGE_CHILDREN, &ru) != 0) {
+        return -1;
+    }
+    return (long)(ru.ru_utime.tv_sec + ru.ru_stime.tv_sec) * 1000L +
+           (long)((ru.ru_utime.tv_usec + ru.ru_stime.tv_usec) / 1000L);
+}
+
+static long clamp(long v, long lo, long hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
 static int write_reach(const char *path, const unsigned char *map) {
     FILE *f = fopen(path, "w");
     if (f == NULL) {
@@ -130,22 +165,6 @@ static int write_reach(const char *path, const unsigned char *map) {
     return bad ? -1 : 0;
 }
 
-static int run_reach(const rt_opts_t *o) {
-    void *map;
-    int rc;
-    if (o->reach == NULL) {
-        return EXIT_RT;
-    }
-    map = mmap(NULL, RIGOR_SCHEMA_MAX, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
-    if (map == MAP_FAILED) {
-        return EXIT_RT;
-    }
-    rigor_reach = (unsigned char *)map;
-    rigor_active = 0;
-    rc = __real_main(g_nrest, g_rest);
-    return write_reach(o->reach, (const unsigned char *)map) != 0 ? EXIT_RT : rc;
-}
-
 static int out_path(char *buf, size_t cap, const char *dir, const char *name, const char *ext) {
     int n = snprintf(buf, cap, "%s/%s.%s", dir, name, ext);
     return (n < 0 || (size_t)n >= cap) ? -1 : 0;
@@ -161,96 +180,125 @@ _Noreturn static void child_run(int index, char *res) {
     args[n++] = (char *)"--out";
     args[n++] = res;
     args[n] = NULL;
-    if (setpgid(0, 0) != 0) {
+    if (rigor_tree_child() != 0 || setpgid(0, 0) != 0) {
         _exit(EXIT_RT);
     }
     rigor_active = index;
     exit(__real_main(n, args));
 }
 
-static void nap(long us) {
-    struct timespec ts;
-    ts.tv_sec = 0;
-    ts.tv_nsec = us * 1000L;
-    (void)nanosleep(&ts, NULL); /* an interrupted sleep only makes the next poll earlier */
-}
+typedef struct {
+    long cpu_ms;  /* CPU limit of the whole process tree */
+    long wall_ms; /* wall-clock backstop */
+} limits_t;
 
-/* Wait for pid until limit_ms; kill its process group at the limit. 0 when reaped, -1 on a wait error. */
-static int wait_limit(pid_t pid, long limit_ms, int *status, int *timed_out) {
+typedef struct {
+    int rc;        /* exit status, -1 when the child died of a signal or was killed at a limit */
+    int timed_out; /* 0, TIMED_OUT_CPU or TIMED_OUT_WALL */
+    long wall_ms;
+    long cpu_ms;
+} run_t;
+
+/* Waits for pid under the limits. 0: reaped by itself (status set); 1: a limit was reached (out->timed_out says which,
+ * the tree is still alive); -1: error. The CPU time of the tree is read when half of what is left of the limit has
+ * passed on the wall clock (a single-threaded mutant cannot have used it up before), so a run that ends by itself in
+ * less than half the limit never costs a look at /proc. */
+static int wait_limits(pid_t pid, const limits_t *lim, int *status, run_t *out) {
     long start = now_ms();
-    long us = POLL_MIN_US;
-    *timed_out = 0;
+    long check_at = lim->cpu_ms / 2;
     for (;;) {
+        long elapsed;
+        long used = 0;
         pid_t r = waitpid(pid, status, WNOHANG);
         if (r == pid) {
             return 0;
         }
-        if (r < 0 && errno != EINTR) {
+        if ((r < 0 && errno != EINTR) || start < 0) {
             return -1;
         }
-        if (start < 0 || now_ms() - start >= limit_ms) {
-            *timed_out = 1;
-            if (kill(-pid, SIGKILL) != 0 && kill(pid, SIGKILL) != 0) {
+        elapsed = now_ms() - start;
+        if (elapsed >= lim->wall_ms) {
+            out->timed_out = TIMED_OUT_WALL;
+            return 1;
+        }
+        if (elapsed >= check_at) {
+            if (rigor_tree_cpu_ms(&used) != 0) {
                 return -1;
             }
-            return waitpid(pid, status, 0) == pid ? 0 : -1;
+            if (used >= lim->cpu_ms) {
+                out->timed_out = TIMED_OUT_CPU;
+                return 1;
+            }
+            check_at = elapsed + clamp((lim->cpu_ms - used) / 2, CHECK_MIN_MS, lim->cpu_ms);
         }
-        nap(us);
-        us = us * 2 > POLL_MAX_US ? POLL_MAX_US : us * 2;
+        rigor_tree_nap(clamp(check_at, 0, lim->wall_ms) - elapsed);
     }
 }
 
-/* One run of the real main with mutant `index` active (0: none). rc: exit status or -1; wall in ms. */
-static int run_one(int index, char *res, long limit_ms, int *rc, int *timed_out, long *wall) {
+/* One run of the real main with mutant `index` active (0: none). No descendant is left when it returns 0. */
+static int run_one(int index, char *res, const limits_t *lim, run_t *out) {
     int status = 0;
+    int waited;
     long start = now_ms();
+    long cpu0 = reaped_cpu_ms();
     pid_t pid = fork();
-    if (pid < 0) {
+    if (pid < 0 || cpu0 < 0) {
         return -1;
     }
     if (pid == 0) {
         child_run(index, res);
     }
-    if (setpgid(pid, pid) != 0 && errno != EACCES && errno != ESRCH) {
+    out->timed_out = 0;
+    waited = wait_limits(pid, lim, &status, out);
+    if (rigor_tree_reap() != 0 || waited < 0) { /* always: also the orphans of a run that ended by itself */
         return -1;
     }
-    if (wait_limit(pid, limit_ms, &status, timed_out) != 0) {
-        return -1;
-    }
-    *rc = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
-    *wall = now_ms() - start;
+    out->rc = (waited == 0 && WIFEXITED(status)) ? WEXITSTATUS(status) : -1;
+    out->wall_ms = now_ms() - start;
+    out->cpu_ms = reaped_cpu_ms() - cpu0;
     return 0;
 }
 
-static int write_status(const char *dir, const char *name, int rc, int timed_out) {
-    FILE *f;
-    int bad;
-    if (out_path(g_st, sizeof g_st, dir, name, "st") != 0 || (f = fopen(g_st, "w")) == NULL) {
+static int append_status(const char *dir, const char *line) {
+    size_t len = strlen(line);
+    int fd;
+    ssize_t n;
+    if (out_path(g_st, sizeof g_st, dir, "status", "txt") != 0) {
         return -1;
     }
-    bad = fprintf(f, "%d %d\n", rc, timed_out) < 0;
-    return (fclose(f) != 0 || bad) ? -1 : 0;
+    fd = open(g_st, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0600); /* closed again before the next fork */
+    if (fd < 0) {
+        return -1;
+    }
+    n = write(fd, line, len);
+    return (close(fd) != 0 || n != (ssize_t)len) ? -1 : 0;
 }
 
-static int baseline_limit(const char *dir, long *limit_ms) {
-    int rc = 0;
-    int timed_out = 0;
-    long wall = 0;
-    if (out_path(g_res, sizeof g_res, dir, "baseline", "res") != 0 ||
-        run_one(0, g_res, LIMIT_MAX_MS, &rc, &timed_out, &wall) != 0) {
+static int status_run(const char *dir, const char *name, const run_t *run) {
+    int n = snprintf(g_line, sizeof g_line, "%s %d %d %ld %ld\n", name, run->rc, run->timed_out, run->wall_ms,
+                     run->cpu_ms);
+    return (n < 0 || (size_t)n >= sizeof g_line) ? -1 : append_status(dir, g_line);
+}
+
+/* The unmutated run of this invocation: its reach goes to `map`, its times fix `lim`. */
+static int baseline(const char *dir, unsigned char *map, limits_t *lim) {
+    const limits_t most = {CPU_MAX_MS, WALL_MAX_MS};
+    run_t run = {0, 0, 0, 0};
+    rigor_reach = map;
+    if (out_path(g_res, sizeof g_res, dir, "baseline", "res") != 0 || run_one(0, g_res, &most, &run) != 0) {
         return -1;
     }
-    *limit_ms = BASE_MS_PER_RUN * wall;
-    if (timed_out) {
-        *limit_ms = LIMIT_MAX_MS;
+    rigor_reach = g_idle_map; /* the mutant runs must not add to what the baseline reached */
+    *lim = most;
+    if (!run.timed_out) {
+        lim->cpu_ms = clamp(LIMIT_FACTOR * run.cpu_ms, CPU_MIN_MS, CPU_MAX_MS);
+        lim->wall_ms = LIMIT_FACTOR * run.wall_ms;
+        if (lim->wall_ms < WALL_PER_CPU * lim->cpu_ms) {
+            lim->wall_ms = WALL_PER_CPU * lim->cpu_ms;
+        }
+        lim->wall_ms = clamp(lim->wall_ms, WALL_MIN_MS, WALL_MAX_MS);
     }
-    if (*limit_ms < LIMIT_MIN_MS) {
-        *limit_ms = LIMIT_MIN_MS;
-    }
-    if (*limit_ms > LIMIT_MAX_MS) {
-        *limit_ms = LIMIT_MAX_MS;
-    }
-    return 0;
+    return status_run(dir, "baseline", &run);
 }
 
 static int load_list(const char *path, size_t *len) {
@@ -285,47 +333,71 @@ static int valid_name(const char *s) {
     return 1;
 }
 
-/* Runs the mutant of one list line "INDEX NAME". */
-static int kill_line(char *line, const char *dir, long limit_ms) {
+/* Runs the mutant of one list line "INDEX NAME", or says that the baseline did not reach it. */
+static int kill_line(char *line, const char *dir, const unsigned char *map, const limits_t *lim) {
     char *end = NULL;
     char *name;
     long index = strtol(line, &end, 10);
-    int rc = 0;
-    int timed_out = 0;
-    long wall = 0;
+    run_t run = {0, 0, 0, 0};
     if (end == line || *end != ' ' || index < 1 || index >= RIGOR_SCHEMA_MAX) {
         return -1;
     }
     name = end + 1;
-    if (!valid_name(name) || out_path(g_res, sizeof g_res, dir, name, "res") != 0) {
+    if (!valid_name(name) || strcmp(name, "baseline") == 0 || strcmp(name, "status") == 0) {
         return -1;
     }
-    if (run_one((int)index, g_res, limit_ms, &rc, &timed_out, &wall) != 0) {
+    if (map[index] == 0) {
+        int n = snprintf(g_line, sizeof g_line, "%s unreached\n", name);
+        return (n < 0 || (size_t)n >= sizeof g_line) ? -1 : append_status(dir, g_line);
+    }
+    if (out_path(g_res, sizeof g_res, dir, name, "res") != 0 || run_one((int)index, g_res, lim, &run) != 0) {
         return -1;
     }
-    return write_status(dir, name, rc, timed_out);
+    return status_run(dir, name, &run);
 }
 
-static int run_kill(const rt_opts_t *o) {
-    long limit_ms = 0;
-    size_t len = 0;
-    char *line;
-    if (o->list == NULL || o->dir == NULL || load_list(o->list, &len) != 0 || baseline_limit(o->dir, &limit_ms) != 0) {
-        return EXIT_RT;
-    }
-    line = g_list;
+static int kill_lines(const char *dir, const unsigned char *map, const limits_t *lim) {
+    char *line = g_list;
     while (*line != '\0') {
         char *nl = strchr(line, '\n');
         if (nl != NULL) {
             *nl = '\0';
         }
-        if (*line != '\0' && kill_line(line, o->dir, limit_ms) != 0) {
-            return EXIT_RT;
+        if (*line != '\0' && kill_line(line, dir, map, lim) != 0) {
+            return -1;
         }
         if (nl == NULL) {
             break;
         }
         line = nl + 1;
+    }
+    return 0;
+}
+
+/* Both modes: the baseline in a child; then the reach file (`reach`) or the mutants of the list (`kill`). */
+static int run_mode(const rt_opts_t *o, int kill_mode) {
+    limits_t lim = {0, 0};
+    size_t len = 0;
+    void *map;
+    int bad;
+    if (o->dir == NULL || (kill_mode ? o->list : o->reach) == NULL || rigor_tree_init() != 0) {
+        return EXIT_RT;
+    }
+    if (kill_mode && load_list(o->list, &len) != 0) {
+        return EXIT_RT;
+    }
+    map = mmap(NULL, RIGOR_SCHEMA_MAX, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    if (map == MAP_FAILED) {
+        return EXIT_RT;
+    }
+    bad = baseline(o->dir, (unsigned char *)map, &lim) != 0;
+    if (!bad && kill_mode) {
+        bad = kill_lines(o->dir, (const unsigned char *)map, &lim) != 0;
+    } else if (!bad) {
+        bad = write_reach(o->reach, (const unsigned char *)map) != 0;
+    }
+    if (rigor_tree_reap() != 0 || bad) { /* an error above must not leave a process behind either */
+        return EXIT_RT;
     }
     return 0;
 }
@@ -339,7 +411,7 @@ int __wrap_main(int argc, char **argv) {
         return __real_main(g_nrest, g_rest);
     }
     if (strcmp(o.mode, "reach") == 0) {
-        return run_reach(&o);
+        return run_mode(&o, 0);
     }
-    return strcmp(o.mode, "kill") == 0 ? run_kill(&o) : EXIT_RT;
+    return strcmp(o.mode, "kill") == 0 ? run_mode(&o, 1) : EXIT_RT;
 }

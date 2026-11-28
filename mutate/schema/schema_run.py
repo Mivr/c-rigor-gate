@@ -1,19 +1,42 @@
 #!/usr/bin/env python3
-"""Run actions of the schema mutation engine (T124): the `reach` and `kill` modes of a linked test binary. stdlib only.
+"""Run actions of the schema mutation engine (T124, T142): linked test binaries in their `reach` and `kill` modes.
+Python 3 stdlib only.
 
     schema_run.py reach --tool TOOL.PY --binary BIN --out F
-        Run `BIN --seed 1 --out RESULTS --rigor-mode reach --rigor-reach REACH` once (no mutant active) and write
+        Run `BIN --seed 1 --rigor-mode reach ...` (schema_rt.c: the test once, in a child, no mutant active) and write
         {"record": {"rc", "timed_out", "results"}, "reached": [index, ...]}. The record is the one `tool.py linkrun`
         writes for an unmutated run (same normalisation), so it can be compared with the baseline's.
-    schema_run.py kill --tool TOOL.PY --binary BIN --mutants F --out F
-        F is a JSON list of {"index", "id"}. The binary runs every mutant in a forked child (schema_rt.c) and the
-        action writes {"records": {id: {"rc", "timed_out", "results"}}}, one record per mutant, normalised exactly as
-        `tool.py linkrun` normalises a run of a relinked mutant.
+    schema_run.py kill-group --tool TOOL.PY [--stop-on assert|never] --mutants F [--table F]... [--prior F]
+                             --test NAME BIN [--test NAME BIN]... --out F --timing F
+        One batch of mutants against one group of tests (T142), the shape of v1's `tool.py linkrun-batch`. `--mutants`
+        is a JSON list of mutant ids, the tables (`schema.py generate`) say which of them are in a schema and under
+        which index; the others are left to the caller (they get no runs here). The tests run in the order given.
+        For each test, the binary is started once (schema_rt.c, mode `kill`) with the mutants that are still open: it
+        runs itself unmutated (the baseline of this action: the sites the test executes, and the CPU and wall time
+        that fix the limits), then every open mutant the test reaches, each in a forked child. OUT gets
+            {"runs": {id: {test: run}}, "killed": {id: test}, "state": {id: S}, "baseline": {test: record}}
+        where a run is the record `tool.py linkrun` writes ({"rc", "timed_out", "results"}), {"unreached": true} (the
+        test does not execute the mutated site, so the run was not made: it would be the baseline's), or
+        {"killed_by": TEST}.
+        Stop at the first kill, with v1's meaning (T121): once a run of the mutant failed a check (`tool.stop_kill`:
+        rc 1 and a failed-check line; with `--stop-on never` nothing counts) its later tests are not run and get
+        {"killed_by": TEST}. A crash or a timeout does not stop. `--prior` is the OUT of the group before for the
+        same batch: a mutant it lists under "killed" gets {"killed_by": ...} for every test here. A test no open
+        mutant needs is not started at all (no baseline entry for it). A skipped run is never a pass.
+        "state" sums up the runs so far, the groups before included: "assert" (a run failed a check), else "crash"
+        (a run did not pass: a crash, a timeout, a failure that is not a check), else "pass". The rule only uses it to
+        choose the mutants that go through the v1 path; the report classifies from the records themselves.
+        TIMING (never read by another action; wall and CPU times are not part of any record) gets the times of every
+        run made, for measurements.
+    Both commands fail if a process they started is still alive when the binary has returned (the runtime kills and
+    reaps the whole tree of every mutant; this is the check that it did).
 
-`TOOL.PY` is mutate/tool.py: its `normalise_*` functions are the single definition of what a stored record is.
+`TOOL.PY` is mutate/tool.py: its `normalise_*` and `stop_kill` functions are the single definition of what a stored
+record is and of what stops a mutant's runs.
 """
 
 import argparse
+import ctypes
 import importlib.util
 import json
 import os
@@ -21,8 +44,10 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 
 RUN_TIMEOUT_SECONDS = 180  # the reach run is the unmutated baseline: the same cap as v1's baseline runs
+PR_SET_CHILD_SUBREAPER = 36
 
 
 def load_tool(path):
@@ -30,6 +55,11 @@ def load_tool(path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def read_json(path):
+    with open(path, "rb") as handle:
+        return json.loads(handle.read())
 
 
 def write_json(path, obj):
@@ -47,16 +77,88 @@ def record_of(tool, rc, timed_out, results_path):
             "results": None if text is None else tool.normalise_results(text)}
 
 
+def become_subreaper():
+    """Orphans of what this process starts become its children, so `descendants` can find them."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    if libc.prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) != 0:
+        sys.exit("schema_run.py: prctl(PR_SET_CHILD_SUBREAPER) failed: errno %d" % ctypes.get_errno())
+
+
+def descendants():
+    """The pids of every live process whose parent chain reaches this one (zombies included), from /proc."""
+    parent = {}
+    for name in os.listdir("/proc"):
+        if not name.isdigit():
+            continue
+        try:
+            with open("/proc/%s/stat" % name, "rb") as handle:
+                text = handle.read().decode("ascii", "replace")
+        except OSError:
+            continue  # gone meanwhile
+        parent[int(name)] = int(text[text.rindex(")") + 1:].split()[1])
+    me, found = os.getpid(), set()
+    grown = True
+    while grown:
+        grown = False
+        for pid, ppid in parent.items():
+            if pid not in found and (ppid == me or ppid in found):
+                found.add(pid)
+                grown = True
+    return sorted(found)
+
+
+def kill_leftovers():
+    """Kill and reap every descendant; the number that had to be killed (0 when the runtime did its job)."""
+    left = descendants()
+    count, deadline = len(left), time.monotonic() + 30
+    while left and time.monotonic() < deadline:
+        for pid in left:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        try:
+            while os.waitpid(-1, os.WNOHANG)[0] != 0:
+                pass
+        except ChildProcessError:
+            pass
+        time.sleep(0.01)
+        left = descendants()
+    return count if not left else -1
+
+
 def run_group(command, limit):
-    """Run COMMAND in its own session; (rc, timed_out). The whole group is killed at the limit."""
+    """Run COMMAND in its own session; (rc, timed_out). The whole group is killed at the limit. Afterwards no
+    process it started may be alive: anything left is killed, and that is an error of the action."""
     process = subprocess.Popen(command, start_new_session=True, stdin=subprocess.DEVNULL,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
-        return process.wait(timeout=limit), False
+        rc, timed_out = process.wait(timeout=limit), False
     except subprocess.TimeoutExpired:
         os.killpg(process.pid, signal.SIGKILL)
         process.wait()
-        return -signal.SIGKILL, True
+        rc, timed_out = -signal.SIGKILL, True
+    left = kill_leftovers()
+    if left != 0 and not timed_out:
+        sys.exit("schema_run.py: %s process(es) outlived %s" % ("some" if left < 0 else left, os.path.basename(command[0])))
+    return rc, timed_out
+
+
+def read_status(path):
+    """{name: None (unreached) or (rc, timed_out kind, wall ms, cpu ms)} of a status file of the runtime."""
+    found = {}
+    with open(path, encoding="ascii") as handle:
+        for line in handle.read().splitlines():
+            words = line.split(" ")
+            if words[0] in found:
+                sys.exit("schema_run.py: two status lines for %s" % words[0])
+            if words[1:] == ["unreached"]:
+                found[words[0]] = None
+            elif len(words) == 5:
+                found[words[0]] = tuple(int(word) for word in words[1:])
+            else:
+                sys.exit("schema_run.py: bad status line %r" % line)
+    return found
 
 
 def cmd_reach(argv):
@@ -65,55 +167,119 @@ def cmd_reach(argv):
         parser.add_argument("--" + name, required=True)
     args = parser.parse_args(argv)
     tool = load_tool(args.tool)
+    become_subreaper()
     with tempfile.TemporaryDirectory(prefix="reach-") as scratch:
-        results, reach = os.path.join(scratch, "results.jsonl"), os.path.join(scratch, "reach.txt")
-        rc, timed_out = run_group([args.binary, "--seed", "1", "--out", results, "--rigor-mode", "reach",
-                                   "--rigor-reach", reach], RUN_TIMEOUT_SECONDS)
-        reached = []
-        if rc in (0, 1) and not timed_out and not os.path.isfile(reach):
-            sys.exit("schema_run.py: the binary finished but wrote no reach file (is it linked with the runtime?)")
-        if os.path.isfile(reach):
-            with open(reach, encoding="ascii") as handle:
-                reached = sorted(int(line) for line in handle.read().split())
-        record = record_of(tool, rc, timed_out, results)
+        reach = os.path.join(scratch, "reach.txt")
+        rc, timed_out = run_group([args.binary, "--seed", "1", "--rigor-mode", "reach", "--rigor-reach", reach,
+                                   "--rigor-dir", scratch], 2 * RUN_TIMEOUT_SECONDS)
+        if rc != 0 or timed_out:
+            sys.exit("schema_run.py: the reach run of %s failed (rc %d, timed out %s): is it linked with the runtime?"
+                     % (args.binary, rc, timed_out))
+        status = read_status(os.path.join(scratch, "status.txt"))
+        if set(status) != {"baseline"} or status["baseline"] is None:
+            sys.exit("schema_run.py: bad status of the reach run: %r" % sorted(status))
+        with open(reach, encoding="ascii") as handle:
+            reached = sorted(int(line) for line in handle.read().split())
+        mrc, kind = status["baseline"][:2]
+        record = record_of(tool, mrc, kind != 0, os.path.join(scratch, "baseline.res"))
     write_json(args.out, {"record": record, "reached": reached})
 
 
-def read_status(path):
-    with open(path, encoding="ascii") as handle:
-        rc, timed_out = handle.read().split()
-    return int(rc), timed_out == "1"
-
-
-def cmd_kill(argv):
-    parser = argparse.ArgumentParser(allow_abbrev=False)
-    for name in ("tool", "binary", "mutants", "out"):
-        parser.add_argument("--" + name, required=True)
-    args = parser.parse_args(argv)
-    tool = load_tool(args.tool)
-    with open(args.mutants, "rb") as handle:
-        mutants = json.loads(handle.read())
+def run_test(tool, binary, wanted):
+    """Start BINARY once for the mutants WANTED ([(index, id)]): ({id: run}, the baseline record, the times)."""
     with tempfile.TemporaryDirectory(prefix="kill-") as scratch:
         listing = os.path.join(scratch, "list.txt")
         with open(listing, "w", encoding="ascii") as handle:
-            handle.write("".join("%d %s\n" % (m["index"], m["id"]) for m in mutants))
-        # The binary kills a mutant at its own adaptive limit; this cap only bounds a binary that stopped working.
-        cap = RUN_TIMEOUT_SECONDS * (len(mutants) + 2)
-        rc, timed_out = run_group([args.binary, "--seed", "1", "--rigor-mode", "kill", "--rigor-list", listing,
+            handle.write("".join("%d %s\n" % pair for pair in wanted))
+        # The binary kills a mutant at its own limits; this cap only bounds a binary that stopped working.
+        cap = RUN_TIMEOUT_SECONDS * (len(wanted) + 2)
+        started = time.monotonic()
+        rc, timed_out = run_group([binary, "--seed", "1", "--rigor-mode", "kill", "--rigor-list", listing,
                                    "--rigor-dir", scratch], cap)
         if rc != 0 or timed_out:
-            sys.exit("schema_run.py: the kill run failed (rc %d, timed out %s)" % (rc, timed_out))
-        records = {}
-        for mutant in mutants:
-            status = os.path.join(scratch, mutant["id"] + ".st")
-            if not os.path.isfile(status):
-                sys.exit("schema_run.py: no status for mutant %s: the runtime lost it" % mutant["id"])
-            mrc, mtimed = read_status(status)
-            records[mutant["id"]] = record_of(tool, mrc, mtimed, os.path.join(scratch, mutant["id"] + ".res"))
-    write_json(args.out, {"records": records})
+            sys.exit("schema_run.py: the kill run of %s failed (rc %d, timed out %s)" % (binary, rc, timed_out))
+        status = read_status(os.path.join(scratch, "status.txt"))
+        if set(status) != {"baseline"} | {mid for _, mid in wanted} or status["baseline"] is None:
+            sys.exit("schema_run.py: the runtime lost or invented a mutant: %r" % sorted(status))
+        runs, times = {}, {"binary_wall_ms": int((time.monotonic() - started) * 1000), "runs": {}}
+        for name, state in status.items():
+            if state is None:
+                runs[name] = {"unreached": True}
+                continue
+            mrc, kind, wall, cpu = state
+            runs[name] = record_of(tool, mrc, kind != 0, os.path.join(scratch, name + ".res"))
+            times["runs"][name] = {"wall_ms": wall, "cpu_ms": cpu, "timed_out": kind}
+    base = runs.pop("baseline")
+    return runs, base, times
 
 
-COMMANDS = {"reach": cmd_reach, "kill": cmd_kill}
+def schema_index(tables):
+    """{mutant id: index} of the tables of `schema.py generate`."""
+    index = {}
+    for path in tables:
+        for entry in read_json(path)["entries"]:
+            if entry["id"] in index:
+                sys.exit("schema_run.py: mutant %s is in two tables" % entry["id"])
+            index[entry["id"]] = entry["index"]
+    return index
+
+
+def run_state(tool, run):
+    """'assert' | 'crash' | 'pass' for one run made: what it adds to the mutant's state."""
+    if tool.stop_kill(run):
+        return "assert"
+    return "pass" if run["rc"] == 0 and not run["timed_out"] and run["results"] else "crash"
+
+
+def kill_group(tool, stop, mutants, index, tests, prior):
+    """The body of `kill-group` (see the module text). MUTANTS: ids in order; TESTS: [(name, binary)];
+    PRIOR: the OUT of the group before ({} for the first). Returns (out, timing)."""
+    rank = ("pass", "crash", "assert")
+    mine = [mid for mid in mutants if mid in index]
+    killed = {mid: test for mid, test in prior.get("killed", {}).items() if mid in mine and stop == "assert"}
+    state = {mid: prior.get("state", {}).get(mid, "pass") for mid in mine}
+    runs, baseline, timing = {mid: {} for mid in mine}, {}, {}
+    for name, binary in tests:
+        wanted = [(index[mid], mid) for mid in mine if mid not in killed]
+        made = {}
+        if wanted:
+            made, baseline[name], timing[name] = run_test(tool, binary, wanted)
+        for mid in mine:
+            if mid not in made:
+                runs[mid][name] = {"killed_by": killed[mid]}
+                continue
+            runs[mid][name] = made[mid]
+            if "unreached" in made[mid]:
+                continue
+            state[mid] = max(state[mid], run_state(tool, made[mid]), key=rank.index)
+            if stop == "assert" and tool.stop_kill(made[mid]):
+                killed[mid] = name
+    return {"runs": runs, "killed": killed, "state": state, "baseline": baseline}, timing
+
+
+def cmd_kill_group(argv):
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    for name in ("tool", "mutants", "out", "timing"):
+        parser.add_argument("--" + name, required=True)
+    parser.add_argument("--stop-on", choices=("assert", "never"), default="assert")
+    parser.add_argument("--table", action="append", default=[])
+    parser.add_argument("--prior")
+    parser.add_argument("--test", nargs=2, action="append", default=[], metavar=("NAME", "BINARY"))
+    args = parser.parse_args(argv)
+    if not args.test or len({name for name, _ in args.test}) != len(args.test):
+        sys.exit("schema_run.py: distinct --test names are needed")
+    tool = load_tool(args.tool)
+    become_subreaper()
+    mutants = read_json(args.mutants)
+    if len(set(mutants)) != len(mutants):
+        sys.exit("schema_run.py: a mutant is listed twice")
+    prior = read_json(args.prior) if args.prior else {}
+    out, timing = kill_group(tool, args.stop_on, mutants, schema_index(args.table), args.test, prior)
+    write_json(args.out, out)
+    write_json(args.timing, timing)
+
+
+COMMANDS = {"reach": cmd_reach, "kill-group": cmd_kill_group}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:

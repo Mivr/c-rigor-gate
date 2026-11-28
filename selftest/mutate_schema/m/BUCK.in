@@ -25,12 +25,38 @@ c_test(name = "fold_test", srcs = ["fold_test.c"], deps = [":fold"])
 c_library(name = "hang", srcs = ["hang.c"], headers = ["hang.h"])
 c_test(name = "hang_test", srcs = ["hang_test.c"], deps = [":hang"])
 
+# T142: limits, the process tree, the stop rule, batches (the comments in the sources say what each one is for).
+c_library(name = "doze", srcs = ["doze.c"], headers = ["doze.h"])
+c_test(name = "doze_test", srcs = ["doze_test.c"], deps = [":doze"])
+c_library(name = "brood", srcs = ["brood.c"], headers = ["brood.h"])
+c_test(name = "brood_test", srcs = ["brood_test.c"], deps = [":brood"])
+c_library(name = "second", srcs = ["second.c"], headers = ["second.h"], visibility = ["PUBLIC"])
+c_test(name = "second_a_test", srcs = ["second_a_test.c"], deps = [":second"])
+c_test(name = "second_b_test", srcs = ["second_b_test.c"], deps = [":second"])
+c_test(name = "second_c_test", srcs = ["second_c_test.c"], deps = [":second"])
+
+_SECOND_TESTS = [":second_a_test", ":second_b_test", ":second_c_test", "//selftest/scratch_mutsch/m/far:second_far_test"]
+
+_MODULES = ["elig", "pinned", "weak", "equiv", "multi", "macro", "attr", "lit", "rec", "fold", "hang", "doze", "brood"]
+
 [
     c_mutants(name = m + "_v1", module = ":" + m, tests = [":" + m + "_test"])
-    for m in ["elig", "pinned", "weak", "equiv", "multi", "macro", "attr", "lit", "rec", "fold", "hang"]
+    for m in _MODULES
 ]
 
 [
     c_mutants_schema(name = m + "_schema", module = ":" + m, tests = [":" + m + "_test"])
-    for m in ["elig", "pinned", "weak", "equiv", "multi", "macro", "attr", "lit", "rec", "fold", "hang"]
+    for m in _MODULES
 ]
+
+c_mutants(name = "second_v1", module = ":second", tests = _SECOND_TESTS)
+c_mutants_schema(name = "second_schema", module = ":second", tests = _SECOND_TESTS)
+
+# The same modules cut differently: the mutants of a report must not depend on the batch size (`pinned`: 26 mutants in
+# batches of 4 and of 1000), on the stop rule except for the runs it skips (`second`), or on the confirm mode except
+# for who settles a mutant (`elig`: the schema runs alone, and with the v1 path for the survivors only).
+c_mutants_schema(name = "pinned_schema_b4", module = ":pinned", tests = [":pinned_test"], batch = 4)
+c_mutants_schema(name = "pinned_schema_b1000", module = ":pinned", tests = [":pinned_test"], batch = 1000)
+c_mutants_schema(name = "second_schema_nostop", module = ":second", tests = _SECOND_TESTS, stop_on = "never")
+c_mutants_schema(name = "elig_schema_alone", module = ":elig", tests = [":elig_test"], confirm = "none")
+c_mutants_schema(name = "elig_schema_survivors", module = ":elig", tests = [":elig_test"], confirm = "survivors")

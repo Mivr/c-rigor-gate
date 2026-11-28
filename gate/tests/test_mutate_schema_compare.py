@@ -46,6 +46,9 @@ class ClassTest(unittest.TestCase):
         runs = {"a": run(), "b": run(1, FAIL), "c": run(), "d": {"unreached": True}, "e": run(1, FAIL)}
         self.assertEqual(cmp.saved_runs(["a", "b", "c", "d", "e"], runs), 2)
         self.assertEqual(cmp.saved_runs(["a", "c"], {"a": run(), "c": run()}), 0)
+        stopped = {"a": run(), "b": run(1, FAIL), "c": {"killed_by": "b"}, "d": {"killed_by": "b"}}
+        self.assertEqual(cmp.saved_runs(["a", "b", "c", "d"], stopped), 0)   # T142: with the stop rule none is made
+        self.assertEqual(cmp.classify(stopped), "killed-assert")
 
 
 def v1_mutant(mid, runs, o0=None, hash_="h", file="m.c"):
@@ -97,50 +100,102 @@ class CompareTest(unittest.TestCase):
         second = v1_mutant("b", {"t": run(1, FAIL)}, o0="y", hash_="same")
         self.assertEqual(cmp.folded_live(dict(V1, mutants=[first, second])), {("m.c", "b")})
 
-    def test_only_eligible_mutants_are_compared_and_a_missing_v1_run_is_unexplained(self):
-        result = self.compare([v1_mutant("a", {"t": run()})], [schema_mutant("a", "survived", status="ineligible"),
-                                                               schema_mutant("zz", "survived")])
+    def test_only_mutants_with_a_class_are_compared_and_a_missing_v1_run_is_unexplained(self):
+        # T142: a mutant outside the schema has a class only when it went through the v1 path (its confirm runs).
+        unclassed = schema_mutant("a", "survived", status="ineligible")
+        del unclassed["class"]
+        result = self.compare([v1_mutant("a", {"t": run()})], [unclassed, schema_mutant("zz", "survived")])
         self.assertEqual((result["compared"], result["unexplained"]), (1, 1))
+        confirmed = dict(schema_mutant("a", "survived", status="ineligible"), confirm={"t": run()})
+        result = self.compare([v1_mutant("a", {"t": run()})], [confirmed])
+        self.assertEqual((result["compared"], result["agree"], result["raw"]["compared"]), (1, 1, 0))
 
 
 class CollectTest(unittest.TestCase):
+    """T142: the manifest names the kill actions by batch and test group, and the v1-path (confirm) runs."""
+
+    def build(self, tmp, kill_groups, confirm=None, live=("a", "b", "c", "d"), batch=("a", "b", "c", "d")):
+        def put(name, obj):
+            path = tmp / name
+            path.write_text(json.dumps(obj), encoding="utf-8")
+            return str(path)
+
+        mutants = [{"id": i, "file": "m.c", "function": "f", "line": n, "operator": "relational", "original": "<",
+                    "replacement": "<="} for n, i in enumerate("abcde", 1)]
+        gen = put("gen.json", {"file": "m.c", "sha256": "x", "mutants": mutants})
+        table = put("table.json", {"live": 4, "eligible": 2, "compiles": 2, "reasons": {"type-change": 1},
+                                   "entries": [{"index": 1, "id": "a"}, {"index": 2, "id": "b"}],
+                                   "ineligible": {"c": "type-change"}, "unviable": ["d"]})
+        manifest = put("manifest.json", {
+            "label": "//m:m", "tests": ["t", "u"], "test_groups": [["t"], ["u"]], "batch": 16, "confirm_mode": "crashes",
+            "stop_on": "assert", "baseline_runs": {"t": put("base_t.json", run()), "u": put("base_u.json", run())},
+            "sources": [{"rel": "m.c", "gen": gen, "table": table, "live": list(live)}],
+            "reach": {"t": put("reach_t.json", {"record": run(), "reached": [1]}),
+                      "u": put("reach_u.json", {"record": run(), "reached": [1]})},
+            "kills": [{"mutants": list(batch), "groups": [put("kill%d.json" % n, g) for n, g in enumerate(kill_groups)]}],
+            "confirm": {mid: [put("confirm_%s_%d.json" % (mid, n), {"runs": runs}) for n, runs in enumerate(files)]
+                        for mid, files in (confirm or {}).items()}})
+        out = str(tmp / "report.json")
+        cmp.cmd_collect(["--manifest", manifest, "--out", out])
+        return json.loads((tmp / "report.json").read_text(encoding="utf-8"))
+
+    GROUPS = [{"runs": {"a": {"t": run(1, FAIL)}, "b": {"t": {"unreached": True}}}, "killed": {"a": "t"},
+               "state": {"a": "assert", "b": "pass"}, "baseline": {"t": run()}},
+              {"runs": {"a": {"u": {"killed_by": "t"}}, "b": {"u": {"unreached": True}}}, "killed": {"a": "t"},
+               "state": {"a": "assert", "b": "pass"}, "baseline": {"u": run(1, FAIL)}}]
+    CONFIRM = {"b": [{"t": run()}, {"u": run()}], "c": [{"t": run(1, FAIL)}, {"u": {"killed_by": "t"}}],
+               "d": [{"t": run(1, CRASHED)}, {"u": run()}]}
+
     def test_the_build_files_are_merged_into_one_report(self):
         with tempfile.TemporaryDirectory() as tmp:
-            tmp = Path(tmp)
-
-            def put(name, obj):
-                path = tmp / name
-                path.write_text(json.dumps(obj), encoding="utf-8")
-                return str(path)
-
-            mutants = [{"id": i, "file": "m.c", "function": "f", "line": n, "operator": "relational", "original": "<",
-                        "replacement": "<="} for n, i in enumerate("abcde", 1)]
-            gen = put("gen.json", {"file": "m.c", "sha256": "x", "mutants": mutants})
-            table = put("table.json", {"live": 4, "eligible": 2, "compiles": 2, "reasons": {"type-change": 1},
-                                       "entries": [{"index": 1, "id": "a"}, {"index": 2, "id": "b"}],
-                                       "ineligible": {"c": "type-change"}, "unviable": ["d"]})
-            baseline = put("base.json", run())
-            reach = put("reach.json", {"record": run(), "reached": [1]})
-            kill = put("kill.json", {"records": {"a": run(1, FAIL)}})
-            manifest = put("manifest.json", {"label": "//m:m", "tests": ["t"], "baseline_runs": {"t": baseline},
-                                             "sources": [{"rel": "m.c", "gen": gen, "table": table, "live": ["a", "b", "c", "d"]}],
-                                             "reach": {"t": reach}, "kills": {"t": [kill]}})
-            out = str(tmp / "report.json")
-            cmp.cmd_collect(["--manifest", manifest, "--out", out])
-            report = json.loads((tmp / "report.json").read_text(encoding="utf-8"))
+            report = self.build(Path(tmp), self.GROUPS, self.CONFIRM)
         by_id = {m["id"]: m for m in report["mutants"]}
-        self.assertEqual(by_id["a"]["class"], "killed-assert")
-        self.assertEqual(by_id["b"]["class"], "unreached")          # entry 2 is not in the reach set
-        self.assertEqual(by_id["b"]["runs"], {"t": {"unreached": True}})
-        self.assertEqual((by_id["c"]["status"], by_id["c"]["reason"]), ("ineligible", "type-change"))
-        self.assertEqual(by_id["d"]["status"], "schema-unviable")
+        self.assertEqual((by_id["a"]["schema_class"], by_id["a"]["class"]), ("killed-assert", "killed-assert"))
+        self.assertEqual(by_id["a"]["runs"], {"t": run(1, FAIL), "u": {"killed_by": "t"}})
+        self.assertNotIn("confirm", by_id["a"])
+        self.assertEqual((by_id["b"]["schema_class"], by_id["b"]["class"]), ("unreached", "survived"))  # the v1 path's
+        self.assertEqual((by_id["c"]["status"], by_id["c"]["reason"], by_id["c"]["class"]),
+                         ("ineligible", "type-change", "killed-assert"))
+        self.assertEqual((by_id["d"]["status"], by_id["d"]["class"]), ("schema-unviable", "killed-crash"))
         self.assertEqual(by_id["e"]["status"], "v1-not-run")
+        self.assertNotIn("class", by_id["e"])
         summary = report["summary"]
         self.assertEqual(summary["status"], {"eligible": 2, "ineligible": 1, "schema-unviable": 1, "v1-not-run": 1})
         self.assertEqual(summary["not_eligible"], {"schema-unviable": 1, "type-change": 1})
-        self.assertEqual(summary["classes"], {"killed-assert": 1, "unreached": 1})
-        self.assertEqual((summary["kill_runs"], summary["v1_runs_without_stop"]), (1, 2))
-        self.assertEqual(summary["baseline_reproduced"], {"t": True})
+        self.assertEqual(summary["schema_classes"], {"killed-assert": 1, "unreached": 1})
+        self.assertEqual(summary["classes"], {"killed-assert": 2, "killed-crash": 1, "survived": 1})
+        self.assertEqual(summary["confirmed"], {"not-in-schema": 2, "unreached": 1})
+        self.assertEqual((summary["kill_runs"], summary["unreached_pairs"], summary["skipped_after_kill"],
+                          summary["confirm_runs"], summary["v1_runs_without_stop"]), (1, 2, 1, 5, 4))
+        self.assertEqual((summary["batches"], summary["kill_actions"], summary["unclassified"]), (1, 2, 0))
+        self.assertEqual(summary["baseline_reproduced"], {"t": True, "u": True})
+        # the second group's own unmutated run failed a check: it is named, never hidden
+        self.assertEqual((summary["action_baselines"], summary["action_baselines_differ"]), (2, [[0, "u"]]))
+        # the kill actions said `a` runs in t; so does the reach run of t (index 1). b (index 2) is in no reach set.
+        self.assertEqual(summary["reach_mismatches"], [])
+
+    def test_a_kill_action_whose_baseline_reached_other_sites_than_the_reach_run_is_named(self):
+        groups = json.loads(json.dumps(self.GROUPS))
+        groups[0]["runs"]["b"]["t"] = run()      # this action's baseline executed the site of b; the reach run did not
+        with tempfile.TemporaryDirectory() as tmp:
+            report = self.build(Path(tmp), groups, self.CONFIRM)
+        self.assertEqual(report["summary"]["reach_mismatches"], [["b", "t"]])
+
+    def test_no_mutant_is_dropped_silently(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(SystemExit):      # d would be run by v1 and is in no kill batch
+                self.build(Path(tmp), self.GROUPS, self.CONFIRM, batch=("a", "b", "c"))
+        missing = json.loads(json.dumps(self.GROUPS))
+        del missing[1]["runs"]["a"]               # a is in the schema and has no entry for test u
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(SystemExit):
+                self.build(Path(tmp), missing, self.CONFIRM)
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(SystemExit):      # the v1 path lost a test of c
+                self.build(Path(tmp), self.GROUPS, dict(self.CONFIRM, c=[{"t": run(1, FAIL)}]))
+        with tempfile.TemporaryDirectory() as tmp:   # without the v1 path a mutant outside the schema has no class
+            report = self.build(Path(tmp), self.GROUPS)
+        self.assertEqual(report["summary"]["unclassified"], 2)
 
     def test_a_reach_run_that_differs_from_the_baseline_is_reported_as_not_reproduced(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -149,6 +204,20 @@ class CollectTest(unittest.TestCase):
             (tmp / "r.json").write_text(json.dumps({"record": run(1, FAIL), "reached": []}), encoding="utf-8")
             same = cmp.baseline_check({"reach": {"t": str(tmp / "r.json")}, "baseline_runs": {"t": str(tmp / "b.json")}})
         self.assertEqual(same, {"t": False})
+
+    def test_the_timing_files_are_summed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            one = {"t": {"binary_wall_ms": 700, "runs": {"baseline": {"wall_ms": 10, "cpu_ms": 4, "timed_out": 0},
+                                                         "a": {"wall_ms": 600, "cpu_ms": 510, "timed_out": 1},
+                                                         "b": {"wall_ms": 30, "cpu_ms": 3, "timed_out": 0}}}}
+            (tmp / "one.json").write_text(json.dumps(one), encoding="utf-8")
+            (tmp / "in.json").write_text(json.dumps([str(tmp / "one.json")]), encoding="utf-8")
+            cmp.cmd_timing(["--manifest", str(tmp / "in.json"), "--out", str(tmp / "out.json")])
+            total = json.loads((tmp / "out.json").read_text(encoding="utf-8"))
+        self.assertEqual((total["actions"], total["binary_starts"], total["baseline_runs"], total["mutant_runs"]), (1, 1, 1, 2))
+        self.assertEqual((total["mutant_wall_ms"], total["mutant_cpu_ms"], total["timeouts_cpu"], total["timeouts_wall"],
+                          total["timeout_wall_ms"]), (630, 513, 1, 0, 600))
 
 
 if __name__ == "__main__":

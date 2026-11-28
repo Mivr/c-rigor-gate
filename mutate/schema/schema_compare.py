@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
-"""Report and comparison of the schema mutation engine (T124). Python 3 stdlib only.
+"""Report and comparison of the schema mutation engine (T124, T142). Python 3 stdlib only.
 
     schema_compare.py collect --manifest M --out F
-        Merge what the schema build made (the mutant lists, the tables, the reach and kill results) into one report
-        {"engine": "schema", ...}: for every mutant v1 would run, its status (`eligible` with a class, `ineligible`
-        with a reason code, `schema-unviable`), its runs per test (`unreached` where no run was made) and the counts.
+        Merge what the schema build made (the mutant lists, the tables, the reach runs, the kill actions of every
+        batch and test group, the v1-path confirm runs) into one report {"engine": "schema", ...}: for every mutant
+        of the lists its status (`eligible`, `ineligible` with a reason code, `schema-unviable`, `v1-not-run`), its
+        schema runs per test, its confirm runs if it went through the v1 path, and its class. Fails if a mutant
+        v1 would run is in no batch, or an eligible one has no entry for a test: nothing is dropped silently.
+    schema_compare.py timing --manifest M --out F
+        Sum the timing files of the kill actions (measurements only).
     schema_compare.py compare --v1 REPORT --schema REPORT [--out F] [--strict]
-        For every schema-eligible mutant: the v1 class (killed-assert, killed-crash, survived) against the schema class.
-        Every disagreement is listed with file, line, operator and both records. `unreached` means "no test executes
-        the mutated site", which v1 can only see as a survivor, so the two compare as equal. A disagreement that is
-        explained by construction (v1 ran the -O0 object of a mutant the optimiser had folded) says so. With
-        --strict the exit status is 1 if any disagreement is unexplained.
+        For every mutant with a class in the schema report: the v1 class (killed-assert, killed-crash, survived)
+        against it. Every disagreement is listed with id, file, line, operator and both sets of records. `unreached`
+        means "no test executes the mutated site", which v1 can only see as a survivor, so the two compare as equal.
+        A disagreement that is explained by construction (v1 ran the -O0 object of a mutant the optimiser had
+        folded) says so. The class the schema runs alone gave (`schema_class`) is compared too and counted apart
+        (`raw`): a raw disagreement that the confirm runs removed is not a disagreement of the engine. With --strict
+        the exit status is 1 if any disagreement is unexplained.
 
 The class of a mutant is decided from its run records by `classify`, the one definition both sides use; it is the rule
 of `rigor mutants` (mutants_verdict.outcome_of_run / mutant_outcomes) without the baseline-id cross-check.
@@ -79,33 +85,43 @@ def classify(runs):
     return SURVIVED if kinds else UNREACHED
 
 
-def reached_by(tests, reach, index):
-    return [t for t in tests if index in reach[t]]
-
-
-def mutant_runs(tests, reach, kills, entry):
-    runs = {}
-    for test in tests:
-        runs[test] = kills[test][entry["id"]] if entry["index"] in reach[test] else {"unreached": True}
-    return runs
-
-
 def saved_runs(tests, runs):
-    """Runs of this mutant after the first test that killed it by a failed check (v1's stop at the first kill, T121)."""
-    made = [t for t in tests if not runs[t].get("unreached")]
+    """Runs of this mutant after the first test that killed it by a failed check (v1's stop at the first kill, T121)
+    that were made all the same (zero under `stop_on = assert`)."""
+    made = [t for t in tests if not runs[t].get("unreached") and "killed_by" not in runs[t]]
     for position, test in enumerate(made):
         if outcome(runs[test]) == "assert":
             return len(made) - position - 1
     return 0
 
 
-def load_runs(manifest):
-    reach = {t: set(read_json(p)["reached"]) for t, p in manifest["reach"].items()}
-    kills = {t: {} for t in manifest["reach"]}
-    for test, paths in manifest["kills"].items():
+def load_kills(manifest):
+    """({id: {test: run}}, [(batch number, test, baseline record)]) of the kill actions. A mutant in two batches, a
+    test in two groups of one batch, or a batch file that names a mutant it was not given is an error."""
+    runs, baselines = {}, []
+    for number, batch in enumerate(manifest["kills"]):
+        mine = {}
+        for path in batch["groups"]:
+            group = read_json(path)
+            for mid, found in group["runs"].items():
+                if mid not in batch["mutants"] or set(found) & set(mine.get(mid, {})):
+                    sys.exit("schema_compare.py: %s holds runs that are not its own (mutant %s)" % (path, mid))
+                mine.setdefault(mid, {}).update(found)
+            baselines.extend((number, test, record) for test, record in group["baseline"].items())
+        if set(mine) & set(runs):
+            sys.exit("schema_compare.py: a mutant is in two batches")
+        runs.update(mine)
+    return runs, baselines
+
+
+def load_confirm(manifest):
+    """{id: {test: record}} of the v1-path runs (one file per test group, in the order of the groups)."""
+    confirm = {}
+    for mid, paths in manifest.get("confirm", {}).items():
+        confirm[mid] = {}
         for path in paths:
-            kills[test].update(read_json(path)["records"])
-    return reach, kills
+            confirm[mid].update(read_json(path)["runs"])
+    return confirm
 
 
 def baseline_check(manifest):
@@ -116,47 +132,120 @@ def baseline_check(manifest):
     return same
 
 
-def source_entry(spec, tests, reach, kills):
-    listing = read_json(spec["gen"])
-    table = read_json(spec["table"]) if spec.get("table") else {"entries": [], "ineligible": {}, "unviable": [], "reasons": {},
-                                                               "compiles": 0, "live": 0, "eligible": 0}
+def batched(manifest):
+    """The ids the kill actions were given; an id given twice is an error."""
+    seen = set()
+    for batch in manifest["kills"]:
+        if seen & set(batch["mutants"]) or len(set(batch["mutants"])) != len(batch["mutants"]):
+            sys.exit("schema_compare.py: a mutant was given to two kill batches")
+        seen |= set(batch["mutants"])
+    return seen
+
+
+def mutant_entry(m, tests, table, live, runs, confirm):
+    """The report entry of one mutant of a list."""
     by_id = {e["id"]: e for e in table["entries"]}
+    item = {k: m[k] for k in ("id", "file", "function", "line", "operator", "original", "replacement")}
+    mid = m["id"]
+    if mid in by_id:
+        mine = runs.get(mid)
+        if mine is None or set(mine) != set(tests):
+            sys.exit("schema_compare.py: mutant %s is in a schema but has no run entry for every test" % mid)
+        item.update(status="eligible", index=by_id[mid]["index"], runs=mine, schema_class=classify(mine),
+                    saved=saved_runs(tests, mine))
+        item["class"] = item["schema_class"]
+    elif mid in table["ineligible"]:
+        item.update(status="ineligible", reason=table["ineligible"][mid])
+    elif mid in table["unviable"]:
+        item.update(status="schema-unviable", reason="schema-unviable")
+    else:
+        item.update(status="v1-not-run" if mid not in live else "missing")
+    if mid in confirm:
+        if set(confirm[mid]) != set(tests):
+            sys.exit("schema_compare.py: the v1 path has no run entry of mutant %s for every test" % mid)
+        item["confirm"] = confirm[mid]
+        item["class"] = classify(confirm[mid])
+    return item
+
+
+EMPTY_TABLE = {"entries": [], "ineligible": {}, "unviable": [], "reasons": {}, "compiles": 0, "live": 0, "eligible": 0}
+
+
+def source_entry(spec, tests, runs, confirm, given):
+    listing = read_json(spec["gen"])
+    table = read_json(spec["table"]) if spec.get("table") else EMPTY_TABLE
     live = set(spec["live"])
-    mutants = []
-    for m in listing["mutants"]:
-        item = {k: m[k] for k in ("id", "file", "function", "line", "operator", "original", "replacement")}
-        if m["id"] in by_id:
-            entry = by_id[m["id"]]
-            runs = mutant_runs(tests, reach, kills, entry)
-            item.update(status="eligible", index=entry["index"], runs=runs, **{"class": classify(runs)},
-                        saved=saved_runs(tests, runs))
-        elif m["id"] in table["ineligible"]:
-            item.update(status="ineligible", reason=table["ineligible"][m["id"]])
-        elif m["id"] in table["unviable"]:
-            item.update(status="schema-unviable", reason="schema-unviable")
-        else:
-            item.update(status="v1-not-run" if m["id"] not in live else "missing")
-        mutants.append(item)
+    if live - given:
+        sys.exit("schema_compare.py: %d mutant(s) of %s that v1 would run are in no kill batch" % (len(live - given), spec["rel"]))
+    mutants = [mutant_entry(m, tests, table, live, runs, confirm) for m in listing["mutants"]]
     return {"file": listing["file"], "sha256": listing["sha256"], "table": {k: table[k] for k in (
         "live", "eligible", "reasons", "compiles")}}, mutants
 
 
-def summary(sources, mutants, tests, checks):
+def count_by(items):
     count = {}
+    for item in items:
+        count[item] = count.get(item, 0) + 1
+    return dict(sorted(count.items()))
+
+
+def run_counts(mutants):
+    """How the (eligible mutant, test) pairs were spent, and how many v1-path runs the confirm step made."""
+    made = unreached = skipped = saved = confirm_runs = 0
     for m in mutants:
-        count[m["status"]] = count.get(m["status"], 0) + 1
-    classes, reasons, runs_made, saved = {}, {}, 0, 0
+        for run in m.get("runs", {}).values():
+            made += 0 if run.get("unreached") or "killed_by" in run else 1
+            unreached += 1 if run.get("unreached") else 0
+            skipped += 1 if "killed_by" in run else 0
+        saved += m.get("saved", 0)
+        confirm_runs += sum(1 for run in m.get("confirm", {}).values() if "killed_by" not in run)
+    return {"kill_runs": made, "unreached_pairs": unreached, "skipped_after_kill": skipped,
+            "kill_runs_after_first_kill": saved, "confirm_runs": confirm_runs}
+
+
+def reach_mismatches(mutants, reach):
+    """[(id, test)] where a kill action's own baseline disagrees with the test's reach action on whether the test
+    executes the mutant's site (a test whose control flow differs from run to run)."""
+    found = []
     for m in mutants:
-        if m["status"] == "eligible":
-            classes[m["class"]] = classes.get(m["class"], 0) + 1
-            runs_made += sum(1 for r in m["runs"].values() if not r.get("unreached"))
-            saved += m["saved"]
-        elif m["status"] in ("ineligible", "schema-unviable"):
-            reasons[m["reason"]] = reasons.get(m["reason"], 0) + 1
-    return {"mutants": len(mutants), "status": dict(sorted(count.items())), "not_eligible": dict(sorted(reasons.items())),
-            "classes": dict(sorted(classes.items())), "kill_runs": runs_made, "kill_runs_after_first_kill": saved,
-            "v1_runs_without_stop": count.get("eligible", 0) * len(tests), "baseline_reproduced": checks,
-            "schema_compiles": sum(s["table"]["compiles"] for s in sources)}
+        for test, run in m.get("runs", {}).items():
+            if "killed_by" not in run and bool(run.get("unreached")) == (m["index"] in reach[test]):
+                found.append([m["id"], test])
+    return found
+
+
+def confirm_reasons(mutants):
+    """Why each confirmed mutant went through the v1 path."""
+    why = []
+    for m in mutants:
+        if "confirm" in m:
+            why.append("not-in-schema" if m["status"] != "eligible" else
+                       {KILLED_CRASH: "crash-only", SURVIVED: "survived", UNREACHED: "unreached",
+                        BAD: "bad-results"}.get(m["schema_class"], "other"))
+    return count_by(why)
+
+
+def summary(manifest, sources, mutants, checks, baselines):
+    tests = manifest["tests"]
+    reach = {t: set(read_json(p)["reached"]) for t, p in manifest["reach"].items()}
+    expected = {t: read_json(p) for t, p in manifest["baseline_runs"].items()}
+    eligible = sum(1 for m in mutants if m["status"] == "eligible")
+    out = {"mutants": len(mutants), "status": count_by(m["status"] for m in mutants),
+           "not_eligible": count_by(m["reason"] for m in mutants if m["status"] in ("ineligible", "schema-unviable")),
+           "classes": count_by(m["class"] for m in mutants if "class" in m),
+           "schema_classes": count_by(m["schema_class"] for m in mutants if "schema_class" in m),
+           "unclassified": sum(1 for m in mutants if "class" not in m and m["status"] != "v1-not-run"),
+           "v1_runs_without_stop": eligible * len(tests), "baseline_reproduced": checks,
+           "action_baselines": len(baselines),
+           "action_baselines_differ": sorted([number, test] for number, test, record in baselines if record != expected[test]),
+           "reach_mismatches": reach_mismatches(mutants, reach),
+           "batch": manifest.get("batch"), "batches": len(manifest["kills"]), "test_groups": manifest.get("test_groups"),
+           "kill_actions": sum(len(batch["groups"]) for batch in manifest["kills"]),
+           "confirm_mode": manifest.get("confirm_mode"), "stop_on": manifest.get("stop_on"),
+           "confirmed": confirm_reasons(mutants),
+           "schema_compiles": sum(s["table"]["compiles"] for s in sources)}
+    out.update(run_counts(mutants))
+    return out
 
 
 def cmd_collect(argv):
@@ -166,15 +255,42 @@ def cmd_collect(argv):
     args = parser.parse_args(argv)
     manifest = read_json(args.manifest)
     tests = manifest["tests"]
-    reach, kills = load_runs(manifest)
+    runs, baselines = load_kills(manifest)
+    confirm, given = load_confirm(manifest), batched(manifest)
     sources, mutants = [], []
     for spec in manifest["sources"]:
-        source, found = source_entry(spec, tests, reach, kills)
+        source, found = source_entry(spec, tests, runs, confirm, given)
         sources.append(source)
         mutants.extend(found)
-    write_json(args.out, {"schema": 1, "engine": "schema", "label": manifest["label"], "tests": tests,
+    write_json(args.out, {"schema": 2, "engine": "schema", "label": manifest["label"], "tests": tests,
                           "sources": sources, "mutants": mutants,
-                          "summary": summary(sources, mutants, tests, baseline_check(manifest))})
+                          "summary": summary(manifest, sources, mutants, baseline_check(manifest), baselines)})
+
+
+def cmd_timing(argv):
+    """One file from the timing files of the kill actions: per test binary start, the baseline and every mutant run."""
+    parser = argparse.ArgumentParser(allow_abbrev=False)
+    parser.add_argument("--manifest", required=True)
+    parser.add_argument("--out", required=True)
+    args = parser.parse_args(argv)
+    total = {"actions": 0, "binary_starts": 0, "binary_wall_ms": 0, "baseline_runs": 0, "baseline_wall_ms": 0,
+             "baseline_cpu_ms": 0, "mutant_runs": 0, "mutant_wall_ms": 0, "mutant_cpu_ms": 0, "timeouts_cpu": 0,
+             "timeouts_wall": 0, "timeout_wall_ms": 0, "timeout_cpu_ms": 0}
+    for path in read_json(args.manifest):
+        total["actions"] += 1
+        for times in read_json(path).values():
+            total["binary_starts"] += 1
+            total["binary_wall_ms"] += times["binary_wall_ms"]
+            for name, run in times["runs"].items():
+                kind = "baseline" if name == "baseline" else "mutant"
+                total[kind + "_runs"] += 1
+                total[kind + "_wall_ms"] += run["wall_ms"]
+                total[kind + "_cpu_ms"] += run["cpu_ms"]
+                if run["timed_out"]:
+                    total["timeouts_cpu" if run["timed_out"] == 1 else "timeouts_wall"] += 1
+                    total["timeout_wall_ms"] += run["wall_ms"]
+                    total["timeout_cpu_ms"] += run["cpu_ms"]
+    write_json(args.out, total)
 
 
 def folded_live(report):
@@ -193,38 +309,62 @@ def folded_live(report):
     return found
 
 
+def disagreement(m, old, v1_class, folded):
+    why = "v1 ran the -O0 object of a mutant the optimiser folded at -O2" if (m["file"], m["id"]) in folded else None
+    return {"file": m["file"], "line": m["line"], "operator": m["operator"], "id": m["id"],
+            "function": m["function"], "original": m["original"], "replacement": m["replacement"],
+            "v1": v1_class, "schema": m["class"], "schema_runs_class": m.get("schema_class"),
+            "confirmed": "confirm" in m, "explained": why is not None, "why": why,
+            "v1_runs": old["runs"], "schema_runs": m.get("runs"), "confirm_runs": m.get("confirm")}
+
+
+def same_class(one, other):
+    return one == other or (one, other) in EQUAL_CLASSES
+
+
 def compare(v1, schema):
-    """{"agree": n, "disagreements": [...], "unexplained": n, ...} of two reports of one module."""
+    """{"agree": n, "disagreements": [...], "unexplained": n, "raw": {...}} of two reports of one module. Compared:
+    every mutant with a class in the schema report. "raw" counts the same comparison for the class the schema runs
+    alone gave (before any confirm run), with the ids that disagree."""
     by_key = {(m["file"], m["id"]): m for m in v1["mutants"]}
     folded = folded_live(v1)
-    agree, found = 0, []
+    agree, found, raw_agree, raw_found = 0, [], 0, []
     for m in schema["mutants"]:
-        if m["status"] != "eligible":
+        if "class" not in m:
             continue
         old = by_key.get((m["file"], m["id"]))
-        if old is None or "runs" not in old:
+        if old is None or not old.get("runs"):
             found.append({"file": m["file"], "line": m["line"], "operator": m["operator"], "id": m["id"],
                           "v1": None, "schema": m["class"], "explained": None, "why": "v1 has no run of it"})
             continue
         v1_class = classify(old["runs"])
-        if v1_class == m["class"] or (v1_class, m["class"]) in EQUAL_CLASSES:
+        if "schema_class" in m or m.get("status") == "eligible":
+            raw = m.get("schema_class", m["class"])
+            if same_class(v1_class, raw):
+                raw_agree += 1
+            else:
+                raw_found.append({"id": m["id"], "file": m["file"], "line": m["line"], "operator": m["operator"],
+                                  "v1": v1_class, "schema_runs_class": raw, "final": m["class"]})
+        if same_class(v1_class, m["class"]):
             agree += 1
-            continue
-        why = "v1 ran the -O0 object of a mutant the optimiser folded at -O2" if (m["file"], m["id"]) in folded else None
-        found.append({"file": m["file"], "line": m["line"], "operator": m["operator"], "id": m["id"],
-                      "function": m["function"], "original": m["original"], "replacement": m["replacement"],
-                      "v1": v1_class, "schema": m["class"], "explained": why is not None, "why": why,
-                      "v1_runs": old["runs"], "schema_runs": m["runs"]})
+        else:
+            found.append(disagreement(m, old, v1_class, folded))
     return {"compared": agree + len(found), "agree": agree, "disagreements": found,
-            "unexplained": sum(1 for d in found if not d["explained"])}
+            "unexplained": sum(1 for d in found if not d["explained"]),
+            "raw": {"compared": raw_agree + len(raw_found), "agree": raw_agree, "disagreements": raw_found}}
 
 
 def render(result, label):
-    lines = ["%s: %d mutants compared, %d agree, %d disagree (%d unexplained)"
-             % (label, result["compared"], result["agree"], len(result["disagreements"]), result["unexplained"])]
+    raw = result["raw"]
+    lines = ["%s: %d mutants compared, %d agree, %d disagree (%d unexplained); schema runs alone: %d of %d agree"
+             % (label, result["compared"], result["agree"], len(result["disagreements"]), result["unexplained"],
+                raw["agree"], raw["compared"])]
     for d in result["disagreements"]:
         lines.append("  %s:%s %s %s: v1 %s, schema %s%s" % (d["file"], d["line"], d["operator"], d["id"], d["v1"], d["schema"],
                                                            " (explained: %s)" % d["why"] if d["explained"] else ""))
+    for d in raw["disagreements"]:
+        lines.append("  raw %s:%s %s %s: v1 %s, schema runs %s, final %s" % (d["file"], d["line"], d["operator"], d["id"],
+                                                                         d["v1"], d["schema_runs_class"], d["final"]))
     return "\n".join(lines) + "\n"
 
 
@@ -245,7 +385,7 @@ def cmd_compare(argv):
         sys.exit(1)
 
 
-COMMANDS = {"collect": cmd_collect, "compare": cmd_compare}
+COMMANDS = {"collect": cmd_collect, "timing": cmd_timing, "compare": cmd_compare}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in COMMANDS:

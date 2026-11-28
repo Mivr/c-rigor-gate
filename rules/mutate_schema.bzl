@@ -1,4 +1,4 @@
-"""`c_mutants_schema`: the schema mutation engine's run stage, a prototype beside `c_mutants` (T124, P003 section 5).
+"""`c_mutants_schema`: the one-binary (schema) mutation engine, beside `c_mutants` (T124, T142; P003 section 5).
 
 Steps 1 to 3b of `rules/mutate.bzl` are shared with v1 (the mutant lists, the standalone compile of every mutant at
 `-O2`, the `-O0` compile of the candidates for equivalent/duplicate): they decide which mutants v1 would run. Then,
@@ -6,15 +6,22 @@ instead of relinking every test with every mutated object and running each in a 
 
   4a  per source with such mutants: ONE schema compile (`schema.py generate`): the module's exact command, every
       schema-eligible mutant switchable at run time, the offenders of a failing schema found by bisection;
-  4b  per test: ONE link of the test against the schema objects and `mutate/schema/schema_rt.c`
-      (`-Wl,--wrap=main`);
+  4b  per test: ONE link of the test against the schema objects and the runtime (`mutate/schema/schema_rt.c`,
+      `-Wl,--wrap=main`);
   4c  per test: ONE `reach` action: the unmutated run, which must reproduce the v1 baseline, and the sites it executed;
-  4d  per test: ONE `kill` action over the mutants that test reached: fork, activate, run, wait under the adaptive
-      limit of T122. A mutant no test reaches is `unreached` and not run. No cross-test stop at the first kill;
-      the report says what it would have saved;
-  5   one `report.json` ({"engine": "schema"}: `mutate/schema/schema_compare.py collect`).
+  4d  `schema_kill`: one action per batch of mutants and group of tests, v1's batches (`_batches`, `batch` = 16) and
+      v1's groups (`_test_groups`: the module's own tests together, the others in groups of 16), chained from group
+      to group by the kills so far, as v1 chains its `--prior` records. In the action each test binary is started
+      once: it runs unmutated (reach and the CPU limit of this action), then forks one child per mutant that is
+      still open and that the test reaches. Stop at the first failed check, with v1's meaning;
+  4e  `confirm` (the v1 path, unchanged: `tool.py linkrun-batch` with the standalone objects, v1's batches, groups and
+      stop rule) for the mutants the schema did not settle: by default (`confirm = "crashes"`) every v1-run mutant
+      that no schema run killed by a failed check (not in a schema, unreached, survived, or only crashed or timed out);
+  5   one `report.json` ({"engine": "schema"}: `mutate/schema/schema_compare.py collect`) and, as the sub-target
+      `[timing]`, the times of the schema runs (measurements only; no record holds a time).
 
-Nothing here decides a verdict. Compare with the v1 report of the same module by `schema_compare.py compare`.
+Nothing here decides a verdict, and nothing in `rigor grade` uses it. Compare with the v1 report of the same module
+by `schema_compare.py compare`. docs/mutate-schema.md has the design.
 """
 
 load("@prelude//cxx:cxx_toolchain_types.bzl", "CxxToolchainInfo")
@@ -23,7 +30,7 @@ load("@gate//rules:mutate.bzl", "MutSources", "mutate_helpers")
 _H = mutate_helpers
 
 def _declared(cfg, outputs):
-    return [outputs[cfg.report].as_output()]
+    return [outputs[cfg.report].as_output(), outputs[cfg.timing].as_output()]
 
 def _s1(dctx, artifacts, outputs, cfg):
     """Compile every mutant standalone, as v1's `_stage1`."""
@@ -82,18 +89,28 @@ def _s2(dctx, artifacts, outputs, cfg, compiled, ordered, specs, function_of):
         dynamic = watched,
         inputs = [],
         outputs = _declared(cfg, outputs),
-        f = lambda d, a, o: _s3(d, a, o, cfg, ordered, results, baseline_hash, o0),
+        f = lambda d, a, o: _s3(d, a, o, cfg, compiled, ordered, results, baseline_hash, o0, function_of),
     )
 
-def _live(artifacts, cfg, ordered, results, baseline_hash, o0):
-    """The mutants v1 runs ({rel: [id, ...]} in list order): v1's `_stage3` decision, nothing else of it."""
+# Which v1-run mutants go through the v1 path (4e), by the state the schema runs left them in (`schema_run.py`):
+# the listed states are settled by the schema. A mutant that is in no schema is always confirmed (except "none").
+_SETTLED = {
+    "crashes": ["assert"],
+    "survivors": ["assert", "crash"],
+    "none": ["assert", "crash", "pass"],
+}
+
+def _live(artifacts, cfg, compiled, ordered, results, baseline_hash, o0):
+    """The mutants v1 runs, in list order, and the object v1 runs each with ({(rel, id): object}): v1's `_stage3`
+    decision, nothing else of it (the -O0 object for a mutant the optimiser folded at -O2)."""
     base_o0 = {r: artifacts[cfg.base_info_o0[r]].read_json()["hash"] for r in cfg.base_info_o0}
     seen = {}
     pairs = {(rel, baseline_hash[rel], base_o0[rel]): "baseline" for rel in cfg.base_info}
-    live = {rel: [] for rel in cfg.rels}
+    run_objs = {}
     for rel, mid in ordered:
         result = results[(rel, mid)]
         runs = False
+        run_obj = compiled[rel][mid][0]
         if result["status"] == "ok":
             folded = result["hash"] == baseline_hash[rel] or (rel, result["hash"]) in seen
             if (rel, mid) in o0:
@@ -102,18 +119,112 @@ def _live(artifacts, cfg, ordered, results, baseline_hash, o0):
                     key = (rel, result["hash"], low["hash"])
                     if folded and key not in pairs:
                         runs = True
+                        run_obj = o0[(rel, mid)][0]
                     if key not in pairs:
                         pairs[key] = mid
             seen[(rel, result["hash"])] = mid
             runs = runs or not folded
         if runs:
-            live[rel].append(mid)
-    return live
+            run_objs[(rel, mid)] = run_obj
+    return run_objs
 
-def _s3(dctx, artifacts, outputs, cfg, ordered, results, baseline_hash, o0):
-    """4a schema compiles, 4b links, 4c reach runs."""
+def _schema_gen(cfg, actions, rel, ids, first):
+    """4a: the schema object of one source and its table."""
+    listing = actions.write_json("schema/live/{}.json".format(rel), ids)
+    src = actions.declare_output("schema/src/{}".format(rel))
+    obj = actions.declare_output("schema/obj/{}.o".format(rel))
+    table = actions.declare_output("schema/table/{}.json".format(rel))
+    actions.run(
+        cmd_args(
+            _H.python(cfg.schema_py),
+            "generate",
+            "--src",
+            cfg.src_by_rel[rel],
+            "--gen-json",
+            cfg.gens[rel],
+            "--live",
+            listing,
+            "--first-index",
+            str(first),
+            "--gen-py",
+            cfg.gen_py,
+            "--rt-include",
+            cmd_args(cfg.rt_header, parent = 1),
+            "--out-src",
+            src.as_output(),
+            "--out-obj",
+            obj.as_output(),
+            "--out-table",
+            table.as_output(),
+            cfg.roots,
+            "--",
+            cfg.prefix,
+        ),
+        category = "schema_gen",
+        identifier = rel,
+    )
+    return obj, table
+
+def _link_and_reach(cfg, actions, objs, test):
+    """4b and 4c: the binary of one test and its reach run."""
+    binary = actions.declare_output("schema/bin/{}".format(test))
+    actions.run(
+        cmd_args(
+            cfg.linker,
+            cfg.link_flags,
+            [o for _, o in cfg.test_objects[test]],
+            [objs[r] for r in cfg.rels],
+            "-Wl,--wrap=main",
+            cfg.schema_libs,
+            "-o",
+            binary.as_output(),
+        ),
+        category = "schema_link",
+        identifier = test,
+    )
+    out = actions.declare_output("schema/reach/{}.json".format(test))
+    actions.run(
+        cmd_args(_H.python(cfg.run_py), "reach", "--tool", cfg.tool, "--binary", binary, "--out", out.as_output()),
+        category = "schema_reach",
+        identifier = test,
+    )
+    return binary, out
+
+def _kill_group(cfg, actions, batch, tables, binaries, group, prior, ident):
+    """4d: one action runs the mutants of BATCH against the tests of GROUP; returns (records, timing).
+    Inputs: the binaries of this group's tests only, the tables, the ids of the batch and the records of the group
+    before, so a changed test re-runs the actions of its own group (and a later group only if a kill moved)."""
+    listing = actions.write_json("schema/kill/{}.in.json".format(ident), [mid for _, mid in batch])
+    out = actions.declare_output("schema/kill/{}.json".format(ident))
+    timing = actions.declare_output("schema/kill/{}.timing.json".format(ident))
+    actions.run(
+        cmd_args(
+            _H.python(cfg.run_py),
+            "kill-group",
+            "--tool",
+            cfg.tool,
+            "--stop-on",
+            cfg.stop_on,
+            "--mutants",
+            listing,
+            [cmd_args("--table", tables[r]) for r in sorted(tables.keys())],
+            cmd_args("--prior", prior) if prior != None else [],
+            [cmd_args("--test", t, binaries[t]) for t in group],
+            "--out",
+            out.as_output(),
+            "--timing",
+            timing.as_output(),
+        ),
+        category = "schema_kill",
+        identifier = ident,
+    )
+    return out, timing
+
+def _s3(dctx, artifacts, outputs, cfg, compiled, ordered, results, baseline_hash, o0, function_of):
+    """4a schema compiles, 4b links, 4c reach runs, 4d kill actions."""
     actions = dctx.actions
-    live = _live(artifacts, cfg, ordered, results, baseline_hash, o0)
+    run_objs = _live(artifacts, cfg, compiled, ordered, results, baseline_hash, o0)
+    live = {rel: [mid for r, mid in ordered if r == rel and (r, mid) in run_objs] for rel in cfg.rels}
     tables = {}
     objs = {}
     first = 1
@@ -121,111 +232,69 @@ def _s3(dctx, artifacts, outputs, cfg, ordered, results, baseline_hash, o0):
         if len(live[rel]) == 0:
             objs[rel] = cfg.base_obj[rel]
             continue
-        ids = actions.write_json("schema/live/{}.json".format(rel), live[rel])
-        src = actions.declare_output("schema/src/{}".format(rel))
-        obj = actions.declare_output("schema/obj/{}.o".format(rel))
-        table = actions.declare_output("schema/table/{}.json".format(rel))
-        actions.run(
-            cmd_args(
-                _H.python(cfg.schema_py),
-                "generate",
-                "--src",
-                cfg.src_by_rel[rel],
-                "--gen-json",
-                cfg.gens[rel],
-                "--live",
-                ids,
-                "--first-index",
-                str(first),
-                "--gen-py",
-                cfg.gen_py,
-                "--rt-include",
-                cmd_args(cfg.rt_header, parent = 1),
-                "--out-src",
-                src.as_output(),
-                "--out-obj",
-                obj.as_output(),
-                "--out-table",
-                table.as_output(),
-                cfg.roots,
-                "--",
-                cfg.prefix,
-            ),
-            category = "schema_gen",
-            identifier = rel,
-        )
+        objs[rel], tables[rel] = _schema_gen(cfg, actions, rel, live[rel], first)
         first += len(live[rel])
-        tables[rel] = table
-        objs[rel] = obj
+    binaries = {}
     reach = {}
     for test in cfg.test_names:
-        binary = actions.declare_output("schema/bin/{}".format(test))
-        actions.run(
-            cmd_args(
-                cfg.linker,
-                cfg.link_flags,
-                [o for _, o in cfg.test_objects[test]],
-                [objs[r] for r in cfg.rels],
-                "-Wl,--wrap=main",
-                cfg.libs,
-                "-o",
-                binary.as_output(),
-            ),
-            category = "schema_link",
-            identifier = test,
-        )
-        out = actions.declare_output("schema/reach/{}.json".format(test))
-        actions.run(
-            cmd_args(_H.python(cfg.run_py), "reach", "--tool", cfg.tool, "--binary", binary, "--out", out.as_output()),
-            category = "schema_reach",
-            identifier = test,
-        )
-        reach[test] = (binary, out)
-    watched = [out for _, out in reach.values()] + [tables[r] for r in sorted(tables.keys())]
+        binaries[test], reach[test] = _link_and_reach(cfg, actions, objs, test)
+    kills = []
+    items = [item for item in ordered if item in run_objs]
+    for batch in _H.batches(_H.batch_order(items, function_of), function_of, cfg.batch):
+        prior = None
+        outs = []
+        for number, group in enumerate(cfg.test_groups):
+            prior, timing = _kill_group(cfg, actions, batch, tables, binaries, group, prior, "{}/{}/g{}".format(batch[0][0], batch[0][1], number))
+            outs.append((prior, timing))
+        kills.append((batch, outs))
+    watched = [outs[-1][0] for _, outs in kills]
     actions.dynamic_output(
         dynamic = watched,
         inputs = [],
         outputs = _declared(cfg, outputs),
-        f = lambda d, a, o: _s4(d, a, o, cfg, live, tables, reach),
+        f = lambda d, a, o: _s4(d, a, o, cfg, run_objs, live, tables, reach, kills, function_of),
     )
 
-def _s4(dctx, artifacts, outputs, cfg, live, tables, reach):
-    """4d kill actions over what each test reached, then the report."""
+def _s4(dctx, artifacts, outputs, cfg, run_objs, live, tables, reach, kills, function_of):
+    """4e the v1 path for the mutants the schema did not settle, then the report."""
     actions = dctx.actions
-    by_index = {}
-    for rel in sorted(tables.keys()):
-        for entry in artifacts[tables[rel]].read_json()["entries"]:
-            by_index[entry["index"]] = entry["id"]
-    kills = {}
-    for test in cfg.test_names:
-        reached = artifacts[reach[test][1]].read_json()["reached"]
-        wanted = [{"index": i, "id": by_index[i]} for i in sorted(reached) if i in by_index]
-        size = cfg.kill_chunk if cfg.kill_chunk > 0 else max(len(wanted), 1)
-        kills[test] = []
-        for start in range(0, len(wanted), size):
-            ident = "{}/{}".format(test, start)
-            listing = actions.write_json("schema/kill/{}.in.json".format(ident), wanted[start:start + size])
-            out = actions.declare_output("schema/kill/{}.json".format(ident))
-            actions.run(
-                cmd_args(_H.python(cfg.run_py), "kill", "--tool", cfg.tool, "--binary", reach[test][0], "--mutants", listing, "--out", out.as_output()),
-                category = "schema_kill",
-                identifier = ident,
-            )
-            kills[test].append(out)
+    state = {}
+    for batch, outs in kills:
+        state.update(artifacts[outs[-1][0]].read_json()["state"])
+    settled = _SETTLED[cfg.confirm]
+    items = [item for item in run_objs if cfg.confirm != "none" and state.get(item[1]) not in settled]
+    confirm = {}
+    for batch in _H.batches(_H.batch_order(items, function_of), function_of, cfg.batch):
+        priors = {item: None for item in batch}
+        for number, group in enumerate(cfg.test_groups):
+            outs = _H.link_run_batch(cfg, actions, batch, run_objs, group, priors, "confirm/{}/{}/g{}".format(batch[0][0], batch[0][1], number))
+            for item in batch:
+                confirm.setdefault(item[1], []).append(outs[item])
+                priors[item] = outs[item]
     manifest = actions.write_json("schema/manifest.json", {
         "label": cfg.label,
         "tests": cfg.test_names,
+        "test_groups": cfg.test_groups,
+        "batch": cfg.batch,
+        "confirm_mode": cfg.confirm,
+        "stop_on": cfg.stop_on,
         "sources": [
             {"rel": r, "gen": cfg.gens[r], "table": tables.get(r), "live": live[r]}
             for r in cfg.rels
         ],
         "baseline_runs": cfg.baseline_runs,
-        "reach": {t: reach[t][1] for t in cfg.test_names},
-        "kills": kills,
+        "reach": {t: reach[t] for t in cfg.test_names},
+        "kills": [{"mutants": [mid for _, mid in batch], "groups": [out for out, _ in outs]} for batch, outs in kills],
+        "confirm": confirm,
     }, with_inputs = True)
     actions.run(
         cmd_args(_H.python(cfg.compare_py), "collect", "--manifest", manifest, "--out", outputs[cfg.report].as_output()),
         category = "schema_report",
+    )
+    times = actions.write_json("schema/timing.in.json", [timing for _, outs in kills for _, timing in outs], with_inputs = True)
+    actions.run(
+        cmd_args(_H.python(cfg.compare_py), "timing", "--manifest", times, "--out", outputs[cfg.timing].as_output()),
+        category = "schema_timing",
     )
 
 def _schema_impl(ctx: AnalysisContext) -> list[Provider]:
@@ -239,9 +308,14 @@ def _schema_impl(ctx: AnalysisContext) -> list[Provider]:
     if len(tests) != len(ctx.attrs.test_targets) or len(tests) == 0:
         fail("{}: tests must be a non-empty list of distinct targets".format(ctx.label))
     test_names = _H.test_order(ctx.attrs.module.label, tests)
-    if ctx.attrs.batch < 1 or ctx.attrs.kill_chunk < 0:
-        fail("{}: batch must be at least 1 and kill_chunk not negative".format(ctx.label))
+    if ctx.attrs.batch < 1:
+        fail("{}: batch must be at least 1".format(ctx.label))
+    if ctx.attrs.confirm not in _SETTLED or ctx.attrs.stop_on not in ("assert", "never"):
+        fail("{}: confirm is one of {} and stop_on is assert or never".format(ctx.label, _SETTLED.keys()))
     report = ctx.actions.declare_output("report.json")
+    timing = ctx.actions.declare_output("timing.json")
+    libs = _H.link_inputs(ctx.label, ctx.attrs.deps + [ctx.attrs._ctest])
+    system = _H.system_lib_flags(ctx.label, [ctx.attrs.module] + ctx.attrs.deps)
     base = {
         "base_info": {},
         "base_info_o0": {},
@@ -250,9 +324,11 @@ def _schema_impl(ctx: AnalysisContext) -> list[Provider]:
         "compare_py": ctx.attrs._compare,
         "gen_py": ctx.attrs._gen,
         "gens": {},
-        "kill_chunk": ctx.attrs.kill_chunk,
+        "confirm": ctx.attrs.confirm,
         "label": _H.label_text(ctx.label),
-        "libs": _H.link_inputs(ctx.label, ctx.attrs.deps + [ctx.attrs._ctest, ctx.attrs._rt]) + _H.system_lib_flags(ctx.label, [ctx.attrs.module] + ctx.attrs.deps),
+        # `libs` is what v1 links (the baseline runs and the confirm runs go through v1's own helpers); the schema
+        # binaries add the runtime.
+        "libs": libs + system,
         "link_flags": ctx.attrs.link_flags,
         "linker": toolchain.linker_info.linker,
         "prefix": _H.compile_prefix(ctx, sources, toolchain),
@@ -261,10 +337,14 @@ def _schema_impl(ctx: AnalysisContext) -> list[Provider]:
         "roots": ctx.attrs._roots[RunInfo],
         "rt_header": ctx.attrs._rt_header,
         "run_py": ctx.attrs._run,
+        "schema_libs": libs + _H.link_inputs(ctx.label, [ctx.attrs._rt]) + system,
         "schema_py": ctx.attrs._schema,
         "src_by_rel": {s.short_path: s for s in srcs},
+        "stop_on": ctx.attrs.stop_on,
+        "test_groups": _H.test_groups(ctx.attrs.module.label, tests),
         "test_names": test_names,
         "test_objects": {n: sorted(_H.objects(tests[n]).items()) for n in test_names},
+        "timing": timing,
         "tool": ctx.attrs._tool,
     }
     cfg = struct(**base)
@@ -305,20 +385,21 @@ def _schema_impl(ctx: AnalysisContext) -> list[Provider]:
     ctx.actions.dynamic_output(
         dynamic = cfg.gens.values(),
         inputs = [],
-        outputs = [report.as_output()],
+        outputs = [report.as_output(), timing.as_output()],
         f = lambda d, a, o: _s1(d, a, o, cfg),
     )
-    return [DefaultInfo(default_output = report)]
+    return [DefaultInfo(default_output = report, sub_targets = {"timing": [DefaultInfo(default_output = timing)]})]
 
 c_mutants_schema_rule = rule(
     impl = _schema_impl,
     attrs = {
         "batch": attrs.int(default = _H.DEFAULT_BATCH),
         "deps": attrs.list(attrs.dep(), default = []),
-        "kill_chunk": attrs.int(default = 0),
+        "confirm": attrs.string(default = "crashes"),
         "link_flags": attrs.list(attrs.string(), default = []),
         "module": attrs.dep(),
         "module_src": attrs.dep(providers = [MutSources]),
+        "stop_on": attrs.string(default = "assert"),
         "test_targets": attrs.list(attrs.dep()),
         "_compare": attrs.source(default = "gate//mutate/schema:schema_compare.py"),
         "_ctest": attrs.dep(default = "gate//ctest:ctest"),
@@ -333,17 +414,24 @@ c_mutants_schema_rule = rule(
     },
 )
 
-def c_mutants_schema(name, module, tests, deps = [], kill_chunk = 0):
-    """The schema engine's run stage for a `c_library` and its `c_test`s (release mode only), beside `c_mutants`.
+def c_mutants_schema(name, module, tests, deps = [], batch = None, confirm = "crashes", stop_on = "assert"):
+    """The schema engine for a `c_library` and its `c_test`s (release mode only), beside `c_mutants`.
 
-    `kill_chunk`: at most this many mutants per kill action (0: one action per test, as the design says)."""
+    `batch`: at most this many mutants per compile, kill and confirm action (default: v1's 16).
+    `confirm`: which v1-run mutants go through the v1 path after the schema runs. "crashes" (default): every one no
+    schema run killed by a failed check; "survivors": only those no schema run killed at all; "none": no v1 path
+    (the schema runs alone, as the T124 prototype). Except with "none", a mutant that is in no schema always goes
+    through the v1 path.
+    `stop_on`: "assert" (v1's stop at the first failed check) or "never" (every reached test of every mutant runs)."""
     c_mutants_schema_rule(
         name = name,
         module = module,
         module_src = module + "_mutsrc",
         test_targets = tests,
         deps = deps,
-        kill_chunk = kill_chunk,
+        batch = batch if batch != None else _H.DEFAULT_BATCH,
+        confirm = confirm,
+        stop_on = stop_on,
         link_flags = [],
         target_compatible_with = ["toolchains//:release"],
     )
