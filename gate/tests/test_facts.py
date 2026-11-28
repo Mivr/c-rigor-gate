@@ -101,8 +101,8 @@ class FactsCase(TempDirTestCase):
                          [("forbidden-attribute", "no_sanitize"), ("forbidden-attribute", "weak")])
 
     def test_harmless_attributes_are_fine(self):
-        self.assertEqual(self.sem([unit(attributes=[("noreturn", 1), ("__noreturn__", 1), ("unused", 2),
-                                                    ("format", 3), ("printf", 3), ("clang", 4)])], 0), [])
+        self.assertEqual(self.sem([unit(attributes=[("unused", 2), ("format", 3), ("printf", 3),
+                                                    ("clang", 4)])], 0), [])   # `noreturn` is guarded since T045
 
     def test_guarded_builtins_need_the_module_to_allow_them(self):
         ids = [("__builtin_trap", 1), ("__builtin_unreachable", 2)]
