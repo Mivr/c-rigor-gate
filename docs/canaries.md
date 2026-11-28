@@ -206,6 +206,9 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `reserved-identifier` | a product library declares `static const int _Count` (underscore and a capital: reserved for the implementation, DCL37-C, UB-08) | `structure`: reserved-identifier | later gates |
 | `identifier-collision` | a product library exports `util_strip_tag` and `util_Strip_tag`, equal when case is ignored | `structure`: identifier-collision | later gates |
 | `reserved-identifier-green` (control) | the library exports `count_tags`, neither reserved nor equal to another external name ignoring case | none: PASS | none |
+| `guarded-packed` | a product library declares `struct __attribute__((packed)) frame`; no module is listed under `allow_extensions` (T045) | `semantic-suppressions`: guarded-feature | none |
+| `guarded-register` | a product library declares `register int i;` | `semantic-suppressions`: guarded-feature | none |
+| `guarded-aligned-green` (control) | `//util:util` is listed with `allow_extensions = ["aligned"]` and declares a struct with `__attribute__((aligned(16)))` | none: PASS | none |
 | `crash-oracle` | oracle that only checks for crashes | `mutants`: crash-kill-ratio; `mutants-witness`: crash-kill-ratio | none |
 | `crash-oracle-green` (control) | T078: the `crash-oracle` module with real assertions; `crash-kill-ratio` stays quiet | none: PASS | none |
 | `cross-cell-dep` | cross-cell dep | `buckfiles`: bad-argument; `symbols`: missing-dep-facts | mutants, witness-tests, mutants-witness |

@@ -58,6 +58,14 @@ KEYWORDS = frozenset("""
     int long register restrict return short signed sizeof static struct switch typedef union unsigned
     void volatile while
 """.split())
+# Language extensions and declaration-level UB carriers (T045, `guarded-feature`): reported, in product text only, as
+# identifier facts wherever they occur. `[static` is the fact for `static` directly after a `[` (an array parameter
+# `int a[static 4]`). The semantic gate decides; `semantic_table.GUARDED_KEYWORDS` must name the same words.
+EXTENSION_KEYWORDS = (
+    "register", "restrict", "__restrict", "__restrict__", "_Noreturn",
+    "typeof", "__typeof", "__typeof__", "__auto_type",
+)
+STATIC_BRACKET = "[static"
 ATTRIBUTE_INTRODUCERS = ("__attribute__", "__attribute")
 # nm types of defined symbols that are weak, indirect (ifunc) or unique.
 WEAK_DEFINED_TYPES = ("W", "V", "i", "I", "u")
@@ -433,6 +441,7 @@ class Collector:
         self.macros = []       # (directive, name, file, line) of every product #define/#undef
         self.toolchain_macros = set()
         self.depth = 0         # brace depth of the product's own text
+        self.previous = None   # the previous token of the product's own text, for `[` `static`
 
     def is_system(self, path):
         if path.startswith("<"):   # "<built-in>" and "<command line>": the compiler's own text
@@ -534,8 +543,11 @@ class Collector:
                 self.attributes.add((tok,) + where)
             if kind == "ident":
                 self.uses.setdefault(tok, set()).add(where)
-                if watched(tok):
+                if watched(tok) or tok in EXTENSION_KEYWORDS:
                     (self.gate_identifiers if gate else self.identifiers).add((tok,) + where)
+                if tok == "static" and self.previous == "[":
+                    (self.gate_identifiers if gate else self.identifiers).add((STATIC_BRACKET,) + where)
+            self.previous = tok
             if not gate:
                 self.guards.feed(kind, tok, where)
             self.depth += (tok == "{") - (tok == "}")

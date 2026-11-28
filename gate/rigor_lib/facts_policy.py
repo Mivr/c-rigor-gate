@@ -9,6 +9,7 @@
     allow = ["memcpy"]              # external symbols this module may reference besides its deps' exports
     deny_exempt = ["open"]          # entries of global.deny it may use (implies allow)
     allow_builtins = ["__builtin_trap"]   # guarded builtins (semantic_table.GUARDED_BUILTINS) it may use
+    allow_extensions = ["aligned"]  # guarded extensions (semantic_table.GUARDED_EXTENSIONS) it may use (T045)
     third_party = ["gate//third_party/mbedtls:mbedtls"]   # gate-owned libraries it may depend on
     level = "L3"                    # L1 is exempt from the exports check; see `exports`
     exports = ["core_add"]          # every external symbol the module may define (T033, gate `symbols`)
@@ -45,6 +46,7 @@ class Module:
     allow_mutable_data: bool = False    # may define writable static data, local or external (T089)
     system_libs: frozenset = frozenset()    # the system libraries the module must declare, exactly (T095)
     guards: int = 0         # how many of the module's `rigor_require` guards no public call can make false (T131)
+    allow_extensions: frozenset = frozenset()   # guarded keywords and attributes the module may use (T045)
 
 
 @dataclass(frozen=True)
@@ -78,7 +80,7 @@ def declared_guards(label, table):
 
 def _module(label, table, deny):
     where = "module %s" % label
-    _only(where, table, ("allow", "deny_exempt", "allow_builtins", "third_party", "level", "exports", "impl",
+    _only(where, table, ("allow", "deny_exempt", "allow_builtins", "allow_extensions", "third_party", "level", "exports", "impl",
                            "allow_mutable_data", "perf", "system_libs", "profile", "fuzz", "fuzz_runs", "guards"))
     perf_policy.parse_module(label, table)
     mutable_data = table.get("allow_mutable_data", False)
@@ -95,12 +97,16 @@ def _module(label, table, deny):
     builtins = _names(where + " allow_builtins", table.get("allow_builtins", []))
     if not builtins <= set(semantic_table.GUARDED_BUILTINS):
         raise InternalError("policy: %s allow_builtins names unguarded builtins" % label)
+    extensions = _names(where + " allow_extensions", table.get("allow_extensions", []))
+    if not extensions <= set(semantic_table.GUARDED_EXTENSIONS):
+        raise InternalError("policy: %s allow_extensions may only name %s"
+                            % (label, list(semantic_table.GUARDED_EXTENSIONS)))
     third = _names(where + " third_party", table.get("third_party", []), LABEL)
     system_libs = _names(where + " system_libs", table.get("system_libs", []))
     if not system_libs <= set(SYSTEM_LIBS):
         raise InternalError("policy: %s system_libs may only name %s" % (label, list(SYSTEM_LIBS)))
     return Module(_names(where + " allow", table.get("allow", [])), exempt, builtins, third, level, exports,
-                  mutable_data, system_libs, declared_guards(label, table))
+                  mutable_data, system_libs, declared_guards(label, table), extensions)
 
 
 def load_policy(path):

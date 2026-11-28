@@ -42,6 +42,10 @@ c_library(name = "weak", srcs = ["weak.c"])
 c_library(name = "asm", srcs = ["asm.c"])
 c_library(name = "rename", srcs = ["rename.c"])
 c_library(name = "unreach", srcs = ["unreach.c"])
+c_library(name = "ext_kw", srcs = ["ext_kw.c"])
+c_library(name = "ext_arr", srcs = ["ext_arr.c"])
+c_library(name = "ext_attr", srcs = ["ext_attr.c"])
+c_library(name = "ext_noret", srcs = ["ext_noret.c"])
 c_library(name = "at_ok", srcs = ["at_ok.c"])
 c_library(name = "at_fetch", srcs = ["at_fetch.c"])
 c_library(name = "kill", srcs = ["kill.c"])
@@ -138,6 +142,22 @@ EOF
 cat > unreach.c <<'EOF'
 #define UNREACHABLE() __builtin_unreachable()
 int unreach_f(int a) { if (a > 0) { return 1; } UNREACHABLE(); }
+EOF
+cat > ext_kw.c <<'EOF'
+int ext_kw_f(int *restrict p, int n) { register int i; int c = 0; for (i = 0; i < n; i++) { c += p[i]; } __typeof__(c) d = c; __auto_type e = d; return e; }
+EOF
+cat > ext_arr.c <<'EOF'
+int ext_arr_f(const int a[static 2]) { return a[0] + a[1]; }
+EOF
+cat > ext_attr.c <<'EOF'
+struct __attribute__((packed)) ext_frame { char tag; int value; };
+struct ext_slot { int value; } __attribute__((aligned(16)));
+static void ext_release(int *p) { *p = 0; }
+int ext_attr_f(int v) { struct ext_frame f = {1, v}; struct ext_slot s = {f.value}; int t __attribute__((cleanup(ext_release))) = s.value; return t; }
+EOF
+cat > ext_noret.c <<'EOF'
+void ext_noret_f(void) __attribute__((noreturn));
+void ext_noret_f(void) { for (;;) { } }
 EOF
 cat > at_ok.c <<'EOF'
 int at_ok_get(int *p) { return __atomic_load_n(p, __ATOMIC_ACQUIRE); }
@@ -371,7 +391,7 @@ def policy(dest, specs):
             if key == "mutable_data":    # T089: allow_mutable_data = true
                 text += "allow_mutable_data = %s\n" % values
                 continue
-            key = {"exempt": "deny_exempt", "builtins": "allow_builtins"}.get(key, key)
+            key = {"exempt": "deny_exempt", "builtins": "allow_builtins", "extensions": "allow_extensions"}.get(key, key)
             text += "%s = [%s]\n" % (key, ", ".join('"%s"' % v for v in values.split(",")))
         text += "\n"
     open(dest, "w").write(text)
@@ -518,13 +538,13 @@ cd "$root"
 "${RIGOR[@]}" buckfiles --root "$scratch" > "$out/bf3.txt" 2>&1 || fail "$CUR" "$out/bf3.txt"
 
 begin "every red source passes the T002 line scan (this is what the semantic scan is for)"
-for f in linespl paste splice digraph attr weak asm unreach at_ok at_fetch kill rename fopen write ctestsym puts exittest fz_fuzz; do
+for f in linespl paste splice digraph attr weak asm unreach ext_kw ext_arr ext_attr ext_noret at_ok at_fetch kill rename fopen write ctestsym puts exittest fz_fuzz; do
   tool textscan_misses "$scratch/p/$f.c" "$out" || fail "$CUR: $f.c"
 done
-echo "  16 sources: line scan exit 0 on all"
+echo "  20 sources: line scan exit 0 on all"
 
 begin "facts actions build on RE for every target (release) and the libc export list exists"
-targets=(linespl lineplain linenum clean clean_test clean_bin paste splice digraph attr weak asm rename unreach at_ok at_fetch kill fopen write ctestsym puts dep_a dep_b dep_c exittest fz b_alloca b_paste b_frame b_longjmp b_sync b_hidden b_io b_ovf b_va b_va_test b_hdrs x_ok x_func x_mut x_const sl_ok ex_a ex_b ex_c ex_d emb)
+targets=(linespl lineplain linenum clean clean_test clean_bin paste splice digraph attr weak asm rename unreach ext_kw ext_arr ext_attr ext_noret at_ok at_fetch kill fopen write ctestsym puts dep_a dep_b dep_c exittest fz b_alloca b_paste b_frame b_longjmp b_sync b_hidden b_io b_ovf b_va b_va_test b_hdrs x_ok x_func x_mut x_const sl_ok ex_a ex_b ex_c ex_d emb)
 args=(); for t in "${targets[@]}"; do args+=("$pkg:${t}_facts"); done
 run "$out/facts.log" build "${args[@]}" //ctest:ctest_facts //examples/hello:lib_facts //examples/hello:hello_facts //examples/hello:hello_test_facts toolchains//:libc_symbols --show-output || fail "$CUR" "$out/facts.log"
 tool collect "$out/facts.log" "$out/facts" || fail "$CUR: collect"
@@ -570,6 +590,20 @@ tool policy "$out/p_unreach_ok.toml" "unreach;builtins=__builtin_unreachable"
 gate_case unreach_ok $SEM 0 "$out/p_unreach_ok.toml" unreach --
 tool policy "$out/p_unreach_other.toml" "unreach;builtins=__builtin_trap"
 gate_case unreach_other $SEM 1 "$out/p_unreach_other.toml" unreach -- forbidden-builtin:__builtin_unreachable
+
+begin "extensions (T045): register, restrict, typeof, __auto_type, [static N], packed/aligned/cleanup and noreturn are guarded-feature unless allow_extensions lists them"
+tool policy "$out/p_ext.toml" ext_kw ext_arr ext_attr ext_noret
+gate_case ext_kw $SEM 1 "$out/p_ext.toml" ext_kw -- guarded-feature:register guarded-feature:restrict guarded-feature:__typeof__ guarded-feature:__auto_type
+gate_case ext_arr $SEM 1 "$out/p_ext.toml" ext_arr -- "guarded-feature:[static"
+gate_case ext_attr $SEM 1 "$out/p_ext.toml" ext_attr -- guarded-feature:packed guarded-feature:aligned guarded-feature:cleanup
+gate_case ext_noret $SEM 1 "$out/p_ext.toml" ext_noret -- guarded-feature:noreturn
+tool policy "$out/p_ext_ok.toml" "ext_kw;extensions=register,restrict,typeof,auto_type" "ext_arr;extensions=static_array" "ext_attr;extensions=packed,aligned,cleanup" "ext_noret;extensions=noreturn"
+gate_case ext_kw_ok $SEM 0 "$out/p_ext_ok.toml" ext_kw --
+gate_case ext_arr_ok $SEM 0 "$out/p_ext_ok.toml" ext_arr --
+gate_case ext_attr_ok $SEM 0 "$out/p_ext_ok.toml" ext_attr --
+gate_case ext_noret_ok $SEM 0 "$out/p_ext_ok.toml" ext_noret --
+tool policy "$out/p_ext_other.toml" "ext_kw;extensions=register,restrict,typeof"
+gate_case ext_kw_other $SEM 1 "$out/p_ext_other.toml" ext_kw -- guarded-feature:__auto_type
 
 begin "builtins: __atomic_load_n/__atomic_store_n are guarded; every other __atomic_* stays forbidden"
 tool policy "$out/p_at.toml" at_ok

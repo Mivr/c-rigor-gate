@@ -7,6 +7,10 @@ Compiler builtins are default-deny: only the gate's `semantic_table.ALLOWED_BUIL
 ones a module's policy allows, and `__builtin_setjmp`/`__builtin_longjmp` where the module may use
 `setjmp`/`longjmp` pass; the alloca family never does.
 
+Language extensions (`register`, `restrict`, `_Noreturn`, `[static N]`, `typeof`, `__auto_type` and the
+attributes `packed`, `aligned`, `cleanup`, `noreturn`) are `guarded-feature` unless the module lists them in
+`allow_extensions`.
+
 Gate-owned third-party libraries (kind `c_third_party`, label on the allowlist) are not scanned; a
 `c_third_party` facts file the allowlist does not name is a finding.
 
@@ -29,6 +33,12 @@ def unit_findings(facts, unit, module, policy):
     for name, file, line in unit.line_directives:
         found.append(finding("line-directive", name=name, file=file, line=line, **where))
     for name, file, line in unit.identifiers:
+        if name in semantic_table.GUARDED_KEYWORDS:
+            # The gate's own files (ctest.h declares `_Noreturn`) are reviewed with the gate, not graded.
+            if (name, file, line) not in unit.gate_identifiers and not extension_allowed(
+                    semantic_table.GUARDED_KEYWORDS[name], module):
+                found.append(finding("guarded-feature", name=name, file=file, line=line, **where))
+            continue
         if facts_rt.is_gate_trap(facts, name, file, (name, file, line) in unit.gate_identifiers):
             continue    # the trap inside gate//rt:require's header (T128/T131), not the product's
         rule = identifier_rule(name, module, policy, facts.kind)
@@ -36,9 +46,18 @@ def unit_findings(facts, unit, module, policy):
             found.append(finding(rule, name=name, file=file, line=line, **where))
     for name, file, line in unit.attributes:
         normal = semantic_table.normalise_attribute(name)
+        if normal in semantic_table.GUARDED_ATTRIBUTES:
+            if not extension_allowed(normal, module):
+                found.append(finding("guarded-feature", name=normal, file=file, line=line, **where))
+            continue
         if normal in semantic_table.FORBIDDEN_ATTRIBUTES:
             found.append(finding("forbidden-attribute", name=normal, file=file, line=line, **where))
     return found
+
+
+def extension_allowed(extension, module):
+    """True when the module's policy entry lists the guarded extension in `allow_extensions`."""
+    return module is not None and extension in module.allow_extensions
 
 
 def identifier_rule(name, module, policy, target_kind=None):
