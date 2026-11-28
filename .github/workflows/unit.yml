@@ -21,6 +21,10 @@ jobs:
           git fetch -q --depth 50 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
           git checkout -q FETCH_HEAD
           git fetch -q --depth 50 "https://github.com/${GITHUB_REPOSITORY}" main:refs/heads/main || true
+      - name: Turn off the crash handler pipe (docs/crash-handler.md)
+        run: |
+          echo "core_pattern was: $(cat /proc/sys/kernel/core_pattern)"
+          sudo sysctl -w kernel.core_pattern=core
       - name: Unit tests
         run: |
           sudo mkdir -p /var/tmp/cache && sudo chmod 1777 /var/tmp/cache
