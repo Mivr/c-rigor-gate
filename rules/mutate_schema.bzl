@@ -12,8 +12,9 @@ instead of relinking every test with every mutated object and running each in a 
   4d  `schema_kill`: one action per batch of mutants and group of tests, v1's batches (`_batches`, `batch` = 16) and
       v1's groups (`_test_groups`: the module's own tests together, the others in groups of 16), chained from group
       to group by the kills so far, as v1 chains its `--prior` records. In the action each test binary is started
-      once: it runs unmutated (reach and the CPU limit of this action), then forks one child per mutant that is
-      still open and that the test reaches. Stop at the first failed check, with v1's meaning;
+      once, and only if its reach run executed the site of a mutant that is still open: it runs unmutated (reach
+      and the CPU limit of this action), then forks one child per mutant that is still open and that the test
+      reaches. Stop at the first failed check, with v1's meaning;
   4e  `confirm` (the v1 path, unchanged: `tool.py linkrun-batch` with the standalone objects, v1's batches, groups and
       stop rule) for the mutants the schema did not settle: by default (`confirm = "crashes"`) every v1-run mutant
       that no schema run killed by a failed check (not in a schema, unreached, survived, or only crashed or timed out);
@@ -190,10 +191,11 @@ def _link_and_reach(cfg, actions, objs, test):
     )
     return binary, out
 
-def _kill_group(cfg, actions, batch, tables, binaries, group, prior, ident):
+def _kill_group(cfg, actions, batch, tables, binaries, reach, group, prior, ident):
     """4d: one action runs the mutants of BATCH against the tests of GROUP; returns (records, timing).
-    Inputs: the binaries of this group's tests only, the tables, the ids of the batch and the records of the group
-    before, so a changed test re-runs the actions of its own group (and a later group only if a kill moved)."""
+    Inputs: the binaries and reach runs of this group's tests only, the tables, the ids of the batch and the records
+    of the group before, so a changed test re-runs the actions of its own group (and a later group only if a kill
+    moved). The reach run lets the action leave a test unstarted when it executes the site of none of its mutants."""
     listing = actions.write_json("schema/kill/{}.in.json".format(ident), [mid for _, mid in batch])
     out = actions.declare_output("schema/kill/{}.json".format(ident))
     timing = actions.declare_output("schema/kill/{}.timing.json".format(ident))
@@ -205,11 +207,14 @@ def _kill_group(cfg, actions, batch, tables, binaries, group, prior, ident):
             cfg.tool,
             "--stop-on",
             cfg.stop_on,
+            # Only when the v1 path takes every mutant the schema did not kill by a failed check: then a mutant that
+            # hangs costs the schema one limit, not one per test.
+            ["--limit-hands-over"] if cfg.confirm == "crashes" else [],
             "--mutants",
             listing,
             [cmd_args("--table", tables[r]) for r in sorted(tables.keys())],
             cmd_args("--prior", prior) if prior != None else [],
-            [cmd_args("--test", t, binaries[t]) for t in group],
+            [cmd_args("--test", t, binaries[t], reach[t]) for t in group],
             "--out",
             out.as_output(),
             "--timing",
@@ -244,7 +249,7 @@ def _s3(dctx, artifacts, outputs, cfg, compiled, ordered, results, baseline_hash
         prior = None
         outs = []
         for number, group in enumerate(cfg.test_groups):
-            prior, timing = _kill_group(cfg, actions, batch, tables, binaries, group, prior, "{}/{}/g{}".format(batch[0][0], batch[0][1], number))
+            prior, timing = _kill_group(cfg, actions, batch, tables, binaries, reach, group, prior, "{}/{}/g{}".format(batch[0][0], batch[0][1], number))
             outs.append((prior, timing))
         kills.append((batch, outs))
     watched = [outs[-1][0] for _, outs in kills]

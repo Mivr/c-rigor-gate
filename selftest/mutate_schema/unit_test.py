@@ -33,8 +33,9 @@ UNREACHED = {"unreached": True}
 
 
 class KillGroupTest(unittest.TestCase):
-    def group(self, plan, mutants, tests, prior=None, stop="assert", index=None):
-        """Run kill_group with PLAN = {test: {id: run}} in place of the binaries; returns (out, the starts made)."""
+    def group(self, plan, mutants, tests, prior=None, stop="assert", index=None, reach=None):
+        """Run kill_group with PLAN = {test: {id: run}} in place of the binaries; returns (out, the starts made).
+        REACH = {test: indices its reach run executed} (default: every index)."""
         starts = []
 
         def fake(_tool, binary, wanted):
@@ -44,7 +45,9 @@ class KillGroupTest(unittest.TestCase):
         saved, runner.run_test = runner.run_test, fake
         try:
             index = index if index is not None else {mid: n for n, mid in enumerate(mutants, 1)}
-            out, _ = runner.kill_group(tool, stop, mutants, index, [(t, t) for t in tests], prior or {})
+            every = set(index.values())
+            out, _ = runner.kill_group(tool, stop, mutants, index, [(t, t, (reach or {}).get(t, every)) for t in tests],
+                                       prior or {})
         finally:
             runner.run_test = saved
         return out, starts
@@ -67,10 +70,41 @@ class KillGroupTest(unittest.TestCase):
         out, _ = self.group({"t1": {"a": LIMIT}, "t2": {"a": PASS}}, ["a"], ["t1", "t2"])
         self.assertEqual((out["killed"], out["state"]), ({}, {"a": "crash"}))
 
+    def test_a_run_stopped_at_a_limit_hands_the_mutant_to_the_v1_path_when_asked(self):
+        plan = {"t1": {"a": LIMIT, "b": CRASH}, "t2": {"b": PASS}, "t3": {"b": FAIL}}
+        starts = []
+        saved, runner.run_test = runner.run_test, lambda _t, binary, wanted: (
+            starts.append((binary, [m for _, m in wanted])) or {m: plan[binary][m] for _, m in wanted}, PASS, {})
+        try:
+            tests = [(t, t, {1, 2}) for t in ("t1", "t2", "t3")]
+            out, _ = runner.kill_group(tool, "assert", ["a", "b"], {"a": 1, "b": 2}, tests, {}, hand_over=True)
+            later, _ = runner.kill_group(tool, "assert", ["a", "b"], {"a": 1, "b": 2}, [("t4", "t4", {1, 2})], out, hand_over=True)
+        finally:
+            runner.run_test = saved
+        self.assertEqual(out["runs"]["a"], {"t1": LIMIT, "t2": {"left_to_v1": "t1"}, "t3": {"left_to_v1": "t1"}})
+        self.assertEqual((out["handed"], out["killed"], out["state"]), ({"a": "t1"}, {"b": "t3"}, {"a": "crash", "b": "assert"}))
+        self.assertEqual(starts, [("t1", ["a", "b"]), ("t2", ["b"]), ("t3", ["b"])])   # a crash does not hand over
+        self.assertEqual(later["runs"], {"a": {"t4": {"left_to_v1": "t1"}}, "b": {"t4": {"killed_by": "t3"}}})
+        # not asked (the default): the limit of every test is paid, because the schema's runs then decide the class
+        out, starts = self.group({"t1": {"a": LIMIT}, "t2": {"a": LIMIT}}, ["a"], ["t1", "t2"])
+        self.assertEqual((out["runs"]["a"]["t2"], out["handed"], len(starts)), (LIMIT, {}, 2))
+
     def test_a_test_that_does_not_reach_the_mutant_is_not_a_run_and_not_a_kill(self):
         out, _ = self.group({"t1": {"a": UNREACHED}, "t2": {"a": UNREACHED}}, ["a"], ["t1", "t2"])
         self.assertEqual(out["runs"]["a"], {"t1": UNREACHED, "t2": UNREACHED})
         self.assertEqual((out["killed"], out["state"]), ({}, {"a": "pass"}))
+
+    def test_a_test_whose_reach_run_executed_no_open_mutant_is_not_started(self):
+        # a: index 1, b: index 2. t1 reaches only b; t2 reaches only a; t3 reaches both.
+        plan = {"t1": {"a": UNREACHED, "b": FAIL}, "t2": {"a": PASS}, "t3": {"a": PASS}}
+        out, starts = self.group(plan, ["a", "b"], ["t0", "t1", "t2", "t3"], reach={"t0": set(), "t1": {2}, "t2": {1}, "t3": {1, 2}})
+        self.assertEqual(starts, [("t1", ["a", "b"]), ("t2", ["a"]), ("t3", ["a"])])      # t0 never; b is closed after t1
+        self.assertEqual(out["runs"]["a"], {"t0": UNREACHED, "t1": UNREACHED, "t2": PASS, "t3": PASS})
+        self.assertEqual(out["runs"]["b"], {"t0": UNREACHED, "t1": FAIL, "t2": {"killed_by": "t1"}, "t3": {"killed_by": "t1"}})
+        self.assertEqual(sorted(out["baseline"]), ["t1", "t2", "t3"])
+        # a test that reaches only a mutant that is already killed is not started either
+        out, starts = self.group({"t1": {"a": UNREACHED, "b": FAIL}, "t2": {}}, ["a", "b"], ["t1", "t2"], reach={"t1": {2}, "t2": {2}})
+        self.assertEqual((starts, out["runs"]["a"]), ([("t1", ["a", "b"])], {"t1": UNREACHED, "t2": UNREACHED}))
 
     def test_a_kill_of_the_group_before_skips_every_test_and_the_state_is_carried(self):
         prior = {"killed": {"a": "t0", "zz": "t0"}, "state": {"a": "assert", "b": "crash", "c": "pass"}}

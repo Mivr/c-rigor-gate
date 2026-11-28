@@ -36,6 +36,8 @@ def kind(run):
     """'pass' | 'assert' | 'limit' | 'other' | 'unreached' | 'skipped:<test>' of one run of a mutant."""
     if "killed_by" in run:
         return "skipped:" + run["killed_by"]
+    if "left_to_v1" in run:
+        return "left:" + run["left_to_v1"]
     if run.get("unreached"):
         return "unreached"
     if run["timed_out"]:
@@ -55,15 +57,16 @@ def sound(name):
     return s
 
 
-def limits(name, cpu, wall, slowest_ms):
+def limits(name, cpu, wall, slowest_ms, mutants=None):
     """The runs of NAME that hit a limit: CPU of them hit the CPU limit and WALL the backstop, none took longer than
-    SLOWEST_MS on the wall clock; and those mutants are crash kills made by a run stopped at a limit."""
+    SLOWEST_MS on the wall clock; and those mutants (MUTANTS of them, default one per run) are crash kills made by a
+    run stopped at a limit."""
     report, times = load(name), load(name + ".timing")
     need((times["timeouts_cpu"], times["timeouts_wall"]) == (cpu, wall),
          "%s: expected %d CPU-limit and %d backstop kills: %r" % (name, cpu, wall, times))
     need(times["timeout_wall_ms"] <= slowest_ms * (cpu + wall), "%s: the limit kills took too long: %r" % (name, times))
     hit = [m for m in report["mutants"] if any(kind(r) == "limit" for r in m.get("runs", {}).values())]
-    need(len(hit) == cpu + wall and all(m["schema_class"] == "killed-crash" and m["class"] == "killed-crash" for m in hit),
+    need(len(hit) == (mutants or cpu + wall) and all(m["schema_class"] == "killed-crash" and m["class"] == "killed-crash" for m in hit),
          name + ": the mutants stopped at a limit are not crash kills")
     print("    %s: %d kill(s) at the CPU limit, %d at the wall-clock backstop, %.1f s in all" % (
         name, cpu, wall, times["timeout_wall_ms"] / 1000.0))
@@ -75,6 +78,17 @@ def check_limits():
     # is below the minimum); v1's wall-clock minimum was 5 s. brood: the same spin in a process of another session.
     times = limits("hang_schema", 2, 0, 4000)
     need(400 * 2 <= times["timeout_cpu_ms"] <= 3000 * 2, "hang_schema: not stopped near 0.5 CPU-seconds: %r" % times)
+    # hang has two tests and both reach the loop. The default (confirm = "crashes") sends a mutant without a failed
+    # check through the v1 path anyway, so after its first limit the schema leaves its other test to that path: two
+    # limits for the two hanging mutants. With "survivors" the schema's runs decide and both tests are paid: four.
+    first, again = "selftest_scratch_mutsch_m__hang_again_test", "selftest_scratch_mutsch_m__hang_test"
+    for m in load("hang_schema")["mutants"]:
+        if m["schema_class"] == "killed-crash":
+            need([kind(m["runs"][t]) for t in (first, again)] == ["limit", "left:" + first] and "confirm" in m,
+                 "hang_schema: a mutant stopped at a limit was run again or not confirmed: %r" % m["runs"])
+    need(load("hang_schema")["summary"]["left_to_v1_pairs"] == 2, "hang_schema: expected two runs left to the v1 path")
+    limits("hang_schema_survivors", 4, 0, 4000, mutants=2)
+    need(load("hang_schema_survivors")["summary"]["left_to_v1_pairs"] == 0, "hang (survivors): a run was left out")
     times = limits("brood_schema", 2, 0, 4000)
     need(400 * 2 <= times["timeout_cpu_ms"] <= 3000 * 2, "brood_schema: not stopped near 0.5 CPU-seconds: %r" % times)
     # doze: one mutant sleeps. It uses no CPU of its own, so the backstop ends it: 30 s, not ctest's 4 x 10 s.
@@ -136,30 +150,26 @@ def check_batches():
 
 
 def check_confirm_modes():
-    full, alone, survivors, v1 = (load(n) for n in ("elig_schema", "elig_schema_alone", "elig_schema_survivors", "elig_v1"))
-    old = {m["id"]: m for m in v1["mutants"]}
+    full, alone, survivors = (load(n) for n in ("elig_schema", "elig_schema_alone", "elig_schema_survivors"))
     need(not any("confirm" in m for m in alone["mutants"]) and alone["summary"]["unclassified"] == 10,
          "elig (confirm = none): expected no v1-path run and the 10 mutants outside the schema left without a class")
-    # Three mutants of elig_wide make `while (b < 3)` count down through INT_MIN: the standalone mutant's loop is
-    # folded away by the optimiser and passes, the schema's cannot be folded and is stopped at the CPU limit. The
-    # schema runs alone call them killed; only the v1 path (confirm = "crashes") says what v1 says: survived.
-    slow = [m for m in full["mutants"] if m.get("schema_class") == "killed-crash"]
-    need(len(slow) == 3 and all(m["function"] == "elig_wide" and m["class"] == "survived" and
-                                all(r["rc"] == 0 for r in old[m["id"]]["runs"].values()) for m in slow),
-         "elig: expected three limit kills of the schema that the v1 path corrects to survived")
-    for m in slow:
-        need(one(survivors, id=m["id"])["class"] == "killed-crash" and "confirm" not in one(survivors, id=m["id"]),
-             "elig (confirm = survivors): a limit kill went through the v1 path")
-    need(sum(1 for m in survivors["mutants"] if "confirm" in m) == sum(1 for m in full["mutants"] if "confirm" in m) - 3,
-         "elig (confirm = survivors): unexpected set of confirmed mutants")
-    print("    elig: 3 mutants are stopped at the CPU limit in the schema and survive in v1; confirm = \"crashes\" "
-          "reports them as v1 does, \"survivors\" and \"none\" as crash kills")
+    # "crashes" and "survivors" differ only for mutants whose schema runs crashed or were stopped at a limit without
+    # a failed check: elig has none, so the two reports hold the same mutants; hang has two (the hanging ones).
+    need(full["mutants"] == survivors["mutants"] and full["summary"]["confirmed"] == survivors["summary"]["confirmed"],
+         "elig: confirm = crashes and confirm = survivors differ without a crash-only mutant")
+    crashes, kept = load("hang_schema"), load("hang_schema_survivors")
+    need(crashes["summary"]["confirmed"].get("crash-only") == 2 and "crash-only" not in kept["summary"]["confirmed"],
+         "hang: the two hanging mutants are confirmed by \"crashes\" and by nothing else: %r / %r"
+         % (crashes["summary"]["confirmed"], kept["summary"]["confirmed"]))
+    need(all(one(kept, id=m["id"]).get("class") == m["class"] for m in crashes["mutants"]), "hang: a class depends on the confirm mode")
+    print("    confirm modes: none leaves the 10 elig mutants outside the schema unclassified; crashes sends the 2 "
+          "hanging mutants of hang through the v1 path, survivors does not; the classes are the same")
 
 
 def main():
     names = sorted(name[:-len(".json")] for name in os.listdir(DIR)
                    if name.endswith("_schema.json") or "_schema_" in name and not name.endswith(".timing.json"))
-    need(len(names) >= 19, "expected the report of every schema target, found %d" % len(names))
+    need(len(names) >= 20, "expected the report of every schema target, found %d" % len(names))
     for name in names:
         sound(name)
     print("    %d schema reports: no mutant lost, every baseline reproduced in its reach run and in every kill action" % len(names))

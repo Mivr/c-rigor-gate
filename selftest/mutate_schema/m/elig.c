@@ -43,7 +43,9 @@ unsigned long elig_wide(unsigned long a, int b)
         b--;
     }
     while (b < 3) {
-        b++;
+        b += 64; /* not `b++` (T142): then a mutant that turned the loop round ran 2^31 steps, in v1's -O0 object
+                    about as long as v1's 5 s wall-clock limit, and v1 passed it or timed it out with the load of
+                    the machine. In steps of 64 every mutant of the loop ends at once, in both engines. */
     }
     return r << 1;
 }

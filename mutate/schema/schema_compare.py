@@ -69,12 +69,13 @@ def outcome(record):
 
 def classify(runs):
     """The class of a mutant from its runs {test: record}: a record is a run, {"killed_by": T} a run v1 skipped after
-    a kill, {"unreached": True} a run the schema engine did not make because no execution reaches the mutant."""
+    a kill, {"unreached": True} a run the schema engine did not make because no execution reaches the mutant,
+    {"left_to_v1": T} a run it did not make because test T ran into a limit and the v1 path makes all the runs."""
     kinds = []
     for record in runs.values():
         if "killed_by" in record:
             kinds.append("assert")
-        elif not record.get("unreached"):
+        elif not record.get("unreached") and "left_to_v1" not in record:
             kinds.append(outcome(record))
     if "bad" in kinds:
         return BAD
@@ -88,7 +89,7 @@ def classify(runs):
 def saved_runs(tests, runs):
     """Runs of this mutant after the first test that killed it by a failed check (v1's stop at the first kill, T121)
     that were made all the same (zero under `stop_on = assert`)."""
-    made = [t for t in tests if not runs[t].get("unreached") and "killed_by" not in runs[t]]
+    made = [t for t in tests if not runs[t].get("unreached") and "killed_by" not in runs[t] and "left_to_v1" not in runs[t]]
     for position, test in enumerate(made):
         if outcome(runs[test]) == "assert":
             return len(made) - position - 1
@@ -160,6 +161,8 @@ def mutant_entry(m, tests, table, live, runs, confirm):
         item.update(status="schema-unviable", reason="schema-unviable")
     else:
         item.update(status="v1-not-run" if mid not in live else "missing")
+    if mid not in confirm and any("left_to_v1" in run for run in item.get("runs", {}).values()):
+        sys.exit("schema_compare.py: mutant %s was left to the v1 path, which has no run of it" % mid)
     if mid in confirm:
         if set(confirm[mid]) != set(tests):
             sys.exit("schema_compare.py: the v1 path has no run entry of mutant %s for every test" % mid)
@@ -191,15 +194,16 @@ def count_by(items):
 
 def run_counts(mutants):
     """How the (eligible mutant, test) pairs were spent, and how many v1-path runs the confirm step made."""
-    made = unreached = skipped = saved = confirm_runs = 0
+    made = unreached = skipped = saved = confirm_runs = left = 0
     for m in mutants:
         for run in m.get("runs", {}).values():
-            made += 0 if run.get("unreached") or "killed_by" in run else 1
+            made += 0 if run.get("unreached") or "killed_by" in run or "left_to_v1" in run else 1
             unreached += 1 if run.get("unreached") else 0
             skipped += 1 if "killed_by" in run else 0
+            left += 1 if "left_to_v1" in run else 0
         saved += m.get("saved", 0)
         confirm_runs += sum(1 for run in m.get("confirm", {}).values() if "killed_by" not in run)
-    return {"kill_runs": made, "unreached_pairs": unreached, "skipped_after_kill": skipped,
+    return {"kill_runs": made, "unreached_pairs": unreached, "skipped_after_kill": skipped, "left_to_v1_pairs": left,
             "kill_runs_after_first_kill": saved, "confirm_runs": confirm_runs}
 
 
@@ -209,7 +213,7 @@ def reach_mismatches(mutants, reach):
     found = []
     for m in mutants:
         for test, run in m.get("runs", {}).items():
-            if "killed_by" not in run and bool(run.get("unreached")) == (m["index"] in reach[test]):
+            if "killed_by" not in run and "left_to_v1" not in run and bool(run.get("unreached")) == (m["index"] in reach[test]):
                 found.append([m["id"], test])
     return found
 
