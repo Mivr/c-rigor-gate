@@ -203,6 +203,9 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `side-effect-multiple` | a product library writes `a[j] = i++;`: an element is assigned and `i` is incremented in one full expression (UB-10, UB-34; `a[i] = i++` is refused by `-Wunsequenced` before any fact exists) | `structure`: multiple-side-effects | later gates |
 | `side-effect-condition` | a product library writes `if ((n = util_next(p)) > 0)`: an assignment inside an `if` condition | `structure`: side-effect-in-condition | later gates |
 | `side-effect-green` (control) | the same library assigns first (`n = util_next(p);`) and tests after (`if (n > 0)`), with one increment statement | none: PASS | none |
+| `reserved-identifier` | a product library declares `static const int _Count` (underscore and a capital: reserved for the implementation, DCL37-C, UB-08) | `structure`: reserved-identifier | later gates |
+| `identifier-collision` | a product library exports `util_strip_tag` and `util_Strip_tag`, equal when case is ignored | `structure`: identifier-collision | later gates |
+| `reserved-identifier-green` (control) | the library exports `count_tags`, neither reserved nor equal to another external name ignoring case | none: PASS | none |
 | `crash-oracle` | oracle that only checks for crashes | `mutants`: crash-kill-ratio; `mutants-witness`: crash-kill-ratio | none |
 | `crash-oracle-green` (control) | T078: the `crash-oracle` module with real assertions; `crash-kill-ratio` stays quiet | none: PASS | none |
 | `cross-cell-dep` | cross-cell dep | `buckfiles`: bad-argument; `symbols`: missing-dep-facts | mutants, witness-tests, mutants-witness |

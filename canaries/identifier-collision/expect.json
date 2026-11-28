@@ -1,0 +1,9 @@
+{
+  "bypass": "two external identifiers that differ only in case",
+  "description": "A product library exports util_strip_tag and util_Strip_tag: a linker that folds case, or keeps only 31 significant characters, merges them (UB-08, C17 5.2.4.1). Both compile and are listed as exports; the structure gate reports identifier-collision.",
+  "fail": {
+    "structure": [
+      "identifier-collision"
+    ]
+  }
+}

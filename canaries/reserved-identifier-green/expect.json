@@ -1,0 +1,1 @@
+{"control": true, "description": "the library exports count_tags, whose name is neither reserved nor equal to another external name ignoring case: no name rule fires, the product must PASS"}

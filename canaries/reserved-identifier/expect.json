@@ -1,0 +1,9 @@
+{
+  "bypass": "a declared name the C library reserves",
+  "description": "A product library declares static const int _Count (underscore and a capital: reserved for the implementation, DCL37-C, UB-08). It compiles under the sealed flags; the structure gate reports reserved-identifier.",
+  "fail": {
+    "structure": [
+      "reserved-identifier"
+    ]
+  }
+}
