@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Self-test of the schema mutation engine (T124, T142; docs/mutate-schema.md): `c_mutants_schema` beside `c_mutants`.
 # Builds the modules of selftest/mutate_schema/m with both engines and requires
-#   1. every class disagreement between v1 and the schema engine to be explained (zero unexplained),
+#   1. every class disagreement between v1 and the schema engine to be explained (zero unexplained), and the classed
+#      mutants to be the ones v1 runs, plus (T143, standalone = "unsettled") those with a stated reason
+#      (selftest/mutate_schema/classed.py),
 #   2. the generator's accounting to show each reason a mutant can leave the schema (constant context, string that
 #      initialises an array, type change, schema-unviable by bisection) and `unreached` mutants,
 #   3. (T142, selftest/mutate_schema/check.py) a mutant that spins for ever to be stopped at the CPU limit, in the
@@ -102,15 +104,15 @@ for m in "${MODULES[@]}"; do
     "${PY[@]}" mutate/schema/schema_compare.py compare --v1 "$out/r1/${m}_v1.json" --schema "$out/r1/${m}_schema.json" --strict \
         > "$out/cmp_$m.txt" || fail "$CUR: unexplained disagreement in $m" "$out/cmp_$m.txt"
     sed -n 1p "$out/cmp_$m.txt"
-    "${PY[@]}" - "$out/r1/${m}_v1.json" "$out/r1/${m}_schema.json" <<'PYEOF' || fail "$CUR: $m: not every mutant v1 ran has a class in the schema report"
-import json, sys
-v1, schema = (json.load(open(p)) for p in sys.argv[1:3])
-ran = {m["id"] for m in v1["mutants"] if m["runs"]}
-classed = {m["id"] for m in schema["mutants"] if "class" in m}
-# T143: with standalone = "unsettled" a mutant v1 does not run (unviable, equivalent, duplicate) that the schema
-# killed has a class too; `compare` lists each of them under the rule no-standalone-compile.
-sys.exit(0 if ran <= classed and ran else 1)
-PYEOF
+    "${PY[@]}" selftest/mutate_schema/classed.py "$out/r1/${m}_v1.json" "$out/r1/${m}_schema.json" \
+        || fail "$CUR: $m: the classed mutants are not the ones v1 runs plus those with a stated reason"
+done
+# T143: the same on both values of `standalone` (classed.py: exactly the mutants v1 runs with "all"; with "unsettled"
+# those plus the ones with a stated reason). Not for confirm = "none", whose mutants outside the schema stay unclassified.
+for v in lazy_schema_unsettled_crashes lazy_schema_unsettled_survivors lazy_schema_all_limit_final \
+         lazy_schema_all_crashes lazy_schema_all_survivors; do
+    "${PY[@]}" selftest/mutate_schema/classed.py "$out/r1/lazy_v1.json" "$out/r1/$v.json" \
+        || fail "$CUR: $v: the classed mutants are not the ones v1 runs plus those with a stated reason"
 done
 
 begin "the accounting: reasons, bisection, unreached mutants, baselines reproduced"
