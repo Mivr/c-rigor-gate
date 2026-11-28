@@ -426,6 +426,7 @@ class Compiler:
         self.count = 0
         self.last_error = ""
         self.text, self.spans = b"", []
+        self.rounds = []  # per diagnostics round: how many anchors its errors pointed into (0: bisection followed)
 
     def ok(self, data, anchors, obj=None):
         self.count += 1
@@ -451,22 +452,18 @@ def blamed(compiler):
     innermost wrapper that holds its position (the mutated arm of an expression holds only its own mutant's text; any
     other text of a wrapper compiles in the baseline, so an error there comes from that wrapper or one inside it). An
     anchor blamed wrongly is not lost: like every mutant outside the schema it goes through the v1 path."""
-    errors = ANSI.sub(b"", compiler.last_error.encode("utf-8", "replace"))
-    located = re.compile(rb"^(.*?):([0-9]+):([0-9]+): (?:fatal )?error: ", re.M)
-    if not located.search(errors):
-        return []  # no error with a place: nothing to map (bisection follows)
     starts = [0]
     for at, byte in enumerate(compiler.text):
         if byte == 10:
             starts.append(at + 1)
     found = []
-    for match in located.finditer(errors):
-        if match.group(1) != compiler.src_path.encode():
-            continue  # in a header: no wrapper holds it
-        line = int(match.group(2)) + PROLOGUE.count("\n")  # `#line 1` follows the prologue
+    path = re.escape(compiler.src_path.encode())
+    for match in re.finditer(rb"^" + path + rb":([0-9]+):([0-9]+): (?:fatal )?error: ",
+                             ANSI.sub(b"", compiler.last_error.encode("utf-8", "replace")), re.M):
+        line = int(match.group(1)) + PROLOGUE.count("\n")  # `#line 1` follows the prologue
         if line > len(starts):
             continue
-        offset = starts[line - 1] + int(match.group(3)) - 1
+        offset = starts[line - 1] + int(match.group(2)) - 1
         holding = [(end - begin, anchor) for begin, end, anchor in compiler.spans if begin <= offset < end]
         if holding:
             anchor = min(holding, key=lambda pair: pair[0])[1]
@@ -475,15 +472,15 @@ def blamed(compiler):
     return found
 
 
-def diagnose_unviable(compiler, data, anchors, obj, rounds):
+def diagnose_unviable(compiler, data, anchors, obj):
     """(anchors that compile together, anchors that were left out, whether OBJ holds their object), from the
     compiler's diagnostics, after a failed compile of ANCHORS: the anchors the errors point into are left out and the
     rest compiled again (into OBJ), until it compiles. When no error points into an anchor (an error at a function,
-    such as its frame size), the rest is searched by bisection. ROUNDS gets the number of anchors each round blamed."""
+    such as its frame size), the rest is searched by bisection."""
     keep, left_out = list(anchors), []
     while True:
         blame = blamed(compiler)
-        rounds.append(len(blame))
+        compiler.rounds.append(len(blame))
         if not blame:
             base, more = bisect_unviable(compiler, data, keep, first_fails=True)
             return base, left_out + more, False
@@ -526,10 +523,10 @@ def build_table(rel, mutants, live, planner, compiler, data, first_index, obj, s
         anchor.index = first_index + number
     if first_index + len(anchors) - 1 > MAX_INDEX:
         sys.exit("schema.py: %s: %d mutants do not fit the %d of schema_rt.h" % (rel, len(anchors), MAX_INDEX))
-    unviable, rounds = [], []  # rounds: per diagnostics round, how many anchors its errors blamed (0: bisection)
+    unviable = []
     if not compiler.ok(data, anchors, obj):
         if search == "diagnostics":
-            anchors, left_out, done = diagnose_unviable(compiler, data, anchors, obj, rounds)
+            anchors, left_out, done = diagnose_unviable(compiler, data, anchors, obj)
         else:
             (anchors, left_out), done = bisect_unviable(compiler, data, anchors, first_fails=True), False
         unviable = [a.mutant["id"] for a in left_out]
@@ -545,7 +542,7 @@ def build_table(rel, mutants, live, planner, compiler, data, first_index, obj, s
     return {"schema": SCHEMA_TABLE, "file": rel, "live": len(chosen), "eligible": len(entries),
             "entries": entries, "ineligible": dict(sorted(rejected.items())), "unviable": sorted(unviable),
             "reasons": dict(sorted(counts.items())), "compiles": compiler.count, "static_eligible": eligible,
-            "search": search, "rounds": rounds}
+            "search": search, "rounds": compiler.rounds}
 
 
 def read_json(path):

@@ -1,7 +1,9 @@
-"""The schema generator (mutate/schema/schema.py, T124): eligibility from the AST, nesting, rendering, bisection.
+"""The schema generator (mutate/schema/schema.py, T124, T143): eligibility from the AST, nesting, rendering, the search
+for the mutants that break a schema compile (diagnostics, bisection).
 
 The AST fixtures are the ones of the mutant generator's own tests (`fixtures/mutate/literals.ast.json`, recorded with
-clang; `sysinc/` plays the toolchain's headers). The compile step is replaced by a fake that fails for chosen mutants.
+clang; `sysinc/` plays the toolchain's headers). The compile step is replaced by a fake that fails for chosen mutants
+and reports their errors as clang does.
 """
 
 import importlib.util
@@ -227,15 +229,32 @@ class RenderTest(unittest.TestCase):
 
 
 class FakeCompiler:
-    """ok() is False while any of the `bad` ids, or any of the `pairs` together, is in the anchor list."""
+    """The interface of `schema.Compiler` (`ok`, `count`, `last_error`, `text`, `spans`, `src_path`, `rounds`): `ok()` renders the
+    schema like the real one and fails while any of the `bad` ids, or any of the `pairs` together, is in the anchor
+    list. A failed compile reports one error per bad anchor at the start of its wrapper, in clang's form and colours
+    (`located`), or errors without a place (`located=False`, as an error at a function); a pair never has a place."""
 
-    def __init__(self, bad=(), pairs=()):
-        self.bad, self.pairs, self.count, self.last_error = set(bad), [set(p) for p in pairs], 0, ""
+    def __init__(self, bad=(), pairs=(), located=True):
+        self.bad, self.pairs, self.located = set(bad), [set(p) for p in pairs], located
+        self.count, self.last_error, self.text, self.spans, self.src_path = 0, "", b"", [], "out/src.c"
+        self.rounds = []
 
     def ok(self, data, anchors, obj=None):
         self.count += 1
+        self.spans = []
+        self.text = schema.render(data, anchors, self.spans)
         ids = {a.mutant["id"] for a in anchors}
-        return not (ids & self.bad) and not any(p <= ids for p in self.pairs)
+        lines = []
+        for begin, _, a in sorted(self.spans, key=lambda span: span[0]):
+            if a.mutant["id"] in self.bad:
+                line = self.text[:begin].count(b"\n") + 1 - schema.PROLOGUE.count("\n")
+                column = begin - (self.text.rfind(b"\n", 0, begin) + 1) + 1
+                where = "%s:%d:%d: " % (self.src_path, line, column) if self.located else ""
+                lines.append("\x1b[1m%s\x1b[0;1;31merror: \x1b[0mbad mutant\n" % where)
+        if any(p <= ids for p in self.pairs):
+            lines.append("error: stack frame size exceeds limit in 'f'\n")
+        self.last_error = "".join(lines)
+        return not lines
 
 
 class BisectionTest(unittest.TestCase):
@@ -256,6 +275,13 @@ class BisectionTest(unittest.TestCase):
         self.assertTrue(fake.ok(b"", kept))
         self.assertLess(fake.count, 3 * 7 + 2)  # k offenders cost about k log2 n compiles
 
+    def test_a_first_compile_known_to_fail_is_not_made_again(self):
+        anchors = self.anchors(40)
+        again, once = FakeCompiler(bad={"m3"}), FakeCompiler(bad={"m3"})
+        schema.bisect_unviable(again, b"", anchors)
+        _, left = schema.bisect_unviable(once, b"", anchors, first_fails=True)
+        self.assertEqual(([a.mutant["id"] for a in left], once.count), (["m3"], again.count - 1))
+
     def test_two_mutants_that_only_fail_together_cost_one_of_them(self):
         fake = FakeCompiler(pairs=[{"m2", "m9"}])
         kept, left = schema.bisect_unviable(fake, b"", self.anchors(12))
@@ -268,15 +294,80 @@ class BisectionTest(unittest.TestCase):
         self.assertEqual([a.order for a in first[0]], [a.order for a in second[0]])
 
 
+class DiagnosticsTest(unittest.TestCase):
+    """T143: the offenders of a failing schema compile from the compiler's errors (`blamed`, `diagnose_unviable`)."""
+
+    def anchors(self, count):
+        out = [anchor(i, "expr", 2 * i, 2 * i + 1) for i in range(count)]
+        for number, a in enumerate(out):
+            a.index = number + 1
+        return out
+
+    def test_every_located_offender_is_found_in_one_round(self):
+        anchors, data = self.anchors(40), b"x " * 40
+        fake = FakeCompiler(bad={"m3", "m4", "m31"})
+        self.assertFalse(fake.ok(data, anchors))
+        kept, left, done = schema.diagnose_unviable(fake, data, anchors, "o")
+        self.assertEqual((sorted(a.mutant["id"] for a in left), len(kept), done), (["m3", "m31", "m4"], 37, True))
+        self.assertEqual((fake.rounds, fake.count), ([3], 2))  # the failing compile and the one that holds the object
+        self.assertTrue(fake.ok(data, kept))
+
+    def test_an_error_is_blamed_on_the_innermost_wrapper_that_holds_it(self):
+        data = b"a + b * c"
+        outer, inner = anchor(0, "expr", 0, 9, arm=b"a - b * c"), anchor(1, "expr", 4, 9, arm=b"b / c")
+        outer.index, inner.index = 1, 2
+        fake = FakeCompiler(bad={"m1"})
+        self.assertFalse(fake.ok(data, [outer, inner]))
+        self.assertEqual([a.mutant["id"] for a in schema.blamed(fake)], ["m1"])
+        fake = FakeCompiler(bad={"m0"})
+        self.assertFalse(fake.ok(data, [outer, inner]))
+        self.assertEqual([a.mutant["id"] for a in schema.blamed(fake)], ["m0"])
+
+    def test_an_error_in_another_file_or_without_a_place_is_blamed_on_nobody(self):
+        anchors, data = self.anchors(4), b"x " * 4
+        fake = FakeCompiler(bad={"m1"})
+        self.assertFalse(fake.ok(data, anchors))
+        fake.last_error = fake.last_error.replace(fake.src_path, "include/other.h")
+        self.assertEqual(schema.blamed(fake), [])
+        unplaced = FakeCompiler(bad={"m1"}, located=False)
+        self.assertFalse(unplaced.ok(data, anchors))
+        self.assertEqual(schema.blamed(unplaced), [])
+
+    def test_an_error_without_a_place_ends_the_rounds_in_bisection(self):
+        anchors, data = self.anchors(12), b"x " * 12
+        for fake in (FakeCompiler(bad={"m5"}, located=False), FakeCompiler(pairs=[{"m2", "m9"}])):
+            self.assertFalse(fake.ok(data, anchors))
+            kept, left, done = schema.diagnose_unviable(fake, data, anchors, "o")
+            self.assertEqual((len(left), fake.rounds, done), (1, [0], False))
+            self.assertTrue(fake.ok(data, kept))
+
+    def test_located_and_unplaced_errors_together(self):
+        anchors, data = self.anchors(12), b"x " * 12
+        fake = FakeCompiler(bad={"m1"}, pairs=[{"m4", "m7"}])
+        self.assertFalse(fake.ok(data, anchors))
+        kept, left, _ = schema.diagnose_unviable(fake, data, anchors, "o")
+        self.assertEqual((left[0].mutant["id"], len(left), fake.rounds), ("m1", 2, [1, 0]))
+        self.assertTrue(fake.ok(data, kept))
+
+
 class TableTest(unittest.TestCase):
     def test_a_fixture_is_numbered_from_the_first_index_and_the_unviable_are_listed(self):
         data, ast = fixture("literals")
         listing = gen.generate("literals.c", data, json.loads(json.dumps(ast)), ["sysinc"])
-        index = schema.AstIndex(gen, ast, "literals.c", data, ["sysinc"])
         live = {m["id"] for m in listing["mutants"]}
         first = next(m["id"] for m in listing["mutants"] if m["function"] == "check" and m["operator"] == "enum-constant")
-        fake = FakeCompiler(bad={first})
-        table = schema.build_table("literals.c", listing["mutants"], live, schema.Planner(index), fake, data, 100, "o")
+        for search, located, compiles, rounds in (("diagnostics", True, 2, [1]), ("diagnostics", False, None, [0]),
+                                                  ("bisect", True, None, [])):
+            index = schema.AstIndex(gen, json.loads(json.dumps(ast)), "literals.c", data, ["sysinc"])
+            fake = FakeCompiler(bad={first}, located=located)
+            table = schema.build_table("literals.c", listing["mutants"], live, schema.Planner(index), fake, data, 100,
+                                       "o", search)
+            self.assertEqual((table["search"], table["rounds"]), (search, rounds))
+            if compiles is not None:
+                self.assertEqual(table["compiles"], compiles)
+            self.check_table(table, live, first)
+
+    def check_table(self, table, live, first):
         self.assertEqual(table["unviable"], [first])
         indices = [e["index"] for e in table["entries"]]  # numbered before the compile: the left-out one leaves a gap
         self.assertEqual(indices, sorted(set(indices)))
