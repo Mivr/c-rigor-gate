@@ -22,6 +22,9 @@ FUNCTION_TYPE_KEYS = ("type", "conversions", "pointer_casts", "unions", "side_ef
 VENDOR_CALL_KEYS = ("lib", "passes", "opaque")
 CONVERSION_KINDS = ("cast", "union", "copy", "vararg")
 SIDE_EFFECT_KINDS = ("multiple", "condition")
+NAME_KINDS = ("function", "object", "type", "tag", "enumerator", "member")
+NAME_SCOPES = ("file", "block", "member")
+NAME_LINKAGES = ("external", "internal", "none")
 POINTER_CAST_KINDS = ("byte-to-object", "unrelated-object", "function-pointer", "pointer-to-integer",
                       "integer-to-pointer", "unknown-pointer")
 
@@ -89,6 +92,17 @@ class SideEffect:
 
 
 @dataclass(frozen=True)
+class NameDecl:
+    """A named declaration of the product's text (T044; structure_names): what it names, its scope and linkage."""
+    file: str
+    line: int
+    name: str
+    kind: str
+    scope: str
+    linkage: str
+
+
+@dataclass(frozen=True)
 class FileFact:
     path: str
     lines: int
@@ -105,6 +119,7 @@ class Unit:
     conversions: object = None   # tuple of Conversion made outside every function, or None when absent
     pointer_casts: tuple = ()    # of PointerCast made outside every function
     unions: tuple = ()           # of UnionDecl defined outside every function
+    names: tuple = ()            # of NameDecl made anywhere in the unit (T044); absent in older facts = none recorded
 
 
 @dataclass(frozen=True)
@@ -238,6 +253,20 @@ def _side_effects(path, entries):
     return tuple(found)
 
 
+def _names(path, entries):
+    if entries is None:
+        return ()
+    found = []
+    for entry in _list(path, entries, "names"):
+        _exact(path, entry, ("file", "line", "name", "kind", "scope", "linkage"), "declared name")
+        for key, allowed in (("kind", NAME_KINDS), ("scope", NAME_SCOPES), ("linkage", NAME_LINKAGES)):
+            if entry[key] not in allowed:
+                _fail(path, "declared name %s must be one of %s" % (key, ", ".join(allowed)))
+        found.append(NameDecl(_text(path, entry["file"], "name file"), _int(path, entry["line"], "line"),
+                              _text(path, entry["name"], "name"), entry["kind"], entry["scope"], entry["linkage"]))
+    return tuple(found)
+
+
 def _calls(path, entries):
     """-> (calls, vendor calls). The keys `lib`, `passes` and `opaque` (T106) come all together or not at all."""
     found, vendor = [], []
@@ -284,7 +313,8 @@ def parse_file(path, entry):
 
 
 def parse_unit(path, unit):
-    _optional(path, unit, ("src", "files", "functions", "refs"), ("conversions", "pointer_casts", "unions"), "unit")
+    _optional(path, unit, ("src", "files", "functions", "refs"),
+              ("conversions", "pointer_casts", "unions", "names"), "unit")
     files = tuple(parse_file(path, f) for f in _list(path, unit["files"], "files"))
     if len({f.path for f in files}) != len(files):
         _fail(path, "a file listed twice in a unit")
@@ -293,7 +323,8 @@ def parse_unit(path, unit):
         _fail(path, "unit %s does not list its own source among its files" % src)
     return Unit(src, files, tuple(parse_function(path, f) for f in _list(path, unit["functions"], "functions")),
                 _refs(path, unit["refs"], "refs"), _conversions(path, unit.get("conversions")),
-                _pointer_casts(path, unit.get("pointer_casts")), _unions(path, unit.get("unions")))
+                _pointer_casts(path, unit.get("pointer_casts")), _unions(path, unit.get("unions")),
+                _names(path, unit.get("names")))
 
 
 def parse_structure(path, data):

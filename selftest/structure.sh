@@ -35,7 +35,7 @@ fi
 GREEN="clean"
 RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len51 params7 nest5 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback"
 TYPED="ports tpgreen"
-OTHER="xa xb ptrcast ptrcast_ok unionbad unionloose uniontag sidemulti sidecond sideok"
+OTHER="xa xb ptrcast ptrcast_ok unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok"
 # Modules whose real build is refused before any fact exists.
 IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle"
 
@@ -212,6 +212,24 @@ assert kinds == ["multiple"], kinds
 print("    sideok records none; sidemulti records one multiple")
 PY
 echo "    sidemulti -> multiple-side-effects; sidecond -> side-effect-in-condition; sideok -> pass"
+
+begin "T044: reserved names and external names that collide are red; ordinary names, even with underscores inside, are green"
+check_red namebad reserved-identifier
+check_red namefuture reserved-identifier
+LEVEL=L3 gate namecoll
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = "['identifier-collision']" ] && [ "$(nfind)" = 2 ] || fail "$CUR: namecoll must give two identifier-collision findings, got $(rules) x $(nfind)" "$out/gate.log"
+LEVEL=L3 gate nameok
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: nameok (underscore-lowercase locals and members, names that differ in more than case) must pass" "$out/gate.log"
+"${PY[@]}" - "$out/facts/nameok.json" "$out/facts/namebad.json" <<'PY' || fail "$CUR: the declared name facts are not as documented"
+import json, sys
+ok, bad = (json.load(open(p)) for p in sys.argv[1:])
+names = {(n["name"], n["kind"], n["scope"], n["linkage"]) for u in ok["units"] for n in u["names"]}
+assert ("_first", "member", "member", "none") in names and ("_w", "object", "block", "none") in names, names
+assert ("name_twice", "function", "file", "internal") in names and ("name_sum_tags", "function", "file", "external") in names, names
+assert ("_Count", "object", "file", "internal") in {(n["name"], n["kind"], n["scope"], n["linkage"]) for u in bad["units"] for n in u["names"]}
+print("    nameok and namebad record their names with scope and linkage")
+PY
+echo "    namebad, namefuture -> reserved-identifier; namecoll -> identifier-collision (both names); nameok -> pass"
 
 begin "RED (B2): the limits, one case each, the boundary exact (50 passes in the green module, 51 fails)"
 check_red len51 function-length 51

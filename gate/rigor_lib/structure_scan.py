@@ -1030,6 +1030,52 @@ def top_level_conversions(nodes, resolver, files):
     return sorted(measure.conversions.values(), key=conv_order), cast_list(measure), union_list(measure)
 
 
+# Declared names (T044; docs/structure.md `reserved-identifier`, `identifier-collision`): every named declaration the
+# product's own text makes, with where it is, what it names (function, object, type, tag, enumerator, member, parameter),
+# its scope (file, block, member) and its linkage (external, internal, none). The facts carry no verdict.
+NAME_KINDS = {"FunctionDecl": "function", "VarDecl": "object", "ParmVarDecl": "object", "TypedefDecl": "type",
+              "RecordDecl": "tag", "EnumDecl": "tag", "EnumConstantDecl": "enumerator", "FieldDecl": "member"}
+
+
+def name_scope(parent, child, scope):
+    """Scope of a child declaration of `parent`, which itself sits in `scope`."""
+    kind = parent.get("kind")
+    if kind == "TranslationUnitDecl":
+        return "file"
+    if kind == "RecordDecl":
+        return "member" if child.get("kind") == "FieldDecl" else scope
+    return scope if kind == "EnumDecl" else "block"
+
+
+def name_linkage(node, scope):
+    if node.get("kind") not in ("FunctionDecl", "VarDecl"):
+        return "none"
+    if scope == "file":
+        return "internal" if node.get("storageClass") == "static" else "external"
+    return "external" if node.get("kind") == "VarDecl" and node.get("storageClass") == "extern" else "none"
+
+
+def declared_names(ast, files):
+    """-> sorted list of {"file", "line", "name", "kind", "scope", "linkage"} for the named declarations outside the
+    toolchain's headers and gate-owned libraries; implicit ones and ones without a place are not the product's."""
+    found = {}
+    stack = [(ast, "file")]
+    while stack:
+        node, scope = stack.pop()
+        for child in children(node):
+            here = name_scope(node, child, scope)
+            stack.append((child, here))
+            kind, place = NAME_KINDS.get(child.get("kind")), child.get("_loc")
+            if kind is None or not child.get("name") or child.get("isImplicit") or place is None:
+                continue
+            if place.expansion is None or place.expansion[1] is None or files.is_system(place.expansion[0]):
+                continue
+            entry = {"file": display_file(place.expansion[0]), "line": place.expansion[1], "name": child["name"],
+                     "kind": kind, "scope": here, "linkage": name_linkage(child, here)}
+            found[tuple(sorted(entry.items()))] = entry
+    return sorted(found.values(), key=lambda e: (e["file"], e["line"], e["name"], e["kind"]))
+
+
 def analyse(ast, main_file, files):
     """-> (functions, top-level refs, top-level (conversions, pointer casts, unions), names of all files the dump located something in)."""
     annotator = Annotator(files)
@@ -1147,7 +1193,8 @@ def unit_facts(label, src, ast, include_text, files):
     return {"src": display_file(src), "files": file_facts(sorted(names), files),
             "functions": sorted(functions, key=lambda f: (f["file"], f["line"], f["key"])),
             "refs": sorted(refs, key=lambda r: (r["file"], r["line"], r["to"])),
-            "conversions": conversions, "pointer_casts": casts, "unions": unions}
+            "conversions": conversions, "pointer_casts": casts, "unions": unions,
+            "names": declared_names(ast, files)}
 
 
 def canonical(obj):
