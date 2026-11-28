@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "the module listed under `allow_extensions = [\"aligned\"]` declares a struct with `__attribute__((aligned(16)))`: no guarded-feature, the product must PASS"
+}

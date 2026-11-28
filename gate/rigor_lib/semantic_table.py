@@ -7,7 +7,7 @@ prefixes) and product macro directives / block-scope includes as identifier fact
 
 # Attributes that switch off optimisation, instrumentation or sanitizers, or that let a symbol
 # lie about itself (weak/alias/ifunc/section/constructor/...). Compared after `normalise`.
-# `noreturn` is allowed.
+# `noreturn`, `packed`, `aligned` and `cleanup` are guarded instead (GUARDED_ATTRIBUTES).
 FORBIDDEN_ATTRIBUTES = (
     "optnone", "no_instrument_function", "no_profile_instrument_function",
     "disable_sanitizer_instrumentation", "no_sanitize", "no_sanitize_address",
@@ -15,6 +15,19 @@ FORBIDDEN_ATTRIBUTES = (
     "weak", "weakref", "alias", "ifunc", "constructor", "destructor", "section", "used",
     "visibility", "naked",
 )
+
+# Language extensions that are allowed only in modules whose policy entry lists them in `allow_extensions` (T045).
+# Each module may name the extensions below; a hit elsewhere is `guarded-feature`. Attributes are compared after
+# `normalise_attribute`; the keyword table maps the facts `cscan.EXTENSION_KEYWORDS` reports (and `[static`, `static`
+# directly after a `[`) to the extension's policy name.
+GUARDED_ATTRIBUTES = ("packed", "aligned", "cleanup", "noreturn")
+GUARDED_KEYWORDS = {
+    "register": "register", "restrict": "restrict", "__restrict": "restrict", "__restrict__": "restrict",
+    "_Noreturn": "noreturn", "typeof": "typeof", "__typeof": "typeof", "__typeof__": "typeof",
+    "__auto_type": "auto_type", "[static": "static_array",
+}
+GUARDED_EXTENSIONS = ("register", "restrict", "noreturn", "static_array", "packed", "aligned", "cleanup",
+                      "typeof", "auto_type")
 
 # Identifier -> finding rule. These are findings wherever they appear in product text.
 FORBIDDEN_IDENTIFIERS = {
