@@ -18,9 +18,11 @@ FUNCTION_KEYS = ("name", "key", "static", "file", "line", "end_line", "body_line
                  "params", "nesting", "cyclomatic", "statements", "calls", "indirect", "refs")
 # Type facts (T063). Optional so that facts made before them still read; their absence means "untyped": the
 # decision then falls back to the rule that needs no types (structure.py).
-FUNCTION_TYPE_KEYS = ("type", "conversions")
+FUNCTION_TYPE_KEYS = ("type", "conversions", "pointer_casts")
 VENDOR_CALL_KEYS = ("lib", "passes", "opaque")
 CONVERSION_KINDS = ("cast", "union", "copy", "vararg")
+POINTER_CAST_KINDS = ("byte-to-object", "unrelated-object", "function-pointer", "pointer-to-integer",
+                      "integer-to-pointer", "unknown-pointer")
 
 
 @dataclass(frozen=True)
@@ -42,6 +44,7 @@ class Func:
     refs: tuple          # of (to, file, line, type of the referenced declaration or None): the address is taken
     type: object = None  # canonical function type of the definition, or None (unknown or absent)
     conversions: object = None   # tuple of Conversion, or None when the facts carry none
+    pointer_casts: tuple = ()    # of PointerCast made in the body (T040); absent in older facts = none recorded
     vendor: tuple = ()   # of (to, lib, passes, opaque, line): the calls into gate-owned vendored libraries (T106)
 
 
@@ -53,6 +56,16 @@ class Conversion:
     line: int
     kind: str
     types: object
+
+
+@dataclass(frozen=True)
+class PointerCast:
+    """An explicit cast of a pointer the language subset forbids outside the cast module (structure_scan)."""
+    file: str
+    line: int
+    kind: str
+    src: str
+    dst: str
 
 
 @dataclass(frozen=True)
@@ -70,6 +83,7 @@ class Unit:
     functions: tuple
     refs: tuple
     conversions: object = None   # tuple of Conversion made outside every function, or None when absent
+    pointer_casts: tuple = ()    # of PointerCast made outside every function
 
 
 @dataclass(frozen=True)
@@ -163,6 +177,20 @@ def _conversions(path, entries):
     return tuple(found)
 
 
+def _pointer_casts(path, entries):
+    if entries is None:
+        return ()
+    found = []
+    for entry in _list(path, entries, "pointer_casts"):
+        _exact(path, entry, ("file", "line", "kind", "from", "to"), "pointer cast")
+        if entry["kind"] not in POINTER_CAST_KINDS:
+            _fail(path, "bad pointer cast kind %r" % (entry["kind"],))
+        found.append(PointerCast(_text(path, entry["file"], "pointer cast file"), _int(path, entry["line"], "line"),
+                                 entry["kind"], _text(path, entry["from"], "pointer cast from"),
+                                 _text(path, entry["to"], "pointer cast to")))
+    return tuple(found)
+
+
 def _calls(path, entries):
     """-> (calls, vendor calls). The keys `lib`, `passes` and `opaque` (T106) come all together or not at all."""
     found, vendor = [], []
@@ -196,7 +224,8 @@ def parse_function(path, entry):
         nesting=_int(path, entry["nesting"], "nesting"), cyclomatic=_int(path, entry["cyclomatic"], "cyclomatic"),
         statements=_int(path, entry["statements"], "statements"), calls=calls,
         indirect=_sites(path, entry["indirect"], "indirect"), refs=_refs(path, entry["refs"], "refs"),
-        type=_type(path, entry.get("type"), "function type"), conversions=_conversions(path, entry.get("conversions")), vendor=vendor)
+        type=_type(path, entry.get("type"), "function type"), conversions=_conversions(path, entry.get("conversions")),
+        pointer_casts=_pointer_casts(path, entry.get("pointer_casts")), vendor=vendor)
 
 
 def parse_file(path, entry):
@@ -206,7 +235,7 @@ def parse_file(path, entry):
 
 
 def parse_unit(path, unit):
-    _optional(path, unit, ("src", "files", "functions", "refs"), ("conversions",), "unit")
+    _optional(path, unit, ("src", "files", "functions", "refs"), ("conversions", "pointer_casts"), "unit")
     files = tuple(parse_file(path, f) for f in _list(path, unit["files"], "files"))
     if len({f.path for f in files}) != len(files):
         _fail(path, "a file listed twice in a unit")
@@ -214,7 +243,8 @@ def parse_unit(path, unit):
     if src not in {f.path for f in files}:
         _fail(path, "unit %s does not list its own source among its files" % src)
     return Unit(src, files, tuple(parse_function(path, f) for f in _list(path, unit["functions"], "functions")),
-                _refs(path, unit["refs"], "refs"), _conversions(path, unit.get("conversions")))
+                _refs(path, unit["refs"], "refs"), _conversions(path, unit.get("conversions")),
+                _pointer_casts(path, unit.get("pointer_casts")))
 
 
 def parse_structure(path, data):

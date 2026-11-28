@@ -35,7 +35,7 @@ fi
 GREEN="clean"
 RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len51 params7 nest5 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback"
 TYPED="ports tpgreen"
-OTHER="xa xb"
+OTHER="xa xb ptrcast ptrcast_ok"
 # Modules whose real build is refused before any fact exists.
 IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle"
 
@@ -56,6 +56,9 @@ build_all() {
 gate() {
   rm -rf "$out/case"; mkdir -p "$out/case"
   : > "$out/policy.toml"
+  # CAST_MODULE=<name>: the one module the policy lets cast pointers (T040); the cases about other rules need it
+  # where their source casts a pointer, so that each of them still gives exactly its own finding
+  [ -n "${CAST_MODULE:-}" ] && printf '[global]\ncast_module = "%s:%s"\n' "$pkg" "$CAST_MODULE" >> "$out/policy.toml"
   local n
   for n in "$@"; do
     cp "$out/facts/$n.json" "$out/case/$n.json"
@@ -70,7 +73,7 @@ rules() { json 'sorted({f["rule"] for f in r["findings"]})'; }
 nfind() { json 'len(r["findings"])'; }
 
 # --------------------------------------------------------------------------------------
-begin "build the structure facts of 27 modules on RE (cold if STRUCTURE_COLD=1)"
+begin "build the structure facts of 29 modules on RE (cold if STRUCTURE_COLD=1)"
 t0=$SECONDS
 build_all "$out/build1.log" || fail "$CUR: buck2 build failed" "$out/build1.log"
 COLD="$(executed "$out/build1.log")"
@@ -127,7 +130,7 @@ echo "    xa alone: no cycle (a callee the product does not define is a leaf)"
 
 begin "RED (B1): indirect calls: a pointer cycle, and a callback handed to code outside the product"
 check_red fpcycle indirect-cycle-possible
-check_red callbackcycle indirect-cycle-possible
+CAST_MODULE=callbackcycle check_red callbackcycle indirect-cycle-possible
 echo "    callbackcycle sites: $(json 'r["findings"][0]["sites"]')"
 
 begin "T063: calls through a value are resolved by function type; a conversion of a function pointer unties the types"
@@ -146,8 +149,8 @@ check_typed_red() {
     || fail "$CUR: $name: the untyped fallback must be reported as info" "$out/gate.log"
   echo "    $name -> indirect-cycle-possible via $(json 'r["findings"][0]["path"]'); fallback: $(json '[f["reason"] for f in r["findings"] if f["rule"] == "indirect-untyped-fallback"]')"
 }
-check_typed_red castcycle
-check_typed_red voidcastcycle
+CAST_MODULE=castcycle check_typed_red castcycle
+CAST_MODULE=voidcastcycle check_typed_red voidcastcycle
 "${PY[@]}" - "$out/facts/castcycle.json" <<'PY' || fail "$CUR: the cast facts are missing"
 import json, sys
 funcs = {f["name"]: f for u in json.load(open(sys.argv[1]))["units"] for f in u["functions"]}
@@ -160,10 +163,29 @@ begin "T106: a callback handed to a gate-owned vendored library can only call in
 LEVEL=L3 gate tpgreen
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: tpgreen (mbedTLS shape: registered callbacks that do not call the library, registrar behind an ops table) must pass" "$out/gate.log"
 echo "    tpgreen: no finding; library callbacks $(json 'r["metadata"]["library_callbacks"]')"
-check_red tpcallback indirect-cycle-possible
+CAST_MODULE=tpcallback check_red tpcallback indirect-cycle-possible
 [ "$(json 'r["findings"][0]["sites"]')" = "['selftest/scratch_st/tpcallback.c:8 callback:mbedtls_ssl_write (library mbedtls)']" ] \
   || fail "$CUR: tpcallback site is $(json 'r["findings"][0]["sites"]')" "$out/gate.log"
 echo "    tpcallback sites: $(json 'r["findings"][0]["sites"]')"
+
+begin "T040: pointer casts are red outside the one declared module, green inside it; implicit void * and casts to void * or bytes pass"
+check_red ptrcast pointer-cast
+[ "$(json 'r["findings"][0]["cast"]')" = "byte-to-object" ] || fail "$CUR: ptrcast is $(json 'r["findings"][0]["cast"]'), expected byte-to-object" "$out/gate.log"
+echo "    ptrcast -> pointer-cast byte-to-object: $(json 'r["findings"][0]["source"]') -> $(json 'r["findings"][0]["target"]')"
+CAST_MODULE=ptrcast LEVEL=L3 gate ptrcast
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: the cast module may cast" "$out/gate.log"
+LEVEL=L3 gate ptrcast_ok
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: ptrcast_ok (implicit void *, casts to void * and char *) must pass" "$out/gate.log"
+CAST_MODULE=ptrcast LEVEL=L3 gate ptrcast ptrcast_ok
+[ "$GATE_CODE" = 0 ] || fail "$CUR: the cast module may cast next to another module" "$out/gate.log"
+"${PY[@]}" - "$out/facts/ptrcast_ok.json" "$out/facts/castcycle.json" <<'PY' || fail "$CUR: the pointer cast facts are not as documented"
+import json, sys
+ok, cyc = (json.load(open(p)) for p in sys.argv[1:])
+assert all(f["pointer_casts"] == [] for u in ok["units"] for f in u["functions"]), "ptrcast_ok records a cast"
+kinds = sorted(c["kind"] for u in cyc["units"] for f in u["functions"] for c in f["pointer_casts"])
+assert kinds == ["integer-to-pointer", "pointer-to-integer"], kinds
+print("    ptrcast_ok records no cast; castcycle records pointer-to-integer and integer-to-pointer")
+PY
 
 begin "RED (B2): the limits, one case each, the boundary exact (50 passes in the green module, 51 fails)"
 check_red len51 function-length 51

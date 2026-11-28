@@ -3,6 +3,7 @@
     [global]
     deny = ["kill", ...]            # symbols no product module may reference
     trusted = ["//ctest:ctest"]     # gate-owned modules: they export symbols, nothing is checked on them
+    cast_module = "//core:core"     # the one module that may cast pointers (T040); a listed module, `structure` reads it
     [module."//core:core"]
     allow = ["memcpy"]              # external symbols this module may reference besides its deps' exports
     deny_exempt = ["open"]          # entries of global.deny it may use (implies allow)
@@ -108,7 +109,7 @@ def load_policy(path):
         raise InternalError("%s is not valid TOML: %s" % (path, exc)) from exc
     _only("top level", document, ("global", "module", "sim", "soak"))   # `sim` and `soak`: sim_policy reads them
     glob = document.get("global")
-    _only("[global]", glob, ("deny", "trusted"))
+    _only("[global]", glob, ("deny", "trusted", "cast_module"))
     if "deny" not in glob:
         raise InternalError("policy: [global] needs `deny`")
     deny = _names("[global] deny", glob["deny"])
@@ -116,6 +117,8 @@ def load_policy(path):
     tables = document.get("module", {})
     if not isinstance(tables, dict):
         raise InternalError("policy: [module] must be a table of tables")
+    if "cast_module" in glob and glob["cast_module"] not in tables:
+        raise InternalError("policy: [global] cast_module must name a listed module")
     modules = {}
     for label, table in tables.items():
         if not LABEL.fullmatch(label):

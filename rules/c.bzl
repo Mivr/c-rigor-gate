@@ -29,6 +29,8 @@ _SEALED_HEAD = [
     "-Wsign-conversion",
     "-Wshadow",
     "-Wcast-qual",
+    "-Wcast-align",
+    "-Wcast-function-type",
     "-Wvla",
 ]
 

@@ -247,6 +247,58 @@ class Types:
         return None if found is None else sorted(set(found))
 
 
+# Pointer casts (docs/structure.md, `pointer-cast`): what an explicit cast does to a pointer, from clang's cast kind
+# and the canonical tokens of the two types. Allowed anywhere (no fact): a cast to `void *` or a byte pointer (reading an
+# object through a byte pointer is defined) and casts clang calls NoOp. Facts, with the class that names them:
+#   byte-to-object, unrelated-object, function-pointer, pointer-to-integer, integer-to-pointer, unknown-pointer.
+BYTES = (("char",), ("signed_char",), ("unsigned_char",))
+CAST_KINDS = ("BitCast", "IntegralToPointer", "PointerToIntegral")
+POINTER_CAST_KINDS = ("byte-to-object", "unrelated-object", "function-pointer", "pointer-to-integer", "integer-to-pointer",
+         "unknown-pointer")
+
+
+def _pointee(toks):
+    """The tokens a pointer type points to, or None when `toks` is not a pointer (a function pointer: None too)."""
+    if toks and toks[-1] == "*" and "(" not in toks:
+        return toks[:-1]
+    return None
+
+
+def _function_pointer(toks):
+    """`RET ( * ) ( PARAMS )`: a close parenthesis directly followed by an open one."""
+    return any(x == ")" and y == "(" for x, y in zip(toks, toks[1:]))
+
+
+def _plain(pointee):
+    """void or a byte type: the pointees a cast may start from or end at without a finding."""
+    return tuple(pointee) == ("void",) or tuple(pointee) in BYTES
+
+
+def classify_cast(types, cast_kind, src, dst):
+    """-> one of POINTER_CAST_KINDS, or None when the cast is fine (or not a pointer cast)."""
+    if cast_kind == "IntegralToPointer":
+        return "integer-to-pointer"
+    if cast_kind == "PointerToIntegral":
+        return "pointer-to-integer"
+    if cast_kind != "BitCast":
+        return None
+    a, b = types.tokens(src), types.tokens(dst)
+    if a is None or b is None:
+        return "unknown-pointer"
+    if _function_pointer(a) or _function_pointer(b):
+        return "function-pointer"
+    if "(" in a or "(" in b:
+        return "unrelated-object"   # a pointer to an array
+    pa, pb = _pointee(a), _pointee(b)
+    if pa is None or pb is None:
+        return None   # a bit cast of something that is not a pointer pair (vectors): no pointer is converted
+    if _plain(pb):
+        return None
+    if _plain(pa):
+        return "byte-to-object"
+    return "unrelated-object" if pa != pb else None
+
+
 class ScanError(Exception):
     """The scan cannot be trusted; the action fails."""
 
@@ -542,6 +594,7 @@ class Measure:
         self.files = files
         self.callee_nodes = set()
         self.conversions = {}
+        self.pointer_casts = {}
 
     def run(self, func):
         self.calls = {}
@@ -636,9 +689,22 @@ class Measure:
         if held[0] or held[1]:
             self.note(node, kind, sorted(set(held[0] + held[1])))
 
+    def pointer_cast(self, node, source):
+        """An explicit cast that changes what a pointer points to, or turns it into an integer or back
+        (structure_casts): a fact with the class, the gate decides where it is allowed."""
+        what = classify_cast(self.resolver.types, node.get("castKind"), spelled(source), spelled(node))
+        if what is not None:
+            site = self.site(node)
+            key = (site["file"], site["line"], what, spelled(source), spelled(node))
+            self.pointer_casts[key] = {"file": site["file"], "line": site["line"], "kind": what,
+                                       "from": spelled(source), "to": spelled(node)}
+
     def convert(self, node):
         kind = node.get("kind")
         inner = children(node)
+        if kind == "CStyleCastExpr" and inner and node.get("castKind") in CAST_KINDS \
+                and not is_null_constant(inner[0]):
+            self.pointer_cast(node, inner[0])
         if kind in ("ImplicitCastExpr", "CStyleCastExpr") and inner and node.get("castKind") not in SAFE_CASTS \
                 and not is_null_constant(inner[0]):
             self.retyped(node, "cast", spelled(inner[0]), spelled(node))
@@ -801,7 +867,12 @@ def scan_function(func, resolver, files):
         "refs": measured.refs,
         "type": resolver.types.function(spelled(func), False),
         "conversions": sorted(measured.conversions.values(), key=conv_order),
+        "pointer_casts": cast_list(measured),
     }
+
+
+def cast_list(measure):
+    return sorted(measure.pointer_casts.values(), key=lambda c: (c["file"], c["line"], c["kind"], c["from"], c["to"]))
 
 
 def conv_order(entry):
@@ -842,11 +913,11 @@ def top_level_conversions(nodes, resolver, files):
         if isinstance(node, dict) and node:
             measure.convert(node)
             stack.extend(children(node))
-    return sorted(measure.conversions.values(), key=conv_order)
+    return sorted(measure.conversions.values(), key=conv_order), cast_list(measure)
 
 
 def analyse(ast, main_file, files):
-    """-> (functions, top-level refs, top-level conversions, names of all files the dump located something in)."""
+    """-> (functions, top-level refs, top-level (conversions, pointer casts), names of all files the dump located something in)."""
     annotator = Annotator(files)
     annotator.visit(ast)
     resolver = Resolver(ast, files)
@@ -953,7 +1024,7 @@ def check_wrapper(src, include_text, seen, files):
 
 def unit_facts(label, src, ast, include_text, files):
     main = os.path.normpath(src)
-    functions, refs, conversions, seen = analyse(ast, main, files)
+    functions, refs, (conversions, casts), seen = analyse(ast, main, files)
     if not any(os.path.normpath(n) == main for n in seen):
         check_wrapper(src, include_text, seen, files)
     names = {main}
@@ -962,7 +1033,7 @@ def unit_facts(label, src, ast, include_text, files):
     return {"src": display_file(src), "files": file_facts(sorted(names), files),
             "functions": sorted(functions, key=lambda f: (f["file"], f["line"], f["key"])),
             "refs": sorted(refs, key=lambda r: (r["file"], r["line"], r["to"])),
-            "conversions": conversions}
+            "conversions": conversions, "pointer_casts": casts}
 
 
 def canonical(obj):

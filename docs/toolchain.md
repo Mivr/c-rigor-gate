@@ -237,8 +237,8 @@ log to stderr, so a runtime that died at start-up names its reason.
 ## Sealed flags
 
 `rules/c.bzl` appends `-std=c17 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow
--Wcast-qual -Wvla -Wframe-larger-than=512 -Wformat=2 -Wnull-dereference -Wimplicit-fallthrough` after the mode
-flags. The macros `c_library`, `c_binary`, `c_test`, `c_fuzz` have no flag parameters. (`-Wframe-larger-than=512` is left out in the msan mode only, see above.)
+-Wcast-qual -Wcast-align -Wcast-function-type -Wvla -Wframe-larger-than=512 -Wformat=2 -Wnull-dereference -Wimplicit-fallthrough` after the mode
+flags (`-Wcast-align` and `-Wcast-function-type` are the compiler backstop of the `pointer-cast` structure rule, docs/structure.md). The macros `c_library`, `c_binary`, `c_test`, `c_fuzz` have no flag parameters. (`-Wframe-larger-than=512` is left out in the msan mode only, see above.)
 
 ## WebAssembly (wasm32)
 
