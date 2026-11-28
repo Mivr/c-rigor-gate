@@ -20,6 +20,7 @@ class NameScanTest(TempDirTestCase):
         ast = json.loads(AST.replace("@D@", base))
         files = structure_scan.Files([base] if system else [])
         unit = structure_scan.unit_facts("//t:t", os.path.join(base, "SRC.c"), ast, "", files)
+        self.defined = {n["name"]: n["defined"] for n in unit["names"]}
         return {(n["name"], n["kind"], n["scope"], n["linkage"]): n["line"] for n in unit["names"]}
 
     def test_file_scope_names_carry_their_kind_scope_and_linkage(self):
@@ -42,6 +43,11 @@ class NameScanTest(TempDirTestCase):
         self.assertEqual(found[("__p", "object", "block", "none")], 3)
         self.assertEqual(found[("_local", "object", "block", "none")], 3)
         self.assertEqual(found[("tolerance", "object", "block", "external")], 3)
+
+    def test_a_prototype_and_a_block_extern_are_not_definitions(self):
+        self.names()
+        self.assertEqual([self.defined[n] for n in ("util_strip_tag", "count_tags", "tolerance", "_Count")],
+                         [False, True, False, True])
 
     def test_names_in_the_toolchains_own_files_are_not_recorded(self):
         self.assertEqual(self.names(system=True), {})

@@ -100,6 +100,7 @@ class NameDecl:
     kind: str
     scope: str
     linkage: str
+    defined: bool
 
 
 @dataclass(frozen=True)
@@ -258,12 +259,16 @@ def _names(path, entries):
         return ()
     found = []
     for entry in _list(path, entries, "names"):
-        _exact(path, entry, ("file", "line", "name", "kind", "scope", "linkage"), "declared name")
+        _exact(path, entry, ("file", "line", "name", "kind", "scope", "linkage", "defined"),
+               "declared name")
         for key, allowed in (("kind", NAME_KINDS), ("scope", NAME_SCOPES), ("linkage", NAME_LINKAGES)):
             if entry[key] not in allowed:
                 _fail(path, "declared name %s must be one of %s" % (key, ", ".join(allowed)))
+        if not isinstance(entry["defined"], bool):
+            _fail(path, "declared name defined must be true or false")
         found.append(NameDecl(_text(path, entry["file"], "name file"), _int(path, entry["line"], "line"),
-                              _text(path, entry["name"], "name"), entry["kind"], entry["scope"], entry["linkage"]))
+                              _text(path, entry["name"], "name"), entry["kind"], entry["scope"], entry["linkage"],
+                              entry["defined"]))
     return tuple(found)
 
 
