@@ -1349,12 +1349,15 @@ gate "$out/only_runaway"
     || fail "$CUR: the runaway mutant survived"
 echo "    graded: $(json 'r["metadata"]["modules"].popitem()[1]["verdicts"]')"
 
-begin "RED/GREEN: a mutant that hangs in a test is killed at the adaptive limit (20 x the baseline run, at least 5 s), not at 180 s (T122)"
+begin "RED/GREEN: a mutant that hangs in a test is killed at the adaptive limit (20 x the CPU time of the baseline run, at least 0.5 s of CPU), not at 180 s (T122), and its hanging child with it (T141)"
+# hang_watch_test runs right after hang_test, for the same mutant, in the same action, so on the same machine: it
+# fails when a process that hang_test named `t141-hang` is still there without its ctest runner.
 cat >> "$scratch/m/BUCK" <<'EOF'
 
 c_library(name = "hang", srcs = ["hang.c"], headers = ["hang.h"])
 c_test(name = "hang_test", srcs = ["hang_test.c"], deps = [":hang"])
-c_mutants(name = "hang_mutants", module = ":hang", tests = [":hang_test"])
+c_test(name = "hang_watch_test", srcs = ["hang_watch_test.c"], deps = [":hang"])
+c_mutants(name = "hang_mutants", module = ":hang", tests = [":hang_test", ":hang_watch_test"])
 EOF
 cat > "$scratch/m/hang.h" <<'EOF'
 #ifndef HANG_H
@@ -1375,16 +1378,129 @@ unsigned long hang_count_down(unsigned long n)
     return left;
 }
 EOF
+# ctest runs a test in a child that is in a process group of its own (setpgid): the name marks that child.
 cat > "$scratch/m/hang_test.c" <<'EOF'
+#include <sys/prctl.h>
 #include "ctest/ctest.h"
 #include "hang.h"
 
 static void t_down(ctest_t *t)
 {
+    CHECK_EQ_I64(t, prctl(PR_SET_NAME, "t141-hang", 0UL, 0UL, 0UL), 0);
     CHECK_EQ_I64(t, (long)hang_count_down(5), 0);
 }
 
 CTEST_SUITE("hang", { "down", t_down })
+EOF
+# A process named `t141-hang` is a test of hang_test. While its test binary runs, its parent is the ctest runner, the
+# same executable. One whose parent is anything else (init, a subreaper, the tool) outlived its run: a leak.
+cat > "$scratch/m/hang_watch_test.c" <<'EOF'
+#define _GNU_SOURCE
+#include <dirent.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include "ctest/ctest.h"
+#include "hang.h"
+
+static char g_exe[2][256];
+
+/* Reads the file into buf as a string; its length, or -1. */
+static long slurp(const char *path, char *buf, size_t n)
+{
+    int fd = open(path, O_RDONLY);
+    long got;
+    if (fd < 0) {
+        return -1;
+    }
+    got = (long)read(fd, buf, n - 1);
+    (void)close(fd);
+    if (got < 0) {
+        return -1;
+    }
+    buf[got] = '\0';
+    return got;
+}
+
+static int is_marked(long pid)
+{
+    char path[64];
+    char name[64];
+    (void)snprintf(path, sizeof path, "/proc/%ld/comm", pid);
+    return slurp(path, name, sizeof name) > 0 && strcmp(name, "t141-hang\n") == 0;
+}
+
+/* The parent of the process ("pid (name) state ppid ..."), or -1. */
+static long parent_of(long pid)
+{
+    char path[64];
+    char stat[128];
+    const char *p;
+    (void)snprintf(path, sizeof path, "/proc/%ld/stat", pid);
+    if (slurp(path, stat, sizeof stat) <= 0) {
+        return -1;
+    }
+    p = strrchr(stat, ')');
+    if (p == NULL || p[1] != ' ' || p[2] == '\0' || p[3] != ' ') {
+        return -1;
+    }
+    return strtol(p + 4, NULL, 10);
+}
+
+/* The executable of the process into g_exe[slot]; 0, or -1 when it cannot be read. */
+static int exe_of(long pid, int slot)
+{
+    char path[64];
+    long got;
+    (void)snprintf(path, sizeof path, "/proc/%ld/exe", pid);
+    got = (long)readlink(path, g_exe[slot], sizeof g_exe[slot] - 1);
+    if (got < 0) {
+        return -1;
+    }
+    g_exe[slot][got] = '\0';
+    return 0;
+}
+
+/* 1 when the marked process has lost its ctest runner. A process that ended meanwhile is not a leak. */
+static int is_leaked(long pid)
+{
+    long parent = parent_of(pid);
+    if (parent < 0 || exe_of(pid, 0) != 0) {
+        return 0;
+    }
+    return exe_of(parent, 1) != 0 || strcmp(g_exe[0], g_exe[1]) != 0;
+}
+
+static void t_nothing_left(ctest_t *t)
+{
+    DIR *proc = opendir("/proc");
+    const struct dirent *e;
+    long seen = 0;
+    long leaked = 0;
+    CHECK(t, proc != NULL);
+    if (proc == NULL) {
+        return;
+    }
+    while ((e = readdir(proc)) != NULL) {
+        char *end;
+        long pid = strtol(e->d_name, &end, 10);
+        if (end == e->d_name || *end != '\0') {
+            continue;
+        }
+        seen++;
+        if (is_marked(pid) && is_leaked(pid)) {
+            leaked++;
+        }
+    }
+    (void)closedir(proc);
+    CHECK(t, seen > 0);
+    CHECK_EQ_I64(t, leaked, 0);
+    CHECK_EQ_I64(t, (long)hang_count_down(0), 0);
+}
+
+CTEST_SUITE("hang_watch", { "nothing_left", t_nothing_left })
 EOF
 t0=$SECONDS
 run "$out/build_hang.log" build "$pkg:hang_mutants" --show-full-output || fail "$CUR: buck2 build failed" "$out/build_hang.log"
@@ -1397,12 +1513,17 @@ import json, sys
 d = json.load(open(sys.argv[1]))
 m = [m for m in d["mutants"] if m["function"] == "hang_count_down" and m["operator"] == "compound-assignment" and m["replacement"] == "+="]
 assert len(m) == 1, "the left -= 1 -> left += 1 mutant is missing"
-run = list(m[0]["runs"].values())[0]
-assert run["timed_out"] and run["rc"] == -9, "the hanging mutant must be a timeout record: %r" % run
-base = list(d["baseline_runs"].values())[0]
-assert base["rc"] == 0 and not base["timed_out"], base
+assert len(d["tests"]) == 2 and d["tests"][0].endswith("__hang_test") and d["tests"][1].endswith("__hang_watch_test"), \
+    "hang_watch_test must run after hang_test: %r" % d["tests"]
+run, watch = (m[0]["runs"][test] for test in d["tests"])
+assert run == {"rc": -9, "timed_out": True, "results": None}, "the hanging mutant must be a timeout record: %r" % run
+assert watch.get("rc") == 0 and not watch["timed_out"], \
+    "after the timeout of the hanging mutant its test process was still there (or hang_watch_test did not run): %r" % watch
+assert len(d["baseline_runs"]) == 2, d["baseline_runs"]
+for base in d["baseline_runs"].values():
+    assert base["rc"] == 0 and not base["timed_out"], base
 assert int(sys.argv[2]) < 150, "the build took %s s: the hang was not stopped by the adaptive limit (180 s)" % sys.argv[2]
-print("    hanging mutant: timed out (rc -9), whole build in %s s (the fixed limit was 180 s per run)" % sys.argv[2])
+print("    hanging mutant: timed out (rc -9), no process of it left, whole build in %s s (the fixed limit was 180 s per run)" % sys.argv[2])
 PY
 printf '[module."%s:hang_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_hang"
