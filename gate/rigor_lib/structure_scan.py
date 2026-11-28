@@ -595,6 +595,8 @@ class Measure:
         self.callee_nodes = set()
         self.conversions = {}
         self.pointer_casts = {}
+        self.unions = {}
+        self.tagged = set()
 
     def run(self, func):
         self.calls = {}
@@ -699,9 +701,35 @@ class Measure:
             self.pointer_casts[key] = {"file": site["file"], "line": site["line"], "kind": what,
                                        "from": spelled(source), "to": spelled(node)}
 
+    def tag_unions(self, node):
+        """A union defined inside this struct and declared as the member right after an enum member is tagged
+        (structure_unions); remember the union nodes by identity, the walk reaches them after their struct."""
+        previous, pending = None, None
+        for child in children(node):
+            kind = child.get("kind")
+            if kind == "RecordDecl" and child.get("tagUsed") == "union" and child.get("completeDefinition"):
+                pending = child
+            elif kind == "FieldDecl":
+                if pending is not None and spelled(child).startswith("union"):
+                    if previous is not None and spelled(previous).startswith("enum "):
+                        self.tagged.add(id(pending))
+                pending, previous = None, child
+
+    def declared_union(self, node):
+        """Every union definition is a fact with whether it is a tagged member (structure_unions)."""
+        site = self.site(node)
+        tagged = id(node) in self.tagged
+        self.unions[(site["file"], site["line"], tagged)] = {"file": site["file"], "line": site["line"],
+                                                             "tagged": tagged}
+
     def convert(self, node):
         kind = node.get("kind")
         inner = children(node)
+        if kind == "RecordDecl" and node.get("completeDefinition"):
+            if node.get("tagUsed") == "union":
+                self.declared_union(node)
+            elif node.get("tagUsed") == "struct":
+                self.tag_unions(node)
         if kind == "CStyleCastExpr" and inner and node.get("castKind") in CAST_KINDS \
                 and not is_null_constant(inner[0]):
             self.pointer_cast(node, inner[0])
@@ -868,11 +896,16 @@ def scan_function(func, resolver, files):
         "type": resolver.types.function(spelled(func), False),
         "conversions": sorted(measured.conversions.values(), key=conv_order),
         "pointer_casts": cast_list(measured),
+        "unions": union_list(measured),
     }
 
 
 def cast_list(measure):
     return sorted(measure.pointer_casts.values(), key=lambda c: (c["file"], c["line"], c["kind"], c["from"], c["to"]))
+
+
+def union_list(measure):
+    return sorted(measure.unions.values(), key=lambda u: (u["file"], u["line"], u["tagged"]))
 
 
 def conv_order(entry):
@@ -913,11 +946,11 @@ def top_level_conversions(nodes, resolver, files):
         if isinstance(node, dict) and node:
             measure.convert(node)
             stack.extend(children(node))
-    return sorted(measure.conversions.values(), key=conv_order), cast_list(measure)
+    return sorted(measure.conversions.values(), key=conv_order), cast_list(measure), union_list(measure)
 
 
 def analyse(ast, main_file, files):
-    """-> (functions, top-level refs, top-level (conversions, pointer casts), names of all files the dump located something in)."""
+    """-> (functions, top-level refs, top-level (conversions, pointer casts, unions), names of all files the dump located something in)."""
     annotator = Annotator(files)
     annotator.visit(ast)
     resolver = Resolver(ast, files)
@@ -1024,7 +1057,7 @@ def check_wrapper(src, include_text, seen, files):
 
 def unit_facts(label, src, ast, include_text, files):
     main = os.path.normpath(src)
-    functions, refs, (conversions, casts), seen = analyse(ast, main, files)
+    functions, refs, (conversions, casts, unions), seen = analyse(ast, main, files)
     if not any(os.path.normpath(n) == main for n in seen):
         check_wrapper(src, include_text, seen, files)
     names = {main}
@@ -1033,7 +1066,7 @@ def unit_facts(label, src, ast, include_text, files):
     return {"src": display_file(src), "files": file_facts(sorted(names), files),
             "functions": sorted(functions, key=lambda f: (f["file"], f["line"], f["key"])),
             "refs": sorted(refs, key=lambda r: (r["file"], r["line"], r["to"])),
-            "conversions": conversions, "pointer_casts": casts}
+            "conversions": conversions, "pointer_casts": casts, "unions": unions}
 
 
 def canonical(obj):

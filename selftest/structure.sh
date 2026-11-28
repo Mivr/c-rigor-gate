@@ -35,7 +35,7 @@ fi
 GREEN="clean"
 RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len51 params7 nest5 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback"
 TYPED="ports tpgreen"
-OTHER="xa xb ptrcast ptrcast_ok"
+OTHER="xa xb ptrcast ptrcast_ok unionbad unionloose uniontag"
 # Modules whose real build is refused before any fact exists.
 IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle"
 
@@ -59,6 +59,8 @@ gate() {
   # CAST_MODULE=<name>: the one module the policy lets cast pointers (T040); the cases about other rules need it
   # where their source casts a pointer, so that each of them still gives exactly its own finding
   [ -n "${CAST_MODULE:-}" ] && printf '[global]\ncast_module = "%s:%s"\n' "$pkg" "$CAST_MODULE" >> "$out/policy.toml"
+  # ALLOW_UNIONS=<name>: the one module the policy lists under allow_unions (T041)
+  [ -n "${ALLOW_UNIONS:-}" ] && printf '[global]\nallow_unions = ["%s:%s"]\n' "$pkg" "$ALLOW_UNIONS" >> "$out/policy.toml"
   local n
   for n in "$@"; do
     cp "$out/facts/$n.json" "$out/case/$n.json"
@@ -73,7 +75,7 @@ rules() { json 'sorted({f["rule"] for f in r["findings"]})'; }
 nfind() { json 'len(r["findings"])'; }
 
 # --------------------------------------------------------------------------------------
-begin "build the structure facts of 29 modules on RE (cold if STRUCTURE_COLD=1)"
+begin "build the structure facts of 32 modules on RE (cold if STRUCTURE_COLD=1)"
 t0=$SECONDS
 build_all "$out/build1.log" || fail "$CUR: buck2 build failed" "$out/build1.log"
 COLD="$(executed "$out/build1.log")"
@@ -186,6 +188,15 @@ kinds = sorted(c["kind"] for u in cyc["units"] for f in u["functions"] for c in 
 assert kinds == ["integer-to-pointer", "pointer-to-integer"], kinds
 print("    ptrcast_ok records no cast; castcycle records pointer-to-integer and integer-to-pointer")
 PY
+
+begin "T041: a union is red in a module the policy does not list, and only a tagged union is green in a listed one"
+check_red unionbad union-not-allowed
+check_red uniontag union-not-allowed
+ALLOW_UNIONS=unionloose LEVEL=L3 gate unionloose
+[ "$GATE_CODE" != 0 ] && [ "$(rules)" = "['untagged-union']" ] || fail "$CUR: a bare union in a listed module must be untagged-union, got $(rules)" "$out/gate.log"
+ALLOW_UNIONS=uniontag LEVEL=L3 gate uniontag
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: uniontag (enum tag, then the union) must pass in a listed module" "$out/gate.log"
+echo "    unionbad, uniontag unlisted -> union-not-allowed; unionloose listed -> untagged-union; uniontag listed -> pass"
 
 begin "RED (B2): the limits, one case each, the boundary exact (50 passes in the green module, 51 fails)"
 check_red len51 function-length 51

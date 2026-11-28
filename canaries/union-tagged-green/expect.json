@@ -1,0 +1,1 @@
+{"control": true, "description": "a module the policy lists under allow_unions declares struct util_msg { enum util_kind k; union { float f; uint32_t u; } v; } and reads the member its tag names: no union rule fires, the product must PASS"}
