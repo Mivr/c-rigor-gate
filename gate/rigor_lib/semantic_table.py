@@ -26,6 +26,8 @@ GUARDED_KEYWORDS = {
     "_Noreturn": "noreturn", "typeof": "typeof", "__typeof": "typeof", "__typeof__": "typeof",
     "__auto_type": "auto_type", "[static": "static_array",
 }
+# Test and fuzz targets compile the gate's `ctest.h` (`_Noreturn`); like the vararg builtins, the rule is for product targets.
+EXTENSION_EXEMPT_KINDS = ("c_test", "c_fuzz")
 GUARDED_EXTENSIONS = ("register", "restrict", "noreturn", "static_array", "packed", "aligned", "cleanup",
                       "typeof", "auto_type")
 

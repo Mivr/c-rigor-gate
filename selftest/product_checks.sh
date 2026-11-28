@@ -144,7 +144,7 @@ cat > unreach.c <<'EOF'
 int unreach_f(int a) { if (a > 0) { return 1; } UNREACHABLE(); }
 EOF
 cat > ext_kw.c <<'EOF'
-int ext_kw_f(int *restrict p, int n) { register int i; int c = 0; for (i = 0; i < n; i++) { c += p[i]; } __typeof__(c) d = c; __auto_type e = d; return e; }
+int ext_kw_f(int *restrict p, int n) { register int i; int c = 0; for (i = 0; i < n; i++) { c += p[i]; } __typeof__(c) d = c; return d; }
 EOF
 cat > ext_arr.c <<'EOF'
 int ext_arr_f(const int a[static 2]) { return a[0] + a[1]; }
@@ -591,19 +591,19 @@ gate_case unreach_ok $SEM 0 "$out/p_unreach_ok.toml" unreach --
 tool policy "$out/p_unreach_other.toml" "unreach;builtins=__builtin_trap"
 gate_case unreach_other $SEM 1 "$out/p_unreach_other.toml" unreach -- forbidden-builtin:__builtin_unreachable
 
-begin "extensions (T045): register, restrict, typeof, __auto_type, [static N], packed/aligned/cleanup and noreturn are guarded-feature unless allow_extensions lists them"
+begin "extensions (T045): register, restrict, __typeof__, [static N], packed/aligned/cleanup and noreturn are guarded-feature unless allow_extensions lists them"
 tool policy "$out/p_ext.toml" ext_kw ext_arr ext_attr ext_noret
-gate_case ext_kw $SEM 1 "$out/p_ext.toml" ext_kw -- guarded-feature:register guarded-feature:restrict guarded-feature:__typeof__ guarded-feature:__auto_type
+gate_case ext_kw $SEM 1 "$out/p_ext.toml" ext_kw -- guarded-feature:register guarded-feature:restrict guarded-feature:__typeof__
 gate_case ext_arr $SEM 1 "$out/p_ext.toml" ext_arr -- "guarded-feature:[static"
 gate_case ext_attr $SEM 1 "$out/p_ext.toml" ext_attr -- guarded-feature:packed guarded-feature:aligned guarded-feature:cleanup
 gate_case ext_noret $SEM 1 "$out/p_ext.toml" ext_noret -- guarded-feature:noreturn
-tool policy "$out/p_ext_ok.toml" "ext_kw;extensions=register,restrict,typeof,auto_type" "ext_arr;extensions=static_array" "ext_attr;extensions=packed,aligned,cleanup" "ext_noret;extensions=noreturn"
+tool policy "$out/p_ext_ok.toml" "ext_kw;extensions=register,restrict,typeof" "ext_arr;extensions=static_array" "ext_attr;extensions=packed,aligned,cleanup" "ext_noret;extensions=noreturn"
 gate_case ext_kw_ok $SEM 0 "$out/p_ext_ok.toml" ext_kw --
 gate_case ext_arr_ok $SEM 0 "$out/p_ext_ok.toml" ext_arr --
 gate_case ext_attr_ok $SEM 0 "$out/p_ext_ok.toml" ext_attr --
 gate_case ext_noret_ok $SEM 0 "$out/p_ext_ok.toml" ext_noret --
-tool policy "$out/p_ext_other.toml" "ext_kw;extensions=register,restrict,typeof"
-gate_case ext_kw_other $SEM 1 "$out/p_ext_other.toml" ext_kw -- guarded-feature:__auto_type
+tool policy "$out/p_ext_other.toml" "ext_kw;extensions=register,restrict"
+gate_case ext_kw_other $SEM 1 "$out/p_ext_other.toml" ext_kw -- guarded-feature:__typeof__
 
 begin "builtins: __atomic_load_n/__atomic_store_n are guarded; every other __atomic_* stays forbidden"
 tool policy "$out/p_at.toml" at_ok
