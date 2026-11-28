@@ -30,6 +30,9 @@ not ours). Findings, all errors unless noted (the limits are in structure_limits
   union-not-allowed          a union defined in a graded module the policy does not list under `[global] allow_unions`
   untagged-union             in a listed module, a union that is not a struct member right after an enum member
                              (structure_unions)
+  multiple-side-effects      a full expression with more than one assignment, compound assignment, `++` or `--`
+  side-effect-in-condition   such an operator in an `if`/`while`/`do`/`for` condition, a call argument or an operand of
+                             `&&`, `||` or `?:` (structure_effects)
   duplicate-definition       two definitions of one external function in the product
   module-not-in-policy, policy-module-without-facts, missing-dep-facts
                              facts and policy disagree, or a dependency has no facts: never a pass
@@ -39,8 +42,8 @@ Tests and fuzz targets (kind c_test, c_fuzz) must be present but are not graded.
 
 import tomllib
 
-from rigor_lib import (facts_rt, jsonio, structure_casts, structure_data, structure_graph, structure_limits,
-                       structure_types, structure_unions)
+from rigor_lib import (facts_rt, jsonio, structure_casts, structure_data, structure_effects, structure_graph,
+                       structure_limits, structure_types, structure_unions)
 from rigor_lib.errors import InternalError
 from rigor_lib.facts_data import LABEL
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
@@ -441,6 +444,7 @@ def decide(structures, levels, trusted, cast_module=None, allow_unions=frozenset
         findings += part(model)
     findings += structure_casts.pointer_cast_findings(model.graded, cast_module)
     findings += structure_unions.union_findings(model.graded, allow_unions)
+    findings += structure_effects.side_effect_findings(model.graded)
     return GateResult(GATE_ID, findings, metadata(model, notes))
 
 

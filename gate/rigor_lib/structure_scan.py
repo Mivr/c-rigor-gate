@@ -586,6 +586,86 @@ def pointer_typed(node):
     return "(*" in typ.get("qualType", "") or "(*" in typ.get("desugaredQualType", "")
 
 
+# Side effects per full expression (T043; docs/structure.md `multiple-side-effects`). A side-effect operator is an
+# assignment, a compound assignment, `++` or `--`. Every expression that is not part of a bigger expression is one
+# full expression (expression statement, condition, third clause of a `for`, declarator initialiser, `return` value).
+# Facts, each with the place of the full expression: `multiple` (more than one operator in it) and `condition` (one in
+# a condition of `if`/`while`/`do`/`for`, a call argument or an operand of `&&`, `||`, `?:`). Not recursive; a
+# statement expression's statements are full expressions of their own.
+SIDE_EFFECT_OPS = ("++", "--")
+GUARDING = ("&&", "||")
+CONDITION_SLOT = {"IfStmt": 0, "WhileStmt": 0, "DoStmt": 1, "ForStmt": 2}
+SELECTING = ("ConditionalOperator", "BinaryConditionalOperator")
+
+
+def is_expression(node):
+    return node.get("kind", "").endswith(("Expr", "Operator", "Literal"))
+
+
+def is_side_effect(node):
+    kind = node.get("kind")
+    if kind == "CompoundAssignOperator":
+        return True
+    if kind == "BinaryOperator":
+        return node.get("opcode") == "="
+    return kind == "UnaryOperator" and node.get("opcode") in SIDE_EFFECT_OPS
+
+
+def guards(node):
+    """Do the operands of this node sit in a conditional or order-unspecified place?"""
+    kind = node.get("kind")
+    return kind in SELECTING or (kind == "BinaryOperator" and node.get("opcode") in GUARDING)
+
+
+def parts(node, guarded):
+    """-> [(child, guarded)] of an expression node: the arguments of a call are guarded, the callee is not."""
+    inner = [c for c in node.get("inner", []) if isinstance(c, dict) and c]
+    if node.get("kind") == "CallExpr" and inner:
+        return [(inner[0], guarded)] + [(c, True) for c in inner[1:]]
+    return [(c, guarded or guards(node)) for c in inner]
+
+
+def count_effects(root):
+    """-> (side-effect operators, any of them guarded, statements of nested statement expressions)."""
+    count, guarded_any, nested = 0, False, []
+    stack = [(root, False)]
+    while stack:
+        node, guarded = stack.pop()
+        if node.get("kind") == "StmtExpr":
+            nested += [c for c in node.get("inner", []) if isinstance(c, dict) and c]
+            continue
+        if is_side_effect(node):
+            count += 1
+            guarded_any = guarded_any or guarded
+        stack.extend(parts(node, guarded))
+    return count, guarded_any, nested
+
+
+def side_effects(body, site):
+    """-> sorted list of {"file", "line", "kind"} for a function body; `site(node)` gives {"file", "line"}."""
+    found = {}
+    work = [(body, None, 0)]
+    while work:
+        node, parent, index = work.pop()
+        if not isinstance(node, dict) or not node:
+            continue
+        if not is_expression(node):
+            work += [(c, node, i) for i, c in enumerate(node.get("inner", []))]
+            continue
+        count, guarded, nested = count_effects(node)
+        work += [(c, None, 0) for c in nested]
+        in_condition = parent is not None and CONDITION_SLOT.get(parent.get("kind")) == index
+        kinds = []
+        if count > 1:
+            kinds.append("multiple")
+        if count and (guarded or in_condition):
+            kinds.append("condition")
+        for kind in kinds:
+            place = site(node)
+            found[(place["file"], place["line"], kind)] = {"file": place["file"], "line": place["line"], "kind": kind}
+    return [found[key] for key in sorted(found)]
+
+
 class Measure:
     """Everything about one function body, from its AST."""
 
@@ -897,6 +977,7 @@ def scan_function(func, resolver, files):
         "conversions": sorted(measured.conversions.values(), key=conv_order),
         "pointer_casts": cast_list(measured),
         "unions": union_list(measured),
+        "side_effects": side_effects(body, measured.site),
     }
 
 

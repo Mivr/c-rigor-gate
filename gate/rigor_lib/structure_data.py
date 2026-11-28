@@ -18,9 +18,10 @@ FUNCTION_KEYS = ("name", "key", "static", "file", "line", "end_line", "body_line
                  "params", "nesting", "cyclomatic", "statements", "calls", "indirect", "refs")
 # Type facts (T063). Optional so that facts made before them still read; their absence means "untyped": the
 # decision then falls back to the rule that needs no types (structure.py).
-FUNCTION_TYPE_KEYS = ("type", "conversions", "pointer_casts", "unions")
+FUNCTION_TYPE_KEYS = ("type", "conversions", "pointer_casts", "unions", "side_effects")
 VENDOR_CALL_KEYS = ("lib", "passes", "opaque")
 CONVERSION_KINDS = ("cast", "union", "copy", "vararg")
+SIDE_EFFECT_KINDS = ("multiple", "condition")
 POINTER_CAST_KINDS = ("byte-to-object", "unrelated-object", "function-pointer", "pointer-to-integer",
                       "integer-to-pointer", "unknown-pointer")
 
@@ -46,6 +47,7 @@ class Func:
     conversions: object = None   # tuple of Conversion, or None when the facts carry none
     pointer_casts: tuple = ()    # of PointerCast made in the body (T040); absent in older facts = none recorded
     unions: tuple = ()           # of UnionDecl defined in the body (T041); absent in older facts = none recorded
+    side_effects: tuple = ()     # of SideEffect: full expressions of the body that break the rule (T043)
     vendor: tuple = ()   # of (to, lib, passes, opaque, line): the calls into gate-owned vendored libraries (T106)
 
 
@@ -75,6 +77,15 @@ class UnionDecl:
     file: str
     line: int
     tagged: bool
+
+
+@dataclass(frozen=True)
+class SideEffect:
+    """A full expression with several side-effect operators (`multiple`) or one in a condition, an argument or an
+    operand of `&&`, `||`, `?:` (`condition`); see structure_effects."""
+    file: str
+    line: int
+    kind: str
 
 
 @dataclass(frozen=True)
@@ -214,6 +225,19 @@ def _unions(path, entries):
     return tuple(found)
 
 
+def _side_effects(path, entries):
+    if entries is None:
+        return ()
+    found = []
+    for entry in _list(path, entries, "side_effects"):
+        _exact(path, entry, ("file", "line", "kind"), "side effect")
+        if entry["kind"] not in SIDE_EFFECT_KINDS:
+            _fail(path, "side effect kind must be one of %s" % ", ".join(SIDE_EFFECT_KINDS))
+        found.append(SideEffect(_text(path, entry["file"], "side effect file"), _int(path, entry["line"], "line"),
+                                entry["kind"]))
+    return tuple(found)
+
+
 def _calls(path, entries):
     """-> (calls, vendor calls). The keys `lib`, `passes` and `opaque` (T106) come all together or not at all."""
     found, vendor = [], []
@@ -249,7 +273,8 @@ def parse_function(path, entry):
         indirect=_sites(path, entry["indirect"], "indirect"), refs=_refs(path, entry["refs"], "refs"),
         type=_type(path, entry.get("type"), "function type"), conversions=_conversions(path, entry.get("conversions")),
         pointer_casts=_pointer_casts(path, entry.get("pointer_casts")),
-        unions=_unions(path, entry.get("unions")), vendor=vendor)
+        unions=_unions(path, entry.get("unions")), side_effects=_side_effects(path, entry.get("side_effects")),
+        vendor=vendor)
 
 
 def parse_file(path, entry):
