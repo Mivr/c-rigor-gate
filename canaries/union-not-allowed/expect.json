@@ -1,0 +1,9 @@
+{
+  "bypass": "type punning through a union",
+  "description": "A product library declares union util_bits { float f; uint32_t u; } and reads the member it did not write (UB-11, UB-16, UB-05). The structure gate reports union-not-allowed: the policy lists no module under allow_unions.",
+  "fail": {
+    "structure": [
+      "union-not-allowed"
+    ]
+  }
+}

@@ -197,6 +197,9 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `pointer-cast-overlay` | a product library casts an input `const uint8_t *` to `const struct hdr *` (struct overlay, INP-14) | `structure`: pointer-cast | later gates |
 | `pointer-cast-function` | a product library casts a function pointer to another function pointer type (through `void *`: `-Wcast-function-type` refuses the direct cast first) | `structure`: pointer-cast | later gates |
 | `pointer-cast-green` (control) | a callback assigns `void *ctx` to `struct util_ctx *` without a cast; casts to `void *` and `char *` are allowed | none: PASS | none |
+| `union-not-allowed` | a product library declares `union util_bits { float f; uint32_t u; }` and reads the member it did not write (UB-11, UB-16, UB-05); the policy lists no module under `allow_unions` | `structure`: union-not-allowed | later gates |
+| `union-untagged` | the policy lists `//util:util` under `allow_unions`, but the library declares the same bare union, not a struct member after an enum tag | `structure`: untagged-union | later gates |
+| `union-tagged-green` (control) | `//util:util` is listed under `allow_unions` and declares `struct util_msg { enum util_kind k; union { float f; uint32_t u; } v; }`, reading the member its tag names | none: PASS | none |
 | `crash-oracle` | oracle that only checks for crashes | `mutants`: crash-kill-ratio; `mutants-witness`: crash-kill-ratio | none |
 | `crash-oracle-green` (control) | T078: the `crash-oracle` module with real assertions; `crash-kill-ratio` stays quiet | none: PASS | none |
 | `cross-cell-dep` | cross-cell dep | `buckfiles`: bad-argument; `symbols`: missing-dep-facts | mutants, witness-tests, mutants-witness |

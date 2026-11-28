@@ -1,0 +1,9 @@
+{
+  "bypass": "an untagged union in a module that may declare unions",
+  "description": "The policy lists //util:util under allow_unions, but the library declares a bare union util_bits { float f; uint32_t u; } that is not a struct member right after an enum tag. The structure gate reports untagged-union.",
+  "fail": {
+    "structure": [
+      "untagged-union"
+    ]
+  }
+}

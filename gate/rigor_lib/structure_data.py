@@ -18,7 +18,7 @@ FUNCTION_KEYS = ("name", "key", "static", "file", "line", "end_line", "body_line
                  "params", "nesting", "cyclomatic", "statements", "calls", "indirect", "refs")
 # Type facts (T063). Optional so that facts made before them still read; their absence means "untyped": the
 # decision then falls back to the rule that needs no types (structure.py).
-FUNCTION_TYPE_KEYS = ("type", "conversions", "pointer_casts")
+FUNCTION_TYPE_KEYS = ("type", "conversions", "pointer_casts", "unions")
 VENDOR_CALL_KEYS = ("lib", "passes", "opaque")
 CONVERSION_KINDS = ("cast", "union", "copy", "vararg")
 POINTER_CAST_KINDS = ("byte-to-object", "unrelated-object", "function-pointer", "pointer-to-integer",
@@ -45,6 +45,7 @@ class Func:
     type: object = None  # canonical function type of the definition, or None (unknown or absent)
     conversions: object = None   # tuple of Conversion, or None when the facts carry none
     pointer_casts: tuple = ()    # of PointerCast made in the body (T040); absent in older facts = none recorded
+    unions: tuple = ()           # of UnionDecl defined in the body (T041); absent in older facts = none recorded
     vendor: tuple = ()   # of (to, lib, passes, opaque, line): the calls into gate-owned vendored libraries (T106)
 
 
@@ -69,6 +70,14 @@ class PointerCast:
 
 
 @dataclass(frozen=True)
+class UnionDecl:
+    """A union definition; `tagged`: a member of a struct, right after an enum member (structure_unions)."""
+    file: str
+    line: int
+    tagged: bool
+
+
+@dataclass(frozen=True)
 class FileFact:
     path: str
     lines: int
@@ -84,6 +93,7 @@ class Unit:
     refs: tuple
     conversions: object = None   # tuple of Conversion made outside every function, or None when absent
     pointer_casts: tuple = ()    # of PointerCast made outside every function
+    unions: tuple = ()           # of UnionDecl defined outside every function
 
 
 @dataclass(frozen=True)
@@ -191,6 +201,19 @@ def _pointer_casts(path, entries):
     return tuple(found)
 
 
+def _unions(path, entries):
+    if entries is None:
+        return ()
+    found = []
+    for entry in _list(path, entries, "unions"):
+        _exact(path, entry, ("file", "line", "tagged"), "union")
+        if not isinstance(entry["tagged"], bool):
+            _fail(path, "union tagged must be true or false")
+        found.append(UnionDecl(_text(path, entry["file"], "union file"), _int(path, entry["line"], "line"),
+                               entry["tagged"]))
+    return tuple(found)
+
+
 def _calls(path, entries):
     """-> (calls, vendor calls). The keys `lib`, `passes` and `opaque` (T106) come all together or not at all."""
     found, vendor = [], []
@@ -225,7 +248,8 @@ def parse_function(path, entry):
         statements=_int(path, entry["statements"], "statements"), calls=calls,
         indirect=_sites(path, entry["indirect"], "indirect"), refs=_refs(path, entry["refs"], "refs"),
         type=_type(path, entry.get("type"), "function type"), conversions=_conversions(path, entry.get("conversions")),
-        pointer_casts=_pointer_casts(path, entry.get("pointer_casts")), vendor=vendor)
+        pointer_casts=_pointer_casts(path, entry.get("pointer_casts")),
+        unions=_unions(path, entry.get("unions")), vendor=vendor)
 
 
 def parse_file(path, entry):
@@ -235,7 +259,7 @@ def parse_file(path, entry):
 
 
 def parse_unit(path, unit):
-    _optional(path, unit, ("src", "files", "functions", "refs"), ("conversions", "pointer_casts"), "unit")
+    _optional(path, unit, ("src", "files", "functions", "refs"), ("conversions", "pointer_casts", "unions"), "unit")
     files = tuple(parse_file(path, f) for f in _list(path, unit["files"], "files"))
     if len({f.path for f in files}) != len(files):
         _fail(path, "a file listed twice in a unit")
@@ -244,7 +268,7 @@ def parse_unit(path, unit):
         _fail(path, "unit %s does not list its own source among its files" % src)
     return Unit(src, files, tuple(parse_function(path, f) for f in _list(path, unit["functions"], "functions")),
                 _refs(path, unit["refs"], "refs"), _conversions(path, unit.get("conversions")),
-                _pointer_casts(path, unit.get("pointer_casts")))
+                _pointer_casts(path, unit.get("pointer_casts")), _unions(path, unit.get("unions")))
 
 
 def parse_structure(path, data):
