@@ -305,6 +305,7 @@ target) and to nothing else of a builtin family. Since #39 those three are no lo
 |---|---|
 | `__builtin_offsetof` | what `<stddef.h>` `offsetof` expands to; a compile-time constant |
 | `__builtin_add_overflow`, `__builtin_sub_overflow`, `__builtin_mul_overflow` | checked arithmetic (C23 `ckd_add`/`ckd_sub`/`ckd_mul`), the tool the C rules want for size computations; pure, no memory access beyond the result pointer |
+
 **Variable arguments (UB-25, #39).** `__builtin_va_start`, `__builtin_va_arg`, `__builtin_va_end` and
 `__builtin_va_copy` are `forbidden-builtin` in every target except `c_test` and `c_fuzz` (decided from the facts
 file's `kind`, not from a name or a level). The `structure` gate adds `variadic-definition` (error, every level):
