@@ -34,8 +34,9 @@ def unit_findings(facts, unit, module, policy):
         found.append(finding("line-directive", name=name, file=file, line=line, **where))
     for name, file, line in unit.identifiers:
         if name in semantic_table.GUARDED_KEYWORDS:
-            # The gate's own files (ctest.h declares `_Noreturn`) are reviewed with the gate, not graded.
-            if (name, file, line) not in unit.gate_identifiers and not extension_allowed(
+            # The gate's own files and trusted modules (ctest declares `_Noreturn`) are reviewed with the gate, not graded.
+            if facts.label not in policy.trusted and (name, file, line) not in unit.gate_identifiers \
+                    and not extension_allowed(
                     semantic_table.GUARDED_KEYWORDS[name], module):
                 found.append(finding("guarded-feature", name=name, file=file, line=line, **where))
             continue
@@ -47,7 +48,7 @@ def unit_findings(facts, unit, module, policy):
     for name, file, line in unit.attributes:
         normal = semantic_table.normalise_attribute(name)
         if normal in semantic_table.GUARDED_ATTRIBUTES:
-            if not extension_allowed(normal, module):
+            if facts.label not in policy.trusted and not extension_allowed(normal, module):
                 found.append(finding("guarded-feature", name=normal, file=file, line=line, **where))
             continue
         if normal in semantic_table.FORBIDDEN_ATTRIBUTES:
