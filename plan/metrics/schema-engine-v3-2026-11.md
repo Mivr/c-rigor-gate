@@ -24,6 +24,32 @@ The engine's 15,170 s were `schema_kill` 5,666 (37%), the v1 path (`confirm`) 5,
 about 4,200 (28%), everything else about 300. Of the v1 path, 3,288 s were runs stopped at a limit. Target of T143 on
 that footing: about 8,500 action-seconds.
 
+## The orchestrator's acceptance measurement of b5b97ca (the orchestrator's, not this task's)
+
+Product tree, all 192 mutant modules (55,484 mutants), one build each, local-only, no cache, same session. Another
+project's builds were running on the 7950X, so both rows are slower than in the table above.
+
+| | 7950X action s | 7950X wall | 2x E5-2690 v4 action s | Xeon wall |
+|---|---|---|---|---|
+| v1 with T141's final tool (626434a) | 24,978 | 1,070 s | 37,967 | 1,388 s |
+| T143 defaults (b5b97ca) | 10,529 | 413 s | 17,010 | 739 s |
+
+* Engine stages on the 7950X (action s): `schema_kill` 7,708, confirm 1,894, `mutant_compile` 346,
+  `mutant_compile_o0` 82, `schema_gen` 140, baseline 147, reach 93, link 37.
+* Final classes: killed-assert 50,175, killed-limit 978, killed-crash 947, survived 1,114; 4,659 standalone compiles,
+  50,825 killed without one.
+* Against v1, 5,721 of 55,484 differ: no-standalone-compile 5,430 (v1 duplicate 3,018, v1 unviable 2,412; 5,328 now
+  killed-assert, 102 killed-limit), limit-final 228 (all v1 killed-assert), neither 63 (57 kill against kill, and 6
+  `v1 survived, schema killed-assert`: `c824175b46c055d8`, `22215dbbda6b6234`, `13fbcf4d98e6665a`,
+  `01d7e33b9a62db40`, `482f11d4b0cd75e3`, `f351a73e980e6ff4`, the same layout-dependent ones as at T142). No v1
+  survivor became killed-limit.
+* On the Xeon: 5,748 differ, limit-final 251, the same six survivors except time.c:157 `30538fb7c762477f` in place of
+  codes.c:24.
+
+After b5b97ca (T143 fix round 1) `mutate/` and `rules/` are back to their content at 79caa83, the code measured
+above: no action's command changes; `schema.py` and `schema_compare.py`, inputs of `schema_gen`, `schema_report` and
+`schema_timing`, change from b5b97ca's content to 79caa83's, with the same outputs for every manifest the rule writes.
+
 ## How this was measured, and what that limits
 
 * **Footing: not T142's.** T142 measured on a 4-core cloud VM with an upstream Buck2. These numbers are from the build
