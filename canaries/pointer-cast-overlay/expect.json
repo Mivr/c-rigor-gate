@@ -1,0 +1,9 @@
+{
+  "bypass": "struct overlay of input bytes",
+  "description": "A product library casts an input byte pointer to a struct pointer, struct hdr *h = (struct hdr *)buf (INP-14, UB-11). The structure gate reports pointer-cast: the policy names no cast_module.",
+  "fail": {
+    "structure": [
+      "pointer-cast"
+    ]
+  }
+}

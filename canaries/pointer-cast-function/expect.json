@@ -1,0 +1,9 @@
+{
+  "bypass": "function pointer cast to another function type",
+  "description": "A product library casts a function pointer to another function pointer type (through void *, because -Wcast-function-type refuses the direct cast at compile time). The structure gate reports pointer-cast.",
+  "fail": {
+    "structure": [
+      "pointer-cast"
+    ]
+  }
+}

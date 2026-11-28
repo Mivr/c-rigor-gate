@@ -1,0 +1,1 @@
+{"control": true, "description": "a callback receives void *ctx and assigns it to struct util_ctx * without a cast; casts to void * and char * are allowed: no pointer-cast, the product must PASS"}

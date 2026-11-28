@@ -24,6 +24,9 @@ not ours). Findings, all errors unless noted (the limits are in structure_limits
   split-function-body        a body whose `{` and `}` are in different files (L2/L3)
   macro-defined-function     a function whose body is written in a macro (L3; info in L2)
   included-non-header        an L2/L3 unit includes a file that is not a `.h`
+  pointer-cast               an explicit pointer cast the subset forbids (byte or void pointer to an object type, one
+                             object type to another, function pointers, pointer <-> integer) outside the one module the
+                             policy names `[global] cast_module` (structure_casts)
   duplicate-definition       two definitions of one external function in the product
   module-not-in-policy, policy-module-without-facts, missing-dep-facts
                              facts and policy disagree, or a dependency has no facts: never a pass
@@ -33,7 +36,7 @@ Tests and fuzz targets (kind c_test, c_fuzz) must be present but are not graded.
 
 import tomllib
 
-from rigor_lib import facts_rt, jsonio, structure_data, structure_graph, structure_limits, structure_types
+from rigor_lib import facts_rt, jsonio, structure_casts, structure_data, structure_graph, structure_limits, structure_types
 from rigor_lib.errors import InternalError
 from rigor_lib.facts_data import LABEL
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
@@ -44,7 +47,7 @@ GATE_OWNED = ("gate//", "//third_party/", "//ctest:")   # gate-owned code: grade
 
 
 def load_policy(path):
-    """-> (label -> level or None, trusted labels). Gate-owned, so any defect is exit 2."""
+    """-> (label -> level or None, trusted labels, cast module label or None). Gate-owned, so any defect is exit 2."""
     try:
         document = tomllib.loads(jsonio.read_bytes(path).decode("utf-8"))
     except (ValueError, UnicodeDecodeError) as exc:
@@ -63,7 +66,10 @@ def load_policy(path):
     trusted = document.get("global", {}).get("trusted", [])
     if not isinstance(trusted, list) or not all(isinstance(t, str) for t in trusted):
         raise InternalError("policy: global.trusted must be a list of labels")
-    return levels, frozenset(trusted)
+    cast_module = document.get("global", {}).get("cast_module")
+    if cast_module is not None and cast_module not in levels:
+        raise InternalError("policy: global.cast_module must name a module listed in the policy")
+    return levels, frozenset(trusted), cast_module
 
 
 class Model:
@@ -416,7 +422,7 @@ def metadata(model, notes):
     }
 
 
-def decide(structures, levels, trusted):
+def decide(structures, levels, trusted, cast_module=None):
     notes = ["module %s has no level in the policy: treated as %s" % (label, structure_limits.DEFAULT_LEVEL)
              for label in sorted(structures) if label in levels and levels[label] is None
              and structures[label].kind not in structure_data.EXEMPT_KINDS]
@@ -426,13 +432,14 @@ def decide(structures, levels, trusted):
                  file_findings, include_findings,
                  indirect_findings):
         findings += part(model)
+    findings += structure_casts.pointer_cast_findings(model.graded, cast_module)
     return GateResult(GATE_ID, findings, metadata(model, notes))
 
 
 def run(args):
-    levels, trusted = load_policy(args.policy)
+    levels, trusted, cast_module = load_policy(args.policy)
     structures = structure_data.load_structure_dir(args.facts)
-    result = decide(structures, levels, trusted)
+    result = decide(structures, levels, trusted, cast_module)
     for note in result.metadata["notes"]:
         print("note: " + note)
     return result

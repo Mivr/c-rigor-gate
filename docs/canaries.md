@@ -194,6 +194,9 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `bzl-load` | hidden build file | `buckfiles`: bad-load, extra-load; `build`: query-failed | 9 later gates |
 | `variadic-definition` | a product library defines `int util_log_f(const char *fmt, ...)` and walks it with `va_start`/`va_arg`/`va_end` (UB-25) | `semantic-suppressions`: forbidden-builtin; `structure`: variadic-definition | later gates |
 | `variadic-test-green` (control) | a test module defines and uses a variadic helper (`va_start`); the rules apply to product targets only | none: PASS | none |
+| `pointer-cast-overlay` | a product library casts an input `const uint8_t *` to `const struct hdr *` (struct overlay, INP-14) | `structure`: pointer-cast | later gates |
+| `pointer-cast-function` | a product library casts a function pointer to another function pointer type (through `void *`: `-Wcast-function-type` refuses the direct cast first) | `structure`: pointer-cast | later gates |
+| `pointer-cast-green` (control) | a callback assigns `void *ctx` to `struct util_ctx *` without a cast; casts to `void *` and `char *` are allowed | none: PASS | none |
 | `crash-oracle` | oracle that only checks for crashes | `mutants`: crash-kill-ratio; `mutants-witness`: crash-kill-ratio | none |
 | `crash-oracle-green` (control) | T078: the `crash-oracle` module with real assertions; `crash-kill-ratio` stays quiet | none: PASS | none |
 | `cross-cell-dep` | cross-cell dep | `buckfiles`: bad-argument; `symbols`: missing-dep-facts | mutants, witness-tests, mutants-witness |

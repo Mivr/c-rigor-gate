@@ -1,7 +1,7 @@
 /* The cycle of fpcycle.c, hidden: hidden() has another type than the pointer run() calls through, and is
-   converted to it by casts through void (*)(void). The conversion makes the types untrustworthy. */
+   converted to it by casts through an integer (-Wcast-function-type refuses a cast between function types, so the
+   conversion goes through unsigned long). The conversion makes the types untrustworthy. */
 typedef int (*step_fn)(int);
-typedef void (*any_fn)(void);
 
 int run(step_fn fn, int v)
 {
@@ -10,7 +10,7 @@ int run(step_fn fn, int v)
 
 static long hidden(long v)
 {
-    return v > 0 ? run((step_fn)(any_fn)hidden, (int)v - 1) : 0;
+    return v > 0 ? run((step_fn)(unsigned long)hidden, (int)v - 1) : 0;
 }
 
 int start(int v)
