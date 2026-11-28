@@ -1,0 +1,9 @@
+{
+  "bypass": "an assignment inside an if condition",
+  "description": "A product library writes if ((n = util_next(p)) > 0): the assignment is part of the condition (UB-10). The structure gate reports side-effect-in-condition.",
+  "fail": {
+    "structure": [
+      "side-effect-in-condition"
+    ]
+  }
+}

@@ -1,0 +1,1 @@
+{"control": true, "description": "the same library assigns first (n = util_next(p);) and tests after (if (n > 0)), with one increment statement: no side-effect rule fires, the product must PASS"}

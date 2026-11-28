@@ -1,0 +1,9 @@
+{
+  "bypass": "two side effects in one full expression",
+  "description": "A product library writes a[j] = i++;: an element is assigned and i is incremented in one full expression (UB-10, UB-34). It compiles under the sealed flags (a[i] = i++ is refused by -Wunsequenced first); the structure gate reports multiple-side-effects.",
+  "fail": {
+    "structure": [
+      "multiple-side-effects"
+    ]
+  }
+}
