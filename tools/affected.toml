@@ -32,8 +32,9 @@ selftests = ["android", "toolchain"]
 glob = "toolchains/jdk.manifest"
 selftests = ["android", "toolchain"]
 
-# ---- 0. The schema mutation engine prototype (T124): nothing in the grade uses it. `affected.py` has no selftest name of
-# its own for it yet, so it selects `mutate`; run `selftest/mutate_schema.sh` for it by hand. Listed before `rules/**`.
+# ---- 0. The schema mutation engine (T124, T142): nothing in the grade uses it. `affected.py` has no selftest name of
+# its own for it yet, so it selects `mutate` (the engine shares v1's helpers and `tool.py`); run
+# `selftest/mutate_schema.sh` for it by hand. Listed before `rules/**`.
 [[rule]]
 glob = "rules/mutate_schema.bzl"
 selftests = ["mutate"]

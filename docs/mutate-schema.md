@@ -1,33 +1,137 @@
-# Schema mutation engine, prototype (T124, P003 W1)
+# Schema mutation engine (T124 prototype, finished in T142; P003 section 5)
 
-Step 4 of `docs/mutate.md` relinks every test with every mutated object and runs it in a fresh process. This prototype
-builds the run stage P003 section 5 proposes **beside** the v1 engine and measures both
-(`plan/metrics/schema-engine-proto-2026-11.md`). It is not wired into `rigor grade` or `rigor mutants`, changes no
-verdict, and decides only whether P003 W2 is built.
+Step 4 of `docs/mutate.md` relinks every test with every mutated object and runs it in a fresh process. The schema
+engine compiles every mutant of a source into **one** object, switchable at run time, links each test **once** and runs
+each mutant in a forked child of that one binary. It stands **beside** the v1 engine: it is not wired into `rigor grade`
+or `rigor mutants` and changes no verdict. Measurements: `plan/metrics/schema-engine-v2-2026-11.md` (T142) and
+`plan/metrics/schema-engine-proto-2026-11.md` (the T124 prototype).
 
 ```
 load("@gate//rules:mutate_schema.bzl", "c_mutants_schema")
 c_mutants_schema(name = "core_mutants_schema", module = ":core", tests = [":core_test"], deps = [])
 ```
-`buck2 build //pkg:core_mutants_schema` yields `report.json` (`"engine": "schema"`). `kill_chunk = N` splits a test's kill
-action into actions of at most N mutants (default 0: one action per test, as in the design).
-`python3 -I -B mutate/schema/schema_compare.py compare --v1 V1_REPORT --schema SCHEMA_REPORT [--strict]` compares the two.
-Self-test: `selftest/mutate_schema.sh`. Files are in `mutate/schema/` (a package of its own, because `mutate/BUCK` is not
-part of the contract): `schema.py`, `schema_rt.c`/`.h`, `schema_run.py`, `schema_compare.py`.
+`buck2 build //pkg:core_mutants_schema` yields `report.json` (`"engine": "schema"`); the sub-target `[timing]` yields
+the run times of the schema runs (measurements only). Parameters: `batch` (mutants per action, default v1's 16),
+`confirm` (`"crashes"` default, `"survivors"`, `"none"`: which mutants also go through the v1 path, below), `stop_on`
+(`"assert"` default, `"never"`).
+`python3 -I -B mutate/schema/schema_compare.py compare --v1 V1_REPORT --schema SCHEMA_REPORT [--strict]` compares the
+report with v1's. Self-test: `selftest/mutate_schema.sh`. Files: `mutate/schema/` (`schema.py`, `schema_rt.c`/`.h`,
+`schema_tree.c`/`.h`, `schema_run.py`, `schema_compare.py`, `schema_measure.py`) and `rules/mutate_schema.bzl`.
 
 ## Pipeline
 
 | Step | What |
 |---|---|
-| 1 to 3b | **Shared with v1** (the same helpers of `rules/mutate.bzl`, exported by appending `mutate_helpers`): `mutant_list` (`gen.py`), the baseline compile, the standalone `-O2` compile of every mutant, the `-O0` compile of the candidates for equivalent/duplicate. They decide which mutants v1 would run (viable, not `equivalent`, not `duplicate`; `_live` repeats `_stage3`'s decision). |
+| 1 to 3b | **Shared with v1** (the same helpers of `rules/mutate.bzl`, exported by its `mutate_helpers` struct): `mutant_list` (`gen.py`), the baseline compile, the standalone `-O2` compile of every mutant, the `-O0` compile of the candidates for equivalent/duplicate. They decide which mutants v1 would run (viable, not `equivalent`, not `duplicate`; `_live` repeats `_stage3`'s decision) and with which object. |
 | 4a `schema_gen` | Per source with such mutants, one action (`schema.py generate`): the AST of the module's exact command, the plan, **one** compile of the schema source with the module's exact compile command, bisection if it does not compile. Output: schema object, schema source (for inspection), table. |
 | 4b `schema_link` | Per test, one link: the test's objects, the schema objects (the baseline object for a source without live mutants), `-Wl,--wrap=main`, the libraries, `schema_rt`. |
-| 4c `schema_reach` | Per test, one run with no mutant active. It writes the results (normalised exactly like a v1 `linkrun` record) and the reach set. The report checks the record against v1's baseline run (`baseline_reproduced`). |
-| 4d `schema_kill` | Per test, one action over the mutants **that test reached**: fork, activate, run the real `main`, wait. A mutant no test reaches is `unreached` and is not run. |
-| 5 `schema_report` | `schema_compare.py collect`: one report. |
+| 4c `schema_reach` | Per test, one run with no mutant active. It writes the results (normalised exactly like a v1 `linkrun` record) and the reach set. The report checks the record against v1's baseline run (`baseline_reproduced`). No other action waits for it. |
+| 4d `schema_kill` | One action per **batch of mutants and group of tests** (below). |
+| 4e confirm | The **v1 path**, unchanged (`tool.py linkrun-batch`, the standalone objects, v1's batches, groups and stop rule; category `mutant_run`, identifier `confirm/...`), for the mutants the schema did not settle (below). |
+| 5 `schema_report` | `schema_compare.py collect`: one report. `schema_timing`: the times, apart. |
 
-No cross-test "stop at the first kill" in this prototype: every reached (mutant, test) pair runs. The report counts what
-v1's rule would have saved (`kill_runs_after_first_kill`).
+## Shards: batches of mutants, groups of tests (T142)
+
+The kill actions are cut exactly as v1 cuts its `mutant_run` actions, by the same functions:
+
+* **Batches**: the mutants v1 would run, in v1's batch order (source, function, id), in batches of at most `batch`
+  (`_batches`: a function that fits is never split). A batch may span sources.
+* **Test groups**: `_test_groups`: the tests of the module's own package together, the others in groups of 16.
+  `rigor grade` gives a module only its own tests, so there it is one group.
+* One `schema_kill` action per (batch, group). Its inputs are the binaries **of that group's tests only**, the tables,
+  the ids of the batch and the output of the same batch's group before. So a changed test relinks its own binary and
+  re-runs the reach action of that test and the kill actions of its group; a later group re-runs only if a kill of the
+  earlier one moved (its input file changed). A changed source re-runs everything, as in v1 (every mutant object and
+  every link contains the source). The self-test checks this with one changed test (`second`).
+
+Inside the action (`schema_run.py kill-group`) the tests run in v1's order. For each test the binary is started
+**once**, with the list of the batch's mutants that are still open:
+
+1. the binary runs the test unmutated in a child: this **baseline of the action** records which sites the test executes
+   and how much CPU and wall time it takes (the limits below are derived from it, on the same machine under the same load);
+2. per open mutant: if the baseline did not execute its site the run is not made (`{"unreached": true}`: with the site
+   never executed the run would be the baseline's); otherwise `fork()`, activate the mutant in the child, run the real
+   `main`, wait under the limits.
+
+A test that no open mutant needs is not started at all. Compared with v1 an action saves a link per run and the runs
+of unreached mutants, and pays one unmutated run per test and action (v1 pays it too since T122).
+
+### Stop at the first kill
+
+v1's rule with v1's code (`tool.stop_kill`, loaded from `mutate/tool.py`): once a run of a mutant **failed a check**
+(exit status 1 and a failed-check result line) its later tests are not run; they are recorded as v1 records them,
+`{"killed_by": TEST}`. A crash or a run stopped at a limit does not stop the mutant's runs (the class is `killed-assert`
+when *any* test fails a check). From one group to the next the kills travel in the action's output (`"killed"`), which
+is the next group's `--prior` input, as v1's per-mutant record files are. A skipped run is never a pass: `classify`
+counts `killed_by` as the failed check that caused it, and `collect` fails if a mutant has no entry for a test.
+`stop_on = "never"` runs every reached test (the self-test uses it to show that the rule only removes runs).
+
+## Limits and the process tree (T142)
+
+Set in the fork loop (`schema_rt.c`), per start of a test binary, from that start's own baseline run:
+
+| Limit | Value |
+|---|---|
+| CPU time of the mutant | `clamp(20 x baseline CPU, 0.5 s, 180 s)`, summed over **every process** of the mutant |
+| wall-clock backstop | `clamp(max(20 x baseline wall, 4 x the CPU limit), 30 s, 180 s)`: for a mutant that sleeps |
+| the baseline itself | 180 s of CPU, 180 s of wall; a baseline that hits one gives its mutants both maxima (T122) |
+
+A run stopped at either limit is recorded as v1 records a timeout (`rc` -9, `timed_out` true).
+
+**Why the tree.** A mutant's child is a ctest runner. ctest forks one process per test and puts it in a process group
+of its own (`setpgid(0, 0)`), and a test may fork again, start a session, or leave an orphan. Killing the runner's
+process group, as v1 does, leaves the test process spinning until its own `RLIMIT_CPU` (20 CPU-seconds) beside the
+next mutants. Here "the mutant" is every descendant of the fork loop:
+
+* the fork loop is a **child subreaper** (`prctl(PR_SET_CHILD_SUBREAPER)`): an orphaned descendant becomes its child;
+* `schema_tree.c` finds the descendants by their parent chain in `/proc` (no allocation, static tables), sums their CPU
+  time (`utime + stime + cutime + cstime` of every live or unreaped one) and, at a limit, sends each `SIGKILL` and reaps
+  until `waitpid(-1)` says there is no child left;
+* the same reap runs after **every** run that ended by itself (normally one `waitpid` that says "no child"), so an
+  orphan of one mutant never runs beside the next and nothing outlives the binary;
+* the CPU time is read only when a single-threaded mutant could have used up half of what is left of its limit (first
+  after 0.25 s of wall time for the 0.5 s minimum), so a run that ends by itself early never costs a look at `/proc`;
+  the loop waits in `sigtimedwait(SIGCHLD)`, so a child that ends is noticed at once (the prototype polled).
+  A mutant with several busy threads can overshoot the CPU limit by the time between two looks.
+* `schema_run.py` is a subreaper too and, after each start of a binary, looks for descendants of its own: any it finds
+  is killed and **fails the action** ("process(es) outlived ..."). The runtime's promise is checked, not assumed.
+
+Prerequisites on the worker: `/proc` of the action's own pid namespace, and `PR_SET_CHILD_SUBREAPER` (Linux 3.4). The
+runtime fails the action if either is missing; it never runs a mutant it could not kill.
+
+**What the limits change.** The limit is on CPU, so a loaded machine cannot turn a failed check into a timeout. The
+minimum is ten times lower than v1's 5 s of wall time, so a mutant that makes a loop long but finite is now stopped
+where v1 (until T141) lets it finish; and the schema's code cannot fold a mutated loop the way the optimiser folds
+the standalone mutant. Both make "stopped at a limit" in the schema mean less than a failed check: see confirm.
+
+## Confirm: the v1 path for what the schema did not settle
+
+A mutant is **settled by the schema** only when a schema run killed it by a failed check. With `confirm = "crashes"`
+(default) every other v1-run mutant goes through the v1 path, and its class is the v1 path's:
+
+| The schema runs say | Why the v1 path |
+|---|---|
+| not in a schema (`ineligible` with a reason, `schema-unviable`) | the schema has no run of it |
+| `unreached`, `survived` | P003 4e: only the v1 path may declare a survivor |
+| crashed or stopped at a limit, no failed check | the class can differ (below) |
+
+`confirm = "survivors"` leaves the last row to the schema; `"none"` runs no v1 path at all (the prototype's behaviour:
+mutants outside the schema are only counted). The report says who settled each mutant: `runs` and `schema_class` are
+the schema's, `confirm` the v1 path's runs, `class` the final one.
+
+**Why crash kills are confirmed.** Two effects were measured:
+
+* *A kill by a limit that v1 does not make.* Self-test module `elig`, three mutants of `while (b < 3) { b++; }`
+  (`b--`, `>=`, negated): the standalone mutant's loop is folded away by the optimiser and the tests pass (v1:
+  **survived**); the schema's loop is real, counts down through `INT_MIN` and is stopped at the CPU limit
+  (**killed-crash**). With `"survivors"` or `"none"` a survivor would be reported as killed.
+* *Crash against failed check.* The T124 prototype measured four flips on 1,780 mutants of business-apps (a null or
+  out-of-range read dies or fails a check depending on the compiled code and layout).
+
+The price is the v1 cost (a link and a run per test) for the mutants that crash or time out in the schema, a few
+percent of the mutants (the metrics file has the numbers). The flip in the other direction (the schema fails a check
+where v1 crashes) cannot be removed without running v1 for every mutant; it is kill against kill and is listed by
+`schema_compare.py compare`.
 
 ## The schema source
 
@@ -71,52 +175,69 @@ search continues. k offenders cost about k log2 n compiles. The result is verifi
 are assigned before the compile, so a left-out mutant leaves a gap in the numbering. Typical offenders: text that
 cannot be written twice (a `struct` defined inside the expression), and warnings the sealed flags turn into errors.
 
-## The runtime (`schema_rt.c`)
+## The runtime (`schema_rt.c`, `schema_tree.c`)
 
 Linked with `-Wl,--wrap=main`, `__wrap_main` strips its own options (`--rigor-mode`, `--rigor-reach`, `--rigor-list`,
 `--rigor-dir`) and calls the test's own `main` (`ctest/` is not touched):
 
 * no option: the real `main`, nothing active;
-* `reach`: the real `main` once with no mutant active; the reach bitmap is an anonymous **shared** mapping (ctest runs
-  every test in a forked child), written to a file, one index per line;
-* `kill`: a list file of `INDEX NAME` lines. A baseline run first fixes the limit `clamp(20 x wall, 5 s, 180 s)` (T122; a
-  baseline that timed out: 180 s). Then, per line, `fork()`, activate the index in the child, `exit(real main)` with
-  `--out DIR/NAME.res`; the parent waits (polling with a growing nap, no signals) and kills the child's process group
-  at the limit, then writes `DIR/NAME.st` (`rc`, `timed_out`). The ctest resource limits (`RLIMIT_FSIZE`, `RLIMIT_CPU`,
-  descriptors, scratch quota) are set by the real `main` in each child, as in v1.
+* `reach`: the unmutated run in a child (the same code as the baseline of `kill`); the reach bitmap is an anonymous
+  **shared** mapping (ctest runs every test in a forked child), written to a file, one index per line;
+* `kill`: a list file of `INDEX NAME` lines. The baseline first, then per line either `NAME unreached` or a forked
+  child with the index active and `--out DIR/NAME.res`. One line per run goes to `DIR/status.txt`
+  (`NAME RC TIMEDOUT WALL_MS CPU_MS`; `TIMEDOUT` 1 = CPU limit, 2 = backstop). The ctest resource limits
+  (`RLIMIT_FSIZE`, `RLIMIT_CPU`, descriptors, scratch quota) are set by the real `main` in each child, as in v1.
 
 No allocation: static buffers (the list is read into a 4 MiB static buffer **before** the first `fork`, because a child
-that exits closes its copy of an input stream and moves the shared file offset) and one `mmap` in reach mode. At most
-131071 mutants per module (`RIGOR_SCHEMA_MAX`); a module with more fails its schema action loudly.
+that exits closes its copy of an input stream and moves the shared file offset; the status file is opened, appended
+and closed per line, so no child inherits it) and one `mmap` for the reach bitmap. At most 131071 mutants per module
+(`RIGOR_SCHEMA_MAX`); a module with more fails its schema action loudly.
 
 `schema_run.py` turns each result into the record `tool.py linkrun` stores (`tool.normalise_rc`, `normalise_results`
 are used from `tool.py` itself): `{"rc", "timed_out", "results"}`, so a kill is classified by one definition on both
 sides (`schema_compare.classify`, the rule of `mutants_verdict.outcome_of_run` without the baseline-id cross-check).
+Wall and CPU times are never part of a record; they go to the timing file, which no other action reads.
 
 ## What the report says, and the comparison
 
-Per mutant: `status` (`eligible`, `ineligible` + reason, `schema-unviable`, `v1-not-run`), its runs per test
-(`{"unreached": true}` where the test does not reach it) and a `class`: `killed-assert`, `killed-crash`, `survived`,
-`unreached` (no test executes the site), `bad-results`. `unreached` compares equal to v1's `survived`: with no
-execution of the site every test passes. A *kill* by v1 of a mutant the schema calls unreached is a disagreement (the
-reach set would be an under-approximation).
+Per mutant: `status` (`eligible`, `ineligible` + reason, `schema-unviable`, `v1-not-run`), its schema runs per test (a
+record, `{"unreached": true}` or `{"killed_by": TEST}`), `schema_class`, its `confirm` runs if it went through the v1
+path, and `class`: `killed-assert`, `killed-crash`, `survived`, `unreached` (no test executes the site; only without
+confirm), `bad-results`. `unreached` compares equal to v1's `survived`.
 
-`schema_compare.py compare` lists every disagreement with file, line, operator and both records. A disagreement is
-**explained** only when it follows from the construction: v1 ran the `-O0` object of a mutant the optimiser had folded at
-`-O2` (docs/mutate.md "Equivalence is checked at -O0 too"), which the schema, compiled at `-O2` with the sites switchable,
-cannot reproduce. Everything else is unexplained and fails `--strict`.
+Safeguards, all in `summary` and all checked by the self-test:
 
-## Limits of the prototype
+| Field | Meaning |
+|---|---|
+| (collect fails) | a mutant v1 would run is in no kill batch, is in two, or has no entry for a test; a v1-path mutant lacks a test |
+| `status.missing` | a mutant v1 would run that no table accounts for (must be absent) |
+| `unclassified` | v1-run mutants without a class (0 unless `confirm = "none"`) |
+| `not_eligible`, `confirmed` | the mutants outside the schema by reason; the mutants sent through the v1 path by cause |
+| `baseline_reproduced` | per test: the reach run's record equals v1's unmutated run |
+| `action_baselines`, `action_baselines_differ` | every kill action's own unmutated run of every test it started, compared with v1's too |
+| `reach_mismatches` | (mutant, test) pairs where a kill action's baseline and the reach action disagree on reach (a test whose control flow is not deterministic) |
+| `kill_runs`, `unreached_pairs`, `skipped_after_kill`, `confirm_runs` | how the (mutant, test) pairs were spent |
+
+`schema_compare.py compare` lists every disagreement with id, file, line, operator and all records, for the final class
+and, apart (`raw`), for the class the schema runs alone gave. A disagreement is **explained** only when it follows from
+the construction: v1 ran the `-O0` object of a mutant the optimiser had folded at `-O2` (docs/mutate.md "Equivalence is
+checked at -O0 too"). Everything else is unexplained and fails `--strict`.
+
+## Limits of the engine
 
 * **Undefined behaviour.** The two engines have the same semantics for defined behaviour only. A mutant that makes the
   program read an uninitialised variable can be killed in one build and survive in the other (the stack holds something
   else). The selftest fixture `multi_a.c` is initialised for that reason; the v1 fixture's `int log;` gives such a
-  disagreement. This is the divergence P003 section 5.3 audits with a sample re-run through the v1 path.
+  disagreement. A schema kill by a failed check that v1 would not make is not caught by confirm; P003 section 5.3 audits
+  it with a sample re-run through the v1 path, which is not built.
 * **Speed of the switch.** Every site is an inline load, store and compare; the optimiser can no longer fold a site. Tests
-  that spend their time in the mutated module run slower than in v1 (the factor is in the metrics file).
-* **One kill action per test** serialises the mutants of a test; with `kill_chunk` the actions can be split.
-* **Not the verdict.** No `survived` is declared here: a survivor would be re-run through v1 (P003 4e), which this prototype
-  does not do. Mutants that are not schema-eligible are only counted.
+  that spend their time in the mutated module run slower than in v1.
+* **Steps 1 to 3b stay.** Every mutant is still compiled standalone (twice for a candidate): the object identity check
+  (`equivalent`, `duplicate`), `unviable` and the confirm runs need those objects. The schema engine removes links and
+  runs, not these compiles (the metrics file says what share they are).
+* **The confirm runs are v1's**, with v1's limits and v1's process handling (until T141: a 5 s minimum, and a timed-out
+  run that leaves its test process behind).
 * **Reach is dynamic.** A site reached only under a condition the tests do not provide is `unreached`; v1 says `survived`.
-  The comparison treats them as equal; a v1 kill of such a mutant is reported.
 * `-Wl,--wrap=main` assumes the test's `main` is a plain definition in a linked object (ctest's `CTEST_SUITE`).
+* **Not built from P003 section 5:** the sanitizer pass for survivors (4f), the nightly `schema-divergence` sample, the
+  canaries `schema-drops-mutant`, `reach-forged`, `schema-only-survivor`.
