@@ -305,6 +305,10 @@ selftests = []
 [[rule]]
 glob = "README.md"
 selftests = []
+# Hosted unit-test workflow (docs/agents.md): it only runs selftest/gate.sh.
+[[rule]]
+glob = ".github/**"
+selftests = []
 [[rule]]
 glob = "CLAUDE.md"
 selftests = []
@@ -322,6 +326,10 @@ glob = "tools/affected.*"
 selftests = []
 [[rule]]
 glob = "tools/backlog_fold.py"
+selftests = []
+# The agent queue (docs/agents.md) only reads GitHub issues; its unit test is gate/tests/test_agents_queue.py.
+[[rule]]
+glob = "tools/agents/**"
 selftests = []
 # The historical canary tool (T2G8): its provenance checks are what the canary pack runs.
 [[rule]]
