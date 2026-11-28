@@ -1,0 +1,16 @@
+# Problem classes and the check backlog
+
+The gate is heading for one verdict: a product passes when every check that applies to it passes. This folder is the
+list those checks are drawn from.
+
+| File | What it is |
+|---|---|
+| [catalog.md](catalog.md) | 538 classes of non-functional problem in 31 families, each with the rule that removes it by construction or the cheapest check that detects it, and the evidence behind it. `catalog.csv` is the same rows as data. |
+| [gate-status.md](gate-status.md) | For every class: covered, partial, gap or outside the gate on `main` at `b100f9c`, and the issues that close it. `gate-status.csv` is the same as data. |
+
+Class ids such as `MEM-18` are stable. Issues refer to classes by id; a row is at `catalog.md#mem-18`.
+
+Where the work is tracked: the [roadmap issue](https://github.com/Mivr/c-rigor-gate/issues/6) links 23 epics and 260 check issues, one
+per mechanism. The 85 classes no code gate can decide are listed in [#30](https://github.com/Mivr/c-rigor-gate/issues/30).
+
+Both documents are version 0.1 (2026-11-28). The status table is a reading of the gate's code, not a test of it.
