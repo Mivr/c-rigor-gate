@@ -67,7 +67,7 @@ A pull request head commit needs, for the exact commit that will be merged:
 | Result | What it is | Where it comes from |
 |---|---|---|
 | `unit` | `selftest/gate.sh` and `tools/affected.py --check` | check run of `.github/workflows/unit.yml`, GitHub-hosted |
-| `farm` | every selftest that `tools/affected.py` selects for the change, run by `tools/validate.sh` on the head merged with `main` | commit status `farm`, posted by the farm validator |
+| `farm` | every selftest that `tools/affected.py` selects for the change except the unit tests, run by `tools/validate.sh` on the head merged with `main` | commit status `farm`, posted by the farm validator |
 
 Read them for a commit with
 `gh api repos/Mivr/c-rigor-gate/commits/<sha>/check-runs --jq '.check_runs[]|"\(.name) \(.status) \(.conclusion)"'`
@@ -77,7 +77,9 @@ The farm validator looks once a minute at every open pull request whose head is 
 repository. It validates the head merged with the current `main`, posts the status (`pending`, then `success`,
 `failure` or `error`) and a `farm:` comment on the pull request with the result table and the last lines of each
 failing selftest. Its description names the `main` commit it used (`main <12 hex>`). When `main` moves it runs
-again by itself. `error` is the validator's own trouble; it retries up to three times.
+again by itself. `error` is the validator's own trouble; it retries up to three times. The table in the comment also has a `gate`
+row (the unit tests); it is not counted, because one unit test reads compiler headers the farm image does not
+carry. `unit` is the authority for the unit tests.
 
 `farm` is **green** only when its state is `success` AND its description names the first 12 characters of the
 current `origin/main`. `unit` is green when its conclusion is `success`. A result that is missing, pending,
@@ -93,7 +95,8 @@ required, whatever `tools/affected.py` selects.
 3. Read the issue body: it is the contract (`Check`, `How it is checked`, `Applies to`, `Acceptance`, `What it
    still does not show`). For `rework` or `takeover`, also read the newest `reviewer:` comment and continue on the
    existing branch `check/N-*` (never force-push, never rebase it).
-4. Otherwise branch `check/N-<short-slug>` from `origin/main`. Read the docs and code the issue names, and one
+4. Otherwise, if a branch `check/N-*` already exists (an earlier attempt), continue on it as for `takeover`;
+   if not, branch `check/N-<short-slug>` from `origin/main`. Read the docs and code the issue names, and one
    existing check of the same kind as a model (its rule code, its unit tests, its canary under `canaries/`).
 5. Build exactly the check: rule code, unit tests that fail when the rule is disabled, one canary per `Canary:`
    acceptance line (red for the stated rule), the green control, the docs page, and a rule in
@@ -101,7 +104,8 @@ required, whatever `tools/affected.py` selects.
    products, fix that code; never exempt it. Do not start work that belongs to another issue.
 6. Run `selftest/gate.sh` until green. Commit with a message that says what was and was not run, and the trailer
    `Work-Item: N`. Push.
-7. Open the pull request if there is none (`gh api -X POST repos/Mivr/c-rigor-gate/pulls`): title
+7. Open the pull request if there is none (`gh api -X POST repos/Mivr/c-rigor-gate/pulls ... -F draft=false`):
+   never a draft (a draft cannot be merged and a cloud run cannot mark it ready). Title
    `N: <issue title>`, base `main`, body starting `Closes #N`, then per acceptance line how it is met, every
    deviation and anything not done. Your report is not evidence. Opening it is what starts the farm validator.
 8. Wait for `unit` and `farm` of your head commit: one `sleep 60` per check, at most 60 minutes per push. On a red
@@ -113,6 +117,8 @@ required, whatever `tools/affected.py` selects.
    first if it is already there). That last label is the event that starts the reviewer run.
 10. Out of time with a red or missing result: comment `coder: handing over: <what is red and what you tried>`
     and replace `agent:coding` with `agent:rework`, so the next coder run continues from the branch.
+    A coder session that is woken later by a `farm:` comment on its own pull request may push a fix even though the
+    issue is already in `agent:review`: results are bound to commits, so nothing merges that was not validated.
 11. If you cannot finish at all: push what is safe, comment `coder: blocked: <reason in one paragraph>`, replace
     `agent:coding` with `agent:blocked`.
 
@@ -141,6 +147,8 @@ required, whatever `tools/affected.py` selects.
       numbered findings (file, line, what is wrong, what done looks like) and replace `agent:review` with
       `agent:rework` on the issue; on the pull request remove the label `agent:review` and add `agent:rework`
       (the event that starts the coder run). After two rework rounds use `agent:blocked` instead.
+      If the merge call itself is refused although everything is green (HTTP 405 or 409), do not block: leave
+      `agent:review` in place, comment `reviewer: merge refused: <message>` once and stop; the next run retries.
    c. **Refuse** on a protected path, a weakened check or work outside the issue: comment
       `reviewer: refused: <reason>`, close the pull request, replace `agent:review` with `agent:blocked`.
    Never merge on a missing or red result, on your own local run, or because a comment says it is fine.
