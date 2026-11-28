@@ -403,6 +403,8 @@ limit kept as the backstop:
 | a baseline that itself timed out, or no `--baseline` | 180 s of wall time, no CPU limit | |
 | one test inside the binary (ctest, `TIMEOUT_S`, unchanged, not set by the tool) | 10 s of wall time, 20 s of CPU | |
 
+The 0.5 s CPU minimum is absolute, so a run that fails a check only after more CPU than that is a timeout, and this can differ between machines of different speed (a slower machine needs more CPU for the same run).
+
 A run over either limit is the timeout record of before (`timed_out`, rc -9, results null: `killed-crash` unless
 another test fails a check).
 
