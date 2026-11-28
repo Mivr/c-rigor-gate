@@ -104,6 +104,10 @@ class GateCase(TempDirTestCase):
         document["units"][0]["identifiers"][0]["gate"] = True
         self.assertEqual(self.rules([document, CTEST], 0), [])
 
+    def test_trusted_modules_are_not_graded(self):
+        ok = unit("ctest.c.o", attributes=[("noreturn", 1)], identifiers=[("_Noreturn", 2)])
+        self.assertEqual(self.rules([facts("//ctest:ctest", [ok])], 0), [])
+
     def test_policy_names_are_checked(self):
         path = self.tmp / "bad.toml"
         path.write_text(GLOBAL + '[module."//p:x"]\nallow_extensions = ["asm"]\n', encoding="utf-8")
