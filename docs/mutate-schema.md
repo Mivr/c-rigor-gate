@@ -185,6 +185,19 @@ stopped at a limit is `killed-limit`, where v1 can say `killed-crash` (the same:
 `killed-assert` (a later test fails a check in v1; the schema never runs that test) or `survived` (v1's object does
 not hang: the optimiser folded the loop, or the mutant is only slow in the schema, whose sites cannot be folded). On
 the orchestrator's 192 modules, of 868 mutants with a limit, 226 were `killed-assert` and none `survived` in v1.
+*Near the limit the class is not reproducible.* A mutant whose run ends close to its CPU limit (it fails a check
+after a little less, or a little more, than 20 x its baseline's CPU time) can be `killed-assert` in one build and
+`killed-limit` in the next: CPU time varies from run to run. Seen on `lib/fmt/jpull` (T143's three builds of one
+engine on one tree, `plan/metrics/schema-engine-v3-2026-11.md`): `05d4ffc7cfd5f3eb`, `9610c80d99a8c73f`,
+`a00af1d83de51437`. Both are kills, so no survivor depends on it, and with `"limit-final"` both settle the mutant, so
+the standalone compiles and the v1 path do not change with it. But the kill action that made the run writes a
+different output (a record stopped at a limit and `"limited"` instead of a failed check and `"killed"`), and that
+output is an input of the later actions: the kill actions of the same batch in the later test groups (their
+`--prior`) get a new action key and run again instead of coming from the cache, and so does the report
+(`schema_report` reads every kill output), whose bytes differ. On a shared cache the first output stored is the one
+later builds reuse until that kill action runs again (a changed test or source of its group). With `"crashes"` the
+same runs went through the v1 path, whose class did not depend on them; the kill outputs differed there too.
+
 *What makes it visible:* the class `killed-limit` is counted apart (`summary.classes`), its mutants are listed
 (`summary.killed_limit`), `skipped_after_limit` counts the runs left out, and `compare` names the rule `limit-final` for
 every difference it causes.
