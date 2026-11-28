@@ -1,11 +1,11 @@
-"""`c_mutants_schema`: the one-binary (schema) mutation engine, beside `c_mutants` (T124, T142; P003 section 5).
+"""`c_mutants_schema`: the one-binary (schema) mutation engine, beside `c_mutants` (T124, T142, T143; P003 section 5).
 
-Steps 1 to 3b of `rules/mutate.bzl` are shared with v1 (the mutant lists, the standalone compile of every mutant at
-`-O2`, the `-O0` compile of the candidates for equivalent/duplicate): they decide which mutants v1 would run. Then,
+Steps 1 and 2 of `rules/mutate.bzl` are shared with v1 (the mutant lists, the baseline compiles and runs). Then,
 instead of relinking every test with every mutated object and running each in a fresh process:
 
-  4a  per source with such mutants: ONE schema compile (`schema.py generate`): the module's exact command, every
-      schema-eligible mutant switchable at run time, the offenders of a failing schema found by bisection;
+  4a  per source with mutants: ONE schema compile (`schema.py generate`) of EVERY listed mutant (T143): the module's
+      exact command, every schema-eligible mutant switchable at run time, the offenders of a failing schema found
+      from the compiler's diagnostics (or by bisection);
   4b  per test: ONE link of the test against the schema objects and the runtime (`mutate/schema/schema_rt.c`,
       `-Wl,--wrap=main`);
   4c  per test: ONE `reach` action: the unmutated run, which must reproduce the v1 baseline, and the sites it executed;
@@ -15,6 +15,10 @@ instead of relinking every test with every mutated object and running each in a 
       once, and only if its reach run executed the site of a mutant that is still open: it runs unmutated (reach
       and the CPU limit of this action), then forks one child per mutant that is still open and that the test
       reaches. Stop at the first failed check, with v1's meaning;
+  3   the standalone -O2 compile, and 3b the -O0 compile of the candidates for equivalent/duplicate (v1's helpers),
+      with `standalone = "unsettled"` (T143, default) only for the mutants the schema did not settle, after 4d; with
+      "all" for every mutant, beside 4a to 4d. v1's decision (`_decide`: viable, not equivalent, not duplicate, and
+      with which object) is made over those mutants;
   4e  `confirm` (the v1 path, unchanged: `tool.py linkrun-batch` with the standalone objects, v1's batches, groups and
       stop rule) for the mutants the schema did not settle: by default (`confirm = "limit-final"`, T143) every v1-run
       mutant that no schema run killed by a failed check or stopped at a limit (not in a schema, unreached, survived,

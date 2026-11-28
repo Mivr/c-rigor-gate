@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
-"""Report and comparison of the schema mutation engine (T124, T142). Python 3 stdlib only.
+"""Report and comparison of the schema mutation engine (T124, T142, T143). Python 3 stdlib only.
 
     schema_compare.py collect --manifest M --out F
         Merge what the schema build made (the mutant lists, the tables, the reach runs, the kill actions of every
-        batch and test group, the v1-path confirm runs) into one report {"engine": "schema", ...}: for every mutant
-        of the lists its status (`eligible`, `ineligible` with a reason code, `schema-unviable`, `v1-not-run`), its
-        schema runs per test, its confirm runs if it went through the v1 path, and its class. Fails if a mutant
-        v1 would run is in no batch, or an eligible one has no entry for a test: nothing is dropped silently.
+        batch and test group, the standalone compiles, the v1-path confirm runs) into one report {"engine":
+        "schema", ...}: for every mutant of the lists its status (`eligible`, `ineligible` with a reason code,
+        `schema-unviable`), its schema runs per test, its standalone compile and v1's decision if it had one (T143:
+        with `standalone = "unsettled"` only the mutants the schema did not settle), its confirm runs if it went
+        through the v1 path, and its class (none for a mutant v1 does not run). Fails if a listed mutant is in no
+        batch or no table, an eligible one has no entry for a test, a mutant missed the v1 path its confirm mode
+        sends it to, or a skipped run names no run that caused it: nothing is dropped silently.
     schema_compare.py timing --manifest M --out F
         Sum the timing files of the kill actions (measurements only).
     schema_compare.py compare --v1 REPORT --schema REPORT [--out F] [--strict]
-        For every mutant with a class in the schema report: the v1 class (killed-assert, killed-crash, survived)
-        against it. Every disagreement is listed with id, file, line, operator and both sets of records. `unreached`
-        means "no test executes the mutated site", which v1 can only see as a survivor, so the two compare as equal.
-        A disagreement that is explained by construction (v1 ran the -O0 object of a mutant the optimiser had
-        folded) says so. The class the schema runs alone gave (`schema_class`) is compared too and counted apart
-        (`raw`): a raw disagreement that the confirm runs removed is not a disagreement of the engine. With --strict
-        the exit status is 1 if any disagreement is unexplained.
+        For every mutant with a class or a v1 verdict in the schema report: v1's class (killed-assert, killed-crash,
+        survived) or verdict (unviable, equivalent, duplicate, unrun) against it. Every disagreement is listed with
+        id, file, line, operator, both sets of records and the rule that caused it (`limit-final`,
+        `no-standalone-compile`: the owner's decisions of 2026-11-28, explained; or `neither`). `unreached` means "no
+        test executes the mutated site", which v1 can only see as a survivor, so the two compare as equal; so do
+        `killed-limit` and `killed-crash`. A `neither` disagreement that is explained by construction (v1 ran the -O0
+        object of a mutant the optimiser had folded) says so. The class the schema runs alone gave (`schema_class`)
+        is compared too and counted apart (`raw`). With --strict the exit status is 1 if any disagreement is
+        unexplained.
 
 The class of a mutant is decided from its run records by `classify`, the one definition both sides use; it is the rule
 of `rigor mutants` (mutants_verdict.outcome_of_run / mutant_outcomes) without the baseline-id cross-check.
