@@ -108,6 +108,15 @@ class GateCase(TempDirTestCase):
         ok = unit("ctest.c.o", attributes=[("noreturn", 1)], identifiers=[("_Noreturn", 2)])
         self.assertEqual(self.rules([facts("//ctest:ctest", [ok])], 0), [])
 
+    def test_test_and_fuzz_targets_are_not_graded(self):
+        for kind in ("c_test", "c_fuzz"):
+            with self.subTest(kind=kind):
+                doc = facts("//p:t", [unit(attributes=[("packed", 1)], identifiers=[("_Noreturn", 2)])], kind=kind)
+                self.assertEqual(self.rules([doc, CTEST], 0), [])
+                self.setUp()
+        doc = facts("//p:b", [unit(identifiers=[("_Noreturn", 2)])], kind="c_binary")
+        self.assertEqual(self.rules([doc, CTEST], 1), [("guarded-feature", "_Noreturn")])
+
     def test_policy_names_are_checked(self):
         path = self.tmp / "bad.toml"
         path.write_text(GLOBAL + '[module."//p:x"]\nallow_extensions = ["asm"]\n', encoding="utf-8")
