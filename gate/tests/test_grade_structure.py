@@ -86,6 +86,13 @@ class Policy(unittest.TestCase):
         self.assertEqual(levels["//p:a"], {"level": "L2"})
         self.assertEqual(structure.GATE_ID, grade_structure.structure.GATE_ID)
 
+    def test_allow_unions_is_carried_over_for_the_modules_that_built(self):
+        text = grade_structure.policy_text(self.modules(), {}, ["//p:a", "//p:gone"])
+        document = tomllib.loads(text)
+        self.assertEqual(document["global"], {"allow_unions": ["//p:a"]})
+        self.assertIn("//p:a", document["module"])
+        self.assertNotIn("global", tomllib.loads(grade_structure.policy_text(self.modules(), {})))
+
 
 class Targets(TempDirTestCase):
     def module(self, **kwargs):

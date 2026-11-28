@@ -56,3 +56,11 @@ def load_levels(path):
                 raise InternalError("policy: module %s: level must be one of %s" % (label, ", ".join(LEVELS)))
             levels[label] = table["level"]
     return levels
+
+
+def load_allow_unions(path):
+    """The labels `[global] allow_unions` lists (T041): the modules that may declare tagged unions."""
+    listed = _load(path).get("global", {}).get("allow_unions", [])
+    if not isinstance(listed, list) or not all(isinstance(label, str) for label in listed):
+        raise InternalError("policy: [global] allow_unions must be a list of module labels")
+    return listed
