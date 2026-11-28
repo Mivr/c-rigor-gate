@@ -16,8 +16,9 @@ instead of relinking every test with every mutated object and running each in a 
       and the CPU limit of this action), then forks one child per mutant that is still open and that the test
       reaches. Stop at the first failed check, with v1's meaning;
   4e  `confirm` (the v1 path, unchanged: `tool.py linkrun-batch` with the standalone objects, v1's batches, groups and
-      stop rule) for the mutants the schema did not settle: by default (`confirm = "crashes"`) every v1-run mutant
-      that no schema run killed by a failed check (not in a schema, unreached, survived, or only crashed or timed out);
+      stop rule) for the mutants the schema did not settle: by default (`confirm = "limit-final"`, T143) every v1-run
+      mutant that no schema run killed by a failed check or stopped at a limit (not in a schema, unreached, survived,
+      or only crashed);
   5   one `report.json` ({"engine": "schema"}: `mutate/schema/schema_compare.py collect`) and, as the sub-target
       `[timing]`, the times of the schema runs (measurements only; no record holds a time).
 
@@ -95,10 +96,13 @@ def _s2(dctx, artifacts, outputs, cfg, compiled, ordered, specs, function_of):
 
 # Which v1-run mutants go through the v1 path (4e), by the state the schema runs left them in (`schema_run.py`):
 # the listed states are settled by the schema. A mutant that is in no schema is always confirmed (except "none").
+# "limit-final" (T143, the default; owner decision 2026-11-28): as "crashes", except that a mutant with a run stopped
+# at a limit is settled by the schema (`killed-limit`).
 _SETTLED = {
+    "limit-final": ["assert", "limit"],
     "crashes": ["assert"],
-    "survivors": ["assert", "crash"],
-    "none": ["assert", "crash", "pass"],
+    "survivors": ["assert", "limit", "crash"],
+    "none": ["assert", "limit", "crash", "pass"],
 }
 
 def _live(artifacts, cfg, compiled, ordered, results, baseline_hash, o0):
@@ -210,6 +214,8 @@ def _kill_group(cfg, actions, batch, tables, binaries, reach, group, prior, iden
             # Only when the v1 path takes every mutant the schema did not kill by a failed check: then a mutant that
             # hangs costs the schema one limit, not one per test.
             ["--limit-hands-over"] if cfg.confirm == "crashes" else [],
+            # A limit stop is final (T143): the mutant is not run again and not sent through the v1 path.
+            ["--limit-final"] if cfg.confirm == "limit-final" else [],
             "--mutants",
             listing,
             [cmd_args("--table", tables[r]) for r in sorted(tables.keys())],
@@ -401,7 +407,7 @@ c_mutants_schema_rule = rule(
     attrs = {
         "batch": attrs.int(default = _H.DEFAULT_BATCH),
         "deps": attrs.list(attrs.dep(), default = []),
-        "confirm": attrs.string(default = "crashes"),
+        "confirm": attrs.string(default = "limit-final"),
         "kill_batch": attrs.int(default = 0),
         "link_flags": attrs.list(attrs.string(), default = []),
         "module": attrs.dep(),
@@ -421,16 +427,17 @@ c_mutants_schema_rule = rule(
     },
 )
 
-def c_mutants_schema(name, module, tests, deps = [], batch = None, kill_batch = None, confirm = "crashes", stop_on = "assert"):
+def c_mutants_schema(name, module, tests, deps = [], batch = None, kill_batch = None, confirm = "limit-final", stop_on = "assert"):
     """The schema engine for a `c_library` and its `c_test`s (release mode only), beside `c_mutants`.
 
     `batch`: at most this many mutants per compile, kill and confirm action (default: v1's 16).
     `kill_batch`: at most this many mutants per kill action, when it should differ from `batch` (the compile and
     confirm actions keep `batch`, so they stay cut as v1 cuts them).
-    `confirm`: which v1-run mutants go through the v1 path after the schema runs. "crashes" (default): every one no
-    schema run killed by a failed check; "survivors": only those no schema run killed at all; "none": no v1 path
-    (the schema runs alone, as the T124 prototype). Except with "none", a mutant that is in no schema always goes
-    through the v1 path.
+    `confirm`: which v1-run mutants go through the v1 path after the schema runs. "limit-final" (default, T143): every
+    one no schema run killed by a failed check or stopped at a limit (a limit stop is final: the mutant is
+    `killed-limit`); "crashes": every one no schema run killed by a failed check; "survivors": only those no schema
+    run killed at all; "none": no v1 path (the schema runs alone, as the T124 prototype). Except with "none", a
+    mutant that is in no schema always goes through the v1 path.
     `stop_on`: "assert" (v1's stop at the first failed check) or "never" (every reached test of every mutant runs)."""
     c_mutants_schema_rule(
         name = name,

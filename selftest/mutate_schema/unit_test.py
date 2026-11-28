@@ -68,7 +68,7 @@ class KillGroupTest(unittest.TestCase):
         self.assertEqual(starts, [("t1", ["a", "b"]), ("t2", ["a", "b"])])
         self.assertEqual((out["killed"], out["state"]), ({"b": "t2"}, {"a": "crash", "b": "assert"}))
         out, _ = self.group({"t1": {"a": LIMIT}, "t2": {"a": PASS}}, ["a"], ["t1", "t2"])
-        self.assertEqual((out["killed"], out["state"]), ({}, {"a": "crash"}))
+        self.assertEqual((out["killed"], out["state"]), ({}, {"a": "limit"}))
 
     def test_a_run_stopped_at_a_limit_hands_the_mutant_to_the_v1_path_when_asked(self):
         plan = {"t1": {"a": LIMIT, "b": CRASH}, "t2": {"b": PASS}, "t3": {"b": FAIL}}
@@ -82,12 +82,37 @@ class KillGroupTest(unittest.TestCase):
         finally:
             runner.run_test = saved
         self.assertEqual(out["runs"]["a"], {"t1": LIMIT, "t2": {"left_to_v1": "t1"}, "t3": {"left_to_v1": "t1"}})
-        self.assertEqual((out["handed"], out["killed"], out["state"]), ({"a": "t1"}, {"b": "t3"}, {"a": "crash", "b": "assert"}))
+        self.assertEqual((out["handed"], out["killed"], out["state"]), ({"a": "t1"}, {"b": "t3"}, {"a": "limit", "b": "assert"}))
         self.assertEqual(starts, [("t1", ["a", "b"]), ("t2", ["b"]), ("t3", ["b"])])   # a crash does not hand over
         self.assertEqual(later["runs"], {"a": {"t4": {"left_to_v1": "t1"}}, "b": {"t4": {"killed_by": "t3"}}})
         # not asked (the default): the limit of every test is paid, because the schema's runs then decide the class
         out, starts = self.group({"t1": {"a": LIMIT}, "t2": {"a": LIMIT}}, ["a"], ["t1", "t2"])
         self.assertEqual((out["runs"]["a"]["t2"], out["handed"], len(starts)), (LIMIT, {}, 2))
+
+    def test_a_limit_stop_is_final_when_asked(self):
+        # T143: after a limit the mutant is not run again, in this group nor the next; a crash does not stop it
+        plan = {"t1": {"a": LIMIT, "b": CRASH, "c": PASS}, "t2": {"b": LIMIT, "c": PASS}, "t3": {"c": LIMIT}}
+        starts = []
+        saved, runner.run_test = runner.run_test, lambda _t, binary, wanted: (
+            starts.append((binary, [m for _, m in wanted])) or {m: plan[binary][m] for _, m in wanted}, PASS, {})
+        try:
+            tests = [(t, t, {1, 2, 3}) for t in ("t1", "t2", "t3")]
+            out, _ = runner.kill_group(tool, "assert", ["a", "b", "c"], {"a": 1, "b": 2, "c": 3}, tests, {}, final=True)
+            later, _ = runner.kill_group(tool, "assert", ["a", "b", "c"], {"a": 1, "b": 2, "c": 3},
+                                         [("t4", "t4", {1, 2, 3})], out, final=True)
+            with self.assertRaises(SystemExit):
+                runner.kill_group(tool, "assert", ["a"], {"a": 1}, tests, {}, hand_over=True, final=True)
+        finally:
+            runner.run_test = saved
+        self.assertEqual(starts, [("t1", ["a", "b", "c"]), ("t2", ["b", "c"]), ("t3", ["c"])])
+        self.assertEqual(out["runs"]["a"], {"t1": LIMIT, "t2": {"limit_by": "t1"}, "t3": {"limit_by": "t1"}})
+        self.assertEqual(out["runs"]["b"], {"t1": CRASH, "t2": LIMIT, "t3": {"limit_by": "t2"}})
+        self.assertEqual((out["limited"], out["handed"], out["killed"]), ({"a": "t1", "b": "t2", "c": "t3"}, {}, {}))
+        self.assertEqual(out["state"], {"a": "limit", "b": "limit", "c": "limit"})
+        self.assertEqual(later["runs"], {m: {"t4": {"limit_by": t}} for m, t in out["limited"].items()})
+        # a failed check before the limit is a kill as always; the limit of a killed mutant is never reached
+        out, _ = self.group({"t1": {"a": FAIL}, "t2": {}}, ["a"], ["t1", "t2"])
+        self.assertEqual(out["runs"]["a"]["t2"], {"killed_by": "t1"})
 
     def test_a_test_that_does_not_reach_the_mutant_is_not_a_run_and_not_a_kill(self):
         out, _ = self.group({"t1": {"a": UNREACHED}, "t2": {"a": UNREACHED}}, ["a"], ["t1", "t2"])

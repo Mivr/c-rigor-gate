@@ -23,9 +23,9 @@
  *                                                    if the child died of a signal; TIMEDOUT is 0, 1 (CPU limit) or
  *                                                    2 (wall-clock backstop).
  *
- * Limits (T142). CPU: clamp(20 x the baseline's CPU time, 0.5 s, 180 s), summed over every process of the mutant.
- * Wall-clock backstop, for a mutant that sleeps: clamp(max(20 x the baseline's wall time, 4 x the CPU limit), 30 s,
- * 180 s). A baseline that itself ran into its limit (180 s of either) gives both their maximum. At a limit, and after
+ * Limits (T142, T143). CPU: clamp(20 x the baseline's CPU time, 0.5 s, 180 s), summed over every process of the
+ * mutant. Wall-clock backstop, for a mutant that sleeps: clamp(20 x the baseline's wall time, 5 s, 180 s) (T141's
+ * rule for v1). A baseline that itself ran into its limit (180 s of either) gives both their maximum. At a limit, and after
  * every run that ended by itself, every descendant is killed and reaped (schema_tree.c), whatever process group or
  * session it is in: no process of one mutant runs beside the next, none outlives this process.
  *
@@ -59,8 +59,7 @@ enum {
     LIMIT_FACTOR = 20,       /* a mutant may use this many times the baseline's time */
     CPU_MIN_MS = 500,
     CPU_MAX_MS = 180000,
-    WALL_PER_CPU = 4,        /* the backstop is at least this many times the CPU limit ... */
-    WALL_MIN_MS = 30000,     /* ... and never below this: only a mutant that sleeps gets here */
+    WALL_MIN_MS = 5000,      /* the backstop is never below this: a healthy run is stopped by neither limit */
     WALL_MAX_MS = 180000,    /* the most a whole test binary may run (v1's RUN_TIMEOUT_SECONDS) */
     CHECK_MIN_MS = 5,        /* the CPU time of a running mutant is read at most this often */
     TIMED_OUT_CPU = 1,
@@ -292,11 +291,7 @@ static int baseline(const char *dir, unsigned char *map, limits_t *lim) {
     *lim = most;
     if (!run.timed_out) {
         lim->cpu_ms = clamp(LIMIT_FACTOR * run.cpu_ms, CPU_MIN_MS, CPU_MAX_MS);
-        lim->wall_ms = LIMIT_FACTOR * run.wall_ms;
-        if (lim->wall_ms < WALL_PER_CPU * lim->cpu_ms) {
-            lim->wall_ms = WALL_PER_CPU * lim->cpu_ms;
-        }
-        lim->wall_ms = clamp(lim->wall_ms, WALL_MIN_MS, WALL_MAX_MS);
+        lim->wall_ms = clamp(LIMIT_FACTOR * run.wall_ms, WALL_MIN_MS, WALL_MAX_MS);
     }
     return status_run(dir, "baseline", &run);
 }

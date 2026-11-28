@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Run actions of the schema mutation engine (T124, T142): linked test binaries in their `reach` and `kill` modes.
+"""Run actions of the schema mutation engine (T124, T142, T143): test binaries in their `reach` and `kill` modes.
 Python 3 stdlib only.
 
     schema_run.py reach --tool TOOL.PY --binary BIN --out F
         Run `BIN --seed 1 --rigor-mode reach ...` (schema_rt.c: the test once, in a child, no mutant active) and write
         {"record": {"rc", "timed_out", "results"}, "reached": [index, ...]}. The record is the one `tool.py linkrun`
         writes for an unmutated run (same normalisation), so it can be compared with the baseline's.
-    schema_run.py kill-group --tool TOOL.PY [--stop-on assert|never] [--limit-hands-over] --mutants F [--table F]...
+    schema_run.py kill-group --tool TOOL.PY [--stop-on assert|never] [--limit-hands-over|--limit-final] --mutants F
+                             [--table F]...
                              [--prior F] --test NAME BIN REACH [--test NAME BIN REACH]... --out F --timing F
         One batch of mutants against one group of tests (T142), the shape of v1's `tool.py linkrun-batch`. `--mutants`
         is a JSON list of mutant ids, the tables (`schema.py generate`) say which of them are in a schema and under
@@ -14,10 +15,11 @@ Python 3 stdlib only.
         For each test, the binary is started once (schema_rt.c, mode `kill`) with the mutants that are still open: it
         runs itself unmutated (the baseline of this action: the sites the test executes, and the CPU and wall time
         that fix the limits), then every open mutant the test reaches, each in a forked child. OUT gets
-            {"runs": {id: {test: run}}, "killed": {id: test}, "state": {id: S}, "baseline": {test: record}}
+            {"runs": {id: {test: run}}, "killed": {id: test}, "handed": {id: test}, "limited": {id: test},
+             "state": {id: S}, "baseline": {test: record}}
         where a run is the record `tool.py linkrun` writes ({"rc", "timed_out", "results"}), {"unreached": true} (the
         test does not execute the mutated site, so the run was not made: it would be the baseline's), or
-        {"killed_by": TEST} (or {"left_to_v1": TEST}, below).
+        {"killed_by": TEST} (or {"left_to_v1": TEST}, {"limit_by": TEST}, below).
         Stop at the first kill, with v1's meaning (T121): once a run of the mutant failed a check (`tool.stop_kill`:
         rc 1 and a failed-check line; with `--stop-on never` nothing counts) its later tests are not run and get
         {"killed_by": TEST}. A crash or a timeout does not stop. `--prior` is the OUT of the group before for the
@@ -31,9 +33,15 @@ Python 3 stdlib only.
         schema; its later tests get {"left_to_v1": TEST}, in the groups after this one too ("handed" in OUT). The
         v1 path makes all of its runs, so no class depends on the runs left out here; what is saved is one limit per
         further test of a mutant that hangs.
-        "state" sums up the runs so far, the groups before included: "assert" (a run failed a check), else "crash"
-        (a run did not pass: a crash, a timeout, a failure that is not a check), else "pass". The rule only uses it to
-        choose the mutants that go through the v1 path; the report classifies from the records themselves.
+        `--limit-final` (T143, `confirm = "limit-final"`, the default; owner decision 2026-11-28): a run stopped at a
+        limit is final. The mutant is not run again; its later tests get {"limit_by": TEST}, in the groups after this
+        one too ("limited" in OUT), and the rule does not send it through the v1 path: the report classes it
+        `killed-limit`. A `limit_by` run is never a pass: `collect` accepts it only after a run of that very mutant in
+        TEST that was stopped at a limit.
+        "state" sums up the runs so far, the groups before included: "assert" (a run failed a check), else "limit" (a
+        run was stopped at a limit), else "crash" (a run did not pass: a crash, a failure that is not a check), else
+        "pass". The rule only uses it to choose the mutants that go through the v1 path; the report classifies from
+        the records themselves.
         TIMING (never read by another action; wall and CPU times are not part of any record) gets the times of every
         run made, for measurements.
     Both commands fail if a process they started is still alive when the binary has returned (the runtime kills and
@@ -233,29 +241,36 @@ def schema_index(tables):
 
 
 def run_state(tool, run):
-    """'assert' | 'crash' | 'pass' for one run made: what it adds to the mutant's state."""
+    """'assert' | 'limit' | 'crash' | 'pass' for one run made: what it adds to the mutant's state."""
     if tool.stop_kill(run):
         return "assert"
-    return "pass" if run["rc"] == 0 and not run["timed_out"] and run["results"] else "crash"
+    if run["timed_out"]:
+        return "limit"
+    return "pass" if run["rc"] == 0 and run["results"] else "crash"
 
 
-def kill_group(tool, stop, mutants, index, tests, prior, hand_over=False):
+def kill_group(tool, stop, mutants, index, tests, prior, hand_over=False, final=False):
     """The body of `kill-group` (see the module text). MUTANTS: ids in order; TESTS: [(name, binary, the set of
-    indices its reach run executed)]; PRIOR: the OUT of the group before ({} for the first). Returns (out, timing)."""
-    rank = ("pass", "crash", "assert")
+    indices its reach run executed)]; PRIOR: the OUT of the group before ({} for the first). HAND_OVER and FINAL:
+    what a run stopped at a limit does (`--limit-hands-over`, `--limit-final`). Returns (out, timing)."""
+    if hand_over and final:
+        sys.exit("schema_run.py: --limit-hands-over and --limit-final exclude each other")
+    rank = ("pass", "crash", "limit", "assert")
     mine = [mid for mid in mutants if mid in index]
     killed = {mid: test for mid, test in prior.get("killed", {}).items() if mid in mine and stop == "assert"}
     handed = {mid: test for mid, test in prior.get("handed", {}).items() if mid in mine and hand_over}
+    limited = {mid: test for mid, test in prior.get("limited", {}).items() if mid in mine and final}
     state = {mid: prior.get("state", {}).get(mid, "pass") for mid in mine}
     runs, baseline, timing = {mid: {} for mid in mine}, {}, {}
     for name, binary, reached in tests:
-        wanted = [(index[mid], mid) for mid in mine if mid not in killed and mid not in handed]
+        wanted = [(index[mid], mid) for mid in mine if mid not in killed and mid not in handed and mid not in limited]
         made = {mid: {"unreached": True} for _, mid in wanted}
         if any(number in reached for number, _ in wanted):
             made, baseline[name], timing[name] = run_test(tool, binary, wanted)
         for mid in mine:
             if mid not in made:
-                runs[mid][name] = {"killed_by": killed[mid]} if mid in killed else {"left_to_v1": handed[mid]}
+                runs[mid][name] = ({"killed_by": killed[mid]} if mid in killed else
+                                   {"left_to_v1": handed[mid]} if mid in handed else {"limit_by": limited[mid]})
                 continue
             runs[mid][name] = made[mid]
             if "unreached" in made[mid]:
@@ -265,7 +280,10 @@ def kill_group(tool, stop, mutants, index, tests, prior, hand_over=False):
                 killed[mid] = name
             elif hand_over and made[mid]["timed_out"]:
                 handed[mid] = name
-    return {"runs": runs, "killed": killed, "handed": handed, "state": state, "baseline": baseline}, timing
+            elif final and made[mid]["timed_out"]:
+                limited[mid] = name
+    return {"runs": runs, "killed": killed, "handed": handed, "limited": limited, "state": state,
+            "baseline": baseline}, timing
 
 
 def cmd_kill_group(argv):
@@ -274,6 +292,7 @@ def cmd_kill_group(argv):
         parser.add_argument("--" + name, required=True)
     parser.add_argument("--stop-on", choices=("assert", "never"), default="assert")
     parser.add_argument("--limit-hands-over", action="store_true")
+    parser.add_argument("--limit-final", action="store_true")
     parser.add_argument("--table", action="append", default=[])
     parser.add_argument("--prior")
     parser.add_argument("--test", nargs=3, action="append", default=[], metavar=("NAME", "BINARY", "REACH"))
@@ -287,7 +306,8 @@ def cmd_kill_group(argv):
         sys.exit("schema_run.py: a mutant is listed twice")
     prior = read_json(args.prior) if args.prior else {}
     tests = [(name, binary, set(read_json(reach)["reached"])) for name, binary, reach in args.test]
-    out, timing = kill_group(tool, args.stop_on, mutants, schema_index(args.table), tests, prior, args.limit_hands_over)
+    out, timing = kill_group(tool, args.stop_on, mutants, schema_index(args.table), tests, prior, args.limit_hands_over,
+                             args.limit_final)
     write_json(args.out, out)
     write_json(args.timing, timing)
 

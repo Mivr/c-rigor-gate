@@ -29,7 +29,15 @@ import sys
 
 CHECK_FAILURE = re.compile(r"[0-9]+ of [0-9]+ checks failed; first: ")
 SURVIVED, KILLED_ASSERT, KILLED_CRASH, UNREACHED, BAD = "survived", "killed-assert", "killed-crash", "unreached", "bad-results"
-EQUAL_CLASSES = {(SURVIVED, UNREACHED), (UNREACHED, SURVIVED)}
+KILLED_LIMIT = "killed-limit"  # T143: stopped at a limit and classed by the engine (`confirm = "limit-final"`)
+EQUAL_CLASSES = {(SURVIVED, UNREACHED), (UNREACHED, SURVIVED), (KILLED_CRASH, KILLED_LIMIT), (KILLED_LIMIT, KILLED_CRASH)}
+SKIPS = ("killed_by", "left_to_v1", "limit_by")  # a run not made, and why (never a pass)
+LIMIT_FINAL = "limit-final"
+
+
+def made(run):
+    """Was this run made (a record), not skipped or left out as unreached?"""
+    return not run.get("unreached") and not any(key in run for key in SKIPS)
 
 
 def read_json(path):
@@ -67,20 +75,28 @@ def outcome(record):
     return "crash" if failed else "pass"
 
 
-def classify(runs):
+def classify(runs, limits=False):
     """The class of a mutant from its runs {test: record}: a record is a run, {"killed_by": T} a run v1 skipped after
     a kill, {"unreached": True} a run the schema engine did not make because no execution reaches the mutant,
-    {"left_to_v1": T} a run it did not make because test T ran into a limit and the v1 path makes all the runs."""
+    {"left_to_v1": T} a run it did not make because test T ran into a limit and the v1 path makes all the runs,
+    {"limit_by": T} a run it did not make because test T ran into a limit, which is final (T143). With LIMITS (the
+    engine's runs under `confirm = "limit-final"`) a run stopped at a limit makes the class `killed-limit` unless a
+    run failed a check; otherwise it is a crash, as v1 counts a timeout."""
     kinds = []
     for record in runs.values():
         if "killed_by" in record:
             kinds.append("assert")
-        elif not record.get("unreached") and "left_to_v1" not in record:
-            kinds.append(outcome(record))
+        elif "limit_by" in record:
+            kinds.append("limit")
+        elif made(record):
+            kind = outcome(record)
+            kinds.append("limit" if limits and kind == "crash" and record["timed_out"] else kind)
     if "bad" in kinds:
         return BAD
     if "assert" in kinds:
         return KILLED_ASSERT
+    if "limit" in kinds:
+        return KILLED_LIMIT
     if "crash" in kinds:
         return KILLED_CRASH
     return SURVIVED if kinds else UNREACHED
@@ -89,10 +105,10 @@ def classify(runs):
 def saved_runs(tests, runs):
     """Runs of this mutant after the first test that killed it by a failed check (v1's stop at the first kill, T121)
     that were made all the same (zero under `stop_on = assert`)."""
-    made = [t for t in tests if not runs[t].get("unreached") and "killed_by" not in runs[t] and "left_to_v1" not in runs[t]]
-    for position, test in enumerate(made):
+    done = [t for t in tests if made(runs[t])]
+    for position, test in enumerate(done):
         if outcome(runs[test]) == "assert":
-            return len(made) - position - 1
+            return len(done) - position - 1
     return 0
 
 
@@ -143,8 +159,18 @@ def batched(manifest):
     return seen
 
 
-def mutant_entry(m, tests, table, live, runs, confirm):
-    """The report entry of one mutant of a list."""
+def check_limit_by(mid, runs):
+    """A `limit_by` entry is never a pass: the test it names must hold a run of this mutant stopped at a limit."""
+    for run in runs.values():
+        if "limit_by" in run:
+            first = runs.get(run["limit_by"], {})
+            if not made(first) or not first.get("timed_out"):
+                sys.exit("schema_compare.py: mutant %s has a run left out after a limit that %s did not reach"
+                         % (mid, run["limit_by"]))
+
+
+def mutant_entry(m, tests, table, live, runs, confirm, limits=False):
+    """The report entry of one mutant of a list. LIMITS: a run stopped at a limit is final (`limit-final`)."""
     by_id = {e["id"]: e for e in table["entries"]}
     item = {k: m[k] for k in ("id", "file", "function", "line", "operator", "original", "replacement")}
     mid = m["id"]
@@ -152,7 +178,8 @@ def mutant_entry(m, tests, table, live, runs, confirm):
         mine = runs.get(mid)
         if mine is None or set(mine) != set(tests):
             sys.exit("schema_compare.py: mutant %s is in a schema but has no run entry for every test" % mid)
-        item.update(status="eligible", index=by_id[mid]["index"], runs=mine, schema_class=classify(mine),
+        check_limit_by(mid, mine)
+        item.update(status="eligible", index=by_id[mid]["index"], runs=mine, schema_class=classify(mine, limits),
                     saved=saved_runs(tests, mine))
         item["class"] = item["schema_class"]
     elif mid in table["ineligible"]:
@@ -163,6 +190,8 @@ def mutant_entry(m, tests, table, live, runs, confirm):
         item.update(status="v1-not-run" if mid not in live else "missing")
     if mid not in confirm and any("left_to_v1" in run for run in item.get("runs", {}).values()):
         sys.exit("schema_compare.py: mutant %s was left to the v1 path, which has no run of it" % mid)
+    if mid in confirm and any("limit_by" in run for run in item.get("runs", {}).values()):
+        sys.exit("schema_compare.py: mutant %s was stopped at a limit, which is final, and went through the v1 path" % mid)
     if mid in confirm:
         if set(confirm[mid]) != set(tests):
             sys.exit("schema_compare.py: the v1 path has no run entry of mutant %s for every test" % mid)
@@ -174,13 +203,13 @@ def mutant_entry(m, tests, table, live, runs, confirm):
 EMPTY_TABLE = {"entries": [], "ineligible": {}, "unviable": [], "reasons": {}, "compiles": 0, "live": 0, "eligible": 0}
 
 
-def source_entry(spec, tests, runs, confirm, given):
+def source_entry(spec, tests, runs, confirm, given, limits=False):
     listing = read_json(spec["gen"])
     table = read_json(spec["table"]) if spec.get("table") else EMPTY_TABLE
     live = set(spec["live"])
     if live - given:
         sys.exit("schema_compare.py: %d mutant(s) of %s that v1 would run are in no kill batch" % (len(live - given), spec["rel"]))
-    mutants = [mutant_entry(m, tests, table, live, runs, confirm) for m in listing["mutants"]]
+    mutants = [mutant_entry(m, tests, table, live, runs, confirm, limits) for m in listing["mutants"]]
     return {"file": listing["file"], "sha256": listing["sha256"], "table": {k: table[k] for k in (
         "live", "eligible", "reasons", "compiles")}}, mutants
 
@@ -194,17 +223,18 @@ def count_by(items):
 
 def run_counts(mutants):
     """How the (eligible mutant, test) pairs were spent, and how many v1-path runs the confirm step made."""
-    made = unreached = skipped = saved = confirm_runs = left = 0
+    done = unreached = skipped = saved = confirm_runs = left = limited = 0
     for m in mutants:
         for run in m.get("runs", {}).values():
-            made += 0 if run.get("unreached") or "killed_by" in run or "left_to_v1" in run else 1
+            done += 1 if made(run) else 0
             unreached += 1 if run.get("unreached") else 0
             skipped += 1 if "killed_by" in run else 0
             left += 1 if "left_to_v1" in run else 0
+            limited += 1 if "limit_by" in run else 0
         saved += m.get("saved", 0)
         confirm_runs += sum(1 for run in m.get("confirm", {}).values() if "killed_by" not in run)
-    return {"kill_runs": made, "unreached_pairs": unreached, "skipped_after_kill": skipped, "left_to_v1_pairs": left,
-            "kill_runs_after_first_kill": saved, "confirm_runs": confirm_runs}
+    return {"kill_runs": done, "unreached_pairs": unreached, "skipped_after_kill": skipped, "left_to_v1_pairs": left,
+            "skipped_after_limit": limited, "kill_runs_after_first_kill": saved, "confirm_runs": confirm_runs}
 
 
 def reach_mismatches(mutants, reach):
@@ -213,7 +243,7 @@ def reach_mismatches(mutants, reach):
     found = []
     for m in mutants:
         for test, run in m.get("runs", {}).items():
-            if "killed_by" not in run and "left_to_v1" not in run and bool(run.get("unreached")) == (m["index"] in reach[test]):
+            if not any(key in run for key in SKIPS) and bool(run.get("unreached")) == (m["index"] in reach[test]):
                 found.append([m["id"], test])
     return found
 
@@ -225,7 +255,7 @@ def confirm_reasons(mutants):
         if "confirm" in m:
             why.append("not-in-schema" if m["status"] != "eligible" else
                        {KILLED_CRASH: "crash-only", SURVIVED: "survived", UNREACHED: "unreached",
-                        BAD: "bad-results"}.get(m["schema_class"], "other"))
+                        BAD: "bad-results", KILLED_LIMIT: "limit"}.get(m["schema_class"], "other"))
     return count_by(why)
 
 
@@ -237,6 +267,7 @@ def summary(manifest, sources, mutants, checks, baselines):
     out = {"mutants": len(mutants), "status": count_by(m["status"] for m in mutants),
            "not_eligible": count_by(m["reason"] for m in mutants if m["status"] in ("ineligible", "schema-unviable")),
            "classes": count_by(m["class"] for m in mutants if "class" in m),
+           "killed_limit": sorted(m["id"] for m in mutants if m.get("class") == KILLED_LIMIT),
            "schema_classes": count_by(m["schema_class"] for m in mutants if "schema_class" in m),
            "unclassified": sum(1 for m in mutants if "class" not in m and m["status"] != "v1-not-run"),
            "v1_runs_without_stop": eligible * len(tests), "baseline_reproduced": checks,
@@ -261,9 +292,10 @@ def cmd_collect(argv):
     tests = manifest["tests"]
     runs, baselines = load_kills(manifest)
     confirm, given = load_confirm(manifest), batched(manifest)
+    limits = manifest.get("confirm_mode") == LIMIT_FINAL
     sources, mutants = [], []
     for spec in manifest["sources"]:
-        source, found = source_entry(spec, tests, runs, confirm, given)
+        source, found = source_entry(spec, tests, runs, confirm, given, limits)
         sources.append(source)
         mutants.extend(found)
     write_json(args.out, {"schema": 2, "engine": "schema", "label": manifest["label"], "tests": tests,

@@ -38,6 +38,8 @@ def kind(run):
         return "skipped:" + run["killed_by"]
     if "left_to_v1" in run:
         return "left:" + run["left_to_v1"]
+    if "limit_by" in run:
+        return "limit:" + run["limit_by"]
     if run.get("unreached"):
         return "unreached"
     if run["timed_out"]:
@@ -57,17 +59,18 @@ def sound(name):
     return s
 
 
-def limits(name, cpu, wall, slowest_ms, mutants=None):
+def limits(name, cpu, wall, slowest_ms, mutants=None, schema_class="killed-limit", final="killed-limit"):
     """The runs of NAME that hit a limit: CPU of them hit the CPU limit and WALL the backstop, none took longer than
-    SLOWEST_MS on the wall clock; and those mutants (MUTANTS of them, default one per run) are crash kills made by a
-    run stopped at a limit."""
+    SLOWEST_MS on the wall clock; and those mutants (MUTANTS of them, default one per run) have the class
+    SCHEMA_CLASS by their schema runs and FINAL in the end (`killed-limit` under the default `confirm = "limit-final"`,
+    `killed-crash` otherwise)."""
     report, times = load(name), load(name + ".timing")
     need((times["timeouts_cpu"], times["timeouts_wall"]) == (cpu, wall),
          "%s: expected %d CPU-limit and %d backstop kills: %r" % (name, cpu, wall, times))
     need(times["timeout_wall_ms"] <= slowest_ms * (cpu + wall), "%s: the limit kills took too long: %r" % (name, times))
     hit = [m for m in report["mutants"] if any(kind(r) == "limit" for r in m.get("runs", {}).values())]
-    need(len(hit) == (mutants or cpu + wall) and all(m["schema_class"] == "killed-crash" and m["class"] == "killed-crash" for m in hit),
-         name + ": the mutants stopped at a limit are not crash kills")
+    need(len(hit) == (mutants or cpu + wall) and all(m["schema_class"] == schema_class and m["class"] == final for m in hit),
+         "%s: the mutants stopped at a limit are not %s / %s" % (name, schema_class, final))
     print("    %s: %d kill(s) at the CPU limit, %d at the wall-clock backstop, %.1f s in all" % (
         name, cpu, wall, times["timeout_wall_ms"] / 1000.0))
     return times
@@ -78,22 +81,34 @@ def check_limits():
     # is below the minimum); v1's wall-clock minimum was 5 s. brood: the same spin in a process of another session.
     times = limits("hang_schema", 2, 0, 4000)
     need(400 * 2 <= times["timeout_cpu_ms"] <= 3000 * 2, "hang_schema: not stopped near 0.5 CPU-seconds: %r" % times)
-    # hang has two tests and both reach the loop. The default (confirm = "crashes") sends a mutant without a failed
-    # check through the v1 path anyway, so after its first limit the schema leaves its other test to that path: two
-    # limits for the two hanging mutants. With "survivors" the schema's runs decide and both tests are paid: four.
+    # hang has two tests and both reach the loop. The default (T143, confirm = "limit-final"): a limit stop is final,
+    # so each hanging mutant costs one limit, its second test is not run and it never goes through the v1 path; it is
+    # `killed-limit`. With "crashes" (T142) the mutant goes through the v1 path anyway, so after its first limit the
+    # schema leaves its other test to that path: also two limits. With "survivors" the schema's runs decide and both
+    # tests are paid: four.
     first, again = "selftest_scratch_mutsch_m__hang_again_test", "selftest_scratch_mutsch_m__hang_test"
     for m in load("hang_schema")["mutants"]:
+        if m["schema_class"] == "killed-limit":
+            need([kind(m["runs"][t]) for t in (first, again)] == ["limit", "limit:" + first] and "confirm" not in m,
+                 "hang_schema: a mutant stopped at a limit was run again or went through the v1 path: %r" % m)
+    s = load("hang_schema")["summary"]
+    need((s["skipped_after_limit"], s["left_to_v1_pairs"], s["killed_limit"] and len(s["killed_limit"])) == (2, 0, 2),
+         "hang_schema: expected two runs left out after a limit and two killed-limit mutants: %r" % s)
+    limits("hang_schema_crashes", 2, 0, 4000, schema_class="killed-crash", final="killed-crash")
+    for m in load("hang_schema_crashes")["mutants"]:
         if m["schema_class"] == "killed-crash":
             need([kind(m["runs"][t]) for t in (first, again)] == ["limit", "left:" + first] and "confirm" in m,
-                 "hang_schema: a mutant stopped at a limit was run again or not confirmed: %r" % m["runs"])
-    need(load("hang_schema")["summary"]["left_to_v1_pairs"] == 2, "hang_schema: expected two runs left to the v1 path")
-    limits("hang_schema_survivors", 4, 0, 4000, mutants=2)
+                 "hang_schema_crashes: a mutant stopped at a limit was run again or not confirmed: %r" % m["runs"])
+    need(load("hang_schema_crashes")["summary"]["left_to_v1_pairs"] == 2, "hang (crashes): expected two runs left to v1")
+    limits("hang_schema_survivors", 4, 0, 4000, mutants=2, schema_class="killed-crash", final="killed-crash")
     need(load("hang_schema_survivors")["summary"]["left_to_v1_pairs"] == 0, "hang (survivors): a run was left out")
+    print("    hang: one limit per hanging mutant, its second test not run, no v1-path run: killed-limit (limit-final)")
     times = limits("brood_schema", 2, 0, 4000)
     need(400 * 2 <= times["timeout_cpu_ms"] <= 3000 * 2, "brood_schema: not stopped near 0.5 CPU-seconds: %r" % times)
-    # doze: one mutant sleeps. It uses no CPU of its own, so the backstop ends it: 30 s, not ctest's 4 x 10 s.
-    times = limits("doze_schema", 0, 1, 45000)
-    need(times["timeout_wall_ms"] >= 29000 and times["timeout_cpu_ms"] < 3500, "doze_schema: not the backstop: %r" % times)
+    # doze: one mutant sleeps. It uses no CPU of its own, so the backstop ends it: 5 s (T143: clamp(20 x the
+    # baseline's wall time, 5 s, 180 s)), not ctest's 4 x 10 s.
+    times = limits("doze_schema", 0, 1, 15000)
+    need(times["timeout_wall_ms"] >= 5000 and times["timeout_cpu_ms"] < 3500, "doze_schema: not the backstop: %r" % times)
     sleeper = one(load("doze_schema"), operator="integer-literal", original="0u")
     need(kind(next(iter(sleeper["runs"].values()))) == "limit", "doze_schema: the sleeping mutant was not stopped")
 
@@ -157,13 +172,17 @@ def check_confirm_modes():
     # a failed check: elig has none, so the two reports hold the same mutants; hang has two (the hanging ones).
     need(full["mutants"] == survivors["mutants"] and full["summary"]["confirmed"] == survivors["summary"]["confirmed"],
          "elig: confirm = crashes and confirm = survivors differ without a crash-only mutant")
-    crashes, kept = load("hang_schema"), load("hang_schema_survivors")
-    need(crashes["summary"]["confirmed"].get("crash-only") == 2 and "crash-only" not in kept["summary"]["confirmed"],
-         "hang: the two hanging mutants are confirmed by \"crashes\" and by nothing else: %r / %r"
-         % (crashes["summary"]["confirmed"], kept["summary"]["confirmed"]))
+    final, crashes, kept = load("hang_schema"), load("hang_schema_crashes"), load("hang_schema_survivors")
+    need(crashes["summary"]["confirmed"].get("crash-only") == 2 and "crash-only" not in kept["summary"]["confirmed"]
+         and not ({"crash-only", "limit"} & set(final["summary"]["confirmed"])),
+         "hang: the two hanging mutants are confirmed by \"crashes\" and by nothing else: %r / %r / %r"
+         % (crashes["summary"]["confirmed"], kept["summary"]["confirmed"], final["summary"]["confirmed"]))
     need(all(one(kept, id=m["id"]).get("class") == m["class"] for m in crashes["mutants"]), "hang: a class depends on the confirm mode")
+    need(all(one(final, id=m["id"]).get("class") == ("killed-limit" if m.get("class") == "killed-crash" else m.get("class"))
+             for m in crashes["mutants"]), "hang: limit-final changed more than killed-crash into killed-limit")
     print("    confirm modes: none leaves the 10 elig mutants outside the schema unclassified; crashes sends the 2 "
-          "hanging mutants of hang through the v1 path, survivors does not; the classes are the same")
+          "hanging mutants of hang through the v1 path, survivors and limit-final do not; the classes are the same "
+          "(limit-final calls the two killed-limit)")
 
 
 def main():

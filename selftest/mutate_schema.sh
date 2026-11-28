@@ -25,7 +25,8 @@ cleanup() { [ -d "$scratch" ] && mv "$scratch" "$out/scratch.moved"; return 0; }
 trap cleanup EXIT
 PY=(python3 -I -B)
 MODULES=(elig pinned weak equiv multi macro attr lit rec fold hang doze brood second)
-VARIANTS=(pinned_schema_b4 pinned_schema_b1000 second_schema_nostop elig_schema_alone elig_schema_survivors hang_schema_survivors)
+VARIANTS=(pinned_schema_b4 pinned_schema_b1000 second_schema_nostop elig_schema_alone elig_schema_survivors hang_schema_survivors
+          hang_schema_crashes)
 TIMED=(hang brood doze)
 
 step=0
@@ -83,7 +84,7 @@ schema_targets=()
 for m in "${MODULES[@]}"; do targets+=("$pkg:${m}_v1"); schema_targets+=("$pkg:${m}_schema"); done
 for v in "${VARIANTS[@]}"; do schema_targets+=("$pkg:$v"); done
 for m in "${TIMED[@]}"; do schema_targets+=("$pkg:${m}_schema[timing]"); done
-schema_targets+=("$pkg:hang_schema_survivors[timing]")
+schema_targets+=("$pkg:hang_schema_survivors[timing]" "$pkg:hang_schema_crashes[timing]")
 
 begin "build every module with v1 and with the schema engine"
 t0=$SECONDS

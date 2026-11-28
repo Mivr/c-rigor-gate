@@ -66,3 +66,4 @@ c_mutants_schema(name = "second_schema_nostop", module = ":second", tests = _SEC
 c_mutants_schema(name = "elig_schema_alone", module = ":elig", tests = [":elig_test"], confirm = "none")
 c_mutants_schema(name = "elig_schema_survivors", module = ":elig", tests = [":elig_test"], confirm = "survivors")
 c_mutants_schema(name = "hang_schema_survivors", module = ":hang", tests = _HANG_TESTS, confirm = "survivors")
+c_mutants_schema(name = "hang_schema_crashes", module = ":hang", tests = _HANG_TESTS, confirm = "crashes")
