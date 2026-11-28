@@ -198,8 +198,12 @@ def standalone_entry(spec):
     return entry
 
 
-def mutant_entry(m, tests, table, runs, confirm, standalone, mode):
-    """The report entry of one mutant of a list. MODE: {"confirm", "standalone"} of the rule."""
+def mutant_entry(m, tests, table, runs, confirm, standalone, mode, live=None):
+    """The report entry of one mutant of a list. MODE: {"confirm", "standalone"} of the rule; "standalone" is None
+    for a manifest of T142 (no `standalone_mode`: the schema holds only the mutants v1 runs, LIVE), which is read with
+    T142's meaning: a mutant in no table is `v1-not-run`, and the class is the schema's unless the v1 path ran it."""
+    if mode["standalone"] is None:
+        return t142_entry(m, tests, table, runs, confirm, live, mode)
     by_id = {e["id"]: e for e in table["entries"]}
     item = {k: m[k] for k in ("id", "file", "function", "line", "operator", "original", "replacement")}
     mid = m["id"]
@@ -243,16 +247,51 @@ def mutant_entry(m, tests, table, runs, confirm, standalone, mode):
     return item
 
 
+def t142_entry(m, tests, table, runs, confirm, live, mode):
+    """The report entry of one mutant of a T142 manifest (`mutant_entry`)."""
+    by_id = {e["id"]: e for e in table["entries"]}
+    item = {k: m[k] for k in ("id", "file", "function", "line", "operator", "original", "replacement")}
+    mid = m["id"]
+    if mid in by_id:
+        mine = runs.get(mid)
+        if mine is None or set(mine) != set(tests):
+            sys.exit("schema_compare.py: mutant %s is in a schema but has no run entry for every test" % mid)
+        check_limit_by(mid, mine)
+        item.update(status="eligible", index=by_id[mid]["index"], runs=mine,
+                    schema_class=classify(mine, mode["confirm"] == LIMIT_FINAL), saved=saved_runs(tests, mine))
+        item["class"] = item["schema_class"]
+    elif mid in table["ineligible"]:
+        item.update(status="ineligible", reason=table["ineligible"][mid])
+    elif mid in table["unviable"]:
+        item.update(status="schema-unviable", reason="schema-unviable")
+    else:
+        item.update(status="v1-not-run" if mid not in live else "missing")
+    if mid not in confirm and any("left_to_v1" in run for run in item.get("runs", {}).values()):
+        sys.exit("schema_compare.py: mutant %s was left to the v1 path, which has no run of it" % mid)
+    if mid in confirm:
+        if set(confirm[mid]) != set(tests):
+            sys.exit("schema_compare.py: the v1 path has no run entry of mutant %s for every test" % mid)
+        item["confirm"] = confirm[mid]
+        item["class"] = classify(confirm[mid])
+    return item
+
+
 EMPTY_TABLE = {"entries": [], "ineligible": {}, "unviable": [], "reasons": {}, "compiles": 0, "live": 0, "eligible": 0}
 
 
 def source_entry(spec, tests, runs, confirm, given, standalone, mode):
     listing = read_json(spec["gen"])
     table = read_json(spec["table"]) if spec.get("table") else EMPTY_TABLE
-    listed = set(spec["listed"])
-    if listed != {m["id"] for m in listing["mutants"]} or listed - given:
-        sys.exit("schema_compare.py: %d listed mutant(s) of %s are in no kill batch" % (len(listed - given), spec["rel"]))
-    mutants = [mutant_entry(m, tests, table, runs, confirm, standalone, mode) for m in listing["mutants"]]
+    if mode["standalone"] is None:  # a T142 manifest: the mutants v1 runs must all be in a kill batch
+        listed = set(spec["live"])
+        if listed - given:
+            sys.exit("schema_compare.py: %d mutant(s) of %s that v1 would run are in no kill batch"
+                     % (len(listed - given), spec["rel"]))
+    else:
+        listed = set(spec["listed"])
+        if listed != {m["id"] for m in listing["mutants"]} or listed - given:
+            sys.exit("schema_compare.py: %d listed mutant(s) of %s are in no kill batch" % (len(listed - given), spec["rel"]))
+    mutants = [mutant_entry(m, tests, table, runs, confirm, standalone, mode, listed) for m in listing["mutants"]]
     return {"file": listing["file"], "sha256": listing["sha256"], "table": {k: table.get(k) for k in (
         "live", "eligible", "reasons", "compiles", "search", "rounds")}}, mutants
 
@@ -324,7 +363,8 @@ def summary(manifest, sources, mutants, checks, baselines):
            "classes": count_by(m["class"] for m in mutants if "class" in m),
            "killed_limit": sorted(m["id"] for m in mutants if m.get("class") == KILLED_LIMIT),
            "schema_classes": count_by(m["schema_class"] for m in mutants if "schema_class" in m),
-           "unclassified": sum(1 for m in mutants if "class" not in m and v1_of(m) not in NOT_RUN),
+           "unclassified": sum(1 for m in mutants if "class" not in m and v1_of(m) not in NOT_RUN
+                               and m["status"] != "v1-not-run"),
            "standalone_mode": manifest.get("standalone_mode"),
            "standalone_compiled": sum(1 for m in mutants if "standalone" in m),
            "killed_without_standalone": sum(1 for m in mutants if "standalone" not in m and m.get("class") in (
@@ -356,9 +396,9 @@ def cmd_collect(argv):
     tests = manifest["tests"]
     runs, baselines = load_kills(manifest)
     confirm, given = load_confirm(manifest), batched(manifest)
-    mode = {"confirm": manifest["confirm_mode"], "standalone": manifest["standalone_mode"]}
+    mode = {"confirm": manifest["confirm_mode"], "standalone": manifest.get("standalone_mode")}
     standalone = manifest.get("standalone", {})
-    if set(standalone) - {m for spec in manifest["sources"] for m in spec["listed"]}:
+    if set(standalone) - {m for spec in manifest["sources"] for m in spec.get("listed", ())}:
         sys.exit("schema_compare.py: a standalone compile of a mutant that is not listed")
     sources, mutants = [], []
     for spec in manifest["sources"]:
@@ -423,7 +463,7 @@ RULE_TEXT = {
 def v1_decisions(report):
     """{(file, id): "live" | "unviable" | "equivalent" | "duplicate" | "unrun"} of a v1 report, by the rule of
     `mutants_verdict.derive` (B15: a folded mutant is equivalent or a duplicate only if its -O0 object is too)."""
-    base = {s["file"]: (s["baseline"]["hash"], s["baseline_o0"]["hash"]) for s in report["sources"]}
+    base = {s["file"]: (s["baseline"]["hash"], s.get("baseline_o0", {}).get("hash")) for s in report["sources"]}
     same = {(f, h, low): None for f, (h, low) in base.items()}
     seen, out = set(), {}
     for m in report["mutants"]:
