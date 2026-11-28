@@ -12,12 +12,13 @@
         the fetched compiler and sysroot, are left out), the sum of their wall time and of their execution time, and
         the same per stage. A stage is the action category, with the v1-path `mutant_run` actions of a schema
         target split by their identifier into `baseline` and `confirm`.
-    schema_measure.py v1-split --buck BUCK2 --cwd DIR [--jobs N] [--target SUBSTRING] LOG.pb.zst
+    schema_measure.py v1-split --buck BUCK2 --cwd DIR [--jobs N] [--target SUBSTRING] [--tool TOOL.PY] LOG.pb.zst
         Where the time of v1's `mutant_run` actions goes. Every `tool.py linkrun-batch` command the log says was
         executed (of the targets whose label contains SUBSTRING) is run again, in DIR, with its record files written
         to a scratch directory instead of the build's, and with timers around what `tool.py` does: links, runs, and
         the runs it stopped at its limit. `tool.py` itself is used unchanged (its functions are wrapped, not edited).
-        Prints the sums per target. The commands are replayed N at a time (default 1).
+        Prints the sums per target. The commands are replayed N at a time (default 1). `--tool` names the `tool.py` to
+        replay with, when the one the build used has been rebuilt since.
 """
 
 import argparse
@@ -183,6 +184,7 @@ def cmd_v1_split(argv):
     parser.add_argument("--cwd", required=True)
     parser.add_argument("--jobs", type=int, default=1)
     parser.add_argument("--target", default="")
+    parser.add_argument("--tool")
     parser.add_argument("log")
     args = parser.parse_args(argv)
     text = subprocess.run([args.buck, "log", "what-ran", "--format", "json", args.log], cwd=args.cwd, capture_output=True,
@@ -197,7 +199,7 @@ def cmd_v1_split(argv):
         if "linkrun-batch" not in command or args.target not in identity or entry.get("reproducer", {}).get("executor") == "Cache":
             continue
         at = command.index("linkrun-batch")
-        jobs.append((identity, command[at - 1], command[at + 1:]))
+        jobs.append((identity, args.tool or command[at - 1], command[at + 1:]))
     sums = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(args.jobs, 1)) as pool:
         for (identity, _, _), found in zip(jobs, pool.map(lambda job: replay(job[1], job[2], args.cwd), jobs)):

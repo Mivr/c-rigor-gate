@@ -12,6 +12,7 @@ c_mutants_schema(name = "core_mutants_schema", module = ":core", tests = [":core
 ```
 `buck2 build //pkg:core_mutants_schema` yields `report.json` (`"engine": "schema"`); the sub-target `[timing]` yields
 the run times of the schema runs (measurements only). Parameters: `batch` (mutants per action, default v1's 16),
+`kill_batch` (mutants per kill action when it should differ; the compile and confirm actions keep `batch`),
 `confirm` (`"crashes"` default, `"survivors"`, `"none"`: which mutants also go through the v1 path, below), `stop_on`
 (`"assert"` default, `"never"`).
 `python3 -I -B mutate/schema/schema_compare.py compare --v1 V1_REPORT --schema SCHEMA_REPORT [--strict]` compares the
@@ -35,7 +36,8 @@ report with v1's. Self-test: `selftest/mutate_schema.sh`. Files: `mutate/schema/
 The kill actions are cut exactly as v1 cuts its `mutant_run` actions, by the same functions:
 
 * **Batches**: the mutants v1 would run, in v1's batch order (source, function, id), in batches of at most `batch`
-  (`_batches`: a function that fits is never split). A batch may span sources.
+  (`_batches`: a function that fits is never split; `kill_batch` gives the kill actions a size of their own). A batch
+  may span sources.
 * **Test groups**: `_test_groups`: the tests of the module's own package together, the others in groups of 16.
   `rigor grade` gives a module only its own tests, so there it is one group.
 * One `schema_kill` action per (batch, group). Its inputs are the binaries and the reach runs **of that group's tests

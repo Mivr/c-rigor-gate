@@ -245,7 +245,7 @@ def _s3(dctx, artifacts, outputs, cfg, compiled, ordered, results, baseline_hash
         binaries[test], reach[test] = _link_and_reach(cfg, actions, objs, test)
     kills = []
     items = [item for item in ordered if item in run_objs]
-    for batch in _H.batches(_H.batch_order(items, function_of), function_of, cfg.batch):
+    for batch in _H.batches(_H.batch_order(items, function_of), function_of, cfg.kill_batch):
         prior = None
         outs = []
         for number, group in enumerate(cfg.test_groups):
@@ -280,7 +280,7 @@ def _s4(dctx, artifacts, outputs, cfg, run_objs, live, tables, reach, kills, fun
         "label": cfg.label,
         "tests": cfg.test_names,
         "test_groups": cfg.test_groups,
-        "batch": cfg.batch,
+        "batch": cfg.kill_batch,
         "confirm_mode": cfg.confirm,
         "stop_on": cfg.stop_on,
         "sources": [
@@ -313,8 +313,8 @@ def _schema_impl(ctx: AnalysisContext) -> list[Provider]:
     if len(tests) != len(ctx.attrs.test_targets) or len(tests) == 0:
         fail("{}: tests must be a non-empty list of distinct targets".format(ctx.label))
     test_names = _H.test_order(ctx.attrs.module.label, tests)
-    if ctx.attrs.batch < 1:
-        fail("{}: batch must be at least 1".format(ctx.label))
+    if ctx.attrs.batch < 1 or ctx.attrs.kill_batch < 0:
+        fail("{}: batch must be at least 1 and kill_batch not negative".format(ctx.label))
     if ctx.attrs.confirm not in _SETTLED or ctx.attrs.stop_on not in ("assert", "never"):
         fail("{}: confirm is one of {} and stop_on is assert or never".format(ctx.label, _SETTLED.keys()))
     report = ctx.actions.declare_output("report.json")
@@ -330,6 +330,7 @@ def _schema_impl(ctx: AnalysisContext) -> list[Provider]:
         "gen_py": ctx.attrs._gen,
         "gens": {},
         "confirm": ctx.attrs.confirm,
+        "kill_batch": ctx.attrs.kill_batch if ctx.attrs.kill_batch > 0 else ctx.attrs.batch,
         "label": _H.label_text(ctx.label),
         # `libs` is what v1 links (the baseline runs and the confirm runs go through v1's own helpers); the schema
         # binaries add the runtime.
@@ -401,6 +402,7 @@ c_mutants_schema_rule = rule(
         "batch": attrs.int(default = _H.DEFAULT_BATCH),
         "deps": attrs.list(attrs.dep(), default = []),
         "confirm": attrs.string(default = "crashes"),
+        "kill_batch": attrs.int(default = 0),
         "link_flags": attrs.list(attrs.string(), default = []),
         "module": attrs.dep(),
         "module_src": attrs.dep(providers = [MutSources]),
@@ -419,10 +421,12 @@ c_mutants_schema_rule = rule(
     },
 )
 
-def c_mutants_schema(name, module, tests, deps = [], batch = None, confirm = "crashes", stop_on = "assert"):
+def c_mutants_schema(name, module, tests, deps = [], batch = None, kill_batch = None, confirm = "crashes", stop_on = "assert"):
     """The schema engine for a `c_library` and its `c_test`s (release mode only), beside `c_mutants`.
 
     `batch`: at most this many mutants per compile, kill and confirm action (default: v1's 16).
+    `kill_batch`: at most this many mutants per kill action, when it should differ from `batch` (the compile and
+    confirm actions keep `batch`, so they stay cut as v1 cuts them).
     `confirm`: which v1-run mutants go through the v1 path after the schema runs. "crashes" (default): every one no
     schema run killed by a failed check; "survivors": only those no schema run killed at all; "none": no v1 path
     (the schema runs alone, as the T124 prototype). Except with "none", a mutant that is in no schema always goes
@@ -435,6 +439,7 @@ def c_mutants_schema(name, module, tests, deps = [], batch = None, confirm = "cr
         test_targets = tests,
         deps = deps,
         batch = batch if batch != None else _H.DEFAULT_BATCH,
+        kill_batch = kill_batch if kill_batch != None else 0,
         confirm = confirm,
         stop_on = stop_on,
         link_flags = [],

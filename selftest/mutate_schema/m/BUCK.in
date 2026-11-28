@@ -57,11 +57,11 @@ c_mutants(name = "hang_v1", module = ":hang", tests = _HANG_TESTS)
 c_mutants_schema(name = "hang_schema", module = ":hang", tests = _HANG_TESTS)
 
 # The same modules cut differently: the mutants of a report must not depend on the batch size (`pinned`: 26 mutants in
-# batches of 4 and of 1000), on the stop rule except for the runs it skips (`second`), or on the confirm mode except
+# batches of 4, and in one kill batch of 1000 with the compiles still in batches of 16), on the stop rule except for the runs it skips (`second`), or on the confirm mode except
 # for who settles a mutant (`elig`: the schema runs alone, and with the v1 path for the survivors only; `hang`: the
 # schema pays the limit of a hanging mutant in every test when its own runs decide the class).
 c_mutants_schema(name = "pinned_schema_b4", module = ":pinned", tests = [":pinned_test"], batch = 4)
-c_mutants_schema(name = "pinned_schema_b1000", module = ":pinned", tests = [":pinned_test"], batch = 1000)
+c_mutants_schema(name = "pinned_schema_b1000", module = ":pinned", tests = [":pinned_test"], kill_batch = 1000)
 c_mutants_schema(name = "second_schema_nostop", module = ":second", tests = _SECOND_TESTS, stop_on = "never")
 c_mutants_schema(name = "elig_schema_alone", module = ":elig", tests = [":elig_test"], confirm = "none")
 c_mutants_schema(name = "elig_schema_survivors", module = ":elig", tests = [":elig_test"], confirm = "survivors")
