@@ -70,7 +70,7 @@ latter), each with its own `--out` like every other gate.
 | `forbidden-attribute` | an attribute (`__x__` spelling normalised) in `FORBIDDEN_ATTRIBUTES`: `optnone`, `no_instrument_function`, `no_profile_instrument_function`, `disable_sanitizer_instrumentation`, `no_sanitize`, `no_sanitize_address/memory/thread`, `no_address_safety_analysis`, `no_stack_protector`, `weak`, `weakref`, `alias`, `ifunc`, `constructor`, `destructor`, `section`, `used`, `visibility`, `naked`. `noreturn` is allowed. |
 | `line-directive` | a line marker the compiler did not write: a flag-less marker that names another file, or goes back in the same file (a user `#line`), or a return marker that does not name the file it returns to. Markers are never believed: the file stays the one the compiler is really reading, so a `#line` naming a system header cannot hide the text after it |
 | `banned-builtin` | `alloca`, `__alloca`, `_alloca`, and every `__builtin_alloca*` (`_with_align`, `_uninitialized`, ...). No policy can allow it (`allow_builtins` naming one is exit 2) |
-| `forbidden-builtin` | any other builtin (a watched prefix, or a measured prefix-less builtin) that is not in `ALLOWED_BUILTINS`; except `__builtin_trap`/`__builtin_unreachable`/`__builtin_debugtrap`/`__atomic_load_n`/`__atomic_store_n` (the lock-free flag primitive; no other `__atomic_*`, `__sync_*` or `__c11_atomic_*`; the memory-order argument is not checked, the facts carry identifier names only) where the module's `allow_builtins` lists it, and `__builtin_setjmp`/`__builtin_longjmp` where the module may reference `setjmp`/`longjmp` (`deny_exempt`, or `allow` when the symbol is not denied) |
+| `forbidden-builtin` | any other builtin (a watched prefix, or a measured prefix-less builtin) that is not in `ALLOWED_BUILTINS` (the four `__builtin_va_*` of `<stdarg.h>` included, unless the target is a `c_test` or `c_fuzz`: `semantic_table.VARARG_BUILTINS`); except `__builtin_trap`/`__builtin_unreachable`/`__builtin_debugtrap`/`__atomic_load_n`/`__atomic_store_n` (the lock-free flag primitive; no other `__atomic_*`, `__sync_*` or `__c11_atomic_*`; the memory-order argument is not checked, the facts carry identifier names only) where the module's `allow_builtins` lists it, and `__builtin_setjmp`/`__builtin_longjmp` where the module may reference `setjmp`/`longjmp` (`deny_exempt`, or `allow` when the symbol is not denied) |
 | `reserved-macro` | a product `#define`/`#undef` of a reserved identifier (`__x`, `_X`), a C keyword, or a name a toolchain or gate-owned third-party header (or `<built-in>`/`<command line>`) also defines or undefines in that unit. Feature-test macros (`semantic_table.FEATURE_TEST_MACROS`: `_GNU_SOURCE`, `_POSIX_C_SOURCE`, ...; not `_FORTIFY_SOURCE`) are fine |
 | `reserved-identifier` | the name `rigor_require` in product code (a file that is not the gate's) other than called: a `#define` or `#undef` of it, a declaration or definition of a function or object with that name, taking its address. Calling it is the only use (docs/require.md). Fields: name, file, line |
 | `block-scope-include` | a toolchain header entered while a product brace is open (inside a function body or a struct) |
@@ -299,13 +299,19 @@ no symbol and is watched by name: `__rdtsc`, `_mm_clflush`, `_mm_getcsr`, `_mm_s
 
 **Allowlist** (`semantic_table.ALLOWED_BUILTINS`, gate-owned, the same for every module). Measured: annas-c
 `main` (all 123 units, including the ones its `product.toml` layout does not yet include) and the ctest
-runtime expand to `__builtin_va_start`, `__builtin_va_arg`, `__builtin_va_end` (app/tests/parse_err_test.c)
-and to nothing else of a builtin family.
+runtime expand to `__builtin_va_start`, `__builtin_va_arg`, `__builtin_va_end` (app/tests/parse_err_test.c, a test
+target) and to nothing else of a builtin family. Since #39 those three are no longer allowed outside test targets.
 | Builtin | Why it is allowed |
 |---|---|
 | `__builtin_offsetof` | what `<stddef.h>` `offsetof` expands to; a compile-time constant |
-| `__builtin_va_start`, `__builtin_va_arg`, `__builtin_va_end`, `__builtin_va_copy` | what `<stdarg.h>` expands to (annas-c uses the first three); they only walk the current function's own variadic arguments, no symbol, no stack growth. The gate has no header policy, so `<stdarg.h>` is allowed everywhere and so are these |
 | `__builtin_add_overflow`, `__builtin_sub_overflow`, `__builtin_mul_overflow` | checked arithmetic (C23 `ckd_add`/`ckd_sub`/`ckd_mul`), the tool the C rules want for size computations; pure, no memory access beyond the result pointer |
+**Variable arguments (UB-25, #39).** `__builtin_va_start`, `__builtin_va_arg`, `__builtin_va_end` and
+`__builtin_va_copy` are `forbidden-builtin` in every target except `c_test` and `c_fuzz` (decided from the facts
+file's `kind`, not from a name or a level). The `structure` gate adds `variadic-definition` (error, every level):
+a function the product defines whose canonical type has an ellipsis (`int ( char * , ... )`); test and fuzz
+targets are not graded by `structure`, so they may keep variadic helpers. Calls to variadic libc functions stay
+governed by the `symbols` allow-list.
+
 `__builtin_expect` is **not** allowed: nothing measured needs it. Measured but not needed by annas-c, and so
 denied until a product needs them: `<math.h>` (`HUGE_VAL`, `NAN`, `INFINITY`, `isnan`, `isinf`, `signbit`
 expand to `__builtin_huge_val`, `__builtin_nanf`, `__builtin_inff`, `__builtin_isnan`, ...), glibc's

@@ -31,7 +31,7 @@ def unit_findings(facts, unit, module, policy):
     for name, file, line in unit.identifiers:
         if facts_rt.is_gate_trap(facts, name, file, (name, file, line) in unit.gate_identifiers):
             continue    # the trap inside gate//rt:require's header (T128/T131), not the product's
-        rule = identifier_rule(name, module, policy)
+        rule = identifier_rule(name, module, policy, facts.kind)
         if rule is not None:
             found.append(finding(rule, name=name, file=file, line=line, **where))
     for name, file, line in unit.attributes:
@@ -41,7 +41,7 @@ def unit_findings(facts, unit, module, policy):
     return found
 
 
-def identifier_rule(name, module, policy):
+def identifier_rule(name, module, policy, target_kind=None):
     """The finding rule for one identifier fact, or None when it is allowed."""
     rule = semantic_table.FORBIDDEN_IDENTIFIERS.get(name)
     if rule is not None:
@@ -60,6 +60,8 @@ def identifier_rule(name, module, policy):
         return "banned-builtin"
     if kind == "allowed":
         return None
+    if kind == "vararg":
+        return None if target_kind in semantic_table.VARARG_EXEMPT_KINDS else "forbidden-builtin"
     if kind == "guarded" and module is not None and name in module.allow_builtins:
         return None
     if kind == "symbol" and module is not None and may_reference(module, policy,

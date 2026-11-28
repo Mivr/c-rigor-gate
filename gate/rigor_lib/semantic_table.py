@@ -43,9 +43,13 @@ BUILTIN_NAMES = (
 # replace hand-written overflow checks. Each entry is justified in docs/product-checks.md.
 ALLOWED_BUILTINS = (
     "__builtin_offsetof",                                   # <stddef.h> offsetof
-    "__builtin_va_start", "__builtin_va_arg", "__builtin_va_end", "__builtin_va_copy",   # <stdarg.h>
     "__builtin_add_overflow", "__builtin_sub_overflow", "__builtin_mul_overflow",
 )
+
+# The <stdarg.h> builtins: product code defines no variadic function (the `variadic-definition` rule of the
+# structure gate), so only test and fuzz targets may read a `va_list` (UB-25).
+VARARG_BUILTINS = ("__builtin_va_start", "__builtin_va_arg", "__builtin_va_end", "__builtin_va_copy")
+VARARG_EXEMPT_KINDS = ("c_test", "c_fuzz")
 
 # Unbounded stack allocation: banned at every level, no policy can allow it (`banned-builtin`).
 BANNED_BUILTINS = ("alloca", "__alloca", "_alloca")
@@ -79,7 +83,7 @@ def is_builtin(name):
 
 
 def builtin_class(name):
-    """'banned', 'symbol', 'guarded', 'allowed' or 'forbidden' for a builtin name."""
+    """'banned', 'symbol', 'guarded', 'allowed', 'vararg' or 'forbidden' for a builtin name."""
     if name in BANNED_BUILTINS or name.startswith(BANNED_BUILTIN_PREFIXES):
         return "banned"
     if name in SYMBOL_BUILTINS:
@@ -88,6 +92,8 @@ def builtin_class(name):
         return "guarded"
     if name in ALLOWED_BUILTINS:
         return "allowed"
+    if name in VARARG_BUILTINS:
+        return "vararg"
     return "forbidden"
 
 

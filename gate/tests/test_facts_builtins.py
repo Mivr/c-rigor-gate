@@ -40,8 +40,8 @@ class RuleCase(TempDirTestCase):
         self.assertExit(outcome, code)
         return sorted((f["rule"], f["name"]) for f in read_json(out)["findings"])
 
-    def rule(self, name, label="//p:lib"):
-        return facts_semantic.identifier_rule(name, self.policy.modules.get(label), self.policy)
+    def rule(self, name, label="//p:lib", kind="c_library"):
+        return facts_semantic.identifier_rule(name, self.policy.modules.get(label), self.policy, kind)
 
     def test_any_builtin_outside_the_allowlist_is_a_finding(self):
         for name in ("__builtin_frame_address", "__builtin_return_address", "__builtin_extract_return_addr",
@@ -62,8 +62,25 @@ class RuleCase(TempDirTestCase):
                 self.assertIsNone(self.rule(name))
                 self.assertIsNone(self.rule(name, label="//not:in-policy"))
         self.assertEqual(set(semantic_table.ALLOWED_BUILTINS), {
-            "__builtin_offsetof", "__builtin_va_start", "__builtin_va_arg", "__builtin_va_end",
-            "__builtin_va_copy", "__builtin_add_overflow", "__builtin_sub_overflow", "__builtin_mul_overflow"})
+            "__builtin_offsetof", "__builtin_add_overflow", "__builtin_sub_overflow", "__builtin_mul_overflow"})
+
+    def test_vararg_builtins_only_in_test_and_fuzz_targets(self):
+        for name in semantic_table.VARARG_BUILTINS:
+            with self.subTest(name=name):
+                self.assertEqual(semantic_table.builtin_class(name), "vararg")
+                for label in ("//p:lib", "//p:jmp", "//nope:x"):
+                    self.assertEqual(self.rule(name, label), "forbidden-builtin")
+                    self.assertEqual(self.rule(name, label, "c_binary"), "forbidden-builtin")
+                for kind in ("c_test", "c_fuzz"):
+                    self.assertIsNone(self.rule(name, "//p:lib", kind))
+
+    def test_vararg_end_to_end(self):
+        ids = [("__builtin_va_start", 1), ("__builtin_va_end", 2)]
+        got = self.rules([facts("//p:lib", [unit(identifiers=ids)]), CTEST], 1)
+        self.assertEqual(got, [("forbidden-builtin", "__builtin_va_end"),
+                               ("forbidden-builtin", "__builtin_va_start")])
+        self.setUp()
+        self.assertEqual(self.rules([facts("//p:t", [unit(identifiers=ids)], kind="c_test"), CTEST], 0), [])
 
     def test_alloca_is_banned_everywhere(self):
         for name in ("alloca", "__alloca", "_alloca", "__builtin_alloca", "__builtin_alloca_with_align",

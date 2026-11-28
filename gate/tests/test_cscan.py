@@ -192,7 +192,7 @@ class ScanCase(TempDirTestCase):
         self.assertEqual(decided, set(cscan.WATCHED_IDENTIFIERS))
         self.assertEqual(semantic_table.BUILTIN_PREFIXES, cscan.WATCHED_PREFIXES)
         for name in (semantic_table.GUARDED_BUILTINS + semantic_table.ALLOWED_BUILTINS
-                     + semantic_table.BANNED_BUILTINS + tuple(semantic_table.SYMBOL_BUILTINS)):
+                     + semantic_table.BANNED_BUILTINS + semantic_table.VARARG_BUILTINS + tuple(semantic_table.SYMBOL_BUILTINS)):
             with self.subTest(name=name):
                 self.assertTrue(cscan.watched(name))
                 self.assertTrue(semantic_table.is_builtin(name))

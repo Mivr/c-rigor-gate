@@ -181,6 +181,18 @@ def function_findings(model):
     return found
 
 
+def variadic_findings(model):
+    """`variadic-definition` (UB-25): product text defines a function whose type has an ellipsis. Test and fuzz
+    targets are not in the model, so they may keep variadic helpers."""
+    found = []
+    for _, entry in sorted(model.nodes.items()):
+        func = entry["func"]
+        if func.type is not None and structure_types.variadic(func.type):
+            found.append(finding("variadic-definition", module=sorted(entry["modules"])[0], function=func.name,
+                                 file=func.file, line=func.line, type=func.type))
+    return found
+
+
 def file_findings(model):
     found = []
     for path, entry in sorted(model.files.items()):
@@ -410,7 +422,8 @@ def decide(structures, levels, trusted):
              and structures[label].kind not in structure_data.EXEMPT_KINDS]
     model = Model(structures, levels)
     findings = consistency_findings(structures, levels, trusted)
-    for part in (recursion_findings, duplicate_findings, function_findings, file_findings, include_findings,
+    for part in (recursion_findings, duplicate_findings, function_findings, variadic_findings,
+                 file_findings, include_findings,
                  indirect_findings):
         findings += part(model)
     return GateResult(GATE_ID, findings, metadata(model, notes))
