@@ -21,7 +21,7 @@ exports = ["core_add", "core_sign"]
 
 [module."//core:core_test"]
 allow = []
-exports = ["main"]
+exports = ["main", "core_test_sum"]
 
 [module."//util:util"]
 level = "L2"
