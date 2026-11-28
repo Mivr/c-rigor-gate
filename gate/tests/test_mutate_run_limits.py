@@ -395,6 +395,80 @@ class CpuLimitTest(FixtureCase):
         self.assertLess(run.wall, 6)
 
 
+class WaitTest(FixtureCase):
+    """How `run_binary` waits for the binary: on a pidfd where there is one, polling otherwise; the same verdicts."""
+
+    def forced(self, how):
+        """Run with the pidfd path made unavailable: HOW is "missing" (no os.pidfd_open) or "fails" (it raises)."""
+        if how == "missing":
+            if hasattr(os, "pidfd_open"):
+                self.addCleanup(setattr, os, "pidfd_open", os.pidfd_open)
+                delattr(os, "pidfd_open")
+        else:
+            self.addCleanup(setattr, os, "pidfd_open", getattr(os, "pidfd_open", None))
+            os.pidfd_open = self.refuse
+
+    @staticmethod
+    def refuse(pid):
+        raise OSError(38, "pidfd_open")
+
+    def spy_poll(self):
+        """Make `Popen.wait(timeout)` fail the test: the pidfd path must not poll."""
+        def poll(*args, **kwargs):
+            raise AssertionError("polled with Popen.wait(timeout)")
+        original = subprocess.Popen.wait
+        def wait(process, timeout=None):
+            return poll() if timeout is not None else original(process)
+        self.addCleanup(setattr, subprocess.Popen, "wait", original)
+        subprocess.Popen.wait = wait
+
+    def test_the_pidfd_path_waits_without_polling_and_closes_its_descriptor(self):
+        if not hasattr(os, "pidfd_open"):
+            self.skipTest("no os.pidfd_open on this machine; the fallback is tested instead")
+        self.spy_poll()
+        before = len(os.listdir("/proc/self/fd"))
+        run = tool.run_binary(self.fixtures["pass"], self.results, tool.Limit(5, 20))
+        self.assertEqual((run.rc, run.timed_out), (0, False))
+        self.assertEqual(len(os.listdir("/proc/self/fd")), before)
+
+    def test_the_pidfd_wait_returns_when_the_binary_ends_not_at_a_poll(self):
+        if not hasattr(os, "pidfd_open"):
+            self.skipTest("no os.pidfd_open on this machine; the fallback is tested instead")
+        process = subprocess.Popen([sys.executable, "-I", "-c", "import time; time.sleep(0.1)"])
+        self.addCleanup(process.wait)
+        fd = tool.open_pidfd(process)
+        self.assertIsNotNone(fd)
+        self.addCleanup(os.close, fd)
+        self.assertIsNone(tool.wait_for(process, fd, 0))          # still running: a zero wait is a look
+        started = time.monotonic()
+        self.assertEqual(tool.wait_for(process, fd, 30), 0)       # woken by the exit, long before 30 s
+        self.assertLess(time.monotonic() - started, 5)
+
+    def test_the_fallback_gives_the_same_verdicts(self):
+        for how in ("missing", "fails"):
+            with self.subTest(how=how):
+                self.forced(how)
+                probe = subprocess.Popen([sys.executable, "-I", "-c", "pass"])
+                self.assertIsNone(tool.open_pidfd(probe))
+                probe.wait()   # the tool wants no child of this process when it runs a binary
+                self.assertEqual(tool.run_binary(self.fixtures["pass"], self.results, tool.Limit(5, 20)).rc, 0)
+                run = tool.run_binary(self.fixtures["leak"], self.results, tool.Limit(0.2, 20))
+                self.assertTrue(run.timed_out)
+                self.assertEqual(run.rc, -signal.SIGKILL)
+                run = tool.run_binary(self.fixtures["sleep"], self.results, tool.Limit(0.5, 1.0))
+                self.assertTrue(run.timed_out)
+
+    def test_the_pidfd_path_gives_the_same_verdicts(self):
+        if not hasattr(os, "pidfd_open"):
+            self.skipTest("no os.pidfd_open on this machine; the fallback is tested instead")
+        self.assertEqual(tool.run_binary(self.fixtures["pass"], self.results, tool.Limit(5, 20)).rc, 0)
+        run = tool.run_binary(self.fixtures["leak"], self.results, tool.Limit(0.2, 20))
+        self.assertEqual((run.timed_out, run.rc), (True, -signal.SIGKILL))
+        run = tool.run_binary(self.fixtures["sleep"], self.results, tool.Limit(0.5, 1.0))
+        self.assertTrue(run.timed_out)
+        self.assertTrue(tool.run_binary(self.fixtures["work"], self.results, tool.Limit(0.1, 20)).timed_out)
+
+
 class RecordTest(FixtureCase):
     """Through `linkrun-batch`, with the limits the tool derives itself from the unmutated run (`pass`: a few ms)."""
 

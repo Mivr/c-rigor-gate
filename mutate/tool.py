@@ -54,6 +54,7 @@ import math
 import os
 import re
 import resource
+import select
 import signal
 import subprocess
 import sys
@@ -298,6 +299,31 @@ def kill_tree():
         time.sleep(REAP_POLL_SECONDS)
 
 
+def open_pidfd(process):
+    """A file descriptor that becomes readable when PROCESS has ended (pidfd_open(2), Linux 5.3, Python 3.9), or None
+    where there is no such call or it fails: the caller then polls."""
+    opener = getattr(os, "pidfd_open", None)
+    if opener is None:
+        return None
+    try:
+        return opener(process.pid)
+    except OSError:
+        return None
+
+
+def wait_for(process, fd, seconds):
+    """The exit status of PROCESS if it ends within SECONDS, else None. With FD (open_pidfd) the wait returns the
+    moment the process ends; without, `Popen.wait(timeout)` polls with a sleep that grows to 50 ms, so it returns up
+    to that long after the end. Either way the exit status is reaped by `Popen.wait`, and nothing else is decided here."""
+    if fd is None:
+        try:
+            return process.wait(timeout=seconds)
+        except subprocess.TimeoutExpired:
+            return None
+    readable, _, _ = select.select([fd], [], [], seconds)
+    return process.wait() if readable else None
+
+
 def run_binary(binary, results, limit=UNMEASURED):
     """Run a ctest binary under LIMIT; the Run. Before it returns, everything the binary started is killed and reaped:
     for the time of the run this process is a child subreaper, so the binary and all it starts stay below it, and
@@ -309,19 +335,20 @@ def run_binary(binary, results, limit=UNMEASURED):
         sys.exit("tool.py: a test binary can only be run by a process that has no other child")
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
     set_subreaper(True)
+    fd = None
     try:
         started = time.monotonic()
         process = subprocess.Popen([binary, "--seed", "1", "--out", results], start_new_session=True,
                                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                    stderr=subprocess.DEVNULL)
         rc, timed_out, used = None, False, 0.0
+        fd = open_pidfd(process)
         while rc is None and not timed_out:
             step = started + limit.wall - time.monotonic()
             if limit.cpu != math.inf:
                 step = min(step, max(limit.cpu - used, POLL_MIN_SECONDS), POLL_MAX_SECONDS)
-            try:
-                rc = process.wait(timeout=max(step, 0))
-            except subprocess.TimeoutExpired:
+            rc = wait_for(process, fd, max(step, 0))
+            if rc is None:
                 if limit.cpu != math.inf:
                     used = max(used, sum(tree_below(os.getpid()).values()))
                 timed_out = used > limit.cpu or time.monotonic() - started >= limit.wall
@@ -329,8 +356,13 @@ def run_binary(binary, results, limit=UNMEASURED):
             process.kill()
             rc = process.wait()
         wall = time.monotonic() - started
+        if fd is not None:
+            os.close(fd)
+            fd = None
         kill_tree()
     finally:
+        if fd is not None:
+            os.close(fd)
         set_subreaper(False)
     after = resource.getrusage(resource.RUSAGE_CHILDREN)   # every process of the run is in it: all are reaped
     cpu = after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime
