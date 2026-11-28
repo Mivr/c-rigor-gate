@@ -1,0 +1,539 @@
+Family,ID,Class,Tier,Gate on main,Gap kind,Issues
+MEM,MEM-01,Out-of-bounds write,T1,P,analysis,63 98 119 120
+MEM,MEM-02,Out-of-bounds read / over-read,T1,P,analysis,53 63 98 119
+MEM,MEM-03,Sub-object (intra-struct) overflow,T1,P,analysis,119 120
+MEM,MEM-04,Use after free (heap),T0,P,rule,59
+MEM,MEM-05,Double free / invalid free,T0,P,rule,59
+MEM,MEM-06,Dangling pointer to an expired stack or scope object,T1,P,analysis,64 67 119
+MEM,MEM-07,Stale handle to a reused pool slot,T2,G,test,62 120
+MEM,MEM-08,Generation-counter exhaustion retires pool slots,T0,G,rule,62 75
+MEM,MEM-09,Uninitialised read,T1,P,adopt,65 119 283
+MEM,MEM-10,"Residual-data leak (padding, reused slot)",T1,P,adopt,65 105 283
+MEM,MEM-11,Secret scrub removed by the optimiser,T0,G,rule,204
+MEM,MEM-12,NULL pointer dereference,T1,P,analysis,42 50 119
+MEM,MEM-13,Heap exhaustion at run time,T0,P,rule,58
+MEM,MEM-14,Heap fragmentation,T0,P,rule,58 59
+MEM,MEM-15,Heap memory leak,T0,P,rule,58 59 61
+MEM,MEM-16,Pool-slot leak and pool exhaustion,T2,P,adopt,60 61 123 283
+MEM,MEM-17,Static capacity below real demand,T3,G,measure,58 60
+MEM,MEM-18,Stack overflow,T1,P,analysis,32 56
+MEM,MEM-19,Misaligned access,T0,P,rule,40 45
+MEM,MEM-20,Wrong size in copy or fill,T0,P,rule,54
+MEM,MEM-21,Retained RAM trusted or lost across reset,T2,G,test,166
+UB,UB-01,Translation and environment UB,T1,P,analysis,119 227
+UB,UB-02,Data race (language level),T0,P,adopt,87 284
+UB,UB-03,Linkage and declaration incompatibility,T0,G,rule,31 38
+UB,UB-04,Lifetime and indeterminate values,T1,P,analysis,64 65 67 119
+UB,UB-05,Non-value (trap) representations,T1,P,analysis,40 41 69 119
+UB,UB-06,Out-of-range conversions and function-type mismatch,T1,P,analysis,40 69 119
+UB,UB-07,lvalue and object-access misuse,T0,P,rule,45
+UB,UB-08,Lexical UB,T0,P,rule,44
+UB,UB-09,Modifying a string literal,T0,G,rule,37
+UB,UB-10,Unsequenced side effects,T0,P,rule,43
+UB,UB-11,Strict-aliasing (effective-type) violation,T0,G,rule,40 41 42
+UB,UB-12,Exceptional condition during evaluation,T1,P,analysis,68 119
+UB,UB-13,"Bad function type, atomic member access, invalid dereference",T1,P,analysis,40 90 119
+UB,UB-14,Division and shift UB,T1,P,analysis,68 70 119
+UB,UB-15,Pointer arithmetic and comparison UB,T1,P,analysis,40 63 119
+UB,UB-16,Overlapping assignment,T0,G,rule,41
+UB,UB-17,Constant-expression errors,T0,C,,
+UB,UB-18,"Declarations, qualifiers, restrict, inline, alignment, initialisers",T1,P,analysis,45 119
+UB,UB-19,"Functions, external definitions, missing return",T0,P,rule,38 39
+UB,UB-20,Preprocessor UB,T0,P,rule,31 46
+UB,UB-21,Library-general contract UB,T1,P,analysis,53 54 119 120
+UB,UB-22,"assert, fenv, ctype, errno, integer functions, locale, math",T1,P,rule,55
+UB,UB-23,setjmp / longjmp,T0,C,,
+UB,UB-24,Signals,T0,C,,
+UB,UB-25,Variable arguments,T0,P,rule,39
+UB,UB-26,"offsetof, unreachable(), nullptr_t, integer-constant macros",T0,C,,
+UB,UB-27,stdio,T0,C,,
+UB,UB-28,stdlib memory and process control,T0,C,,
+UB,UB-29,bsearch / qsort,T0,C,,
+UB,UB-30,"Multibyte state, string utilities, strtok, strerror",T0,P,rule,53
+UB,UB-31,Type-generic math macros,T0,C,,
+UB,UB-32,Threads and time library,T0,C,,
+UB,UB-33,Wide characters,T0,C,,
+UB,UB-34,Reliance on unspecified behaviour,T2,P,test,43 54 227
+UB,UB-35,Optimisation-unstable code,T1,P,rule,42 119 227
+UB,UB-36,Compiler miscompilation,T2,P,test,227 228
+NUM,NUM-01,Signed integer overflow,T1,P,analysis,42 68 119
+NUM,NUM-02,Unsigned wraparound and size underflow,T1,G,analysis,67 68 119
+NUM,NUM-03,Bounds check defeated by overflow,T1,P,analysis,63 68 119 120
+NUM,NUM-04,Lossy narrowing conversion,T0,P,rule,67 69
+NUM,NUM-05,Signedness confusion,T0,C,,
+NUM,NUM-06,Integer promotion surprises,T0,P,rule,70
+NUM,NUM-07,Invalid shift,T1,P,analysis,70 119
+NUM,NUM-08,Division by zero and INT_MIN / -1,T1,P,analysis,68 119
+NUM,NUM-09,Off-by-one and index/count/size/scale confusion,T2,P,test,33 63 73
+NUM,NUM-10,Floating-point special values,T1,P,rule,55 71 72
+NUM,NUM-11,Floating-point accuracy loss,T3,G,measure,71 72
+NUM,NUM-12,Float equality and float loop counters,T0,G,rule,71 72
+NUM,NUM-13,Float-to-int overflow and int-to-float precision loss,T1,P,analysis,69 71 72 119
+NUM,NUM-14,Cross-platform floating-point non-determinism,T0,G,rule,71 72
+NUM,NUM-15,Non-converging iterative numerics,T3,P,measure,57
+NUM,NUM-16,Error accumulated over uptime,T2,P,adopt,71 123 283
+NUM,NUM-17,Counter exhaustion or saturation within service life,T0,G,rule,75
+NUM,NUM-18,Counter or state variable doubling as a flag,T0,G,rule,67 70
+NUM,NUM-19,Unit and dimension mixing,T0,G,rule,73
+NUM,NUM-20,Fixed-point scaling errors,T1,G,analysis,68 120
+NUM,NUM-21,Money in binary floating point or with ad-hoc rounding,T0,G,rule,71 74
+CON,CON-01,Data race,T0,P,adopt,31 87 284
+CON,CON-02,Atomicity violation,T0,P,test,87 124 284
+CON,CON-03,Order violation,T0,P,adopt,87 123 124 125 283
+CON,CON-04,Stale state across an asynchronous continuation,T2,P,adopt,123 124 283
+CON,CON-05,Deadlock,T0,P,adopt,88 178 284
+CON,CON-06,"Blocking in atomic, ISR or critical context",T1,G,analysis,89
+CON,CON-07,Priority inversion,T0,G,analysis,88
+CON,CON-08,ISR-to-task shared-data race,T1,G,rule,120 164
+CON,CON-09,Interrupt sequencing and aberrant interrupts,T2,G,test,165
+CON,CON-10,Missing volatile on MMIO or ISR-shared flags,T0,G,rule,164
+CON,CON-11,Non-reentrant code and hidden static state,T0,C,,
+CON,CON-12,Signal-handler re-entrancy,T0,C,,
+CON,CON-13,Memory-ordering and atomics misuse,T2,P,test,90
+CON,CON-14,Synchronisation-primitive misuse,T0,P,test,33 88 284
+CON,CON-15,Timing-based synchronisation,T0,P,rule,178
+CON,CON-16,Starvation and livelock,T2,P,adopt,57 123 124 283
+CON,CON-17,Contention on shared locks or queues,T3,G,measure,248
+CON,CON-18,Pipe or IPC deadlock with a child process,T2,C,,
+ERR,ERR-01,Unchecked return value,T0,G,rule,76
+ERR,ERR-02,Inconsistent error protocol,T0,G,rule,77
+ERR,ERR-03,Error lost in propagation,T2,P,test,33 76 78
+ERR,ERR-04,Mishandled non-fatal error,T2,P,test,33 78 81
+ERR,ERR-05,Untested error path,T2,P,test,33 78 81
+ERR,ERR-06,Incomplete cleanup on an error path,T2,P,test,33 61 78
+ERR,ERR-07,Non-memory OS-resource leak or exhaustion,T2,P,test,61 78
+ERR,ERR-08,Compound failure during recovery,T2,P,adopt,78 123 283
+ERR,ERR-09,errno misuse,T0,C,,
+ERR,ERR-10,Short or interrupted I/O treated as complete,T0,P,test,79
+ERR,ERR-11,Missing timeout on a local wait,T0,P,rule,178
+ERR,ERR-12,Wrong timeout value,T3,G,measure,84
+ERR,ERR-13,Unbounded local retry loop,T0,P,rule,57
+ERR,ERR-14,Assertion policy defects,T2,P,rule,82
+ERR,ERR-15,Wrong crash-versus-continue decision,T4,N,,
+ERR,ERR-16,Fail-open on error,T2,P,test,33 78 83
+ERR,ERR-17,Termination from library code,T0,C,,
+ERR,ERR-18,Hung or dead task not detected,T0,G,rule,167
+ERR,ERR-19,No defined safe state on fatal error,T2,P,adopt,123 125 168 283
+ERR,ERR-20,Error reported without usable diagnostics,T2,G,test,80
+INP,INP-01,Unvalidated input reaches processing (shotgun parsing),T0,P,rule,102
+INP,INP-02,Parser crash or memory error on malformed input,T1,P,adopt,98 119 283
+INP,INP-03,Trusted length or count field,T1,P,adopt,68 98 102 119 283
+INP,INP-04,Injection into a downstream interpreter,T0,P,rule,104
+INP,INP-05,Format-string injection,T0,C,,
+INP,INP-06,Decompression and amplification bombs,T1,P,analysis,57 98 99
+INP,INP-07,Algorithmic-complexity attack,T2,P,test,57 99
+INP,INP-08,Excessive nesting depth,T0,P,rule,32
+INP,INP-09,Unchecked numeric-field parsing,T1,P,analysis,98 102 120
+INP,INP-10,Parser differential,T2,G,test,100
+INP,INP-11,Canonicalisation failure,T2,G,test,101
+INP,INP-12,Path traversal,T0,P,rule,103
+INP,INP-13,File-system TOCTOU and symlink race,T2,P,test,103
+INP,INP-14,Struct overlay and native deserialisation,T0,G,rule,40 105
+INP,INP-15,Embedded NUL and terminator confusion,T0,P,rule,53
+TXT,TXT-01,Encoding mismatch at a boundary,T2,G,test,109
+TXT,TXT-02,Ill-formed UTF-8 accepted,T1,P,analysis,98 109 120
+TXT,TXT-03,"Byte, code-point and grapheme length confusion",T2,G,test,110
+TXT,TXT-04,Fixed text buffer too small for translated strings,T0,G,rule,107
+TXT,TXT-05,Unicode normalisation mismatch,T2,G,test,101
+TXT,TXT-06,Locale-dependent case mapping,T0,C,,
+TXT,TXT-07,Locale-dependent number and date formatting,T0,C,,
+TXT,TXT-08,Code-point collation shown to users,T2,G,test,110
+TXT,TXT-09,Segmentation and display width,T2,G,test,110
+TXT,TXT-10,Bidirectional text and bidi-control spoofing,T2,G,rule,111
+TXT,TXT-11,Confusable identifiers,T2,G,test,111
+TXT,TXT-12,Missing glyphs in fixed fonts or code pages,T0,G,rule,108
+TXT,TXT-13,Lossy transcoding to legacy code pages,T1,G,test,112
+TXT,TXT-14,Translated text overflowing UI layout,T2,G,test,113
+TXT,TXT-15,Name and address model too narrow,T4,N,,
+TIM,TIM-01,Wall clock used for intervals,T0,P,rule,114 126
+TIM,TIM-02,Tick counter rollover,T0,G,rule,73 75
+TIM,TIM-03,Epoch overflow (Y2038 and others),T0,P,rule,75
+TIM,TIM-04,Time-zone mishandling,T2,G,test,115
+TIM,TIM-05,DST gaps and overlaps,T2,G,test,115
+TIM,TIM-06,Calendar arithmetic edge cases,T2,P,test,33 115
+TIM,TIM-07,"Timestamp parsing, formatting and precision",T2,G,test,115
+TIM,TIM-08,Duration unit confusion,T0,G,rule,73
+TIM,TIM-09,Leap seconds,T2,P,adopt,126 283
+TIM,TIM-10,Clock drift on one node,T3,N,,
+TIM,TIM-11,Wall clock not yet valid,T2,G,test,126
+TIM,TIM-12,Timer granularity and sleep precision,T3,N,,
+TIM,TIM-13,Direct clock access blocks deterministic testing,T0,C,,
+PORT,PORT-01,Implementation-defined integer widths,T0,G,rule,47
+PORT,PORT-02,Plain char signedness,T0,P,rule,48 227
+PORT,PORT-03,Endianness in external formats,T0,G,rule,105
+PORT,PORT-04,"Layout, padding and bit-fields in external formats",T0,G,rule,105
+PORT,PORT-05,Implementation-defined language behaviour,T1,P,analysis,40 70 119
+PORT,PORT-06,Reliance on compiler extensions,T0,P,rule,45
+PORT,PORT-07,Compiler-to-compiler behaviour differences,T2,G,test,227
+PORT,PORT-08,libc differences,T0,C,,
+PORT,PORT-09,OS API differences,T2,P,test,49
+PORT,PORT-10,ABI and toolchain mismatch,T0,C,,
+PORT,PORT-11,Persistent-format incompatibility,T2,G,test,192
+PORT,PORT-12,Protocol version skew,T2,G,test,192
+PORT,PORT-13,CPU and hardware variation,T3,N,,
+PORT,PORT-14,Device and OS-version fragmentation,T3,N,,
+PORT,PORT-15,GPU driver and shader-compiler variation,T3,N,,
+PORT,PORT-16,File-name portability,T2,G,test,103
+BLD,BLD-01,Non-reproducible build,T2,P,rule,229 230
+BLD,BLD-02,Toolchain or flag drift; tested build differs from shipped build,T2,P,test,228
+BLD,BLD-03,Compiler crash or compile-time blowup,T2,C,,
+BLD,BLD-04,Weakened diagnostics or run-time checks,T0,C,,
+BLD,BLD-05,Third-party dependency risk,T2,P,rule,231
+BLD,BLD-06,Build tampering and provenance gap,T2,P,rule,230
+BLD,BLD-07,Link-time conflicts,T0,C,,
+BLD,BLD-08,Generated-code drift,T0,P,rule,232
+BLD,BLD-09,Compliance edits that introduce defects,T2,P,test,33 270
+BLD,BLD-10,Configuration-variant code never built,T2,P,test,81 233
+PERF,PERF-01,Algorithmic complexity blow-up,T1,P,analysis,57 121 252
+PERF,PERF-02,Unnecessary or skippable work,T3,P,measure,253
+PERF,PERF-03,Chatty I/O and uncoordinated calls,T2,G,test,249 254
+PERF,PERF-04,Extraneous fetching and unbounded result sets,T0,P,rule,60 252
+PERF,PERF-05,Memory-hierarchy inefficiency,T3,G,measure,255
+PERF,PERF-06,Lock contention and convoys,T0,P,rule,92 93 283
+PERF,PERF-07,Blocking call on the request path,T0,P,rule,92 178
+PERF,PERF-08,Head-of-line blocking,T3,G,measure,180 251
+PERF,PERF-09,Tail-latency amplification by fan-out,T3,G,measure,249 251
+PERF,PERF-10,Background-work interference,T3,G,measure,251
+PERF,PERF-11,Slow process start,T3,G,measure,250
+PERF,PERF-12,Performance regression across releases,T2,P,test,252 253
+PERF,PERF-13,Mis-sized tuning constants,T3,N,,
+PERF,PERF-14,Workload mismatch,T3,N,,
+PERF,PERF-15,Per-request setup overhead,T2,G,test,91 254
+PERF,PERF-16,Platform-induced latency variance,T3,N,,
+PERF,PERF-17,Excess copying and serialisation cost,T3,P,measure,253
+RES,RES-01,File-descriptor and socket exhaustion,T0,P,rule,60 237
+RES,RES-02,Handle leaks on error paths,T2,P,test,78
+RES,RES-03,Thread and process exhaustion,T0,P,rule,60 91 237
+RES,RES-04,Slot hoarding by slow or stuck operations,T0,G,rule,178 181
+RES,RES-05,Disk exhaustion from data growth,T3,G,measure,256
+RES,RES-06,"Unbounded log, WAL and temp growth",T0,G,rule,194 240 256
+RES,RES-07,Unbounded queue and buffer growth,T0,P,rule,60 179 194
+RES,RES-08,Inode exhaustion,T0,P,rule,60 194 256
+RES,RES-09,ID and counter exhaustion and wraparound,T0,P,rule,75
+RES,RES-10,Software aging,T3,P,adopt,123 256 283 285
+RES,RES-11,Kernel table and limit exhaustion,T2,G,rule,237
+RES,RES-12,External quota exhaustion,T3,N,,
+RES,RES-13,Mishandled exhaustion errors,T2,P,adopt,78 123 283 285
+CAP,CAP-01,Unbounded admission,T0,P,rule,60 179 182
+CAP,CAP-02,Goodput collapse from shedding cost,T3,G,measure,182 187
+CAP,CAP-03,Insurmountable backlog,T0,G,rule,180
+CAP,CAP-04,Retry amplification and retry storms,T0,G,rule,183
+CAP,CAP-05,Metastable failure,T3,G,measure,187
+CAP,CAP-06,Vicious cycles from recovery work,T3,G,measure,183 187
+CAP,CAP-07,Synchronised timers and thundering herd,T0,G,rule,184
+CAP,CAP-08,Post-outage reconnect and re-replication storm,T3,G,measure,184 187
+CAP,CAP-09,Cache stampede on one key,T0,G,rule,185
+CAP,CAP-10,Capacity-cache dependence and cold start,T3,G,measure,185 187
+CAP,CAP-11,Subsequent overload from inconsistent shedding,T2,G,test,186
+CAP,CAP-12,Failover load concentration,T3,G,measure,188
+CAP,CAP-13,Health-check-driven cascade,T3,G,measure,188
+CAP,CAP-14,Scale-dependent loops,T2,P,test,57 121 249 252
+CAP,CAP-15,Membership-change failures,T2,G,test,130
+CAP,CAP-16,Failure-detector flapping under load,T3,G,measure,188
+CAP,CAP-17,Hot keys and skew,T3,G,measure,187
+CAP,CAP-18,Noisy neighbour inside the service,T0,G,rule,181
+CAP,CAP-19,Self-inflicted incast,T0,G,rule,249
+CAP,CAP-20,Autoscaling failure,T3,N,,
+CAP,CAP-21,Capacity-planning and risk-assessment error,T3,N,,
+DIS,DIS-01,Complete network partition mishandled,T2,P,adopt,123 127 283 285
+DIS,DIS-02,Partial and asymmetric partition,T2,G,test,127
+DIS,DIS-03,Leader election flaws and split brain,T2,G,test,130
+DIS,DIS-04,Lease or lock used past expiry,T0,G,rule,191
+DIS,DIS-05,Unhandled message in protocol state,T0,P,rule,51
+DIS,DIS-06,Message-ordering and atomicity races,T2,P,adopt,123 127 128 283 285
+DIS,DIS-07,Duplicate delivery without idempotency,T0,G,rule,125 190
+DIS,DIS-08,Crash window between external effect and record,T2,P,adopt,123 125 129 190 193 283 285
+DIS,DIS-09,Missing timeout,T0,P,rule,178
+DIS,DIS-10,Misused timeout value,T2,G,test,189
+DIS,DIS-11,Deadline not propagated,T0,G,rule,186
+DIS,DIS-12,Retry semantic errors,T2,G,test,78 127 183
+DIS,DIS-13,Gray failure,T2,G,test,94 127
+DIS,DIS-14,Partial failure inside a live process,T2,P,adopt,94 123 178 181 283 285
+DIS,DIS-15,Fail-slow components and limplock,T2,G,test,127 189
+DIS,DIS-16,Silent non-fail-stop failure,T2,P,adopt,85 123 283 285 286
+DIS,DIS-17,Weak-isolation anomalies,T0,G,rule,93
+DIS,DIS-18,Feral invariant races,T0,G,rule,93
+DIS,DIS-19,Dependency violates its claimed consistency,T2,G,test,131
+DIS,DIS-20,Stale or non-linearisable reads,T2,G,test,131
+DIS,DIS-21,Resurrected deleted data,T2,G,test,131
+DIS,DIS-22,Promised guarantee the fault model forbids,T4,N,,
+DIS,DIS-23,Ordering by cross-node wall clock,T0,G,rule,116
+DIS,DIS-24,Cross-system interaction failure,T2,P,adopt,283 287
+DIS,DIS-25,Integration-point failure,T2,P,adopt,78 123 127 283 285
+DIS,DIS-26,Layer cycles and distributed deadlock,T0,P,rule,261
+DIS,DIS-27,Byzantine behaviour outside the fault model,T4,N,,
+DUR,DUR-01,Crash-consistency protocol error,T2,P,adopt,123 125 129 197 283 285
+DUR,DUR-02,Acknowledged before durable,T0,P,rule,193 195
+DUR,DUR-03,Retried fsync or write failure,T0,P,test,78 195
+DUR,DUR-04,Torn or partial write accepted,T0,G,rule,129 196 197
+DUR,DUR-05,Silent storage corruption accepted,T0,G,rule,196 198
+DUR,DUR-06,Latent errors found only at reconstruction,T3,N,,
+DUR,DUR-07,DRAM errors corrupting data,T3,N,,
+DUR,DUR-08,Silent CPU computation errors,T3,N,,
+DUR,DUR-09,Unchecksummed hop,T2,P,test,196 198
+DUR,DUR-10,Corruption handling defeats redundancy,T2,G,test,198
+DUR,DUR-11,Lost acknowledged write on failover,T0,G,rule,131 193
+DUR,DUR-12,Replica divergence from nondeterminism,T0,P,rule,132 199
+DUR,DUR-13,Replica inconsistency from operational protocols,T2,G,test,132
+DUR,DUR-14,Persisted format incompatibility,T2,G,test,196 200
+DUR,DUR-15,Data migration failure,T2,G,test,201
+DUR,DUR-16,Backup not restorable in time,T3,N,,
+DUR,DUR-17,Creeping data loss from bugs or bulk operations,T3,N,,
+DUR,DUR-18,Correlated device failures,T3,N,,
+REC,REC-01,Crash-recovery logic error,T2,P,adopt,123 128 129 283 285
+REC,REC-02,Fault during recovery,T2,P,adopt,123 128 129 283 285
+REC,REC-03,Leftover state after crash,T0,P,rule,194
+REC,REC-04,Restart loop on poison input or state,T2,P,adopt,98 123 133 283 285
+REC,REC-05,Common-mode bug after failover,T2,G,test,130 132
+REC,REC-06,Failover never or wrongly triggers,T2,G,test,130
+REC,REC-07,Untested fallback or degraded path,T2,P,test,78 81
+REC,REC-08,Slow recovery and state rebuild,T3,G,measure,250
+REC,REC-09,Single point of failure,T4,N,,
+REC,REC-10,Shared fate and large blast radius,T0,G,rule,261
+REC,REC-11,Shutdown-path bugs and dropped in-flight work,T0,P,rule,129 190
+REC,REC-12,No defined degraded mode,T4,N,,
+OPS,OPS-01,Misconfiguration silently accepted,T0,G,rule,98 243
+OPS,OPS-02,Valid but wrong configuration change,T3,N,,
+OPS,OPS-03,Unsafe operational defaults,T0,G,rule,243
+OPS,OPS-04,Mixed-version wire incompatibility,T2,G,test,200
+OPS,OPS-05,Broken upgrade procedure,T2,G,test,201
+OPS,OPS-06,Rollback impossible after format change,T2,G,test,200
+OPS,OPS-07,"Config and code version skew, flag reuse",T0,P,rule,244
+OPS,OPS-08,Untested flag combinations and stale flags,T2,P,test,206 245
+OPS,OPS-09,Control-plane dependence,T0,P,rule,261
+OPS,OPS-10,Simultaneous global rollout,T0,N,,
+OPS,OPS-11,Certificate and credential expiry,T2,G,test,207
+OPS,OPS-12,Operator error,T4,N,,
+OPS,OPS-13,Maintenance operation failure,T3,N,,
+OPS,OPS-14,Environment drift and hidden host dependence,T2,P,rule,237
+OPS,OPS-15,Cross-system configuration incoherence,T2,G,test,246
+OBS,OBS-01,Missing alert,T2,G,test,85
+OBS,OBS-02,Saturation and metrics gaps,T0,G,rule,238
+OBS,OBS-03,Missing or misleading error message,T2,P,test,81 85
+OBS,OBS-04,Health check that lies,T2,G,test,94
+OBS,OBS-05,No request correlation,T0,G,rule,186
+OBS,OBS-06,Non-reproducible failure,T2,P,adopt,123 239 283 285
+OBS,OBS-07,Log storm,T0,P,rule,240
+OBS,OBS-08,Log injection and unparseable logs,T0,P,rule,241
+OBS,OBS-09,Missing audit trail,T2,G,test,208 226
+OBS,OBS-10,Missing crash diagnostics,T2,G,test,242
+OBS,OBS-11,Metric cardinality explosion,T0,G,rule,238
+OBS,OBS-12,Alert fatigue,T4,N,,
+SEC,SEC-01,Missing authentication,T0,G,rule,208
+SEC,SEC-02,Weak authentication mechanics,T2,G,test,210
+SEC,SEC-03,Missing authorisation check,T0,G,rule,209
+SEC,SEC-04,Incorrect authorisation policy,T4,N,,
+SEC,SEC-05,Session management errors,T2,G,test,125 211
+SEC,SEC-06,Token validation errors,T2,G,test,212
+SEC,SEC-07,Cryptographic algorithm and mode misuse,T0,P,rule,213
+SEC,SEC-08,Insufficient randomness,T0,P,rule,214
+SEC,SEC-09,Hard-coded or mishandled secrets,T2,G,rule,215 216
+SEC,SEC-10,Secrets in logs and error messages,T0,G,rule,216 217
+SEC,SEC-11,Timing side channels,T1,G,analysis,218
+SEC,SEC-12,Microarchitectural and transient-execution leakage,T4,N,,
+SEC,SEC-13,Excess privilege and no sandbox,T0,G,rule,219
+SEC,SEC-14,Incorrect file permissions,T0,P,rule,205
+SEC,SEC-15,Path traversal and SSRF,T0,P,rule,205 219
+SEC,SEC-16,Client-driven resource exhaustion,T0,P,rule,121 181 182
+SEC,SEC-17,Volumetric DDoS,T3,N,,
+SEC,SEC-18,Insecure defaults and non-release config,T0,P,rule,206 243
+SEC,SEC-19,Missing TLS verification,T0,P,rule,220
+SEC,SEC-20,Run-time trust in unsigned code or content,T0,P,rule,221
+SEC,SEC-21,Fail-open security decision,T0,P,rule,78 81 222
+SEC,SEC-22,Abuse of sensitive business flows,T4,N,,
+SEC,SEC-23,Stale or undocumented endpoints,T2,G,test,208
+PRV,PRV-01,Over-exposure in responses,T0,G,rule,223
+PRV,PRV-02,"Personal data in logs, traces and dumps",T0,G,rule,216 217
+PRV,PRV-03,Retention exceeded,T2,G,test,224
+PRV,PRV-04,Incomplete erasure,T0,G,rule,225
+PRV,PRV-05,Purpose and consent not enforced,T4,N,,
+PRV,PRV-06,Tamperable audit trail,T0,G,rule,226
+PRV,PRV-07,Regulatory record-keeping failure,T2,P,adopt,123 125 193 226 283 285
+PRV,PRV-08,Data residency violation,T4,N,,
+PRV,PRV-09,Licence non-compliance,T0,P,rule,234
+PRV,PRV-10,Re-identification,T4,N,,
+PRV,PRV-11,Production personal data in non-production,T4,N,,
+COST,COST-01,Per-request cost regression,T2,P,test,253 254
+COST,COST-02,Worst-case over-provisioning,T4,N,,
+COST,COST-03,Idle burn from polling and spinning,T0,P,test,257
+COST,COST-04,Unbudgeted resilience overhead,T3,G,measure,258
+COST,COST-05,Super-linear cost growth,T3,N,,
+COST,COST-06,Energy and carbon unmeasured,T3,N,,
+COST,COST-07,Egress and cross-zone traffic cost,T3,N,,
+COST,COST-08,Orphaned cloud resources,T2,N,,
+COST,COST-09,Verification and CI cost growth,T3,P,measure,271
+UI,UI-01,Blocking call on the UI thread,T0,P,rule,95
+UI,UI-02,Non-terminating or unbounded event handler,T0,P,analysis,32 57
+UI,UI-03,Platform-induced UI stall,T3,N,,
+UI,UI-04,Frame-budget overrun (slow and frozen frames),T3,G,measure,160
+UI,UI-05,Allocation or page-fault pause in the frame path,T0,P,rule,66
+UI,UI-06,First-use stall (asset decode or shader compile inside a frame),T2,G,test,160
+UI,UI-07,Input-to-display latency above perception threshold,T3,G,measure,161
+UI,UI-08,Input applied to a stale UI state,T2,G,test,148
+UI,UI-09,Frame pacing and judder,T3,N,,
+UI,UI-10,Tearing or partial-frame presentation,T0,P,rule,162
+UI,UI-11,Layout shift and instability,T0,G,rule,163
+UI,UI-12,Per-frame cost superlinear in content,T2,P,adopt,283 288
+UI,UI-13,Overdraw and unnecessary redraw,T2,G,test,160
+UI,UI-14,"GPU, driver and platform rendering variability",T3,N,,
+UI,UI-15,Missing glyphs or wrong font fallback,T0,G,rule,108
+UI,UI-16,"Text clipping, overflow and missing wrapping",T0,P,rule,144 159
+UI,UI-17,No immediate acknowledgement of input,T0,G,rule,147 148
+UI,UI-18,No progress indication for long operations,T0,P,rule,51 52 155
+UI,UI-19,Slow start-up and time to interactive,T3,N,,
+LIF,LIF-01,Operation invalid for the current lifecycle state,T1,P,analysis,51 52 122
+LIF,LIF-02,"State loss across suspend, kill or restart",T2,P,test,125 129
+LIF,LIF-03,Save or cleanup tied to a callback that may not run,T1,P,rule,202
+LIF,LIF-04,Resources not released on background or not reacquired on foreground,T1,G,analysis,122
+LIF,LIF-05,Persisted state not migrated or validated on upgrade,T2,P,adopt,283 289
+LIF,LIF-06,Termination by platform policy,T3,P,measure,56 139
+LIF,LIF-07,Permission or capability revoked mid-run,T2,P,test,78
+LIF,LIF-08,Wrong or silent behaviour on lost or flaky connectivity,T2,P,test,134
+LIF,LIF-09,Unsynced local changes lost,T2,P,test,125 129
+LIF,LIF-10,Sync conflict resolved by device clock,T2,P,test,118
+LIF,LIF-11,Stale cache shown as current,T2,G,test,140
+LIF,LIF-12,Device and OS fragmentation,T3,N,,
+LIF,LIF-13,Layout not verified for every display geometry,T0,P,rule,142 143 144 159
+LIF,LIF-14,Client install or update failure,T2,N,,
+LIF,LIF-15,Long-uptime degradation,T2,P,adopt,123 139 173 283 290
+LIF,LIF-16,"Process alive but hung, and not recovered",T2,G,test,135 167
+LIF,LIF-17,Wrong state after a power cut,T2,P,adopt,123 129 283 290
+LIF,LIF-18,OS or other UI surfaces over the kiosk,T0,G,rule,247
+LIF,LIF-19,Previous user's session visible to the next user,T0,G,test,125 137
+LIF,LIF-20,Screen burn-in and image retention,T3,N,,
+LIF,LIF-21,Peripheral loss not handled,T2,P,adopt,123 134 283 290
+ENG,ENG-01,No-sleep bug (power hold never released),T0,G,rule,259
+ENG,ENG-02,Sleep conflict,T2,G,test,138
+ENG,ENG-03,Polling and excessive wake-ups,T0,P,rule,259
+ENG,ENG-04,Unnecessary workload,T2,G,test,160
+ENG,ENG-05,Work continuing when nobody can observe it,T0,G,rule,259
+ENG,ENG-06,Retry loops and respawn into the same failure,T0,G,rule,167 183
+ENG,ENG-07,Energy-greedy API or operation,T3,N,,
+ENG,ENG-08,"Radio, GPS and sensor misuse",T3,N,,
+ENG,ENG-09,Busy-wait loops,T0,P,rule,97
+ENG,ENG-10,Thermal throttling and overheating,T3,N,,
+ENG,ENG-11,Wrong behaviour at low or lost battery or supply,T2,P,test,129 138
+ENG,ENG-12,Drain caused by the environment,T3,N,,
+ENG,ENG-13,Energy regression,T3,P,measure,260
+A11Y,A11Y-01,No accessibility tree in a self-drawn UI,T0,P,rule,142 150
+A11Y,A11Y-02,Missing or duplicate accessible name,T0,P,rule,149
+A11Y,A11Y-03,Insufficient contrast,T0,G,rule,146
+A11Y,A11Y-04,Touch targets too small or too close,T0,P,rule,145
+A11Y,A11Y-05,Information carried by only one sense,T0,G,rule,147
+A11Y,A11Y-06,Text cannot be scaled,T0,G,rule,143 144
+A11Y,A11Y-07,"Not operable without touch, or focus order wrong",T2,G,test,154
+A11Y,A11Y-08,Focus indicator missing or obscured,T0,G,rule,145 146 147 154
+A11Y,A11Y-09,Time limits that cannot be extended,T0,G,rule,151
+A11Y,A11Y-10,Flashing and motion hazards,T0,G,rule,152
+A11Y,A11Y-11,Gesture-only operation,T0,G,rule,153
+A11Y,A11Y-12,Status messages not announced,T0,G,rule,150
+A11Y,A11Y-13,Content language not declared,T0,P,rule,150
+A11Y,A11Y-14,Controls out of reach or out of view,T0,G,rule,145
+A11Y,A11Y-15,Assistive-technology incompatibility,T3,N,,
+A11Y,A11Y-16,"Cognitive barriers: help, repeated entry, authentication",T4,N,,
+A11Y,A11Y-17,Language and cultural exclusion,T4,N,,
+USE,USE-01,Transient message too short to read,T0,G,rule,125 151
+USE,USE-02,Overlay hides controls and takes the input,T0,P,rule,145
+USE,USE-03,Interaction differs by language,T2,P,test,148
+USE,USE-04,No visible selected or active state,T0,G,rule,147 148 159
+USE,USE-05,UI shows the commanded state instead of the actual state,T0,P,test,134 170
+USE,USE-06,Silent action outcome,T0,P,rule,51 52 155
+USE,USE-07,Destructive action without confirmation or undo,T0,G,rule,156
+USE,USE-08,Repeated activation runs an action twice,T0,G,test,125 157
+USE,USE-09,Dead-end or unreachable UI state,T1,P,analysis,158
+USE,USE-10,"Invalid input accepted, then rejected late",T0,G,rule,153
+USE,USE-11,Unclear or wrong error messages,T4,N,,
+USE,USE-12,Inconsistent interaction conventions,T4,N,,
+USE,USE-13,Locale-specific formatting and layout breakage,T2,P,test,144 148
+USE,USE-14,Learnability and self-descriptiveness shortfall,T4,N,,
+USE,USE-15,Shortfall in quality in use,T4,N,,
+RT,RT-01,Missed deadline from unbounded or under-estimated WCET,T1,G,analysis,57 172 173
+RT,RT-02,Timing validated only by measurement on complex hardware,T3,N,,
+RT,RT-03,Multicore and shared-resource interference,T3,N,,
+RT,RT-04,Unbounded priority inversion,T0,G,rule,96
+RT,RT-05,Non-deterministic operation on a deadline path,T0,P,rule,66 95
+RT,RT-06,Unbounded blocking on shared resources or I/O,T1,G,rule,178
+RT,RT-07,"Schedulability never analysed, or overload",T1,G,analysis,172
+RT,RT-08,Release and output jitter,T3,N,,
+RT,RT-09,Interrupt latency and interrupt overload,T1,G,analysis,175
+RT,RT-10,Spurious or unexpected interrupt,T2,G,test,175
+RT,RT-11,"Timing coupling between tasks, or between ISR and task",T2,P,adopt,123 283 284
+RT,RT-12,Event loss or growing latency under bursts,T2,P,adopt,179 283 290
+RT,RT-13,Timer drift and accumulated time error,T0,P,rule,117
+RT,RT-14,Undefined response to a deadline overrun,T2,P,test,171
+RT,RT-15,General-purpose OS latency on a Linux controller,T3,N,,
+HW,HW-01,Soft error in logic or memory (bit flip),T2,G,test,198
+HW,HW-02,Undetected corruption of stored code or data,T2,G,test,198
+HW,HW-03,Brown-out,T3,N,,
+HW,HW-04,"Unsafe output during reset, boot or brown-out",T3,N,,
+HW,HW-05,Stuck or welded actuator contact,T3,N,,
+HW,HW-06,Mismatch between commanded and actual state,T0,P,test,125 134 170
+HW,HW-07,Non-idempotent actuator commands over an unreliable link,T0,P,rule,125 134 169
+HW,HW-08,"Sensor faults: saturation, spikes, missing correction",T2,G,test,141
+HW,HW-09,Peripheral timing and bus errors,T2,P,adopt,134 283 290
+HW,HW-10,Register access compiled away (missing volatile),T0,G,rule,176
+HW,HW-11,Hardware configuration or lock-bit errors,T2,G,test,177
+HW,HW-12,Uninitialised or wrongly retained RAM across reset,T2,C,,
+HW,HW-13,Watchdog blind to a hung task,T0,G,rule,135 167
+HW,HW-14,"Watchdog absent, disabled, or with no defined bite",T0,G,rule,167
+HW,HW-15,Reset loses diagnostics,T2,G,test,135 167
+HW,HW-16,Boot or reset loop,T2,G,test,135 167
+HW,HW-17,Firmware update bricking,T2,N,,
+HW,HW-18,Flash wear-out,T0,G,rule,203
+HW,HW-19,Flash data retention loss,T3,N,,
+HW,HW-20,Clock source faults,T3,P,adopt,173 283 290
+HW,HW-21,Unit-to-unit hardware variation,T3,N,,
+HW,HW-22,Ageing components,T3,N,,
+HW,HW-23,"EMI, ESD and environmental stress",T3,N,,
+HW,HW-24,Driver or hardware-software assumption mismatch,T3,N,,
+SAF,SAF-01,No defined safe state,T1,P,analysis,122 125 168
+SAF,SAF-02,Fail-stop policy on a non-critical fault,T2,G,test,78 86
+SAF,SAF-03,Missing degraded mode,T2,P,adopt,123 134 136 283 290
+SAF,SAF-04,Hazardous output without an independent interlock,T2,N,,
+SAF,SAF-05,Single software event starts a hazard,T2,G,test,125 136 169
+SAF,SAF-06,Out-of-sequence or stale command executes,T1,G,analysis,122 125
+SAF,SAF-07,Unsafe defaults at start-up or reset,T0,G,rule,168
+SAF,SAF-08,Monitor in the same fault-containment region,T2,G,test,136
+SAF,SAF-09,Common-mode failure of redundant channels,T4,N,,
+SAF,SAF-10,Mode confusion,T4,N,,
+SAF,SAF-11,Operator desensitisation and proceed-after-error,T2,G,test,136
+SAF,SAF-12,Unsafe or missing human override,T2,N,,
+SAF,SAF-13,Hazard warning or alarm failure,T2,G,test,136
+SAF,SAF-14,Unsafe integration of components,T2,P,rule,174
+SAF,SAF-15,Reuse without re-analysis,T4,N,,
+SAF,SAF-16,Unidentified hazard,T4,N,,
+SAF,SAF-17,Safety that depends on field patches,T3,N,,
+MNT,MNT-01,Excess size and complexity per unit,T0,P,rule,31 262
+MNT,MNT-02,"Coupling, fan-out and dependency cycles",T0,C,,
+MNT,MNT-03,Duplication,T2,G,analysis,264
+MNT,MNT-04,"Dead, unreachable or unused code",T1,P,analysis,119 265
+MNT,MNT-05,Unclear ownership of mutable state,T0,P,rule,93 267
+MNT,MNT-06,Hidden control and data flow,T0,P,rule,263
+MNT,MNT-07,Low analysability for static tools,T0,P,analysis,32 57 119
+MNT,MNT-08,Low controllability,T0,C,,
+MNT,MNT-09,Low observability,T0,G,rule,266
+MNT,MNT-10,Misuse-prone API,T0,G,rule,76 267
+MNT,MNT-11,Dependency rot,T0,P,rule,231 235
+MNT,MNT-12,Missing traceability,T0,G,rule,268
+MNT,MNT-13,Wrong or drifting documentation,T4,N,,
+MNT,MNT-14,Erosion of quality budgets,T0,P,rule,35 270 272
+MNT,MNT-15,"Naming, shadowing and magic literals",T0,P,rule,269
+VER,VER-01,Correlated errors between code and tests,T4,P,test,281
+VER,VER-02,Weak or missing oracle,T2,P,rule,31 273 274
+VER,VER-03,Vacuous pass,T2,P,test,276
+VER,VER-04,Gate configuration weakened,T0,P,rule,34 270 272
+VER,VER-05,Metric overfitting by the author,T4,P,rule,273
+VER,VER-06,Equivalent and unkilled mutants mishandled,T4,P,analysis,270 275
+VER,VER-07,Flaky gates,T0,P,rule,277 278
+VER,VER-08,Unsound or misconfigured analyser,T2,P,test,279
+VER,VER-09,Dynamic checks read as proof of absence,T0,P,rule,36 280
+VER,VER-10,Unreproducible or under-powered fuzzing,T2,P,adopt,106 283 289
+VER,VER-11,Alarm fatigue and false-positive triage cost,T3,N,,
+VER,VER-12,Coverage illusion,T2,P,test,81 274
+VER,VER-13,Unverified toolchain,T2,P,test,229 236
+VER,VER-14,Proof and model assumption gaps,T4,N,,
+VER,VER-15,Specification errors and missing requirements,T4,N,,
+VER,VER-16,Quality requirements dropped silently,T0,P,rule,31 34 35 36 270 272
+VER,VER-17,Quality requirements misunderstood or unmeasurable,T4,N,,
+VER,VER-18,Test environment differs from target,T3,N,,
+VER,VER-19,Regression reintroduced,T0,P,rule,282

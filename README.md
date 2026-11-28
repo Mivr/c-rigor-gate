@@ -11,6 +11,8 @@ lives here.
 Registered products and the allocation deny list: [docs/products.md](docs/products.md).
 Lessons from decoupling a real C codebase, and the gate rules they became (reusable by any product):
 [docs/lessons-decoupling.md](docs/lessons-decoupling.md), [docs/decoupling.md](docs/decoupling.md).
+The problem classes the gate is meant to remove or detect, and the check backlog built from them:
+[docs/problem-classes/](docs/problem-classes/README.md).
 
 Status: phase 1 under construction. See [plan/phase1.md](plan/phase1.md).
 
