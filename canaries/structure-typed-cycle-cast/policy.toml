@@ -12,8 +12,6 @@ deny = ["kill", "fork", "vfork", "execve", "execv", "execvp", "execl", "ptrace",
         "clone", "killpg", "pthread_kill", "tgkill", "tkill", "sigqueue", "_longjmp"]
 # The ctest runtime forks, kills and exits by design; it is the gate's own code.
 trusted = ["gate//ctest:ctest"]
-# the one module that may cast pointers (T040): this canary is about the cycle, not the cast
-cast_module = "//core:core"
 
 [module."//core:core"]
 level = "L3"

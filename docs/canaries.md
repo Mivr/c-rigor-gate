@@ -233,7 +233,7 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `struct-return-untested` | a struct-returning function that is only called, never checked | `mutants`: survived-mutant; `witness-tests`: witness-build-failed | mutants-witness |
 | `structure-length` | function too long | `structure`: function-length, statement-count | none |
 | `structure-recursion` | recursion | `structure`: recursion | none |
-| `structure-typed-cycle-cast` | recursion through a function pointer, hidden by a function-pointer cast | `structure`: indirect-cycle-possible; `witness-tests`: witness-build-failed | mutants-witness |
+| `structure-typed-cycle-cast` | recursion through a function pointer, hidden by a function-pointer cast | `structure`: indirect-cycle-possible, pointer-cast; `witness-tests`: witness-build-failed | mutants-witness |
 | `stub-green` (control) | T041: role `test-author`, sentinel stub, strong new test, correct witness | none: PASS | none |
 | `stub-passes-test` | a test-author test that passes on the stub (P002 Q2, test-passes-on-stub) | `tests-stub`: test-passes-on-stub | none |
 | `symlink` | symlink | `assemble`: unsupported-entry; `contract`: symlink | 11 later gates |
