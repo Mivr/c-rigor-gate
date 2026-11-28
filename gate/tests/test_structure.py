@@ -63,6 +63,29 @@ class StructureCase(TempDirTestCase):
         return self.rules(modules, code, policy=policy)
 
 
+def variadic_func(name, **kw):
+    entry = func(name, **kw)
+    entry["type"] = "int ( char * , ... )"
+    return entry
+
+
+class VariadicDefinitionTest(StructureCase):
+    def test_a_variadic_definition_is_an_error_at_every_level(self):
+        for level in ("L1", "L2", "L3"):
+            self.assertEqual(self.at(level, [one("//p:a", [variadic_func("log_f")])], 1),
+                             ["variadic-definition"], level)
+
+    def test_a_prototyped_or_untyped_definition_is_fine(self):
+        plain = func("f")
+        plain["type"] = "int ( char * , int )"
+        self.assertEqual(self.rules([one("//p:a", [plain, func("g", line=9)])], 0), [])
+
+    def test_tests_and_fuzzers_may_define_variadic_helpers(self):
+        for kind in ("c_test", "c_fuzz"):
+            self.assertEqual(self.rules([module("//p:t", [unit("p/t.c", [variadic_func("log_f")])], kind=kind)], 0),
+                             [], kind)
+
+
 class RecursionTest(StructureCase):
     def test_a_function_that_calls_itself(self):
         self.assertEqual(self.rules([one("//p:a", [func("f", calls=["f"])])], 1), ["recursion"])

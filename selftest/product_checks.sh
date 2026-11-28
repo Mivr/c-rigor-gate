@@ -62,6 +62,8 @@ c_library(name = "b_sync", srcs = ["b_sync.c"])
 c_library(name = "b_hidden", srcs = ["b_hidden.c"])
 c_library(name = "b_io", srcs = ["b_io.c"])
 c_library(name = "b_ovf", srcs = ["b_ovf.c"], headers = ["b_ovf.h"])
+c_library(name = "b_va", srcs = ["b_va.c"])
+c_test(name = "b_va_test", srcs = ["b_va_test.c"])
 c_library(name = "b_hdrs", srcs = ["b_hdrs.c"])
 c_library(name = "b_direct", srcs = ["b_direct.c"])
 c_library(name = "x_ok", srcs = ["x_ok.c"])
@@ -263,14 +265,13 @@ cat > b_io.c <<'EOF'
 #include <sys/io.h>
 unsigned char b_io_f(void) { return inb(0x60); }
 EOF
-# green: what annas-c-like code expands to (offsetof, va_*, the overflow checkers)
+# green: what annas-c-like code expands to (offsetof, the overflow checkers); va_* is test-only (#39)
 cat > b_ovf.h <<'EOF'
 #ifndef B_OVF_H
 #define B_OVF_H
 #include <stddef.h>
 int b_ovf_mul(size_t a, size_t b, size_t *out);
 size_t b_ovf_off(void);
-int b_ovf_sum(int n, ...);
 #endif
 EOF
 cat > b_ovf.c <<'EOF'
@@ -279,7 +280,24 @@ cat > b_ovf.c <<'EOF'
 struct b_rec { int a; char b; };
 int b_ovf_mul(size_t a, size_t b, size_t *out) { return __builtin_mul_overflow(a, b, out) ? -1 : 0; }
 size_t b_ovf_off(void) { return offsetof(struct b_rec, b); }
-int b_ovf_sum(int n, ...) {
+EOF
+# #39: variable arguments are for test targets only: red in a library, green in a test
+cat > b_va.c <<'EOF'
+#include <stdarg.h>
+int b_va_sum(int n, ...);
+int b_va_sum(int n, ...) {
+    va_list ap;
+    int total = 0;
+    va_start(ap, n);
+    for (int i = 0; i < n; i++) { total += va_arg(ap, int); }
+    va_end(ap);
+    return total;
+}
+EOF
+cat > b_va_test.c <<'EOF'
+#include <stdarg.h>
+int b_va_test_sum(int n, ...);
+int b_va_test_sum(int n, ...) {
     va_list ap;
     int total = 0;
     va_start(ap, n);
@@ -506,7 +524,7 @@ done
 echo "  16 sources: line scan exit 0 on all"
 
 begin "facts actions build on RE for every target (release) and the libc export list exists"
-targets=(linespl lineplain linenum clean clean_test clean_bin paste splice digraph attr weak asm rename unreach at_ok at_fetch kill fopen write ctestsym puts dep_a dep_b dep_c exittest fz b_alloca b_paste b_frame b_longjmp b_sync b_hidden b_io b_ovf b_hdrs x_ok x_func x_mut x_const sl_ok ex_a ex_b ex_c ex_d emb)
+targets=(linespl lineplain linenum clean clean_test clean_bin paste splice digraph attr weak asm rename unreach at_ok at_fetch kill fopen write ctestsym puts dep_a dep_b dep_c exittest fz b_alloca b_paste b_frame b_longjmp b_sync b_hidden b_io b_ovf b_va b_va_test b_hdrs x_ok x_func x_mut x_const sl_ok ex_a ex_b ex_c ex_d emb)
 args=(); for t in "${targets[@]}"; do args+=("$pkg:${t}_facts"); done
 run "$out/facts.log" build "${args[@]}" //ctest:ctest_facts //examples/hello:lib_facts //examples/hello:hello_facts //examples/hello:hello_test_facts toolchains//:libc_symbols --show-output || fail "$CUR" "$out/facts.log"
 tool collect "$out/facts.log" "$out/facts" || fail "$CUR: collect"
@@ -663,7 +681,7 @@ tool policy "$out/p_x_l1.toml" "x_mut;level=L1;mutable_data=true"
 gate_case x_l1 $SYM 0 "$out/p_x_l1.toml" x_mut --
 
 begin "builtins are default-deny: alloca (also pasted), frame_address, longjmp (also behind a macro), __sync"
-tool policy "$out/p_b.toml" b_alloca b_paste b_frame b_longjmp b_sync b_hidden b_io b_ovf b_hdrs
+tool policy "$out/p_b.toml" b_alloca b_paste b_frame b_longjmp b_sync b_hidden b_io b_ovf b_va b_va_test b_hdrs
 gate_case b_alloca $SEM 1 "$out/p_b.toml" b_alloca -- banned-builtin:__builtin_alloca "reserved-macro:#undef __builtin_alloca"
 gate_case b_paste $SEM 1 "$out/p_b.toml" b_paste -- banned-builtin:__builtin_alloca "reserved-macro:#undef __builtin_alloca"
 gate_case b_frame $SEM 1 "$out/p_b.toml" b_frame -- forbidden-builtin:__builtin_frame_address "reserved-macro:#undef __builtin_frame_address"
@@ -689,6 +707,8 @@ gate_case b_io $SEM 1 "$out/p_b.toml" b_io -- inline-asm:__asm__
 gate_case b_ovf $SEM 0 "$out/p_b.toml" b_ovf --
 tool policy "$out/p_b_ovf.toml" b_ovf
 gate_case b_ovf $SYM 0 "$out/p_b_ovf.toml" b_ovf --
+gate_case b_va $SEM 1 "$out/p_b.toml" b_va -- forbidden-builtin:__builtin_va_start forbidden-builtin:__builtin_va_arg forbidden-builtin:__builtin_va_end
+gate_case b_va_test $SEM 0 "$out/p_b.toml" b_va_test --
 gate_case b_hdrs $SEM 0 "$out/p_b.toml" b_hdrs --
 
 begin "system_libs (T095): declared and allowed is green; declared only, allowed only and an unknown name are red; the facts record the list"

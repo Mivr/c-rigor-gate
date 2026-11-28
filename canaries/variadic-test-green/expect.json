@@ -1,0 +1,1 @@
+{"control": true, "description": "a test module may define a variadic helper and read it with va_start: the va_* builtin and variadic-definition rules do not apply to test targets, so the product must PASS"}

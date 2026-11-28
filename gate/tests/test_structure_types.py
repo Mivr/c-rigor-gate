@@ -133,10 +133,11 @@ class TypedDecisionTest(StructureCase):
         v = "int ( const_char , ... )"
         funcs = [typed("dispatch", v, sites=[(3, v)], line=1),
                  typed("member", A, line=10, calls=["dispatch"], taken=[("member", A)])]
-        self.assertEqual(self.rules([tmodule(funcs)], 1), ["indirect-cycle-possible"])
+        # the variadic definition is itself a finding (UB-25); the cycle finding must still be there
+        self.assertEqual(self.rules([tmodule(funcs)], 1), ["indirect-cycle-possible", "variadic-definition"])
         funcs = [typed("dispatch", A, sites=[(3, A)], line=1),
                  typed("member", v, line=10, calls=["dispatch"], taken=[("member", v)])]
-        self.assertEqual(self.rules([tmodule(funcs)], 1), ["indirect-cycle-possible"])
+        self.assertEqual(self.rules([tmodule(funcs)], 1), ["indirect-cycle-possible", "variadic-definition"])
 
     def test_a_pointer_of_unknown_type_is_red(self):
         funcs = [typed("dispatch", A, sites=[(3, None)], line=1),
