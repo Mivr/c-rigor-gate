@@ -113,7 +113,52 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 | `system-lib-not-allowed` | a `c_library` declares `system_libs = [..]` and its policy entry does not list the library (T095; field `lib`) |
 | `system-lib-not-declared` | the policy entry lists a `system_libs` entry the module's `c_library` does not declare (T095; field `lib`) |
 | `mutable-data` | a module without `allow_mutable_data` defines any writable static data, `static` locals included (T089; below) |
+| `third-party-lifetime-call` | a module without `owns_ui_objects` references a lifetime-ending export of a vendored library (check 59; field `symbol`; below) |
+| `third-party-pointer-stored` | a module without `owns_ui_objects` keeps a name of a vendored library's heap object type in a struct or union member, a file-scope object or a typedef (check 59; fields `symbol`, `storage`, `file`, `line`) |
+| `stack-address-escape` | a function returns, stores outside its own frame, or passes to a vendored library's registration function the address of an automatic object (check 64; fields `site` = `return`/`store`/`call`, `callee`, `file`, `line`; below) |
 | `ram-over-budget` / `ram-unbudgeted` | a binary links more writable bytes than its `ram-budget.toml` entry, or has no entry (T089; below) |
+
+### Who may end a library object's life (check 59)
+A vendored library that owns a heap (LVGL) lists, in its directory under `third_party/`, `LIFETIME_EXPORTS` (the
+functions that free or rebuild objects in it: for LVGL `lv_obj_delete`, `lv_obj_delete_async`, `lv_obj_delete_delayed`,
+`lv_obj_clean`) and `LIFETIME_TYPES` (its object type names: `lv_obj_t`, `_lv_obj_t`), both strict one-per-line lists
+or neither (a lone one is exit 2). A module may reference a listed export, and keep a listed type in storage, only if its
+policy table says `owns_ui_objects = true` (the scene owner; at most the modules the policy names). Otherwise `symbols`
+reports `third-party-lifetime-call` for each such symbol of the unit (an undefined symbol or a libc-style call) and
+`third-party-pointer-stored` for each such name in a declaration that stores: a struct/union member, a file-scope object
+or a `typedef` (a typedef would hide the pointer from every later declaration). Parameters, return types, locals,
+function declarators and function-pointer members are not storage. The facts come from the token scan of the
+preprocessed product text (`stored` key of a unit, `cscan.StoreTracker`: `<member|object|typedef> <identifier>` with
+file and line); the gate keeps the names of the lists. Tests and fuzzers (`c_test`, `c_fuzz`) are exempt. The rule applies
+wherever the library's lists exist, with no level. Canaries `third-party-lifetime-call`, `third-party-pointer-stored`,
+control `third-party-lifetime-owner`; unit tests `gate/tests/test_lifetime.py`.
+What it does not show: inside the owner module a pointer can still dangle (the rule confines, it does not prove), and a
+type reached only through `typeof`, a macro-built type name outside the list or a `void *` handle is not seen.
+
+### The address of an automatic object may not escape (check 64)
+`symbols` reports `stack-address-escape` for every `return`, `store` and registration `call` that carries the address of
+an automatic object (MEM-06, UB-04; CERT DCL30-C, CWE-562). The facts are the `escapes` key of a unit
+(`cscan.EscapeTracker`, one function body at a time, from the token stream of the preprocessed product text):
+* an **address** is `&name` of a local, a parameter or a local array element or member (`&buf[2]`, `&s.f`), not
+  `&p->m` or `&p[i]` of a pointer; a local array's name used as a value (`ctx->buf = local_buf`, `return buf`, `buf + 2`,
+  a cast of it); a local pointer that was assigned one earlier in the function (statement order: a later assignment of
+  something else clears it). `static` and `extern` locals are not automatic. `sizeof`, call arguments and subscripts
+  are not looked into by `return` and `store` (`return strlen(buf)` is fine);
+* `return`: a `return` statement whose expression is an address; `store`: an assignment whose right side is an address and
+  whose left side is not the function's own frame: a name the function does not declare (a global), a `static`, a
+  `*p`/`(*p).m`, `p->m` or `p[i]` of a pointer, or `local.m->n`. Assigning to a local variable (`p = &x`, `l.p = buf`) is not a store;
+* `call NAME`: an address is a top-level argument of a call of `NAME`. A library lists, in `REGISTRATION_CALLS` in its
+  directory under `third_party/` (strict one-per-line list, optional), the functions that keep a pointer argument
+  after they return (LVGL: event callbacks, timers and the `*_set_user_data` setters). Only a call of a listed name is a
+  finding; any other callee only reads, as far as this check can tell.
+The check applies to every module, tests and fuzzers included, wherever the fact holds; there is no level. It is not
+interprocedural. Canaries `stack-address-escape`, control `stack-address-read`; unit tests
+`gate/tests/test_stack_escape.py`.
+What it does not show: a callee that stores its parameter (`void keep(int *p) { g = p; }` called as `keep(&x)`) is not seen;
+the san-mode use-after-return detection is the dynamic backstop. A value copied through `memcpy`, a struct
+holding the address returned by value, a branch that assigns an address to a pointer that is later overwritten on the
+other branch, a typedef'd or macro-built declaration the scanner reads as an expression, and a left side written as
+`a = b = &x` are not seen. Both operands of a conditional count (`return c ? &x : q`).
 
 ### System libraries (T095)
 `c_library(..., system_libs = ["pthread"])` is the only way for a product to link a sysroot library (a
@@ -387,6 +432,13 @@ step "the GNU line-marker form ... does not compile"), so a product cannot forge
 * The scan sees what the compiler sees: it cannot judge an `-fno-...` flag (the macros take none).
 * `symbols` judges external symbols. A product module may not reference a symbol outside its allow list,
   but the allow list itself is only as strict as the policy file the owner signs off.
+* Libc calls that clang lowers inline (`abs`, `fabs`, `strlen` of a constant, ...) leave no undefined symbol, so the
+  semantic scan also records every product call `name (` whose name a toolchain header declares at file scope
+  (`libc_calls`, check 55) and `symbols` judges each like an undefined symbol (allow, deny, `unused-allow`).
+  Known limits: the match is by name, so a product function named like a toolchain-declared function is judged too
+  (such names are reserved anyway); a function reached only through a macro that hides the call, a function pointer,
+  or vendored-library code is not a product call; calls inside toolchain inline bodies are not charged.
+  Canary `libc-inline-abs`; unit tests `gate/tests/test_libc_calls.py`.
 * The policy `deny` list in `policy/hello.toml` is the contract's list plus a few aliases of the same
   powers (`environ`, `putenv`, `posix_spawn`, `clone`, ...).
 * Contract wording: the task text listed `weak, alias, constructor, ... noreturn` under "is allowed". It is

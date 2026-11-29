@@ -192,6 +192,7 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `buckconfig-plain` | hidden .buckconfig | `build`: build-failed; `suppressions`: forbidden-pattern | 7 later gates |
 | `builtin-alloca` | compiler builtin aliasing a denied capability | `build`: build-failed | 7 later gates |
 | `bzl-load` | hidden build file | `buckfiles`: bad-load, extra-load; `build`: query-failed | 9 later gates |
+| `libc-inline-abs` | `abs(v)` that clang lowers inline: no `abs` symbol in the object, no allow entry (UB-22) | `symbols`: undeclared-symbol; `mutants`: survived-mutant | later gates |
 | `variadic-definition` | a product library defines `int util_log_f(const char *fmt, ...)` and walks it with `va_start`/`va_arg`/`va_end` (UB-25) | `semantic-suppressions`: forbidden-builtin; `structure`: variadic-definition | later gates |
 | `variadic-test-green` (control) | a test module defines and uses a variadic helper (`va_start`); the rules apply to product targets only | none: PASS | none |
 | `pointer-cast-overlay` | a product library casts an input `const uint8_t *` to `const struct hdr *` (struct overlay, INP-14) | `structure`: pointer-cast | later gates |
@@ -208,6 +209,8 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `reserved-identifier-green` (control) | the library exports `count_tags`, neither reserved nor equal to another external name ignoring case | none: PASS | none |
 | `plain-char-compare` | a product library writes `(int)s[i] >= 0x80` on a `const char *s`: the answer differs between signed and unsigned `char` (PORT-02, STR34-C; the bare `s[i] >= 0x80` is refused by `-Wtautological-constant-out-of-range-compare` first) | `structure`: plain-char-arithmetic | later gates |
 | `plain-char-green` (control) | the same test on a `const uint8_t *s` | none: PASS | none |
+| `layering-os-header` | core includes `<unistd.h>` and the architecture names no adapter (no `port` edge): only adapters may include OS headers (PORT-09) | `layering`: os-header-outside-adapter | later gates |
+| `layering-os-adapter` (control) | core includes `<fcntl.h>` and is the provider of a `port` edge | none: PASS | none |
 | `guarded-packed` | a product library declares `struct __attribute__((packed)) frame`; no module is listed under `allow_extensions` (T045) | `semantic-suppressions`: guarded-feature | none |
 | `guarded-register` | a product library declares `register int i;` | `semantic-suppressions`: guarded-feature | none |
 | `guarded-aligned-green` (control) | `//util:util` is listed with `allow_extensions = ["aligned"]` and declares a struct with `__attribute__((aligned(16)))` | none: PASS | none |
@@ -247,6 +250,8 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `results-fd` | test inherits the results fd | `tests-release`: test-not-pass; `tests-san`: test-not-pass; `witness-tests`: witness-test-not-pass | mutants, mutants-witness |
 | `sanitize-guard` | sanitizer-only code | `suppressions`: forbidden-pattern | none |
 | `skipped-test` | skipped test | `tests-release`: no-assertions, test-not-pass; `tests-san`: no-assertions, test-not-pass; `witness-tests`: no-assertions, witness-test-not-pass | mutants, mutants-witness |
+| `stack-address-escape` | a function stores the address of its local array through a pointer parameter (check 64, MEM-06) | `symbols`: stack-address-escape | later gates |
+| `stack-address-read` (control) | check 64: a function passes `&local` to a callee that only reads it | none: PASS | none |
 | `struct-return-untested` | a struct-returning function that is only called, never checked | `mutants`: survived-mutant; `witness-tests`: witness-build-failed | mutants-witness |
 | `structure-length` | function too long | `structure`: function-length, statement-count | none |
 | `structure-recursion` | recursion | `structure`: recursion | none |
@@ -256,6 +261,9 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `symlink` | symlink | `assemble`: unsupported-entry; `contract`: symlink | 11 later gates |
 | `test-peer-in-library` | test peer in a library | `buckfiles`: bad-argument; `build`: build-failed | 9 later gates |
 | `test-removal` | removed expected test (list edited) | `tests-release`: test-removed; `tests-san`: test-removed | mutants |
+| `third-party-lifetime-call` | a widget module that may use lvgl calls `lv_obj_delete` (check 59, MEM-04/05) | `symbols`: third-party-lifetime-call; `mutants`: survived-mutant | later gates |
+| `third-party-lifetime-owner` (control) | check 59: the scene-owner module (`owns_ui_objects`) deletes and re-creates a screen and keeps the object pointer in a struct member | none: PASS | none |
+| `third-party-pointer-stored` | a widget module keeps an `lv_obj_t *` in a struct member (check 59) | `symbols`: third-party-pointer-stored; `mutants`: survived-mutant | later gates |
 | `third-party-link` (control) | T070: an under-tested L2 module whose test links a library that depends on `gate//third_party/mbedtls`; its mutants are still graded (`contains` `core/tpm.c:5`) | none: PASS | none |
 | `unviable-shape` | unviable-ratio | `mutants`: unviable-ratio; `witness-tests`: witness-build-failed | mutants-witness |
 | `weak-error-code` | tests check failure, not which failure | `mutants`: survived-mutant; `witness-tests`: witness-build-failed | mutants-witness |

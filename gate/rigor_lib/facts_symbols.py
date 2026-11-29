@@ -64,7 +64,8 @@ def unit_findings(facts, unit, module, policy, allowed, own, reserved, prefixes)
         found.append(finding("symbol-collision", symbol=symbol, **where))
     for symbol in sorted(unit.weak):
         found.append(finding("weak-symbol", symbol=symbol, **where))
-    for symbol in sorted(unit.undefined - own):
+    called = {name for name, _file, _line in unit.libc_calls}
+    for symbol in sorted((unit.undefined | called) - own):
         if symbol in policy.deny and symbol not in module.deny_exempt:
             found.append(finding("denied-symbol", symbol=symbol, **where))
         elif symbol not in allowed and symbol not in module.allow and symbol not in module.deny_exempt:
@@ -78,7 +79,8 @@ def unused_allow_findings(facts, module, allowed, own):
     An `allow` or `deny_exempt` entry no object of the module references is unused (a module with no objects
     reports every entry); an `allow` entry a dependency's exports already cover grants nothing either.
     """
-    used = frozenset().union(*(unit.undefined for unit in facts.units)) - own if facts.units else frozenset()
+    used = frozenset().union(*(unit.undefined | {c[0] for c in unit.libc_calls} for unit in facts.units)) - own \
+        if facts.units else frozenset()
     found = []
     for kind, entries in (("allow", module.allow), ("deny_exempt", module.deny_exempt)):
         for symbol in sorted(entries):
@@ -149,6 +151,40 @@ def mutable_data_findings(facts, module):
     return found
 
 
+def lifetime_findings(facts, module, third):
+    """`third-party-lifetime-call` and `third-party-pointer-stored` (check 59): the exports of a vendored library that
+    free or rebuild objects in its heap, and its heap object types kept in a member, a file-scope object or a
+    typedef, belong to the modules the policy marks `owns_ui_objects`. Tests and fuzzers are exempt."""
+    if module.owns_ui_objects or facts.kind in TEST_KINDS:
+        return []
+    found = []
+    for unit in facts.units:
+        where = {"target": facts.label, "unit": unit.name}
+        called = {name for name, _file, _line in unit.libc_calls}
+        for symbol in sorted((unit.undefined | called) & third.lifetime_exports):
+            found.append(finding("third-party-lifetime-call", symbol=symbol, **where))
+        for fact, file, line in sorted(unit.stored):
+            kind, name = fact.split(" ")
+            if name in third.lifetime_types:
+                found.append(finding("third-party-pointer-stored", symbol=name, storage=kind, file=file, line=line,
+                                     **where))
+    return found
+
+
+def escape_findings(facts, third):
+    """`stack-address-escape` (check 64): the address of an automatic object returned, stored outside the function's own
+    frame, or passed to a registration function of a vendored library. Every module is judged, tests included."""
+    found = []
+    registered = third.registration_calls if third is not None else frozenset()
+    for unit in facts.units:
+        for site, file, line in sorted(unit.escapes):
+            if site.startswith("call ") and site[5:] not in registered:
+                continue
+            found.append(finding("stack-address-escape", target=facts.label, unit=unit.name, site=site.split(" ")[0],
+                                 callee=site[5:] if site.startswith("call ") else "", file=file, line=line))
+    return found
+
+
 ANDROID_KINDS = ("c_android_so",)
 
 
@@ -184,6 +220,8 @@ def run(facts_by_label, policy, libc, third=None, libc_android=None):
         found.extend(export_findings(facts, module))
         found.extend(system_lib_findings(facts, module))
         found.extend(mutable_data_findings(facts, module))
+        found.extend(lifetime_findings(facts, module, third))
+        found.extend(escape_findings(facts, third))
     budget_found, ram = ram_budget.findings(products, libs, policy.ram_budget)
     found.extend(budget_found)
     return GateResult(GATE_ID, found, {"targets": len(products), "libraries": len(libs), "units": units,

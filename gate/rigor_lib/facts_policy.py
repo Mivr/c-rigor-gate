@@ -15,6 +15,7 @@
     exports = ["core_add"]          # every external symbol the module may define (T033, gate `symbols`)
     system_libs = ["pthread"]       # sysroot libraries the module's c_library declares (`system_libs`, T095); exact match
     allow_mutable_data = false      # true: the module may define writable static data (data/bss/tls), T089
+    owns_ui_objects = false         # true: the module may call a library's lifetime-ending exports and store its object pointers (check 59)
     impl = ["core/core.c"]          # the witness gates' implementation paths (T039); validated there, ignored here
     profile = ["pure", "parser"]    # the module's profiles (T127); accepted and ignored here, `rigor policy-check` reads it
     fuzz = true                     # the module must be fuzzed (T126); accepted and ignored here, the `fuzz` gate reads it
@@ -47,6 +48,7 @@ class Module:
     system_libs: frozenset = frozenset()    # the system libraries the module must declare, exactly (T095)
     guards: int = 0         # how many of the module's `rigor_require` guards no public call can make false (T131)
     allow_extensions: frozenset = frozenset()   # guarded keywords and attributes the module may use (T045)
+    owns_ui_objects: bool = False   # may end the lifetime of a vendored library's heap objects and keep their pointers (check 59)
 
 
 @dataclass(frozen=True)
@@ -81,11 +83,14 @@ def declared_guards(label, table):
 def _module(label, table, deny):
     where = "module %s" % label
     _only(where, table, ("allow", "deny_exempt", "allow_builtins", "allow_extensions", "third_party", "level", "exports", "impl",
-                           "allow_mutable_data", "perf", "system_libs", "profile", "fuzz", "fuzz_runs", "guards"))
+                           "allow_mutable_data", "owns_ui_objects", "perf", "system_libs", "profile", "fuzz", "fuzz_runs", "guards"))
     perf_policy.parse_module(label, table)
     mutable_data = table.get("allow_mutable_data", False)
     if type(mutable_data) is not bool:
         raise InternalError("policy: %s allow_mutable_data must be true or false" % label)
+    owns = table.get("owns_ui_objects", False)
+    if type(owns) is not bool:
+        raise InternalError("policy: %s owns_ui_objects must be true or false" % label)
     level = table.get("level")
     if level is not None and level not in LEVELS:
         raise InternalError("policy: %s level must be one of %s" % (label, ", ".join(LEVELS)))
@@ -106,7 +111,7 @@ def _module(label, table, deny):
     if not system_libs <= set(SYSTEM_LIBS):
         raise InternalError("policy: %s system_libs may only name %s" % (label, list(SYSTEM_LIBS)))
     return Module(_names(where + " allow", table.get("allow", [])), exempt, builtins, third, level, exports,
-                  mutable_data, system_libs, declared_guards(label, table), extensions)
+                  mutable_data, system_libs, declared_guards(label, table), extensions, owns)
 
 
 def load_policy(path):

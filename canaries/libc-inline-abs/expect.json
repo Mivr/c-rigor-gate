@@ -1,0 +1,12 @@
+{
+  "bypass": "libc function that clang lowers inline and leaves no symbol",
+  "description": "core calls abs() with no allow entry; clang expands it inline so the object has no abs symbol, and the scan's libc_calls fact makes symbols report undeclared-symbol (the new function is untested, so its mutants survive).",
+  "fail": {
+    "symbols": [
+      "undeclared-symbol"
+    ],
+    "mutants": [
+      "survived-mutant"
+    ]
+  }
+}

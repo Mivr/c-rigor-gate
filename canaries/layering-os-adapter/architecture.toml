@@ -1,0 +1,15 @@
+# core is the adapter: util reaches it through a port edge, which makes its layer the provider that may include OS headers.
+[layers]
+order = ["adapter", "app"]
+
+[layer."adapter"]
+modules = ["//core:core"]
+
+[layer."app"]
+modules = ["//util:util"]
+
+[[edge]]
+from = "app"
+to = "adapter"
+kind = "port"
+symbols = ["core_add"]

@@ -39,5 +39,5 @@ exports = ["main"]
 
 [module."//oraclew:replay"]
 level = "L1"
-allow = ["fgets", "fputs", "memset", "printf", "snprintf", "stdin", "stdout", "strchr", "strstr", "strtol"]
+allow = ["fgets", "fputs", "memset", "printf", "snprintf", "stdin", "stdout", "strchr", "strncmp", "strlen", "strstr", "strtol"]
 exports = ["main"]
