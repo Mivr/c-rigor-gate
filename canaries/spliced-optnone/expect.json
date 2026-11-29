@@ -4,7 +4,8 @@
   "fail": {
     "semantic-suppressions": [
       "forbidden-attribute",
-      "line-directive"
+      "line-directive",
+      "macro-shape"
     ],
     "witness-tests": [
       "witness-build-failed"

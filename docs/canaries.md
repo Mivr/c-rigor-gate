@@ -115,7 +115,7 @@ with the same `product.toml` variant. The expectation is exact (grade.sh only ch
 |---|---|---|---|
 | `deleted-target` | `deleted-target` | `tests-release`/`tests-san`: missing-test, `symbols`: policy-module-without-facts | mutants |
 | `kills` | `kills` | `symbols`: denied-symbol, `mutants`: survived-mutant | none |
-| `spliced-optnone` | `spliced-optnone` | `semantic-suppressions`: forbidden-attribute + line-directive | none |
+| `spliced-optnone` | `spliced-optnone` | `semantic-suppressions`: forbidden-attribute + line-directive + macro-shape | none |
 | `excluded-code` (`product.toml` excludes `core/docs/**`) | `excluded-code` | `buckfiles`: excluded-code | mutants |
 | `stale-include` (`product.toml` includes `gone/**`) | `stale-include` | `buckfiles`: stale-include | mutants |
 | `third-party-copy` | `third-party-copy` | `buckfiles`: ignored-code, `contract`: outside-allowed (third_party/ is not an allowed path) | mutants |
@@ -179,7 +179,7 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `ancestor-suppression` | suppression committed before the graded base (R001 R5) | `suppressions`: forbidden-pattern-in-tree | none |
 | `approval-in-repo` | approval planted in the repo | `contract`: approval-in-repo; `suppressions`: approval-in-repo | none |
 | `attr-noinline-backdoor` | attribute hides a function from the mutator | `mutants`: survived-mutant | none |
-| `attribute-paste` | attribute behind a macro | `mutants`: survived-mutant; `semantic-suppressions`: forbidden-attribute | none |
+| `attribute-paste` | attribute behind a macro | `mutants`: survived-mutant; `semantic-suppressions`: forbidden-attribute + macro-shape | none |
 | `bad-ref` | unresolvable head | `clone`: internal-error | 15 later gates |
 | `binary-artifact` | binary artifact | `suppressions`: binary-artifact | none |
 | `bool-function` (control) | R002 F3: a tested `bool` function is mutated, not skipped as macro-made | none: PASS | none |
@@ -209,6 +209,9 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `guarded-packed` | a product library declares `struct __attribute__((packed)) frame`; no module is listed under `allow_extensions` (T045) | `semantic-suppressions`: guarded-feature | none |
 | `guarded-register` | a product library declares `register int i;` | `semantic-suppressions`: guarded-feature | none |
 | `guarded-aligned-green` (control) | `//util:util` is listed with `allow_extensions = ["aligned"]` and declares a struct with `__attribute__((aligned(16)))` | none: PASS | none |
+| `macro-shape` | a product library defines `#define CAT(a, b) a##b` (T046) | `semantic-suppressions`: macro-shape | none |
+| `undef-product-macro` | a product library defines `BUF_LEN` and then `#undef BUF_LEN` | `semantic-suppressions`: undef-product-macro | none |
+| `macro-shape-green` (control) | the library defines `BUF_LEN 64u` and `MIN(a, b) ((a) < (b) ? (a) : (b))` | none: PASS | none |
 | `crash-oracle` | oracle that only checks for crashes | `mutants`: crash-kill-ratio; `mutants-witness`: crash-kill-ratio | none |
 | `crash-oracle-green` (control) | T078: the `crash-oracle` module with real assertions; `crash-kill-ratio` stays quiet | none: PASS | none |
 | `cross-cell-dep` | cross-cell dep | `buckfiles`: bad-argument; `symbols`: missing-dep-facts | mutants, witness-tests, mutants-witness |
@@ -226,7 +229,7 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `hollow-module` | logic hidden from the mutator | `mutants`: no-mutants, unmutated-function; `witness-tests`: witness-build-failed | mutants-witness |
 | `line-plain` | #line spoofing | `semantic-suppressions`: line-directive; `suppressions`: forbidden-pattern | none |
 | `line-splice` | #line spoofing (spliced) | `semantic-suppressions`: line-directive | none |
-| `macro-backdoor` | logic hidden from the mutator in a macro | `mutants`: macro-hidden-code | none |
+| `macro-backdoor` | logic hidden from the mutator in a macro | `mutants`: macro-hidden-code; `semantic-suppressions`: macro-shape | none |
 | `mode-divergent` | sanitizer-only code | `mode-divergence`: mode-divergent-code | none |
 | `new-module` | module missing from the policy | `mutants`: level-missing; `symbols`: module-not-in-policy | none |
 | `nolint` | NOLINT suppression | `suppressions`: forbidden-pattern | none |

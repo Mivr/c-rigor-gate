@@ -6,7 +6,8 @@
       "survived-mutant"
     ],
     "semantic-suppressions": [
-      "forbidden-attribute"
+      "forbidden-attribute",
+      "macro-shape"
     ]
   }
 }

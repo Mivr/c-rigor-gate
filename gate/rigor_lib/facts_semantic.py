@@ -11,6 +11,9 @@ Language extensions (`register`, `restrict`, `_Noreturn`, `[static N]`, `typeof`
 attributes `packed`, `aligned`, `cleanup`, `noreturn`) are `guarded-feature` unless the module lists them in
 `allow_extensions`.
 
+Product macros are limited to constants, include guards and one parenthesised expression (`macro-shape`), and a
+product macro is never `#undef`ined (`undef-product-macro`) (T046).
+
 Gate-owned third-party libraries (kind `c_third_party`, label on the allowlist) are not scanned; a
 `c_third_party` facts file the allowlist does not name is a finding.
 
@@ -43,6 +46,8 @@ def unit_findings(facts, unit, module, policy):
             continue
         if facts_rt.is_gate_trap(facts, name, file, (name, file, line) in unit.gate_identifiers):
             continue    # the trap inside gate//rt:require's header (T128/T131), not the product's
+        if name.startswith(tuple(semantic_table.SHAPE_FACTS)) and facts.label in policy.trusted:
+            continue    # gate-owned modules are reviewed with the gate (T046)
         rule = identifier_rule(name, module, policy, facts.kind)
         if rule is not None:
             found.append(finding(rule, name=name, file=file, line=line, **where))
@@ -70,6 +75,9 @@ def identifier_rule(name, module, policy, target_kind=None):
         return rule
     if facts_rt.is_reserved_use(name):
         return "reserved-identifier"
+    for prefix, shape_rule in semantic_table.SHAPE_FACTS.items():
+        if name.startswith(prefix):
+            return shape_rule
     if name.startswith(semantic_table.MACRO_DIRECTIVES):
         return None if semantic_table.macro_allowed(name) else "reserved-macro"
     if name.startswith(semantic_table.BLOCK_INCLUDE):

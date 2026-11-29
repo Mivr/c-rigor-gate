@@ -1,0 +1,9 @@
+{
+  "bypass": "undefining a product macro",
+  "description": "A product library defines `BUF_LEN` and then `#undef BUF_LEN`: the macro means different things in different places. The semantic scan reports undef-product-macro (UB-20).",
+  "fail": {
+    "semantic-suppressions": [
+      "undef-product-macro"
+    ]
+  }
+}
