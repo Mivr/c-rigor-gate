@@ -9,6 +9,11 @@ A product `c_library`, `c_binary` or `c_test` lists the label in `deps` and incl
 * the semantic scan accepts the `__builtin_trap` the scanner finds in `rt/require.h` in a unit of a target that
   depends on the label. A `__builtin_trap` anywhere else is judged as before (`allow_builtins`).
 
+The label is matched exactly (#317). The scanners write a label of the gate's own target as `gate//rt:require` only when
+the target is in the cell the gate's rule resolved its own targets to (`cscan.bind_label`, `--gate-cell`): `gate` in a
+product grade, `root` when the gate is the root cell (its selftests). A product package spelled `//rt:require` in a
+product grade keeps that spelling and is the product's, judged like any other module.
+
 The header is told apart by its path as the scanner reports it (`rt/require.h`, Buck's header tree without the
 configuration prefix), by the scanner's `gate` flag (the compiler read the file from the gate cell's output tree; a
 product's own `rt/require.h` is not) and by the dependency. The name `rigor_require` is reserved in product code
@@ -19,16 +24,11 @@ LABEL = "gate//rt:require"
 HEADER = "rt/require.h"
 TRAP = "__builtin_trap"
 NAME = "rigor_require"          # reserved in product code (T131): calling it is the only use
-GATE_SPELLING = "//rt:require"     # how the gate prints its own target when it is the root cell
-
-
-def canonical(label):
-    """The `gate//` spelling of the label (`//rt:require` when the gate is the root cell)."""
-    return "gate" + label if label == GATE_SPELLING else label
 
 
 def is_require(label):
-    return canonical(label) == LABEL
+    """The label is the gate's own `rt:require` (as `cscan.bind_label` wrote it), never a spelling of another cell's."""
+    return label == LABEL
 
 
 def depends(facts):

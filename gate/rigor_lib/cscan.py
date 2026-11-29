@@ -1,7 +1,7 @@
 """Fact scanner. Runs inside a Buck2 action on RE (`rules/facts.bzl`), Python 3.8+ stdlib only.
 
     python3 -I -B cscan.py --label L --kind K [--dep D]... [--system-lib L]... --nm NM [--system-root R]... [--vendor-marker M]...
-                           [--gate-marker M]...
+                           [--gate-marker M]... --gate-cell CELL
                            [--unit NAME PREPROCESSED OBJECT]... --out FILE
 
 It reports facts, never verdicts (the decision is `rigor facts`):
@@ -9,8 +9,11 @@ It reports facts, never verdicts (the decision is `rigor facts`):
     splices joined, tokens pasted): every `#pragma` line, every watched identifier (WATCHED_IDENTIFIERS
     and every identifier with a WATCHED_PREFIXES prefix: the compiler builtins), and every identifier
     inside `__attribute__((...))` / `[[...]]`;
-  * every identifier fact says whether its file is the gate's own (`gate`: a file of buck-out under a cell other than
-    the product's `root`, as the compiler read it; the same notion `mutate/gen.py` calls "a header of another cell");
+  * every identifier fact says whether its file is the gate's own (`gate`: a file of the action's real output root,
+    `buck-out/<version>` as `--out` shows it (`OutputRoot`, #317), under a cell other than the product's `root`, as the
+    compiler read it; the same notion `mutate/gen.py` calls "a header of another cell");
+  * the label and the deps are written as the decisions read them (`bind_label`, #317): a gate-owned target of
+    `GATE_TARGETS` is `gate//...` only when it is in the cell the rule resolved the gate to (`--gate-cell`);
   * the guards (T131): every call of `rigor_require` in product text (file, line, enclosing function), and, as
     identifier facts, every other use of that name in product text (a declaration, a definition, an address) and
     every product `#define`/`#undef` of it: the name is reserved (docs/require.md);
@@ -109,8 +112,14 @@ GUARD_NAME = "rigor_require"
 # What may stand before a call of it: the end of a statement, a block, a condition or a label; `else`/`do`.
 CALL_PREVIOUS = frozenset((";", "{", "}", ")", ":", "else", "do"))
 # Buck2 output layout `buck-out/<version>/{gen,art}/<cell>/...` and the cell of the product.
+OUTPUT_DIR = "buck-out"
 OUTPUT_KINDS = ("gen", "art")
 PRODUCT_CELL = "root"
+DEFAULT_VERSION = "v2"
+# Gate-owned targets whose label the decisions match exactly (`facts_rt.LABEL`, T128), as `package:name`. A label of
+# one of them is written with the gate's canonical cell name only when the target really is in the gate's cell.
+GATE_TARGETS = ("rt:require",)
+GATE_SPELLING = "gate"
 
 
 def display_file(path):
@@ -120,25 +129,61 @@ def display_file(path):
     return "/".join("~" if _VOLATILE_SEGMENT.match(part) else part for part in path.split("/"))
 
 
-def output_tree(path):
-    """(kind, cell, the components after the cell) of `buck-out/<version>/{gen,art}/<cell>/...`, or None when the path
-    does not have that layout (the first `buck-out` is the real one; the output kind stands one or two components
-    after it). The one path walk: every decision "is this the gate's file" starts here."""
-    parts = os.path.normpath(path).split("/")
-    if "buck-out" not in parts:
+class OutputRoot:
+    """Where Buck2 really puts the outputs of this action: `buck-out/<version>` of the project root, the action's working
+    directory (#317). The version comes from the action's own output path (`--out`, which Buck2 writes relative to the
+    project root), never from a search for `buck-out` in another path. A path is in the output tree only when it starts
+    with this root: relative, or absolute below the working directory (as given and as it resolves). A `buck-out` segment
+    anywhere else, earlier or later, is a plain directory name."""
+
+    def __init__(self, version=DEFAULT_VERSION, base=None):
+        if not version or "/" in version or version in (".", ".."):
+            raise ValueError("bad Buck2 output version %r" % (version,))
+        self.version = version
+        relative = (OUTPUT_DIR, version)
+        base = os.getcwd() if base is None else base
+        prefixes = {relative}
+        for real in (os.path.normpath(base), os.path.realpath(base)):
+            if os.path.isabs(real):
+                prefixes.add((("",) if real == "/" else tuple(real.split("/"))) + relative)
+        self.prefixes = sorted(prefixes, key=len, reverse=True)
+
+    @classmethod
+    def of_output(cls, out, base=None):
+        """The root of the output path `out` that Buck2 gave the action (`buck-out/<version>/<kind>/...`, relative)."""
+        parts = os.path.normpath(out).split("/")
+        if os.path.isabs(out) or len(parts) < 4 or parts[0] != OUTPUT_DIR or parts[2] not in OUTPUT_KINDS:
+            raise ValueError("not a Buck2 output path: %r" % (out,))
+        return cls(parts[1], base)
+
+    def tree(self, path):
+        """(kind, cell, the components after the cell) of `<root>/{gen,art}/<cell>/...`, or None when `path` does not
+        start with the root or has no such layout. The one path walk: every decision "is this the gate's file" starts
+        here."""
+        parts = tuple(os.path.normpath(path).split("/"))
+        for prefix in self.prefixes:
+            if parts[:len(prefix)] == prefix:
+                rest = parts[len(prefix):]
+                if len(rest) >= 3 and rest[0] in OUTPUT_KINDS:
+                    return rest[0], rest[1], list(rest[2:])
+                return None
         return None
-    rest = parts[parts.index("buck-out") + 1:]
-    for index, part in enumerate(rest[:-2]):
-        if part in OUTPUT_KINDS and 0 < index <= 2:
-            return part, rest[index + 1], rest[index + 2:]
-    return None
 
 
-def vendor_tail(path, markers):
+def _root(root):
+    return OutputRoot() if root is None else root
+
+
+def output_tree(path, root=None):
+    """`OutputRoot.tree` of `path` (the default root: `buck-out/v2` of the working directory)."""
+    return _root(root).tree(path)
+
+
+def vendor_tail(path, markers, root=None):
     """The part of `path` after the vendor marker (`mbedtls/ssl.h` for `/art/gate/third_party/`), or None. A file
-    is gate third-party code only when its output tree starts, right after the version, with the marker. A
+    is gate third-party code only when its output tree starts, right after the root, with the marker. A
     fragment anywhere deeper (a product directory `x/art/gate/third_party/`) is the product's."""
-    tree = output_tree(path)
+    tree = output_tree(path, root)
     if tree is None:
         return None
     kind, cell, tail = tree
@@ -149,11 +194,11 @@ def vendor_tail(path, markers):
     return None
 
 
-def is_gate_path(path, markers=()):
+def is_gate_path(path, markers=(), root=None):
     """True when the compiler read `path` from the gate's output tree: a cell other than the product's, or (the gate being
     the root cell) a tree that starts, right after the output kind, with one of `markers` (`/<cell>/<package>/__<name>__/`).
     A marker is never matched anywhere else in the path, and an unrecognised layout is the product's."""
-    tree = output_tree(path)
+    tree = output_tree(path, root)
     if tree is None:
         return False
     _, cell, tail = tree
@@ -161,6 +206,19 @@ def is_gate_path(path, markers=()):
         return True
     start = "/" + cell + "/" + "/".join(tail) + "/"
     return any(start.startswith(marker) for marker in markers)
+
+
+def bind_label(label, gate_cell):
+    """The label as the decisions read it (#317). `gate_cell` is the cell the gate's rule resolved its own targets to
+    (`root` when the gate is the root cell, its selftests; `gate` in a product grade). A label of `GATE_TARGETS` is
+    written `gate//<package>:<name>` only when its cell is that cell; any other label, a product's `//rt:require`
+    in a product grade among them, is returned as it is."""
+    cell, sep, rest = label.partition("//")
+    if not gate_cell or not sep:
+        return label
+    if (cell or PRODUCT_CELL) == gate_cell and rest in GATE_TARGETS:
+        return GATE_SPELLING + "//" + rest
+    return label
 
 
 def watched(name):
@@ -853,8 +911,10 @@ def split_top(texts, separator):
 
 
 class Collector:
-    def __init__(self, system_roots, vendor_markers=(), gate_markers=()):
+    def __init__(self, system_roots, vendor_markers=(), gate_markers=(), output_root=None):
         self.roots = [os.path.normpath(root) + "/" for root in system_roots]
+        # The action's real output root (#317): the only place a gate-owned file can be (`OutputRoot`).
+        self.output_root = _root(output_root)
         # Gate-owned third-party header trees (`/art/<gate cell>/third_party/`, T108): text there is not the
         # product's either. A marker counts only right after `buck-out/<version>` (T133, `vendor_tail`).
         self.vendor = [marker for marker in vendor_markers if marker]
@@ -887,12 +947,12 @@ class Collector:
             return True
         norm = os.path.normpath(path) + "/"
         return any(norm.startswith(root) for root in self.roots) \
-            or vendor_tail(path, self.vendor) is not None
+            or vendor_tail(path, self.vendor, self.output_root) is not None
 
     def is_gate(self, path):
         """The compiler read `path` from the gate's own output tree: another cell than the product's, or a header tree
         the rule named (`--gate-marker`)."""
-        return is_gate_path(path, self.gate_markers)
+        return is_gate_path(path, self.gate_markers, self.output_root)
 
     def root_name(self, path):
         """`path` relative to the most specific system root that holds it (`sys/types.h`), or None."""
@@ -977,7 +1037,7 @@ class Collector:
             pragma = _PRAGMA.match(raw)
             if system:
                 if not pragma:
-                    vendor = vendor_tail(current, self.vendor) is not None
+                    vendor = vendor_tail(current, self.vendor, self.output_root) is not None
                     for kind, tok in tokens(raw):
                         self.toolchain.feed(kind, tok, where)
                         self.note_declared(tok, vendor)
@@ -1148,10 +1208,10 @@ def read_symbols(nm, path):
     return sorted(defined), sorted(weak), sorted(undefined), sorted(mutable - read_relro(nm, path))
 
 
-def build_unit(args, name, preprocessed, obj):
+def build_unit(args, name, preprocessed, obj, output_root):
     with open(preprocessed, "rb") as handle:
         text = handle.read().decode("utf-8", "replace")
-    collector = Collector(args.system_root, args.vendor_marker, args.gate_marker)
+    collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root)
     collector.scan(text)
     defined, weak, undefined, mutable = read_symbols(args.nm, obj)
     unit = {"name": name, "defined": defined, "weak": weak, "undefined": undefined, "mutable": mutable,
@@ -1172,11 +1232,17 @@ def main(argv):
     parser.add_argument("--system-lib", action="append", default=[])
     parser.add_argument("--unit", nargs=3, action="append", default=[],
                         metavar=("NAME", "PREPROCESSED", "OBJECT"))
+    parser.add_argument("--gate-cell", required=True, help="the cell of the gate's own targets (rules/facts.bzl)")
     parser.add_argument("--out", required=True)
     args = parser.parse_args(argv)
-    units = sorted((build_unit(args, *u) for u in args.unit), key=lambda u: u["name"])
-    document = {"schema": SCHEMA, "label": args.label, "kind": args.kind,
-                "deps": sorted(set(args.dep)), "system_libs": sorted(set(args.system_lib)), "units": units}
+    try:
+        output_root = OutputRoot.of_output(args.out)
+    except ValueError as exc:
+        raise SystemExit("cscan: %s" % exc)
+    units = sorted((build_unit(args, *u, output_root) for u in args.unit), key=lambda u: u["name"])
+    document = {"schema": SCHEMA, "label": bind_label(args.label, args.gate_cell), "kind": args.kind,
+                "deps": sorted({bind_label(dep, args.gate_cell) for dep in args.dep}),
+                "system_libs": sorted(set(args.system_lib)), "units": units}
     text = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     with open(args.out, "wb") as handle:
         handle.write(text.encode("ascii") + b"\n")

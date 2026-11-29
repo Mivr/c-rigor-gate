@@ -422,7 +422,7 @@ string literal (`srcs`, `headers`, ...) however it is called or wherever it live
 |---|---|
 | `ungraded-path` | code outside `layout.include`; or a submodule (gitlink) that is not the gate's own `gate` |
 | `excluded-code` | a `layout.exclude` glob covers code. `exclude` may name non-code paths only (docs, plans, fixtures) |
-| `ignored-code` | code inside a path the gate always excludes (`tools/`, `third_party/`, `toolchains/`, `prelude/`, `gate/`, `.git*`; matched in any letter case). A product's own `third_party/` copy would never be built, so it is refused instead of ignored |
+| `ignored-code` | code inside a path the gate always excludes (`tools/`, `third_party/`, `toolchains/`, `prelude/`, `gate/`, `.git*`, a `buck-out` segment anywhere (#317); matched in any letter case). A product's own `third_party/` copy would never be built, so it is refused instead of ignored; a file under `core/buck-out/v2/gen/gate/` would otherwise look like the gate's own output tree to a scanner (canary `buck-out-path-spoof`) |
 | `stale-include` | an include glob that matches no file at the head (an empty module). A glob that itself names only gate-excluded paths (`.buckconfig`, `tools/**`) is inert, not stale |
 | `case-collision` | two paths that differ only in letter case or Unicode normalisation |
 
@@ -441,7 +441,7 @@ one is `unsupported-entry` from `assemble`). `third_party/**` is always excluded
 - product files, read as git blobs from the clone at H (so no attributes, filters or symlink tricks),
   only if they match `product.toml` `[layout] include` and none of `exclude` and none of
   `product_layout.ALWAYS_EXCLUDED` (`.buckconfig*`, `.buckroot`, `*.bzl`, `tools/**`, `toolchains/**`,
-  `prelude/**`, `gate/**`, `.git*`). Always-excluded wins over anything the product says.
+  `prelude/**`, `gate/**`, `.git*`, `**/buck-out/**` (#317)). Always-excluded wins over anything the product says.
 - a generated `.buckconfig`: cells `root = .`, `gate = gate`, `toolchains = gate/toolchains`, bundled
   prelude, `[buck2_re_client]` and `[http]` copied from the gate commit's own `.buckconfig`, the
   default platform `toolchains//:linux_release`; and an empty `.buckroot`.

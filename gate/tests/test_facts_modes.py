@@ -7,6 +7,7 @@ import sys
 
 from rigor_lib import cscan, facts_modes
 from tests.helpers import GATE_DIR, TempDirTestCase, read_json, run_rigor
+from tests.test_cscan import buck_out
 from tests.test_facts import facts, unit
 
 ROOT = "buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include"
@@ -45,11 +46,12 @@ class ScanCase(TempDirTestCase):
     def test_the_script_writes_a_calls_file(self):
         pre = self.tmp / "a.i"
         pre.write_text(mark("a.c") + "int f(void) { return g(); }\n", encoding="utf-8")
-        out = self.tmp / "calls.json"
+        out = buck_out(self.tmp, "calls.json")
         done = subprocess.run([sys.executable, "-I", "-B", str(GATE_DIR / "rigor_lib" / "facts_modes.py"), "scan",
                                "--label", "//p:lib", "--cscan",
                                str(GATE_DIR / "rigor_lib" / "cscan.py"), "--system-root", ROOT, "--unit", "a.c.o", str(pre),
-                               "--out", str(out)], capture_output=True, text=True)
+                               "--gate-cell", "gate", "--out", out], capture_output=True, text=True, cwd=self.tmp)
+        out = self.tmp / out
         self.assertEqual(done.returncode, 0, done.stderr)
         doc = json.loads(out.read_text(encoding="utf-8"))
         self.assertEqual(doc["label"], "//p:lib")
@@ -60,11 +62,12 @@ class ScanCase(TempDirTestCase):
         header = "buck-out/v2/art/gate/third_party/lvgl/__h__/0123456789abcdef/buck-headers/lvgl.h"
         pre.write_text(mark("a.c") + "int f(void) { return g(); }\n" + mark(header, 1, " 1")
                        + "static inline int inner(void) { return hidden(); }\n" + mark("a.c", 2, " 2"), encoding="utf-8")
-        out = self.tmp / "calls.json"
+        out = buck_out(self.tmp, "calls.json")
         done = subprocess.run([sys.executable, "-I", "-B", str(GATE_DIR / "rigor_lib" / "facts_modes.py"), "scan",
                                "--label", "//p:lib", "--cscan", str(GATE_DIR / "rigor_lib" / "cscan.py"),
                                "--vendor-marker", "/art/gate/third_party/", "--unit", "a.c.o", str(pre),
-                               "--out", str(out)], capture_output=True, text=True)
+                               "--gate-cell", "gate", "--out", out], capture_output=True, text=True, cwd=self.tmp)
+        out = self.tmp / out
         self.assertEqual(done.returncode, 0, done.stderr)
         doc = json.loads(out.read_text(encoding="utf-8"))
         self.assertEqual([(c["name"], c["line"]) for c in doc["units"][0]["calls"]], [("f", 1), ("g", 1)])

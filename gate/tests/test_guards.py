@@ -27,7 +27,9 @@ def by_name(result, name):
 class GatePath(unittest.TestCase):
     def test_the_gate_cell_is_not_the_product_cell(self):
         self.assertTrue(cscan.is_gate_path(GATE_HEADER))
-        self.assertTrue(cscan.is_gate_path(GATE_ART))
+        # absolute below the project root: the action's working directory (#317, cscan.OutputRoot)
+        self.assertTrue(cscan.is_gate_path(GATE_ART, root=cscan.OutputRoot("v2", "/work")))
+        self.assertFalse(cscan.is_gate_path(GATE_ART, root=cscan.OutputRoot("v2", "/elsewhere")))
         self.assertFalse(cscan.is_gate_path(OWN_HEADER))
 
     def test_other_layouts_are_not_the_gates(self):

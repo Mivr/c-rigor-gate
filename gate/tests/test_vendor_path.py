@@ -14,18 +14,22 @@ UNKNOWN = ["core/art/gate/third_party/spoof.h", "/work/art/gate/third_party/x.h"
            "/work/tree/art/gate/third_party/x.h", "buck-out", "buck-out/v2", "x/buck-out"]
 
 
-def collectors(markers):
-    return [cscan.Collector([], markers), structure_scan.Files([], markers)]
+WORK = cscan.OutputRoot("v2", "/work/tree")   # the project root of these paths: the action's working directory (#317)
+
+
+def collectors(markers, root=None):
+    return [cscan.Collector([], markers, (), root), structure_scan.Files([], markers, output_root=root)]
 
 
 class VendorPathTest(unittest.TestCase):
     def each(self, markers):
-        return collectors(markers)
+        return collectors(markers, WORK)
 
     def test_the_real_third_party_tree_in_a_product_grade(self):
         for scanner in self.each([PRODUCT_MARKER]):
             self.assertTrue(scanner.is_system(REAL))
             self.assertTrue(scanner.is_system("/work/tree/" + REAL))   # absolute below the project root
+            self.assertFalse(scanner.is_system("/elsewhere/" + REAL))  # below another directory: not the real root
 
     def test_the_same_when_the_gate_is_the_root_cell(self):
         path = REAL.replace("/art/gate/", "/art/root/")
@@ -57,14 +61,16 @@ class VendorPathTest(unittest.TestCase):
         self.assertIsNone(files.vendor_lib("buck-out/v2/art/gate/third_party/"))
 
     def test_the_two_scanners_decide_alike(self):
-        for path in (REAL, SPOOF, SPOOF_HEADERS, "/w/" + REAL, "x.h", "buck-out/v2/art/gate/third_party/"):
-            self.assertEqual(cscan.vendor_tail(path, [PRODUCT_MARKER]),
-                             structure_scan.vendor_tail(path, [PRODUCT_MARKER]), path)
+        files = structure_scan.Files([], [PRODUCT_MARKER], output_root=WORK)
+        for path in (REAL, SPOOF, SPOOF_HEADERS, "/w/" + REAL, "/work/tree/" + REAL, "x.h",
+                     "buck-out/v2/art/gate/third_party/"):
+            self.assertEqual(cscan.vendor_tail(path, [PRODUCT_MARKER], WORK), files.vendor_tail(path), path)
 
     def test_the_one_path_walk_is_the_same_in_both_scanners(self):
-        for path in (REAL, SPOOF, SPOOF_HEADERS, "/w/" + REAL, "x.h", "buck-out/v2/gen/root/ab/m/a.h", *UNKNOWN):
-            self.assertEqual(cscan.output_tree(path), structure_scan.output_tree(path), path)
-        self.assertEqual(cscan.OUTPUT_KINDS, structure_scan.OUTPUT_KINDS)
+        # #317: the structure scanner has no copy of the walk; it calls the fact scanner's (loaded from `--cscan`)
+        for name in ("output_tree", "vendor_tail", "OUTPUT_KINDS", "OutputRoot"):
+            self.assertFalse(hasattr(structure_scan, name), name)
+        self.assertIs(structure_scan.Files([]).cscan, cscan)
 
     def test_a_spoofed_header_text_is_judged_as_the_products(self):
         text = '# 1 "%s" 1\n#pragma clang diagnostic ignored "-Wall"\n__attribute__((no_sanitize("address"))) int f;\n' % SPOOF_HEADERS

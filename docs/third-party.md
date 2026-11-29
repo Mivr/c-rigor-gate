@@ -85,8 +85,13 @@ final newline, regular file; any defect is exit 2. A label may not be on both la
    Text of the library's headers that ends up in a product unit is **not** the product's text (T108): the facts
    rule (`rules/facts.bzl`) passes `--vendor-marker /art/<gate cell>/third_party/` to the scanner (the marker
    `c_structure` already uses), and a file is skipped like a file below a `--system-root` only when its path is
-   `buck-out/<version>` followed by the marker (T133, `vendor_tail` in `cscan.py` and `structure_scan.py`): the output
-   tree of the gate's cell. The marker is never matched as a fragment elsewhere in a path, and a path of an unknown
+   `buck-out/<version>` followed by the marker (T133, `vendor_tail` in `cscan.py`, which `structure_scan.py` loads with
+   `--cscan` instead of keeping a copy, #317): the output tree of the gate's cell. `buck-out/<version>` is the action's
+   real output root (`cscan.OutputRoot`): relative to the action's working directory, or absolute below it, with the
+   version read from the action's own `--out`; it is never the first `buck-out` found anywhere in a path, so neither a
+   product directory spelled `core/buck-out/v2/art/gate/third_party/` nor a `buck-out` earlier in an absolute path counts.
+   A product path with a `buck-out` segment is also always excluded from the grading tree (`ignored-code`, canary
+   `buck-out-path-spoof`). The marker is never matched as a fragment elsewhere in a path, and a path of an unknown
    layout is product code. In the gate's own selftests the gate is the root cell and the marker is `/art/root/third_party/`,
    anchored the same way.
    A product `#define`/`#undef` of a name such a header also defines stays `reserved-macro`, so a product cannot

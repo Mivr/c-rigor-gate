@@ -1,0 +1,1 @@
+{"control": true, "description": "#317: util (L2) depends on the real gate//rt:require and calls rigor_require: the trap in the gate's own header, read from the gate cell's output tree, needs no allow_builtins and the dependency needs no facts or policy entry; the product must PASS"}

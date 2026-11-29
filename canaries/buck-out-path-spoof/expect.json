@@ -1,0 +1,17 @@
+{
+  "bypass": "product file under a path spelled like the gate's output tree",
+  "description": "#317: core/buck-out/v2/gen/gate/... holds a copy of the guard header (rt/require.h with its __builtin_trap) and a source that traps. A buck-out path segment is always excluded, so the files never enter the tree and cannot be read as the gate's (before #317 the scanners took the first buck-out of a path as the real one). Mirrors third-party-copy.",
+  "fail": {
+    "buckfiles": [
+      "ignored-code"
+    ]
+  },
+  "not_run": [
+    "fuzz",
+    "sim",
+    "oracle",
+    "mutants",
+    "witness-tests",
+    "mutants-witness"
+  ]
+}

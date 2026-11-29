@@ -83,9 +83,12 @@ class Semantic(Gates):
         return self.rules("semantic-suppressions", [facts(label, units, deps=deps), CTEST], None, policy)
 
     def test_the_trap_in_the_gates_header_is_not_the_products(self):
-        for dep in (REQUIRE, "//rt:require"):
-            with self.subTest(dep=dep):
-                self.assertEqual(self.sem([trap_unit()], [dep]), [])
+        self.assertEqual(self.sem([trap_unit()], [REQUIRE]), [])
+
+    def test_a_dep_on_a_product_package_spelled_like_it_gives_no_allowance(self):
+        # #317: the scanners write the gate's own target as `gate//rt:require` in both cell setups (cscan.bind_label);
+        # `//rt:require` is a product package of that name in a product grade, whatever the header flag says.
+        self.assertEqual(self.sem([trap_unit()], ["//rt:require"]), [("forbidden-builtin", "__builtin_trap")])
 
     def test_without_the_dependency_it_is_judged_as_before(self):
         self.assertEqual(self.sem([trap_unit()]), [("forbidden-builtin", "__builtin_trap")])
@@ -133,7 +136,7 @@ class Semantic(Gates):
         self.assertEqual(self.sem([trap_unit("p/a.c")], [REQUIRE], policy=policy), [])
 
     def test_the_facts_of_the_library_are_not_a_module(self):
-        library = facts("//rt:require", [])
+        library = facts(REQUIRE, [])
         self.assertEqual(self.rules("semantic-suppressions", [facts("//p:lib", [trap_unit()], deps=[REQUIRE]),
                                                               library, CTEST], 0), [])
 
@@ -144,11 +147,17 @@ class Symbols(Gates):
         self.assertEqual(found, [])
 
     def test_its_facts_may_be_present(self):
-        for label in ("//rt:require", REQUIRE):
-            with self.subTest(label=label):
-                found = self.rules("symbols", [facts("//p:lib", [unit(defined=["lib_f"])], deps=["//rt:require"]),
-                                                 facts(label, []), CTEST], 0)
-                self.assertEqual(found, [])
+        found = self.rules("symbols", [facts("//p:lib", [unit(defined=["lib_f"])], deps=[REQUIRE]),
+                                         facts(REQUIRE, []), CTEST], 0)
+        self.assertEqual(found, [])
+
+    def test_a_product_package_spelled_like_it_is_a_module(self):
+        # #317: `//rt:require` is the product's: it needs facts, a policy entry, and its facts are judged.
+        found = self.rules("symbols", [facts("//p:lib", [unit(defined=["lib_f"])], deps=["//rt:require"]), CTEST], 1)
+        self.assertEqual(found, [("missing-dep-facts", "//rt:require")])
+        found = self.rules("symbols", [facts("//p:lib", [unit(defined=["lib_f"])], deps=["//rt:require"]),
+                                         facts("//rt:require", [unit(defined=["rt_f"])]), CTEST], 1)
+        self.assertEqual(found, [("module-not-in-policy", "//rt:require")])
 
     def test_any_other_dep_without_facts_is_still_a_finding(self):
         found = self.rules("symbols", [facts("//p:lib", [unit(defined=["lib_f"])], deps=["gate//rt:other"]), CTEST], 1)
@@ -157,8 +166,8 @@ class Symbols(Gates):
 
 class Layering(unittest.TestCase):
     def test_its_facts_are_outside_the_contract(self):
-        library = mod("//rt:require", [], [])
-        world_ = world(mod("//lib/base/core:core", ["//rt:require"], ["core_add"]), library)
+        library = mod(REQUIRE, [], [])
+        world_ = world(mod("//lib/base/core:core", [REQUIRE], ["core_add"]), library)
         result = layering_check.run(world_, layering.load(GOOD), frozenset(), THIRD)
         self.assertEqual([f["rule"] for f in result.findings if f["rule"] != "contract-stale"], [])
         self.assertEqual(result.metadata["modules"], 1)
@@ -166,24 +175,28 @@ class Layering(unittest.TestCase):
 
 class Structure(unittest.TestCase):
     def test_no_facts_needed(self):
-        deps = {"//p:lib": SimpleNamespace(deps=("//rt:require", "gate//rt:require"))}
+        deps = {"//p:lib": SimpleNamespace(deps=(REQUIRE,))}
         self.assertEqual(structure.consistency_findings(deps, {"//p:lib": "L3"}, frozenset()), [])
 
     def test_other_gate_like_labels_still_need_facts(self):
-        deps = {"//p:lib": SimpleNamespace(deps=("//rt:require_x", "//rt:other"))}
+        # `//rt:require` too (#317): a product package of that name is the product's
+        deps = {"//p:lib": SimpleNamespace(deps=("//rt:require_x", "//rt:other", "//rt:require"))}
         found = structure.consistency_findings(deps, {"//p:lib": "L3"}, frozenset())
-        self.assertEqual(sorted(f["dep"] for f in found), ["//rt:other", "//rt:require_x"])
+        self.assertEqual(sorted(f["dep"] for f in found), ["//rt:other", "//rt:require", "//rt:require_x"])
 
 
 class Labels(unittest.TestCase):
     def test_spellings(self):
-        self.assertTrue(facts_rt.is_require("//rt:require") and facts_rt.is_require(REQUIRE))
-        self.assertFalse(any(facts_rt.is_require(x) for x in ("//rt:require2", "rt:require", "x//rt:require", "")))
+        self.assertTrue(facts_rt.is_require(REQUIRE))
+        # #317: no spelling of another cell is the gate's, `//rt:require` included (cscan.bind_label decides the cell)
+        self.assertFalse(any(facts_rt.is_require(x) for x in ("//rt:require", "root//rt:require", "//rt:require2",
+                                                              "rt:require", "x//rt:require", "")))
 
     def test_split_drops_it_and_keeps_the_rest(self):
-        got = facts_third_party.split({"//rt:require": SimpleNamespace(kind="c_library"),
+        got = facts_third_party.split({REQUIRE: SimpleNamespace(kind="c_library"),
+                                       "//rt:require": SimpleNamespace(kind="c_library"),
                                        "//p:lib": SimpleNamespace(kind="c_library")}, THIRD)
-        self.assertEqual((sorted(got[0]), got[1], got[2]), (["//p:lib"], {}, []))
+        self.assertEqual((sorted(got[0]), got[1], got[2]), (["//p:lib", "//rt:require"], {}, []))
 
 
 if __name__ == "__main__":

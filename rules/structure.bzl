@@ -93,6 +93,8 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
                 gate_markers[0],
                 "--gate-marker",
                 gate_markers[1],
+                "--cscan",
+                ctx.attrs._cscan,
                 "--",
                 prefix,
             ),
@@ -104,6 +106,12 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     join = cmd_args(
         _python(ctx.attrs._scanner),
         "combine",
+        "--cscan",
+        ctx.attrs._cscan,
+        # The cell Buck resolved the gate's own targets to (#317): `cscan.bind_label` writes `gate//rt:require` only for a
+        # dep in that cell, so a product package spelled `//rt:require` stays the product's.
+        "--gate-cell",
+        ctx.attrs._require.label.cell,
         "--label",
         label,
         "--kind",
@@ -128,6 +136,8 @@ _ATTRS = {
     "pic": attrs.bool(default = False),
     "srcs": attrs.list(attrs.source()),
     "_ctest": attrs.dep(default = "gate//ctest:ctest"),
+    # The fact scanner holds the one output-layout walk and label binding the structure scanner uses (#317).
+    "_cscan": attrs.source(default = "gate//gate/rigor_lib:cscan.py"),
     "_require": attrs.dep(default = "gate//rt:require"),
     "_roots": attrs.exec_dep(default = "toolchains//:system-roots", providers = [RunInfo]),
     "_scanner": attrs.source(default = "gate//gate/rigor_lib:structure_scan.py"),
