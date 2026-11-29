@@ -165,7 +165,10 @@ def snapshot_inputs(args, work):
 
 def _snapshot_trust_files(args, base, hashes):
     """T071: copy the signers file and the gate order into `<base>`, hash the copies, and point
-    `args.allowed_signers` and `args.order_file` at them; every reader in a grade uses only those."""
+    `args.allowed_signers` and `args.order_file` at them; every reader in a grade uses only those.
+
+    #270: the human signers file is copied the same way and `args.human_signers` points at the copy. It has
+    no verdict key of its own: `gate_sha` and `gate_clean` bind its content."""
     sources = {"allowed_signers": getattr(args, "allowed_signers", None) or approval_args.DEFAULT_ALLOWED_SIGNERS,
                "order.txt": grade_context.ORDER_FILE}
     for name, source in sources.items():
@@ -176,6 +179,11 @@ def _snapshot_trust_files(args, base, hashes):
         hashes[{"allowed_signers": "allowed_signers_sha256", "order.txt": "order_sha256"}[name]] = digest
     args.allowed_signers = os.path.join(base, "allowed_signers")
     args.order_file = os.path.join(base, "order.txt")
+    human_source = getattr(args, "human_signers", None) or approvals.DEFAULT_HUMAN_SIGNERS
+    human_copy = os.path.join(base, "human_signers")
+    if snapshot_file(human_source, human_copy) is None:
+        raise InternalError("cannot snapshot human_signers (%s)" % human_source)
+    args.human_signers = human_copy
 
 
 def _copy_regular(source, destination, what="witness bundle"):

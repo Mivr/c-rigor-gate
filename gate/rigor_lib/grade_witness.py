@@ -121,7 +121,7 @@ def _judge_tests(g, directories):
         result = tests_gate.run(Namespace(
             results=directories[mode], expected=_expected_path(g), previous=None,
             approvals=g.args.approvals, repo=g.src, head=g.head,
-            allowed_signers=g.args.allowed_signers))
+            allowed_signers=g.args.allowed_signers, human_signers=getattr(g.args, "human_signers", None)))
         found.extend(dict(item, rule=TEST_RENAMES.get(item["rule"], item["rule"]), mode=mode)
                      for item in result.findings)
     return found

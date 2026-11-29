@@ -132,7 +132,9 @@ def unused_approvals(g, documents):
     did not finish) validity cannot be judged and the list is empty; that grade is a FAIL anyway."""
     if g.args.approvals is None or not g.head:
         return []
-    loaded = approvals.load_approvals(g.args.approvals, g.src, g.head, g.args.allowed_signers)
+    humans = getattr(g.args, "human_signers", None) or approvals.DEFAULT_HUMAN_SIGNERS  # the snapshot (#270)
+    loaded = approvals.load_approvals(g.args.approvals, g.src, g.head, g.args.allowed_signers,
+                                      human_signers=humans)
     return verdict.unused_approval_findings(loaded.valid, documents)
 
 
