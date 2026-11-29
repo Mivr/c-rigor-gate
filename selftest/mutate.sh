@@ -349,7 +349,7 @@ static void note(int *log, int v)
 
 int record(int v)
 {
-    int log = v; /* T051: not `= 0`: a dead store of a literal is an equivalent mutant that -O2 hides and -O0 shows */
+    int log = (int)sizeof(int); /* T051: not `= 0` and not `= v`: a dead store of a literal is an equivalent mutant that -O2 hides and -O0 shows, and `v` would hide that `note` writes */
     note(&log, v);
     return log;
 }
