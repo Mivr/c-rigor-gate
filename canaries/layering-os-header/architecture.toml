@@ -1,0 +1,14 @@
+# core and util are ordinary layers; no port edge names an adapter, so no module may include an OS header.
+[layers]
+order = ["low", "high"]
+
+[layer."low"]
+modules = ["//core:core"]
+
+[layer."high"]
+modules = ["//util:util"]
+
+[[edge]]
+from = "high"
+to = "low"
+kind = "pure"

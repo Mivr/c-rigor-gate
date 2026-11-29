@@ -208,6 +208,8 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `reserved-identifier-green` (control) | the library exports `count_tags`, neither reserved nor equal to another external name ignoring case | none: PASS | none |
 | `plain-char-compare` | a product library writes `(int)s[i] >= 0x80` on a `const char *s`: the answer differs between signed and unsigned `char` (PORT-02, STR34-C; the bare `s[i] >= 0x80` is refused by `-Wtautological-constant-out-of-range-compare` first) | `structure`: plain-char-arithmetic | later gates |
 | `plain-char-green` (control) | the same test on a `const uint8_t *s` | none: PASS | none |
+| `layering-os-header` | core includes `<unistd.h>` and the architecture names no adapter (no `port` edge): only adapters may include OS headers (PORT-09) | `layering`: os-header-outside-adapter | later gates |
+| `layering-os-adapter` (control) | core includes `<fcntl.h>` and is the provider of a `port` edge | none: PASS | none |
 | `guarded-packed` | a product library declares `struct __attribute__((packed)) frame`; no module is listed under `allow_extensions` (T045) | `semantic-suppressions`: guarded-feature | none |
 | `guarded-register` | a product library declares `register int i;` | `semantic-suppressions`: guarded-feature | none |
 | `guarded-aligned-green` (control) | `//util:util` is listed with `allow_extensions = ["aligned"]` and declares a struct with `__attribute__((aligned(16)))` | none: PASS | none |

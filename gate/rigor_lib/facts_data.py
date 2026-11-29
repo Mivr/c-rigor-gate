@@ -34,6 +34,7 @@ class Unit:
     data: tuple = ()    # of (name, size, section, local): every defined data object, `static` ones too (T089)
     gate_identifiers: frozenset = frozenset()   # of (name, file, line): the identifier facts whose file is the gate's (T131)
     guards: tuple = ()  # of (file, line, function): every call of `rigor_require` in product code (T131)
+    system_includes: tuple = ()  # of (header, file, line): every toolchain header a product file includes
 
 
 @dataclass(frozen=True)
@@ -136,6 +137,19 @@ def _identifiers(path, entries):
     return tuple(found), frozenset(gate)
 
 
+def _system_includes(path, entries):
+    """`system_includes`: [{name, file, line}], one per toolchain header a product file includes (name is relative to
+    the toolchain's include root)."""
+    if not isinstance(entries, list):
+        _fail(path, "system_includes must be a list")
+    found = []
+    for entry in entries:
+        _exact(path, entry, ("name", "file", "line"), "system include")
+        found.append((_text(path, entry["name"], "system include"), _text(path, entry["file"], "system include"),
+                      _int(path, entry["line"], "system include")))
+    return tuple(found)
+
+
 def _guards(path, entries):
     """`guards` (T131): [{file, line, function}], one per call site of `rigor_require` in product code."""
     if not isinstance(entries, list):
@@ -154,7 +168,7 @@ UNIT_KEYS = ("name", "defined", "weak", "undefined", "pragmas", "attributes", "i
 def parse_unit(path, unit):
     # `mutable` (T033) is written by every product scan; only the gate's own third-party facts lack it.
     # `data` (T089) is written next to it; the gate-owned third-party facts may omit `mutable`.
-    keys = UNIT_KEYS + tuple(k for k in ("mutable", "data", "guards") if isinstance(unit, dict) and k in unit)
+    keys = UNIT_KEYS + tuple(k for k in ("mutable", "data", "guards", "system_includes") if isinstance(unit, dict) and k in unit)
     _exact(path, unit, keys, "unit")
     defined = _strings(path, unit["defined"], "defined")
     weak = _strings(path, unit["weak"], "weak")
@@ -177,6 +191,7 @@ def parse_unit(path, unit):
         data=data,
         gate_identifiers=gate,
         guards=_guards(path, unit["guards"]) if "guards" in unit else (),
+        system_includes=_system_includes(path, unit["system_includes"]) if "system_includes" in unit else (),
     )
 
 
