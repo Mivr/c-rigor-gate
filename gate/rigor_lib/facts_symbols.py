@@ -185,6 +185,12 @@ def escape_findings(facts, third):
     return found
 
 
+def uninit_findings(facts):
+    """`uninitialised-declaration` (check 65): an automatic object declared without an initialiser. Every module is judged."""
+    return [finding("uninitialised-declaration", target=facts.label, unit=unit.name, variable=name, file=file, line=line)
+            for unit in facts.units for name, file, line in sorted(unit.uninit)]
+
+
 ANDROID_KINDS = ("c_android_so",)
 
 
@@ -222,6 +228,7 @@ def run(facts_by_label, policy, libc, third=None, libc_android=None):
         found.extend(mutable_data_findings(facts, module))
         found.extend(lifetime_findings(facts, module, third))
         found.extend(escape_findings(facts, third))
+        found.extend(uninit_findings(facts))
     budget_found, ram = ram_budget.findings(products, libs, policy.ram_budget)
     found.extend(budget_found)
     return GateResult(GATE_ID, found, {"targets": len(products), "libraries": len(libs), "units": units,

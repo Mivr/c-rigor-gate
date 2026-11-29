@@ -8,7 +8,7 @@ union bits {
 
 uint32_t loose_bits(float x)
 {
-    union bits b;
+    union bits b = {0};
     b.f = x;
     return b.u;
 }

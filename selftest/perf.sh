@@ -24,7 +24,7 @@ mkdir -p "$scratch/@"
 cat > "$scratch/@/gen.inc" <<'C'
 static size_t fill(uint64_t seed, size_t n, char *out, size_t cap) {
     uint64_t x = seed * 6364136223846793005ULL + 1442695040888963407ULL;
-    size_t i;
+    size_t i = 0;
     if (n > cap) { return 0; }
     for (i = 0; i < n; i++) {
         x = x * 6364136223846793005ULL + 1442695040888963407ULL;
@@ -81,7 +81,7 @@ static volatile uint32_t g_stab_mod = 251;
 uint64_t stab_work(const char *in, size_t len) {
     uint64_t sum = 0;
     uint32_t mod = g_stab_mod;
-    size_t i;
+    size_t i = 0;
     for (i = 0; i < 256; i++) { g_stab.cell[i] = 0; }
     for (i = 0; i < len; i++) {
         uint32_t k = ((uint32_t)(unsigned char)in[i] * 7u + (uint32_t)i) % mod;
@@ -102,7 +102,7 @@ static volatile size_t g_lim = 24;
 uint64_t mcpy_work(const char *in, size_t len) {
     uint64_t s = 0;
     size_t lim = g_lim;
-    size_t i;
+    size_t i = 0;
     for (i = 0; i + 32 <= len; i += 8) {
         struct rec *r = &g_rec[(i / 8) % 64];
         memcpy(r->name, in + i, lim);
@@ -274,7 +274,7 @@ mkdir -p "$judge"
 cat > "$judge/gen.inc" <<'C'
 static size_t fill(uint64_t seed, size_t n, char *out, size_t cap) {
     uint64_t x = seed * 6364136223846793005ULL + 1442695040888963407ULL;
-    size_t i;
+    size_t i = 0;
     if (n > cap) { return 0; }
     for (i = 0; i < n; i++) {
         x = x * 6364136223846793005ULL + 1442695040888963407ULL;
@@ -310,7 +310,7 @@ static size_t flat_slot(uint32_t key, size_t mask)
 
 void flat_init(struct flat *m, uint32_t *slots, size_t cap)
 {
-    size_t i;
+    size_t i = 0;
     m->slots = slots;
     m->mask = cap - 1;
     for (i = 0; i < cap; i++) {
@@ -321,7 +321,7 @@ void flat_init(struct flat *m, uint32_t *slots, size_t cap)
 int flat_insert(struct flat *m, uint32_t key)
 {
     size_t i = flat_slot(key, m->mask);
-    size_t probes;
+    size_t probes = 0;
     for (probes = 0; probes <= m->mask; probes++) {
         if (m->slots[i] == key) {
             return 0;
@@ -338,7 +338,7 @@ int flat_insert(struct flat *m, uint32_t key)
 int flat_contains(const struct flat *m, uint32_t key)
 {
     size_t i = flat_slot(key, m->mask);
-    size_t probes;
+    size_t probes = 0;
     for (probes = 0; probes <= m->mask; probes++) {
         if (m->slots[i] == key) {
             return 1;
@@ -357,9 +357,9 @@ cat > "$judge/flat_test.c" <<'C'
 
 static void t_roundtrip(ctest_t *t)
 {
-    uint32_t slots[16];
-    struct flat m;
-    uint32_t k;
+    uint32_t slots[16] = {0};
+    struct flat m = {0};
+    uint32_t k = 0;
     flat_init(&m, slots, 16);
     CHECK_EQ_I64(t, flat_contains(&m, 5), 0);
     CHECK_EQ_I64(t, flat_insert(&m, 5), 1);
@@ -391,9 +391,9 @@ size_t perf_gen(uint64_t seed, size_t n, char *out, size_t cap) { return fill(se
 uint64_t perf_run(const char *in, size_t len)
 {
     uint64_t found = 0;
-    uint32_t k;
+    uint32_t k = 0;
     if (!g_built) {
-        size_t i;
+        size_t i = 0;
         flat_init(&g_set, g_slots, CAP);
         for (i = 0; i < len; i++) {
             (void)flat_insert(&g_set, (uint32_t)(i + 1u) * 40503u + (uint32_t)(unsigned char)in[i]);
@@ -418,10 +418,10 @@ static size_t g_n;
 uint64_t bsearch_work(const char *in, size_t len)
 {
     uint64_t found = 0;
-    uint32_t p;
+    uint32_t p = 0;
     (void)in;
     if (g_n == 0) {
-        size_t i;
+        size_t i = 0;
         g_n = len;
         for (i = 0; i < g_n; i++) { g_arr[i] = (uint32_t)i * 2u; }
     }
@@ -443,7 +443,7 @@ cat > "$judge/lin.c" <<'C'
 uint64_t lin_work(const char *in, size_t len)
 {
     uint64_t h = 0;
-    size_t i;
+    size_t i = 0;
     for (i = 0; i < len; i++) { h = h * 31u + (unsigned char)in[i]; }
     return h;
 }
@@ -458,7 +458,7 @@ static void sift(size_t root, size_t n)
 {
     for (;;) {
         size_t child = 2 * root + 1;
-        unsigned char tmp;
+        unsigned char tmp = 0;
         if (child >= n) { return; }
         if (child + 1 < n && g_buf[child] < g_buf[child + 1]) { child++; }
         if (g_buf[root] >= g_buf[child]) { return; }
@@ -468,7 +468,7 @@ static void sift(size_t root, size_t n)
 }
 uint64_t nlogn_work(const char *in, size_t len)
 {
-    size_t i;
+    size_t i = 0;
     memcpy(g_buf, in, len);
     for (i = len / 2; i > 0; i--) { sift(i - 1, len); }
     for (i = len; i > 1; i--) {
@@ -485,7 +485,7 @@ cat > "$judge/quad.c" <<'C'
 uint64_t quad_work(const char *in, size_t len)
 {
     uint64_t c = 0;
-    size_t i, j;
+    size_t i = 0, j = 0;
     for (i = 0; i < len; i++) {
         for (j = 0; j < i; j++) { c += (uint64_t)(in[i] == in[j]); }
     }

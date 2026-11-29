@@ -29,21 +29,21 @@ static void on_click(lv_event_t *e)
 
 static size_t used_bytes(void)
 {
-    lv_mem_monitor_t mon;
+    lv_mem_monitor_t mon = {0};
     lv_mem_monitor(&mon);
     return mon.total_size - mon.free_size;
 }
 
 static size_t live_allocations(void)
 {
-    lv_mem_monitor_t mon;
+    lv_mem_monitor_t mon = {0};
     lv_mem_monitor(&mon);
     return (size_t)mon.used_cnt;
 }
 
 static size_t peak_bytes(void)
 {
-    lv_mem_monitor_t mon;
+    lv_mem_monitor_t mon = {0};
     lv_mem_monitor(&mon);
     return (size_t)mon.max_used;
 }
@@ -84,8 +84,8 @@ static void stop(lv_display_t *disp)
 static uint32_t frame_crc(void)
 {
     uint32_t h = 2166136261u;
-    int32_t x;
-    int32_t y;
+    int32_t x = 0;
+    int32_t y = 0;
     for (y = 0; y < H; y++) {
         for (x = 0; x < W; x++) {
             h = (h ^ lvgl_gate_test_display_pixel(&g_draw_buf, x, y)) * 16777619u;
@@ -97,8 +97,8 @@ static uint32_t frame_crc(void)
 static int count_not_white(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
     int n = 0;
-    int32_t x;
-    int32_t y;
+    int32_t x = 0;
+    int32_t y = 0;
     for (y = y0; y < y1; y++) {
         for (x = x0; x < x1; x++) {
             n += lvgl_gate_test_display_pixel(&g_draw_buf, x, y) != WHITE ? 1 : 0;
@@ -130,7 +130,7 @@ static void t_draws_a_label_and_a_button(ctest_t *t)
 
 static void t_the_render_is_deterministic(ctest_t *t)
 {
-    uint32_t first;
+    uint32_t first = 0;
     lv_display_t *disp = start();
     CHECK(t, disp != NULL);
     if (disp == NULL) {
@@ -185,9 +185,9 @@ static void cycle(void)
  * measured) stays far below the 512 KiB pool. */
 static void t_everything_deleted_gives_the_memory_back(ctest_t *t)
 {
-    size_t baseline;
-    size_t count;
-    int i;
+    size_t baseline = 0;
+    size_t count = 0;
+    int i = 0;
     lv_display_t *disp = start();
     CHECK(t, disp != NULL);
     if (disp == NULL) {
@@ -214,7 +214,7 @@ static void t_allocation_past_the_pool_fails_cleanly(ctest_t *t)
 {
     void *chunk[16];
     int got = 0;
-    int i;
+    int i = 0;
     lv_display_t *disp = start();
     CHECK(t, disp != NULL);
     if (disp == NULL) {
@@ -243,8 +243,8 @@ static void t_allocation_past_the_pool_fails_cleanly(ctest_t *t)
 static void t_tiny_ttf_refuses_garbage_without_leaking(ctest_t *t)
 {
     static const uint8_t junk[64] = {1, 2, 3};
-    size_t before;
-    lv_font_t *font;
+    size_t before = 0;
+    lv_font_t *font = 0;
     lv_display_t *disp = start();
     CHECK(t, disp != NULL);
     if (disp == NULL) {
@@ -263,10 +263,10 @@ static void t_tiny_ttf_refuses_garbage_without_leaking(ctest_t *t)
 static void t_tiny_ttf_glyphs_and_label_from_memory(ctest_t *t)
 {
     static const uint32_t known[3] = {0x41u, 0x42u, 0x411u};
-    lv_font_glyph_dsc_t dsc;
-    lv_font_t *font;
-    lv_obj_t *label;
-    size_t i;
+    lv_font_glyph_dsc_t dsc = {0};
+    lv_font_t *font = 0;
+    lv_obj_t *label = 0;
+    size_t i = 0;
     lv_display_t *disp = start();
     CHECK(t, disp != NULL);
     if (disp == NULL) {

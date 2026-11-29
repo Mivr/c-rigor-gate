@@ -4,7 +4,7 @@
 
 static void check(ctest_t *t, uint8_t lang, uint16_t id, const i18n_arg_t *a, uint8_t n, const char *want)
 {
-    char out[64];
+    char out[64] = {0};
     CHECK_EQ_I64(t, i18n_format(&cv_catalog, lang, id, a, n, out, sizeof out), 0);
     CHECK_EQ_STR(t, out, want);
 }

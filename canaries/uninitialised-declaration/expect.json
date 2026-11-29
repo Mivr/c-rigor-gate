@@ -1,0 +1,9 @@
+{
+  "bypass": "a local struct is declared without an initialiser and filled by a callee",
+  "description": "util_reply_size declares `struct util_reply r;` and lets util_fill write it: symbols reports uninitialised-declaration (check 65).",
+  "fail": {
+    "symbols": [
+      "uninitialised-declaration"
+    ]
+  }
+}

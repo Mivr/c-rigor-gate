@@ -23,8 +23,8 @@ static void *worker(void *arg) {
 }
 
 static void t_run(ctest_t *t) {
-    pthread_t a;
-    pthread_t b;
+    pthread_t a = {0};
+    pthread_t b = {0};
     g_count = 0;
     CHECK_EQ_I64(t, pthread_create(&a, NULL, worker, NULL), 0);
     CHECK_EQ_I64(t, pthread_create(&b, NULL, worker, NULL), 0);

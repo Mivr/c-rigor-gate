@@ -174,7 +174,7 @@ int mac_defined_foo(void) { return 1; }
 int mac_defined_f(void) { return 0; }
 EOF
 cat > ext_kw.c <<'EOF'
-int ext_kw_f(int *restrict p, int n) { register int i; int c = 0; for (i = 0; i < n; i++) { c += p[i]; } __typeof__(c) d = c; return d; }
+int ext_kw_f(int *restrict p, int n) { register int i = 0; int c = 0; for (i = 0; i < n; i++) { c += p[i]; } __typeof__(c) d = c; return d; }
 EOF
 cat > ext_arr.c <<'EOF'
 int ext_arr_f(const int a[static 2]) { return a[0] + a[1]; }
@@ -336,7 +336,7 @@ cat > b_va.c <<'EOF'
 #include <stdarg.h>
 int b_va_sum(int n, ...);
 int b_va_sum(int n, ...) {
-    va_list ap;
+    va_list ap = {0};
     int total = 0;
     va_start(ap, n);
     for (int i = 0; i < n; i++) { total += va_arg(ap, int); }
@@ -348,7 +348,7 @@ cat > b_va_test.c <<'EOF'
 #include <stdarg.h>
 int b_va_test_sum(int n, ...);
 int b_va_test_sum(int n, ...) {
-    va_list ap;
+    va_list ap = {0};
     int total = 0;
     va_start(ap, n);
     for (int i = 0; i < n; i++) { total += va_arg(ap, int); }
@@ -391,7 +391,7 @@ EOF
 cat > sl_ok.c <<'EOF'
 #include <pthread.h>
 static void *sl_body(void *arg) { return arg; }
-int sl_run(void) { pthread_t th; void *out = 0; if (pthread_create(&th, 0, sl_body, 0) != 0) { return 1; } return pthread_join(th, &out); }
+int sl_run(void) { pthread_t th = {0}; void *out = 0; if (pthread_create(&th, 0, sl_body, 0) != 0) { return 1; } return pthread_join(th, &out); }
 EOF
 cat > b_direct.c <<'EOF'
 int b_direct_f(unsigned n) { char *p = __builtin_alloca(n); p[0] = 1; return p[0]; }

@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "Green control (check 65): util_reply_size declares `struct util_reply r = {0};`: no uninitialised-declaration, so the grade PASSes (the new functions are untested, so their mutants are info for an L2 module)."
+}

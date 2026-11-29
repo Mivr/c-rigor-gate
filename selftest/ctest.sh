@@ -265,7 +265,7 @@ static void t_many_files(ctest_t *t) {
     static char name[32];
     CHECK(t, 1);
     for (int f = 0; f < 16; f++) {
-        int fd;
+        int fd = 0;
         (void)snprintf(name, sizeof name, "many%d", f);
         fd = open_in_tmp(name);
         for (int i = 0; fd >= 0 && i < 60; i++) {
@@ -298,7 +298,7 @@ static void t_nofile(ctest_t *t) {
 }
 
 static void t_core_and_cpu(ctest_t *t) {
-    char b[64];
+    char b[64] = {0};
     FILE *f = fopen("/proc/self/limits", "r");
     int core_ok = 0, cpu_ok = 0;
     CHECK(t, f != NULL);
@@ -314,8 +314,8 @@ static void t_core_and_cpu(ctest_t *t) {
 static void t_scratch_is_private_and_empty(ctest_t *t) {
     const char *d = getenv("TMPDIR");
     static char cmd[600];
-    FILE *p;
-    char line[16];
+    FILE *p = 0;
+    char line[16] = {0};
     CHECK(t, d != NULL && strstr(d, "/ctest.") != NULL);
     (void)snprintf(cmd, sizeof cmd, "ls -A '%s' | wc -l", d);
     p = popen(cmd, "r");

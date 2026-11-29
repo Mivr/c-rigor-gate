@@ -116,6 +116,7 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 | `third-party-lifetime-call` | a module without `owns_ui_objects` references a lifetime-ending export of a vendored library (check 59; field `symbol`; below) |
 | `third-party-pointer-stored` | a module without `owns_ui_objects` keeps a name of a vendored library's heap object type in a struct or union member, a file-scope object or a typedef (check 59; fields `symbol`, `storage`, `file`, `line`) |
 | `stack-address-escape` | a function returns, stores outside its own frame, or passes to a vendored library's registration function the address of an automatic object (check 64; fields `site` = `return`/`store`/`call`, `callee`, `file`, `line`; below) |
+| `uninitialised-declaration` | a function declares an automatic object without an initialiser (check 65; fields `variable`, `file`, `line`; below) |
 | `ram-over-budget` / `ram-unbudgeted` | a binary links more writable bytes than its `ram-budget.toml` entry, or has no entry (T089; below) |
 
 ### Who may end a library object's life (check 59)
@@ -159,6 +160,21 @@ the san-mode use-after-return detection is the dynamic backstop. A value copied 
 holding the address returned by value, a branch that assigns an address to a pointer that is later overwritten on the
 other branch, a typedef'd or macro-built declaration the scanner reads as an expression, and a left side written as
 `a = b = &x` are not seen. Both operands of a conditional count (`return c ? &x : q`).
+
+### Every automatic object is initialised where it is declared (check 65)
+`symbols` reports `uninitialised-declaration` for every local variable declared without `=` (MEM-09, UB-04, MEM-10; CERT
+EXP33-C, CWE-457, CWE-908). Arrays and structs are written `= {0}` or with a designated initialiser, which also zeroes the
+padding of an object initialised as a whole. The fact is the `uninit` key of a unit (`cscan.EscapeTracker`, the same
+function-body reader as check 64, from the token stream of the preprocessed product text). A declaration counts when its
+statement ends in `;` inside a function body, is not `static`, `extern` or a `typedef`, is not a function prototype, and
+not a bare `struct T;` tag. Parameters, `for` headers and the members of a struct, union or enum defined inside a function
+are not declarations of automatic objects. The check applies to every module, tests and fuzzers included; there is no level.
+Canaries `uninitialised-declaration`, control `initialised-declaration`; unit tests `gate/tests/test_uninit.py`.
+What it does not show: a zero that should have been computed is still a logic error; a variable declared in a `for`
+header (`for (int i; ...)`), the declarators after a braced initialiser in one statement (`int a[2] = {0}, b;`) and a
+declaration the scanner reads as an expression are not seen; the hardened release zero-init and the msan mode stay as the
+backstop. The pool half of the issue (slots cleared on acquire and release by a pool runtime) is not done here: the
+repository has no pool runtime for products to use.
 
 ### System libraries (T095)
 `c_library(..., system_libs = ["pthread"])` is the only way for a product to link a sysroot library (a

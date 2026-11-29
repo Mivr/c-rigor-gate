@@ -250,6 +250,8 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `results-fd` | test inherits the results fd | `tests-release`: test-not-pass; `tests-san`: test-not-pass; `witness-tests`: witness-test-not-pass | mutants, mutants-witness |
 | `sanitize-guard` | sanitizer-only code | `suppressions`: forbidden-pattern | none |
 | `skipped-test` | skipped test | `tests-release`: no-assertions, test-not-pass; `tests-san`: no-assertions, test-not-pass; `witness-tests`: no-assertions, witness-test-not-pass | mutants, mutants-witness |
+| `uninitialised-declaration` | a function declares a local struct without an initialiser and lets a callee fill it (check 65, MEM-09) | `symbols`: uninitialised-declaration | later gates |
+| `initialised-declaration` (control) | check 65: the same function declares `struct util_reply r = {0};` | none: PASS | none |
 | `stack-address-escape` | a function stores the address of its local array through a pointer parameter (check 64, MEM-06) | `symbols`: stack-address-escape | later gates |
 | `stack-address-read` (control) | check 64: a function passes `&local` to a callee that only reads it | none: PASS | none |
 | `struct-return-untested` | a struct-returning function that is only called, never checked | `mutants`: survived-mutant; `witness-tests`: witness-build-failed | mutants-witness |
@@ -364,7 +366,7 @@ test fails in msan; no threaded test exists in the base product, so `tests-tsan`
 
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
-| `uninit-read` | a branch decided by a struct field nobody wrote (read in another unit, so the compiler cannot fold it) | `tests-msan`: no-assertions, test-not-pass | none |
+| `uninit-read` | a branch decided by a field of a heap struct nobody wrote (read in another unit, so the compiler cannot fold it; a local one is check 65's `uninitialised-declaration`) | `tests-msan`: no-assertions, test-not-pass | none |
 | `threads-undeclared` | a test that calls `pthread_create` without `threads = True` (so it has no tsan result) | `symbols`: threads-undeclared | none |
 | `msan-guarded-code` | code under `__has_feature(memory_sanitizer)` behind a product macro | `mode-divergence`: mode-divergent-code | none |
 | `threads-through-library` | the library calls `pthread_create`, the test only calls the library; no declaration | `symbols`: threads-undeclared | none |

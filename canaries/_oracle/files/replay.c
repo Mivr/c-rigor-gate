@@ -48,7 +48,7 @@ static void tick(unsigned long t, pad_t *pad, long adv_ms) {
 }
 
 static int has_op(const char *line, const char *op) {
-    char needle[48];
+    char needle[48] = {0};
     (void)snprintf(needle, sizeof needle, "\"op\":\"%s\"", op);
     return strstr(line, needle) != NULL;
 }
@@ -78,7 +78,7 @@ static void step(const char *line, pad_t *pad) {
 }
 
 int main(void) {
-    char line[LINE_MAX_BYTES];
+    char line[LINE_MAX_BYTES] = {0};
     pad_t pad = {0, 0, 0L};
     while (fgets(line, (int)sizeof line, stdin) != NULL) {
         if (strchr(line, '\n') == NULL) {

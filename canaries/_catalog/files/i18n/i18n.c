@@ -20,7 +20,7 @@ static int put(char *out, size_t cap, size_t *len, char ch)
 
 static int put_int(char *out, size_t cap, size_t *len, int64_t v)
 {
-    char digits[24];
+    char digits[24] = {0};
     size_t n = 0;
     uint64_t mag = v < 0 ? (uint64_t)0 - (uint64_t)v : (uint64_t)v;
     do {

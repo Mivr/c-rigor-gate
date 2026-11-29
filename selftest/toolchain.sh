@@ -222,7 +222,7 @@ struct box { int a[4]; int b; };
 
 /* An index that is one past a fixed array inside a struct: written through, it lands in the neighbour. */
 __attribute__((noinline)) static void t_overrun(ctest_t *t) {
-    struct box s;
+    struct box s = {0};
     s.b = 0;
     memset(s.a, 0, sizeof s.a);
     s.a[g_idx] = 7;
@@ -230,16 +230,16 @@ __attribute__((noinline)) static void t_overrun(ctest_t *t) {
 }
 
 __attribute__((noinline)) static void dirty(void) {
-    unsigned char junk[256];
-    size_t i;
+    unsigned char junk[256] = {0};
+    size_t i = 0;
     for (i = 0; i < sizeof junk; i++) { junk[i] = 0xA5; }
     __asm__ volatile("" : : "r"(junk) : "memory");
 }
 __attribute__((noinline)) static void leave(unsigned char *p) { __asm__ volatile("" : : "r"(p) : "memory"); }
 __attribute__((noinline)) static long sum_uninit(void) {
-    unsigned char buf[256];
+    unsigned char buf[256] = {0};
     long s = 0;
-    size_t i;
+    size_t i = 0;
     leave(buf);
     for (i = 0; i < sizeof buf; i++) { s += buf[i]; }
     return s;

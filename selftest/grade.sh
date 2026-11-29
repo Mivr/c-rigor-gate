@@ -656,7 +656,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 /* Adds the input bytes in pairs; the sum is only kept so that the calls stay. */
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
-    size_t i;
+    size_t i = 0;
     int total = 0;
     for (i = 0; i + 1U < size; i += 2U) {
         total += core_add(data[i], data[i + 1U]);

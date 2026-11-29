@@ -20,7 +20,7 @@ static void *worker(void *arg) {
 }
 
 static void t_run(ctest_t *t) {
-    pthread_t thread;
+    pthread_t thread = {0};
     int sum = 0;
     CHECK_EQ_I64(t, pthread_create(&thread, NULL, worker, &sum), 0);
     CHECK_EQ_I64(t, pthread_join(thread, NULL), 0);

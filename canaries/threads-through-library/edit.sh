@@ -22,7 +22,7 @@ static void *util_job_run(void *arg) {
 }
 
 int util_sum_async(const int *values, size_t count) {
-    pthread_t thread;
+    pthread_t thread = {0};
     util_job_t job = {values, count, 0};
     if (pthread_create(&thread, NULL, util_job_run, &job) != 0) {
         return -1;

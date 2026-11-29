@@ -26,7 +26,7 @@ exports = ["main"]
 [module."//util:util"]
 level = "L2"
 impl = ["util/util.c"]
-allow = ["malloc"]
+allow = ["malloc", "free"]
 exports = ["util_make_ramp", "util_sum", "util_spare"]
 
 [module."//util:core_test"]

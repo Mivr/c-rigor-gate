@@ -645,8 +645,26 @@ class EscapeTracker:
 
     def analyse(self):
         scope = FunctionScope(self.params)
-        for statement in split_statements(merge_puncts(self.body)):
+        for statement in split_statements(without_aggregate_bodies(merge_puncts(self.body))):
             self.found.update(scope.statement(statement))
+
+
+def without_aggregate_bodies(items):
+    """The tokens with the `{ ... }` of a `struct`, `union` or `enum` definition inside a function removed: its members are
+    not declarations of the function's automatic objects."""
+    kept, depth = [], 0
+    for index, (text, where) in enumerate(items):
+        if depth == 0 and text == "{":
+            head = [t for t, _w in items[max(0, index - 2):index]]
+            if (head[-1:] and head[-1] in ("struct", "union", "enum")) or \
+                    (len(head) == 2 and head[0] in ("struct", "union", "enum") and _IDENT.fullmatch(head[1])):
+                depth = 1
+                continue
+        elif depth:
+            depth += (text == "{") - (text == "}")
+            continue
+        kept.append((text, where))
+    return kept
 
 
 def split_statements(items):
@@ -701,7 +719,7 @@ class FunctionScope:
         if "(" in words:
             names = [i for i in names if words[i - 1] in ("(", "*")][:1]
         if not names:
-            return
+            return None
         position = names[-1]
         name = words[position]
         after = words[position + 1:]
@@ -715,6 +733,7 @@ class FunctionScope:
             kind = "plain"
         self.kinds[name] = kind
         self.derived.discard(name)
+        return name
 
     def is_declaration(self, texts):
         cut = _top_equals(texts)
@@ -731,7 +750,8 @@ class FunctionScope:
                    for a, b, c in zip(words, words[1:], words[2:])) and "->" not in words and "." not in words
 
     def statement(self, items):
-        if items[-1][0] == ";":
+        ended = items[-1][0] == ";"
+        if ended:
             items = items[:-1]
         if not items:
             return set()
@@ -742,20 +762,32 @@ class FunctionScope:
             if self.tainted(texts[1:]):
                 found.add(("return",) + where)
         elif self.is_declaration(texts):
-            found.update(self.declaration(items, texts))
+            found.update(self.declaration(items, texts, ended))
         else:
             found.update(self.assignment(items, texts))
         found.update(self.calls(items, texts))
         return found
 
-    def declaration(self, items, texts):
+    def declaration(self, items, texts, ended):
+        found = []
         for chunk in split_top(texts, ","):
-            self.declare(chunk)
+            name = self.declare(chunk)
             cut = _top_equals(chunk)
+            if name and self.is_uninitialised(chunk, name, cut, ended):
+                found.append(("uninit " + name,) + items[0][1])
             names = [t for t in chunk[:cut] if t in self.kinds] if cut is not None else []
             if cut is not None and names and self.kinds[names[-1]] == "pointer" and self.tainted(chunk[cut + 1:]):
                 self.derived.add(names[-1])
-        return ()
+        return found
+
+    def is_uninitialised(self, chunk, name, cut, ended):
+        """A declaration of an automatic object with no initialiser (check 65)."""
+        if cut is not None or not ended or self.kinds[name] == "static" or "typedef" in chunk:
+            return False
+        if chunk[0] in ("struct", "union", "enum") and len(chunk) == 2:
+            return False
+        prototype = chunk[-1] == ")" and not (len(chunk) > 2 and "(" in chunk and chunk[chunk.index("(") + 1] == "*")
+        return not prototype
 
     def assignment(self, items, texts):
         cut = _top_equals(texts)
@@ -1065,8 +1097,11 @@ class Collector:
         }
         if self.stores.found:
             document["stored"] = [{"name": a, "file": f, "line": n} for a, f, n in sorted(self.stores.found)]
-        if self.escapes.found:
-            document["escapes"] = [{"name": a, "file": f, "line": n} for a, f, n in sorted(self.escapes.found)]
+        escapes = {e for e in self.escapes.found if not e[0].startswith("uninit ")}
+        if escapes:
+            document["escapes"] = [{"name": a, "file": f, "line": n} for a, f, n in sorted(escapes)]
+        if len(escapes) != len(self.escapes.found):
+            document["uninit"] = [{"name": a[7:], "file": f, "line": n} for a, f, n in sorted(self.escapes.found - escapes)]
         calls = self.libc_calls()
         if calls:
             document["libc_calls"] = [{"name": a, "file": f, "line": n} for a, f, n in calls]

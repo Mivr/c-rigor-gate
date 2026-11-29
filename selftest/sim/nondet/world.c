@@ -5,7 +5,7 @@
 
 /* Deliberate bug: a real clock leaks into the trace (a port the world exposes reads the host). */
 static uint64_t host_clock(uint64_t virtual_ms) {
-    struct timespec ts;
+    struct timespec ts = {0};
     if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) {
         return virtual_ms;
     }

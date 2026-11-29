@@ -349,7 +349,7 @@ static void note(int *log, int v)
 
 int record(int v)
 {
-    int log; /* T051: not `= 0`: a dead store is an equivalent mutant that -O2 hides and -O0 shows */
+    int log = v; /* T051: not `= 0`: a dead store of a literal is an equivalent mutant that -O2 hides and -O0 shows */
     note(&log, v);
     return log;
 }
@@ -472,7 +472,7 @@ cat > uninit.c <<'EOF'
 
 int uninit_slot(int i)
 {
-    int buf[4];
+    int buf[4] = {0};
     for (int k = 0; k < 4; k++) {
         buf[k] = k * 10;
     }
@@ -903,7 +903,7 @@ cat > "$scratch/m/rec.c" <<'EOF'
 
 rec_box_t rec_box(int x, int y)
 {
-    rec_box_t r;
+    rec_box_t r = {0};
     r.a = x;
     r.b = y;
     return r;
@@ -911,7 +911,7 @@ rec_box_t rec_box(int x, int y)
 
 rec_span_t rec_span(int len)
 {
-    rec_span_t r;
+    rec_span_t r = {0};
     r.ptr = 7;
     r.len = len;
     return r;
@@ -919,7 +919,7 @@ rec_span_t rec_span(int len)
 
 rec_span2_t rec_span2(int len)
 {
-    rec_span2_t r;
+    rec_span2_t r = {0};
     r.ptr = 9;
     r.len = len;
     return r;
@@ -927,7 +927,7 @@ rec_span2_t rec_span2(int len)
 
 struct rec_pair rec_pair(int x, int y)
 {
-    struct rec_pair r;
+    struct rec_pair r = {0};
     r.lo = x;
     r.hi = y;
     return r;
@@ -1297,7 +1297,7 @@ typedef struct { int fd; long total; } file_t;
 static long file_sink(void *ctx, const char *p, unsigned long n)
 {
     file_t *f = ctx;
-    long w;
+    long w = 0;
     if (f->total > (1L << 30)) {
         return -1;
     }
@@ -1311,7 +1311,7 @@ static void t_store(ctest_t *t)
     static char buf[10000];
     static char path[512];
     const char *dir = getenv("TMPDIR");
-    file_t f;
+    file_t f = {0};
     (void)snprintf(path, sizeof path, "%s/runaway.dat", dir == NULL ? "/tmp" : dir);
     f.fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
     f.total = 0;
@@ -1455,7 +1455,7 @@ struct job {
 static void *job_run(void *arg)
 {
     struct job *job = arg;
-    int i;
+    int i = 0;
 
     job->sum = 0;
     for (i = 1; i <= job->n; i++) {
@@ -1466,8 +1466,8 @@ static void *job_run(void *arg)
 
 int thread_sum(int n, int *out)
 {
-    pthread_t th;
-    struct job job;
+    pthread_t th = {0};
+    struct job job = {0};
     void *ret = 0;
 
     job.n = n;
