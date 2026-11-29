@@ -693,9 +693,10 @@ class Collector:
             pragma = _PRAGMA.match(raw)
             if system:
                 if not pragma:
+                    vendor = vendor_tail(current, self.vendor) is not None
                     for kind, tok in tokens(raw):
                         self.toolchain.feed(kind, tok, where)
-                        self.note_declared(tok)
+                        self.note_declared(tok, vendor)
                 continue
             if pragma:
                 self.pragmas.add(where + (pragma.group(1).strip(),))
@@ -723,10 +724,11 @@ class Collector:
                 self.stores.feed(kind, tok, where)
             self.depth += (tok == "{") - (tok == "}")
 
-    def note_declared(self, tok):
+    def note_declared(self, tok, vendor=False):
         """A toolchain identifier followed by `(` at file scope names a function the header declares (or a macro-free
-        spelling of one). Bodies are skipped: their calls are not declarations."""
-        if tok == "(" and self.toolchain.depth == 0 and self.sys_prev is not None \
+        spelling of one). Bodies are skipped: their calls are not declarations. A header of a gate-owned third-party
+        library does not count: its functions are judged by the library's own export list, and an inline one has no symbol."""
+        if not vendor and tok == "(" and self.toolchain.depth == 0 and self.sys_prev is not None \
                 and _IDENT.fullmatch(self.sys_prev) and self.sys_prev not in KEYWORDS \
                 and self.sys_prev not in _LABELS:
             self.declared.add(self.sys_prev)

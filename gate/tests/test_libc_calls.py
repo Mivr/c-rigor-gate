@@ -4,7 +4,7 @@ lowers it inline and the object keeps no symbol."""
 from rigor_lib import cscan
 from tests import test_facts
 from tests.helpers import TempDirTestCase
-from tests.test_cscan import ROOT, mark
+from tests.test_cscan import LVGL_H, ROOT, VENDOR, mark
 from tests.test_facts import CTEST, GLOBAL, facts, unit
 
 STDLIB = (mark("a.c") + mark(ROOT + "/stdlib.h", 1, " 1 3") + "extern int abs(int __x);\n"
@@ -30,6 +30,15 @@ class ScanCalls(TempDirTestCase):
         result = scan(STDLIB + "int f(int x) { return\n abs\n (x); }\n")
         self.assertEqual([c["name"] for c in result["libc_calls"]], ["abs"])
         self.assertNotIn("libc_calls", scan(STDLIB + "int f(int x) { return sizeof(x) + (x); }\n"))
+
+
+class ScanVendor(TempDirTestCase):
+    def test_a_function_a_vendored_library_header_declares_is_not_a_libc_call(self):
+        text = (mark("a.c") + mark(LVGL_H, 1, " 1") + "extern int mbed_conf(int __x);\n" + mark("a.c", 2, " 2")
+                + "int f(int x) { return mbed_conf(x); }\n")
+        collector = cscan.Collector((ROOT,), [VENDOR])
+        collector.scan(text)
+        self.assertNotIn("libc_calls", collector.result())
 
 
 class SymbolsCalls(TempDirTestCase):
