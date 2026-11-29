@@ -18,7 +18,7 @@ FUNCTION_KEYS = ("name", "key", "static", "file", "line", "end_line", "body_line
                  "params", "nesting", "cyclomatic", "statements", "calls", "indirect", "refs")
 # Type facts (T063). Optional so that facts made before them still read; their absence means "untyped": the
 # decision then falls back to the rule that needs no types (structure.py).
-FUNCTION_TYPE_KEYS = ("type", "conversions", "pointer_casts", "unions", "side_effects", "plain_chars")
+FUNCTION_TYPE_KEYS = ("type", "conversions", "pointer_casts", "int_casts", "unions", "side_effects", "plain_chars")
 VENDOR_CALL_KEYS = ("lib", "passes", "opaque")
 CONVERSION_KINDS = ("cast", "union", "copy", "vararg")
 SIDE_EFFECT_KINDS = ("multiple", "condition")
@@ -26,6 +26,7 @@ CHAR_CONTEXTS = ("arithmetic", "comparison", "shift", "index", "conversion")
 NAME_KINDS = ("function", "object", "type", "tag", "enumerator", "member")
 NAME_SCOPES = ("file", "block", "member")
 NAME_LINKAGES = ("external", "internal", "none")
+INT_CAST_KINDS = ("narrowing", "float-to-int", "to-enum", "to-bool", "unknown-int")
 POINTER_CAST_KINDS = ("byte-to-object", "unrelated-object", "function-pointer", "pointer-to-integer",
                       "integer-to-pointer", "unknown-pointer")
 
@@ -50,6 +51,7 @@ class Func:
     type: object = None  # canonical function type of the definition, or None (unknown or absent)
     conversions: object = None   # tuple of Conversion, or None when the facts carry none
     pointer_casts: tuple = ()    # of PointerCast made in the body (T040); absent in older facts = none recorded
+    int_casts: tuple = ()        # of IntCast made in the body (T069); absent in older facts = none recorded
     unions: tuple = ()           # of UnionDecl defined in the body (T041); absent in older facts = none recorded
     side_effects: tuple = ()     # of SideEffect: full expressions of the body that break the rule (T043)
     plain_chars: tuple = ()      # of PlainChar: uses of plain char that depend on its signedness (T048)
@@ -69,6 +71,16 @@ class Conversion:
 @dataclass(frozen=True)
 class PointerCast:
     """An explicit cast of a pointer the language subset forbids outside the cast module (structure_scan)."""
+    file: str
+    line: int
+    kind: str
+    src: str
+    dst: str
+
+
+@dataclass(frozen=True)
+class IntCast:
+    """An explicit cast that can lose a value: narrower integer, float to integer, integer to enum or bool."""
     file: str
     line: int
     kind: str
@@ -131,6 +143,7 @@ class Unit:
     pointer_casts: tuple = ()    # of PointerCast made outside every function
     unions: tuple = ()           # of UnionDecl defined outside every function
     names: tuple = ()            # of NameDecl made anywhere in the unit (T044); absent in older facts = none recorded
+    int_casts: tuple = ()        # of IntCast made outside every function
 
 
 @dataclass(frozen=True)
@@ -238,6 +251,20 @@ def _pointer_casts(path, entries):
     return tuple(found)
 
 
+def _int_casts(path, entries):
+    if entries is None:
+        return ()
+    found = []
+    for entry in _list(path, entries, "int_casts"):
+        _exact(path, entry, ("file", "line", "kind", "from", "to"), "integer cast")
+        if entry["kind"] not in INT_CAST_KINDS:
+            _fail(path, "bad integer cast kind %r" % (entry["kind"],))
+        found.append(IntCast(_text(path, entry["file"], "integer cast file"), _int(path, entry["line"], "line"),
+                             entry["kind"], _text(path, entry["from"], "integer cast from"),
+                             _text(path, entry["to"], "integer cast to")))
+    return tuple(found)
+
+
 def _unions(path, entries):
     if entries is None:
         return ()
@@ -330,6 +357,7 @@ def parse_function(path, entry):
         indirect=_sites(path, entry["indirect"], "indirect"), refs=_refs(path, entry["refs"], "refs"),
         type=_type(path, entry.get("type"), "function type"), conversions=_conversions(path, entry.get("conversions")),
         pointer_casts=_pointer_casts(path, entry.get("pointer_casts")),
+        int_casts=_int_casts(path, entry.get("int_casts")),
         unions=_unions(path, entry.get("unions")), side_effects=_side_effects(path, entry.get("side_effects")),
         plain_chars=_plain_chars(path, entry.get("plain_chars")),
         vendor=vendor)
@@ -343,7 +371,7 @@ def parse_file(path, entry):
 
 def parse_unit(path, unit):
     _optional(path, unit, ("src", "files", "functions", "refs"),
-              ("conversions", "pointer_casts", "unions", "names"), "unit")
+              ("conversions", "pointer_casts", "int_casts", "unions", "names"), "unit")
     files = tuple(parse_file(path, f) for f in _list(path, unit["files"], "files"))
     if len({f.path for f in files}) != len(files):
         _fail(path, "a file listed twice in a unit")
@@ -353,7 +381,7 @@ def parse_unit(path, unit):
     return Unit(src, files, tuple(parse_function(path, f) for f in _list(path, unit["functions"], "functions")),
                 _refs(path, unit["refs"], "refs"), _conversions(path, unit.get("conversions")),
                 _pointer_casts(path, unit.get("pointer_casts")), _unions(path, unit.get("unions")),
-                _names(path, unit.get("names")))
+                _names(path, unit.get("names")), _int_casts(path, unit.get("int_casts")))
 
 
 def parse_structure(path, data):

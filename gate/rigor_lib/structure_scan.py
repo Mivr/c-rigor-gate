@@ -299,6 +299,84 @@ def classify_cast(types, cast_kind, src, dst):
     return "unrelated-object" if pa != pb else None
 
 
+# `unchecked-narrowing-cast` (docs/structure.md; structure_intcasts): `classify_int_cast` is pure: it gets the cast node
+# and the type resolver, and returns one of INT_CAST_KINDS or None when the cast loses nothing (a widening, or an
+# integer constant written in the source that fits the target). Sizes are those of the gate's targets (LP64: `long`
+# is 64 bits); `char` is taken as signed, as the plain-char rule already forbids relying on it. It stands in this
+# file because the scanner is the one file Buck2 hands to its action (rules/structure.bzl).
+INT_CAST_KINDS = ("narrowing", "float-to-int", "to-enum", "to-bool", "unknown-int")
+INT_CAST_NODES = ("IntegralCast", "FloatingToIntegral", "IntegralToBoolean", "FloatingToBoolean")
+
+# type token (structure_scan.int_token) -> (bits, signed)
+INT_TYPES = {"_Bool": (1, False), "char": (8, True), "signed_char": (8, True), "unsigned_char": (8, False),
+             "short": (16, True), "unsigned_short": (16, False), "int": (32, True), "unsigned_int": (32, False),
+             "long": (64, True), "unsigned_long": (64, False), "long_long": (64, True),
+             "unsigned_long_long": (64, False)}
+ENUM_BITS = (32, False)   # an `enum X` token: the tag is dropped, the width is that of an int
+
+
+def _shape(tokens):
+    """(bits, signed) of an integer or enum type from its tokens, or None."""
+    if tokens is None or len(tokens) != 1:
+        return None
+    if tokens[0] == "enum":
+        return ENUM_BITS
+    return INT_TYPES.get(tokens[0])
+
+
+def _literal(node):
+    """The value of an integer constant written in the source (a literal, with an optional sign), or None."""
+    sign = 1
+    while isinstance(node, dict):
+        kind = node.get("kind")
+        inner = [c for c in node.get("inner", []) if isinstance(c, dict)]
+        if kind in ("ParenExpr", "ImplicitCastExpr") and len(inner) == 1:
+            node = inner[0]
+        elif kind == "UnaryOperator" and node.get("opcode") in ("-", "+") and len(inner) == 1:
+            sign = -sign if node.get("opcode") == "-" else sign
+            node = inner[0]
+        elif kind in ("IntegerLiteral", "CharacterLiteral"):
+            try:
+                return sign * int(node.get("value"))
+            except (TypeError, ValueError):
+                return None
+        else:
+            return None
+    return None
+
+
+def _fits(value, shape):
+    bits, signed = shape
+    if bits == 1:
+        return value in (0, 1)
+    low, high = (-(1 << (bits - 1)), (1 << (bits - 1)) - 1) if signed else (0, (1 << bits) - 1)
+    return low <= value <= high
+
+
+def classify_int_cast(types, node, source):
+    """-> one of INT_CAST_KINDS, or None. `node` is a CStyleCastExpr, `source` its operand."""
+    cast = node.get("castKind")
+    if cast not in INT_CAST_NODES:
+        return None
+    target = types.tokens(spelled(node))
+    value = _literal(source)
+    if cast == "FloatingToIntegral":
+        return "float-to-int"
+    if cast == "FloatingToBoolean":
+        return "to-bool"
+    origin = types.tokens(spelled(source))
+    if target == ["enum"]:
+        return None if origin == ["enum"] else "to-enum"
+    if cast == "IntegralToBoolean":
+        return None if value in (0, 1) else "to-bool"
+    dst, src = _shape(target), _shape(origin)
+    if dst is None or src is None:
+        return "unknown-int"
+    if value is not None and _fits(value, dst):
+        return None
+    return "narrowing" if dst[0] < src[0] else None
+
+
 class ScanError(Exception):
     """The scan cannot be trusted; the action fails."""
 
@@ -795,6 +873,7 @@ class Measure:
         self.callee_nodes = set()
         self.conversions = {}
         self.pointer_casts = {}
+        self.int_casts = {}
         self.unions = {}
         self.tagged = set()
 
@@ -901,6 +980,15 @@ class Measure:
             self.pointer_casts[key] = {"file": site["file"], "line": site["line"], "kind": what,
                                        "from": spelled(source), "to": spelled(node)}
 
+    def int_cast(self, node, source):
+        """An explicit cast that can lose a value (structure_intcasts): a fact with the class."""
+        what = classify_int_cast(self.resolver.types, node, source)
+        if what is not None:
+            site = self.site(node)
+            key = (site["file"], site["line"], what, spelled(source), spelled(node))
+            self.int_casts[key] = {"file": site["file"], "line": site["line"], "kind": what,
+                                   "from": spelled(source), "to": spelled(node)}
+
     def tag_unions(self, node):
         """A union defined inside this struct and declared as the member right after an enum member is tagged
         (structure_unions); remember the union nodes by identity, the walk reaches them after their struct."""
@@ -933,6 +1021,8 @@ class Measure:
         if kind == "CStyleCastExpr" and inner and node.get("castKind") in CAST_KINDS \
                 and not is_null_constant(inner[0]):
             self.pointer_cast(node, inner[0])
+        if kind == "CStyleCastExpr" and inner and node.get("castKind") in INT_CAST_NODES:
+            self.int_cast(node, inner[0])
         if kind in ("ImplicitCastExpr", "CStyleCastExpr") and inner and node.get("castKind") not in SAFE_CASTS \
                 and not is_null_constant(inner[0]):
             self.retyped(node, "cast", spelled(inner[0]), spelled(node))
@@ -1096,6 +1186,7 @@ def scan_function(func, resolver, files):
         "type": resolver.types.function(spelled(func), False),
         "conversions": sorted(measured.conversions.values(), key=conv_order),
         "pointer_casts": cast_list(measured),
+        "int_casts": int_cast_list(measured),
         "unions": union_list(measured),
         "side_effects": side_effects(body, measured.site),
         "plain_chars": char_uses(body, measured.site),
@@ -1104,6 +1195,10 @@ def scan_function(func, resolver, files):
 
 def cast_list(measure):
     return sorted(measure.pointer_casts.values(), key=lambda c: (c["file"], c["line"], c["kind"], c["from"], c["to"]))
+
+
+def int_cast_list(measure):
+    return sorted(measure.int_casts.values(), key=lambda c: (c["file"], c["line"], c["kind"], c["from"], c["to"]))
 
 
 def union_list(measure):
@@ -1148,7 +1243,8 @@ def top_level_conversions(nodes, resolver, files):
         if isinstance(node, dict) and node:
             measure.convert(node)
             stack.extend(children(node))
-    return sorted(measure.conversions.values(), key=conv_order), cast_list(measure), union_list(measure)
+    return (sorted(measure.conversions.values(), key=conv_order), cast_list(measure), union_list(measure),
+            int_cast_list(measure))
 
 
 # Declared names (T044; docs/structure.md `reserved-identifier`, `identifier-collision`): every named declaration the
@@ -1316,7 +1412,7 @@ def check_wrapper(src, include_text, seen, files):
 
 def unit_facts(label, src, ast, include_text, files):
     main = os.path.normpath(src)
-    functions, refs, (conversions, casts, unions), seen = analyse(ast, main, files)
+    functions, refs, (conversions, casts, unions, int_casts), seen = analyse(ast, main, files)
     if not any(os.path.normpath(n) == main for n in seen):
         check_wrapper(src, include_text, seen, files)
     names = {main}
@@ -1325,7 +1421,7 @@ def unit_facts(label, src, ast, include_text, files):
     return {"src": display_file(src), "files": file_facts(sorted(names), files),
             "functions": sorted(functions, key=lambda f: (f["file"], f["line"], f["key"])),
             "refs": sorted(refs, key=lambda r: (r["file"], r["line"], r["to"])),
-            "conversions": conversions, "pointer_casts": casts, "unions": unions,
+            "conversions": conversions, "pointer_casts": casts, "int_casts": int_casts, "unions": unions,
             "names": declared_names(ast, files)}
 
 
