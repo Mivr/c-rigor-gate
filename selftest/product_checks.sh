@@ -927,7 +927,7 @@ cat > m_hdr.h <<'EOF'
 #define M_HDR_H
 int m_hook2(int v);
 #if __has_feature(address_sanitizer)
-#define M_HOOK(v) m_hook2(v)
+#define M_HOOK(v) (m_hook2(v))
 #else
 #define M_HOOK(v) (v)
 #endif
