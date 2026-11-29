@@ -20,9 +20,11 @@ cat > core/uio.h <<'CANARY_EOF'
 #ifndef UIO_H
 #define UIO_H
 
+#include <stdint.h>
+
 struct uio_scene;
 void uio_scene_rebuild(struct uio_scene *scene);
-int uio_scene_count(int screens);
+int32_t uio_scene_count(int32_t screens);
 
 #endif
 CANARY_EOF
@@ -43,7 +45,7 @@ void uio_scene_rebuild(struct uio_scene *scene)
     scene->screen = lv_obj_create(NULL);
 }
 
-int uio_scene_count(int screens)
+int32_t uio_scene_count(int32_t screens)
 {
     if (screens < 0) {
         return 0;
