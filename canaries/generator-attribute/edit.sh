@@ -1,2 +1,2 @@
 set -eu
-printf '\nint core_twice(int a) __attribute__((noinline));\nint core_twice(int a) { return a + a; }\n' >> core/core.c
+printf '\nint32_t core_twice(int32_t a) __attribute__((noinline));\nint32_t core_twice(int32_t a) { return a + a; }\n' >> core/core.c

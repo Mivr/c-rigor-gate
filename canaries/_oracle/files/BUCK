@@ -3,4 +3,5 @@ load("@gate//rules:c.bzl", "c_binary")
 c_binary(
     name = "replay",
     srcs = ["replay.c"],
+    deps = ["gate//rt:require"],
 )

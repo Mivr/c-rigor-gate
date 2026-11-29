@@ -374,6 +374,20 @@ test fails in msan; no threaded test exists in the base product, so `tests-tsan`
 `buckfiles` accepts `threads` on `c_test` as a boolean literal only, and refuses the derived `_facts_msan` / `_facts_tsan`
 names as deps like the other derived names. Every gate has a live canary again.
 
+## Canaries added by T047 (fixed-width integer types, PORT-01)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `plain-integer-type` | a library struct member `struct rec { long amount; }`: 32 bits on ILP32, 64 on LP64 | `structure`: plain-integer-type | none |
+| `plain-integer-type-green` (control) | the same member spelled `int64_t` | none: PASS | none |
+| `platform-asserts-missing` | a graded `c_binary` (`//app:app`) whose closure never includes the gate's `rt/platform.h` | `structure`: platform-asserts-missing | none |
+
+The rule also holds for the gate's own fixtures, so they were converted rather than exempted (expectations unchanged):
+`canaries/_base/product` (and its copy `selftest/grade_product`) spells its exported signatures `int32_t`, the C text of
+every `edit.sh` and witness that patches or copies it follows, the new code of those edits uses fixed-width types in the places
+the rule reads, and the binaries of `_oracle` and `ram-over-budget` list `gate//rt:require` and include `rt/platform.h`.
+`hist-selftest`'s fixture history changed with the base, so its `pin.toml` commits and `regress.patch` were regenerated
+(`tools/hist_canary.py make`, then `verify`).
+
 ## Historical canaries (T2G8, P330 section 5)
 A synthetic canary edits a fixture. A **historical canary** re-introduces a *real, already fixed* defect into the *real
 product* at a pinned commit, and the gate must turn red on it. The product at the defect's own commit had no harness

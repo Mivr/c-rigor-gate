@@ -4,8 +4,8 @@ grep -q 'deps = \["gate//third_party/lvgl:lvgl"\]' core/BUCK
 cat >> core/core.c <<'CANARY_EOF'
 
 #include "lvgl.h"
-int core_drop(lv_obj_t *obj, int keep);
-int core_drop(lv_obj_t *obj, int keep)
+int32_t core_drop(lv_obj_t *obj, int32_t keep);
+int32_t core_drop(lv_obj_t *obj, int32_t keep)
 {
     if (keep > 0) {
         return 1;

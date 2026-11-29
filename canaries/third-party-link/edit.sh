@@ -43,11 +43,11 @@ static void t_len(ctest_t *t)
 
 CTEST_SUITE("tpw", { "len", t_len })
 EOF
-printf '#ifndef TPM_H\n#define TPM_H\nint tpm_clamp(int x);\nint tpm_double(int x);\n#endif\n' > core/tpm.h
+printf '#ifndef TPM_H\n#define TPM_H\n#include <stdint.h>\nint32_t tpm_clamp(int32_t x);\nint32_t tpm_double(int32_t x);\n#endif\n' > core/tpm.h
 cat > core/tpm.c <<'EOF'
 #include "tpm.h"
 
-int tpm_clamp(int x)
+int32_t tpm_clamp(int32_t x)
 {
     if (x > 100) {
         return 100;
@@ -55,7 +55,7 @@ int tpm_clamp(int x)
     return x;
 }
 
-int tpm_double(int x)
+int32_t tpm_double(int32_t x)
 {
     return x + x;
 }

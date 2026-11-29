@@ -270,7 +270,7 @@ mkdir -p "$work/ta-inputs-none"
 cp "$work/ta-inputs/product.toml" "$work/ta-inputs/policy.toml" "$work/ta-inputs/expected-tests.json" "$work/ta-inputs-none/"
 
 ta_pos() {  # ta_pos <body lines>: appends core_pos to core/core.c
-  printf '\nint core_pos(int value) {\n%s\n}\n' "$1" >> core/core.c
+  printf '\nint32_t core_pos(int32_t value) {\n%s\n}\n' "$1" >> core/core.c
 }
 ta_head() {  # ta_head <name> <core_pos body> [sign-stub]: the header, the new test and the stub; sets $ta_<name>
   local name="$1" body="$2" sign="${3:-}"
@@ -278,15 +278,15 @@ ta_head() {  # ta_head <name> <core_pos body> [sign-stub]: the header, the new t
   git -C "$repo" clean -q -fdx
   (
     cd "$repo" || exit 1
-    sed -i 's|^int core_sign(int value);$|&\nint core_pos(int value);|' core/core.h
+    sed -i 's|^int32_t core_sign(int32_t value);$|&\nint32_t core_pos(int32_t value);|' core/core.h
     ta_pos "$body"
     if [ "$sign" = sign-stub ]; then
-      sed -i '/^int core_sign(int value) {$/,/^}$/c\int core_sign(int value) {\n    (void)value;\n    return -12345;\n}' core/core.c
+      sed -i '/^int32_t core_sign(int32_t value) {$/,/^}$/c\int32_t core_sign(int32_t value) {\n    (void)value;\n    return -12345;\n}' core/core.c
       grep -q 'return -12345;' core/core.c || exit 1
     fi
     sed -i 's|^#include "core.h"$|#include <string.h>\n\n&|' core/core_test.c
     sed -i 's|^CTEST_SUITE("core", { "add", t_add }, { "sign", t_sign })$|/* strcmp("a", "c"): -2 in release (C library), -1 in san (ASan interceptor). */\nstatic int order_ac(void) {\n    char a[2] = {(char)core_add(97, 0), 0};\n    char c[2] = {(char)core_add(99, 0), 0};\n    return strcmp(a, c);\n}\n\nstatic void t_pos(ctest_t *t) {\n    CHECK_EQ_I64(t, core_pos(1), 1);\n    CHECK_EQ_I64(t, core_pos(9), 1);\n    CHECK_EQ_I64(t, core_pos(0), 0);\n    CHECK_EQ_I64(t, core_pos(-7), 0);\n    CHECK_EQ_I64(t, core_pos(order_ac()), 0);\n}\n\nCTEST_SUITE("core", { "add", t_add }, { "pos", t_pos }, { "sign", t_sign })|' core/core_test.c
-    grep -q '{ "pos", t_pos }' core/core_test.c && grep -q 'int core_pos(int value);' core/core.h || exit 1
+    grep -q '{ "pos", t_pos }' core/core_test.c && grep -q 'int32_t core_pos(int32_t value);' core/core.h || exit 1
   ) || fail "ta_head $name: the edit did not apply"
   git -C "$repo" add -A
   git -C "$repo" commit -q -m "ta-$name"

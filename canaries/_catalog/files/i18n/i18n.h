@@ -22,7 +22,7 @@ typedef struct {
 } i18n_catalog_t;
 
 /* 0 and the text in out (NUL terminated, cap bytes at most), or -1. */
-int i18n_format(const i18n_catalog_t *c, uint8_t lang, uint16_t msgid, const i18n_arg_t *a, uint8_t n,
+int32_t i18n_format(const i18n_catalog_t *c, uint8_t lang, uint16_t msgid, const i18n_arg_t *a, uint8_t n,
                 char *out, size_t cap);
 
 const char *i18n_text(const i18n_catalog_t *c, uint8_t lang, uint16_t msgid);

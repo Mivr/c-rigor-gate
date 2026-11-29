@@ -4,8 +4,8 @@ cat >> util/util.c <<'CANARY_EOF'
 struct util_ctx {
     char *buf;
 };
-int util_stash(struct util_ctx *ctx, int extra);
-int util_stash(struct util_ctx *ctx, int extra)
+int32_t util_stash(struct util_ctx *ctx, int32_t extra);
+int32_t util_stash(struct util_ctx *ctx, int32_t extra)
 {
     char local_buf[8];
     local_buf[0] = 0;

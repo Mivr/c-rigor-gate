@@ -19,21 +19,23 @@ cat > chain/chain.h <<'EOF'
 #ifndef CHAIN_H
 #define CHAIN_H
 
+#include <stdint.h>
+
 typedef struct chain_node {
     const struct chain_node *next;
     const int *value;
 } chain_node;
 
-const chain_node *chain_nth(const chain_node *head, unsigned n);
+const chain_node *chain_nth(const chain_node *head, uint32_t n);
 const chain_node *chain_last(const chain_node *head);
-const chain_node *chain_skip(const chain_node *head, unsigned n);
+const chain_node *chain_skip(const chain_node *head, uint32_t n);
 
 #endif
 EOF
 cat > chain/chain.c <<'EOF'
 #include "chain.h"
 
-const chain_node *chain_nth(const chain_node *head, unsigned n) {
+const chain_node *chain_nth(const chain_node *head, uint32_t n) {
     while (n > 0 && head != 0) {
         head = head->next;
         n--;
@@ -41,7 +43,7 @@ const chain_node *chain_nth(const chain_node *head, unsigned n) {
     return head;
 }
 
-const chain_node *chain_skip(const chain_node *head, unsigned n) {
+const chain_node *chain_skip(const chain_node *head, uint32_t n) {
     unsigned left = n;
     while (left != 0 && head != 0) {
         head = head->next;
