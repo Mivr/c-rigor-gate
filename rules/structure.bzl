@@ -65,6 +65,14 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     prefix = _compile_prefix(ctx, ctx.attrs.headers, toolchain)
     label = _label_text(ctx.attrs.module.label, ctx.attrs.facts_name)
     package = ctx.attrs.module.label.package
+    # The gate's own header trees (`gate//rt:require`, which holds `rt/platform.h`, and ctest): a file read from them is
+    # the gate's, not the product's, also when the gate is the root cell (T047; the same computed markers as facts.bzl).
+    require = ctx.attrs._require.label
+    ctest = ctx.attrs._ctest.label
+    gate_markers = [
+        "/{}/{}/__{}__/".format(require.cell, require.package, require.name),
+        "/{}/{}/__{}__/".format(ctest.cell, ctest.package, ctest.name),
+    ]
     units = []
     for src in srcs:
         out = ctx.actions.declare_output("unit/{}.json".format(src.short_path))
@@ -81,6 +89,10 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
                 ctx.attrs._roots[RunInfo],
                 "--vendor-marker",
                 "/art/{}/third_party/".format(ctx.attrs._ctest.label.cell),
+                "--gate-marker",
+                gate_markers[0],
+                "--gate-marker",
+                gate_markers[1],
                 "--cscan",
                 ctx.attrs._cscan,
                 "--",

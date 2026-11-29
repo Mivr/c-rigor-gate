@@ -197,7 +197,8 @@ not in the repository. Reference time: `TLS_PEER_TIME_VALID` = 1798761600 = 2027
 | `chain.*.pem` | tls.test.invalid (ECDSA); `chain.crt.pem` holds the leaf then the intermediate | c-rigor-gate TLS test intermediate CA (throwaway), issued by the root CA, 2020-01-01 to 2126-01-01, pathlen 0 | 2026-01-01 to 2126-01-01 | none (the peer sends the intermediate) |
 
 `*.crt.pem` is the certificate (chain), `*.key.pem` the PKCS#8 private key under a "THROWAWAY TEST KEY" comment
-line. Time values for tests (pinned with `mbedtls_platform_set_time`; the client library's time is 0 until set,
+line. That comment is the gate's declared test-key marker (#215, `docs/gate.md` "Secrets"): the `private-key`
+pattern accepts a BEGIN line only with the marker on the line directly above it, so a new test key keeps this layout. Time values for tests (pinned with `mbedtls_platform_set_time`; the client library's time is 0 until set,
 so every certificate is "not yet valid" without it): `TLS_PEER_TIME_VALID` (2027-01-01: valid identities in
 window, expired and not-yet-valid out), `TLS_PEER_TIME_EXPIRED_WINDOW` (2020-07-01 = 1593561600: the expired
 identity is valid), `TLS_PEER_TIME_FUTURE_WINDOW` (2110-01-01 = 4417977600: the not-yet-valid identity is valid).

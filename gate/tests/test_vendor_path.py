@@ -18,7 +18,7 @@ WORK = cscan.OutputRoot("v2", "/work/tree")   # the project root of these paths:
 
 
 def collectors(markers, root=None):
-    return [cscan.Collector([], markers, (), root), structure_scan.Files([], markers, root)]
+    return [cscan.Collector([], markers, (), root), structure_scan.Files([], markers, output_root=root)]
 
 
 class VendorPathTest(unittest.TestCase):
@@ -61,7 +61,7 @@ class VendorPathTest(unittest.TestCase):
         self.assertIsNone(files.vendor_lib("buck-out/v2/art/gate/third_party/"))
 
     def test_the_two_scanners_decide_alike(self):
-        files = structure_scan.Files([], [PRODUCT_MARKER], WORK)
+        files = structure_scan.Files([], [PRODUCT_MARKER], output_root=WORK)
         for path in (REAL, SPOOF, SPOOF_HEADERS, "/w/" + REAL, "/work/tree/" + REAL, "x.h",
                      "buck-out/v2/art/gate/third_party/"):
             self.assertEqual(cscan.vendor_tail(path, [PRODUCT_MARKER], WORK), files.vendor_tail(path), path)

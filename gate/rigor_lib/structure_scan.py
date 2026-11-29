@@ -350,15 +350,23 @@ class Files:
     (`/art/<gate cell>/third_party/`). Code in either is not the product's. `output_root` is that root
     (`cscan.OutputRoot`, from the action's `--out`); `cscan` the scanner module that holds the walk."""
 
-    def __init__(self, system_roots, vendor_markers=(), output_root=None, cscan=None):
+    def __init__(self, system_roots, vendor_markers=(), gate_markers=(), output_root=None, cscan=None):
         self.roots = [os.path.normpath(root) + "/" for root in system_roots]
         self.vendor = list(vendor_markers)
+        self.gate = [marker for marker in gate_markers if marker]
         self.cscan = load_cscan() if cscan is None else cscan
         self.output_root = self.cscan.OutputRoot() if output_root is None else output_root
         self.cache = {}
 
     def vendor_tail(self, name):
         return self.cscan.vendor_tail(name, self.vendor, self.output_root)
+
+    def is_gate(self, name):
+        """True when the compiler read `name` from the gate's own header trees (T047): a cell other than the product's,
+        or (the gate being the root cell) a tree that starts, right after the output kind, with a `--gate-marker`
+        (`/<cell>/<package>/__<name>__/`). Never decided by the file name: `cscan.is_gate_path` under the action's real
+        output root (#317), the one walk."""
+        return self.cscan.is_gate_path(name, self.gate, self.output_root)
 
     def is_system(self, name):
         if name.startswith("<"):
@@ -1200,6 +1208,74 @@ def declared_names(ast, files):
     return sorted(found.values(), key=lambda e: (e["file"], e["line"], e["name"], e["kind"]))
 
 
+# Declared integer types (T047; docs/structure.md `plain-integer-type`): the type as the product spelled it (clang's
+# `qualType`, typedefs not resolved) of every struct or union member, file-scope object, parameter and return type of an
+# external function, and typedef the product's own text declares. Gate-owned headers are not the product's.
+def type_text(node):
+    kind = node.get("type")
+    return kind.get("qualType") if isinstance(kind, dict) and isinstance(kind.get("qualType"), str) else None
+
+
+def return_text(text):
+    """The return type of a function type `RET (PARAMS)`; None when it returns a pointer to function or array."""
+    before, _, after = text.partition("(")
+    head = before.strip()
+    return None if after.lstrip().startswith("*") or not head else head
+
+
+def product_place(child, files):
+    place = child.get("_loc")
+    if place is None or place.expansion is None or place.expansion[1] is None:
+        return None
+    if files.is_system(place.expansion[0]) or files.is_gate(place.expansion[0]):
+        return None
+    return display_file(place.expansion[0]), place.expansion[1]
+
+
+def type_entries(child, scope):
+    """The (name, where, type) triples one declaration contributes."""
+    kind, text = child.get("kind"), type_text(child)
+    if text is None:
+        return []
+    if kind == "FieldDecl":
+        return [(child.get("name") or "", "member", text)]
+    if kind == "TypedefDecl":
+        return [(child.get("name") or "", "typedef", text)]
+    if kind == "VarDecl" and scope == "file":
+        return [(child["name"], "object", text)]
+    if kind == "FunctionDecl" and scope == "file" and name_linkage(child, scope) == "external":
+        name = child.get("name") or ""
+        entries = [(name, "return", return_text(text))] if return_text(text) else []
+        params = [c for c in children(child) if c.get("kind") == "ParmVarDecl" and type_text(c)]
+        return entries + [("%s#param%d" % (name, i + 1), "param", type_text(c)) for i, c in enumerate(params)]
+    return []
+
+
+def declared_types(ast, files):
+    """-> sorted list of {"file", "line", "name", "where", "type"}; ParmVarDecl children are read with their function."""
+    found = {}
+    stack = [(ast, "file")]
+    while stack:
+        node, scope = stack.pop()
+        for child in children(node):
+            here = name_scope(node, child, scope)
+            stack.append((child, here))
+            if child.get("isImplicit") or child.get("kind") == "ParmVarDecl":
+                continue
+            place = product_place(child, files)
+            if place is None or not (child.get("name") or child.get("kind") == "FieldDecl"):
+                continue
+            for name, where, text in type_entries(child, here):
+                entry = {"file": place[0], "line": place[1], "name": name, "where": where, "type": text}
+                found[tuple(sorted(entry.items()))] = entry
+    return sorted(found.values(), key=lambda e: (e["file"], e["line"], e["name"], e["where"]))
+
+
+def gate_headers(names, files):
+    """Sorted include names (`rt/platform.h`) of the files the unit read from the gate's own header trees."""
+    return sorted({display_file(n) for n in names if not n.startswith("<") and files.is_gate(n)})
+
+
 def analyse(ast, main_file, files):
     """-> (functions, top-level refs, top-level (conversions, pointer casts, unions), names of all files the dump located something in)."""
     annotator = Annotator(files)
@@ -1318,7 +1394,8 @@ def unit_facts(label, src, ast, include_text, files):
             "functions": sorted(functions, key=lambda f: (f["file"], f["line"], f["key"])),
             "refs": sorted(refs, key=lambda r: (r["file"], r["line"], r["to"])),
             "conversions": conversions, "pointer_casts": casts, "unions": unions,
-            "names": declared_names(ast, files)}
+            "names": declared_names(ast, files), "declared_types": declared_types(ast, files),
+            "gate_files": gate_headers(names, files)}
 
 
 def canonical(obj):
@@ -1327,7 +1404,7 @@ def canonical(obj):
 
 def cmd_unit(args, command):
     cscan = load_cscan(args.cscan)
-    files = Files(args.system_root, args.vendor_marker, cscan.OutputRoot.of_output(args.out), cscan)
+    files = Files(args.system_root, args.vendor_marker, args.gate_marker, cscan.OutputRoot.of_output(args.out), cscan)
     if command:
         done = subprocess.run(command + ["-Xclang", "-ast-dump=json", "-fsyntax-only", "-H", args.src],
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -1376,6 +1453,7 @@ def main(argv):
     unit.add_argument("--out", required=True)
     unit.add_argument("--system-root", action="append", default=[])
     unit.add_argument("--vendor-marker", action="append", default=[])
+    unit.add_argument("--gate-marker", action="append", default=[])
     unit.add_argument("--ast")
     unit.add_argument("--include-list")
     unit.add_argument("--cscan", required=True, help="path of cscan.py (the output-layout walk)")

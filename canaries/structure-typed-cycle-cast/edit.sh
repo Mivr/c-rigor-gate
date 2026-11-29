@@ -10,14 +10,14 @@ def edit(path, old, new):
     assert old in text, (path, old)
     open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
 
-edit("core/core.h", "int core_sign(int value);\n",
-     "int core_sign(int value);\n\ntypedef int (*core_step_fn)(int);\n\n"
-     "int core_run_step(core_step_fn fn, int value);\nunsigned core_hidden(unsigned value);\n"
+edit("core/core.h", "int32_t core_sign(int32_t value);\n",
+     "int32_t core_sign(int32_t value);\n\ntypedef int (*core_step_fn)(int);\n\n"
+     "int32_t core_run_step(core_step_fn fn, int32_t value);\nuint32_t core_hidden(uint32_t value);\n"
      "core_step_fn core_register(void);\n")
 open("core/core.c", "a", encoding="utf-8").write(
-    "\nint core_run_step(core_step_fn fn, int value) {\n    return fn(value);\n}\n"
+    "\nint32_t core_run_step(core_step_fn fn, int32_t value) {\n    return fn(value);\n}\n"
     "\nstatic int core_identity(int value) {\n    return value;\n}\n"
-    "\nunsigned core_hidden(unsigned value) {\n    return (unsigned)core_run_step(core_identity, (int)value);\n}\n"
+    "\nuint32_t core_hidden(uint32_t value) {\n    return (unsigned)core_run_step(core_identity, (int)value);\n}\n"
     "\ncore_step_fn core_register(void) {\n    return (core_step_fn)(void *)core_hidden;\n}\n")
 edit("core/core_test.c", "CTEST_SUITE(\"core\", { \"add\", t_add }, { \"sign\", t_sign })",
      "static int t_inc(int value) {\n    return value + 1;\n}\n\n"

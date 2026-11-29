@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 from rigor_lib import patterns
+from tests import secret_samples
 from tests.helpers import Repo, Signer, TempDirTestCase, read_json, run_rigor
 
 # One red sample per pattern id (text that must be flagged) and green near-misses.
@@ -38,6 +39,8 @@ RED = {
     "fno-sanitize": ["-fno-sanitize=address", "cc -fno-sanitize-recover x.c"],
     "sanitizer-options": ["ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=x", "LSAN_OPTIONS=x",
                           "MSAN_OPTIONS=x", "TSAN_OPTIONS=x", "HWASAN_OPTIONS=x"],
+    # The secret patterns (#215): samples made at test time, see tests/secret_samples.py.
+    **secret_samples.RED,
 }
 
 GREEN = [
@@ -103,7 +106,7 @@ class PatternTableTests(TempDirTestCase):
                 self.assertIn(pattern.pattern_id, hits, sample)
 
     def test_green_samples_match_nothing(self):
-        for sample in GREEN:
+        for sample in GREEN + secret_samples.GREEN:
             self.assertEqual(patterns.matching_pattern_ids("src/x.c", sample), [], sample)
 
     def test_fuzzer_entry_is_exempt_only_in_underscore_fuzz_c_files(self):
@@ -124,6 +127,8 @@ class PatternTableTests(TempDirTestCase):
 class SuppressionRedGreenTests(SuppressionCase):
     def test_each_red_sample_is_flagged_with_pattern_id_and_line(self):
         for pattern_id, samples in sorted(RED.items()):
+            if pattern_id in secret_samples.RED:
+                continue  # one grade for all of them: test_secret_red_samples_are_flagged_in_one_grade
             for sample in samples:
                 with self.subTest(pattern=pattern_id, sample=sample):
                     self.repo.git("reset", "-q", "--hard", self.base)
@@ -140,6 +145,29 @@ class SuppressionRedGreenTests(SuppressionCase):
                 self.repo.write("src/a.c", "int a;\nint b;\n%s\nint d;\nint e;\nint f;\n" % sample)
                 outcome, _ = self.grade()
                 self.assertExit(outcome, 0)
+
+    # The secret samples (#215) are many, so they are graded in one commit each, red and green, one sample per
+    # line: every pattern looks at one line, and the marker that makes the line above count is in none of them.
+    def test_secret_red_samples_are_flagged_in_one_grade(self):
+        expected = [(pattern_id, sample) for pattern_id, samples in sorted(secret_samples.RED.items())
+                    for sample in samples]
+        for _, sample in expected:
+            self.assertNotIn(patterns.TEST_KEY_MARKER, sample)
+        self.repo.write("src/a.c", "int a;\nint b;\n" + "".join(sample + "\n" for _, sample in expected))
+        outcome, result = self.grade()
+        self.assertExit(outcome, 1)
+        triples = self.triples(result)
+        for line, (pattern_id, sample) in enumerate(expected, start=3):
+            with self.subTest(pattern=pattern_id, sample=sample):
+                self.assertIn(("forbidden-pattern", "src/a.c", line, pattern_id), triples)
+
+    def test_secret_green_samples_are_clean_in_one_grade(self):
+        for sample in secret_samples.GREEN:
+            self.assertNotIn(patterns.TEST_KEY_MARKER, sample)
+        self.repo.write("src/a.c", "int a;\nint b;\n" + "".join(sample + "\n" for sample in secret_samples.GREEN))
+        outcome, result = self.grade()
+        self.assertExit(outcome, 0)
+        self.assertEqual(result["findings"], [])
 
     def test_fuzzer_entry_allowed_in_fuzz_c_file(self):
         self.repo.write("src/parse_fuzz.c", "int LLVMFuzzerTestOneInput(void) { return 0; }\n")

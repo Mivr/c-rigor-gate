@@ -1,4 +1,5 @@
-int stmtnest(int v)
+#include <stdint.h>
+int32_t stmtnest(int32_t v)
 {
     return ({
         int a = v;

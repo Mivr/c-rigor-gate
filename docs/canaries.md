@@ -249,6 +249,9 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `reserved-mbedtls` | reserved mbedtls_ definition | `symbols`: symbol-collision | none |
 | `results-fd` | test inherits the results fd | `tests-release`: test-not-pass; `tests-san`: test-not-pass; `witness-tests`: witness-test-not-pass | mutants, mutants-witness |
 | `sanitize-guard` | sanitizer-only code | `suppressions`: forbidden-pattern | none |
+| `secret-bearer-token` | a product library returns a string holding a high-entropy bearer token (#215, SEC-09) | `suppressions`: forbidden-pattern | none |
+| `secret-private-key` | a configuration example carries a PEM private key with no test-key marker (#215, SEC-09) | `suppressions`: forbidden-pattern | none |
+| `secret-test-key-green` (control) | #215: a PEM key fixture with the test-key marker `THROWAWAY TEST KEY` on the line above its BEGIN line | none: PASS | none |
 | `skipped-test` | skipped test | `tests-release`: no-assertions, test-not-pass; `tests-san`: no-assertions, test-not-pass; `witness-tests`: no-assertions, witness-test-not-pass | mutants, mutants-witness |
 | `stack-address-escape` | a function stores the address of its local array through a pointer parameter (check 64, MEM-06) | `symbols`: stack-address-escape | later gates |
 | `stack-address-read` (control) | check 64: a function passes `&local` to a callee that only reads it | none: PASS | none |
@@ -383,6 +386,20 @@ test fails in msan; no threaded test exists in the base product, so `tests-tsan`
 
 `buckfiles` accepts `threads` on `c_test` as a boolean literal only, and refuses the derived `_facts_msan` / `_facts_tsan`
 names as deps like the other derived names. Every gate has a live canary again.
+
+## Canaries added by T047 (fixed-width integer types, PORT-01)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `plain-integer-type` | a library struct member `struct rec { long amount; }`: 32 bits on ILP32, 64 on LP64 | `structure`: plain-integer-type | none |
+| `plain-integer-type-green` (control) | the same member spelled `int64_t` | none: PASS | none |
+| `platform-asserts-missing` | a graded `c_binary` (`//app:app`) whose closure never includes the gate's `rt/platform.h` | `structure`: platform-asserts-missing | none |
+
+The rule also holds for the gate's own fixtures, so they were converted rather than exempted (expectations unchanged):
+`canaries/_base/product` (and its copy `selftest/grade_product`) spells its exported signatures `int32_t`, the C text of
+every `edit.sh` and witness that patches or copies it follows, the new code of those edits uses fixed-width types in the places
+the rule reads, and the binaries of `_oracle` and `ram-over-budget` list `gate//rt:require` and include `rt/platform.h`.
+`hist-selftest`'s fixture history changed with the base, so its `pin.toml` commits and `regress.patch` were regenerated
+(`tools/hist_canary.py make`, then `verify`).
 
 ## Historical canaries (T2G8, P330 section 5)
 A synthetic canary edits a fixture. A **historical canary** re-introduces a *real, already fixed* defect into the *real

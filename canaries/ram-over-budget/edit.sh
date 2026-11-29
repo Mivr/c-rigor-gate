@@ -5,9 +5,11 @@ mkdir app
 cat > app/BUCK <<'BUCK'
 load("@gate//rules:c.bzl", "c_binary")
 
-c_binary(name = "app", srcs = ["app.c"])
+c_binary(name = "app", srcs = ["app.c"], deps = ["gate//rt:require"])
 BUCK
 cat > app/app.c <<'C'
+#include "rt/platform.h"
+
 static volatile unsigned char mem[64];
 
 int main(void) {

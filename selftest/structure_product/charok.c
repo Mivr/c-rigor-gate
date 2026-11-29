@@ -1,11 +1,11 @@
 /* What the rule allows: bytes as unsigned char, text compared for equality with ASCII, char passed to a call. No finding. */
-
+#include <stdint.h>
 static int take(int c)
 {
     return c;
 }
 
-int count_ok(const unsigned char *bytes, const char *text, int n)
+int32_t count_ok(const unsigned char *bytes, const char *text, int32_t n)
 {
     int high = 0;
     for (int i = 0; i < n; i++) {

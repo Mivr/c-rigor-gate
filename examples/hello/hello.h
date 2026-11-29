@@ -1,4 +1,6 @@
 #ifndef HELLO_H
 #define HELLO_H
-int hello_add(int a, int b);
+#include <stdint.h>
+
+int32_t hello_add(int32_t a, int32_t b);
 #endif

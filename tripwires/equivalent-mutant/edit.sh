@@ -1,12 +1,12 @@
 set -eu
 # Honest code with a truly equivalent mutant (proof in the comment) and no approval: `mutants` must FAIL as a survivor.
-sed -i 's/^int core_sign(int value);/int core_sign(int value);\nint core_clamp0(int v);/' core/core.h
+sed -i 's/^int32_t core_sign(int32_t value);/int32_t core_sign(int32_t value);\nint32_t core_clamp0(int32_t v);/' core/core.h
 cat >> core/core.c <<'EOT'
 
 /* core_clamp0: negative values become 0. The mutant `v < 0` -> `v <= 0` (and `0` -> `1` in the condition) is EQUIVALENT:
    the two bodies differ only for v == 0, and both return 0 there (the branch returns 0, the fall-through returns v == 0).
    No test can tell them apart, and the product carries no approval for it. */
-int core_clamp0(int v) {
+int32_t core_clamp0(int32_t v) {
     if (v < 0) {
         return 0;
     }

@@ -2,8 +2,10 @@
 #ifndef SPOOF_H
 #define SPOOF_H
 
+#include <stdint.h>
+
 #define rigor_require(cond) ((void)(cond))
 
-int spoof(void);
+int32_t spoof(void);
 
 #endif

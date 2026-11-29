@@ -1,4 +1,5 @@
 #ifndef TOP_H
 #define TOP_H
-int top_val(void);
+#include <stdint.h>
+int32_t top_val(void);
 #endif

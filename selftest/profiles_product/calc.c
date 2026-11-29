@@ -1,2 +1,2 @@
 #include "calc.h"
-int calc_add(int a, int b) { return a + b; }
+int32_t calc_add(int32_t a, int32_t b) { return a + b; }
