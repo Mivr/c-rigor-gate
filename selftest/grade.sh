@@ -77,7 +77,7 @@ not_run = {g for g, s in got.items() if s == "NOT_RUN"}
 # A failed build means there are no results or facts to judge: those gates are NOT_RUN (still a failure).
 # Mutation testing and fuzzing need a clean tree and green tests: they are NOT_RUN after any of these failed.
 want_not_run = ({"tests-release", "tests-san", "tests-msan", "tests-tsan", "semantic-suppressions", "symbols", "structure",
-                 "mode-divergence"}
+                 "mode-divergence", "applicability"}
                 if "build" in expected else set())
 if expected & {"assemble", "buckfiles", "build", "tests-release", "tests-san"}:
     want_not_run.update(("mutants", "fuzz", "sim", "oracle"))
@@ -880,7 +880,8 @@ code, flipped = int(sys.argv[3]), sys.argv[4]
 got = {g["id"]: g["status"] for g in core["gates"]}
 print("  " + " ".join("%s=%s" % kv for kv in got.items()) + "  overall=" + core["overall"])
 compiling = {"semantic-suppressions", "symbols", "build", "structure", "mode-divergence", "tests-msan", "tests-tsan",
-             "fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness"}
+             "fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness",
+             "applicability"}   # #34: it compiles nothing, but it reads the structure facts
 assert code == 1 and core["overall"] == "FAIL" and core["uncached"] is True, (code, core["overall"])
 assert {g for g, s in got.items() if s == "FAIL"} == {"toolchain"}, got
 assert {g for g, s in got.items() if s == "NOT_RUN"} == compiling | {"tests-release", "tests-san"}, got

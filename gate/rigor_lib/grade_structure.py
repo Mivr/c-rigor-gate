@@ -300,6 +300,7 @@ def structure_gate(g):
 
 def _structure(g, originals):
     modules, every = read_modules(g.tree)
+    g.structure_modules = frozenset(m.label for m in modules)   # #34: the modules whose structure facts are expected
     levels = grade_policy.load_levels(grade_policy.policy_path(g))
     allow_unions = grade_policy.load_allow_unions(grade_policy.policy_path(g))
     found = [finding("policy-module-without-facts", module=label)

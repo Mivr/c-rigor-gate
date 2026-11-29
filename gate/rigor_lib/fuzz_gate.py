@@ -1,8 +1,12 @@
 """`rigor fuzz`: the verdict on the fuzz runs of a product (T126, P003 §7.2, G23). Run by `rigor grade` as the gate `fuzz` (grade_fuzz.py, T129).
 
-    rigor fuzz --results DIR --policy P.toml --facts DIR [--regressions R.json] [--out F]
+    rigor fuzz --results DIR --policy P.toml --facts DIR [--applicability T.json] [--regressions R.json] [--out F]
 
-Policy (gate-owned, the same `policy.toml` the other gates read; only these keys are read here):
+What must be fuzzed is decided from computed facts (#34): every module whose row of the applicability table (`T.json`,
+docs/profiles.md; `rigor grade` always passes the one its `applicability` gate wrote) holds the technique `fuzz`, which
+is the F-parser fact: an exported function with a byte-buffer parameter followed by a length. A declared profile cannot
+take a module out. The policy (gate-owned, the same `policy.toml` the other gates read; only these keys are read here)
+can only add:
 
     [module."//pkg:name"]
     fuzz = true            # the module must be fuzzed: some c_fuzz target lists it in `deps`
@@ -22,7 +26,7 @@ import os
 import re
 from dataclasses import dataclass
 
-from rigor_lib import facts_data, grade_policy, jsonio, policy_check
+from rigor_lib import applicability, facts_data, grade_policy, jsonio, policy_check
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 from rigor_lib.runner import gate_handler
@@ -72,8 +76,12 @@ def _text(path):
         raise InternalError("%s is not UTF-8: %s" % (path, exc)) from exc
 
 
-def load_policy(path):
-    """{module label: budget in runs} of the modules that must be fuzzed: `fuzz = true`, or the `parser` profile."""
+def load_policy(path, applicable=None):
+    """{module label: budget in runs} of the modules that must be fuzzed: every module the applicability table
+    APPLICABLE (a loaded table, or None) gives the technique `fuzz`, and the policy's `fuzz = true` or declared `parser`
+    profile."""
+    from_facts = frozenset() if applicable is None else frozenset(
+        applicability.with_technique(applicable, applicability.FUZZ))
     modules = grade_policy.load_document(path).get("module", {})
     if not isinstance(modules, dict):
         _fail("policy", "[module] must be a table of tables")
@@ -86,13 +94,16 @@ def load_policy(path):
         runs = table.get("fuzz_runs")
         if runs is not None and (type(runs) is not int or not 1 <= runs <= MAX_RUNS):
             _fail("policy", "module %s: fuzz_runs must be an integer in [1, %d]" % (label, MAX_RUNS))
-        must = table.get("fuzz", False) or PARSER in (policy_check.declared_profiles(label, table) or ())
+        must = table.get("fuzz", False) or PARSER in (policy_check.declared_profiles(label, table) or ()) \
+            or label in from_facts
         if runs is not None and not must:
             _fail("policy", "module %s: fuzz_runs without fuzz = true or the parser profile" % label)
         if must:
             if not facts_data.LABEL.fullmatch(label):
                 _fail("policy", "odd module label %r" % label)
             required[label] = DEFAULT_RUNS if runs is None else runs
+    for label in sorted(from_facts - set(required)):
+        required[label] = DEFAULT_RUNS
     return required
 
 
@@ -268,8 +279,14 @@ def judge(facts_by_label, required, results, regressions):
     return found
 
 
+def load_applicability(args):
+    """The applicability table of `--applicability`, or None without it (callers that build args by hand may omit it)."""
+    path = getattr(args, "applicability", None)
+    return applicability.load_table(path) if path is not None else None
+
+
 def run(args):
-    required = load_policy(args.policy)
+    required = load_policy(args.policy, load_applicability(args))
     facts_by_label = facts_data.load_facts_dir(args.facts)
     results = load_results(args.results)
     regressions = load_regressions(args.regressions)
@@ -287,6 +304,8 @@ def add_parser(subparsers):
     parser.add_argument("--results", required=True)
     parser.add_argument("--policy", required=True)
     parser.add_argument("--facts", required=True)
+    parser.add_argument("--applicability", metavar="T.json",
+                        help="the applicability table (docs/profiles.md): every module it gives `fuzz` must be fuzzed")
     parser.add_argument("--regressions")
     parser.add_argument("--out")
     parser.set_defaults(handler=gate_handler(run), gate_id=GATE_ID)

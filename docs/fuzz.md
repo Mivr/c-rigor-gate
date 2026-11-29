@@ -46,8 +46,13 @@ makes it the same on every run); 0 when the replay stopped.
 ## The judge: `rigor fuzz`
 
 ```
-rigor fuzz --results DIR --policy P.toml --facts DIR [--regressions R.json] [--out F]
+rigor fuzz --results DIR --policy P.toml --facts DIR [--applicability T.json] [--regressions R.json] [--out F]
 ```
+
+**Applicability** (#34): `T.json` is the applicability table (docs/profiles.md); every module whose row holds the technique
+`fuzz` must be fuzzed, which is the F-parser fact (an exported function with a byte-buffer parameter directly followed by an
+integer), whatever the policy declares. `rigor grade` always passes the table its `applicability` gate wrote. The policy
+below can only add to it.
 
 Exit 0 PASS, 1 FAIL, 2 on any malformed input (unknown key, stray file, bad JSON, inconsistent stats, a result for
 something that is not a `c_fuzz` target of the facts, a policy module without facts).
@@ -73,7 +78,7 @@ These are the outputs of the run action; `rigor grade` collects them (`grade_fuz
 
 | Finding | Severity | When |
 |---|---|---|
-| `fuzz-missing` (`module`) | error | a module with `fuzz = true` that no `c_fuzz` target lists in `deps` |
+| `fuzz-missing` (`module`) | error | a module that must be fuzzed (its table row holds `fuzz`, or `fuzz = true`, or a declared `parser`) that no `c_fuzz` target lists in `deps` |
 | `fuzz-harness-no-call` (`target`, `module`) | error | the harness references no symbol that the module defines (symbol facts, as the `symbols` gate reads them) |
 | `fuzz-crash` (`target`, `phase`, `reproducer_sha256`, `top_frame`) | error | the run did not pass; `top_frame` is the first symbolized frame of the report (`function file:line:col`), or empty |
 | `fuzz-not-run` (`target`) | error | a required target without results |

@@ -6,7 +6,7 @@ regressions file. Every defect is exit 2 (InternalError), as for the other gate-
     [sim]
     required = true                       # the product must have a c_sim (`sim-missing-target`); default false
     target = "//apps/lockers/lkapp/sim:lockers_sim"     # optional: the c_sim that must exist
-    profiles = ["wiring", "ui", "safety"]  # modules with one of these profiles must be in some c_sim's link closure
+    profiles = ["wiring", "ui", "safety"]  # modules with one of these profiles (computed, #34) must be in some c_sim's link closure
     [sim.seeds]                           # minimum seeds per tier (defaults 200 and 2000)
     merge = 200
     nightly = 2000
@@ -31,7 +31,7 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 
-from rigor_lib import facts_data, grade_policy, jsonio, policy_check
+from rigor_lib import applicability, facts_data, grade_policy, jsonio, policy_check
 from rigor_lib.errors import InternalError
 
 TIERS = ("merge", "nightly")
@@ -156,17 +156,19 @@ def load_policy(path):
     return parse_policy(grade_policy.load_document(path))
 
 
-def profile_modules(path, policy):
-    """Sorted labels of the policy modules that carry one of the policy's `[sim] profiles`."""
+def profile_modules(path, policy, table=None):
+    """Sorted labels of the modules that carry one of the policy's `[sim] profiles`: every row of the applicability
+    TABLE (a loaded table, or None) whose profiles, computed from the facts, meet them (#34), and every policy module
+    that declares one (a declaration can only add)."""
     if not policy.profiles:
         return []
-    found = []
-    for label, table in sorted(grade_policy.module_tables(grade_policy.load_document(path)).items()):
-        if set(policy.profiles) & set(policy_check.declared_profiles(label, table) or ()):
+    found = set() if table is None else set(applicability.with_profiles(table, policy.profiles))
+    for label, module in sorted(grade_policy.module_tables(grade_policy.load_document(path)).items()):
+        if set(policy.profiles) & set(policy_check.declared_profiles(label, module) or ()):
             if not facts_data.LABEL.fullmatch(label):
                 _fail("policy", "odd module label %r" % label)
-            found.append(label)
-    return found
+            found.add(label)
+    return sorted(found)
 
 
 def _names(where, value):

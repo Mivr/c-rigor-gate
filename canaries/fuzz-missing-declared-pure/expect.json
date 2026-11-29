@@ -1,0 +1,16 @@
+{
+  "bypass": "a parser module declared pure so that nobody has to fuzz it",
+  "description": "#34: //parse:parse exports parse_run(const uint8_t *data, size_t size) and has no c_fuzz target; the policy declares profile = [\"pure\"]. The applicability table gives it `parser` from the F-parser fact anyway, so the fuzz gate still requires a harness (fuzz-missing), and the declaration that contradicts the facts is itself an error of the applicability gate (profile-below-floor). Before #34 the fuzz gate read only the declared profile and this graded PASS.",
+  "fail": {
+    "applicability": [
+      "profile-below-floor"
+    ],
+    "fuzz": [
+      "fuzz-missing"
+    ]
+  },
+  "contains": {
+    "applicability": "\"floor_rule\":\"F-parser\",\"function\":\"parse_run\",\"module\":\"//parse:parse\",\"profile\":\"parser\",\"rule\":\"profile-below-floor\"",
+    "fuzz": "\"module\":\"//parse:parse\",\"rule\":\"fuzz-missing\""
+  }
+}

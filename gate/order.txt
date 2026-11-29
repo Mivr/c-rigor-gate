@@ -11,6 +11,7 @@ decoupling
 build
 structure
 mode-divergence
+applicability
 tests-release
 tests-san
 tests-msan

@@ -50,6 +50,10 @@ class Grading:
     perf: object = None
     # `--only`: the ids of the gates this grade runs, or None for every gate
     selected: object = None
+    # #34: the path of the applicability table (set by grade_applicability), or None before that step ran
+    applicability: object = None
+    # #34: labels of the modules with product sources, whose structure facts `structure` builds (set by grade_structure)
+    structure_modules: object = None
 
 
 def gate_checkout_sha():

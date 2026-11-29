@@ -115,6 +115,21 @@ class Step(TempDirTestCase):
             result = grade_sim.sim_gate_step(self.grading(self.POLICY + "[sim]\nrequired = true\n"))
         self.assertEqual(([f["rule"] for f in result.findings], result.status), (["sim-missing-target"], "FAIL"))
 
+    def test_sim_profiles_without_the_applicability_table_is_not_run(self):
+        # #34: `[sim] profiles` names modules by their computed profiles; without the table nobody knows which they are.
+        policy = self.POLICY + '[sim]\nrequired = true\nprofiles = ["ui"]\n'
+        table = self.tmp / "applicability.json"
+        table.write_text('{"modules":{},"schema":"applicability/1"}')
+        facts = SimpleNamespace(directory=str(h.facts(self.tmp / "facts", sims=())))
+        with mock.patch.object(grade_sim.grade_build, "run_buck", return_value=(0, "", "")), \
+                mock.patch.object(grade_sim.grade_checks, "build_facts", return_value=facts) as built:
+            self.assertIsNone(grade_sim.sim_gate_step(self.grading(policy)))
+            built.assert_not_called()
+            g = self.grading(policy)
+            g.applicability = str(table)
+            result = grade_sim.sim_gate_step(g)
+        self.assertEqual(([f["rule"] for f in result.findings], result.status), (["sim-missing-target"], "FAIL"))
+
     def test_facts_that_did_not_build_is_not_run(self):
         with mock.patch.object(grade_sim.grade_build, "run_buck", return_value=(0, "", "")), \
                 mock.patch.object(grade_sim.grade_checks, "build_facts", return_value="query failed"):
@@ -183,7 +198,9 @@ class OnlySelection(unittest.TestCase):
 
     def test_sim_runs_with_the_foundation_and_the_built_tree_only(self):
         chosen = grade_pipeline.selection(["sim"], self.IDS)
-        self.assertEqual(chosen, {"clone", "assemble", "toolchain", "buckfiles", "build", "tests-release", "tests-san", "sim"})
+        # #34: and the applicability table, with the structure facts it is made from.
+        self.assertEqual(chosen, {"clone", "assemble", "toolchain", "buckfiles", "build", "tests-release", "tests-san", "sim",
+                                  "structure", "applicability"})
 
     def test_a_foundation_gate_alone_needs_no_build(self):
         self.assertEqual(grade_pipeline.selection(["buckfiles"], self.IDS), set(grade_pipeline.FOUNDATION))

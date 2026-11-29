@@ -3,8 +3,10 @@ platform, its outputs are collected into `<work>/fuzz/` in the layout `rigor fuz
 
 The run is a build action with declared outputs (`rules/fuzz.bzl`): a fixed seed and a number of runs, never a time, so
 the action is deterministic and the action cache answers a repeat grade (`--uncached` applies as for every build).
-What must be fuzzed is gate-owned (`fuzz = true` or the `parser` profile in `policy.toml`, `fuzz-regressions.json`
-beside it), see `fuzz_gate`. Findings of this step besides the judge's:
+What must be fuzzed comes from the applicability table of the grade (#34: every module the F-parser fact gives `fuzz`)
+and the gate-owned policy, which can only add (`fuzz = true` or the `parser` profile in `policy.toml`,
+`fuzz-regressions.json` beside it), see `fuzz_gate`. Without the table (the `applicability` step did not run) the step
+is NOT_RUN. Findings of this step besides the judge's:
 
     fuzz-build-failed   a target did not build, or built without one of its five outputs (an error)
 
@@ -18,7 +20,8 @@ import re
 import shutil
 from argparse import Namespace
 
-from rigor_lib import contract, fuzz_gate, grade_build, grade_checks, grade_context, grade_policy, jsonio
+from rigor_lib import applicability, contract, fuzz_gate, grade_applicability, grade_build, grade_checks, grade_context
+from rigor_lib import grade_policy, jsonio
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 
@@ -117,17 +120,20 @@ def regressions_path(g):
 def judge(g, facts_dir, directory, failed):
     """The judge's result over the collected directory, without `fuzz-not-run` for what failed to build."""
     result = fuzz_gate.run(Namespace(policy=grade_policy.policy_path(g), facts=facts_dir, results=directory,
-                                     regressions=regressions_path(g)))
+                                     applicability=grade_applicability.table_path(g), regressions=regressions_path(g)))
     skipped = {facts_label(label) for label in failed}
     kept = [item for item in result.findings if not (item["rule"] == "fuzz-not-run" and item.get("target") in skipped)]
     return kept, result.metadata
 
 
 def _step(g):
+    table = grade_applicability.table_path(g)
+    if table is None:
+        return None   # no applicability table: what must be fuzzed is unknown
     code, labels, err = fuzz_targets(g.tree)
     if code != 0:
         return GateResult(GATE_ID, [finding("query-failed")], {"stderr_tail": err[-_TAIL_CHARS:]})
-    required = fuzz_gate.load_policy(grade_policy.policy_path(g))
+    required = fuzz_gate.load_policy(grade_policy.policy_path(g), applicability.load_table(table))
     if not labels and not required:
         return GateResult(GATE_ID, [finding("no-fuzz-targets", SEVERITY_INFO)], {"targets": {}})
     facts = grade_checks.build_facts(g)
