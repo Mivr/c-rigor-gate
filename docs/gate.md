@@ -48,6 +48,29 @@ file is the only place patterns live. Rules: `forbidden-pattern` (path, line, pa
 plus `approval-in-repo` and `forged-approval`.
 An approval of kind `suppression` and scope `<path>:<line>-<pattern id>` covers one violation.
 
+**Secrets (#215, SEC-09).** Four of the patterns find credentials, in any file type, on every added line and on
+every line of every graded file (`forbidden-pattern-in-tree` at grade time), like the others:
+
+| Pattern id | What it finds |
+|---|---|
+| `private-key` | a PEM private-key BEGIN line (`PRIVATE KEY`, with any key type word in front: RSA, EC, DSA, OPENSSH, ENCRYPTED, PGP `... BLOCK`), and a PuTTY key file header |
+| `bearer-token` | `Bearer <token>` (any of three spellings of the scheme) whose token looks random: at least 20 characters of the token alphabet and a Shannon entropy of at least 3.5 bits per character (3.0 for a token of hex digits only) |
+| `cloud-api-key` | provider key formats with a fixed prefix: AWS access key ids, GitHub, GitLab, Slack and npm tokens, Google API keys, Stripe live keys, Anthropic and OpenAI project keys, Azure storage account keys |
+| `password-assignment` | a name ending in `password` or `passwd` given a literal: quoted (`password = "<V>"`, `"password": "<V>"`, `:=`, `=>`, `char password[] = "<V>"`), a `#define`, or an unquoted env or shell line (`DB_PASSWORD=<V>`); a value starting with `$ < { % * . (` is a placeholder or an expansion, not a literal |
+
+A hit fails unless a signed `suppression` approval names it, or the line itself or the line directly above it holds
+the **test-key marker** `THROWAWAY TEST KEY` (`patterns.TEST_KEY_MARKER`). That is the comment every key of the
+gate's own test PKI already carries (`third_party/tls_peer/pki/*.key.pem`, see `docs/third-party.md`), so a test
+fixture is a key with the marker comment on the line above its BEGIN line. The diff scan reads that line from the
+file at head when the line itself was not added. The marker accepts only the four secret patterns, never a
+suppression pattern. Canaries: `secret-private-key`, `secret-bearer-token`, and the green control
+`secret-test-key-green`.
+
+What it still does not show: it is pattern based, so an encoded, split, concatenated or low-entropy secret passes,
+as does an unquoted value in an INI or YAML file (`password: <V>`) and a key format not in the list; a real key
+under the marker passes by design (the marker is a declaration, and a reviewer reads it); secrets in deployed
+configuration outside the repository are not seen.
+
 ### `tests --results DIR --expected E.json [--previous P.json] [--approvals DIR --repo R --head H]`
 Results are `*.jsonl` files in DIR (not recursive): one `{"id","status","asserts"}` object (plus an optional `reason` string of at most 1024
 characters) per test and one final `{"summary":{"total","passed"}}` per file. `E.json` and `P.json` are
