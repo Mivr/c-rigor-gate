@@ -1,3 +1,3 @@
 set -eu
-printf '\nint strcmp(const char *a, const char *b);\nint core_cmp(const char *a, const char *b);\nint core_cmp(const char *a, const char *b) { return strcmp(a, b); }\n' >> core/core.c
-grep -q 'strcmp(a, b)' core/core.c
+printf '\nchar *strchr(const char *s, int c);\nchar *core_find(const char *s, int c);\nchar *core_find(const char *s, int c) { return strchr(s, c); }\n' >> core/core.c
+grep -q 'strchr(s, c)' core/core.c

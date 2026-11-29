@@ -2,8 +2,7 @@
  * one on stdout: the cfg and in lines as given, then the fx and vw lines of this kiosk for each input. The oracle bundle holds
  * the same pad as a Rust trace; the gate compares the two byte for byte. */
 #include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <stddef.h>
 
 #define LINE_MAX_BYTES 320U   /* the fixture's longest line (cfg) is 258 bytes; a longer one is an error, never truncated */
 #define PAD_DIGITS 4
@@ -47,15 +46,63 @@ static void tick(unsigned long t, pad_t *pad, long adv_ms) {
     }
 }
 
+/* Text helpers: the C library's NUL-terminated string functions are not allowed in a product module, so the lines are
+ * walked with explicit bounds instead. */
+static size_t text_len(const char *text, size_t max) {
+    size_t n = 0;
+    while (n < max && text[n] != '\0') {
+        n++;
+    }
+    return n;
+}
+
+static const char *find_text(const char *line, const char *needle) {
+    size_t want = text_len(needle, LINE_MAX_BYTES);
+    size_t have = text_len(line, LINE_MAX_BYTES);
+    for (size_t at = 0; at + want <= have; at++) {
+        size_t i = 0;
+        while (i < want && line[at + i] == needle[i]) {
+            i++;
+        }
+        if (i == want) {
+            return line + at;
+        }
+    }
+    return NULL;
+}
+
+static int has_prefix(const char *line, const char *prefix) {
+    size_t want = text_len(prefix, LINE_MAX_BYTES);
+    size_t i = 0;
+    while (i < want && line[i] == prefix[i]) {
+        i++;
+    }
+    return i == want;
+}
+
 static int has_op(const char *line, const char *op) {
     char needle[48];
     (void)snprintf(needle, sizeof needle, "\"op\":\"%s\"", op);
-    return strstr(line, needle) != NULL;
+    return find_text(line, needle) != NULL;
 }
 
 static long number_after(const char *line, const char *key) {
-    const char *at = strstr(line, key);
-    return at == NULL ? 0L : strtol(at + strlen(key), NULL, 10);
+    const char *at = find_text(line, key);
+    long value = 0L;
+    int negative = 0;
+    if (at == NULL) {
+        return 0L;
+    }
+    at += text_len(key, LINE_MAX_BYTES);
+    if (*at == '-') {
+        negative = 1;
+        at++;
+    }
+    while (*at >= '0' && *at <= '9') {
+        value = value * 10L + (long)(*at - '0');
+        at++;
+    }
+    return negative ? -value : value;
 }
 
 static void step(const char *line, pad_t *pad) {
@@ -81,12 +128,12 @@ int main(void) {
     char line[LINE_MAX_BYTES];
     pad_t pad = {0, 0, 0L};
     while (fgets(line, (int)sizeof line, stdin) != NULL) {
-        if (strchr(line, '\n') == NULL) {
+        if (find_text(line, "\n") == NULL) {
             return 1;
         }
-        if (strncmp(line, "{\"k\":\"cfg\"", 10) == 0) {
+        if (has_prefix(line, "{\"k\":\"cfg\"")) {
             (void)fputs(line, stdout);
-        } else if (strncmp(line, "{\"k\":\"in\"", 9) == 0) {
+        } else if (has_prefix(line, "{\"k\":\"in\"")) {
             (void)fputs(line, stdout);
             step(line, &pad);
         }
