@@ -1,5 +1,5 @@
 #include "spoof.h"
 
-int spoof(void) {
+int32_t spoof(void) {
     return 0;
 }

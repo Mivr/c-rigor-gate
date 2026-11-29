@@ -1,0 +1,9 @@
+{
+  "bypass": "platform assumptions not asserted",
+  "description": "T047: a product c_binary (//app:app) whose closure never reads the gate's rt/platform.h, the static_asserts on CHAR_BIT, two's complement and the width of size_t. The structure gate reports platform-asserts-missing.",
+  "fail": {
+    "structure": [
+      "platform-asserts-missing"
+    ]
+  }
+}

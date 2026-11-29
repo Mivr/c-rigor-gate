@@ -1,8 +1,8 @@
 """`unchecked-narrowing-cast` (docs/structure.md, docs/conv.md): explicit casts in product text that can lose a value.
 
 The scanner (structure_scan.classify_int_cast) records every explicit cast to a narrower integer type, from a floating
-type to an integer type, or from an integer to an enum or `bool`, except an integer constant written in the source
-that fits the target, and except a cast the compiler read from the gate's own tree (the checked conversions of
+type to an integer type, from an integer or another enum type to an enum, or to `bool`, except an integer constant
+written in the source that fits the target, and except a cast the compiler read from the gate's own tree (the checked conversions of
 `gate//rt:conv`, `rt/conv.h`: a computed fact of the scan, never a name the product or its policy declares). So every
 recorded cast in a graded module is a finding: there is no exemption to declare. The product converts through the
 helpers of `rt/conv.h`, which return CONV_RANGE when the value does not fit, and decodes an enum from an integer through

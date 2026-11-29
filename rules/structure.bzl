@@ -52,11 +52,6 @@ def _compile_prefix(ctx, headers, toolchain):
         hidden = info.other_outputs + headers,
     )
 
-def _gate_marker(dep):
-    """The header tree of a gate library: `/<cell>/<package>/__<name>__/` (cscan.is_gate_path)."""
-    label = dep.label
-    return "/{}/{}/__{}__/".format(label.cell, label.package, label.name)
-
 def _python(script):
     return cmd_args("/usr/bin/env", "python3", "-I", "-B", script)
 
@@ -72,6 +67,17 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     prefix = _compile_prefix(ctx, ctx.attrs.headers, toolchain)
     label = _label_text(ctx.attrs.module.label, ctx.attrs.facts_name)
     package = ctx.attrs.module.label.package
+    # The gate's own header trees (`gate//rt:require`, which holds `rt/platform.h`, ctest, and `gate//rt:conv`, the checked
+    # conversions of T069): a file read from them is the gate's, not the product's, also when the gate is the root cell
+    # (T047; the same computed markers as facts.bzl). A cast written there is the gate's (structure_scan.Measure.int_cast).
+    require = ctx.attrs._require.label
+    ctest = ctx.attrs._ctest.label
+    conv = ctx.attrs._conv.label
+    gate_markers = [
+        "/{}/{}/__{}__/".format(require.cell, require.package, require.name),
+        "/{}/{}/__{}__/".format(ctest.cell, ctest.package, ctest.name),
+        "/{}/{}/__{}__/".format(conv.cell, conv.package, conv.name),
+    ]
     units = []
     for src in srcs:
         out = ctx.actions.declare_output("unit/{}.json".format(src.short_path))
@@ -89,11 +95,13 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
                 "--vendor-marker",
                 "/art/{}/third_party/".format(ctx.attrs._ctest.label.cell),
                 "--gate-marker",
-                _gate_marker(ctx.attrs._require),
+                gate_markers[0],
                 "--gate-marker",
-                _gate_marker(ctx.attrs._conv),
+                gate_markers[1],
                 "--gate-marker",
-                _gate_marker(ctx.attrs._ctest),
+                gate_markers[2],
+                "--cscan",
+                ctx.attrs._cscan,
                 "--",
                 prefix,
             ),
@@ -105,6 +113,13 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     join = cmd_args(
         _python(ctx.attrs._scanner),
         "combine",
+        "--cscan",
+        ctx.attrs._cscan,
+        # The cell Buck resolved the gate's own targets to (#317): `cscan.bind_label` writes `gate//rt:require` and
+        # `gate//rt:conv` only for a dep in that cell, so a product package spelled `//rt:require` or `//rt:conv` stays the
+        # product's.
+        "--gate-cell",
+        ctx.attrs._require.label.cell,
         "--label",
         label,
         "--kind",
@@ -130,6 +145,8 @@ _ATTRS = {
     "srcs": attrs.list(attrs.source()),
     "_conv": attrs.dep(default = "gate//rt:conv"),
     "_ctest": attrs.dep(default = "gate//ctest:ctest"),
+    # The fact scanner holds the one output-layout walk and label binding the structure scanner uses (#317).
+    "_cscan": attrs.source(default = "gate//gate/rigor_lib:cscan.py"),
     "_require": attrs.dep(default = "gate//rt:require"),
     "_roots": attrs.exec_dep(default = "toolchains//:system-roots", providers = [RunInfo]),
     "_scanner": attrs.source(default = "gate//gate/rigor_lib:structure_scan.py"),

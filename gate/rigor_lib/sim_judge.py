@@ -2,7 +2,10 @@
 the gate `sim` (grade_sim.py).
 
     rigor sim --results DIR --policy P.toml --facts DIR --salt FILE [--salt-id H] [--spec S.toml]
-              [--regressions R.json] [--tier merge|nightly] [--out F]
+              [--applicability T.json] [--regressions R.json] [--tier merge|nightly] [--out F]
+
+`T.json` is the applicability table (#34, docs/profiles.md; `rigor grade` always passes the one its `applicability` gate
+wrote): the modules whose computed profiles meet the policy's `[sim] profiles` must be reached, whatever they declare.
 
 The results directory (flat; anything else in it is exit 2) is what the `c_sim` actions produced, collected by the caller:
 `index.json` = `{"<c_sim label>": "<id>"}` and per id `<id>.stats.json` (schema `sim-stats/1`), `<id>.verdict`, `<id>.report`,
@@ -25,7 +28,7 @@ import os
 import re
 from dataclasses import dataclass
 
-from rigor_lib import facts_data, jsonio, sim_policy
+from rigor_lib import applicability, facts_data, jsonio, sim_policy
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
 from rigor_lib.runner import gate_handler
@@ -459,7 +462,8 @@ def _target_metadata(result):
 
 def run(args):
     policy = sim_policy.load_policy(args.policy)
-    modules = sim_policy.profile_modules(args.policy, policy)
+    path = getattr(args, "applicability", None)   # callers that build args by hand may omit it
+    modules = sim_policy.profile_modules(args.policy, policy, applicability.load_table(path) if path else None)
     spec, spec_sha = sim_policy.load_spec(args.spec)
     salt, salt_id = sim_policy.load_salt(args.salt)
     if args.salt_id is not None and args.salt_id != salt_id:
@@ -484,6 +488,8 @@ def add_parser(subparsers):
     parser.add_argument("--salt", help="the salt file (lowercase hex); the empty salt without it")
     parser.add_argument("--salt-id", help="sha256 of the salt; checked against --salt")
     parser.add_argument("--spec", help="products/<p>/sim.toml")
+    parser.add_argument("--applicability", metavar="T.json",
+                        help="the applicability table (docs/profiles.md): the computed profiles of every module")
     parser.add_argument("--regressions", help="products/<p>/sim-regressions.json")
     parser.add_argument("--tier", choices=sim_policy.TIERS, default="nightly")
     parser.add_argument("--out")

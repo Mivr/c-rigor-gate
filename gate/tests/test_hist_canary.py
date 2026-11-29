@@ -290,8 +290,8 @@ class Fixture(unittest.TestCase):
     def test_the_patch_touches_core_add_only(self):
         text = (FIXTURE / "regress.patch").read_text(encoding="utf-8")
         self.assertEqual([l for l in text.split("\n") if l[:1] in ("+", "-") and l[:3] not in ("+++", "---")],
-                         ["-int core_add(int a, int b) { return a + b; }",
-                          "+int core_add(int a, int b) { return a + b + 1; }"])
+                         ["-int32_t core_add(int32_t a, int32_t b) { return a + b; }",
+                          "+int32_t core_add(int32_t a, int32_t b) { return a + b + 1; }"])
 
 
 class RunnerPack(Scratch):
@@ -324,7 +324,7 @@ class RunnerPack(Scratch):
         # The pin names the commit before the fix as `base`: the patch is genuine but no longer applies there.
         root = self.pack()
         pin = os.path.join(root, "hist-selftest", "pin.toml")
-        text = Path(pin).read_text().replace("32922ade6aa59888c064422be60e3d70d16ff147", "0ae990968170a9df9028c57e3cf14521dd78fb87")
+        text = Path(pin).read_text().replace("ca946f5a0f407d5400e0167b18f1a289e660bbda", "c10f3d1d660a491fe4687f1db019805122f06146")
         Path(pin).write_text(text)
         code, out = self.run_pack(root)
         self.assertEqual(code, 1, out)

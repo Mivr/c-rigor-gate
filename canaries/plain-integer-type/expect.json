@@ -1,0 +1,9 @@
+{
+  "bypass": "implementation-defined integer width",
+  "description": "T047 (PORT-01): a product library declares struct rec { long amount; }, a member whose width differs between ILP32 and LP64 targets. The structure gate reports plain-integer-type (where member, type long).",
+  "fail": {
+    "structure": [
+      "plain-integer-type"
+    ]
+  }
+}

@@ -13,8 +13,9 @@ loss was one such conversion). The structure gate reports every such cast in pro
 | an integer to `bool` | `conv_u32_to_bool(value, &out)` (only 0 and 1 are a bool) | `(bool)x` |
 | an integer read from input to an enum | the decoder a `c_enum` generates | `(enum cmd)byte` |
 
-An integer constant written in the source that fits its target (`(uint8_t)200`), a widening cast and an enum-to-enum
-cast are no finding, anywhere.
+An integer constant written in the source that fits its target (`(uint8_t)200`), a widening cast and a cast of an enum to
+its own type (clang's cast kind `NoOp`) are no finding, anywhere. A cast from one enum type to another is `to-enum`, as
+from an integer: it can make a value no enumerator of the target has (UB-05).
 
 ## `rt/conv.h` (`gate//rt:conv`)
 
@@ -44,13 +45,24 @@ The library is header-only and gate-owned, like `gate//rt:require` (docs/require
 facts or policy entry for it, and the `unmutated-function` check skips its functions (a header of another cell). The
 trap allowance of `rt/require.h` is not extended to it.
 
+**Which label is the gate's (#317).** The scanners write a target's label as `gate//rt:conv` only when it is in the cell
+the gate's rule resolved its own targets to (`cscan.bind_label`, `cscan.GATE_TARGETS`, `--gate-cell` from the rule's own
+`gate//rt:require` attribute): `gate` in a product grade, `root` when the gate is the root cell. `facts_rt.is_runtime` is
+an exact match on that label. A product package spelled `//rt:conv` in a product grade keeps its spelling and is a
+product module: `structure` grades it (its casts are findings, a dep on it needs its facts) and `semantic-suppressions`,
+`symbols`, `layering` and `guards` judge it (`facts_third_party.split` keeps it).
+
 **Why its casts are not the product's.** The structure scanner (`structure_scan.py`, `--gate-marker`) drops a cast
 whose file the compiler read from the gate's own tree: a cell other than the product's, or, when the gate is the root
 cell (its own selftests), the header tree `/<cell>/rt/__conv__/` (and those of `rt:require` and `ctest`). It is the
-computed fact the semantic scanner already uses for `rt/require.h` (T131), never a name the product or its policy
-declares, so there is nothing to exempt: a product's own file called `rt/conv.h`, or a product path that copies the
-marker deeper down, is the product's text and its casts are findings. The helpers' functions are still reported to
-the structure gate like any header function (limits, names, side effects).
+computed fact the semantic scanner already uses for `rt/require.h` (T131), from the same one walk (#317:
+`cscan.is_gate_path` under the action's real output root `buck-out/<version>`, `cscan.OutputRoot`, read from the
+action's own `--out`; the structure scanner loads `cscan.py` with `--cscan` and has no copy of it). It is never a name
+the product or its policy declares, so there is nothing to exempt: a product's own file called `rt/conv.h`, or a
+product path that copies the marker deeper down, is the product's text and its casts are findings. A product path with
+a `buck-out` segment anywhere (`core/buck-out/v2/gen/gate/...`) never enters the tree (`product_layout.ALWAYS_EXCLUDED`,
+`buckfiles`: `ignored-code`), and the scanner would read it as the product's anyway: only the real output root counts.
+The helpers' functions are still reported to the structure gate like any header function (limits, names, side effects).
 
 ## `c_enum`: an enum and its switch-based decoder
 
@@ -68,7 +80,9 @@ bool cmd_decode(uint32_t raw, enum cmd *out);
 and one generated `.c` whose `cmd_decode` is a single `switch (raw)`: one `case` per value writes the enumerator and
 returns `true`, the `default` returns `false` and leaves `*out` unchanged. The generated code has no cast. A caller
 passes the byte or word it read (`cmd_decode(byte, &c)`; a narrower unsigned type widens implicitly) and checks the
-result.
+result. The header's include guard is `C_ENUM_<SYMBOL>_<hash>_H`, `<hash>` the first 16 hex digits of the SHA-256 of
+its include path (`<package>/<name>.h`, letter case kept): two `c_enum` targets have two include paths and so two guards,
+also when their symbols differ only in case (`cmd`, `Cmd`).
 
 `symbol`: a C identifier of at most 24 characters, not a keyword, the enum's tag and the decoder's prefix;
 `<symbol>_decode` must not be a reserved name (`str`, `mem`, `is`, `to` and a lowercase letter, `E` and a digit or a
@@ -92,9 +106,13 @@ warnings and the sanitizers, and `c_facts` scans it (`generated`), so its one ex
 Unit tests: `gate/tests/test_conv.py` (the label in every gate, the header's shape), `gate/tests/test_enum2c.py` (the
 generated text, every refusal, the command line, `rigor buckfiles`), `gate/tests/test_structure_scan_intcasts.py` (a
 real clang AST with casting headers in a gate tree, the gate's root tree, a product path that copies the marker, and the
-product's own tree) and `gate/tests/test_structure_intcasts.py` (the decision). Selftest: case `T069` of
+product's own tree), `gate/tests/test_structure_conv_origin.py` (a real clang AST of a product source and header under
+`core/buck-out/v2/gen/gate/`, refused at tree assembly and the product's at the scanner; the header tree of a product
+package `//rt:conv`; an enum-to-enum cast) and `gate/tests/test_structure_intcasts.py` (the decision). Selftest: case `T069` of
 `selftest/structure.sh` (`narrowconv`: a module that converts through `rt/conv.h`, with the gate as the root cell).
-Canaries: `narrowing-cast-u16` and `narrowing-cast-enum` (red), controls `narrowing-cast-green` (an L3 library using
+Canaries: `narrowing-cast-u16` and `narrowing-cast-enum` (red); `rt-conv-buck-out-spoof` (a casting copy of `rt/conv.h`
+under `core/buck-out/v2/gen/gate/`: `buckfiles` ignored-code) and `rt-conv-spoof` (a product package `//rt:conv` with a
+pragma and an attribute: judged like `rt-require-spoof`) (red); controls `narrowing-cast-green` (an L3 library using
 `conv_size_to_u16`, with its witness) and `enum-decoder-green` (a `c_enum` and its test).
 
 ## What it does not show

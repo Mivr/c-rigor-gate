@@ -1,0 +1,7 @@
+{
+  "control": true,
+  "description": "#34 green control: the base product with //core:core declared profile = [\"pure\"]. Its facts force no other profile, so its row of the applicability table holds only `pure` and the techniques of the pure column (no fuzz, no tsan, no simulation, no fault injection), the applicability gate has no error and the grade PASSes.",
+  "contains": {
+    "applicability": "\"declared\":[\"pure\"],\"facts\":[],\"kind\":\"c_library\",\"module\":\"//core:core\",\"profiles\":[\"pure\"],\"rule\":\"applies\",\"severity\":\"info\",\"techniques\":[\"model_or_property\",\"msan\",\"mutation_zero_survivors\",\"perf_class\",\"pseudo_tested_zero\",\"structure_caps\",\"tests_release_san\"]"
+  }
+}

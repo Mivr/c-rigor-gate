@@ -27,9 +27,10 @@ not ours). Findings, all errors unless noted (the limits are in structure_limits
   pointer-cast               an explicit pointer cast the subset forbids (byte or void pointer to an object type, one
                              object type to another, function pointers, pointer <-> integer) outside the one module the
                              policy names `[global] cast_module` (structure_casts)
-  unchecked-narrowing-cast   an explicit cast to a narrower integer, from a float to an integer, or from an integer to
-                             an enum or bool (a constant that fits is fine) in product text; the gate's checked
-                             conversions (`gate//rt:conv`) and `c_enum` decoders are the way (structure_intcasts)
+  unchecked-narrowing-cast   an explicit cast to a narrower integer, from a float to an integer, from an integer or
+                             another enum type to an enum, or to bool (a constant that fits is fine) in product text;
+                             the gate's checked conversions (`gate//rt:conv`) and `c_enum` decoders are the way
+                             (structure_intcasts)
   union-not-allowed          a union defined in a graded module the policy does not list under `[global] allow_unions`
   untagged-union             in a listed module, a union that is not a struct member right after an enum member
                              (structure_unions)
@@ -41,6 +42,9 @@ not ours). Findings, all errors unless noted (the limits are in structure_limits
                              letter and `E` + a digit or capital letter
   identifier-collision       two external identifiers that differ only in case or only after the 31st character
                              (structure_names)
+  plain-integer-type         a struct or union member, file-scope object, parameter or return type of an external function
+                             spelled with plain `int`, `long`, `short` or `unsigned` (also behind the product's own typedef)
+  platform-asserts-missing   a binary whose closure never reads the gate's `rt/platform.h` (structure_ints)
   plain-char-arithmetic      plain `char` as an operand of arithmetic, comparison, shift or index, or widened
                              (structure_chars)
   duplicate-definition       two definitions of one external function in the product
@@ -53,8 +57,8 @@ Tests and fuzz targets (kind c_test, c_fuzz) must be present but are not graded.
 import tomllib
 
 from rigor_lib import (facts_rt, jsonio, structure_casts, structure_chars, structure_data, structure_effects,
-                       structure_graph, structure_intcasts, structure_limits, structure_names, structure_types,
-                       structure_unions)
+                       structure_graph, structure_intcasts, structure_ints, structure_limits, structure_names,
+                       structure_types, structure_unions)
 from rigor_lib.errors import InternalError
 from rigor_lib.facts_data import LABEL
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
@@ -459,6 +463,7 @@ def decide(structures, levels, trusted, cast_module=None, allow_unions=frozenset
     findings += structure_effects.side_effect_findings(model.graded)
     findings += structure_chars.plain_char_findings(model.graded)
     findings += structure_names.name_findings(model.graded)
+    findings += structure_ints.integer_findings(model.graded)
     return GateResult(GATE_ID, findings, metadata(model, notes))
 
 

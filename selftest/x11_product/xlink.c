@@ -6,7 +6,7 @@
 #include <X11/keysym.h>
 #include <stddef.h>
 
-int xlink_open_fails(void) {
+int32_t xlink_open_fails(void) {
     Display *display = XOpenDisplay(":99999");
     if (display != NULL) {
         (void)XCloseDisplay(display);
@@ -15,4 +15,4 @@ int xlink_open_fails(void) {
     return 1;
 }
 
-int xlink_keysym_a(void) { return XStringToKeysym("a") == (KeySym)XK_a ? 1 : 0; }
+int32_t xlink_keysym_a(void) { return XStringToKeysym("a") == (KeySym)XK_a ? 1 : 0; }

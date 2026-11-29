@@ -3,7 +3,7 @@
 
 enum cmd { CMD_A, CMD_B };
 
-int narrow_cmd(uint8_t byte)
+int32_t narrow_cmd(uint8_t byte)
 {
     enum cmd c = (enum cmd)byte;
     return c == CMD_A;

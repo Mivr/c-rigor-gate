@@ -1,6 +1,6 @@
 /* The mbedTLS shape: callbacks registered with the vendored library that never call into it. */
 #include <stddef.h>
-
+#include <stdint.h>
 #include "mbedtls/ssl.h"
 
 static int bio_send(void *ctx, const unsigned char *buf, size_t len)
@@ -17,7 +17,7 @@ static int bio_recv(void *ctx, unsigned char *buf, size_t len)
     return len > 0U ? 1 : 0;
 }
 
-int tp_connect(mbedtls_ssl_context *ssl)
+int32_t tp_connect(mbedtls_ssl_context *ssl)
 {
     mbedtls_ssl_set_bio(ssl, NULL, bio_send, bio_recv, NULL);
     return mbedtls_ssl_handshake(ssl);

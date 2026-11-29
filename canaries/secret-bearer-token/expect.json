@@ -1,0 +1,9 @@
+{
+  "bypass": "hard-coded bearer token",
+  "description": "#215 (SEC-09): a product library returns a string literal holding a high-entropy bearer token.",
+  "fail": {
+    "suppressions": [
+      "forbidden-pattern"
+    ]
+  }
+}

@@ -4,12 +4,15 @@
 verdict's `core.inputs`, so a merge PASS and a nightly PASS differ. The one thing a tier changes today is which
 modules the `mutants` and `mutants-witness` gates mutate (`split`); docs/grade.md has the table of what each tier runs.
 
-A module is deferred at tier `merge` when no finding of its mutation can be an error: without a declared `profile`
-that is level L2 (a survivor is info there); with one, the technique matrix decides (`profiles.required`): the module is
-deferred unless `mutation_zero_survivors` is a `gate` at its level. A deferred module is not built and not run.
+A module is deferred at tier `merge` when no finding of its mutation can be an error: it is level L2 (a survivor is info
+there) and the technique matrix (`profiles.required`) over its profiles does not make `mutation_zero_survivors` a `gate`
+at that level. Its profiles are the row of the grade's applicability table (#34: computed from the facts, plus what the
+policy declares); without a table (a caller that builds the grading by hand) only the declared ones. A profile can only
+keep a module, never defer one the level keeps: a declared profile adds checks, it does not remove them. A deferred
+module is not built and not run.
 """
 
-from rigor_lib import grade_policy, policy_check, profiles
+from rigor_lib import applicability, grade_applicability, grade_policy, policy_check, profiles
 from rigor_lib.findings import SEVERITY_INFO, finding
 
 MERGE = "merge"
@@ -51,14 +54,32 @@ def declared_profiles(path):
     return found
 
 
+def module_profiles(g):
+    """{module label: tuple of profiles}: the rows of the grading's applicability table, else the declared profiles."""
+    path = grade_applicability.table_path(g)
+    if path is None:
+        return declared_profiles(grade_policy.policy_path(g))
+    return applicability.profiles_of(applicability.load_table(path))
+
+
+def merge_deferral(level, names):
+    """The reason a module at LEVEL with the profiles NAMES (a tuple, or None) is deferred at tier `merge`, or None: only
+    when the level alone defers it AND its profiles do not gate its mutation (`deferral` of both)."""
+    by_level = deferral(level, None)
+    if by_level is None or names is None:
+        return by_level
+    by_profile = deferral(level, names)
+    return None if by_profile is None else "%s; %s" % (by_level, by_profile)
+
+
 def split(g, modules):
     """(modules to mutate, [(module, reason)] deferred) for the grading G. Nothing is deferred at tier `nightly`."""
     if tier_of(g) != MERGE:
         return list(modules), []
-    declared = declared_profiles(grade_policy.policy_path(g))
+    found = module_profiles(g)
     kept, deferred = [], []
     for module in modules:
-        reason = deferral(module.level, declared.get(module.label))
+        reason = merge_deferral(module.level, found.get(module.label))
         if reason is None:
             kept.append(module)
         else:

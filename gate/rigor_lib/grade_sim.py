@@ -16,7 +16,8 @@ asks for none, so no soak action is built or run at that tier (and the judge ref
 
 A product without a `c_sim` target and without `[sim] required = true` passes with info `no-sim-targets`. In role
 test-author the head is the stub commit: PASS with info `not-applicable`. NOT_RUN unless the tree built, the facts exist
-and every test passed.
+and every test passed, and, when the policy has `[sim] profiles`, unless the applicability table exists (#34: the
+modules those profiles name are the ones whose computed profiles meet them).
 """
 
 import os
@@ -24,7 +25,8 @@ import re
 import shutil
 from argparse import Namespace
 
-from rigor_lib import contract, grade_build, grade_checks, grade_fuzz, grade_policy, grade_tier, jsonio, sim_judge, sim_policy
+from rigor_lib import contract, grade_applicability, grade_build, grade_checks, grade_fuzz, grade_policy, grade_tier, jsonio
+from rigor_lib import sim_judge, sim_policy
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 
@@ -139,7 +141,8 @@ def judge(g, facts_dir, directory, failed):
     """The judge's result over the collected directory, without `sim-not-run` for what failed to build."""
     result = sim_judge.run(Namespace(
         policy=grade_policy.policy_path(g), facts=facts_dir, results=directory, spec=_sibling(g, SPEC_NAME),
-        regressions=_sibling(g, REGRESSIONS_NAME), salt=salt_path(g), salt_id=None, tier=grade_tier.tier_of(g)))
+        regressions=_sibling(g, REGRESSIONS_NAME), salt=salt_path(g), salt_id=None, tier=grade_tier.tier_of(g),
+        applicability=grade_applicability.table_path(g)))
     skipped = {grade_fuzz.facts_label(label) for label in failed}
     kept = [item for item in result.findings if not (item["rule"] == "sim-not-run" and item.get("target") in skipped)]
     return kept, result.metadata
@@ -162,6 +165,8 @@ def _step(g):
     policy = sim_policy.load_policy(grade_policy.policy_path(g))
     if not labels and not policy.required:
         return GateResult(GATE_ID, [finding("no-sim-targets", SEVERITY_INFO)], {"targets": {}})
+    if policy.profiles and grade_applicability.table_path(g) is None:
+        return None  # `[sim] profiles` needs the computed profiles of the applicability table (#34)
     facts = grade_checks.build_facts(g)
     if isinstance(facts, str):
         return None  # the facts did not build: nothing to judge against

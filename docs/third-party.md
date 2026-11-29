@@ -85,8 +85,13 @@ final newline, regular file; any defect is exit 2. A label may not be on both la
    Text of the library's headers that ends up in a product unit is **not** the product's text (T108): the facts
    rule (`rules/facts.bzl`) passes `--vendor-marker /art/<gate cell>/third_party/` to the scanner (the marker
    `c_structure` already uses), and a file is skipped like a file below a `--system-root` only when its path is
-   `buck-out/<version>` followed by the marker (T133, `vendor_tail` in `cscan.py` and `structure_scan.py`): the output
-   tree of the gate's cell. The marker is never matched as a fragment elsewhere in a path, and a path of an unknown
+   `buck-out/<version>` followed by the marker (T133, `vendor_tail` in `cscan.py`, which `structure_scan.py` loads with
+   `--cscan` instead of keeping a copy, #317): the output tree of the gate's cell. `buck-out/<version>` is the action's
+   real output root (`cscan.OutputRoot`): relative to the action's working directory, or absolute below it, with the
+   version read from the action's own `--out`; it is never the first `buck-out` found anywhere in a path, so neither a
+   product directory spelled `core/buck-out/v2/art/gate/third_party/` nor a `buck-out` earlier in an absolute path counts.
+   A product path with a `buck-out` segment is also always excluded from the grading tree (`ignored-code`, canary
+   `buck-out-path-spoof`). The marker is never matched as a fragment elsewhere in a path, and a path of an unknown
    layout is product code. In the gate's own selftests the gate is the root cell and the marker is `/art/root/third_party/`,
    anchored the same way.
    A product `#define`/`#undef` of a name such a header also defines stays `reserved-macro`, so a product cannot
@@ -192,7 +197,8 @@ not in the repository. Reference time: `TLS_PEER_TIME_VALID` = 1798761600 = 2027
 | `chain.*.pem` | tls.test.invalid (ECDSA); `chain.crt.pem` holds the leaf then the intermediate | c-rigor-gate TLS test intermediate CA (throwaway), issued by the root CA, 2020-01-01 to 2126-01-01, pathlen 0 | 2026-01-01 to 2126-01-01 | none (the peer sends the intermediate) |
 
 `*.crt.pem` is the certificate (chain), `*.key.pem` the PKCS#8 private key under a "THROWAWAY TEST KEY" comment
-line. Time values for tests (pinned with `mbedtls_platform_set_time`; the client library's time is 0 until set,
+line. That comment is the gate's declared test-key marker (#215, `docs/gate.md` "Secrets"): the `private-key`
+pattern accepts a BEGIN line only with the marker on the line directly above it, so a new test key keeps this layout. Time values for tests (pinned with `mbedtls_platform_set_time`; the client library's time is 0 until set,
 so every certificate is "not yet valid" without it): `TLS_PEER_TIME_VALID` (2027-01-01: valid identities in
 window, expired and not-yet-valid out), `TLS_PEER_TIME_EXPIRED_WINDOW` (2020-07-01 = 1593561600: the expired
 identity is valid), `TLS_PEER_TIME_FUTURE_WINDOW` (2110-01-01 = 4417977600: the not-yet-valid identity is valid).

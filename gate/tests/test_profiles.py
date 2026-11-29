@@ -1,10 +1,12 @@
 """Profiles (T127): the technique matrix of P003 4.1, the union rule, the floor rules and the level floor."""
 
 import unittest
+from pathlib import Path
 
 from rigor_lib import facts_data, profiles, structure_data
 from rigor_lib.profiles import GATE, REPORT
 
+TP_DIR = Path(__file__).resolve().parents[2] / "third_party"
 ORDER = ("pure", "parser", "adapter", "concurrent", "wiring", "ui", "safety")
 # P003 4.1, one row per technique, one token per profile in ORDER. `-` blank; `G`/`R` gate/report at every level;
 # `G2` gates from L2 up; `R3G4` reports at L3 and gates from L4. Written out independently of profiles.MATRIX.
@@ -157,11 +159,30 @@ class FloorTest(unittest.TestCase):
         self.assertEqual(self.floor(facts(data=[("tab", 64, "ro", False)])), {"pure"})
         self.assertEqual(self.floor(facts(kind="c_test", data=[("g", 4, "bss", True)])), {"pure"})
 
-    def test_floors_combine_and_ui_safety_are_never_floors(self):
+    def test_f_ui_dep_and_prefix(self):
+        # #34: linking the gate-owned UI toolkit is a fact; `ui` is no longer declared only.
+        dep = facts(deps=["gate//third_party/lvgl:lvgl"])
+        self.assertEqual(profiles.floor_reasons(dep)["ui"], [("F-ui", "gate//third_party/lvgl:lvgl")])
+        self.assertEqual(self.floor(facts(deps=["//third_party/lvgl:lvgl"])), {"ui"})
+        self.assertEqual(self.floor(facts(undefined=["lv_obj_create"])), {"ui"})
+        self.assertEqual(self.floor(facts(undefined=["lvx_init", "LV_ver", "slv_x"], deps=["gate//third_party/mbedtls:mbedtls"])),
+                         {"pure"})
+        both = profiles.profile_floor(dep, third_labels=frozenset(["gate//third_party/lvgl:lvgl"]))
+        self.assertEqual(both, {"adapter", "ui"})
+
+    def test_the_ui_toolkits_are_gate_owned_libraries(self):
+        root = TP_DIR
+        allowed = set((root / "ALLOWED_LABELS").read_text().split())
+        prefixes = set((root / "RESERVED_PREFIXES").read_text().split())
+        self.assertTrue(profiles.UI_TOOLKIT_LABELS and profiles.UI_TOOLKIT_LABELS <= allowed)
+        self.assertTrue(set(profiles.UI_TOOLKIT_PREFIXES) <= prefixes)
+
+    def test_floors_combine_and_safety_is_never_a_floor(self):
         f = facts(undefined=["read", "pthread_create"], data=[("g", 4, "bss", True)])
         self.assertEqual(self.floor(f), {"adapter", "concurrent", "wiring"})
-        for profile in ("ui", "safety", "pure"):
+        for profile in ("safety", "pure"):
             self.assertNotIn(profile, profiles.FLOORED)
+        self.assertEqual(set(profiles.FLOORED), set(profiles.RULES))
 
 
 class LevelFloorTest(unittest.TestCase):

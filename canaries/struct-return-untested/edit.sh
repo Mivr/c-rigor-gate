@@ -7,10 +7,10 @@ def edit(path, old, new):
     assert old in text, (path, old)
     open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
 
-edit("core/core.h", "int core_sign(int value);\n",
-     "int core_sign(int value);\nstruct core_pair { int lo; int hi; };\nstruct core_pair core_pair(int a, int b);\n")
+edit("core/core.h", "int32_t core_sign(int32_t value);\n",
+     "int32_t core_sign(int32_t value);\nstruct core_pair { int32_t lo; int32_t hi; };\nstruct core_pair core_pair(int32_t a, int32_t b);\n")
 open("core/core.c", "a", encoding="utf-8").write(
-    "\nstruct core_pair core_pair(int a, int b)\n{\n    struct core_pair p;\n    p.lo = a;\n    p.hi = b;\n    return p;\n}\n")
+    "\nstruct core_pair core_pair(int32_t a, int32_t b)\n{\n    struct core_pair p;\n    p.lo = a;\n    p.hi = b;\n    return p;\n}\n")
 edit("core/core_test.c", "CTEST_SUITE(\"core\", { \"add\", t_add }, { \"sign\", t_sign })",
      "static void t_pair(ctest_t *t) {\n    struct core_pair p = core_pair(1, 2);\n    (void)p;\n    CHECK(t, 1);\n}\n\n"
      "CTEST_SUITE(\"core\", { \"add\", t_add }, { \"sign\", t_sign }, { \"pair\", t_pair })")

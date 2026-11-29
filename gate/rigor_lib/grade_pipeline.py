@@ -8,7 +8,7 @@ remaining steps do not run. Every gate that compiles is wrapped in `needs_toolch
 after the `toolchain` gate passed (grade_toolchain), otherwise it is NOT_RUN.
 """
 
-from rigor_lib import grade_build, grade_checks, grade_decoupling, grade_fuzz, grade_mutants, grade_oracle, grade_sanmodes, grade_sim, grade_steps
+from rigor_lib import grade_applicability, grade_build, grade_checks, grade_decoupling, grade_fuzz, grade_mutants, grade_oracle, grade_sanmodes, grade_sim, grade_steps
 from rigor_lib import grade_structure
 from rigor_lib import grade_toolchain, grade_witness, perf_gate
 from rigor_lib.errors import InternalError
@@ -24,9 +24,12 @@ def _compiling(gate_id, step):
 # tree built and both test gates green (their own NOT_RUN rule); the witness gates need the mutants gate.
 FOUNDATION = ("clone", "assemble", "toolchain", "buckfiles")
 NEEDS_BUILT = ("build", "tests-release", "tests-san")
-_BUILT_USERS = frozenset(NEEDS_BUILT + ("structure", "mode-divergence", "tests-msan", "tests-tsan", "tests-stub", "fuzz", "sim",
-                                        "oracle", "perf", "mutants", "witness-tests", "mutants-witness"))
+_BUILT_USERS = frozenset(NEEDS_BUILT + ("structure", "mode-divergence", "applicability", "tests-msan", "tests-tsan", "tests-stub",
+                                        "fuzz", "sim", "oracle", "perf", "mutants", "witness-tests", "mutants-witness"))
 _WITNESS = frozenset(("witness-tests", "mutants-witness"))
+# #34: the gates that read the applicability table, and what the table is made from.
+TABLE_USERS = frozenset(("applicability", "fuzz", "sim", "mutants", "mutants-witness"))
+TABLE_INPUTS = ("structure", "applicability")
 
 
 def selection(only, ids):
@@ -40,6 +43,8 @@ def selection(only, ids):
         chosen |= set(NEEDS_BUILT)
     if chosen & _WITNESS:
         chosen |= {"mutants"}
+    if chosen & TABLE_USERS:
+        chosen |= set(TABLE_INPUTS)
     return chosen
 
 
@@ -57,6 +62,8 @@ GATES = (
     _compiling("build", grade_build.build_gate),
     _compiling("structure", grade_structure.structure_gate),
     _compiling("mode-divergence", grade_structure.modes_gate),
+    # `applicability` (#34) reads the facts and the structure facts and builds nothing; NOT_RUN unless `structure` ran.
+    ("applicability", grade_applicability.applicability_gate),
     ("tests-release", grade_steps.tests_gate_for("release")),
     ("tests-san", grade_steps.tests_gate_for("san")),
     # They build their own results (the subset of targets the mode has) and need the toolchain like any compiling gate.

@@ -1,19 +1,30 @@
 """T069: `gate//rt:conv` (the checked conversions) is accepted by every gate that looks at dependencies, like
-`gate//rt:require`, and by nothing wider; it gets none of `rt:require`'s trap allowance."""
+`gate//rt:require`, and by nothing wider; it gets none of `rt:require`'s trap allowance.
 
+The label is matched exactly (#317, round 2 finding 2 of #313): the scanners write `gate//rt:conv` only for the target in
+the cell the gate's rule resolved its own targets to (`cscan.bind_label`), so a product package spelled `//rt:conv` in a
+product grade is a product module like any other in `structure`'s cast rule and the four fact gates that drop gate code
+through `facts_third_party.split` (`semantic-suppressions`, `symbols`, `layering`, `guards`)."""
+
+import json
 import os
 import re
+import subprocess
+import sys
 import unittest
 from types import SimpleNamespace
 
-from rigor_lib import facts_rt, facts_third_party, layering, layering_check, structure
-from tests.helpers import GATE_DIR
-from tests.test_facts import CTEST, facts, unit
+from rigor_lib import cscan, facts_rt, facts_third_party, guards_gate, layering, layering_check, structure
+from tests.helpers import GATE_DIR, TempDirTestCase
+from tests.test_facts import CTEST, POLICY, facts, unit
+from tests.test_gate_origin import SCANNER, STRUCTURE
 from tests.test_layering import GOOD, THIRD, mod, world
 from tests.test_require import Gates, trap_unit
 from tests import test_require
+from tests import test_gate_origin, test_structure, test_structure_intcasts
 
 CONV = "gate//rt:conv"
+SPOOF = "//rt:conv"     # a product package spelled like the gate's label (its own cell, `root`, in a product grade)
 
 
 class BuckFiles(test_require.TempDirTestCase):
@@ -45,49 +56,156 @@ class Semantic(Gates):
         found = self.rules("semantic-suppressions", [facts("//p:lib", [trap_unit()], deps=[CONV]), CTEST], None)
         self.assertEqual(found, [("forbidden-builtin", "__builtin_trap")])
 
+    def test_a_product_package_spelled_like_it_is_judged(self):
+        # round 2 finding 2: `//rt:conv` used to be read as `gate//rt:conv` whatever its cell, and its facts were dropped
+        policy = POLICY + '[module."%s"]\n' % SPOOF
+        own = facts(SPOOF, [unit(pragmas=[(3, 'clang diagnostic ignored "-Wconversion"')],
+                                 attributes=[("no_sanitize", 5)])])
+        user = facts("//p:lib", [unit()], deps=[SPOOF])
+        self.assertEqual(self.rules("semantic-suppressions", [own, user, CTEST], 1, policy),
+                         [("forbidden-attribute", "no_sanitize"), ("pragma", SPOOF)])
+
+    def test_the_gates_own_target_is_still_not_judged(self):
+        own = facts(CONV, [unit(pragmas=[(3, 'clang diagnostic ignored "-Wconversion"')])])
+        user = facts("//p:lib", [unit()], deps=[CONV])
+        self.assertEqual(self.rules("semantic-suppressions", [own, user, CTEST], 0), [])
+
 
 class Symbols(Gates):
     def test_no_facts_and_no_policy_entry_needed(self):
-        for dep in (CONV, "//rt:conv"):
-            with self.subTest(dep=dep):
-                found = self.rules("symbols", [facts("//p:lib", [unit(defined=["lib_f"])], deps=[dep]), CTEST], 0)
-                self.assertEqual(found, [])
+        found = self.rules("symbols", [facts("//p:lib", [unit(defined=["lib_f"])], deps=[CONV]), CTEST], 0)
+        self.assertEqual(found, [])
 
     def test_its_facts_may_be_present(self):
         found = self.rules("symbols", [facts("//p:lib", [unit(defined=["lib_f"])], deps=[CONV]),
-                                         facts("//rt:conv", []), CTEST], 0)
+                                         facts(CONV, []), CTEST], 0)
         self.assertEqual(found, [])
+
+    def test_a_product_package_spelled_like_it_is_a_module(self):
+        # round 2 finding 2: it needs facts and a policy entry, and its facts are judged
+        found = self.rules("symbols", [facts("//p:lib", [unit(defined=["lib_f"])], deps=[SPOOF]), CTEST], 1)
+        self.assertEqual(found, [("missing-dep-facts", SPOOF)])
+        found = self.rules("symbols", [facts("//p:lib", [unit(defined=["lib_f"])], deps=[SPOOF]),
+                                         facts(SPOOF, [unit(defined=["rt_f"])]), CTEST], 1)
+        self.assertEqual(found, [("module-not-in-policy", SPOOF)])
 
 
 class Layering(unittest.TestCase):
+    def run_check(self, label):
+        world_ = world(mod("//lib/base/core:core", [label], ["core_add"]), mod(label, [], ["rt_f"]))
+        return layering_check.run(world_, layering.load(GOOD), frozenset(), THIRD)
+
     def test_its_facts_are_outside_the_contract(self):
-        world_ = world(mod("//lib/base/core:core", ["//rt:conv"], ["core_add"]), mod("//rt:conv", [], []))
-        result = layering_check.run(world_, layering.load(GOOD), frozenset(), THIRD)
+        result = self.run_check(CONV)
         self.assertEqual([f["rule"] for f in result.findings if f["rule"] != "contract-stale"], [])
+        self.assertEqual((result.metadata["modules"], result.metadata["edges"]), (1, 0))
+
+    def test_a_product_package_spelled_like_it_is_a_module(self):
+        # round 2 finding 2: it is a module of the product, so the contract must place it, and core's dep is an edge
+        result = self.run_check(SPOOF)
+        self.assertEqual([(f["rule"], f["target"]) for f in result.findings if f["rule"] != "contract-stale"],
+                         [("ungoverned-module", SPOOF)])
+        self.assertEqual(result.metadata["edges"], 1)
+
+
+class Guards(unittest.TestCase):
+    """`guards` drops gate code through `facts_third_party.split` too."""
+
+    def decide(self, label):
+        own = SimpleNamespace(kind="c_library", units=(SimpleNamespace(guards=(("rt/conv.c", 3, "rt_f"),)),))
+        return guards_gate.decide({}, {label: own}, {}, THIRD)
+
+    def test_the_gates_own_target_is_not_a_module(self):
+        result = self.decide(CONV)
+        self.assertEqual((result.findings, result.metadata["modules"]), ([], 0))
+
+    def test_a_product_package_spelled_like_it_is_judged(self):
+        result = self.decide(SPOOF)
+        self.assertEqual([(f["rule"], f["module"]) for f in result.findings if f["severity"] == "error"],
+                         [("structure-missing", SPOOF)])
         self.assertEqual(result.metadata["modules"], 1)
 
 
 class Structure(unittest.TestCase):
     def test_no_facts_needed(self):
-        deps = {"//p:lib": SimpleNamespace(deps=("//rt:conv", CONV))}
+        deps = {"//p:lib": SimpleNamespace(deps=(CONV,))}
         self.assertEqual(structure.consistency_findings(deps, {"//p:lib": "L3"}, frozenset()), [])
 
     def test_other_gate_like_labels_still_need_facts(self):
-        deps = {"//p:lib": SimpleNamespace(deps=("//rt:conv_x", "//rt:convert"))}
+        # `//rt:conv` too (round 2 finding 2): a product package of that name is the product's
+        deps = {"//p:lib": SimpleNamespace(deps=("//rt:conv_x", "//rt:convert", SPOOF))}
         found = structure.consistency_findings(deps, {"//p:lib": "L3"}, frozenset())
-        self.assertEqual(sorted(f["dep"] for f in found), ["//rt:conv_x", "//rt:convert"])
+        self.assertEqual(sorted(f["dep"] for f in found), [SPOOF, "//rt:conv_x", "//rt:convert"])
+
+
+class StructureCasts(test_structure.StructureCase):
+    def test_a_product_package_spelled_like_it_is_graded_by_the_cast_rule(self):
+        # round 2 finding 2: its casts are the product's, whatever the package is called
+        mod_ = test_structure_intcasts.with_casts(SPOOF, [test_structure_intcasts.cast("narrowing", 4)])
+        found = self.findings([mod_], 1, policy=test_structure_intcasts.policy(SPOOF))
+        self.assertEqual([(f["rule"], f["module"]) for f in found if f["severity"] == "error"],
+                         [("unchecked-narrowing-cast", SPOOF)])
 
 
 class Labels(unittest.TestCase):
     def test_spellings(self):
-        self.assertTrue(all(facts_rt.is_runtime(x) for x in ("//rt:conv", CONV, "//rt:require", "gate//rt:require")))
-        self.assertFalse(any(facts_rt.is_runtime(x) for x in ("//rt:conv2", "rt:conv", "x//rt:conv", "", "gate//rt:")))
-        self.assertFalse(facts_rt.is_require(CONV) or facts_rt.is_require("//rt:conv"))
+        self.assertTrue(all(facts_rt.is_runtime(x) for x in (CONV, facts_rt.LABEL)))
+        # #317: no spelling of another cell is the gate's, `//rt:conv` and `//rt:require` included
+        self.assertFalse(any(facts_rt.is_runtime(x) for x in (SPOOF, "//rt:require", "root//rt:conv", "//rt:conv2",
+                                                              "rt:conv", "x//rt:conv", "", "gate//rt:", "gate//rt:Conv")))
+        self.assertFalse(facts_rt.is_require(CONV) or facts_rt.is_require(SPOOF))
 
     def test_split_drops_it_and_keeps_the_rest(self):
-        got = facts_third_party.split({"//rt:conv": SimpleNamespace(kind="c_library"),
+        got = facts_third_party.split({CONV: SimpleNamespace(kind="c_library"),
+                                       SPOOF: SimpleNamespace(kind="c_library"),
                                        "//p:lib": SimpleNamespace(kind="c_library")}, THIRD)
-        self.assertEqual((sorted(got[0]), got[1], got[2]), (["//p:lib"], {}, []))
+        self.assertEqual((sorted(got[0]), got[1], got[2]), (["//p:lib", SPOOF], {}, []))
+
+
+class Binding(unittest.TestCase):
+    """`cscan.bind_label` (#317) binds `gate//rt:conv` exactly as it binds `gate//rt:require`."""
+
+    def test_when_the_gate_is_the_root_cell(self):
+        self.assertEqual(cscan.bind_label(SPOOF, "root"), CONV)
+        for label in ("//rt:conv2", "//rt:convert", "//x/rt:conv"):
+            with self.subTest(label=label):
+                self.assertEqual(cscan.bind_label(label, "root"), label)
+
+    def test_when_the_gate_is_not_the_root_cell(self):
+        self.assertEqual(cscan.bind_label(CONV, "gate"), CONV)
+        for label in (SPOOF, "toolchains//rt:conv", "prelude//rt:conv"):
+            with self.subTest(label=label):
+                self.assertEqual(cscan.bind_label(label, "gate"), label)
+                self.assertFalse(facts_rt.is_runtime(cscan.bind_label(label, "gate")))
+
+    def test_the_scanner_and_the_decisions_name_the_same_targets(self):
+        self.assertEqual(sorted(cscan.GATE_SPELLING + "//" + t for t in cscan.GATE_TARGETS), sorted(facts_rt.LABELS))
+
+
+class ScannerBinding(TempDirTestCase):
+    """Both scanners, as the rules run them, write a product's `//rt:conv` dep as it is in a product grade."""
+
+    cscan = test_gate_origin.Scanners.cscan
+
+    def test_the_facts_scanner(self):
+        _, doc = self.cscan(SPOOF, [SPOOF, CONV], "gate")
+        self.assertEqual((doc["label"], doc["deps"]), (SPOOF, [SPOOF, CONV]))
+        _, doc = self.cscan(SPOOF, [SPOOF], "root")
+        self.assertEqual((doc["label"], doc["deps"]), (CONV, [CONV]))
+
+    def test_the_structure_scanner(self):
+        unit_file = self.tmp / "u.json"
+        unit_file.write_text('{"src": "p/a.c"}', encoding="utf-8")
+        found = {}
+        for cell in ("root", "gate"):
+            out = self.tmp / ("s-%s.json" % cell)
+            done = subprocess.run([sys.executable, "-I", "-B", STRUCTURE, "combine", "--cscan", SCANNER, "--gate-cell",
+                                   cell, "--label", SPOOF, "--kind", "c_library", "--dep", SPOOF, "--src", "p/a.c",
+                                   "--out", str(out), str(unit_file)], capture_output=True, text=True, timeout=60)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            document = json.loads(out.read_text())
+            found[cell] = (document["label"], document["deps"])
+        self.assertEqual(found, {"root": (CONV, [CONV]), "gate": (SPOOF, [SPOOF])})
 
 
 class Header(unittest.TestCase):

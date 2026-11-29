@@ -3,7 +3,7 @@
 import json
 import os
 
-from rigor_lib import structure_scan
+from rigor_lib import cscan, structure_scan
 from tests.helpers import TempDirTestCase
 from tests.test_structure_intcast_asts import AST, FILES, INCLUDES
 
@@ -57,8 +57,10 @@ class GateTreeCastTest(TempDirTestCase):
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write(text)
         ast = json.loads(data.AST.replace("@D@", base))
+        # `base` is the project root, the action's working directory (#317): its `buck-out/v2` is the real output root
+        files = structure_scan.Files([], (), markers, output_root=cscan.OutputRoot("v2", base))
         return structure_scan.unit_facts("//t:t", os.path.join(base, "SRC.c"), ast, data.INCLUDES.replace("@D@", base),
-                                         structure_scan.Files([], (), markers))
+                                         files)
 
     def casting(self, markers):
         return sorted(f["name"] for f in self.facts(markers)["functions"] if f["int_casts"])
@@ -75,12 +77,17 @@ class GateTreeCastTest(TempDirTestCase):
         names = sorted(f["name"] for f in self.facts(data.GATE_MARKERS)["functions"])
         self.assertEqual(names, ["mine", "via_gate", "via_own", "via_root", "via_spoof"])
 
-    def test_is_gate_path(self):
+    def test_is_gate(self):
+        # The one walk of #317 (`cscan.is_gate_path` under the real output root); the scanner has no copy of its own.
+        self.assertFalse(hasattr(structure_scan, "is_gate_path") or hasattr(structure_scan, "output_tree"))
         markers = ["/root/rt/__conv__/"]
-        self.assertTrue(structure_scan.is_gate_path("x/buck-out/v2/gen/gate/0123456789abcdef/rt/__conv__/h/rt/conv.h"))
-        self.assertTrue(structure_scan.is_gate_path("buck-out/v2/art/root/rt/__conv__/0123456789abcdef/h/rt/conv.h",
-                                                    markers))
+        self.assertTrue(structure_scan.Files([]).is_gate("buck-out/v2/gen/gate/0123456789abcdef/rt/__conv__/h/rt/conv.h"))
+        self.assertTrue(structure_scan.Files([], (), markers).is_gate(
+            "buck-out/v2/art/root/rt/__conv__/0123456789abcdef/h/rt/conv.h"))
         for path in ("buck-out/v2/art/root/rt/__conv__/0123456789abcdef/h/rt/conv.h",   # no marker given
                      "buck-out/v2/art/root/x/root/rt/__conv__/h/rt/conv.h", "rt/conv.h", "a/gate/rt/__conv__/rt/conv.h",
-                     "buck-out/v2/tmp/root/rt/__conv__/x/rt/conv.h", "buck-out/v2/gen/root/0123456789abcdef/p/a.c"):
-            self.assertFalse(structure_scan.is_gate_path(path, markers if "x/root" in path else []), path)
+                     "buck-out/v2/tmp/root/rt/__conv__/x/rt/conv.h", "buck-out/v2/gen/root/0123456789abcdef/p/a.c",
+                     # round 2 finding 1: a `buck-out` segment that is not the real output root is a plain directory
+                     "x/buck-out/v2/gen/gate/0123456789abcdef/rt/__conv__/h/rt/conv.h", "core/buck-out/v2/gen/gate/a.c"):
+            with self.subTest(path=path):
+                self.assertFalse(structure_scan.Files([], (), markers if "x/root" in path else []).is_gate(path))

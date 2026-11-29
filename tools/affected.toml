@@ -116,7 +116,7 @@ glob = "gate/rigor_lib/perf_*"
 selftests = ["perf", "mutate", "grade", "canaries"]
 [[rule]]
 glob = "gate/rigor_lib/fuzz_gate.py"
-selftests = ["fuzz"]
+selftests = ["fuzz", "grade", "canaries"]
 # T2G2: the judge and its policy readers are run by `rigor grade` (the sim canaries and the grade selftest).
 [[rule]]
 glob = "gate/rigor_lib/sim_judge.py"
@@ -131,13 +131,17 @@ selftests = ["sim"]
 [[rule]]
 glob = "gate/rigor_lib/results_parse.py"
 selftests = ["ctest", "mutate", "product_checks", "third_party", "fuzz", "grade", "canaries"]
-# T127: the profile library and judge read facts and policy only; no existing gate calls them.
+# T127: the profile library and judge read facts and policy only. #34: the `applicability` gate of `rigor grade` builds
+# its table from them, and `fuzz`, `sim` and the merge tier read that table.
 [[rule]]
 glob = "gate/rigor_lib/profiles.py"
-selftests = ["product_checks", "profiles"]
+selftests = ["product_checks", "profiles", "grade", "canaries", "fuzz", "sim"]
 [[rule]]
 glob = "gate/rigor_lib/policy_check.py"
-selftests = ["product_checks", "profiles"]
+selftests = ["product_checks", "profiles", "grade", "canaries", "fuzz", "sim"]
+[[rule]]
+glob = "gate/rigor_lib/applicability.py"
+selftests = ["grade", "canaries", "fuzz", "sim", "mutate"]
 # T132: the ledger library and the signer roles file; only `rigor ledger` and the optional approvals arguments use them.
 [[rule]]
 glob = "gate/rigor_lib/ledger.py"
@@ -149,6 +153,11 @@ selftests = ["grade", "canaries"]
 [[rule]]
 glob = "gate/rigor_lib/guards_gate.py"
 selftests = ["require"]
+# #317: the fact scanner also holds the one output-layout walk and the binding of `gate//rt:require` to the gate's cell
+# (`OutputRoot`, `bind_label`), which `structure_scan.py` loads with `--cscan`: every gate that meets the runtime label.
+[[rule]]
+glob = "gate/rigor_lib/cscan.py"
+selftests = ["grade", "product_checks", "structure", "mutate", "canaries", "require"]
 # Everything else in the library is shared plumbing (clone, contract, approvals, verdicts, scans, runner, ...).
 [[rule]]
 glob = "gate/rigor_lib/**"

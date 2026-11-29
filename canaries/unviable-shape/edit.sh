@@ -1,6 +1,6 @@
 set -eu
-sed -i 's/^#endif/unsigned core_sum_ff(void);\n\n#endif/' core/core.h
-{ printf '\nunsigned core_sum_ff(void) {\n    static const unsigned char table[32] = {'
+sed -i 's/^#endif/uint32_t core_sum_ff(void);\n\n#endif/' core/core.h
+{ printf '\nuint32_t core_sum_ff(void) {\n    static const unsigned char table[32] = {'
   for i in $(seq 1 32); do if [ $(( (i - 1) % 8 )) = 0 ]; then printf '\n        '; fi; printf '255, '; done
   printf '};\n    unsigned total = 0;\n    for (unsigned i = 0; i < 32; i++) {\n        total += table[i];\n    }\n    return total;\n}\n'
 } >> core/core.c

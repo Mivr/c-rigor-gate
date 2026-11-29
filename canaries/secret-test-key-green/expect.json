@@ -1,0 +1,1 @@
+{"control": true, "description": "#215: a PEM private key fixture with the declared test-key marker on the line above its BEGIN line must PASS"}

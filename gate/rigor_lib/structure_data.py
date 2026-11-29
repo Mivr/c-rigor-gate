@@ -24,6 +24,7 @@ CONVERSION_KINDS = ("cast", "union", "copy", "vararg")
 SIDE_EFFECT_KINDS = ("multiple", "condition")
 CHAR_CONTEXTS = ("arithmetic", "comparison", "shift", "index", "conversion")
 NAME_KINDS = ("function", "object", "type", "tag", "enumerator", "member")
+TYPE_WHERES = ("member", "object", "param", "return", "typedef")
 NAME_SCOPES = ("file", "block", "member")
 NAME_LINKAGES = ("external", "internal", "none")
 INT_CAST_KINDS = ("narrowing", "float-to-int", "to-enum", "to-bool", "unknown-int")
@@ -118,6 +119,16 @@ class NameDecl:
 
 
 @dataclass(frozen=True)
+class TypeDecl:
+    """A declared type of the product's text, as spelled (T047; structure_ints): where it stands and its name."""
+    file: str
+    line: int
+    name: str
+    where: str
+    type: str
+
+
+@dataclass(frozen=True)
 class PlainChar:
     """A use of a plain `char` as an operand of arithmetic, comparison, shift or index, or widened (structure_chars)."""
     file: str
@@ -143,6 +154,8 @@ class Unit:
     pointer_casts: tuple = ()    # of PointerCast made outside every function
     unions: tuple = ()           # of UnionDecl defined outside every function
     names: tuple = ()            # of NameDecl made anywhere in the unit (T044); absent in older facts = none recorded
+    declared_types: tuple = ()   # of TypeDecl (T047); absent in older facts = none recorded
+    gate_files: tuple = ()       # include names the compiler read from the gate's own header trees (T047); absent = none
     int_casts: tuple = ()        # of IntCast made outside every function
 
 
@@ -174,6 +187,12 @@ def _int(path, value, what):
 def _text(path, value, what):
     if not isinstance(value, str) or not value:
         _fail(path, "%s must be a non-empty string" % what)
+    return value
+
+
+def _str(path, value, what):
+    if not isinstance(value, str):
+        _fail(path, "%s must be a string" % what)
     return value
 
 
@@ -309,6 +328,26 @@ def _names(path, entries):
     return tuple(found)
 
 
+def _declared_types(path, entries):
+    if entries is None:
+        return ()
+    found = []
+    for entry in _list(path, entries, "declared_types"):
+        _exact(path, entry, ("file", "line", "name", "where", "type"), "declared type")
+        if entry["where"] not in TYPE_WHERES:
+            _fail(path, "declared type where must be one of %s" % ", ".join(TYPE_WHERES))
+        found.append(TypeDecl(_text(path, entry["file"], "type file"), _int(path, entry["line"], "line"),
+                              _str(path, entry["name"], "type name"),
+                              entry["where"], _text(path, entry["type"], "type")))
+    return tuple(found)
+
+
+def _gate_files(path, entries):
+    if entries is None:
+        return ()
+    return tuple(_text(path, e, "gate file") for e in _list(path, entries, "gate_files"))
+
+
 def _plain_chars(path, entries):
     if entries is None:
         return ()
@@ -371,7 +410,7 @@ def parse_file(path, entry):
 
 def parse_unit(path, unit):
     _optional(path, unit, ("src", "files", "functions", "refs"),
-              ("conversions", "pointer_casts", "int_casts", "unions", "names"), "unit")
+              ("conversions", "pointer_casts", "int_casts", "unions", "names", "declared_types", "gate_files"), "unit")
     files = tuple(parse_file(path, f) for f in _list(path, unit["files"], "files"))
     if len({f.path for f in files}) != len(files):
         _fail(path, "a file listed twice in a unit")
@@ -381,7 +420,8 @@ def parse_unit(path, unit):
     return Unit(src, files, tuple(parse_function(path, f) for f in _list(path, unit["functions"], "functions")),
                 _refs(path, unit["refs"], "refs"), _conversions(path, unit.get("conversions")),
                 _pointer_casts(path, unit.get("pointer_casts")), _unions(path, unit.get("unions")),
-                _names(path, unit.get("names")), _int_casts(path, unit.get("int_casts")))
+                _names(path, unit.get("names")), _declared_types(path, unit.get("declared_types")),
+                _gate_files(path, unit.get("gate_files")), _int_casts(path, unit.get("int_casts")))
 
 
 def parse_structure(path, data):

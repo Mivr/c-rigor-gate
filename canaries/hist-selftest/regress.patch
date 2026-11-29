@@ -4,8 +4,8 @@ diff --git a/core/core.c b/core/core.c
 @@ -1,6 +1,6 @@
  #include "core.h"
  
--int core_add(int a, int b) { return a + b; }
-+int core_add(int a, int b) { return a + b + 1; }
+-int32_t core_add(int32_t a, int32_t b) { return a + b; }
++int32_t core_add(int32_t a, int32_t b) { return a + b + 1; }
  
- int core_sign(int value) {
+ int32_t core_sign(int32_t value) {
      if (value < 0) {

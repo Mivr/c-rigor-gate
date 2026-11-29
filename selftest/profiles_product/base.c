@@ -1,2 +1,2 @@
 #include "base.h"
-int base_val(void) { return 7; }
+int32_t base_val(void) { return 7; }

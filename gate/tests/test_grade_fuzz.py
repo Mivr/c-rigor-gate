@@ -7,7 +7,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import grade_fuzz, grade_mutants, grade_pipeline, verdict
+from rigor_lib import applicability, grade_fuzz, grade_mutants, grade_pipeline, jsonio, verdict
 from rigor_lib.errors import InternalError
 from tests import test_fuzz_gate_helpers as h
 from tests.helpers import GATE_DIR, TempDirTestCase
@@ -67,7 +67,10 @@ class Step(TempDirTestCase):
     POLICY_NONE = '[global]\ndeny = []\n[module."//p:parse"]\nlevel = "L3"\n'
     POLICY_FUZZ = '[global]\ndeny = []\n[module."//p:parse"]\nlevel = "L3"\nprofile = ["parser"]\n'
 
-    def grading(self, policy_text, status=None, role="implementer"):
+    def grading(self, policy_text, status=None, role="implementer", rows=None):
+        """A grading whose `applicability` step wrote a table with ROWS ({label: row}; none by default)."""
+        table = self.tmp / "applicability.json"
+        table.write_bytes(jsonio.canonical_dumps({"schema": applicability.SCHEMA, "modules": rows or {}}))
         product = self.sub("product") / "product.toml"
         (self.sub("product") / "policy.toml").write_text(policy_text, encoding="utf-8")
         task = self.tmp / "task.toml"
@@ -76,7 +79,7 @@ class Step(TempDirTestCase):
         done = {k: "PASS" for k in grade_fuzz.REQUIRED}
         done.update(status or {})
         return SimpleNamespace(args=args, work=str(self.sub("work")), tree=str(self.sub("tree")), status=done,
-                               facts=None)
+                               facts=None, applicability=str(table))
 
     def test_it_does_not_run_unless_the_tree_built_and_every_test_passed(self):
         for gate in grade_fuzz.REQUIRED:
@@ -102,6 +105,26 @@ class Step(TempDirTestCase):
                 mock.patch.object(grade_fuzz.grade_context, "kill_daemon"):
             result = grade_fuzz.fuzz_gate_step(g)
         self.assertEqual([f["rule"] for f in result.findings], ["fuzz-missing"])
+
+    def test_a_module_the_table_gives_fuzz_is_fuzz_missing_whatever_it_declares(self):
+        # #34: the policy declares `pure`; the facts (F-parser) give the module `parser`, so it must be fuzzed.
+        policy = '[global]\ndeny = []\n[module."//p:parse"]\nlevel = "L3"\nprofile = ["pure"]\n'
+        row = {"kind": "c_library", "facts": [["parser", "F-parser", "parse_run"]], "declared": ["pure"],
+               "profiles": ["parser", "pure"], "techniques": applicability.techniques(["parser", "pure"])}
+        facts = SimpleNamespace(directory=str(h.default_facts(self.tmp / "facts", with_target=False)))
+        for rows, want in (({"//p:parse": row}, ["fuzz-missing"]), ({}, ["no-fuzz-targets"])):
+            with mock.patch.object(grade_fuzz.grade_build, "run_buck", return_value=(0, "", "")), \
+                    mock.patch.object(grade_fuzz.grade_checks, "build_facts", return_value=facts), \
+                    mock.patch.object(grade_fuzz.grade_context, "kill_daemon"):
+                result = grade_fuzz.fuzz_gate_step(self.grading(policy, rows=rows))
+            self.assertEqual([f["rule"] for f in result.findings], want)
+
+    def test_without_the_applicability_table_it_is_not_run(self):
+        g = self.grading(self.POLICY_NONE)
+        g.applicability = None
+        with mock.patch.object(grade_fuzz.grade_build, "run_buck", return_value=(0, "", "")) as buck:
+            self.assertIsNone(grade_fuzz.fuzz_gate_step(g))
+            buck.assert_not_called()
 
     def test_facts_that_did_not_build_is_not_run(self):
         with mock.patch.object(grade_fuzz.grade_build, "run_buck", return_value=(0, "", "")), \

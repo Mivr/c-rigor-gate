@@ -1,4 +1,5 @@
-int gotos(int v)
+#include <stdint.h>
+int32_t gotos(int32_t v)
 {
     goto l1;
 l1: goto l2;

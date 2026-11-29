@@ -1,0 +1,9 @@
+{
+  "bypass": "hard-coded private key",
+  "description": "#215 (SEC-09): a configuration example carries a PEM private key with no test-key marker above it.",
+  "fail": {
+    "suppressions": [
+      "forbidden-pattern"
+    ]
+  }
+}

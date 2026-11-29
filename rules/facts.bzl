@@ -27,6 +27,11 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
     # The checked conversions (`gate//rt:conv`, T069) are the gate's header tree too.
     conv = ctx.attrs._conv.label
     conv_marker = "/{}/{}/__{}__/".format(conv.cell, conv.package, conv.name)
+    # The cell Buck resolved the gate's own `gate//rt:require` to (`root` when the gate is the root cell, `gate` in a
+    # product grade): the scanners write that target's label as `gate//rt:require` (and `gate//rt:conv`, its sibling in the
+    # same package, T069) only when it is in this cell (#317, `cscan.bind_label`), so a product package spelled
+    # `//rt:require` or `//rt:conv` stays the product's.
+    gate_cell = require.cell
     subs = ctx.attrs.unit[DefaultInfo].sub_targets
     every = subs["objects"][DefaultInfo].sub_targets if "objects" in subs else {}
 
@@ -65,6 +70,8 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         ctest_marker,
         "--gate-marker",
         conv_marker,
+        "--gate-cell",
+        gate_cell,
         "--out",
         facts.as_output(),
     )
@@ -98,6 +105,8 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         ctx.attrs._roots[RunInfo],
         "--vendor-marker",
         vendor,
+        "--gate-cell",
+        gate_cell,
         "--out",
         calls.as_output(),
     )

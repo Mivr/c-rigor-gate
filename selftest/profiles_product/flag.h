@@ -1,4 +1,6 @@
 #ifndef FLAG_H
 #define FLAG_H
-int flag_get(const int *p);
+#include <stdint.h>
+
+int32_t flag_get(const int32_t *p);
 #endif

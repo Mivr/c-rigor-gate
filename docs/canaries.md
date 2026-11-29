@@ -201,6 +201,8 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `narrowing-cast-u16` | a product library writes `uint16_t n = (uint16_t)len;` with `len` a `size_t` (NUM-04, Ariane 5) | `structure`: unchecked-narrowing-cast | later gates |
 | `narrowing-cast-enum` | a product library writes `(enum cmd)byte` with `byte` a `uint8_t` (UB-05) | `structure`: unchecked-narrowing-cast | later gates |
 | `narrowing-cast-green` (control) | a new L3 library `//wire:wire` (with its own witness) converts a `size_t` to a `uint16_t` only through `conv_size_to_u16` of `gate//rt:conv` and checks its status (`if (conv_size_to_u16(len, &n) != CONV_OK)`); the helper's cast is read from the gate's tree and no policy key names the module | none: PASS | none |
+| `rt-conv-buck-out-spoof` | T069 (#313 round 2): `core/buck-out/v2/gen/gate/...` holds a copy of `rt/conv.h` with a narrowing cast and a source that casts `size_t` to `uint16_t`; a `buck-out` segment never enters the tree, so the casts cannot pass as the gate's | `buckfiles`: ignored-code | fuzz, sim, oracle, mutants, witness-tests, mutants-witness |
+| `rt-conv-spoof` | T069 (#313 round 2): a product package `//rt:conv` with a diagnostic pragma and `no_sanitize`, judged like any product module (no policy entry, as `new-module`; `cscan.bind_label` writes `gate//rt:conv` only for the gate's cell) | `semantic-suppressions`: forbidden-attribute, pragma; `suppressions`: forbidden-pattern; `symbols`: module-not-in-policy; `mutants`: level-missing | none |
 | `enum-decoder-green` (control) | a `c_enum` (`//cmd:cmd`, values 1, 2, 7) and a `c_test` that decodes a `uint8_t` through the generated `cmd_decode` and checks every known and four unknown values; no cast anywhere; the decoder is an L1 module | none: PASS | none |
 | `union-not-allowed` | a product library declares `union util_bits { float f; uint32_t u; }` and reads the member it did not write (UB-11, UB-16, UB-05); the policy lists no module under `allow_unions` | `structure`: union-not-allowed | later gates |
 | `union-untagged` | the policy lists `//util:util` under `allow_unions`, but the library declares the same bare union, not a struct member after an enum tag | `structure`: untagged-union | later gates |
@@ -211,8 +213,8 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `reserved-identifier` | a product library declares `static const int _Count` (underscore and a capital: reserved for the implementation, DCL37-C, UB-08) | `structure`: reserved-identifier | later gates |
 | `identifier-collision` | a product library exports `util_strip_tag` and `util_Strip_tag`, equal when case is ignored | `structure`: identifier-collision | later gates |
 | `reserved-identifier-green` (control) | the library exports `count_tags`, neither reserved nor equal to another external name ignoring case | none: PASS | none |
-| `plain-char-compare` | a product library writes `(int)s[i] >= 0x80` on a `const char *s`: the answer differs between signed and unsigned `char` (PORT-02, STR34-C; the bare `s[i] >= 0x80` is refused by `-Wtautological-constant-out-of-range-compare` first) | `structure`: plain-char-arithmetic | later gates |
-| `plain-char-green` (control) | the same test on a `const uint8_t *s` | none: PASS | none |
+| `plain-char-compare` | a product library writes `(int)s[0] >= 0x80` on a `const char *s` (one byte, no length: a byte buffer followed by an integer would be a parser by its facts and need a fuzz target, #34): the answer differs between signed and unsigned `char` (PORT-02, STR34-C; the bare `s[i] >= 0x80` is refused by `-Wtautological-constant-out-of-range-compare` first) | `structure`: plain-char-arithmetic | later gates |
+| `plain-char-green` (control) | the same test on a `const uint8_t *s` (one byte, no length) | none: PASS | none |
 | `layering-os-header` | core includes `<unistd.h>` and the architecture names no adapter (no `port` edge): only adapters may include OS headers (PORT-09) | `layering`: os-header-outside-adapter | later gates |
 | `layering-os-adapter` (control) | core includes `<fcntl.h>` and is the provider of a `port` edge | none: PASS | none |
 | `guarded-packed` | a product library declares `struct __attribute__((packed)) frame`; no module is listed under `allow_extensions` (T045) | `semantic-suppressions`: guarded-feature | none |
@@ -253,6 +255,9 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `reserved-mbedtls` | reserved mbedtls_ definition | `symbols`: symbol-collision | none |
 | `results-fd` | test inherits the results fd | `tests-release`: test-not-pass; `tests-san`: test-not-pass; `witness-tests`: witness-test-not-pass | mutants, mutants-witness |
 | `sanitize-guard` | sanitizer-only code | `suppressions`: forbidden-pattern | none |
+| `secret-bearer-token` | a product library returns a string holding a high-entropy bearer token (#215, SEC-09) | `suppressions`: forbidden-pattern | none |
+| `secret-private-key` | a configuration example carries a PEM private key with no test-key marker (#215, SEC-09) | `suppressions`: forbidden-pattern | none |
+| `secret-test-key-green` (control) | #215: a PEM key fixture with the test-key marker `THROWAWAY TEST KEY` on the line above its BEGIN line | none: PASS | none |
 | `skipped-test` | skipped test | `tests-release`: no-assertions, test-not-pass; `tests-san`: no-assertions, test-not-pass; `witness-tests`: no-assertions, witness-test-not-pass | mutants, mutants-witness |
 | `stack-address-escape` | a function stores the address of its local array through a pointer parameter (check 64, MEM-06) | `symbols`: stack-address-escape | later gates |
 | `stack-address-read` (control) | check 64: a function passes `&local` to a callee that only reads it | none: PASS | none |
@@ -279,7 +284,7 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 ## Canaries added by T105 (`c_catalog`)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
-| `catalog-ok` (control) | two pots with one shared msgid, one needed `names` override (`Hello` / `hello!`), bg and en, a `c_test` formatting three ids in both languages; the catalog is an L1 module | none: PASS | none |
+| `catalog-ok` (control) | two pots with one shared msgid, one needed `names` override (`Hello` / `hello!`), bg and en, a `c_test` formatting three ids in both languages; the catalog is an L1 module; its formatter writes into a byte buffer of a given size (`char *out, size_t cap`), a parser by its facts since #34, so the product has a `c_fuzz` target for `//i18n:i18n` (`fz/i18n_fuzz.c`, the input is the template) | none: PASS | none |
 | `catalog-empty-bg` | an untranslated phrase in the default language (empty `msgstr`) | `build`: build-failed (`no bg translation`) | semantic-suppressions, symbols, structure, mode-divergence, tests-release, tests-san, mutants |
 | `catalog-extra-msgid` | a `.po` msgid that its `.pot` does not have | `build`: build-failed (`not in cat/a.pot`) | same |
 | `catalog-placeholder` | a translation that drops the source's `{0}` | `build`: build-failed (`bg uses placeholders []`) | same |
@@ -297,6 +302,16 @@ canary that fails for another reason is a miss.
 | `vendor-path-spoof` | `core/art/gate/third_party/spoof.h` with a diagnostic pragma and `no_sanitize`; the directory name must not pass as gate third-party code | `semantic-suppressions`: forbidden-attribute, pragma; `suppressions`: forbidden-pattern; `mutants`: unmutated-function | none |
 
 Before T133 `semantic-suppressions` passed it (the vendor marker was matched anywhere in the path).
+
+## Canaries added by #317 (gate-owned code only from the real output root and the gate cell)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `buck-out-path-spoof` | `core/buck-out/v2/gen/gate/...` holds a copy of the guard header with its `__builtin_trap` and a source that traps; a `buck-out` segment never enters the tree | `buckfiles`: ignored-code | fuzz, sim, oracle, mutants, witness-tests, mutants-witness |
+| `rt-require-spoof` | a product package `//rt:require` with a diagnostic pragma and `no_sanitize`, judged like any product module (no policy entry, as `new-module`) | `semantic-suppressions`: forbidden-attribute, pragma; `suppressions`: forbidden-pattern; `symbols`: module-not-in-policy; `mutants`: level-missing | none |
+| `rt-require-green` (control) | `util` depends on the real `gate//rt:require` and calls `rigor_require` | none: PASS | none |
+
+Before #317 the scanners took the first `buck-out` of a path as the real output root, and the decisions read the
+spelling `//rt:require` as the gate's in every cell: `semantic-suppressions` passed `rt-require-spoof`.
 
 ## Canaries added by T129 (the `fuzz` gate)
 | canary | bypass | fails | NOT_RUN |
@@ -378,6 +393,20 @@ test fails in msan; no threaded test exists in the base product, so `tests-tsan`
 `buckfiles` accepts `threads` on `c_test` as a boolean literal only, and refuses the derived `_facts_msan` / `_facts_tsan`
 names as deps like the other derived names. Every gate has a live canary again.
 
+## Canaries added by T047 (fixed-width integer types, PORT-01)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `plain-integer-type` | a library struct member `struct rec { long amount; }`: 32 bits on ILP32, 64 on LP64 | `structure`: plain-integer-type | none |
+| `plain-integer-type-green` (control) | the same member spelled `int64_t` | none: PASS | none |
+| `platform-asserts-missing` | a graded `c_binary` (`//app:app`) whose closure never includes the gate's `rt/platform.h` | `structure`: platform-asserts-missing | none |
+
+The rule also holds for the gate's own fixtures, so they were converted rather than exempted (expectations unchanged):
+`canaries/_base/product` (and its copy `selftest/grade_product`) spells its exported signatures `int32_t`, the C text of
+every `edit.sh` and witness that patches or copies it follows, the new code of those edits uses fixed-width types in the places
+the rule reads, and the binaries of `_oracle` and `ram-over-budget` list `gate//rt:require` and include `rt/platform.h`.
+`hist-selftest`'s fixture history changed with the base, so its `pin.toml` commits and `regress.patch` were regenerated
+(`tools/hist_canary.py make`, then `verify`).
+
 ## Historical canaries (T2G8, P330 section 5)
 A synthetic canary edits a fixture. A **historical canary** re-introduces a *real, already fixed* defect into the *real
 product* at a pinned commit, and the gate must turn red on it. The product at the defect's own commit had no harness
@@ -429,3 +458,13 @@ does not fail the pack (its `pin.toml` may then name only what is known; the too
 `regress.patch` selects only the `core_add` hunk (the `util_make_ramp` hunk is not part of the canary). Unit tests
 (`gate/tests/test_hist_canary.py`) also cover an invented hunk (refused), a duplicated hunk, a stale patch (the pack exits 1), a pending canary, a
 named `fix_ref`, and a fix in another repository.
+
+## Canaries added by #34 (where each check applies, from computed facts)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `fuzz-missing-declared-pure` | `//parse:parse` exports `parse_run(const uint8_t *, size_t)`, has no `c_fuzz` target, and the policy declares it `pure`; the F-parser fact makes it a parser anyway | `applicability`: profile-below-floor; `fuzz`: fuzz-missing | none |
+| `ui-profile-dropped` | the `sim-green` product plus `//core:uio`, which links LVGL and has no `profile` key; `[sim] profiles = ["ui"]` and the `c_sim` does not reach uio; the F-ui fact makes it `ui` anyway | `sim`: sim-module-unreached | none |
+| `applicability-pure-green` (control) | the base product with `//core:core` declared `pure`, which its facts confirm: its row holds only the pure techniques (`contains` pins it) | none: PASS | none |
+
+Before #34 the first two graded PASS: the fuzz and sim gates read only the declared profile. The 16 canaries whose tree
+does not compile list `applicability` among their NOT_RUN gates (it needs the structure facts).
