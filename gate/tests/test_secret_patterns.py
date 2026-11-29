@@ -142,6 +142,22 @@ class SecretDiffTests(SuppressionCase):
         self.assertEqual(sorted((f["rule"], f["path"], f["line"]) for f in result.findings),
                          [("forbidden-pattern-in-tree", "tests/bare.key.pem", 1)])
 
+    def test_marker_on_the_last_line_is_not_above_the_first(self):
+        # No newline at the end: the last line is the marker, and nothing wraps round to line 1.
+        content = text(pem_lines()) + "# " + MARKER
+        self.repo.write("tests/peer.key.pem", content)
+        self.assertFlags([("forbidden-pattern", "tests/peer.key.pem", 1, "private-key")])
+        self.repo.git("reset", "-q", "--hard", self.base)
+        self.repo.write("tests/peer.key.pem", content)
+        graded_base = self.repo.commit("ungraded ancestor")
+        self.repo.write("README.md", "changed\n")
+        head = self.repo.commit("work")
+        graded = [e for e in grade_tree.list_tree(str(self.repo.root), head) if e.path.startswith(b"tests/")]
+        result = suppressions.run(Namespace(repo=str(self.repo.root), base=graded_base, head=head,
+                                            approvals=None, allowed_signers=None), graded)
+        self.assertEqual(sorted((f["rule"], f["path"], f["line"]) for f in result.findings),
+                         [("forbidden-pattern-in-tree", "tests/peer.key.pem", 1)])
+
     def test_bearer_token_in_source_is_flagged(self):
         line = 'static const char auth[] = "Authorization: %s%s";' % (secret_samples.word("Bea", "rer "),
                                                                      secret_samples.TOKEN)
