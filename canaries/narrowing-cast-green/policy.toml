@@ -1,6 +1,6 @@
 # Symbol policy for the selftest product (T007). Gate-owned; deny list as policy/hello.toml.
 [global]
-conv_module = "//util:conv"
+conv_module = "//conv:conv"
 deny = ["kill", "fork", "vfork", "execve", "execv", "execvp", "execl", "ptrace", "_exit", "_Exit",
         "exit", "quick_exit", "abort_handler_s", "signal", "sigaction", "raise", "dlopen", "dlsym",
         "syscall", "getppid", "setjmp", "longjmp", "_setjmp", "sigsetjmp", "siglongjmp", "atexit",
@@ -28,7 +28,7 @@ exports = ["main"]
 level = "L2"
 impl = ["util/util.c"]
 allow = ["malloc"]
-exports = ["util_len16", "util_make_ramp", "util_sum"]
+exports = ["util_make_ramp", "util_sum"]
 
 [module."//util:core_test"]
 allow = []
@@ -38,8 +38,12 @@ exports = ["main"]
 allow = ["free"]
 exports = ["main"]
 
-[module."//util:conv"]
-level = "L2"
-impl = ["util/conv.c"]
+[module."//conv:conv"]
+level = "L3"
+impl = ["conv/conv.c"]
 allow = []
 exports = ["conv_size_to_u16"]
+
+[module."//conv:conv_test"]
+allow = []
+exports = ["main"]
