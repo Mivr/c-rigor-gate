@@ -35,9 +35,9 @@ fi
 GREEN="clean"
 RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len51 params7 nest5 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback"
 TYPED="ports tpgreen"
-OTHER="xa xb ptrcast ptrcast_ok unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok"
+OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowok narrowconv unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok"
 # Modules whose real build is refused before any fact exists.
-IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle"
+IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle narrowrename"
 
 targets() { local n; for n in "$@"; do printf '%s ' "$pkg:${n}_s"; done; }
 
@@ -189,6 +189,24 @@ assert kinds == ["integer-to-pointer", "pointer-to-integer"], kinds
 print("    ptrcast_ok records no cast; castcycle records pointer-to-integer and integer-to-pointer")
 PY
 
+begin "T069: a narrowing or int-to-enum cast in product text is red; the gate's checked helper (rt/conv.h) and a fitting constant pass"
+check_red narrowcast unchecked-narrowing-cast
+[ "$(json 'r["findings"][0]["cast"]')" = "narrowing" ] || fail "$CUR: narrowcast is $(json 'r["findings"][0]["cast"]'), expected narrowing" "$out/gate.log"
+check_red narrowenum unchecked-narrowing-cast
+[ "$(json 'r["findings"][0]["cast"]')" = "to-enum" ] || fail "$CUR: narrowenum is $(json 'r["findings"][0]["cast"]'), expected to-enum" "$out/gate.log"
+LEVEL=L3 gate narrowok
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: narrowok (fitting constant, widening casts) must pass" "$out/gate.log"
+LEVEL=L3 gate narrowconv
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: narrowconv (conv_size_to_u16 of gate//rt:conv) must pass" "$out/gate.log"
+"${PY[@]}" - "$out/facts/narrowconv.json" <<'PY' || fail "$CUR: the facts of narrowconv are not what the rule needs"
+import json, sys
+funcs = {f["name"]: f for u in json.load(open(sys.argv[1]))["units"] for f in u["functions"]}
+assert "conv_size_to_u16" in funcs and funcs["conv_size_to_u16"]["file"].endswith("rt/conv.h"), sorted(funcs)
+assert not any(f["int_casts"] for f in funcs.values()), [(n, f["int_casts"]) for n, f in funcs.items() if f["int_casts"]]
+print("    narrowconv reads rt/conv.h from the gate's tree: its helpers are reported, their casts are the gate's")
+PY
+echo "    narrowcast -> narrowing, narrowenum -> to-enum; narrowok and narrowconv pass"
+
 begin "T041: a union is red in a module the policy does not list, and only a tagged union is green in a listed one"
 check_red unionbad union-not-allowed
 check_red uniontag union-not-allowed
@@ -300,7 +318,7 @@ printf '[module."%s:selfrec"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
 [ ! -e "$out/result.json" ] || [ "$(json 'r["status"]')" = FAIL ] || fail "$CUR: a stale result reads as PASS"
 echo "    ok: findings for the first three, exit 2 for the partial file"
 
-begin "IMPOSSIBLE: what the real build refuses never reaches the gate (#include of a .c, statement expressions)"
+begin "IMPOSSIBLE: what the real build refuses never reaches the gate (#include of a .c, statement expressions, a macro renaming a type of rt/conv.h)"
 run "$out/inc.log" build "$pkg:included_s" && fail "$CUR: a source that includes another .c built" "$out/inc.log"
 grep -q "'inc2.c' file not found" "$out/inc.log" || fail "$CUR: expected 'file not found'" "$out/inc.log"
 echo "    included: 'inc2.c' file not found (only the source being compiled and declared headers are inputs)"
@@ -312,6 +330,10 @@ for n in stmtexprrec stmtnest; do
   grep -q "Wgnu-statement-expression" "$out/$n.log" || fail "$CUR: expected -Wgnu-statement-expression for $n" "$out/$n.log"
   echo "    $n: refused by -Wpedantic -Werror (-Wgnu-statement-expression)"
 done
+run "$out/rename.log" build "$pkg:narrowrename_s" && fail "$CUR: a product macro renaming a type of rt/conv.h built" "$out/rename.log"
+grep -q "rt/conv.h: a macro renames a name the checked conversions use" "$out/rename.log" \
+  || fail "$CUR: expected rt/conv.h's #error for narrowrename" "$out/rename.log"
+echo "    narrowrename: refused by rt/conv.h (#error: a product macro renames a type its helpers use, T069)"
 
 begin "a wrapper unit (a source that only includes its implementation header) is scanned through the real rule"
 run "$out/wrap.log" build "$pkg/wrapper:wrap_s" --show-full-output || fail "$CUR: buck2 build failed" "$out/wrap.log"

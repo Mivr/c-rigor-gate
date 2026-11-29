@@ -10,5 +10,5 @@ int32_t int_total(const struct int_rec *rec, short scale);
 
 int32_t int_total(const struct int_rec *rec, short scale)
 {
-    return (int32_t)(rec->amount * scale) + (int32_t)int_limit;
+    return rec->amount * scale > 0 ? (int32_t)int_limit : 0;
 }

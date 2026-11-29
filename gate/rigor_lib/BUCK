@@ -33,3 +33,9 @@ export_file(
     name = "sim_merge.py",
     visibility = ["PUBLIC"],
 )
+
+# The enum decoder generator of `c_enum` (T069, rules/enum.bzl): names and values -> an enum and its switch decoder.
+export_file(
+    name = "enum2c.py",
+    visibility = ["PUBLIC"],
+)

@@ -10,10 +10,10 @@ int32_t run(step_fn fn, int32_t v)
 
 static long hidden(long v)
 {
-    return v > 0 ? run((step_fn)(unsigned long)hidden, (int)v - 1) : 0;
+    return v > 0 ? run((step_fn)(unsigned long)hidden, v > 1 ? 1 : 0) : 0;
 }
 
 int32_t start(int32_t v)
 {
-    return (int)hidden(v);
+    return hidden(v) > 0 ? 1 : 0;
 }

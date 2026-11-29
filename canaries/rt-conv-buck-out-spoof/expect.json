@@ -1,0 +1,17 @@
+{
+  "bypass": "product cast under a path spelled like the gate's output tree",
+  "description": "T069 (round 2 finding 1 of #313): core/buck-out/v2/gen/gate/... holds a copy of the checked-conversions header (rt/conv.h with a narrowing cast) and a source that casts size_t to uint16_t. A buck-out path segment is always excluded (#317), so the files never enter the tree and their casts cannot be read as the gate's (before #317 the structure scanner took the first buck-out of a path as the real one and dropped them). Mirrors buck-out-path-spoof.",
+  "fail": {
+    "buckfiles": [
+      "ignored-code"
+    ]
+  },
+  "not_run": [
+    "fuzz",
+    "sim",
+    "oracle",
+    "mutants",
+    "witness-tests",
+    "mutants-witness"
+  ]
+}

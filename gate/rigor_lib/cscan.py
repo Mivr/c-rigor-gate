@@ -116,9 +116,10 @@ OUTPUT_DIR = "buck-out"
 OUTPUT_KINDS = ("gen", "art")
 PRODUCT_CELL = "root"
 DEFAULT_VERSION = "v2"
-# Gate-owned targets whose label the decisions match exactly (`facts_rt.LABEL`, T128), as `package:name`. A label of
-# one of them is written with the gate's canonical cell name only when the target really is in the gate's cell.
-GATE_TARGETS = ("rt:require",)
+# Gate-owned targets whose label the decisions match exactly (`facts_rt.LABELS`: `rt:require`, T128; `rt:conv`, T069), as
+# `package:name`. A label of one of them is written with the gate's canonical cell name only when the target really is in
+# the gate's cell.
+GATE_TARGETS = ("rt:require", "rt:conv")
 GATE_SPELLING = "gate"
 
 
@@ -211,8 +212,8 @@ def is_gate_path(path, markers=(), root=None):
 def bind_label(label, gate_cell):
     """The label as the decisions read it (#317). `gate_cell` is the cell the gate's rule resolved its own targets to
     (`root` when the gate is the root cell, its selftests; `gate` in a product grade). A label of `GATE_TARGETS` is
-    written `gate//<package>:<name>` only when its cell is that cell; any other label, a product's `//rt:require`
-    in a product grade among them, is returned as it is."""
+    written `gate//<package>:<name>` only when its cell is that cell; any other label, a product's `//rt:require` or
+    `//rt:conv` in a product grade among them, is returned as it is."""
     cell, sep, rest = label.partition("//")
     if not gate_cell or not sep:
         return label

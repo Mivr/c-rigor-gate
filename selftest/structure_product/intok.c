@@ -21,7 +21,9 @@ int32_t int_total(const struct int_rec *rec, int16_t scale, size_t count)
 {
     int local = 0;
     for (size_t i = 0; i < count; i++) {
-        local += (int)(rec->amount * scale);
+        if (rec->amount * scale > 0) {
+            local += 1;
+        }
     }
     return (int32_t)local + (int32_t)int_limit;
 }

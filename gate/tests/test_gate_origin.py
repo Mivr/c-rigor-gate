@@ -152,7 +152,10 @@ class LabelBinding(unittest.TestCase):
         self.assertEqual(cscan.bind_label("//rt:require", ""), "//rt:require")
 
     def test_the_scanner_and_the_decisions_name_the_same_targets(self):
-        self.assertEqual([cscan.GATE_SPELLING + "//" + target for target in cscan.GATE_TARGETS], [facts_rt.LABEL])
+        # T069 adds `rt:conv` next to `rt:require`: both lists name the same targets, nothing else
+        self.assertEqual(sorted(cscan.GATE_SPELLING + "//" + target for target in cscan.GATE_TARGETS),
+                         sorted(facts_rt.LABELS))
+        self.assertIn(facts_rt.LABEL, facts_rt.LABELS)
 
     def test_a_product_package_spelled_like_the_gates_is_not_the_gates(self):
         # spoof 2: `//rt:require` used to be read as the gate's whatever the cell

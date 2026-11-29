@@ -1,0 +1,9 @@
+{
+  "bypass": "an integer decoded from input cast to an enum without checking the value",
+  "description": "util_cmd writes `(enum cmd)byte` with byte a uint8_t (UB-05): an explicit integer to enum cast in product text is unchecked-narrowing-cast (the way is a c_enum decoder).",
+  "fail": {
+    "structure": [
+      "unchecked-narrowing-cast"
+    ]
+  }
+}

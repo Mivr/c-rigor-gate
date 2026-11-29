@@ -24,7 +24,7 @@ static long posix_write(long a, long b)
 
 static int lazy_read(int v)
 {
-    return (int)sys_write(posix_write, v, 1);
+    return sys_write(posix_write, v, 1) > 0 ? 1 : 0;
 }
 
 const struct fs_ops lazy_ops = { lazy_read };

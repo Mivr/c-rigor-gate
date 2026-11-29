@@ -27,6 +27,10 @@ not ours). Findings, all errors unless noted (the limits are in structure_limits
   pointer-cast               an explicit pointer cast the subset forbids (byte or void pointer to an object type, one
                              object type to another, function pointers, pointer <-> integer) outside the one module the
                              policy names `[global] cast_module` (structure_casts)
+  unchecked-narrowing-cast   an explicit cast to a narrower integer, from a float to an integer, from an integer or
+                             another enum type to an enum, or to bool (a constant that fits is fine) in product text;
+                             the gate's checked conversions (`gate//rt:conv`) and `c_enum` decoders are the way
+                             (structure_intcasts)
   union-not-allowed          a union defined in a graded module the policy does not list under `[global] allow_unions`
   untagged-union             in a listed module, a union that is not a struct member right after an enum member
                              (structure_unions)
@@ -53,8 +57,8 @@ Tests and fuzz targets (kind c_test, c_fuzz) must be present but are not graded.
 import tomllib
 
 from rigor_lib import (facts_rt, jsonio, structure_casts, structure_chars, structure_data, structure_effects,
-                       structure_graph, structure_ints, structure_limits, structure_names, structure_types,
-                       structure_unions)
+                       structure_graph, structure_intcasts, structure_ints, structure_limits, structure_names,
+                       structure_types, structure_unions)
 from rigor_lib.errors import InternalError
 from rigor_lib.facts_data import LABEL
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
@@ -152,7 +156,7 @@ def consistency_findings(structures, levels, trusted):
             found.append(finding("module-not-in-policy", module=label))
         for dep in structures[label].deps:
             if dep not in structures and dep not in trusted and not dep.startswith(GATE_OWNED) \
-                    and not facts_rt.is_require(dep):
+                    and not facts_rt.is_runtime(dep):
                 found.append(finding("missing-dep-facts", module=label, dep=dep))
     for label in sorted(levels):
         if label not in structures and label not in trusted:
@@ -454,6 +458,7 @@ def decide(structures, levels, trusted, cast_module=None, allow_unions=frozenset
                  indirect_findings):
         findings += part(model)
     findings += structure_casts.pointer_cast_findings(model.graded, cast_module)
+    findings += structure_intcasts.int_cast_findings(model.graded)
     findings += structure_unions.union_findings(model.graded, allow_unions)
     findings += structure_effects.side_effect_findings(model.graded)
     findings += structure_chars.plain_char_findings(model.graded)

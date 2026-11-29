@@ -146,8 +146,8 @@ def split(facts_by_label, third):
     products, trusted, found = {}, {}, []
     for label in sorted(facts_by_label):
         facts = facts_by_label[label]
-        if facts_rt.is_require(label):
-            continue    # gate//rt:require (T128): gate code, not judged and not a module of the product
+        if facts_rt.is_runtime(label):
+            continue    # gate//rt:require (T128), gate//rt:conv (T069): gate code, not judged and not a module of the product
         if facts.kind != KIND:
             products[label] = facts
         elif canonical(label) in third.trusted:

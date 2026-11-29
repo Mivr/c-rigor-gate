@@ -12,7 +12,7 @@ static int bio_recv(void *ctx, unsigned char *buf, size_t len)
 {
     (void)ctx;
     (void)buf;
-    return (int)len;
+    return len > 0U ? 1 : 0;
 }
 
 int32_t tp_connect(mbedtls_ssl_context *ssl)

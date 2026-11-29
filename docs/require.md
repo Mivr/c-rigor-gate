@@ -28,7 +28,8 @@ never-taken branch, and the condition is ordinary product code.
 
 A product `c_library`, `c_binary` or `c_test` may list `gate//rt:require` in `deps` (a `c_library` also in
 `exported_deps`, when a public header includes `rt/require.h`). Nothing else of the gate cell besides `ctest` (added by
-the `c_test` macro) and the allowlisted third-party libraries may be named; `c_fuzz`, `c_catalog` and the other macros may
+the `c_test` macro), `gate//rt:conv` (the checked conversions, T069, docs/conv.md: accepted on the same terms, without
+the trap allowance) and the allowlisted third-party libraries may be named; `c_fuzz`, `c_catalog` and the other macros may
 not name it yet.
 
 ## What each gate does with it

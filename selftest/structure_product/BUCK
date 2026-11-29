@@ -10,7 +10,7 @@ load("@gate//rules:structure.bzl", "c_structure")
     for n in [
         "clean", "selfrec", "macrorec", "stmtexprrec", "cleanuprec", "asmrec", "aliasrec", "len51", "params7",
         "nest5", "fpcycle", "callbackcycle", "gotos", "stmtnest", "linehide", "packed", "longline", "macrofn",
-        "file501", "ports", "castcycle", "unprotocycle", "voidcastcycle", "ptrcast", "ptrcast_ok", "unionbad", "unionloose", "uniontag", "sidemulti", "sidecond", "sideok",
+        "file501", "ports", "castcycle", "unprotocycle", "voidcastcycle", "ptrcast", "ptrcast_ok", "narrowcast", "narrowenum", "narrowok", "unionbad", "unionloose", "uniontag", "sidemulti", "sidecond", "sideok",
         "namebad", "namefuture", "namecoll", "nameok", "intbad", "intok", "charbad", "charok",
     ]
 ]
@@ -30,6 +30,13 @@ c_library(name = "xa", srcs = ["xa.c"], headers = ["xa.h"])
 c_structure(name = "xa_s", module = ":xa", srcs = ["xa.c"], headers = ["xa.h"])
 c_library(name = "xb", srcs = ["xb.c"], deps = [":xa"])
 c_structure(name = "xb_s", module = ":xb", srcs = ["xb.c"], deps = [":xa"])
+
+# T069: a module that converts through the gate's checked helpers (header-only gate//rt:conv, rt/conv.h).
+c_library(name = "narrowconv", srcs = ["narrowconv.c"], deps = ["gate//rt:conv"])
+c_structure(name = "narrowconv_s", module = ":narrowconv", srcs = ["narrowconv.c"], deps = ["gate//rt:conv"])
+# Impossible by construction: a product macro that renames a type of rt/conv.h stops the build at the header's #error.
+c_library(name = "narrowrename", srcs = ["narrowrename.c"], deps = ["gate//rt:conv"])
+c_structure(name = "narrowrename_s", module = ":narrowrename", srcs = ["narrowrename.c"], deps = ["gate//rt:conv"])
 
 # A callback handed to a gate-owned vendored library (T106): red if it calls back into the library, green if not.
 [

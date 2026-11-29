@@ -1,0 +1,9 @@
+{
+  "bypass": "a silent truncation by explicit cast, the escape hatch -Wconversion leaves open",
+  "description": "util_len16 writes `uint16_t n = (uint16_t)len;` with len a size_t (NUM-04, NUM-13, Ariane 5): an explicit narrowing integer cast in product text is unchecked-narrowing-cast (the way is conv_size_to_u16 of gate//rt:conv).",
+  "fail": {
+    "structure": [
+      "unchecked-narrowing-cast"
+    ]
+  }
+}
