@@ -107,7 +107,14 @@ Old and new are flat TOML: a number or a list of strings per key. The spec has o
 with `direction = "down" | "up" | "shrink"`. Rules: `ratchet-regressed`, `missing-key`,
 `unspecified-key` (key in new but not in spec), `bad-value`; `new-key` (no baseline yet) is
 informational. An approval of kind `ratchet` and scope `<file name of --new>:<key>` covers a
-`ratchet-regressed` finding only.
+`ratchet-regressed` finding only. The same kind, with the scope
+`<product>:baselines/<check>.toml:<rule> <path> <symbol>` (a scope `--new` cannot produce: it has a `/`), lets a
+product's shrink-only baseline grow by that one entry in `rigor grade` ([baselines.md](baselines.md), #35).
+
+### `baseline seed --check C --result R.json [--out F]`
+Prints the shrink-only baseline `products/<p>/baselines/C.toml` for a gate result `R.json` of check `C` (a grade's
+`<work>/results/C.json`): every error finding whose rule can be baselined, and every finding already `baselined`,
+sorted, the same bytes on every run. Run once by the gate maintainer when the check lands ([baselines.md](baselines.md)).
 
 ### `verdict --order O.txt --results DIR --out verdict.json`
 `O.txt` lists gate ids (one per line, `[a-z0-9][a-z0-9_.-]*`). The result of gate `X` is

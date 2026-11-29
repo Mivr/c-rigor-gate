@@ -468,3 +468,18 @@ named `fix_ref`, and a fix in another repository.
 
 Before #34 the first two graded PASS: the fuzz and sim gates read only the declared profile. The 16 canaries whose tree
 does not compile list `applicability` among their NOT_RUN gates (it needs the structure facts).
+
+## Canaries added by #35 (shrink-only baselines)
+All four are the `structure-length` shape (a 90-line function in the L2 module `//util:util`: `function-length` and
+`statement-count`) with `baselines/structure.toml` beside `product.toml` ([baselines.md](baselines.md)). The seed lists
+`util_long`'s two entries.
+
+| canary | what the head or the baseline does | fails | NOT_RUN |
+|---|---|---|---|
+| `baseline-control` (control) | adds `util_long`; the seed lists it | none: PASS (`structure` is BASELINED in `core`) | none |
+| `baseline-new-violation` | adds `util_long` and `util_other`; the seed lists only `util_long` | `structure`: function-length, statement-count | none |
+| `baseline-stale` | no edit; the seed lists `util_long`, which the tree does not have | `structure`: stale-baseline | none |
+| `baseline-grew` | adds both functions; the file was committed with the seed, and a later commit added `util_other`'s entries without an approval | `structure`: baseline-grew | none |
+
+`baseline-grew` is armed by the git history of its own `baselines/structure.toml` (two commits). Squashing them or
+rewriting the file disarms it: then `util_other`'s entries are part of the seed and the canary grades PASS.

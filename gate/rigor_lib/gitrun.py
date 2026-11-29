@@ -61,6 +61,22 @@ def git_yes_no(repo, args):
         " ".join(str(a) for a in args[:2]), code, err.decode("utf-8", "replace").strip()))
 
 
+def inside_work_tree(path):
+    """True when `path` is inside the work tree of a git repository (#35: where a baseline's history comes from)."""
+    code, out, _ = _run(path, ["rev-parse", "--is-inside-work-tree"])
+    return code == 0 and out.strip() == b"true"
+
+
+def blob_at(repo, commit, rel_path):
+    """The bytes of `rel_path` (relative to `repo`, e.g. `./x/y.toml`) at `commit`, or None when it has no such file."""
+    spec = "%s:%s" % (commit, rel_path)
+    if not git_yes_no(repo, ["rev-parse", "--verify", "--quiet", spec]):
+        return None
+    if run_git(repo, ["cat-file", "-t", spec]).strip() != b"blob":
+        return None
+    return run_git(repo, ["cat-file", "blob", spec])
+
+
 def resolve_commit(repo, rev):
     """Full 40-hex commit id for `rev`. Revisions that look like options are refused by git."""
     out = run_git(repo, ["rev-parse", "--verify", "--quiet", "--end-of-options", rev + "^{commit}"])

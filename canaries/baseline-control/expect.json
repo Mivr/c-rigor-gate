@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "Green control of #35: the head adds util_long, a 90-line function in the L2 module //util:util (as structure-length), and the canary's committed baselines/structure.toml, its seed, lists exactly its function-length and statement-count. Both are reported as info `baselined`, the verdict shows structure as BASELINED and the grade is PASS."
+}

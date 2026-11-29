@@ -1,0 +1,10 @@
+{
+  "bypass": "a new violation of a baselined check",
+  "description": "#35: the seeded baseline lists util_long; the head adds util_long and util_other, a second 90-line function. util_long is baselined, util_other is new: function-length and statement-count fail for it alone.",
+  "fail": {
+    "structure": [
+      "function-length",
+      "statement-count"
+    ]
+  }
+}
