@@ -1,4 +1,6 @@
 #ifndef TASK_H
 #define TASK_H
-int task_run(void);
+#include <stdint.h>
+
+int32_t task_run(void);
 #endif

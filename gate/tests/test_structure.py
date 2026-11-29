@@ -26,7 +26,9 @@ def unit(src, functions=(), files=None, refs=()):
             "refs": [{"to": r, "file": src, "line": 1} for r in refs]}
 
 
-def module(label, units, kind="c_library", deps=()):
+def module(label, units, kind="c_library", deps=(), platform=True):
+    if kind == "c_binary" and platform:      # a binary reads the gate's rt/platform.h (T047) unless the case says not
+        units = [dict(u, gate_files=["rt/platform.h"]) for u in units]
     return {"schema": 1, "label": label, "kind": kind, "deps": sorted(deps),
             "srcs": sorted(u["src"] for u in units), "units": units}
 

@@ -1,4 +1,6 @@
 #ifndef RD_H
 #define RD_H
-int rd_byte(int fd);
+#include <stdint.h>
+
+int32_t rd_byte(int32_t fd);
 #endif

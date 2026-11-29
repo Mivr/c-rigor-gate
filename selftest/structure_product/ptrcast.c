@@ -6,7 +6,7 @@ struct hdr {
     uint8_t len;
 };
 
-int hdr_kind(const uint8_t *buf)
+int32_t hdr_kind(const uint8_t *buf)
 {
     const struct hdr *h = (const struct hdr *)buf;
     return h->kind;

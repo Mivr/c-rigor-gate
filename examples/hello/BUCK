@@ -7,6 +7,6 @@ c_library(
     visibility = ["PUBLIC"],
 )
 
-c_binary(name = "hello", srcs = ["main.c"], deps = [":lib"])
+c_binary(name = "hello", srcs = ["main.c"], deps = [":lib", "gate//rt:require"])
 
 c_test(name = "hello_test", srcs = ["hello_test.c"], deps = [":lib"])
