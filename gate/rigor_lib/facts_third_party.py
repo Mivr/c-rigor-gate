@@ -10,6 +10,11 @@ Two plain-text lists live next to the vendored code and are read, never executed
 * `RESERVED_PREFIXES`: one prefix per line (`mbedtls_`). A product may not define an external symbol
   that starts with one, whether or not it depends on the library.
 
+A library directory may carry two more lists of the same strict format (check 59), both or neither:
+`LIFETIME_EXPORTS` (the functions of the library that free or rebuild objects in its heap) and `LIFETIME_TYPES`
+(the typedef and tag names of its heap object types). `symbols` lets only a module the policy marks
+`owns_ui_objects` reference the first and keep a name of the second in a member, a file-scope object or a typedef.
+
 Both are strict (no comments, no blank lines, no duplicates, no symlink, a final newline); any
 defect is exit 2. The exports of a trusted library come from its `_facts` target (computed by the
 build from the objects), never from a list written by hand.
@@ -27,9 +32,12 @@ KIND = "c_third_party"
 ALLOWED_FILE = "ALLOWED_LABELS"
 TEST_ALLOWED_FILE = "ALLOWED_TEST_LABELS"
 PREFIXES_FILE = "RESERVED_PREFIXES"
+LIFETIME_EXPORTS_FILE = "LIFETIME_EXPORTS"
+LIFETIME_TYPES_FILE = "LIFETIME_TYPES"
 GATE_PREFIX = "gate"
 
 LABEL = re.compile(r"gate//third_party/[a-z0-9_]+:[a-z0-9_]+")
+NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 PREFIX = re.compile(r"[A-Za-z][A-Za-z0-9_]*_")
 
 DEFAULT_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
@@ -41,6 +49,8 @@ class ThirdParty:
     allowed: frozenset
     prefixes: tuple
     test_allowed: frozenset = frozenset()
+    lifetime_exports: frozenset = frozenset()   # functions of any allowed library that end or rebuild heap objects
+    lifetime_types: frozenset = frozenset()     # names of the object types of those heaps
 
     @property
     def trusted(self):
@@ -87,7 +97,28 @@ def load(directory=None):
     if allowed & test_allowed:
         raise InternalError("%s and %s share an entry: %s" % (ALLOWED_FILE, TEST_ALLOWED_FILE,
                                                               sorted(allowed & test_allowed)))
-    return ThirdParty(allowed, _lines(os.path.join(directory, PREFIXES_FILE), PREFIX, "prefix"), test_allowed)
+    exports, types = load_lifetime(directory, allowed)
+    return ThirdParty(allowed, _lines(os.path.join(directory, PREFIXES_FILE), PREFIX, "prefix"), test_allowed,
+                      exports, types)
+
+
+def load_lifetime(directory, allowed):
+    """(exports, types) of every allowed library that has the two lifetime lists. One without the other is exit 2."""
+    exports, types = set(), set()
+    for label in sorted(allowed):
+        library = os.path.join(directory, label.split("/")[-1].split(":")[0])
+        paths = [os.path.join(library, name) for name in (LIFETIME_EXPORTS_FILE, LIFETIME_TYPES_FILE)]
+        present = [os.path.lexists(path) for path in paths]
+        if present == [False, False]:
+            continue
+        if present != [True, True]:
+            raise InternalError("%s: %s and %s go together" % (library, LIFETIME_EXPORTS_FILE, LIFETIME_TYPES_FILE))
+        listed = _lines(paths[0], NAME, "function name"), _lines(paths[1], NAME, "type name")
+        if not all(listed):
+            raise InternalError("%s: a lifetime list may not be empty" % library)
+        exports.update(listed[0])
+        types.update(listed[1])
+    return frozenset(exports), frozenset(types)
 
 
 def split(facts_by_label, third):

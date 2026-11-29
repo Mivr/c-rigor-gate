@@ -477,6 +477,98 @@ class GuardTracker:
             self.pending = None
 
 
+_DECLARATOR_END = frozenset((",", ";", "[", "=", ":", ")"))   # what may follow the name a declaration declares
+_SIZEOF_LIKE = ("sizeof", "_Alignof", "__alignof__", "_Alignas", "typeof", "__typeof__", "__typeof", "_Atomic")
+
+
+class StoreTracker:
+    """The names that appear in declarations which store something (check 59): a struct or union member
+    (`member`), a file-scope object (`object`), a typedef (`typedef`). Function declarators (a `(` that does not
+    belong to an attribute, `sizeof` and the like, or an array bound), parameters, locals of a function and
+    initialisers are not storage declarations. Every identifier of such a declaration before its `=` that is not followed by `,`, `;`, `[`, `:`
+    or `=` (so not a declared name) is a fact, written `<where> <name>`; the `symbols` gate keeps those that name an
+    object type of a vendored library."""
+
+    def __init__(self):
+        self.frames = []        # (head, kind) of the declarations the open braces interrupt
+        self.kind = "file"      # of the innermost open brace: file | agg (struct, union, enum body) | other
+        self.head = []          # (name, file, line) of the identifiers of the declaration being read
+        self.first = None       # its first token
+        self.parens = 0
+        self.brackets = 0
+        self.function = False   # a declarator `(` was seen before any `=`
+        self.equals = False
+        self.aggregate = False  # struct, union or enum was seen
+        self.previous = None
+        self.pending = None     # the last identifier, until the next token says whether it names the declarator
+        self.found = set()
+
+    def reset(self):
+        self.head, self.first, self.parens, self.brackets, self.pending = [], None, 0, 0, None
+        self.function = self.equals = self.aggregate = False
+
+    def feed(self, kind, text, where):
+        if self.pending is not None and text not in _DECLARATOR_END:
+            self.head.append(self.pending)      # followed by `*`, a word, `{`...: a type or tag name, not the declarator
+        self.pending = None
+        if self.first is None:
+            self.first = text
+        if text == "{" and self.parens == 0:
+            self.open(text)
+        elif text == "}" and self.parens == 0:
+            self.close()
+        elif text == ";" and self.parens == 0:
+            self.end()
+        else:
+            self.word(kind, text, where)
+        self.previous = text
+
+    def word(self, kind, text, where):
+        if text == "(":
+            if self.parens == 0 and self.brackets == 0 and not self.equals and self.previous not in _LABELS \
+                    and self.previous not in _SIZEOF_LIKE:
+                self.function = True
+            self.parens += 1
+        elif text == ")":
+            self.parens = max(0, self.parens - 1)
+        elif text == "[":
+            self.brackets += 1
+        elif text == "]":
+            self.brackets = max(0, self.brackets - 1)
+        elif text == "=" and self.parens == 0 and self.brackets == 0:
+            self.equals = True
+        elif kind == "ident" and not self.equals and self.parens == 0 and text not in KEYWORDS \
+                and text not in _LABELS:
+            self.pending = (text,) + where
+        if text in _AGGREGATES:
+            self.aggregate = True
+
+    def open(self, text):
+        aggregate = self.aggregate and not self.function and not self.equals
+        self.frames.append((self.head, self.first, self.function, self.equals, self.aggregate, self.kind))
+        # a body that belongs to the declaration being read (an initialiser, a function) keeps its declaration out
+        self.kind = "agg" if aggregate else "other"
+        self.reset()
+
+    def close(self):
+        if not self.frames:
+            self.kind = "file"
+            self.reset()
+            return
+        head, first, function, equals, aggregate, kind = self.frames.pop()
+        closing = self.kind
+        self.kind = kind
+        self.reset()
+        if closing == "agg" or equals:      # the declaration goes on: `} name;` or `= {...};`
+            self.head, self.first, self.function, self.equals, self.aggregate = head, first, function, equals, aggregate
+
+    def end(self):
+        if self.kind in ("file", "agg") and not self.function and self.head:
+            where = "typedef" if self.first == "typedef" else ("member" if self.kind == "agg" else "object")
+            for name, file, line in self.head:
+                self.found.add(("%s %s" % (where, name), file, line))
+        self.reset()
+
 class Collector:
     def __init__(self, system_roots, vendor_markers=(), gate_markers=()):
         self.roots = [os.path.normpath(root) + "/" for root in system_roots]
@@ -490,6 +582,7 @@ class Collector:
         self.identifiers = set()
         self.gate_identifiers = set()   # the same facts from the gate's own files (T131)
         self.guards = GuardTracker()
+        self.stores = StoreTracker()
         self.line_directives = set()
         self.system_includes = set()   # (header name, file, line): a toolchain header a product file includes
         self.stack = []        # files we will return to (flag 1 pushes, flag 2 pops)
@@ -627,6 +720,7 @@ class Collector:
             self.previous = tok
             if not gate:
                 self.guards.feed(kind, tok, where)
+                self.stores.feed(kind, tok, where)
             self.depth += (tok == "{") - (tok == "}")
 
     def note_declared(self, tok):
@@ -682,6 +776,8 @@ class Collector:
             "system_includes": [{"name": a, "file": f, "line": n} for a, f, n in sorted(self.system_includes)],
             "line_directives": [{"name": a, "file": f, "line": n} for a, f, n in sorted(self.line_directives)],
         }
+        if self.stores.found:
+            document["stored"] = [{"name": a, "file": f, "line": n} for a, f, n in sorted(self.stores.found)]
         calls = self.libc_calls()
         if calls:
             document["libc_calls"] = [{"name": a, "file": f, "line": n} for a, f, n in calls]

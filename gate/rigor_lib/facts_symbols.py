@@ -151,6 +151,26 @@ def mutable_data_findings(facts, module):
     return found
 
 
+def lifetime_findings(facts, module, third):
+    """`third-party-lifetime-call` and `third-party-pointer-stored` (check 59): the exports of a vendored library that
+    free or rebuild objects in its heap, and its heap object types kept in a member, a file-scope object or a
+    typedef, belong to the modules the policy marks `owns_ui_objects`. Tests and fuzzers are exempt."""
+    if module.owns_ui_objects or facts.kind in TEST_KINDS:
+        return []
+    found = []
+    for unit in facts.units:
+        where = {"target": facts.label, "unit": unit.name}
+        called = {name for name, _file, _line in unit.libc_calls}
+        for symbol in sorted((unit.undefined | called) & third.lifetime_exports):
+            found.append(finding("third-party-lifetime-call", symbol=symbol, **where))
+        for fact, file, line in sorted(unit.stored):
+            kind, name = fact.split(" ")
+            if name in third.lifetime_types:
+                found.append(finding("third-party-pointer-stored", symbol=name, storage=kind, file=file, line=line,
+                                     **where))
+    return found
+
+
 ANDROID_KINDS = ("c_android_so",)
 
 
@@ -186,6 +206,7 @@ def run(facts_by_label, policy, libc, third=None, libc_android=None):
         found.extend(export_findings(facts, module))
         found.extend(system_lib_findings(facts, module))
         found.extend(mutable_data_findings(facts, module))
+        found.extend(lifetime_findings(facts, module, third))
     budget_found, ram = ram_budget.findings(products, libs, policy.ram_budget)
     found.extend(budget_found)
     return GateResult(GATE_ID, found, {"targets": len(products), "libraries": len(libs), "units": units,
