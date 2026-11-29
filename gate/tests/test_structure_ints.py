@@ -57,6 +57,31 @@ class PlainIntegerTest(StructureCase):
         self.rules([with_types("//p:a", typed("int", "typedef", "count_t"), typed("int32_t", "typedef", "id_t"),
                                typed("id_t"), typed("uint64_t", name="other"))], 0)
 
+    def test_an_atomic_plain_integer_is_rejected(self):
+        # clang spells `_Atomic int` and `_Atomic(int)` as `_Atomic(int)` (clang-19 -std=c17 -ast-dump=json).
+        for text in ("_Atomic(int)", "_Atomic(long)", "_Atomic(unsigned int)", "const _Atomic(short)", "_Atomic(int)[4]"):
+            for where in ("member", "object", "param", "return"):
+                self.assertEqual(self.check(typed(text, where=where)), ["plain-integer-type"], (text, where))
+        self.assertEqual(self.check(typed("int", "typedef", "count_t"), typed("_Atomic(count_t)")), ["plain-integer-type"])
+
+    def test_an_atomic_fixed_width_integer_or_pointer_passes(self):
+        self.rules([with_types("//p:a", *[typed(t, name="m%d" % i) for i, t in enumerate((
+            "_Atomic(int32_t)", "_Atomic(uint64_t)", "_Atomic(int *)", "_Atomic(_Bool)", "_Atomic(size_t)"))])], 0)
+
+    def test_a_function_declared_through_its_own_typedef_returns_what_the_typedef_wrote(self):
+        # `typedef long getter_t(void); getter_t util_count;`: clang spells the declaration, and the definition
+        # `long util_count(void) {...}` after it, `getter_t`; the parameters keep their own facts.
+        getter = typed("long (void)", "typedef", "getter_t")
+        self.assertEqual(self.check(getter, typed("getter_t", "return", "util_count")), ["plain-integer-type"])
+        alias = typed("getter_t", "typedef", "getter2_t")
+        self.assertEqual(self.check(getter, alias, typed("getter2_t", "return", "util_count")), ["plain-integer-type"])
+        self.rules([with_types("//p:a", typed("int64_t (void)", "typedef", "getter_t"),
+                               typed("getter_t", "return", "util_count"))], 0)
+
+    def test_a_function_returning_a_function_pointer_typedef_passes(self):
+        self.rules([with_types("//p:a", typed("int (*)(int)", "typedef", "fp_t"), typed("fp_t", "return", "pick"),
+                               typed("int (*(void))(int)", "typedef", "maker_t"), typed("maker_t", "return", "make"))], 0)
+
     def test_a_typedef_cycle_terminates(self):
         self.rules([with_types("//p:a", typed("a_t", "typedef", "b_t"), typed("b_t", "typedef", "a_t"), typed("a_t"))], 0)
 
