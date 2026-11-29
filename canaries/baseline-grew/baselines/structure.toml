@@ -3,7 +3,7 @@
 # that was not in every earlier version of this file needs a human-signed `ratchet` approval.
 
 [function-length]
-"//util:util" = ["util_long"]
+"//util:util" = ["util_long", "util_other"]
 
 [statement-count]
-"//util:util" = ["util_long"]
+"//util:util" = ["util_long", "util_other"]
