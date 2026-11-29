@@ -21,6 +21,9 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
     # the gate's, also when the gate is the root cell (the gate's own selftests), where no cell name tells it apart.
     require = ctx.attrs._require.label
     gate_marker = "/{}/{}/__{}__/".format(require.cell, require.package, require.name)
+    # ctest's header tree is the gate's too (its macros, CHECK among them, are reviewed with the gate), by the same computed fact.
+    ctest = ctx.attrs._ctest.label
+    ctest_marker = "/{}/{}/__{}__/".format(ctest.cell, ctest.package, ctest.name)
     subs = ctx.attrs.unit[DefaultInfo].sub_targets
     every = subs["objects"][DefaultInfo].sub_targets if "objects" in subs else {}
 
@@ -55,6 +58,8 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         vendor,
         "--gate-marker",
         gate_marker,
+        "--gate-marker",
+        ctest_marker,
         "--out",
         facts.as_output(),
     )
