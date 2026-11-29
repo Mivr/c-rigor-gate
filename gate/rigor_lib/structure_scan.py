@@ -681,6 +681,126 @@ def side_effects(body, site):
     return [found[key] for key in sorted(found)]
 
 
+# Plain `char` facts (T048; docs/structure.md `plain-char-arithmetic`). Plain `char` may hold text and be passed to
+# calls, but may not be an operand of arithmetic, a relational comparison, a shift or an array index, nor be
+# converted to a wider integer type. Decided from the computed types of the AST. Facts: file, line and `context`
+# (`arithmetic`, `comparison`, `shift`, `index`, `conversion`). `==` and `!=` against an ASCII constant or another
+# plain `char` are allowed (the answer cannot depend on signedness), and so is a plain `char` passed as a call argument.
+CHAR_ARITHMETIC = ("+", "-", "*", "/", "%", "&", "|", "^")
+CHAR_RELATIONAL = ("<", ">", "<=", ">=")
+CHAR_SHIFTS = ("<<", ">>")
+CHAR_EQUALITY = ("==", "!=")
+CHAR_WIDER = ("short", "unsigned short", "int", "unsigned int", "long", "unsigned long", "long long",
+              "unsigned long long")
+CHAR_QUALIFIERS = ("const ", "volatile ", "restrict ")
+
+
+def char_type_name(node):
+    """The type of an expression after typedef expansion and without qualifiers."""
+    typ = node.get("type") or {}
+    name = typ.get("desugaredQualType") or typ.get("qualType") or ""
+    for word in CHAR_QUALIFIERS:
+        name = name.replace(word, "")
+    return name.strip()
+
+
+def char_is_plain(node):
+    return isinstance(node, dict) and char_type_name(node) == "char"
+
+
+def char_kids(node):
+    return [c for c in node.get("inner", []) if isinstance(c, dict) and c]
+
+
+def char_bare(node):
+    """Strip parentheses and implicit casts."""
+    while node.get("kind") in ("ParenExpr", "ImplicitCastExpr") and char_kids(node):
+        node = char_kids(node)[0]
+    return node
+
+
+def char_ascii_constant(node):
+    node = char_bare(node)
+    if node.get("kind") == "CharacterLiteral":
+        return isinstance(node.get("value"), int) and 0 <= node["value"] < 0x80
+    if node.get("kind") == "IntegerLiteral":
+        try:
+            return 0 <= int(node.get("value")) < 0x80
+        except (TypeError, ValueError):
+            return False
+    return False
+
+
+def char_operator_context(parent, node):
+    """The context of a widening of `node` (a plain char) that sits under `parent`, or None when it is allowed."""
+    kind = parent.get("kind") if parent else None
+    if kind == "CallExpr":
+        return None
+    if kind == "ArraySubscriptExpr":
+        return "index"
+    if kind in ("BinaryOperator", "CompoundAssignOperator"):
+        op = parent.get("opcode", "")
+        base = op[:-1] if kind == "CompoundAssignOperator" else op
+        return char_binary_context(parent, node, base)
+    if kind == "UnaryOperator" and parent.get("opcode") in ("-", "+", "~"):
+        return "arithmetic"
+    return "conversion"
+
+
+def char_binary_context(parent, node, op):
+    if op in CHAR_ARITHMETIC:
+        return "arithmetic"
+    if op in CHAR_SHIFTS:
+        return "shift"
+    if op in CHAR_RELATIONAL:
+        return "comparison"
+    if op in CHAR_EQUALITY:
+        other = [c for c in char_kids(parent) if char_bare(c) is not char_bare(node)]
+        if len(other) == 1 and (char_ascii_constant(other[0]) or char_is_plain(char_bare(other[0]))):
+            return None
+        return "comparison"
+    return "conversion"
+
+
+def char_widening(node):
+    """Is `node` a cast of a plain char to a wider integer type?"""
+    if node.get("kind") not in ("ImplicitCastExpr", "CStyleCastExpr") or node.get("castKind") != "IntegralCast":
+        return False
+    inner = char_kids(node)
+    return bool(inner) and char_is_plain(inner[0]) and char_type_name(node) in CHAR_WIDER
+
+
+def char_direct_context(node):
+    """Uses of a plain char that change it in place, with no cast in the tree."""
+    if node.get("kind") == "ArraySubscriptExpr":
+        return "index" if any(char_is_plain(c) for c in char_kids(node)) else None
+    if node.get("kind") == "UnaryOperator" and node.get("opcode") in ("++", "--"):
+        inner = char_kids(node)
+        return "arithmetic" if inner and char_is_plain(inner[0]) else None
+    if node.get("kind") == "CompoundAssignOperator":
+        inner = char_kids(node)
+        if inner and char_is_plain(inner[0]):
+            return char_binary_context(node, inner[0], node.get("opcode", "")[:-1])
+    return None
+
+
+def char_uses(body, site):
+    """-> sorted list of {"file", "line", "context"} for a function body; `site(node)` gives {"file", "line"}."""
+    found = {}
+    stack = [(body, None)]
+    while stack:
+        node, parent = stack.pop()
+        context = char_direct_context(node)
+        if context is None and char_widening(node):
+            context = char_operator_context(parent, node)
+        if context is not None:
+            place = site(node)
+            found[(place["file"], place["line"], context)] = {"file": place["file"], "line": place["line"],
+                                                               "context": context}
+        stack.extend((c, node) for c in char_kids(node))
+    return [found[key] for key in sorted(found)]
+
+
 class Measure:
     """Everything about one function body, from its AST."""
 
@@ -993,6 +1113,7 @@ def scan_function(func, resolver, files):
         "pointer_casts": cast_list(measured),
         "unions": union_list(measured),
         "side_effects": side_effects(body, measured.site),
+        "plain_chars": char_uses(body, measured.site),
     }
 
 

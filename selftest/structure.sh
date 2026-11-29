@@ -35,7 +35,7 @@ fi
 GREEN="clean"
 RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len51 params7 nest5 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback"
 TYPED="ports tpgreen"
-OTHER="xa xb ptrcast ptrcast_ok unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok"
+OTHER="xa xb ptrcast ptrcast_ok unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok"
 # Modules whose real build is refused before any fact exists.
 IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle"
 
@@ -75,7 +75,7 @@ rules() { json 'sorted({f["rule"] for f in r["findings"]})'; }
 nfind() { json 'len(r["findings"])'; }
 
 # --------------------------------------------------------------------------------------
-begin "build the structure facts of 35 modules on RE (cold if STRUCTURE_COLD=1)"
+begin "build the structure facts of 37 modules on RE (cold if STRUCTURE_COLD=1)"
 t0=$SECONDS
 build_all "$out/build1.log" || fail "$CUR: buck2 build failed" "$out/build1.log"
 COLD="$(executed "$out/build1.log")"
@@ -238,6 +238,19 @@ LEVEL=L3 gate intbad
 LEVEL=L3 gate intok
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: intok (fixed-width types, size_t, bool, char, enum, pointers; plain int only in a local) must pass" "$out/gate.log"
 echo "    intbad -> plain-integer-type (long member, unsigned object, short parameter twice); intok -> pass"
+begin "T048: plain char as an operand of arithmetic, comparison, shift or index, or widened, is red; bytes as unsigned char are green"
+check_red charbad plain-char-arithmetic
+LEVEL=L3 gate charok
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: charok (unsigned bytes, char equality with ASCII, char as a call argument) must pass" "$out/gate.log"
+"${PY[@]}" - "$out/facts/charok.json" "$out/facts/charbad.json" <<'PY' || fail "$CUR: the plain char facts are not as documented"
+import json, sys
+ok, bad = (json.load(open(p)) for p in sys.argv[1:])
+assert all(f["plain_chars"] == [] for u in ok["units"] for f in u["functions"]), "charok records a plain char use"
+contexts = [c["context"] for u in bad["units"] for f in u["functions"] for c in f["plain_chars"]]
+assert contexts == ["comparison"], contexts
+print("    charok records none; charbad records one comparison")
+PY
+echo "    charbad -> plain-char-arithmetic; charok -> pass"
 
 begin "RED (B2): the limits, one case each, the boundary exact (50 passes in the green module, 51 fails)"
 check_red len51 function-length 51

@@ -41,6 +41,8 @@ not ours). Findings, all errors unless noted (the limits are in structure_limits
   plain-integer-type         a struct or union member, file-scope object, parameter or return type of an external function
                              spelled with plain `int`, `long`, `short` or `unsigned` (also behind the product's own typedef)
   platform-asserts-missing   a binary whose closure never reads the gate's `rt/platform.h` (structure_ints)
+  plain-char-arithmetic      plain `char` as an operand of arithmetic, comparison, shift or index, or widened
+                             (structure_chars)
   duplicate-definition       two definitions of one external function in the product
   module-not-in-policy, policy-module-without-facts, missing-dep-facts
                              facts and policy disagree, or a dependency has no facts: never a pass
@@ -50,8 +52,9 @@ Tests and fuzz targets (kind c_test, c_fuzz) must be present but are not graded.
 
 import tomllib
 
-from rigor_lib import (facts_rt, jsonio, structure_casts, structure_data, structure_effects, structure_graph,
-                       structure_ints, structure_limits, structure_names, structure_types, structure_unions)
+from rigor_lib import (facts_rt, jsonio, structure_casts, structure_chars, structure_data, structure_effects,
+                       structure_graph, structure_ints, structure_limits, structure_names, structure_types,
+                       structure_unions)
 from rigor_lib.errors import InternalError
 from rigor_lib.facts_data import LABEL
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
@@ -453,6 +456,7 @@ def decide(structures, levels, trusted, cast_module=None, allow_unions=frozenset
     findings += structure_casts.pointer_cast_findings(model.graded, cast_module)
     findings += structure_unions.union_findings(model.graded, allow_unions)
     findings += structure_effects.side_effect_findings(model.graded)
+    findings += structure_chars.plain_char_findings(model.graded)
     findings += structure_names.name_findings(model.graded)
     findings += structure_ints.integer_findings(model.graded)
     return GateResult(GATE_ID, findings, metadata(model, notes))
