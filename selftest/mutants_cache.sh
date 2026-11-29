@@ -155,7 +155,7 @@ PY
 # (d) util changes: core's mutants do not link it (only //util:core_test, a test of another package, does)
 echo "[d] a change to a module that only another package's test links into core"
 salt=$((RANDOM * 32768 + RANDOM))
-h_util="$(head_of util "sed -i 's/ramp\[i\] = (int)i;/ramp[i] = (int)i + (count > 1000000 ? $salt : 0);/' util/util.c")"
+h_util="$(head_of util "sed -i 's/ramp\[i\] = v++;/ramp[i] = v++ + (count > 1000000 ? $salt : 0);/' util/util.c")"
 git -C "$repo" diff --quiet "$base" "$h_util" -- util/util.c && fail "(d) the edit changed nothing"
 grade d "$h_util"
 ran d > "$work/d.ran"

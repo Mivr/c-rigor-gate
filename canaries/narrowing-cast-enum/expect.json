@@ -1,0 +1,9 @@
+{
+  "bypass": "an integer decoded from input cast to an enum without checking the value",
+  "description": "util_cmd writes `(enum cmd)byte` with byte a uint8_t (UB-05): an explicit integer to enum cast outside the policy's conv_module is unchecked-narrowing-cast.",
+  "fail": {
+    "structure": [
+      "unchecked-narrowing-cast"
+    ]
+  }
+}

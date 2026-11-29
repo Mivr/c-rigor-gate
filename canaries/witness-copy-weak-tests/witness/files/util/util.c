@@ -16,8 +16,9 @@ int *util_make_ramp(size_t count) {
     if (ramp == NULL) {
         return NULL;
     }
+    int v = 0;
     for (size_t i = 0; i < count; i++) {
-        ramp[i] = (int)i;
+        ramp[i] = v++;
     }
     return ramp;
 }
