@@ -24,7 +24,7 @@ static int put_int(char *out, size_t cap, size_t *len, int64_t v)
     size_t n = 0;
     uint64_t mag = v < 0 ? (uint64_t)0 - (uint64_t)v : (uint64_t)v;
     do {
-        digits[n] = (char)('0' + (int)(mag % 10U));
+        digits[n] = "0123456789"[mag % 10U];
         n += 1U;
         mag /= 10U;
     } while (mag != 0U);

@@ -80,7 +80,7 @@ static void step(const char *line, pad_t *pad) {
 int main(void) {
     char line[LINE_MAX_BYTES];
     pad_t pad = {0, 0, 0L};
-    while (fgets(line, (int)sizeof line, stdin) != NULL) {
+    while (fgets(line, LINE_MAX_BYTES, stdin) != NULL) {
         if (strchr(line, '\n') == NULL) {
             return 1;
         }

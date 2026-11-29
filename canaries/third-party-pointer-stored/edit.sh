@@ -7,10 +7,10 @@ cat >> core/core.c <<'CANARY_EOF'
 struct core_widget {
     lv_obj_t *label;
 };
-int core_widget_bytes(int extra);
-int core_widget_bytes(int extra)
+size_t core_widget_bytes(size_t extra);
+size_t core_widget_bytes(size_t extra)
 {
-    return extra + (int)sizeof(struct core_widget);
+    return extra + sizeof(struct core_widget);
 }
 CANARY_EOF
 grep -q 'lv_obj_t \*label;' core/core.c
