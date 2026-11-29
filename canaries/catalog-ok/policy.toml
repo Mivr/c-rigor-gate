@@ -52,5 +52,6 @@ allow = []
 exports = ["main"]
 
 [module."//fz:i18n_fuzz"]
-allow = []
+# The harness copies the input into a NUL-terminated template; clang lowers that loop to a memcpy call.
+allow = ["memcpy"]
 exports = ["LLVMFuzzerTestOneInput"]
