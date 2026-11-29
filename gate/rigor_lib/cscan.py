@@ -12,8 +12,9 @@ It reports facts, never verdicts (the decision is `rigor facts`):
   * every identifier fact says whether its file is the gate's own (`gate`: a file of the action's real output root,
     `buck-out/<version>` as `--out` shows it (`OutputRoot`, #317), under a cell other than the product's `root`, as the
     compiler read it; the same notion `mutate/gen.py` calls "a header of another cell");
-  * the label and the deps are written as the decisions read them (`bind_label`, #317): a gate-owned target of
-    `GATE_TARGETS` is `gate//...` only when it is in the cell the rule resolved the gate to (`--gate-cell`);
+  * the label and the deps are written as the decisions read them (`bind_label`, #317, #324): a gate-owned target of
+    `GATE_TARGETS` or `GATE_LIBRARIES` is `gate//...` only when it is in the cell the rule resolved the gate to
+    (`--gate-cell`);
   * the guards (T131): every call of `rigor_require` in product text (file, line, enclosing function), and, as
     identifier facts, every other use of that name in product text (a declaration, a definition, an address) and
     every product `#define`/`#undef` of it: the name is reserved (docs/require.md);
@@ -120,6 +121,11 @@ DEFAULT_VERSION = "v2"
 # `package:name`. A label of one of them is written with the gate's canonical cell name only when the target really is in
 # the gate's cell.
 GATE_TARGETS = ("rt:require", "rt:conv")
+# The other gate-owned targets a product's facts name (#324): the test runtime and the perf harness (`ctest/BUCK`) and the
+# vendored libraries (`third_party/ALLOWED_LABELS`, `third_party/ALLOWED_TEST_LABELS`), bound the same way. A test pins
+# both lists to those files.
+GATE_LIBRARIES = ("ctest:ctest", "ctest:perf", "third_party/lvgl:lvgl", "third_party/mbedtls:mbedtls",
+                  "third_party/tls_peer:tls_peer")
 GATE_SPELLING = "gate"
 
 
@@ -137,17 +143,24 @@ class OutputRoot:
     with this root: relative, or absolute below the working directory (as given and as it resolves). A `buck-out` segment
     anywhere else, earlier or later, is a plain directory name."""
 
-    def __init__(self, version=DEFAULT_VERSION, base=None):
+    def __init__(self, version=DEFAULT_VERSION, base=None, absolute=True):
         if not version or "/" in version or version in (".", ".."):
             raise ValueError("bad Buck2 output version %r" % (version,))
         self.version = version
         relative = (OUTPUT_DIR, version)
         base = os.getcwd() if base is None else base
         prefixes = {relative}
-        for real in (os.path.normpath(base), os.path.realpath(base)):
+        for real in ((os.path.normpath(base), os.path.realpath(base)) if absolute else ()):
             if os.path.isabs(real):
                 prefixes.add((("",) if real == "/" else tuple(real.split("/"))) + relative)
         self.prefixes = sorted(prefixes, key=len, reverse=True)
+
+    @classmethod
+    def relative_only(cls, version=DEFAULT_VERSION):
+        """The root as a process that is not the action sees it (`mutants_gate` on the grading host, #324): it does not
+        know the action's working directory, so only a path relative to it (how Buck2 hands the compiler its inputs) can
+        be in the output tree. An absolute path never is, whatever `buck-out` segments it has."""
+        return cls(version, absolute=False)
 
     @classmethod
     def of_output(cls, out, base=None):
@@ -210,16 +223,120 @@ def is_gate_path(path, markers=(), root=None):
 
 
 def bind_label(label, gate_cell):
-    """The label as the decisions read it (#317). `gate_cell` is the cell the gate's rule resolved its own targets to
-    (`root` when the gate is the root cell, its selftests; `gate` in a product grade). A label of `GATE_TARGETS` is
-    written `gate//<package>:<name>` only when its cell is that cell; any other label, a product's `//rt:require` or
-    `//rt:conv` in a product grade among them, is returned as it is."""
+    """The label as the decisions read it (#317, #324). `gate_cell` is the cell the gate's rule resolved its own targets to
+    (`root` when the gate is the root cell, its selftests; `gate` in a product grade). A label of `GATE_TARGETS` or
+    `GATE_LIBRARIES` is written `gate//<package>:<name>` only when its cell is that cell; any other label, a product's
+    `//rt:require`, `//ctest:ctest` or `//ctest:x` in a product grade among them, is returned as it is."""
     cell, sep, rest = label.partition("//")
     if not gate_cell or not sep:
         return label
-    if (cell or PRODUCT_CELL) == gate_cell and rest in GATE_TARGETS:
+    if (cell or PRODUCT_CELL) == gate_cell and (rest in GATE_TARGETS or rest in GATE_LIBRARIES):
         return GATE_SPELLING + "//" + rest
     return label
+
+
+def is_gate_label(label):
+    """True when the label is a target of the gate's cell as the decisions read it: written by `bind_label` (a gate-owned
+    target of the cell the gate's rule resolved its own targets to) or printed by Buck2 with the cell `gate` (a product
+    grade). The one label rule "is this the gate's" (#324); a product's `//ctest:x` or `//third_party/x:y` is never the
+    gate's, whatever the gate's cell."""
+    return label.startswith(GATE_SPELLING + "//")
+
+
+# Translation phases 1 and 2 (C17 5.1.1.2): the trigraphs (`-std=c17` honours them) and the line splices (clang also
+# splices a backslash that only horizontal white space separates from the newline).
+_TRIGRAPHS = {"=": "#", "/": "\\", "'": "^", "(": "[", ")": "]", "!": "|", "<": "{", ">": "}", "-": "~"}
+_SPLICE_SPACE = " \t\v\f"
+
+
+def _logical_chars(text):
+    """[(char, physical line)] of `text` after phases 1 and 2."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    chars, line, index = [], 1, 0
+    while index < len(text):
+        char = text[index]
+        if text.startswith("??", index) and text[index + 2:index + 3] in _TRIGRAPHS:
+            char, index = _TRIGRAPHS[text[index + 2]], index + 3
+        else:
+            index += 1
+        chars.append((char, line))
+        line += char == "\n"
+    out, index = [], 0
+    while index < len(chars):
+        if chars[index][0] == "\\":
+            ahead = index + 1
+            while ahead < len(chars) and chars[ahead][0] in _SPLICE_SPACE:
+                ahead += 1
+            if ahead < len(chars) and chars[ahead][0] == "\n":
+                index = ahead + 1
+                continue
+        out.append(chars[index])
+        index += 1
+    return out
+
+
+# Where the lexer reads `<...>` as a header name (C17 6.4.7), in which `/*` and `//` start no comment.
+_HEADER_NAME_BEFORE = re.compile(r"(?:^[ \t\v\f]*(?:#|%:)[ \t\v\f]*(?:include|include_next|import)"
+                                 r"|\b__has_include(?:_next)?[ \t\v\f]*\()[ \t\v\f]*$")
+
+
+def _source_lines(text):
+    """[(physical line of its start, text)] of the logical lines of `text` after phase 3: a comment is one space (so a
+    block comment across lines joins them), a string or character literal ends at its quote or at the end of the line."""
+    chars = _logical_chars(text)
+    lines, current, start, index = [], [], 1, 0
+    while index < len(chars):
+        char, line = chars[index]
+        two = char + (chars[index + 1][0] if index + 1 < len(chars) else "")
+        if not current:
+            start = line
+        if char == "\n":
+            lines.append((start, "".join(current)))
+            current, index = [], index + 1
+            start = chars[index][1] if index < len(chars) else line + 1
+        elif two == "//":
+            while index < len(chars) and chars[index][0] != "\n":
+                index += 1
+            current.append(" ")
+        elif two == "/*":
+            end = index + 2
+            while end + 1 < len(chars) and chars[end][0] + chars[end + 1][0] != "*/":
+                end += 1
+            current.append(" ")
+            index = end + 2
+        elif char == "<" and _HEADER_NAME_BEFORE.search("".join(current)):
+            while index < len(chars) and chars[index][0] not in (">", "\n"):   # a header name: no comment inside
+                current.append(chars[index][0])
+                index += 1
+        elif char in "\"'":
+            current.append(char)
+            index += 1
+            while index < len(chars) and chars[index][0] not in (char, "\n"):
+                if chars[index][0] == "\\" and index + 1 < len(chars) and chars[index + 1][0] != "\n":
+                    current.append(chars[index][0])
+                    index += 1
+                current.append(chars[index][0])
+                index += 1
+            if index < len(chars) and chars[index][0] == char:
+                current.append(char)
+                index += 1
+        else:
+            current.append(char)
+            index += 1
+    if current:
+        lines.append((start, "".join(current)))
+    return lines
+
+
+_GNU_MARKER = re.compile(r"[ \t\v\f]*(?:#|%:)[ \t\v\f]*[0-9]")
+
+
+def source_line_markers(text):
+    """The physical lines of every GNU line marker directive (`# N "file" [flags]`, also spelled `%:` or `??=`, spliced, or
+    with comments around the `#`) in the real text of a file the compiler read (#324). Only the compiler writes those, into
+    its own output: in a source file one can say "entering a file" (flag 1) for a path the compiler never entered, so a
+    scanner that sees one refuses the unit. A marker inside a skipped `#if 0` group is refused as well (fail closed)."""
+    return [line for line, logical in _source_lines(text) if _GNU_MARKER.match(logical)]
 
 
 def watched(name):

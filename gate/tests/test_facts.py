@@ -473,11 +473,16 @@ class ThirdPartyFactsCase(TempDirTestCase):
                                         extra=["--third-party", self.tp_dir()])
         self.assertIn("third-party-not-allowed", [f["rule"] for f in result["findings"]])
 
-    def test_the_gate_cell_may_print_the_label_without_the_cell(self):
-        # With the gate as the root cell Buck2 prints `//third_party/mbedtls:mbedtls`.
+    def test_a_root_cell_spelling_is_not_the_gates_library(self):
+        # #324: with the gate as the root cell Buck2 prints `//third_party/mbedtls:mbedtls`, and the scanners write it as
+        # `gate//third_party/mbedtls:mbedtls` (`cscan.bind_label`). A label still spelled `//third_party/...` is a
+        # product's, never the library: no spelling rule turns it into the gate's.
         tp = tp_facts(label="//third_party/mbedtls:mbedtls")
         user = self.user(deps=["//third_party/mbedtls:mbedtls"])
-        self.assertEqual(self.tsym([user], 0, tp=tp), [])
+        self.assertEqual(self.tsym([user], 1, tp=tp),
+                         [("missing-dep-facts", "//third_party/mbedtls:mbedtls"),
+                          ("third-party-not-allowed", "//third_party/mbedtls:mbedtls"),
+                          ("undeclared-symbol", "mbedtls_ssl_read")])
 
     def test_a_product_kind_facts_file_cannot_pose_as_a_library(self):
         # A c_library with the allowlisted label is an ordinary module: it needs a policy entry like any other.
@@ -611,13 +616,15 @@ class TestOnlyLibraryCase(TempDirTestCase):
                                         policy=GLOBAL + '[module."//p:lib"]\n', extra=["--third-party", self.tp_dir()])
         self.assertEqual(sorted(f["rule"] for f in result["findings"]), ["missing-dep-facts", "test-only-dep"])
 
-    def test_the_gate_cell_spelling_is_the_same_label(self):
+    def test_a_root_cell_spelling_is_not_the_peer(self):
+        # #324: the scanners write the gate's peer as `gate//third_party/tls_peer:tls_peer` in every cell; a label spelled
+        # `//third_party/tls_peer:tls_peer` is a product's: not trusted, not the test-only library.
         peer = self.peer("//third_party/tls_peer:tls_peer")
         lib = self.node("//p:lib", "c_library", ["//third_party/tls_peer:tls_peer"])
         policy = GLOBAL + '[module."//p:lib"]\n'
         self.assertEqual(self.rules("symbols", [lib, CTEST, peer], 1, policy=policy, extra=["--third-party", self.tp_dir()]),
-                         [("test-only-dep", "//third_party/tls_peer:tls_peer"),
-                          ("third-party-not-permitted", "//third_party/tls_peer:tls_peer")])
+                         [("missing-dep-facts", "//third_party/tls_peer:tls_peer"),
+                          ("third-party-not-allowed", "//third_party/tls_peer:tls_peer")])
 
     def test_defining_the_peer_s_names_is_a_collision(self):
         for name in ("srv_start", "srv_mbedtls_ssl_read", "tls_peer_start"):

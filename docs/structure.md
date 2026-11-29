@@ -26,6 +26,11 @@ the build. A header-only module (no sources) has nothing to compile and gets no 
   has a location in each included non-system file. The included functions are reported under their own paths and the
   main file is listed in `files`. Any other token (a `#define`, a `#pragma`, a declaration alone, an `#include <...>`
   of a system header, an include that produced no location, an empty file) stays a `ScanError`.
+* **GNU line markers (#324).** Before it believes the dump, the unit reads the real text of every file the compiler read
+  outside the toolchain (the source, the `-H` list, the dump's files) and refuses a GNU line marker directive in any of
+  them (`# N "file" [flags]`, also spelled `%:`/`??=`, spliced or with comments; `cscan.source_line_markers`): a
+  `ScanError`. Only the compiler writes such a marker; in a source file it could say "entering" a gate path for the
+  product's own text (docs/product-checks.md "Line markers"). A standard `#line` is not refused here.
 * Not product code, so not reported: files under the toolchain's `--system-root`s, and the gate's own third-party
   libraries (path contains `/art/<gate cell>/third_party/`; a directory of that name in a product is not exempt).
 
@@ -168,7 +173,7 @@ once, at the strictest level of the modules whose units contain it (a function i
 | `duplicate-definition` | one external function defined twice in one program or in the libraries |
 | `plain-integer-type` | T047 (PORT-01): a struct or union member, a file-scope object, a parameter or the return type of an external function is spelled with plain `int`, `long`, `short`, `signed` or `unsigned` (`long long`, `unsigned int`, ... included), also through a typedef the product itself wrote (`typedef int count_t;` does not launder it), as `_Atomic(int)`, or as the return type of a function declared through the product's own function typedef (`typedef long getter_t(void); getter_t count;`). Fixed-width types, `size_t`, `bool`, `char`, enums, aggregates, floating types and pointers pass; locals and `static` functions' signatures are not checked; `main` keeps its C17 signature. Pointers pass whatever they point to (`const int *values` is not read; the issue allows pointers). `typeof` is not resolved: it is a guarded extension (`guarded-feature`, docs/product-checks.md). Limit: the return type of a definition after a prototype is recorded as the prototype spelled it, so `int f(void) {...}` after `int32_t f(void);` is not reported (callers see the prototype; where `int32_t` is not `int` the two conflict and the build fails), and a header's `int f(void);` read after such a prototype in the same unit is reported only by units that read the header first. Fields: module, file, line, name, `where` (`member`, `object`, `param`, `return`), `type` |
 | `platform-asserts-missing` | T047: a graded `c_binary` whose closure (itself and its dependencies, transitively) never read `rt/platform.h` from the gate's own header tree. The header is part of `gate//rt:require` (list it in `deps`, `#include "rt/platform.h"`): `_Static_assert`s on `CHAR_BIT == 8`, two's complement, `sizeof(size_t)` (4 or 8, the width of a pointer), `int` at least 32 bits |
-| `module-not-in-policy`, `policy-module-without-facts`, `missing-dep-facts` | facts and policy disagree, or a dependency has no facts. A missing file is a finding, never a pass. (Dependencies under `gate//`, `//third_party/` and `//ctest:` are gate-owned and exempt.) |
+| `module-not-in-policy`, `policy-module-without-facts`, `missing-dep-facts` | facts and policy disagree, or a dependency has no facts. A missing file is a finding, never a pass. (Only a dependency of the gate's cell is gate-owned and exempt: `gate//...` as `cscan.bind_label` writes it, `cscan.is_gate_label`, #324; a product's `//ctest:x` or `//third_party/...` needs facts.) |
 
 Metadata: modules with level and function count, the number of call edges, **every indirect call site** per
 function (`file:line pointer` or `file:line callback:<callee>`), and the address-taken functions.

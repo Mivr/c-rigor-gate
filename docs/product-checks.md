@@ -88,7 +88,7 @@ Policy (`policy/<product>.toml`, gate-owned; any defect is exit 2):
 ```toml
 [global]
 deny = [...]                 # nothing may reference these...
-trusted = ["//ctest:ctest"]  # gate-owned modules: only their exports count; nothing is checked on them
+trusted = ["gate//ctest:ctest"]  # gate-owned modules: only their exports count; nothing is checked on them
 [module."//core:core"]
 allow = ["memcpy"]           # external symbols beyond what its direct deps define
 deny_exempt = []             # entries of global.deny this module may use (this also allows them)
@@ -425,6 +425,16 @@ writes are the first one of the text and forward resynchronisations in the same 
 `# N "file" 1` in source is refused by the sealed flags (`-Wgnu-line-marker` under `-Wpedantic -Werror`; selftest
 step "the GNU line-marker form ... does not compile"), so a product cannot forge a flag. Standard `#line`
 (also spliced) always produces a flag-less marker and is reported.
+
+Defence in depth (#324): the warning flag is not all that stands between a product and a gate path. In `clang -E` text a
+forged `# 1 "<gate path>" 1` reads exactly like the compiler's own entry (and clang's `-H` include trace follows it too;
+its dependency file does not, but it is a set, so a forged marker naming a header the unit really includes would pass it).
+So the check reads the real files instead: the structure scanner (`structure_scan.check_line_markers`, which runs the
+module's exact compile command and reads every file the compiler read outside the toolchain) refuses the unit
+(`ScanError`, the structure build fails) when one holds a GNU line marker directive, found by
+`cscan.source_line_markers` after translation phases 1 to 3 (trigraphs, splices, comments; also `%:` and `??=`, a marker
+inside `#if 0` too). Only the compiler writes such a marker, into its own output. The fact scanner still follows the
+markers of its input (it has no other trace); a unit that holds a forged one fails the grade at the structure step.
 
 ## Known limits
 * A product directory named like the gate's third-party tree (`x/art/gate/third_party/`) is not exempt: the vendor marker

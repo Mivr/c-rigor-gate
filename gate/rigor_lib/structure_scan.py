@@ -413,6 +413,7 @@ class SourceFile:
     """The bytes of one real file: line lookup from byte offsets."""
 
     def __init__(self, data):
+        self.data = data
         self.size = len(data)
         self.newlines = [i for i, byte in enumerate(data) if byte == 10]
         ends = [-1] + self.newlines + ([] if data.endswith(b"\n") or not data else [len(data)])
@@ -1487,14 +1488,31 @@ def check_wrapper(src, include_text, seen, files):
             raise ScanError("%s (the included %s produced no location)" % (blind, name))
 
 
+def check_line_markers(names, files):
+    """#324: a GNU line marker (`# N "file" 1`) in a file the compiler read outside the toolchain is one the compiler did
+    not write: it could say "entering" a gate path for the product's own text. The one lexer is the fact scanner's
+    (`cscan.source_line_markers`); a hit refuses the unit, whatever warning flags the compile had."""
+    for name in sorted(names):
+        source = files.get(name)
+        if source is None or files.is_system(name):
+            continue
+        lines = files.cscan.source_line_markers(source.data.decode("utf-8", "replace"))
+        if lines:
+            raise ScanError("%s:%d: a GNU line marker: only the compiler writes one; the scan refuses it (#324)"
+                            % (display_file(name), lines[0]))
+
+
 def unit_facts(label, src, ast, include_text, files):
     main = os.path.normpath(src)
+    read = {main}
+    read.update(parse_include_list(include_text, files))
+    check_line_markers(read, files)   # before anything of the dump is believed
     functions, refs, (conversions, casts, unions, int_casts), seen = analyse(ast, main, files)
     if not any(os.path.normpath(n) == main for n in seen):
         check_wrapper(src, include_text, seen, files)
-    names = {main}
-    names.update(parse_include_list(include_text, files))
+    names = set(read)
     names.update(os.path.normpath(n) for n in seen if not n.startswith("<") and not files.is_system(n))
+    check_line_markers(names - read, files)
     return {"src": display_file(src), "files": file_facts(sorted(names), files),
             "functions": sorted(functions, key=lambda f: (f["file"], f["line"], f["key"])),
             "refs": sorted(refs, key=lambda r: (r["file"], r["line"], r["to"])),

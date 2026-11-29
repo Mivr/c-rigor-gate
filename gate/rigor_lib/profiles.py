@@ -8,7 +8,6 @@ names. See docs/profiles.md for the limits of each rule.
 """
 
 from rigor_lib import structure_types
-from rigor_lib.facts_third_party import canonical
 
 PROFILES = ("pure", "parser", "adapter", "concurrent", "wiring", "ui", "safety")
 LEVELS = ("L1", "L2", "L3", "L4", "L5")
@@ -142,7 +141,7 @@ def _adapter(facts, prefixes, third_labels):
     for symbol in _undefined(facts):
         if symbol in SYSCALL_IO_SYMBOLS or (prefixes and symbol.startswith(tuple(prefixes))):
             found.append(symbol)
-    for dep in sorted(d for d in facts.deps if canonical(d) in third_labels):
+    for dep in sorted(d for d in facts.deps if d in third_labels):
         found.append(dep)
     return found
 
@@ -158,7 +157,7 @@ def _concurrent(facts):
 
 def _ui(facts):
     found = [s for s in _undefined(facts) if s.startswith(UI_TOOLKIT_PREFIXES)]
-    found.extend(sorted(d for d in facts.deps if canonical(d) in UI_TOOLKIT_LABELS))
+    found.extend(sorted(d for d in facts.deps if d in UI_TOOLKIT_LABELS))
     return found
 
 

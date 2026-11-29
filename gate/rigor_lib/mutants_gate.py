@@ -29,7 +29,7 @@ perf-evidence-missing.
 
 import tomllib
 
-from rigor_lib import approval_args, approvals, jsonio, mutants_perf, mutants_report, mutants_verdict
+from rigor_lib import approval_args, approvals, cscan, jsonio, mutants_perf, mutants_report, mutants_verdict
 from rigor_lib.errors import InternalError
 from rigor_lib.facts_data import LABEL
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
@@ -127,18 +127,22 @@ def unviable_findings(report, level, verdicts):
 HEADERS_DIR = "buck-headers/"
 
 
+# The action's output root as the grading host sees it (#324): the host does not know the working directory the mutant
+# generator ran in, so only a path relative to it is in the output tree (`cscan.OutputRoot.relative_only`, the one walk).
+OUTPUT_ROOT = cscan.OutputRoot.relative_only()
+
+
 def product_path(file):
-    """The product-relative path of a source the compiler saw through Buck2's header tree
-    (`buck-out/.../buck-headers/annas/src/internal.h` is `annas/src/internal.h`)."""
-    if (file.startswith("buck-out/") or "/buck-out/" in file) and HEADERS_DIR in file:
+    """The product-relative path of a source the compiler saw through Buck2's header tree of the action's output root
+    (`buck-out/.../buck-headers/annas/src/internal.h` is `annas/src/internal.h`). Any other path is shown as it is."""
+    if HEADERS_DIR in file and cscan.output_tree(file, OUTPUT_ROOT) is not None:
         return file.rsplit(HEADERS_DIR, 1)[1]
     return file
 
 
-PRODUCT_CELL = "root"
+PRODUCT_CELL = cscan.PRODUCT_CELL
 OTHER_TREES = ("third_party/", "external/")
 SYSTEM_ROOTS = ("/usr/",)  # the system's headers; the toolchain's own live in `toolchains//` of buck-out
-OUTPUT_KINDS = ("gen", "art")  # buck-out/v2/<kind>/<cell>/...
 
 
 def label_package(label):
@@ -154,33 +158,23 @@ def in_packages(path, packages):
     return any(path == package or path.startswith(package + "/") for package in packages)
 
 
-def buck_out_cell(parts):
-    """The cell of `buck-out/<version>/{gen,art}/<cell>/...`, or None for any other layout."""
-    for index, part in enumerate(parts[:-1]):
-        if part in OUTPUT_KINDS and 0 < index <= 2:
-            return parts[index + 1]
-    return None
-
-
 def outside_product(file, packages):
-    """True when a header is certainly not product code: of another cell (`gate//third_party/**`, the
-    toolchain's: `buck-out/v2/{gen,art}/<cell>/...`), of a Buck2 header tree whose product-relative
-    path is under no package of the product (`psa/crypto_struct.h`), under `third_party/` or
-    `external/`, or an absolute path under the system's `/usr/`. An absolute path into `buck-out/`
-    is classified as the relative one. Any other path, absolute ones included, stays reported
-    (fail closed)."""
+    """True when a header is certainly not product code: of another cell of the action's output root (`gate//third_party/**`,
+    the toolchain's: `buck-out/v2/{gen,art}/<cell>/...`, `cscan.output_tree`, #324), of a Buck2 header tree there whose
+    product-relative path is under no package of the product (`psa/crypto_struct.h`), under `third_party/` or
+    `external/`, or an absolute path under the system's `/usr/`. An absolute path is never in the output root (the
+    grading host does not know the action's working directory; Buck2 hands the compiler relative paths), whatever
+    `buck-out` segments it has. Any other path stays reported (fail closed)."""
     if file.startswith("/"):
-        if "/buck-out/" in file:
-            return outside_product(file.split("/buck-out/", 1)[1].join(["buck-out/", ""]), packages)
         return file.startswith(SYSTEM_ROOTS)
-    parts = file.split("/")
-    if parts[0] == "buck-out":
-        cell = buck_out_cell(parts)
-        if cell is not None and cell != PRODUCT_CELL:
+    tree = cscan.output_tree(file, OUTPUT_ROOT)
+    if tree is not None:
+        _, cell, _ = tree
+        if cell != PRODUCT_CELL:
             return True
-        if HEADERS_DIR in file:
-            return not in_packages(product_path(file), packages)
-        return False
+        return HEADERS_DIR in file and not in_packages(product_path(file), packages)
+    if file.split("/")[0] == cscan.OUTPUT_DIR:
+        return False   # a layout the root does not know (another version, `tmp`): the product's
     return file.startswith(OTHER_TREES)
 
 

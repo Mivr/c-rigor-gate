@@ -307,9 +307,16 @@ class ConsistencyTest(StructureCase):
         self.assertEqual(self.rules([one("//p:a", [])], 0, policy=policy), [])
 
     def test_a_dependency_without_facts(self):
-        a = module("//p:a", [unit("p/a.c")], deps=["//p:lib", "gate//ctest:ctest", "//ctest:ctest", "//third_party/mbedtls:mbedtls"])
+        a = module("//p:a", [unit("p/a.c")], deps=["//p:lib", "gate//ctest:ctest", "gate//third_party/mbedtls:mbedtls"])
         found = self.findings([a], 1)
         self.assertEqual([(f["rule"], f["dep"]) for f in found], [("missing-dep-facts", "//p:lib")])
+
+    def test_a_product_package_spelled_like_the_gates_needs_facts(self):
+        # #324: only a label of the gate's cell (`cscan.is_gate_label`, as `cscan.bind_label` wrote it) is the gate's code;
+        # a product's `//ctest:x`, `//ctest:ctest` or `//third_party/...` needs facts like any other dependency.
+        deps = ["//ctest:x", "//ctest:ctest", "//third_party/mbedtls:mbedtls"]
+        found = self.findings([module("//p:a", [unit("p/a.c")], deps=deps)], 1)
+        self.assertEqual(sorted((f["rule"], f["dep"]) for f in found), sorted(("missing-dep-facts", d) for d in deps))
 
     def test_no_level_means_l3_with_a_note(self):
         outcome, result = self.run_gate([one("//p:a", [func("f", body=51)])], policy='[module."//p:a"]\nallow = []\n', expect=1)

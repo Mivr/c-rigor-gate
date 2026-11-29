@@ -1,14 +1,17 @@
 """#317: whether code is the gate's own is decided only by where the build really put it (the action's real output
 root, `cscan.OutputRoot`) and by the cell the gate's rule resolved its own targets to (`cscan.bind_label`), never by a
-path or label spelling."""
+path or label spelling. #324 closes the rest: the `//ctest:` and `//third_party/` spellings of `structure` and
+`facts_third_party`, the first-`buck-out` split of `mutants_gate`, and a GNU line marker the compiler did not write."""
 
 import json
 import os
+import re
 import subprocess
 import sys
+import types
 import unittest
 
-from rigor_lib import cscan, facts_rt, product_layout, structure_scan
+from rigor_lib import cscan, facts_rt, facts_third_party, mutants_gate, product_layout, structure, structure_scan
 from tests.helpers import GATE_DIR, TempDirTestCase, read_json, run_rigor
 from tests.test_cscan import ROOT, buck_out, mark
 from tests.test_facts import CTEST, LIBC, POLICY, facts, unit
@@ -22,6 +25,8 @@ GATE_MARKER = "/gate/rt/__require__/"
 TRAP = "static inline void rigor_require(_Bool c) {\n    if (!c) {\n        __builtin_trap();\n    }\n}\n"
 SCANNER = str(GATE_DIR / "rigor_lib" / "cscan.py")
 STRUCTURE = str(GATE_DIR / "rigor_lib" / "structure_scan.py")
+REPO = GATE_DIR.parent
+TP_FACTS = str(REPO / "third_party" / "tp_facts.py")
 
 
 def traps(header):
@@ -137,7 +142,7 @@ class Scanners(TempDirTestCase):
 class LabelBinding(unittest.TestCase):
     def test_when_the_gate_is_the_root_cell(self):
         self.assertEqual(cscan.bind_label("//rt:require", "root"), facts_rt.LABEL)
-        for label in ("//rt:require2", "//rt:other", "//selftest/require_product:table", "//ctest:ctest"):
+        for label in ("//rt:require2", "//rt:other", "//selftest/require_product:table", "//ctest:x"):
             with self.subTest(label=label):
                 self.assertEqual(cscan.bind_label(label, "root"), label)
 
@@ -209,6 +214,176 @@ class TreeAssembly(unittest.TestCase):
     def test_such_a_product_file_is_a_layout_finding(self):
         found = product_layout.coverage_findings(self.CONFIG, [(SPOOF_SOURCE, "100644"), ("core/a.c", "100644")], [])
         self.assertEqual([(rule, path) for rule, path, _ in found], [(product_layout.IGNORED_CODE, SPOOF_SOURCE)])
+
+
+class GateLibraryLabels(TempDirTestCase):
+    """#324 part 1: `ctest` and the vendored libraries are bound to the gate's cell like `rt:require`; a product package
+    spelled like them is the product's, in a product grade and with the gate as the root cell."""
+
+    def test_a_product_ctest_label_is_the_products_in_both_cells(self):
+        for cell in ("root", "gate"):
+            for label in ("//ctest:x", "//ctest:ctest_extra", "//third_party/rogue:rogue", "//third_party/mbedtls:x"):
+                with self.subTest(cell=cell, label=label):
+                    self.assertEqual(cscan.bind_label(label, cell), label)
+                    self.assertFalse(cscan.is_gate_label(cscan.bind_label(label, cell)))
+        # a product grade: the product's own `//ctest:ctest` and `//third_party/mbedtls:mbedtls` keep their spelling
+        for label in ("//ctest:ctest", "//ctest:perf", "//third_party/mbedtls:mbedtls"):
+            with self.subTest(label=label):
+                self.assertEqual(cscan.bind_label(label, "gate"), label)
+                self.assertFalse(cscan.is_gate_label(cscan.bind_label(label, "gate")))
+
+    def test_the_gates_own_targets_are_bound_in_their_cell(self):
+        for rest in cscan.GATE_LIBRARIES:
+            with self.subTest(rest=rest):
+                self.assertEqual(cscan.bind_label("//" + rest, "root"), "gate//" + rest)
+                self.assertEqual(cscan.bind_label("gate//" + rest, "gate"), "gate//" + rest)
+                self.assertTrue(cscan.is_gate_label(cscan.bind_label("//" + rest, "root")))
+
+    def test_it_is_not_exempt_from_missing_dep_facts(self):
+        for cell in ("root", "gate"):
+            with self.subTest(cell=cell):
+                deps = [cscan.bind_label(d, cell) for d in ("//ctest:x", "//third_party/rogue:rogue")]
+                if cell == "gate":   # a product package in a product grade
+                    deps += [cscan.bind_label(d, cell) for d in ("//ctest:ctest", "//third_party/mbedtls:mbedtls")]
+                found = structure.consistency_findings({"//p:a": types.SimpleNamespace(deps=deps)}, {"//p:a": None}, ())
+                self.assertEqual(sorted((f["rule"], f["dep"]) for f in found),
+                                 sorted(("missing-dep-facts", d) for d in deps))
+        bound = [cscan.bind_label(d, "root") for d in ("//ctest:ctest", "//third_party/mbedtls:mbedtls", "//rt:conv")]
+        self.assertEqual(structure.consistency_findings({"//p:a": types.SimpleNamespace(deps=bound)}, {"//p:a": None}, ()),
+                         [])
+
+    def test_the_lists_name_exactly_the_gates_own_targets(self):
+        names = re.findall(r'^\s*name = "([^"]+)"', (REPO / "ctest" / "BUCK").read_text(encoding="utf-8"), re.M)
+        allowed = set()
+        for listing in ("ALLOWED_LABELS", "ALLOWED_TEST_LABELS"):
+            allowed |= facts_third_party.load_allowed_labels(str(REPO / "third_party" / listing))
+        self.assertEqual(sorted(cscan.GATE_LIBRARIES),
+                         sorted(["ctest:" + n for n in names] + [label[len("gate//"):] for label in allowed]))
+
+    def test_the_fact_scanner_writes_the_deps_bound(self):
+        done, doc = Scanners.cscan(self, "//p:a", ["//ctest:ctest", "//ctest:x"], "root")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(doc["deps"], ["//ctest:x", "gate//ctest:ctest"])
+        done, doc = Scanners.cscan(self, "//ctest:ctest", ["//ctest:x", "gate//ctest:ctest"], "gate")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual((doc["label"], doc["deps"]), ("//ctest:ctest", ["//ctest:x", "gate//ctest:ctest"]))
+
+    def test_the_third_party_facts_are_bound_alike(self):
+        nm = self.tmp / "nm"
+        nm.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        nm.chmod(0o755)
+        found = []
+        for cell, label in (("root", "//third_party/mbedtls:mbedtls"), ("gate", "gate//third_party/mbedtls:mbedtls"),
+                            ("gate", "//third_party/mbedtls:mbedtls")):
+            out = self.tmp / ("tp-%d.json" % len(found))
+            done = subprocess.run([sys.executable, "-I", "-B", TP_FACTS, "--label", label, "--nm", str(nm), "--cscan",
+                                   SCANNER, "--gate-cell", cell, "--out", str(out)], capture_output=True, text=True,
+                                  timeout=60)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            found.append(json.loads(out.read_text())["label"])
+        self.assertEqual(found, ["gate//third_party/mbedtls:mbedtls", "gate//third_party/mbedtls:mbedtls",
+                                 "//third_party/mbedtls:mbedtls"])
+
+    def test_a_root_cell_spelling_is_never_the_trusted_library(self):
+        third = facts_third_party.ThirdParty(frozenset(["gate//third_party/mbedtls:mbedtls"]), ())
+        fake = types.SimpleNamespace(kind=facts_third_party.KIND)
+        products, trusted, found = facts_third_party.split({"//third_party/mbedtls:mbedtls": fake}, third)
+        self.assertEqual((products, trusted, [f["rule"] for f in found]), ({}, {}, ["third-party-not-allowed"]))
+        products, trusted, found = facts_third_party.split({"gate//third_party/mbedtls:mbedtls": fake}, third)
+        self.assertEqual((list(trusted), found), (["gate//third_party/mbedtls:mbedtls"], []))
+
+
+class MutantsOutputRoot(unittest.TestCase):
+    """#324 part 2: `mutants_gate` runs on the grading host, which does not know the action's working directory. It
+    places a header with the shared walk (`cscan.OutputRoot.relative_only`), never by splitting at a `buck-out`."""
+
+    PRODUCT = "buck-out/v2/gen/root/%s/core/__core__/buck-headers/core/x.h" % HASH
+
+    def test_a_decoy_buck_out_earlier_in_an_absolute_path(self):
+        packages = frozenset(["core"])
+        for path in ("/srv/buck-out/v2/gen/gate/work/" + self.PRODUCT, "/srv/buck-out/v2/art/gate/x/core/x.h",
+                     "/w/buck-out/v2/gen/toolchains/%s/m/__m__/buck-headers/psa/x.h" % HASH):
+            with self.subTest(path=path):
+                self.assertFalse(mutants_gate.outside_product(path, packages))
+                self.assertEqual(mutants_gate.product_path(path), path)
+
+    def test_a_relative_path_is_placed_by_the_one_walk(self):
+        packages = frozenset(["core"])
+        self.assertFalse(mutants_gate.outside_product(self.PRODUCT, packages))
+        self.assertEqual(mutants_gate.product_path(self.PRODUCT), "core/x.h")
+        self.assertTrue(mutants_gate.outside_product(REAL_GATE, packages))
+        decoy = "core/buck-out/v2/gen/gate/%s/rt/__require__/buck-headers/rt/require.h" % HASH
+        self.assertFalse(mutants_gate.outside_product(decoy, packages))
+        self.assertEqual(mutants_gate.product_path(decoy), decoy)
+        self.assertFalse(mutants_gate.outside_product(REAL_GATE.replace("/v2/", "/v9/"), packages))   # not this root
+        self.assertIsNone(cscan.output_tree("/w/" + REAL_GATE, mutants_gate.OUTPUT_ROOT))
+
+
+class ForgedLineMarker(TempDirTestCase):
+    """#324 part 3: a GNU line marker (`# 1 "<path>" 1`) in a file the compiler read is never one the compiler wrote. The
+    structure scanner, which reads the real files, refuses the unit, whatever warning flags the compile had."""
+
+    FORGED = '# 1 "%s" 1\n' % REAL_GATE
+
+    def unit(self, main_text, header_text=None):
+        base = self.sub("u%d" % len(os.listdir(self.tmp)))
+        (base / "core").mkdir()
+        (base / "core" / "a.c").write_text(main_text, encoding="utf-8")
+        includes = ""
+        if header_text is not None:
+            (base / "core" / "a.h").write_text(header_text, encoding="utf-8")
+            includes = ". %s\n" % (base / "core" / "a.h")
+        files = structure_scan.Files([], (), [GATE_MARKER], output_root=cscan.OutputRoot("v2", str(base)))
+        return structure_scan.unit_facts("//core:core", str(base / "core" / "a.c"), {}, includes, files)
+
+    def test_a_forged_marker_for_a_gate_path_is_refused(self):
+        for text in ("int f(void) { return 0; }\n" + self.FORGED + "int g;\n", self.FORGED,
+                     '%:/**/1 "x" 1\n', '??= 3 "x"\n', '#\\\n 1 "x" 1\n', '/* a\n */ # 2 "x" 2\n'):
+            with self.subTest(text=text):
+                with self.assertRaisesRegex(structure_scan.ScanError, "a GNU line marker"):
+                    self.unit(text)
+
+    def test_one_in_a_product_header_is_refused_too(self):
+        with self.assertRaisesRegex(structure_scan.ScanError, r"core/a\.h:2: a GNU line marker"):
+            self.unit('#include "a.h"\n', "int a;\n" + self.FORGED)
+
+    def test_what_is_no_marker_is_not_refused(self):
+        texts = ('const char *s = "# 1 \\"x\\" 1";\n', 'int x; /*\n*/ # 1 "x" 1\n', '// a \\\n# 1 "x" 1\n',
+                 '#line 1 "x"\n#define N 1\n#include <a/*b.h>\n', "int a = 1 # 2;\n", "char c = '#';\n")
+        for text in texts:
+            with self.subTest(text=text):
+                self.assertEqual(cscan.source_line_markers(text), [])
+        self.assertEqual(cscan.source_line_markers('int a;\r\n# 2 "x" 1\r\n#include <a/*b>\n# 3 "y"\n'), [2, 4])
+
+    def test_in_preprocessed_text_a_forged_marker_reads_like_the_compilers(self):
+        # why the refusal reads the real files: the fact scanner's `clang -E` input cannot tell the two apart
+        self.assertEqual(traps(REAL_GATE), [True])
+
+
+class OneRule(unittest.TestCase):
+    """#324: the one path walk is `cscan.OutputRoot.tree`, the one label rule `cscan.bind_label` / `cscan.is_gate_label`.
+    No module keeps a copy (as `test_the_structure_scanners_gate_headers_use_the_same_walk` pins for `Files.is_gate`)."""
+
+    SPELLING = re.compile(r"""["'](?://ctest:|//third_party/|/buck-out/)|\.split\(\s*["']/?buck-out"""
+                          r"""|startswith\(\s*["']//(?:ctest|third_party)""")
+
+    def test_the_old_copies_are_gone(self):
+        self.assertFalse(hasattr(structure, "GATE_OWNED"))
+        self.assertFalse(hasattr(facts_third_party, "canonical"))
+        self.assertFalse(hasattr(facts_third_party, "GATE_PREFIX"))
+        for name in ("buck_out_cell", "OUTPUT_KINDS"):
+            self.assertFalse(hasattr(mutants_gate, name), name)
+        self.assertIsInstance(mutants_gate.OUTPUT_ROOT, cscan.OutputRoot)
+        self.assertEqual(mutants_gate.OUTPUT_ROOT.prefixes, [(cscan.OUTPUT_DIR, cscan.DEFAULT_VERSION)])
+
+    def test_no_source_spells_a_gate_label_or_splits_at_buck_out(self):
+        hits = []
+        for pattern in ("gate/rigor_lib/*.py", "mutate/*.py", "third_party/*.py", "tools/*.py"):
+            for path in sorted(REPO.glob(pattern)):
+                for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                    if self.SPELLING.search(line):
+                        hits.append("%s:%d: %s" % (path.relative_to(REPO), number, line.strip()))
+        self.assertEqual(hits, [])
 
 
 if __name__ == "__main__":

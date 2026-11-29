@@ -8,7 +8,11 @@ Each unit also carries `data` (T089): every defined data object, `static` ones t
 class, written by `cscan.read_data` (loaded from `--cscan`, the gate's scanner) so a binary's RAM total counts
 the writable data of the trusted libraries it links.
 
-Usage: tp_facts.py --label L --nm NM --cscan CSCAN.PY --out F --unit NAME OBJECT [--unit NAME OBJECT ...]
+The label is written as the decisions read it (`cscan.bind_label`, #324): `gate//third_party/<dir>:<name>` only when the
+library is in the cell the rule resolved the gate's own targets to (`--gate-cell`), so the gate's own selftests, where
+the gate is the root cell and Buck2 prints `//third_party/...`, write the label a product grade writes.
+
+Usage: tp_facts.py --label L --nm NM --cscan CSCAN.PY --gate-cell CELL --out F --unit NAME OBJECT [--unit NAME OBJECT ...]
 """
 
 import argparse
@@ -58,12 +62,14 @@ def main(argv):
     parser.add_argument("--label", required=True)
     parser.add_argument("--nm", required=True)
     parser.add_argument("--cscan", required=True, help="path of cscan.py")
+    parser.add_argument("--gate-cell", required=True, help="the cell of the gate's own targets (rules/third_party.bzl)")
     parser.add_argument("--unit", nargs=2, action="append", default=[], metavar=("NAME", "OBJECT"))
     parser.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     cscan = load_cscan(args.cscan)
     units = sorted((unit(args.nm, cscan, *u) for u in args.unit), key=lambda u: u["name"])
-    document = {"schema": 1, "label": args.label, "kind": "c_third_party", "deps": [], "units": units}
+    label = cscan.bind_label(args.label, args.gate_cell)
+    document = {"schema": 1, "label": label, "kind": "c_third_party", "deps": [], "units": units}
     text = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     with open(args.out, "wb") as handle:
         handle.write(text.encode("ascii") + b"\n")

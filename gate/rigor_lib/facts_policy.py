@@ -2,7 +2,7 @@
 
     [global]
     deny = ["kill", ...]            # symbols no product module may reference
-    trusted = ["//ctest:ctest"]     # gate-owned modules: they export symbols, nothing is checked on them
+    trusted = ["gate//ctest:ctest"] # gate-owned modules: they export symbols, nothing is checked on them
     cast_module = "//core:core"     # the one module that may cast pointers (T040); a listed module, `structure` reads it
     allow_unions = ["//core:core"]  # modules that may define tagged unions (T041); listed modules, `structure` reads it
     [module."//core:core"]

@@ -294,7 +294,7 @@ check_gates() {
     if [ "$mode" = release ]; then
       gate_case "$d" "ok_$mode" symbols 0 "$d/ok.toml" "$d/fd_ok_$mode" --
       gate_case "$d" "req_$mode" symbols 0 "$d/ok.toml" "$d/fd_req_$mode" --
-      gate_case "$d" "bad_$mode" symbols 1 "$d/bad.toml" "$d/fd_bad_$mode" -- "missing-dep-facts://ctest:perf"
+      gate_case "$d" "bad_$mode" symbols 1 "$d/bad.toml" "$d/fd_bad_$mode" -- "missing-dep-facts:gate//ctest:perf"
     fi
   done
   # T131 (release facts; the scanner is the same in san): the gate-cell binding and the reserved name
