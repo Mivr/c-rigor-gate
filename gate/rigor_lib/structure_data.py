@@ -18,10 +18,11 @@ FUNCTION_KEYS = ("name", "key", "static", "file", "line", "end_line", "body_line
                  "params", "nesting", "cyclomatic", "statements", "calls", "indirect", "refs")
 # Type facts (T063). Optional so that facts made before them still read; their absence means "untyped": the
 # decision then falls back to the rule that needs no types (structure.py).
-FUNCTION_TYPE_KEYS = ("type", "conversions", "pointer_casts", "unions", "side_effects")
+FUNCTION_TYPE_KEYS = ("type", "conversions", "pointer_casts", "unions", "side_effects", "plain_chars")
 VENDOR_CALL_KEYS = ("lib", "passes", "opaque")
 CONVERSION_KINDS = ("cast", "union", "copy", "vararg")
 SIDE_EFFECT_KINDS = ("multiple", "condition")
+CHAR_CONTEXTS = ("arithmetic", "comparison", "shift", "index", "conversion")
 NAME_KINDS = ("function", "object", "type", "tag", "enumerator", "member")
 NAME_SCOPES = ("file", "block", "member")
 NAME_LINKAGES = ("external", "internal", "none")
@@ -51,6 +52,7 @@ class Func:
     pointer_casts: tuple = ()    # of PointerCast made in the body (T040); absent in older facts = none recorded
     unions: tuple = ()           # of UnionDecl defined in the body (T041); absent in older facts = none recorded
     side_effects: tuple = ()     # of SideEffect: full expressions of the body that break the rule (T043)
+    plain_chars: tuple = ()      # of PlainChar: uses of plain char that depend on its signedness (T048)
     vendor: tuple = ()   # of (to, lib, passes, opaque, line): the calls into gate-owned vendored libraries (T106)
 
 
@@ -101,6 +103,14 @@ class NameDecl:
     scope: str
     linkage: str
     defined: bool
+
+
+@dataclass(frozen=True)
+class PlainChar:
+    """A use of a plain `char` as an operand of arithmetic, comparison, shift or index, or widened (structure_chars)."""
+    file: str
+    line: int
+    context: str
 
 
 @dataclass(frozen=True)
@@ -272,6 +282,19 @@ def _names(path, entries):
     return tuple(found)
 
 
+def _plain_chars(path, entries):
+    if entries is None:
+        return ()
+    found = []
+    for entry in _list(path, entries, "plain_chars"):
+        _exact(path, entry, ("file", "line", "context"), "plain char")
+        if entry["context"] not in CHAR_CONTEXTS:
+            _fail(path, "plain char context must be one of %s" % ", ".join(CHAR_CONTEXTS))
+        found.append(PlainChar(_text(path, entry["file"], "plain char file"), _int(path, entry["line"], "line"),
+                               entry["context"]))
+    return tuple(found)
+
+
 def _calls(path, entries):
     """-> (calls, vendor calls). The keys `lib`, `passes` and `opaque` (T106) come all together or not at all."""
     found, vendor = [], []
@@ -308,6 +331,7 @@ def parse_function(path, entry):
         type=_type(path, entry.get("type"), "function type"), conversions=_conversions(path, entry.get("conversions")),
         pointer_casts=_pointer_casts(path, entry.get("pointer_casts")),
         unions=_unions(path, entry.get("unions")), side_effects=_side_effects(path, entry.get("side_effects")),
+        plain_chars=_plain_chars(path, entry.get("plain_chars")),
         vendor=vendor)
 
 
