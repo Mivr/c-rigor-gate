@@ -212,7 +212,7 @@ static void t_everything_deleted_gives_the_memory_back(ctest_t *t)
 
 static void t_allocation_past_the_pool_fails_cleanly(ctest_t *t)
 {
-    void *chunk[16];
+    void *chunk[16] = {0};
     int got = 0;
     int i = 0;
     lv_display_t *disp = start();

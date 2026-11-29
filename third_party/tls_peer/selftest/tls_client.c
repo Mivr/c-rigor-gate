@@ -102,7 +102,7 @@ static int configure(const char *ca_pem, const char *host, int tls12_only)
 
 int tls_client_start(const char *ca_pem, const char *host, int tls12_only)
 {
-    int ret;
+    int ret = 0;
     tls_client_stop();
     g_out_len = 0;
     g_in_len = 0;

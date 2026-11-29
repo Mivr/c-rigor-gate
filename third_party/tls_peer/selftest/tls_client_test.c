@@ -48,7 +48,7 @@ static void pump(void)
 /* Drive both ends until the client handshake finishes or fails; returns the client's result. */
 static int handshake(void)
 {
-    int round;
+    int round = 0;
     for (round = 0; round < 64; round++) {
         int ret = tls_client_handshake();
         if (ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE) {
@@ -97,9 +97,9 @@ static setup_t good(tls_peer_identity_t identity)
 /* Application data both ways, checked byte for byte. */
 static void exchange(ctest_t *t)
 {
-    unsigned char back[64];
-    size_t got;
-    int ret;
+    unsigned char back[64] = {0};
+    size_t got = 0;
+    int ret = 0;
     CHECK_EQ_I64(t, tls_client_write((const unsigned char *) "ping from the client", 20), 20);
     pump();
     CHECK_EQ_I64(t, tls_peer_step(), 0);
@@ -231,7 +231,7 @@ static void t_client_close_notify(ctest_t *t)
 
 static void t_peer_close_notify_is_eof(ctest_t *t)
 {
-    unsigned char back[16];
+    unsigned char back[16] = {0};
     established(t);
     CHECK_EQ_I64(t, tls_peer_send((const unsigned char *) "last words", 10), 0);
     CHECK_EQ_I64(t, tls_peer_close_notify(), 0);
@@ -245,7 +245,7 @@ static void t_peer_close_notify_is_eof(ctest_t *t)
 /* The connection ends without close_notify: the client must report an error, not a clean end. */
 static void t_truncation_is_detected(ctest_t *t)
 {
-    unsigned char back[16];
+    unsigned char back[16] = {0};
     established(t);
     CHECK_EQ_I64(t, tls_peer_send((const unsigned char *) "cut short", 9), 0);
     pump();
@@ -259,8 +259,8 @@ static void t_truncation_is_detected(ctest_t *t)
 /* The connection ends inside a record: no data from the cut record may be delivered. */
 static void t_truncation_inside_a_record(ctest_t *t)
 {
-    unsigned char back[200];
-    size_t n;
+    unsigned char back[200] = {0};
+    size_t n = 0;
     established(t);
     memset(g_data, 'x', 100);
     CHECK_EQ_I64(t, tls_peer_send(g_data, 100), 0);
@@ -274,7 +274,7 @@ static void t_truncation_inside_a_record(ctest_t *t)
 
 static void t_peer_fatal_alert(ctest_t *t)
 {
-    unsigned char back[16];
+    unsigned char back[16] = {0};
     established(t);
     CHECK_EQ_I64(t, tls_peer_alert(TLS_PEER_ALERT_INTERNAL_ERROR), 0);
     pump();
@@ -298,7 +298,7 @@ static void t_peer_alert_during_the_handshake(ctest_t *t)
 
 static void t_bulk_data_both_ways(ctest_t *t)
 {
-    size_t i;
+    size_t i = 0;
     size_t got = 0;
     established(t);
     for (i = 0; i < sizeof g_data; i++) {
@@ -342,7 +342,7 @@ static void t_peer_state_machine(ctest_t *t)
 
 static void t_peer_garbage_ends_the_session(ctest_t *t)
 {
-    int ret;
+    int ret = 0;
     CHECK_EQ_I64(t, tls_peer_start(TLS_PEER_EC_VALID, TLS_PEER_BOTH_VERSIONS), 0);
     memset(g_buf, 0x41, 64);
     CHECK_EQ_I64(t, tls_peer_put(g_buf, 64), 0);
@@ -355,8 +355,8 @@ static void t_peer_garbage_ends_the_session(ctest_t *t)
 
 static void t_entropy_is_live(ctest_t *t)
 {
-    unsigned char a[32];
-    unsigned char b[32];
+    unsigned char a[32] = {0};
+    unsigned char b[32] = {0};
     static mbedtls_entropy_context entropy;
     mbedtls_entropy_init(&entropy);
     CHECK_EQ_I64(t, mbedtls_entropy_func(&entropy, a, sizeof a), 0);
@@ -367,7 +367,7 @@ static void t_entropy_is_live(ctest_t *t)
 
 static void t_pinned_version(ctest_t *t)
 {
-    char version[18];
+    char version[18] = {0};
     mbedtls_version_get_string(version);
     CHECK_EQ_STR(t, version, "3.6.7");
 }

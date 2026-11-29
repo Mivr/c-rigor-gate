@@ -472,7 +472,7 @@ cat > uninit.c <<'EOF'
 
 int uninit_slot(int i)
 {
-    int buf[4] = {0};
+    int buf[4] = {i};
     for (int k = 0; k < 4; k++) {
         buf[k] = k * 10;
     }
@@ -903,33 +903,25 @@ cat > "$scratch/m/rec.c" <<'EOF'
 
 rec_box_t rec_box(int x, int y)
 {
-    rec_box_t r = {0};
-    r.a = x;
-    r.b = y;
+    rec_box_t r = {x, y};
     return r;
 }
 
 rec_span_t rec_span(int len)
 {
-    rec_span_t r = {0};
-    r.ptr = 7;
-    r.len = len;
+    rec_span_t r = {7, len};
     return r;
 }
 
 rec_span2_t rec_span2(int len)
 {
-    rec_span2_t r = {0};
-    r.ptr = 9;
-    r.len = len;
+    rec_span2_t r = {9, len};
     return r;
 }
 
 struct rec_pair rec_pair(int x, int y)
 {
-    struct rec_pair r = {0};
-    r.lo = x;
-    r.hi = y;
+    struct rec_pair r = {x, y};
     return r;
 }
 EOF
@@ -1297,11 +1289,10 @@ typedef struct { int fd; long total; } file_t;
 static long file_sink(void *ctx, const char *p, unsigned long n)
 {
     file_t *f = ctx;
-    long w = 0;
     if (f->total > (1L << 30)) {
         return -1;
     }
-    w = (long)write(f->fd, p, n > 4096 ? 4096 : n);
+    long w = (long)write(f->fd, p, n > 4096 ? 4096 : n);
     f->total += w > 0 ? w : 0;
     return w;
 }
@@ -1311,10 +1302,8 @@ static void t_store(ctest_t *t)
     static char buf[10000];
     static char path[512];
     const char *dir = getenv("TMPDIR");
-    file_t f = {0};
     (void)snprintf(path, sizeof path, "%s/runaway.dat", dir == NULL ? "/tmp" : dir);
-    f.fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
-    f.total = 0;
+    file_t f = {open(path, O_WRONLY | O_CREAT | O_TRUNC, 0600), 0};
     CHECK(t, f.fd >= 0);
     CHECK_EQ_I64(t, runaway_store(file_sink, &f, buf, sizeof buf), 0);
     CHECK_EQ_I64(t, f.total, (long)sizeof buf);
@@ -1455,10 +1444,9 @@ struct job {
 static void *job_run(void *arg)
 {
     struct job *job = arg;
-    int i = 0;
 
     job->sum = 0;
-    for (i = 1; i <= job->n; i++) {
+    for (int i = 1; i <= job->n; i++) {
         job->sum += i;
     }
     return arg;
@@ -1467,11 +1455,9 @@ static void *job_run(void *arg)
 int thread_sum(int n, int *out)
 {
     pthread_t th = {0};
-    struct job job = {0};
+    struct job job = {.n = n};
     void *ret = 0;
 
-    job.n = n;
-    job.sum = 0;
     if (pthread_create(&th, 0, job_run, &job) != 0) {
         return -1;
     }
