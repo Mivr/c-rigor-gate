@@ -171,6 +171,20 @@ def lifetime_findings(facts, module, third):
     return found
 
 
+def escape_findings(facts, third):
+    """`stack-address-escape` (check 64): the address of an automatic object returned, stored outside the function's own
+    frame, or passed to a registration function of a vendored library. Every module is judged, tests included."""
+    found = []
+    registered = third.registration_calls if third is not None else frozenset()
+    for unit in facts.units:
+        for site, file, line in sorted(unit.escapes):
+            if site.startswith("call ") and site[5:] not in registered:
+                continue
+            found.append(finding("stack-address-escape", target=facts.label, unit=unit.name, site=site.split(" ")[0],
+                                 callee=site[5:] if site.startswith("call ") else "", file=file, line=line))
+    return found
+
+
 ANDROID_KINDS = ("c_android_so",)
 
 
@@ -207,6 +221,7 @@ def run(facts_by_label, policy, libc, third=None, libc_android=None):
         found.extend(system_lib_findings(facts, module))
         found.extend(mutable_data_findings(facts, module))
         found.extend(lifetime_findings(facts, module, third))
+        found.extend(escape_findings(facts, third))
     budget_found, ram = ram_budget.findings(products, libs, policy.ram_budget)
     found.extend(budget_found)
     return GateResult(GATE_ID, found, {"targets": len(products), "libraries": len(libs), "units": units,

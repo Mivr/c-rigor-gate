@@ -107,6 +107,10 @@ final newline, regular file; any defect is exit 2. A label may not be on both la
    reference them or keep those types in storage; any other module gets `third-party-lifetime-call` or
    `third-party-pointer-stored`. See [product-checks.md](product-checks.md), "Who may end a library object's life".
 
+5. **Registration list (check 64).** A library directory may hold `REGISTRATION_CALLS` (LVGL does): the functions that keep a
+   pointer argument after they return. A call of one with the address of an automatic object as an argument is a
+   `stack-address-escape`. See [product-checks.md](product-checks.md), "The address of an automatic object may not escape".
+
 ### Not wired yet (outside T009's paths)
 
 `rigor grade` collects `kind(c_facts, //...)` of the **product** tree. For a product that uses the library the

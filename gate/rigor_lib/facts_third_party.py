@@ -15,6 +15,10 @@ A library directory may carry two more lists of the same strict format (check 59
 (the typedef and tag names of its heap object types). `symbols` lets only a module the policy marks
 `owns_ui_objects` reference the first and keep a name of the second in a member, a file-scope object or a typedef.
 
+A library directory may also carry `REGISTRATION_CALLS` (check 64): the functions that keep a pointer argument after
+they return (callbacks with user data, user-data setters). `symbols` reports a call of one with the address of an
+automatic object as an argument. Alone it is valid (no pair).
+
 Both are strict (no comments, no blank lines, no duplicates, no symlink, a final newline); any
 defect is exit 2. The exports of a trusted library come from its `_facts` target (computed by the
 build from the objects), never from a list written by hand.
@@ -34,6 +38,7 @@ TEST_ALLOWED_FILE = "ALLOWED_TEST_LABELS"
 PREFIXES_FILE = "RESERVED_PREFIXES"
 LIFETIME_EXPORTS_FILE = "LIFETIME_EXPORTS"
 LIFETIME_TYPES_FILE = "LIFETIME_TYPES"
+REGISTRATION_FILE = "REGISTRATION_CALLS"
 GATE_PREFIX = "gate"
 
 LABEL = re.compile(r"gate//third_party/[a-z0-9_]+:[a-z0-9_]+")
@@ -51,6 +56,7 @@ class ThirdParty:
     test_allowed: frozenset = frozenset()
     lifetime_exports: frozenset = frozenset()   # functions of any allowed library that end or rebuild heap objects
     lifetime_types: frozenset = frozenset()     # names of the object types of those heaps
+    registration_calls: frozenset = frozenset()  # functions that keep a pointer argument (check 64)
 
     @property
     def trusted(self):
@@ -99,7 +105,20 @@ def load(directory=None):
                                                               sorted(allowed & test_allowed)))
     exports, types = load_lifetime(directory, allowed)
     return ThirdParty(allowed, _lines(os.path.join(directory, PREFIXES_FILE), PREFIX, "prefix"), test_allowed,
-                      exports, types)
+                      exports, types, load_registrations(directory, allowed))
+
+
+def load_registrations(directory, allowed):
+    """The `REGISTRATION_CALLS` names of every allowed library that has the list."""
+    names = set()
+    for label in sorted(allowed):
+        path = os.path.join(directory, label.split("/")[-1].split(":")[0], REGISTRATION_FILE)
+        if os.path.lexists(path):
+            listed = _lines(path, NAME, "function name")
+            if not listed:
+                raise InternalError("%s: a registration list may not be empty" % path)
+            names.update(listed)
+    return frozenset(names)
 
 
 def load_lifetime(directory, allowed):

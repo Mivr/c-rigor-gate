@@ -1,0 +1,9 @@
+{
+  "bypass": "the address of a local array is stored through a pointer parameter",
+  "description": "util_stash stores the address of its local array in a field of the caller's struct (ctx->buf = local_buf): symbols reports stack-address-escape (check 64).",
+  "fail": {
+    "symbols": [
+      "stack-address-escape"
+    ]
+  }
+}
