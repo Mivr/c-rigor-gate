@@ -46,7 +46,7 @@ def unit_findings(facts, unit, module, policy):
             continue
         if facts_rt.is_gate_trap(facts, name, file, (name, file, line) in unit.gate_identifiers):
             continue    # the trap inside gate//rt:require's header (T128/T131), not the product's
-        if name.startswith(tuple(semantic_table.SHAPE_FACTS)) and shape_exempt(facts.label, file, policy):
+        if name.startswith(tuple(semantic_table.SHAPE_FACTS)) and facts.label in policy.trusted:
             continue    # gate-owned modules and their headers (ctest.h's CHECK) are reviewed with the gate (T046)
         rule = identifier_rule(name, module, policy, facts.kind)
         if rule is not None:
@@ -61,17 +61,6 @@ def unit_findings(facts, unit, module, policy):
         if normal in semantic_table.FORBIDDEN_ATTRIBUTES:
             found.append(finding("forbidden-attribute", name=normal, file=file, line=line, **where))
     return found
-
-
-def shape_exempt(label, file, policy):
-    """True for a trusted module itself and for the files of a trusted module's package (`//ctest:ctest` owns `ctest/`)."""
-    if label in policy.trusted:
-        return True
-    for trusted in policy.trusted:
-        package = trusted.split("//", 1)[-1].split(":", 1)[0]
-        if package and file.startswith(package + "/"):
-            return True
-    return False
 
 
 def extension_allowed(extension, module):

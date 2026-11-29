@@ -35,10 +35,21 @@ class ShapeCase(unittest.TestCase):
         for name, body in (("CAT(a, b)", "a##b"), ("STR(a)", "#a"), ("NOPAREN(a)", "f(a)"), ("TWO(a)", "(a) + (b)"),
                            ("EMPTYFN()", ""), ("BRACE(x)", "({ x; })"), ("SEMI", "x;"), ("LOOP", "while (1)"),
                            ("DEF(x)", "(defined(x))"), ("OPEN", "(1"), ("BLOCK(x)", "do { x; } while (0)"),
-                           ("TOKEN", "a ## b"), ("BR", "arr[1")):
+                           ("TOKEN", "a ## b"), ("BR", "arr[1"), ("LT", "<"), ("COMMA", ","),
+                           ("PLUS_ONE", "+ 1"), ("TRAIL", "1 +"), ("PARENS", "()")):
             with self.subTest(name=name):
                 text = mark("a.c") + "#define %s %s\n" % (name, body)
                 self.assertEqual(names(text), [shape(name.split("(")[0])])
+
+    def test_gate_owned_header_is_not_graded_but_a_product_ctest_dir_is(self):
+        gate_file = "buck-out/v2/art/root/ctest/__ctest__/0123456789abcdef/buck-headers/ctest/ctest.h"
+        marker = "/root/ctest/__ctest__/"
+        found = []
+        for path, name in ((gate_file, "CHECK"), ("ctest/x.h", "CAT")):
+            collector = cscan.Collector((ROOT,), (), (marker,))
+            collector.scan(mark(path) + "#define %s(a, b) a##b\n" % name)
+            found += [i["name"] for i in collector.result()["identifiers"] if not i["gate"]]
+        self.assertEqual(found, [shape("CAT")])
 
     def test_one_finding_per_macro_with_the_line(self):
         text = mark("a.c") + "#define OK 1\n#define CAT(a, b) a##b\n"
@@ -90,11 +101,9 @@ class GateCase(TempDirTestCase):
         document = facts("//ctest:ctest", [unit("ctest.c.o", identifiers=[(shape("CAT"), 1)])])
         self.assertEqual(self.rules([document], 0), [])
 
-    def test_headers_of_a_trusted_package_are_not_graded(self):
+    def test_a_file_named_like_a_trusted_package_is_graded(self):
         document = facts("//p:lib", [unit(identifiers=[(shape("CHECK"), 51)])])
         document["units"][0]["identifiers"][0]["file"] = "ctest/ctest.h"
-        self.assertEqual(self.rules([document, CTEST], 0), [])
-        document["units"][0]["identifiers"][0]["file"] = "p/own.h"
         self.assertEqual(self.rules([document, CTEST], 1), [("macro-shape", shape("CHECK"))])
 
     def test_reserved_macro_is_unchanged(self):

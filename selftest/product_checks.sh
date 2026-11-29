@@ -45,6 +45,7 @@ c_library(name = "unreach", srcs = ["unreach.c"])
 c_library(name = "mac_bad", srcs = ["mac_bad.c"])
 c_library(name = "mac_undef", srcs = ["mac_undef.c"])
 c_library(name = "mac_ok", srcs = ["mac_ok.c"])
+c_library(name = "mac_defined", srcs = ["mac_defined.c"])
 c_library(name = "ext_kw", srcs = ["ext_kw.c"])
 c_library(name = "ext_arr", srcs = ["ext_arr.c"])
 c_library(name = "ext_attr", srcs = ["ext_attr.c"])
@@ -164,6 +165,13 @@ cat > mac_ok.c <<'EOF'
 #define NAME "mac"
 #define EMPTY
 int mac_ok_f(int a) { return MIN(a, (int)BUF_LEN); }
+EOF
+cat > mac_defined.c <<'EOF'
+#define HAS(x) defined(x)
+#if HAS(FOO)
+int mac_defined_foo(void) { return 1; }
+#endif
+int mac_defined_f(void) { return 0; }
 EOF
 cat > ext_kw.c <<'EOF'
 int ext_kw_f(int *restrict p, int n) { register int i; int c = 0; for (i = 0; i < n; i++) { c += p[i]; } __typeof__(c) d = c; return d; }
@@ -636,6 +644,11 @@ tool policy "$out/p_mac.toml" mac_bad mac_undef mac_ok
 gate_case mac_bad $SEM 1 "$out/p_mac.toml" mac_bad -- "macro-shape:#macro-shape CAT" "macro-shape:#macro-shape LOOP" "macro-shape:#macro-shape STMT" "macro-shape:#macro-shape DEF"
 gate_case mac_undef $SEM 1 "$out/p_mac.toml" mac_undef -- "undef-product-macro:#undef-product BUF_LEN"
 gate_case mac_ok $SEM 0 "$out/p_mac.toml" mac_ok --
+
+begin "macros (T046): -Wexpansion-to-defined fires in a product compile (a macro that expands to `defined` fails the build)"
+if run "$out/$step.log" build "$pkg:mac_defined"; then fail "$CUR: the build of mac_defined succeeded" "$out/$step.log"; fi
+grep -q "expansion-to-defined" "$out/$step.log" || fail "$CUR: the build failed, but not on -Wexpansion-to-defined" "$out/$step.log"
+echo "  mac_defined: build fails on -Wexpansion-to-defined"
 
 begin "builtins: __atomic_load_n/__atomic_store_n are guarded; every other __atomic_* stays forbidden"
 tool policy "$out/p_at.toml" at_ok

@@ -176,6 +176,7 @@ def reserved(name):
 SHAPE_FACT = "#macro-shape "
 UNDEF_PRODUCT_FACT = "#undef-product "
 _NOT_IN_A_MACRO = frozenset(("#", "##", "{", "}", ";"))
+_OPERAND_START = frozenset("(-!~")
 _STATEMENT_WORDS = frozenset("if else for while do switch case default goto return break continue defined".split())
 
 
@@ -213,7 +214,20 @@ def macro_shape_ok(rest):
             if depth == 0:
                 return index == len(toks) - 1 and toks[0][1] == "("
         return False
-    return True
+    return object_like_ok(toks)
+
+
+def object_like_ok(toks):
+    """An object-like body is empty (a guard) or one expression: it starts like an operand (not with a binary operator or
+    a comma), ends like one, and is not only punctuators (`#define LT <`, `COMMA ,`, `PLUS_ONE + 1` are not constants)."""
+    if not toks:
+        return True
+    first, last = toks[0], toks[-1]
+    if all(kind == "punct" for kind, _tok in toks):
+        return False
+    if first[0] == "punct" and first[1] not in _OPERAND_START:
+        return False
+    return last[0] != "punct" or last[1] in (")", "]")
 
 
 def tokens(line):
