@@ -1,4 +1,6 @@
 #ifndef BASE_H
 #define BASE_H
-int base_val(void);
+#include <stdint.h>
+
+int32_t base_val(void);
 #endif

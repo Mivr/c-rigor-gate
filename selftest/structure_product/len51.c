@@ -1,4 +1,5 @@
-int len51(int v)
+#include <stdint.h>
+int32_t len51(int32_t v)
 {
     v += 1;
     v += 1;

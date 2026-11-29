@@ -1,2 +1,2 @@
 #include "core.h"
-int android_core_answer(int base) { return base + 42; }
+int32_t android_core_answer(int32_t base) { return base + 42; }

@@ -1,3 +1,3 @@
 #include "user.h"
 #include "selftest/scratch_pf/shape.h"
-int user_area(int w, int h) { struct shape s = { w, h }; return s.w * s.h; }
+int32_t user_area(int32_t w, int32_t h) { struct shape s = { w, h }; return s.w * s.h; }

@@ -31,6 +31,6 @@ typedef struct {
 
 void sim_trace_init(sim_trace_t *trace);
 /* Fold one record into the trace; a record with `len > 0` and no bytes is ignored and returns 0. */
-int sim_trace_add(sim_trace_t *trace, const sim_rec_t *rec);
+int32_t sim_trace_add(sim_trace_t *trace, const sim_rec_t *rec);
 
 #endif

@@ -1,4 +1,5 @@
 #include "rt/require.h"
+#include "rt/platform.h"
 #include "table.h"
 
 int main(void) {

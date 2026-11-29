@@ -121,14 +121,14 @@ typedef struct {
  * runs. NULL on failure (the runner reports sim-init-failed). */
 world_t *world_init(const sim_cfg_t *cfg, uint64_t seed, sim_tap_fn fn, void *tap_ctx);
 /* Run until virtual time is exactly `t_ms`; WORLD_OK only if it got there. */
-int world_run_until(world_t *w, uint64_t t_ms);
+int32_t world_run_until(world_t *w, uint64_t t_ms);
 uint64_t world_now_ms(const world_t *w);
-int world_apply(world_t *w, sim_intent_t intent);
-int world_fault(world_t *w, sim_fault_t fault);
+int32_t world_apply(world_t *w, sim_intent_t intent);
+int32_t world_fault(world_t *w, sim_fault_t fault);
 /* Power cut: drop all volatile state, keep the durable image, boot again through the normal boot path. */
-int world_crash_restart(world_t *w);
+int32_t world_crash_restart(world_t *w);
 /* `out` arrives zeroed: the world sets only what it reports (a zeroed field is "nothing to report"), so a world needs no memset. */
-int world_stats(const world_t *w, sim_stats_t *out);
+int32_t world_stats(const world_t *w, sim_stats_t *out);
 /* A hash of the whole observable state of the app (book, sessions, relay model...), equal for equal runs. */
 uint64_t world_state_hash(const world_t *w);
 

@@ -35,7 +35,7 @@ fi
 GREEN="clean"
 RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len51 params7 nest5 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback"
 TYPED="ports tpgreen"
-OTHER="xa xb ptrcast ptrcast_ok unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok charbad charok"
+OTHER="xa xb ptrcast ptrcast_ok unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok"
 # Modules whose real build is refused before any fact exists.
 IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle"
 
@@ -232,6 +232,12 @@ print("    nameok and namebad record their names with scope and linkage")
 PY
 echo "    namebad, namefuture -> reserved-identifier; namecoll -> identifier-collision (both names); nameok -> pass"
 
+begin "T047: plain int, long, short and unsigned in members, file-scope objects and exported signatures are red; fixed-width types are green"
+LEVEL=L3 gate intbad
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = "['plain-integer-type']" ] && [ "$(nfind)" = 4 ] || fail "$CUR: intbad must give four plain-integer-type findings (the member, the object, the short parameter in the prototype and in the definition), got $(rules) x $(nfind)" "$out/gate.log"
+LEVEL=L3 gate intok
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: intok (fixed-width types, size_t, bool, char, enum, pointers; plain int only in a local) must pass" "$out/gate.log"
+echo "    intbad -> plain-integer-type (long member, unsigned object, short parameter twice); intok -> pass"
 begin "T048: plain char as an operand of arithmetic, comparison, shift or index, or widened, is red; bytes as unsigned char are green"
 check_red charbad plain-char-arithmetic
 LEVEL=L3 gate charok

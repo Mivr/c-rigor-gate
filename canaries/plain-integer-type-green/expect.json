@@ -1,0 +1,1 @@
+{"control": true, "description": "T047 green control: struct rec { int64_t amount; } in a product library, the plain-integer-type canary with a fixed-width member: no plain-integer-type, the product must PASS"}

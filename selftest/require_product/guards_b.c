@@ -1,13 +1,13 @@
+#include <stdint.h>
 #include "rt/require.h"
-
 /* Guard density module guards_b: 2 guards in 130 lines. */
 
-int guards_b_get0(int value) {
+int32_t guards_b_get0(int32_t value) {
     rigor_require(value >= 0);
     return value + 0;
 }
 
-int guards_b_get1(int value) {
+int32_t guards_b_get1(int32_t value) {
     rigor_require(value >= 0);
     return value + 1;
 }

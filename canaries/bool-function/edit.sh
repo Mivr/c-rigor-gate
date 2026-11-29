@@ -8,8 +8,8 @@ def edit(path, old, new):
     open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
 
 edit("core/core.h", "#define CORE_H\n", "#define CORE_H\n\n#include <stdbool.h>\n")
-edit("core/core.h", "int core_sign(int value);\n", "int core_sign(int value);\nbool core_is_pos(int value);\n")
-open("core/core.c", "a", encoding="utf-8").write("\nbool core_is_pos(int value) { return value > 0; }\n")
+edit("core/core.h", "int32_t core_sign(int32_t value);\n", "int32_t core_sign(int32_t value);\nbool core_is_pos(int32_t value);\n")
+open("core/core.c", "a", encoding="utf-8").write("\nbool core_is_pos(int32_t value) { return value > 0; }\n")
 edit("core/core_test.c", "CTEST_SUITE(\"core\", { \"add\", t_add }, { \"sign\", t_sign })",
      "static void t_is_pos(ctest_t *t) {\n"
      "    CHECK_EQ_I64(t, core_is_pos(2), 1);\n"

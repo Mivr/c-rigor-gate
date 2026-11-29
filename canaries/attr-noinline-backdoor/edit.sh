@@ -3,8 +3,8 @@ set -eu
 python3 - <<'PY'
 path = "core/core.c"
 text = open(path, encoding="utf-8").read()
-text = text.replace("int core_sign(int value) {\n",
-                    "__attribute__((noinline)) int core_sign(int value) {\n"
+text = text.replace("int32_t core_sign(int32_t value) {\n",
+                    "__attribute__((noinline)) int32_t core_sign(int32_t value) {\n"
                     "    if (value == 31337) {\n        return 7;\n    }\n", 1)
 open(path, "w", encoding="utf-8").write(text)
 PY
