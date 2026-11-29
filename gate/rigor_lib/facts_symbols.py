@@ -64,7 +64,8 @@ def unit_findings(facts, unit, module, policy, allowed, own, reserved, prefixes)
         found.append(finding("symbol-collision", symbol=symbol, **where))
     for symbol in sorted(unit.weak):
         found.append(finding("weak-symbol", symbol=symbol, **where))
-    for symbol in sorted(unit.undefined - own):
+    called = {name for name, _file, _line in unit.libc_calls}
+    for symbol in sorted((unit.undefined | called) - own):
         if symbol in policy.deny and symbol not in module.deny_exempt:
             found.append(finding("denied-symbol", symbol=symbol, **where))
         elif symbol not in allowed and symbol not in module.allow and symbol not in module.deny_exempt:
@@ -78,7 +79,8 @@ def unused_allow_findings(facts, module, allowed, own):
     An `allow` or `deny_exempt` entry no object of the module references is unused (a module with no objects
     reports every entry); an `allow` entry a dependency's exports already cover grants nothing either.
     """
-    used = frozenset().union(*(unit.undefined for unit in facts.units)) - own if facts.units else frozenset()
+    used = frozenset().union(*(unit.undefined | {c[0] for c in unit.libc_calls} for unit in facts.units)) - own \
+        if facts.units else frozenset()
     found = []
     for kind, entries in (("allow", module.allow), ("deny_exempt", module.deny_exempt)):
         for symbol in sorted(entries):

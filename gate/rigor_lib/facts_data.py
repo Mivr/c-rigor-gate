@@ -35,6 +35,7 @@ class Unit:
     gate_identifiers: frozenset = frozenset()   # of (name, file, line): the identifier facts whose file is the gate's (T131)
     guards: tuple = ()  # of (file, line, function): every call of `rigor_require` in product code (T131)
     system_includes: tuple = ()  # of (header, file, line): every toolchain header a product file includes
+    libc_calls: tuple = ()  # of (name, file, line): product calls of functions a toolchain header declares (T-55)
 
 
 @dataclass(frozen=True)
@@ -168,7 +169,7 @@ UNIT_KEYS = ("name", "defined", "weak", "undefined", "pragmas", "attributes", "i
 def parse_unit(path, unit):
     # `mutable` (T033) is written by every product scan; only the gate's own third-party facts lack it.
     # `data` (T089) is written next to it; the gate-owned third-party facts may omit `mutable`.
-    keys = UNIT_KEYS + tuple(k for k in ("mutable", "data", "guards", "system_includes") if isinstance(unit, dict) and k in unit)
+    keys = UNIT_KEYS + tuple(k for k in ("mutable", "data", "guards", "system_includes", "libc_calls") if isinstance(unit, dict) and k in unit)
     _exact(path, unit, keys, "unit")
     defined = _strings(path, unit["defined"], "defined")
     weak = _strings(path, unit["weak"], "weak")
@@ -192,6 +193,7 @@ def parse_unit(path, unit):
         gate_identifiers=gate,
         guards=_guards(path, unit["guards"]) if "guards" in unit else (),
         system_includes=_system_includes(path, unit["system_includes"]) if "system_includes" in unit else (),
+        libc_calls=_located(path, unit["libc_calls"], "name", "libc call") if "libc_calls" in unit else (),
     )
 
 
