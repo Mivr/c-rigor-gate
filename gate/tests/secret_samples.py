@@ -11,6 +11,7 @@ _RNG = random.Random(215)
 ALNUM = string.ascii_letters + string.digits
 UPPER_DIGITS = string.ascii_uppercase + string.digits
 URLSAFE = ALNUM + "-_"
+HEX_DIGITS = "0123456789abcdef"
 
 
 def fake(alphabet, size):
@@ -29,6 +30,12 @@ def pem_end(label):
 def word(*parts):
     """Join pieces, so the joined word never appears in this file."""
     return "".join(parts)
+
+
+def random_tokens(alphabet, size, count, seed):
+    """`count` tokens of `size` characters from `alphabet`, from a generator seeded with `seed` alone (#318)."""
+    rng = random.Random(seed)
+    return ["".join(rng.choices(alphabet, k=size)) for _ in range(count)]
 
 
 PASSWORD = word("pass", "word")
@@ -86,4 +93,14 @@ GREEN = [
     'printf("%s: %%s\\n", name);' % PASSWORD.capitalize(), 'puts("Enter %s: ");' % PASSWORD,
     "DB_%s=$1" % PASSWORD.upper(), 'export %s="$X"' % PASSWORD.upper(), "%s = %s" % (PASSWORD, PASSWORD),
     'char *%s = argv[1];' % PASSWORD,
+]
+
+# Placeholders that stand where a token goes (#318): none of them is a `bearer-token` hit.
+PLACEHOLDERS = [
+    "your-access-token-goes-here", "insert_token_here", "your-api-key-here", "paste-your-token-here",
+    "replace-with-your-token", "insert-access-token-here", "your-jwt-token-goes-here", "the-secret-token-value",
+    "example-bearer-token-value", "dummy-token-for-local-testing", "placeholder-access-token",
+    "your_personal_access_token", "put-your-oauth-token-here", "enter-your-client-secret", "fake-token-for-tests",
+    "sample-access-token-value", "your-generated-api-token", "copy-the-token-here", "insert-your-real-token-here",
+    "access-token-goes-here", "replace_this_with_your_token", "your-long-lived-access-token",
 ]

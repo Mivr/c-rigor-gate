@@ -54,9 +54,27 @@ every line of every graded file (`forbidden-pattern-in-tree` at grade time), lik
 | Pattern id | What it finds |
 |---|---|
 | `private-key` | a PEM private-key BEGIN line (`PRIVATE KEY`, with any key type word in front: RSA, EC, DSA, OPENSSH, ENCRYPTED, PGP `... BLOCK`), and a PuTTY key file header |
-| `bearer-token` | `Bearer <token>` (any of three spellings of the scheme) whose token looks random: at least 20 characters of the token alphabet and a Shannon entropy of at least 3.5 bits per character (3.0 for a token of hex digits only) |
+| `bearer-token` | `Bearer <token>` (any of three spellings of the scheme) whose token looks random: at least 20 characters of the token alphabet, not a placeholder, and a Shannon entropy of at least the floor for its length (below) |
 | `cloud-api-key` | provider key formats with a fixed prefix: AWS access key ids, GitHub, GitLab, Slack and npm tokens, Google API keys, Stripe live keys, Anthropic and OpenAI project keys, Azure storage account keys |
-| `password-assignment` | a name ending in `password` or `passwd` given a literal: quoted (`password = "<V>"`, `"password": "<V>"`, `:=`, `=>`, `char password[] = "<V>"`), a `#define`, or an unquoted env or shell line (`DB_PASSWORD=<V>`); a value starting with `$ < { % * . (` is a placeholder or an expansion, not a literal |
+| `password-assignment` | a name ending in `password` or `passwd` given a literal: quoted (`password = "<V>"`, `"password": "<V>"`, `:=`, `=>`, `char password[] = "<V>"`), a `#define`, or an unquoted env or shell line (`DB_PASSWORD=<V>`); a value starting with `$ < { % * . (` is a placeholder or an expansion, not a literal, and a value that is a single identifier equal, ignoring case, to the whole name or to its last `_` segment is the name of a field (`#define LN_userPassword "userPassword"`, #318) |
+
+**The entropy floor (#318).** A token of hex digits only is judged as drawn from 16 symbols, any other as drawn from
+62 (base62; base64 and the rest of the token alphabet are larger, so their random tokens clear the floor more
+easily). A fixed floor misses short random tokens: about 3% of random 20-character hex tokens have less than
+3.0 bits per character, and about 0.1% of base62 ones less than 3.5. So the floor depends on the length: it is
+3.5 bits (3.0 for hex), lowered to the entropy below which at most one in ten million (`RANDOM_MISS_RATE`) of
+uniformly random tokens of that length falls. That share is computed exactly, from the probability of each
+multiset of character counts (`patterns.exact_entropy_floor`), and not estimated by sampling or by a normal or
+chi-square approximation, which are poor for short tokens. The floor rises from 2.08 bits at 20 hex characters
+and 2.97 at 20 others to the fixed floor at 45 hex and 29 other characters; from there on the fixed floor already
+misses less than that share. A length-dependent floor was chosen over a character-class test because a random
+token can lack any one class (a random 20-character hex token has no letter about once in 12,000 draws), while the
+entropy floor keeps every token the #215 floors flagged and only adds the short ones they missed. It is checked by
+10,000 seeded tokens at every length from 20 to 64, hex and base62, with no miss.
+
+A **placeholder** is a token of segments separated by `-` or `_` that are all words of a small fixed list
+(`patterns.PLACEHOLDER_WORDS`: lower case, three letters or more), such as `your-access-token-goes-here`. It is
+never a `bearer-token` hit, whatever its entropy.
 
 A hit fails unless a signed `suppression` approval names it, or the line itself or the line directly above it holds
 the **test-key marker** `THROWAWAY TEST KEY` (`patterns.TEST_KEY_MARKER`). That is the comment every key of the
@@ -67,9 +85,11 @@ suppression pattern. Canaries: `secret-private-key`, `secret-bearer-token`, and 
 `secret-test-key-green`.
 
 What it still does not show: it is pattern based, so an encoded, split, concatenated or low-entropy secret passes,
-as does an unquoted value in an INI or YAML file (`password: <V>`) and a key format not in the list; a real key
-under the marker passes by design (the marker is a declaration, and a reviewer reads it); secrets in deployed
-configuration outside the repository are not seen.
+as does an unquoted value in an INI or YAML file (`password: <V>`) and a key format not in the list; a password
+that equals the name it is assigned to, or a token made only of listed words, passes; a random token from an
+alphabet smaller than 62 symbols other than hex (base32, lower-case base36) may fall under the floor more often
+than one in ten million; a real key under the marker passes by design (the marker is a declaration, and a reviewer
+reads it); secrets in deployed configuration outside the repository are not seen.
 
 ### `tests --results DIR --expected E.json [--previous P.json] [--approvals DIR --repo R --head H]`
 Results are `*.jsonl` files in DIR (not recursive): one `{"id","status","asserts"}` object (plus an optional `reason` string of at most 1024
