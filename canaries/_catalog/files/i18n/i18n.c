@@ -56,6 +56,13 @@ static int put_arg(char *out, size_t cap, size_t *len, const i18n_arg_t *arg)
     return 0;
 }
 
+/* The decimal value of the byte text[at], or -1 when it is not a digit. Bytes are unsigned, never plain char. */
+static int digit_at(const char *text, size_t at)
+{
+    unsigned char b = (unsigned char)text[at];
+    return (b >= (unsigned char)'0' && b <= (unsigned char)'9') ? (int)(b - (unsigned char)'0') : -1;
+}
+
 /* One step of the template at text[*i]: a literal byte, a brace pair or a placeholder. */
 static int step(const char *text, size_t *i, const i18n_arg_t *a, uint8_t n, char *out, size_t cap, size_t *len)
 {
@@ -64,8 +71,8 @@ static int step(const char *text, size_t *i, const i18n_arg_t *a, uint8_t n, cha
         *i += 2U;
         return put(out, cap, len, ch);
     }
-    if (ch == '{' && text[*i + 1U] >= '0' && text[*i + 1U] <= '9' && text[*i + 2U] == '}') {
-        unsigned index = (unsigned)(text[*i + 1U] - '0');
+    if (ch == '{' && digit_at(text, *i + 1U) >= 0 && text[*i + 2U] == '}') {
+        unsigned index = (unsigned)digit_at(text, *i + 1U);
         *i += 3U;
         return index < n ? put_arg(out, cap, len, &a[index]) : -1;
     }

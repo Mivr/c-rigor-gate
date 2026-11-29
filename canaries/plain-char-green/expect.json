@@ -1,0 +1,1 @@
+{"control": true, "description": "the same test on a const uint8_t *s: bytes are unsigned, no plain char is an operand, the product must PASS"}
