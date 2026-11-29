@@ -90,6 +90,13 @@ class GateCase(TempDirTestCase):
         document = facts("//ctest:ctest", [unit("ctest.c.o", identifiers=[(shape("CAT"), 1)])])
         self.assertEqual(self.rules([document], 0), [])
 
+    def test_headers_of_a_trusted_package_are_not_graded(self):
+        document = facts("//p:lib", [unit(identifiers=[(shape("CHECK"), 51)])])
+        document["units"][0]["identifiers"][0]["file"] = "ctest/ctest.h"
+        self.assertEqual(self.rules([document, CTEST], 0), [])
+        document["units"][0]["identifiers"][0]["file"] = "p/own.h"
+        self.assertEqual(self.rules([document, CTEST], 1), [("macro-shape", shape("CHECK"))])
+
     def test_reserved_macro_is_unchanged(self):
         got = self.rules([facts("//p:lib", [unit(identifiers=[("#define __x", 1)])]), CTEST], 1)
         self.assertEqual(got, [("reserved-macro", "#define __x")])
