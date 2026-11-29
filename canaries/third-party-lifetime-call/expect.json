@@ -1,0 +1,12 @@
+{
+  "bypass": "a widget module ends the lifetime of a library heap object",
+  "description": "core is a widget module (no owns_ui_objects) that may use lvgl but calls lv_obj_delete: symbols reports third-party-lifetime-call (the new function is untested, so its mutants survive).",
+  "fail": {
+    "symbols": [
+      "third-party-lifetime-call"
+    ],
+    "mutants": [
+      "survived-mutant"
+    ]
+  }
+}

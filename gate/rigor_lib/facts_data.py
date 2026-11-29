@@ -36,6 +36,7 @@ class Unit:
     guards: tuple = ()  # of (file, line, function): every call of `rigor_require` in product code (T131)
     system_includes: tuple = ()  # of (header, file, line): every toolchain header a product file includes
     libc_calls: tuple = ()  # of (name, file, line): product calls of functions a toolchain header declares (T-55)
+    stored: tuple = ()  # of ("<member|object|typedef> <identifier>", file, line): names in storage declarations (check 59)
 
 
 @dataclass(frozen=True)
@@ -163,13 +164,24 @@ def _guards(path, entries):
     return tuple(found)
 
 
+STORED_NAME = re.compile(r"(member|object|typedef) [A-Za-z_][A-Za-z0-9_]*")
+
+
+def _stored(path, entries):
+    """`stored` (check 59): [{name: "<member|object|typedef> <identifier>", file, line}]."""
+    found = _located(path, entries, "name", "stored declaration")
+    if not all(STORED_NAME.fullmatch(name) for name, _file, _line in found):
+        _fail(path, "stored declaration names must be `member|object|typedef <identifier>`")
+    return found
+
+
 UNIT_KEYS = ("name", "defined", "weak", "undefined", "pragmas", "attributes", "identifiers", "line_directives")
 
 
 def parse_unit(path, unit):
     # `mutable` (T033) is written by every product scan; only the gate's own third-party facts lack it.
     # `data` (T089) is written next to it; the gate-owned third-party facts may omit `mutable`.
-    keys = UNIT_KEYS + tuple(k for k in ("mutable", "data", "guards", "system_includes", "libc_calls") if isinstance(unit, dict) and k in unit)
+    keys = UNIT_KEYS + tuple(k for k in ("mutable", "data", "guards", "system_includes", "libc_calls", "stored") if isinstance(unit, dict) and k in unit)
     _exact(path, unit, keys, "unit")
     defined = _strings(path, unit["defined"], "defined")
     weak = _strings(path, unit["weak"], "weak")
@@ -194,6 +206,7 @@ def parse_unit(path, unit):
         guards=_guards(path, unit["guards"]) if "guards" in unit else (),
         system_includes=_system_includes(path, unit["system_includes"]) if "system_includes" in unit else (),
         libc_calls=_located(path, unit["libc_calls"], "name", "libc call") if "libc_calls" in unit else (),
+        stored=_stored(path, unit["stored"]) if "stored" in unit else (),
     )
 
 

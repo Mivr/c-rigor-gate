@@ -1,0 +1,12 @@
+{
+  "bypass": "a widget module stores a pointer to a library heap object",
+  "description": "core keeps a library object pointer in a struct member although the policy does not mark it owns_ui_objects: symbols reports third-party-pointer-stored (the new function is untested, so its mutants survive).",
+  "fail": {
+    "symbols": [
+      "third-party-pointer-stored"
+    ],
+    "mutants": [
+      "survived-mutant"
+    ]
+  }
+}

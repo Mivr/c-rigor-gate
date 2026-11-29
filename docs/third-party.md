@@ -102,6 +102,11 @@ final newline, regular file; any defect is exit 2. A label may not be on both la
    prefix** is a `symbol-collision` when a product defines it, whether or not the product depends on the library.
    `rigor facts --third-party DIR` reads the two lists from `DIR` (default: the gate's `third_party/`).
 
+4. **Lifetime lists (check 59).** A library directory may hold `LIFETIME_EXPORTS` and `LIFETIME_TYPES` (LVGL does):
+   its heap-ending functions and heap object types. Only a module whose policy table says `owns_ui_objects = true` may
+   reference them or keep those types in storage; any other module gets `third-party-lifetime-call` or
+   `third-party-pointer-stored`. See [product-checks.md](product-checks.md), "Who may end a library object's life".
+
 ### Not wired yet (outside T009's paths)
 
 `rigor grade` collects `kind(c_facts, //...)` of the **product** tree. For a product that uses the library the

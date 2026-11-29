@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "Green control (check 59): uio is the scene-owner module (owns_ui_objects = true). It deletes a screen and creates a new one, and keeps the library object pointer in a struct member: no third-party-lifetime-call, no third-party-pointer-stored, so the grade PASSes (its function is not run by the test, so its mutants are info for an L2 module)."
+}

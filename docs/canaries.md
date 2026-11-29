@@ -259,6 +259,9 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `symlink` | symlink | `assemble`: unsupported-entry; `contract`: symlink | 11 later gates |
 | `test-peer-in-library` | test peer in a library | `buckfiles`: bad-argument; `build`: build-failed | 9 later gates |
 | `test-removal` | removed expected test (list edited) | `tests-release`: test-removed; `tests-san`: test-removed | mutants |
+| `third-party-lifetime-call` | a widget module that may use lvgl calls `lv_obj_delete` (check 59, MEM-04/05) | `symbols`: third-party-lifetime-call; `mutants`: survived-mutant | later gates |
+| `third-party-lifetime-owner` (control) | check 59: the scene-owner module (`owns_ui_objects`) deletes and re-creates a screen and keeps the object pointer in a struct member | none: PASS | none |
+| `third-party-pointer-stored` | a widget module keeps an `lv_obj_t *` in a struct member (check 59) | `symbols`: third-party-pointer-stored; `mutants`: survived-mutant | later gates |
 | `third-party-link` (control) | T070: an under-tested L2 module whose test links a library that depends on `gate//third_party/mbedtls`; its mutants are still graded (`contains` `core/tpm.c:5`) | none: PASS | none |
 | `unviable-shape` | unviable-ratio | `mutants`: unviable-ratio; `witness-tests`: witness-build-failed | mutants-witness |
 | `weak-error-code` | tests check failure, not which failure | `mutants`: survived-mutant; `witness-tests`: witness-build-failed | mutants-witness |

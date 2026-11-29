@@ -113,7 +113,26 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 | `system-lib-not-allowed` | a `c_library` declares `system_libs = [..]` and its policy entry does not list the library (T095; field `lib`) |
 | `system-lib-not-declared` | the policy entry lists a `system_libs` entry the module's `c_library` does not declare (T095; field `lib`) |
 | `mutable-data` | a module without `allow_mutable_data` defines any writable static data, `static` locals included (T089; below) |
+| `third-party-lifetime-call` | a module without `owns_ui_objects` references a lifetime-ending export of a vendored library (check 59; field `symbol`; below) |
+| `third-party-pointer-stored` | a module without `owns_ui_objects` keeps a name of a vendored library's heap object type in a struct or union member, a file-scope object or a typedef (check 59; fields `symbol`, `storage`, `file`, `line`) |
 | `ram-over-budget` / `ram-unbudgeted` | a binary links more writable bytes than its `ram-budget.toml` entry, or has no entry (T089; below) |
+
+### Who may end a library object's life (check 59)
+A vendored library that owns a heap (LVGL) lists, in its directory under `third_party/`, `LIFETIME_EXPORTS` (the
+functions that free or rebuild objects in it: for LVGL `lv_obj_delete`, `lv_obj_delete_async`, `lv_obj_delete_delayed`,
+`lv_obj_clean`) and `LIFETIME_TYPES` (its object type names: `lv_obj_t`, `_lv_obj_t`), both strict one-per-line lists
+or neither (a lone one is exit 2). A module may reference a listed export, and keep a listed type in storage, only if its
+policy table says `owns_ui_objects = true` (the scene owner; at most the modules the policy names). Otherwise `symbols`
+reports `third-party-lifetime-call` for each such symbol of the unit (an undefined symbol or a libc-style call) and
+`third-party-pointer-stored` for each such name in a declaration that stores: a struct/union member, a file-scope object
+or a `typedef` (a typedef would hide the pointer from every later declaration). Parameters, return types, locals,
+function declarators and function-pointer members are not storage. The facts come from the token scan of the
+preprocessed product text (`stored` key of a unit, `cscan.StoreTracker`: `<member|object|typedef> <identifier>` with
+file and line); the gate keeps the names of the lists. Tests and fuzzers (`c_test`, `c_fuzz`) are exempt. The rule applies
+wherever the library's lists exist, with no level. Canaries `third-party-lifetime-call`, `third-party-pointer-stored`,
+control `third-party-lifetime-owner`; unit tests `gate/tests/test_lifetime.py`.
+What it does not show: inside the owner module a pointer can still dangle (the rule confines, it does not prove), and a
+type reached only through `typeof`, a macro-built type name outside the list or a `void *` handle is not seen.
 
 ### System libraries (T095)
 `c_library(..., system_libs = ["pthread"])` is the only way for a product to link a sysroot library (a
