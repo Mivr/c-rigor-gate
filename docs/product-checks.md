@@ -115,6 +115,7 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 | `mutable-data` | a module without `allow_mutable_data` defines any writable static data, `static` locals included (T089; below) |
 | `third-party-lifetime-call` | a module without `owns_ui_objects` references a lifetime-ending export of a vendored library (check 59; field `symbol`; below) |
 | `third-party-pointer-stored` | a module without `owns_ui_objects` keeps a name of a vendored library's heap object type in a struct or union member, a file-scope object or a typedef (check 59; fields `symbol`, `storage`, `file`, `line`) |
+| `stack-address-escape` | a function returns, stores outside its own frame, or passes to a vendored library's registration function the address of an automatic object (check 64; fields `site` = `return`/`store`/`call`, `callee`, `file`, `line`; below) |
 | `ram-over-budget` / `ram-unbudgeted` | a binary links more writable bytes than its `ram-budget.toml` entry, or has no entry (T089; below) |
 
 ### Who may end a library object's life (check 59)
@@ -133,6 +134,31 @@ wherever the library's lists exist, with no level. Canaries `third-party-lifetim
 control `third-party-lifetime-owner`; unit tests `gate/tests/test_lifetime.py`.
 What it does not show: inside the owner module a pointer can still dangle (the rule confines, it does not prove), and a
 type reached only through `typeof`, a macro-built type name outside the list or a `void *` handle is not seen.
+
+### The address of an automatic object may not escape (check 64)
+`symbols` reports `stack-address-escape` for every `return`, `store` and registration `call` that carries the address of
+an automatic object (MEM-06, UB-04; CERT DCL30-C, CWE-562). The facts are the `escapes` key of a unit
+(`cscan.EscapeTracker`, one function body at a time, from the token stream of the preprocessed product text):
+* an **address** is `&name` of a local, a parameter or a local array element or member (`&buf[2]`, `&s.f`), not
+  `&p->m` or `&p[i]` of a pointer; a local array's name used as a value (`ctx->buf = local_buf`, `return buf`, `buf + 2`,
+  a cast of it); a local pointer that was assigned one earlier in the function (statement order: a later assignment of
+  something else clears it). `static` and `extern` locals are not automatic. `sizeof`, call arguments and subscripts
+  are not looked into by `return` and `store` (`return strlen(buf)` is fine);
+* `return`: a `return` statement whose expression is an address; `store`: an assignment whose right side is an address and
+  whose left side is not the function's own frame: a name the function does not declare (a global), a `static`, a
+  `*p`/`(*p).m`, `p->m` or `p[i]` of a pointer, or `local.m->n`. Assigning to a local variable (`p = &x`, `l.p = buf`) is not a store;
+* `call NAME`: an address is a top-level argument of a call of `NAME`. A library lists, in `REGISTRATION_CALLS` in its
+  directory under `third_party/` (strict one-per-line list, optional), the functions that keep a pointer argument
+  after they return (LVGL: event callbacks, timers and the `*_set_user_data` setters). Only a call of a listed name is a
+  finding; any other callee only reads, as far as this check can tell.
+The check applies to every module, tests and fuzzers included, wherever the fact holds; there is no level. It is not
+interprocedural. Canaries `stack-address-escape`, control `stack-address-read`; unit tests
+`gate/tests/test_stack_escape.py`.
+What it does not show: a callee that stores its parameter (`void keep(int *p) { g = p; }` called as `keep(&x)`) is not seen;
+the san-mode use-after-return detection is the dynamic backstop. A value copied through `memcpy`, a struct
+holding the address returned by value, a branch that assigns an address to a pointer that is later overwritten on the
+other branch, a typedef'd or macro-built declaration the scanner reads as an expression, and a left side written as
+`a = b = &x` are not seen. Both operands of a conditional count (`return c ? &x : q`).
 
 ### System libraries (T095)
 `c_library(..., system_libs = ["pthread"])` is the only way for a product to link a sysroot library (a

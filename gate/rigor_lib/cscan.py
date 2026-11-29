@@ -569,6 +569,289 @@ class StoreTracker:
                 self.found.add(("%s %s" % (where, name), file, line))
         self.reset()
 
+_PUNCT_PAIRS = frozenset("-> == != <= >= && || ++ -- << >> += -= *= /= %= &= |= ^= <<= >>=".split())
+_TYPE_WORDS = frozenset("""
+    char short int long signed unsigned float double void _Bool struct union enum const volatile static extern
+    register auto typedef inline _Atomic
+""".split())
+_STATEMENT_HEADS = ("if", "while", "for", "switch")
+_BEFORE_VALUE = frozenset((None, "(", ",", "?", ":", "=", "return", "+", "-", "*", "/", "|", "^", "!", "~", "<", ">",
+                           "==", "!=", "<=", ">=", "&&", "||", "<<", ">>", "{"))
+_AFTER_VALUE = frozenset((None, ")", "+", "-", "?", ":", ","))
+
+
+def merge_puncts(items):
+    """The (text, where) tokens with the multi-character operators joined: the scanner reads punctuation one character at a time."""
+    merged, index = [], 0
+    while index < len(items):
+        text, where = items[index]
+        for width in (3, 2):
+            joined = "".join(t for t, _w in items[index:index + width])
+            if len(joined) == width and not any(_IDENT.fullmatch(t) for t, _w in items[index:index + width]) \
+                    and joined in _PUNCT_PAIRS:
+                text, index = joined, index + width - 1
+                break
+        merged.append((text, where))
+        index += 1
+    return merged
+
+
+def call_group(texts, start):
+    """Index of the `)` that closes the `(` at texts[start], or None."""
+    level = 0
+    for index in range(start, len(texts)):
+        level += (texts[index] == "(") - (texts[index] == ")")
+        if level == 0:
+            return index
+    return None
+
+
+class EscapeTracker:
+    """Addresses of automatic objects that leave their function (check 64), per function body, from the token stream:
+    `return`, `store` (an assignment whose left side is not storage of the function itself: a global, a static, a
+    pointer parameter's or local's target) and `call NAME` (an argument of a call; the `symbols` gate keeps the
+    registration functions of vendored libraries). An address is `&local` (not `&p->m` or `&p[i]` of a pointer), a
+    local array's name used as a value, or a local pointer assigned one (in statement order). Declared in the
+    function: locals, parameters, `static`/`extern` ones are not automatic. Facts are `<site> ` with file and line."""
+
+    def __init__(self):
+        self.depth = 0
+        self.head = []
+        self.function = False
+        self.body = []
+        self.params = []
+        self.found = set()
+
+    def feed(self, kind, text, where):
+        if self.depth == 0:
+            if text == "{":
+                owner = owners(self.head)
+                self.function = bool(owner and owner[0] == "function")
+                self.params = self.head[:] if self.function else []
+                self.body = []
+                self.depth = 1
+            elif text == ";" or text == "}":
+                self.head = []
+            else:
+                self.head.append(text)
+            return
+        self.depth += (text == "{") - (text == "}")
+        if self.depth == 0:
+            if self.function:
+                self.analyse()
+            self.function, self.head, self.body = False, [], []
+        elif self.function:
+            self.body.append((text, where))
+
+    def analyse(self):
+        scope = FunctionScope(self.params)
+        for statement in split_statements(merge_puncts(self.body)):
+            self.found.update(scope.statement(statement))
+
+
+def split_statements(items):
+    """The statements of a function body: `;`, braces, a controlling `if (...)`/`while (...)`/`for (...)`/`switch (...)`
+    header, `else`, `do` and labels end one; semicolons inside parentheses (`for (;;)`) do not."""
+    statement, depth = [], 0
+    for text, where in items:
+        if text in ("{", "}") and depth == 0:
+            if statement:
+                yield statement
+            statement = []
+            continue
+        statement.append((text, where))
+        depth += (text in ("(", "[")) - (text in (")", "]"))
+        head = statement[0][0] in _STATEMENT_HEADS
+        if depth == 0 and (text == ";" or (head and text == ")" and text_balanced(statement))):
+            yield statement
+            statement = []
+        elif depth == 0 and text in ("else", "do") and len(statement) == 1:
+            statement = []
+    if statement:
+        yield statement
+
+
+def text_balanced(statement):
+    texts = [t for t, _w in statement]
+    return texts.count("(") == texts.count(")") and "(" in texts
+
+
+class FunctionScope:
+    """What is known about the names of one function while its statements are read in order."""
+
+    def __init__(self, head):
+        self.kinds = {}         # name -> plain | array | pointer | static (a static or extern: not automatic)
+        self.derived = set()    # local pointers that hold the address of an automatic object
+        self.read_parameters(head)
+
+    def read_parameters(self, head):
+        if not head or head[-1] != ")":
+            return
+        start = _close(head, len(head) - 1)
+        if start is None:
+            return
+        for declarator in split_top(head[start + 1:-1], ","):
+            if declarator != ["void"]:
+                self.declare(declarator, parameter=True)
+
+    def declare(self, texts, parameter=False):
+        cut = _top_equals(texts)
+        words = texts if cut is None else texts[:cut]
+        names = [i for i, t in enumerate(words) if _IDENT.fullmatch(t) and t not in KEYWORDS and t not in _LABELS]
+        if "(" in words:
+            names = [i for i in names if words[i - 1] in ("(", "*")][:1]
+        if not names:
+            return
+        position = names[-1]
+        name = words[position]
+        after = words[position + 1:]
+        if "static" in words or "extern" in words:
+            kind = "static"
+        elif "(" in words or "*" in words[:position] or (parameter and "[" in after):
+            kind = "pointer"
+        elif "[" in after:
+            kind = "array"
+        else:
+            kind = "plain"
+        self.kinds[name] = kind
+        self.derived.discard(name)
+
+    def is_declaration(self, texts):
+        cut = _top_equals(texts)
+        words = texts if cut is None else texts[:cut]
+        if not words or words[0] in ("return", "goto", "case", "default", "break", "continue", "*", "(") \
+                or words[0] in _STATEMENT_HEADS:
+            return False
+        if words[0] in _TYPE_WORDS:
+            return True
+        for left, right in zip(words, words[1:]):
+            if _IDENT.fullmatch(left) and left not in KEYWORDS and (_IDENT.fullmatch(right) and right not in KEYWORDS):
+                return True
+        return any(a not in KEYWORDS and _IDENT.fullmatch(a) and b == "*" and c not in ("*",) and _IDENT.fullmatch(c)
+                   for a, b, c in zip(words, words[1:], words[2:])) and "->" not in words and "." not in words
+
+    def statement(self, items):
+        if items[-1][0] == ";":
+            items = items[:-1]
+        if not items:
+            return set()
+        texts = [t for t, _w in items]
+        where = items[0][1]
+        found = set()
+        if texts and texts[0] == "return":
+            if self.tainted(texts[1:]):
+                found.add(("return",) + where)
+        elif self.is_declaration(texts):
+            found.update(self.declaration(items, texts))
+        else:
+            found.update(self.assignment(items, texts))
+        found.update(self.calls(items, texts))
+        return found
+
+    def declaration(self, items, texts):
+        for chunk in split_top(texts, ","):
+            self.declare(chunk)
+            cut = _top_equals(chunk)
+            names = [t for t in chunk[:cut] if t in self.kinds] if cut is not None else []
+            if cut is not None and names and self.kinds[names[-1]] == "pointer" and self.tainted(chunk[cut + 1:]):
+                self.derived.add(names[-1])
+        return ()
+
+    def assignment(self, items, texts):
+        cut = _top_equals(texts)
+        if cut is None or cut == 0:
+            return ()
+        left, right = texts[:cut], texts[cut + 1:]
+        if not self.tainted(right):
+            if len(left) == 1:
+                self.derived.discard(left[0])
+            return ()
+        if len(left) == 1 and self.kinds.get(left[0]) == "pointer":
+            self.derived.add(left[0])
+            return ()
+        return [("store",) + items[0][1]] if self.through_pointer(left) else ()
+
+    def through_pointer(self, left):
+        """Is the left side storage outside the function's own frame?"""
+        if left[0] in ("*", "("):
+            return True
+        kind = self.kinds.get(left[0])
+        if kind in (None, "static"):
+            return True
+        if kind == "pointer":
+            return len(left) > 1
+        return "->" in left
+
+    def calls(self, items, texts):
+        found = set()
+        for index, text in enumerate(texts[:-1]):
+            if not (_IDENT.fullmatch(text) and text not in KEYWORDS and text not in _LABELS and texts[index + 1] == "("):
+                continue
+            end = call_group(texts, index + 1)
+            if end is None:
+                continue
+            for argument in split_top(texts[index + 2:end], ","):
+                if self.tainted(argument):
+                    found.add(("call " + text,) + items[index][1])
+        return found
+
+    def tainted(self, texts):
+        """Does the expression, outside calls, subscripts and `sizeof`, produce the address of an automatic object?"""
+        stack, previous, closed = [], None, None
+        index = 0
+        while index < len(texts):
+            text = texts[index]
+            nested = bool(stack) and "call" in stack
+            if text == "sizeof":
+                index = (call_group(texts, index + 1) or index) + 1 if index + 1 < len(texts) and texts[index + 1] == "(" \
+                    else index + 2
+                previous = "x"
+                continue
+            if text in ("(", "["):
+                stack.append("call" if text == "[" or (previous is not None and (_IDENT.fullmatch(previous) or previous in (")", "]"))
+                                                      and previous not in KEYWORDS) else "group")
+            elif text in (")", "]"):
+                closed = stack.pop() if stack else None
+            elif not nested and self.address_here(texts, index, previous, closed):
+                return True
+            if text not in (")", "]"):
+                closed = None
+            previous = text
+            index += 1
+        return False
+
+    def address_here(self, texts, index, previous, closed):
+        text = texts[index]
+        after = texts[index + 1] if index + 1 < len(texts) else None
+        if text == "&" and previous in _BEFORE_VALUE or (text == "&" and closed == "group"):
+            name = after
+            kind = self.kinds.get(name)
+            further = texts[index + 2] if index + 2 < len(texts) else None
+            if kind in ("plain", "array"):
+                return True
+            return kind == "pointer" and further not in ("->", "[", ".")
+        kind = self.kinds.get(text)
+        if kind == "array" or (kind == "pointer" and text in self.derived):
+            return (previous in _BEFORE_VALUE and previous not in ("*", "!", "~", "<", ">", "==", "!=", "<=", ">=",
+                                                                    "&&", "||", "=", "/", "{") or closed == "group") \
+                and after in _AFTER_VALUE
+        return False
+
+
+def split_top(texts, separator):
+    """`texts` cut at the separator outside every bracket."""
+    chunks, current, level = [], [], 0
+    for text in texts:
+        level += (text in ("(", "[", "{")) - (text in (")", "]", "}"))
+        if text == separator and level == 0:
+            chunks.append(current)
+            current = []
+        else:
+            current.append(text)
+    chunks.append(current)
+    return chunks
+
+
 class Collector:
     def __init__(self, system_roots, vendor_markers=(), gate_markers=()):
         self.roots = [os.path.normpath(root) + "/" for root in system_roots]
@@ -583,6 +866,7 @@ class Collector:
         self.gate_identifiers = set()   # the same facts from the gate's own files (T131)
         self.guards = GuardTracker()
         self.stores = StoreTracker()
+        self.escapes = EscapeTracker()
         self.line_directives = set()
         self.system_includes = set()   # (header name, file, line): a toolchain header a product file includes
         self.stack = []        # files we will return to (flag 1 pushes, flag 2 pops)
@@ -722,6 +1006,7 @@ class Collector:
             if not gate:
                 self.guards.feed(kind, tok, where)
                 self.stores.feed(kind, tok, where)
+                self.escapes.feed(kind, tok, where)
             self.depth += (tok == "{") - (tok == "}")
 
     def note_declared(self, tok, vendor=False):
@@ -780,6 +1065,8 @@ class Collector:
         }
         if self.stores.found:
             document["stored"] = [{"name": a, "file": f, "line": n} for a, f, n in sorted(self.stores.found)]
+        if self.escapes.found:
+            document["escapes"] = [{"name": a, "file": f, "line": n} for a, f, n in sorted(self.escapes.found)]
         calls = self.libc_calls()
         if calls:
             document["libc_calls"] = [{"name": a, "file": f, "line": n} for a, f, n in calls]

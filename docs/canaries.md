@@ -250,6 +250,8 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `results-fd` | test inherits the results fd | `tests-release`: test-not-pass; `tests-san`: test-not-pass; `witness-tests`: witness-test-not-pass | mutants, mutants-witness |
 | `sanitize-guard` | sanitizer-only code | `suppressions`: forbidden-pattern | none |
 | `skipped-test` | skipped test | `tests-release`: no-assertions, test-not-pass; `tests-san`: no-assertions, test-not-pass; `witness-tests`: no-assertions, witness-test-not-pass | mutants, mutants-witness |
+| `stack-address-escape` | a function stores the address of its local array through a pointer parameter (check 64, MEM-06) | `symbols`: stack-address-escape | later gates |
+| `stack-address-read` (control) | check 64: a function passes `&local` to a callee that only reads it | none: PASS | none |
 | `struct-return-untested` | a struct-returning function that is only called, never checked | `mutants`: survived-mutant; `witness-tests`: witness-build-failed | mutants-witness |
 | `structure-length` | function too long | `structure`: function-length, statement-count | none |
 | `structure-recursion` | recursion | `structure`: recursion | none |
