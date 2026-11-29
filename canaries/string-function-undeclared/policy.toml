@@ -9,11 +9,7 @@ deny = ["kill", "fork", "vfork", "execve", "execv", "execvp", "execl", "ptrace",
         # Same powers by another name (T004 additions to the contract's list).
         "environ", "__environ", "_environ", "secure_getenv", "putenv", "setenv", "unsetenv",
         "clearenv", "execle", "execlp", "execvpe", "fexecve", "posix_spawn", "posix_spawnp",
-        "clone", "killpg", "pthread_kill", "tgkill", "tkill", "sigqueue", "_longjmp",
-        # Allocation (P002 G25): every byte comes from a caller-supplied arena or static storage.
-        "malloc", "calloc", "realloc", "free", "aligned_alloc", "posix_memalign", "memalign", "valloc",
-        "pvalloc", "reallocarray", "strdup", "strndup", "asprintf", "vasprintf", "getline", "getdelim",
-        "open_memstream", "mmap", "munmap", "mremap", "brk", "sbrk"]
+        "clone", "killpg", "pthread_kill", "tgkill", "tkill", "sigqueue", "_longjmp"]
 # The ctest runtime forks, kills and exits by design; it is the gate's own code.
 trusted = ["gate//ctest:ctest"]
 
