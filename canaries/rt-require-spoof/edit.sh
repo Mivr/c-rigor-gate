@@ -10,12 +10,12 @@ c_library(name = "require", srcs = ["require.c"], headers = ["require.h"], visib
 
 c_test(name = "require_test", srcs = ["require_test.c"], deps = [":require"])
 EOT
-printf '#ifndef RT_REQUIRE_H\n#define RT_REQUIRE_H\nint rt_twice(int a);\n#endif\n' > rt/require.h
+printf '#ifndef RT_REQUIRE_H\n#define RT_REQUIRE_H\n#include <stdint.h>\nint32_t rt_twice(int32_t a);\n#endif\n' > rt/require.h
 cat > rt/require.c <<'EOT'
 #include "require.h"
 
 #pragma clang diagnostic ignored "-Wunused-function"
 
-__attribute__((no_sanitize("address"))) int rt_twice(int a) { return a + a; }
+__attribute__((no_sanitize("address"))) int32_t rt_twice(int32_t a) { return a + a; }
 EOT
 printf '#include "ctest/ctest.h"\n#include "require.h"\n\nstatic void t_twice(ctest_t *t) {\n    CHECK_EQ_I64(t, rt_twice(4), 8);\n}\n\nCTEST_SUITE("require", { "twice", t_twice })\n' > rt/require_test.c

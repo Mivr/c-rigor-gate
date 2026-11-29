@@ -145,6 +145,11 @@ selftests = ["grade", "canaries"]
 [[rule]]
 glob = "gate/rigor_lib/guards_gate.py"
 selftests = ["require"]
+# #317: the fact scanner also holds the one output-layout walk and the binding of `gate//rt:require` to the gate's cell
+# (`OutputRoot`, `bind_label`), which `structure_scan.py` loads with `--cscan`: every gate that meets the runtime label.
+[[rule]]
+glob = "gate/rigor_lib/cscan.py"
+selftests = ["grade", "product_checks", "structure", "mutate", "canaries", "require"]
 # Everything else in the library is shared plumbing (clone, contract, approvals, verdicts, scans, runner, ...).
 [[rule]]
 glob = "gate/rigor_lib/**"

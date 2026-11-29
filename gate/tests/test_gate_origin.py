@@ -8,7 +8,7 @@ import subprocess
 import sys
 import unittest
 
-from rigor_lib import cscan, facts_rt, product_layout
+from rigor_lib import cscan, facts_rt, product_layout, structure_scan
 from tests.helpers import GATE_DIR, TempDirTestCase, read_json, run_rigor
 from tests.test_cscan import ROOT, buck_out, mark
 from tests.test_facts import CTEST, LIBC, POLICY, facts, unit
@@ -45,6 +45,18 @@ class OutputLayout(unittest.TestCase):
     def test_the_trap_in_a_spoofed_header_gets_no_gate_flag(self):
         self.assertEqual(traps(SPOOF_HEADER), [False])
         self.assertEqual(traps(REAL_GATE), [True])
+
+    def test_the_structure_scanners_gate_headers_use_the_same_walk(self):
+        # `structure_scan.Files.is_gate` (#47) is `cscan.is_gate_path` under the same root, not a copy of the old walk
+        files = structure_scan.Files([], [], [GATE_MARKER])
+        for path in (SPOOF_SOURCE, SPOOF_HEADER, "/work/tree/" + SPOOF_HEADER):
+            with self.subTest(path=path):
+                self.assertFalse(files.is_gate(path))
+        self.assertTrue(files.is_gate(REAL_GATE))
+        base = "/srv/buck-out/v2/gen/gate/work"
+        files = structure_scan.Files([], [], [], output_root=cscan.OutputRoot("v2", base))
+        self.assertFalse(files.is_gate(base + "/buck-out/v2/gen/root/%s/core/__core__/buck-headers/core/x.h" % HASH))
+        self.assertTrue(files.is_gate(base + "/" + REAL_GATE))
 
     def test_a_decoy_buck_out_earlier_in_the_path(self):
         # The project root itself sits under directories spelled like an output tree of the gate's cell. Only the
