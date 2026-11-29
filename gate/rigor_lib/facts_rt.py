@@ -1,9 +1,11 @@
-"""`gate//rt:require` (T128): the one gate library besides `ctest` and the third-party libraries a product may name.
+"""`gate//rt:require` (T128) and `gate//rt:conv` (T069): the gate libraries besides `ctest` and the third-party libraries
+a product may name. Both are header-only; what follows holds for both (`is_runtime`), except the trap allowance, which
+is `rt/require.h`'s alone.
 
 `rt/require.h` defines `rigor_require(cond)`, a function whose only effect is `__builtin_trap()` when `cond` is false.
 A product `c_library`, `c_binary` or `c_test` lists the label in `deps` and includes the header. What the gates do:
 
-* `buckfiles` accepts exactly this label (any other `gate//` label is refused as before);
+* `buckfiles` accepts exactly these labels (any other `gate//` label is refused as before);
 * `facts_third_party.split` drops its facts: gate code, nothing is checked on it, and it exports nothing;
 * `symbols` does not ask for facts of it (`missing-dep-facts`) and it needs no policy entry;
 * the semantic scan accepts the `__builtin_trap` the scanner finds in `rt/require.h` in a unit of a target that
@@ -20,15 +22,24 @@ HEADER = "rt/require.h"
 TRAP = "__builtin_trap"
 NAME = "rigor_require"          # reserved in product code (T131): calling it is the only use
 GATE_SPELLING = "//rt:require"     # how the gate prints its own target when it is the root cell
+# T069: the checked conversions (`rt/conv.h`, docs/conv.md), the one place a narrowing, float-to-int or int-to-bool cast
+# may stand. The structure scanner tells the header's casts apart by where the compiler read it (structure_scan.Files).
+CONV_LABEL = "gate//rt:conv"
+LABELS = (LABEL, CONV_LABEL)       # every header-only gate runtime library a product may name
 
 
 def canonical(label):
     """The `gate//` spelling of the label (`//rt:require` when the gate is the root cell)."""
-    return "gate" + label if label == GATE_SPELLING else label
+    return "gate" + label if "gate" + label in LABELS else label
 
 
 def is_require(label):
     return canonical(label) == LABEL
+
+
+def is_runtime(label):
+    """One of the header-only gate runtime libraries (`LABELS`): gate code, exports nothing, needs no facts or policy."""
+    return canonical(label) in LABELS
 
 
 def depends(facts):

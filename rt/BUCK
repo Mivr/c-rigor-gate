@@ -7,3 +7,11 @@ c_library(
     headers = ["require.h"],
     visibility = ["PUBLIC"],
 )
+
+# Gate-owned, header-only: the checked conversions, the one place an explicit narrowing, float-to-int or int-to-bool
+# cast may stand (T069, docs/conv.md). A product lists `gate//rt:conv` in `deps` and includes "rt/conv.h".
+c_library(
+    name = "conv",
+    headers = ["conv.h"],
+    visibility = ["PUBLIC"],
+)

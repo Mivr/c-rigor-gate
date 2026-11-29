@@ -6,7 +6,9 @@ AST to facts: functions with their extents, parameters, nesting, cyclomatic coun
 line counts. One more action joins the units into `structure.json`. The file is data; `rigor structure` decides.
 
 Headers of the gate's own third-party libraries (`buck-out/<version>/art/<gate cell>/third_party/`, T133) and of the toolchain are not the
-product's: neither their files nor their functions are reported.
+product's: neither their files nor their functions are reported. The header trees of the gate's own libraries (`rt:require`,
+`rt:conv`, `ctest`) are named to the scanner too (`--gate-marker`, as rules/facts.bzl does for cscan): a cast written there is
+the gate's (T069, the checked conversions), which the scanner tells apart by where the compiler read the file.
 
 Only the source being scanned and the module's headers are inputs of its action, as in the real compile, so an
 `#include` of another `.c` file fails here exactly as it fails in the real build.
@@ -50,6 +52,11 @@ def _compile_prefix(ctx, headers, toolchain):
         hidden = info.other_outputs + headers,
     )
 
+def _gate_marker(dep):
+    """The header tree of a gate library: `/<cell>/<package>/__<name>__/` (cscan.is_gate_path)."""
+    label = dep.label
+    return "/{}/{}/__{}__/".format(label.cell, label.package, label.name)
+
 def _python(script):
     return cmd_args("/usr/bin/env", "python3", "-I", "-B", script)
 
@@ -81,6 +88,12 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
                 ctx.attrs._roots[RunInfo],
                 "--vendor-marker",
                 "/art/{}/third_party/".format(ctx.attrs._ctest.label.cell),
+                "--gate-marker",
+                _gate_marker(ctx.attrs._require),
+                "--gate-marker",
+                _gate_marker(ctx.attrs._conv),
+                "--gate-marker",
+                _gate_marker(ctx.attrs._ctest),
                 "--",
                 prefix,
             ),
@@ -115,7 +128,9 @@ _ATTRS = {
     "module": attrs.dep(),
     "pic": attrs.bool(default = False),
     "srcs": attrs.list(attrs.source()),
+    "_conv": attrs.dep(default = "gate//rt:conv"),
     "_ctest": attrs.dep(default = "gate//ctest:ctest"),
+    "_require": attrs.dep(default = "gate//rt:require"),
     "_roots": attrs.exec_dep(default = "toolchains//:system-roots", providers = [RunInfo]),
     "_scanner": attrs.source(default = "gate//gate/rigor_lib:structure_scan.py"),
     "_toolchain": attrs.toolchain_dep(default = "toolchains//:cxx", providers = [CxxToolchainInfo]),

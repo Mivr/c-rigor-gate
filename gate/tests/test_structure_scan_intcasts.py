@@ -42,3 +42,45 @@ class IntCastScanTest(IntCastScanCase):
 
     def test_an_enum_to_a_byte_is_narrowing(self):
         self.assertEqual([c[0] for c in self.casts("enum8")], ["narrowing"])
+
+
+class GateTreeCastTest(TempDirTestCase):
+    """T069: a cast the compiler read from the gate's own tree (the checked conversions of `rt/conv.h`) is not the
+    product's; the same cast in the product's text, or under a product path that copies the marker, is a fact."""
+
+    def facts(self, markers):
+        from tests import test_structure_conv_asts as data
+        base = str(self.sub("convtree"))
+        for name, text in data.FILES.items():
+            path = os.path.join(base, name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(text)
+        ast = json.loads(data.AST.replace("@D@", base))
+        return structure_scan.unit_facts("//t:t", os.path.join(base, "SRC.c"), ast, data.INCLUDES.replace("@D@", base),
+                                         structure_scan.Files([], (), markers))
+
+    def casting(self, markers):
+        return sorted(f["name"] for f in self.facts(markers)["functions"] if f["int_casts"])
+
+    def test_a_cast_in_the_gate_tree_is_not_a_fact(self):
+        from tests import test_structure_conv_asts as data
+        self.assertEqual(self.casting(data.GATE_MARKERS), ["mine", "via_own", "via_spoof"])
+
+    def test_without_the_marker_only_another_cell_is_the_gate(self):
+        self.assertEqual(self.casting([]), ["mine", "via_own", "via_root", "via_spoof"])
+
+    def test_the_functions_are_still_reported(self):
+        from tests import test_structure_conv_asts as data
+        names = sorted(f["name"] for f in self.facts(data.GATE_MARKERS)["functions"])
+        self.assertEqual(names, ["mine", "via_gate", "via_own", "via_root", "via_spoof"])
+
+    def test_is_gate_path(self):
+        markers = ["/root/rt/__conv__/"]
+        self.assertTrue(structure_scan.is_gate_path("x/buck-out/v2/gen/gate/0123456789abcdef/rt/__conv__/h/rt/conv.h"))
+        self.assertTrue(structure_scan.is_gate_path("buck-out/v2/art/root/rt/__conv__/0123456789abcdef/h/rt/conv.h",
+                                                    markers))
+        for path in ("buck-out/v2/art/root/rt/__conv__/0123456789abcdef/h/rt/conv.h",   # no marker given
+                     "buck-out/v2/art/root/x/root/rt/__conv__/h/rt/conv.h", "rt/conv.h", "a/gate/rt/__conv__/rt/conv.h",
+                     "buck-out/v2/tmp/root/rt/__conv__/x/rt/conv.h", "buck-out/v2/gen/root/0123456789abcdef/p/a.c"):
+            self.assertFalse(structure_scan.is_gate_path(path, markers if "x/root" in path else []), path)

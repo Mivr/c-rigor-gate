@@ -121,7 +121,7 @@ def load_policy(path):
         raise InternalError("%s is not valid TOML: %s" % (path, exc)) from exc
     _only("top level", document, ("global", "module", "sim", "soak"))   # `sim` and `soak`: sim_policy reads them
     glob = document.get("global")
-    _only("[global]", glob, ("deny", "trusted", "cast_module", "allow_unions", "conv_module"))
+    _only("[global]", glob, ("deny", "trusted", "cast_module", "allow_unions"))
     if "deny" not in glob:
         raise InternalError("policy: [global] needs `deny`")
     deny = _names("[global] deny", glob["deny"])
@@ -134,8 +134,6 @@ def load_policy(path):
         raise InternalError("policy: [global] allow_unions must list listed modules")
     if "cast_module" in glob and glob["cast_module"] not in tables:
         raise InternalError("policy: [global] cast_module must name a listed module")
-    if "conv_module" in glob and glob["conv_module"] not in tables:
-        raise InternalError("policy: [global] conv_module must name a listed module")
     modules = {}
     for label, table in tables.items():
         if not LABEL.fullmatch(label):

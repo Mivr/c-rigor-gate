@@ -28,8 +28,8 @@ not ours). Findings, all errors unless noted (the limits are in structure_limits
                              object type to another, function pointers, pointer <-> integer) outside the one module the
                              policy names `[global] cast_module` (structure_casts)
   unchecked-narrowing-cast   an explicit cast to a narrower integer, from a float to an integer, or from an integer to
-                             an enum or bool (a constant that fits is fine) outside the one module the policy names
-                             `[global] conv_module` (structure_intcasts)
+                             an enum or bool (a constant that fits is fine) in product text; the gate's checked
+                             conversions (`gate//rt:conv`) and `c_enum` decoders are the way (structure_intcasts)
   union-not-allowed          a union defined in a graded module the policy does not list under `[global] allow_unions`
   untagged-union             in a listed module, a union that is not a struct member right after an enum member
                              (structure_unions)
@@ -65,7 +65,7 @@ GATE_OWNED = ("gate//", "//third_party/", "//ctest:")   # gate-owned code: grade
 
 
 def load_policy(path):
-    """-> (label -> level or None, trusted labels, cast module label or None, allow_unions labels, conv module label or None). Gate-owned, so any defect is exit 2."""
+    """-> (label -> level or None, trusted labels, cast module label or None, allow_unions labels). Gate-owned, so any defect is exit 2."""
     try:
         document = tomllib.loads(jsonio.read_bytes(path).decode("utf-8"))
     except (ValueError, UnicodeDecodeError) as exc:
@@ -87,13 +87,10 @@ def load_policy(path):
     cast_module = document.get("global", {}).get("cast_module")
     if cast_module is not None and cast_module not in levels:
         raise InternalError("policy: global.cast_module must name a module listed in the policy")
-    conv_module = document.get("global", {}).get("conv_module")
-    if conv_module is not None and conv_module not in levels:
-        raise InternalError("policy: global.conv_module must name a module listed in the policy")
     allow_unions = document.get("global", {}).get("allow_unions", [])
     if not isinstance(allow_unions, list) or not all(isinstance(t, str) and t in levels for t in allow_unions):
         raise InternalError("policy: global.allow_unions must be a list of modules listed in the policy")
-    return levels, frozenset(trusted), cast_module, frozenset(allow_unions), conv_module
+    return levels, frozenset(trusted), cast_module, frozenset(allow_unions)
 
 
 class Model:
@@ -155,7 +152,7 @@ def consistency_findings(structures, levels, trusted):
             found.append(finding("module-not-in-policy", module=label))
         for dep in structures[label].deps:
             if dep not in structures and dep not in trusted and not dep.startswith(GATE_OWNED) \
-                    and not facts_rt.is_require(dep):
+                    and not facts_rt.is_runtime(dep):
                 found.append(finding("missing-dep-facts", module=label, dep=dep))
     for label in sorted(levels):
         if label not in structures and label not in trusted:
@@ -446,7 +443,7 @@ def metadata(model, notes):
     }
 
 
-def decide(structures, levels, trusted, cast_module=None, allow_unions=frozenset(), conv_module=None):
+def decide(structures, levels, trusted, cast_module=None, allow_unions=frozenset()):
     notes = ["module %s has no level in the policy: treated as %s" % (label, structure_limits.DEFAULT_LEVEL)
              for label in sorted(structures) if label in levels and levels[label] is None
              and structures[label].kind not in structure_data.EXEMPT_KINDS]
@@ -457,7 +454,7 @@ def decide(structures, levels, trusted, cast_module=None, allow_unions=frozenset
                  indirect_findings):
         findings += part(model)
     findings += structure_casts.pointer_cast_findings(model.graded, cast_module)
-    findings += structure_intcasts.int_cast_findings(model.graded, conv_module)
+    findings += structure_intcasts.int_cast_findings(model.graded)
     findings += structure_unions.union_findings(model.graded, allow_unions)
     findings += structure_effects.side_effect_findings(model.graded)
     findings += structure_chars.plain_char_findings(model.graded)
@@ -466,9 +463,9 @@ def decide(structures, levels, trusted, cast_module=None, allow_unions=frozenset
 
 
 def run(args):
-    levels, trusted, cast_module, allow_unions, conv_module = load_policy(args.policy)
+    levels, trusted, cast_module, allow_unions = load_policy(args.policy)
     structures = structure_data.load_structure_dir(args.facts)
-    result = decide(structures, levels, trusted, cast_module, allow_unions, conv_module)
+    result = decide(structures, levels, trusted, cast_module, allow_unions)
     for note in result.metadata["notes"]:
         print("note: " + note)
     return result

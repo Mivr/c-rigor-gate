@@ -91,6 +91,10 @@ selftests = ["product_checks", "grade", "canaries", "require"]
 [[rule]]
 glob = "gate/rigor_lib/bin2c.py"
 selftests = ["ctest", "product_checks", "canaries"]
+# The enum decoder generator of `c_enum` (T069): its Buck2 run is the canary enum-decoder-green.
+[[rule]]
+glob = "gate/rigor_lib/enum2c.py"
+selftests = ["product_checks", "canaries"]
 [[rule]]
 glob = "gate/rigor_lib/product_checks.py"
 selftests = ["product_checks", "grade", "canaries"]
@@ -181,7 +185,7 @@ selftests = ["sim"]
 [[rule]]
 glob = "tools/sim/**"
 selftests = []
-# T128: the gate-owned header `gate//rt:require`; every gate that reads dependencies and headers meets it.
+# T128: the gate-owned header `gate//rt:require` (and T069's `gate//rt:conv`); every gate that reads dependencies and headers meets it.
 [[rule]]
 glob = "rt/**"
 selftests = ["require", "product_checks", "structure", "mutate", "grade", "canaries"]

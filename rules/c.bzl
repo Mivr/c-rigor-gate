@@ -11,6 +11,7 @@ load("@gate//rules:apk.bzl", "apk", "apk_check")
 load("@gate//rules:catalog.bzl", "c_catalog_gen")
 load("@gate//rules:cov.bzl", "cov_report")
 load("@gate//rules:embed.bzl", "c_embed_gen")
+load("@gate//rules:enum.bzl", "c_enum_gen")
 load("@gate//rules:ctest.bzl", "MSAN_ENV_LINES", "TSAN_ENV_LINES", "ctest_results")
 load("@gate//rules:facts.bzl", "c_android_facts", "c_facts", "c_msan_facts", "c_san_facts", "c_tsan_facts")
 load("@gate//rules:fuzz.bzl", "fuzz_corpus", "fuzz_run", "fuzz_runs")
@@ -366,6 +367,46 @@ def c_embed(name, src, symbol, max_bytes = 1048576, nul = False, visibility = []
         symbol = symbol,
         max_bytes = max_bytes,
         nul = nul,
+        header = header,
+    )
+    native.cxx_library(
+        name = name,
+        srcs = [":" + name + "__gen[c]"],
+        exported_headers = {name + ".h": ":" + name + "__gen[h]"},
+        visibility = visibility,
+        compiler_flags = _compile_flags(),
+        link_style = "static",
+    )
+    _facts(name, "c_library", [], [], generated = [name + ".c"])
+    mutsrc(name = name + "_mutsrc", srcs = [], headers = [], visibility = ["PUBLIC"])
+
+def c_enum(name, symbol, values, visibility = []):
+    """An enum and its switch-based decoder (T069, docs/conv.md): a `c_library` `name` with the header `<package>/<name>.h`.
+
+    The header defines `enum <symbol> { NAME = VALUE, ... }` in the order of `values` and declares
+    `bool <symbol>_decode(uint32_t raw, enum <symbol> *out);`: true and `*out` set when `raw` is the value of an
+    enumerator, false and `*out` unchanged for any other value. It is how a product turns an integer read from input into
+    an enum (`(enum x)raw` is `unchecked-narrowing-cast`). `symbol`: a C identifier, the enum's tag and the decoder's
+    prefix. `values`: a dict of enumerator name -> int from 0 to 2147483647, names and values each distinct. The C text is
+    generated at build time by `gate/rigor_lib/enum2c.py`, which refuses every bad input (a build error); nothing generated
+    is checked in, the generated code has no cast, and it is not mutated: an enum decoder is an L1 module.
+    """
+    if type(symbol) != "string":
+        fail("c_enum: `symbol` must be a string, got {}".format(type(symbol)))
+    if type(values) != "dict" or len(values) == 0:
+        fail("c_enum: `values` must be a non-empty dict of enumerator name -> int, got {!r}".format(values))
+    items = []
+    for key in values:
+        if type(key) != "string" or type(values[key]) != "int":
+            fail("c_enum: `values` must map names (strings) to ints, got {!r}: {!r}".format(key, values[key]))
+        items.append("{}={}".format(key, values[key]))
+    package = native.package_name()
+    header = (package + "/" if package else "") + name + ".h"
+    c_enum_gen(
+        name = name + "__gen",
+        stem = name,
+        symbol = symbol,
+        values = items,
         header = header,
     )
     native.cxx_library(

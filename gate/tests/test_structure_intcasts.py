@@ -1,4 +1,7 @@
-"""`unchecked-narrowing-cast` (T069) in `rigor structure`, on hand-made facts: red outside the conversion module."""
+"""`unchecked-narrowing-cast` (T069) in `rigor structure`, on hand-made facts: every recorded cast of a graded module is red.
+
+The checked conversions of `gate//rt:conv` never reach these facts (the scanner drops a cast read from the gate's tree,
+tests/test_structure_scan_intcasts.py), so the decision has no exemption a product or its policy could name."""
 
 from tests.test_structure import StructureCase, func, module, one, unit
 
@@ -18,8 +21,8 @@ def with_casts(label, casts, top=()):
     return mod
 
 
-def policy(*labels, conv_module=None):
-    text = "[global]\n" + ('conv_module = "%s"\n' % conv_module if conv_module else "")
+def policy(*labels, extra=""):
+    text = "[global]\n" + extra
     return text + "".join('[module."%s"]\nlevel = "L3"\n' % label for label in labels)
 
 
@@ -34,15 +37,19 @@ class IntCastTest(StructureCase):
         self.assertEqual([(f["module"], f["file"], f["line"], f["cast"], f["source"], f["target"]) for f in found],
                          [("//p:a", "p/a.c", 7, "narrowing", "unsigned long", "u16")])
 
-    def test_the_conversion_module_may_cast_and_another_module_may_not(self):
+    def test_no_module_may_cast_whatever_the_policy_says(self):
         other = func("g", file="p/b.c")
         other["int_casts"] = [dict(cast("narrowing", 9), file="p/b.c")]
         mods = [with_casts("//p:a", [cast("narrowing")]), module("//p:b", [unit("p/b.c", [other])])]
-        found = self.findings(mods, 1, policy=policy("//p:a", "//p:b", conv_module="//p:a"))
-        self.assertEqual([f["module"] for f in found], ["//p:b"])
+        for extra in ("", 'conv_module = "//p:a"\n', 'cast_module = "//p:a"\nallow_unions = ["//p:a"]\n'):
+            found = self.findings(mods, 1, policy=policy("//p:a", "//p:b", extra=extra))
+            self.assertEqual([f["module"] for f in found], ["//p:a", "//p:b"], extra)
 
-    def test_a_conversion_module_that_the_policy_does_not_list_is_exit_2(self):
-        self.run_gate([one("//p:a", [func("f")])], policy=policy("//p:a", conv_module="//p:zzz"), expect=2)
+    def test_a_cast_in_a_header_is_charged_to_every_module_that_read_it(self):
+        shared = dict(cast("narrowing", 4), file="p/h.h")
+        mods = [with_casts("//p:a", [shared]), with_casts("//p:b", [shared])]
+        found = self.findings(mods, 1, policy=policy("//p:a", "//p:b"))
+        self.assertEqual([(f["module"], f["file"]) for f in found], [("//p:a", "p/h.h"), ("//p:b", "p/h.h")])
 
     def test_tests_and_fuzzers_are_not_graded(self):
         for kind in ("c_test", "c_fuzz"):
@@ -64,15 +71,17 @@ class IntCastTest(StructureCase):
         self.run_gate([with_casts("//p:a", [extra])], policy=policy("//p:a"), expect=2)
 
 
-class SymbolPolicyConvModuleTest(StructureCase):
+class SymbolPolicyNoConvModuleTest(StructureCase):
+    """The product's policy has no key that exempts a module from the rule (the review of #313 round 1)."""
+
     def load(self, text):
         from rigor_lib import facts_policy
         path = self.tmp / "sym.toml"
         path.write_text(text, encoding="utf-8")
         return facts_policy.load_policy(str(path))
 
-    def test_a_listed_module_is_accepted_and_an_unlisted_one_refused(self):
+    def test_conv_module_is_not_a_policy_key(self):
         from rigor_lib.errors import InternalError
-        self.load('[global]\ndeny = []\nconv_module = "//p:a"\n[module."//p:a"]\nallow = []\n')
+        self.load('[global]\ndeny = []\n[module."//p:a"]\nallow = []\n')
         with self.assertRaises(InternalError):
-            self.load('[global]\ndeny = []\nconv_module = "//p:zzz"\n[module."//p:a"]\nallow = []\n')
+            self.load('[global]\ndeny = []\nconv_module = "//p:a"\n[module."//p:a"]\nallow = []\n')

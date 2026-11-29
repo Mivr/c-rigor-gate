@@ -35,7 +35,7 @@ fi
 GREEN="clean"
 RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len51 params7 nest5 fpcycle callbackcycle gotos linehide packed longline macrofn file501 splitbody castcycle voidcastcycle tpcallback"
 TYPED="ports tpgreen"
-OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowok unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok charbad charok"
+OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowok narrowconv unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok charbad charok"
 # Modules whose real build is refused before any fact exists.
 IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle"
 
@@ -59,8 +59,6 @@ gate() {
   # CAST_MODULE=<name>: the one module the policy lets cast pointers (T040); the cases about other rules need it
   # where their source casts a pointer, so that each of them still gives exactly its own finding
   [ -n "${CAST_MODULE:-}" ] && printf '[global]\ncast_module = "%s:%s"\n' "$pkg" "$CAST_MODULE" >> "$out/policy.toml"
-  # CONV_MODULE=<name>: the one module the policy lets cast to a narrower integer, a float, an enum or a bool (T069)
-  [ -n "${CONV_MODULE:-}" ] && printf '[global]\nconv_module = "%s:%s"\n' "$pkg" "$CONV_MODULE" >> "$out/policy.toml"
   # ALLOW_UNIONS=<name>: the one module the policy lists under allow_unions (T041)
   [ -n "${ALLOW_UNIONS:-}" ] && printf '[global]\nallow_unions = ["%s:%s"]\n' "$pkg" "$ALLOW_UNIONS" >> "$out/policy.toml"
   local n
@@ -191,16 +189,23 @@ assert kinds == ["integer-to-pointer", "pointer-to-integer"], kinds
 print("    ptrcast_ok records no cast; castcycle records pointer-to-integer and integer-to-pointer")
 PY
 
-begin "T069: a narrowing, float-to-int or int-to-enum cast is red outside the conversion module, green inside it; a fitting constant passes"
+begin "T069: a narrowing or int-to-enum cast in product text is red; the gate's checked helper (rt/conv.h) and a fitting constant pass"
 check_red narrowcast unchecked-narrowing-cast
 [ "$(json 'r["findings"][0]["cast"]')" = "narrowing" ] || fail "$CUR: narrowcast is $(json 'r["findings"][0]["cast"]'), expected narrowing" "$out/gate.log"
 check_red narrowenum unchecked-narrowing-cast
 [ "$(json 'r["findings"][0]["cast"]')" = "to-enum" ] || fail "$CUR: narrowenum is $(json 'r["findings"][0]["cast"]'), expected to-enum" "$out/gate.log"
-CONV_MODULE=narrowcast LEVEL=L3 gate narrowcast
-[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: the conversion module may cast" "$out/gate.log"
 LEVEL=L3 gate narrowok
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: narrowok (fitting constant, widening casts) must pass" "$out/gate.log"
-echo "    narrowcast -> narrowing, narrowenum -> to-enum; green in the conversion module; narrowok passes"
+LEVEL=L3 gate narrowconv
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: narrowconv (conv_size_to_u16 of gate//rt:conv) must pass" "$out/gate.log"
+"${PY[@]}" - "$out/facts/narrowconv.json" <<'PY' || fail "$CUR: the facts of narrowconv are not what the rule needs"
+import json, sys
+funcs = {f["name"]: f for u in json.load(open(sys.argv[1]))["units"] for f in u["functions"]}
+assert "conv_size_to_u16" in funcs and funcs["conv_size_to_u16"]["file"].endswith("rt/conv.h"), sorted(funcs)
+assert not any(f["int_casts"] for f in funcs.values()), [(n, f["int_casts"]) for n, f in funcs.items() if f["int_casts"]]
+print("    narrowconv reads rt/conv.h from the gate's tree: its helpers are reported, their casts are the gate's")
+PY
+echo "    narrowcast -> narrowing, narrowenum -> to-enum; narrowok and narrowconv pass"
 
 begin "T041: a union is red in a module the policy does not list, and only a tagged union is green in a listed one"
 check_red unionbad union-not-allowed

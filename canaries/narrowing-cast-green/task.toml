@@ -1,2 +1,2 @@
 id = "canary"
-allowed = ["core/**", "util/**", "conv/**"]
+allowed = ["core/**", "util/**", "wire/**"]

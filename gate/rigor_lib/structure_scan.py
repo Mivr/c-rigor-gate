@@ -1,6 +1,7 @@
 """Structure fact scanner. Runs inside Buck2 actions on RE (`rules/structure.bzl`), Python 3.8+ stdlib only.
 
-    structure_scan.py unit --label L --src SRC --out FILE [--system-root R]... [--vendor-marker M]... -- <clang command>
+    structure_scan.py unit --label L --src SRC --out FILE [--system-root R]... [--vendor-marker M]... [--gate-marker M]...
+                           -- <clang command>
     structure_scan.py unit --label L --src SRC --out FILE [--system-root R]... --ast AST --include-list FILE
     structure_scan.py combine --label L --kind K [--dep D]... --src S... --out FILE UNIT.json...
 
@@ -437,14 +438,38 @@ class SourceFile:
         return bisect.bisect_left(self.newlines, offset) + 1
 
 
+PRODUCT_CELL = "root"   # the cell of the product being graded (as in cscan.py)
+
+
+def is_gate_path(path, markers=()):
+    """True when the compiler read `path` from the gate's own output tree: a cell other than the product's, or (the gate
+    being the root cell, in its own selftests) a tree that starts, right after the output kind, with one of `markers`
+    (`/<cell>/<package>/__<name>__/`, the header tree of a gate library). The same computed fact as cscan.is_gate_path:
+    a marker is never matched anywhere else in the path, and an unrecognised layout is the product's."""
+    tree = output_tree(path)
+    if tree is None:
+        return False
+    _, cell, tail = tree
+    if cell != PRODUCT_CELL:
+        return True
+    start = "/" + cell + "/" + "/".join(tail) + "/"
+    return any(start.startswith(marker) for marker in markers)
+
+
 class Files:
     """`system_roots` are the toolchain's own header directories; `vendor_markers` are path prefixes (after
-    `buck-out/<version>`, see `vendor_tail`) of gate-owned third-party libraries (`/art/<gate cell>/third_party/`). Code in either is not the product's."""
+    `buck-out/<version>`, see `vendor_tail`) of gate-owned third-party libraries (`/art/<gate cell>/third_party/`). Code in either is not the product's.
+    `gate_markers` (T069): the header trees of the gate's own libraries (`is_gate_path`); their text is reported like the
+    product's, except that a cast written there is the gate's (the checked conversions of `rt/conv.h`)."""
 
-    def __init__(self, system_roots, vendor_markers=()):
+    def __init__(self, system_roots, vendor_markers=(), gate_markers=()):
         self.roots = [os.path.normpath(root) + "/" for root in system_roots]
         self.vendor = list(vendor_markers)
+        self.gate_markers = [marker for marker in gate_markers if marker]
         self.cache = {}
+
+    def is_gate(self, name):
+        return not name.startswith("<") and is_gate_path(name, self.gate_markers)
 
     def is_system(self, name):
         if name.startswith("<"):
@@ -981,7 +1006,11 @@ class Measure:
                                        "from": spelled(source), "to": spelled(node)}
 
     def int_cast(self, node, source):
-        """An explicit cast that can lose a value (structure_intcasts): a fact with the class."""
+        """An explicit cast that can lose a value (structure_intcasts): a fact with the class. A cast the compiler read
+        from the gate's own tree (the checked conversions, `rt/conv.h`) is the gate's, not the product's: no fact."""
+        place = node.get("_begin")
+        if place is not None and place.expansion is not None and self.files.is_gate(place.expansion[0]):
+            return
         what = classify_int_cast(self.resolver.types, node, source)
         if what is not None:
             site = self.site(node)
@@ -1430,7 +1459,7 @@ def canonical(obj):
 
 
 def cmd_unit(args, command):
-    files = Files(args.system_root, args.vendor_marker)
+    files = Files(args.system_root, args.vendor_marker, args.gate_marker)
     if command:
         done = subprocess.run(command + ["-Xclang", "-ast-dump=json", "-fsyntax-only", "-H", args.src],
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -1477,6 +1506,7 @@ def main(argv):
     unit.add_argument("--out", required=True)
     unit.add_argument("--system-root", action="append", default=[])
     unit.add_argument("--vendor-marker", action="append", default=[])
+    unit.add_argument("--gate-marker", action="append", default=[])
     unit.add_argument("--ast")
     unit.add_argument("--include-list")
     comb = sub.add_parser("combine")

@@ -24,6 +24,9 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
     # ctest's header tree is the gate's too (its macros, CHECK among them, are reviewed with the gate), by the same computed fact.
     ctest = ctx.attrs._ctest.label
     ctest_marker = "/{}/{}/__{}__/".format(ctest.cell, ctest.package, ctest.name)
+    # The checked conversions (`gate//rt:conv`, T069) are the gate's header tree too.
+    conv = ctx.attrs._conv.label
+    conv_marker = "/{}/{}/__{}__/".format(conv.cell, conv.package, conv.name)
     subs = ctx.attrs.unit[DefaultInfo].sub_targets
     every = subs["objects"][DefaultInfo].sub_targets if "objects" in subs else {}
 
@@ -60,6 +63,8 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         gate_marker,
         "--gate-marker",
         ctest_marker,
+        "--gate-marker",
+        conv_marker,
         "--out",
         facts.as_output(),
     )
@@ -112,6 +117,7 @@ _ATTRS = {
     "srcs": attrs.list(attrs.string(), default = []),
     "system_libs": attrs.list(attrs.string(), default = []),
     "unit": attrs.dep(),
+    "_conv": attrs.dep(default = "gate//rt:conv"),
     "_ctest": attrs.dep(default = "gate//ctest:ctest"),
     "_modes_scanner": attrs.source(default = "gate//gate/rigor_lib:facts_modes.py"),
     "_require": attrs.dep(default = "gate//rt:require"),
