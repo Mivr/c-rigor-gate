@@ -41,7 +41,8 @@ def applicability_gate(g):
     facts_by_label = facts_data.load_facts_dir(built.directory)
     structures = load_structures(os.path.join(g.work, STRUCTURE_DIR))
     document = grade_policy.load_document(grade_policy.policy_path(g))
-    table, found = applicability.build(document, facts_by_label, structures, facts_third_party.load())
+    sourced = getattr(g, "structure_modules", None)   # None: every module with compiled units (fail closed)
+    table, found = applicability.build(document, facts_by_label, structures, facts_third_party.load(), sourced)
     path = os.path.join(g.work, applicability.TABLE_NAME)
     jsonio.write_atomic(path, applicability.table_bytes(table))
     g.applicability = path

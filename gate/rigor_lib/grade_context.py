@@ -52,6 +52,8 @@ class Grading:
     selected: object = None
     # #34: the path of the applicability table (set by grade_applicability), or None before that step ran
     applicability: object = None
+    # #34: labels of the modules with product sources, whose structure facts `structure` builds (set by grade_structure)
+    structure_modules: object = None
 
 
 def gate_checkout_sha():

@@ -112,6 +112,16 @@ class Rows(TempDirTestCase):
         header_only = dataclasses.replace(facts(), label="//m:h", units=())
         self.assertEqual(rules(build({}, {"//m:h": header_only}, {})[1]), [])
 
+    def test_only_modules_with_product_sources_need_structure_facts(self):
+        # A c_catalog or c_embed module compiles a generated unit and has no product source: `structure` builds
+        # nothing for it, and that is no defect. A module with sources whose structure facts are missing still is.
+        lib, _ = parser_module()
+        generated = labelled("//cat:catalog", defined=["cv_catalog"])
+        found = applicability.build({}, {"//m:m": lib, "//cat:catalog": generated}, {}, third(), frozenset(["//m:m"]))[1]
+        self.assertEqual([(f["rule"], f["module"]) for f in found if f["severity"] == "error"],
+                         [("structure-missing", "//m:m")])
+        self.assertEqual(rules(applicability.build({}, {"//cat:catalog": generated}, {}, third(), frozenset())[1]), [])
+
     def test_only_graded_product_modules_get_a_row(self):
         everything = {label: labelled(label, kind=kind) for label, kind in (
             ("//p:lib", "c_library"), ("//p:bin", "c_binary"), ("//p:sim", "c_sim"), ("//p:t", "c_test"),
@@ -194,6 +204,13 @@ class Step(TempDirTestCase):
 
     def facts_dir(self):
         return fh.default_facts(self.tmp / "facts")
+
+    def test_a_module_structure_did_not_build_for_is_no_finding(self):
+        g = self.grading("PASS", self.facts_dir())
+        g.structure_modules = frozenset()          # `structure` found no module with product sources
+        self.assertEqual(rules(self.run_step(g, {}).findings), [])
+        g.structure_modules = None                 # unknown: every module with compiled units needs them
+        self.assertEqual(rules(self.run_step(g, {}).findings), ["structure-missing"])
 
     def test_it_is_not_run_unless_structure_ran_and_the_facts_exist(self):
         for g in (self.grading(None, self.facts_dir()), self.grading("PASS", None)):
