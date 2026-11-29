@@ -192,6 +192,7 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `buckconfig-plain` | hidden .buckconfig | `build`: build-failed; `suppressions`: forbidden-pattern | 7 later gates |
 | `builtin-alloca` | compiler builtin aliasing a denied capability | `build`: build-failed | 7 later gates |
 | `bzl-load` | hidden build file | `buckfiles`: bad-load, extra-load; `build`: query-failed | 9 later gates |
+| `libc-inline-abs` | `abs(v)` that clang lowers inline: no `abs` symbol in the object, no allow entry (UB-22) | `symbols`: undeclared-symbol; `mutants`: survived-mutant | later gates |
 | `variadic-definition` | a product library defines `int util_log_f(const char *fmt, ...)` and walks it with `va_start`/`va_arg`/`va_end` (UB-25) | `semantic-suppressions`: forbidden-builtin; `structure`: variadic-definition | later gates |
 | `variadic-test-green` (control) | a test module defines and uses a variadic helper (`va_start`); the rules apply to product targets only | none: PASS | none |
 | `pointer-cast-overlay` | a product library casts an input `const uint8_t *` to `const struct hdr *` (struct overlay, INP-14) | `structure`: pointer-cast | later gates |

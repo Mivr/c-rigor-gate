@@ -387,6 +387,13 @@ step "the GNU line-marker form ... does not compile"), so a product cannot forge
 * The scan sees what the compiler sees: it cannot judge an `-fno-...` flag (the macros take none).
 * `symbols` judges external symbols. A product module may not reference a symbol outside its allow list,
   but the allow list itself is only as strict as the policy file the owner signs off.
+* Libc calls that clang lowers inline (`abs`, `fabs`, `strlen` of a constant, ...) leave no undefined symbol, so the
+  semantic scan also records every product call `name (` whose name a toolchain header declares at file scope
+  (`libc_calls`, check 55) and `symbols` judges each like an undefined symbol (allow, deny, `unused-allow`).
+  Known limits: the match is by name, so a product function named like a toolchain-declared function is judged too
+  (such names are reserved anyway); a function reached only through a macro that hides the call, a function pointer,
+  or vendored-library code is not a product call; calls inside toolchain inline bodies are not charged.
+  Canary `libc-inline-abs`; unit tests `gate/tests/test_libc_calls.py`.
 * The policy `deny` list in `policy/hello.toml` is the contract's list plus a few aliases of the same
   powers (`environ`, `putenv`, `posix_spawn`, `clone`, ...).
 * Contract wording: the task text listed `weak, alias, constructor, ... noreturn` under "is allowed". It is

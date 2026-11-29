@@ -501,6 +501,9 @@ class Collector:
         self.toolchain_macros = set()
         self.depth = 0         # brace depth of the product's own text
         self.previous = None   # the previous token of the product's own text, for `[` `static`
+        self.declared = set()  # names a toolchain header declares as functions (file-scope `name (`)
+        self.libc_sites = {}        # name -> {(file, line)}: a product call `name (` (T-55, `libc_calls`)
+        self.sys_prev = None   # the previous token of toolchain text
 
     def is_system(self, path):
         if path.startswith("<"):   # "<built-in>" and "<command line>": the compiler's own text
@@ -599,6 +602,7 @@ class Collector:
                 if not pragma:
                     for kind, tok in tokens(raw):
                         self.toolchain.feed(kind, tok, where)
+                        self.note_declared(tok)
                 continue
             if pragma:
                 self.pragmas.add(where + (pragma.group(1).strip(),))
@@ -617,10 +621,27 @@ class Collector:
                     (self.gate_identifiers if gate else self.identifiers).add((tok,) + where)
                 if tok == "static" and self.previous == "[":
                     (self.gate_identifiers if gate else self.identifiers).add((STATIC_BRACKET,) + where)
+            if tok == "(" and not gate and self.previous is not None and _IDENT.fullmatch(self.previous) \
+                    and self.previous not in KEYWORDS and self.previous not in _LABELS:
+                self.libc_sites.setdefault(self.previous, set()).add(where)
             self.previous = tok
             if not gate:
                 self.guards.feed(kind, tok, where)
             self.depth += (tok == "{") - (tok == "}")
+
+    def note_declared(self, tok):
+        """A toolchain identifier followed by `(` at file scope names a function the header declares (or a macro-free
+        spelling of one). Bodies are skipped: their calls are not declarations."""
+        if tok == "(" and self.toolchain.depth == 0 and self.sys_prev is not None \
+                and _IDENT.fullmatch(self.sys_prev) and self.sys_prev not in KEYWORDS \
+                and self.sys_prev not in _LABELS:
+            self.declared.add(self.sys_prev)
+        self.sys_prev = tok
+
+    def libc_calls(self):
+        """Product calls of a function a toolchain header declares, whether or not clang lowers them inline."""
+        return sorted((name, file, line) for name in self.declared & set(self.libc_sites)
+                      for file, line in self.libc_sites[name])
 
     def charged(self):
         """Watched identifiers the product reaches through toolchain code, at the places it names it."""
@@ -653,7 +674,7 @@ class Collector:
         product = self.identifiers | self.charged() | self.macro_facts() | misuse
         found = [(a, f, n, False) for a, f, n in product]
         found += [(a, f, n, True) for a, f, n in self.gate_identifiers - product]
-        return {
+        document = {
             "pragmas": [{"file": f, "line": n, "text": t} for f, n, t in sorted(self.pragmas)],
             "attributes": [{"name": a, "file": f, "line": n} for a, f, n in sorted(self.attributes)],
             "identifiers": [{"name": a, "file": f, "line": n, "gate": g} for a, f, n, g in sorted(found)],
@@ -661,6 +682,10 @@ class Collector:
             "system_includes": [{"name": a, "file": f, "line": n} for a, f, n in sorted(self.system_includes)],
             "line_directives": [{"name": a, "file": f, "line": n} for a, f, n in sorted(self.line_directives)],
         }
+        calls = self.libc_calls()
+        if calls:
+            document["libc_calls"] = [{"name": a, "file": f, "line": n} for a, f, n in calls]
+        return document
 
 
 def read_relro(nm, path):
