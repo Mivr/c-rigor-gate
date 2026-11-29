@@ -12,14 +12,44 @@ def violation_scope(path, line, pattern_id):
     return "%s:%d-%s" % (path, line, pattern_id)
 
 
-def patch_violations(path_text, patch):
-    """(line number, pattern id) for every forbidden pattern on every added line."""
+def _line_ids(path_text, line_text, line_above):
+    """Pattern ids of one line; `line_above()` gives the line above, asked for only when a secret was hit."""
+    ids = patterns.matching_pattern_ids(path_text, line_text)
+    if any(patterns.is_secret_pattern(pattern_id) for pattern_id in ids):
+        ids = patterns.matching_pattern_ids(path_text, line_text, line_above())
+    return ids
+
+
+def patch_violations(path_text, patch, head_text=lambda: b""):
+    """(line number, pattern id) for every forbidden pattern on every added line.
+
+    A secret's hit is accepted when the test-key marker is on the line directly above it. That line is
+    read from the patch when it was added too, otherwise from `head_text()`, the whole file at head.
+    """
+    added = {number: raw_line.decode("latin-1")  # lossless: every byte becomes one character
+             for number, raw_line in diffparse.added_lines(patch)}
+    head_lines = []
+
+    def line_at(number):
+        if number in added:
+            return added[number]
+        if not head_lines:
+            head_lines.append(head_text().split(b"\n"))
+        lines = head_lines[0]
+        return lines[number - 1].decode("latin-1") if 1 <= number <= len(lines) else ""
+
     found = []
-    for number, raw_line in diffparse.added_lines(patch):
-        line_text = raw_line.decode("latin-1")  # lossless: every byte becomes one character
-        for pattern_id in patterns.matching_pattern_ids(path_text, line_text):
+    for number, line_text in added.items():
+        for pattern_id in _line_ids(path_text, line_text, lambda above=number - 1: line_at(above)):
             found.append((number, pattern_id))
     return found
+
+
+def _head_text(repo, head, entry):
+    """The file `entry` at `head`, as bytes (a submodule entry has no text)."""
+    if entry.new_mode == "160000":
+        return b""
+    return gitrun.run_git(repo, ["cat-file", "blob", head.encode("ascii") + b":" + entry.path])
 
 
 def entry_findings(repo, base, head, entry, approval_set, used, seen):
@@ -33,7 +63,7 @@ def entry_findings(repo, base, head, entry, approval_set, used, seen):
     if patterns.is_binary_artifact_name(text):
         found.append(finding("binary-artifact", path=shown))
     patch = gitrun.patch_for_path(repo, base, head, entry.path)
-    for number, pattern_id in patch_violations(text, patch):
+    for number, pattern_id in patch_violations(text, patch, lambda: _head_text(repo, head, entry)):
         seen.add((shown, number, pattern_id))
         approval = approval_set.covering(approvals.KIND_SUPPRESSION,
                                          violation_scope(shown, number, pattern_id))
@@ -48,9 +78,11 @@ def entry_findings(repo, base, head, entry, approval_set, used, seen):
 def text_violations(path_text, data):
     """(line number, pattern id) for every forbidden pattern on every line of a whole file."""
     found = []
-    for number, raw_line in enumerate(data.split(b"\n"), start=1):
-        for pattern_id in patterns.matching_pattern_ids(path_text, raw_line.decode("latin-1")):
-            found.append((number, pattern_id))
+    lines = [raw_line.decode("latin-1") for raw_line in data.split(b"\n")]
+    for index, line_text in enumerate(lines):
+        above = lines[index - 1] if index > 0 else ""
+        for pattern_id in patterns.matching_pattern_ids(path_text, line_text, above):
+            found.append((index + 1, pattern_id))
     return found
 
 

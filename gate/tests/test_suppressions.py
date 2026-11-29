@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 from rigor_lib import patterns
+from tests import secret_samples
 from tests.helpers import Repo, Signer, TempDirTestCase, read_json, run_rigor
 
 # One red sample per pattern id (text that must be flagged) and green near-misses.
@@ -38,6 +39,8 @@ RED = {
     "fno-sanitize": ["-fno-sanitize=address", "cc -fno-sanitize-recover x.c"],
     "sanitizer-options": ["ASAN_OPTIONS=detect_leaks=0", "UBSAN_OPTIONS=x", "LSAN_OPTIONS=x",
                           "MSAN_OPTIONS=x", "TSAN_OPTIONS=x", "HWASAN_OPTIONS=x"],
+    # The secret patterns (#215): samples made at test time, see tests/secret_samples.py.
+    **secret_samples.RED,
 }
 
 GREEN = [
@@ -51,7 +54,7 @@ GREEN = [
     "[[nodiscard]]", "[[gnu::used]]", "[[clang::fallthrough]]", "int a[2] = {0}; b = a[1]; // ?",
     "what??", "x ?? y", "#linear", "#define LINE 1", "# pragma once", "__LINE__",
     "ASAN_OPT", "int x = 0;", "",
-]
+] + secret_samples.GREEN
 
 
 def scope_of(path, line, pattern_id):
