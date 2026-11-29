@@ -1,0 +1,12 @@
+{
+  "bypass": "OS header included by a module that is not an adapter",
+  "description": "core.c includes <unistd.h>; architecture.toml names no adapter layer (no port edge), so the layering gate reports os-header-outside-adapter (PORT-09).",
+  "fail": {
+    "layering": [
+      "os-header-outside-adapter"
+    ]
+  },
+  "contains": {
+    "layering": "unistd.h"
+  }
+}

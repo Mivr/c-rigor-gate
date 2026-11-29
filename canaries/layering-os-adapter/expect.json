@@ -1,0 +1,1 @@
+{"control": true, "description": "core.c includes <fcntl.h> and is the provider of a port edge (the adapter layer): os-header-outside-adapter must not fire, the product must PASS"}

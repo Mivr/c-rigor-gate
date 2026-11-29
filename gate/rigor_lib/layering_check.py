@@ -6,12 +6,12 @@ module that depends on one is an `undeclared-edge`. Gate-owned trusted modules (
 third-party libraries are outside the contract (the `symbols` gate judges them).
 
 Findings, all errors: `ungoverned-module`, `undeclared-edge`, `upward-edge`, `edge-kind-violation`,
-`contract-stale`. An ungoverned module gets only `ungoverned-module` (its edges cannot be judged).
+`contract-stale`, `os-header-outside-adapter` (`layering_os.py`). An ungoverned module gets only `ungoverned-module` (its edges cannot be judged).
 The facts do not say which defined symbols are functions, so `data` and `port` edges are judged on every
 symbol the target defines: a reference outside the edge's `symbols` list is a violation (fail closed).
 """
 
-from rigor_lib import facts_third_party, layering
+from rigor_lib import facts_third_party, layering, layering_os
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
 from rigor_lib.facts_symbols import exports_of
@@ -108,6 +108,7 @@ def run(facts_by_label, arch, trusted=frozenset(), third=None):
         else:
             layers[label] = layer
     for label in sorted(layers):
+        found.extend(layering_os.module_findings(arch, modules[label], layers[label]))
         for dep in modules[label].deps:
             if dep not in modules:
                 continue

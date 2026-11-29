@@ -64,10 +64,31 @@ When several edges allow one dependency, the most permissive satisfied one wins.
 | `upward-edge` | a dep on a higher layer, declared or not. A layer-to-layer upward edge in the contract is exit 2 at load; an upward edge written between module labels is found here. |
 | `edge-kind-violation` | a `data` or `port` edge whose source references a target symbol outside the edge's list (`symbol`, `unit`), or a `composition` edge from a module not in `[composition]` (`reason = composition-not-permitted`). |
 | `contract-stale` | a module label or glob (layers, testkit, composition, edge endpoints) that matches no module (`entry`, `where`). |
+| `os-header-outside-adapter` | a governed module that is not an adapter includes an OS header (`target`, `unit`, `header`, `file`, `line`, `layer`). See below. |
 
 Exempt: `c_test` targets and `[testkit]` modules as sources of edges (they may depend on anything); the policy's
 `trusted` modules and gate-owned third-party libraries are outside the contract (`symbols` judges them). Only direct
 `deps` are edges; a reference to a symbol of a transitive dep is the `symbols` gate's `undeclared-symbol`.
+
+## OS headers only in adapters (`os-header-outside-adapter`)
+Only an **adapter** module may include an OS header; every other module sees the operating system through port
+interfaces, so a per-OS conformance suite has to pin the adapters alone (PORT-09). An adapter is a module that a
+`port` edge names as its provider: the edge's `to` is the module's label, or the layer that lists it. A contract with
+no `port` edge has no adapter, so no governed module may include an OS header.
+
+The scanner (`cscan.py`) records, per unit, the unit key `system_includes`: every toolchain header that a product file
+(a source or a product header) includes, named relative to the most specific include root (`sys/mman.h`), taken from the
+line markers of `clang -E -dD` (a user `#line` is never believed). Headers that the toolchain itself includes are not
+recorded, and neither are gate-owned or vendored headers. A header is an OS header when it is on the list in
+`layering_os.py` (`unistd.h`, `fcntl.h`, `poll.h`, `pthread.h`, `dirent.h`, `termios.h`, ...) or sits under `sys/`,
+`X11/`, `linux/`, `asm/`, `netinet/`, `arpa/`, `net/` or `android/`. C17 headers (`stdio.h`, `signal.h`, `setjmp.h`, ...)
+are not. Test targets (`c_test`), `[testkit]` modules, trusted modules and ungoverned modules are not judged.
+
+Canaries: `layering-os-header` (core includes `<unistd.h>`, no adapter: fails) and the control `layering-os-adapter`
+(core is the port provider and includes `<fcntl.h>`: passes). Unit tests: `gate/tests/test_layering_os.py`.
+
+Not shown: confinement only. Whether each adapter behaves the same on another OS needs a conformance suite run on that
+OS, and the gate grades one OS today. The list is a list: an OS header it does not name is not caught.
 
 ## Canaries
 `layering-undeclared-edge`, `layering-data-edge-calls`, `layering-ungoverned-module` (each its own `architecture.toml`

@@ -491,6 +491,7 @@ class Collector:
         self.gate_identifiers = set()   # the same facts from the gate's own files (T131)
         self.guards = GuardTracker()
         self.line_directives = set()
+        self.system_includes = set()   # (header name, file, line): a toolchain header a product file includes
         self.stack = []        # files we will return to (flag 1 pushes, flag 2 pops)
         self.current = None    # the file the compiler is really in; None before the first marker
         self.number = 0
@@ -512,6 +513,12 @@ class Collector:
         """The compiler read `path` from the gate's own output tree: another cell than the product's, or a header tree
         the rule named (`--gate-marker`)."""
         return is_gate_path(path, self.gate_markers)
+
+    def root_name(self, path):
+        """`path` relative to the most specific system root that holds it (`sys/types.h`), or None."""
+        norm = os.path.normpath(path)
+        held = [root for root in self.roots if (norm + "/").startswith(root)]
+        return norm[len(max(held, key=len)):] if held else None
 
     def header_name(self, path):
         norm = os.path.normpath(path)
@@ -550,7 +557,12 @@ class Collector:
 
     def entering(self, name):
         """A toolchain header entered inside a product brace (a function body, a struct) puts its
-        text, and whatever product macros made of it, into the product's code."""
+        text, and whatever product macros made of it, into the product's code.
+        A toolchain header that product text includes at any depth is also recorded (`system_includes`)."""
+        if not name.startswith("<") and not self.is_system(self.current) and not self.is_gate(self.current):
+            relative = self.root_name(name)
+            if relative is not None:
+                self.system_includes.add((relative, display_file(self.current), self.number))
         if self.depth > 0 and not name.startswith("<") and self.is_system(name) \
                 and not self.is_system(self.current):
             self.identifiers.add(("#include <%s>" % self.header_name(name),
@@ -646,6 +658,7 @@ class Collector:
             "attributes": [{"name": a, "file": f, "line": n} for a, f, n in sorted(self.attributes)],
             "identifiers": [{"name": a, "file": f, "line": n, "gate": g} for a, f, n, g in sorted(found)],
             "guards": [{"file": f, "line": n, "function": fn} for f, n, fn in sorted(self.guards.calls)],
+            "system_includes": [{"name": a, "file": f, "line": n} for a, f, n in sorted(self.system_includes)],
             "line_directives": [{"name": a, "file": f, "line": n} for a, f, n in sorted(self.line_directives)],
         }
 
