@@ -19,7 +19,7 @@ int in_window(int x, int lo, int hi)
     return x >= lo && x <= hi;
 }
 EOT
-printf '#ifndef WINDOW_KIT_H\n#define WINDOW_KIT_H\n#include "window.h"\n#include "ctest/ctest.h"\n#define CHECK_WINDOW(t, x, want) CHECK_EQ_I64((t), in_window((x), 10, 20), (want))\n#endif\n' > kit/window_kit.h
+printf '#ifndef WINDOW_KIT_H\n#define WINDOW_KIT_H\n#include "window.h"\n#include "ctest/ctest.h"\n#define CHECK_WINDOW(t, x, want) (CHECK_EQ_I64((t), in_window((x), 10, 20), (want)))\n#endif\n' > kit/window_kit.h
 cat > kit/window_test.c <<'EOT'
 #include "window_kit.h"
 
