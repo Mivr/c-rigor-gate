@@ -12,7 +12,7 @@ import os
 import re
 import stat
 
-from rigor_lib import approval_args, approvals, grade_context, grade_policy, grade_tier, jsonio, oracle_bundle, perf_bundle, sim_policy, witness_bundle
+from rigor_lib import approval_args, approvals, baselines, grade_context, grade_policy, grade_tier, jsonio, oracle_bundle, perf_bundle, sim_policy, witness_bundle
 from rigor_lib.errors import InternalError
 from rigor_lib.runner import EXIT_FAIL, EXIT_PASS
 
@@ -28,6 +28,7 @@ APPROVALS_NAME = "approvals"
 WITNESS_NAME = "witness"
 PERF_NAME = "perf"
 ORACLE_NAME = "oracle"
+BASELINES_NAME = "baselines"   # #35: the copies of products/<p>/baselines/*.toml and their history
 # Files beside product.toml that the grade reads; the name is kept so path arithmetic still works.
 PRODUCT_FILES = ("product.toml", "policy.toml", "expected-tests.json", "expected-tests.previous.json",
                  "ram-budget.toml", "architecture.toml", "fuzz-regressions.json", "decoupling.toml",
@@ -40,7 +41,7 @@ SHA_KEYS = ("task_sha256", "product_toml_sha256", "policy_sha256", "expected_tes
             "order_sha256", "buckconfig_sha256", "toolchain_buck_sha256", "llvm_sha256",
             "sysroot_sha256", "buck2_sha256", "witness_sha256", "perf_sha256",
             "fuzz_regressions_sha256", "sim_spec_sha256", "sim_regressions_sha256", "sim_salt_id", "sim_seed_digest", "oracle_sha256", "oracle_policy_sha256", "oracle_normalise_sha256",
-            "oracle_excluded_sha256")
+            "oracle_excluded_sha256", "baselines_sha256")
 COMMIT_KEYS = ("gate_sha", "head", "base", "merge_base")
 INPUT_KEYS = frozenset(SHA_KEYS + COMMIT_KEYS + ("gate_clean", "product", "uncached", "tier"))
 # Absent on purpose in many grades: no approvals bundle, no previous expected-tests file, no witness, no perf bundle,
@@ -48,7 +49,7 @@ INPUT_KEYS = frozenset(SHA_KEYS + COMMIT_KEYS + ("gate_clean", "product", "uncac
 OPTIONAL_KEYS = frozenset({"approvals_sha256", "expected_tests_previous_sha256", "ram_budget_sha256", "witness_sha256",
                            "perf_sha256", "fuzz_regressions_sha256", "sim_spec_sha256", "sim_regressions_sha256",
                            "sim_salt_id", "sim_seed_digest", "oracle_sha256", "oracle_policy_sha256", "oracle_normalise_sha256",
-                           "oracle_excluded_sha256"})
+                           "oracle_excluded_sha256", "baselines_sha256"})
 
 
 # ---------------------------------------------------------------- snapshot (read once, use the copy)
@@ -150,6 +151,10 @@ def snapshot_inputs(args, work):
     hashes["oracle_policy_sha256"] = copies["oracle-policy.toml"]
     hashes["oracle_normalise_sha256"] = copies["oracle-normalise.toml"]
     hashes["oracle_excluded_sha256"] = copies["oracle-excluded.toml"]
+    # #35: the baselines and their git history, copied before any gate runs; `baselines.apply` reads only the copies.
+    baselines_copy = os.path.join(base, BASELINES_NAME)
+    hashes["baselines_sha256"] = baselines.snapshot(product_dir, baselines_copy)
+    args.baselines = baselines_copy if hashes["baselines_sha256"] is not None else None
     hashes["sim_salt_id"] = snapshot_sim_salt(getattr(args, "sim_salt", None),
                                               os.path.join(base, "product", "sim-salt.public"),
                                               os.path.join(base, SIM_SALT_NAME))

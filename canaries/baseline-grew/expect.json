@@ -1,0 +1,9 @@
+{
+  "bypass": "a baseline that grows without a signed approval",
+  "description": "#35: the canary's baselines/structure.toml was committed with util_long only (the seed); a later commit added util_other's function-length and statement-count. The head has both functions, so nothing is new and nothing is stale, but the two entries were not in every committed version of the file and no human-signed ratchet approval covers them: baseline-grew.",
+  "fail": {
+    "structure": [
+      "baseline-grew"
+    ]
+  }
+}
