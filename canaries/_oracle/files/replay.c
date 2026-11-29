@@ -98,8 +98,12 @@ static long number_after(const char *line, const char *key) {
         negative = 1;
         at++;
     }
-    while (*at >= '0' && *at <= '9') {
-        value = value * 10L + (long)(*at - '0');
+    for (;;) {
+        unsigned char digit = (unsigned char)*at;   /* a text byte read as a number (plain-char-arithmetic) */
+        if (digit < (unsigned char)'0' || digit > (unsigned char)'9') {
+            break;
+        }
+        value = value * 10L + (long)(digit - (unsigned char)'0');
         at++;
     }
     return negative ? -value : value;
