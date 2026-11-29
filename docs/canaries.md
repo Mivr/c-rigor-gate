@@ -207,8 +207,8 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `reserved-identifier` | a product library declares `static const int _Count` (underscore and a capital: reserved for the implementation, DCL37-C, UB-08) | `structure`: reserved-identifier | later gates |
 | `identifier-collision` | a product library exports `util_strip_tag` and `util_Strip_tag`, equal when case is ignored | `structure`: identifier-collision | later gates |
 | `reserved-identifier-green` (control) | the library exports `count_tags`, neither reserved nor equal to another external name ignoring case | none: PASS | none |
-| `plain-char-compare` | a product library writes `(int)s[i] >= 0x80` on a `const char *s`: the answer differs between signed and unsigned `char` (PORT-02, STR34-C; the bare `s[i] >= 0x80` is refused by `-Wtautological-constant-out-of-range-compare` first) | `structure`: plain-char-arithmetic | later gates |
-| `plain-char-green` (control) | the same test on a `const uint8_t *s` | none: PASS | none |
+| `plain-char-compare` | a product library writes `(int)s[0] >= 0x80` on a `const char *s` (one byte, no length: a byte buffer followed by an integer would be a parser by its facts and need a fuzz target, #34): the answer differs between signed and unsigned `char` (PORT-02, STR34-C; the bare `s[i] >= 0x80` is refused by `-Wtautological-constant-out-of-range-compare` first) | `structure`: plain-char-arithmetic | later gates |
+| `plain-char-green` (control) | the same test on a `const uint8_t *s` (one byte, no length) | none: PASS | none |
 | `layering-os-header` | core includes `<unistd.h>` and the architecture names no adapter (no `port` edge): only adapters may include OS headers (PORT-09) | `layering`: os-header-outside-adapter | later gates |
 | `layering-os-adapter` (control) | core includes `<fcntl.h>` and is the provider of a `port` edge | none: PASS | none |
 | `guarded-packed` | a product library declares `struct __attribute__((packed)) frame`; no module is listed under `allow_extensions` (T045) | `semantic-suppressions`: guarded-feature | none |
@@ -275,7 +275,7 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 ## Canaries added by T105 (`c_catalog`)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
-| `catalog-ok` (control) | two pots with one shared msgid, one needed `names` override (`Hello` / `hello!`), bg and en, a `c_test` formatting three ids in both languages; the catalog is an L1 module | none: PASS | none |
+| `catalog-ok` (control) | two pots with one shared msgid, one needed `names` override (`Hello` / `hello!`), bg and en, a `c_test` formatting three ids in both languages; the catalog is an L1 module; its formatter writes into a byte buffer of a given size (`char *out, size_t cap`), a parser by its facts since #34, so the product has a `c_fuzz` target for `//i18n:i18n` (`fz/i18n_fuzz.c`, the input is the template) | none: PASS | none |
 | `catalog-empty-bg` | an untranslated phrase in the default language (empty `msgstr`) | `build`: build-failed (`no bg translation`) | semantic-suppressions, symbols, structure, mode-divergence, tests-release, tests-san, mutants |
 | `catalog-extra-msgid` | a `.po` msgid that its `.pot` does not have | `build`: build-failed (`not in cat/a.pot`) | same |
 | `catalog-placeholder` | a translation that drops the source's `{0}` | `build`: build-failed (`bg uses placeholders []`) | same |
@@ -425,3 +425,13 @@ does not fail the pack (its `pin.toml` may then name only what is known; the too
 `regress.patch` selects only the `core_add` hunk (the `util_make_ramp` hunk is not part of the canary). Unit tests
 (`gate/tests/test_hist_canary.py`) also cover an invented hunk (refused), a duplicated hunk, a stale patch (the pack exits 1), a pending canary, a
 named `fix_ref`, and a fix in another repository.
+
+## Canaries added by #34 (where each check applies, from computed facts)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `fuzz-missing-declared-pure` | `//parse:parse` exports `parse_run(const uint8_t *, size_t)`, has no `c_fuzz` target, and the policy declares it `pure`; the F-parser fact makes it a parser anyway | `applicability`: profile-below-floor; `fuzz`: fuzz-missing | none |
+| `ui-profile-dropped` | the `sim-green` product plus `//core:uio`, which links LVGL and has no `profile` key; `[sim] profiles = ["ui"]` and the `c_sim` does not reach uio; the F-ui fact makes it `ui` anyway | `sim`: sim-module-unreached | none |
+| `applicability-pure-green` (control) | the base product with `//core:core` declared `pure`, which its facts confirm: its row holds only the pure techniques (`contains` pins it) | none: PASS | none |
+
+Before #34 the first two graded PASS: the fuzz and sim gates read only the declared profile. The 16 canaries whose tree
+does not compile list `applicability` among their NOT_RUN gates (it needs the structure facts).

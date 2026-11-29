@@ -150,7 +150,9 @@ class Gating(unittest.TestCase):
 
     def test_both_gates_come_after_build_and_before_the_tests(self):
         ids = [gate_id for gate_id, _ in grade_pipeline.GATES]
-        self.assertEqual(ids[ids.index("build") + 1:ids.index("tests-release")], ["structure", "mode-divergence"])
+        # #34: `applicability` reads the structure facts, so it follows them, still before the tests.
+        self.assertEqual(ids[ids.index("build") + 1:ids.index("tests-release")],
+                         ["structure", "mode-divergence", "applicability"])
 
     def test_san_twins(self):
         self.assertEqual(grade_structure.san_twin("root//p:a_facts"), "root//p:a_facts_san")

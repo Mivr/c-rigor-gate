@@ -75,7 +75,7 @@ holds, per gate, id, status, findings count and the sha256 of its canonical find
 hash commits to the findings. `metadata` (gate metadata, paths, unlisted result files) is not
 hashed.
 
-### `sim --results DIR --policy P.toml --facts DIR [--salt FILE] [--salt-id H] [--spec S.toml] [--regressions R.json] [--tier merge|nightly] [--out F]`
+### `sim --results DIR --policy P.toml --facts DIR [--salt FILE] [--salt-id H] [--spec S.toml] [--applicability T.json] [--regressions R.json] [--tier merge|nightly] [--out F]`
 The verdict on the whole-app simulation runs of a product (T2G2, P330 §1.8; run by `rigor grade` as the gate `sim`). It
 recomputes what it can (seeds from the salt and the world hash, the budget from the policy and the tier, what each
 invariant, fault, screen and counter must show from the spec) and trusts nothing the runner says about itself. Findings,

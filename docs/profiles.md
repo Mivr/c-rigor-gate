@@ -2,9 +2,10 @@
 
 A module's **profile** says what kind of code it is; the **level** (L1-L5) says how much of each technique. In v1 a
 level only tunes mutation. Nobody signs a profile or a level: the gate computes a **floor** from facts it already has,
-and a policy may only add. This task is the pure library (`gate/rigor_lib/profiles.py`) and one judge,
-`rigor policy-check` (`gate/rigor_lib/policy_check.py`). **No gate of `rigor grade` uses either yet**, and no product
-policy has a `profile` key yet.
+and a policy may only add. T127 made the pure library (`gate/rigor_lib/profiles.py`) and one judge,
+`rigor policy-check` (`gate/rigor_lib/policy_check.py`). Since #34 `rigor grade` decides where each check applies from
+the same floors: its gate `applicability` writes one table per grade and the gates that used to read a declared profile
+read that table ("The applicability table" below). No product policy has a `profile` key yet.
 
 ## The policy key
 ```toml
@@ -12,15 +13,16 @@ policy has a `profile` key yet.
 level = "L3"
 profile = ["pure", "parser"]     # a list of names; a single string ("pure") is accepted too
 ```
-Every reader of `policy.toml` accepts the key and ignores it (`facts_policy` lists it among the allowed keys; the
-others read only the keys they know), so a gate behaves the same with or without it. Only `policy-check` reads it. A
+Every reader of `policy.toml` accepts the key (`facts_policy` lists it among the allowed keys; the others read only the
+keys they know). `policy-check` and the gate `applicability` read it; `fuzz`, `sim` and the merge tier read it only as an
+addition to the computed profiles, so a declaration can add checks and never remove one. A
 value that is neither a string nor a list of strings, or a list with a duplicate, is exit 2.
 
 ## The profiles
 `pure` (domain rules, containers, encoders: no IO, no threads), `parser` (reads bytes it did not write), `adapter`
 (thin code over a syscall or a third-party library), `concurrent` (shared between threads), `wiring` (composition:
-tables, roots, effect dispatch), `ui` (layout and text), `safety` (failure moves hardware). A module may carry several;
-it then gets the union of their techniques.
+tables, roots, effect dispatch), `ui` (layout and text; computed from a link to the UI toolkit since #34), `safety`
+(failure moves hardware; declared only). A module may carry several; it then gets the union of their techniques.
 
 ## The technique matrix
 `●` gates the verdict, `○` is reported, blank is not run; `L3+` means from that level up. `profiles.MATRIX` is this
@@ -55,14 +57,15 @@ and `cproof_no_ub` for `parser` reports at L3 and gates from L4, nothing below L
 ## The floors (`profiles.profile_floor`)
 `profile_floor(facts, structure=None, prefixes=(), third_labels=())` returns the set of profiles the facts force, or
 `{"pure"}` when no rule applies; `floor_reasons` returns, per profile, the `(rule id, symbol or function)` pairs that
-triggered it. `ui` and `safety` are never floors: they are declared only. A declared `pure` is never required either:
-the floor `pure` only means "nothing forces more".
+triggered it. `safety` is never a floor: it is declared only (no fact says that failure moves hardware yet). A declared
+`pure` is never required either: the floor `pure` only means "nothing forces more".
 
 | Rule | Profile | Triggers |
 |---|---|---|
 | `F-adapter` | `adapter` | an undefined symbol of the syscall and IO table below, an undefined symbol that starts with a reserved prefix of a gate-owned third-party library (`third_party/RESERVED_PREFIXES`), or a dep on such a library (`ALLOWED_LABELS`) |
 | `F-concurrent` | `concurrent` | an undefined `pthread_*`, `thrd_*`, `mtx_*`, `cnd_*` symbol; an `__atomic_*`, `__sync_*` or `__c11_atomic_*` identifier in the semantic facts (the builtins, which leave no symbol) |
 | `F-parser` | `parser` | an exported function (its name is a defined symbol of the module) with a parameter of type pointer to `char`, `unsigned char`/`uint8_t`, `signed char` or `void`, directly followed by an integer parameter |
+| `F-ui` | `ui` | a dep on a gate-owned UI toolkit (`profiles.UI_TOOLKIT_LABELS`: `gate//third_party/lvgl:lvgl`), or an undefined symbol with one of its prefixes (`profiles.UI_TOOLKIT_PREFIXES`: `lv_`, `lvgl_`); #34 |
 | `F-wiring` | `wiring` | writable static data (`data`, `bss` or `tls` section, local or external; the `allow_mutable_data` facts of T089); not in tests and fuzzers |
 
 ### The syscall and IO table (`profiles.SYSCALL_IO_SYMBOLS`)
@@ -91,6 +94,10 @@ pure libc (`memcpy`, `str*`, `malloc`, `snprintf`, `abort`, `__errno_location`),
   functions the module defines and exports; a length-first signature `(size_t, const uint8_t *)`, a struct wrapping the
   buffer, and a callback that receives bytes are missed. Functions defined in headers (`static inline`) are not
   exported, so not seen.
+* **F-ui** knows one toolkit, LVGL, by its label and its symbol prefixes (a unit test checks both against
+  `third_party/ALLOWED_LABELS` and `third_party/RESERVED_PREFIXES`). A module that only includes a wrapper module's header
+  and calls the wrapper is that wrapper's floor, not its own; a UI drawn without the vendored toolkit is not seen. The
+  same link also makes the module an `adapter` (F-adapter), as for every gate-owned library.
 * **F-wiring** counts every writable data object, a `static int counter` in a pure-looking helper included.
   Mutable-data is already an error unless the module's policy has `allow_mutable_data = true` (T089); a module that
   declares it and holds a table is the one `wiring` describes.
@@ -137,3 +144,66 @@ Tests: `gate/tests/test_profiles.py` (matrix cell by cell at every level, the un
 positive and a negative case, the level floor), `gate/tests/test_profiles_check.py` (findings, the policy key in every
 reader, exit codes), and `selftest/profiles.sh` on `selftest/profiles_product/` (facts built on the RE farm; every case
 runs twice with byte-identical results).
+
+## The applicability table (#34)
+`rigor grade` runs the gate `applicability` right after `mode-divergence` (so after `symbols` and `structure`, whose
+facts it reads, and before every gate that reads it). It builds nothing. For every graded module (a product-cell target
+of kind `c_library`, `c_binary` or `c_sim`, whether or not the policy lists it; tests, fuzzers, gate-owned and
+third-party targets have no row) it writes one row of `<work>/applicability.json`:
+
+```json
+{"schema": "applicability/1", "modules": {"//parse:parse": {
+  "kind": "c_library",
+  "facts": [["parser", "F-parser", "parse_run"]],
+  "declared": ["pure"],
+  "profiles": ["parser", "pure"],
+  "techniques": ["cproof_no_ub", "fuzz", "model_or_property", "msan", "mutation_zero_survivors", "perf_class",
+                 "pseudo_tested_zero", "structure_caps", "tests_release_san"]}}}
+```
+
+* `facts`: every `[profile, floor rule, symbol or function]` that `floor_reasons` found; `declared`: the policy's
+  `profile` names; `profiles`: their union, with `pure` when no rule applies. The union holds every forced profile
+  whatever is declared, so a declaration can only add.
+* `techniques`: the techniques of the matrix with a cell for one of the profiles, at any level (the level still says how
+  much of a technique, until levels are removed; this table says where). The two cells whose qualifier is itself a fact
+  count only with that fact (`applicability.CONDITIONAL`): `fuzz` for `adapter` ("if it parses") and for `safety`
+  ("decoders") need `parser`. So `fuzz` is in a row exactly when the F-parser fact holds or `parser` is declared.
+
+Findings of the gate:
+
+| Finding | Severity | Fields |
+|---|---|---|
+| `profile-below-floor` | error | `module`, `profile` (forced and not declared), `floor_rule`, `symbol` (or `function` for F-parser): a declaration that contradicts the facts. A module without a `profile` key declares nothing and is never this finding |
+| `profile-unknown` | error | `module`, `profile` |
+| `structure-missing` | error | `module`: compiled units and no structure facts, so F-parser could not be decided for it |
+| `applies` | info | `module` and the whole row: one per row |
+| `applicability-table` | info | `sha256` of the table file, `modules` |
+
+The verdict's core holds each gate's `findings_sha256`, so the `applies` rows and the file's sha256 bind the table into
+`core`: any changed row changes `core_sha256`. NOT_RUN unless `structure` produced a result (PASS or FAIL: a structure
+finding does not stop it) and the facts were built; then the gates that need the table are NOT_RUN too. `--only` with
+`fuzz`, `sim`, `mutants` or a witness gate also runs `structure` and `applicability`.
+
+The readers, and what each takes from the table:
+
+| Gate | Reads | Before #34 |
+|---|---|---|
+| `fuzz` | every row whose `techniques` hold `fuzz` must be fuzzed (`fuzz-missing`), with the default budget unless the policy sets `fuzz_runs`; the policy's `fuzz = true` and a declared `parser` still add (`fuzz_gate.load_policy`) | only `fuzz = true` and a declared `parser` |
+| `sim` | every row whose `profiles` meet `[sim] profiles` must be in a `c_sim`'s link closure (`sim-module-unreached`); a declared profile still adds (`sim_policy.profile_modules`) | only declared profiles |
+| `mutants`, `mutants-witness` at tier `merge` | the row's `profiles`: a module is deferred only when its level alone defers it (L2) AND the matrix over its profiles does not gate mutation at that level (`grade_tier.merge_deferral`) | the declared profiles alone decided, so declaring `adapter` deferred an L3 module |
+
+`rigor fuzz` and `rigor sim` take the table as `--applicability T.json`; without it (a caller that builds the inputs by
+hand) only the policy's additions count. `rigor grade` always passes the one its gate wrote.
+
+Canaries: `fuzz-missing-declared-pure` (a `(const uint8_t *, size_t)` export, no harness, declared `pure`: `fuzz`
+fuzz-missing and `applicability` profile-below-floor), `ui-profile-dropped` (a module linking LVGL with no `profile`
+key and `[sim] profiles = ["ui"]`: `sim` sim-module-unreached) and the green control `applicability-pure-green` (a pure
+module declared `pure`: its row holds only the pure techniques and the grade passes). Tests: `gate/tests/test_applicability.py`,
+the F-ui cases of `gate/tests/test_profiles.py`, `gate/tests/test_grade_tier.py`, `gate/tests/test_grade_fuzz.py`.
+
+What it still does not show. Facts are only as good as the extractors: a capability reached through an uninstrumented
+library (threads created inside a vendored library, IO behind a function pointer) needs its own fact, and so does an
+actuator port: no extractor finds one yet, so `safety` stays declared only (and therefore can only add). The level
+floors and the level-tuned cells are untouched here; removing levels is a separate change. Every exported
+`(byte pointer, integer)` function is a parser by F-parser, an output buffer with its capacity included
+(over-reporting, the safe direction): such a module must now be fuzzed even when its policy declares otherwise.

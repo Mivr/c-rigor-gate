@@ -1,0 +1,13 @@
+{
+  "bypass": "a UI module whose ui profile is removed from the policy, so that no UI check applies to it",
+  "description": "#34: the sim-green product plus //core:uio, a module that links gate//third_party/lvgl:lvgl (the scene owner of the third-party-lifetime-owner control), with no `profile` key, and a [sim] policy whose `profiles = [\"ui\"]` makes every ui module part of some c_sim's link closure. The c_sim does not reach uio. The applicability table gives uio `ui` from the F-ui fact (and `adapter` from F-adapter), so the sim gate still reports it unreached. Before #34 only a declared `ui` counted and this graded PASS. The sim coverage of `[sim] profiles` is the only check of the gate keyed on `ui` today; the merge-tier mutation of an L2 module is info either way.",
+  "fail": {
+    "sim": [
+      "sim-module-unreached"
+    ]
+  },
+  "contains": {
+    "applicability": "\"module\":\"//core:uio\",\"profiles\":[\"adapter\",\"ui\"]",
+    "sim": "\"module\":\"//core:uio\",\"rule\":\"sim-module-unreached\""
+  }
+}

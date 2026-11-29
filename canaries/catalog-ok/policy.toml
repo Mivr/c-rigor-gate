@@ -50,3 +50,7 @@ exports = ["cv_catalog"]
 [module."//cat:catalog_test"]
 allow = []
 exports = ["main"]
+
+[module."//fz:i18n_fuzz"]
+allow = []
+exports = ["LLVMFuzzerTestOneInput"]

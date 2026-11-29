@@ -14,7 +14,7 @@ PROFILES = ("pure", "parser", "adapter", "concurrent", "wiring", "ui", "safety")
 LEVELS = ("L1", "L2", "L3", "L4", "L5")
 GATE = "gate"
 REPORT = "report"
-FLOORED = ("adapter", "concurrent", "parser", "wiring")    # `pure` is the default, `ui` and `safety` are declared only
+FLOORED = ("adapter", "concurrent", "parser", "ui", "wiring")   # `pure` is the default, `safety` is declared only
 
 # --- the technique matrix of P003 4.1 ---------------------------------------------------------------------------
 # One row per technique, one cell per profile; a blank cell is absent. A cell is "STEP,STEP,..." with STEP = `G` (gates
@@ -81,7 +81,13 @@ RULE_ADAPTER = "F-adapter"
 RULE_CONCURRENT = "F-concurrent"
 RULE_PARSER = "F-parser"
 RULE_WIRING = "F-wiring"
-RULES = {"adapter": RULE_ADAPTER, "concurrent": RULE_CONCURRENT, "parser": RULE_PARSER, "wiring": RULE_WIRING}
+RULE_UI = "F-ui"
+RULES = {"adapter": RULE_ADAPTER, "concurrent": RULE_CONCURRENT, "parser": RULE_PARSER, "ui": RULE_UI,
+         "wiring": RULE_WIRING}
+# F-ui (#34): a dependency on a gate-owned UI toolkit, or an undefined symbol with one of its prefixes. Every label
+# here is one of third_party/ALLOWED_LABELS and every prefix one of third_party/RESERVED_PREFIXES (a unit test checks).
+UI_TOOLKIT_LABELS = frozenset(("gate//third_party/lvgl:lvgl",))
+UI_TOOLKIT_PREFIXES = ("lv_", "lvgl_")
 WRITABLE = ("data", "bss", "tls")
 TEST_KINDS = ("c_test", "c_fuzz")
 
@@ -150,6 +156,12 @@ def _concurrent(facts):
     return sorted(set(found))
 
 
+def _ui(facts):
+    found = [s for s in _undefined(facts) if s.startswith(UI_TOOLKIT_PREFIXES)]
+    found.extend(sorted(d for d in facts.deps if canonical(d) in UI_TOOLKIT_LABELS))
+    return found
+
+
 def _wiring(facts):
     if facts.kind in TEST_KINDS:
         return []
@@ -186,7 +198,7 @@ def floor_reasons(facts, structure=None, prefixes=(), third_labels=frozenset()):
     `third_labels` their canonical labels. Every list is sorted, so the result is deterministic.
     """
     parts = {"adapter": _adapter(facts, prefixes, third_labels), "concurrent": _concurrent(facts),
-             "parser": _parser(facts, structure), "wiring": _wiring(facts)}
+             "parser": _parser(facts, structure), "ui": _ui(facts), "wiring": _wiring(facts)}
     return {profile: [(RULES[profile], detail) for detail in details] for profile, details in parts.items() if details}
 
 

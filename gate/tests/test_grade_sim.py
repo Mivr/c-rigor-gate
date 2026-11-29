@@ -183,7 +183,9 @@ class OnlySelection(unittest.TestCase):
 
     def test_sim_runs_with_the_foundation_and_the_built_tree_only(self):
         chosen = grade_pipeline.selection(["sim"], self.IDS)
-        self.assertEqual(chosen, {"clone", "assemble", "toolchain", "buckfiles", "build", "tests-release", "tests-san", "sim"})
+        # #34: and the applicability table, with the structure facts it is made from.
+        self.assertEqual(chosen, {"clone", "assemble", "toolchain", "buckfiles", "build", "tests-release", "tests-san", "sim",
+                                  "structure", "applicability"})
 
     def test_a_foundation_gate_alone_needs_no_build(self):
         self.assertEqual(grade_pipeline.selection(["buckfiles"], self.IDS), set(grade_pipeline.FOUNDATION))

@@ -75,7 +75,7 @@ the environment, a file or a socket. P330 §1.2 has the full contract; this head
 
 ## The judge: `rigor sim` (T2G2, P330 §1.8)
 
-`rigor sim --results DIR --policy P.toml --facts DIR [--salt FILE] [--salt-id H] [--spec S.toml] [--regressions R.json] [--tier merge|nightly] [--out F]`,
+`rigor sim --results DIR --policy P.toml --facts DIR [--salt FILE] [--salt-id H] [--spec S.toml] [--applicability T.json] [--regressions R.json] [--tier merge|nightly] [--out F]`,
 run by `rigor grade` as the gate `sim` (after `fuzz`; `docs/grade.md`, "Simulation in the pipeline"). Exit 0 PASS, 1 FAIL, 2 on any
 malformed input. The judge recomputes what it can and trusts nothing the runner says about itself:
 
@@ -88,8 +88,9 @@ malformed input. The judge recomputes what it can and trusts nothing the runner 
 * **What the stats must show** (from the spec, `products/<p>/sim.toml`): every `invariants` id with `checked >= min_checked` (else `sim-vacuous`,
   `invariant`, `count`) and `violated == 0` (else `sim-invariant-violated`); every `faults` kind `fired` and `observed` (`fault-not-observed`);
   every `screens` name reached (`sim-vacuous`, `screen`); every `zero_counters` name at 0 (`sim-stats-counter`).
-* **Modules.** Policy modules whose `profile` is one of `[sim] profiles` must be in the link closure (`deps`, transitively) of some `c_sim`
-  facts (`sim-module-unreached`); `stats.unexercised` (the `cov` shard, later) names modules with no executed line (`sim-module-unexercised`).
+* **Modules.** Modules whose profiles meet `[sim] profiles` must be in the link closure (`deps`, transitively) of some `c_sim`
+  facts (`sim-module-unreached`). The profiles are those of the module's row of the applicability table (`--applicability`, #34,
+  docs/profiles.md: computed from the facts, a UI toolkit link makes `ui`), plus any the policy declares; `stats.unexercised` (the `cov` shard, later) names modules with no executed line (`sim-module-unexercised`).
 * **Soak.** At a tier with soak days the soak result (`<id>.soak.json`, "Soak, capacity gauges and the coverage floors" below) needs
   `days >= max(tier days, ceil(2 * bound / rate_per_day))` over every `[soak.capacity.*]` row (`soak-too-short`); each `failures` row is
   `soak-assertion` (`assertion`, `day`); a soak that never evaluated what the spec (I11 to I13) or the capacity rows (I12) require is

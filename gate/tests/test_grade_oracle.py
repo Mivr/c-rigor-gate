@@ -29,7 +29,8 @@ class Registration(unittest.TestCase):
         ids = [gate_id for gate_id, _ in grade_pipeline.GATES]
         self.assertEqual(grade_pipeline.selection(["oracle"], ids),
                          {"clone", "assemble", "toolchain", "buckfiles", "build", "tests-release", "tests-san", "oracle"})
-        self.assertEqual(grade_pipeline.selection(["sim", "oracle"], ids) - grade_pipeline.selection(["oracle"], ids), {"sim"})
+        self.assertEqual(grade_pipeline.selection(["sim", "oracle"], ids) - grade_pipeline.selection(["oracle"], ids),
+                         {"sim", "structure", "applicability"})   # #34: sim reads the applicability table
 
 
 class Snapshot(TempDirTestCase):
