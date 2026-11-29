@@ -407,6 +407,16 @@ the rule reads, and the binaries of `_oracle` and `ram-over-budget` list `gate//
 `hist-selftest`'s fixture history changed with the base, so its `pin.toml` commits and `regress.patch` were regenerated
 (`tools/hist_canary.py make`, then `verify`).
 
+## Canaries added by #320 (a gate header's include guard is the gate's)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `platform-guard-defined` | `//app:app` writes `#define RIGOR_RT_PLATFORM_H` before `#include "rt/platform.h"` (deps `gate//rt:require`): the header is entered and its asserts skipped | `semantic-suppressions`: reserved-macro | none |
+| `platform-asserts-green` (control) | the same binary includes `rt/platform.h` normally | none: PASS | none |
+
+Before #320 `platform-guard-defined` graded PASS: `platform-asserts-missing` sees the header read, and no gate looked at
+the `#define`. The rule covers the guard of every header the gate's header trees export (`rt/require.h`, `rt/conv.h`,
+`ctest/ctest.h`, `ctest/sanlog.h`, `ctest/traps.h`), read from the files; `gate/tests/test_gate_guards.py` holds the rest.
+
 ## Historical canaries (T2G8, P330 section 5)
 A synthetic canary edits a fixture. A **historical canary** re-introduces a *real, already fixed* defect into the *real
 product* at a pinned commit, and the gate must turn red on it. The product at the defect's own commit had no harness
