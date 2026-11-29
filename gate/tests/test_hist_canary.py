@@ -324,7 +324,7 @@ class RunnerPack(Scratch):
         # The pin names the commit before the fix as `base`: the patch is genuine but no longer applies there.
         root = self.pack()
         pin = os.path.join(root, "hist-selftest", "pin.toml")
-        text = Path(pin).read_text().replace("4abdfe203b3448669a12e669befe9bffb233c06f", "4a65ed219e51e255f7bfd8ffa99818e532685352")
+        text = Path(pin).read_text().replace("5501b5338c62b22477c91b311a20c82bdf6fcd39", "352edae61b700ca0dcdecbc49cdace3df13498de")
         Path(pin).write_text(text)
         code, out = self.run_pack(root)
         self.assertEqual(code, 1, out)
