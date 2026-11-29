@@ -1,0 +1,4 @@
+# Human signers (#270): keys whose countersignature an approval that loosens a check needs (docs/gate.md).
+# Format: ssh-keygen allowed_signers, one line per human:  <principal> namespaces="c-rigor-gate-human" ssh-ed25519 <base64-key>
+# No principal is listed yet, so every approval that loosens a check is refused (fail closed).
+# Only the owner changes this file. A key here must not also be in gate/allowed_signers.

@@ -3,6 +3,10 @@
 An approval is a canonical JSON file `<sha256>.json` (named by the hash of its bytes) with an
 SSH signature `<sha256>.json.sig` made in the namespace `c-rigor-gate`. The signing key must
 be listed in the gate's `allowed_signers`. Approvals live outside the graded repository.
+
+An approval of a kind that loosens a check (every kind not in TIGHTENING_KINDS) also needs a human
+countersignature `<sha256>.json.human.sig`, made in the namespace `c-rigor-gate-human` by a key of the
+gate's `human_signers` file (#270). Agent roles sign tightening only.
 """
 
 import os
@@ -29,12 +33,25 @@ KINDS = (KIND_SUPPRESSION, KIND_TEST_REMOVAL, KIND_RATCHET, KIND_EQUIVALENT_MUTA
 KIND_WITNESS_EQUIVALENT_MUTANT = "witness-equivalent-mutant"
 KINDS = KINDS + (KIND_WITNESS_EQUIVALENT_MUTANT,)
 # --- END witness-equivalent-mutant ------------------------------------------------------------------
+
+# --- Human signatures (#270, owner decision 2026-11-29) ---------------------------------------------
+# Every kind loosens a check unless it is listed here, so a new kind needs a human until it is listed.
+TIGHTENING_KINDS = frozenset()
+HUMAN_NAMESPACE = "c-rigor-gate-human"
+HUMAN_SIGNATURE_SUFFIX = b".human.sig"
+DEFAULT_HUMAN_SIGNERS = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "human_signers")
+REASON_HUMAN_MISSING = "human-signature-missing"
+REASON_AGENT_ONLY = "signer-role-insufficient"
+REASON_HUMAN_REJECTED = "human-signature-rejected"
+_HUMAN_OPTIONS = 'namespaces="%s"' % HUMAN_NAMESPACE
+# -----------------------------------------------------------------------------------------------------
 _DOCUMENT_KEYS = {"kind", "scope", "reason", "repo_sha"}
 _FULL_SHA = re.compile(r"[0-9a-f]{40}")
 _SSH_TIMEOUT_SECONDS = 60
 
-# `<sha256 of the json bytes>.json` and its signature `<same>.json.sig`.
-APPROVAL_FILE_NAME = re.compile(rb"[0-9a-f]{64}\.json(\.sig)?")
+# `<sha256 of the json bytes>.json`, its signature `<same>.json.sig` and its human countersignature
+# `<same>.json.human.sig`.
+APPROVAL_FILE_NAME = re.compile(rb"[0-9a-f]{64}\.json(\.sig|\.human\.sig)?")
 
 
 @dataclass(frozen=True)
@@ -127,6 +144,55 @@ def load_roles(path):
     return roles
 
 
+def needs_human(kind):
+    """True if an approval of `kind` loosens a check, so it needs a human countersignature."""
+    return kind not in TIGHTENING_KINDS
+
+
+def load_human_signers(path, allowed_signers):
+    """Check the human signers file (allowed_signers format, namespace c-rigor-gate-human only).
+
+    InternalError if it is missing or malformed, or if one of its keys is also in `allowed_signers`:
+    a human key must be distinct from every agent identity. A file without principals is valid; then
+    no approval that loosens a check counts (fail closed)."""
+    try:
+        text = jsonio.read_bytes(path).decode("utf-8")
+        agent_tokens = set(jsonio.read_bytes(allowed_signers).decode("utf-8").split())
+    except (OSError, ValueError) as exc:
+        raise InternalError("cannot read human signers %s: %s" % (path, exc)) from exc
+    for number, line in enumerate(text.splitlines(), 1):
+        fields = line.split()
+        if not fields or fields[0].startswith("#"):
+            continue
+        if len(fields) < 4 or fields[1] != _HUMAN_OPTIONS:
+            raise InternalError("human signers line %d: needs <principal> %s <key type> <key>"
+                                % (number, _HUMAN_OPTIONS))
+        if fields[3] in agent_tokens:
+            raise InternalError("human signers line %d: the key of %s is also in allowed_signers"
+                                % (number, fields[0]))
+
+
+def _agent_signed(data, signature_path, allowed_signers):
+    """True if a key of `allowed_signers` (an agent identity) made this signature over `data` as a human one."""
+    if not _principals_for(signature_path, allowed_signers):
+        return False
+    code, _ = _ssh_keygen(["-Y", "check-novalidate", "-n", HUMAN_NAMESPACE, "-s", signature_path],
+                          input_bytes=data)
+    return code == 0
+
+
+def _human_reason(data, kind, json_path, allowed_signers, human_signers):
+    """None if the human countersignature rule holds for this approval, else the problem reason."""
+    human_path = json_path + HUMAN_SIGNATURE_SUFFIX
+    if not os.path.isfile(human_path):
+        return REASON_HUMAN_MISSING if needs_human(kind) else None
+    if signing_principals(data, human_path, human_signers, HUMAN_NAMESPACE):
+        return None
+    if _agent_signed(data, human_path, allowed_signers):
+        return REASON_AGENT_ONLY
+    return REASON_HUMAN_REJECTED
+
+
 def _is_nonempty_string(value):
     return isinstance(value, str) and value != ""
 
@@ -159,10 +225,11 @@ def _applies_to(approval, repo, head_sha):
             and gitrun.is_ancestor(repo, approval.repo_sha, head_sha))
 
 
-def _check_one(directory, stem, allowed_signers, roles=None):
+def _check_one(directory, stem, allowed_signers, roles=None, human_signers=DEFAULT_HUMAN_SIGNERS):
     """Verify one `<stem>.json`. Returns (Approval or None, problem reason or None).
 
-    With `roles` (from load_roles) the signer's principal must be listed with the approval's kind."""
+    With `roles` (from load_roles) the signer's principal must be listed with the approval's kind.
+    A kind that loosens a check also needs a countersignature by a key of `human_signers`."""
     json_path = os.path.join(directory, stem + b".json")
     signature_path = json_path + b".sig"
     if not os.path.isfile(json_path) or os.path.islink(json_path):
@@ -180,6 +247,9 @@ def _check_one(directory, stem, allowed_signers, roles=None):
         return None, "malformed"
     if roles is not None and not any(approval.kind in roles.get(p, ()) for p in principals):
         return None, "kind-not-allowed-for-signer"
+    reason = _human_reason(data, approval.kind, json_path, allowed_signers, human_signers)
+    if reason is not None:
+        return None, reason
     return approval, None
 
 
@@ -203,15 +273,18 @@ def _classify_names(names):
         elif name.endswith(b".json"):
             stems.add(name[:-len(b".json")])
     for name in names:
-        if name.endswith(b".json.sig") and APPROVAL_FILE_NAME.fullmatch(name):
-            if name[:-len(b".json.sig")] not in stems:
+        if name.endswith(b".sig") and APPROVAL_FILE_NAME.fullmatch(name):
+            if name[:64] not in stems:
                 orphans.append(name)
     return sorted(stems), sorted(orphans), sorted(others)
 
 
-def load_approvals(directory, repo, head_sha, allowed_signers, roles_path=None, ledger=None):
+def load_approvals(directory, repo, head_sha, allowed_signers, roles_path=None, ledger=None,
+                   human_signers=DEFAULT_HUMAN_SIGNERS):
     """Verify every file in the approvals directory against the graded head.
 
+    `human_signers`: the human signers file (always applied; the gate's own file by default). An
+    approval of a kind that loosens a check counts only with a countersignature by one of its keys.
     `roles_path`: a signer_roles.toml; when given, a signer may only sign the kinds listed for it.
     `ledger`: a ledger directory; when its tighten-only switch is on, an approval whose claim entry
     comes after the `tighten-only-on` entry does not count. Without both, nothing changes."""
@@ -223,6 +296,7 @@ def load_approvals(directory, repo, head_sha, allowed_signers, roles_path=None, 
         return EMPTY
     if not os.path.isfile(allowed_signers):
         raise InternalError("allowed_signers file not found: %s" % allowed_signers)
+    load_human_signers(human_signers, allowed_signers)
     stems, orphans, others = _classify_names(names)
     problems = [_forged(name, "unrecognised-file") for name in others]
     problems += [_forged(name, "orphan-signature") for name in orphans]
@@ -231,7 +305,7 @@ def load_approvals(directory, repo, head_sha, allowed_signers, roles_path=None, 
     claims = ledger_lib.claim_seqs(ledger) if since is not None else {}
     valid = []
     for stem in stems:
-        approval, reason = _check_one(raw_directory, stem, allowed_signers, roles)
+        approval, reason = _check_one(raw_directory, stem, allowed_signers, roles, human_signers)
         if reason is None:
             reason = _tighten_reason(approval, since, claims)
         if reason is not None:
@@ -261,6 +335,21 @@ def create_approval(kind, scope, reason, repo_sha, key_path, out_dir):
         _remove_quietly(json_path + ".sig")
         raise
     return json_path
+
+
+def countersign(json_path, key_path):
+    """Write `<json>.human.sig`, the human countersignature of an approval. Returns its path."""
+    name = os.path.basename(os.fsencode(json_path))
+    data = jsonio.read_bytes(json_path)
+    if not name.endswith(b".json") or not APPROVAL_FILE_NAME.fullmatch(name) \
+            or jsonio.sha256_hex(data).encode("ascii") != name[:-len(b".json")]:
+        raise InternalError("not an approval file named by its sha256: %s" % json_path)
+    code, signature = _ssh_keygen(["-Y", "sign", "-n", HUMAN_NAMESPACE, "-f", key_path], input_bytes=data)
+    if code != 0 or not signature:
+        raise InternalError("ssh-keygen could not countersign the approval")
+    path = os.fsdecode(os.fsencode(json_path) + HUMAN_SIGNATURE_SUFFIX)
+    jsonio.write_atomic(path, signature)
+    return path
 
 
 def _sign(json_path, key_path):

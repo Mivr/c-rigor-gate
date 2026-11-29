@@ -5,7 +5,7 @@ from pathlib import Path
 
 from rigor_lib import patterns
 from tests import secret_samples
-from tests.helpers import Repo, Signer, TempDirTestCase, read_json, run_rigor
+from tests.helpers import HumanSigner, Repo, Signer, TempDirTestCase, read_json, run_rigor
 
 # One red sample per pattern id (text that must be flagged) and green near-misses.
 RED = {
@@ -344,6 +344,8 @@ class SuppressionApprovalTests(SuppressionCase):
         super().setUp()
         self.signer = Signer(self.tmp / "keys")
         self.allowed = self.signer.write_allowed_signers(self.tmp / "allowed_signers")
+        self.human = HumanSigner(self.tmp / "human")  # #270: the approval kinds loosen a check
+        self.humans = self.human.write_human_signers(self.tmp / "human_signers")
         self.dir = self.sub("approvals")
         self.repo.write("src/a.c", "int a; // NOLINT\nint b;\nint c;\nint d;\nint e;\nint f;\n")
         self.head = self.repo.commit("work")
@@ -353,9 +355,11 @@ class SuppressionApprovalTests(SuppressionCase):
                              "--repo-sha", repo_sha or self.base, "--key",
                              (signer or self.signer).key, "--out", self.dir])
         self.assertExit(outcome, 0)
+        self.human.countersign(outcome.stdout.strip())
 
     def grade_with_approvals(self):
-        return self.grade(["--approvals", self.dir, "--allowed-signers", self.allowed],
+        return self.grade(["--approvals", self.dir, "--allowed-signers", self.allowed,
+                           "--human-signers", self.humans],
                           head=self.head)
 
     def test_without_approvals_it_fails(self):
@@ -526,11 +530,14 @@ class TreeScanTests(SuppressionCase):
                              scope_of("src/a.c", 2, "nolint"), "--reason", "ok",
                              "--repo-sha", self.base, "--key", signer.key, "--out", approvals_dir])
         self.assertExit(outcome, 0)
+        human = HumanSigner(self.tmp / "human")
+        human.countersign(outcome.stdout.strip())
         from argparse import Namespace
         from rigor_lib import grade_tree, suppressions
         entries = [e for e in grade_tree.list_tree(str(self.repo.root), head)
                    if e.path == b"src/a.c"]
         result = suppressions.run(Namespace(repo=str(self.repo.root), base=graded_base, head=head,
-                                            approvals=approvals_dir, allowed_signers=allowed), entries)
+                                            approvals=approvals_dir, allowed_signers=allowed,
+                                            human_signers=human.write_human_signers(self.tmp / "humans")), entries)
         self.assertEqual(result.findings, [])
         self.assertEqual(len(result.metadata["approvals_used"]), 1)

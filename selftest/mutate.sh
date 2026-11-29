@@ -1030,7 +1030,9 @@ PY
   echo "    $case -> $(rules)"
 done
 
-begin "equivalent-mutant approvals: unsigned survivor fails, signed approval of its id passes, other ids do not"
+# #270: an equivalent mutant loosens a check, so the approval also needs a countersignature by a key of the human
+# signers file. Both keys are throwaway keys made here: `orchestrator` is the agent role, `owner` the human.
+begin "equivalent-mutant approvals: unsigned survivor fails, agent-only approval fails human-signature-missing, countersigned approval of its id passes, other ids do not"
 mkdir -p "$out/only_equiv"; cp "$RES/equiv.json" "$out/only_equiv/"
 printf '[module."%s:equiv_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_equiv"
@@ -1038,20 +1040,28 @@ gate "$out/only_equiv"
 id="$(json '[f["id"] for f in r["findings"] if f["rule"] == "survived-mutant"][0]')"
 old_line="$(json '[f["line"] for f in r["findings"] if f["rule"] == "survived-mutant"][0]')"
 [ "$(json 'len([f for f in r["findings"] if f["rule"] == "survived-mutant"])')" = 1 ] || fail "$CUR: expected one survivor" "$out/gate.log"
-ssh-keygen -q -t ed25519 -N "" -C owner -f "$out/key" >/dev/null || fail "$CUR: ssh-keygen"
-printf 'owner namespaces="c-rigor-gate" %s\n' "$(cat "$out/key.pub")" > "$out/allowed_signers"
+ssh-keygen -q -t ed25519 -N "" -C orchestrator -f "$out/key" >/dev/null || fail "$CUR: ssh-keygen"
+ssh-keygen -q -t ed25519 -N "" -C owner -f "$out/human_key" >/dev/null || fail "$CUR: ssh-keygen"
+printf 'orchestrator namespaces="c-rigor-gate" %s\n' "$(cat "$out/key.pub")" > "$out/allowed_signers"
+printf 'owner namespaces="c-rigor-gate-human" %s\n' "$(cat "$out/human_key.pub")" > "$out/human_signers"
 head_sha="$(git rev-parse HEAD)"
 mkdir -p "$out/approvals" "$out/approvals_wrong"
-"${RIGOR[@]}" approve --kind equivalent-mutant --scope "$id" --reason "n <= 0 and n < 0 agree at 0" \
-  --repo-sha "$head_sha" --key "$out/key" --out "$out/approvals" >/dev/null || fail "$CUR: approve"
-"${RIGOR[@]}" approve --kind equivalent-mutant --scope "0000000000000000" --reason "wrong id" \
-  --repo-sha "$head_sha" --key "$out/key" --out "$out/approvals_wrong" >/dev/null || fail "$CUR: approve"
-AP=(--allowed-signers "$out/allowed_signers" --repo . --head "$head_sha")
+approval="$("${RIGOR[@]}" approve --kind equivalent-mutant --scope "$id" --reason "n <= 0 and n < 0 agree at 0" \
+  --repo-sha "$head_sha" --key "$out/key" --out "$out/approvals")" || fail "$CUR: approve"
+wrong="$("${RIGOR[@]}" approve --kind equivalent-mutant --scope "0000000000000000" --reason "wrong id" \
+  --repo-sha "$head_sha" --key "$out/key" --out "$out/approvals_wrong")" || fail "$CUR: approve"
+AP=(--allowed-signers "$out/allowed_signers" --human-signers "$out/human_signers" --repo . --head "$head_sha")
 gate "$out/only_equiv" --approvals "$out/approvals" "${AP[@]}"
-[ "$GATE_CODE" = 0 ] || fail "$CUR: a signed approval of the id did not pass (exit $GATE_CODE)" "$out/gate.log"
+[ "$GATE_CODE" = 1 ] || fail "$CUR: an approval signed only by the agent role passed (exit $GATE_CODE)" "$out/gate.log"
+[ "$(json 'sorted(f["reason"] for f in r["findings"] if f["rule"] == "forged-approval")')" = "['human-signature-missing']" ] ||
+  fail "$CUR: the agent-only approval did not fail human-signature-missing" "$out/gate.log"
+"${RIGOR[@]}" countersign --approval "$approval" --key "$out/human_key" >/dev/null || fail "$CUR: countersign"
+"${RIGOR[@]}" countersign --approval "$wrong" --key "$out/human_key" >/dev/null || fail "$CUR: countersign"
+gate "$out/only_equiv" --approvals "$out/approvals" "${AP[@]}"
+[ "$GATE_CODE" = 0 ] || fail "$CUR: a countersigned approval of the id did not pass (exit $GATE_CODE)" "$out/gate.log"
 gate "$out/only_equiv" --approvals "$out/approvals_wrong" "${AP[@]}"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: an approval of another id passed" "$out/gate.log"
-echo "    survivor $id: fails alone, passes with its signed approval, fails with another id's"
+echo "    survivor $id: fails alone, fails with an agent-only approval, passes countersigned, fails with another id's"
 
 begin "mutant ids do not depend on line numbers (a comment line is inserted at the top of equiv.c)"
 sed -i '1i /* an unrelated first line */' "$scratch/m/equiv.c"

@@ -8,7 +8,7 @@ from unittest import mock
 
 from rigor_lib import approvals
 from rigor_lib.errors import InternalError
-from tests.helpers import Repo, Signer, TempDirTestCase, run_rigor
+from tests.helpers import HumanSigner, Repo, Signer, TempDirTestCase, run_rigor
 
 SCOPE = "src/a.c:3-nolint"
 
@@ -28,20 +28,26 @@ class ApprovalCase(TempDirTestCase):
         self.head = self.repo.commit("second")
         self.signer = Signer(self.tmp / "keys")
         self.allowed = self.signer.write_allowed_signers(self.tmp / "allowed_signers")
+        self.human = HumanSigner(self.tmp / "human")  # #270: every kind loosens a check
+        self.humans = self.human.write_human_signers(self.tmp / "human_signers")
         self.dir = self.sub("approvals")
 
     def make(self, kind="suppression", scope=SCOPE, reason="because", repo_sha=None,
-             signer=None, allowed_out=None):
+             signer=None, allowed_out=None, human=True):
+        """`rigor approve`; an approval written to the approvals directory is countersigned by the human."""
         signer = signer or self.signer
         outcome = run_rigor(["approve", "--kind", kind, "--scope", scope, "--reason", reason,
                              "--repo-sha", repo_sha or self.first, "--key", signer.key,
                              "--out", allowed_out or self.dir])
         self.assertExit(outcome, 0)
-        return Path(outcome.stdout.strip())
+        path = Path(outcome.stdout.strip())
+        if human and allowed_out is None:
+            self.human.countersign(path)
+        return path
 
     def load(self, repo_sha_head=None, allowed=None):
         return approvals.load_approvals(self.dir, self.repo.root, repo_sha_head or self.head,
-                                        allowed or self.allowed)
+                                        allowed or self.allowed, human_signers=self.humans)
 
     def put_raw(self, data, sign_with=None, namespace=None, stem=None, sign=True):
         """Write arbitrary bytes as an approval, optionally signed, named by their hash."""
@@ -205,7 +211,7 @@ class ApprovalForgedTests(ApprovalCase):
         self.assertEqual(self.reasons(self.load()), ["name-mismatch"])
 
     def test_tampered_content_renamed_to_its_own_hash(self):
-        path = self.make()
+        path = self.make(human=False)
         sig = Path(str(path) + ".sig")
         doc = json.loads(path.read_text())
         doc["scope"] = "other:1-nolint"
@@ -229,7 +235,7 @@ class ApprovalForgedTests(ApprovalCase):
         self.assertEqual(self.reasons(self.load()), ["signature-rejected"])
 
     def test_signature_without_approval(self):
-        path = self.make()
+        path = self.make(human=False)
         path.unlink()
         self.assertEqual(self.reasons(self.load()), ["orphan-signature"])
 
