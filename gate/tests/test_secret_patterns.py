@@ -4,7 +4,7 @@ from argparse import Namespace
 
 from rigor_lib import grade_tree, patterns, suppressions
 from tests import secret_samples
-from tests.helpers import Signer, run_rigor
+from tests.helpers import HumanSigner, Signer, run_rigor
 from tests.test_suppressions import SuppressionCase, scope_of
 
 MARKER = patterns.TEST_KEY_MARKER
@@ -191,7 +191,10 @@ class SecretApprovalTests(SuppressionCase):
                              scope_of("conf/app.ini", 2, "password-assignment"), "--reason", "ok",
                              "--repo-sha", self.base, "--key", signer.key, "--out", approvals_dir])
         self.assertExit(outcome, 0)
-        outcome, result = self.grade(["--approvals", approvals_dir, "--allowed-signers", allowed], head=head)
+        human = HumanSigner(self.tmp / "human")  # #270: a suppression loosens a check
+        human.countersign(outcome.stdout.strip())
+        outcome, result = self.grade(["--approvals", approvals_dir, "--allowed-signers", allowed,
+                                      "--human-signers", human.write_human_signers(self.tmp / "humans")], head=head)
         self.assertExit(outcome, 0)
         self.assertEqual(result["findings"], [])
         self.assertEqual(len(result["metadata"]["approvals_used"]), 1)

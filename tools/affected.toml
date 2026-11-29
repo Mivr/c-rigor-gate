@@ -159,6 +159,10 @@ selftests = ["grade", "canaries"]
 [[rule]]
 glob = "gate/allowed_signers"
 selftests = ["grade", "canaries"]
+# #270: the human signers file; every gate that reads approvals reads it (the mutate selftest signs with it).
+[[rule]]
+glob = "gate/human_signers"
+selftests = ["grade", "canaries", "mutate"]
 [[rule]]
 glob = "gate/tools/**"
 selftests = ["grade", "canaries"]

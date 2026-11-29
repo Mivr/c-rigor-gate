@@ -134,3 +134,30 @@ class Signer:
         subprocess.run(["ssh-keygen", "-Y", "sign", "-q", "-n", namespace or self.NAMESPACE,
                         "-f", str(self.key), str(data_path)], check=True, capture_output=True)
         return Path(str(data_path) + ".sig")
+
+
+class HumanSigner(Signer):
+    """A throwaway human key (#270), made at test time, plus a human_signers file that lists it."""
+
+    NAMESPACE = "c-rigor-gate-human"
+
+    def __init__(self, directory, name="human", principal="human", namespaces=None):
+        super().__init__(directory, name, principal, namespaces)
+
+    def write_human_signers(self, path, extra_lines=()):
+        return self.write_allowed_signers(path, extra_lines)
+
+    def countersign(self, json_path, namespace=None):
+        """Write `<json_path>.human.sig`, this key's signature over the approval bytes."""
+        out = Path(str(json_path) + ".human.sig")
+        done = subprocess.run(["ssh-keygen", "-Y", "sign", "-q", "-n", namespace or self.NAMESPACE,
+                               "-f", str(self.key)], input=Path(json_path).read_bytes(),
+                              check=True, capture_output=True)
+        out.write_bytes(done.stdout)
+        return out
+
+    def countersign_all(self, directory):
+        """Countersign every `<sha256>.json` in `directory` that has no countersignature yet."""
+        for path in sorted(Path(directory).glob("*.json")):
+            if not Path(str(path) + ".human.sig").exists():
+                self.countersign(path)

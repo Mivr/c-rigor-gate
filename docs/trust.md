@@ -1,6 +1,7 @@
 # Trust without a human in the loop (P003 section 10, as built by T132)
 
-No human approves anything. P003 section 10 replaces "one trusted signer" with: a check where a program can decide;
+One exception comes first: since #270 an approval that loosens a check needs a human countersignature (below,
+"Human signatures"). Otherwise no human approves anything. P003 section 10 replaces "one trusted signer" with: a check where a program can decide;
 otherwise a **claim** signed by a separate identity, limited by kind and by a debt cap, open to refutation, and
 recorded in an append-only ledger that every verdict will bind. T132 builds the mechanisms as a **library with a
 command-line surface**. No existing gate calls them: nothing changes in any grade.
@@ -12,6 +13,13 @@ command-line surface**. No existing gate calls them: nothing changes in any grad
 given to `load_approvals` (`--signer-roles`), an approval counts only if the signer's principal is listed with its
 kind, else `forged-approval` / `kind-not-allowed-for-signer`. A principal not listed signs nothing. The shipped file
 gives `orchestrator` every kind that exists today. Details: `docs/gate.md`.
+
+### Human signatures (#270, built and wired)
+Unlike the rest of this page, this rule is on in every gate that reads approvals. An approval of a kind that loosens a
+check (every kind today) counts only with a countersignature `<sha256>.json.human.sig` in the namespace
+`c-rigor-gate-human` by a key of `gate/human_signers`, a file apart from `allowed_signers` and `signer_roles.toml`. The
+agent roles sign tightening only. The shipped file lists no key, so every such approval fails closed until the owner
+adds his. Reasons and the owner's steps: `docs/gate.md`, "Human signatures".
 
 ### The ledger (`gate/rigor_lib/ledger.py`)
 A directory of `NNNNNN.jsonl` files (at most 1000 entries each) forming one hash chain. An entry is canonical JSON:
