@@ -499,8 +499,11 @@ an internal error (exit 2), and in a FAIL it is just `null`.
 from the copies (`allowed_signers_sha256`, `order_sha256`; the keys and their meaning are unchanged). `args.allowed_signers`
 and `args.order_file` point at the copies: every step that loads approvals (suppressions, tests, mutants, witness),
 the unused-approval report and the verdict's gate order read only those. A file that cannot be copied is an internal
-error (exit 2) before `clone`. `verdict.metadata.order_file` is now the snapshot path. Standalone `rigor approvals`,
-`tests`, `mutants`, `suppressions` and `verify` still read `gate/allowed_signers` (or `--allowed-signers`) directly.
+error (exit 2) before `clone`. `verdict.metadata.order_file` is now the snapshot path. `gate/human_signers` (#270) is
+copied the same way to `<work>/inputs/human_signers` and every step that loads approvals reads only that copy; it has
+no verdict key of its own (`gate_sha` and `gate_clean` bind it). Standalone `rigor approvals`,
+`tests`, `mutants`, `suppressions` and `verify` still read `gate/allowed_signers` (or `--allowed-signers`) directly,
+and the gates among them `gate/human_signers` (or `--human-signers`).
 
 **Dirty gate.** Tracked files of the gate checkout that differ from `HEAD` make `rigor grade` exit 2. With
 `--allow-dirty-gate` it grades, records `gate_clean = false`, never signs the verdict, and `rigor verify` rejects it.

@@ -153,10 +153,12 @@ is empty, so a kind added later needs a human until it is listed there. Agent ro
 
 The file has the `allowed_signers` format, one human per line, `<principal> namespaces="c-rigor-gate-human" ssh-ed25519
 <base64 key>`, and `#` comment lines. `--human-signers FILE` (accepted wherever `--approvals` is) defaults to
-`gate/human_signers`; `rigor grade` has no such flag and always reads the gate's own file, which `gate_sha` and
-`gate_clean` bind. The shipped file lists **no principal yet**, so until the owner adds his key every approval that
-loosens a check fails closed. The file is read only when the approvals directory is non-empty; it is exit 2 if it is
-missing, if a line has another form or another namespace, or if one of its keys is also in `allowed_signers` (a human
+`gate/human_signers`; `rigor grade` has no such flag and always reads the gate's own file: it copies it to
+`<work>/inputs/human_signers` before any gate runs, like `allowed_signers` (T071, docs/grade.md), and every step that
+loads approvals reads only the copy. `gate_sha` and `gate_clean` bind its content; the verdict has no key of its own
+for it. The shipped file lists **no principal yet**, so until the owner adds his key every approval that
+loosens a check fails closed. A standalone gate reads the file only when the approvals directory is non-empty
+(`rigor grade` always copies it); it is exit 2 if it is missing, if a line has another form or another namespace, or if one of its keys is also in `allowed_signers` (a human
 key is distinct from every agent identity).
 
 An approval that passed every check above is still a `forged-approval` finding when:
@@ -175,8 +177,13 @@ that the approval was right.
 `ssh-ed25519 AAAA... comment`), append one line to `gate/human_signers`:
 `printf 'owner namespaces="c-rigor-gate-human" %s\n' "$(cut -d' ' -f1,2 ~/.ssh/id_ed25519.pub)" >> gate/human_signers`.
 The key must not also be in `gate/allowed_signers`. Countersign an approval with
-`gate/rigor countersign --approval DIR/<sha256>.json --key ~/.ssh/id_ed25519`, or directly with
-`ssh-keygen -Y sign -n c-rigor-gate-human -f ~/.ssh/id_ed25519 < DIR/<sha256>.json > DIR/<sha256>.json.human.sig`.
+`gate/rigor countersign --approval DIR/<sha256>.json --key ~/.ssh/id_ed25519`; for a key with a passphrase it asks for
+the passphrase on the terminal (it does not use `ssh-agent`). The plain form
+`ssh-keygen -Y sign -n c-rigor-gate-human -f ~/.ssh/id_ed25519 < DIR/<sha256>.json > DIR/<sha256>.json.human.sig`
+works only with a key without a passphrase or one loaded in `ssh-agent`: ssh-keygen reads the approval from standard
+input, so it cannot ask, fails, and leaves an empty `.human.sig` (which then counts as `human-signature-rejected`).
+Never sign with the approval as a file argument: ssh-keygen would write `<sha256>.json.sig` and replace the agent's
+signature.
 
 ### Signer roles (`gate/signer_roles.toml`, T132)
 `[principal.<name>] kinds = [...]` lists the approval kinds a signer may sign; the name is the principal of
