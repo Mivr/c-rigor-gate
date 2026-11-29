@@ -22,6 +22,13 @@ def scan(text, roots=(ROOT,), vendor=()):
     return collector.result()
 
 
+def buck_out(base, name):
+    """A Buck2 output path for `name` (relative, as an action is given it), with its directory made below `base`."""
+    out = "buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/" + name
+    os.makedirs(os.path.join(str(base), os.path.dirname(out)), exist_ok=True)
+    return out
+
+
 def mark(path, line=1, flags=""):
     return '# %d "%s"%s\n' % (line, path, flags)
 
@@ -207,12 +214,13 @@ class ScanCase(TempDirTestCase):
         nm.chmod(nm.stat().st_mode | stat.S_IXUSR)
         outputs = []
         for index in range(2):
-            out = self.tmp / ("f%d.json" % index)
+            out = buck_out(self.tmp, "f%d.json" % index)   # as Buck2 gives it: relative to the working directory
             argv = [sys.executable, "-I", "-B", str(GATE_DIR / "rigor_lib" / "cscan.py"),
                     "--label", "//p:a", "--kind", "c_library", "--dep", "//q:b", "--dep", "//q:b",
                     "--nm", str(nm), "--system-root", ROOT, "--unit", "a.c.o", str(pre), str(obj),
-                    "--out", str(out)]
-            done = subprocess.run(argv, capture_output=True, text=True, timeout=60)
+                    "--gate-cell", "gate", "--out", out]
+            done = subprocess.run(argv, capture_output=True, text=True, timeout=60, cwd=self.tmp)
+            out = self.tmp / out
             self.assertEqual(done.returncode, 0, msg=done.stderr)
             outputs.append(out.read_bytes())
         self.assertEqual(outputs[0], outputs[1])
@@ -228,9 +236,10 @@ class ScanCase(TempDirTestCase):
         nm = self.tmp / "bad-nm"
         nm.write_text("#!/bin/sh\necho boom >&2\nexit 1\n", encoding="utf-8")
         nm.chmod(nm.stat().st_mode | stat.S_IXUSR)
+        out = buck_out(self.tmp, "o.json")
         argv = [sys.executable, "-I", "-B", str(GATE_DIR / "rigor_lib" / "cscan.py"), "--label", "//p:a",
                 "--kind", "c_library", "--nm", str(nm), "--unit", "a.c.o", str(pre), str(pre),
-                "--out", str(self.tmp / "o.json")]
-        done = subprocess.run(argv, capture_output=True, text=True, timeout=60)
+                "--gate-cell", "gate", "--out", out]
+        done = subprocess.run(argv, capture_output=True, text=True, timeout=60, cwd=self.tmp)
         self.assertNotEqual(done.returncode, 0)
-        self.assertFalse(os.path.exists(self.tmp / "o.json"))
+        self.assertFalse(os.path.exists(self.tmp / out))

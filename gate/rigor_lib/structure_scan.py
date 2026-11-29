@@ -1,8 +1,11 @@
 """Structure fact scanner. Runs inside Buck2 actions on RE (`rules/structure.bzl`), Python 3.8+ stdlib only.
 
-    structure_scan.py unit --label L --src SRC --out FILE [--system-root R]... [--vendor-marker M]... -- <clang command>
-    structure_scan.py unit --label L --src SRC --out FILE [--system-root R]... --ast AST --include-list FILE
-    structure_scan.py combine --label L --kind K [--dep D]... --src S... --out FILE UNIT.json...
+    structure_scan.py unit --cscan CSCAN --label L --src SRC --out FILE [--system-root R]... [--vendor-marker M]... -- <clang command>
+    structure_scan.py unit --cscan CSCAN --label L --src SRC --out FILE [--system-root R]... --ast AST --include-list FILE
+    structure_scan.py combine --cscan CSCAN --gate-cell CELL --label L --kind K [--dep D]... --src S... --out FILE UNIT.json...
+
+`--cscan` is the fact scanner (`cscan.py`), which holds the one output-layout walk (`OutputRoot`: a file is the gate's
+only under the action's real `buck-out/<version>`, read from `--out`) and the label binding (`bind_label`, #317).
 
 `unit` runs the module's exact compile command (the argsfile Buck2 itself uses) with
 `-Xclang -ast-dump=json -fsyntax-only -H` on one source and reduces clang's JSON AST to facts. It reports
@@ -303,36 +306,18 @@ class ScanError(Exception):
     """The scan cannot be trusted; the action fails."""
 
 
-OUTPUT_KINDS = ("gen", "art")   # Buck2 output layout `buck-out/<version>/<kind>/<cell>/...` (as in cscan.py)
-
-
-def output_tree(path):
-    """(kind, cell, the components after the cell) of `buck-out/<version>/{gen,art}/<cell>/...`, or None when the path
-    does not have that layout (the first `buck-out` is the real one; the output kind stands one or two components
-    after it). The one path walk: every decision "is this the gate's file" starts here."""
-    parts = os.path.normpath(path).split("/")
-    if "buck-out" not in parts:
-        return None
-    rest = parts[parts.index("buck-out") + 1:]
-    for index, part in enumerate(rest[:-2]):
-        if part in OUTPUT_KINDS and 0 < index <= 2:
-            return part, rest[index + 1], rest[index + 2:]
-    return None
-
-
-def vendor_tail(path, markers):
-    """The part of `path` after the vendor marker (`mbedtls/ssl.h` for `/art/gate/third_party/`), or None. A file
-    is gate third-party code only when its output tree starts, right after the version, with the marker. A
-    fragment anywhere deeper (a product directory `x/art/gate/third_party/`) is the product's."""
-    tree = output_tree(path)
-    if tree is None:
-        return None
-    kind, cell, tail = tree
-    start = "/" + "/".join((kind, cell) + tuple(tail)) + "/"
-    for marker in markers:
-        if start.startswith(marker):
-            return start[len(marker):]
-    return None
+def load_cscan(path=None):
+    """The fact scanner module, which holds the one output-layout walk and label binding of the gate (`OutputRoot`,
+    `vendor_tail`, `bind_label`; #317): imported by the gate, loaded from `path` (`--cscan`) by the structure actions,
+    where each source file lies in a directory of its own. There is no second copy here."""
+    if path is None:
+        from rigor_lib import cscan
+        return cscan
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("cscan", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def display_file(path):
@@ -360,25 +345,32 @@ class SourceFile:
 
 
 class Files:
-    """`system_roots` are the toolchain's own header directories; `vendor_markers` are path prefixes (after
-    `buck-out/<version>`, see `vendor_tail`) of gate-owned third-party libraries (`/art/<gate cell>/third_party/`). Code in either is not the product's."""
+    """`system_roots` are the toolchain's own header directories; `vendor_markers` are path prefixes (after the action's
+    real output root `buck-out/<version>`, see `cscan.vendor_tail`) of gate-owned third-party libraries
+    (`/art/<gate cell>/third_party/`). Code in either is not the product's. `output_root` is that root
+    (`cscan.OutputRoot`, from the action's `--out`); `cscan` the scanner module that holds the walk."""
 
-    def __init__(self, system_roots, vendor_markers=()):
+    def __init__(self, system_roots, vendor_markers=(), output_root=None, cscan=None):
         self.roots = [os.path.normpath(root) + "/" for root in system_roots]
         self.vendor = list(vendor_markers)
+        self.cscan = load_cscan() if cscan is None else cscan
+        self.output_root = self.cscan.OutputRoot() if output_root is None else output_root
         self.cache = {}
+
+    def vendor_tail(self, name):
+        return self.cscan.vendor_tail(name, self.vendor, self.output_root)
 
     def is_system(self, name):
         if name.startswith("<"):
             return True
         norm = os.path.normpath(name) + "/"
         return any(norm.startswith(root) for root in self.roots) \
-            or vendor_tail(name, self.vendor) is not None
+            or self.vendor_tail(name) is not None
 
     def vendor_lib(self, name):
         """The directory name of the gate-owned third-party library a file belongs to (`mbedtls` for
         `.../art/<cell>/third_party/mbedtls/...`), or None."""
-        lib = vendor_tail(name, self.vendor)
+        lib = self.vendor_tail(name)
         return (lib.split("/")[0] or None) if lib is not None else None
 
     def get(self, name):
@@ -1334,7 +1326,8 @@ def canonical(obj):
 
 
 def cmd_unit(args, command):
-    files = Files(args.system_root, args.vendor_marker)
+    cscan = load_cscan(args.cscan)
+    files = Files(args.system_root, args.vendor_marker, cscan.OutputRoot.of_output(args.out), cscan)
     if command:
         done = subprocess.run(command + ["-Xclang", "-ast-dump=json", "-fsyntax-only", "-H", args.src],
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -1362,7 +1355,9 @@ def cmd_combine(args):
     got = sorted(u["src"] for u in units)
     if got != wanted:
         raise ScanError("units %r do not match the sources %r" % (got, wanted))
-    document = {"schema": SCHEMA, "label": args.label, "kind": args.kind, "deps": sorted(args.dep),
+    cscan = load_cscan(args.cscan)
+    document = {"schema": SCHEMA, "label": cscan.bind_label(args.label, args.gate_cell), "kind": args.kind,
+                "deps": sorted(cscan.bind_label(dep, args.gate_cell) for dep in args.dep),
                 "srcs": wanted, "units": sorted(units, key=lambda u: u["src"])}
     with open(args.out, "wb") as handle:
         handle.write(canonical(document))
@@ -1383,7 +1378,10 @@ def main(argv):
     unit.add_argument("--vendor-marker", action="append", default=[])
     unit.add_argument("--ast")
     unit.add_argument("--include-list")
+    unit.add_argument("--cscan", required=True, help="path of cscan.py (the output-layout walk)")
     comb = sub.add_parser("combine")
+    comb.add_argument("--cscan", required=True, help="path of cscan.py (the label binding)")
+    comb.add_argument("--gate-cell", required=True, help="the cell of the gate's own targets (rules/structure.bzl)")
     comb.add_argument("--label", required=True)
     comb.add_argument("--kind", required=True)
     comb.add_argument("--dep", action="append", default=[])

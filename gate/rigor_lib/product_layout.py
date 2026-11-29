@@ -11,7 +11,8 @@ header extension, or any file a copied BUCK names) must be copied; anything else
 
 Whatever the product says, the files in ALWAYS_EXCLUDED never enter the tree: they are the
 ones through which a product could change the build environment (Buck2 configuration, tools,
-toolchains, prelude, a copy of the gate, any `.bzl` file, git metadata).
+toolchains, prelude, a copy of the gate, any `.bzl` file, git metadata) or pass for the gate's own code (a
+`buck-out` path segment anywhere, #317).
 """
 
 import posixpath
@@ -34,6 +35,10 @@ ALWAYS_EXCLUDED = (
     "gate/**",
     "**/.git*",
     "**/.git*/**",
+    # #317: Buck2's output directory, as a path segment anywhere. Whether code is the gate's is decided by where the
+    # build put it (`buck-out/<version>/{gen,art}/<cell>/`); a product file under such a segment never enters the tree.
+    "**/buck-out",
+    "**/buck-out/**",
 )
 
 NAME_PATTERN = re.compile(r"[a-z0-9][a-z0-9-]*")

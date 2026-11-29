@@ -294,6 +294,16 @@ canary that fails for another reason is a miss.
 
 Before T133 `semantic-suppressions` passed it (the vendor marker was matched anywhere in the path).
 
+## Canaries added by #317 (gate-owned code only from the real output root and the gate cell)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `buck-out-path-spoof` | `core/buck-out/v2/gen/gate/...` holds a copy of the guard header with its `__builtin_trap` and a source that traps; a `buck-out` segment never enters the tree | `buckfiles`: ignored-code | fuzz, sim, oracle, mutants, witness-tests, mutants-witness |
+| `rt-require-spoof` | a product package `//rt:require` with a diagnostic pragma and `no_sanitize`, judged like any product module (no policy entry, as `new-module`) | `semantic-suppressions`: forbidden-attribute, pragma; `suppressions`: forbidden-pattern; `symbols`: module-not-in-policy; `mutants`: level-missing | none |
+| `rt-require-green` (control) | `util` depends on the real `gate//rt:require` and calls `rigor_require` | none: PASS | none |
+
+Before #317 the scanners took the first `buck-out` of a path as the real output root, and the decisions read the
+spelling `//rt:require` as the gate's in every cell: `semantic-suppressions` passed `rt-require-spoof`.
+
 ## Canaries added by T129 (the `fuzz` gate)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|

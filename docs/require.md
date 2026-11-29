@@ -38,14 +38,29 @@ not name it yet.
 | `buckfiles` | accepts exactly the label `gate//rt:require`, for `c_library`, `c_binary` and `c_test`; every other `gate//` label is `bad-argument` as before |
 | `layering`, `symbols`, `semantic-suppressions` | its facts (if the grading driver builds them) are not a module and need no policy entry; a dependency on it needs no facts (`missing-dep-facts` does not fire for it) |
 | `semantic-suppressions` | the `__builtin_trap` the scanner finds in `rt/require.h`, in a unit of a target that depends on the library, **and whose file the compiler read from the gate's own tree** (the identifier fact's `gate` flag), is the gate's, not the product's: no `allow_builtins` entry is needed. A `__builtin_trap` in any other file (a product's own `rt/require.h` included), or in a target without the dependency, is judged as before (`forbidden-builtin` unless `allow_builtins` lists it). The name `rigor_require` is **reserved** in product code: a `#define` or `#undef` of it, a function or object of that name (declared or defined) and its address are `reserved-identifier` (error; name, file, line); calling it is the only use |
-| `structure` | `//rt:require` / `gate//rt:require` need no structure facts. The function in the header belongs to another cell (rt/require.h is under no package of the product) |
+| `structure` | `gate//rt:require` needs no structure facts. The function in the header belongs to another cell (rt/require.h is under no package of the product) |
 | `mutants` | the call is a plain function call with the condition as its argument: the condition is mutated like any code (`index < CAP` gives `<=` and `>=`), and the call itself can be deleted (`statement-deletion`). The header's function is not product code (`unmutated-function` skips headers outside the product) and there is no macro, so `macro-hidden-code` cannot fire |
+
+**Which target is the gate's (#317).** Every gate above matches the label `gate//rt:require` exactly; no other spelling
+counts. The scanners write it so only for the gate's own target: `rules/facts.bzl` and `rules/structure.bzl` pass the
+cell Buck resolved `gate//rt:require` to (`--gate-cell`: `root` when the gate is the root cell, in its own selftests;
+`gate` in a product grade), and `cscan.bind_label` writes a label of that target as `gate//rt:require` only when its cell
+is that cell. A product package `//rt:require` in a product grade keeps its spelling and is a product module like any
+other: its facts are judged (`semantic-suppressions`, `symbols`, `layering`, `guards`), a dependency on it needs facts,
+and it needs a policy entry (canary `rt-require-spoof`; the control `rt-require-green` uses the real one). Before #317 the
+spelling `//rt:require` was read as the gate's in every cell.
+
+Likewise the `gate` flag of an identifier fact is decided only under the action's real output root (`cscan.OutputRoot`,
+`buck-out/<version>` of the action's working directory, the version read from its own `--out`), never from the first
+`buck-out` anywhere in a path; and a product path with a `buck-out` segment never enters the grading tree
+(`product_layout.ALWAYS_EXCLUDED`, `ignored-code`; canary `buck-out-path-spoof`). So a product file at
+`core/buck-out/v2/gen/gate/.../rt/require.h` cannot carry the trap allowance.
 
 Code: `gate/rigor_lib/facts_rt.py` (the label, the header path, the predicates), used by `buckfiles.py`,
 `facts_third_party.split`, `facts_symbols.py`, `facts_semantic.py` and `structure.py`; the scanner (`cscan.py`) reports
 the `gate` flag, the reserved-name uses and the guard sites; `guards_gate.py` is `rigor guards`. Selftest:
 `selftest/require.sh` (release and san, everything twice); unit tests: `gate/tests/test_require.py`,
-`gate/tests/test_guards.py`.
+`gate/tests/test_guards.py`, `gate/tests/test_gate_origin.py` (#317).
 
 ## Where the guards are: facts and `rigor guards` (T131)
 
@@ -101,6 +116,8 @@ not exist. The budget is a declaration the gate bounds (by sites and by density)
 - The gate cannot see that `cond` is *meant* as a guard condition; it is judged like any code. Only the trap is exempt.
 - The exemption of the trap is by header path (`rt/require.h` as the scanner reports it), by the dependency **and** by
   the file being the gate's (T131): a product's own header of that name gets no allowance, whatever the unit depends on.
+  The dependency counts only when it is the gate's own target and the file only when it lies in the gate cell's tree
+  under the real output root (#317, above).
   The name `rigor_require` is reserved, so a product cannot redefine it to nothing; a macro under any other name that
   wraps a guard (`#define CHECK(c) rigor_require(c)`) is still ordinary product code, and the call inside it is a guard
   call site at the line of the expansion.

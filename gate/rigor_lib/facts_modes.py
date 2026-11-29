@@ -60,8 +60,8 @@ def _cscan(path=None):
 
 def _call_collector(cscan):
     class CallCollector(cscan.Collector):
-        def __init__(self, system_roots, vendor_markers=()):
-            super().__init__(system_roots, vendor_markers)
+        def __init__(self, system_roots, vendor_markers=(), output_root=None):
+            super().__init__(system_roots, vendor_markers, (), output_root)
             self.calls = set()
             self.pending = None
             self.skip = cscan.KEYWORDS | NOT_CALLS
@@ -83,18 +83,24 @@ def scan_main(argv):
     parser.add_argument("--system-root", action="append", default=[])
     parser.add_argument("--vendor-marker", action="append", default=[])
     parser.add_argument("--unit", nargs=2, action="append", default=[], metavar=("NAME", "PREPROCESSED"))
+    parser.add_argument("--gate-cell", required=True, help="the cell of the gate's own targets (rules/facts.bzl)")
     parser.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     cscan = _cscan(args.cscan)
+    try:
+        output_root = cscan.OutputRoot.of_output(args.out)   # the action's real output root (#317)
+    except ValueError as exc:
+        raise SystemExit("facts_modes: %s" % exc)
     units = []
     for name, path in sorted(args.unit):
         with open(path, "rb") as handle:
             text = handle.read().decode("utf-8", "replace")
-        collector = _call_collector(cscan)(args.system_root, args.vendor_marker)
+        collector = _call_collector(cscan)(args.system_root, args.vendor_marker, output_root)
         collector.scan(text)
         units.append({"name": name, "calls": [{"name": n, "file": f, "line": line}
                                               for n, f, line in sorted(collector.calls)]})
-    document = {"schema": SCHEMA, "label": args.label, "units": units}
+    # Written as its facts file writes it (`cscan.bind_label`), so the two stay partners.
+    document = {"schema": SCHEMA, "label": cscan.bind_label(args.label, args.gate_cell), "units": units}
     text = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     with open(args.out, "wb") as handle:
         handle.write(text.encode("ascii") + b"\n")
@@ -218,5 +224,5 @@ def run(args):
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] != "scan":
-        sys.exit("usage: facts_modes.py scan --label L --cscan cscan.py [--system-root R]... [--vendor-marker M]... --unit NAME PREPROCESSED --out F")
+        sys.exit("usage: facts_modes.py scan --label L --cscan cscan.py --gate-cell CELL [--system-root R]... [--vendor-marker M]... --unit NAME PREPROCESSED --out F")
     sys.exit(scan_main(sys.argv[2:]))

@@ -8,6 +8,7 @@ import sys
 
 from rigor_lib import structure_scan
 from tests.helpers import GATE_DIR, TempDirTestCase
+from tests.test_cscan import buck_out
 from tests.test_structure_asts import CASES
 
 SCAN = GATE_DIR / "rigor_lib" / "structure_scan.py"
@@ -176,9 +177,13 @@ class LocationsTest(ScanCase):
 
 
 class CommandLineTest(ScanCase):
-    def run_scan(self, *args):
-        return subprocess.run([sys.executable, "-I", "-B", str(SCAN)] + [str(a) for a in args],
-                              capture_output=True, text=True, timeout=60)
+    def run_scan(self, mode, *args):
+        """The scanner as an action runs it: `--cscan` given, the working directory the project root (#317)."""
+        cscan_args = ["--cscan", str(GATE_DIR / "rigor_lib" / "cscan.py")]
+        if mode == "combine":
+            cscan_args += ["--gate-cell", "gate"]
+        return subprocess.run([sys.executable, "-I", "-B", str(SCAN), mode] + cscan_args + [str(a) for a in args],
+                              capture_output=True, text=True, timeout=60, cwd=self.tmp)
 
     def test_unit_then_combine_write_the_documented_file(self):
         case = CASES["include"]
@@ -187,12 +192,12 @@ class CommandLineTest(ScanCase):
             (self.tmp / "cli" / fn).write_text(text, encoding="utf-8")
         (self.tmp / "ast.json").write_text(case["ast"].replace("@D@", base), encoding="utf-8")
         (self.tmp / "inc.txt").write_text(case["includes"].replace("@D@", base), encoding="utf-8")
-        unit, joined = self.tmp / "unit.json", self.tmp / "structure.json"
+        unit, joined = buck_out(self.tmp, "unit.json"), self.tmp / "structure.json"
         done = self.run_scan("unit", "--label", "//t:t", "--src", base + "/SRC.c", "--out", unit,
                              "--ast", self.tmp / "ast.json", "--include-list", self.tmp / "inc.txt")
         self.assertEqual(done.returncode, 0, done.stderr)
         done = self.run_scan("combine", "--label", "//t:t", "--kind", "c_library", "--dep", "//t:d",
-                             "--src", base + "/SRC.c", "--out", joined, unit)
+                             "--src", base + "/SRC.c", "--out", joined, self.tmp / unit)
         self.assertEqual(done.returncode, 0, done.stderr)
         document = json.loads(joined.read_text(encoding="utf-8"))
         self.assertEqual((document["schema"], document["label"], document["deps"]), (1, "//t:t", ["//t:d"]))
@@ -206,12 +211,12 @@ class CommandLineTest(ScanCase):
         self.assertFalse((self.tmp / "o.json").exists())
 
     def test_unit_needs_a_command_or_an_ast_not_both_nor_neither(self):
-        done = self.run_scan("unit", "--label", "//t:t", "--src", "a.c", "--out", self.tmp / "o.json")
+        done = self.run_scan("unit", "--label", "//t:t", "--src", "a.c", "--out", buck_out(self.tmp, "o.json"))
         self.assertEqual(done.returncode, 1)
         self.assertIn("give either", done.stderr)
 
     def test_a_failing_compiler_fails_the_scan(self):
-        done = self.run_scan("unit", "--label", "//t:t", "--src", "a.c", "--out", self.tmp / "o.json",
+        done = self.run_scan("unit", "--label", "//t:t", "--src", "a.c", "--out", buck_out(self.tmp, "o.json"),
                              "--", sys.executable, "-c", "import sys; sys.exit(3)")
         self.assertEqual(done.returncode, 1)
         self.assertIn("status 3", done.stderr)

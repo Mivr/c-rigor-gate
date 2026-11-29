@@ -1,0 +1,200 @@
+"""#317: whether code is the gate's own is decided only by where the build really put it (the action's real output
+root, `cscan.OutputRoot`) and by the cell the gate's rule resolved its own targets to (`cscan.bind_label`), never by a
+path or label spelling."""
+
+import json
+import os
+import subprocess
+import sys
+import unittest
+
+from rigor_lib import cscan, facts_rt, product_layout
+from tests.helpers import GATE_DIR, TempDirTestCase, read_json, run_rigor
+from tests.test_cscan import ROOT, buck_out, mark
+from tests.test_facts import CTEST, LIBC, POLICY, facts, unit
+
+HASH = "0123456789abcdef"
+REAL_GATE = "buck-out/v2/gen/gate/%s/rt/__require__/buck-headers/rt/require.h" % HASH
+# A product file read at its own path, under directories spelled like Buck2's output layout.
+SPOOF_SOURCE = "core/buck-out/v2/gen/gate/x.c"
+SPOOF_HEADER = "core/buck-out/v2/gen/gate/%s/rt/__require__/buck-headers/rt/require.h" % HASH
+GATE_MARKER = "/gate/rt/__require__/"
+TRAP = "static inline void rigor_require(_Bool c) {\n    if (!c) {\n        __builtin_trap();\n    }\n}\n"
+SCANNER = str(GATE_DIR / "rigor_lib" / "cscan.py")
+STRUCTURE = str(GATE_DIR / "rigor_lib" / "structure_scan.py")
+
+
+def traps(header):
+    """The `gate` flags of the trap facts when a.c includes `header` holding the guard's body."""
+    collector = cscan.Collector((ROOT,), (), [GATE_MARKER])
+    collector.scan(mark("a.c") + mark(header, 1, " 1") + TRAP + mark("a.c", 2, " 2") + "int f(void) { return 1; }\n")
+    return [i["gate"] for i in collector.result()["identifiers"] if i["name"] == "__builtin_trap"]
+
+
+class OutputLayout(unittest.TestCase):
+    def test_a_product_path_with_a_buck_out_segment_is_not_the_gates(self):
+        # spoof 1: the first `buck-out` of the path used to be taken as the real one
+        for path in (SPOOF_SOURCE, SPOOF_HEADER, "/work/tree/" + SPOOF_HEADER, "x/buck-out/v2/art/gate/a/b.h"):
+            with self.subTest(path=path):
+                self.assertIsNone(cscan.output_tree(path))
+                self.assertFalse(cscan.is_gate_path(path))
+                self.assertFalse(cscan.is_gate_path(path, [GATE_MARKER]))
+        self.assertIsNone(cscan.vendor_tail("core/buck-out/v2/art/gate/third_party/x.h", ["/art/gate/third_party/"]))
+        self.assertTrue(cscan.is_gate_path(REAL_GATE))
+
+    def test_the_trap_in_a_spoofed_header_gets_no_gate_flag(self):
+        self.assertEqual(traps(SPOOF_HEADER), [False])
+        self.assertEqual(traps(REAL_GATE), [True])
+
+    def test_a_decoy_buck_out_earlier_in_the_path(self):
+        # The project root itself sits under directories spelled like an output tree of the gate's cell. Only the
+        # root the action really has (its working directory) counts: the product's header stays the product's.
+        base = "/srv/buck-out/v2/gen/gate/work"
+        root = cscan.OutputRoot("v2", base)
+        product = base + "/buck-out/v2/gen/root/%s/core/__core__/buck-headers/core/x.h" % HASH
+        self.assertEqual(cscan.output_tree(product, root)[:2], ("gen", "root"))
+        self.assertFalse(cscan.is_gate_path(product, (), root))
+        self.assertTrue(cscan.is_gate_path(base + "/" + REAL_GATE, (), root))
+        self.assertTrue(cscan.is_gate_path(REAL_GATE, (), root))   # relative to the working directory
+        self.assertIsNone(cscan.output_tree("/srv/buck-out/v2/gen/gate/x.h", root))
+        decoy = "buck-out/v2/gen/root/%s/core/buck-out/v2/gen/gate/x.h" % HASH   # a later one, inside the real tree
+        self.assertEqual(cscan.output_tree(decoy, root)[:2], ("gen", "root"))
+
+    def test_the_root_comes_from_the_actions_own_output(self):
+        root = cscan.OutputRoot.of_output("buck-out/v3/gen/root/%s/p/__a_facts__/facts.json" % HASH, "/w")
+        self.assertEqual(root.version, "v3")
+        self.assertIsNone(root.tree(REAL_GATE))   # another version's tree is not this action's
+        self.assertEqual(root.tree(REAL_GATE.replace("/v2/", "/v3/"))[:2], ("gen", "gate"))
+        for out in ("/w/buck-out/v2/gen/root/x/f.json", "core/buck-out/v2/gen/root/x/f.json", "buck-out/v2/tmp/x/f",
+                    "buck-out/v2/gen", "facts.json", "buck-out/../buck-out/v2/x/y/z"):
+            with self.subTest(out=out):
+                with self.assertRaises(ValueError):
+                    cscan.OutputRoot.of_output(out)
+
+    def test_an_unexpected_layout_after_the_root_is_the_products(self):
+        root = cscan.OutputRoot("v2", "/w")
+        for path in ("buck-out/v2/tmp/gate/x/y.h", "buck-out/v2/gen", "buck-out/v2/gen/gate", "buck-out/x/v2/gen/gate/a/b.h"):
+            with self.subTest(path=path):
+                self.assertIsNone(root.tree(path))
+
+
+class Scanners(TempDirTestCase):
+    def cscan(self, label, deps, gate_cell, out=None):
+        pre = self.tmp / "a.i"
+        pre.write_text(mark("a.c") + "int f(void) { return 0; }\n", encoding="utf-8")
+        nm = self.tmp / "nm"
+        nm.write_text("#!/bin/sh\nprintf 'f T 0 0\\n'\n", encoding="utf-8")
+        nm.chmod(0o755)
+        out = buck_out(self.tmp, "facts.json") if out is None else out
+        argv = [sys.executable, "-I", "-B", SCANNER, "--label", label, "--kind", "c_library", "--nm", str(nm),
+                "--gate-cell", gate_cell, "--unit", "a.c.o", str(pre), str(pre), "--out", str(out)]
+        for dep in deps:
+            argv += ["--dep", dep]
+        done = subprocess.run(argv, capture_output=True, text=True, timeout=60, cwd=self.tmp)
+        return done, (json.loads((self.tmp / out).read_text()) if done.returncode == 0 else None)
+
+    def test_the_scanner_refuses_an_output_outside_buck_out(self):
+        done, _ = self.cscan("//p:a", [], "gate", out=self.tmp / "o.json")
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("not a Buck2 output path", done.stderr)
+        self.assertFalse((self.tmp / "o.json").exists())
+
+    def test_the_facts_scanner_binds_labels_to_the_cell_it_is_given(self):
+        # the gate is the root cell (its selftests): its own target prints `//rt:require`
+        _, doc = self.cscan("//rt:require", ["//rt:require", "//p:b"], "root")
+        self.assertEqual((doc["label"], doc["deps"]), (facts_rt.LABEL, ["//p:b", facts_rt.LABEL]))
+        # a product grade: the gate is the cell `gate`; the product's own `//rt:require` keeps its spelling
+        _, doc = self.cscan("//rt:require", ["//rt:require", "gate//rt:require"], "gate")
+        self.assertEqual((doc["label"], doc["deps"]), ("//rt:require", ["//rt:require", facts_rt.LABEL]))
+
+    def test_the_structure_scanner_binds_alike(self):
+        unit_file = self.tmp / "u.json"
+        unit_file.write_text('{"src": "p/a.c"}', encoding="utf-8")
+        found = {}
+        for cell in ("root", "gate"):
+            out = self.tmp / ("s-%s.json" % cell)
+            done = subprocess.run([sys.executable, "-I", "-B", STRUCTURE, "combine", "--cscan", SCANNER, "--gate-cell",
+                                   cell, "--label", "//p:a", "--kind", "c_library", "--dep", "//rt:require",
+                                   "--src", "p/a.c", "--out", str(out), str(unit_file)],
+                                  capture_output=True, text=True, timeout=60)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            found[cell] = json.loads(out.read_text())["deps"]
+        self.assertEqual(found, {"root": [facts_rt.LABEL], "gate": ["//rt:require"]})
+
+
+class LabelBinding(unittest.TestCase):
+    def test_when_the_gate_is_the_root_cell(self):
+        self.assertEqual(cscan.bind_label("//rt:require", "root"), facts_rt.LABEL)
+        for label in ("//rt:require2", "//rt:other", "//selftest/require_product:table", "//ctest:ctest"):
+            with self.subTest(label=label):
+                self.assertEqual(cscan.bind_label(label, "root"), label)
+
+    def test_when_the_gate_is_not_the_root_cell(self):
+        self.assertEqual(cscan.bind_label("gate//rt:require", "gate"), facts_rt.LABEL)
+        for label in ("//rt:require", "toolchains//rt:require", "//core:core", "prelude//rt:require"):
+            with self.subTest(label=label):
+                self.assertEqual(cscan.bind_label(label, "gate"), label)
+                self.assertFalse(facts_rt.is_require(cscan.bind_label(label, "gate")))
+
+    def test_no_cell_binds_nothing(self):
+        self.assertEqual(cscan.bind_label("//rt:require", ""), "//rt:require")
+
+    def test_the_scanner_and_the_decisions_name_the_same_targets(self):
+        self.assertEqual([cscan.GATE_SPELLING + "//" + target for target in cscan.GATE_TARGETS], [facts_rt.LABEL])
+
+    def test_a_product_package_spelled_like_the_gates_is_not_the_gates(self):
+        # spoof 2: `//rt:require` used to be read as the gate's whatever the cell
+        self.assertFalse(facts_rt.is_require("//rt:require"))
+        self.assertTrue(facts_rt.is_require(facts_rt.LABEL))
+
+
+class ProductPackage(TempDirTestCase):
+    """The decision on hand-made facts of a product grade: a product package `//rt:require` is judged like any other."""
+
+    def semantic(self, targets, code):
+        fdir = self.sub("facts")
+        for index, document in enumerate(targets):
+            (fdir / ("f%d.json" % index)).write_text(json.dumps(document), encoding="utf-8")
+        policy = self.tmp / "policy.toml"
+        policy.write_text(POLICY + '[module."//rt:require"]\n', encoding="utf-8")
+        (self.tmp / "libc.symbols").write_text(LIBC, encoding="utf-8")
+        out = self.tmp / "out.json"
+        outcome = run_rigor(["facts", "--gate", "semantic-suppressions", "--facts", fdir, "--policy", policy,
+                             "--libc", self.tmp / "libc.symbols", "--out", out])
+        self.assertExit(outcome, code)
+        return sorted((f["rule"], f["target"]) for f in read_json(out)["findings"] if f["rule"] != "unused-allow")
+
+    def test_its_pragma_and_attribute_fail_semantic_suppressions(self):
+        own = facts("//rt:require", [unit(pragmas=[(3, 'clang diagnostic ignored "-Wall"')],
+                                          attributes=[("no_sanitize", 5)])])
+        user = facts("//p:lib", [unit()], deps=["//rt:require"])
+        self.assertEqual(self.semantic([own, user, CTEST], 1),
+                         [("forbidden-attribute", "//rt:require"), ("pragma", "//rt:require")])
+
+    def test_the_gates_own_target_is_still_not_judged(self):
+        own = facts(facts_rt.LABEL, [unit(pragmas=[(3, "once")])])
+        user = facts("//p:lib", [unit()], deps=[facts_rt.LABEL])
+        self.assertEqual(self.semantic([own, user, CTEST], 0), [])
+
+
+class TreeAssembly(unittest.TestCase):
+    CONFIG = product_layout.ProductConfig("p", [("core/**", product_layout.globs.compile_glob("core/**")),
+                                                ("buck-out/**", product_layout.globs.compile_glob("buck-out/**"))], [])
+
+    def test_a_buck_out_segment_anywhere_never_enters_the_tree(self):
+        for path in (SPOOF_SOURCE, SPOOF_HEADER, "core/x/buck-out", "buck-out/v2/gen/gate/x.c", "core/BUCK-OUT/x.c"):
+            with self.subTest(path=path):
+                self.assertTrue(product_layout.is_gate_excluded(path))
+        for path in (SPOOF_SOURCE, "buck-out/v2/gen/gate/x.c"):
+            self.assertEqual(product_layout.classify(self.CONFIG, path), product_layout.EXCLUDED_BY_GATE)
+        for path in ("core/buck-outs/x.c", "core/my-buck-out/x.c", "core/buck-out.c"):
+            with self.subTest(path=path):
+                self.assertEqual(product_layout.classify(self.CONFIG, path), product_layout.COPY)
+
+    def test_such_a_product_file_is_a_layout_finding(self):
+        found = product_layout.coverage_findings(self.CONFIG, [(SPOOF_SOURCE, "100644"), ("core/a.c", "100644")], [])
+        self.assertEqual([(rule, path) for rule, path, _ in found], [(product_layout.IGNORED_CODE, SPOOF_SOURCE)])
+
+
+if __name__ == "__main__":
+    unittest.main()

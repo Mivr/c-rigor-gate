@@ -21,7 +21,10 @@ Python, run on RE) writes one JSON file:
 ```
 `gate` and `guards` (T131) are optional for the reader: older facts lack them (nothing is the gate's then). `gate` says
 whether the compiler read the identifier's file from the gate's own tree: a file of `buck-out/<v>/{gen,art}/<cell>/` under
-a cell other than the product's `root` (the notion `mutate/gen.py` uses for "a header of another cell"), or under the
+a cell other than the product's `root` (the notion `mutate/gen.py` uses for "a header of another cell"), where
+`buck-out/<v>` is the action's real output root (`cscan.OutputRoot`, #317: relative to the action's working directory or
+absolute below it, `<v>` read from the action's own `--out`; a `buck-out` segment anywhere else in a path is a plain
+directory name, and a product path with one never enters the tree), or under the
 header tree `rules/facts.bzl` names with `--gate-marker` (`/<cell>/<package>/__require__/`, for a gate that is the root cell).
 It comes from the path of the line marker, never from the include spelling or the display path (`rt/require.h` is the
 same text for the gate's header and for a product's header of that name). `guards` lists every call of `rigor_require` in
@@ -307,7 +310,10 @@ code under `#ifndef NDEBUG` or `#ifdef __OPTIMIZE__` is the same text in both (a
 
 ### `gate//rt:require` (T128)
 The one gate library besides `ctest` and the third-party libraries that a product `c_library`, `c_binary` or `c_test`
-may list in `deps` (and a `c_library` in `exported_deps`): `buckfiles` accepts exactly that label, `symbols` and `layering`
+may list in `deps` (and a `c_library` in `exported_deps`). Every gate matches the label `gate//rt:require` exactly; the
+scanners write a label so only when the target is in the cell the gate's rule resolved its own targets to (`--gate-cell`,
+`cscan.bind_label`, #317), so a product package `//rt:require` is a product module like any other (canary
+`rt-require-spoof`). `buckfiles` accepts exactly that label, `symbols` and `layering`
 treat it as gate code (no facts needed, no policy entry, never a module), `structure` needs no facts for it, and the
 semantic scan accepts the `__builtin_trap` that sits in `rt/require.h` in a unit of a target that depends on it, with no
 `allow_builtins`, **only when the scanner's `gate` flag says the compiler read the file from the gate's own tree**: a

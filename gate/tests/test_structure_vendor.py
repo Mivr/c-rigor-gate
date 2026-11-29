@@ -5,7 +5,7 @@ import json
 import os
 import shutil
 
-from rigor_lib import structure_scan
+from rigor_lib import cscan, structure_scan
 from tests.helpers import GATE_DIR, TempDirTestCase
 from tests.test_structure import StructureCase, func, module, one, unit
 
@@ -34,7 +34,7 @@ class VendorScanTest(TempDirTestCase):
         tree = base + "/buck-out/v2/art/"
         ast = json.loads((FIXTURE / "ast.json").read_text().replace("@D@/art/", tree).replace("@D@", base))
         includes = (FIXTURE / "includes.txt").read_text().replace("@D@/art/", tree).replace("@D@", base)
-        files = structure_scan.Files([], [MARKER])
+        files = structure_scan.Files([], [MARKER], cscan.OutputRoot("v2", base))   # base is the project root (#317)
         return {f["name"]: f for f in structure_scan.unit_facts(
             "//t:t", os.path.join(base, "src", "v.c"), ast, includes, files)["functions"]}
 
