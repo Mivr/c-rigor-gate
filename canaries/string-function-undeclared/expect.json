@@ -1,0 +1,12 @@
+{
+  "bypass": "str* function without a policy entry",
+  "description": "core calls strcmp() with no allow entry; it is an undeclared symbol, and the new function is untested, so its mutants survive.",
+  "fail": {
+    "symbols": [
+      "undeclared-symbol"
+    ],
+    "mutants": [
+      "survived-mutant"
+    ]
+  }
+}

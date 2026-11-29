@@ -1,0 +1,1 @@
+{"control": true, "description": "a c_test module allowed strlen: the string-function rule never applies to tests, so the product still PASSes"}

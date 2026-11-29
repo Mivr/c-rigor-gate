@@ -149,6 +149,31 @@ def mutable_data_findings(facts, module):
     return found
 
 
+# The C library's NUL-terminated string and multibyte functions (<string.h>, <strings.h>, the str* of <stdlib.h>,
+# <wchar.h>'s mb*, and the common POSIX/GNU/BSD additions). Product text is length-carrying, so no non-test
+# module's policy may allow one. Names, not a prefix: `mbox_*` or `mbrtu_*` of a product are not C library names.
+STRING_FUNCTIONS = frozenset("""
+strcpy strncpy strcat strncat strcmp strncmp strcoll strxfrm strchr strrchr strspn strcspn strpbrk strstr strtok
+strtok_r strlen strnlen strerror strerror_r strerror_l strsep strdup strndup stpcpy stpncpy strcasecmp strncasecmp
+strcasestr strchrnul strlcpy strlcat strverscmp strsignal strcoll_l strxfrm_l strfry
+strtol strtoll strtoul strtoull strtod strtof strtold strtoimax strtoumax strtol_l strtoll_l strtoul_l strtoull_l
+strtod_l strtof_l strtold_l strfromd strfromf strfroml strfmon strftime strptime
+mblen mbtowc mbstowcs mbrlen mbrtowc mbsrtowcs mbsinit mbsnrtowcs mbrtoc16 mbrtoc32 mbrtoc8
+""".split())
+
+
+def string_function_findings(facts, module):
+    """`string-function-allowed`: a non-test module whose gate-owned `allow` or `deny_exempt` names a `str*` or `mb*`
+    C library function. The check is on the policy entry, so it holds even when no object references the name."""
+    if facts.kind in TEST_KINDS:
+        return []
+    found = []
+    for kind, entries in (("allow", module.allow), ("deny_exempt", module.deny_exempt)):
+        for symbol in sorted(entries & STRING_FUNCTIONS):
+            found.append(finding("string-function-allowed", target=facts.label, list=kind, symbol=symbol))
+    return found
+
+
 ANDROID_KINDS = ("c_android_so",)
 
 
@@ -183,6 +208,7 @@ def run(facts_by_label, policy, libc, third=None, libc_android=None):
         found.extend(unused_allow_findings(facts, module, allowed, own))
         found.extend(export_findings(facts, module))
         found.extend(system_lib_findings(facts, module))
+        found.extend(string_function_findings(facts, module))
         found.extend(mutable_data_findings(facts, module))
     budget_found, ram = ram_budget.findings(products, libs, policy.ram_budget)
     found.extend(budget_found)

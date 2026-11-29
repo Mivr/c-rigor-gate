@@ -112,6 +112,7 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 | `mutable-global-export` | defines an external object in a writable data/bss section, listed or not (T033; error at L3 and above, info at L2) |
 | `system-lib-not-allowed` | a `c_library` declares `system_libs = [..]` and its policy entry does not list the library (T095; field `lib`) |
 | `system-lib-not-declared` | the policy entry lists a `system_libs` entry the module's `c_library` does not declare (T095; field `lib`) |
+| `string-function-allowed` | a non-test module's gate-owned `allow` or `deny_exempt` names a C library `str*` or `mb*` function (`strlen`, `strcmp`, `strcpy`, `strtol`, `mbrtowc`, ...; the set is `facts_symbols.STRING_FUNCTIONS`, exact names, so a product's own `mbox_*` is not one). Product text is one length-carrying type, so NUL-terminated strings and over-reads through a missing terminator do not appear in shipped code. The entry is the finding, referenced or not (fields `target`, `list`, `symbol`). A `c_test` or `c_fuzz` module may allow them. A call with no entry stays `undeclared-symbol`. Inline expansion of `strlen` on a constant leaves no symbol (#55). Canaries `string-function-allowed` and `string-function-undeclared`; `string-function-test-allowed` is the green control |
 | `mutable-data` | a module without `allow_mutable_data` defines any writable static data, `static` locals included (T089; below) |
 | `ram-over-budget` / `ram-unbudgeted` | a binary links more writable bytes than its `ram-budget.toml` entry, or has no entry (T089; below) |
 

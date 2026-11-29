@@ -1,0 +1,9 @@
+{
+  "bypass": "str* function in a library's allow list",
+  "description": "The policy allows strlen for //core:core, a non-test module; the entry itself is the finding, whether or not any object calls it.",
+  "fail": {
+    "symbols": [
+      "string-function-allowed"
+    ]
+  }
+}
