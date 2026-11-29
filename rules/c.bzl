@@ -32,6 +32,7 @@ _SEALED_HEAD = [
     "-Wcast-align",
     "-Wcast-function-type",
     "-Wvla",
+    "-Wexpansion-to-defined",
 ]
 
 # clang has no -Wstack-usage (a GCC flag); -Wframe-larger-than is its equivalent. The msan mode alone leaves it out:

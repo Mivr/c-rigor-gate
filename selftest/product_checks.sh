@@ -42,6 +42,9 @@ c_library(name = "weak", srcs = ["weak.c"])
 c_library(name = "asm", srcs = ["asm.c"])
 c_library(name = "rename", srcs = ["rename.c"])
 c_library(name = "unreach", srcs = ["unreach.c"])
+c_library(name = "mac_bad", srcs = ["mac_bad.c"])
+c_library(name = "mac_undef", srcs = ["mac_undef.c"])
+c_library(name = "mac_ok", srcs = ["mac_ok.c"])
 c_library(name = "ext_kw", srcs = ["ext_kw.c"])
 c_library(name = "ext_arr", srcs = ["ext_arr.c"])
 c_library(name = "ext_attr", srcs = ["ext_attr.c"])
@@ -140,8 +143,27 @@ cat > asm.c <<'EOF'
 int asm_f(void) { ASM volatile("nop"); return 0; }
 EOF
 cat > unreach.c <<'EOF'
-#define UNREACHABLE() __builtin_unreachable()
+#define UNREACHABLE() (__builtin_unreachable())
 int unreach_f(int a) { if (a > 0) { return 1; } UNREACHABLE(); }
+EOF
+cat > mac_bad.c <<'EOF'
+#define CAT(a, b) a##b
+#define LOOP while (1)
+#define STMT(x) x;
+#define DEF(x) (defined(x))
+int mac_bad_f(void) { return 0; }
+EOF
+cat > mac_undef.c <<'EOF'
+#define BUF_LEN 64u
+#undef BUF_LEN
+int mac_undef_f(void) { return 0; }
+EOF
+cat > mac_ok.c <<'EOF'
+#define BUF_LEN 64u
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#define NAME "mac"
+#define EMPTY
+int mac_ok_f(int a) { return MIN(a, (int)BUF_LEN); }
 EOF
 cat > ext_kw.c <<'EOF'
 int ext_kw_f(int *restrict p, int n) { register int i; int c = 0; for (i = 0; i < n; i++) { c += p[i]; } __typeof__(c) d = c; return d; }
@@ -544,7 +566,7 @@ done
 echo "  20 sources: line scan exit 0 on all"
 
 begin "facts actions build on RE for every target (release) and the libc export list exists"
-targets=(linespl lineplain linenum clean clean_test clean_bin paste splice digraph attr weak asm rename unreach ext_kw ext_arr ext_attr ext_noret at_ok at_fetch kill fopen write ctestsym puts dep_a dep_b dep_c exittest fz b_alloca b_paste b_frame b_longjmp b_sync b_hidden b_io b_ovf b_va b_va_test b_hdrs x_ok x_func x_mut x_const sl_ok ex_a ex_b ex_c ex_d emb)
+targets=(linespl lineplain linenum clean clean_test clean_bin paste splice digraph attr weak asm rename unreach mac_bad mac_undef mac_ok ext_kw ext_arr ext_attr ext_noret at_ok at_fetch kill fopen write ctestsym puts dep_a dep_b dep_c exittest fz b_alloca b_paste b_frame b_longjmp b_sync b_hidden b_io b_ovf b_va b_va_test b_hdrs x_ok x_func x_mut x_const sl_ok ex_a ex_b ex_c ex_d emb)
 args=(); for t in "${targets[@]}"; do args+=("$pkg:${t}_facts"); done
 run "$out/facts.log" build "${args[@]}" //ctest:ctest_facts //examples/hello:lib_facts //examples/hello:hello_facts //examples/hello:hello_test_facts toolchains//:libc_symbols --show-output || fail "$CUR" "$out/facts.log"
 tool collect "$out/facts.log" "$out/facts" || fail "$CUR: collect"
@@ -560,15 +582,19 @@ gate_case clean $SYM 0 "$out/p_clean.toml" clean clean_test clean_bin --
 begin "red: pragmas a line scan cannot see (token pasting, line splice, digraph) are findings"
 for c in paste splice digraph; do
   tool policy "$out/p_$c.toml" "$c"
-  gate_case $c $SEM 1 "$out/p_$c.toml" $c -- pragma
+  if [ "$c" = paste ]; then   # T046: its token-pasting macro is a macro-shape finding of its own
+    gate_case $c $SEM 1 "$out/p_$c.toml" $c -- pragma "macro-shape:#macro-shape GLUE"
+  else
+    gate_case $c $SEM 1 "$out/p_$c.toml" $c -- pragma
+  fi
   gate_case $c $SYM 0 "$out/p_$c.toml" $c --
 done
 
 begin "red: forbidden attributes through a macro, weak symbols, inline asm behind a macro alias"
 tool policy "$out/p_attr.toml" attr
-gate_case attr $SEM 1 "$out/p_attr.toml" attr -- forbidden-attribute:optnone forbidden-attribute:section
+gate_case attr $SEM 1 "$out/p_attr.toml" attr -- forbidden-attribute:optnone forbidden-attribute:section "macro-shape:#macro-shape A"
 tool policy "$out/p_weak.toml" weak
-gate_case weak $SEM 1 "$out/p_weak.toml" weak -- forbidden-attribute:weak
+gate_case weak $SEM 1 "$out/p_weak.toml" weak -- forbidden-attribute:weak "macro-shape:#macro-shape A"
 gate_case weak $SYM 1 "$out/p_weak.toml" weak -- weak-symbol:weak_f
 tool policy "$out/p_asm.toml" asm
 gate_case asm $SEM 1 "$out/p_asm.toml" asm -- inline-asm:__asm__
@@ -576,7 +602,7 @@ gate_case asm $SEM 1 "$out/p_asm.toml" asm -- inline-asm:__asm__
 begin "red: a #line cannot make the rest of the file look like a system header (optnone and asm still reported)"
 for c in linespl lineplain linenum; do
   tool policy "$out/p_$c.toml" "$c"
-  gate_case $c $SEM 1 "$out/p_$c.toml" $c -- line-directive forbidden-attribute:optnone inline-asm:__asm__
+  gate_case $c $SEM 1 "$out/p_$c.toml" $c -- line-directive forbidden-attribute:optnone inline-asm:__asm__ "macro-shape:#macro-shape A"
 done
 
 begin "red: the GNU line-marker form (which could forge flag 1) does not compile"
@@ -604,6 +630,12 @@ gate_case ext_attr_ok $SEM 0 "$out/p_ext_ok.toml" ext_attr --
 gate_case ext_noret_ok $SEM 0 "$out/p_ext_ok.toml" ext_noret --
 tool policy "$out/p_ext_other.toml" "ext_kw;extensions=register,restrict"
 gate_case ext_kw_other $SEM 1 "$out/p_ext_other.toml" ext_kw -- guarded-feature:__typeof__
+
+begin "macros (T046): a product macro is a constant, a guard or one parenthesised expression; no #undef of a product macro"
+tool policy "$out/p_mac.toml" mac_bad mac_undef mac_ok
+gate_case mac_bad $SEM 1 "$out/p_mac.toml" mac_bad -- "macro-shape:#macro-shape CAT" "macro-shape:#macro-shape LOOP" "macro-shape:#macro-shape STMT" "macro-shape:#macro-shape DEF"
+gate_case mac_undef $SEM 1 "$out/p_mac.toml" mac_undef -- "undef-product-macro:#undef-product BUF_LEN"
+gate_case mac_ok $SEM 0 "$out/p_mac.toml" mac_ok --
 
 begin "builtins: __atomic_load_n/__atomic_store_n are guarded; every other __atomic_* stays forbidden"
 tool policy "$out/p_at.toml" at_ok
@@ -717,10 +749,10 @@ gate_case x_l1 $SYM 0 "$out/p_x_l1.toml" x_mut --
 begin "builtins are default-deny: alloca (also pasted), frame_address, longjmp (also behind a macro), __sync"
 tool policy "$out/p_b.toml" b_alloca b_paste b_frame b_longjmp b_sync b_hidden b_io b_ovf b_va b_va_test b_hdrs
 gate_case b_alloca $SEM 1 "$out/p_b.toml" b_alloca -- banned-builtin:__builtin_alloca "reserved-macro:#undef __builtin_alloca"
-gate_case b_paste $SEM 1 "$out/p_b.toml" b_paste -- banned-builtin:__builtin_alloca "reserved-macro:#undef __builtin_alloca"
+gate_case b_paste $SEM 1 "$out/p_b.toml" b_paste -- banned-builtin:__builtin_alloca "reserved-macro:#undef __builtin_alloca" "macro-shape:#macro-shape CAT" "macro-shape:#macro-shape GROW"
 gate_case b_frame $SEM 1 "$out/p_b.toml" b_frame -- forbidden-builtin:__builtin_frame_address "reserved-macro:#undef __builtin_frame_address"
 gate_case b_longjmp $SEM 1 "$out/p_b.toml" b_longjmp -- forbidden-builtin:__builtin_longjmp
-gate_case b_hidden $SEM 1 "$out/p_b.toml" b_hidden -- forbidden-builtin:__builtin_longjmp
+gate_case b_hidden $SEM 1 "$out/p_b.toml" b_hidden -- forbidden-builtin:__builtin_longjmp "macro-shape:#macro-shape JUMP"
 gate_case b_sync $SEM 1 "$out/p_b.toml" b_sync -- forbidden-builtin:__sync_fetch_and_add
 for c in b_alloca b_paste b_frame b_longjmp b_hidden b_sync; do
   spec="$c"

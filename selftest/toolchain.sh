@@ -353,7 +353,7 @@ rt = [c for c in cmds if any(t.endswith("fsl.c") for t in c) and "-c" in c]
 links = [c for c in cmds if "-flavor" in c and "wasm" in c]
 assert len(rt) == 1, rt
 for flag in ("--target=wasm32-unknown-unknown", "-nostdinc", "-ffreestanding", "-nostdlib", "-std=c17", "-O2", "-Werror",
-             "-Wall", "-Wextra", "-Wpedantic", "-Wconversion", "-Wsign-conversion", "-Wshadow", "-Wcast-qual", "-Wcast-align", "-Wcast-function-type", "-Wvla",
+             "-Wall", "-Wextra", "-Wpedantic", "-Wconversion", "-Wsign-conversion", "-Wshadow", "-Wcast-qual", "-Wcast-align", "-Wcast-function-type", "-Wvla", "-Wexpansion-to-defined",
              "-Wframe-larger-than=512", "-Wformat=2", "-Wnull-dereference", "-Wimplicit-fallthrough"):
     assert flag in rt[0], (flag, rt[0])
 assert not [t for t in rt[0] if "sysroot" in t or t.startswith(("-fsanitize", "-fprofile", "-fcoverage-mapping", "-g"))], rt[0]

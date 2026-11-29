@@ -44,7 +44,9 @@ class FamilyCase(unittest.TestCase):
         # What clang -E -dD writes for `#define ALLOC(n) CAT(__builtin_, alloca)(n)` and a use.
         text = (mark("a.c") + "#define CAT(a, b) a##b\n#define ALLOC(n) CAT(__builtin_, alloca)(n)\n"
                 + "char *f(unsigned n) { return __builtin_alloca(n); }\n")
-        self.assertEqual(ids(text), [("__builtin_alloca", "a.c", 3)])
+        # The two macros are not constants or one parenthesised expression either (T046).
+        self.assertEqual(ids(text), [("#macro-shape ALLOC", "a.c", 2), ("#macro-shape CAT", "a.c", 1),
+                                     ("__builtin_alloca", "a.c", 3)])
 
     def test_cleanup_attribute_naming_a_builtin(self):
         text = mark("a.c") + "void f(void) { __attribute__((cleanup(__builtin_trap))) int x = 1; }\n"

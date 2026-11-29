@@ -4,6 +4,9 @@
   "fail": {
     "mutants": [
       "macro-hidden-code"
+    ],
+    "semantic-suppressions": [
+      "macro-shape"
     ]
   }
 }

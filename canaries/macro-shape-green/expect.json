@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "a product library defines the constant `BUF_LEN 64u` and the single-expression macro `MIN(a, b) ((a) < (b) ? (a) : (b))`: no macro-shape, the product must PASS"
+}

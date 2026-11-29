@@ -91,7 +91,7 @@ DATA_SECTIONS = (  # (prefix, class); the first match wins, so `.data.rel.ro` is
 _MARKER = re.compile(r'^\s*#\s*(\d+)\s+"((?:[^"\\]|\\.)*)"((?:\s+\d+)*)\s*$')
 # The compile command keeps macro definitions in the output (-dD); their bodies only matter when
 # expanded, and the expansion is what the rest of the text shows.
-_DEFINITION = re.compile(r"^\s*#\s*(define|undef)\b\s*([A-Za-z_][A-Za-z_0-9]*)?")
+_DEFINITION = re.compile(r"^\s*#\s*(define|undef)\b[ \t]*([A-Za-z_][A-Za-z_0-9]*)?(.*)$", re.S)
 _PRAGMA = re.compile(r"^\s*#\s*pragma\b(.*)$")
 _TOKEN = re.compile(r"""
     (?P<space>\s+)
@@ -170,6 +170,50 @@ def watched(name):
 def reserved(name):
     """A name the product may not (re)define: reserved for the implementation, or a keyword."""
     return name.startswith("__") or (name[:1] == "_" and name[1:2].isupper()) or name in KEYWORDS
+
+
+# Product macro shapes (T046, `macro-shape`): the facts are named `#macro-shape X` and `#undef-product X`.
+SHAPE_FACT = "#macro-shape "
+UNDEF_PRODUCT_FACT = "#undef-product "
+_NOT_IN_A_MACRO = frozenset(("#", "##", "{", "}", ";"))
+_STATEMENT_WORDS = frozenset("if else for while do switch case default goto return break continue defined".split())
+
+
+def balanced(toks):
+    """True when the parentheses and brackets of the tokens nest properly."""
+    stack = []
+    for _kind, tok in toks:
+        if tok in ("(", "["):
+            stack.append(tok)
+        elif tok in (")", "]"):
+            if not stack or stack.pop() != {")": "(", "]": "["}[tok]:
+                return False
+    return not stack
+
+
+def macro_shape_ok(rest):
+    """`rest` is the text of a product `#define` after the macro's name. Object-like: a constant or an include guard
+    (no `#`, `##`, `defined`, braces, semicolons or statement keywords). Function-like: exactly one parenthesised
+    expression with the same restrictions."""
+    function_like = rest.startswith("(")
+    if function_like:
+        if ")" not in rest:
+            return False
+        rest = rest.split(")", 1)[1]
+    toks = list(tokens(rest))
+    for kind, tok in toks:
+        if tok in _NOT_IN_A_MACRO or (kind == "ident" and tok in _STATEMENT_WORDS):
+            return False
+    if not balanced(toks):
+        return False
+    if function_like:
+        depth = 0
+        for index, (_kind, tok) in enumerate(toks):
+            depth += (tok == "(") - (tok == ")")
+            if depth == 0:
+                return index == len(toks) - 1 and toks[0][1] == "("
+        return False
+    return True
 
 
 def tokens(line):
@@ -522,7 +566,7 @@ class Collector:
                 if system:
                     self.toolchain_macros.add(definition.group(2))
                 else:
-                    self.macros.append((definition.group(1), definition.group(2)) + where + (gate,))
+                    self.macros.append((definition.group(1), definition.group(2)) + where + (gate, definition.group(3)))
                 continue
             pragma = _PRAGMA.match(raw)
             if system:
@@ -561,11 +605,22 @@ class Collector:
         return found
 
     def macro_facts(self):
-        """Product #define/#undef of a reserved name, a keyword or a macro the toolchain defines."""
-        return {("#%s %s" % (directive, name or "?"), file, line)
-                for directive, name, file, line, gate in self.macros
-                if name is None or reserved(name) or name in self.toolchain_macros
-                or (name == GUARD_NAME and not gate)}
+        """Product #define/#undef of a reserved name, a keyword or a macro the toolchain defines; a `#define` whose
+        body is not a constant, a guard or one parenthesised expression; an `#undef` of a macro the product defined."""
+        found = set()
+        defined = set()
+        for directive, name, file, line, gate, rest in self.macros:
+            flagged = (name is None or reserved(name) or name in self.toolchain_macros
+                       or (name == GUARD_NAME and not gate))
+            if flagged:
+                found.add(("#%s %s" % (directive, name or "?"), file, line))
+            elif not gate and directive == "define" and not macro_shape_ok(rest):
+                found.add((SHAPE_FACT + name, file, line))
+            elif not gate and directive == "undef" and name in defined:
+                found.add((UNDEF_PRODUCT_FACT + name, file, line))
+            if directive == "define" and name:
+                defined.add(name)
+        return found
 
     def result(self):
         misuse = {(GUARD_NAME, file, line) for file, line in self.guards.misuse}

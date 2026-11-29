@@ -46,7 +46,7 @@ class ScanCase(TempDirTestCase):
         self.assertEqual(scan(mark("a.c") + 'const char *s = "#pragma once";\n')["pragmas"], [])
 
     def test_definitions_are_not_expansions(self):
-        text = mark("a.c") + '#define A(x) __attribute__((x))\n#define ASM __asm__\n#undef ASM\n'
+        text = mark("a.c") + '#define A(x) (__attribute__((x)))\n#define ASM __asm__\n#undef OTHER\n'
         self.assertEqual(scan(text), {"pragmas": [], "attributes": [], "identifiers": [], "line_directives": [], "guards": []})
 
     def test_attribute_names_inside_gnu_lists(self):

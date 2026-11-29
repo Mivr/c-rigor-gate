@@ -1,0 +1,9 @@
+{
+  "bypass": "a token-pasting macro",
+  "description": "A product library defines `#define CAT(a, b) a##b`: a function-like macro whose body is not one parenthesised expression without `#`/`##`. The semantic scan reports macro-shape (UB-20).",
+  "fail": {
+    "semantic-suppressions": [
+      "macro-shape"
+    ]
+  }
+}

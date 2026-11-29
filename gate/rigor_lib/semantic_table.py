@@ -91,6 +91,8 @@ FEATURE_TEST_MACROS = (
 )
 MACRO_DIRECTIVES = ("#define ", "#undef ")
 BLOCK_INCLUDE = "#include "
+# Identifier facts for the shape of product macros (T046); `cscan.SHAPE_FACT` / `UNDEF_PRODUCT_FACT` name the same prefixes.
+SHAPE_FACTS = {"#macro-shape ": "macro-shape", "#undef-product ": "undef-product-macro"}
 
 
 def is_builtin(name):
