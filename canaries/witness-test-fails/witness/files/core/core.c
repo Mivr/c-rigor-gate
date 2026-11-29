@@ -1,8 +1,8 @@
 #include "core.h"
 
-int core_add(int a, int b) { return a + b + 1; }
+int32_t core_add(int32_t a, int32_t b) { return a + b + 1; }
 
-int core_sign(int value) {
+int32_t core_sign(int32_t value) {
     if (value < 0) {
         return -1;
     }

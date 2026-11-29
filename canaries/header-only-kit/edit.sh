@@ -10,11 +10,11 @@ c_library(name = "window_kit", headers = ["window_kit.h"], deps = [":window"], v
 
 c_test(name = "window_test", srcs = ["window_test.c"], deps = [":window", ":window_kit"])
 EOT
-printf '#ifndef WINDOW_H\n#define WINDOW_H\nint in_window(int x, int lo, int hi);\n#endif\n' > kit/window.h
+printf '#ifndef WINDOW_H\n#define WINDOW_H\n#include <stdint.h>\nint32_t in_window(int32_t x, int32_t lo, int32_t hi);\n#endif\n' > kit/window.h
 cat > kit/window.c <<'EOT'
 #include "window.h"
 
-int in_window(int x, int lo, int hi)
+int32_t in_window(int32_t x, int32_t lo, int32_t hi)
 {
     return x >= lo && x <= hi;
 }

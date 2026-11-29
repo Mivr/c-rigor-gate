@@ -3,7 +3,7 @@
 #include "parse.h"
 
 /* The bug: the index is taken modulo 8 but the buffer holds 4 bytes (an out-of-bounds read). */
-int parse_run(const uint8_t *data, size_t size)
+int32_t parse_run(const uint8_t *data, size_t size)
 {
     int result = -1;
     if (size >= 5U && data[0] == 'P' && data[1] == 'A') {

@@ -80,7 +80,7 @@ static int step(const char *text, size_t *i, const i18n_arg_t *a, uint8_t n, cha
     return put(out, cap, len, ch);
 }
 
-int i18n_format(const i18n_catalog_t *c, uint8_t lang, uint16_t msgid, const i18n_arg_t *a, uint8_t n,
+int32_t i18n_format(const i18n_catalog_t *c, uint8_t lang, uint16_t msgid, const i18n_arg_t *a, uint8_t n,
                 char *out, size_t cap)
 {
     const char *text = i18n_text(c, lang, msgid);

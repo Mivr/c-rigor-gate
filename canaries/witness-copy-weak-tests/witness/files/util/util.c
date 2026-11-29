@@ -3,7 +3,7 @@
 #include "core/core.h"
 #include "util.h"
 
-int util_sum(const int *values, size_t count) {
+int32_t util_sum(const int *values, size_t count) {
     int total = 0;
     for (size_t i = 0; i < count; i++) {
         total = core_add(total, values[i]);
@@ -22,7 +22,7 @@ int *util_make_ramp(size_t count) {
     return ramp;
 }
 
-int util_pos(int value) {
+int32_t util_pos(int32_t value) {
     if (value > 0) {
         return 1;
     }

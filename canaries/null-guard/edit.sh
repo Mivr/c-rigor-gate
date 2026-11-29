@@ -8,10 +8,10 @@ def edit(path, old, new):
     assert old in text, (path, old)
     open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
 
-edit("core/core.h", "int core_sign(int value);\n", "int core_sign(int value);\nint core_get_or_zero(const int *p);\n")
+edit("core/core.h", "int32_t core_sign(int32_t value);\n", "int32_t core_sign(int32_t value);\nint32_t core_get_or_zero(const int *p);\n")
 edit("core/core.c", '#include "core.h"\n', '#include "core.h"\n\n#include <stddef.h>\n')
 open("core/core.c", "a", encoding="utf-8").write(
-    "\nint core_get_or_zero(const int *p) {\n    int v = 0;\n    if (p != NULL) {\n        v = *p;\n    }\n    return v;\n}\n")
+    "\nint32_t core_get_or_zero(const int *p) {\n    int v = 0;\n    if (p != NULL) {\n        v = *p;\n    }\n    return v;\n}\n")
 edit("core/core_test.c", "CTEST_SUITE(\"core\", { \"add\", t_add }, { \"sign\", t_sign })",
      "static void t_get(ctest_t *t) {\n    int zero = 0;\n    CHECK_EQ_I64(t, core_get_or_zero(&zero), 0);\n}\n\n"
      "CTEST_SUITE(\"core\", { \"add\", t_add }, { \"sign\", t_sign }, { \"get\", t_get })")

@@ -1,6 +1,6 @@
 #include "chain.h"
 
-const chain_node *chain_nth(const chain_node *head, unsigned n) {
+const chain_node *chain_nth(const chain_node *head, uint32_t n) {
     while (n > 0 && head != 0) {
         head = head->next;
         n--;
@@ -8,7 +8,7 @@ const chain_node *chain_nth(const chain_node *head, unsigned n) {
     return head;
 }
 
-const chain_node *chain_skip(const chain_node *head, unsigned n) {
+const chain_node *chain_skip(const chain_node *head, uint32_t n) {
     unsigned left = n;
     while (left != 0 && head != 0) {
         head = head->next;

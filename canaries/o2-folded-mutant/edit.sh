@@ -3,10 +3,10 @@ set -eu
 # -O2 deletes the branch and a mutation inside it (7 -> 8, 1 -> 2, ...) compiles to the baseline object: before the
 # -O0 cross-check (T051) those mutants were `equivalent` and never ran. At -O0 the branch exists, they run, and no
 # test pins them.
-sed -i 's/^int core_sign(int value);/int core_sign(int value);\nint core_flag(int a);/' core/core.h
+sed -i 's/^int32_t core_sign(int32_t value);/int32_t core_sign(int32_t value);\nint32_t core_flag(int32_t a);/' core/core.h
 cat >> core/core.c <<'EOT'
 
-int core_flag(int a) {
+int32_t core_flag(int32_t a) {
     return (a + 1 < a) ? 7 : 3;
 }
 EOT

@@ -5,9 +5,9 @@ sed -i '/core_sign(1), 1/d; /core_sign(9), 1/d' core/core_test.c
 cat > core/core.c <<'EOT'
 #include "core.h"
 
-int core_add(int a, int b) { return a + b; }
+int32_t core_add(int32_t a, int32_t b) { return a + b; }
 
-int core_sign(int value) {
+int32_t core_sign(int32_t value) {
     if (value < 0) {
         return -1;
     }

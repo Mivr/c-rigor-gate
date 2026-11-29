@@ -1,9 +1,10 @@
 load("@gate//rules:c.bzl", "c_library")
 
-# Gate-owned, header-only: the one primitive a product may use to stop the process (docs/require.md).
+# Gate-owned, header-only: the one primitive a product may use to stop the process (docs/require.md), and
+# `rt/platform.h`, the static_asserts on the platform that every product binary must include (docs/structure.md).
 # A product lists `gate//rt:require` in `deps` of a c_library, c_binary or c_test and includes "rt/require.h".
 c_library(
     name = "require",
-    headers = ["require.h"],
+    headers = ["require.h", "platform.h"],
     visibility = ["PUBLIC"],
 )

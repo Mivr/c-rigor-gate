@@ -1,8 +1,8 @@
+#include <stdint.h>
 /* Green: every rule at its limit, none over. */
-int exact50_entry(int v);
-int use_apply(int v);
-
-int exact50(int v)
+int32_t exact50_entry(int32_t v);
+int32_t use_apply(int32_t v);
+int32_t exact50(int32_t v)
 {
     v += 1;
     v += 1;
@@ -54,12 +54,12 @@ int exact50(int v)
     return v;
 }
 
-int six_params(int a, int b, int c, int d, int e, int f)
+int32_t six_params(int32_t a, int32_t b, int32_t c, int32_t d, int32_t e, int32_t f)
 {
     return a + b + c + d + e + f;
 }
 
-int nest4(int a, int b, int c, int d)
+int32_t nest4(int32_t a, int32_t b, int32_t c, int32_t d)
 {
     int r = 0;
     if (a) {
@@ -85,12 +85,12 @@ static int twice(int x)
     return x * 2;
 }
 
-int use_apply(int v)
+int32_t use_apply(int32_t v)
 {
     return apply(twice, v);
 }
 
-int exact50_entry(int v)
+int32_t exact50_entry(int32_t v)
 {
     return exact50(v);
 }

@@ -7,8 +7,8 @@ cat >> core/core.c <<'CANARY_EOF'
 struct core_widget {
     lv_obj_t *label;
 };
-int core_widget_bytes(int extra);
-int core_widget_bytes(int extra)
+int32_t core_widget_bytes(int32_t extra);
+int32_t core_widget_bytes(int32_t extra)
 {
     return extra + (int)sizeof(struct core_widget);
 }

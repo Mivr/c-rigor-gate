@@ -1,18 +1,21 @@
 /* The fixture replayer of the oracle gate (T2G7): a toy pad kiosk. It reads one vm-trace/1 file on stdin and writes the replayed
  * one on stdout: the cfg and in lines as given, then the fx and vw lines of this kiosk for each input. The oracle bundle holds
  * the same pad as a Rust trace; the gate compares the two byte for byte. */
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "rt/platform.h"
 
 #define LINE_MAX_BYTES 320U   /* the fixture's longest line (cfg) is 258 bytes; a longer one is an error, never truncated */
 #define PAD_DIGITS 4
 #define OPEN_MS 3000L
 
 typedef struct {
-    int entered;
-    int opened;
-    long countdown_ms;
+    int32_t entered;
+    int32_t opened;
+    int64_t countdown_ms;
 } pad_t;
 
 static void emit_view(unsigned long t, const pad_t *pad) {

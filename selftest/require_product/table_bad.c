@@ -4,11 +4,11 @@
 #include "table.h"
 
 static int *volatile g_null;
-static volatile unsigned g_spin;
-static int g_small[2];
+static volatile uint32_t g_spin;
+static int32_t g_small[2];
 static int *volatile g_ptr = g_small;
-static volatile unsigned g_far = 2;
-static volatile int g_sink;
+static volatile uint32_t g_far = 2;
+static volatile int32_t g_sink;
 
 static int poke_null(void) { *g_null = 1; return 0; }
 static int overflow_global(void) { g_sink = g_ptr[g_far]; return 0; }

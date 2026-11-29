@@ -1,4 +1,5 @@
 #ifndef USER_H
 #define USER_H
-int user_area(int w, int h);
+#include <stdint.h>
+int32_t user_area(int32_t w, int32_t h);
 #endif

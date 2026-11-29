@@ -7,7 +7,7 @@ def edit(path, old, new):
     assert old in text, (path, old)
     open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
 
-edit("core/core.h", "int core_sign(int value);\n", "int core_sign(int value);\nconst char *core_label(void);\n")
+edit("core/core.h", "int32_t core_sign(int32_t value);\n", "int32_t core_sign(int32_t value);\nconst char *core_label(void);\n")
 open("core/core.c", "a", encoding="utf-8").write("\nconst char *core_label(void) { return \"core\"; }\n")
 edit("core/core_test.c", "CTEST_SUITE(\"core\", { \"add\", t_add }, { \"sign\", t_sign })",
      "static void t_label(ctest_t *t) {\n    CHECK(t, core_label() != 0);\n}\n\n"

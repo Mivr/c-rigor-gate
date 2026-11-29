@@ -6,4 +6,4 @@
    is 39), so this fails to build if any host header is picked up. */
 _Static_assert(__GLIBC__ == 2 && __GLIBC_MINOR__ == 26, "libc headers must come from the pinned sysroot");
 
-int hello_add(int a, int b) { return a + b; }
+int32_t hello_add(int32_t a, int32_t b) { return a + b; }
