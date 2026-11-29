@@ -37,7 +37,7 @@ RED="selfrec mutual macrorec cleanuprec asmrec aliasrec len51 params7 nest5 fpcy
 TYPED="ports tpgreen"
 OTHER="xa xb ptrcast ptrcast_ok narrowcast narrowenum narrowok narrowconv unionbad unionloose uniontag sidemulti sidecond sideok namebad namefuture namecoll nameok intbad intok charbad charok"
 # Modules whose real build is refused before any fact exists.
-IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle"
+IMPOSSIBLE="included stmtexprrec stmtnest unprotocycle narrowrename"
 
 targets() { local n; for n in "$@"; do printf '%s ' "$pkg:${n}_s"; done; }
 
@@ -318,7 +318,7 @@ printf '[module."%s:selfrec"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
 [ ! -e "$out/result.json" ] || [ "$(json 'r["status"]')" = FAIL ] || fail "$CUR: a stale result reads as PASS"
 echo "    ok: findings for the first three, exit 2 for the partial file"
 
-begin "IMPOSSIBLE: what the real build refuses never reaches the gate (#include of a .c, statement expressions)"
+begin "IMPOSSIBLE: what the real build refuses never reaches the gate (#include of a .c, statement expressions, a macro renaming a type of rt/conv.h)"
 run "$out/inc.log" build "$pkg:included_s" && fail "$CUR: a source that includes another .c built" "$out/inc.log"
 grep -q "'inc2.c' file not found" "$out/inc.log" || fail "$CUR: expected 'file not found'" "$out/inc.log"
 echo "    included: 'inc2.c' file not found (only the source being compiled and declared headers are inputs)"
@@ -330,6 +330,10 @@ for n in stmtexprrec stmtnest; do
   grep -q "Wgnu-statement-expression" "$out/$n.log" || fail "$CUR: expected -Wgnu-statement-expression for $n" "$out/$n.log"
   echo "    $n: refused by -Wpedantic -Werror (-Wgnu-statement-expression)"
 done
+run "$out/rename.log" build "$pkg:narrowrename_s" && fail "$CUR: a product macro renaming a type of rt/conv.h built" "$out/rename.log"
+grep -q "rt/conv.h: a macro renames a name the checked conversions use" "$out/rename.log" \
+  || fail "$CUR: expected rt/conv.h's #error for narrowrename" "$out/rename.log"
+echo "    narrowrename: refused by rt/conv.h (#error: a product macro renames a type its helpers use, T069)"
 
 begin "a wrapper unit (a source that only includes its implementation header) is scanned through the real rule"
 run "$out/wrap.log" build "$pkg/wrapper:wrap_s" --show-full-output || fail "$CUR: buck2 build failed" "$out/wrap.log"

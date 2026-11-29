@@ -226,6 +226,24 @@ class Header(unittest.TestCase):
         self.assertEqual(text.count("return CONV_OK;"), len(heads))
         self.assertEqual(text.count("return CONV_RANGE;"), len(heads))
 
+    def test_a_product_macro_cannot_rename_what_the_helpers_use(self):
+        # Round 3 of #313: `#define uint16_t uint8_t` before the header made conv_size_to_u16 check against UINT16_MAX and
+        # truncate to 8 bits, with no cast in product text (the helper's casts are the gate's). Every identifier of the
+        # helpers' text that is not a keyword, a helper or a macro the toolchain defines (the semantic gate refuses a
+        # product `#define` of those) is refused by an `#error` before the first declaration.
+        code = re.sub(r"/\*.*?\*/", "", self.text(), flags=re.S)
+        guard = re.search(r"^#if (defined\(\w+\)(?: \|\| \\?\s*defined\(\w+\))*)\n#error \"rt/conv\.h: ", code, re.M)
+        self.assertIsNotNone(guard)
+        guarded = set(re.findall(r"defined\((\w+)\)", guard.group(1)))
+        start = code.index("enum conv_status {")
+        self.assertLess(guard.start(), start)
+        body = "\n".join(line for line in code[start:].splitlines() if not line.startswith("#"))
+        used = set(re.findall(r"\b[A-Za-z_]\w*\b", body))
+        toolchain = {name for name in used if re.fullmatch(r"U?INT(8|16|32|64)?_(MIN|MAX)|bool", name)}
+        helpers = set(re.findall(r"^static inline enum conv_status (conv_[a-z0-9_]+)\(", code, re.M))
+        self.assertEqual(used - cscan.KEYWORDS - toolchain - helpers, guarded)
+        self.assertIn("uint16_t", guarded)
+
 
 if __name__ == "__main__":
     unittest.main()

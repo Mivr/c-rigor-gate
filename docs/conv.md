@@ -15,7 +15,9 @@ loss was one such conversion). The structure gate reports every such cast in pro
 
 An integer constant written in the source that fits its target (`(uint8_t)200`), a widening cast and a cast of an enum to
 its own type (clang's cast kind `NoOp`) are no finding, anywhere. A cast from one enum type to another is `to-enum`, as
-from an integer: it can make a value no enumerator of the target has (UB-05).
+from an integer: it can make a value no enumerator of the target has (UB-05). A cast of a constant to an enum
+(`(enum cmd)0`, `(enum cmd)CMD_PING`) is `to-enum` too: the scanner does not know which values the enum has, and an
+enumerator needs no cast.
 
 ## `rt/conv.h` (`gate//rt:conv`)
 
@@ -64,6 +66,13 @@ a `buck-out` segment anywhere (`core/buck-out/v2/gen/gate/...`) never enters the
 `buckfiles`: `ignored-code`), and the scanner would read it as the product's anyway: only the real output root counts.
 The helpers' functions are still reported to the structure gate like any header function (limits, names, side effects).
 
+**A product macro cannot rewrite the helpers.** The casts in `rt/conv.h` are the gate's only while its text means what it
+says. A product `#define uint16_t uint8_t` written before the include would make `conv_size_to_u16` check against
+`UINT16_MAX` and then truncate to 8 bits, with no cast in product text. The semantic gate already refuses a product
+`#define` of a keyword, a reserved name or a macro the toolchain defines (`UINT16_MAX`, `INT_MAX`, `bool`). The header
+refuses every other name its helpers use (the fixed-width types and `size_t`, `value`, `out`, `conv_status`, `CONV_OK`,
+`CONV_RANGE`) with an `#error` when one of them is a macro, so such a product does not build.
+
 ## `c_enum`: an enum and its switch-based decoder
 
 ```
@@ -109,7 +118,8 @@ real clang AST with casting headers in a gate tree, the gate's root tree, a prod
 product's own tree), `gate/tests/test_structure_conv_origin.py` (a real clang AST of a product source and header under
 `core/buck-out/v2/gen/gate/`, refused at tree assembly and the product's at the scanner; the header tree of a product
 package `//rt:conv`; an enum-to-enum cast) and `gate/tests/test_structure_intcasts.py` (the decision). Selftest: case `T069` of
-`selftest/structure.sh` (`narrowconv`: a module that converts through `rt/conv.h`, with the gate as the root cell).
+`selftest/structure.sh` (`narrowconv`: a module that converts through `rt/conv.h`, with the gate as the root cell) and
+its `IMPOSSIBLE` case `narrowrename` (a product `#define uint16_t uint8_t` before the include does not build).
 Canaries: `narrowing-cast-u16` and `narrowing-cast-enum` (red); `rt-conv-buck-out-spoof` (a casting copy of `rt/conv.h`
 under `core/buck-out/v2/gen/gate/`: `buckfiles` ignored-code) and `rt-conv-spoof` (a product package `//rt:conv` with a
 pragma and an attribute: judged like `rt-require-spoof`) (red); controls `narrowing-cast-green` (an L3 library using

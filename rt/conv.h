@@ -14,6 +14,16 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* The casts below are the gate's only while this text means what it says. A product macro that renames a name the
+ * helpers use would change them without a cast in product text: `#define uint16_t uint8_t` before this header makes
+ * conv_size_to_u16 check against UINT16_MAX and then truncate to 8 bits. Keywords, reserved names and the toolchain's
+ * macros (UINT16_MAX, INT_MAX, bool) are already refused by the semantic gate; this refuses the rest at compile time. */
+#if defined(size_t) || defined(int8_t) || defined(int16_t) || defined(int32_t) || defined(int64_t) || \
+    defined(uint8_t) || defined(uint16_t) || defined(uint32_t) || defined(uint64_t) || defined(value) || \
+    defined(out) || defined(conv_status) || defined(CONV_OK) || defined(CONV_RANGE)
+#error "rt/conv.h: a macro renames a name the checked conversions use (T069, docs/conv.md)"
+#endif
+
 enum conv_status { CONV_OK = 0, CONV_RANGE = 1 };
 
 /* unsigned to a narrower unsigned */
