@@ -69,7 +69,7 @@ constraint_value(name = "wasm32", constraint_setting = ":wasm_cpu", visibility =
 target_platform(
     name = "wasm32_release",
     cpu_configuration = ":wasm32",
-    os_configuration = "prelude//os/constraints:none",
+    os_configuration = "prelude//os:none",
     mode = ":release",
     visibility = ["PUBLIC"],
 )

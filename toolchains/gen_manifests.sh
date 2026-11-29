@@ -9,7 +9,7 @@
 # Review any change to a manifest line by line: it is the root of trust of every cached toolchain.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# This script never stops a daemon: the pinned Buck2 forbids a private one (`--isolation-dir`, ADR 0039) and a lane must not kill
+# This script never stops a daemon: it does not start a private one (`--isolation-dir`, which the earlier Buck2 fork forbade) and a lane must not kill
 # the shared one. Run it from a daemon that has not built these trees yet (the orchestrator stops its own first); `--no-remote-cache`
 # then makes every unpack run on a worker. A daemon that already holds them reuses the trees it has, and the output is the same
 # only if those trees are the real ones.

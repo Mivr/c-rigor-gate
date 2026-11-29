@@ -20,11 +20,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 TOOLCHAINS_BUCK = ROOT / "toolchains" / "BUCK"
 
-# The constraint values of the prelude bundled in the pinned Buck2, as listed on the build host for #341.
-PINNED_BUCK2 = "400f5fde930a62ff6f64513fb5a7e88fa1847afa85758cadd9484dc93446fa94"
+# The constraint values of the prelude bundled in the pinned Buck2, as listed on the build host for #341 and re-listed
+# for the upstream 2026-11-15 pin (its prelude has no `prelude//os/constraints:none`, `:freebsd` or `:wasi`).
+PINNED_BUCK2 = "7def2f867fd86889397ad90c62be24918412f2f0ecb82ccdbec19e9c450f6f3a"
 PRELUDE_CONSTRAINTS = {
     "cpu": {"arm32", "arm64", "x86_32", "x86_64"},
-    "os": {"android", "freebsd", "iphoneos", "linux", "macos", "none", "wasi", "watchos", "windows"},
+    "os": {"android", "iphoneos", "linux", "macos", "watchos", "windows"},
 }
 PRELUDE_LABEL = re.compile(r"prelude//(cpu|os)/constraints:([A-Za-z0-9_.+-]+)")
 GATE_LABEL = re.compile(r"toolchains//:([A-Za-z0-9_.+-]+)")

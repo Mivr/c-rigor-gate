@@ -8,7 +8,7 @@ compiling or linking: no host clang, no `/usr/include`, no `/usr/lib`.
 
 | What | URL | sha256 |
 |---|---|---|
-| Buck2 client | `/usr/local/bin/buck2` (`tools/buck2.version`; `tools/buck2` refuses any other binary) | `400f5fde930a62ff6f64513fb5a7e88fa1847afa85758cadd9484dc93446fa94` |
+| Buck2 client: the stock upstream release, tag `2026-11-15` (`--version`: `buck2 2026-11-14-5b3b13d3eacefe325bf971369197e33c5f4b3968`) | `https://github.com/facebook/buck2/releases/download/2026-11-15/buck2-x86_64-unknown-linux-gnu.zst`, installed decompressed as `/usr/local/bin/buck2` or `BUCK2_BIN` (`tools/buck2.version`; `tools/buck2` refuses any other binary) | `7def2f867fd86889397ad90c62be24918412f2f0ecb82ccdbec19e9c450f6f3a` (of the decompressed binary) |
 | Prelude | bundled in that binary (`[external_cells] prelude = bundled`) | n/a |
 | LLVM 19.1.7 | `https://github.com/llvm/llvm-project/releases/download/llvmorg-19.1.7/LLVM-19.1.7-Linux-X64.tar.xz` | `4a5ec53951a584ed36f80240f6fbf8fdd46b4cf6c7ee87cc2d5018dc37caf679` |
 | Android NDK r29 (linux zip) | `https://dl.google.com/android/repository/android-ndk-r29-linux.zip` | `4abbbcdc842f3d4879206e9695d52709603e52dd68d3c1fff04b3b5e7a308ecf` |
@@ -66,7 +66,7 @@ cannot just be trusted from it. Design:
   versus over llvm, sysroot and ndk, in a warm daemon, both 0.6 s (ref 0.3 s + verify 0.3 s; 0.4 + 1.8 s on the very first
   run that verified the ndk tree); `verify_tree.py` over the 297 MB materialised ndk tree takes 0.2 s of CPU. A fresh daemon
   also takes the ndk tree (114 MB) from the action cache once. Not measured: a cold daemon end to end (`--isolation-dir`
-  is forbidden here and `buck2 kill` is not allowed to a lane), so that number is for the orchestrator's `validate.sh`.
+  was forbidden by the Buck2 fork pinned then, and `buck2 kill` is not allowed to a lane), so that number is for the orchestrator's `validate.sh`.
 - NDK twins of the Linux facts (T-G1): `toolchains//:libc_symbols_android` (every symbol the API 28 stubs `libc.so`,
   `libm.so`, `libdl.so`, `libandroid.so` and `liblog.so` export; the reserved-name list of an Android build) and
   `toolchains//:ndk-system-roots` (`--system-root` for the NDK's clang and bionic header directories). The `system_libs`
@@ -78,8 +78,8 @@ cannot just be trusted from it. Design:
   `hello` actions have the same digests). The pins are the Rust kiosk's `toolchains/android.bzl` ones (URL, sha256, size). Members
   only (`docs/products.md`, "`c_apk`"): 10, 4 and 78 manifest lines. `toolchain_verify.TREES` lists all six trees; each
   `Linux` `--uncached` grade now verifies them too (cost: see the report of T-G3; the JDK tree is 270 MB, of which `lib/modules` 142 MB).
-  Regenerate with `toolchains/gen_manifests.sh`. It no longer stops any daemon (the pinned Buck2 forbids a private
-  `--isolation-dir`, ADR 0039, and a lane must not kill the shared one); it needs a daemon that has not built the trees, which
+  Regenerate with `toolchains/gen_manifests.sh`. It no longer stops any daemon (the Buck2 fork pinned then forbade a private
+  `--isolation-dir`, ADR 0039; stock upstream Buck2 allows it, but the script does not use it; and a lane must not kill the shared one); it needs a daemon that has not built the trees, which
   the orchestrator provides. Run in W35 after the merge with 301dc22 (llvm unpacked again on a worker, 1.6 GiB down), all six
   manifests came out byte-identical to the committed ones, including the three SDK manifests first made by hand. `selftest/toolchain.sh` flips one sha256 in each of
   `ndk.manifest`, `android_build_tools.manifest` and `jdk.manifest` and expects `toolchain-mismatch` for that manifest.

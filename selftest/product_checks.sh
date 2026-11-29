@@ -545,7 +545,7 @@ begin "the throwaway product's build files pass rigor buckfiles (and so does exa
 begin "line markers: locate the toolchain's header directory and write the #line / GNU-marker sources"
 must_pass build "//ctest:ctest[objects][ctest.c.o][preprocessed]" --show-output
 pre="$(awk '/buck-out/ {print $2}' "$out/$step.log" | tail -1)"
-sysinc="$(grep -o 'buck-out/[^" ]*/__sysroot__/tree/usr/include' "$pre" | head -1)"
+sysinc="$(grep -oE 'buck-out/[^" ]*/__sysroot__/([0-9a-f]+/)?tree/usr/include' "$pre" | head -1)"
 [ -n "$sysinc" ] || fail "$CUR: no system include directory in $pre"
 echo "  system root: $sysinc"
 cd "$scratch/p"
