@@ -86,6 +86,13 @@ class Judge(TempDirTestCase):
         result, _, _ = self.judge([violation(LONG, line=300), violation(LONG_STATEMENTS, line=300)])
         self.assertEqual(result.status, "PASS")
 
+    def test_one_entry_tolerates_one_violation_and_a_second_with_the_same_key_stays_an_error(self):
+        twin = dict(violation(LONG, line=9), file="util/twin.c")
+        result, counts, _ = self.judge([violation(LONG), violation(LONG_STATEMENTS), twin])
+        self.assertEqual(rules(result), ["function-length"])
+        self.assertIn(twin, result.findings)
+        self.assertEqual(counts["baselined"], 2)
+
     def test_other_findings_pass_through_unchanged(self):
         other = finding("recursion", module="//util:util", function="f")
         result, _, _ = self.judge([violation(LONG), violation(LONG_STATEMENTS), other])

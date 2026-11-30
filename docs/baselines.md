@@ -48,7 +48,7 @@ place every step's result goes through). For a gate with a file:
 | Finding | Severity | When |
 |---|---|---|
 | `baselined` | info | an error finding whose entry the file lists. It keeps the original fields, plus `violation` (the original rule) and `entry`. |
-| the original rule | error | an error finding whose entry the file does not list: nothing new gets in. |
+| the original rule | error | an error finding whose entry the file does not list: nothing new gets in. Also every finding after the first with the same entry (two static functions of one name in one module): an entry tolerates one violation. |
 | `stale-baseline` | error | an entry the gate did not find (fields `check`, `entry`): the fix lands with a file that drops it. |
 | `baseline-grew` | error | an entry that was not in every committed version of the file (fields `check`, `entry`), and no approval covers it. |
 
