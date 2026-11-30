@@ -435,7 +435,26 @@ def check_verdict(data, signature_path, allowed_signers, expect, require_uncache
         problems.append("perf_sha256 is null (graded without --perf), expected %s" % wanted)
     elif wanted not in (None, NO_PERF) and inputs["perf_sha256"] != wanted:
         problems.append("perf_sha256 is %s, expected %s" % (inputs["perf_sha256"], wanted))
-    return problems
+    return problems + baselines_problems(inputs["baselines_sha256"], expect.get("baselines_sha"))
+
+
+def baselines_problems(bound, wanted):
+    """`--expect-baselines-sha` (#35): a sha256 accepts only a grade that bound that digest of the product's
+    `baselines/`; `none` only a grade of a product without one."""
+    if wanted is None or wanted == (bound or baselines.NO_BASELINES):
+        return []
+    return ["baselines_sha256 is %s, expected %s" % (bound or "null (no baselines/)", wanted)]
+
+
+def baselined_lines(data):
+    """`rigor verify` lines naming every gate that passed only through its product's baseline (#35): such a PASS
+    tolerates listed violations, so it never reads as a plain one."""
+    try:
+        gates = jsonio.strict_loads(data)["core"]["gates"]
+        return ["rigor verify: BASELINED %s" % entry["id"] for entry in gates
+                if entry["status"] == baselines.GATE_STATUS]
+    except (ValueError, KeyError, TypeError):
+        return []
 
 
 def verdict_tier(data):
@@ -465,11 +484,11 @@ def run_verify(args):
     expect = {"head": args.expect_head, "gate": args.expect_gate,
               "policy_sha": args.expect_policy_sha, "witness_sha": args.expect_witness_sha,
               "perf_sha": args.expect_perf_sha, "oracle_sha": args.expect_oracle_sha, "sim_salt_id": args.expect_sim_salt_id,
-              "sim_spec_sha": args.expect_sim_spec_sha}
+              "sim_spec_sha": args.expect_sim_spec_sha, "baselines_sha": args.expect_baselines_sha}
     problems = check_verdict(data, signature, args.allowed_signers, expect, args.require_uncached,
                              args.require_tier)
     print("rigor verify: tier %s" % verdict_tier(data))
-    for line in sim_lines(data):
+    for line in sim_lines(data) + baselined_lines(data):
         print(line)
     for problem in problems:
         print("rigor verify: REJECTED: %s" % problem)
@@ -502,6 +521,9 @@ def add_verify_parser(subparsers):
                              "grade without --perf; a verdict graded without --perf is rejected for a sha")
     parser.add_argument("--expect-sim-salt-id", help="sim_salt_id (sha256 of the salt) the simulation must have run with")
     parser.add_argument("--expect-sim-spec-sha", help="sim_spec_sha256 of the sim.toml the grade must have used")
+    parser.add_argument("--expect-baselines-sha",
+                        help="baselines_sha256 of the product's baselines/ it must have been graded with "
+                             "(`rigor baseline digest`), or `none` for a product without one")
     parser.add_argument("--require-uncached", action="store_true")
     parser.add_argument("--require-tier", choices=grade_tier.TIERS,
                         help="reject a verdict graded at another tier (a merge-tier PASS is not a nightly one)")
