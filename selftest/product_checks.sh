@@ -1095,5 +1095,9 @@ for m in san cov fuzz; do
   grep -q "is incompatible with" "$out/inc.log" || fail "$CUR: $m failed for the wrong reason" "$out/inc.log"
 done
 
+begin "the module graph of gate//gate/rigor_lib on RE (#360): selftest/rigor_py.sh"
+"$root/selftest/rigor_py.sh" > "$out/rigor_py.log" 2>&1 || fail "$CUR" "$out/rigor_py.log"
+sed 's/^/  /' "$out/rigor_py.log"
+
 echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"

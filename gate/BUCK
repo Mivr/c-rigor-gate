@@ -1,0 +1,7 @@
+load("@gate//rules:rigor_py.bzl", "rigor_resource")
+
+rigor_resource(name = "allowed_signers", srcs = ["allowed_signers"])
+
+rigor_resource(name = "human_signers", srcs = ["human_signers"])
+
+rigor_resource(name = "order", srcs = ["order.txt"])

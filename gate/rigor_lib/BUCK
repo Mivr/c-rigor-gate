@@ -1,3 +1,5 @@
+load("@gate//rules:rigor_py.bzl", "rigor_py", "rigor_py_closure")
+
 # The fact scanner runs inside a Buck2 action (rules/facts.bzl); this exposes it as an input.
 export_file(
     name = "cscan.py",
@@ -45,3 +47,762 @@ export_file(
     name = "enum2c.py",
     visibility = ["PUBLIC"],
 )
+
+rigor_py(
+    name = "applicability",
+    deps = [
+        ":errors",
+        ":facts_data",
+        ":findings",
+        ":grade_policy",
+        ":jsonio",
+        ":policy_check",
+        ":profiles",
+    ],
+)
+
+rigor_py(name = "approval_args", deps = [":approvals", ":errors", ":gitrun"], resources = ["//gate:allowed_signers"])
+
+rigor_py(
+    name = "approvals",
+    deps = [
+        ":errors",
+        ":findings",
+        ":gitrun",
+        ":jsonio",
+        ":ledger",
+        ":paths",
+    ],
+    resources = [
+        "//gate:human_signers",
+    ],
+)
+
+rigor_py(name = "approve", deps = [":approvals"])
+
+rigor_py(name = "baselines", deps = [":approvals", ":errors", ":findings", ":jsonio", ":product_layout"])
+
+rigor_py(name = "bin2c")
+
+rigor_py(name = "buckfiles", deps = [":errors", ":facts_rt", ":facts_third_party", ":findings", ":jsonio", ":runner"])
+
+rigor_py(
+    name = "cli",
+    deps = [
+        ":approve",
+        ":baselines",
+        ":contract",
+        ":errors",
+        ":findings",
+        ":fuzz_gate",
+        ":grade",
+        ":guards_gate",
+        ":jsonio",
+        ":lane_mutants",
+        ":ledger",
+        ":mutants_gate",
+        ":oracle_judge",
+        ":policy_check",
+        ":product_checks",
+        ":ratchet",
+        ":runner",
+        ":sim_judge",
+        ":structure",
+        ":suppressions",
+        ":tests_gate",
+        ":trajectory",
+        ":verdict",
+    ],
+)
+
+rigor_py(
+    name = "contract",
+    deps = [
+        ":approvals",
+        ":errors",
+        ":findings",
+        ":gitrun",
+        ":globs",
+        ":jsonio",
+        ":paths",
+        ":runner",
+    ],
+)
+
+rigor_py(name = "cscan")
+
+rigor_py(name = "decoupling_baseline", deps = [":decoupling_rules", ":errors", ":findings", ":jsonio"])
+
+rigor_py(name = "decoupling_config", deps = [":errors", ":facts_data", ":jsonio", ":layering"])
+
+rigor_py(name = "decoupling_iface", deps = [":decoupling_model", ":decoupling_scan", ":findings"])
+
+rigor_py(name = "decoupling_model", deps = [":buckfiles", ":decoupling_scan", ":errors"])
+
+rigor_py(
+    name = "decoupling_rules",
+    deps = [
+        ":decoupling_model",
+        ":decoupling_scan",
+        ":errors",
+        ":facts_data",
+        ":facts_symbols",
+    ],
+)
+
+rigor_py(name = "decoupling_scan", deps = [":cscan"])
+
+rigor_py(name = "diffparse", deps = [":errors"])
+
+rigor_py(name = "enum2c")
+
+rigor_py(name = "errors")
+
+rigor_py(
+    name = "facts_cmd",
+    deps = [
+        ":errors",
+        ":facts_data",
+        ":facts_modes",
+        ":facts_policy",
+        ":facts_semantic",
+        ":facts_symbols",
+        ":facts_third_party",
+        ":runner",
+    ],
+)
+
+rigor_py(name = "facts_data", deps = [":errors", ":jsonio"])
+
+rigor_py(name = "facts_modes", deps = [":cscan", ":errors", ":facts_data", ":findings", ":jsonio"])
+
+rigor_py(
+    name = "facts_policy",
+    deps = [
+        ":errors",
+        ":facts_data",
+        ":jsonio",
+        ":perf_policy",
+        ":ram_budget",
+        ":semantic_table",
+    ],
+)
+
+rigor_py(name = "facts_rt")
+
+rigor_py(name = "facts_semantic", deps = [":errors", ":facts_rt", ":facts_third_party", ":findings", ":semantic_table"])
+
+rigor_py(
+    name = "facts_symbols",
+    deps = [
+        ":facts_data",
+        ":facts_policy",
+        ":facts_rt",
+        ":facts_third_party",
+        ":findings",
+        ":ram_budget",
+    ],
+)
+
+rigor_py(
+    name = "facts_third_party",
+    deps = [
+        ":errors",
+        ":facts_rt",
+        ":findings",
+    ],
+    resources = [
+        "//third_party/lvgl:lists",
+        "//third_party:lists",
+    ],
+)
+
+rigor_py(name = "facts_threads", deps = [":errors", ":findings"])
+
+rigor_py(name = "findings", deps = [":jsonio"])
+
+rigor_py(
+    name = "fuzz_gate",
+    deps = [
+        ":applicability",
+        ":errors",
+        ":facts_data",
+        ":findings",
+        ":grade_policy",
+        ":jsonio",
+        ":policy_check",
+        ":runner",
+    ],
+)
+
+rigor_py(name = "gitrun", deps = [":errors"])
+
+rigor_py(name = "globs", deps = [":errors", ":paths"])
+
+rigor_py(
+    name = "grade",
+    deps = [
+        ":approvals",
+        ":baselines",
+        ":errors",
+        ":findings",
+        ":grade_context",
+        ":grade_cycle",
+        ":grade_pipeline",
+        ":grade_policy",
+        ":jsonio",
+        ":product_layout",
+        ":runner",
+        ":verdict",
+        ":verdict_inputs",
+    ],
+)
+
+rigor_py(name = "grade_build", deps = [":errors", ":findings", ":grade_context", ":jsonio", ":toolchain_verify"])
+
+rigor_py(name = "grade_context", deps = [":errors", ":gitrun"], resources = ["//gate:order"])
+
+rigor_py(
+    name = "grade_cycle",
+    srcs = [
+        "grade_applicability.py",
+        "grade_checks.py",
+        "grade_decoupling.py",
+        "grade_mutants.py",
+        "grade_sanmodes.py",
+        "grade_steps.py",
+        "grade_tier.py",
+        "witness_scope.py",
+    ],
+    deps = [
+        ":applicability",
+        ":approval_args",
+        ":approvals",
+        ":buckfiles",
+        ":contract",
+        ":decoupling_baseline",
+        ":decoupling_config",
+        ":decoupling_iface",
+        ":decoupling_model",
+        ":decoupling_rules",
+        ":errors",
+        ":facts_data",
+        ":facts_policy",
+        ":facts_semantic",
+        ":facts_symbols",
+        ":facts_third_party",
+        ":facts_threads",
+        ":findings",
+        ":gitrun",
+        ":globs",
+        ":grade_build",
+        ":grade_context",
+        ":grade_policy",
+        ":grade_toolchain",
+        ":grade_tree",
+        ":jsonio",
+        ":layering",
+        ":layering_check",
+        ":mutants_gate",
+        ":paths",
+        ":perf_package",
+        ":perf_policy",
+        ":policy_check",
+        ":product_layout",
+        ":profiles",
+        ":results_parse",
+        ":structure_data",
+        ":stub_judge",
+        ":suppressions",
+        ":tests_gate",
+        ":witness_bundle",
+    ],
+)
+
+rigor_py(
+    name = "grade_fuzz",
+    deps = [
+        ":applicability",
+        ":contract",
+        ":errors",
+        ":findings",
+        ":fuzz_gate",
+        ":grade_build",
+        ":grade_context",
+        ":grade_cycle",
+        ":grade_policy",
+        ":jsonio",
+    ],
+)
+
+rigor_py(
+    name = "grade_oracle",
+    deps = [
+        ":contract",
+        ":errors",
+        ":findings",
+        ":grade_build",
+        ":grade_context",
+        ":grade_cycle",
+        ":grade_fuzz",
+        ":grade_tree",
+        ":jsonio",
+        ":oracle_bundle",
+        ":oracle_judge",
+    ],
+)
+
+rigor_py(
+    name = "grade_pipeline",
+    deps = [
+        ":errors",
+        ":grade_build",
+        ":grade_cycle",
+        ":grade_fuzz",
+        ":grade_oracle",
+        ":grade_sim",
+        ":grade_structure",
+        ":grade_toolchain",
+        ":grade_witness",
+        ":perf_gate",
+    ],
+)
+
+rigor_py(name = "grade_policy", deps = [":errors", ":jsonio"])
+
+rigor_py(
+    name = "grade_sim",
+    deps = [
+        ":contract",
+        ":errors",
+        ":findings",
+        ":grade_build",
+        ":grade_cycle",
+        ":grade_fuzz",
+        ":grade_policy",
+        ":jsonio",
+        ":sim_judge",
+        ":sim_policy",
+    ],
+)
+
+rigor_py(
+    name = "grade_structure",
+    deps = [
+        ":cscan",
+        ":errors",
+        ":facts_modes",
+        ":findings",
+        ":grade_build",
+        ":grade_context",
+        ":grade_cycle",
+        ":grade_policy",
+        ":jsonio",
+        ":structure",
+    ],
+)
+
+rigor_py(name = "grade_toolchain", deps = [":findings", ":grade_build", ":jsonio", ":toolchain_verify"])
+
+rigor_py(name = "grade_tree", deps = [":errors", ":gitrun", ":jsonio", ":paths"])
+
+rigor_py(
+    name = "grade_witness",
+    deps = [
+        ":approval_args",
+        ":approvals",
+        ":contract",
+        ":errors",
+        ":findings",
+        ":gitrun",
+        ":globs",
+        ":grade_build",
+        ":grade_context",
+        ":grade_cycle",
+        ":grade_policy",
+        ":jsonio",
+        ":mutants_gate",
+        ":tests_gate",
+        ":witness_bundle",
+    ],
+)
+
+rigor_py(
+    name = "guards_gate",
+    deps = [
+        ":errors",
+        ":facts_data",
+        ":facts_policy",
+        ":facts_third_party",
+        ":findings",
+        ":grade_policy",
+        ":runner",
+        ":structure_data",
+    ],
+)
+
+rigor_py(name = "jsonio")
+
+rigor_py(
+    name = "lane_mutants",
+    deps = [
+        ":errors",
+        ":findings",
+        ":gitrun",
+        ":grade_build",
+        ":grade_context",
+        ":grade_cycle",
+        ":grade_policy",
+        ":grade_tree",
+        ":mutants_report",
+        ":mutants_verdict",
+        ":product_layout",
+        ":runner",
+    ],
+    resources = [
+        "//gate:allowed_signers",
+    ],
+)
+
+rigor_py(name = "layering", deps = [":errors", ":facts_data", ":jsonio"])
+
+rigor_py(
+    name = "layering_check",
+    deps = [
+        ":errors",
+        ":facts_symbols",
+        ":facts_third_party",
+        ":findings",
+        ":layering",
+        ":layering_os",
+    ],
+)
+
+rigor_py(name = "layering_os", deps = [":findings", ":layering"])
+
+rigor_py(name = "ledger", deps = [":errors", ":jsonio"])
+
+rigor_py(
+    name = "mutants_gate",
+    deps = [
+        ":approval_args",
+        ":approvals",
+        ":cscan",
+        ":errors",
+        ":facts_data",
+        ":findings",
+        ":jsonio",
+        ":mutants_perf",
+        ":mutants_report",
+        ":mutants_verdict",
+        ":perf_judge",
+        ":runner",
+    ],
+)
+
+rigor_py(
+    name = "mutants_perf",
+    deps = [
+        ":errors",
+        ":facts_data",
+        ":findings",
+        ":jsonio",
+        ":mutants_verdict",
+        ":perf_judge",
+    ],
+)
+
+rigor_py(name = "mutants_report", deps = [":errors", ":facts_data", ":jsonio"])
+
+rigor_py(name = "mutants_verdict", deps = [":findings", ":jsonio", ":results_parse"])
+
+rigor_py(name = "oracle_bundle", deps = [":errors", ":jsonio"])
+
+rigor_py(name = "oracle_judge", deps = [":errors", ":facts_data", ":findings", ":jsonio", ":oracle_bundle", ":runner"])
+
+rigor_py(name = "paths")
+
+rigor_py(name = "patterns")
+
+rigor_py(name = "perf_bundle", deps = [":errors", ":jsonio", ":paths", ":witness_bundle"])
+
+rigor_py(
+    name = "perf_gate",
+    deps = [
+        ":contract",
+        ":findings",
+        ":grade_build",
+        ":grade_context",
+        ":grade_cycle",
+        ":grade_policy",
+        ":jsonio",
+        ":perf_judge",
+        ":perf_package",
+        ":perf_policy",
+    ],
+)
+
+rigor_py(name = "perf_judge", deps = [":errors", ":jsonio"])
+
+rigor_py(name = "perf_package", deps = [":errors", ":grade_tree", ":perf_policy"])
+
+rigor_py(name = "perf_policy", deps = [":errors", ":facts_data", ":grade_policy", ":paths", ":perf_judge"])
+
+rigor_py(name = "po2c")
+
+rigor_py(
+    name = "policy_check",
+    deps = [
+        ":errors",
+        ":facts_data",
+        ":facts_third_party",
+        ":findings",
+        ":grade_policy",
+        ":jsonio",
+        ":layering",
+        ":profiles",
+        ":runner",
+        ":structure_data",
+    ],
+)
+
+rigor_py(name = "product_checks", deps = [":buckfiles", ":facts_cmd"])
+
+rigor_py(name = "product_layout", deps = [":errors", ":globs", ":jsonio"])
+
+rigor_py(name = "profiles", deps = [":structure_types"])
+
+rigor_py(name = "ram_budget", deps = [":errors", ":facts_data", ":findings", ":jsonio"])
+
+rigor_py(name = "ratchet", deps = [":approval_args", ":approvals", ":errors", ":findings", ":jsonio", ":runner"])
+
+rigor_py(name = "results_parse", deps = [":findings", ":jsonio"])
+
+rigor_py(name = "runner", deps = [":jsonio"])
+
+rigor_py(name = "semantic_table")
+
+rigor_py(
+    name = "sim_judge",
+    deps = [
+        ":applicability",
+        ":errors",
+        ":facts_data",
+        ":findings",
+        ":jsonio",
+        ":runner",
+        ":sim_policy",
+    ],
+)
+
+rigor_py(name = "sim_merge")
+
+rigor_py(
+    name = "sim_policy",
+    deps = [
+        ":applicability",
+        ":errors",
+        ":facts_data",
+        ":grade_policy",
+        ":jsonio",
+        ":policy_check",
+    ],
+)
+
+rigor_py(
+    name = "structure",
+    deps = [
+        ":cscan",
+        ":errors",
+        ":facts_data",
+        ":findings",
+        ":jsonio",
+        ":runner",
+        ":structure_casts",
+        ":structure_chars",
+        ":structure_data",
+        ":structure_effects",
+        ":structure_graph",
+        ":structure_intcasts",
+        ":structure_ints",
+        ":structure_limits",
+        ":structure_names",
+        ":structure_types",
+        ":structure_unions",
+    ],
+)
+
+rigor_py(name = "structure_casts", deps = [":findings"])
+
+rigor_py(name = "structure_chars", deps = [":findings"])
+
+rigor_py(name = "structure_data", deps = [":errors", ":facts_data", ":jsonio"])
+
+rigor_py(name = "structure_effects", deps = [":findings"])
+
+rigor_py(name = "structure_graph")
+
+rigor_py(name = "structure_intcasts", deps = [":findings"])
+
+rigor_py(name = "structure_ints", deps = [":findings"])
+
+rigor_py(name = "structure_limits")
+
+rigor_py(name = "structure_names", deps = [":findings"])
+
+rigor_py(name = "structure_scan", deps = [":cscan"])
+
+rigor_py(name = "structure_types")
+
+rigor_py(name = "structure_unions", deps = [":findings"])
+
+rigor_py(name = "stub_judge", deps = [":errors", ":findings", ":jsonio", ":results_parse"])
+
+rigor_py(
+    name = "suppressions",
+    deps = [
+        ":approval_args",
+        ":approvals",
+        ":diffparse",
+        ":findings",
+        ":gitrun",
+        ":paths",
+        ":patterns",
+        ":runner",
+    ],
+)
+
+rigor_py(
+    name = "tests_gate",
+    deps = [
+        ":approval_args",
+        ":approvals",
+        ":errors",
+        ":findings",
+        ":jsonio",
+        ":results_parse",
+        ":runner",
+    ],
+)
+
+rigor_py(name = "toolchain_verify")
+
+rigor_py(
+    name = "trajectory",
+    deps = [
+        ":errors",
+        ":jsonio",
+        ":runner",
+        ":trajectory_bash",
+        ":trajectory_paths",
+        ":trajectory_rules",
+        ":trajectory_task",
+    ],
+)
+
+rigor_py(
+    name = "trajectory_bash",
+    deps = [
+        ":trajectory_cmds",
+        ":trajectory_code",
+        ":trajectory_env",
+        ":trajectory_flow",
+        ":trajectory_git",
+        ":trajectory_paths",
+        ":trajectory_proof",
+        ":trajectory_rules",
+        ":trajectory_shell",
+        ":trajectory_writers",
+    ],
+)
+
+rigor_py(name = "trajectory_cmds", deps = [":trajectory_rules", ":trajectory_shell"])
+
+rigor_py(
+    name = "trajectory_code",
+    deps = [
+        ":trajectory_cmds",
+        ":trajectory_literals",
+        ":trajectory_paths",
+        ":trajectory_proc",
+        ":trajectory_rules",
+        ":trajectory_shell",
+    ],
+)
+
+rigor_py(name = "trajectory_env")
+
+rigor_py(name = "trajectory_flow", deps = [":trajectory_paths", ":trajectory_shell"])
+
+rigor_py(name = "trajectory_git", deps = [":trajectory_cmds", ":trajectory_rules", ":trajectory_shell"])
+
+rigor_py(name = "trajectory_literals")
+
+rigor_py(name = "trajectory_paths", deps = [":trajectory_rules", ":trajectory_shell"])
+
+rigor_py(name = "trajectory_proc", deps = [":trajectory_literals"])
+
+rigor_py(name = "trajectory_proof", deps = [":trajectory_cmds", ":trajectory_rules", ":trajectory_shell"])
+
+rigor_py(name = "trajectory_rules")
+
+rigor_py(name = "trajectory_shell")
+
+rigor_py(name = "trajectory_task", deps = [":errors", ":globs", ":jsonio", ":trajectory_rules"])
+
+rigor_py(name = "trajectory_writers", deps = [":trajectory_cmds", ":trajectory_shell"])
+
+rigor_py(name = "verdict", deps = [":baselines", ":errors", ":findings", ":jsonio", ":runner", ":verdict_inputs"])
+
+rigor_py(
+    name = "verdict_inputs",
+    deps = [
+        ":approval_args",
+        ":approvals",
+        ":baselines",
+        ":errors",
+        ":grade_context",
+        ":grade_cycle",
+        ":grade_policy",
+        ":jsonio",
+        ":oracle_bundle",
+        ":perf_bundle",
+        ":runner",
+        ":sim_policy",
+        ":witness_bundle",
+    ],
+)
+
+rigor_py(name = "wasm_exports")
+
+rigor_py(name = "witness_bundle", deps = [":errors", ":globs", ":jsonio", ":paths"])
+
+rigor_py_closure(name = "judge_applicability", main = ":applicability")
+
+rigor_py_closure(name = "judge_buckfiles", main = ":buckfiles")
+
+rigor_py_closure(name = "judge_contract", main = ":contract")
+
+rigor_py_closure(name = "judge_fuzz", main = ":fuzz_gate")
+
+rigor_py_closure(name = "judge_layering", main = ":layering_check")
+
+rigor_py_closure(name = "judge_mutants", main = ":mutants_gate")
+
+rigor_py_closure(name = "judge_oracle", main = ":oracle_judge")
+
+rigor_py_closure(name = "judge_perf", main = ":perf_judge")
+
+rigor_py_closure(name = "judge_semantic_suppressions", main = ":facts_semantic")
+
+rigor_py_closure(name = "judge_sim", main = ":sim_judge")
+
+rigor_py_closure(name = "judge_structure", main = ":structure")
+
+rigor_py_closure(name = "judge_suppressions", main = ":suppressions")
+
+rigor_py_closure(name = "judge_symbols", main = ":facts_symbols")
+
+rigor_py_closure(name = "judge_tests", main = ":tests_gate")
+
+rigor_py_closure(name = "judge_tests_stub", main = ":stub_judge")
