@@ -158,11 +158,17 @@ def submodule(package, dotted):
     return parts[1] if parts[0] == package and len(parts) > 1 else None
 
 
+def relative_depth(node):
+    spelled = ast.unparse(node).removeprefix("from ")
+    return len(spelled) - len(spelled.lstrip("."))
+
+
 def from_import_modules(package, src, node, modules):
-    if node.level > 1:
+    depth = relative_depth(node)
+    if depth > 1:
         raise BuckError("%s:%d: a relative import above the package" % (src, node.lineno))
     base = node.module or ""
-    if node.level == 1:
+    if depth == 1:
         base = package + ("." + base if base else "")
     found = submodule(package, base)
     if found is not None:
