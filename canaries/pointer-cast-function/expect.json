@@ -4,6 +4,9 @@
   "fail": {
     "structure": [
       "pointer-cast"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

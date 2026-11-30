@@ -4,7 +4,7 @@ import json
 import os
 import unittest
 
-from rigor_lib import facts_data, facts_policy, facts_third_party, grade_policy, layering, policy_check, structure_data
+from rigor_lib import facts_data, facts_policy, facts_third_party, grade_policy, policy_check, structure_data
 from rigor_lib.errors import InternalError
 from rigor_lib.cli import main
 from tests.helpers import TempDirTestCase
@@ -84,33 +84,20 @@ class DecideTest(unittest.TestCase):
         result = decide(doc(t={"profile": ["pure"]}), facts)
         self.assertEqual(result.findings, [])
 
-    def test_level_floor_findings(self):
+    def test_a_level_key_is_obsolete_whatever_its_value(self):
         facts = world(mod("top", deps=["base"], undefined=["b"]), mod("base", defined=["b"]))
-        result = decide(doc(top={"level": "L3", "profile": "pure"}, base={"level": "L2", "profile": "pure"}), facts)
-        f = [x for x in result.findings if x["rule"] == "level-below-floor"][0]
-        self.assertEqual((f["module"], f["level"], f["floor"], f["dependent"]), (P + "base", "L2", "L3", P + "top"))
-        ok = decide(doc(top={"level": "L3", "profile": "pure"}, base={"level": "L4", "profile": "pure"}), facts)
+        for value in ("L2", 1, "L9"):
+            result = decide(doc(top={"profile": "pure"}, base={"level": value, "profile": "pure"}), facts)
+            self.assertEqual([(f["rule"], f["module"], f["value"]) for f in result.findings if f["severity"] == "error"],
+                             [("level-key-obsolete", P + "base", repr(value))], value)
+        ok = decide(doc(top={"profile": "pure"}, base={"profile": "pure"}), facts)
         self.assertEqual(ok.status, "PASS")
 
-    def test_test_modules_do_not_raise_the_floor(self):
-        facts = world(mod("t", deps=["base"], kind="c_test"), mod("base"))
-        result = decide(doc(t={"level": "L5"}, base={"level": "L1", "profile": "pure"}), facts)
+    def test_a_dependency_no_longer_has_a_floor(self):
+        facts = world(mod("t", deps=["base"], kind="c_test"), mod("top", deps=["base"]), mod("base"))
+        result = decide(doc(t={}, top={"profile": "pure"}, base={"profile": "pure"}), facts)
         self.assertEqual(errors(result), [])
-
-    def test_architecture_exempts_data_edges(self):
-        text = ('[layers]\norder = ["lo", "hi"]\n[layer."lo"]\nmodules = ["//p:base", "//p:shape"]\n'
-                '[layer."hi"]\nmodules = ["//p:top", "//p:user"]\n'
-                '[[edge]]\nfrom = "//p:top"\nto = "//p:base"\nkind = "pure"\n'
-                '[[edge]]\nfrom = "//p:user"\nto = "//p:shape"\nkind = "data"\n')
-        arch = layering.parse(text)
-        facts = world(mod("top", deps=["base"]), mod("base"), mod("user", deps=["shape"]), mod("shape"))
-        levels = {n: {"level": l, "profile": "pure"} for n, l in (("top", "L3"), ("base", "L1"), ("user", "L3"),
-                                                                   ("shape", "L1"))}
-        result = decide(doc(**levels), facts, arch=arch)
-        self.assertEqual(errors(result), [("level-below-floor", "base")])
-        self.assertIsNone(policy_check.edge_kind(None, P + "top", P + "base"))
-        self.assertEqual(policy_check.edge_kind(arch, P + "user", P + "shape"), "data")
-        self.assertEqual(policy_check.edge_kind(arch, P + "top", P + "shape"), None)
+        self.assertFalse(hasattr(policy_check, "edge_kind"))
 
     def test_structure_missing_is_an_error_but_not_for_header_only(self):
         facts = world(mod("a", undefined=["read"]))
@@ -121,14 +108,14 @@ class DecideTest(unittest.TestCase):
         ok = decide(doc(h={"profile": ["pure"]}), {header_only.label: header_only}, structures={})
         self.assertEqual(ok.status, "PASS")
 
-    def test_facts_missing_for_a_module_with_a_level(self):
+    def test_facts_missing_for_every_policy_module_without_facts(self):
         facts = world(mod("a"))
-        result = decide(doc(a={"profile": "pure"}, gone={"level": "L3", "profile": "pure"}, nolevel={}), facts)
-        self.assertEqual(errors(result), [("facts-missing", "gone")])
+        result = decide(doc(a={"profile": "pure"}, gone={"profile": "pure"}, bare={}), facts)
+        self.assertEqual(errors(result), [("facts-missing", "bare"), ("facts-missing", "gone")])
 
     def test_defective_policy_is_exit_2(self):
         facts = world(mod("a"))
-        for bad in ({"profile": 3}, {"profile": ["pure", "pure"]}, {"profile": [1]}, {"level": "L9"}):
+        for bad in ({"profile": 3}, {"profile": ["pure", "pure"]}, {"profile": [1]}):
             with self.assertRaises(InternalError, msg=str(bad)):
                 decide(doc(a=bad), facts)
         with self.assertRaises(InternalError):
@@ -146,18 +133,18 @@ class PolicyKeyTest(TempDirTestCase):
     def test_every_reader_accepts_profile(self):
         path = os.path.join(self.tmp, "policy.toml")
         with open(path, "w") as handle:
-            handle.write('[global]\ndeny = ["kill"]\n[module."//p:a"]\nlevel = "L3"\nprofile = ["pure", "parser"]\n'
+            handle.write('[global]\ndeny = ["kill"]\n[module."//p:a"]\nprofile = ["pure", "parser"]\n'
                          '[module."//p:b"]\nprofile = "adapter"\n')
         policy = facts_policy.load_policy(path)
-        self.assertEqual(policy.modules["//p:a"].level, "L3")
-        self.assertEqual(grade_policy.load_levels(path), {"//p:a": "L3"})
+        self.assertEqual(sorted(policy.modules), ["//p:a", "//p:b"])
+        self.assertEqual(grade_policy.load_modules(path), ["//p:a", "//p:b"])
         self.assertEqual(grade_policy.load_document(path)["module"]["//p:b"]["profile"], "adapter")
 
     def test_without_the_key_nothing_changes(self):
         path = os.path.join(self.tmp, "policy.toml")
         with open(path, "w") as handle:
-            handle.write('[global]\ndeny = []\n[module."//p:a"]\nlevel = "L2"\n')
-        self.assertEqual(facts_policy.load_policy(path).modules["//p:a"].level, "L2")
+            handle.write('[global]\ndeny = []\n[module."//p:a"]\n')
+        self.assertEqual(facts_policy.load_policy(path).modules["//p:a"], facts_policy.Module())
 
 
 class CliTest(TempDirTestCase):
@@ -235,8 +222,6 @@ class CliTest(TempDirTestCase):
                                       "--structure", st)[0], 2)
         self.assertEqual(self.run_cli("--policy", empty, "--facts", facts, "--structure",
                                       os.path.join(self.tmp, "nostruct"))[0], 2)
-        self.assertEqual(self.run_cli("--policy", empty, "--facts", facts, "--structure", st, "--architecture",
-                                      os.path.join(self.tmp, "no.toml"))[0], 2)
 
 
 if __name__ == "__main__":

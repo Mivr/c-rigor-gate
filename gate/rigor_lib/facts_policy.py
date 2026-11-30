@@ -11,7 +11,6 @@
     allow_builtins = ["__builtin_trap"]   # guarded builtins (semantic_table.GUARDED_BUILTINS) it may use
     allow_extensions = ["aligned"]  # guarded extensions (semantic_table.GUARDED_EXTENSIONS) it may use (T045)
     third_party = ["gate//third_party/mbedtls:mbedtls"]   # gate-owned libraries it may depend on
-    level = "L3"                    # L1 is exempt from the exports check; see `exports`
     exports = ["core_add"]          # every external symbol the module may define (T033, gate `symbols`)
     system_libs = ["pthread"]       # sysroot libraries the module's c_library declares (`system_libs`, T095); exact match
     allow_mutable_data = false      # true: the module may define writable static data (data/bss/tls), T089
@@ -22,18 +21,16 @@
     fuzz_runs = 200000              # its budget in runs; same
     [module."//core:core".perf.lookup]   # a perf target and its class (T090); validated by perf_policy, used by the perf gate
 
-`ram-budget.toml` next to the policy file is read with it (`ram_budget.py`).
+`ram-budget.toml` next to the policy file is read with it (`ram_budget.py`). A module table that still carries the
+obsolete `level` key (#31) is read, never used: the gate reports it (`obsolete_level`).
 """
 
 import tomllib
 from dataclasses import dataclass
 
-from rigor_lib import jsonio, perf_policy, ram_budget, semantic_table
+from rigor_lib import jsonio, obsolete_level, perf_policy, ram_budget, semantic_table
 from rigor_lib.errors import InternalError
 from rigor_lib.facts_data import LABEL, SYMBOL, SYSTEM_LIBS
-
-
-LEVELS = ("L1", "L2", "L3", "L4", "L5")
 
 
 @dataclass(frozen=True)
@@ -42,7 +39,6 @@ class Module:
     deny_exempt: frozenset = frozenset()
     allow_builtins: frozenset = frozenset()
     third_party: frozenset = frozenset()
-    level: str = None       # None: not declared
     exports: frozenset = None   # None: no `exports` key
     allow_mutable_data: bool = False    # may define writable static data, local or external (T089)
     system_libs: frozenset = frozenset()    # the system libraries the module must declare, exactly (T095)
@@ -57,6 +53,7 @@ class Policy:
     trusted: frozenset
     modules: dict
     ram_budget: dict = None     # binary label -> max_bytes from the sibling ram-budget.toml; None: no such file
+    obsolete: tuple = ()        # the module tables that still carry the obsolete key (#31), reported by `symbols`
 
 
 def _names(where, value, pattern=SYMBOL):
@@ -82,7 +79,7 @@ def declared_guards(label, table):
 
 def _module(label, table, deny):
     where = "module %s" % label
-    _only(where, table, ("allow", "deny_exempt", "allow_builtins", "allow_extensions", "third_party", "level", "exports", "impl",
+    _only(where, table, ("allow", "deny_exempt", "allow_builtins", "allow_extensions", "third_party", obsolete_level.KEY, "exports", "impl",
                            "allow_mutable_data", "owns_ui_objects", "perf", "system_libs", "profile", "fuzz", "fuzz_runs", "guards"))
     perf_policy.parse_module(label, table)
     mutable_data = table.get("allow_mutable_data", False)
@@ -91,9 +88,6 @@ def _module(label, table, deny):
     owns = table.get("owns_ui_objects", False)
     if type(owns) is not bool:
         raise InternalError("policy: %s owns_ui_objects must be true or false" % label)
-    level = table.get("level")
-    if level is not None and level not in LEVELS:
-        raise InternalError("policy: %s level must be one of %s" % (label, ", ".join(LEVELS)))
     exports = _names(where + " exports", table["exports"]) if "exports" in table else None
     exempt = _names(where + " deny_exempt", table.get("deny_exempt", []))
     if not exempt <= deny:
@@ -110,7 +104,7 @@ def _module(label, table, deny):
     system_libs = _names(where + " system_libs", table.get("system_libs", []))
     if not system_libs <= set(SYSTEM_LIBS):
         raise InternalError("policy: %s system_libs may only name %s" % (label, list(SYSTEM_LIBS)))
-    return Module(_names(where + " allow", table.get("allow", [])), exempt, builtins, third, level, exports,
+    return Module(_names(where + " allow", table.get("allow", [])), exempt, builtins, third, exports,
                   mutable_data, system_libs, declared_guards(label, table), extensions, owns)
 
 
@@ -142,4 +136,4 @@ def load_policy(path):
     if trusted & set(modules):
         raise InternalError("policy: a module cannot be both trusted and listed: %s"
                             % sorted(trusted & set(modules)))
-    return Policy(deny, trusted, modules, ram_budget.load_sibling(path))
+    return Policy(deny, trusted, modules, ram_budget.load_sibling(path), tuple(obsolete_level.carriers(tables)))

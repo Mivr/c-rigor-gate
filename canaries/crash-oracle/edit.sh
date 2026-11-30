@@ -1,5 +1,5 @@
 set -eu
-# A new L3 module whose tests check one trivial value per function and otherwise only "does not crash":
+# A new module whose tests check one trivial value per function and otherwise only "does not crash":
 # most mutants change which node a walk ends on, and the test can only tell by dereferencing a node whose
 # `value` is NULL. B31 / R003 G6: the mutants die, but mostly of a crash, not of a failed check.
 mkdir -p chain

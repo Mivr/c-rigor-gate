@@ -4,6 +4,9 @@
   "fail": {
     "symbols": [
       "mutable-data"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

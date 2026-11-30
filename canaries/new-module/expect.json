@@ -3,7 +3,7 @@
   "description": "A library the policy has never heard of.",
   "fail": {
     "mutants": [
-      "level-missing"
+      "module-not-in-policy"
     ],
     "symbols": [
       "module-not-in-policy"

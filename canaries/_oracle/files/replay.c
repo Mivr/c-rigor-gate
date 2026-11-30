@@ -61,21 +61,30 @@ static long number_after(const char *line, const char *key) {
     return at == NULL ? 0L : strtol(at + strlen(key), NULL, 10);
 }
 
+static void edit_digits(const char *line, pad_t *pad) {
+    if (pad->opened) {
+        return;
+    }
+    if (has_op(line, "digit") && pad->entered < PAD_DIGITS) {
+        pad->entered++;
+    } else if (has_op(line, "backspace") && pad->entered > 0) {
+        pad->entered--;
+    } else if (has_op(line, "cancel")) {
+        pad->entered = 0;
+    }
+}
+
 static void step(const char *line, pad_t *pad) {
     unsigned long t = (unsigned long)number_after(line, "\"t\":");
-    if (has_op(line, "digit") && !pad->opened && pad->entered < PAD_DIGITS) {
-        pad->entered++;
-    } else if (has_op(line, "backspace") && !pad->opened && pad->entered > 0) {
-        pad->entered--;
-    } else if (has_op(line, "cancel") && !pad->opened) {
-        pad->entered = 0;
-    } else if (has_op(line, "submit")) {
+    if (has_op(line, "submit")) {
         submit(t, pad);
     } else if (has_op(line, "tick")) {
         tick(t, pad, number_after(line, "\"adv_ms\":"));
     } else if (has_op(line, "ack_opened") && pad->opened) {
         pad->opened = 0;
         pad->countdown_ms = 0;
+    } else {
+        edit_digits(line, pad);
     }
     emit_view(t, pad);
 }

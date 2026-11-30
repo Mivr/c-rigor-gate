@@ -14,7 +14,7 @@ def with_chars(label, facts):
 
 
 def policy(*labels):
-    return "[global]\n" + "".join('[module."%s"]\nlevel = "L3"\n' % label for label in labels)
+    return "[global]\n" + "".join('[module."%s"]\n' % label for label in labels)
 
 
 class PlainCharTest(StructureCase):

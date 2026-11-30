@@ -107,7 +107,7 @@ int literals, `name`, `visibility`; no `srcs`, `headers`, `deps` or flags).
 
 **How the other gate steps see it.** As a `c_embed` (docs/grade.md): the generated `.c` is compiled with the sealed
 warnings and the sanitizers, and `c_facts` scans it (`generated`), so its one export is `<symbol>_decode`. It has no
-`srcs`, so no `c_structure` target, and an empty `mutsrc`: its policy entry needs `level = "L1"` and
+`srcs`, so no `c_structure` target, and an empty `mutsrc`, so it is not mutated: its policy entry lists
 `exports = ["<symbol>_decode"]`. It is a leaf library for architecture, layering and decoupling.
 
 ## Tests and canaries
@@ -122,7 +122,7 @@ package `//rt:conv`; an enum-to-enum cast) and `gate/tests/test_structure_intcas
 its `IMPOSSIBLE` case `narrowrename` (a product `#define uint16_t uint8_t` before the include does not build).
 Canaries: `narrowing-cast-u16` and `narrowing-cast-enum` (red); `rt-conv-buck-out-spoof` (a casting copy of `rt/conv.h`
 under `core/buck-out/v2/gen/gate/`: `buckfiles` ignored-code) and `rt-conv-spoof` (a product package `//rt:conv` with a
-pragma and an attribute: judged like `rt-require-spoof`) (red); controls `narrowing-cast-green` (an L3 library using
+pragma and an attribute: judged like `rt-require-spoof`) (red); controls `narrowing-cast-green` (a library using
 `conv_size_to_u16`, with its witness) and `enum-decoder-green` (a `c_enum` and its test).
 
 ## What it does not show

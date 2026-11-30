@@ -1,6 +1,6 @@
 set -eu
 # R003 G4 (T050), S1s: `core_pair` returns a struct and is only called, never checked. Before T050 a struct
-# return got no mutant at all (info `no-mutable-token`), so the module passed L3 with the function untested.
+# return got no mutant at all (info `no-mutable-token`), so the module passed with the function untested.
 python3 - <<'PY'
 def edit(path, old, new):
     text = open(path, encoding="utf-8").read()

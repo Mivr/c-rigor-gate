@@ -23,7 +23,7 @@ def with_casts(label, casts, top=()):
 
 def policy(*labels, extra=""):
     text = "[global]\n" + extra
-    return text + "".join('[module."%s"]\nlevel = "L3"\n' % label for label in labels)
+    return text + "".join('[module."%s"]\n' % label for label in labels)
 
 
 class IntCastTest(StructureCase):

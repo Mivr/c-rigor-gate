@@ -12,7 +12,7 @@ Locals cross no layout or ABI boundary and are not read; `main` keeps the signat
 Every graded `c_binary` must have read the gate's `rt/platform.h` (static_asserts on the platform assumptions) from the
 gate's own header tree in some unit of its closure (itself and its dependencies, transitively): the scanner's `gate_files`
 come from the path the compiler read, never from the include spelling, so a product's own `rt/platform.h` is not it.
-Both are errors at every level. Tests and fuzz targets are not graded.
+Both are errors. Tests and fuzz targets are not graded.
 """
 
 import re

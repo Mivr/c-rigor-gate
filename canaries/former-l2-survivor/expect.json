@@ -1,0 +1,12 @@
+{
+  "bypass": "an untested function in a module whose survivors a level made info",
+  "description": "#31: util_twice is added to //util:util, the base product's former L2 module, and no test calls it. Before #31 its survivors were info findings of an L2 module and the grade passed; now each is survived-mutant, an error.",
+  "fail": {
+    "mutants": [
+      "survived-mutant"
+    ]
+  },
+  "contains": {
+    "mutants": "\"function\":\"util_twice\""
+  }
+}

@@ -65,7 +65,7 @@ The bundle is bound like `policy.toml` (T021's rules: copy once, hash the copy),
   two paths gives the same core.
 - `rigor verify --expect-witness-sha S` rejects a verdict whose `witness_sha256` is any other value, and
   one graded without a witness (`null`). Without the option any well-formed value, or `null`, is
-  accepted. The merge bot passes it for every decisive grade of a product with L3 modules.
+  accepted. The merge bot passes it for every decisive grade of a product with mutated modules.
 - `rigor grade` clears `<work>/tree-witness/` and `<work>/witness/` before a run (stopping the witness
   tree's Buck2 daemon first), and stops that daemon again on exit, as it does for `<work>/tree/`. The witness
   gates (T039) fill them.
@@ -106,9 +106,9 @@ second approval of another kind.
 
 | canary | what | fails |
 |---|---|---|
-| `witness-copy-skipped` | role implementer; a bundle with a rewritten `core` and a copy of the head's `util` (L3 here), which has unkillable mutants | `mutants`: survived-mutant (the head's own, once). `mutants-witness` passes: `core` judged, `util` reported as `witness-module-equals-head` |
+| `witness-copy-skipped` | role implementer; a bundle with a rewritten `core` and a copy of the head's `util`, which has unkillable mutants | `mutants`: survived-mutant (the head's own, once). `mutants-witness` passes: `core` judged, `util` reported as `witness-module-equals-head` |
 | `witness-copy-weak-tests` | role test-author; `util` is stubbed and has a real witness, `core` is a copy, and the author dropped the positive `core_sign` checks | `mutants-witness`: witness-survived-mutant (the copy is still judged; the head's approval kind is accepted for it, and no approval of either kind exists for a survivor of weakened tests) |
-| `foreign-test-scope` (control) | role implementer; only `util/util_core_test.c` changes (a test of util's package that lists `//core:core`), and the bundle has no entry for `core` | none: PASS. W = {`//util:util`}; with the old, wider W it was `witness-missing` for the L3 `core` |
+| `foreign-test-scope` (control) | role implementer; only `util/util_core_test.c` changes (a test of util's package that lists `//core:core`), and the bundle has no entry for `core` | none: PASS. W = {`//util:util`}; with the old, wider W it was `witness-missing` for `core` |
 
 The canary pack carries no signed approvals (the runner passes no `--approvals`), so "an approved survivor of a copy
 passes in a test-author grade" has no canary: `gate/tests/test_mutants.py` `HeadKindForOneModuleTest` proves it with
@@ -135,14 +135,16 @@ What role `test-author` changes in `rigor grade` (T041):
 - `tests-stub` requires every new id to fail on the stubs in both modes;
 - head `mutants` is PASS with info `not-applicable`;
 - the witness gates are required: W = {} is `no-new-tests` (in `witness-tests`), and a module of W without a
-  bundle entry is `witness-missing` as an error at every level, so the grade can never pass unjudged.
+  bundle entry is `witness-missing`, an error, so the grade can never pass unjudged.
 
 ## impl paths, test surface and W
 
 `gate/rigor_lib/witness_scope.py`:
 - **impl paths**: `impl = ["core/core.c"]` per module in the gate-owned `policy.toml`, the paths an
-  implementer task may write and a witness replaces. `impl_map(policy, levels)` returns them with an
-  `impl-missing` finding for every L2+ module without them (error at L3 to L5, info at L2). A value that
+  implementer task may write and a witness replaces. `impl_map(policy)` returns them, and `impl_missing`
+  gives the error `impl-missing` for every judged module without them. The judged modules are the ones mutation
+  applies to (`grade_mutants.mutated`: the product libraries the policy lists that have a source), decided from the
+  facts of the layout, never from a declared level (#31). A value that
   is not a non-empty list of distinct valid globs is exit 2.
   A product's BUCK files are test surface and are not replaced, so a witness that chooses its own file names
   (`src/dump.c` where the head has `src/scene_dump.c`) would be built against an explicit `srcs` list naming files
@@ -154,28 +156,28 @@ What role `test-author` changes in `rigor grade` (T041):
   every product path that is in no module's impl paths and lies
   - in m's **own package** (the header, the BUCK file, the tests, a kit that lives there), or
   - in the package of an **unjudged library that m's own-package tests link** (`_unjudged_linked`: the closure of the
-    `deps` and `exported_deps` of the tests `grade_mutants.own_tests` gives m; a product `c_library` whose level is L1
-    or absent, i.e. a test kit or a helper, wherever it lives). No gate judges a kit on its own, and a change to it
+    `deps` and `exported_deps` of the tests `grade_mutants.own_tests` gives m; a product `c_library` that is not judged, i.e. a test kit or a helper with no
+    source of its own, or one the policy does not list, wherever it lives). No gate judges a kit on its own, and a change to it
     changes what m's tests check, so it is m's test surface.
 
   A test of **another** package is not m's test surface, however directly it lists m: it does not run against m's
-  mutants, so changing it cannot weaken what pins m. A judged library (L2+) that m's tests link is not m's test
+  mutants, so changing it cannot weaken what pins m. A judged library that m's tests link is not m's test
   surface either: its non-impl files are its own test surface and put *it* in W. What this leaves open, as before
   the change: a header of a judged module D that m's tests include can change m's tests (a macro, an inline
   function) without putting m in W; D is in W and every expected test must still pass on the witness tree, and the
-  next implementer or audit grade mutates m against the head (head `mutants` covers every L2+ module).
+  next implementer or audit grade mutates m against the head (head `mutants` covers every judged module).
   The packages are the directories of the layout's targets; a path belongs to the deepest one that contains it, so a
   directory with a BUCK file but no library, binary or test counts toward the enclosing package (more modules in W,
   never fewer).
-- **W** (`scope(role, changed_paths, layout, impl_map, levels)`), over the head's layout and the changed
+- **W** (`scope(role, changed_paths, layout, impl_map, judged)`), over the head's layout and the changed
   paths `merge_base..head`, sorted:
-  - `implementer`: the L2+ modules whose test surface changed; a pure implementation change gives W = {};
-  - `test-author`: those, plus every L2+ module whose impl paths changed (the stubbed ones);
-  - `audit`: every L2+ module that has tests.
+  - `implementer`: the judged modules whose test surface changed; a pure implementation change gives W = {};
+  - `test-author`: those, plus every judged module whose impl paths changed (the stubbed ones);
+  - `audit`: every judged module that has tests.
 
   W may be empty in the roles implementer and audit (the witness gates are then not applicable). In role
   test-author an empty W is the error `no-new-tests`, and a module of W without a bundle entry is the error
-  `witness-missing` at every level (T041).
+  `witness-missing` (T041; an error in every role since #31).
 
 Example, `canaries/_base/product`: `util/util_core_test.c` is `//util:core_test`, which lists `//core:core`
 directly but is a test of util's package, so a change to it alone gives W = {`//util:util`} (canary

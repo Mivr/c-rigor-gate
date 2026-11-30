@@ -230,7 +230,7 @@ class Judge(TempDirTestCase):
         return sorted((f["rule"], f["module"]) for f in doc["findings"] if f["severity"] == severity)
 
     def one(self, declared, sites, lines, code):
-        policy = '[module."//p:lib"]\nguards = %d\n' % declared if declared is not None else '[module."//p:lib"]\nlevel = "L3"\n'
+        policy = '[module."//p:lib"]\nguards = %d\n' % declared if declared is not None else '[module."//p:lib"]\n'
         _, doc = self.run_guards([guarded("//p:lib", [("p/a.c", n + 1) for n in range(sites)])],
                                  [structure("//p:lib", {"p/a.c": lines})], policy, code)
         return doc
@@ -270,7 +270,7 @@ class Judge(TempDirTestCase):
 
     def test_sites_without_structure_fail_closed(self):
         _, doc = self.run_guards([guarded("//p:lib", [("p/a.c", 1)])], [structure("//p:x", {"p/x.c": 40})],
-                                 '[module."//p:lib"]\nlevel = "L3"\n', 1)
+                                 '[module."//p:lib"]\n', 1)
         self.assertEqual(self.rules(doc), [("structure-missing", "//p:lib")])
 
     def test_a_binary_counts_and_a_test_does_not(self):

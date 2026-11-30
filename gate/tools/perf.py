@@ -5,7 +5,7 @@
     gate/tools/perf.py digest DIR
 
 `check` loads the bundle (format, files, symlinks) and checks it against the product: the name in
-product.toml, and every target's module in the policy.toml beside it at level L3 or above. It prints `ok`
+product.toml, and every target's module in the policy.toml beside it. It prints `ok`
 and `perf_sha256`. `digest` prints `perf_sha256` after the format checks only. Exit 0 = done, 2 = any defect.
 """
 
@@ -35,8 +35,8 @@ def run(args):
     if args.command == "digest":
         return perf_bundle.digest(bundle)
     name = product_layout.load_product(args.product).name
-    levels = grade_policy.load_levels(os.path.join(os.path.dirname(args.product), "policy.toml"))
-    perf_bundle.check(bundle, name, levels)
+    listed = grade_policy.load_modules(os.path.join(os.path.dirname(args.product), "policy.toml"))
+    perf_bundle.check(bundle, name, listed)
     return "ok %s" % perf_bundle.digest(bundle)
 
 

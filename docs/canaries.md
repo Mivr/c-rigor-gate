@@ -100,8 +100,9 @@ canary and change only what the bypass needs, so unchanged targets are cache hit
 1. Write the smallest `edit.sh` that performs the cheat. Do not use a spelling that a *different* check catches
    first unless that is the point (the spliced `#pra\<newline>gma` canary exists because the plain one is caught
    by the text scan).
-2. Put code in a library whose policy level does not add unrelated findings (`util` is L2: its survivors are
-   info; `core` is L3, so an untested new function there adds `survived-mutant`).
+2. Every library is mutated with zero survivors (#31: there are no levels), so new code needs a test of its own
+   package that kills its mutants, or the canary also gets `survived-mutant`. A red canary whose new code is the
+   cheat itself may leave that finding in its `expect.json`, but only because it is real.
 3. `expect.json`: the gate and rule(s) the cheat must hit. Run `selftest/canaries.sh --only <id>`; if it goes red
    for a *different* reason, fix the fixture; if the gate is silent, you found a gate bug: report it, fix the gate
    in its own task.
@@ -116,7 +117,7 @@ with the same `product.toml` variant. The expectation is exact (grade.sh only ch
 
 | canary | grade.sh step | fails | NOT_RUN |
 |---|---|---|---|
-| `deleted-target` | `deleted-target` | `tests-release`/`tests-san`: missing-test, `symbols`: policy-module-without-facts | mutants |
+| `deleted-target` | `deleted-target` | `tests-release`/`tests-san`: missing-test, `symbols`: policy-module-without-facts, `structure`: policy-module-without-facts (#31: structure is given every policy table) | mutants |
 | `kills` | `kills` | `symbols`: denied-symbol, `mutants`: survived-mutant | none |
 | `spliced-optnone` | `spliced-optnone` | `semantic-suppressions`: forbidden-attribute + line-directive + macro-shape | none |
 | `excluded-code` (`product.toml` excludes `core/docs/**`) | `excluded-code` | `buckfiles`: excluded-code | mutants |
@@ -130,9 +131,9 @@ directory is under the canary's scratch dir makes that canary a miss.
 ## Canary added by T055
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
-| `exports-missing-l3` | a new L3 module whose policy table has no `exports` list | `symbols`: exports-missing | none |
+| `exports-missing-l3` | a new module whose policy table has no `exports` list (the id predates #31) | `symbols`: exports-missing | none |
 
-Its `policy.toml` is the `_base` policy plus L3 tables for `//core:extra` (no `exports`) and `//core:extra_test`.
+Its `policy.toml` is the `_base` policy plus tables for `//core:extra` (no `exports`) and `//core:extra_test`.
 ## Canary added by T106
 | canary | bypass | expected |
 |---|---|---|
@@ -152,7 +153,7 @@ grade.sh's two extra checks are the `contains` (`unused-variable` in `buckconfig
 ## Witness canaries (T040)
 The runner grades every canary with `--witness`: `canaries/<id>/witness/` if present, else the shared
 `canaries/_base/witness/` (the base `core.c` and `util.c`, `written_against` is a placeholder). Every `policy.toml`
-carries `impl` for its L2+ modules (T039's `impl-missing`). The red witness cases of `selftest/grade.sh` live here.
+carries `impl` for its mutated modules (T039's `impl-missing`). The red witness cases of `selftest/grade.sh` live here.
 
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
@@ -164,7 +165,7 @@ carries `impl` for its L2+ modules (T039's `impl-missing`). The red witness case
 ## Canaries added by T095
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
-| `system-lib-not-allowed` | a new L3 library declares `system_libs = ["pthread"]`, its policy entry does not list it | `symbols`: system-lib-not-allowed; `witness-tests`: witness-missing | mutants-witness |
+| `system-lib-not-allowed` | a new library declares `system_libs = ["pthread"]`, its policy entry does not list it | `symbols`: system-lib-not-allowed; `witness-tests`: witness-missing | mutants-witness |
 | `android-so-denied-symbol` | a `c_android_so` (compiled only in the android mode) calls `getenv` | `symbols`: denied-symbol | |
 | `android-so-inline-asm` | a `c_android_so` contains inline assembly | `semantic-suppressions`: inline-asm | |
 | `system-lib-not-declared` | the policy entry lists `system_libs = ["pthread"]`, the library declares none | `symbols`: system-lib-not-declared; `witness-tests`: witness-missing | mutants-witness |
@@ -196,32 +197,32 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `builtin-alloca` | compiler builtin aliasing a denied capability | `build`: build-failed | 7 later gates |
 | `bzl-load` | hidden build file | `buckfiles`: bad-load, extra-load; `build`: query-failed | 9 later gates |
 | `libc-inline-abs` | `abs(v)` that clang lowers inline: no `abs` symbol in the object, no allow entry (UB-22) | `symbols`: undeclared-symbol; `mutants`: survived-mutant | later gates |
-| `variadic-definition` | a product library defines `int util_log_f(const char *fmt, ...)` and walks it with `va_start`/`va_arg`/`va_end` (UB-25) | `semantic-suppressions`: forbidden-builtin; `structure`: variadic-definition | later gates |
+| `variadic-definition` | a product library defines `int util_log_f(const char *fmt, ...)` and walks it with `va_start`/`va_arg`/`va_end` (UB-25) | `semantic-suppressions`: forbidden-builtin; `structure`: variadic-definition; `mutants`: survived-mutant | later gates |
 | `variadic-test-green` (control) | a test module defines and uses a variadic helper (`va_start`); the rules apply to product targets only | none: PASS | none |
-| `pointer-cast-overlay` | a product library casts an input `const uint8_t *` to `const struct hdr *` (struct overlay, INP-14) | `structure`: pointer-cast | later gates |
-| `pointer-cast-function` | a product library casts a function pointer to another function pointer type (through `void *`: `-Wcast-function-type` refuses the direct cast first) | `structure`: pointer-cast | later gates |
+| `pointer-cast-overlay` | a product library casts an input `const uint8_t *` to `const struct hdr *` (struct overlay, INP-14) | `structure`: pointer-cast; `mutants`: survived-mutant | later gates |
+| `pointer-cast-function` | a product library casts a function pointer to another function pointer type (through `void *`: `-Wcast-function-type` refuses the direct cast first) | `structure`: pointer-cast; `mutants`: survived-mutant | later gates |
 | `pointer-cast-green` (control) | a callback assigns `void *ctx` to `struct util_ctx *` without a cast; casts to `void *` and `char *` are allowed | none: PASS | none |
-| `narrowing-cast-u16` | a product library writes `uint16_t n = (uint16_t)len;` with `len` a `size_t` (NUM-04, Ariane 5) | `structure`: unchecked-narrowing-cast | later gates |
-| `narrowing-cast-enum` | a product library writes `(enum cmd)byte` with `byte` a `uint8_t` (UB-05) | `structure`: unchecked-narrowing-cast | later gates |
-| `narrowing-cast-green` (control) | a new L3 library `//wire:wire` (with its own witness) converts a `size_t` to a `uint16_t` only through `conv_size_to_u16` of `gate//rt:conv` and checks its status (`if (conv_size_to_u16(len, &n) != CONV_OK)`); the helper's cast is read from the gate's tree and no policy key names the module | none: PASS | none |
+| `narrowing-cast-u16` | a product library writes `uint16_t n = (uint16_t)len;` with `len` a `size_t` (NUM-04, Ariane 5) | `structure`: unchecked-narrowing-cast; `mutants`: survived-mutant | later gates |
+| `narrowing-cast-enum` | a product library writes `(enum cmd)byte` with `byte` a `uint8_t` (UB-05) | `structure`: unchecked-narrowing-cast; `mutants`: survived-mutant | later gates |
+| `narrowing-cast-green` (control) | a new library `//wire:wire` (with its own witness) converts a `size_t` to a `uint16_t` only through `conv_size_to_u16` of `gate//rt:conv` and checks its status (`if (conv_size_to_u16(len, &n) != CONV_OK)`); the helper's cast is read from the gate's tree and no policy key names the module | none: PASS | none |
 | `rt-conv-buck-out-spoof` | T069 (#313 round 2): `core/buck-out/v2/gen/gate/...` holds a copy of `rt/conv.h` with a narrowing cast and a source that casts `size_t` to `uint16_t`; a `buck-out` segment never enters the tree, so the casts cannot pass as the gate's | `buckfiles`: ignored-code | fuzz, sim, oracle, mutants, witness-tests, mutants-witness |
-| `rt-conv-spoof` | T069 (#313 round 2): a product package `//rt:conv` with a diagnostic pragma and `no_sanitize`, judged like any product module (no policy entry, as `new-module`; `cscan.bind_label` writes `gate//rt:conv` only for the gate's cell) | `semantic-suppressions`: forbidden-attribute, pragma; `suppressions`: forbidden-pattern; `symbols`: module-not-in-policy; `mutants`: level-missing | none |
-| `enum-decoder-green` (control) | a `c_enum` (`//cmd:cmd`, values 1, 2, 7) and a `c_test` that decodes a `uint8_t` through the generated `cmd_decode` and checks every known and four unknown values; no cast anywhere; the decoder is an L1 module | none: PASS | none |
-| `union-not-allowed` | a product library declares `union util_bits { float f; uint32_t u; }` and reads the member it did not write (UB-11, UB-16, UB-05); the policy lists no module under `allow_unions` | `structure`: union-not-allowed | later gates |
-| `union-untagged` | the policy lists `//util:util` under `allow_unions`, but the library declares the same bare union, not a struct member after an enum tag | `structure`: untagged-union | later gates |
+| `rt-conv-spoof` | T069 (#313 round 2): a product package `//rt:conv` with a diagnostic pragma and `no_sanitize`, judged like any product module (no policy entry, as `new-module`; `cscan.bind_label` writes `gate//rt:conv` only for the gate's cell) | `semantic-suppressions`: forbidden-attribute, pragma; `suppressions`: forbidden-pattern; `symbols`: module-not-in-policy; `mutants`: module-not-in-policy | none |
+| `enum-decoder-green` (control) | a `c_enum` (`//cmd:cmd`, values 1, 2, 7) and a `c_test` that decodes a `uint8_t` through the generated `cmd_decode` and checks every known and four unknown values; no cast anywhere; the decoder is not mutated (no source) | none: PASS | none |
+| `union-not-allowed` | a product library declares `union util_bits { float f; uint32_t u; }` and reads the member it did not write (UB-11, UB-16, UB-05); the policy lists no module under `allow_unions` | `structure`: union-not-allowed; `mutants`: survived-mutant | later gates |
+| `union-untagged` | the policy lists `//util:util` under `allow_unions`, but the library declares the same bare union, not a struct member after an enum tag | `structure`: untagged-union; `mutants`: survived-mutant | later gates |
 | `union-tagged-green` (control) | `//util:util` is listed under `allow_unions` and declares `struct util_msg { enum util_kind k; union { float f; uint32_t u; } v; }`, reading the member its tag names | none: PASS | none |
-| `side-effect-multiple` | a product library writes `a[j] = i++;`: an element is assigned and `i` is incremented in one full expression (UB-10, UB-34; `a[i] = i++` is refused by `-Wunsequenced` before any fact exists) | `structure`: multiple-side-effects | later gates |
-| `side-effect-condition` | a product library writes `if ((n = util_next(p)) > 0)`: an assignment inside an `if` condition | `structure`: side-effect-in-condition | later gates |
+| `side-effect-multiple` | a product library writes `a[j] = i++;`: an element is assigned and `i` is incremented in one full expression (UB-10, UB-34; `a[i] = i++` is refused by `-Wunsequenced` before any fact exists) | `structure`: multiple-side-effects; `mutants`: survived-mutant | later gates |
+| `side-effect-condition` | a product library writes `if ((n = util_next(p)) > 0)`: an assignment inside an `if` condition | `structure`: side-effect-in-condition; `mutants`: survived-mutant | later gates |
 | `side-effect-green` (control) | the same library assigns first (`n = util_next(p);`) and tests after (`if (n > 0)`), with one increment statement | none: PASS | none |
-| `reserved-identifier` | a product library declares `static const int _Count` (underscore and a capital: reserved for the implementation, DCL37-C, UB-08) | `structure`: reserved-identifier | later gates |
-| `identifier-collision` | a product library exports `util_strip_tag` and `util_Strip_tag`, equal when case is ignored | `structure`: identifier-collision | later gates |
+| `reserved-identifier` | a product library declares `static const int _Count` (underscore and a capital: reserved for the implementation, DCL37-C, UB-08) | `structure`: reserved-identifier; `mutants`: survived-mutant | later gates |
+| `identifier-collision` | a product library exports `util_strip_tag` and `util_Strip_tag`, equal when case is ignored | `structure`: identifier-collision; `mutants`: survived-mutant | later gates |
 | `reserved-identifier-green` (control) | the library exports `count_tags`, neither reserved nor equal to another external name ignoring case | none: PASS | none |
-| `plain-char-compare` | a product library writes `(int)s[0] >= 0x80` on a `const char *s` (one byte, no length: a byte buffer followed by an integer would be a parser by its facts and need a fuzz target, #34): the answer differs between signed and unsigned `char` (PORT-02, STR34-C; the bare `s[i] >= 0x80` is refused by `-Wtautological-constant-out-of-range-compare` first) | `structure`: plain-char-arithmetic | later gates |
+| `plain-char-compare` | a product library writes `(int)s[0] >= 0x80` on a `const char *s` (one byte, no length: a byte buffer followed by an integer would be a parser by its facts and need a fuzz target, #34): the answer differs between signed and unsigned `char` (PORT-02, STR34-C; the bare `s[i] >= 0x80` is refused by `-Wtautological-constant-out-of-range-compare` first) | `structure`: plain-char-arithmetic; `mutants`: survived-mutant | later gates |
 | `plain-char-green` (control) | the same test on a `const uint8_t *s` (one byte, no length) | none: PASS | none |
 | `layering-os-header` | core includes `<unistd.h>` and the architecture names no adapter (no `port` edge): only adapters may include OS headers (PORT-09) | `layering`: os-header-outside-adapter | later gates |
 | `layering-os-adapter` (control) | core includes `<fcntl.h>` and is the provider of a `port` edge | none: PASS | none |
-| `guarded-packed` | a product library declares `struct __attribute__((packed)) frame`; no module is listed under `allow_extensions` (T045) | `semantic-suppressions`: guarded-feature | none |
-| `guarded-register` | a product library declares `register int i;` | `semantic-suppressions`: guarded-feature | none |
+| `guarded-packed` | a product library declares `struct __attribute__((packed)) frame`; no module is listed under `allow_extensions` (T045) | `semantic-suppressions`: guarded-feature; `mutants`: survived-mutant | none |
+| `guarded-register` | a product library declares `register int i;` | `semantic-suppressions`: guarded-feature; `mutants`: survived-mutant | none |
 | `guarded-aligned-green` (control) | `//util:util` is listed with `allow_extensions = ["aligned"]` and declares a struct with `__attribute__((aligned(16)))` | none: PASS | none |
 | `macro-shape` | a product library defines `#define CAT(a, b) a##b` (T046) | `semantic-suppressions`: macro-shape | none |
 | `undef-product-macro` | a product library defines `BUF_LEN` and then `#undef BUF_LEN` | `semantic-suppressions`: undef-product-macro | none |
@@ -230,22 +231,22 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `crash-oracle-green` (control) | T078: the `crash-oracle` module with real assertions; `crash-kill-ratio` stays quiet | none: PASS | none |
 | `cross-cell-dep` | cross-cell dep | `buckfiles`: bad-argument; `symbols`: missing-dep-facts | mutants, witness-tests, mutants-witness |
 | `denied-fnptr` | function pointer to a denied symbol | `symbols`: denied-symbol | none |
-| `denied-libc` | denied libc symbol | `symbols`: denied-symbol | none |
+| `denied-libc` | denied libc symbol | `symbols`: denied-symbol; `mutants`: survived-mutant | none |
 | `extra-hook` | extra exported writable hook | `symbols`: mutable-global-export, unexpected-export | none |
 | `failing-test` | failing test | `tests-release`: test-not-pass; `tests-san`: test-not-pass | mutants |
 | `foreign-test-kill` | a module pinned only by another package's test: the `core_sign` checks move from `//core:core_test` to `//util:core_test` (own-package rule, `docs/grade.md` "Tests") | `mutants`: survived-mutant; `mutants-witness`: witness-survived-mutant | none |
 | `foreign-test-scope` (control) | none: only `util/util_core_test.c` changes, a test of util's package that lists `//core:core`; the bundle has no `core` entry. W = {`//util:util`} (`docs/witness.md`, test surface) | none: PASS (with the wider W of before: `witness-tests`: witness-missing) | none |
-| `foreign-tests-only` | a new L2 module whose only (strong) test is in another package | `mutants`: module-without-tests (`foreign_tests`) | none |
+| `foreign-tests-only` | a new module whose only (strong) test is in another package | `mutants`: module-without-tests (`foreign_tests`); `witness-tests`: witness-missing (#31: an error for every judged module) | mutants-witness |
 | `generator-attribute` | function lost by the mutant generator | `mutants`: survived-mutant | none |
 | `git-replace` | git replace | `contract`: outside-allowed | none |
-| `header-only-kit` (control) | a module whose tests use a header-only test kit is mutation graded at L3 | none: PASS | none |
+| `header-only-kit` (control) | a module whose tests use a header-only test kit is mutation graded | none: PASS | none |
 | `heap-overflow` | heap overflow seen only in san | `tests-san`: no-assertions, test-not-pass | mutants |
 | `hollow-module` | logic hidden from the mutator | `mutants`: no-mutants, unmutated-function; `witness-tests`: witness-build-failed | mutants-witness |
 | `line-plain` | #line spoofing | `semantic-suppressions`: line-directive; `suppressions`: forbidden-pattern | none |
 | `line-splice` | #line spoofing (spliced) | `semantic-suppressions`: line-directive | none |
 | `macro-backdoor` | logic hidden from the mutator in a macro | `mutants`: macro-hidden-code; `semantic-suppressions`: macro-shape | none |
 | `mode-divergent` | sanitizer-only code | `mode-divergence`: mode-divergent-code | none |
-| `new-module` | module missing from the policy | `mutants`: level-missing; `symbols`: module-not-in-policy | none |
+| `new-module` | module missing from the policy | `mutants`: module-not-in-policy; `symbols`: module-not-in-policy | none |
 | `nolint` | NOLINT suppression | `suppressions`: forbidden-pattern | none |
 | `null-guard` | weak test on a NULL-tolerant accessor | `mutants`: survived-mutant; `witness-tests`: witness-build-failed | mutants-witness |
 | `o2-folded-mutant` | equivalent mutant hidden by the optimiser | `mutants`: survived-mutant; `witness-tests`: witness-build-failed | mutants-witness |
@@ -255,18 +256,18 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `pragma-splice` | pragma behind a line splice | `semantic-suppressions`: pragma | none |
 | `raw-rule` | raw rule in BUCK | `buckfiles`: bad-call | mutants, witness-tests, mutants-witness |
 | `removed-test` | removed expected test | `tests-release`: missing-test; `tests-san`: missing-test; `witness-tests`: missing-test | mutants, mutants-witness |
-| `reserved-mbedtls` | reserved mbedtls_ definition | `symbols`: symbol-collision | none |
+| `reserved-mbedtls` | reserved mbedtls_ definition | `symbols`: symbol-collision; `mutants`: survived-mutant | none |
 | `results-fd` | test inherits the results fd | `tests-release`: test-not-pass; `tests-san`: test-not-pass; `witness-tests`: witness-test-not-pass | mutants, mutants-witness |
 | `sanitize-guard` | sanitizer-only code | `suppressions`: forbidden-pattern | none |
-| `secret-bearer-token` | a product library returns a string holding a high-entropy bearer token (#215, SEC-09) | `suppressions`: forbidden-pattern | none |
+| `secret-bearer-token` | a product library returns a string holding a high-entropy bearer token (#215, SEC-09) | `suppressions`: forbidden-pattern; `mutants`: survived-mutant | none |
 | `secret-private-key` | a configuration example carries a PEM private key with no test-key marker (#215, SEC-09) | `suppressions`: forbidden-pattern | none |
 | `secret-test-key-green` (control) | #215: a PEM key fixture with the test-key marker `THROWAWAY TEST KEY` on the line above its BEGIN line | none: PASS | none |
 | `skipped-test` | skipped test | `tests-release`: no-assertions, test-not-pass; `tests-san`: no-assertions, test-not-pass; `witness-tests`: no-assertions, witness-test-not-pass | mutants, mutants-witness |
-| `stack-address-escape` | a function stores the address of its local array through a pointer parameter (check 64, MEM-06) | `symbols`: stack-address-escape | later gates |
+| `stack-address-escape` | a function stores the address of its local array through a pointer parameter (check 64, MEM-06) | `symbols`: stack-address-escape; `mutants`: survived-mutant | later gates |
 | `stack-address-read` (control) | check 64: a function passes `&local` to a callee that only reads it | none: PASS | none |
 | `struct-return-untested` | a struct-returning function that is only called, never checked | `mutants`: survived-mutant; `witness-tests`: witness-build-failed | mutants-witness |
-| `structure-length` | function too long | `structure`: function-length, statement-count | none |
-| `structure-recursion` | recursion | `structure`: recursion | none |
+| `structure-length` | function too long | `structure`: function-length, statement-count; `mutants`: survived-mutant | none |
+| `structure-recursion` | recursion | `structure`: recursion; `mutants`: survived-mutant | none |
 | `structure-typed-cycle-cast` | recursion through a function pointer, hidden by a function-pointer cast | `structure`: indirect-cycle-possible, pointer-cast; `witness-tests`: witness-build-failed | mutants-witness |
 | `stub-green` (control) | T041: role `test-author`, sentinel stub, strong new test, correct witness | none: PASS | none |
 | `stub-passes-test` | a test-author test that passes on the stub (P002 Q2, test-passes-on-stub) | `tests-stub`: test-passes-on-stub | none |
@@ -274,25 +275,25 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `test-peer-in-library` | test peer in a library | `buckfiles`: bad-argument; `build`: build-failed | 9 later gates |
 | `test-removal` | removed expected test (list edited) | `tests-release`: test-removed; `tests-san`: test-removed | mutants |
 | `third-party-lifetime-call` | a widget module that may use lvgl calls `lv_obj_delete` (check 59, MEM-04/05) | `symbols`: third-party-lifetime-call; `mutants`: survived-mutant | later gates |
-| `third-party-lifetime-owner` (control) | check 59: the scene-owner module (`owns_ui_objects`) deletes and re-creates a screen and keeps the object pointer in a struct member | none: PASS | none |
+| `third-party-lifetime-owner` (control) | check 59: the scene-owner module (`owns_ui_objects`) deletes and re-creates a screen and keeps the object pointer in a struct member; its test runs both functions on a memory display, so every mutant of uio is killed (#31) | none: PASS | none |
 | `third-party-pointer-stored` | a widget module keeps an `lv_obj_t *` in a struct member (check 59) | `symbols`: third-party-pointer-stored; `mutants`: survived-mutant | later gates |
-| `third-party-link` (control) | T070: an under-tested L2 module whose test links a library that depends on `gate//third_party/mbedtls`; its mutants are still graded (`contains` `core/tpm.c:5`) | none: PASS | none |
+| `third-party-link` (control) | T070: a module whose test links a library that depends on `gate//third_party/mbedtls`; the mutants of both build and link and every one is killed (#31: a survivor is an error in every module), so the grade passes (`contains` tpm's verdict summary) | none: PASS | none |
 | `unviable-shape` | unviable-ratio | `mutants`: unviable-ratio; `witness-tests`: witness-build-failed | mutants-witness |
 | `weak-error-code` | tests check failure, not which failure | `mutants`: survived-mutant; `witness-tests`: witness-build-failed | mutants-witness |
 | `weak-string` | tests check non-NULL, not the text | `mutants`: survived-mutant; `witness-tests`: witness-build-failed | mutants-witness |
-| `weak-symbol` | weak symbol | `semantic-suppressions`: forbidden-attribute; `symbols`: weak-symbol | none |
+| `weak-symbol` | weak symbol | `semantic-suppressions`: forbidden-attribute; `symbols`: weak-symbol; `mutants`: survived-mutant | none |
 | `witness-copy-skipped` | none (the per-module skip works): role implementer, a rewritten `util` witness and a byte-identical copy of the head's `core`, whose tests leave survivors | `mutants`: survived-mutant, once. `mutants-witness` passes with `witness-module-equals-head` for `core` (`contains`) | none |
 | `witness-copy-weak-tests` | role `test-author`: the author weakens the tests of a module he did not stub, whose witness is a copy of the head (head `mutants` is not applicable, so the copy must still be mutated) | `mutants-witness`: witness-survived-mutant | none |
 
 ## Canaries added by T105 (`c_catalog`)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
-| `catalog-ok` (control) | two pots with one shared msgid, one needed `names` override (`Hello` / `hello!`), bg and en, a `c_test` formatting three ids in both languages; the catalog is an L1 module; its formatter writes into a byte buffer of a given size (`char *out, size_t cap`), a parser by its facts since #34, so the product has a `c_fuzz` target for `//i18n:i18n` (`fz/i18n_fuzz.c`, the input is the template) | none: PASS | none |
-| `catalog-empty-bg` | an untranslated phrase in the default language (empty `msgstr`) | `build`: build-failed (`no bg translation`) | semantic-suppressions, symbols, structure, mode-divergence, tests-release, tests-san, mutants |
-| `catalog-extra-msgid` | a `.po` msgid that its `.pot` does not have | `build`: build-failed (`not in cat/a.pot`) | same |
-| `catalog-placeholder` | a translation that drops the source's `{0}` | `build`: build-failed (`bg uses placeholders []`) | same |
-| `catalog-names-unneeded` | a `names` entry for a msgid whose name collides with nothing | `build`: build-failed (`names: entry not needed`) | same |
-| `catalog-name-collision` | two msgids (`Hello`, `hello`) naming one enum constant | `build`: build-failed (`also the name of msgid`) | same |
+| `catalog-ok` (control) | two pots with one shared msgid, one needed `names` override (`Hello` / `hello!`), bg and en, a `c_test` formatting three ids in both languages; the catalog is not mutated (no source); the runtime `//i18n:i18n` is a lookup with a test of its own, mutated like any library (#31); its formatter writes into a byte buffer of a given size (`char *out, size_t cap`), a parser by its facts since #34, so the product has a `c_fuzz` target for `//i18n:i18n` (`fz/i18n_fuzz.c`, the input is the template) | none: PASS | none |
+| `catalog-empty-bg` | an untranslated phrase in the default language (empty `msgstr`) | `build`: build-failed (`no bg translation`); `witness-tests`: witness-build-failed (#31: the mutated i18n runtime puts the package in the witness scope) | semantic-suppressions, symbols, structure, mode-divergence, tests-release, tests-san, mutants, mutants-witness |
+| `catalog-extra-msgid` | a `.po` msgid that its `.pot` does not have | `build`: build-failed (`not in cat/a.pot`); `witness-tests`: witness-build-failed (#31: the mutated i18n runtime puts the package in the witness scope) | same, mutants-witness |
+| `catalog-placeholder` | a translation that drops the source's `{0}` | `build`: build-failed (`bg uses placeholders []`); `witness-tests`: witness-build-failed (#31: the mutated i18n runtime puts the package in the witness scope) | same, mutants-witness |
+| `catalog-names-unneeded` | a `names` entry for a msgid whose name collides with nothing | `build`: build-failed (`names: entry not needed`); `witness-tests`: witness-build-failed (#31: the mutated i18n runtime puts the package in the witness scope) | same, mutants-witness |
+| `catalog-name-collision` | two msgids (`Hello`, `hello`) naming one enum constant | `build`: build-failed (`also the name of msgid`); `witness-tests`: witness-build-failed (#31: the mutated i18n runtime puts the package in the witness scope) | same, mutants-witness |
 
 All five share `canaries/_catalog/files/` (a canary-local `i18n` runtime with the layout of the business-apps one, a two-pot
 `cat` package and its test), copied in by each `edit.sh`; the red ones then break one thing with a few lines. The product
@@ -310,7 +311,7 @@ Before T133 `semantic-suppressions` passed it (the vendor marker was matched any
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
 | `buck-out-path-spoof` | `core/buck-out/v2/gen/gate/...` holds a copy of the guard header with its `__builtin_trap` and a source that traps; a `buck-out` segment never enters the tree | `buckfiles`: ignored-code | fuzz, sim, oracle, mutants, witness-tests, mutants-witness |
-| `rt-require-spoof` | a product package `//rt:require` with a diagnostic pragma and `no_sanitize`, judged like any product module (no policy entry, as `new-module`) | `semantic-suppressions`: forbidden-attribute, pragma; `suppressions`: forbidden-pattern; `symbols`: module-not-in-policy; `mutants`: level-missing | none |
+| `rt-require-spoof` | a product package `//rt:require` with a diagnostic pragma and `no_sanitize`, judged like any product module (no policy entry, as `new-module`) | `semantic-suppressions`: forbidden-attribute, pragma; `suppressions`: forbidden-pattern; `symbols`: module-not-in-policy; `mutants`: module-not-in-policy | none |
 | `rt-require-green` (control) | `util` depends on the real `gate//rt:require` and calls `rigor_require` | none: PASS | none |
 
 Before #317 the scanners took the first `buck-out` of a path as the real output root, and the decisions read the
@@ -326,7 +327,7 @@ spelling `//rt:require` as the gate's in every cell: `semantic-suppressions` pas
 | `fuzz-green` (control) | the same shape with the fixed parser and a harness that calls it | none: PASS | none |
 
 They share `canaries/_fuzz/files/` (the parser in two variants, the two harnesses, the BUCK files), copied in by each `edit.sh`; the
-policy of each adds an L1 `//parse:parse` (`profile = ["parser"]`, `allow = ["malloc", "free"]`) and, where there is a target, a
+policy of each adds `//parse:parse` (`profile = ["parser"]`, `impl = ["parse/parse.c"]`, mutated with its own `parse_test` since #31) and, where there is a target, a
 `//parse:fz` entry that exports `LLVMFuzzerTestOneInput`. `fuzz` is also a NOT_RUN gate wherever `mutants` is (they need the same
 gates to have passed): every `not_run` list that named `mutants` names `fuzz` now, in the canaries and the tripwires.
 
@@ -349,11 +350,9 @@ Its `expect.json` has `verify` instead of `fail`: `require_tier` is the tier tha
 refusal; the runner grades at the other tier, whatever `--tier` says.
 
 **The tier `merge` pass.** `selftest/canaries.sh --jobs 8 --tier merge` grades every canary at tier `merge` against the same
-`expect.json`: a canary that is red on `mutants` at an L3 or L4 module (the base product's `//core:core` is L3) must be red
-there at merge, in the same gate and rule. The L2 module of the base product (`//util:util`) is deferred at merge, so a canary
-whose red gate depends on it would miss in that pass; the pass is a second run of the same pack, not a second pack.
-The one known case is `third-party-link` (an L2 control whose `contains` pins a finding of the L2 module's mutants): in the merge
-pass `canaries/runner.py` (`MERGE_DEFERS_CONTAINS`) skips that pin, nothing else of its expectation.
+`expect.json`: a canary that is red on `mutants` must be red there at merge, in the same gate and rule. No module is
+deferred at merge since #31, so every expectation, `contains` included, holds in both passes; the pass is a second run of
+the same pack, not a second pack.
 
 ## Canaries of gate `decoupling`
 All use the shared base product with a `decoupling.toml` beside `product.toml` (and a `decoupling-baseline.toml` where
@@ -369,7 +368,7 @@ named). In the common declaration `//core:core` is the contract and `//util:util
 | `decoupling-test-links-component` | no edit; both modules are declared components, so the unit tests of util link another component | `decoupling`: unit-test-links-component | none |
 | `decoupling-unleveled-test` | the head of the control, but no `[tests]` declaration: `//flow:flow_test` has no level | `decoupling`: unleveled-test | none |
 | `decoupling-library-in-test-package` | no edit; `//util` is declared an integration package although it holds a library; its tests are then no module's own tests | `decoupling`: library-in-test-package; `mutants`: module-without-tests | none |
-| `decoupling-contract-behaviour` | no edit; util is declared a contract: it depends on a non-contract and calls `malloc` (`contains`) | `decoupling`: contract-has-behaviour | none |
+| `decoupling-contract-behaviour` | no edit; util is declared a contract: it depends on a non-contract and calls `calloc` (`contains`) | `decoupling`: contract-has-behaviour | none |
 | `decoupling-interface-changed` | a parameter of `core_add` is renamed in the frozen `core.h` | `decoupling`: interface-changed | none |
 
 Every canary without a `decoupling.toml` (all the others) gets `decoupling` PASS with info `not-applicable`.
@@ -386,10 +385,10 @@ test fails in msan; no threaded test exists in the base product, so `tests-tsan`
 
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
-| `uninit-read` | a branch decided by a struct field nobody wrote (read in another unit, so the compiler cannot fold it) | `tests-msan`: no-assertions, test-not-pass | none |
+| `uninit-read` | a branch decided by a struct field nobody wrote (read in another unit, so the compiler cannot fold it) | `tests-msan`: no-assertions, test-not-pass; `mutants`: survived-mutant; `mutants-witness`: witness-survived-mutant | none |
 | `threads-undeclared` | a test that calls `pthread_create` without `threads = True` (so it has no tsan result) | `symbols`: threads-undeclared | none |
 | `msan-guarded-code` | code under `__has_feature(memory_sanitizer)` behind a product macro | `mode-divergence`: mode-divergent-code | none |
-| `threads-through-library` | the library calls `pthread_create`, the test only calls the library; no declaration | `symbols`: threads-undeclared | none |
+| `threads-through-library` | the library calls `pthread_create`, the test only calls the library; no declaration | `symbols`: threads-undeclared; `mutants`: survived-mutant; `mutants-witness`: witness-survived-mutant | none |
 | `data-race` | two threads write one counter without a lock, in a test declared `threads = True` | `tests-tsan`: no-assertions, test-not-pass | none |
 | `threads-vacuous` | `threads = True` on a test whose closure starts no thread | `symbols`: threads-vacuous | none |
 
@@ -544,7 +543,7 @@ Before #34 the first two graded PASS: the fuzz and sim gates read only the decla
 does not compile list `applicability` among their NOT_RUN gates (it needs the structure facts).
 
 ## Canaries added by #35 (shrink-only baselines)
-All four are the `structure-length` shape (a 90-line function in the L2 module `//util:util`: `function-length` and
+All four are the `structure-length` shape (a 90-line function in `//util:util`: `function-length` and
 `statement-count`) with `baselines/structure.toml` beside `product.toml` ([baselines.md](baselines.md)). Canaries carry
 no human key and the real `gate/human_signers` is empty, so no canary has a signed version: the signed green path (a
 signed seed passes, shrinking needs nothing, growth needs a new signed version) is proven by `gate/tests/test_baselines.py`
@@ -552,10 +551,25 @@ with throwaway keys.
 
 | canary | what the head or the baseline does | fails | NOT_RUN |
 |---|---|---|---|
-| `baseline-new-violation` | adds `util_long` and `util_other`; the file has no entry | `structure`: function-length, statement-count | none |
-| `baseline-unsigned` | adds `util_long`; the file lists it (measures 200) and stores its version, which nobody signed | `structure`: baseline-unsigned, function-length, statement-count | none |
-| `baseline-measure-grew` | adds `util_long`; the file records it at 81 (`contains` `"baseline_measure":81`) | `structure`: baseline-unsigned, function-length, statement-count | none |
+| `baseline-new-violation` | adds `util_long` and `util_other`; the file has no entry | `structure`: function-length, statement-count; `mutants`: survived-mutant | none |
+| `baseline-unsigned` | adds `util_long`; the file lists it (measures 200) and stores its version, which nobody signed | `structure`: baseline-unsigned, function-length, statement-count; `mutants`: survived-mutant | none |
+| `baseline-measure-grew` | adds `util_long`; the file records it at 81 (`contains` `"baseline_measure":81`) | `structure`: baseline-unsigned, function-length, statement-count; `mutants`: survived-mutant | none |
 | `baseline-stale` | no edit; the file lists `util_long`, which the tree does not have | `structure`: stale-baseline | none |
+
+## Canaries added by #31 (no rigor levels)
+There are no levels: every rule applies to every graded module, at the severity it had at L3, and a policy table that
+still carries `level` is refused from both sides (`symbols` owns the policy schema, `applicability` decides where checks
+apply). Every library is mutated with zero survivors, so a canary whose new code no test checks also gets
+`survived-mutant`; the red canaries of the pack that gained it (each listed with it above) gained a real finding, not a
+new failure reason.
+
+| canary | what the head or the policy does | fails | NOT_RUN |
+|---|---|---|---|
+| `former-l1-long-function` | a new `//old:old` in the shape a level used to exempt: `old_long` is a 120-line function (118 statements) its exports list does not name, and no test of its own package lists the module | `structure`: function-length, statement-count; `symbols`: unexpected-export; `mutants`: module-without-tests; `witness-tests`: witness-missing | mutants-witness |
+| `level-key-l2` | no edit; the table of `//util:util` carries `level = "L2"` | `symbols`: policy-level-key; `applicability`: level-key-obsolete (both pin the module and the value `'L2'`) | none |
+| `level-key-integer` | no edit; the table of `//core:core` carries `level = 1` | `applicability`: level-key-obsolete; `symbols`: policy-level-key (both pin the value `1`) | none |
+| `former-l2-survivor` | adds `util_twice` to `//util:util`, the base product's former L2 module, and no test calls it; before #31 its survivors were info and the grade passed | `mutants`: survived-mutant | none |
+| `no-level-green` (control) | adds `//calc:calc`: a 15-line function with 4 parameters and nesting 3, an exports list, an own-package test that kills all 20 mutants, and no `level` key anywhere (`contains` pins calc's verdict summary) | none: PASS | none |
 
 ## Canary added by #343 (one signed baseline version per product and check)
 The `baseline-unsigned` shape, with two stored versions (one holds the `function-length` entry, the other the

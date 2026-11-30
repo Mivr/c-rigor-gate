@@ -613,7 +613,7 @@ done
 
 begin "RED: the known survivors of the weak tests are reported as survivors, precisely"
 mkdir -p "$out/only_weak"; cp "$RES/weak.json" "$out/only_weak/"
-printf '[module."%s:weak_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:weak_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_weak"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: expected exit 1, got $GATE_CODE" "$out/gate.log"
 got="$(json '"\n".join(sorted("%s|%s|%s" % (f["function"], f["operator"], f["replacement"]) for f in r["findings"] if f["rule"] == "survived-mutant"))')"
@@ -641,7 +641,7 @@ assert d["sources"][0]["functions"], "the module has functions"
 d["mutants"] = []
 json.dump(d, open(sys.argv[2], "w"))
 PY
-printf '[module."%s:pinned_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/blind"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: a blind generator passed (exit $GATE_CODE)" "$out/gate.log"
 [ "$(rules)" = "['no-mutants', 'unaccounted-function']" ] || fail "$CUR: unexpected rules $(rules)" "$out/gate.log"
@@ -649,7 +649,7 @@ echo "    exit 1, rules $(rules): the same blindness found twice, independently"
 
 begin "GREEN: functions whose only attribute follows the body are mutated, killed or surviving as their tests dictate (B19)"
 mkdir -p "$out/only_attr"; cp "$RES/attr.json" "$out/only_attr/"
-printf '[module."%s:attr_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:attr_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_attr"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: expected the weak attributed function to leave survivors (exit $GATE_CODE)" "$out/gate.log"
 [ "$(rules)" = "['survived-mutant']" ] || fail "$CUR: unexpected rules $(rules)" "$out/gate.log"
@@ -713,12 +713,12 @@ s["functions"] = [f for f in s["functions"] if f["name"] != "attr_weak"]
 d["mutants"] = [m for m in d["mutants"] if m["function"] != "attr_weak"]
 json.dump(d, open(sys.argv[2], "w"))
 PY
-printf '[module."%s:attr_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:attr_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/lost"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: a report that lost a function passed (exit $GATE_CODE)" "$out/gate.log"
 [ "$(rules)" = "['unaccounted-function']" ] || fail "$CUR: unexpected rules $(rules)" "$out/gate.log"
 echo "    gate: exit 1, $(json 'r["findings"][0]["definitions"]') definitions but $(json 'r["findings"][0]["listed"]') listed -> $(rules)"
-printf '[module."%s:pinned_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"
 
 begin "GREEN: the strongly pinned module has no survivor and has equivalents (TCE)"
 mkdir -p "$out/only_pinned"; cp "$RES/pinned.json" "$out/only_pinned/"
@@ -744,11 +744,11 @@ m = json.load(open(sys.argv[1]))["metadata"]["modules"].popitem()[1]
 assert m["verdicts"]["survived"] == 0 and m["verdicts"]["equivalent"] >= 1 and m["verdicts"]["killed-assert"] >= 10, m
 PY
 
-begin "RED: code a macro of the product writes is a finding (L3 error, L2 info); the constant macro next to an operator is not"
+begin "RED: code a macro of the product writes is an error; the constant macro next to an operator is not"
 mkdir -p "$out/only_macro"; cp "$RES/macro.json" "$out/only_macro/"
-printf '[module."%s:macro_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:macro_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_macro"
-[ "$GATE_CODE" = 1 ] || fail "$CUR: macro-hidden code passed L3 (exit $GATE_CODE)" "$out/gate.log"
+[ "$GATE_CODE" = 1 ] || fail "$CUR: macro-hidden code passed (exit $GATE_CODE)" "$out/gate.log"
 [ "$(rules)" = "['macro-hidden-code']" ] || fail "$CUR: unexpected rules $(rules)" "$out/gate.log"
 "${PY[@]}" - "$out/result.json" "$RES/macro.json" "$scratch/m/macro.c" <<'PY' || fail "$CUR: bad macro findings"
 import json, sys
@@ -768,13 +768,13 @@ hidden = d["sources"][0]["hidden"]
 assert [(h["function"], h["macro"], h["line"]) for h in hidden] == [("macro_sign", "IS_NEG", use)], hidden
 print("    macro-hidden-code at line", use, "(IS_NEG); no mutant on lines", define, use, "; x > LIMIT (line", limit, ") mutated")
 PY
+[ "$(json 'sorted({(f["rule"], f["severity"]) for f in r["findings"]})')" = "[('macro-hidden-code', 'error')]" ] \
+  || fail "$CUR: findings: $(json 'r["findings"]')" "$out/gate.log"
 printf '[module."%s:macro_mutants"]\nlevel = "L2"\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_macro"
-[ "$GATE_CODE" = 0 ] || fail "$CUR: the macro finding must be info at L2 (exit $GATE_CODE)" "$out/gate.log"
-[ "$(json 'sorted({(f["rule"], f["severity"]) for f in r["findings"]})')" = "[('macro-hidden-code', 'info')]" ] \
-  || fail "$CUR: L2 findings: $(json 'r["findings"]')" "$out/gate.log"
-echo "    L2: exit 0, info"
-printf '[module."%s:pinned_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+[ "$GATE_CODE" = 2 ] || fail "$CUR: a policy with the obsolete level key was not refused (exit $GATE_CODE)" "$out/gate.log"
+echo "    an error; a policy that still names a level: exit 2 (#31)"
+printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"
 
 # T051: the condition and return-value mutants of lit_get had the function-body mutant's object at -O2 (duplicates); at -O0
 # they differ, so they run, and the weak test leaves them alive too.
@@ -847,7 +847,7 @@ run "$out/build_lit.log" build "$pkg:lit_mutants" --show-full-output || fail "$C
 p="$(awk -v t="$pkg:lit_mutants" 'index($1, t) {print $2}' "$out/build_lit.log" | tail -1)"
 [ -f "$p" ] || fail "$CUR: no report for lit"
 mkdir -p "$out/only_lit"; cp "$p" "$out/only_lit/lit.json"
-printf '[module."%s:lit_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:lit_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_lit"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: expected exit 1, got $GATE_CODE" "$out/gate.log"
 got="$(json '"\n".join(sorted("%s|%s|%s|%s" % (f["function"], f["operator"], f["line"], f["replacement"]) for f in r["findings"] if f["rule"] == "survived-mutant"))')"
@@ -876,7 +876,7 @@ print("    new operators:", {k: sorted(v) for k, v in sorted(ops.items()) if k i
 PY
 # (the condition and return-value mutants of `p != NULL` compile to the function-body mutant's object at -O2 but not at -O0)
 echo "    survivors exactly as expected: $(printf '%s\n' "$got" | wc -l)"
-printf '[module."%s:pinned_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"
 
 begin "GREEN: struct returns, direct and through typedefs, get mutants that all compile, and a strong test kills them all (T050)"
 cat >> "$scratch/m/BUCK" <<'EOF'
@@ -959,7 +959,7 @@ run "$out/build_rec.log" build "$pkg:rec_mutants" --show-full-output || fail "$C
 p="$(awk -v t="$pkg:rec_mutants" 'index($1, t) {print $2}' "$out/build_rec.log" | tail -1)"
 [ -f "$p" ] || fail "$CUR: no report for rec"
 mkdir -p "$out/only_rec"; cp "$p" "$out/only_rec/rec.json"
-printf '[module."%s:rec_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:rec_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_rec"
 [ "$GATE_CODE" = 0 ] || fail "$CUR: expected exit 0, got $GATE_CODE" "$out/gate.log"
 "${PY[@]}" - "$out/only_rec/rec.json" <<'PY' || fail "$CUR: bad rec report"
@@ -977,7 +977,7 @@ echo "    gate green: no unviable mutant, no no-assert-kill-function, no survivo
 
 begin "GREEN: a module of two sources in two directories (the right object is swapped on relink)"
 mkdir -p "$out/only_multi"; cp "$RES/multi.json" "$out/only_multi/"
-printf '[module."%s:multi_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:multi_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_multi"
 [ "$GATE_CODE" = 0 ] || fail "$CUR: expected exit 0, got $GATE_CODE" "$out/gate.log"
 "${PY[@]}" - "$RES/multi.json" <<'PY' || fail "$CUR: bad multi report"
@@ -995,9 +995,9 @@ print("    mutants per file with a run:", live)
 PY
 echo "    $(json 'r["metadata"]["modules"].popitem()[1]["verdicts"]')"
 
-begin "RED: code no mutant can reach (a function made by a macro, an inline function in a header) fails L3"
+begin "RED: code no mutant can reach (a function made by a macro, an inline function in a header) fails"
 mkdir -p "$out/only_hidden"; cp "$RES/hidden.json" "$out/only_hidden/"
-printf '[module."%s:hidden_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:hidden_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_hidden"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: unreachable functions passed (exit $GATE_CODE)" "$out/gate.log"
 [ "$(rules)" = "['unmutated-function']" ] || fail "$CUR: unexpected rules $(rules)" "$out/gate.log"
@@ -1007,7 +1007,7 @@ twice:macro" ] || fail "$CUR: unexpected functions: $got"
 echo "    $(echo $got | tr '\n' ' ')- and plain() was mutated: $(json 'r["metadata"]["modules"].popitem()[1]["verdicts"]')"
 
 begin "RED: tampered reports fail closed (a live mutant without a run, a red baseline, a harness that is not the real build)"
-printf '[module."%s:pinned_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"
 for case in missing-run baseline-red harness-mismatch; do
   rm -rf "$out/tamper"; mkdir -p "$out/tamper"
   "${PY[@]}" - "$RES/pinned.json" "$out/tamper/pinned.json" "$case" <<'PY'
@@ -1034,7 +1034,7 @@ done
 # signers file. Both keys are throwaway keys made here: `orchestrator` is the agent role, `owner` the human.
 begin "equivalent-mutant approvals: unsigned survivor fails, agent-only approval fails human-signature-missing, countersigned approval of its id passes, other ids do not"
 mkdir -p "$out/only_equiv"; cp "$RES/equiv.json" "$out/only_equiv/"
-printf '[module."%s:equiv_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:equiv_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_equiv"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: the equivalent survivor passed without approval" "$out/gate.log"
 id="$(json '[f["id"] for f in r["findings"] if f["rule"] == "survived-mutant"][0]')"
@@ -1120,7 +1120,7 @@ echo "    executed $n actions; the weak module has $live live mutants"
 # T064: the live mutants of the weak module run in batches of at most 16 (one action per batch and test), plus the
 # test's compile, the baseline run and the report; before batching this was one action per live mutant
 [ "$n" -ge 3 ] && [ "$n" -le 8 ] || fail "$CUR: expected 3 to 8 actions for $live live mutants (batched), got $n" "$out/build3.log"
-printf '[module."%s:weak_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:weak_mutants"]\n' "$pkg" > "$out/policy.toml"
 mkdir -p "$out/weak_after"; cp "$RES/weak.json" "$out/weak_after/"
 gate "$out/weak_after"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: expected survivors to remain" "$out/gate.log"
@@ -1160,7 +1160,7 @@ for mid, test, run in runs:
 assert asserted, "no mutant was killed by a failed check"
 print("    %d runs of %d live mutants, %d killed by a normalised failed check" % (len(runs), len({r[0] for r in runs}), asserted))
 PY
-printf '[module."%s:uninit_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:uninit_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_uninit"
 [ "$GATE_CODE" = 0 ] || [ "$GATE_CODE" = 1 ] || fail "$CUR: the gate did not grade the module (exit $GATE_CODE)" "$out/gate.log"
 echo "    graded: $(json 'r["metadata"]["modules"].popitem()[1]["verdicts"]')"
@@ -1246,7 +1246,7 @@ print("    fold_flag 7 -> 8: -O2 object == baseline, -O0 object differs, ran;  f
 count = sum(1 for m in d["mutants"] if "o0" in m["compile"])
 print("    -O0 compiles in this report: %d of %d mutants, plus %d baseline" % (count, len(d["mutants"]), len(d["sources"])))
 PY
-printf '[module."%s:fold_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:fold_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_fold"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: expected exit 1, got $GATE_CODE" "$out/gate.log"
 got="$(json '"\n".join(sorted("%s|%s|%s" % (f["function"], f["operator"], f["replacement"]) for f in r["findings"]))')"
@@ -1352,7 +1352,7 @@ fails = [x for x in lines if x.get("status") == "fail"]
 assert fails and fails[0]["reason"].startswith("0 of 0 checks failed"), lines
 print("    runaway mutant: rc 1, not timed out, test failed by its own check (the write returned EFBIG at 64 MiB)")
 PY
-printf '[module."%s:runaway_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:runaway_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_runaway"
 [ "$GATE_CODE" = 0 ] || [ "$GATE_CODE" = 1 ] || fail "$CUR: the gate did not grade the module (exit $GATE_CODE)" "$out/gate.log"
 [ "$(json '[f["function"] for f in r["findings"] if f["rule"] == "survived-mutant" and f["function"] == "runaway_store" and f["replacement"] == "+="]')" = "[]" ] \
@@ -1414,7 +1414,7 @@ assert base["rc"] == 0 and not base["timed_out"], base
 assert int(sys.argv[2]) < 150, "the build took %s s: the hang was not stopped by the adaptive limit (180 s)" % sys.argv[2]
 print("    hanging mutant: timed out (rc -9), whole build in %s s (the fixed limit was 180 s per run)" % sys.argv[2])
 PY
-printf '[module."%s:hang_mutants"]\nlevel = "L3"\n' "$pkg" > "$out/policy.toml"
+printf '[module."%s:hang_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_hang"
 [ "$GATE_CODE" = 0 ] || [ "$GATE_CODE" = 1 ] || fail "$CUR: the gate did not grade the module (exit $GATE_CODE)" "$out/gate.log"
 [ "$(json '[f["function"] for f in r["findings"] if f["rule"] == "survived-mutant" and f["function"] == "hang_count_down" and f["replacement"] == "+="]')" = "[]" ] \

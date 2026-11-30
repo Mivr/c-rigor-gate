@@ -110,11 +110,11 @@ def start_grading(args):
     inputs["oracle_sha256"] = verdict_inputs.snapshot_oracle(oracle_source, getattr(args, "oracle", None),
                                                              product.name)
     perf_source = getattr(args, "perf", None)  # callers that build args by hand may omit it
-    levels = {}
+    listed = []
     if perf_source is not None:  # the snapshot of the policy, like every other reader
-        levels = grade_policy.load_levels(os.path.join(os.path.dirname(args.product), "policy.toml"))
+        listed = grade_policy.load_modules(os.path.join(os.path.dirname(args.product), "policy.toml"))
     perf, inputs["perf_sha256"] = verdict_inputs.snapshot_perf(
-        perf_source, os.path.join(work, verdict_inputs.INPUTS_DIR, verdict_inputs.PERF_NAME), product.name, levels)
+        perf_source, os.path.join(work, verdict_inputs.INPUTS_DIR, verdict_inputs.PERF_NAME), product.name, listed)
     return grade_context.Grading(
         args=args, product=product, gate_sha=gate_sha, work=work,
         src=os.path.join(work, "src"), tree=os.path.join(work, "tree"),
@@ -214,7 +214,7 @@ def add_parser(subparsers):
                         help="grade although tracked gate files differ from HEAD; the verdict records "
                              "gate_clean=false, is never signed and never verifies")
     parser.add_argument("--tier", choices=grade_tier.TIERS, default=grade_tier.DEFAULT,
-                        help="nightly (default): the whole grade; merge: report-only mutation is deferred "
+                        help="nightly (default): the whole grade; merge: fewer sim seeds and no soak "
                              "(docs/grade.md); bound into the verdict")
     parser.add_argument("--uncached", action="store_true",
                         help="no remote action-cache reads or writes: every action runs on a worker")

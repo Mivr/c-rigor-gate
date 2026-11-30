@@ -71,12 +71,17 @@ def mkfd(src, dest, *names):
     for name in names:
         shutil.copy(os.path.join(src, name + ".json"), os.path.join(dest, name + ".json"))
 
+# what the fixture modules the symbols gate judges define (#31: every listed non-test module has an exports list)
+EXPORTS = {"table": "table_get", "table_bin": "main", "bad_dep": "bad_dep"}
+
 def policy(dest, *names):
     head = open("policy/hello.toml").read().split("[module.")[0]
-    open(dest, "w").write(head + "".join('[module."%s%s"]\nallow = []\n\n' % (PKG, n) for n in names))
+    tables = ['[module."%s%s"]\nallow = []\n%s\n' % (PKG, n, 'exports = ["%s"]\n' % EXPORTS[n] if n in EXPORTS else "")
+              for n in names]
+    open(dest, "w").write(head + "".join(tables))
 
-def levels(dest, *names):
-    open(dest, "w").write("".join('[module."%s%s"]\nlevel = "L3"\n' % (PKG, n) for n in names))
+def listed(dest, *names):
+    open(dest, "w").write("".join('[module."%s%s"]\n' % (PKG, n) for n in names))
 
 def check(result, *expected):
     doc = json.load(open(result))
@@ -184,7 +189,7 @@ def same_meta(a, b):
     if ma != mb:
         print("  mutation results differ between the rounds"); sys.exit(1)
 
-COMMANDS = {"collect": collect, "collect_modes": collect_modes, "mkfd": mkfd, "policy": policy, "levels": levels, "check": check, "good": good,
+COMMANDS = {"collect": collect, "collect_modes": collect_modes, "mkfd": mkfd, "policy": policy, "listed": listed, "check": check, "good": good,
             "bad": bad, "gpolicy": gpolicy, "gcheck": gcheck, "sort": sort_lines, "mutants": mutants, "boundary": boundary, "same_meta": same_meta}
 COMMANDS[sys.argv[1]](*sys.argv[2:])
 PY
@@ -320,7 +325,7 @@ check_gates() {
 
 check_structure() {
   local d="$out/r$1"
-  tool levels "$d/st.toml" table table_bin
+  tool listed "$d/st.toml" table table_bin
   tool mkfd "$d/st" "$d/st_t" table table_bin
   "${RIGOR[@]}" structure --facts "$d/st_t" --policy "$d/st.toml" --out "$d/structure.json" > "$d/structure.txt" 2>&1 || fail "$CUR: structure failed" "$d/structure.txt"
   tool check "$d/structure.json" || fail "$CUR: structure findings"
@@ -353,8 +358,8 @@ check_guards() {
 
 check_mutants() {
   local d="$out/r$1"
-  printf '[module."%s:table_mutants"]\nlevel = "L3"\n' "$pkg" > "$d/mut_good.toml"
-  printf '[module."%s:weak_mutants"]\nlevel = "L3"\n' "$pkg" > "$d/mut_weak.toml"
+  printf '[module."%s:table_mutants"]\n' "$pkg" > "$d/mut_good.toml"
+  printf '[module."%s:weak_mutants"]\n' "$pkg" > "$d/mut_weak.toml"
   "${RIGOR[@]}" mutants --results "$d/mut_good" --policy "$d/mut_good.toml" --out "$d/mut_good.json" > "$d/mut_good.txt" 2>&1 \
     || fail "$CUR: the guard's mutants were not all killed" "$d/mut_good.txt"
   tool mutants "$d/mut_good.json" killed || fail "$CUR: mutants (CHECK_TRAPS tests)"

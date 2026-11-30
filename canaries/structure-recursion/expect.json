@@ -4,6 +4,9 @@
   "fail": {
     "structure": [
       "recursion"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

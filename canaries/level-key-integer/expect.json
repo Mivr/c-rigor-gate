@@ -1,0 +1,16 @@
+{
+  "bypass": "a policy that sets the obsolete level key to a number",
+  "description": "#31: the base product with `level = 1` in the table of //core:core. Whatever the value's type, the key is obsolete: applicability level-key-obsolete and symbols policy-level-key, both naming the module and the value 1.",
+  "fail": {
+    "applicability": [
+      "level-key-obsolete"
+    ],
+    "symbols": [
+      "policy-level-key"
+    ]
+  },
+  "contains": {
+    "applicability": "\"module\":\"//core:core\",\"rule\":\"level-key-obsolete\",\"severity\":\"error\",\"value\":\"1\"",
+    "symbols": "\"module\":\"//core:core\",\"rule\":\"policy-level-key\",\"severity\":\"error\",\"value\":\"1\""
+  }
+}

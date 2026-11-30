@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Self-test of c_sim (T2G1, P330 §1): the runner, the world interface, seed identity and crash handling on the fixture
 # product selftest/sim (a toy locker with one relay line and deliberate bugs), plus the invariant engines of sim/inv (T2G3, T2G4, T2G5:
-# their tests in both modes and their mutants at L3), and the coverage and soak of T2G6: what the seeds show, the soak of the fixture
+# their tests in both modes and their mutants), and the coverage and soak of T2G6: what the seeds show, the soak of the fixture
 # whose pool retires slots after 3 uses (red on I12, I13 and I11 on the days the arithmetic gives) and the judge over both, and the oracle
 # replay of T2G7 (the fixture replayer over the fixture bundle: zero divergence, a changed byte and a buggy replayer caught).
 # Needs bash, python3 (stdlib) and tools/buck2. Scratch lives under selftest/scratch_sim and $TMPDIR.
@@ -57,13 +57,13 @@ for plat in "$REL" "$SAN"; do
   grep -Eq "Pass [0-9]+" "$out/inv.log" && ! grep -Eq "Fail [1-9]|Build failure [1-9]|Fatal [1-9]|Timeout [1-9]" "$out/inv.log" || fail "$CUR: the test summary in $plat is not a clean pass" "$out/inv.log"
 done
 
-begin "the invariant engines are mutation-tested at L3: every c_mutants target of sim/inv has zero survivors and uses no approval"
+begin "the invariant engines are mutation-tested: every c_mutants target of sim/inv has zero survivors and uses no approval"
 mkdir -p "$out/mut"
 : > "$out/mut.toml"
 for m in frame wire audit events ui; do
   build_out mrep "$REL" "//sim/inv:${m}_mutants"
   cp "$mrep" "$out/mut/$m.json"
-  printf '[module."//sim/inv:%s_mutants"]\nlevel = "L3"\n' "$m" >> "$out/mut.toml"
+  printf '[module."//sim/inv:%s_mutants"]\n' "$m" >> "$out/mut.toml"
 done
 "${RIGOR[@]}" mutants --results "$out/mut" --policy "$out/mut.toml" --out "$out/mut_result.json" > "$out/mut.txt" 2>&1 || fail "$CUR: rigor mutants rejects the sim/inv modules" "$out/mut.txt"
 python3 -I - "$out/mut_result.json" <<'PY' || fail "$CUR: the mutant verdict is not a clean PASS: $(cat "$out/mut_result.json" | head -c 400)"
@@ -337,7 +337,6 @@ src = open("products/selftest/policy.toml").read()
 head = src.split("[module.")[0].replace('trusted = ["gate//ctest:ctest"]', "trusted = []")
 mods = '''
 [module."//selftest/scratch_sim/toy:toy"]
-level = "L3"
 impl = ["selftest/sim/toy/toy.c"]
 allow = ["toy_variant"]
 allow_mutable_data = true

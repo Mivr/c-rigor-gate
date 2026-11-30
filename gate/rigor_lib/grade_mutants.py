@@ -1,8 +1,11 @@
-"""The `mutants` step of `rigor grade`: mutation testing of every product module the policy puts at L2+.
+"""The `mutants` step of `rigor grade`: mutation testing of every product library with product sources.
 
 Everything that decides what is mutated and against which tests is gate-owned:
-  * the modules and their levels come from `products/<p>/policy.toml` (`grade_policy`); a library or
-    binary of the product without a level is a finding, and a grading that would mutate nothing fails;
+  * mutation applies to a module by the facts of the build graph, never by a declared level (#31): every
+    `c_library` of the product whose `mutsrc` lists sources (`mutated`). A binary has no mutant runner, and a
+    library whose code the gate generates (`c_catalog`, `c_embed`, `c_enum`) or that has only headers has no source
+    to mutate. A library or binary of the product that `products/<p>/policy.toml` does not list is
+    `module-not-in-policy`, and a grading that would mutate nothing fails;
   * the tests of a module are the product `c_test`s of the module's own package that list the module directly
     in their `deps` (`own_tests`), found with `buck2 uquery` in the grading tree, never declared by the product.
     A test of another package never runs against the module's mutants, so neither it nor a library only it
@@ -59,12 +62,12 @@ class Layout:
     external: frozenset = frozenset()  # libraries of other cells ("gate//third_party/..:x"), linkable like libs
     links: dict = None   # label -> direct `deps` + `exported_deps` of every cell: what the tests link (T070)
     apart: frozenset = frozenset()  # the tests of declared integration and simulation packages: no module's own tests
+    sourceless: frozenset = frozenset()  # libraries whose `mutsrc` lists no source: generated or header-only code
 
 
 @dataclass(frozen=True)
 class Module:
     label: str
-    level: str
     tests: tuple   # c_tests of the module's own package that depend on the module directly (`own_tests`)
     deps: tuple    # libraries linked into those tests besides the module (any cell), dependents first
     perf: tuple = ()   # ((`//x:y_perf` target, class), ...) the policy declares for the module (T090), sorted
@@ -117,7 +120,9 @@ def parse_layout(result_targets, attributes, binaries):
     labels = sorted(libs | tests | binary_labels | external)
     links = {label: _direct_deps(label, entries[label], _DEP_KEYS) for label in labels}
     deps = {label: tuple(d for d in links[label] if d.startswith("//")) for label in labels if label.startswith("//")}
-    return Layout(frozenset(libs), frozenset(binary_labels), frozenset(tests), deps, frozenset(external), links)
+    sourceless = {label for label in libs if entries[label + "_mutsrc"].get("srcs") == []}
+    return Layout(frozenset(libs), frozenset(binary_labels), frozenset(tests), deps, frozenset(external), links,
+                  sourceless=frozenset(sourceless))
 
 
 _EXTERNAL_KINDS = "^(cxx_library|prebuilt_cxx_library)$"
@@ -165,9 +170,9 @@ def read_layout(run):
         return jsonio.strict_loads(query([expression] + attribute + ["^(deps|exported_deps)$"]).encode("utf-8"))
     results = jsonio.strict_loads(query(["kind(ctest_results, //...)"] + attribute + ["^test$"]).encode("utf-8"))
     attributes = jsonio.strict_loads(query(
-        ["kind('^(cxx_library|cxx_binary|cxx_test|mutsrc)$', //...)"] + attribute + ["^(deps|exported_deps)$"]).encode("utf-8"))
+        ["kind('^(cxx_library|cxx_binary|cxx_test|mutsrc)$', //...)"] + attribute + ["^(deps|exported_deps|srcs)$"]).encode("utf-8"))
     binaries = [line.strip() for line in query(["kind(cxx_binary, //...)"]).splitlines() if line.strip()]
-    # The libFuzzer binary behind a `c_fuzz` (`<name>__bin`) is the fuzz target's, not a module: no level, no mutants.
+    # The libFuzzer binary behind a `c_fuzz` (`<name>__bin`) is the fuzz target's, not a module: no mutants.
     fuzz = jsonio.strict_loads(query(["kind(fuzz_run, //...)"] + attribute + ["^binary$"]).encode("utf-8"))
     if not isinstance(fuzz, dict) or not all(isinstance(entry, dict) for entry in fuzz.values()):
         raise InternalError("odd query output from buck2")
@@ -241,45 +246,43 @@ def perf_binary(target):
     return target[:-len(perf_policy.SUFFIX)]
 
 
-def plan(layout, levels, perf=None):
+def _perf_package(label):
+    return label.startswith("//%s:" % perf_policy.PACKAGE)   # the gate's own perf binaries (perf_package)
+
+
+def mutated(layout, listed):
+    """The sorted modules mutation applies to, by the facts of LAYOUT: the product libraries the policy lists
+    (LISTED, its module labels) that have a source to mutate."""
+    return sorted(label for label in layout.libs
+                  if label in listed and label not in layout.sourceless and not _perf_package(label))
+
+
+def _module(layout, label, perf, found):
+    """The Module of LABEL, or None when it cannot be mutated; FOUND gets the findings that say why.
+    `module-without-tests`: no test of the module's own package lists it, so nothing may kill its mutants
+    (`foreign_tests` counts the tests of other packages that list it; they do not count)."""
+    tests = own_tests(layout, label)
+    if not tests:
+        found.append(finding("module-without-tests", module=label, foreign_tests=len(direct_tests(layout, label))))
+        return None
+    classes = perf.get(label, {})
+    found.extend(finding("perf-target-unknown", module=label, target=target)
+                 for target in sorted(classes) if perf_binary(target) not in layout.binaries)
+    classes = {t: c for t, c in classes.items() if perf_binary(t) in layout.binaries}
+    linked, unresolved = _link_deps(layout, label, tests, [perf_binary(t) for t in classes], (PERF_KIT,))
+    found.extend(finding("unresolved-link-dep", module=label, dep=dep) for dep in unresolved)
+    return None if unresolved else Module(label, tests, linked, tuple(sorted(classes.items())))
+
+
+def plan(layout, listed, perf=None):
     """Which modules get mutants, with which tests; and the findings about modules that cannot.
-    `perf` is the policy's {module: {perf target: class}} (T090): the modules that have entries also run those
-    perf targets for their survivors, so what the perf binaries link is linked into the mutants too."""
-    perf = perf or {}
-    found = []
-    for label in sorted(set(levels) & layout.tests):
-        found.append(finding("level-on-test", module=label))
-    modules = []
-    wanted = 0
-    for label in sorted(layout.libs | layout.binaries):
-        if label.startswith("//%s:" % perf_policy.PACKAGE):
-            continue   # the gate's own perf binaries (perf_package): no level
-        level = levels.get(label)
-        if level is None:
-            found.append(finding("level-missing", module=label))
-        elif level == "L1":
-            continue
-        elif label in layout.binaries:
-            found.append(finding("unmutatable-module", module=label, level=level))
-        else:
-            wanted += 1
-            tests = own_tests(layout, label)
-            if tests:
-                classes = perf.get(label, {})
-                for target in sorted(classes):
-                    if perf_binary(target) not in layout.binaries:
-                        found.append(finding("perf-target-unknown", module=label, target=target))
-                classes = {t: c for t, c in classes.items() if perf_binary(t) in layout.binaries}
-                linked, unresolved = _link_deps(layout, label, tests, [perf_binary(t) for t in classes], (PERF_KIT,))
-                for dep in unresolved:
-                    found.append(finding("unresolved-link-dep", module=label, dep=dep))
-                if not unresolved:
-                    modules.append(Module(label, level, tests, linked, tuple(sorted(classes.items()))))
-            else:
-                # No test of the module's own package lists it: nothing may kill its mutants. `foreign_tests`
-                # counts the tests of other packages that list it; they do not count.
-                foreign = len(direct_tests(layout, label))
-                found.append(finding("module-without-tests", module=label, level=level, foreign_tests=foreign))
+    LISTED is the policy's module labels. `perf` is the policy's {module: {perf target: class}} (T090): the
+    modules that have entries also run those perf targets for their survivors, so what the perf binaries link is
+    linked into the mutants too."""
+    found = [finding("module-not-in-policy", module=label) for label in sorted(layout.libs | layout.binaries)
+             if label not in listed and not _perf_package(label)]
+    wanted = mutated(layout, listed)
+    modules = [m for m in (_module(layout, label, perf or {}, found) for label in wanted) if m is not None]
     if not wanted:
         found.append(finding("no-mutated-modules"))
     return Plan(modules, found)
@@ -316,7 +319,7 @@ def build_file_text(modules):
 
 def policy_text(modules):
     """The `rigor mutants` policy of MODULES."""
-    return "\n".join('[module."%s"]\nlevel = "%s"\n' % (target_label(m), m.level)
+    return "\n".join('[module."%s"]\n' % target_label(m)
                      + "".join('[module."%s".perf."%s"]\nclass = "%s"\n' % (target_label(m), t, c) for t, c in m.perf)
                      for m in modules)
 
@@ -515,8 +518,8 @@ def mutants_gate(g):
 
 
 def read_graded_layout(g, run):
-    """`read_layout` plus the product's test levels (`grade_decoupling.apart_tests`): the layout every mutant
-    selection of a grade starts from."""
+    """`read_layout` plus the product's integration and simulation tests (`grade_decoupling.apart_tests`): the
+    layout every mutant selection of a grade starts from."""
     layout = read_layout(run)
     return replace(layout, apart=grade_decoupling.apart_tests(g, layout.tests))
 
@@ -524,25 +527,24 @@ def read_graded_layout(g, run):
 def build_plan(g, run):
     """(Plan, perf shared) of the product in `run.tree`: what the grade measures, and what the lane command
     (`lane_mutants`) measures for the modules it is asked about, comes from this one function."""
-    levels = grade_policy.load_levels(grade_policy.policy_path(g))
+    listed = grade_policy.load_modules(grade_policy.policy_path(g))
     targets = perf_policy.load(grade_policy.policy_path(g), getattr(g, "perf", None))
     if targets:   # the perf binaries must be in the tree before the layout is read
         write_shared_package_file(run.tree)
         perf_package.write(run.tree, targets)
-    return plan(read_graded_layout(g, run), levels, perf_policy.by_module(targets)), bool(targets)
+    return plan(read_graded_layout(g, run), listed, perf_policy.by_module(targets)), bool(targets)
 
 
 def _run(g, run):
     chosen, shared = build_plan(g, run)
     found = list(chosen.findings)
-    modules, deferred = grade_tier.split(g, chosen.modules)  # tier merge: the mutation that can only report waits
-    found.extend(grade_tier.findings(deferred))
+    modules = chosen.modules
     if not modules:
-        return GateResult(rigor_mutants.GATE_ID, found, dict(grade_tier.metadata(g, deferred), modules={}))
+        return GateResult(rigor_mutants.GATE_ID, found, dict(grade_tier.metadata(g), modules={}))
     package_sha = write_package(run, modules, shared)
     build_found, metadata, built = build_reports(run, g.args.uncached, modules)
     found.extend(build_found)
-    metadata.update(grade_tier.metadata(g, deferred))
+    metadata.update(grade_tier.metadata(g))
     metadata["package_sha256"] = package_sha
     metadata["targets"] = {m.label: target_label(m) for m in modules}
     metadata["modules"], metadata["approvals_used"] = {}, []

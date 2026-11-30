@@ -270,7 +270,7 @@ class Judge(unittest.TestCase):
 class PolicyTable(TempDirTestCase):
     def policy(self, extra):
         path = self.tmp / "policy.toml"
-        path.write_text('[global]\ndeny = []\n[module."//x:y"]\nlevel = "L3"\n' + extra, encoding="utf-8")
+        path.write_text('[global]\ndeny = []\n[module."//x:y"]\n' + extra, encoding="utf-8")
         return str(path)
 
     HEAD = '[module."//x:y".perf.lookup]\nclass = "O(log n)"\nsizes = [100, 400]\nseed = 3\n'
@@ -288,7 +288,7 @@ class PolicyTable(TempDirTestCase):
         self.assertEqual((scan.sizes, scan.files), ((10, 20, 40), (("a.c", b"int a;"), ("b.c", b"int b;"))))
         self.assertEqual(perf_policy.by_module([lookup, scan]),
                          {"//x:y": {"//gate-perf:lookup_perf": "O(log n)", "//gate-perf:scan_perf": "O(1)"}})
-        self.assertEqual(facts_policy.load_policy(path).modules["//x:y"].level, "L3")   # the symbol policy accepts it
+        self.assertIn("//x:y", facts_policy.load_policy(path).modules)
 
     def test_no_perf_tables_is_empty(self):
         self.assertEqual(perf_policy.load(self.policy("")), [])
@@ -314,13 +314,9 @@ class PolicyTable(TempDirTestCase):
                       head.replace("seed = 3", "seed = -1") + self.SRCS,
                       head.replace("seed = 3", "seed = true") + self.SRCS,
                       '[module."//x:y"]\nperf = 3\n',
-                      self.LOOKUP + '[module."//x:z"]\nlevel = "L1"\n' + self.LOOKUP.replace("//x:y", "//x:z")):
-            path = self.policy(extra) if "[module.\"//x:z\"]\nlevel" not in extra else None
-            if path is None:   # two modules, one name: a policy of its own
-                path = str(self.tmp / "policy.toml")
-                (self.tmp / "policy.toml").write_text('[global]\ndeny = []\n[module."//x:y"]\nlevel = "L3"\n' + extra, encoding="utf-8")
+                      self.LOOKUP + '[module."//x:z"]\n' + self.LOOKUP.replace("//x:y", "//x:z")):
             with self.assertRaises(InternalError, msg=extra):
-                perf_policy.load(path)
+                perf_policy.load(self.policy(extra))
 
     def test_bundle_targets_are_judged_like_policy_targets(self):
         bundle = perf_bundle.Bundle("p", (perf_bundle.Target("many-keys", "//json:json", ("gen/k.c",), (1000, 4000), 5, "nlogn"),),
@@ -372,7 +368,7 @@ class Step(TempDirTestCase):
         done.update(status or {})
         return SimpleNamespace(args=args, work=str(self.sub("work")), tree=str(self.sub("tree")), status=done, perf=None)
 
-    POLICY = ('[global]\ndeny = []\n[module."//x:y"]\nlevel = "L3"\n[module."//x:y".perf.p]\nclass = "O(1)"\n'
+    POLICY = ('[global]\ndeny = []\n[module."//x:y"]\n[module."//x:y".perf.p]\nclass = "O(1)"\n'
               'sizes = [1, 2]\nseed = 1\n[module."//x:y".perf.p.srcs]\n"a.c" = "int a;"\n')
 
     def test_it_is_registered_after_the_tests_and_before_mutants_and_is_in_the_order_file(self):
@@ -381,7 +377,7 @@ class Step(TempDirTestCase):
         self.assertEqual(verdict.read_order(str(GATE_DIR / "order.txt")), ids)
 
     def test_a_product_without_perf_entries_passes_with_info(self):
-        result = perf_gate.perf_gate(self.grading('[global]\ndeny = []\n[module."//x:y"]\nlevel = "L3"\n'))
+        result = perf_gate.perf_gate(self.grading('[global]\ndeny = []\n[module."//x:y"]\n'))
         self.assertEqual((result.status, [(f["rule"], f["severity"]) for f in result.findings]),
                          ("PASS", [("no-perf-targets", "info")]))
 

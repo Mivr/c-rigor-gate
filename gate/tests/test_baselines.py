@@ -26,8 +26,7 @@ SEED = {LONG: 90, LONG_STATEMENTS: 90}
 def violation(key, value=90, line=3):
     """A structure finding as the gate writes it (structure.function_findings)."""
     rule, module, function = key
-    return finding(rule, value=value, limit=80, module=module, function=function, file="util/util.c", line=line,
-                   level="L2")
+    return finding(rule, value=value, limit=80, module=module, function=function, file="util/util.c", line=line)
 
 
 def rules(result):

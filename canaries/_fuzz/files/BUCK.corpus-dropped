@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_fuzz", "c_library")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "parse",
@@ -13,3 +13,5 @@ c_fuzz(
     deps = [":parse"],
     corpus = ["corpus/seed"],
 )
+
+c_test(name = "parse_test", srcs = ["parse_test.c"], deps = [":parse"])

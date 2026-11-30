@@ -4,6 +4,9 @@
   "fail": {
     "suppressions": [
       "forbidden-pattern"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

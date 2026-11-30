@@ -80,7 +80,7 @@ class EquivalentMutantCanary(HumanCase):
         self.results = self.sub("results")
         (self.results / "mod.json").write_text(json.dumps(report([mutant(1), mutant(2, runs={"t": PASS})])),
                                                encoding="utf-8")
-        (self.tmp / "policy.toml").write_text('[module."//m:mod_mutants"]\nlevel = "L3"\n', encoding="utf-8")
+        (self.tmp / "policy.toml").write_text('[module."//m:mod_mutants"]\n', encoding="utf-8")
 
     def grade(self):
         out = self.tmp / "out.json"

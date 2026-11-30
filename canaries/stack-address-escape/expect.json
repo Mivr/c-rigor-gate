@@ -4,6 +4,9 @@
   "fail": {
     "symbols": [
       "stack-address-escape"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }
