@@ -99,11 +99,6 @@ DATA_SECTIONS = (  # (prefix, class); the first match wins, so `.data.rel.ro` is
     (".bss", "bss"), (".sbss", "bss"), (".lbss", "bss"), ("*COM*", "bss"),
 )
 
-_MARKER = re.compile(r'^\s*#\s*(\d+)\s+"((?:[^"\\]|\\.)*)"((?:\s+\d+)*)\s*$')
-# The compile command keeps macro definitions in the output (-dD); their bodies only matter when
-# expanded, and the expansion is what the rest of the text shows.
-_DEFINITION = re.compile(r"^\s*#\s*(define|undef)\b[ \t]*([A-Za-z_][A-Za-z_0-9]*)?(.*)$", re.S)
-_PRAGMA = re.compile(r"^\s*#\s*pragma\b(.*)$")
 _TOKEN = re.compile(r"""
     (?P<space>\s+)
   | (?P<string>(?:u8|u|U|L)?"(?:[^"\\\n]|\\.)*")
@@ -284,70 +279,149 @@ def _logical_chars(text):
 
 
 # Horizontal white space as clang lexes it: also a NUL byte and the Unicode spaces it treats as white space, written or as a
-# universal character name (each with a warning only, #327). Wider than clang is safe here: a marker is refused, and a
-# header name or a raw line opens no comment.
-_SPACE = r"(?:[^\S\n]|\x00|\\(?:u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|[uN]\{[^}\n]*\}))*"
-_DIRECTIVE_START = r"^" + _SPACE + r"(?:#|%:)" + _SPACE
+# universal character name (each with a warning only, #327). Wider than clang is safe here: a marker is refused, a header
+# name or a raw line opens no comment, and a guard spelled with any universal character name is no guard.
+_BLANK = r"(?:[^\S\n]|\x00|\\(?:u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|[uN]\{[^}\n]*\}))"
+SPACE = _BLANK + "*"
+_BLANKS = re.compile(_BLANK + "+")
+
+
+def _directive_start(output=False):
+    """The start of a directive line, up to its name. In real source text (#327): `SPACE`, `#` or `%:`, `SPACE`. In the
+    compiler's `-E` output (`output`), which has been through phases 1 to 3, the start of a line marker as clang writes
+    its own (#330): `# ` at the start of the line, and nothing wider."""
+    if output:
+        return "^# "
+    return "^" + SPACE + "(?:#|%:)" + SPACE
+
+
+_DIRECTIVE_START = _directive_start()
+_DIRECTIVE = re.compile(_DIRECTIVE_START)
 # Where clang reads `<...>` as a header name (C17 6.4.7), in which `/*` and `//` start no comment: the include directives,
 # `#embed`, `#pragma GCC dependency` (also `clang`), and `__has_include`, `__has_include_next`, `__has_embed`.
 _HEADER_NAME_BEFORE = re.compile(
     r"(?:%s(?:include|include_next|import|embed|__include_macros|pragma%s(?:GCC|clang)%sdependency)"
-    r"|\b__has_(?:include|include_next|embed)%s\()%s$" % (_DIRECTIVE_START, _SPACE, _SPACE, _SPACE, _SPACE))
+    r"|\b__has_(?:include|include_next|embed)%s\()%s$" % (_DIRECTIVE_START, SPACE, SPACE, SPACE, SPACE))
 # `#error` and `#warning` read the rest of their line as raw text, in which nothing starts a comment or a literal.
 _RAW_DIRECTIVE = re.compile(_DIRECTIVE_START + r"(?:error|warning)$")
+# The directives the fact scanner reads in the compiler's `-E` output. A line marker only as clang writes its own (a
+# wider reading would follow one the compiler did not write). A definition the compile command keeps (-dD; its body only
+# matters when expanded, and the expansion is what the rest of the text shows) or a pragma by the source rule: clang -E
+# writes a directive after a Unicode space, a universal character name or `%:` there unprocessed, as text, and the
+# compile honours it (#330, measured with clang 19, 21 and 22).
+_MARKER = re.compile(_directive_start(output=True) + r'([0-9]+) "((?:[^"\\]|\\.)*)"((?: [0-9]+)*)$')
+_DEFINITION = re.compile(_DIRECTIVE_START + r"(define|undef)\b%s([A-Za-z_][A-Za-z_0-9]*)?(.*)$" % SPACE, re.S)
+_PRAGMA = re.compile(_DIRECTIVE_START + r"pragma\b(.*)$")
 
 
-def _source_lines(text):
-    """[(physical line of its start, text)] of the logical lines of `text` after phase 3: a comment is one space (so a
-    block comment across lines joins them), a string or character literal ends at its quote or at the end of the line."""
+class LexError(ValueError):
+    """Source text clang refuses to lex: a block comment that never ends."""
+
+
+def _line_end(chars, index):
+    while index < len(chars) and chars[index][0] != "\n":
+        index += 1
+    return index
+
+
+def _literal_end(chars, index):
+    """Index after the string or character literal that starts at `index` (the end of its line if it never closes)."""
+    quote, index = chars[index][0], index + 1
+    while index < len(chars) and chars[index][0] not in (quote, "\n"):
+        index += 2 if chars[index][0] == "\\" and index + 1 < len(chars) and chars[index + 1][0] != "\n" else 1
+    return index + 1 if index < len(chars) and chars[index][0] == quote else index
+
+
+def _comment_end(chars, index):
+    """Index after the block comment that starts at `index`, or None when it never ends."""
+    end = index + 2
+    while end + 1 < len(chars) and chars[end][0] + chars[end + 1][0] != "*/":
+        end += 1
+    return end + 2 if end + 1 < len(chars) else None
+
+
+_PLAIN = frozenset(chr(code) for code in range(128)) - frozenset("\n/<\"'")   # each one code, whatever came before
+
+
+def _piece(chars, index, current):
+    """(kind, end) of the piece of `chars` that starts at `index`; `current` is the logical line before it."""
+    char = chars[index][0]
+    two = char + (chars[index + 1][0] if index + 1 < len(chars) else "")
+    if char == "\n":
+        return "newline", index + 1
+    if current and current[-1] in "rg" and not (char.isalnum() or char in "_$") \
+            and _RAW_DIRECTIVE.search("".join(current)):
+        return "raw", _line_end(chars, index)
+    if two == "//":
+        return "comment", _line_end(chars, index)
+    if two == "/*":
+        end = _comment_end(chars, index)
+        return ("open", len(chars)) if end is None else ("comment", end)
+    if char == "<" and _HEADER_NAME_BEFORE.search("".join(current)):   # a header name: no comment inside
+        end = index
+        while end < len(chars) and chars[end][0] not in (">", "\n"):
+            end += 1
+        return "code", end
+    if char in "\"'":
+        return "literal", _literal_end(chars, index)
+    return "code", index + 1
+
+
+def lex(text):
+    """The one lexer of C source text (#330): translation phases 1 to 3 as clang 22 does them, as pieces `(kind, text,
+    physical line of its start)`, in order. `code` is text outside comments and literals (a header name is code: nothing
+    in it opens a comment); `raw` the rest of the line of an `#error` or `#warning` (nothing in it opens a comment or a
+    literal); `literal` a string or character literal with its quotes (it ends at its quote or at the end of its line);
+    `comment` one comment, whose text is the new-lines it held (phase 3 makes it one space; a reader that keeps line
+    numbers keeps them); `open` a block comment that never ends (to the end of the text); `newline` the end of a logical
+    line. A reader of the compiler's `-E` output reads no pieces: there the compiler has done phases 1 to 3
+    (`_directive_start`)."""
     chars = _logical_chars(text)
-    lines, current, start, index = [], [], 1, 0
+    pieces, current, index = [], [], 0
     while index < len(chars):
-        char, line = chars[index]
-        two = char + (chars[index + 1][0] if index + 1 < len(chars) else "")
-        if not current:
-            start = line
-        if char == "\n":
-            lines.append((start, "".join(current)))
-            current, index = [], index + 1
-            start = chars[index][1] if index < len(chars) else line + 1
-        elif current and current[-1] in "rg" and not (char.isalnum() or char in "_$") \
-                and _RAW_DIRECTIVE.search("".join(current)):
-            while index < len(chars) and chars[index][0] != "\n":
-                current.append(chars[index][0])
-                index += 1
-        elif two == "//":
-            while index < len(chars) and chars[index][0] != "\n":
-                index += 1
-            current.append(" ")
-        elif two == "/*":
-            end = index + 2
-            while end + 1 < len(chars) and chars[end][0] + chars[end + 1][0] != "*/":
-                end += 1
-            current.append(" ")
-            index = end + 2
-        elif char == "<" and _HEADER_NAME_BEFORE.search("".join(current)):
-            while index < len(chars) and chars[index][0] not in (">", "\n"):   # a header name: no comment inside
-                current.append(chars[index][0])
-                index += 1
-        elif char in "\"'":
-            current.append(char)
-            index += 1
-            while index < len(chars) and chars[index][0] not in (char, "\n"):
-                if chars[index][0] == "\\" and index + 1 < len(chars) and chars[index + 1][0] != "\n":
-                    current.append(chars[index][0])
-                    index += 1
-                current.append(chars[index][0])
-                index += 1
-            if index < len(chars) and chars[index][0] == char:
-                current.append(char)
-                index += 1
+        piece = chars[index][0]
+        if piece in _PLAIN and not (current and current[-1] in "rg"):
+            kind, end = "code", index + 1
         else:
-            current.append(char)
-            index += 1
+            kind, end = _piece(chars, index, current)
+            piece = "".join(char for char, _ in chars[index:end])
+        if kind in ("comment", "open"):
+            piece = "\n" * piece.count("\n")
+        if kind == "code" and pieces and pieces[-1][0] == "code":
+            pieces[-1][1].append(piece)
+        else:
+            pieces.append((kind, [piece], chars[index][1]))
+        if kind == "newline":
+            current = []
+        else:
+            current.extend(" " if kind in ("comment", "open") else piece)
+        index = end
+    return [(kind, "".join(parts), line) for kind, parts, line in pieces]
+
+
+def logical_lines(text):
+    """[(physical line of its start, text)] of the logical lines of real source text after phase 3 (`lex`): a comment is
+    one space, so a block comment across lines joins them. A block comment that never ends is an error, as for clang
+    (`LexError`)."""
+    lines, current, start = [], [], None
+    for kind, piece, line in lex(text):
+        if kind == "open":
+            raise LexError("line %d: a block comment that never ends" % line)
+        start = line if start is None else start
+        if kind == "newline":
+            lines.append((start, "".join(current)))
+            current, start = [], None
+        else:
+            current.append(" " if kind == "comment" else piece)
     if current:
         lines.append((start, "".join(current)))
     return lines
+
+
+def directive_text(logical):
+    """The text after the `#` (or `%:`) of a logical line that is a directive, or None: what clang reads as one."""
+    start = _DIRECTIVE.match(logical)
+    return None if start is None else logical[start.end():]
 
 
 _GNU_MARKER = re.compile(_DIRECTIVE_START + r"[0-9]")
@@ -358,35 +432,36 @@ def source_line_markers(text):
     with comments around the `#`) in the real text of a file the compiler read (#324). Only the compiler writes those, into
     its own output: in a source file one can say "entering a file" (flag 1) for a path the compiler never entered, so a
     scanner that sees one refuses the unit. A marker inside a skipped `#if 0` group is refused as well (fail closed)."""
-    return [line for line, logical in _source_lines(text) if _GNU_MARKER.match(logical)]
+    return [line for line, logical in logical_lines(text) if _GNU_MARKER.match(logical)]
 
 
 _IDENT_TEXT = r"[A-Za-z_][A-Za-z_0-9]*"
-# A comment (replaced by one space, C17 5.1.1.2p1 phase 3) or a literal (kept: a `/*` inside a string is no comment).
-_COMMENT_OR_LITERAL = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|/\*.*?\*/|//[^\n]*', re.S)
-_DIRECTIVE_LINE = re.compile(r"^[ \t]*#[ \t]*(.*?)[ \t\r]*$", re.M)
 _GUARD_TEST = re.compile(r"ifndef[ \t]+(%s)|if[ \t]*![ \t]*defined[ \t]*(?:\([ \t]*(%s)[ \t]*\)|[ \t]+(%s))"
                          % (_IDENT_TEXT, _IDENT_TEXT, _IDENT_TEXT))
 _GUARD_DEFINE = re.compile(r"define[ \t]+(%s)(?:[ \t].*)?" % _IDENT_TEXT)
 
 
-def source_text(text):
-    """A header's source text with line splices joined and comments removed, as the compiler reads it."""
-    text = text.replace("\\\r\n", "").replace("\\\n", "")
-    return _COMMENT_OR_LITERAL.sub(lambda m: " " if m.group().startswith("/") else m.group(), text)
-
-
 def header_directives(text):
-    """The preprocessing directives of a header's source text, in order, without the `#`."""
-    return [m.group(1) for m in _DIRECTIVE_LINE.finditer(source_text(text))]
+    """The preprocessing directives of a header's source text (`logical_lines`), in order, without the `#`, each run of
+    white space one space (phase 3 may fold them)."""
+    found = (directive_text(logical) for _, logical in logical_lines(text))
+    return [_BLANKS.sub(" ", body).strip() for body in found if body is not None]
+
+
+def _gate_header(path):
+    """The text of one of the gate's own header files."""
+    with open(path, "rb") as handle:
+        return handle.read().decode("utf-8", "replace")
 
 
 def include_guard(path):
     """The include guard of one of the gate's own headers (#320): its first directive is `#ifndef X` (or `#if
     !defined(X)`) and its second `#define X`. A gate header without one is an error, never a header with nothing to
     protect: the scanner could not tell which name a product must not define."""
-    with open(path, "rb") as handle:
-        found = header_directives(handle.read().decode("utf-8", "replace"))
+    try:
+        found = header_directives(_gate_header(path))
+    except LexError as error:
+        raise SystemExit("cscan: gate header %s: %s" % (path, error)) from error
     test = _GUARD_TEST.fullmatch(found[0]) if found else None
     define = _GUARD_DEFINE.fullmatch(found[1]) if len(found) > 1 else None
     name = next((group for group in test.groups() if group), None) if test else None
@@ -428,10 +503,10 @@ def header_names(text):
     bodies use, and the toolchain names it relies on (`size_t`, `int32_t`, `UINT16_MAX`). Read from the file, never from
     the preprocessed unit, where such a macro has already replaced them."""
     found = set()
-    for line in source_text(text).split("\n"):
-        directive = _DIRECTIVE_LINE.fullmatch(line)
-        if directive:
-            found |= directive_names(directive.group(1))
+    for _, line in logical_lines(text):
+        directive = directive_text(line)
+        if directive is not None:
+            found |= directive_names(directive)
         else:
             found |= {tok for kind, tok in tokens(line) if kind == "ident"}
     return found - KEYWORDS
@@ -443,13 +518,13 @@ def header_late_names(text):
     bodies use. The rest of `header_names` is read only while the header is included."""
     scope = FileScopeNames()
     found = set()
-    for line in source_text(text).split("\n"):
-        directive = _DIRECTIVE_LINE.fullmatch(line)
+    for _, line in logical_lines(text):
+        directive = directive_text(line)
         if directive is None:
             for kind, tok in tokens(line):
                 scope.feed(kind, tok)
-        elif _MACRO_HEAD.fullmatch(directive.group(1)):
-            found |= directive_names(directive.group(1))
+        elif _MACRO_HEAD.fullmatch(directive):
+            found |= directive_names(directive)
     return (found | scope.names) - KEYWORDS
 
 
@@ -457,9 +532,8 @@ def per_guard(paths, reader):
     """{guard: the names `reader` reads from the text of the gate headers it guards} of the header files `paths`."""
     found = {}
     for path in paths:
-        with open(path, "rb") as handle:
-            names = reader(handle.read().decode("utf-8", "replace"))
-        found.setdefault(include_guard(path), set()).update(names)
+        guard = include_guard(path)
+        found.setdefault(guard, set()).update(reader(_gate_header(path)))
     return found
 
 
