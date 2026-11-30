@@ -1,0 +1,1 @@
+{"control": true, "description": "#340 green control: //app:app defines APP_WIDTH as app_width before it includes mbedtls/bignum.h and rt/platform.h; the second preprocessor run makes it inert in those headers, and none of them produces the name: no reserved-macro, the product must PASS"}

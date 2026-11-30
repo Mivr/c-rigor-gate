@@ -40,6 +40,8 @@ every process including detached Buck2 daemons, peak summed RSS, peak scratch di
 | after: `--jobs 4`, longest-first, uncached lane at t=0, trees removed when judged | 378 s | 96 s | 1536 MiB | 110 MiB | 0 live misses |
 | after: `--jobs 8` (new default) | 301 s | 102 s | 2916 MiB | 220 MiB | 0 live misses |
 | after: `--jobs 12` | 310 s | 131 s | 4257 MiB | 329 MiB | 0 live misses |
+| 2026-11-30, 210 canaries, farm `--jobs 8` | about 1,270 s | | | | the farm table of each PR |
+| 2026-11-30, 210 canaries, farm `--jobs 32` (#350) | measured on the PR's own farm run | | | | |
 
 Per canary (before, `--jobs 4`, farm busy): the 41 cached canaries took 15 to 44 s each, `control` 21 s, `weak-test [uncached]` 265 s.
 Alone on the same farm a cached canary takes about 8 s (`inline-asm`: 8 s wall, 3.6 s local CPU), so the 15 to 44 s
@@ -459,6 +461,18 @@ reads every source and header the module declares (docs/product-checks.md "Line 
 under `-Werror` stays the second defence, which is why the msan compile fails too (`tests-msan`, `mode-divergence`).
 The header-only module's case has no canary of its own: `gate/tests/test_mode_headers.py` covers the driver's read.
 
+## Canaries added by #334 (a directive after Unicode white space in a header only one build mode includes)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `unicode-directive-mode-header` | `core/msan.h`, a declared header of `//core:core` that `core.c` includes only under `__has_feature(memory_sanitizer)` (through a product macro), holds `#include "evil.h"` after a no-break space | `structure`: structure-build-failed (contains `msan.h:1: a directive after Unicode white space`), missing-dep-facts; `applicability`: structure-missing; `tests-msan`: build-failed; `mode-divergence`: modes-build-failed | none |
+| `unicode-directive-mode-header-green` (control) | the same declared msan-only header with a form feed before the `#`, a tab after it and a vertical tab after `include`; `evil.h` holds a comment only | none: PASS | none |
+
+`clang -E` writes the red line back as text while the compile enters `evil.h`, so the fact scanner of the msan mode never
+reads `evil.h` (docs/product-checks.md "Directives after Unicode white space"). The structure join reads every declared
+file and refuses it. The sealed `-Wunicode-whitespace` under `-Werror` stays the second defence, which is why the msan
+compile fails too. The other spellings and places, and the header-only module, are covered by
+`gate/tests/test_unicode_directives.py`.
+
 ## Canaries added by #332 (a product macro may not rename a toolchain or vendored declaration before its header)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
@@ -470,6 +484,17 @@ Before #332 neither red canary had a `reserved-macro` finding (`macro-libc-renam
 toolchain and LVGL text was already renamed when the scanner read it, so the #325 names never held `lv_obj_t` or `memcpy`. Now the names come from the header files themselves (inputs of
 the facts action) and from `third_party/RESERVED_PREFIXES`. `gate/tests/test_macro_rename_before.py` holds the rest
 (the mbedTLS parameter case among it).
+
+## Canaries added by #340 (a product macro may not rename a name a vendored header builds by token pasting)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `macro-vendored-pasted` | `//app:app` writes `#define private_s s` before `#include "mbedtls/bignum.h"` and reads `mbedtls_mpi`'s private sign as `value.s`: mbedTLS spells the member `MBEDTLS_PRIVATE(s)` (`private_##s`), so no header file holds `private_s` | `semantic-suppressions`: reserved-macro | none |
+| `macro-pasted-green` (control) | `//app:app` defines `APP_WIDTH` as `app_width` before `mbedtls/bignum.h` and `rt/platform.h`; no header produces the name | none: PASS | none |
+
+Before #340 `macro-vendored-pasted` graded PASS: #332 reads the names a header's file spells, and the pasted name is in
+no file. Now each unit is preprocessed a second time with the product's macros inert (`gate/rigor_lib/facts_inert.py`),
+and bignum.h spells `private_s` there and `s` in the compile. `gate/tests/test_macro_pasted_names.py` holds the glibc
+`sinf` case (`__MATH_PRECNAME`) and the rest.
 
 ## Historical canaries (T2G8, P330 section 5)
 A synthetic canary edits a fixture. A **historical canary** re-introduces a *real, already fixed* defect into the *real

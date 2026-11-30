@@ -91,18 +91,18 @@ The runner's log has the same count in its `SELECTION:` line.
 `--full` validates as if every file changed (the base is the empty tree): every selftest and the whole canary pack.
 It is the nightly run on `main`.
 
+Parallelism: `gate`, `grade`, `canaries` (with `--jobs 32`; `tripwires` with `--jobs 12`, #350) and `trajectory_real` each get a lane of their own, because
+they do not build in this project root. The selftests that do (`product_checks profiles require ctest toolchain fuzz sim sanmodes structure mutate
+third_party`) share one Buck2 daemon and read `buck2 log what-ran`, which names the last command of the root, so they
+run one after another in a single lane. `trajectory_real` needs `TRAJECTORY_REAL_DIR`; unset, it skips (exit 0) and the
+table's last line says so.
+
 ## The nightly run
 
 The farm validator runs on the farm host, outside this repository. The owner adds a timer there that runs, once a
 night, in a worktree of its own checked out at `origin/main`: `TMPDIR=<its own dir> tools/validate.sh --full HEAD`, and
 posts the result as commit status `nightly` on that `main` commit. It takes the same lock as the PR validator, so the
 farm stays serial. The exact script and timer are in the pull request of #351.
-
-Parallelism: `gate`, `grade`, `canaries` (with `--jobs 8`) and `trajectory_real` each get a lane of their own, because
-they do not build in this project root. The selftests that do (`product_checks profiles require ctest toolchain fuzz sim sanmodes structure mutate
-third_party`) share one Buck2 daemon and read `buck2 log what-ran`, which names the last command of the root, so they
-run one after another in a single lane. `trajectory_real` needs `TRAJECTORY_REAL_DIR`; unset, it skips (exit 0) and the
-table's last line says so.
 
 ## Timing
 
