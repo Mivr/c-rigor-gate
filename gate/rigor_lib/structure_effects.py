@@ -2,7 +2,7 @@
 
 The scanner (structure_scan.side_effects) records, per function, every full expression with more than one
 assignment, compound assignment, `++` or `--` (kind `multiple`), and every one with such an operator in a condition,
-a call argument or an operand of `&&`, `||` or `?:` (kind `condition`). Both are errors at every level. Test and fuzz
+a call argument or an operand of `&&`, `||` or `?:` (kind `condition`). Both are errors. Test and fuzz
 targets are not graded and are not in `graded`. A line written in a header is charged to every graded module whose
 unit read that header.
 """

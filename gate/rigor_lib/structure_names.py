@@ -8,7 +8,7 @@ kind, scope (file, block, member) and linkage (external, internal, none). Reserv
     a name of the library's future directions: `str`, `mem`, `is` or `to` and a lowercase letter, `E` and a digit
     or a capital letter.
 Collision (C17 5.2.4.1, 6.4.2.1): two distinct external functions or objects whose names are equal in their first 31
-characters ignoring case. Both are errors at every level; one finding per module, name and rule, at the first place
+characters ignoring case. Both are errors; one finding per module, name and rule, at the first place
 the name is declared; test and
 fuzz targets are not graded and are not in `graded`. A declaration written in a header is charged to every graded
 module whose unit read it. The collision is decided over every graded module of the product together.

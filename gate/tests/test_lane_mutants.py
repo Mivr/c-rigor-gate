@@ -6,8 +6,8 @@ from rigor_lib import grade_mutants, lane_mutants
 from rigor_lib.errors import InternalError
 
 
-def module(label, level="L2"):
-    return grade_mutants.Module(label, level, ("//a:t",), ())
+def module(label):
+    return grade_mutants.Module(label, ("//a:t",), ())
 
 
 class LaneMutantsTests(unittest.TestCase):
@@ -20,16 +20,16 @@ class LaneMutantsTests(unittest.TestCase):
             with self.assertRaises(InternalError, msg=label):
                 lane_mutants.normalise(label)
 
-    def test_select_keeps_the_grade_modules_and_overrides_only_the_level(self):
-        planned = [module("//a:a"), module("//b:b", "L3")]
-        chosen = lane_mutants.select(planned, ["//b:b"], "L4")
-        self.assertEqual(chosen, [module("//b:b", "L4")])
-        self.assertEqual(lane_mutants.select(planned, ["//b:b", "//a:a"], None), [planned[1], planned[0]])
+    def test_select_keeps_the_grade_modules_in_the_order_asked(self):
+        planned = [module("//a:a"), module("//b:b")]
+        chosen = lane_mutants.select(planned, ["//b:b"])
+        self.assertEqual(chosen, [module("//b:b")])
+        self.assertEqual(lane_mutants.select(planned, ["//b:b", "//a:a"]), [planned[1], planned[0]])
         self.assertEqual(grade_mutants.build_file_text(chosen), grade_mutants.build_file_text([planned[1]]))
 
     def test_unknown_module_names_the_choices(self):
         with self.assertRaisesRegex(InternalError, "not a mutated module.*//a:a"):
-            lane_mutants.select([module("//a:a")], ["//c:c"], None)
+            lane_mutants.select([module("//a:a")], ["//c:c"])
 
 
 if __name__ == "__main__":

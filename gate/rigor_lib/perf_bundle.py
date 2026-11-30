@@ -6,7 +6,7 @@ A bundle is a directory with `perf.toml` and exactly the source files that it na
     product = "annas-c"
     [[target]]
     id = "json-many-keys"        # unique, [a-z0-9-]
-    module = "//json:json"       # in the product policy, level L3 or above
+    module = "//json:json"       # a module of the product policy
     srcs = ["gen/json_keys.c"]   # generator + driver (ctest/perf.h), paths inside the bundle
     sizes = [1000, 4000]         # exactly two, second = k * first, k >= 2
     seed = 1
@@ -31,7 +31,6 @@ from rigor_lib.jsonio import sha256_hex
 MANIFEST = "perf.toml"
 VERSION = 1
 CLASSES = ("linear", "nlogn")
-MIN_LEVEL_INDEX = 2  # L3 and above
 _ID = re.compile(r"[a-z0-9-]+")
 _TOP_KEYS = {"version", "product", "target"}
 _TARGET_KEYS = {"id", "module", "srcs", "sizes", "seed", "class"}
@@ -243,14 +242,10 @@ def digest(bundle):
     return witness_bundle.entries_digest(digest_entries(bundle))
 
 
-def check(bundle, product_name, levels):
-    """The bundle is for this product and every target's module is in the policy at level L3 or above."""
+def check(bundle, product_name, listed):
+    """The bundle is for this product and every target's module is a module of the policy (LISTED, its labels)."""
     if bundle.product != product_name:
         raise InternalError("perf bundle is for product %r, not %r" % (bundle.product, product_name))
-    order = ("L1", "L2", "L3", "L4", "L5")
     for target in bundle.targets:
-        level = levels.get(target.module)
-        if level is None:
+        if target.module not in listed:
             raise InternalError("perf target %s: module %s is not in the product policy" % (target.id, target.module))
-        if order.index(level) < MIN_LEVEL_INDEX:
-            raise InternalError("perf target %s: module %s is level %s, below L3" % (target.id, target.module, level))

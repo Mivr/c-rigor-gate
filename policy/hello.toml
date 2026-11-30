@@ -15,9 +15,11 @@ trusted = ["gate//ctest:ctest"]
 
 [module."//examples/hello:lib"]
 allow = []
+exports = ["hello_add"]
 
 [module."//examples/hello:hello"]
 allow = ["printf"]
+exports = ["main"]
 
 [module."//examples/hello:hello_test"]
 allow = []

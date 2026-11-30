@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "parse",
@@ -6,3 +6,5 @@ c_library(
     headers = ["parse.h"],
     visibility = ["PUBLIC"],
 )
+
+c_test(name = "parse_test", srcs = ["parse_test.c"], deps = [":parse"])

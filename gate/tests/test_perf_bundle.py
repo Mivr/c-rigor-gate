@@ -16,7 +16,7 @@ from tests.helpers import GATE_DIR, TempDirTestCase, base_env
 FIXTURE = GATE_DIR / "tests" / "fixtures" / "perf" / "selftest"
 TOOL = GATE_DIR / "tools" / "perf.py"
 PRODUCT = GATE_DIR.parent / "products" / "selftest" / "product.toml"
-LEVELS = {"//core:core": "L3", "//util:util": "L2", "//deep:deep": "L5"}
+LISTED = ["//core:core", "//util:util", "//deep:deep"]
 
 
 def manifest(**override):
@@ -58,7 +58,7 @@ class Valid(BundleCase):
         self.assertEqual((target.id, target.module, target.srcs, target.sizes, target.seed, target.cost_class),
                          ("core-add-linear", "//core:core", ("gen/core_add.c",), (1000, 4000), 1, "linear"))
         self.assertEqual([f.path for f in bundle.files], ["gen/core_add.c"])
-        pb.check(bundle, "selftest", LEVELS)
+        pb.check(bundle, "selftest", LISTED)
 
     def test_nlogn_and_a_larger_k_and_shared_sources(self):
         text = manifest(**{"class": '"nlogn"', "sizes": "[10, 80]"}) + (
@@ -209,9 +209,9 @@ class Rejected(BundleCase):
 
 
 class AgainstTheProduct(BundleCase):
-    def check(self, text=None, product="selftest", levels=None):
+    def check(self, text=None, product="selftest", listed=None):
         bundle = pb.load(str(self.make(text) if text else FIXTURE))
-        pb.check(bundle, product, LEVELS if levels is None else levels)
+        pb.check(bundle, product, LISTED if listed is None else listed)
 
     def test_a_good_bundle_passes(self):
         self.check()
@@ -227,13 +227,10 @@ class AgainstTheProduct(BundleCase):
             self.check(manifest(module='"//core:nope"'))
         self.assertIn("not in the product policy", str(caught.exception))
 
-    def test_a_module_below_l3(self):
-        with self.assertRaises(InternalError) as caught:
-            self.check(manifest(module='"//util:util"'))
-        self.assertIn("below L3", str(caught.exception))
+    def test_every_module_of_the_policy_may_have_perf_targets(self):
+        self.check(manifest(module='"//util:util"'))
         with self.assertRaises(InternalError):
-            self.check(levels={"//core:core": "L1"})
-        self.check(levels={"//core:core": "L4"})
+            self.check(listed=["//util:util"])
 
 
 class Tool(BundleCase):
@@ -258,7 +255,7 @@ class Tool(BundleCase):
         self.assertEqual(done.stdout, "")
 
     def test_a_module_outside_the_policy_is_exit_2(self):
-        root = self.make(manifest(module='"//util:util"'))
+        root = self.make(manifest(module='"//util:nope"'))
         done = self.run_tool("check", str(root), "--product", str(PRODUCT))
         self.assertEqual(done.returncode, 2)
-        self.assertIn("below L3", done.stderr)
+        self.assertIn("not in the product policy", done.stderr)

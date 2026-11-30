@@ -12,10 +12,10 @@ reserved prefixes (`mbedtls_`, `psa_`, `srv_`, `tls_peer_`), so no product can d
 A library that only tests may use (`ALLOWED_TEST_LABELS`) must not be reached by anything but a `c_test`.
 """
 
-from rigor_lib import facts_rt, facts_third_party, ram_budget
+from rigor_lib import facts_rt, facts_third_party, obsolete_level, ram_budget
 from rigor_lib.facts_data import WRITABLE
 from rigor_lib.facts_policy import Module
-from rigor_lib.findings import SEVERITY_ERROR, SEVERITY_INFO, GateResult, finding
+from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 
 GATE_ID = "symbols"
 
@@ -98,24 +98,20 @@ def unused_allow_findings(facts, module, allowed, own):
 def export_findings(facts, module):
     """The exports policy (T033, R003 G7): what a module defines against its gate-owned `exports` list.
 
-    L1 is exempt. A module whose table has neither `level` nor `exports` is not checked (a legacy table).
-    Any `exports` key, or a declared level above L1, arms it; with no level declared the level is L3.
+    Every module the policy lists is held to it unless its kind is a test or a fuzz target (#31: no level exempts
+    one); a test or fuzz target is held to it when its table has `exports`. Errors only.
     """
-    level = module.level or "L3"
-    if level == "L1" or (module.level is None and module.exports is None):
+    if module.exports is None and facts.kind in TEST_KINDS:
         return []
-    strict = level != "L2"
-    severity = SEVERITY_ERROR if strict else SEVERITY_INFO
     if module.exports is None:
-        # Fail closed at L3: no list means nothing can be compared, which is never a pass.
-        return [finding("exports-missing", severity=severity, target=facts.label)]
+        return [finding("exports-missing", target=facts.label)]
     found = []
     for unit in facts.units:
         where = {"target": facts.label, "unit": unit.name}
         for symbol in sorted(unit.defined - module.exports):
             found.append(finding("unexpected-export", symbol=symbol, **where))
         for symbol in sorted(unit.mutable):
-            found.append(finding("mutable-global-export", severity=severity, symbol=symbol, **where))
+            found.append(finding("mutable-global-export", symbol=symbol, **where))
     return found
 
 
@@ -195,6 +191,7 @@ def run(facts_by_label, policy, libc, third=None, libc_android=None):
     facts_third_party.check_policy(policy, third)
     products, libs, found = facts_third_party.split(facts_by_label, third)
     found.extend(policy_coverage_findings(products, policy))
+    found.extend(obsolete_level.findings(obsolete_level.SCHEMA_RULE, policy.obsolete))
     found.extend(facts_third_party.test_only_findings(products, third))
     reserved = set()
     for label in policy.trusted & set(products):
@@ -209,6 +206,7 @@ def run(facts_by_label, policy, libc, third=None, libc_android=None):
         if label in policy.trusted:
             continue
         facts = products[label]
+        listed = label in policy.modules
         module = policy.modules.get(label, Module())
         allowed = dep_exports(facts, products, libs, module, found)
         own = exports_of(facts)
@@ -217,7 +215,8 @@ def run(facts_by_label, policy, libc, third=None, libc_android=None):
             found.extend(unit_findings(facts, unit, module, policy, allowed, own,
                                        reserved_android if facts.kind in ANDROID_KINDS else reserved, prefixes))
         found.extend(unused_allow_findings(facts, module, allowed, own))
-        found.extend(export_findings(facts, module))
+        if listed:
+            found.extend(export_findings(facts, module))
         found.extend(system_lib_findings(facts, module))
         found.extend(mutable_data_findings(facts, module))
         found.extend(lifetime_findings(facts, module, third))

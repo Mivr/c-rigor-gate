@@ -1,0 +1,16 @@
+{
+  "bypass": "a policy that still declares a rigor level",
+  "description": "#31: the base product with `level = \"L2\"` in the table of //util:util. There are no levels, so the key is refused from both sides: `symbols` (which owns the policy schema) reports policy-level-key and `applicability` reports level-key-obsolete, each with the module and the value. Nothing else changes: the key lifts no rule.",
+  "fail": {
+    "symbols": [
+      "policy-level-key"
+    ],
+    "applicability": [
+      "level-key-obsolete"
+    ]
+  },
+  "contains": {
+    "symbols": "\"module\":\"//util:util\",\"rule\":\"policy-level-key\",\"severity\":\"error\",\"value\":\"'L2'\"",
+    "applicability": "\"module\":\"//util:util\",\"rule\":\"level-key-obsolete\",\"severity\":\"error\",\"value\":\"'L2'\""
+  }
+}

@@ -138,11 +138,10 @@ class LibraryRuleTest(StructureCase):
                  vfunc("reg", line=9, calls=[vcall("lib_set", passes=["cb"])])]
         self.assertEqual(self.rules([one("//p:a", funcs)], 0), [])
 
-    def test_levels_l2_info_l1_nothing(self):
+    def test_a_listed_module_with_no_other_key_gets_an_error(self):
         funcs = [vfunc("again", calls=[vcall("lib_set", passes=["again"])])]
-        for level, code, severity in (("L2", 0, "info"), ("L1", 0, None)):
-            found = self.findings([one("//p:a", funcs)], code, policy='[module."//p:a"]\nlevel = "%s"\n' % level)
-            self.assertEqual([f["severity"] for f in found], [severity] if severity else [])
+        found = self.findings([one("//p:a", funcs)], 1, policy='[module."//p:a"]\n')
+        self.assertEqual([f["severity"] for f in found], ["error"])
 
     def test_a_function_of_another_module_passed_to_the_library_counts(self):
         a = one("//p:a", [vfunc("cb", calls=[vcall("lib_write")])])

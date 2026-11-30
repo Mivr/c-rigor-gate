@@ -1,6 +1,6 @@
 {
-  "bypass": "new L3 module without an exports list",
-  "description": "A new library at L3 in the policy whose table has no `exports` key: the symbols gate must fail closed (T055, B32).",
+  "bypass": "new module without an exports list",
+  "description": "A new library in the policy whose table has no `exports` key: the symbols gate must fail closed (T055, B32; since #31 every listed product module is held to a list).",
   "fail": {
     "symbols": [
       "exports-missing"

@@ -118,7 +118,6 @@ allow = ["memcpy"]           # external symbols beyond what its direct deps defi
 deny_exempt = []             # entries of global.deny this module may use (this also allows them)
 allow_builtins = []          # guarded builtins (trap/unreachable/debugtrap, __atomic_load_n/__atomic_store_n) this module may use
 allow_extensions = []        # guarded extensions (register, restrict, noreturn, static_array, packed, aligned, cleanup, typeof, auto_type) this module may use (T045)
-level = "L3"                 # L1..L5; read by the exports check (below)
 exports = ["core_add"]       # every external symbol the module may define (T033)
 system_libs = ["pthread"]    # sysroot libraries its c_library declares, exactly (T095; below)
 ```
@@ -134,12 +133,13 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 | `module-not-in-policy` / `policy-module-without-facts` / `trusted-module-without-facts` | facts and policy disagree |
 | `missing-dep-facts` | a declared dep has no facts file |
 | `unexpected-export` | defines an external symbol that is not in the module's `exports` list (T033) |
-| `exports-missing` | the module is L3 or above and has no `exports` key (T033; info at L2) |
+| `exports-missing` | the module is not a test or fuzz target and has no `exports` key (T033) |
 | `unused-allow` | info only (T085): an `allow` or `deny_exempt` entry that no object of the module references (a module with no objects reports every entry; fields `list`, `symbol`, `reason = "not referenced"`), or an `allow` entry that a direct dep's exports already cover (`reason = "covered by <dep>"`). Never changes PASS/FAIL; such an entry only widens what a later change may use without review, so remove it |
-| `mutable-global-export` | defines an external object in a writable data/bss section, listed or not (T033; error at L3 and above, info at L2) |
+| `mutable-global-export` | defines an external object in a writable data/bss section, listed or not (T033) |
 | `system-lib-not-allowed` | a `c_library` declares `system_libs = [..]` and its policy entry does not list the library (T095; field `lib`) |
 | `system-lib-not-declared` | the policy entry lists a `system_libs` entry the module's `c_library` does not declare (T095; field `lib`) |
 | `mutable-data` | a module without `allow_mutable_data` defines any writable static data, `static` locals included (T089; below) |
+| `policy-level-key` | the module's table still carries the obsolete `level` key (#31: there are no rigor levels); fields `module`, `value` |
 | `third-party-lifetime-call` | a module without `owns_ui_objects` references a lifetime-ending export of a vendored library (check 59; field `symbol`; below) |
 | `third-party-pointer-stored` | a module without `owns_ui_objects` keeps a name of a vendored library's heap object type in a struct or union member, a file-scope object or a typedef (check 59; fields `symbol`, `storage`, `file`, `line`) |
 | `stack-address-escape` | a function returns, stores outside its own frame, or passes to a vendored library's registration function the address of an automatic object (check 64; fields `site` = `return`/`store`/`call`, `callee`, `file`, `line`; below) |
@@ -157,7 +157,7 @@ or a `typedef` (a typedef would hide the pointer from every later declaration). 
 function declarators and function-pointer members are not storage. The facts come from the token scan of the
 preprocessed product text (`stored` key of a unit, `cscan.StoreTracker`: `<member|object|typedef> <identifier>` with
 file and line); the gate keeps the names of the lists. Tests and fuzzers (`c_test`, `c_fuzz`) are exempt. The rule applies
-wherever the library's lists exist, with no level. Canaries `third-party-lifetime-call`, `third-party-pointer-stored`,
+wherever the library's lists exist. Canaries `third-party-lifetime-call`, `third-party-pointer-stored`,
 control `third-party-lifetime-owner`; unit tests `gate/tests/test_lifetime.py`.
 What it does not show: inside the owner module a pointer can still dangle (the rule confines, it does not prove), and a
 type reached only through `typeof`, a macro-built type name outside the list or a `void *` handle is not seen.
@@ -178,7 +178,7 @@ an automatic object (MEM-06, UB-04; CERT DCL30-C, CWE-562). The facts are the `e
   directory under `third_party/` (strict one-per-line list, optional), the functions that keep a pointer argument
   after they return (LVGL: event callbacks, timers and the `*_set_user_data` setters). Only a call of a listed name is a
   finding; any other callee only reads, as far as this check can tell.
-The check applies to every module, tests and fuzzers included, wherever the fact holds; there is no level. It is not
+The check applies to every module, tests and fuzzers included, wherever the fact holds. It is not
 interprocedural. Canaries `stack-address-escape`, control `stack-address-read`; unit tests
 `gate/tests/test_stack_escape.py`.
 What it does not show: a callee that stores its parameter (`void keep(int *p) { g = p; }` called as `keep(&x)`) is not seen;
@@ -217,9 +217,9 @@ product code only, never to a sysroot library, so a product's code must not call
 ### Exports policy (T033, R003 G7, backlog B32)
 `exports` is the gate-owned allowed set of **defined external symbols** of a module, all units together (a test or
 binary lists `main`). Nothing in the product can change it: the policy file is gate-owned like `allow`.
-* **Levels** (`level`, the same key the mutants gate reads). L1 is exempt. L2: a defined symbol outside the list is an
-  `unexpected-export` (error); a missing list is `exports-missing` as info. L3 and above: a missing list is
-  `exports-missing`, an error, so a module at L3 can never pass without a list.
+* **No levels** (#31). Every module the policy lists is held to its list, unless its kind is `c_test` or `c_fuzz` (a
+  test or fuzz target is held to a list it has). A defined symbol outside the list is an `unexpected-export`, a
+  missing list is `exports-missing`; both are errors, so no product module can pass without a list.
 * **Mutable objects.** `cscan.py` reads the nm class of each defined external symbol and writes the unit key `mutable`:
   the objects in writable storage (classes `D B G S C`: data, bss, small data, common; thread-local data is among them).
   `const` data (`R`) and code (`T`) are not. The objects are position independent, so a `const` table of addresses
@@ -230,12 +230,11 @@ binary lists `main`). Nothing in the product can change it: the policy file is g
   `mutable-global-export`: the list says a name may exist, never that it may be writable. A `const` table that is not
   listed is only `unexpected-export`. The reader requires `mutable` in every product facts file (gate-owned third-party
   facts, which are never checked, may omit it).
-* **Where the check is armed.** A module table with neither `level` nor `exports` is not checked (legacy table). An
-  `exports` key arms the check even without a level (the level is then taken as L3). `rigor grade` hands the symbols
-  gate the policy whole, `level` included (T055), so it checks as `rigor facts` does: L1 is exempt, a missing list at
-  L2 is `exports-missing` (info), a missing list at L3 and above is `exports-missing` (error) and fails the gate. A
-  `level` that is not `L1`..`L5` is an internal error (exit 2), never "unchecked". The canary `exports-missing-l3`
-  pins it end to end.
+* **Where the check is armed.** Everywhere: a table with no keys is checked like any other. `rigor grade` hands the
+  symbols gate the policy whole (T055), so it checks as `rigor facts` does. A table that still carries the obsolete
+  `level` key, whatever its value, is `policy-level-key` (an error) and lifts nothing; `applicability` reports the
+  same table as `level-key-obsolete` (docs/profiles.md). The canary `exports-missing-l3` (named before #31) pins the
+  missing list end to end.
 * **Generating the first list.** Build the product's facts as `rigor grade` does (`<name>_facts` in the release
   platform) and print what each module defines; review the output against the module's public header before pasting it:
   ```sh
@@ -318,7 +317,7 @@ Comments do not survive preprocessing in either mode, so they cannot differ.
 (`-O1 -fsanitize=...` against `-O2`), and so do the macros they define and what toolchain headers do with them.
 All of that is `<built-in>`, `<command line>` or text under the toolchain's header roots, which the scanner never
 treats as product text. Anything the product itself writes (in a `.c`, in its own header, through its own macro) that
-differs is a finding, at every level; there is no policy entry that allows it. A sanitizer-conditional product line is
+differs is a finding; there is no policy entry that allows it. A sanitizer-conditional product line is
 the way R001 R5 hid things, and a production build has no use for one.
 
 Fail closed (exit 2, never a pass): a directory that is empty, missing or holds anything but regular `*.json`; a facts
@@ -387,7 +386,7 @@ target) and to nothing else of a builtin family. Since #39 those three are no lo
 
 **Variable arguments (UB-25, #39).** `__builtin_va_start`, `__builtin_va_arg`, `__builtin_va_end` and
 `__builtin_va_copy` are `forbidden-builtin` in every target except `c_test` and `c_fuzz` (decided from the facts
-file's `kind`, not from a name or a level). The `structure` gate adds `variadic-definition` (error, every level):
+file's `kind`, not from a name). The `structure` gate adds `variadic-definition` (an error):
 a function the product defines whose canonical type has an ellipsis (`int ( char * , ... )`); test and fuzz
 targets are not graded by `structure`, so they may keep variadic helpers. Calls to variadic libc functions stay
 governed by the `symbols` allow-list.
@@ -485,7 +484,7 @@ does not depend on the mode: the structure scanner's join action (`structure_sca
 structure target (`structure-build-failed`). A header-only module has no compile and no structure target: the grading
 driver reads each header it declares from the grading tree (`grade_structure.header_only_findings`), and a hit is the
 error `refused-source` of the `structure` gate (`module`, `file`, `line`, `check`: the rule's name). The rules both apply
-are the rules over real product text, `cscan.SOURCE_RULES` (today one: `line-marker`), through one function,
+are the rules over real product text, `cscan.SOURCE_RULES` (`line-marker`, and `unicode-directive` of #334), through one function,
 `cscan.source_refusals(text)` -> `[(physical line, rule, why)]`; the read files of #324 go through it too. A later rule
 over product source text is one more entry of `SOURCE_RULES`. Cost: one more lex of each declared file per module.
 Canaries: `line-marker-mode-header` (red: `structure`; the sealed flag is the second defence, so the msan compile fails
@@ -515,6 +514,39 @@ line again at each `<`, which cost 24.5 s for one line of 80 000 characters of `
 (`gate/tests/test_lexer_cost.py`) times lines of 10 000 to 200 000 characters of the pathological kinds and checks that
 `lex` returns exactly the pieces of the #330 lexer, on a table of hard spellings, on generated texts and on every `.c`
 and `.h` file of the repository.
+
+**Directives after Unicode white space (#334).** The reading of the `-E` text above is not enough. A directive whose start
+holds a Unicode space or a universal character name is honoured by the compile and not by `clang -E`, so the text the fact
+scanner reads is not what was compiled. Measured with clang 19, 21 and 22, `-std=c17`, `-E -P` against `-fsyntax-only`,
+for a no-break space, an ideographic space, U+180E, `\u00A0`, `\U000000A0`, `\N{NO-BREAK SPACE}` and `\u{a0}`:
+
+| Where (`␣`) | `clang -E` | the compile |
+|---|---|---|
+| `␣#include "x.h"` | the line as text, `x.h` never entered; exit 0 | enters `x.h` |
+| `␣#define V 7`, `␣#define TWICE(x) ...` | the line as text, `V` not expanded; exit 0 | defined and expanded |
+| `␣#undef V` | the line as text, `V` still expanded; exit 0 | undefined |
+| `#␣include`, `#␣define`, `#␣undef` | error `invalid preprocessing directive`; exit 1 | honoured |
+| `#include␣"x.h"`, `#define␣V`, `#undef␣V` | error (`expected "FILENAME"`, `macro name must be an identifier`); exit 1 | honoured |
+
+So a file included as in the first row can hold inline assembly, `_Pragma`, builtins or macros the fact scanner never
+reads, and the uses of a macro defined as in the second reach the facts unexpanded. A space, a tab, a form feed, a
+vertical tab and `%:` are read alike by both. The sealed `-Wunicode-whitespace` and
+`-Wdelimited-escape-sequence-extension` under `-Werror` stop these spellings in a compile, but a
+`#pragma clang diagnostic ignored` turns them off (reported only as `pragma`), so they are not all that stands there.
+The rule `unicode-directive` of `cscan.SOURCE_RULES` refuses a logical line that is a directive (`#` or `%:`, after
+optional white space) whose start, up to the end of its name and the white space after it, holds anything but an ASCII
+space, tab, form feed or vertical tab: a Unicode space as `cscan.SPACE` reads it (Python's `\s`, and U+180E, which clang
+still skips), a universal character name in any spelling, a NUL byte. It reads the real text with the one lexer
+(`cscan.logical_lines`: trigraphs, splices, comments), so it reaches every file the release compile read, every declared
+file and the headers of a header-only module, as `line-marker` does ("Every build mode" above), and a directive in a
+skipped `#if 0` group is refused too (fail closed).
+A refusal is `<file>:<line>: a directive after Unicode white space or a universal character name ...; the scan refuses it
+(unicode-directive)`, or `refused-source` with `check` `unicode-directive`. Cost: one more regular expression per logical
+line. Canaries: `unicode-directive-mode-header` (red: `structure`; the sealed flag is the second defence, so the msan
+compile fails too) and `unicode-directive-mode-header-green` (a form feed, a tab and a vertical tab: PASS). Unit tests:
+`gate/tests/test_unicode_directives.py`, with the table above run against the installed clang (skipped only where none
+is installed). Not shown: that clang has no other spelling on which `-E` and the compile disagree; the table is rerun with
+a new clang. `#import` and `#include_next` (`-Wpedantic`) are still stopped only by the sealed flags.
 
 ## Known limits
 * A product directory named like the gate's third-party tree (`x/art/gate/third_party/`) is not exempt: the vendor marker

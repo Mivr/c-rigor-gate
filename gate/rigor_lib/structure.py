@@ -2,13 +2,13 @@
 
     rigor structure --facts DIR --policy products/<p>/policy.toml [--out FILE]
 
-`DIR` holds one `*.json` per module (see structure_data). The policy names the modules and their level
-(`[module."//core:core"] level = "L3"`; a module without `level` is L3 and a note says so; other keys are
-not ours). Findings, all errors unless noted (the limits are in structure_limits.py):
+`DIR` holds one `*.json` per module (see structure_data). The policy names the modules (`[module."//core:core"]`;
+the keys of a table are not ours). Every graded module is held to the one table of structure_limits.py; nothing in
+the policy changes it (#31). Findings, all errors unless noted:
 
   recursion                  a cycle in the direct call graph of the product, self-recursion and mutual
-                             recursion across files included; names the cycle. Every level.
-  indirect-cycle-possible    an L3 module (info for L2) takes the address of one of its own functions F, and some
+                             recursion across files included; names the cycle.
+  indirect-cycle-possible    a module takes the address of one of its own functions F, and some
                              function G of the product makes a call through a value (or passes a function
                              pointer to code outside the product), F reaches G by direct calls, and the call can
                              reach F by function type (structure_types; untyped wherever a function pointer is
@@ -18,12 +18,11 @@ not ours). Findings, all errors unless noted (the limits are in structure_limits
                              passed to it, and the finding is a passed function that reaches a call into it.
   indirect-untyped-fallback  info: a call through a value not resolved by type, with the reason
   function-length, parameter-count, nesting-depth, cyclomatic-complexity, statement-count
-                             a function over the limit of its level (the strictest level of the modules that
-                             contain it; one definition in a shared header is judged once)
+                             a function over the limit (one definition in a shared header is judged once)
   file-length, line-length   a file over the limit (every file the compiler read, headers included)
-  split-function-body        a body whose `{` and `}` are in different files (L2/L3)
-  macro-defined-function     a function whose body is written in a macro (L3; info in L2)
-  included-non-header        an L2/L3 unit includes a file that is not a `.h`
+  split-function-body        a body whose `{` and `}` are in different files
+  macro-defined-function     a function whose body is written in a macro
+  included-non-header        a unit includes a file that is not a `.h`
   pointer-cast               an explicit pointer cast the subset forbids (byte or void pointer to an object type, one
                              object type to another, function pointers, pointer <-> integer) outside the one module the
                              policy names `[global] cast_module` (structure_casts)
@@ -68,7 +67,8 @@ GATE_ID = "structure"
 
 
 def load_policy(path):
-    """-> (label -> level or None, trusted labels, cast module label or None, allow_unions labels). Gate-owned, so any defect is exit 2."""
+    """-> (module labels, trusted labels, cast module label or None, allow_unions labels). Gate-owned, so any defect is
+    exit 2."""
     try:
         document = tomllib.loads(jsonio.read_bytes(path).decode("utf-8"))
     except (ValueError, UnicodeDecodeError) as exc:
@@ -76,33 +76,28 @@ def load_policy(path):
     modules = document.get("module", {})
     if not isinstance(modules, dict):
         raise InternalError("policy: [module] must be a table of tables")
-    levels = {}
     for label, table in modules.items():
         if not LABEL.fullmatch(label) or not isinstance(table, dict):
             raise InternalError("policy: bad module %r" % (label,))
-        level = table.get("level")
-        if level is not None and level not in structure_limits.LEVELS:
-            raise InternalError("policy: module %s has level %r, expected L1, L2 or L3" % (label, level))
-        levels[label] = level
+    listed = frozenset(modules)
     trusted = document.get("global", {}).get("trusted", [])
     if not isinstance(trusted, list) or not all(isinstance(t, str) for t in trusted):
         raise InternalError("policy: global.trusted must be a list of labels")
     cast_module = document.get("global", {}).get("cast_module")
-    if cast_module is not None and cast_module not in levels:
+    if cast_module is not None and cast_module not in listed:
         raise InternalError("policy: global.cast_module must name a module listed in the policy")
     allow_unions = document.get("global", {}).get("allow_unions", [])
-    if not isinstance(allow_unions, list) or not all(isinstance(t, str) and t in levels for t in allow_unions):
+    if not isinstance(allow_unions, list) or not all(isinstance(t, str) and t in listed for t in allow_unions):
         raise InternalError("policy: global.allow_unions must be a list of modules listed in the policy")
-    return levels, frozenset(trusted), cast_module, frozenset(allow_unions)
+    return listed, frozenset(trusted), cast_module, frozenset(allow_unions)
 
 
 class Model:
     """The graded part of the product. Functions are graph nodes: by key for libraries, by key and module for
-    binaries (two programs may both define `main`); files by path, with the levels that apply."""
+    binaries (two programs may both define `main`); files by path, with the modules that read them."""
 
-    def __init__(self, structures, levels):
+    def __init__(self, structures):
         self.structures = structures
-        self.levels = levels
         self.graded = {l: s for l, s in structures.items() if s.kind not in structure_data.EXEMPT_KINDS}
         self.nodes = {}       # node -> {"func": Func, "modules": set, "idents": set}
         self.files = {}       # path -> {"fact": FileFact, "modules": set}
@@ -129,12 +124,6 @@ class Model:
             return [to]
         return sorted(n for n, e in self.nodes.items() if e["func"].key == to)
 
-    def level_of(self, label):
-        return self.levels.get(label) or structure_limits.DEFAULT_LEVEL
-
-    def strictest(self, labels):
-        return structure_limits.strictest([self.level_of(m) for m in labels])
-
     def graph(self):
         graph = {node: set() for node in self.nodes}
         for node, entry in self.nodes.items():
@@ -148,16 +137,16 @@ def where(func):
     return "%s:%d" % (func.file, func.line)
 
 
-def consistency_findings(structures, levels, trusted):
+def consistency_findings(structures, listed, trusted):
     found = []
     for label in sorted(structures):
-        if label not in levels:
+        if label not in listed:
             found.append(finding("module-not-in-policy", module=label))
         for dep in structures[label].deps:
             # gate-owned code (`cscan.is_gate_label`, #324) is graded by the gate's own tests, not here
             if dep not in structures and dep not in trusted and not cscan.is_gate_label(dep):
                 found.append(finding("missing-dep-facts", module=label, dep=dep))
-    for label in sorted(levels):
+    for label in sorted(listed):
         if label not in structures and label not in trusted:
             found.append(finding("policy-module-without-facts", module=label))
     return found
@@ -193,11 +182,8 @@ def function_findings(model):
     found = []
     for _, entry in sorted(model.nodes.items()):
         func, modules = entry["func"], sorted(entry["modules"])
-        level = model.strictest(modules)
-        limits = structure_limits.LIMITS[level]
-        if limits is None:
-            continue
-        who = dict(module=modules[0], function=func.name, file=func.file, line=func.line, level=level)
+        limits = structure_limits.LIMITS
+        who = dict(module=modules[0], function=func.name, file=func.file, line=func.line)
         if func.split:
             found.append(finding("split-function-body", **who))
         else:
@@ -207,7 +193,7 @@ def function_findings(model):
         found += over("cyclomatic-complexity", func.cyclomatic, limits.cyclomatic, **who)
         found += over("statement-count", func.statements, limits.statements, **who)
         if func.macro:
-            found.append(finding("macro-defined-function", severity="error" if level == "L3" else SEVERITY_INFO, **who))
+            found.append(finding("macro-defined-function", **who))
     return found
 
 
@@ -227,11 +213,8 @@ def file_findings(model):
     found = []
     for path, entry in sorted(model.files.items()):
         modules = sorted(entry["modules"])
-        level = model.strictest(modules)
-        limits = structure_limits.LIMITS[level]
-        if limits is None:
-            continue
-        who = dict(module=modules[0], file=path, level=level)
+        limits = structure_limits.LIMITS
+        who = dict(module=modules[0], file=path)
         found += over("file-length", entry["fact"].lines, limits.file_lines, **who)
         found += over("line-length", entry["fact"].longest_line, limits.line_length, **who)
     return found
@@ -240,8 +223,6 @@ def file_findings(model):
 def include_findings(model):
     found = []
     for label, structure in sorted(model.graded.items()):
-        if model.level_of(label) == "L1":
-            continue
         for unit in structure.units:
             for fact in unit.files:
                 if fact.path != unit.src and not fact.path.endswith(".h"):
@@ -342,9 +323,6 @@ def indirect_findings(model):
     typing = Typing(model)
     found = []
     for (module, node), types in sorted(address_taken(model).items()):
-        level = model.level_of(module)
-        if level == "L1":
-            continue
         reachable = structure_graph.reaches(graph, node)
         target = model.nodes[node]["func"]
         for caller in sorted(set(sites) & reachable):
@@ -356,8 +334,7 @@ def indirect_findings(model):
             found.append(finding(
                 "indirect-cycle-possible", module=module, function=target.name, file=target.file,
                 line=target.line, caller=origin.name, caller_file=origin.file,
-                sites=["%s:%d %s" % s[:3] for s in hit], path=[model.nodes[n]["func"].name for n in path],
-                severity="error" if level == "L3" else SEVERITY_INFO))
+                sites=["%s:%d %s" % s[:3] for s in hit], path=[model.nodes[n]["func"].name for n in path]))
     return found + library_findings(model, graph) + fallback_findings(model, sites, typing)
 
 
@@ -390,9 +367,6 @@ def library_findings(model, graph):
     for lib, passed in sorted(library_callbacks(model).items()):
         for node in sorted(passed):
             modules = sorted(model.nodes[node]["modules"])
-            level = model.strictest(modules)
-            if level == "L1":
-                continue
             target = model.nodes[node]["func"]
             reachable = structure_graph.reaches(graph, node)
             for caller in sorted(set(calls.get(lib, ())) & reachable):
@@ -403,8 +377,7 @@ def library_findings(model, graph):
                     line=target.line, caller=origin.name, caller_file=origin.file,
                     sites=["%s:%d callback:%s (library %s)" % (origin.file, line, to, lib)
                            for line, to in sorted(calls[lib][caller])],
-                    path=[model.nodes[n]["func"].name for n in path],
-                    severity="error" if level == "L3" else SEVERITY_INFO))
+                    path=[model.nodes[n]["func"].name for n in path]))
     return found
 
 
@@ -427,13 +400,12 @@ def fallback_findings(model, sites, typing):
     return found
 
 
-def metadata(model, notes):
+def metadata(model):
     graph = model.graph()
     typing = Typing(model)
     return {
-        "notes": notes,
-        "modules": {label: {"level": model.level_of(label), "functions": sum(1 for e in model.nodes.values()
-                                                                          if label in e["modules"])}
+        "limits": structure_limits.LIMITS._asdict(),
+        "modules": {label: {"functions": sum(1 for e in model.nodes.values() if label in e["modules"])}
                     for label in sorted(model.graded)},
         "functions": len(model.nodes),
         "typing": {"enabled": typing.enabled, "untyped": typing.reason,
@@ -446,12 +418,9 @@ def metadata(model, notes):
     }
 
 
-def decide(structures, levels, trusted, cast_module=None, allow_unions=frozenset()):
-    notes = ["module %s has no level in the policy: treated as %s" % (label, structure_limits.DEFAULT_LEVEL)
-             for label in sorted(structures) if label in levels and levels[label] is None
-             and structures[label].kind not in structure_data.EXEMPT_KINDS]
-    model = Model(structures, levels)
-    findings = consistency_findings(structures, levels, trusted)
+def decide(structures, listed, trusted, cast_module=None, allow_unions=frozenset()):
+    model = Model(structures)
+    findings = consistency_findings(structures, listed, trusted)
     for part in (recursion_findings, duplicate_findings, function_findings, variadic_findings,
                  file_findings, include_findings,
                  indirect_findings):
@@ -463,16 +432,13 @@ def decide(structures, levels, trusted, cast_module=None, allow_unions=frozenset
     findings += structure_chars.plain_char_findings(model.graded)
     findings += structure_names.name_findings(model.graded)
     findings += structure_ints.integer_findings(model.graded)
-    return GateResult(GATE_ID, findings, metadata(model, notes))
+    return GateResult(GATE_ID, findings, metadata(model))
 
 
 def run(args):
-    levels, trusted, cast_module, allow_unions = load_policy(args.policy)
+    listed, trusted, cast_module, allow_unions = load_policy(args.policy)
     structures = structure_data.load_structure_dir(args.facts)
-    result = decide(structures, levels, trusted, cast_module, allow_unions)
-    for note in result.metadata["notes"]:
-        print("note: " + note)
-    return result
+    return decide(structures, listed, trusted, cast_module, allow_unions)
 
 
 def add_parser(subparsers):

@@ -16,6 +16,9 @@
     ],
     "witness-tests": [
       "missing-test"
+    ],
+    "structure": [
+      "policy-module-without-facts"
     ]
   },
   "not_run": [

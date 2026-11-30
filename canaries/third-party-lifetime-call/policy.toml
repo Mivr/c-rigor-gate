@@ -14,7 +14,6 @@ deny = ["kill", "fork", "vfork", "execve", "execv", "execvp", "execl", "ptrace",
 trusted = ["gate//ctest:ctest"]
 
 [module."//core:core"]
-level = "L3"
 impl = ["core/core.c"]
 allow = []
 exports = ["core_add", "core_drop", "core_sign"]
@@ -25,9 +24,8 @@ allow = []
 exports = ["main"]
 
 [module."//util:util"]
-level = "L2"
 impl = ["util/util.c"]
-allow = ["malloc"]
+allow = ["calloc"]
 exports = ["util_make_ramp", "util_sum"]
 
 [module."//util:core_test"]

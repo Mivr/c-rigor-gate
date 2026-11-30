@@ -250,11 +250,11 @@ def snapshot_witness(source, destination):
     return bundle, witness_bundle.digest(bundle)
 
 
-def snapshot_perf(source, destination, product_name, levels):
+def snapshot_perf(source, destination, product_name, listed):
     """(Bundle, perf_sha256) of the `--perf` bundle, or (None, None) without one (R011, B13).
 
     Bound exactly like the witness bundle: copied once, the copy loaded once and checked against the
-    product (name, policy modules at L3 or above), and that one load is both what the grade uses and what
+    product (name, policy modules), and that one load is both what the grade uses and what
     is hashed. Every defect is an InternalError, so `rigor grade` stops with exit 2 before `clone`.
     """
     if source is None:
@@ -264,7 +264,7 @@ def snapshot_perf(source, destination, product_name, levels):
     except OSError as exc:
         raise InternalError("perf bundle: cannot copy %s: %s" % (source, exc)) from exc
     bundle = perf_bundle.load(destination)
-    perf_bundle.check(bundle, product_name, levels)
+    perf_bundle.check(bundle, product_name, listed)
     return bundle, perf_bundle.digest(bundle)
 
 

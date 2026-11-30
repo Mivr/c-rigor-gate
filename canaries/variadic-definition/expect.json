@@ -7,6 +7,9 @@
     ],
     "structure": [
       "variadic-definition"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

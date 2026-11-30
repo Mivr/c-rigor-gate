@@ -1,13 +1,10 @@
-"""Tests of `rigor structure` on hand-made facts: every rule red and green, at every level."""
+"""Tests of `rigor structure` on hand-made facts: every rule red and green, one limit table for every module (#31)."""
 
 import json
 import os
 
 from rigor_lib import structure_graph, structure_limits
 from tests.helpers import TempDirTestCase, read_json, run_rigor
-
-L3 = "L3"
-
 
 def func(name, file="p/a.c", line=1, key=None, body=5, params=1, nesting=0, cyc=1, stmts=3, calls=(),
          indirect=(), refs=(), macro=False, split=False, static=False):
@@ -43,7 +40,7 @@ class StructureCase(TempDirTestCase):
         for index, document in enumerate(modules):
             (fdir / ("m%d.json" % index)).write_text(json.dumps(document), encoding="utf-8")
         if policy is None:
-            policy = "".join('[module."%s"]\nlevel = "%s"\n' % (m["label"], L3) for m in modules)
+            policy = "".join('[module."%s"]\n' % m["label"] for m in modules)
         pol = self.tmp / "policy.toml"
         pol.write_text(policy, encoding="utf-8")
         out = self.tmp / "structure.json"
@@ -60,9 +57,6 @@ class StructureCase(TempDirTestCase):
         outcome, result = self.run_gate(modules, expect=code, **kw)
         return result["findings"]
 
-    def at(self, level, modules, code):
-        policy = "".join('[module."%s"]\nlevel = "%s"\n' % (m["label"], level) for m in modules)
-        return self.rules(modules, code, policy=policy)
 
 
 def variadic_func(name, **kw):
@@ -72,10 +66,8 @@ def variadic_func(name, **kw):
 
 
 class VariadicDefinitionTest(StructureCase):
-    def test_a_variadic_definition_is_an_error_at_every_level(self):
-        for level in ("L1", "L2", "L3"):
-            self.assertEqual(self.at(level, [one("//p:a", [variadic_func("log_f")])], 1),
-                             ["variadic-definition"], level)
+    def test_a_variadic_definition_is_an_error(self):
+        self.assertEqual(self.rules([one("//p:a", [variadic_func("log_f")])], 1), ["variadic-definition"])
 
     def test_a_prototyped_or_untyped_definition_is_fine(self):
         plain = func("f")
@@ -125,9 +117,8 @@ class RecursionTest(StructureCase):
                            func("g", file="p/b.c", line=9, calls=["static:p/b.c:helper"])])
         self.assertEqual(self.rules([module("//p:a", [a, b])], 0), [])
 
-    def test_recursion_fails_at_every_level(self):
-        for level in ("L1", "L2", "L3"):
-            self.assertEqual(self.at(level, [one("//p:a", [func("f", calls=["f"])])], 1), ["recursion"], level)
+    def test_recursion_fails(self):
+        self.assertEqual(self.rules([one("//p:a", [func("f", calls=["f"])])], 1), ["recursion"])
 
     def test_tests_are_not_graded(self):
         test = module("//p:t", [unit("p/t.c", [func("f", calls=["f"], body=999)])], kind="c_test")
@@ -135,49 +126,50 @@ class RecursionTest(StructureCase):
 
 
 class LimitsTest(StructureCase):
-    def boundary(self, field, ok, bad, rule, level=L3, **extra):
+    def boundary(self, field, ok, bad, rule, **extra):
         green = [one("//p:a", [func("f", **{field: ok})], **extra)]
         red = [one("//p:a", [func("f", **{field: bad})], **extra)]
-        self.assertEqual(self.at(level, green, 0), [], "%s=%s at %s" % (field, ok, level))
-        found = self.findings(red, 1, policy='[module."//p:a"]\nlevel = "%s"\n' % level)
+        self.assertEqual(self.rules(green, 0), [], "%s=%s" % (field, ok))
+        found = self.findings(red, 1)
         self.assertEqual([f["rule"] for f in found], [rule])
-        self.assertEqual((found[0]["value"], found[0]["function"]), (bad, "f"))
+        self.assertEqual((found[0]["value"], found[0]["function"], found[0]["severity"]), (bad, "f", "error"))
         self.assertEqual(found[0]["limit"], ok)
+        self.assertNotIn("level", found[0])
 
-    def test_l3_function_length(self):
-        self.boundary("body", 50, 51, "function-length")
+    def test_function_length(self):
+        self.boundary("body", 20, 21, "function-length")
 
-    def test_l3_parameters(self):
-        self.boundary("params", 6, 7, "parameter-count")
+    def test_parameters(self):
+        self.boundary("params", 4, 5, "parameter-count")
 
-    def test_l3_nesting(self):
-        self.boundary("nesting", 4, 5, "nesting-depth")
+    def test_nesting(self):
+        self.boundary("nesting", 3, 4, "nesting-depth")
 
-    def test_l3_cyclomatic(self):
-        self.boundary("cyc", 15, 16, "cyclomatic-complexity")
+    def test_cyclomatic(self):
+        self.boundary("cyc", 10, 11, "cyclomatic-complexity")
 
-    def test_l3_statements(self):
-        self.boundary("stmts", 50, 51, "statement-count")
+    def test_statements(self):
+        self.boundary("stmts", 20, 21, "statement-count")
 
-    def test_l2_limits(self):
-        for field, ok, bad, rule in (("body", 80, 81, "function-length"), ("params", 8, 9, "parameter-count"),
-                                     ("nesting", 5, 6, "nesting-depth"), ("cyc", 25, 26, "cyclomatic-complexity"),
-                                     ("stmts", 80, 81, "statement-count")):
-            self.boundary(field, ok, bad, rule, level="L2")
+    def test_the_one_table_is_the_owner_decision_of_31(self):
+        self.assertEqual(structure_limits.LIMITS._asdict(),
+                         {"function_lines": 20, "file_lines": 500, "params": 4, "nesting": 3, "cyclomatic": 10,
+                          "statements": 20, "line_length": 160})
 
-    def test_l1_has_no_limit(self):
+    def test_no_policy_key_lifts_a_limit(self):
         huge = func("f", body=10 ** 5, params=99, nesting=99, cyc=999, stmts=10 ** 5)
         files = [{"path": "p/a.c", "lines": 10 ** 6, "bytes": 1, "longest_line": 10 ** 6}]
-        self.assertEqual(self.at("L1", [one("//p:a", [huge], files=files)], 0), [])
+        policy = '[module."//p:a"]\nallow = []\nprofile = "safety"\n'
+        self.assertEqual(self.rules([one("//p:a", [huge], files=files)], 1, policy=policy),
+                         ["cyclomatic-complexity", "file-length", "function-length", "line-length", "nesting-depth",
+                          "parameter-count", "statement-count"])
 
     def test_file_length_and_line_length(self):
         def files(lines, longest):
             return [{"path": "p/a.c", "lines": lines, "bytes": 1, "longest_line": longest}]
-        self.assertEqual(self.at(L3, [one("//p:a", [], files=files(500, 160))], 0), [])
-        self.assertEqual(self.at(L3, [one("//p:a", [], files=files(501, 10))], 1), ["file-length"])
-        self.assertEqual(self.at(L3, [one("//p:a", [], files=files(10, 161))], 1), ["line-length"])
-        self.assertEqual(self.at("L2", [one("//p:a", [], files=files(800, 240))], 0), [])
-        self.assertEqual(self.at("L2", [one("//p:a", [], files=files(801, 241))], 1), ["file-length", "line-length"])
+        self.assertEqual(self.rules([one("//p:a", [], files=files(500, 160))], 0), [])
+        self.assertEqual(self.rules([one("//p:a", [], files=files(501, 10))], 1), ["file-length"])
+        self.assertEqual(self.rules([one("//p:a", [], files=files(10, 161))], 1), ["line-length"])
 
     def test_every_header_the_unit_read_is_checked(self):
         files = [{"path": "p/a.c", "lines": 5, "bytes": 1, "longest_line": 5},
@@ -189,28 +181,23 @@ class LimitsTest(StructureCase):
         self.assertEqual(self.rules([one("//p:a", [func("f", body=60, params=9, nesting=7)])], 1),
                          ["function-length", "nesting-depth", "parameter-count"])
 
-    def test_a_shared_header_function_is_judged_once_at_the_strictest_level(self):
+    def test_a_shared_header_function_is_judged_once(self):
         header = {"path": "p/h.h", "lines": 5, "bytes": 1, "longest_line": 5}
         shared = func("inl", file="p/h.h", body=60)
         a = module("//p:a", [unit("p/a.c", [shared], files=[{"path": "p/a.c", "lines": 1, "bytes": 1, "longest_line": 1}, header])])
         b = module("//p:b", [unit("p/b.c", [shared], files=[{"path": "p/b.c", "lines": 1, "bytes": 1, "longest_line": 1}, header])])
-        policy = '[module."//p:a"]\nlevel = "L2"\n[module."//p:b"]\nlevel = "L3"\n'
-        found = self.findings([a, b], 1, policy=policy)
-        self.assertEqual([(f["rule"], f["level"]) for f in found], [("function-length", "L3")])
+        found = self.findings([a, b], 1)
+        self.assertEqual([(f["rule"], f["module"]) for f in found], [("function-length", "//p:a")])
 
     def test_split_body_and_macro_made_functions(self):
         self.assertEqual(self.rules([one("//p:a", [func("f", split=True)])], 1), ["split-function-body"])
-        self.assertEqual(self.at("L2", [one("//p:a", [func("f", split=True)])], 1), ["split-function-body"])
-        self.assertEqual(self.at("L1", [one("//p:a", [func("f", split=True)])], 0), [])
-        self.assertEqual(self.rules([one("//p:a", [func("f", macro=True)])], 1), ["macro-defined-function"])
-        found = self.findings([one("//p:a", [func("f", macro=True)])], 0, policy='[module."//p:a"]\nlevel = "L2"\n')
-        self.assertEqual([(f["rule"], f["severity"]) for f in found], [("macro-defined-function", "info")])
+        found = self.findings([one("//p:a", [func("f", macro=True)])], 1)
+        self.assertEqual([(f["rule"], f["severity"]) for f in found], [("macro-defined-function", "error")])
 
     def test_including_a_file_that_is_not_a_header(self):
         files = [{"path": "p/a.c", "lines": 5, "bytes": 1, "longest_line": 5},
                  {"path": "p/b.c", "lines": 5, "bytes": 1, "longest_line": 5}]
         self.assertEqual(self.rules([one("//p:a", [], files=files)], 1), ["included-non-header"])
-        self.assertEqual(self.at("L1", [one("//p:a", [], files=files)], 0), [])
 
     def test_two_definitions_of_one_external_function(self):
         a = unit("p/a.c", [func("f", file="p/a.c")])
@@ -281,11 +268,10 @@ class IndirectTest(StructureCase):
         b = module("//p:b", [unit("p/b.c", [func("caller", file="p/b.c", indirect=[2], refs=["target"])])], deps=["//p:a"])
         self.assertEqual(self.rules([a, b], 0), [])
 
-    def test_levels_l2_info_l1_nothing(self):
+    def test_an_indirect_cycle_is_an_error_in_every_module(self):
         funcs = [func("f", indirect=[2], refs=["f"])]
-        found = self.findings([one("//p:a", funcs)], 0, policy='[module."//p:a"]\nlevel = "L2"\n')
-        self.assertEqual([(f["rule"], f["severity"]) for f in found], [("indirect-cycle-possible", "info")])
-        self.assertEqual(self.at("L1", [one("//p:a", funcs)], 0), [])
+        found = self.findings([one("//p:a", funcs)], 1, policy='[module."//p:a"]\nallow = []\n')
+        self.assertEqual([(f["rule"], f["severity"]) for f in found], [("indirect-cycle-possible", "error")])
 
     def test_indirect_sites_are_listed_in_the_result(self):
         outcome, result = self.run_gate([one("//p:a", [func("f", indirect=[4, 7])])], expect=0)
@@ -318,14 +304,16 @@ class ConsistencyTest(StructureCase):
         found = self.findings([module("//p:a", [unit("p/a.c")], deps=deps)], 1)
         self.assertEqual(sorted((f["rule"], f["dep"]) for f in found), sorted(("missing-dep-facts", d) for d in deps))
 
-    def test_no_level_means_l3_with_a_note(self):
-        outcome, result = self.run_gate([one("//p:a", [func("f", body=51)])], policy='[module."//p:a"]\nallow = []\n', expect=1)
-        self.assertIn("treated as L3", outcome.stdout)
+    def test_the_limits_are_in_the_result_and_nothing_is_said_about_levels(self):
+        outcome, result = self.run_gate([one("//p:a", [func("f", body=21)])], policy='[module."//p:a"]\nallow = []\n',
+                                        expect=1)
         self.assertEqual([f["rule"] for f in result["findings"]], ["function-length"])
-        self.assertEqual(len(result["metadata"]["notes"]), 1)
+        self.assertEqual(result["metadata"]["limits"]["function_lines"], 20)
+        self.assertNotIn("notes", result["metadata"])
+        self.assertNotIn("level", json.dumps(result["metadata"]["modules"]))
 
     def test_other_policy_keys_are_not_ours(self):
-        policy = '[global]\ndeny = ["kill"]\n[module."//p:a"]\nlevel = "L3"\nallow = ["memcpy"]\n'
+        policy = '[global]\ndeny = ["kill"]\n[module."//p:a"]\nallow = ["memcpy"]\nlevel = 7\n'
         self.assertEqual(self.rules([one("//p:a", [])], 0, policy=policy), [])
 
 
@@ -387,7 +375,6 @@ class MalformedInputTest(StructureCase):
     def test_bad_policy(self):
         text = json.dumps(one("//p:a", []))
         self.exit2(text, policy="[module")
-        self.exit2(text, policy='[module."//p:a"]\nlevel = "L4"\n')
         self.exit2(text, policy='[module."not a label"]\n')
         self.exit2(text, policy='[global]\ntrusted = "x"\n')
 
@@ -424,9 +411,6 @@ class GraphTest(StructureCase):
         self.assertEqual(structure_graph.reaches({"a": {"b"}, "b": {"c"}, "c": set()}, "a"), {"a", "b", "c"})
         self.assertEqual(structure_graph.reaches({}, "z"), {"z"})
 
-    def test_limits_table_is_ordered_by_strictness(self):
-        self.assertEqual(structure_limits.strictest(["L1", "L3", "L2"]), "L3")
-        self.assertEqual(structure_limits.strictest(["L1", "L2"]), "L2")
-        l3, l2 = structure_limits.LIMITS["L3"], structure_limits.LIMITS["L2"]
-        self.assertTrue(all(a <= b for a, b in zip(l3, l2)))
-        self.assertIsNone(structure_limits.LIMITS["L1"])
+    def test_there_is_one_limits_table(self):
+        self.assertIsInstance(structure_limits.LIMITS, structure_limits.Limits)
+        self.assertFalse(hasattr(structure_limits, "strictest"))

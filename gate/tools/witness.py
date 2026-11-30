@@ -53,7 +53,7 @@ def impl_from_pairs(pairs):
         if not witness_bundle.LABEL.fullmatch(label):
             raise InternalError("bad module label %r" % label)
         tables.setdefault(label, {"impl": []})["impl"].extend(patterns)
-    mapping, _ = witness_scope.impl_map({"module": tables}, {})
+    mapping = witness_scope.impl_map({"module": tables})
     return mapping
 
 

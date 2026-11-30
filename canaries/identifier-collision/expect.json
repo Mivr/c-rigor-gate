@@ -4,6 +4,9 @@
   "fail": {
     "structure": [
       "identifier-collision"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

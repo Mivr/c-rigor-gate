@@ -1,5 +1,5 @@
 set -eu
-# The green control (T069): a new L3 library converts a size_t to a uint16_t only through the gate's checked helper
+# The green control (T069): a new library converts a size_t to a uint16_t only through the gate's checked helper
 # (`gate//rt:conv`, rt/conv.h) and checks its status; its tests pin both outcomes. The cast inside the helper is the
 # gate's (read from the gate's own tree), so no unchecked-narrowing-cast; nothing in the policy names the module.
 mkdir -p wire

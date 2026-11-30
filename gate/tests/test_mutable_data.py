@@ -103,7 +103,7 @@ class ParseCase(TempDirTestCase):
             self.parse(doc)
 
 
-LIB = GLOBAL + '[module."//p:lib"]\n'
+LIB = GLOBAL + '[module."//p:lib"]\nexports = []\n'
 
 
 class MutableDataCase(TempDirTestCase):
@@ -132,20 +132,20 @@ class MutableDataCase(TempDirTestCase):
         self.assertEqual(self.check([facts("//p:lib", [unit(data=[("m", 8, "bss", True)])])], policy, 0), [])
 
     def test_allowing_one_module_does_not_allow_another(self):
-        policy = LIB + "allow_mutable_data = true\n" + '[module."//p:other"]\n'
+        policy = LIB + "allow_mutable_data = true\n" + '[module."//p:other"]\nexports = []\n'
         found = self.check([facts("//p:lib", [unit(data=[("m", 8, "bss", True)])]),
                             facts("//p:other", [unit(data=[("n", 8, "bss", True)])])], policy, 1)
         self.assertEqual([(f["target"], f["symbol"]) for f in found], [("//p:other", "n")])
 
     def test_tests_and_fuzzers_are_exempt_but_binaries_and_testkits_are_not(self):
         data = [unit(data=[("m", 8, "bss", True)])]
-        policy = GLOBAL + "".join('[module."//p:%s"]\n' % n for n in ("t", "z", "b", "kit"))
+        policy = GLOBAL + "".join('[module."//p:%s"]\nexports = []\n' % n for n in ("t", "z", "b", "kit"))
         found = self.check([facts("//p:t", data, kind="c_test"), facts("//p:z", data, kind="c_fuzz"),
                             facts("//p:b", data, kind="c_binary"), facts("//p:kit", data)], policy, 1)
         self.assertEqual(sorted(f["target"] for f in found), ["//p:b", "//p:kit"])
 
     def test_the_external_mutable_global_is_reported_by_both_rules(self):
-        policy = LIB + 'level = "L3"\nexports = ["g"]\n'
+        policy = GLOBAL + '[module."//p:lib"]\nexports = ["g"]\n'
         found = self.check([facts("//p:lib", [unit(defined=["g"], mutable=["g"], data=[("g", 4, "data", False)])])],
                            policy, 1)
         self.assertEqual(sorted(f["rule"] for f in found), ["mutable-data", "mutable-global-export"])
@@ -155,7 +155,8 @@ class MutableDataCase(TempDirTestCase):
                       expect_code=2)
 
 
-BIN = GLOBAL + "".join('[module."//p:%s"]\nallow_mutable_data = true\n' % n for n in ("lib", "bin", "other"))
+BIN = GLOBAL + "".join('[module."//p:%s"]\nallow_mutable_data = true\nexports = []\n' % n
+                       for n in ("lib", "bin", "other"))
 
 
 def three():

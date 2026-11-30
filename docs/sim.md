@@ -198,7 +198,7 @@ runner/merge produce `sim-no-seeds` only for a run that did not execute, which a
 `sim/inv` is the part of the judge that decides the hardware-safety rules, and it shares **nothing** with the kiosk or the board simulator:
 `sim/inv/frame.{h,c}` is a Modbus RTU decoder written from the rules and the framing alone (CRC-16, FC01, FC03, FC05, FC0F), and
 `sim/inv/wire.{h,c}` models the 30 coils itself from the bytes it sees. Pure C, static memory (the caller owns a `wire_t`), tested through
-the public headers, mutation-tested at L3 (`//sim/inv:frame_mutants`, `//sim/inv:wire_mutants`: zero survivors, no approvals).
+the public headers, mutation-tested (`//sim/inv:frame_mutants`, `//sim/inv:wire_mutants`: zero survivors, no approvals).
 
 Input is `fr` records (`sim/trace_fmt.h`): `a` = 0 a frame the kiosk sent, 1 a frame the board sent, `t_ms` its virtual time at the tap, the bytes
 one whole frame. `wire_feed` takes records in time order, `wire_finish(t_end)` raises the deadlines that passed without an event.
@@ -232,12 +232,12 @@ next flash, so the control is checked per flight; the **uncut** recordings are p
 IPv4 address; the converter never copies `host` or `port` and refuses output that matches an address.
 
 **Not yet:** the wiring of the engines into a world's tap (T2G9). Since T2G4 `selftest/sim.sh` runs the tests of all of `//sim/inv/...`
-in release and san and judges the `c_mutants` targets (`frame`, `wire`, `audit`, `events`, and since T2G5 `ui`) with `rigor mutants` at L3.
+in release and san and judges the `c_mutants` targets (`frame`, `wire`, `audit`, `events`, and since T2G5 `ui`) with `rigor mutants`.
 
 ## Event and storage invariants I1, I2, I9, I10, I15 (T2G4, P330 section 2.2)
 
 `sim/inv/events.{h,c}` (with `events_names.c`) is the second engine of `sim/inv`: pure C, static memory (an `events_t` is about 4 KiB: keep it static), tested through
-its header, mutation-tested at L3 (`//sim/inv:events_mutants`, `//sim/inv:audit_mutants`: zero survivors, no approvals). It knows no product: **every record type, payload offset, phase
+its header, mutation-tested (`//sim/inv:events_mutants`, `//sim/inv:audit_mutants`: zero survivors, no approvals). It knows no product: **every record type, payload offset, phase
 and timer is configuration** (`events_cfg_t`, which the orchestrator copies from the product's `sim.toml [inv.*]`), and the two things only the product can decode, the
 book and the audit file, are read through **callbacks of the world** (`events_world_t`). It decodes frames with `sim/inv/frame.h` and shares nothing with the kiosk.
 
@@ -278,7 +278,7 @@ It is a trace generator, not a `c_sim` world (the runner does not evaluate invar
 ## View invariants I7 and I8 (T2G5, P330 section 2.3)
 
 `sim/inv/ui.{h,c}` (with `ui_schema.c` and `ui_parse.c`) is the third engine of `sim/inv`: pure C, static memory (a `ui_schema_t` is about 14 KiB and a `ui_t` about 13 KiB: keep both static),
-tested through its header, mutation-tested at L3 (`//sim/inv:ui_mutants`: 1,748 mutants, zero survivors, no approvals). It judges the **`vw` records**: `bytes` is the canonical text of the view the app
+tested through its header, mutation-tested (`//sim/inv:ui_mutants`: 1,748 mutants, zero survivors, no approvals). It judges the **`vw` records**: `bytes` is the canonical text of the view the app
 published (compact JSON, no whitespace); `a` and `b` are the world's and are ignored. Like the other engines it knows no product, and what it needs of one is **data**:
 
 * **The shape of a view is a schema text** (`ui_schema_parse`, the grammar is at the top of `ui.h`): closed enums, objects with ordered fields, `switch` cases (the fields of the current screen; the arguments of a phrase),

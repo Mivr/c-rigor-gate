@@ -4,6 +4,9 @@
   "fail": {
     "structure": [
       "unchecked-narrowing-cast"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

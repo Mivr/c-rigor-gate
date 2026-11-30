@@ -34,7 +34,7 @@ class SourceRules(unittest.TestCase):
         self.assertEqual([line for line, _, _ in cscan.source_refusals(text)], cscan.source_line_markers(text))
         self.assertEqual([(line, rule) for line, rule, _ in cscan.source_refusals(text)],
                          [(2, "line-marker"), (4, "line-marker")])
-        self.assertEqual([name for name, _, _ in cscan.SOURCE_RULES], ["line-marker"])
+        self.assertEqual([name for name, _, _ in cscan.SOURCE_RULES], ["line-marker", "unicode-directive"])
 
     def test_honest_text_is_not_refused_and_an_open_comment_is_an_error(self):
         self.assertEqual(cscan.source_refusals('#include "a.h"\n/* # 1 "x" 1 */\n#line 3 "y"\nint a;\n'), [])
@@ -159,7 +159,7 @@ class HeaderOnlyModules(TempDirTestCase):
         originals = {}
         with mock.patch.object(grade_structure, "read_modules", lambda t: ([], header_only, {"//kit:kit"})), \
                 mock.patch.object(grade_structure.grade_policy, "policy_path", lambda g: None), \
-                mock.patch.object(grade_structure.grade_policy, "load_levels", lambda p: {}), \
+                mock.patch.object(grade_structure.grade_policy, "load_modules", lambda p: []), \
                 mock.patch.object(grade_structure.grade_policy, "load_allow_unions", lambda p: []):
             result = grade_structure._structure(grading, originals)
         self.assertEqual(sorted(f["rule"] for f in result.findings), ["no-structure-modules", "refused-source"])

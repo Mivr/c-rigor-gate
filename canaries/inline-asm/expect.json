@@ -4,6 +4,10 @@
   "fail": {
     "semantic-suppressions": [
       "inline-asm"
+    ],
+    "mutants": [
+      "macro-hidden-code",
+      "survived-mutant"
     ]
   }
 }

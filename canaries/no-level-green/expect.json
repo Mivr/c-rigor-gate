@@ -1,0 +1,7 @@
+{
+  "control": true,
+  "description": "#31 green control: the base product plus //calc:calc, a module with no `level` key (no table of the policy has one), held to the one table of limits (a 15-line function, 4 parameters, nesting 3), with an exports list and an own-package test that kills every mutant: the grade PASSes. The pin is calc's verdict summary, written only when its mutants ran.",
+  "contains": {
+    "mutants": "\"//calc:calc\":{\"operators\":"
+  }
+}

@@ -179,11 +179,11 @@ class TypedDecisionTest(StructureCase):
         funcs = [typed("f", A, calls=["f"])]
         self.assertEqual(self.rules([tmodule(funcs)], 1), ["recursion"])
 
-    def test_at_l2_the_typed_finding_is_an_info_and_so_is_the_fallback(self):
+    def test_a_listed_module_with_no_other_key_gets_an_error(self):
         funcs = [typed("dispatch", A, sites=[(3, A)], line=1),
                  typed("member", A, line=10, calls=["dispatch"], taken=[("member", A)])]
-        outcome, result = self.run_gate([tmodule(funcs)], policy='[module."//p:a"]\nlevel = "L2"\n', expect=0)
-        self.assertEqual([(f["rule"], f["severity"]) for f in result["findings"]], [("indirect-cycle-possible", "info")])
+        outcome, result = self.run_gate([tmodule(funcs)], policy='[module."//p:a"]\n', expect=1)
+        self.assertEqual([(f["rule"], f["severity"]) for f in result["findings"]], [("indirect-cycle-possible", "error")])
 
     def test_a_malformed_type_is_exit_2(self):
         for bad in ("int", "", 7):

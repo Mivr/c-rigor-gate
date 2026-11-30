@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 from rigor_lib import facts_rt, facts_third_party, layering, layering_check, structure
 from tests.helpers import GATE_DIR, TempDirTestCase, read_json, run_rigor
-from tests.test_facts import CTEST, GLOBAL, LIBC, POLICY, facts, unit
+from tests.test_facts import CTEST, GLOBAL, LIBC, POLICY, facts, unit, with_exports
 from tests.test_layering import GOOD, THIRD, mod, world
 
 LOAD = 'load("@gate//rules:c.bzl", "c_binary", "c_catalog", "c_fuzz", "c_library", "c_test")\n'
@@ -67,7 +67,7 @@ class Gates(TempDirTestCase):
         fdir = self.sub("facts")
         for index, document in enumerate(targets):
             (fdir / ("f%d.json" % index)).write_text(json.dumps(document), encoding="utf-8")
-        (self.tmp / "policy.toml").write_text(policy, encoding="utf-8")
+        (self.tmp / "policy.toml").write_text(with_exports(policy, targets), encoding="utf-8")
         (self.tmp / "libc.symbols").write_text(LIBC, encoding="utf-8")
         out = self.tmp / "out.json"
         outcome = run_rigor(["facts", "--gate", gate, "--facts", fdir, "--policy", self.tmp / "policy.toml",

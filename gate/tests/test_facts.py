@@ -4,6 +4,7 @@ import json
 import os
 import pathlib
 import re
+import tomllib
 
 from tests.helpers import TempDirTestCase, read_json, run_rigor
 
@@ -43,11 +44,37 @@ CTEST = facts("//ctest:ctest", [unit("ctest.c.o", defined=["ctest_run", "ctest_c
                                      undefined=["kill", "exit", "fork"])])
 
 
+TEST_KINDS = ("c_test", "c_fuzz")
+
+
+def with_exports(policy, targets):
+    """POLICY where each table of a product module that has no `exports` lists what the module's facts define.
+
+    Since #31 every listed product module is held to its `exports` list. The tests of other rules get a complete list
+    here, so each is about its own rule; test_facts_exports and test_grade_policy_symbols test the exports check itself
+    and set COMPLETE_EXPORTS = False."""
+    try:
+        tables = tomllib.loads(policy).get("module", {})
+    except ValueError:
+        return policy
+    for document in targets:
+        label = document["label"]
+        if label in tables and "exports" not in tables[label] and document["kind"] not in TEST_KINDS:
+            names = sorted({name for item in document.get("units", []) for name in item.get("defined", [])})
+            header = '[module."%s"]\n' % label
+            policy = policy.replace(header, header + "exports = %s\n" % json.dumps(names), 1)
+    return policy
+
+
 class FactsCase(TempDirTestCase):
+    COMPLETE_EXPORTS = True
+
     def run_gate(self, gate, targets, policy=POLICY, libc=LIBC, expect_code=None, extra=()):
         fdir = self.sub("facts")
         for index, document in enumerate(targets):
             (fdir / ("f%d.json" % index)).write_text(json.dumps(document), encoding="utf-8")
+        if getattr(self, "COMPLETE_EXPORTS", True):
+            policy = with_exports(policy, targets)
         pol = self.tmp / "policy.toml"
         pol.write_text(policy, encoding="utf-8")
         lib = self.tmp / "libc.symbols"

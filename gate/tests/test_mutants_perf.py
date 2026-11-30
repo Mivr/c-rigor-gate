@@ -37,12 +37,12 @@ class PerfKills(TempDirTestCase):
         self.perf = self.sub("perf")
         self.policy = self.tmp / "policy.toml"
 
-    def write_policy(self, level="L3", cost_class="O(1)"):
-        self.policy.write_text('[module."%s"]\nlevel = "%s"\n[module."%s".perf."%s"]\nclass = "%s"\n'
-                               % (LABEL, level, LABEL, TARGET, cost_class), encoding="utf-8")
+    def write_policy(self, cost_class="O(1)"):
+        self.policy.write_text('[module."%s"]\n[module."%s".perf."%s"]\nclass = "%s"\n'
+                               % (LABEL, LABEL, TARGET, cost_class), encoding="utf-8")
 
-    def grade(self, document, perf, level="L3", cost_class="O(1)"):
-        self.write_policy(level, cost_class)
+    def grade(self, document, perf, cost_class="O(1)"):
+        self.write_policy(cost_class)
         (self.results / "mod.json").write_text(json.dumps(document), encoding="utf-8")
         if perf is not None:
             (self.perf / "mod.json").write_text(json.dumps(perf), encoding="utf-8")
@@ -128,14 +128,14 @@ class PerfKills(TempDirTestCase):
         outcome, result = self.grade(report([mutant(1)]), None)
         self.assertEqual(self.rules(result), ["perf-evidence-missing"])
 
-    def test_l2_findings_about_the_baseline_are_info(self):
+    def test_findings_about_the_baseline_are_errors_in_every_module(self):
         gone = [rec(1000, None, counter="unavailable", errno=1), rec(4000, None, counter="unavailable", errno=1)]
-        outcome, result = self.grade(report([mutant(1), mutant(2, runs={"t": PASS})]), evidence(baseline=gone), level="L2")
-        self.assertEqual(outcome.code, 0)
-        self.assertEqual({f["severity"] for f in result["findings"]}, {"info"})
+        outcome, result = self.grade(report([mutant(1), mutant(2, runs={"t": PASS})]), evidence(baseline=gone))
+        self.assertEqual(outcome.code, 1)
+        self.assertIn(("perf-counter-unavailable", "error"), [(f["rule"], f["severity"]) for f in result["findings"]])
 
     def test_without_perf_in_the_policy_nothing_is_read_or_changed(self):
-        self.policy.write_text('[module."%s"]\nlevel = "L3"\n' % LABEL, encoding="utf-8")
+        self.policy.write_text('[module."%s"]\n' % LABEL, encoding="utf-8")
         (self.results / "mod.json").write_text(json.dumps(report([mutant(1), mutant(2, runs={"t": PASS})])), encoding="utf-8")
         out = self.tmp / "out.json"
         outcome = run_rigor(["mutants", "--results", self.results, "--policy", self.policy, "--out", out])

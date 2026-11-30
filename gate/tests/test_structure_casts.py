@@ -21,7 +21,7 @@ def with_casts(label, casts, top=()):
 
 def policy(*labels, cast_module=None):
     text = "[global]\n" + ('cast_module = "%s"\n' % cast_module if cast_module else "")
-    return text + "".join('[module."%s"]\nlevel = "L3"\n' % label for label in labels)
+    return text + "".join('[module."%s"]\n' % label for label in labels)
 
 
 class PointerCastTest(StructureCase):

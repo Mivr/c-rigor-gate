@@ -34,8 +34,8 @@ logdir="$TMPDIR/validate"
 command_of() {
   case "$1" in
     gate) echo "selftest/gate.sh" ;;
-    canaries) echo "selftest/canaries.sh --jobs 8" ;;
-    tripwires) echo "selftest/tripwires.sh --jobs 5" ;;
+    canaries) echo "selftest/canaries.sh --jobs 32" ;;
+    tripwires) echo "selftest/tripwires.sh --jobs 12" ;;
     trajectory_real) echo "gate/tests/trajectory_real.sh" ;;
     grade|mutate|structure|product_checks|toolchain|ctest|fuzz|third_party|perf|profiles|require|sanmodes|sim|android) echo "selftest/$1.sh" ;;
     *) echo "validate.sh: unknown selftest $1" >&2; return 1 ;;

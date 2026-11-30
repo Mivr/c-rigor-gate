@@ -8,12 +8,13 @@ judge the modules W (`witness_scope.scope`, from the head's layout and the paths
   there. Its own Buck2 daemon is shared with the next gate and killed at the end of `mutants-witness`
   (and again by `rigor grade`'s `finally`).
 * `mutants-witness` mutates the witness of the modules in W (the same generator, tests and rules as the
-  head's `mutants`) and requires zero survivors at L3 and above. Approvals use their own kind.
+  head's `mutants`) and requires zero survivors. Approvals use their own kind.
 
 Both are applicable only when W holds a module with a bundle entry; otherwise they pass with info
 `witness-scope`, except in role test-author, where they are required: W = {} is `no-new-tests` and a module
-of W without a bundle entry is `witness-missing` (an error at every level), so such a grade never passes. A witness byte-identical to the head is the head: its test results and mutants are reused
-(info `witness-equals-head`, zero actions). One module whose witness files are byte-identical to the head's
+of W without a bundle entry is `witness-missing` (an error in every role, #31), so such a grade never passes. A
+witness byte-identical to the head is the head: its test results and mutants are reused (info `witness-equals-head`,
+zero actions). One module whose witness files are byte-identical to the head's
 impl files is not mutated again by `mutants-witness` when the head's `mutants` gate judged that module in this
 grade (info `witness-module-equals-head`); in role test-author the head gate judges nothing, so nothing is
 skipped there, and such a module's survivors may then be covered by the head's approval kind as well as the
@@ -35,8 +36,7 @@ from rigor_lib.findings import SEVERITY_ERROR, SEVERITY_INFO, GateResult, findin
 TESTS_ID = "witness-tests"
 MUTANTS_ID = "mutants-witness"
 STATE_ATTR = "witness_state"   # set on the Grading by `witness-tests` for `mutants-witness`
-STRICT_LEVELS = rigor_mutants.STRICT_LEVELS
-MUTANT_RENAMES = {"survived-mutant": "witness-survived-mutant", "survivor": "witness-survivor"}
+MUTANT_RENAMES = {"survived-mutant": "witness-survived-mutant"}
 TEST_RENAMES = {"test-not-pass": "witness-test-not-pass"}
 REDACTED_FIELDS = ("original", "replacement")
 
@@ -46,14 +46,10 @@ class State:
     """What `witness-tests` hands to `mutants-witness`."""
     judged: list          # the modules of W that have a bundle entry (sorted)
     layout: object        # grade_mutants.Layout of the head
-    levels: dict
+    listed: list          # the module labels of the policy
     run: object           # grade_build.TreeRun of the witness tree, or None when nothing was judged
     equals_head: bool     # the witness tree has exactly the head's product files
     same: tuple = ()      # the modules of `judged` whose witness files are exactly the head's impl files (sorted)
-
-
-def _severity(level):
-    return SEVERITY_ERROR if level in STRICT_LEVELS else SEVERITY_INFO
 
 
 def _changed_paths(g):
@@ -155,25 +151,22 @@ def witness_tests_gate(g):
         return None  # no trustworthy layout
     role = contract.load_contract(g.args.task).role
     path = grade_policy.policy_path(g)
-    levels = grade_policy.load_levels(path)
-    mapping, found = witness_scope.impl_map(grade_policy.load_document(path), levels)
+    listed = grade_policy.load_modules(path)
+    mapping = witness_scope.impl_map(grade_policy.load_document(path))
     layout = _head_layout(g)
-    scope = witness_scope.scope(role, _changed_paths(g), layout, mapping, levels)
-    listed = g.witness.modules if g.witness is not None else {}
-    judged = [label for label in scope if label in listed]
+    mutated = grade_mutants.mutated(layout, listed)
+    found = witness_scope.impl_missing(mapping, mutated)
+    scope = witness_scope.scope(role, _changed_paths(g), layout, mapping, mutated)
+    bundled = g.witness.modules if g.witness is not None else {}
+    judged = [label for label in scope if label in bundled]
     found.append(finding("witness-scope", severity=SEVERITY_INFO, role=role, modules=scope, judged=judged))
     test_author = role == contract.ROLE_TEST_AUTHOR
     if test_author and not scope:
         # A test-author grade must judge its tests against a witness: nothing in scope is never a PASS.
         found.append(finding("no-new-tests", role=role, modules=scope))
-    for label in scope:
-        if label not in listed:
-            # A stubbed module's tests are only ever shown to pass on a witness: in role test-author a
-            # missing entry is an error at every level (P002 T041 requirement 2).
-            severity = SEVERITY_ERROR if test_author else _severity(levels[label])
-            found.append(finding("witness-missing", severity=severity, module=label, level=levels[label]))
+    found.extend(finding("witness-missing", module=label) for label in scope if label not in bundled)
     metadata = {"role": role, "scope": scope, "judged": judged}
-    setattr(g, STATE_ATTR, State(judged, layout, levels, None, False))
+    setattr(g, STATE_ATTR, State(judged, layout, listed, None, False))
     if not judged or any(item["severity"] == SEVERITY_ERROR for item in found):
         return GateResult(TESTS_ID, found, metadata)  # nothing to build, or already failed
     return _build_and_judge(g, mapping, judged, found, metadata)
@@ -270,11 +263,10 @@ def _mutants(g, state):
     found = [finding("witness-scope", severity=SEVERITY_INFO, modules=state.judged)]
     if not state.judged:
         return GateResult(MUTANTS_ID, found, {"modules": {}, "approvals_used": []})
-    chosen = grade_mutants.plan(state.layout, state.levels)
-    modules, deferred = grade_tier.split(g, [m for m in chosen.modules if m.label in state.judged])
-    found.extend(grade_tier.findings(deferred))
+    chosen = grade_mutants.plan(state.layout, state.listed)
+    modules = [m for m in chosen.modules if m.label in state.judged]
     found.extend(_renamed(item) for item in chosen.findings if item.get("module") in state.judged)
-    metadata = dict(grade_tier.metadata(g, deferred), scope=state.judged, modules={}, approvals_used=[])
+    metadata = dict(grade_tier.metadata(g), scope=state.judged, modules={}, approvals_used=[])
     if not modules:
         return GateResult(MUTANTS_ID, found, metadata)
     reused = _head_mutants(g, [m.label for m in modules]) if state.equals_head else None
@@ -288,7 +280,7 @@ def _mutants(g, state):
     # grade, against the same tests: it is not mutated a second time (and needs no second, witness-kind approval).
     skipped = _judged_by_head(g, [m.label for m in modules if m.label in state.same])
     found.extend(finding("witness-module-equals-head", severity=SEVERITY_INFO, module=label,
-                         level=state.levels[label], judged_by=rigor_mutants.GATE_ID) for label in skipped)
+                         judged_by=rigor_mutants.GATE_ID) for label in skipped)
     metadata["equal_to_head"] = skipped
     modules = [m for m in modules if m.label not in skipped]
     if not modules:

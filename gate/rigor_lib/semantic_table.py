@@ -66,7 +66,7 @@ ALLOWED_BUILTINS = (
 VARARG_BUILTINS = ("__builtin_va_start", "__builtin_va_arg", "__builtin_va_end", "__builtin_va_copy")
 VARARG_EXEMPT_KINDS = ("c_test", "c_fuzz")
 
-# Unbounded stack allocation: banned at every level, no policy can allow it (`banned-builtin`).
+# Unbounded stack allocation: banned everywhere, no policy can allow it (`banned-builtin`).
 BANNED_BUILTINS = ("alloca", "__alloca", "_alloca")
 BANNED_BUILTIN_PREFIXES = ("__builtin_alloca",)   # __builtin_alloca, _with_align, _uninitialized, ...
 
