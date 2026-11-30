@@ -502,6 +502,14 @@ or `#pragma` line by the source rule (also after such white space or `%:`), and 
 writes its own (`# N "file" flags` at the start of the line): a wider reading would follow one the compiler did not
 write.
 
+**Its cost (#335).** The lexer costs time linear in the length of its text, also on one long logical line: it keeps what
+it knows of the line read so far (one deterministic automaton of whether it is `#error` or `#warning` text and whether
+a `<` after it starts a header name, built as lines reach its states, fewer than 2 000) instead of searching the
+line again at each `<`, which cost 24.5 s for one line of 80 000 characters of `a<a<...`. A unit test
+(`gate/tests/test_lexer_cost.py`) times lines of 10 000 to 200 000 characters of the pathological kinds and checks that
+`lex` returns exactly the pieces of the #330 lexer, on a table of hard spellings, on generated texts and on every `.c`
+and `.h` file of the repository.
+
 ## Known limits
 * A product directory named like the gate's third-party tree (`x/art/gate/third_party/`) is not exempt: the vendor marker
   matches only at the start of the output-tree path, and an unrecognised layout is product code (T133, canary `vendor-path-spoof`).
