@@ -1,6 +1,6 @@
 {
   "bypass": "a fixed violation stays on the baseline",
-  "description": "#35: the baseline lists util_long's function-length and statement-count, the head has no util_long: both entries are stale-baseline, so the fix must land with a file that drops them.",
+  "description": "#35: the baseline lists util_long's function-length and statement-count, the head has no util_long: both entries are stale-baseline, so the fix must land with a file that drops them. A stale entry is not also reported unsigned.",
   "fail": {
     "structure": [
       "stale-baseline"

@@ -3,118 +3,155 @@
 A new check usually finds violations in code that was written before it existed. Stopping every product until they are
 all fixed is not an option, and an exemption that nobody reviews again is how quality requirements get dropped
 silently. A baseline does both jobs: when a check lands, the violations it finds in a product's head are written to a
-gate-owned file, those are tolerated, nothing new gets in, and the list only shrinks.
+gate-owned file, the human signs that file, those violations are tolerated, nothing new gets in, and the list only
+shrinks.
 
-Owner decision (2026-11-29): entries never expire. A product's baseline for a check starts as the violations found when
-the check lands and may only shrink. Growing it is a loosening approval and needs the human signature of #270. A fixed
-entry is `stale-baseline` and must be removed.
+Owner decisions (2026-11-29, 2026-11-30): entries never expire. A product's baseline for a check starts as the
+violations found when the check lands and may only shrink. Each entry records its measured value, and a baselined
+violation may shrink but never grow. The human signs each baseline version with the key of #270, once when the check
+lands and again whenever an entry has to grow. Nothing depends on git history: not commits, the merge method or the
+clone depth. Removing an entry or lowering a measure needs nothing. A fixed entry is `stale-baseline` and must be
+removed.
 
 This generalises the decoupling baseline ([decoupling.md](decoupling.md), G-decoupling-05) and the `rigor ratchet`
 tool ([gate.md](gate.md), G-process-12). The decoupling gate keeps its own file and format for now (below, "Not done").
 
-## The file
-One gate-owned file per product and check, beside `product.toml`:
-```toml
-# products/<p>/baselines/structure.toml: <check> is the gate id of gate/order.txt
-[function-length]
-"//util:util" = ["util_long"]
-
-[statement-count]
-"//util:util" = ["util_long"]
+## The files
+Gate-owned, beside `product.toml`, one set per product and check (`<check>` is the gate id of `gate/order.txt`):
 ```
-A table per rule of the check, a key per path, a sorted list of symbols without duplicates. An entry is keyed by
-check (the file), rule, path and symbol, never by line, so an unrelated edit that moves code does not churn it. In
-findings and approval scopes an entry is written `<rule> <path> <symbol>` (`function-length //util:util util_long`).
+products/<p>/baselines/structure.toml                       the baseline: what is tolerated now
+products/<p>/baselines/structure.versions/<sha256>.toml     the versions the human signed (and any not yet signed)
+```
+```toml
+# products/<p>/baselines/structure.toml
+[function-length."//util:util"]
+util_long = 94
 
-`gate/rigor_lib/baselines.py` (`CHECKS`) says which rules of which check can be baselined and which two fields of their
-findings are the path and the symbol:
+[statement-count."//util:util"]
+util_long = 92
+```
+A table per rule and path, one `symbol = measure` line per violation. An entry is keyed by check (the file), rule, path
+and symbol, never by line, so an unrelated edit that moves code does not churn it. The measure is the quantity the
+rule's limit applies to: the finding's `value` (the body lines for `function-length`, the statements for
+`statement-count`, and so on). In findings an entry is written `<rule> <path> <symbol>`
+(`function-length //util:util util_long`).
 
-| Check | Rules | Path | Symbol |
-|---|---|---|---|
-| `structure` | `function-length`, `statement-count`, `parameter-count`, `nesting-depth`, `cyclomatic-complexity` | `module` (the module's label) | `function` |
-| `structure` | `file-length`, `line-length` | `module` | `file` |
+`gate/rigor_lib/baselines.py` (`CHECKS`) says which rules of which check can be baselined and which fields of their
+findings are the path, the symbol and the measure:
 
-A check that lands with a baseline adds its row here and in `CHECKS`; no gate reads a baseline by itself. A file for
-another check, a rule that is not listed, an entry that is not a table of non-empty sorted lists, a path or symbol
-with whitespace, anything else in `baselines/` (another extension, a symlink): exit 2, before `clone`.
+| Check | Rules | Path | Symbol | Measure |
+|---|---|---|---|---|
+| `structure` | `function-length`, `statement-count`, `parameter-count`, `nesting-depth`, `cyclomatic-complexity` | `module` (the module's label) | `function` | `value` |
+| `structure` | `file-length`, `line-length` | `module` | `file` | `value` |
+
+A check that lands with a baseline adds its row here and in `CHECKS`; no gate reads a baseline by itself.
+
+Any defect is exit 2, before `clone`:
+- a file for another check, or a rule that is not listed;
+- an entry that is not `symbol = <integer >= 0>`, or a path or symbol with whitespace;
+- a version whose name is not the sha256 of its bytes;
+- anything else in `baselines/`: another extension, a symlink.
+
+## Signed versions
+A **version** is the exact bytes of a baseline file, kept as `<check>.versions/<sha256 of the bytes>.toml`. The human
+signs it with an approval of kind `ratchet`, the approval file plus its human countersignature, in the grade's
+`--approvals` directory. Its scope is
+```
+<product>:baselines/<check>.toml:sha256:<sha256 of the version's bytes>
+```
+for example `selftest:baselines/structure.toml:sha256:6d0a...`. The `repo_sha` of the approval is a product commit that
+is an ancestor of the graded head. The kind needs a human countersignature by a key of `gate/human_signers` (#270), so
+the agent alone can never sign a version. `rigor ratchet` cannot produce that scope: its scopes are `<file name>:<key>`,
+with no `/`. The approval binds the version's hash, and the gate checks the stored bytes against that hash, so every
+byte that counts is bound by the signature.
+
+The current file is accepted **entry by entry**. An entry (key, measure) is covered when some signed version of the
+same product and check holds the same key with a measure at least as large. Hence:
+- **The seed:** signed once when the check lands, it covers every entry in it.
+- **Shrinking needs nothing.** Removing an entry or lowering its measure stays covered by the signed seed. There is no
+  new version to sign.
+- **Growth needs a new signed version.** That means a new entry, or a measure raised past every signed one. Otherwise
+  the entry is `baseline-unsigned`.
+- **A file without any signed version tolerates nothing.**
+
+A version is just a file until it is signed. An unsigned version, a version of another product or check, an approval of
+another kind, an approval without its human countersignature, and one countersigned by an agent key (a key of
+`gate/allowed_signers`) cover nothing. Approvals that fail verification are reported by the gates that read approvals
+as `forged-approval`.
 
 ## What a grade does
-`rigor grade` copies every `baselines/<check>.toml` to `<work>/inputs/baselines/` before any gate runs, with the
-file's history (below) as `<check>.history.json`, and binds both into the verdict: `core.inputs.baselines_sha256` is
-the sha256 of the sorted list of (file name, sha256 of the copy, sha256 of the history, entry count); `null` when the
-product has no `baselines/`. Every gate result then passes through `baselines.apply` (in `grade.run_gates`, the one
-place every step's result goes through). For a gate with a file:
+`rigor grade` copies `baselines/`, each `<check>.toml` and each `<check>.versions/` file, to `<work>/inputs/baselines/`
+before any gate runs. It binds them into the verdict as `core.inputs.baselines_sha256`, the sha256 of the sorted list of
+names and content hashes, or `null` when the product has no `baselines/`. The approvals and `gate/human_signers` are
+read from their own snapshots (`approvals_sha256`, #270). Every gate result then passes through `baselines.apply`, in
+`grade.run_gates`, the one place every step's result goes through. For a gate with a file:
 
 | Finding | Severity | When |
 |---|---|---|
-| `baselined` | info | an error finding whose entry the file lists. It keeps the original fields, plus `violation` (the original rule) and `entry`. |
-| the original rule | error | an error finding whose entry the file does not list: nothing new gets in. Also every finding after the first with the same entry (two static functions of one name in one module): an entry tolerates one violation. |
-| `stale-baseline` | error | an entry the gate did not find (fields `check`, `entry`): the fix lands with a file that drops it. |
-| `baseline-grew` | error | an entry that was not in every committed version of the file (fields `check`, `entry`), and no approval covers it. |
+| `baselined` | info | An error finding whose entry is covered and whose measure is at most the recorded one. It keeps the original fields, plus `violation` (the original rule) and `entry`. |
+| the original rule | error | Any other error finding: one the file does not list; a second finding with a listed key (two static functions of one name in one module), since an entry tolerates one violation; one whose measure grew past the recorded one (it carries `baseline_measure`, the recorded value); one whose entry is not covered. |
+| `stale-baseline` | error | An entry the gate did not find (fields `check`, `entry`, `measure`): the fix lands with a file that drops it. |
+| `baseline-unsigned` | error | A found entry that no signed version covers (fields `check`, `entry`, `measure`). A stale entry is only `stale-baseline`. |
 
-`metadata.baseline` counts `listed`, `baselined`, `stale`, `grown`, `grown_approved`. A gate without a file, and every
-grade of a product without `baselines/`, is unchanged. A gate that did not run (NOT_RUN) is not judged.
+`metadata.baseline` counts `listed`, `baselined`, `stale`, `unsigned` and `signed_versions`. The stems of the approvals
+whose versions covered something go into `metadata.approvals_used`, so the verdict's `unused-approval` report sees
+them. A gate without a file is unchanged, and so is every grade of a product without `baselines/`. A gate that did not
+run (NOT_RUN) is not judged.
 
 **BASELINED in the verdict.** A gate result that is PASS and holds a `baselined` finding is `BASELINED` in
-`core.gates[].status`, not `PASS`; `overall` is PASS when every gate is PASS or BASELINED (`verdict.PASSED`). The gate's
+`core.gates[].status`, not `PASS`. `overall` is PASS when every gate is PASS or BASELINED (`verdict.PASSED`). The gate's
 own result file keeps `status: PASS`, so later gates that wait for it run. This is the per-check status of #36's
 verdict record (PASS, FAIL, BASELINED).
-
-## Shrink only: the history
-An entry is tolerated without an approval only if it was in **every** committed version of the file since the file was
-created. The versions are read from git: the repository that tracks the product directory (for `products/<p>`, the
-gate itself), from its `HEAD`, every commit that changed the file (`git log --full-history`, so a branch merged in
-counts). The first version is the one the seeding command wrote; a version where the file was deleted is empty.
-
-* A fixed entry that is removed and later added back is growth.
-* A deleted and recreated file keeps nothing: every entry of it is growth.
-* A file git does not track (written, never committed) has no history: every entry is growth. Commit the seed first.
-* A shallow clone of that repository is exit 2: its history is cut, so what was kept is unknown.
-* Seed in one commit. A seed committed in two steps makes the second step growth.
-
-Growth is allowed only by an approval of kind `ratchet` (every kind needs a human countersignature, #270, so the
-agent alone can never sign it; [gate.md](gate.md), "Human signatures") with the scope
-`<product>:baselines/<check>.toml:<rule> <path> <symbol>`, for example
-`selftest:baselines/structure.toml:function-length //util:util util_other`, and a `repo_sha` that is an ancestor of the
-graded head. An approved entry stays growth in every later grade, so the approval stays in the grade's approvals.
-Removing entries needs no approval.
 
 ## Seeding: `rigor baseline seed`
 Run once by the gate maintainer when the check lands, for each product:
 ```sh
-gate/rigor grade ... --work WORK --out verdict.json      # grade the product's main branch with the new check
-gate/rigor baseline seed --check structure --result WORK/results/structure.json > products/<p>/baselines/structure.toml
-git add products/<p>/baselines/structure.toml && git commit   # the first version: the seed
+gate/rigor grade ... --work WORK --out verdict.json          # grade the product's main branch with the new check
+gate/rigor baseline seed --product products/<p>/product.toml --check structure \
+    --result WORK/results/structure.json --repo-sha <the graded commit> --key <agent key> --approvals <approvals dir>
+gate/rigor countersign --approval <approvals dir>/<sha256>.json --key <the human key of gate/human_signers>   # the owner
 ```
-It prints the file that lists every error finding of the result whose rule can be baselined, and every finding that
-is already `baselined` (so running it on a later grade gives the current list, which is how fixed entries are dropped
-too: the new file only shrinks, and anything that grew still needs an approval). The output is sorted, the same bytes
-on every run. `--out FILE` writes it instead. A result of another gate, or a check that cannot be baselined, is exit 2.
+`seed` does the following:
+1. It writes `baselines/structure.toml`. The file lists every error finding of the result whose rule can be baselined,
+   and every finding that is already `baselined`, each with its measure. For two findings of one key it takes the
+   larger. The output is sorted, so every run gives the same bytes.
+2. It writes the copy `baselines/structure.versions/<sha256>.toml`.
+3. It prints the sha256 and the scope.
+4. With `--key` it also writes the approval, signed by the agent role, and prints the `countersign` command. Without
+   `--key` it prints the `approve` command instead.
+
+Running `seed` on a later grade gives the current, smaller list. Commit it as the new baseline: it needs no
+signature as long as every entry stays within a signed version. A grown entry needs that new version signed.
 
 ## Canaries
+Canaries carry no human key, and the real `gate/human_signers` ships empty, so no canary has a signed version. The red
+cases are canaries:
+
 | Canary | Head | Baseline | Expected |
 |---|---|---|---|
-| `baseline-control` (control) | adds `util_long` (90 lines, as `structure-length`) | the seed: `util_long`'s two entries | PASS; `structure` BASELINED |
-| `baseline-new-violation` | adds `util_long` and `util_other` | the seed | `structure`: `function-length`, `statement-count` (for `util_other`) |
-| `baseline-stale` | no change | the seed | `structure`: `stale-baseline` |
-| `baseline-grew` | adds `util_long` and `util_other` | the seed, then a later commit adds `util_other`'s two entries | `structure`: `baseline-grew` |
+| `baseline-new-violation` | adds `util_long`, `util_other` | no entry | `structure`: function-length, statement-count |
+| `baseline-unsigned` | adds `util_long` | lists it, version stored, never signed | `structure`: baseline-unsigned, function-length, statement-count |
+| `baseline-measure-grew` | adds `util_long` (about 90) | records it at 81 | the same, and the findings carry `baseline_measure` 81 |
+| `baseline-stale` | no change | lists `util_long` | `structure`: stale-baseline |
 
-`baseline-grew` depends on the history of its own file: it was committed first with the seed and grown in a later
-commit. Never squash those two commits, and never rewrite the file, or the canary stops testing growth.
-Unit tests: `gate/tests/test_baselines.py` (the four acceptance cases, the history, the snapshot, approvals with and
-without a human countersignature, `run_gates`, the verdict status, the seeding command).
+The signed green path is proven by unit tests with throwaway ssh keys, in `gate/tests/test_baselines.py`:
+- a signed seed is tolerated, and its approval is used;
+- shrinking is tolerated;
+- growth without a new signed version fails, and passes with one;
+- a signature by the agent key alone, or by the agent key standing in for the human one, signs nothing;
+- a signed version of another product, check or kind does not cover;
+- tampered signed content (edited in place, or renamed to its new hash) fails;
+- `run_gates` applies the baseline to every gate, and the verdict shows BASELINED;
+- the seeding command.
 
 ## Not done, and what it still does not show
 * **The decoupling baseline is not migrated.** Its file is `products/<p>/decoupling-baseline.toml`, one list per rule
-  of `<target> -> <dep>` keys, and it has no growth rule. Moving it here changes its behaviour (the history rule would
-  judge every past edit of business-apps' file) and edits `products/**` and the decoupling canaries; it is left to the
-  change that does that on purpose.
-* **No other check uses a baseline yet.** `structure`'s limit rules are listed because they are what #31 and #262 make
-  apply to all graded code; the checks of #53 and #65 add their rows when they land.
-* A baseline tolerates known violations indefinitely; it shows only that they do not grow. A debt deadline would need
+  of `<target> -> <dep>` keys, with no measure and no signature. Moving it here changes its behaviour (every
+  product with one would need a signed version) and edits `products/**` and the decoupling canaries. That is left to a
+  change that does it on purpose.
+* **No other check uses a baseline yet.** The `structure` limit rules are listed because they are what #31 and #262
+  make apply to all graded code. The checks of #53 and #65 add their rows when they land.
+* A baseline tolerates known violations indefinitely. It shows only that they do not grow. A debt deadline would need
   an owner policy.
-* A baselined violation may get worse in place (a listed 90-line function that grows to 200 lines is still listed): the
-  key has no value in it, on purpose, so that it does not churn.
-* The history is the git history of the repository that holds the file. It shows that nothing was added since the file
-  was created, not that the seed was right, nor who created the file: a new file for a check whose product had none is
-  a new seed, and so is a file under a new check name.
+* The signature shows that a listed human key signed those bytes, not that the human reviewed the violations, nor that
+  the seed was everything the check found.

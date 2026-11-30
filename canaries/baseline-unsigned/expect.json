@@ -1,0 +1,11 @@
+{
+  "bypass": "a baseline file that no human signed",
+  "description": "#35: the head adds util_long; baselines/structure.toml lists it (measures 200, above what the head measures) and its version is stored in structure.versions/, but no approval signs it (canaries carry no human key). A file without a signed version tolerates nothing: function-length and statement-count stay errors, and both entries are baseline-unsigned.",
+  "fail": {
+    "structure": [
+      "baseline-unsigned",
+      "function-length",
+      "statement-count"
+    ]
+  }
+}
