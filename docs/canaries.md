@@ -566,4 +566,4 @@ anyway, before any signature check.
 
 | canary | what the head or the baseline does | fails | NOT_RUN |
 |---|---|---|---|
-| `baseline-two-versions` | adds `util_long`; the file lists both entries, two versions each hold one, an approval names each | `structure`: baseline-unsigned, baseline-version-conflict, function-length, statement-count; `suppressions`, `tests-release`, `tests-san`, `tests-msan`, `witness-tests`: forged-approval | fuzz, sim, oracle, mutants, mutants-witness |
+| `baseline-two-versions` | adds `util_long`; the file lists both entries, two versions each hold one, an approval names each | `structure`: baseline-unsigned, baseline-version-conflict, function-length, statement-count; `suppressions`, `tests-release`, `tests-san`, `tests-msan`: forged-approval | fuzz, sim, oracle, mutants |
