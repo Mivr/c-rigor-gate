@@ -479,7 +479,7 @@ does not depend on the mode: the structure scanner's join action (`structure_sca
 structure target (`structure-build-failed`). A header-only module has no compile and no structure target: the grading
 driver reads each header it declares from the grading tree (`grade_structure.header_only_findings`), and a hit is the
 error `refused-source` of the `structure` gate (`module`, `file`, `line`, `check`: the rule's name). The rules both apply
-are the rules over real product text, `cscan.SOURCE_RULES` (today one: `line-marker`), through one function,
+are the rules over real product text, `cscan.SOURCE_RULES` (`line-marker`, and `unicode-directive` of #334), through one function,
 `cscan.source_refusals(text)` -> `[(physical line, rule, why)]`; the read files of #324 go through it too. A later rule
 over product source text is one more entry of `SOURCE_RULES`. Cost: one more lex of each declared file per module.
 Canaries: `line-marker-mode-header` (red: `structure`; the sealed flag is the second defence, so the msan compile fails
@@ -501,6 +501,38 @@ compile honours it (measured with clang 19, 21 and 22). So in the `-E` text the 
 or `#pragma` line by the source rule (also after such white space or `%:`), and follows a line marker only as clang
 writes its own (`# N "file" flags` at the start of the line): a wider reading would follow one the compiler did not
 write.
+
+**Directives after Unicode white space (#334).** That reading of the `-E` text is not enough. A directive whose start
+holds a Unicode space or a universal character name is honoured by the compile and not by `clang -E`, so the text the fact
+scanner reads is not what was compiled. Measured with clang 19, 21 and 22, `-std=c17`, `-E -P` against `-fsyntax-only`,
+for a no-break space, an ideographic space, `\u00A0`, `\U000000A0`, `\N{NO-BREAK SPACE}` and `\u{a0}`:
+
+| Where (`␣`) | `clang -E` | the compile |
+|---|---|---|
+| `␣#include "x.h"` | the line as text, `x.h` never entered; exit 0 | enters `x.h` |
+| `␣#define V 7`, `␣#define TWICE(x) ...` | the line as text, `V` not expanded; exit 0 | defined and expanded |
+| `␣#undef V` | the line as text, `V` still expanded; exit 0 | undefined |
+| `#␣include`, `#␣define`, `#␣undef` | error `invalid preprocessing directive`; exit 1 | honoured |
+| `#include␣"x.h"`, `#define␣V`, `#undef␣V` | error (`expected "FILENAME"`, `macro name must be an identifier`); exit 1 | honoured |
+
+So a file included as in the first row can hold inline assembly, `_Pragma`, builtins or macros the fact scanner never
+reads, and the uses of a macro defined as in the second reach the facts unexpanded. A space, a tab, a form feed, a
+vertical tab and `%:` are read alike by both. The sealed `-Wunicode-whitespace` and
+`-Wdelimited-escape-sequence-extension` under `-Werror` stop these spellings in a compile, but a
+`#pragma clang diagnostic ignored` turns them off (reported only as `pragma`), so they are not all that stands there.
+The rule `unicode-directive` of `cscan.SOURCE_RULES` refuses a logical line that is a directive (`#` or `%:`, after
+optional white space) whose start, up to the end of its name and the white space after it, holds anything but an ASCII
+space, tab, form feed or vertical tab: a Unicode space as `cscan.SPACE` reads it, a universal character name in any
+spelling, a NUL byte. It reads the real text with the one lexer (`cscan.logical_lines`: trigraphs, splices, comments),
+so it reaches every file the release compile read, every declared file and the headers of a header-only module, as
+`line-marker` does ("Every build mode" above), and a directive in a skipped `#if 0` group is refused too (fail closed).
+A refusal is `<file>:<line>: a directive after Unicode white space or a universal character name ...; the scan refuses it
+(unicode-directive)`, or `refused-source` with `check` `unicode-directive`. Cost: one more regular expression per logical
+line. Canaries: `unicode-directive-mode-header` (red: `structure`; the sealed flag is the second defence, so the msan
+compile fails too) and `unicode-directive-mode-header-green` (a form feed, a tab and a vertical tab: PASS). Unit tests:
+`gate/tests/test_unicode_directives.py`, with the table above run against the installed clang (skipped only where none
+is installed). Not shown: that clang has no other spelling on which `-E` and the compile disagree; the table is rerun with
+a new clang. `#import` and `#include_next` (`-Wpedantic`) are still stopped only by the sealed flags.
 
 ## Known limits
 * A product directory named like the gate's third-party tree (`x/art/gate/third_party/`) is not exempt: the vendor marker

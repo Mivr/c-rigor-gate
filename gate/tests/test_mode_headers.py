@@ -34,7 +34,7 @@ class SourceRules(unittest.TestCase):
         self.assertEqual([line for line, _, _ in cscan.source_refusals(text)], cscan.source_line_markers(text))
         self.assertEqual([(line, rule) for line, rule, _ in cscan.source_refusals(text)],
                          [(2, "line-marker"), (4, "line-marker")])
-        self.assertEqual([name for name, _, _ in cscan.SOURCE_RULES], ["line-marker"])
+        self.assertEqual([name for name, _, _ in cscan.SOURCE_RULES], ["line-marker", "unicode-directive"])
 
     def test_honest_text_is_not_refused_and_an_open_comment_is_an_error(self):
         self.assertEqual(cscan.source_refusals('#include "a.h"\n/* # 1 "x" 1 */\n#line 3 "y"\nint a;\n'), [])

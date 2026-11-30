@@ -1,0 +1,22 @@
+{
+  "bypass": "directive after Unicode white space in a header only one build mode includes",
+  "contains": {
+    "structure": "msan.h:1: a directive after Unicode white space"
+  },
+  "description": "#334: core/msan.h, a declared header of //core:core that core.c includes only under __has_feature(memory_sanitizer) (through a product macro), holds `#include \"evil.h\"` after a no-break space (U+00A0). clang -E writes that line back as text while the compile enters evil.h, so the fact scanner never sees evil.h's text. The structure scanner reads every source and header the module declares and refuses the directive (rule unicode-directive): the module's structure target fails (structure-build-failed; the modules that depend on //core:core then have a dependency without facts: missing-dep-facts; and applicability has no structure facts for it: structure-missing). The sealed -Wunicode-whitespace under -Werror is the second defence: the msan compile fails (tests-msan build-failed, mode-divergence modes-build-failed).",
+  "fail": {
+    "applicability": [
+      "structure-missing"
+    ],
+    "mode-divergence": [
+      "modes-build-failed"
+    ],
+    "structure": [
+      "missing-dep-facts",
+      "structure-build-failed"
+    ],
+    "tests-msan": [
+      "build-failed"
+    ]
+  }
+}

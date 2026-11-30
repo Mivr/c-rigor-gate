@@ -443,8 +443,23 @@ def source_line_markers(text):
     return _line_markers(logical_lines(text))
 
 
+_DIRECTIVE_HEAD = re.compile("^(" + SPACE + ")(?:#|%:)(" + SPACE + ")[A-Za-z_0-9]*(" + SPACE + ")")
+_PLAIN_BLANKS = frozenset(" \t\f\v")
+
+
+def _foreign_blank(head):
+    return head is not None and not set("".join(head.groups())) <= _PLAIN_BLANKS
+
+
+def _unicode_directives(lines):
+    return [line for line, logical in lines if _foreign_blank(_DIRECTIVE_HEAD.match(logical))]
+
+
 SOURCE_RULES = (
     ("line-marker", _line_markers, "a GNU line marker: only the compiler writes one"),
+    ("unicode-directive", _unicode_directives,
+     "a directive after Unicode white space or a universal character name: the compile honours it, clang -E does "
+     "not"),
 )
 
 

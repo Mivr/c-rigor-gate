@@ -443,6 +443,18 @@ reads every source and header the module declares (docs/product-checks.md "Line 
 under `-Werror` stays the second defence, which is why the msan compile fails too (`tests-msan`, `mode-divergence`).
 The header-only module's case has no canary of its own: `gate/tests/test_mode_headers.py` covers the driver's read.
 
+## Canaries added by #334 (a directive after Unicode white space in a header only one build mode includes)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `unicode-directive-mode-header` | `core/msan.h`, a declared header of `//core:core` that `core.c` includes only under `__has_feature(memory_sanitizer)` (through a product macro), holds `#include "evil.h"` after a no-break space | `structure`: structure-build-failed (contains `msan.h:1: a directive after Unicode white space`), missing-dep-facts; `applicability`: structure-missing; `tests-msan`: build-failed; `mode-divergence`: modes-build-failed | none |
+| `unicode-directive-mode-header-green` (control) | the same declared msan-only header with a form feed before the `#`, a tab after it and a vertical tab after `include`; `evil.h` holds a comment only | none: PASS | none |
+
+`clang -E` writes the red line back as text while the compile enters `evil.h`, so the fact scanner of the msan mode never
+reads `evil.h` (docs/product-checks.md "Directives after Unicode white space"). The structure join reads every declared
+file and refuses it. The sealed `-Wunicode-whitespace` under `-Werror` stays the second defence, which is why the msan
+compile fails too. The other spellings and places, and the header-only module, are covered by
+`gate/tests/test_unicode_directives.py`.
+
 ## Canaries added by #332 (a product macro may not rename a toolchain or vendored declaration before its header)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
