@@ -311,14 +311,6 @@ _DEFINITION = re.compile(_DIRECTIVE_START + r"(define|undef)\b%s([A-Za-z_][A-Za-
 _PRAGMA = re.compile(_DIRECTIVE_START + r"pragma\b(.*)$")
 
 
-# What `lex` asks of the logical line read so far: whether it is `SPACE`, `#` or `%:`, `SPACE` and `error` or `warning`,
-# whose rest is raw text, in which nothing starts a comment or a literal (`raw`); and whether a `<` after it starts a header
-# name (C17 6.4.7), in which `/*` and `//` start no comment (`header`): after the include directives, `#embed`, `#pragma
-# GCC dependency` (also `clang`), or `__has_include`, `__has_include_next` or `__has_embed` (at the start of a word), `SPACE`
-# and `(`, each then `SPACE`. Joining the line and searching it again at each `<` costs the length of the line each time,
-# so a line cost its square (#335). A deterministic automaton of the same expressions reads each character once instead.
-# It reads keys, not characters: (the character if the expressions name it, else None; a `_BLANK` character; a hex
-# digit; a word character, after which a `__has_` starts no word).
 _BLANK_CHAR = re.compile(r"[^\S\n]|\x00")
 _WORD_CHAR = re.compile(r"\w")
 
@@ -410,9 +402,24 @@ def _key_of(char, named):
             bool(_WORD_CHAR.match(char)))
 
 
+class _State:
+    """A state of `_Line`: the states of the nondeterministic automaton it stands for, whether the line read is
+    `#error` or `#warning` text (`raw`) and whether a `<` after it starts a header name (`header`), and the states it
+    has gone to, by key and by character."""
+
+    def __init__(self, states, raw, header):
+        self.states, self.raw, self.header, self.by_key, self.by_char = states, raw, header, {}, {}
+
+
 class _Line:
-    """The deterministic automaton, built as the lines read reach its states: a state is a set of states of the
-    nondeterministic one; `raw` and `header` are the states where the line is so."""
+    """What `lex` asks of the logical line read so far (#335): whether it is `SPACE`, `#` or `%:`, `SPACE` and `error` or
+    `warning`, whose rest is raw text, in which nothing starts a comment or a literal; and whether a `<` after it starts
+    a header name (C17 6.4.7), in which `/*` and `//` start no comment: after the include directives, `#embed`,
+    `#pragma GCC dependency` (also `clang`), or `__has_include`, `__has_include_next` or `__has_embed` at the start of a
+    word, `SPACE` and `(`, each then `SPACE`. Searching the line again at each `<` cost its square; this deterministic
+    automaton of the same expressions reads each character once. It is built as lines reach its states, and reads keys:
+    the character if the expressions name it, whether it is a `_BLANK` character, a hex digit, a word character (after
+    which `__has_` starts no word)."""
 
     def __init__(self):
         self.automaton = automaton = _Automaton()
@@ -421,10 +428,9 @@ class _Line:
         self.ends = raw_part(automaton, line), directive_part(automaton, line), has_part(automaton, word)
         self.named = frozenset(automaton.named)
         self.word = automaton.reached([word])
-        self.keys, self.key_list = {}, []
+        self.keys, self.key_list, self.states = {}, [], {}
         self.by_char = {char: self.key(char) for char in self.named | {chr(code) for code in range(128)}}
-        self.numbers, self.sets, self.steps, self.by_state_char, self.raw, self.header = {}, [], [], [], set(), set()
-        self.start = self.number(automaton.reached([line]) | self.word)
+        self.start = self.state(automaton.reached([line]) | self.word)
 
     def key(self, char):
         key = _key_of(char, self.named)
@@ -433,36 +439,30 @@ class _Line:
             self.key_list.append(key)
         return self.keys[key]
 
-    def number(self, states):
-        if states not in self.numbers:
-            number = self.numbers[states] = len(self.sets)
-            self.sets.append(states)
-            self.steps.append({})
-            self.by_state_char.append({})
+    def state(self, states):
+        found = self.states.get(states)
+        if found is None:
             raw, directive, has = self.ends
-            if raw in states:
-                self.raw.add(number)
-            if directive in states or has in states:
-                self.header.add(number)
-        return self.numbers[states]
+            found = self.states[states] = _State(states, raw in states, directive in states or has in states)
+        return found
 
     def step(self, state, char):
         key = self.by_char.get(char)
         key = self.key(char) if key is None else key
-        found = self.steps[state].get(key)
+        found = state.by_key.get(key)
         if found is None:
             read = self.key_list[key]
-            ahead = self.automaton.reached([end for each in self.sets[state]
+            ahead = self.automaton.reached([end for each in state.states
                                             for test, end in self.automaton.moves[each] if test(read)])
-            found = self.steps[state][key] = self.number(ahead if read[3] else ahead | self.word)
+            found = state.by_key[key] = self.state(ahead if read[3] else ahead | self.word)
         if char in self.by_char:
-            self.by_state_char[state][char] = found
+            state.by_char[char] = found
         return found
 
     def after(self, state, text):
         """The state of the line after it reads `text`."""
         for char in text:
-            found = self.by_state_char[state].get(char)
+            found = state.by_char.get(char)
             state = self.step(state, char) if found is None else found
         return state
 
@@ -501,19 +501,19 @@ _PLAIN = frozenset(chr(code) for code in range(128)) - frozenset("\n/<\"'")   # 
 
 def _piece(chars, index, state, last):
     """(kind, end) of the piece of `chars` that starts at `index`; `state` is the state of the logical line before it
-    (`_Line`), `last` its last character."""
+    (`_State`), `last` its last character."""
     char = chars[index][0]
     two = char + (chars[index + 1][0] if index + 1 < len(chars) else "")
     if char == "\n":
         return "newline", index + 1
-    if last in ("r", "g") and not (char.isalnum() or char in "_$") and state in _LINES.raw:
+    if last in ("r", "g") and not (char.isalnum() or char in "_$") and state.raw:
         return "raw", _line_end(chars, index)
     if two == "//":
         return "comment", _line_end(chars, index)
     if two == "/*":
         end = _comment_end(chars, index)
         return ("open", len(chars)) if end is None else ("comment", end)
-    if char == "<" and state in _LINES.header:   # a header name: no comment inside
+    if char == "<" and state.header:   # a header name: no comment inside
         end = index
         while end < len(chars) and chars[end][0] not in (">", "\n"):
             end += 1
@@ -533,7 +533,7 @@ def lex(text):
     line. A reader of the compiler's `-E` output reads no pieces: there the compiler has done phases 1 to 3
     (`_directive_start`)."""
     chars = _logical_chars(text)
-    pieces, state, last, index, seen = [], _LINES.start, "", 0, _LINES.by_state_char
+    pieces, state, last, index = [], _LINES.start, "", 0
     while index < len(chars):
         piece = chars[index][0]
         if piece in _PLAIN and last not in ("r", "g"):
@@ -551,7 +551,7 @@ def lex(text):
             state, last = _LINES.start, ""
         else:
             read = " " if kind in ("comment", "open") else piece
-            known = seen[state].get(read)   # one character read before in this state
+            known = state.by_char.get(read)
             state, last = _LINES.after(state, read) if known is None else known, read[-1:] or last
         index = end
     return [(kind, "".join(parts), line) for kind, parts, line in pieces]

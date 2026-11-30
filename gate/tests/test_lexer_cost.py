@@ -10,6 +10,7 @@ check that `lex` returns exactly the same pieces on a table of hard spellings, o
 `.h` file of the repository. The frozen copy lives here, not in `gate/rigor_lib`, where `test_directive_lexer.OneLexer`
 pins that only `cscan` lexes."""
 
+import ast
 import gc
 import random
 import re
@@ -162,6 +163,44 @@ class SamePieces(unittest.TestCase):
         reads = {text: FrozenLexer.lex(text) for text in HARD}
         self.assertTrue(any(kind == "raw" for read in reads.values() for kind, _, _ in read))
         self.assertTrue(any(kind == "code" and "/*" in piece for read in reads.values() for kind, piece, _ in read))
+
+
+class FrozenStaysHere(unittest.TestCase):
+    def test_no_gate_module_imports_the_tests(self):
+        """The frozen copy is no second lexer: nothing the gate runs imports the tests or names it."""
+        found = set()
+        for path in [GATE_DIR / "rigor"] + sorted((GATE_DIR / "rigor_lib").glob("*.py")) \
+                + sorted((GATE_DIR / "tools").rglob("*.py")):
+            text = path.read_text(encoding="utf-8")
+            for node in ast.walk(ast.parse(text)):
+                if isinstance(node, ast.Import):
+                    names = [alias.name for alias in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    names = [node.module or ""]
+                else:
+                    continue
+                found.update(path.name for name in names if name.split(".")[0] == "tests")
+            if "FrozenLexer" in text or "test_lexer_cost" in text:
+                found.add(path.name)
+        self.assertEqual(found, set())
+
+
+class BoundedAutomaton(unittest.TestCase):
+    def test_every_state_it_can_reach_is_under_two_thousand(self):
+        """The automaton is built as lines reach its states; one character of each key from every state reaches all
+        of them, and there are few: no text makes it grow without bound."""
+        line = cscan._Line()
+        chars = [chr(code) for code in range(128)] + ["\u00a0", "\u00e9", "\u0301", "\u200d", "\U0001F600"]
+        todo, reached = [line.start], {id(line.start)}
+        while todo:
+            state = todo.pop()
+            for char in chars:
+                ahead = line.step(state, char)
+                if id(ahead) not in reached:
+                    reached.add(id(ahead))
+                    todo.append(ahead)
+        self.assertEqual(len(reached), len(line.states))
+        self.assertLess(len(line.states), 2000)
 
 
 def shape(prefix, unit):
