@@ -1,0 +1,1 @@
+{"control": true, "description": "#320 green control: //app:app includes the gate's rt/platform.h normally, the platform-guard-defined canary without the #define: no reserved-macro, no platform-asserts-missing, the product must PASS"}

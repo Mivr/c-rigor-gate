@@ -1,0 +1,9 @@
+{
+  "bypass": "a libc function renamed by a product macro",
+  "description": "#325: a product c_binary (//app:app) includes <string.h> and writes #define memcpy my_copy, so every memcpy of the product calls another function. memcpy is a function the toolchain declares, not a toolchain macro; a product #define of a name the unit's toolchain text declares is reserved-macro.",
+  "fail": {
+    "semantic-suppressions": [
+      "reserved-macro"
+    ]
+  }
+}

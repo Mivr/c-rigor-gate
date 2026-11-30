@@ -1,0 +1,9 @@
+{
+  "bypass": "platform asserts switched off by their include guard",
+  "description": "#320: a product c_binary (//app:app) writes #define RIGOR_RT_PLATFORM_H before #include \"rt/platform.h\". The compiler enters the gate's header and skips its text, so none of the static_asserts is compiled while platform-asserts-missing still sees the header read. A product #define of a gate header's include guard is reserved-macro.",
+  "fail": {
+    "semantic-suppressions": [
+      "reserved-macro"
+    ]
+  }
+}

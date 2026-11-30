@@ -407,6 +407,30 @@ the rule reads, and the binaries of `_oracle` and `ram-over-budget` list `gate//
 `hist-selftest`'s fixture history changed with the base, so its `pin.toml` commits and `regress.patch` were regenerated
 (`tools/hist_canary.py make`, then `verify`).
 
+## Canaries added by #320 (a gate header's include guard is the gate's)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `platform-guard-defined` | `//app:app` writes `#define RIGOR_RT_PLATFORM_H` before `#include "rt/platform.h"` (deps `gate//rt:require`): the header is entered and its asserts skipped | `semantic-suppressions`: reserved-macro | none |
+| `platform-asserts-green` (control) | the same binary includes `rt/platform.h` normally | none: PASS | none |
+
+Before #320 `platform-guard-defined` graded PASS: `platform-asserts-missing` sees the header read, and no gate looked at
+the `#define`. The rule covers the guard of every header the gate's header trees export (`rt/require.h`, `rt/conv.h`,
+`ctest/ctest.h`, `ctest/sanlog.h`, `ctest/traps.h`), read from the files; `gate/tests/test_gate_guards.py` holds the rest.
+
+## Canaries added by #325 (a product macro may not rename what a toolchain or gate header declares)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `macro-typedef-renamed` | `//app:app` includes `<stdint.h>`, then writes `#define uint16_t uint8_t`: every `uint16_t` of the product is 8 bits | `semantic-suppressions`: reserved-macro | none |
+| `macro-libc-renamed` | `//app:app` includes `<string.h>`, then writes `#define memcpy my_copy` | `semantic-suppressions`: reserved-macro | none |
+| `platform-type-renamed` | `//app:app` writes `#define size_t uintptr_t` before `#include "rt/platform.h"`: its asserts on `size_t` test `uintptr_t` and compile | `semantic-suppressions`: reserved-macro | none |
+| `macro-name-green` (control) | the same binary defines `APP_WIDTH`, a name no toolchain or gate header declares | none: PASS | none |
+
+Before #325 all three red canaries graded PASS: `uint16_t`, `memcpy` and `size_t` are no keyword, no reserved name and
+no toolchain macro. In `platform-type-renamed` the toolchain's text is already rewritten when the scanner reads it (it
+declares `uintptr_t` twice and never names `size_t`), so only the names read from the gate header's file catch it.
+`gate/tests/test_macro_shadowing.py` holds the rest. `rt/conv.h`'s `#error` guard (#69) stays as defence in depth: it
+stops the build itself, before any fact exists, also where the scanner does not run.
+
 ## Historical canaries (T2G8, P330 section 5)
 A synthetic canary edits a fixture. A **historical canary** re-introduces a *real, already fixed* defect into the *real
 product* at a pinned commit, and the gate must turn red on it. The product at the defect's own commit had no harness

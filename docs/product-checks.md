@@ -46,7 +46,31 @@ product text (not in the gate's file) with the function it is in (docs/require.m
   no other place for them; see "Builtins" below): `#define X` / `#undef X` for a product macro directive
   on a reserved name, and `#include <h>` for a toolchain header entered inside a product brace. A fourth (T131): the name
   `rigor_require` itself for a product use that is not a call (a declaration, a definition, an address), and `#define
-  rigor_require` / `#undef rigor_require` of a product (reported whatever the name's status in the toolchain).
+  rigor_require` / `#undef rigor_require` of a product (reported whatever the name's status in the toolchain). A fifth
+  (#320): `#define X` / `#undef X` of the include guard of one of the gate's own headers (`RIGOR_RT_PLATFORM_H`,
+  `RIGOR_RT_REQUIRE_H`, `RIGOR_RT_CONV_H`, `CTEST_H`, ...) anywhere but in that header itself. `rules/facts.bzl` hands
+  the scanner every header that `gate//rt:require`, `gate//rt:conv` and `gate//ctest:ctest` export (`--gate-header`,
+  from the libraries' own `headers`, not a list), and the scanner reads each guard from the file: its first directive
+  `#ifndef X` (or `#if !defined(X)`), its second `#define X`, as clang reads them (#330: the one lexer, so also spelled
+  `%:` or `??=`, after a byte order mark, with splices or comments across lines); a gate header without one stops the
+  action. The header's
+  own definition is text read from the gate's header trees (the `gate` flag) or the header file itself (the gate's own
+  sources include their headers at their source path); any other file, a product file spelled `rt/platform.h` among
+  them, is the product's. A sixth (#325): `#define X` / `#undef X` of a name that the unit's toolchain text declares or
+  that the text of a gate header the unit read uses. The toolchain's names are the identifiers of its text outside
+  braces (fail-closed: the names of typedefs, functions and objects, and whatever else their declarations name, such as
+  tags) and every enumerator, as the preprocessed unit shows them; members, the code of function bodies and the
+  parameter names of a function declarator (`N` of `mbedtls_mpi *N`: a later macro of that name changes nothing the
+  header declared) are not counted. Text of the gate-owned third-party libraries counts like the toolchain's. A gate
+  header's names are read from its file (the same `--gate-header` files): every identifier of its text except those of
+  `#include` and `#error` lines and the parameters of its function-like macros, so its declarations, its enumerators,
+  its parameters, its macros, the names their bodies use (`ctest_check`) and the toolchain names it relies on
+  (`size_t`, `int32_t`, `UINT16_MAX`). All of them count for a `#define` written before the header's own `#define` of
+  its guard (`#define alen *p` before `ctest.h` changes a parameter's type); after it, only what the header still
+  changes: what its text declares outside braces (as for the toolchain), its macros and the names their bodies use, so
+  `#define n 4` after `ctest.h` is the product's. A unit read a gate header when the header's own `#define` of its guard
+  is in its text. The header's own definition of such a name (gate text, or the file of a header whose text uses the
+  name) is not a finding.
 * **Symbols:** `llvm-nm -g --format=posix` of the object: defined, weak/indirect defined (`W V i I u`) and
   undefined (`U w v`) external symbols.
 
@@ -74,7 +98,7 @@ latter), each with its own `--out` like every other gate.
 | `line-directive` | a line marker the compiler did not write: a flag-less marker that names another file, or goes back in the same file (a user `#line`), or a return marker that does not name the file it returns to. Markers are never believed: the file stays the one the compiler is really reading, so a `#line` naming a system header cannot hide the text after it |
 | `banned-builtin` | `alloca`, `__alloca`, `_alloca`, and every `__builtin_alloca*` (`_with_align`, `_uninitialized`, ...). No policy can allow it (`allow_builtins` naming one is exit 2) |
 | `forbidden-builtin` | any other builtin (a watched prefix, or a measured prefix-less builtin) that is not in `ALLOWED_BUILTINS` (the four `__builtin_va_*` of `<stdarg.h>` included, unless the target is a `c_test` or `c_fuzz`: `semantic_table.VARARG_BUILTINS`); except `__builtin_trap`/`__builtin_unreachable`/`__builtin_debugtrap`/`__atomic_load_n`/`__atomic_store_n` (the lock-free flag primitive; no other `__atomic_*`, `__sync_*` or `__c11_atomic_*`; the memory-order argument is not checked, the facts carry identifier names only) where the module's `allow_builtins` lists it, and `__builtin_setjmp`/`__builtin_longjmp` where the module may reference `setjmp`/`longjmp` (`deny_exempt`, or `allow` when the symbol is not denied) |
-| `reserved-macro` | a product `#define`/`#undef` of a reserved identifier (`__x`, `_X`), a C keyword, or a name a toolchain or gate-owned third-party header (or `<built-in>`/`<command line>`) also defines or undefines in that unit. Feature-test macros (`semantic_table.FEATURE_TEST_MACROS`: `_GNU_SOURCE`, `_POSIX_C_SOURCE`, ...; not `_FORTIFY_SOURCE`) are fine |
+| `reserved-macro` | a product `#define`/`#undef` of a reserved identifier (`__x`, `_X`), a C keyword, or a name a toolchain or gate-owned third-party header (or `<built-in>`/`<command line>`) also defines or undefines in that unit; or (#320, VER-04) of the include guard of one of the gate's own headers: defined before the include, it skips the header's whole text while the include still looks read, so `rt/platform.h`'s asserts (`platform-asserts-missing`, docs/structure.md) would never be compiled. Or (#325, UB-20, VER-04) of a name the unit's toolchain text declares (a typedef, a function, an object, an enumerator: `#define uint16_t uint8_t`, `#define memcpy my_copy`), or that the text of a gate header the unit read uses (`#define size_t uintptr_t` before `rt/platform.h` makes its asserts test another type; `#define ctest_check fake` makes every `CHECK` call the product's function). The gate header's names come from its file, so the order of the `#define` and the `#include` does not matter; the toolchain's come from its text in the unit, so a product macro defined before the toolchain header has already renamed what that text declares (a typedef renamed so is then a conflicting redefinition the compiler refuses, or one of the same type). Feature-test macros (`semantic_table.FEATURE_TEST_MACROS`: `_GNU_SOURCE`, `_POSIX_C_SOURCE`, ...; not `_FORTIFY_SOURCE`) are fine |
 | `reserved-identifier` | the name `rigor_require` in product code (a file that is not the gate's) other than called: a `#define` or `#undef` of it, a declaration or definition of a function or object with that name, taking its address. Calling it is the only use (docs/require.md). Fields: name, file, line. This is not the check of declared names: a product that declares a reserved name or two colliding external names is `rigor structure` (`reserved-identifier`, `identifier-collision`, docs/structure.md). |
 | `guarded-feature` | a language extension outside a module whose policy lists it under `allow_extensions` (T045): the keywords `register`, `restrict` (also `__restrict`, `__restrict__`), `_Noreturn` (so `noreturn` of `<stdnoreturn.h>`), `typeof` (also `__typeof`, `__typeof__`), `__auto_type`, an array parameter `[static N]` (the fact is named `[static`), and the attributes `packed`, `aligned`, `cleanup`, `noreturn` (`__x__` spelling normalised). Decided on the preprocessed text of the product's own files, like the guarded builtins; the gate's own headers (the `gate` flag of an identifier fact), trusted modules and `c_test`/`c_fuzz` targets (they compile `ctest.h`, which declares `_Noreturn`; `semantic_table.EXTENSION_EXEMPT_KINDS`) are not graded, text from toolchain headers is not scanned. Fields: name, file, line. Extension names: `register restrict noreturn static_array packed aligned cleanup typeof auto_type`. Inside an allowed module the features are as dangerous as before: the rule only makes them few and visible. Deviation from the issue text: there is no separate "declared panic function" exemption for `noreturn`; the module that holds it lists `noreturn`. |
 | `macro-shape` | a product `#define` (T046, UB-20) whose body is not a constant, an include guard or one parenthesised expression. Object-like: empty (a guard) or one expression: no `#`, `##`, `defined`, braces, `;` or statement keyword (`if else for while do switch case default goto return break continue`), parentheses and brackets balanced, not starting with a binary operator or comma (`+`, `<`, `,`), not ending with an operator, not only punctuators. Function-like: additionally the whole body is one `( ... )`. The name field is `#macro-shape NAME`. Macros read from the gate's own header trees (`gate//rt:require`, `gate//ctest:ctest`, found by the scanner's computed gate-marker, never by file name) and trusted modules are not graded. `-Wexpansion-to-defined` is a sealed flag (docs/toolchain.md). Single-expression macros still evaluate their arguments more than once |
@@ -88,7 +112,7 @@ Policy (`policy/<product>.toml`, gate-owned; any defect is exit 2):
 ```toml
 [global]
 deny = [...]                 # nothing may reference these...
-trusted = ["//ctest:ctest"]  # gate-owned modules: only their exports count; nothing is checked on them
+trusted = ["gate//ctest:ctest"]  # gate-owned modules: only their exports count; nothing is checked on them
 [module."//core:core"]
 allow = ["memcpy"]           # external symbols beyond what its direct deps define
 deny_exempt = []             # entries of global.deny this module may use (this also allows them)
@@ -404,8 +428,9 @@ step "builtins ...", unit tests in `gate/tests/test_cscan_builtins.py` and `test
 * product macros that rewrite a toolchain header: a product macro expanded inside toolchain text puts
   product tokens at a toolchain location, which is skipped. `reserved-macro` stops it for the names
   toolchain headers use for their internals (all reserved: `__THROW`, `__inline`, parameter names like
-  `__port`), for keywords, and for every macro the toolchain defines (`NULL`, `stdin`, `assert`, `EOF`,
-  ...); `block-scope-include` stops toolchain text from becoming statements of a product function.
+  `__port`), for keywords, for every macro the toolchain defines (`NULL`, `stdin`, `assert`, `EOF`,
+  ...) and (#325) for every name its text declares (`uint16_t`, `memcpy`); `block-scope-include` stops toolchain text
+  from becoming statements of a product function.
   annas-c defines only `_GNU_SOURCE` and `_POSIX_C_SOURCE`.
 
 **Compiler-side guard** (`rules/c.bzl`, sealed flags): `-D__builtin_alloca(...)=__builtin_alloca(c_rigor_gate_bans___builtin_alloca)`
@@ -425,6 +450,34 @@ writes are the first one of the text and forward resynchronisations in the same 
 `# N "file" 1` in source is refused by the sealed flags (`-Wgnu-line-marker` under `-Wpedantic -Werror`; selftest
 step "the GNU line-marker form ... does not compile"), so a product cannot forge a flag. Standard `#line`
 (also spliced) always produces a flag-less marker and is reported.
+
+Defence in depth (#324): the warning flag is not all that stands between a product and a gate path. In `clang -E` text a
+forged `# 1 "<gate path>" 1` reads exactly like the compiler's own entry (and clang's `-H` include trace follows it too;
+its dependency file does not, but it is a set, so a forged marker naming a header the unit really includes would pass it).
+So the check reads the real files instead: the structure scanner (`structure_scan.check_line_markers`, which runs the
+module's exact compile command and reads every file the compiler read outside the toolchain) refuses the unit
+(`ScanError`, the structure build fails) when one holds a GNU line marker directive, found by
+`cscan.source_line_markers` after translation phases 1 to 3 (trigraphs, splices, comments; also `%:` and `??=`, a marker
+inside `#if 0` too). It reads white space as clang does, which is wider than C (#327): a leading byte order mark, a NUL
+byte and the Unicode spaces, also written as a universal character name, each of which clang accepts with a warning
+only. It opens no comment where clang reads a header name (`#include`, `#embed`, `#pragma GCC dependency`,
+`__has_include`, `__has_embed`) or raw text (`#error`, `#warning`). Only the compiler writes such a marker, into its own output. The fact scanner still follows the
+markers of its input (it has no other trace); a unit that holds a forged one fails the grade at the structure step.
+
+**One lexer (#330).** That reading is the gate's only lexer of C source text: `cscan.lex` (phases 1 to 3 as clang 22
+does them; `cscan.logical_lines` gives each logical line with the physical line it starts on, `cscan.directive_text`
+says whether one is a directive). Every reader of directive text uses it: the line-marker refusal, the guards and names
+of the gate's own headers (`include_guard`, `header_names`, `header_late_names`, read with the same white space, `%:`,
+`??=`, splices and comments as the compile), the structure scanner's wrapper test (`structure_scan.strip_comments`) and
+the decoupling scans (`decoupling_scan.strip`, `includes`, `declarations`). A block comment that never ends is an error
+there, as for clang. A unit test (`gate/tests/test_directive_lexer.py`) pins that no other module of `gate/rigor_lib`
+joins splices or strips comments, and compares the lexer with the installed clang on the #327 table: what clang's
+compile honours (`-fsyntax-only`: the macros it defines, the file a later line is in, what `-H` enters). `clang -E` is no
+such oracle: it leaves a directive after a Unicode space or a universal character name unprocessed, as text, while the
+compile honours it (measured with clang 19, 21 and 22). So in the `-E` text the fact scanner reads a `#define`, `#undef`
+or `#pragma` line by the source rule (also after such white space or `%:`), and follows a line marker only as clang
+writes its own (`# N "file" flags` at the start of the line): a wider reading would follow one the compiler did not
+write.
 
 ## Known limits
 * A product directory named like the gate's third-party tree (`x/art/gate/third_party/`) is not exempt: the vendor marker

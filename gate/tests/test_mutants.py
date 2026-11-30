@@ -328,7 +328,6 @@ class MutantsTest(TempDirTestCase):
                    "third_party/mbedtls/include/mbedtls/ssl.h", "external/zlib/zlib.h",
                    "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/65eb23d4c25a5c9c/buck-headers/mbedtls/cipher.h",
                    "buck-out/v2/art/toolchains/__sysroot__/0123abcd/buck-headers/m/x.h",  # another cell, `m` by name
-                   "/work/tree/buck-out/v2/art/gate/third_party/x/__x__/0123abcd/buck-headers/m/y.h",
                    "/usr/include/x86_64-linux-gnu/bits/stdio.h"]
         self.assertEqual(self.reported_headers(outside + ["m/a.h"]), (1, ["m/a.h"]))
 
@@ -350,9 +349,11 @@ class MutantsTest(TempDirTestCase):
                          [("ctx_key", "annas/src/internal.h")])
 
     def test_an_absolute_path_outside_the_known_roots_is_still_reported(self):
-        odd = ["/home/x/proj/a.h", "/opt/toolchain/include/b.h", "/work/tree/buck-out/v2/art/root/m/__m__/0123abcd/buck-headers/m/c.h"]
-        self.assertEqual(self.reported_headers(odd + ["/usr/include/stdio.h"]),
-                         (1, sorted(odd[:2] + ["m/c.h"])))
+        # #324: the grading host does not know the action's working directory, so no absolute path is in the action's
+        # output root (`cscan.OutputRoot.relative_only`): a `buck-out` segment in one, of any cell, is a plain directory
+        odd = ["/home/x/proj/a.h", "/opt/toolchain/include/b.h", "/work/tree/buck-out/v2/art/root/m/__m__/0123abcd/buck-headers/m/c.h",
+               "/work/tree/buck-out/v2/art/gate/third_party/x/__x__/0123abcd/buck-headers/m/y.h"]
+        self.assertEqual(self.reported_headers(odd + ["/usr/include/stdio.h"]), (1, sorted(odd)))
 
     def test_a_product_header_is_reported_by_its_package_relative_path(self):
         own = "buck-out/v2/gen/root/0123abcd/m/sub/__sub__/buck-headers/m/sub/b.h"

@@ -1,7 +1,7 @@
 """Fact scanner. Runs inside a Buck2 action on RE (`rules/facts.bzl`), Python 3.8+ stdlib only.
 
     python3 -I -B cscan.py --label L --kind K [--dep D]... [--system-lib L]... --nm NM [--system-root R]... [--vendor-marker M]...
-                           [--gate-marker M]... --gate-cell CELL
+                           [--gate-marker M]... [--gate-header H]... --gate-cell CELL
                            [--unit NAME PREPROCESSED OBJECT]... --out FILE
 
 It reports facts, never verdicts (the decision is `rigor facts`):
@@ -12,8 +12,9 @@ It reports facts, never verdicts (the decision is `rigor facts`):
   * every identifier fact says whether its file is the gate's own (`gate`: a file of the action's real output root,
     `buck-out/<version>` as `--out` shows it (`OutputRoot`, #317), under a cell other than the product's `root`, as the
     compiler read it; the same notion `mutate/gen.py` calls "a header of another cell");
-  * the label and the deps are written as the decisions read them (`bind_label`, #317): a gate-owned target of
-    `GATE_TARGETS` is `gate//...` only when it is in the cell the rule resolved the gate to (`--gate-cell`);
+  * the label and the deps are written as the decisions read them (`bind_label`, #317, #324): a gate-owned target of
+    `GATE_TARGETS` or `GATE_LIBRARIES` is `gate//...` only when it is in the cell the rule resolved the gate to
+    (`--gate-cell`);
   * the guards (T131): every call of `rigor_require` in product text (file, line, enclosing function), and, as
     identifier facts, every other use of that name in product text (a declaration, a definition, an address) and
     every product `#define`/`#undef` of it: the name is reserved (docs/require.md);
@@ -25,7 +26,14 @@ them only by naming it, and can change them only through macros, so (T014):
     every watched identifier its body reaches, at the place of the use (`ToolchainCode`);
   * a product `#define`/`#undef` of a reserved identifier, a keyword or a macro the toolchain defines,
     and a toolchain header entered inside a product brace, are reported (as identifier facts named
-    `#define X`, `#undef X`, `#include <h>`: the facts schema has no other place for them).
+    `#define X`, `#undef X`, `#include <h>`: the facts schema has no other place for them);
+  * so is a `#define`/`#undef` of the include guard of one of the gate's own headers (#320) anywhere but in that header:
+    defined first, it skips the header's whole text (`rt/platform.h`'s asserts) while the include still looks read. The
+    guards are read from the header files the gate's libraries export (`--gate-header`, `rules/facts.bzl`);
+  * and (#325) a `#define`/`#undef` of a name the unit's toolchain text declares (`FileScopeNames`: a typedef, a
+    function, an object, an enumerator), or of a name the text of a gate header the unit read uses (`header_names`,
+    read from the `--gate-header` file; after the header only what it still changes, `header_late_names`):
+    `#define uint16_t uint8_t`, `#define memcpy my_copy`, `#define size_t uintptr_t` before `rt/platform.h`.
 """
 
 import argparse
@@ -91,11 +99,6 @@ DATA_SECTIONS = (  # (prefix, class); the first match wins, so `.data.rel.ro` is
     (".bss", "bss"), (".sbss", "bss"), (".lbss", "bss"), ("*COM*", "bss"),
 )
 
-_MARKER = re.compile(r'^\s*#\s*(\d+)\s+"((?:[^"\\]|\\.)*)"((?:\s+\d+)*)\s*$')
-# The compile command keeps macro definitions in the output (-dD); their bodies only matter when
-# expanded, and the expansion is what the rest of the text shows.
-_DEFINITION = re.compile(r"^\s*#\s*(define|undef)\b[ \t]*([A-Za-z_][A-Za-z_0-9]*)?(.*)$", re.S)
-_PRAGMA = re.compile(r"^\s*#\s*pragma\b(.*)$")
 _TOKEN = re.compile(r"""
     (?P<space>\s+)
   | (?P<string>(?:u8|u|U|L)?"(?:[^"\\\n]|\\.)*")
@@ -120,6 +123,11 @@ DEFAULT_VERSION = "v2"
 # `package:name`. A label of one of them is written with the gate's canonical cell name only when the target really is in
 # the gate's cell.
 GATE_TARGETS = ("rt:require", "rt:conv")
+# The other gate-owned targets a product's facts name (#324): the test runtime and the perf harness (`ctest/BUCK`) and the
+# vendored libraries (`third_party/ALLOWED_LABELS`, `third_party/ALLOWED_TEST_LABELS`), bound the same way. A test pins
+# both lists to those files.
+GATE_LIBRARIES = ("ctest:ctest", "ctest:perf", "third_party/lvgl:lvgl", "third_party/mbedtls:mbedtls",
+                  "third_party/tls_peer:tls_peer")
 GATE_SPELLING = "gate"
 
 
@@ -137,17 +145,24 @@ class OutputRoot:
     with this root: relative, or absolute below the working directory (as given and as it resolves). A `buck-out` segment
     anywhere else, earlier or later, is a plain directory name."""
 
-    def __init__(self, version=DEFAULT_VERSION, base=None):
+    def __init__(self, version=DEFAULT_VERSION, base=None, absolute=True):
         if not version or "/" in version or version in (".", ".."):
             raise ValueError("bad Buck2 output version %r" % (version,))
         self.version = version
         relative = (OUTPUT_DIR, version)
         base = os.getcwd() if base is None else base
         prefixes = {relative}
-        for real in (os.path.normpath(base), os.path.realpath(base)):
+        for real in ((os.path.normpath(base), os.path.realpath(base)) if absolute else ()):
             if os.path.isabs(real):
                 prefixes.add((("",) if real == "/" else tuple(real.split("/"))) + relative)
         self.prefixes = sorted(prefixes, key=len, reverse=True)
+
+    @classmethod
+    def relative_only(cls, version=DEFAULT_VERSION):
+        """The root as a process that is not the action sees it (`mutants_gate` on the grading host, #324): it does not
+        know the action's working directory, so only a path relative to it (how Buck2 hands the compiler its inputs) can
+        be in the output tree. An absolute path never is, whatever `buck-out` segments it has."""
+        return cls(version, absolute=False)
 
     @classmethod
     def of_output(cls, out, base=None):
@@ -210,16 +225,326 @@ def is_gate_path(path, markers=(), root=None):
 
 
 def bind_label(label, gate_cell):
-    """The label as the decisions read it (#317). `gate_cell` is the cell the gate's rule resolved its own targets to
-    (`root` when the gate is the root cell, its selftests; `gate` in a product grade). A label of `GATE_TARGETS` is
-    written `gate//<package>:<name>` only when its cell is that cell; any other label, a product's `//rt:require` or
-    `//rt:conv` in a product grade among them, is returned as it is."""
+    """The label as the decisions read it (#317, #324). `gate_cell` is the cell the gate's rule resolved its own targets to
+    (`root` when the gate is the root cell, its selftests; `gate` in a product grade). A label of `GATE_TARGETS` or
+    `GATE_LIBRARIES` is written `gate//<package>:<name>` only when its cell is that cell; any other label, a product's
+    `//rt:require`, `//ctest:ctest` or `//ctest:x` in a product grade among them, is returned as it is."""
     cell, sep, rest = label.partition("//")
     if not gate_cell or not sep:
         return label
-    if (cell or PRODUCT_CELL) == gate_cell and rest in GATE_TARGETS:
+    if (cell or PRODUCT_CELL) == gate_cell and (rest in GATE_TARGETS or rest in GATE_LIBRARIES):
         return GATE_SPELLING + "//" + rest
     return label
+
+
+def is_gate_label(label):
+    """True when the label is a target of the gate's cell as the decisions read it: written by `bind_label` (a gate-owned
+    target of the cell the gate's rule resolved its own targets to) or printed by Buck2 with the cell `gate` (a product
+    grade). The one label rule "is this the gate's" (#324); a product's `//ctest:x` or `//third_party/x:y` is never the
+    gate's, whatever the gate's cell."""
+    return label.startswith(GATE_SPELLING + "//")
+
+
+# Translation phases 1 and 2 (C17 5.1.1.2): the trigraphs (`-std=c17` honours them) and the line splices (clang also
+# splices a backslash that only horizontal white space separates from the newline).
+_TRIGRAPHS = {"=": "#", "/": "\\", "'": "^", "(": "[", ")": "]", "!": "|", "<": "{", ">": "}", "-": "~"}
+_SPLICE_SPACE = " \t\v\f"
+
+
+def _logical_chars(text):
+    """[(char, physical line)] of `text` after phases 1 and 2 (clang skips a UTF-8 byte order mark that starts the file)."""
+    text = text[1:] if text.startswith("\ufeff") else text
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    chars, line, index = [], 1, 0
+    while index < len(text):
+        char = text[index]
+        if text.startswith("??", index) and text[index + 2:index + 3] in _TRIGRAPHS:
+            char, index = _TRIGRAPHS[text[index + 2]], index + 3
+        else:
+            index += 1
+        chars.append((char, line))
+        line += char == "\n"
+    out, index = [], 0
+    while index < len(chars):
+        if chars[index][0] == "\\":
+            ahead = index + 1
+            while ahead < len(chars) and chars[ahead][0] in _SPLICE_SPACE:
+                ahead += 1
+            if ahead < len(chars) and chars[ahead][0] == "\n":
+                index = ahead + 1
+                continue
+        out.append(chars[index])
+        index += 1
+    return out
+
+
+# Horizontal white space as clang lexes it: also a NUL byte and the Unicode spaces it treats as white space, written or as a
+# universal character name (each with a warning only, #327). Wider than clang is safe here: a marker is refused, a header
+# name or a raw line opens no comment, and a guard spelled with any universal character name is no guard.
+_BLANK = r"(?:[^\S\n]|\x00|\\(?:u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|[uN]\{[^}\n]*\}))"
+SPACE = _BLANK + "*"
+_BLANKS = re.compile(_BLANK + "+")
+
+
+def _directive_start(output=False):
+    """The start of a directive line, up to its name. In real source text (#327): `SPACE`, `#` or `%:`, `SPACE`. In the
+    compiler's `-E` output (`output`), which has been through phases 1 to 3, the start of a line marker as clang writes
+    its own (#330): `# ` at the start of the line, and nothing wider."""
+    if output:
+        return "^# "
+    return "^" + SPACE + "(?:#|%:)" + SPACE
+
+
+_DIRECTIVE_START = _directive_start()
+_DIRECTIVE = re.compile(_DIRECTIVE_START)
+# Where clang reads `<...>` as a header name (C17 6.4.7), in which `/*` and `//` start no comment: the include directives,
+# `#embed`, `#pragma GCC dependency` (also `clang`), and `__has_include`, `__has_include_next`, `__has_embed`.
+_HEADER_NAME_BEFORE = re.compile(
+    r"(?:%s(?:include|include_next|import|embed|__include_macros|pragma%s(?:GCC|clang)%sdependency)"
+    r"|\b__has_(?:include|include_next|embed)%s\()%s$" % (_DIRECTIVE_START, SPACE, SPACE, SPACE, SPACE))
+# `#error` and `#warning` read the rest of their line as raw text, in which nothing starts a comment or a literal.
+_RAW_DIRECTIVE = re.compile(_DIRECTIVE_START + r"(?:error|warning)$")
+# The directives the fact scanner reads in the compiler's `-E` output. A line marker only as clang writes its own (a
+# wider reading would follow one the compiler did not write). A definition the compile command keeps (-dD; its body only
+# matters when expanded, and the expansion is what the rest of the text shows) or a pragma by the source rule: clang -E
+# writes a directive after a Unicode space, a universal character name or `%:` there unprocessed, as text, and the
+# compile honours it (#330, measured with clang 19, 21 and 22).
+_MARKER = re.compile(_directive_start(output=True) + r'([0-9]+) "((?:[^"\\]|\\.)*)"((?: [0-9]+)*)$')
+_DEFINITION = re.compile(_DIRECTIVE_START + r"(define|undef)\b%s([A-Za-z_][A-Za-z_0-9]*)?(.*)$" % SPACE, re.S)
+_PRAGMA = re.compile(_DIRECTIVE_START + r"pragma\b(.*)$")
+
+
+class LexError(ValueError):
+    """Source text clang refuses to lex: a block comment that never ends."""
+
+
+def _line_end(chars, index):
+    while index < len(chars) and chars[index][0] != "\n":
+        index += 1
+    return index
+
+
+def _literal_end(chars, index):
+    """Index after the string or character literal that starts at `index` (the end of its line if it never closes)."""
+    quote, index = chars[index][0], index + 1
+    while index < len(chars) and chars[index][0] not in (quote, "\n"):
+        index += 2 if chars[index][0] == "\\" and index + 1 < len(chars) and chars[index + 1][0] != "\n" else 1
+    return index + 1 if index < len(chars) and chars[index][0] == quote else index
+
+
+def _comment_end(chars, index):
+    """Index after the block comment that starts at `index`, or None when it never ends."""
+    end = index + 2
+    while end + 1 < len(chars) and chars[end][0] + chars[end + 1][0] != "*/":
+        end += 1
+    return end + 2 if end + 1 < len(chars) else None
+
+
+_PLAIN = frozenset(chr(code) for code in range(128)) - frozenset("\n/<\"'")   # each one code, whatever came before
+
+
+def _piece(chars, index, current):
+    """(kind, end) of the piece of `chars` that starts at `index`; `current` is the logical line before it."""
+    char = chars[index][0]
+    two = char + (chars[index + 1][0] if index + 1 < len(chars) else "")
+    if char == "\n":
+        return "newline", index + 1
+    if current and current[-1] in "rg" and not (char.isalnum() or char in "_$") \
+            and _RAW_DIRECTIVE.search("".join(current)):
+        return "raw", _line_end(chars, index)
+    if two == "//":
+        return "comment", _line_end(chars, index)
+    if two == "/*":
+        end = _comment_end(chars, index)
+        return ("open", len(chars)) if end is None else ("comment", end)
+    if char == "<" and _HEADER_NAME_BEFORE.search("".join(current)):   # a header name: no comment inside
+        end = index
+        while end < len(chars) and chars[end][0] not in (">", "\n"):
+            end += 1
+        return "code", end
+    if char in "\"'":
+        return "literal", _literal_end(chars, index)
+    return "code", index + 1
+
+
+def lex(text):
+    """The one lexer of C source text (#330): translation phases 1 to 3 as clang 22 does them, as pieces `(kind, text,
+    physical line of its start)`, in order. `code` is text outside comments and literals (a header name is code: nothing
+    in it opens a comment); `raw` the rest of the line of an `#error` or `#warning` (nothing in it opens a comment or a
+    literal); `literal` a string or character literal with its quotes (it ends at its quote or at the end of its line);
+    `comment` one comment, whose text is the new-lines it held (phase 3 makes it one space; a reader that keeps line
+    numbers keeps them); `open` a block comment that never ends (to the end of the text); `newline` the end of a logical
+    line. A reader of the compiler's `-E` output reads no pieces: there the compiler has done phases 1 to 3
+    (`_directive_start`)."""
+    chars = _logical_chars(text)
+    pieces, current, index = [], [], 0
+    while index < len(chars):
+        piece = chars[index][0]
+        if piece in _PLAIN and not (current and current[-1] in "rg"):
+            kind, end = "code", index + 1
+        else:
+            kind, end = _piece(chars, index, current)
+            piece = "".join(char for char, _ in chars[index:end])
+        if kind in ("comment", "open"):
+            piece = "\n" * piece.count("\n")
+        if kind == "code" and pieces and pieces[-1][0] == "code":
+            pieces[-1][1].append(piece)
+        else:
+            pieces.append((kind, [piece], chars[index][1]))
+        if kind == "newline":
+            current = []
+        else:
+            current.extend(" " if kind in ("comment", "open") else piece)
+        index = end
+    return [(kind, "".join(parts), line) for kind, parts, line in pieces]
+
+
+def logical_lines(text):
+    """[(physical line of its start, text)] of the logical lines of real source text after phase 3 (`lex`): a comment is
+    one space, so a block comment across lines joins them. A block comment that never ends is an error, as for clang
+    (`LexError`)."""
+    lines, current, start = [], [], None
+    for kind, piece, line in lex(text):
+        if kind == "open":
+            raise LexError("line %d: a block comment that never ends" % line)
+        start = line if start is None else start
+        if kind == "newline":
+            lines.append((start, "".join(current)))
+            current, start = [], None
+        else:
+            current.append(" " if kind == "comment" else piece)
+    if current:
+        lines.append((start, "".join(current)))
+    return lines
+
+
+def directive_text(logical):
+    """The text after the `#` (or `%:`) of a logical line that is a directive, or None: what clang reads as one."""
+    start = _DIRECTIVE.match(logical)
+    return None if start is None else logical[start.end():]
+
+
+_GNU_MARKER = re.compile(_DIRECTIVE_START + r"[0-9]")
+
+
+def source_line_markers(text):
+    """The physical lines of every GNU line marker directive (`# N "file" [flags]`, also spelled `%:` or `??=`, spliced, or
+    with comments around the `#`) in the real text of a file the compiler read (#324). Only the compiler writes those, into
+    its own output: in a source file one can say "entering a file" (flag 1) for a path the compiler never entered, so a
+    scanner that sees one refuses the unit. A marker inside a skipped `#if 0` group is refused as well (fail closed)."""
+    return [line for line, logical in logical_lines(text) if _GNU_MARKER.match(logical)]
+
+
+_IDENT_TEXT = r"[A-Za-z_][A-Za-z_0-9]*"
+_GUARD_TEST = re.compile(r"ifndef[ \t]+(%s)|if[ \t]*![ \t]*defined[ \t]*(?:\([ \t]*(%s)[ \t]*\)|[ \t]+(%s))"
+                         % (_IDENT_TEXT, _IDENT_TEXT, _IDENT_TEXT))
+_GUARD_DEFINE = re.compile(r"define[ \t]+(%s)(?:[ \t].*)?" % _IDENT_TEXT)
+
+
+def header_directives(text):
+    """The preprocessing directives of a header's source text (`logical_lines`), in order, without the `#`, each run of
+    white space one space (phase 3 may fold them)."""
+    found = (directive_text(logical) for _, logical in logical_lines(text))
+    return [_BLANKS.sub(" ", body).strip() for body in found if body is not None]
+
+
+def _gate_header(path):
+    """The text of one of the gate's own header files."""
+    with open(path, "rb") as handle:
+        return handle.read().decode("utf-8", "replace")
+
+
+def include_guard(path):
+    """The include guard of one of the gate's own headers (#320): its first directive is `#ifndef X` (or `#if
+    !defined(X)`) and its second `#define X`. A gate header without one is an error, never a header with nothing to
+    protect: the scanner could not tell which name a product must not define."""
+    try:
+        found = header_directives(_gate_header(path))
+    except LexError as error:
+        raise SystemExit("cscan: gate header %s: %s" % (path, error)) from error
+    test = _GUARD_TEST.fullmatch(found[0]) if found else None
+    define = _GUARD_DEFINE.fullmatch(found[1]) if len(found) > 1 else None
+    name = next((group for group in test.groups() if group), None) if test else None
+    if name is None or define is None or define.group(1) != name:
+        raise SystemExit("cscan: gate header %s has no include guard (its first directives must be `#ifndef X`, "
+                         "`#define X`)" % path)
+    return name
+
+
+def gate_guards(paths):
+    """{guard: the normalised paths of the gate headers it guards} of the header files `paths` (`--gate-header`)."""
+    found = {}
+    for path in paths:
+        found.setdefault(include_guard(path), set()).add(os.path.normpath(path))
+    return found
+
+
+# Directives whose operands the preprocessor never macro-expands: a product macro cannot change them.
+_UNEXPANDED_DIRECTIVES = frozenset(("include", "include_next", "import", "error", "warning"))
+_MACRO_HEAD = re.compile(r"define[ \t]+(%s)(\([^)]*\))?(.*)" % _IDENT_TEXT, re.S)
+
+
+def directive_names(directive):
+    """The identifiers of one directive (without its `#`) that a product macro could change: none of an `#include` or an
+    `#error`; of a `#define`, its name and its body without the parameters of a function-like macro."""
+    word = re.match(_IDENT_TEXT, directive)
+    if word is None or word.group() in _UNEXPANDED_DIRECTIVES:
+        return set()
+    macro = _MACRO_HEAD.fullmatch(directive)
+    if macro is None:
+        return {tok for kind, tok in tokens(directive[word.end():]) if kind == "ident"}
+    parameters = {tok for kind, tok in tokens(macro.group(2) or "") if kind == "ident"}
+    return {macro.group(1)} | {tok for kind, tok in tokens(macro.group(3)) if kind == "ident"} - parameters
+
+
+def header_names(text):
+    """Every identifier of a gate header's source text that a product macro defined before the include would replace
+    (#325): its declarations (functions, types, enumerators, objects, parameters), its macros and the names their
+    bodies use, and the toolchain names it relies on (`size_t`, `int32_t`, `UINT16_MAX`). Read from the file, never from
+    the preprocessed unit, where such a macro has already replaced them."""
+    found = set()
+    for _, line in logical_lines(text):
+        directive = directive_text(line)
+        if directive is not None:
+            found |= directive_names(directive)
+        else:
+            found |= {tok for kind, tok in tokens(line) if kind == "ident"}
+    return found - KEYWORDS
+
+
+def header_late_names(text):
+    """The names of a gate header's source text that a product macro defined after the include still changes: what the
+    text declares (`FileScopeNames`: no parameter names, members or function-body code), its macros and the names their
+    bodies use. The rest of `header_names` is read only while the header is included."""
+    scope = FileScopeNames()
+    found = set()
+    for _, line in logical_lines(text):
+        directive = directive_text(line)
+        if directive is None:
+            for kind, tok in tokens(line):
+                scope.feed(kind, tok)
+        elif _MACRO_HEAD.fullmatch(directive):
+            found |= directive_names(directive)
+    return (found | scope.names) - KEYWORDS
+
+
+def per_guard(paths, reader):
+    """{guard: the names `reader` reads from the text of the gate headers it guards} of the header files `paths`."""
+    found = {}
+    for path in paths:
+        guard = include_guard(path)
+        found.setdefault(guard, set()).update(reader(_gate_header(path)))
+    return found
+
+
+def gate_names(paths):
+    """{guard: every name `header_names` reads from the gate headers it guards} of the header files `paths`."""
+    return per_guard(paths, header_names)
+
+
+def gate_late_names(paths):
+    """{guard: the names `header_late_names` reads from the gate headers it guards} of the header files `paths`."""
+    return per_guard(paths, header_late_names)
 
 
 def watched(name):
@@ -483,6 +808,78 @@ class ToolchainCode:
                         found[name] |= found[callee]
                         changed = True
         return found
+
+
+# Words before a `(` that opens no parameter list: what the parentheses hold is not a declarator's parameters.
+_NOT_DECLARATORS = frozenset(("sizeof", "_Alignof", "_Alignas", "_Static_assert", "_Generic", "__alignof__",
+                              "__attribute__", "__attribute", "__asm__", "__asm", "asm", "typeof", "__typeof",
+                              "__typeof__", "__declspec"))
+
+
+class FileScopeNames:
+    """The names toolchain text declares (#325), as the preprocessed unit shows them: every identifier outside braces
+    (fail-closed: the name of a typedef, a function or an object, and whatever else its declaration names) and every
+    enumerator (the first identifier of each item of an `enum` body, at any depth). Member names, the code of function
+    bodies and the parameter names of a function declarator are not declarations of the header: a later macro of such a
+    name changes nothing the header declared."""
+
+    def __init__(self):
+        self.names = set()
+        self.enums = []          # per open brace: whether it opened an enum body
+        self.head = []           # token texts since the last `;`, `{` or `}`
+        self.parens = 0          # parenthesis depth inside the innermost enum body
+        self.item = False        # the next identifier starts an enumerator
+        self.groups = []         # per open parenthesis outside braces: `ParameterItem` of a parameter list, or None
+        self.last = None         # the previous token text
+
+    def feed(self, kind, text):
+        if text in ("{", "}", ";"):
+            if text == "{":
+                self.enums.append("enum" in self.head)
+            elif text == "}" and self.enums:
+                self.enums.pop()
+            self.head, self.parens, self.groups, self.last = [], 0, [], text
+            self.item = bool(self.enums) and self.enums[-1] and text == "{"
+            return
+        self.head.append(text)
+        if not self.enums:
+            self.declarator(kind, text)
+        elif kind == "ident" and text not in KEYWORDS and self.item:
+            self.names.add(text)
+        self.item = False
+        if self.enums and self.enums[-1]:
+            self.parens += (text == "(") - (text == ")")
+            self.item = text == "," and self.parens == 0
+        self.last = text
+
+    def declarator(self, kind, text):
+        item = self.groups[-1] if self.groups else None
+        if text == "(":
+            opens = self.last == ")" or (self.last is not None and _IDENT.fullmatch(self.last) is not None
+                                         and self.last not in KEYWORDS and self.last not in _NOT_DECLARATORS)
+            self.groups.append(ParameterItem() if opens else None)
+        elif item is not None and text in (",", ")"):
+            self.names.update(item.names())
+            item.words = []
+        elif item is not None and text in ("[", "]"):
+            item.brackets += (text == "[") - (text == "]")
+        elif kind == "ident" and item is not None and not item.brackets:
+            item.words.append(text)
+        elif kind == "ident" and text not in KEYWORDS:
+            self.names.add(text)
+        if text == ")" and self.groups:
+            self.groups.pop()
+
+
+class ParameterItem:
+    """One item of a parameter list: its words outside brackets. The last of two or more is the parameter's name."""
+
+    def __init__(self):
+        self.words = []
+        self.brackets = 0
+
+    def names(self):
+        return {word for word in self.words[:-1 if len(self.words) > 1 else None] if word not in KEYWORDS}
 
 
 class GuardTracker:
@@ -912,7 +1309,8 @@ def split_top(texts, separator):
 
 
 class Collector:
-    def __init__(self, system_roots, vendor_markers=(), gate_markers=(), output_root=None):
+    def __init__(self, system_roots, vendor_markers=(), gate_markers=(), output_root=None, gate_guards=None,
+                 gate_names=None, gate_late=None):
         self.roots = [os.path.normpath(root) + "/" for root in system_roots]
         # The action's real output root (#317): the only place a gate-owned file can be (`OutputRoot`).
         self.output_root = _root(output_root)
@@ -921,6 +1319,13 @@ class Collector:
         self.vendor = [marker for marker in vendor_markers if marker]
         # Path fragments of the gate's own header trees, for a gate that is the root cell (T131): `/<cell>/<pkg>/__<name>__/`.
         self.gate_markers = [marker for marker in gate_markers if marker]
+        # The include guards of the gate's own headers (#320, `gate_guards`): name -> the files that may define it.
+        self.gate_guards = dict(gate_guards or {})
+        # What the text of each gate header uses (#325, `gate_names`): guard -> names a product must not define.
+        self.gate_names = dict(gate_names or {})
+        # Of those, what a macro defined after the include still changes (`gate_late_names`); None: all of them.
+        self.gate_late = self.gate_names if gate_late is None else dict(gate_late)
+        self.file_scope = FileScopeNames()
         self.pragmas = set()
         self.attributes = set()
         self.identifiers = set()
@@ -935,7 +1340,7 @@ class Collector:
         self.number = 0
         self.toolchain = ToolchainCode()
         self.uses = {}         # identifier -> {(file, line)} of every use in product text
-        self.macros = []       # (directive, name, file, line) of every product #define/#undef
+        self.macros = []       # (directive, name, file, line, gate, rest, path) of every product #define/#undef
         self.toolchain_macros = set()
         self.depth = 0         # brace depth of the product's own text
         self.previous = None   # the previous token of the product's own text, for `[` `static`
@@ -1033,7 +1438,8 @@ class Collector:
                 if system:
                     self.toolchain_macros.add(definition.group(2))
                 else:
-                    self.macros.append((definition.group(1), definition.group(2)) + where + (gate, definition.group(3)))
+                    self.macros.append((definition.group(1), definition.group(2)) + where
+                                       + (gate, definition.group(3), current))
                 continue
             pragma = _PRAGMA.match(raw)
             if system:
@@ -1041,6 +1447,7 @@ class Collector:
                     vendor = vendor_tail(current, self.vendor, self.output_root) is not None
                     for kind, tok in tokens(raw):
                         self.toolchain.feed(kind, tok, where)
+                        self.file_scope.feed(kind, tok)
                         self.note_declared(tok, vendor)
                 continue
             if pragma:
@@ -1093,14 +1500,40 @@ class Collector:
                 found.update((ident, file, line) for ident in reached)
         return found
 
+    def foreign_guard(self, name, path, gate):
+        """A `#define`/`#undef` of a gate header's include guard (#320) that is not that header's own: neither text read
+        from the gate's header trees (`gate`) nor the very header file the guard was read from (the gate's own sources
+        include their headers at their source path)."""
+        return name in self.gate_guards and not gate and os.path.normpath(path) not in self.gate_guards[name]
+
+    def headers_read(self):
+        """{guard: the place in `macros` of its own `#define`} of the gate headers this unit read."""
+        return {name: index for index, (directive, name, _file, _line, gate, _rest, path) in enumerate(self.macros)
+                if directive == "define" and name in self.gate_guards and not self.foreign_guard(name, path, gate)}
+
+    def shadowing(self, name, path, gate, read, index):
+        """A `#define`/`#undef` of a name the unit's toolchain text declares (#325), or of a name the text of a gate
+        header the unit read uses, when it is not that header's own: neither gate text nor one of the files of the
+        headers that use the name. Before the header any name of its text counts; after it, what it declares, its macros
+        and the names their bodies use (a parameter or the code of an inline function is no longer read)."""
+        if name in self.file_scope.names:
+            return True
+        users = [guard for guard, at in read.items() if name in self.gate_names.get(guard, ())
+                 and (index < at or name in self.gate_late.get(guard, ()))]
+        own = set().union(*(self.gate_guards[guard] for guard in users))
+        return bool(users) and not gate and os.path.normpath(path) not in own
+
     def macro_facts(self):
-        """Product #define/#undef of a reserved name, a keyword or a macro the toolchain defines; a `#define` whose
-        body is not a constant, a guard or one parenthesised expression; an `#undef` of a macro the product defined."""
+        """Product #define/#undef of a reserved name, a keyword, a macro the toolchain defines, a name the toolchain
+        declares, a gate header's include guard or a name a gate header it read uses; a `#define` whose body is not a
+        constant, a guard or one parenthesised expression; an `#undef` of a macro the product defined."""
         found = set()
         defined = set()
-        for directive, name, file, line, gate, rest in self.macros:
+        read = self.headers_read()
+        for index, (directive, name, file, line, gate, rest, path) in enumerate(self.macros):
             flagged = (name is None or reserved(name) or name in self.toolchain_macros
-                       or (name == GUARD_NAME and not gate))
+                       or (name == GUARD_NAME and not gate) or self.foreign_guard(name, path, gate)
+                       or self.shadowing(name, path, gate, read, index))
             if flagged:
                 found.add(("#%s %s" % (directive, name or "?"), file, line))
             elif not gate and directive == "define" and not macro_shape_ok(rest):
@@ -1209,10 +1642,10 @@ def read_symbols(nm, path):
     return sorted(defined), sorted(weak), sorted(undefined), sorted(mutable - read_relro(nm, path))
 
 
-def build_unit(args, name, preprocessed, obj, output_root):
+def build_unit(args, name, preprocessed, obj, output_root, guards=None, names=None, late=None):
     with open(preprocessed, "rb") as handle:
         text = handle.read().decode("utf-8", "replace")
-    collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root)
+    collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root, guards, names, late)
     collector.scan(text)
     defined, weak, undefined, mutable = read_symbols(args.nm, obj)
     unit = {"name": name, "defined": defined, "weak": weak, "undefined": undefined, "mutable": mutable,
@@ -1230,6 +1663,9 @@ def main(argv):
     parser.add_argument("--system-root", action="append", default=[])
     parser.add_argument("--vendor-marker", action="append", default=[])
     parser.add_argument("--gate-marker", action="append", default=[])
+    parser.add_argument("--gate-header", action="append", default=[],
+                        help="a header file of the gate's own libraries, whose include guard (#320) and names (#325) "
+                             "are reserved")
     parser.add_argument("--system-lib", action="append", default=[])
     parser.add_argument("--unit", nargs=3, action="append", default=[],
                         metavar=("NAME", "PREPROCESSED", "OBJECT"))
@@ -1240,7 +1676,9 @@ def main(argv):
         output_root = OutputRoot.of_output(args.out)
     except ValueError as exc:
         raise SystemExit("cscan: %s" % exc)
-    units = sorted((build_unit(args, *u, output_root) for u in args.unit), key=lambda u: u["name"])
+    guards, names, late = gate_guards(args.gate_header), gate_names(args.gate_header), gate_late_names(args.gate_header)
+    units = sorted((build_unit(args, *u, output_root, guards, names, late) for u in args.unit),
+                   key=lambda u: u["name"])
     document = {"schema": SCHEMA, "label": bind_label(args.label, args.gate_cell), "kind": args.kind,
                 "deps": sorted({bind_label(dep, args.gate_cell) for dep in args.dep}),
                 "system_libs": sorted(set(args.system_lib)), "units": units}

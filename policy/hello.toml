@@ -11,7 +11,7 @@ deny = ["kill", "fork", "vfork", "execve", "execv", "execvp", "execl", "ptrace",
         "clearenv", "execle", "execlp", "execvpe", "fexecve", "posix_spawn", "posix_spawnp",
         "clone", "killpg", "pthread_kill", "tgkill", "tkill", "sigqueue", "_longjmp"]
 # The ctest runtime forks, kills and exits by design; it is the gate's own code.
-trusted = ["//ctest:ctest"]
+trusted = ["gate//ctest:ctest"]
 
 [module."//examples/hello:lib"]
 allow = []
