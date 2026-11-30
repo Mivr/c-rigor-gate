@@ -455,6 +455,17 @@ toolchain and LVGL text was already renamed when the scanner read it, so the #32
 the facts action) and from `third_party/RESERVED_PREFIXES`. `gate/tests/test_macro_rename_before.py` holds the rest
 (the mbedTLS parameter case among it).
 
+## Canaries added by #340 (a product macro may not rename a name a vendored header builds by token pasting)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `macro-vendored-pasted` | `//app:app` writes `#define private_s s` before `#include "mbedtls/bignum.h"` and reads `mbedtls_mpi`'s private sign as `value.s`: mbedTLS spells the member `MBEDTLS_PRIVATE(s)` (`private_##s`), so no header file holds `private_s` | `semantic-suppressions`: reserved-macro | none |
+| `macro-pasted-green` (control) | `//app:app` defines `APP_WIDTH` as `app_width` before `mbedtls/bignum.h` and `rt/platform.h`; no header produces the name | none: PASS | none |
+
+Before #340 `macro-vendored-pasted` graded PASS: #332 reads the names a header's file spells, and the pasted name is in
+no file. Now each unit is preprocessed a second time with the product's macros inert (`gate/rigor_lib/facts_inert.py`),
+and bignum.h spells `private_s` there and `s` in the compile. `gate/tests/test_macro_pasted_names.py` holds the glibc
+`sinf` case (`__MATH_PRECNAME`) and the rest.
+
 ## Historical canaries (T2G8, P330 section 5)
 A synthetic canary edits a fixture. A **historical canary** re-introduces a *real, already fixed* defect into the *real
 product* at a pinned commit, and the gate must turn red on it. The product at the defect's own commit had no harness

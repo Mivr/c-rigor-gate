@@ -2,7 +2,7 @@
 
     python3 -I -B cscan.py --label L --kind K [--dep D]... [--system-lib L]... --nm NM [--system-root R]... [--vendor-marker M]...
                            [--gate-marker M]... [--gate-header H]... [--reserved-prefixes F] --gate-cell CELL
-                           [--unit NAME PREPROCESSED OBJECT]... --out FILE
+                           [--unit NAME PREPROCESSED OBJECT]... [--inert NAME INERT]... --out FILE
 
 It reports facts, never verdicts (the decision is `rigor facts`):
   * from each `clang -E` output (real compile flags, comments gone, macros expanded, line
@@ -37,7 +37,9 @@ them only by naming it, and can change them only through macros, so (T014):
   * and (#332) a `#define`/`#undef` of a name with a reserved prefix of a gate-owned third-party library
     (`--reserved-prefixes`, `third_party/RESERVED_PREFIXES`, and its upper-case spelling), and a `#define` still defined
     when a toolchain or vendored header is entered whose source text uses its name (`EnteredHeaders`, read from the
-    files the action has as inputs): defined before the include, it renamed that text, so the names above miss it.
+    files the action has as inputs): defined before the include, it renamed that text, so the names above miss it;
+  * and (#340) such a `#define` of a name the header's text spells in the unit's second preprocessor run, where no
+    product macro expands (`--inert`, `facts_inert.py`), and not in the first: a name the header builds with `##`.
 """
 
 import argparse
@@ -1522,7 +1524,7 @@ def split_top(texts, separator):
 
 class Collector:
     def __init__(self, system_roots, vendor_markers=(), gate_markers=(), output_root=None, gate_guards=None,
-                 gate_names=None, gate_late=None, prefixes=(), headers=None):
+                 gate_names=None, gate_late=None, prefixes=(), headers=None, inert=None):
         self.roots = [os.path.normpath(root) + "/" for root in system_roots]
         # The action's real output root (#317): the only place a gate-owned file can be (`OutputRoot`).
         self.output_root = _root(output_root)
@@ -1541,6 +1543,10 @@ class Collector:
         # the toolchain and vendored headers the unit enters (`EnteredHeaders`); None: no such reading.
         self.prefixes = tuple(prefixes)
         self.headers = headers
+        # What the toolchain and vendored text of each file spells in the unit's second preprocessor run, where no product
+        # macro expands (#340, `facts_inert.py`), and in this one (`spelled`); None: no second run.
+        self.inert = inert
+        self.spelled = {}
         self.entered = []      # (len(macros) then, path) of every toolchain or vendored header the compiler entered
         self.file_scope = FileScopeNames()
         self.pragmas = set()
@@ -1665,10 +1671,13 @@ class Collector:
             if system:
                 if not pragma:
                     vendor = vendor_tail(current, self.vendor, self.output_root) is not None
+                    spelled = self.spelled.setdefault(current, set())
                     for kind, tok in tokens(raw):
                         self.toolchain.feed(kind, tok, where)
                         self.file_scope.feed(kind, tok)
                         self.note_declared(tok, vendor)
+                        if kind == "ident":
+                            spelled.add(tok)
                 continue
             if pragma:
                 self.pragmas.add(where + (pragma.group(1).strip(),))
@@ -1745,14 +1754,23 @@ class Collector:
 
     def renames(self, index, directive, name, gate):
         """A product `#define` still defined when a toolchain or vendored header is entered whose source text uses its name
-        (#332): it has already renamed what that text declares in the unit, so neither `FileScopeNames` nor the stored
-        names see the real name (`#define lv_obj_t my_obj_t` before `lvgl.h`, `#define N *NN` before `mbedtls/bignum.h`,
-        `#define memcpy my_copy` before `<string.h>`). An `#undef` of the name ends it."""
+        (#332), or whose text produces the name only by token pasting (#340, `produces`): it has already renamed what that
+        text declares in the unit, so neither `FileScopeNames` nor the stored names see the real name (`#define lv_obj_t
+        my_obj_t` before `lvgl.h`, `#define N *NN` before `mbedtls/bignum.h`, `#define memcpy my_copy` before
+        `<string.h>`, `#define sinf my_sinf` before `<math.h>`, `#define private_s s` before `mbedtls/bignum.h`). An
+        `#undef` of the name ends it."""
         if self.headers is None or gate or directive != "define":
             return False
         end = next((at for at in range(index + 1, len(self.macros)) if self.macros[at][:2] == ("undef", name)),
                    len(self.macros))
-        return any(name in self.headers.names(path) for at, path in self.entered if index < at <= end)
+        return any(name in self.headers.names(path) or self.produces(path, name)
+                   for at, path in self.entered if index < at <= end)
+
+    def produces(self, path, name):
+        """The text of `path` spells `name` in the second run, where no product macro expands, and not in this one: a
+        product macro renamed it, also where the header builds the name with `##` (`__MATH_PRECNAME(sin, f)` is `sinf`,
+        `MBEDTLS_PRIVATE(s)` is `private_s`), which its source text never spells (#340)."""
+        return self.inert is not None and name in self.inert.get(path, ()) and name not in self.spelled.get(path, ())
 
     def macro_facts(self):
         """Product #define/#undef of a reserved name, a keyword, a macro the toolchain defines, a name the toolchain
@@ -1876,12 +1894,25 @@ def read_symbols(nm, path):
     return sorted(defined), sorted(weak), sorted(undefined), sorted(mutable - read_relro(nm, path))
 
 
+def read_text(path):
+    with open(path, "rb") as handle:
+        return handle.read().decode("utf-8", "replace")
+
+
+def inert_names(args, output_root, path):
+    """{file: identifiers} that the toolchain and vendored text of the unit's second preprocessor run spells (#340), or
+    None for a unit without one."""
+    if path is None:
+        return None
+    collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root)
+    collector.scan(read_text(path))
+    return collector.spelled
+
+
 def build_unit(args, name, preprocessed, obj, output_root, guards=None, names=None, late=None, prefixes=(), headers=None):
-    with open(preprocessed, "rb") as handle:
-        text = handle.read().decode("utf-8", "replace")
     collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root, guards, names, late,
-                          prefixes, headers)
-    collector.scan(text)
+                          prefixes, headers, inert_names(args, output_root, dict(args.inert).get(name)))
+    collector.scan(read_text(preprocessed))
     defined, weak, undefined, mutable = read_symbols(args.nm, obj)
     unit = {"name": name, "defined": defined, "weak": weak, "undefined": undefined, "mutable": mutable,
             "data": read_data(args.nm, obj)}
@@ -1906,9 +1937,14 @@ def main(argv):
     parser.add_argument("--system-lib", action="append", default=[])
     parser.add_argument("--unit", nargs=3, action="append", default=[],
                         metavar=("NAME", "PREPROCESSED", "OBJECT"))
+    parser.add_argument("--inert", nargs=2, action="append", default=[], metavar=("NAME", "INERT"),
+                        help="the unit's second preprocessor run, where no product macro expands (#340, facts_inert.py)")
     parser.add_argument("--gate-cell", required=True, help="the cell of the gate's own targets (rules/facts.bzl)")
     parser.add_argument("--out", required=True)
     args = parser.parse_args(argv)
+    stray = sorted(set(name for name, _ in args.inert) - set(unit[0] for unit in args.unit))
+    if stray:
+        raise SystemExit("cscan: --inert names no --unit: %s" % ", ".join(stray))
     try:
         output_root = OutputRoot.of_output(args.out)
     except ValueError as exc:
