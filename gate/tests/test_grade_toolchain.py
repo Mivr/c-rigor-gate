@@ -183,6 +183,23 @@ class FailureDetails(unittest.TestCase):
         item = grade_toolchain.mismatch(self.failure("verify", err))
         self.assertEqual((item["manifest"], item["first_difference"]), ("toolchains/sysroot.manifest", "usr/x"))
 
+    def test_a_target_buck2_is_still_waiting_on_is_not_the_failed_one(self):
+        """farm, PR #328: a slow uncached build printed `Waiting on ...jdk_verified` before the llvm failure."""
+        err = ("[2026-11-30T07:00:01.000+00:00] Waiting on toolchains//:jdk_verified "
+               "(toolchains//:linux_release#e2375fbe4e23c7fb) -- action (verify_tree jdk_verified) [local_execute]\n"
+               + VERIFY_STDERR)
+        item = grade_toolchain.mismatch(self.failure("verify", err))
+        self.assertEqual((item["manifest"], item["first_difference"]), ("toolchains/llvm.manifest", "bin/clang-19"))
+
+    def test_of_two_failed_actions_the_one_that_reports_the_first_difference(self):
+        jdk = ("[2026-11-30T07:00:01.000+00:00] Action failed: toolchains//:jdk_verified "
+               "(toolchains//:linux_release#e2375fbe4e23c7fb) (verify_tree jdk_verified)\n"
+               "[2026-11-30T07:00:01.000+00:00] Remote command returned non-zero exit code 2\n")
+        item = grade_toolchain.mismatch(self.failure("verify", jdk + VERIFY_STDERR))
+        self.assertEqual((item["manifest"], item["first_difference"]), ("toolchains/llvm.manifest", "bin/clang-19"))
+        item = grade_toolchain.mismatch(self.failure("verify", jdk))
+        self.assertEqual(item["manifest"], "toolchains/jdk.manifest")
+
     def test_extra_and_missing_paths(self):
         for line, path in (("extra: lib/evil.so", "lib/evil.so"), ("missing: bin/ld.lld", "bin/ld.lld")):
             self.assertEqual(self.failure("verify", "x\n" + line + "\n").first_difference(), path)

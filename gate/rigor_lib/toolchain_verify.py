@@ -30,6 +30,7 @@ STEP_FETCH, STEP_VERIFY, STEP_WHAT_RAN, STEP_CACHED = "fetch", "verify", "what-r
 _TAIL = 3000
 _DIFFERENCE = re.compile(r"^\s*(missing|extra|changed): (.+?)(?: \(manifest .*)?$", re.MULTILINE)
 _ACTION_EXIT = re.compile(r"exit code (-?[0-9]+)")
+_ACTION_FAILED = re.compile(r"Action failed: [^\n]*")
 
 
 @dataclass(frozen=True)
@@ -45,10 +46,29 @@ class Failure:
                 % (self.step, self.code, self.stderr[-_TAIL:]))
 
     def manifest(self):
-        """The manifest whose verify action failed (the first one buck2 names), or None."""
-        named = [(self.stderr.find(t.split(":")[-1]), m) for t, m in zip(VERIFY_TARGETS, MANIFESTS)]
+        """The manifest whose verify action failed, or None. buck2 also names targets it is still waiting on
+        (`Waiting on toolchains//:jdk_verified ...` in a slow build), so the name is taken from the `Action failed:`
+        line that reports the first difference (the last one before it), else from the first `Action failed:` line,
+        and only without such a line from the first mention anywhere."""
+        if self.step != STEP_VERIFY:
+            return None
+        difference = _DIFFERENCE.search(self.stderr)
+        failed = [(m.start(), self._named(m.group(0))) for m in _ACTION_FAILED.finditer(self.stderr)]
+        failed = [(position, name) for position, name in failed if name is not None]
+        before = [name for position, name in failed if difference is not None and position < difference.start()]
+        if before:
+            return "toolchains/" + before[-1]
+        if failed:
+            return "toolchains/" + failed[0][1]
+        named = self._named(self.stderr)
+        return "toolchains/" + named if named else None
+
+    @staticmethod
+    def _named(text):
+        """The manifest of the verify target named first in `text`, or None."""
+        named = [(text.find(t.split(":")[-1]), m) for t, m in zip(VERIFY_TARGETS, MANIFESTS)]
         named = sorted((position, m) for position, m in named if position >= 0)
-        return "toolchains/" + named[0][1] if self.step == STEP_VERIFY and named else None
+        return named[0][1] if named else None
 
     def first_difference(self):
         """The first path the verifier reported as missing, extra or changed, or None."""
