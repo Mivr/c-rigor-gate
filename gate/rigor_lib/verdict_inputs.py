@@ -12,7 +12,7 @@ import os
 import re
 import stat
 
-from rigor_lib import approval_args, approvals, grade_context, grade_policy, grade_tier, jsonio, oracle_bundle, perf_bundle, sim_policy, witness_bundle
+from rigor_lib import approval_args, approvals, baselines, grade_context, grade_policy, grade_tier, jsonio, oracle_bundle, perf_bundle, sim_policy, witness_bundle
 from rigor_lib.errors import InternalError
 from rigor_lib.runner import EXIT_FAIL, EXIT_PASS
 
@@ -28,6 +28,7 @@ APPROVALS_NAME = "approvals"
 WITNESS_NAME = "witness"
 PERF_NAME = "perf"
 ORACLE_NAME = "oracle"
+BASELINES_NAME = "baselines"   # #35: the copy of products/<p>/baselines/ (files and signed versions)
 # Files beside product.toml that the grade reads; the name is kept so path arithmetic still works.
 PRODUCT_FILES = ("product.toml", "policy.toml", "expected-tests.json", "expected-tests.previous.json",
                  "ram-budget.toml", "architecture.toml", "fuzz-regressions.json", "decoupling.toml",
@@ -40,7 +41,7 @@ SHA_KEYS = ("task_sha256", "product_toml_sha256", "policy_sha256", "expected_tes
             "order_sha256", "buckconfig_sha256", "toolchain_buck_sha256", "llvm_sha256",
             "sysroot_sha256", "buck2_sha256", "witness_sha256", "perf_sha256",
             "fuzz_regressions_sha256", "sim_spec_sha256", "sim_regressions_sha256", "sim_salt_id", "sim_seed_digest", "oracle_sha256", "oracle_policy_sha256", "oracle_normalise_sha256",
-            "oracle_excluded_sha256")
+            "oracle_excluded_sha256", "baselines_sha256")
 COMMIT_KEYS = ("gate_sha", "head", "base", "merge_base")
 INPUT_KEYS = frozenset(SHA_KEYS + COMMIT_KEYS + ("gate_clean", "product", "uncached", "tier"))
 # Absent on purpose in many grades: no approvals bundle, no previous expected-tests file, no witness, no perf bundle,
@@ -48,7 +49,7 @@ INPUT_KEYS = frozenset(SHA_KEYS + COMMIT_KEYS + ("gate_clean", "product", "uncac
 OPTIONAL_KEYS = frozenset({"approvals_sha256", "expected_tests_previous_sha256", "ram_budget_sha256", "witness_sha256",
                            "perf_sha256", "fuzz_regressions_sha256", "sim_spec_sha256", "sim_regressions_sha256",
                            "sim_salt_id", "sim_seed_digest", "oracle_sha256", "oracle_policy_sha256", "oracle_normalise_sha256",
-                           "oracle_excluded_sha256"})
+                           "oracle_excluded_sha256", "baselines_sha256"})
 
 
 # ---------------------------------------------------------------- snapshot (read once, use the copy)
@@ -150,6 +151,10 @@ def snapshot_inputs(args, work):
     hashes["oracle_policy_sha256"] = copies["oracle-policy.toml"]
     hashes["oracle_normalise_sha256"] = copies["oracle-normalise.toml"]
     hashes["oracle_excluded_sha256"] = copies["oracle-excluded.toml"]
+    # #35: the baselines and their signed versions, copied before any gate runs; `baselines.apply` reads only the copies.
+    baselines_copy = os.path.join(base, BASELINES_NAME)
+    hashes["baselines_sha256"] = baselines.snapshot(product_dir, baselines_copy)
+    args.baselines = baselines_copy if hashes["baselines_sha256"] is not None else None
     hashes["sim_salt_id"] = snapshot_sim_salt(getattr(args, "sim_salt", None),
                                               os.path.join(base, "product", "sim-salt.public"),
                                               os.path.join(base, SIM_SALT_NAME))
@@ -430,7 +435,26 @@ def check_verdict(data, signature_path, allowed_signers, expect, require_uncache
         problems.append("perf_sha256 is null (graded without --perf), expected %s" % wanted)
     elif wanted not in (None, NO_PERF) and inputs["perf_sha256"] != wanted:
         problems.append("perf_sha256 is %s, expected %s" % (inputs["perf_sha256"], wanted))
-    return problems
+    return problems + baselines_problems(inputs["baselines_sha256"], expect.get("baselines_sha"))
+
+
+def baselines_problems(bound, wanted):
+    """`--expect-baselines-sha` (#35): a sha256 accepts only a grade that bound that digest of the product's
+    `baselines/`; `none` only a grade of a product without one."""
+    if wanted is None or wanted == (bound or baselines.NO_BASELINES):
+        return []
+    return ["baselines_sha256 is %s, expected %s" % (bound or "null (no baselines/)", wanted)]
+
+
+def baselined_lines(data):
+    """`rigor verify` lines naming every gate that passed only through its product's baseline (#35): such a PASS
+    tolerates listed violations, so it never reads as a plain one."""
+    try:
+        gates = jsonio.strict_loads(data)["core"]["gates"]
+        return ["rigor verify: BASELINED %s" % entry["id"] for entry in gates
+                if entry["status"] == baselines.GATE_STATUS]
+    except (ValueError, KeyError, TypeError):
+        return []
 
 
 def verdict_tier(data):
@@ -460,11 +484,11 @@ def run_verify(args):
     expect = {"head": args.expect_head, "gate": args.expect_gate,
               "policy_sha": args.expect_policy_sha, "witness_sha": args.expect_witness_sha,
               "perf_sha": args.expect_perf_sha, "oracle_sha": args.expect_oracle_sha, "sim_salt_id": args.expect_sim_salt_id,
-              "sim_spec_sha": args.expect_sim_spec_sha}
+              "sim_spec_sha": args.expect_sim_spec_sha, "baselines_sha": args.expect_baselines_sha}
     problems = check_verdict(data, signature, args.allowed_signers, expect, args.require_uncached,
                              args.require_tier)
     print("rigor verify: tier %s" % verdict_tier(data))
-    for line in sim_lines(data):
+    for line in sim_lines(data) + baselined_lines(data):
         print(line)
     for problem in problems:
         print("rigor verify: REJECTED: %s" % problem)
@@ -497,6 +521,9 @@ def add_verify_parser(subparsers):
                              "grade without --perf; a verdict graded without --perf is rejected for a sha")
     parser.add_argument("--expect-sim-salt-id", help="sim_salt_id (sha256 of the salt) the simulation must have run with")
     parser.add_argument("--expect-sim-spec-sha", help="sim_spec_sha256 of the sim.toml the grade must have used")
+    parser.add_argument("--expect-baselines-sha",
+                        help="baselines_sha256 of the product's baselines/ it must have been graded with "
+                             "(`rigor baseline digest`), or `none` for a product without one")
     parser.add_argument("--require-uncached", action="store_true")
     parser.add_argument("--require-tier", choices=grade_tier.TIERS,
                         help="reject a verdict graded at another tier (a merge-tier PASS is not a nightly one)")

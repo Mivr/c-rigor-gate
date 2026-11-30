@@ -1,0 +1,3 @@
+# The violations of check `structure` this product is still allowed, with their measures (docs/baselines.md).
+# Written by `rigor baseline seed`. Removing an entry or lowering a measure needs nothing; adding or raising
+# one needs a version the human signed (an approval of kind `ratchet`, countersigned, #270).

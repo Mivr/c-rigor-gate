@@ -3,12 +3,14 @@
 Each gate writes `<gate id>.json` (see findings.GateResult). The verdict lists the gates in the
 order of the order file; a gate with no result file is NOT_RUN, which is a failure.
 `core` is deterministic and hashed (`core_sha256`); everything volatile is in `metadata`.
+A gate that passed only because its product's baseline lists what it found (#35, `baselines`) is BASELINED in
+`core`, not PASS; BASELINED counts as passed for `overall`.
 """
 
 import os
 import re
 
-from rigor_lib import jsonio, verdict_inputs
+from rigor_lib import baselines, jsonio, verdict_inputs
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_ERROR, SEVERITY_INFO, finding
 from rigor_lib.runner import EXIT_FAIL, EXIT_PASS
@@ -17,6 +19,8 @@ GATE_ID_PATTERN = re.compile(r"[a-z0-9][a-z0-9_.-]*")
 STATUS_PASS = "PASS"
 STATUS_FAIL = "FAIL"
 STATUS_NOT_RUN = "NOT_RUN"
+STATUS_BASELINED = baselines.GATE_STATUS
+PASSED = (STATUS_PASS, STATUS_BASELINED)
 _RESULT_KEYS = {"gate", "status", "findings", "metadata"}
 
 
@@ -79,7 +83,10 @@ def gate_entry(gate_id, document):
         return {"id": gate_id, "status": STATUS_NOT_RUN, "findings_count": 0,
                 "findings_sha256": _findings_digest([])}
     findings = document["findings"]
-    return {"id": gate_id, "status": document["status"], "findings_count": len(findings),
+    status = document["status"]
+    if status == STATUS_PASS and baselines.is_baselined(document):
+        status = STATUS_BASELINED
+    return {"id": gate_id, "status": status, "findings_count": len(findings),
             "findings_sha256": _findings_digest(findings)}
 
 
@@ -119,7 +126,7 @@ def unused_approval_findings(valid, documents):
 
 def build_core(order, documents):
     gates = [gate_entry(gate_id, documents[gate_id]) for gate_id in order]
-    passed = bool(gates) and all(entry["status"] == STATUS_PASS for entry in gates)
+    passed = bool(gates) and all(entry["status"] in PASSED for entry in gates)
     return {"overall": STATUS_PASS if passed else STATUS_FAIL, "gates": gates}
 
 

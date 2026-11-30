@@ -188,6 +188,12 @@ once, at the strictest level of the modules whose units contain it (a function i
 Metadata: modules with level and function count, the number of call edges, **every indirect call site** per
 function (`file:line pointer` or `file:line callback:<callee>`), and the address-taken functions.
 
+In `rigor grade` the size limits (`function-length`, `statement-count`, `parameter-count`, `nesting-depth`,
+`cyclomatic-complexity` keyed by module and function, `file-length` and `line-length` by module and file) can be
+baselined per product in `products/<p>/baselines/structure.toml` with their measured `value`: a finding listed in a
+human-signed version, and no larger than its recorded value, becomes info `baselined`; a fixed one is `stale-baseline`;
+the list and the values only shrink ([baselines.md](baselines.md), #35). `recursion` and the other rules cannot.
+
 ## 3. Hiding recursion or size: every case is red or impossible
 | Trick | Why it does not work | Where tested |
 |---|---|---|

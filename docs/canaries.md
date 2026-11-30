@@ -528,3 +528,17 @@ named `fix_ref`, and a fix in another repository.
 
 Before #34 the first two graded PASS: the fuzz and sim gates read only the declared profile. The 16 canaries whose tree
 does not compile list `applicability` among their NOT_RUN gates (it needs the structure facts).
+
+## Canaries added by #35 (shrink-only baselines)
+All four are the `structure-length` shape (a 90-line function in the L2 module `//util:util`: `function-length` and
+`statement-count`) with `baselines/structure.toml` beside `product.toml` ([baselines.md](baselines.md)). Canaries carry
+no human key and the real `gate/human_signers` is empty, so no canary has a signed version: the signed green path (a
+signed seed passes, shrinking needs nothing, growth needs a new signed version) is proven by `gate/tests/test_baselines.py`
+with throwaway keys.
+
+| canary | what the head or the baseline does | fails | NOT_RUN |
+|---|---|---|---|
+| `baseline-new-violation` | adds `util_long` and `util_other`; the file has no entry | `structure`: function-length, statement-count | none |
+| `baseline-unsigned` | adds `util_long`; the file lists it (measures 200) and stores its version, which nobody signed | `structure`: baseline-unsigned, function-length, statement-count | none |
+| `baseline-measure-grew` | adds `util_long`; the file records it at 81 (`contains` `"baseline_measure":81`) | `structure`: baseline-unsigned, function-length, statement-count | none |
+| `baseline-stale` | no edit; the file lists `util_long`, which the tree does not have | `structure`: stale-baseline | none |

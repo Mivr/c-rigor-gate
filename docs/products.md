@@ -2,7 +2,8 @@
 
 Each product has a gate-owned directory `products/<name>/` (`product.toml`, `policy.toml`, `expected-tests.json`,
 `tasks/`; optional `architecture.toml`, [layering.md](layering.md), and `decoupling.toml` with its
-`decoupling-baseline.toml`, [decoupling.md](decoupling.md)). Products never edit it; see [grade.md](grade.md) and [product-checks.md](product-checks.md).
+`decoupling-baseline.toml`, [decoupling.md](decoupling.md), and `baselines/<check>.toml`, the shrink-only baseline of a
+check, [baselines.md](baselines.md)). Products never edit it; see [grade.md](grade.md) and [product-checks.md](product-checks.md).
 
 | Product | Repo | Layout `include` | Notes |
 |---|---|---|---|
