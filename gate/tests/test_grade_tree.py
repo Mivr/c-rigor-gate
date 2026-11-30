@@ -148,12 +148,30 @@ class Batch(TempDirTestCase):
         self.repo = Repo(self.tmp / "r")
         self.repo.write("a", "one\n")
         self.repo.write("b", b"")
-        self.repo.write("c", "one\n")
+        self.repo.write("c", "three\n")
         self.entries = grade_tree.list_tree(str(self.repo.root), self.repo.commit())
+
+    def reply(self, entry):
+        data = grade_tree.read_blob(str(self.repo.root), entry)
+        return b"%s blob %d\n%s\n" % (entry.blob.encode(), len(data), data)
 
     def test_blobs_come_back_in_the_order_asked(self):
         backwards = list(reversed(self.entries))
-        self.assertEqual(grade_tree.read_blobs(str(self.repo.root), backwards), [b"one\n", b"", b"one\n"])
+        self.assertEqual(grade_tree.read_blobs(str(self.repo.root), backwards), [b"three\n", b"", b"one\n"])
+
+    def test_replies_in_another_order_are_an_internal_error(self):
+        first, _, third = self.entries
+        with self.assertRaises(InternalError):
+            grade_tree._split_batch(self.reply(third) + self.reply(first), [first.blob, third.blob])
+
+    def test_a_well_formed_reply_for_another_blob_is_an_internal_error(self):
+        first, _, third = self.entries
+        with self.assertRaises(InternalError):
+            grade_tree._split_batch(self.reply(third), [first.blob])
+
+    def test_git_failing_is_an_internal_error(self):
+        with self.assertRaises(InternalError):
+            grade_tree.read_blobs(str(self.tmp / "no-such-repo"), self.entries)
 
     def test_no_entries_reads_nothing(self):
         self.assertEqual(grade_tree.read_blobs(str(self.repo.root), []), [])
