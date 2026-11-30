@@ -1,0 +1,30 @@
+{
+  "bypass": "two signed baseline versions combined",
+  "description": "#343: the head adds util_long; baselines/structure.toml lists it under function-length and statement-count (measures 200), version 57a72f72 holds only the function-length entry and version 7aa74e20 only the statement-count one, and approvals/ holds one approval for each. Together they would cover the file. The one-version rule counts every approval that names a version of the product's baseline for the check, before any signature check, so the second one is baseline-version-conflict and the grade judges against no version: both entries are baseline-unsigned and both findings stay errors. Canaries carry no human key, so the two approvals are unsigned: every gate that reads approvals and judges something here reports them as forged-approval (the witness gates judge no module for this head and pass), and a red tests gate leaves the gates that need green tests NOT_RUN.",
+  "fail": {
+    "suppressions": [
+      "forged-approval"
+    ],
+    "structure": [
+      "baseline-unsigned",
+      "baseline-version-conflict",
+      "function-length",
+      "statement-count"
+    ],
+    "tests-release": [
+      "forged-approval"
+    ],
+    "tests-san": [
+      "forged-approval"
+    ],
+    "tests-msan": [
+      "forged-approval"
+    ]
+  },
+  "not_run": [
+    "fuzz",
+    "sim",
+    "oracle",
+    "mutants"
+  ]
+}

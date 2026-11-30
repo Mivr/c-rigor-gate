@@ -24,6 +24,8 @@ every process including detached Buck2 daemons, peak summed RSS, peak scratch di
 | after: `--jobs 4`, longest-first, uncached lane at t=0, trees removed when judged | 378 s | 96 s | 1536 MiB | 110 MiB | 0 live misses |
 | after: `--jobs 8` (new default) | 301 s | 102 s | 2916 MiB | 220 MiB | 0 live misses |
 | after: `--jobs 12` | 310 s | 131 s | 4257 MiB | 329 MiB | 0 live misses |
+| 2026-11-30, 210 canaries, farm `--jobs 8` | about 1,270 s | | | | the farm table of each PR |
+| 2026-11-30, 210 canaries, farm `--jobs 32` (#350) | measured on the PR's own farm run | | | | |
 
 Per canary (before, `--jobs 4`, farm busy): the 41 cached canaries took 15 to 44 s each, `control` 21 s, `weak-test [uncached]` 265 s.
 Alone on the same farm a cached canary takes about 8 s (`inline-asm`: 8 s wall, 3.6 s local CPU), so the 15 to 44 s
@@ -88,6 +90,7 @@ The pack also fails if some gate in `gate/order.txt` is not the expected failing
 | `edit.sh` | bash, run inside the product repo on top of the base commit; whatever it changes is the head commit |
 | `history.sh` | instead of `edit.sh`, for git tricks (graft, replace, unresolvable refs): full control of the repo, env `BASE`, `CANARY_DIR`, `CANARY_SCRATCH`; its last line prints `<base> <head>`. It must check that the trick is armed (see `git-graft`) |
 | `product/` | optional full product tree; default is the shared `canaries/_base/product` |
+| `approvals/` | optional; the canary is graded with `--approvals` on it (#343). Canaries carry no key, so nothing in it is validly signed |
 
 The product repository and its history are generated at run time under `$TMPDIR` and never committed
 (no nested repos). `canaries/_base/` holds the shared tree and defaults; copy its four gate files into a new
@@ -567,3 +570,14 @@ new failure reason.
 | `level-key-integer` | no edit; the table of `//core:core` carries `level = 1` | `applicability`: level-key-obsolete; `symbols`: policy-level-key (both pin the value `1`) | none |
 | `former-l2-survivor` | adds `util_twice` to `//util:util`, the base product's former L2 module, and no test calls it; before #31 its survivors were info and the grade passed | `mutants`: survived-mutant | none |
 | `no-level-green` (control) | adds `//calc:calc`: a 15-line function with 4 parameters and nesting 3, an exports list, an own-package test that kills all 20 mutants, and no `level` key anywhere (`contains` pins calc's verdict summary) | none: PASS | none |
+
+## Canary added by #343 (one signed baseline version per product and check)
+The `baseline-unsigned` shape, with two stored versions (one holds the `function-length` entry, the other the
+`statement-count` one) and an `approvals/` directory with one approval naming each. The runner grades a canary that
+has its own `approvals/` with `--approvals` (`runner.approvals_dir`). Canaries carry no key, so the approvals are
+unsigned and every gate that reads approvals reports them as `forged-approval`; the one-version rule counts them
+anyway, before any signature check.
+
+| canary | what the head or the baseline does | fails | NOT_RUN |
+|---|---|---|---|
+| `baseline-two-versions` | adds `util_long`; the file lists both entries, two versions each hold one, an approval names each | `structure`: baseline-unsigned, baseline-version-conflict, function-length, statement-count; `suppressions`, `tests-release`, `tests-san`, `tests-msan`: forged-approval | fuzz, sim, oracle, mutants |

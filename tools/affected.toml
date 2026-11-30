@@ -365,7 +365,7 @@ glob = "tools/hist_canary.py"
 selftests = ["canaries"]
 [[rule]]
 glob = "tools/validate.sh"
-selftests = []
+selftests = ["canaries", "tripwires"]
 # tools/job is the orchestrator's lane launcher (T042).
 [[rule]]
 glob = "tools/job*"
