@@ -142,7 +142,8 @@ action must be keyed on exactly the modules they import, and fail if they import
   inputs instead of paths derived from `__file__`.
 - `tools/pydeps.py --check` (a unit test) parses every module with `ast` and requires the declared deps to equal the
   imports. Importing through `importlib` is refused in judge closures.
-- `rigor_judge` puts the transitive closure in a `symlinked_dir` and runs `python3 -I -S -B <dir>/rigor judge …`.
+- `rigor_judge` puts the transitive closure in a `copied_dir` (a symlink tree would break `realpath(__file__)` in
+  `gate/rigor` and `approvals.py`) and runs `python3 -I -S -B <dir>/rigor judge …`.
 - The execution platform has `local_enabled = False` (toolchains/platforms.bzl). A worker sees only the declared
   inputs, so an undeclared import is an `ImportError`. It fails closed and is never a stale hit.
 
