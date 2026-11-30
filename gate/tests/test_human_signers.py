@@ -280,11 +280,11 @@ class CountersignCommandTests(HumanCase):
 
 
 class ShippedFileTests(HumanCase):
-    def test_it_is_the_default_and_lists_no_principal_yet(self):
+    def test_it_is_the_default_and_lists_only_the_interim_principal(self):
         self.assertEqual(Path(approvals.DEFAULT_HUMAN_SIGNERS), SHIPPED_HUMANS)
         lines = [line for line in SHIPPED_HUMANS.read_text(encoding="utf-8").splitlines()
                  if line.strip() and not line.lstrip().startswith("#")]
-        self.assertEqual(lines, [])
+        self.assertEqual([line.split()[0] for line in lines], ["interim-claude"])
         approvals.load_human_signers(str(SHIPPED_HUMANS), str(SHIPPED_ALLOWED))
 
     def test_until_the_owner_adds_a_key_every_loosening_approval_fails_closed(self):

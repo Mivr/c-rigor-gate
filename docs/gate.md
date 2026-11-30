@@ -189,8 +189,8 @@ The file has the `allowed_signers` format, one human per line, `<principal> name
 `gate/human_signers`; `rigor grade` has no such flag and always reads the gate's own file: it copies it to
 `<work>/inputs/human_signers` before any gate runs, like `allowed_signers` (T071, docs/grade.md), and every step that
 loads approvals reads only the copy. `gate_sha` and `gate_clean` bind its content; the verdict has no key of its own
-for it. The shipped file lists **no principal yet**, so until the owner adds his key every approval that
-loosens a check fails closed. A standalone gate reads the file only when the approvals directory is non-empty
+for it. The shipped file lists one **interim** principal, `interim-claude`: a key the owner authorised the lead Claude session
+to hold (2026-11-30) until he reviews its signatures and replaces it with his own. Its private half is never in the repository. A standalone gate reads the file only when the approvals directory is non-empty
 (`rigor grade` always copies it); it is exit 2 if it is missing, if a line has another form or another namespace, or if one of its keys is also in `allowed_signers` (a human
 key is distinct from every agent identity).
 
