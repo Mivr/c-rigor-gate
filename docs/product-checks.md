@@ -513,7 +513,7 @@ and `.h` file of the repository.
 **Directives after Unicode white space (#334).** The reading of the `-E` text above is not enough. A directive whose start
 holds a Unicode space or a universal character name is honoured by the compile and not by `clang -E`, so the text the fact
 scanner reads is not what was compiled. Measured with clang 19, 21 and 22, `-std=c17`, `-E -P` against `-fsyntax-only`,
-for a no-break space, an ideographic space, `\u00A0`, `\U000000A0`, `\N{NO-BREAK SPACE}` and `\u{a0}`:
+for a no-break space, an ideographic space, U+180E, `\u00A0`, `\U000000A0`, `\N{NO-BREAK SPACE}` and `\u{a0}`:
 
 | Where (`␣`) | `clang -E` | the compile |
 |---|---|---|
@@ -530,10 +530,11 @@ vertical tab and `%:` are read alike by both. The sealed `-Wunicode-whitespace` 
 `#pragma clang diagnostic ignored` turns them off (reported only as `pragma`), so they are not all that stands there.
 The rule `unicode-directive` of `cscan.SOURCE_RULES` refuses a logical line that is a directive (`#` or `%:`, after
 optional white space) whose start, up to the end of its name and the white space after it, holds anything but an ASCII
-space, tab, form feed or vertical tab: a Unicode space as `cscan.SPACE` reads it, a universal character name in any
-spelling, a NUL byte. It reads the real text with the one lexer (`cscan.logical_lines`: trigraphs, splices, comments),
-so it reaches every file the release compile read, every declared file and the headers of a header-only module, as
-`line-marker` does ("Every build mode" above), and a directive in a skipped `#if 0` group is refused too (fail closed).
+space, tab, form feed or vertical tab: a Unicode space as `cscan.SPACE` reads it (Python's `\s`, and U+180E, which clang
+still skips), a universal character name in any spelling, a NUL byte. It reads the real text with the one lexer
+(`cscan.logical_lines`: trigraphs, splices, comments), so it reaches every file the release compile read, every declared
+file and the headers of a header-only module, as `line-marker` does ("Every build mode" above), and a directive in a
+skipped `#if 0` group is refused too (fail closed).
 A refusal is `<file>:<line>: a directive after Unicode white space or a universal character name ...; the scan refuses it
 (unicode-directive)`, or `refused-source` with `check` `unicode-directive`. Cost: one more regular expression per logical
 line. Canaries: `unicode-directive-mode-header` (red: `structure`; the sealed flag is the second defence, so the msan

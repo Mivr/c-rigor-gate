@@ -19,7 +19,8 @@ from tests.test_mode_headers import GATE_MARKER
 
 RULE = "unicode-directive"
 FOREIGN = (("a no-break space", " "), ("an ideographic space", "　"), ("\\u00A0", "\\u00A0"),
-           ("\\U000000A0", "\\U000000A0"), ("\\N{NO-BREAK SPACE}", "\\N{NO-BREAK SPACE}"), ("\\u{a0}", "\\u{a0}"))
+           ("\\U000000A0", "\\U000000A0"), ("\\N{NO-BREAK SPACE}", "\\N{NO-BREAK SPACE}"), ("\\u{a0}", "\\u{a0}"),
+           ("a Mongolian vowel separator", "\u180e"))
 INCLUDE_SPELLINGS = (FOREIGN[0], FOREIGN[2], FOREIGN[4])
 PLAIN = (("a tab", "\t"), ("a form feed", "\f"), ("a vertical tab", "\v"))
 PLACES = ("before the #", "after the #", "after the name")

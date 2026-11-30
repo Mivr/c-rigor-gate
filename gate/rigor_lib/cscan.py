@@ -284,8 +284,10 @@ def _logical_chars(text):
 
 # Horizontal white space as clang lexes it: also a NUL byte and the Unicode spaces it treats as white space, written or as a
 # universal character name (each with a warning only, #327). Wider than clang is safe here: a marker is refused, a header
-# name or a raw line opens no comment, and a guard spelled with any universal character name is no guard.
-_BLANK = r"(?:[^\S\n]|\x00|\\(?:u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|[uN]\{[^}\n]*\}))"
+# name or a raw line opens no comment, and a guard spelled with any universal character name is no guard. Python's `\s`
+# lacks U+180E (not white space since Unicode 6.3), which clang 19 to 22 still skip (#334).
+_ONE_BLANK = r"[^\S\n]|[\x00\u180e]"
+_BLANK = r"(?:" + _ONE_BLANK + r"|\\(?:u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|[uN]\{[^}\n]*\}))"
 SPACE = _BLANK + "*"
 _BLANKS = re.compile(_BLANK + "+")
 
@@ -311,7 +313,7 @@ _DEFINITION = re.compile(_DIRECTIVE_START + r"(define|undef)\b%s([A-Za-z_][A-Za-
 _PRAGMA = re.compile(_DIRECTIVE_START + r"pragma\b(.*)$")
 
 
-_BLANK_CHAR = re.compile(r"[^\S\n]|\x00")
+_BLANK_CHAR = re.compile(_ONE_BLANK)
 _WORD_CHAR = re.compile(r"\w")
 
 
