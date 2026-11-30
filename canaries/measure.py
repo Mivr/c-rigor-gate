@@ -10,9 +10,11 @@ total RSS (MiB) and peak scratch disk (MiB, apparent size of regular files). Wor
 it comes from tools/lanes/buck2_stats.py over the kept trees.
 
 --breakdown (#356) also prints, per grade of each canary (`<id>/grade`, `<id>/control`): its wall, `prepare` (from
-the start of `rigor grade` to its first `buck2` command), every `buck2` client command with its wall, `judges` (the
-rest of the wall, outside any `buck2` command) and the number of Buck2 daemons it started. It samples every 0.05 s
-unless --sample says otherwise; a command shorter than the period can be missed and ends are known to one period.
+the start of `rigor grade` to its first `buck2` command), every `buck2` command that `rigor grade` started, with its
+wall, `judges` (the rest of the wall, outside any `buck2` command) and the number of Buck2 daemons (distinct
+`--daemon-id`) in its trees. Buck2's own helpers (`debug persist-event-logs`, forkservers) are not commands. It
+samples every 0.05 s unless --sample says otherwise; a command shorter than the period can be missed, and every end
+is known to one period.
 """
 
 import argparse
@@ -167,21 +169,30 @@ def grade_of(seen, roots):
     return None
 
 
+def daemon_id(argv):
+    flag = "--daemon-id"
+    return argv[argv.index(flag) + 1] if flag in argv[:-1] else " ".join(argv)
+
+
 class Grade:
     def __init__(self):
-        self.rigor, self.clients, self.daemons = None, [], []
+        self.rigor, self.clients, self.daemons = None, [], set()
 
     def add(self, kind, span):
         if kind == "rigor":
-            self.rigor = span
+            self.rigor = span if self.rigor is None or span.start < self.rigor.start else self.rigor
         elif kind == "daemon":
-            self.daemons.append(span)
+            self.daemons.add(daemon_id(span.seen.argv))
         else:
             self.clients.append(span)
 
     def commands(self):
-        parents = {span.seen.pid for span in self.clients}
-        return sorted((span for span in self.clients if span.seen.ppid not in parents), key=lambda span: span.start)
+        if self.rigor is not None:
+            ran = [span for span in self.clients if span.seen.ppid == self.rigor.seen.pid]
+        else:
+            parents = {span.seen.pid for span in self.clients}
+            ran = [span for span in self.clients if span.seen.ppid not in parents]
+        return sorted(ran, key=lambda span: span.start)
 
 
 def group(spans, roots):
@@ -231,8 +242,10 @@ def print_breakdown(trace):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--sample", type=float, default=None, help="seconds between samples (0.5; 0.05 with --breakdown)")
-    parser.add_argument("--breakdown", action="store_true", help="per grade: prepare, each buck2 command, judges, daemons")
+    parser.add_argument("--sample", type=float, default=None,
+                        help="seconds between samples (0.5; 0.05 with --breakdown)")
+    parser.add_argument("--breakdown", action="store_true",
+                        help="per grade: prepare, each buck2 command, judges, daemons")
     parser.add_argument("--keep", action="store_true", help="leave the scratch directory (for buck2_stats)")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
