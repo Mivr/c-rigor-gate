@@ -40,6 +40,7 @@ A gate that fails by findings does not stop the others (except as noted for `bui
 | `perf` | the cost counts of the perf targets of the policy and of the perf bundle, judged against their complexity classes (T090, `docs/perf.md` "Judging"). Findings `perf-class-exceeded`, `perf-counter-unavailable`, `perf-record-bad`, `perf-build-failed`; a product without perf targets passes with info `no-perf-targets`, role `test-author` with `not-applicable`. NOT_RUN unless `assemble`, `buckfiles`, `build` and both `tests-*` passed. It writes `gate-perf/` into the tree, builds the `<name>_perf` targets in the release platform and removes the package again. |
 | `mutants` | mutation testing of every product module the policy puts at L2 or above (below). NOT_RUN unless `assemble`, `buckfiles`, `build` and both `tests-*` passed. In role `test-author`: PASS with info `not-applicable` (mutating stubs only gives `baseline-red`). |
 | `witness-tests`, `mutants-witness` | the witness gates (T039; `docs/witness.md`, P002), below. |
+| baselines | not a gate: every gate's result passes through `baselines.apply` (#35, [baselines.md](baselines.md)). For a gate with `products/<p>/baselines/<gate>.toml`, a listed error finding whose entry a human-signed version covers (an approval of kind `ratchet`, countersigned, #270) and whose measure did not grow becomes the info `baselined`; every other one stays an error; a listed entry that is gone is `stale-baseline`, and one no signed version covers is `baseline-unsigned`. A PASS gate with a `baselined` finding is BASELINED in `core`. |
 | verdict | `rigor verdict` over `gate/order.txt`, plus `inputs`; with `--sign-key` (and a clean gate), `ssh-keygen -Y sign -n c-rigor-gate-verdict` writes `verdict.json.sig`. |
 
 ## Fuzz in the pipeline (T129, P003 §7.2, G23)
@@ -459,7 +460,9 @@ Buck2 is the gate's pinned wrapper (`tree/gate/tools/buck2` checks the binary's 
 product's `tools/` is never consulted.
 
 ## Verdict determinism and bound inputs (T021)
-`core` holds the gate statuses (id, status, findings count, findings hash), `uncached`, and `inputs`.
+`core` holds the gate statuses (id, status, findings count, findings hash), `uncached`, and `inputs`. A status is
+`PASS`, `FAIL`, `NOT_RUN` or `BASELINED` (a PASS that holds a `baselined` finding, #35); `overall` is PASS when every
+gate is PASS or BASELINED.
 Anything volatile (paths, seconds, action counts, stderr) is in `metadata`. Two runs of the same inputs give
 the same `core_sha256`, whether the build was cold or fully cached; changing any single input below changes it.
 
@@ -481,6 +484,7 @@ the same `core_sha256`, whether the build was cold or fully cached; changing any
 | `sim_salt_id`, `sim_seed_digest` | sha256 of the salt of the simulation seeds (never the salt) and the digest of the seed hashes of every `c_sim` target (`rigor sim`); `null` without a salt or a simulation run |
 | `oracle_sha256` | digest of the oracle bundle (the witness scheme: `oracle.toml` and every `files/` entry by sha256); `null` without `--oracle`. `rigor verify --expect-oracle-sha` |
 | `oracle_policy_sha256`, `oracle_normalise_sha256`, `oracle_excluded_sha256` | sha256 of `oracle-policy.toml`, `oracle-normalise.toml` and `oracle-excluded.toml` beside `policy.toml`; `null` if absent |
+| `baselines_sha256` | digest of the copies of `baselines/` beside `product.toml`: every `<check>.toml` and every signed-version file `<check>.versions/<sha256>.toml` (#35, [baselines.md](baselines.md)); `null` without `baselines/`. The approvals that sign the versions are bound by `approvals_sha256`. `rigor verify --expect-baselines-sha` (`rigor baseline digest`) |
 | `uncached` | the `--uncached` flag (also kept as `core.uncached`) |
 | `tier` | `merge` or `nightly` (`--tier`, T137); a verdict of one tier never has the `core_sha256` of the other |
 
@@ -520,7 +524,8 @@ and the gates among them `gate/human_signers` (or `--human-signers`).
 gate/rigor verify --verdict verdict.json --allowed-signers SIGNERS \
     --expect-head <40-hex head> --expect-gate <40-hex gate commit> --expect-policy-sha <sha256 of policy.toml> \
     [--require-uncached] [--require-tier merge|nightly] [--signature verdict.json.sig] \
-    [--expect-sim-salt-id <sha256 of the salt>] [--expect-sim-spec-sha <sha256 of sim.toml>] [--expect-oracle-sha <oracle_sha256>]
+    [--expect-sim-salt-id <sha256 of the salt>] [--expect-sim-spec-sha <sha256 of sim.toml>] [--expect-oracle-sha <oracle_sha256>] \
+    [--expect-baselines-sha <rigor baseline digest output, or none>]
 ```
 Exit 0 only for a trustworthy PASS; exit 1 prints every reason it was rejected (`REJECTED: ...`); exit 2 is an
 internal error (unreadable file, no `ssh-keygen`). It checks, in order: the SSH signature over the exact file bytes
@@ -528,7 +533,8 @@ internal error (unreadable file, no `ssh-keygen`). It checks, in order: the SSH 
 `gate/allowed_signers` does not), then `core_sha256` recomputed from `core`, `overall == PASS`, every required input
 present and well formed, `gate_clean == true`, `core.uncached == inputs.uncached`, and the `--expect-*` values.
 `--require-tier TIER` rejects a verdict graded at another tier (`tier is merge, expected nightly`); the tier of the verdict is
-printed on every run (`rigor verify: tier merge`), also when it is rejected.
+printed on every run (`rigor verify: tier merge`), also when it is rejected. Every gate whose status is BASELINED is
+printed as `rigor verify: BASELINED <gate>` (#35): such a PASS tolerates the violations its product's baseline lists.
 `--expect-policy-sha` is the sha256 of the policy file the merge bot trusts (`sha256sum products/<p>/policy.toml`).
 Trust is keyed on `core_sha256` only together with these expectations.
 

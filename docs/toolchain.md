@@ -40,7 +40,8 @@ cannot just be trusted from it. Design:
   link actions of the builds that follow consume the digest that was verified. Warm cost: about 8 s.
 - Any difference (flipped byte, mode, extra or missing file or directory, retargeted link, special file) fails the
   verify action, and the grade reports it as the `toolchain` gate's FAIL `toolchain-mismatch` (manifest, first
-  differing path, step, buck2 and verifier exit codes), never as the product's `build-failed`: every gate that
+  differing path, step, buck2 and verifier exit codes; the manifest is the one of the `Action failed:` line that reports the
+  first difference, never a target buck2 only names as still running), never as the product's `build-failed`: every gate that
   compiles is NOT_RUN, the verdict is FAIL, exit 1. It never falls back to a re-fetch. The verify action being
   answered from a cache is also refused (`log what-ran`). A cached grade verifies nothing (`toolchain` PASS with
   info `toolchain-not-verified`).

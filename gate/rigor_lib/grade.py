@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-from rigor_lib import approvals, grade_context, grade_pipeline, grade_policy, grade_tier, jsonio, product_layout, runner, verdict
+from rigor_lib import approvals, baselines, grade_context, grade_pipeline, grade_policy, grade_tier, jsonio, product_layout, runner, verdict
 from rigor_lib import verdict_inputs
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
@@ -27,7 +27,8 @@ def run_gates(g):
             continue   # `--only`: not part of this grade (nor of its order)
         started = time.monotonic()
         try:
-            result = step(g)
+            # #35: every gate's result passes through the one baseline step; no gate reads a baseline itself.
+            result = baselines.apply(g, step(g))
         except Exception as exc:  # fail closed: record the gate as failed and stop
             result = GateResult(gate_id, [finding("internal-error")],
                                 {"error": "%s: %s" % (type(exc).__name__, exc)})
