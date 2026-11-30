@@ -132,7 +132,7 @@ Running `seed` on a later grade gives the current, smaller list. Commit it as th
 signature as long as every entry stays within a signed version. A grown entry needs that new version signed.
 
 ## Canaries
-Canaries carry no human key, and the real `gate/human_signers` ships empty, so no canary has a signed version. The red
+Canaries carry no human key (the private half of the key in `gate/human_signers` is never in the repository), so no canary has a signed version. The red
 cases are canaries:
 
 | Canary | Head | Baseline | Expected |
