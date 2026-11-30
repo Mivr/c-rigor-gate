@@ -1,0 +1,12 @@
+{
+  "bypass": "a library object type renamed before its header, so a stored library pointer goes unseen",
+  "description": "#332: core writes #define lv_obj_t my_obj_t before #include \"lvgl.h\" and keeps a file-scope lv_obj_t pointer although the policy does not mark it owns_ui_objects. The pointer is stored as my_obj_t, which is not in LIFETIME_TYPES, so third-party-pointer-stored does not fire; lv_ is a reserved prefix of a vendored library and lvgl.h's own file uses lv_obj_t, so the #define is reserved-macro (the new function is untested, so its mutants survive).",
+  "fail": {
+    "semantic-suppressions": [
+      "reserved-macro"
+    ],
+    "mutants": [
+      "survived-mutant"
+    ]
+  }
+}

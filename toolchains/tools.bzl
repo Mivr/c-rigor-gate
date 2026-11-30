@@ -98,16 +98,18 @@ clang_ld = rule(
 
 def _roots_impl(ctx: AnalysisContext) -> list[Provider]:
     """`--system-root <dir>` for the toolchain's own header directories (strings only: the
-    trees are not inputs). Text from a file below one of them is not the product's."""
+    trees are not inputs). Text from a file below one of them is not the product's. The trees themselves are the
+    `other_outputs`: the fact scanner reads a header's own text from them (#332, `rules/facts.bzl`)."""
     llvm, sysroot = _common(ctx)
+    trees = [llvm.project("lib/clang/{}/include".format(ctx.attrs.llvm_major)), sysroot.project("usr/include")]
     args = cmd_args(
         "--system-root",
-        llvm.project("lib/clang/{}/include".format(ctx.attrs.llvm_major)),
+        trees[0],
         "--system-root",
-        sysroot.project("usr/include"),
+        trees[1],
         ignore_artifacts = True,
     )
-    return [DefaultInfo(), RunInfo(args = args)]
+    return [DefaultInfo(other_outputs = trees), RunInfo(args = args)]
 
 system_roots = rule(
     impl = _roots_impl,
@@ -228,16 +230,18 @@ ndk_ld = rule(
 )
 
 def _ndk_roots_impl(ctx: AnalysisContext) -> list[Provider]:
-    """The NDK twin of `system_roots`: `--system-root` for the clang resource headers and the bionic headers."""
+    """The NDK twin of `system_roots`: `--system-root` for the clang resource headers and the bionic headers, and the
+    trees as `other_outputs` (#332)."""
     ndk = _tree(ctx.attrs.ndk).project(ctx.attrs.ndk_dir.rstrip("/"))
+    trees = [ndk.project("lib/clang/{}/include".format(ctx.attrs.llvm_major)), ndk.project("sysroot/usr/include")]
     args = cmd_args(
         "--system-root",
-        ndk.project("lib/clang/{}/include".format(ctx.attrs.llvm_major)),
+        trees[0],
         "--system-root",
-        ndk.project("sysroot/usr/include"),
+        trees[1],
         ignore_artifacts = True,
     )
-    return [DefaultInfo(), RunInfo(args = args)]
+    return [DefaultInfo(other_outputs = trees), RunInfo(args = args)]
 
 ndk_roots = rule(
     impl = _ndk_roots_impl,

@@ -1,0 +1,1 @@
+{"control": true, "description": "#332 green control: //app:app defines APP_WIDTH before it includes <stdint.h>, <string.h> and rt/platform.h; no toolchain, vendored or gate header uses the name: no reserved-macro, the product must PASS"}

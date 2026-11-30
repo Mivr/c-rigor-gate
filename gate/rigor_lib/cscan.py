@@ -1,7 +1,7 @@
 """Fact scanner. Runs inside a Buck2 action on RE (`rules/facts.bzl`), Python 3.8+ stdlib only.
 
     python3 -I -B cscan.py --label L --kind K [--dep D]... [--system-lib L]... --nm NM [--system-root R]... [--vendor-marker M]...
-                           [--gate-marker M]... [--gate-header H]... --gate-cell CELL
+                           [--gate-marker M]... [--gate-header H]... [--reserved-prefixes F] --gate-cell CELL
                            [--unit NAME PREPROCESSED OBJECT]... --out FILE
 
 It reports facts, never verdicts (the decision is `rigor facts`):
@@ -33,7 +33,11 @@ them only by naming it, and can change them only through macros, so (T014):
   * and (#325) a `#define`/`#undef` of a name the unit's toolchain text declares (`FileScopeNames`: a typedef, a
     function, an object, an enumerator), or of a name the text of a gate header the unit read uses (`header_names`,
     read from the `--gate-header` file; after the header only what it still changes, `header_late_names`):
-    `#define uint16_t uint8_t`, `#define memcpy my_copy`, `#define size_t uintptr_t` before `rt/platform.h`.
+    `#define uint16_t uint8_t`, `#define memcpy my_copy`, `#define size_t uintptr_t` before `rt/platform.h`;
+  * and (#332) a `#define`/`#undef` of a name with a reserved prefix of a gate-owned third-party library
+    (`--reserved-prefixes`, `third_party/RESERVED_PREFIXES`, and its upper-case spelling), and a `#define` still defined
+    when a toolchain or vendored header is entered whose source text uses its name (`EnteredHeaders`, read from the
+    files the action has as inputs): defined before the include, it renamed that text, so the names above miss it.
 """
 
 import argparse
@@ -563,6 +567,42 @@ def gate_names(paths):
 def gate_late_names(paths):
     """{guard: the names `header_late_names` reads from the gate headers it guards} of the header files `paths`."""
     return per_guard(paths, header_late_names)
+
+
+_PREFIX_LINE = re.compile(r"[A-Za-z][A-Za-z0-9_]*_")
+
+
+def read_prefixes(path):
+    """The reserved prefixes of the gate-owned third-party libraries (#332): `third_party/RESERVED_PREFIXES`, one per line,
+    the file `rules/facts.bzl` hands the scanner (no copy is kept here), and the upper-case spelling of each, which their
+    headers use for macros (`MBEDTLS_`, `PSA_`). A line of another shape is an error."""
+    with open(path, "rb") as handle:
+        lines = handle.read().decode("utf-8", "replace").splitlines()
+    bad = [line for line in lines if not _PREFIX_LINE.fullmatch(line)]
+    if bad:
+        raise SystemExit("cscan: %s: not a reserved prefix: %r" % (path, bad[0]))
+    return tuple(sorted(set(lines) | {line.upper() for line in lines}))
+
+
+class EnteredHeaders:
+    """What the source text of each toolchain or vendored header uses (#332, `header_names`), read from the file the line
+    marker names. `rules/facts.bzl` makes the toolchain's include trees and the header trees of the target's deps inputs
+    of the action, so it is the file the compile read, before any product macro renamed it. Each file is read once, and
+    only when a product macro is defined as it is entered. A file that cannot be read is an error, never a header that
+    uses no name."""
+
+    def __init__(self):
+        self.read = {}
+
+    def names(self, path):
+        if path not in self.read:
+            try:
+                with open(path, "rb") as handle:
+                    self.read[path] = header_names(handle.read().decode("utf-8", "replace"))
+            except (OSError, LexError) as error:
+                raise SystemExit("cscan: header %s, entered while a product macro is defined, cannot be read (#332): %s"
+                                 % (path, error)) from error
+        return self.read[path]
 
 
 def watched(name):
@@ -1328,7 +1368,7 @@ def split_top(texts, separator):
 
 class Collector:
     def __init__(self, system_roots, vendor_markers=(), gate_markers=(), output_root=None, gate_guards=None,
-                 gate_names=None, gate_late=None):
+                 gate_names=None, gate_late=None, prefixes=(), headers=None):
         self.roots = [os.path.normpath(root) + "/" for root in system_roots]
         # The action's real output root (#317): the only place a gate-owned file can be (`OutputRoot`).
         self.output_root = _root(output_root)
@@ -1343,6 +1383,11 @@ class Collector:
         self.gate_names = dict(gate_names or {})
         # Of those, what a macro defined after the include still changes (`gate_late_names`); None: all of them.
         self.gate_late = self.gate_names if gate_late is None else dict(gate_late)
+        # The reserved prefixes of the vendored libraries (#332, `read_prefixes`) and the reader of the source text of
+        # the toolchain and vendored headers the unit enters (`EnteredHeaders`); None: no such reading.
+        self.prefixes = tuple(prefixes)
+        self.headers = headers
+        self.entered = []      # (len(macros) then, path) of every toolchain or vendored header the compiler entered
         self.file_scope = FileScopeNames()
         self.pragmas = set()
         self.attributes = set()
@@ -1422,7 +1467,10 @@ class Collector:
     def entering(self, name):
         """A toolchain header entered inside a product brace (a function body, a struct) puts its
         text, and whatever product macros made of it, into the product's code.
-        A toolchain header that product text includes at any depth is also recorded (`system_includes`)."""
+        A toolchain header that product text includes at any depth is also recorded (`system_includes`), and every
+        toolchain or vendored header with the place it comes in the unit's macros (`entered`, #332)."""
+        if not name.startswith("<") and self.is_system(name):
+            self.entered.append((len(self.macros), name))
         if not name.startswith("<") and not self.is_system(self.current) and not self.is_gate(self.current):
             relative = self.root_name(name)
             if relative is not None:
@@ -1541,17 +1589,31 @@ class Collector:
         own = set().union(*(self.gate_guards[guard] for guard in users))
         return bool(users) and not gate and os.path.normpath(path) not in own
 
+    def renames(self, index, directive, name, gate):
+        """A product `#define` still defined when a toolchain or vendored header is entered whose source text uses its name
+        (#332): it has already renamed what that text declares in the unit, so neither `FileScopeNames` nor the stored
+        names see the real name (`#define lv_obj_t my_obj_t` before `lvgl.h`, `#define N *NN` before `mbedtls/bignum.h`,
+        `#define memcpy my_copy` before `<string.h>`). An `#undef` of the name ends it."""
+        if self.headers is None or gate or directive != "define":
+            return False
+        end = next((at for at in range(index + 1, len(self.macros)) if self.macros[at][:2] == ("undef", name)),
+                   len(self.macros))
+        return any(name in self.headers.names(path) for at, path in self.entered if index < at <= end)
+
     def macro_facts(self):
         """Product #define/#undef of a reserved name, a keyword, a macro the toolchain defines, a name the toolchain
-        declares, a gate header's include guard or a name a gate header it read uses; a `#define` whose body is not a
-        constant, a guard or one parenthesised expression; an `#undef` of a macro the product defined."""
+        declares, a gate header's include guard, a name a gate header it read uses or a name with a vendored library's
+        reserved prefix; a `#define` still defined when a toolchain or vendored header whose text uses its name is
+        entered; a `#define` whose body is not a constant, a guard or one parenthesised expression; an `#undef` of a
+        macro the product defined."""
         found = set()
         defined = set()
         read = self.headers_read()
         for index, (directive, name, file, line, gate, rest, path) in enumerate(self.macros):
             flagged = (name is None or reserved(name) or name in self.toolchain_macros
                        or (name == GUARD_NAME and not gate) or self.foreign_guard(name, path, gate)
-                       or self.shadowing(name, path, gate, read, index))
+                       or self.shadowing(name, path, gate, read, index)
+                       or (not gate and name.startswith(self.prefixes)) or self.renames(index, directive, name, gate))
             if flagged:
                 found.add(("#%s %s" % (directive, name or "?"), file, line))
             elif not gate and directive == "define" and not macro_shape_ok(rest):
@@ -1660,10 +1722,11 @@ def read_symbols(nm, path):
     return sorted(defined), sorted(weak), sorted(undefined), sorted(mutable - read_relro(nm, path))
 
 
-def build_unit(args, name, preprocessed, obj, output_root, guards=None, names=None, late=None):
+def build_unit(args, name, preprocessed, obj, output_root, guards=None, names=None, late=None, prefixes=(), headers=None):
     with open(preprocessed, "rb") as handle:
         text = handle.read().decode("utf-8", "replace")
-    collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root, guards, names, late)
+    collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root, guards, names, late,
+                          prefixes, headers)
     collector.scan(text)
     defined, weak, undefined, mutable = read_symbols(args.nm, obj)
     unit = {"name": name, "defined": defined, "weak": weak, "undefined": undefined, "mutable": mutable,
@@ -1684,6 +1747,8 @@ def main(argv):
     parser.add_argument("--gate-header", action="append", default=[],
                         help="a header file of the gate's own libraries, whose include guard (#320) and names (#325) "
                              "are reserved")
+    parser.add_argument("--reserved-prefixes", help="third_party/RESERVED_PREFIXES: a product may not #define or #undef "
+                             "a name with one of them, or its upper-case spelling (#332)")
     parser.add_argument("--system-lib", action="append", default=[])
     parser.add_argument("--unit", nargs=3, action="append", default=[],
                         metavar=("NAME", "PREPROCESSED", "OBJECT"))
@@ -1695,7 +1760,9 @@ def main(argv):
     except ValueError as exc:
         raise SystemExit("cscan: %s" % exc)
     guards, names, late = gate_guards(args.gate_header), gate_names(args.gate_header), gate_late_names(args.gate_header)
-    units = sorted((build_unit(args, *u, output_root, guards, names, late) for u in args.unit),
+    prefixes = read_prefixes(args.reserved_prefixes) if args.reserved_prefixes else ()
+    headers = EnteredHeaders()
+    units = sorted((build_unit(args, *u, output_root, guards, names, late, prefixes, headers) for u in args.unit),
                    key=lambda u: u["name"])
     document = {"schema": SCHEMA, "label": bind_label(args.label, args.gate_cell), "kind": args.kind,
                 "deps": sorted({bind_label(dep, args.gate_cell) for dep in args.dep}),

@@ -93,8 +93,17 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
     for gate_lib in (ctx.attrs._require, ctx.attrs._ctest, ctx.attrs._conv):
         for header in _exported_headers(gate_lib):
             cmd.add("--gate-header", header)
+    # #332: a product macro defined before a toolchain or vendored header is included renames that header's text in the
+    # `-E` output, so the scanner reads the header's own file: the toolchain's include trees (`toolchains//:system-roots`)
+    # and the header trees of the deps (as their dependents' compiles get them) are inputs, at the paths the line
+    # markers name. The vendored libraries' reserved prefixes come from their own list, never a copy.
+    cmd.add("--reserved-prefixes", ctx.attrs._reserved_prefixes)
+    cmd.add(cmd_args(hidden = ctx.attrs._roots[DefaultInfo].other_outputs))
     for dep in ctx.attrs.facts_deps:
         cmd.add("--dep", _label_text(dep.label))
+        info = dep.get(CPreprocessorInfo)
+        if info != None and info.set != None:
+            cmd.add(cmd_args(hidden = info.set.project_as_args("args")))
     for lib in ctx.attrs.system_libs:
         cmd.add("--system-lib", lib)
     for name in sorted(objects.keys()):
@@ -148,6 +157,7 @@ _ATTRS = {
     "_ctest": attrs.dep(default = "gate//ctest:ctest"),
     "_modes_scanner": attrs.source(default = "gate//gate/rigor_lib:facts_modes.py"),
     "_require": attrs.dep(default = "gate//rt:require"),
+    "_reserved_prefixes": attrs.source(default = "gate//third_party:RESERVED_PREFIXES"),
     "_nm": attrs.exec_dep(default = "toolchains//:llvm-nm", providers = [RunInfo]),
     "_roots": attrs.exec_dep(default = "toolchains//:system-roots", providers = [RunInfo]),
     "_scanner": attrs.source(default = "gate//gate/rigor_lib:cscan.py"),
