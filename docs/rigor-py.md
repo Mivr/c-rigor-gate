@@ -21,8 +21,10 @@ rigor_py(name = "approvals", deps = [...], resources = ["//gate:human_signers"])
   `LIFETIME_TYPES`, `REGISTRATION_CALLS`). A missing third-party list reads as "no list", not as an error
   (`facts_third_party.load_lifetime`), so a unit test requires every such file under `third_party/` to be a declared
   resource.
-- An import cycle is one target with several `srcs`. Today there is one: `grade_cycle` (the eight grade-step modules
-  that import each other).
+- An import cycle is one target with several `srcs`. Today there is one: `grade_cycle` (the six grade-step modules
+  `grade_checks`, `grade_decoupling`, `grade_mutants`, `grade_sanmodes`, `grade_steps` and `witness_scope`, which
+  import each other). A module that leaves the cycle gets its own target again: pydeps does not see a group that is
+  larger than its cycle.
 - The package's `__init__.py` belongs to every module, because importing any of them runs it.
 - The `export_file` targets (`cscan.py`, `structure_scan.py`, ...) stay as they were; the fact and structure rules
   use them.
@@ -52,9 +54,9 @@ The closures declared now are named after the gates whose judging module exists 
 
 - `mode-divergence`: `facts_modes` loads `cscan` through `importlib` when it runs inside an action, and a closure
   refuses `importlib`.
-- the verdict: `verdict_inputs` imports `grade_tier`, which is part of `grade_cycle`, so the closure of `verdict` is
-  most of the grade driver (it holds `layering_check.py`). Step 9 has to cut that import before a `rigor_verdict`
-  closure is useful.
+- the verdict: it is not a gate judge; step 9 declares the closure of its `rigor_verdict` action. Since #347,
+  `grade_tier` imports no library module, so the closure of `verdict` no longer holds the grade driver (30 targets, no
+  `grade_cycle`, no `layering_check.py`).
 
 A change to `layering_check.py` changes only `judge_layering`. A change to `findings.py` or `jsonio.py` changes almost
 every judge, which is correct.

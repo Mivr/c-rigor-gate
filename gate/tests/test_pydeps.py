@@ -134,6 +134,16 @@ class MutationTests(unittest.TestCase):
         self.assertEqual(self.errors(),
                          ['layering_os: layering_os.py imports rigor_lib.gitrun, but BUCK does not declare ":gitrun"'])
 
+    def test_a_relative_import_counts(self):
+        self.append("layering_os.py", "\nfrom .jsonio import dumps\n")
+        self.assertEqual(self.errors(),
+                         ['layering_os: layering_os.py imports rigor_lib.jsonio, but BUCK does not declare ":jsonio"'])
+
+    def test_a_relative_import_above_the_package_fails(self):
+        self.append("layering_os.py", "\nfrom .. import rigor\n")
+        with self.assertRaises(pydeps.BuckError):
+            self.errors()
+
     def test_a_dep_removed_from_buck_fails(self):
         self.replace_in_buck('        ":layering_os",\n', "")
         self.assertEqual(self.errors(), ['layering_check: layering_check.py imports rigor_lib.layering_os, '
