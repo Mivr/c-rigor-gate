@@ -95,7 +95,9 @@ final newline, regular file; any defect is exit 2. A label may not be on both la
    layout is product code. In the gate's own selftests the gate is the root cell and the marker is `/art/root/third_party/`,
    anchored the same way.
    A product `#define`/`#undef` of a name such a header also defines stays `reserved-macro`, so a product cannot
-   redefine `LV_*` or `MBEDTLS_*` behind the library's back. A product directory named `third_party`, or `x/art/gate/third_party/`, is under the product's cell and is not
+   redefine `LV_*` or `MBEDTLS_*` behind the library's back; and (#332) so is one of any name with a prefix of
+   `RESERVED_PREFIXES` or its upper-case spelling, before or after the include, and a `#define` still defined when a
+   library header whose file uses its name is entered (`#define lv_obj_t my_obj_t` before `lvgl.h`; docs/product-checks.md). A product directory named `third_party`, or `x/art/gate/third_party/`, is under the product's cell and is not
    exempt, for every checker: `cscan.py`, `structure_scan.py`, and the mutation generator (`mutants_gate.outside_product`
    decides by the cell after `buck-out/<version>/<kind>`, `cscan.output_tree`); canary `vendor-path-spoof`. Without the marker nothing changes (fail closed).
    The library's label is bound like the gate's other targets (#324, `cscan.bind_label`): the facts of the library and

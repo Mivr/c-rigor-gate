@@ -431,6 +431,18 @@ declares `uintptr_t` twice and never names `size_t`), so only the names read fro
 `gate/tests/test_macro_shadowing.py` holds the rest. `rt/conv.h`'s `#error` guard (#69) stays as defence in depth: it
 stops the build itself, before any fact exists, also where the scanner does not run.
 
+## Canaries added by #332 (a product macro may not rename a toolchain or vendored declaration before its header)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `macro-vendored-renamed` | `//core:core` writes `#define lv_obj_t my_obj_t` before `#include "lvgl.h"` and keeps a file-scope `lv_obj_t *` without `owns_ui_objects`: the stored name is `my_obj_t`, so `third-party-pointer-stored` is blind | `semantic-suppressions`: reserved-macro; `mutants`: survived-mutant | none |
+| `macro-libc-renamed-before` | a product header (`//app:names`) writes `#define memcpy my_copy`; `//app:app` includes it before `<string.h>` | `semantic-suppressions`: reserved-macro | none |
+| `macro-before-include-green` (control) | `//app:app` defines `APP_WIDTH` before `<stdint.h>`, `<string.h>` and `rt/platform.h`; no header uses the name | none: PASS | none |
+
+Before #332 neither red canary had a `reserved-macro` finding (`macro-libc-renamed-before` graded PASS): the unit's
+toolchain and LVGL text was already renamed when the scanner read it, so the #325 names never held `lv_obj_t` or `memcpy`. Now the names come from the header files themselves (inputs of
+the facts action) and from `third_party/RESERVED_PREFIXES`. `gate/tests/test_macro_rename_before.py` holds the rest
+(the mbedTLS parameter case among it).
+
 ## Historical canaries (T2G8, P330 section 5)
 A synthetic canary edits a fixture. A **historical canary** re-introduces a *real, already fixed* defect into the *real
 product* at a pinned commit, and the gate must turn red on it. The product at the defect's own commit had no harness
