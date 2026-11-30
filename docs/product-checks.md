@@ -502,7 +502,15 @@ or `#pragma` line by the source rule (also after such white space or `%:`), and 
 writes its own (`# N "file" flags` at the start of the line): a wider reading would follow one the compiler did not
 write.
 
-**Directives after Unicode white space (#334).** That reading of the `-E` text is not enough. A directive whose start
+**Its cost (#335).** The lexer costs time linear in the length of its text, also on one long logical line: it keeps what
+it knows of the line read so far (one deterministic automaton of whether it is `#error` or `#warning` text and whether
+a `<` after it starts a header name, built as lines reach its states, fewer than 2 000) instead of searching the
+line again at each `<`, which cost 24.5 s for one line of 80 000 characters of `a<a<...`. A unit test
+(`gate/tests/test_lexer_cost.py`) times lines of 10 000 to 200 000 characters of the pathological kinds and checks that
+`lex` returns exactly the pieces of the #330 lexer, on a table of hard spellings, on generated texts and on every `.c`
+and `.h` file of the repository.
+
+**Directives after Unicode white space (#334).** The reading of the `-E` text above is not enough. A directive whose start
 holds a Unicode space or a universal character name is honoured by the compile and not by `clang -E`, so the text the fact
 scanner reads is not what was compiled. Measured with clang 19, 21 and 22, `-std=c17`, `-E -P` against `-fsyntax-only`,
 for a no-break space, an ideographic space, `\u00A0`, `\U000000A0`, `\N{NO-BREAK SPACE}` and `\u{a0}`:
