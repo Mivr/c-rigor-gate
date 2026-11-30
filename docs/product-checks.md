@@ -460,7 +460,7 @@ step "the GNU line-marker form ... does not compile"), so a product cannot forge
 Defence in depth (#324): the warning flag is not all that stands between a product and a gate path. In `clang -E` text a
 forged `# 1 "<gate path>" 1` reads exactly like the compiler's own entry (and clang's `-H` include trace follows it too;
 its dependency file does not, but it is a set, so a forged marker naming a header the unit really includes would pass it).
-So the check reads the real files instead: the structure scanner (`structure_scan.check_line_markers`, which runs the
+So the check reads the real files instead: the structure scanner (`structure_scan.check_read`, which runs the
 module's exact compile command and reads every file the compiler read outside the toolchain) refuses the unit
 (`ScanError`, the structure build fails) when one holds a GNU line marker directive, found by
 `cscan.source_line_markers` after translation phases 1 to 3 (trigraphs, splices, comments; also `%:` and `??=`, a marker
@@ -469,6 +469,23 @@ byte and the Unicode spaces, also written as a universal character name, each of
 only. It opens no comment where clang reads a header name (`#include`, `#embed`, `#pragma GCC dependency`,
 `__has_include`, `__has_embed`) or raw text (`#error`, `#warning`). Only the compiler writes such a marker, into its own output. The fact scanner still follows the
 markers of its input (it has no other trace); a unit that holds a forged one fails the grade at the structure step.
+
+**Every build mode (#331).** The release compile is not the only one the fact scanner reads: it reads the `clang -E` text
+of the san, msan, tsan and android compiles too, and a product header that only one of them includes
+(`#if __has_feature(memory_sanitizer)` / `#include "evil.h"`) is a file the release compile never opens. So the refusal
+does not depend on the mode: the structure scanner's join action (`structure_scan.check_declared`, the `--declared` files
+`rules/structure.bzl` hands it) reads every source and header the module declares (`srcs`, and `headers` of
+`rules/structure.bzl`, which are the library's `headers`), whatever the release compile opens, and a hit fails the module's
+structure target (`structure-build-failed`). A header-only module has no compile and no structure target: the grading
+driver reads each header it declares from the grading tree (`grade_structure.header_only_findings`), and a hit is the
+error `refused-source` of the `structure` gate (`module`, `file`, `line`, `check`: the rule's name). The rules both apply
+are the rules over real product text, `cscan.SOURCE_RULES` (today one: `line-marker`), through one function,
+`cscan.source_refusals(text)` -> `[(physical line, rule, why)]`; the read files of #324 go through it too. A later rule
+over product source text is one more entry of `SOURCE_RULES`. Cost: one more lex of each declared file per module.
+Canaries: `line-marker-mode-header` (red: `structure`; the sealed flag is the second defence, so the msan compile fails
+too) and `line-marker-mode-header-green`. Unit tests: `gate/tests/test_mode_headers.py`. Not shown: that a generated
+source, whose generator runs in a mode the gate does not scan, is free of markers (a generator is product code and is
+graded as such).
 
 **One lexer (#330).** That reading is the gate's only lexer of C source text: `cscan.lex` (phases 1 to 3 as clang 22
 does them; `cscan.logical_lines` gives each logical line with the physical line it starts on, `cscan.directive_text`

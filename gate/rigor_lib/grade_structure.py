@@ -8,8 +8,9 @@ Both read facts that Buck2 makes on RE from the product's own targets; the produ
     back when the step ends). The modules, sources, headers and dependencies come from `buck2 uquery`
     over the `c_facts` and `mutsrc` targets of the tree, never from the product's words. Header-only
     modules have no compile, so no target and no dependency edge (their text is read in every unit that
-    includes it). Tests and fuzz targets get facts and are not graded (T011). `rigor structure` decides,
-    with a policy the gate writes: every built module, with the level of `products/<p>/policy.toml`
+    includes it); the driver checks the real text of their headers itself (`refused-source`, #331). Tests and
+    fuzz targets get facts and are not graded (T011). `rigor structure` decides, with a policy the gate writes:
+    every built module, with the level of `products/<p>/policy.toml`
     (L4 and L5 are mutation levels; the structure limits stop at L3, so they are L3), or none for a
     module the policy has no level for (L3 and a note).
   * `mode-divergence`: the release facts and the `san` twins (`<name>_facts_san`, rule `c_san_facts`)
@@ -24,7 +25,7 @@ import os
 import re
 from argparse import Namespace
 
-from rigor_lib import facts_modes, grade_build, grade_context, grade_policy, grade_sanmodes, jsonio, structure
+from rigor_lib import cscan, facts_modes, grade_build, grade_context, grade_policy, grade_sanmodes, jsonio, structure
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
 
@@ -95,6 +96,13 @@ def parse_modules(facts, mutsrc):
     `facts`: the attributes of every `c_facts` target (`kind`, `srcs`, `facts_deps`, `unit`, `facts_name`);
     `mutsrc`: those of every `mutsrc` target (`headers`), whose name is the library's plus `_mutsrc`.
     """
+    modules, _, every = parse_all(facts, mutsrc)
+    return modules, every
+
+
+def parse_all(facts, mutsrc):
+    """-> (modules with sources in label order, header-only modules in label order (no sources, no unit, no deps), every
+    module label). The arguments are those of `parse_modules`."""
     if not isinstance(facts, dict) or not isinstance(mutsrc, dict):
         raise InternalError("odd query output from buck2")
     headers = {}
@@ -104,7 +112,7 @@ def parse_modules(facts, mutsrc):
             raise InternalError("odd mutsrc target from buck2: %r" % (label,))
         headers["//%s:%s" % (package, name[:-len("_mutsrc")])] = [
             _file_name(label, h) for h in _strings(label, entry, "headers")]
-    every, header_only, drafts = set(), set(), []
+    every, header_only, drafts = set(), {}, []
     for label, entry in sorted(facts.items()):
         package, _ = _split(label)
         if not isinstance(entry, dict) or entry.get("kind") not in KINDS or not isinstance(entry.get("facts_name"), str):
@@ -113,7 +121,7 @@ def parse_modules(facts, mutsrc):
         every.add(module)
         srcs = _strings(label, entry, "srcs")
         if not srcs:
-            header_only.add(module)
+            header_only[module] = Module(module, None, entry["kind"], (), headers.get(module, []), ())
         else:
             drafts.append((module, label, entry, srcs))
     modules = []
@@ -122,14 +130,46 @@ def parse_modules(facts, mutsrc):
         if not isinstance(unit, str):
             raise InternalError("%s: no unit from buck2" % label)
         unit_package, unit_name = _split(unit)
-        deps = sorted({d for d in (_dep_label(t) for t in _strings(label, entry, "facts_deps")) if d is not None} - header_only)
+        deps = sorted({d for d in (_dep_label(t) for t in _strings(label, entry, "facts_deps")) if d is not None}
+                      - set(header_only))
         modules.append(Module(module, "//%s:%s" % (unit_package, unit_name), entry["kind"], srcs,
                               headers.get(module, []), deps))
-    return modules, every
+    return modules, [header_only[label] for label in sorted(header_only)], every
 
 
 def package_of(module):
     return module.label[len("//"):].partition(":")[0]
+
+
+def file_path(module, name):
+    """The tree-relative path of a file the module declares."""
+    package = package_of(module)
+    return package + "/" + name if package else name
+
+
+def source_findings(label, name, data):
+    """`refused-source` for each refusal of the rules over real product text (`cscan.source_refusals`, #331) in one file."""
+    try:
+        refusals = cscan.source_refusals(data.decode("utf-8", "replace"))
+    except cscan.LexError as error:
+        return [finding("refused-source", module=label, file=name, check="lex", reason=str(error))]
+    return [finding("refused-source", module=label, file=name, line=line, check=rule, reason=why)
+            for line, rule, why in refusals]
+
+
+def header_only_findings(tree, modules):
+    """#331: a header-only module has no compile and no `c_structure` target, and a header that only another build mode
+    includes is read by no compile the structure scanner runs. So the driver reads each header such a module declares from
+    the grading tree, as the scanner reads every file a module with sources declares (`structure_scan.check_declared`)."""
+    root = os.path.realpath(tree)
+    found = []
+    for module in modules:
+        for name in module.headers:
+            path = os.path.realpath(os.path.join(tree, file_path(module, name)))
+            if not path.startswith(root + os.sep):
+                raise InternalError("%s: a header outside the tree: %r" % (module.label, name))
+            found.extend(source_findings(module.label, file_path(module, name), jsonio.read_bytes(path)))
+    return found
 
 
 def target_name(module):
@@ -238,9 +278,10 @@ def query_labels(tree, expression):
 
 
 def read_modules(tree):
+    """`parse_all` of the tree's `c_facts` and `mutsrc` targets."""
     facts = query_json(tree, "kind(%s, //...)" % STRUCTURE_FACTS_RULE, "^(kind|srcs|facts_deps|unit|facts_name)$")
     mutsrc = query_json(tree, "kind(mutsrc, //...)", "^headers$")
-    return parse_modules(facts, mutsrc)
+    return parse_all(facts, mutsrc)
 
 
 def run_build(g, platform, labels, tag):
@@ -299,12 +340,13 @@ def structure_gate(g):
 
 
 def _structure(g, originals):
-    modules, every = read_modules(g.tree)
+    modules, header_only, every = read_modules(g.tree)
     g.structure_modules = frozenset(m.label for m in modules)   # #34: the modules whose structure facts are expected
     levels = grade_policy.load_levels(grade_policy.policy_path(g))
     allow_unions = grade_policy.load_allow_unions(grade_policy.policy_path(g))
     found = [finding("policy-module-without-facts", module=label)
              for label in sorted(set(levels) - every)]
+    found.extend(header_only_findings(g.tree, header_only))
     if not modules:
         found.append(finding("no-structure-modules"))
         return GateResult(structure.GATE_ID, found, {"modules": {}})

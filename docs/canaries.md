@@ -431,6 +431,18 @@ declares `uintptr_t` twice and never names `size_t`), so only the names read fro
 `gate/tests/test_macro_shadowing.py` holds the rest. `rt/conv.h`'s `#error` guard (#69) stays as defence in depth: it
 stops the build itself, before any fact exists, also where the scanner does not run.
 
+## Canaries added by #331 (a forged line marker in a header only one build mode includes)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `line-marker-mode-header` | `core/evil.h`, a declared header of `//core:core` that `core.c` includes only under `__has_feature(memory_sanitizer)` (through a product macro), holds a forged `# 1 "<gate guard header>" 1` | `structure`: structure-build-failed (contains `evil.h:1: a GNU line marker`), missing-dep-facts (`util` and the tests depend on `core`); `applicability`: structure-missing; `tests-msan`: build-failed; `mode-divergence`: modes-build-failed | none |
+| `line-marker-mode-header-green` (control) | the same declared msan-only header with the marker inside a comment and no code | none: PASS | none |
+
+The release compile never opens `evil.h`, so before #331 the structure scanner (#324), which reads the files that compile
+read, never saw the marker, while the fact scanner reads the msan `clang -E` text and follows it. Now the structure join
+reads every source and header the module declares (docs/product-checks.md "Line markers"). The sealed `-Wgnu-line-marker`
+under `-Werror` stays the second defence, which is why the msan compile fails too (`tests-msan`, `mode-divergence`).
+The header-only module's case has no canary of its own: `gate/tests/test_mode_headers.py` covers the driver's read.
+
 ## Canaries added by #332 (a product macro may not rename a toolchain or vendored declaration before its header)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|

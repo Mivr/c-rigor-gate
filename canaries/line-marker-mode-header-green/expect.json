@@ -1,0 +1,1 @@
+{"control": true, "description": "#331 green control: a declared product header that only the msan compile includes (the shape of line-marker-mode-header) holds a GNU line marker only inside a comment and adds no code: the scan of every declared header does not refuse it, and the product must PASS"}

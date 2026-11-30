@@ -32,6 +32,11 @@ the build. A header-only module (no sources) has nothing to compile and gets no 
   them (`# N "file" [flags]`, also spelled `%:`/`??=`, spliced or with comments; `cscan.source_line_markers`): a
   `ScanError`. Only the compiler writes such a marker; in a source file it could say "entering" a gate path for the
   product's own text (docs/product-checks.md "Line markers"). A standard `#line` is not refused here.
+* **Every declared file (#331).** The join action also reads every source and header the module declares (the
+  `--declared` files: `srcs` and `headers`) and refuses a GNU line marker in any of them (`structure_scan.check_declared`):
+  a header that only the san, msan, tsan or android compile includes is read by no unit. Both reads apply the rules
+  over real product text through one function, `cscan.source_refusals` (`cscan.SOURCE_RULES`). A header-only module
+  has no target; `rigor grade` reads its headers itself (`refused-source`, docs/grade.md).
 * Not product code, so not reported: files under the toolchain's `--system-root`s, and the gate's own third-party
   libraries (path contains `/art/<gate cell>/third_party/`; a directory of that name in a product is not exempt).
 
