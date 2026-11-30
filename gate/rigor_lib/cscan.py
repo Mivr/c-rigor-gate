@@ -1,7 +1,7 @@
 """Fact scanner. Runs inside a Buck2 action on RE (`rules/facts.bzl`), Python 3.8+ stdlib only.
 
     python3 -I -B cscan.py --label L --kind K [--dep D]... [--system-lib L]... --nm NM [--system-root R]... [--vendor-marker M]...
-                           [--gate-marker M]... --gate-cell CELL
+                           [--gate-marker M]... [--gate-header H]... --gate-cell CELL
                            [--unit NAME PREPROCESSED OBJECT]... --out FILE
 
 It reports facts, never verdicts (the decision is `rigor facts`):
@@ -26,7 +26,10 @@ them only by naming it, and can change them only through macros, so (T014):
     every watched identifier its body reaches, at the place of the use (`ToolchainCode`);
   * a product `#define`/`#undef` of a reserved identifier, a keyword or a macro the toolchain defines,
     and a toolchain header entered inside a product brace, are reported (as identifier facts named
-    `#define X`, `#undef X`, `#include <h>`: the facts schema has no other place for them).
+    `#define X`, `#undef X`, `#include <h>`: the facts schema has no other place for them);
+  * so is a `#define`/`#undef` of the include guard of one of the gate's own headers (#320) anywhere but in that header:
+    defined first, it skips the header's whole text (`rt/platform.h`'s asserts) while the include still looks read. The
+    guards are read from the header files the gate's libraries export (`--gate-header`, `rules/facts.bzl`).
 """
 
 import argparse
@@ -337,6 +340,46 @@ def source_line_markers(text):
     its own output: in a source file one can say "entering a file" (flag 1) for a path the compiler never entered, so a
     scanner that sees one refuses the unit. A marker inside a skipped `#if 0` group is refused as well (fail closed)."""
     return [line for line, logical in _source_lines(text) if _GNU_MARKER.match(logical)]
+
+
+_IDENT_TEXT = r"[A-Za-z_][A-Za-z_0-9]*"
+# A comment (replaced by one space, C17 5.1.1.2p1 phase 3) or a literal (kept: a `/*` inside a string is no comment).
+_COMMENT_OR_LITERAL = re.compile(r'"(?:[^"\\\n]|\\.)*"|\'(?:[^\'\\\n]|\\.)*\'|/\*.*?\*/|//[^\n]*', re.S)
+_DIRECTIVE_LINE = re.compile(r"^[ \t]*#[ \t]*(.*?)[ \t\r]*$", re.M)
+_GUARD_TEST = re.compile(r"ifndef[ \t]+(%s)|if[ \t]*![ \t]*defined[ \t]*(?:\([ \t]*(%s)[ \t]*\)|[ \t]+(%s))"
+                         % (_IDENT_TEXT, _IDENT_TEXT, _IDENT_TEXT))
+_GUARD_DEFINE = re.compile(r"define[ \t]+(%s)(?:[ \t].*)?" % _IDENT_TEXT)
+
+
+def header_directives(text):
+    """The preprocessing directives of a header's source text, in order, without the `#`: line splices joined and
+    comments removed first, as the compiler does before it reads a directive."""
+    text = text.replace("\\\r\n", "").replace("\\\n", "")
+    text = _COMMENT_OR_LITERAL.sub(lambda m: " " if m.group().startswith("/") else m.group(), text)
+    return [m.group(1) for m in _DIRECTIVE_LINE.finditer(text)]
+
+
+def include_guard(path):
+    """The include guard of one of the gate's own headers (#320): its first directive is `#ifndef X` (or `#if
+    !defined(X)`) and its second `#define X`. A gate header without one is an error, never a header with nothing to
+    protect: the scanner could not tell which name a product must not define."""
+    with open(path, "rb") as handle:
+        found = header_directives(handle.read().decode("utf-8", "replace"))
+    test = _GUARD_TEST.fullmatch(found[0]) if found else None
+    define = _GUARD_DEFINE.fullmatch(found[1]) if len(found) > 1 else None
+    name = next((group for group in test.groups() if group), None) if test else None
+    if name is None or define is None or define.group(1) != name:
+        raise SystemExit("cscan: gate header %s has no include guard (its first directives must be `#ifndef X`, "
+                         "`#define X`)" % path)
+    return name
+
+
+def gate_guards(paths):
+    """{guard: the normalised paths of the gate headers it guards} of the header files `paths` (`--gate-header`)."""
+    found = {}
+    for path in paths:
+        found.setdefault(include_guard(path), set()).add(os.path.normpath(path))
+    return found
 
 
 def watched(name):
@@ -1029,7 +1072,7 @@ def split_top(texts, separator):
 
 
 class Collector:
-    def __init__(self, system_roots, vendor_markers=(), gate_markers=(), output_root=None):
+    def __init__(self, system_roots, vendor_markers=(), gate_markers=(), output_root=None, gate_guards=None):
         self.roots = [os.path.normpath(root) + "/" for root in system_roots]
         # The action's real output root (#317): the only place a gate-owned file can be (`OutputRoot`).
         self.output_root = _root(output_root)
@@ -1038,6 +1081,8 @@ class Collector:
         self.vendor = [marker for marker in vendor_markers if marker]
         # Path fragments of the gate's own header trees, for a gate that is the root cell (T131): `/<cell>/<pkg>/__<name>__/`.
         self.gate_markers = [marker for marker in gate_markers if marker]
+        # The include guards of the gate's own headers (#320, `gate_guards`): name -> the files that may define it.
+        self.gate_guards = dict(gate_guards or {})
         self.pragmas = set()
         self.attributes = set()
         self.identifiers = set()
@@ -1052,7 +1097,7 @@ class Collector:
         self.number = 0
         self.toolchain = ToolchainCode()
         self.uses = {}         # identifier -> {(file, line)} of every use in product text
-        self.macros = []       # (directive, name, file, line) of every product #define/#undef
+        self.macros = []       # (directive, name, file, line, gate, rest, path) of every product #define/#undef
         self.toolchain_macros = set()
         self.depth = 0         # brace depth of the product's own text
         self.previous = None   # the previous token of the product's own text, for `[` `static`
@@ -1150,7 +1195,8 @@ class Collector:
                 if system:
                     self.toolchain_macros.add(definition.group(2))
                 else:
-                    self.macros.append((definition.group(1), definition.group(2)) + where + (gate, definition.group(3)))
+                    self.macros.append((definition.group(1), definition.group(2)) + where
+                                       + (gate, definition.group(3), current))
                 continue
             pragma = _PRAGMA.match(raw)
             if system:
@@ -1210,14 +1256,21 @@ class Collector:
                 found.update((ident, file, line) for ident in reached)
         return found
 
+    def foreign_guard(self, name, path, gate):
+        """A `#define`/`#undef` of a gate header's include guard (#320) that is not that header's own: neither text read
+        from the gate's header trees (`gate`) nor the very header file the guard was read from (the gate's own sources
+        include their headers at their source path)."""
+        return name in self.gate_guards and not gate and os.path.normpath(path) not in self.gate_guards[name]
+
     def macro_facts(self):
-        """Product #define/#undef of a reserved name, a keyword or a macro the toolchain defines; a `#define` whose
-        body is not a constant, a guard or one parenthesised expression; an `#undef` of a macro the product defined."""
+        """Product #define/#undef of a reserved name, a keyword, a macro the toolchain defines or a gate header's
+        include guard; a `#define` whose body is not a constant, a guard or one parenthesised expression; an `#undef`
+        of a macro the product defined."""
         found = set()
         defined = set()
-        for directive, name, file, line, gate, rest in self.macros:
+        for directive, name, file, line, gate, rest, path in self.macros:
             flagged = (name is None or reserved(name) or name in self.toolchain_macros
-                       or (name == GUARD_NAME and not gate))
+                       or (name == GUARD_NAME and not gate) or self.foreign_guard(name, path, gate))
             if flagged:
                 found.add(("#%s %s" % (directive, name or "?"), file, line))
             elif not gate and directive == "define" and not macro_shape_ok(rest):
@@ -1326,10 +1379,10 @@ def read_symbols(nm, path):
     return sorted(defined), sorted(weak), sorted(undefined), sorted(mutable - read_relro(nm, path))
 
 
-def build_unit(args, name, preprocessed, obj, output_root):
+def build_unit(args, name, preprocessed, obj, output_root, guards=None):
     with open(preprocessed, "rb") as handle:
         text = handle.read().decode("utf-8", "replace")
-    collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root)
+    collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root, guards)
     collector.scan(text)
     defined, weak, undefined, mutable = read_symbols(args.nm, obj)
     unit = {"name": name, "defined": defined, "weak": weak, "undefined": undefined, "mutable": mutable,
@@ -1347,6 +1400,8 @@ def main(argv):
     parser.add_argument("--system-root", action="append", default=[])
     parser.add_argument("--vendor-marker", action="append", default=[])
     parser.add_argument("--gate-marker", action="append", default=[])
+    parser.add_argument("--gate-header", action="append", default=[],
+                        help="a header file of the gate's own libraries, whose include guard is reserved (#320)")
     parser.add_argument("--system-lib", action="append", default=[])
     parser.add_argument("--unit", nargs=3, action="append", default=[],
                         metavar=("NAME", "PREPROCESSED", "OBJECT"))
@@ -1357,7 +1412,8 @@ def main(argv):
         output_root = OutputRoot.of_output(args.out)
     except ValueError as exc:
         raise SystemExit("cscan: %s" % exc)
-    units = sorted((build_unit(args, *u, output_root) for u in args.unit), key=lambda u: u["name"])
+    guards = gate_guards(args.gate_header)
+    units = sorted((build_unit(args, *u, output_root, guards) for u in args.unit), key=lambda u: u["name"])
     document = {"schema": SCHEMA, "label": bind_label(args.label, args.gate_cell), "kind": args.kind,
                 "deps": sorted({bind_label(dep, args.gate_cell) for dep in args.dep}),
                 "system_libs": sorted(set(args.system_lib)), "units": units}

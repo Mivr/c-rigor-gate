@@ -19,7 +19,7 @@ class RolesCase(ApprovalCase):
 
     def load_with(self, roles_path=None, ledger_dir=None):
         return approvals.load_approvals(self.dir, self.repo.root, self.head, self.allowed,
-                                        roles_path, ledger_dir)
+                                        roles_path, ledger_dir, self.humans)
 
 
 class RolesFileTests(RolesCase):
@@ -73,12 +73,14 @@ class RoleRuleTests(RolesCase):
         self.make(kind="equivalent-mutant", scope="abc", signer=second)
         roles = self.roles('[principal.owner]\nkinds = ["suppression"]\n'
                            '[principal.arbiter]\nkinds = ["equivalent-mutant"]\n')
-        result = approvals.load_approvals(self.dir, self.repo.root, self.head, allowed, roles)
+        result = approvals.load_approvals(self.dir, self.repo.root, self.head, allowed, roles,
+                                          human_signers=self.humans)
         self.assertEqual(result.problems, [])
         self.assertEqual(len(result.valid), 2)
         swapped = self.roles('[principal.owner]\nkinds = ["equivalent-mutant"]\n'
                              '[principal.arbiter]\nkinds = ["suppression"]\n')
-        result = approvals.load_approvals(self.dir, self.repo.root, self.head, allowed, swapped)
+        result = approvals.load_approvals(self.dir, self.repo.root, self.head, allowed, swapped,
+                                          human_signers=self.humans)
         self.assertEqual(self.reasons(result), ["kind-not-allowed-for-signer"] * 2)
 
     def test_without_roles_nothing_changes(self):
@@ -92,7 +94,8 @@ class TightenOnlyRuleTests(RolesCase):
         self.ledger = self.sub("ledger")
 
     def claim(self, path, at):
-        approval = approvals.load_approvals(self.dir, self.repo.root, self.head, self.allowed)
+        approval = approvals.load_approvals(self.dir, self.repo.root, self.head, self.allowed,
+                                            human_signers=self.humans)
         stem = path.name[:-len(".json")]
         item = [a for a in approval.valid if a.stem == stem][0]
         subject = ledger.make_subject(item.kind, item.scope, stem)

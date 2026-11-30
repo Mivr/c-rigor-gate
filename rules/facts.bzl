@@ -8,9 +8,22 @@ release object. A gate-owned Python script (`gate/rigor_lib/cscan.py`) scans the
 the symbols of the latter with the pinned `llvm-nm`. The file is data; `rigor facts` decides.
 """
 
+load("@prelude//cxx:preprocessor.bzl", "CPreprocessorInfo")
+
 def _label_text(label: Label, name: str | None = None) -> str:
     cell = "" if label.cell == "root" else label.cell
     return "{}//{}:{}".format(cell, label.package, name if name else label.name)
+
+def _exported_headers(dep: Dependency) -> list[Artifact]:
+    """The header files a gate library exports itself (its `headers`), as Buck2 hands them to every dependent (#320)."""
+    info = dep.get(CPreprocessorInfo)
+    found = []
+    if info != None and info.set != None and info.set.value != None:
+        for pre in info.set.value:
+            found += [header.artifact for header in pre.headers] + pre.raw_headers
+    if not found:
+        fail("{}: the gate library exports no header, so no include guard can be read (#320)".format(dep.label))
+    return found
 
 def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
     # Headers of the gate's own third-party libraries are not the product's text (T108), like the toolchain's:
@@ -75,6 +88,11 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         "--out",
         facts.as_output(),
     )
+    # The headers of the same three header trees (#320): a product `#define` of one's include guard is a finding,
+    # since it skips the header's text while the include still looks read. Read from the files, never listed by hand.
+    for gate_lib in (ctx.attrs._require, ctx.attrs._ctest, ctx.attrs._conv):
+        for header in _exported_headers(gate_lib):
+            cmd.add("--gate-header", header)
     for dep in ctx.attrs.facts_deps:
         cmd.add("--dep", _label_text(dep.label))
     for lib in ctx.attrs.system_libs:

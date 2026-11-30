@@ -136,16 +136,23 @@ exit 2; keys, formats and the exact semantics are in [oracle.md](oracle.md).
 Writes `DIR/<sha256>.json` (canonical JSON of kind, scope, reason, repo_sha; named by the hash of
 its bytes) and `DIR/<sha256>.json.sig` made with `ssh-keygen -Y sign -n c-rigor-gate`.
 
+### `countersign --approval DIR/<sha256>.json --key KEYFILE`
+Writes `DIR/<sha256>.json.human.sig`, the human countersignature (#270): `ssh-keygen -Y sign -n c-rigor-gate-human`
+over the approval's exact bytes. Run by the owner with the key listed in `gate/human_signers`. It refuses a file that is
+not named by the sha256 of its bytes (exit 2) and writes nothing when ssh-keygen fails.
+
 ## Approvals
-Kinds: `suppression`, `test-removal`, `ratchet`. Approvals live in a directory outside the
+Kinds: `suppression`, `test-removal`, `ratchet`, `equivalent-mutant`, `witness-equivalent-mutant`; each loosens a check,
+so each also needs a human countersignature (below). Approvals live in a directory outside the
 product repo (`--approvals`); `--allowed-signers` defaults to `gate/allowed_signers`, which the
 owner fills with `<principal> namespaces="c-rigor-gate" <public key>` lines. The driver must never
 point `--allowed-signers` or `--approvals` at anything the product controls.
 
 An approval counts only if all hold: the file name is the sha256 of its bytes; its signature
 verifies (`ssh-keygen -Y find-principals` then `-Y verify`, namespace `c-rigor-gate`) against
-`allowed_signers`; the JSON has exactly the four keys with valid values; `repo_sha` exists and is an
-ancestor of (or equal to) the graded head; and kind and scope match exactly.
+`allowed_signers`; the JSON has exactly the four keys with valid values; a kind that loosens a check has a valid
+human countersignature (below); `repo_sha` exists and is an ancestor of (or equal to) the graded head; and kind and
+scope match exactly.
 
 Anything else in the approvals directory (unsigned, badly signed, wrong namespace or signer,
 tampered, malformed, orphan signature, stray file) is a `forged-approval` error finding (with a
@@ -155,6 +162,48 @@ A file named like an approval (`<64 hex>.json` or `.json.sig`) anywhere in the g
 `approval-in-repo` finding.
 Gates that take `--approvals` need `--repo` and `--head` (for the ancestry check); the run is exit 2
 without them. Existence of ssh-keygen is only required when the approvals directory is non-empty.
+
+### Human signatures (`gate/human_signers`, #270)
+An approval of a kind that loosens a check needs, besides its signature, a **human countersignature**
+`<sha256>.json.human.sig`: an SSH signature over the same bytes in the namespace `c-rigor-gate-human` by a principal of
+the human signers file. Every kind that exists loosens a check (`suppression`, `test-removal`, `ratchet`,
+`equivalent-mutant`, `witness-equivalent-mutant`); `approvals.TIGHTENING_KINDS` lists the kinds that tighten one, and it
+is empty, so a kind added later needs a human until it is listed there. Agent roles (the principals of
+`allowed_signers`) sign tightening only. The rule is always on, in every gate that reads approvals and in `rigor grade`.
+
+The file has the `allowed_signers` format, one human per line, `<principal> namespaces="c-rigor-gate-human" ssh-ed25519
+<base64 key>`, and `#` comment lines. `--human-signers FILE` (accepted wherever `--approvals` is) defaults to
+`gate/human_signers`; `rigor grade` has no such flag and always reads the gate's own file: it copies it to
+`<work>/inputs/human_signers` before any gate runs, like `allowed_signers` (T071, docs/grade.md), and every step that
+loads approvals reads only the copy. `gate_sha` and `gate_clean` bind its content; the verdict has no key of its own
+for it. The shipped file lists **no principal yet**, so until the owner adds his key every approval that
+loosens a check fails closed. A standalone gate reads the file only when the approvals directory is non-empty
+(`rigor grade` always copies it); it is exit 2 if it is missing, if a line has another form or another namespace, or if one of its keys is also in `allowed_signers` (a human
+key is distinct from every agent identity).
+
+An approval that passed every check above is still a `forged-approval` finding when:
+
+| `reason` | the countersignature |
+|---|---|
+| `human-signature-missing` | does not exist (the approval is signed only by the agent role) |
+| `signer-role-insufficient` | is a valid `c-rigor-gate-human` signature over the approval, made by a key of `allowed_signers`: the agent role signed both |
+| `human-signature-rejected` | verifies for no principal of the human signers file: an unknown key, another namespace, other bytes, garbage |
+
+A `.human.sig` without its `.json` is an `orphan-signature`, and a file named like one in the graded tree is an
+`approval-in-repo` finding. The check shows that a listed human key signed, not that the human reviewed the change, nor
+that the approval was right.
+
+**Adding the owner's key.** From the public half of an ed25519 key (`~/.ssh/id_ed25519.pub`, the line
+`ssh-ed25519 AAAA... comment`), append one line to `gate/human_signers`:
+`printf 'owner namespaces="c-rigor-gate-human" %s\n' "$(cut -d' ' -f1,2 ~/.ssh/id_ed25519.pub)" >> gate/human_signers`.
+The key must not also be in `gate/allowed_signers`. Countersign an approval with
+`gate/rigor countersign --approval DIR/<sha256>.json --key ~/.ssh/id_ed25519`; for a key with a passphrase it asks for
+the passphrase on the terminal (it does not use `ssh-agent`). The plain form
+`ssh-keygen -Y sign -n c-rigor-gate-human -f ~/.ssh/id_ed25519 < DIR/<sha256>.json > DIR/<sha256>.json.human.sig`
+works only with a key without a passphrase or one loaded in `ssh-agent`: ssh-keygen reads the approval from standard
+input, so it cannot ask, fails, and leaves an empty `.human.sig` (which then counts as `human-signature-rejected`).
+Never sign with the approval as a file argument: ssh-keygen would write `<sha256>.json.sig` and replace the agent's
+signature.
 
 ### Signer roles (`gate/signer_roles.toml`, T132)
 `[principal.<name>] kinds = [...]` lists the approval kinds a signer may sign; the name is the principal of

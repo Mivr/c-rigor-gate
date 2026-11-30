@@ -420,6 +420,8 @@ class TrustFilesFromSnapshot(TempDirTestCase):
         self.live_signers.write_bytes(b"original signers\n")
         self.live_order = self.tmp / "live_order.txt"
         self.live_order.write_bytes((GATE_DIR / "order.txt").read_bytes())
+        self.live_humans = self.tmp / "live_human_signers"  # #270: copied like allowed_signers
+        self.live_humans.write_bytes(b"# original human signers\n")
         self.work = self.tmp / "work"
         self.out = self.tmp / "verdict.json"
         task = self.tmp / "task.toml"
@@ -433,6 +435,7 @@ class TrustFilesFromSnapshot(TempDirTestCase):
         with mock.patch.object(grade.grade_context, "ORDER_FILE", str(self.live_order)), \
                 mock.patch.object(approval_args, "DEFAULT_ALLOWED_SIGNERS",
                                   str(self.live_signers)), \
+                mock.patch.object(approvals, "DEFAULT_HUMAN_SIGNERS", str(self.live_humans)), \
                 mock.patch.object(grade.grade_context, "seal_process_environment"), \
                 mock.patch.object(grade.grade_context, "gate_checkout_state", return_value=(GATE, True)):
             return grade.start_grading(self.args)
@@ -443,18 +446,22 @@ class TrustFilesFromSnapshot(TempDirTestCase):
         def hook(g):
             self.live_signers.write_bytes(b"loosened signers\n")
             self.live_order.write_bytes(b"clone\n")
+            self.live_humans.write_bytes(b"loosened human signers\n")
             with mock.patch.object(grade_steps.suppressions, "run") as run, \
                     mock.patch.object(grade_steps, "_graded_entries", return_value=[]):
                 run.return_value = SimpleNamespace(status="PASS")
                 grade_steps.suppressions_gate(g)
             path = run.call_args[0][0].allowed_signers
             seen["signers"] = pathlib.Path(path).read_bytes()
+            seen["humans"] = pathlib.Path(run.call_args[0][0].human_signers).read_bytes()
             return None
 
         g = self.start()
         with mock.patch.object(grade.grade_pipeline, "GATES", (("clone", hook),)):
             grade.run_gates(g)
         self.assertEqual(seen["signers"], b"original signers\n")
+        self.assertEqual(seen["humans"], b"# original human signers\n")
+        self.assertEqual(g.args.human_signers, str(self.work / "inputs" / "human_signers"))
         inputs = g.inputs
         self.assertEqual(inputs["allowed_signers_sha256"], jsonio.sha256_hex(b"original signers\n"))
         self.assertEqual(g.args.allowed_signers, str(self.work / "inputs" / "allowed_signers"))
@@ -484,3 +491,26 @@ class TrustFilesFromSnapshot(TempDirTestCase):
         self.live_order.unlink()
         with self.assertRaisesRegex(InternalError, "order.txt"):
             self.start()
+
+    def test_a_missing_human_signers_file_is_an_internal_error_before_any_gate(self):
+        self.live_humans.unlink()
+        with self.assertRaisesRegex(InternalError, "human_signers"):
+            self.start()
+
+    def test_the_unused_approval_report_reads_the_snapshotted_human_signers(self):
+        g = self.start()
+        self.live_humans.write_bytes(b"loosened human signers\n")
+        g.args.approvals, g.head = "/a", HEAD
+        with mock.patch.object(grade.approvals, "load_approvals", return_value=approvals.EMPTY) as load:
+            grade.unused_approvals(g, {})
+        self.assertEqual(load.call_args.kwargs["human_signers"], str(self.work / "inputs" / "human_signers"))
+
+    def test_every_approval_reader_of_a_grade_is_given_the_human_signers_snapshot(self):
+        """#270: each call that hands a gate the snapshotted allowed_signers also hands it the human signers."""
+        for name in ("grade_steps", "grade_mutants", "grade_witness", "grade_sanmodes"):
+            text = (GATE_DIR / "rigor_lib" / (name + ".py")).read_text(encoding="utf-8")
+            calls = text.split("allowed_signers=g.args.allowed_signers")[1:]
+            self.assertTrue(calls, name)
+            for rest in calls:
+                self.assertTrue(rest.lstrip(", \n").startswith('human_signers=getattr(g.args, "human_signers", None)'),
+                                name)

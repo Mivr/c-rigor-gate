@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from tests.helpers import Repo, Signer, TempDirTestCase, read_json, run_rigor
+from tests.helpers import HumanSigner, Repo, Signer, TempDirTestCase, read_json, run_rigor
 
 
 def test_line(test_id, status="pass", asserts=1):
@@ -320,6 +320,8 @@ class TestsGateRatchetTests(ResultsCase):
         self.head = self.repo.commit("second")
         self.signer = Signer(self.tmp / "keys")
         self.allowed = self.signer.write_allowed_signers(self.tmp / "allowed_signers")
+        self.human = HumanSigner(self.tmp / "human")  # #270: the approval kinds loosen a check
+        self.humans = self.human.write_human_signers(self.tmp / "human_signers")
         self.dir = self.sub("approvals")
 
     def approve(self, scope, kind="test-removal", signer=None, repo_sha=None):
@@ -327,9 +329,10 @@ class TestsGateRatchetTests(ResultsCase):
                              "--repo-sha", repo_sha or self.first, "--key",
                              (signer or self.signer).key, "--out", self.dir])
         self.assertExit(outcome, 0)
+        self.human.countersign(outcome.stdout.strip())
 
     def approval_args(self):
-        return ["--approvals", self.dir, "--allowed-signers", self.allowed,
+        return ["--approvals", self.dir, "--allowed-signers", self.allowed, "--human-signers", self.humans,
                 "--repo", self.repo.root, "--head", self.head]
 
     def test_removed_test_without_approval_fails(self):

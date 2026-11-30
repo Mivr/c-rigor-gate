@@ -10,7 +10,7 @@ DEFAULT_ALLOWED_SIGNERS = os.path.join(
 
 
 def add_approval_arguments(parser, repo_and_head_optional):
-    """Add --approvals and --allowed-signers; optionally also --repo and --head.
+    """Add --approvals, --allowed-signers and --human-signers; optionally also --repo and --head.
 
     The approval's repo-sha must be an ancestor of the graded head, so a gate with approvals
     needs a repository and head even if the gate itself reads no git data.
@@ -18,6 +18,8 @@ def add_approval_arguments(parser, repo_and_head_optional):
     parser.add_argument("--approvals", help="directory of signed approvals (outside the repo)")
     parser.add_argument("--allowed-signers", default=DEFAULT_ALLOWED_SIGNERS,
                         help="allowed_signers file (default: the one shipped in gate/)")
+    parser.add_argument("--human-signers", default=approvals.DEFAULT_HUMAN_SIGNERS,
+                        help="human signers file for approvals that loosen a check (default: the one shipped in gate/)")
     parser.add_argument("--signer-roles", help="signer_roles.toml: limit each signer to its kinds (off if absent)")
     parser.add_argument("--ledger", help="ledger directory: honour its tighten-only switch (off if absent)")
     if repo_and_head_optional:
@@ -33,4 +35,5 @@ def load_from_args(args):
         raise InternalError("--approvals needs --repo and --head")
     head = gitrun.resolve_commit(args.repo, args.head)
     return approvals.load_approvals(args.approvals, args.repo, head, args.allowed_signers,
-                                    getattr(args, "signer_roles", None), getattr(args, "ledger", None))
+                                    getattr(args, "signer_roles", None), getattr(args, "ledger", None),
+                                    getattr(args, "human_signers", None) or approvals.DEFAULT_HUMAN_SIGNERS)

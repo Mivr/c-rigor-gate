@@ -71,8 +71,8 @@ The bundle is bound like `policy.toml` (T021's rules: copy once, hash the copy),
   gates (T039) fill them.
 - **Approvals** (owner decision 4, not yet confirmed): an equivalent mutant of the witness is approved
   with the separate kind `witness-equivalent-mutant` (`rigor approve --kind witness-equivalent-mutant
-  --scope <mutant id> ...`), never with `equivalent-mutant`, so a witness approval cannot cover a same-id
-  mutant of the implementer's code. `mutants-witness` (T039) judges its survivors with it. Prefer rewriting the
+  --scope <mutant id> ...`, countersigned by a human like every approval that loosens a check, #270), never
+  with `equivalent-mutant`, so a witness approval cannot cover a same-id mutant of the implementer's code. `mutants-witness` (T039) judges its survivors with it. Prefer rewriting the
   witness; approve only spec-required defensive code.
 
 ## A module whose witness is the head's code (owner decision 2026-11-11)
