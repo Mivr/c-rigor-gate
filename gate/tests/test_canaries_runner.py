@@ -1,5 +1,6 @@
 """Tests for canaries/runner.py scheduling and the miss check (T025). The verdict logic is unchanged."""
 
+import hashlib
 import importlib.util
 import os
 import subprocess
@@ -48,6 +49,26 @@ class WitnessCase(unittest.TestCase):
         for canary_id in runner.list_ids() + ["_base"]:
             bundle = Path(runner.witness_dir(canary_id)) if canary_id != "_base" else ROOT / "canaries" / "_base" / "witness"
             self.assertEqual(sorted(p.name for p in bundle.iterdir()), ["files", "witness.toml"], canary_id)
+
+
+class ApprovalsCase(unittest.TestCase):
+    """#343: a canary with its own `approvals/` is graded with `--approvals`; every other canary without."""
+
+    def command(self, canary_id):
+        return runner.grade_command(canary_id, "repo", "base", "head", "task.toml", "work", "grade")
+
+    def test_own_approvals_else_none(self):
+        own = str(ROOT / "canaries" / "baseline-two-versions" / "approvals")
+        self.assertEqual(runner.approvals_dir("baseline-two-versions"), own)
+        self.assertIsNone(runner.approvals_dir("control"))
+        self.assertEqual(self.command("baseline-two-versions")[-2:], ["--approvals", own])
+        self.assertNotIn("--approvals", self.command("control"))
+
+    def test_canary_approvals_are_named_by_their_bytes_and_never_signed(self):
+        for canary_id in runner.list_ids():
+            folder = runner.approvals_dir(canary_id)
+            for path in Path(folder).iterdir() if folder else ():
+                self.assertEqual(path.name, hashlib.sha256(path.read_bytes()).hexdigest() + ".json", canary_id)
 
 
 class MissCase(unittest.TestCase):
