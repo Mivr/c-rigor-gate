@@ -38,6 +38,43 @@ class ScheduleCase(unittest.TestCase):
         self.assertEqual((first, slow, sorted(rest)), ([], [], ["inline-asm", "nolint"]))
 
 
+class SelectionCase(unittest.TestCase):
+    def listed(self, *ids):
+        with tempfile.NamedTemporaryFile("w", dir=os.environ.get("TMPDIR", "/var/tmp"), delete=False) as handle:
+            handle.write("\n".join(ids) + "\n")
+        self.addCleanup(os.unlink, handle.name)
+        return handle.name
+
+    def test_a_selection_is_read_in_pack_order(self):
+        ids = runner.list_ids()
+        controls = [i for i in ids if runner.load_expect(i).get("control")]
+        chosen = runner.read_selection(self.listed("nolint", *controls), ids)
+        self.assertEqual(chosen, [i for i in ids if i in set(controls) | {"nolint"}])
+
+    def test_a_selection_without_every_control_is_refused(self):
+        ids = runner.list_ids()
+        controls = [i for i in ids if runner.load_expect(i).get("control")]
+        with self.assertRaises(ValueError) as caught:
+            runner.read_selection(self.listed("nolint", *controls[1:]), ids)
+        self.assertIn(controls[0], str(caught.exception))
+
+    def test_an_unknown_id_in_a_selection_is_refused(self):
+        with self.assertRaises(ValueError):
+            runner.read_selection(self.listed("control", "no-such-canary"), ["control"])
+
+    def test_the_selection_line_names_counts_and_a_skipped_uncached_canary(self):
+        line = runner.selection_line(["control", "nolint"], ["control", "nolint", "weak-test"], "weak-test", "x")
+        self.assertEqual(line, "SELECTION: grading 2 of 3 canaries (x), skipping 1; uncached: none (weak-test is not "
+                               "selected)")
+        self.assertTrue(runner.selection_line(["weak-test"], ["weak-test"], "weak-test", "x").endswith("uncached: weak-test"))
+
+    def test_only_and_select_exclude_each_other(self):
+        done = subprocess.run(["python3", "-I", "-B", str(ROOT / "canaries" / "runner.py"), "--only", "control",
+                               "--select", "/dev/null"], capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("exclude each other", done.stderr)
+
+
 class WitnessCase(unittest.TestCase):
     def test_own_bundle_else_shared_base_bundle(self):
         base = str(ROOT / "canaries" / "_base" / "witness")

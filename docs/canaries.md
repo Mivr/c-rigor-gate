@@ -8,9 +8,25 @@ The opposite pack, honest code with an impossible obligation, is [docs/tripwires
 ```sh
 selftest/canaries.sh                    # all canaries, 8 at a time, one of them --uncached
 selftest/canaries.sh --only nolint      # one canary (repeatable); --jobs N; --uncached ID; --keep
+selftest/canaries.sh --select FILE      # the ids listed in FILE (tools/affected_canaries.py), every control included
 ```
 Exit 0 only if every non-pending canary behaved as declared. The output is a table
 `canary | expected | got | ok`, the list of pending canaries, and the wall time.
+
+## Which canaries a farm run grades (#351)
+A pull request's farm run grades only the canaries its change can affect, plus every `control` and the smoke set of
+`tools/affected_canaries.toml`; the whole pack runs nightly on `main` (`tools/validate.sh --full`). A canary is
+selected by the gates its `expect.json` names (`fail`, `not_run`, `contains`), by a change to its own directory, or by
+any change the map cannot narrow (fail closed). docs/validation.md has the rules.
+
+`--select FILE` changes only which canaries run: each is graded and judged as in a full run, the coverage check still
+covers the whole pack, a file that leaves out a control or names an unknown id is exit 2, and the uncached canary is
+graded uncached only if it is selected. The runner prints `SELECTION: grading N of M canaries (...), skipping K;
+uncached: ...` before grading and again before `SUMMARY:`.
+
+A new canary needs nothing in the map: it names its gates in `expect.json` (`--check` refuses one that names none and
+is not a control or in `smoke`) and is selected by its own directory. A judge module that a rule names must keep
+its rule's gates true; when unsure, leave the module out of the map and it selects the whole pack.
 
 ## Where the time goes (T025)
 Measured 2026-11-06 on the shared farm (four other lanes running; numbers move with their load). Resources of a whole

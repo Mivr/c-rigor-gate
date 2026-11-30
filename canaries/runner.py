@@ -495,6 +495,32 @@ def misses(outcomes, selected):
     return sorted(absent + [o["id"] for o in outcomes if not o["ok"] and not o["pending"]])
 
 
+def read_selection(path, ids):
+    with open(path, encoding="utf-8") as handle:
+        listed = {line.strip() for line in handle if line.strip()}
+    unknown = sorted(listed - set(ids))
+    if unknown:
+        raise ValueError("%s lists unknown canaries: %s" % (path, unknown))
+    dropped = [i for i in ids if i not in listed and load_expect(i).get("control")]
+    if dropped:
+        raise ValueError("%s leaves out controls: %s" % (path, dropped))
+    return [i for i in ids if i in listed]
+
+
+def selection_line(selected, ids, uncached_id, source):
+    uncached = uncached_id if uncached_id in selected else "none (%s is not selected)" % uncached_id
+    return "SELECTION: grading %d of %d canaries (%s), skipping %d; uncached: %s" % (
+        len(selected), len(ids), source, len(ids) - len(selected), uncached)
+
+
+def chosen_ids(args, ids):
+    if args.only:
+        return args.only, "--only"
+    if args.select:
+        return read_selection(args.select, ids), "--select %s" % args.select
+    return ids, "the whole pack"
+
+
 def announce(done):
     print("  %-28s %s (%.0fs)" % (done["id"], "ok" if done["ok"] else "done", done["seconds"]), flush=True)
 
@@ -535,6 +561,9 @@ def main():
     parser.add_argument("--jobs", type=int, default=DEFAULT_JOBS,
                         help="canaries graded at once, the uncached one included (default %(default)s)")
     parser.add_argument("--only", action="append", default=[], help="run only this canary id")
+    parser.add_argument("--select", metavar="FILE", default=None,
+                        help="grade the canary ids listed in FILE, one per line (tools/affected_canaries.py); "
+                             "every control must be listed and the coverage check still runs")
     parser.add_argument("--uncached", default=None,
                         help="the canary graded with --uncached (default %s; tripwires: rotated by day)" % UNCACHED_DEFAULT)
     parser.add_argument("--keep", action="store_true")
@@ -566,7 +595,16 @@ def main():
     missing = [] if is_tripwire_root() else check_coverage(ids)
     if args.uncached is None:
         args.uncached = uncached_for_day(ids, int(time.time() // 86400)) if is_tripwire_root() else UNCACHED_DEFAULT
-    selected = args.only or ids
+    if args.only and args.select:
+        print("--only and --select exclude each other", file=sys.stderr)
+        return 2
+    try:
+        selected, source = chosen_ids(args, ids)
+    except (OSError, ValueError) as error:
+        print("--select: %s" % error, file=sys.stderr)
+        return 2
+    selection = selection_line(selected, ids, args.uncached, source)
+    print(selection, flush=True)
     if not args.only and missing:
         print("FAIL: no live canary expects these gates to fail: %s" % missing, file=sys.stderr)
         return 1
@@ -588,6 +626,7 @@ def main():
             print("pending (run, verdict printed, do not fail the pack): " +
                   ", ".join("%s (%s)" % (o["id"], o["pending"]) for o in pending))
         live = [o for o in outcomes if not o["pending"]]
+        print(selection)
         print("SUMMARY: %d canaries (%d live, %d pending), %d live misses, wall %.0fs, jobs %d, scratch %s" % (
             len(outcomes), len(live), len(pending), len(missed), time.time() - started, args.jobs,
             scratch if args.keep else "(removed)"))

@@ -32,12 +32,71 @@ python3 -I tools/affected.py --check            # every tracked file matches a s
 Stable order: gate, grade, mutate, structure, product_checks, toolchain, ctest, fuzz, third_party, canaries,
 trajectory_real. Exit 2 on a usage or git error, 1 only for `--check` failures.
 
-## `tools/validate.sh [--dry-run] BRANCH`
+## Which canaries run: `tools/affected_canaries.toml` (#351)
+
+When `canaries` is selected, the pack is narrowed too: a farm run grades the canaries the change can affect, every
+`control` canary and the fixed smoke set, never fewer. The selection only decides which canaries run; each one is graded
+and judged exactly as in a full run, and the runner's coverage check (every gate is the expected failure of some canary)
+still runs over the whole pack.
+
+A canary names gates in its `expect.json`: the keys of `fail` and `contains`, and the entries of `not_run`. A changed path
+selects canaries in this order:
+
+1. The path's rule in `tools/affected.toml` (above). No rule, or a rule that selects `all`: the **whole pack**. A rule
+   without `canaries`: no canary.
+2. `canaries/<id>/...` of an existing canary: that canary.
+3. The first rule of `tools/affected_canaries.toml` whose glob matches (same globs as above): every canary that names
+   one of its `gates`. `gates = ["all"]`: the whole pack. **No rule: the whole pack** (fail closed).
+
+So only a path that a rule of `tools/affected_canaries.toml` names narrows the pack: the judges whose gate is clear
+(`baselines.py`, `structure*`, `decoupling*`, `layering*`, `mutants*`, the perf judges, `fuzz_gate.py`, the sim judges,
+`stub_judge.py`, `suppressions.py`, `applicability.py`, `mutate/**`). Shared plumbing (`facts*`, `cscan.py`, `findings.py`,
+`runner.py`, ...), `ctest/**`, `rt/**`, `canaries/_base/**`, `canaries/runner.py`, `tools/validate.sh` and the selection
+itself select the whole pack. The smoke set is `smoke` in the same file: a few cheap canaries over the early gates, the
+historical runner and `rigor verify` (`tier-forged`, which names no gate).
+
+```sh
+python3 -I tools/affected_canaries.py BASE HEAD          # the canary ids to grade, one per line, pack order
+python3 -I tools/affected_canaries.py --why BASE HEAD    # run|skip<TAB>id<TAB>reason for every canary
+python3 -I tools/affected_canaries.py --check            # every canary names a gate of gate/order.txt or always runs;
+                                                         # every gate a canary or rule names exists; smoke ids exist
+```
+`--check` is also a unit test (`gate/tests/test_affected_canaries.py`). When you add a judge module, either add a rule
+with its gates or leave it to the whole pack. A rule that is too narrow is the dangerous direction, and the nightly
+full pack is what catches it.
+
+What a selected run gives up, until the nightly run: a canary of another gate that the change makes fail in an
+unexpected second gate, and the `--uncached` proof when `weak-test` is not selected (the runner says
+`uncached: none (weak-test is not selected)`).
+
+## `tools/validate.sh [--dry-run] [--full] BRANCH`
 
 Run it in the val worktree (already merged with main). It takes the merge base of `main` and BRANCH, selects the
 selftests, runs them, and prints one table: selftest, exit, seconds, last line. Logs are
 `$TMPDIR/validate/<selftest>.log`. `--dry-run` prints the plan and runs nothing. It never merges, pushes, fetches or
 reads agent output. Exit 0 only if every selected selftest exited 0.
+
+With `canaries` selected it writes `$TMPDIR/validate/canaries.plan` (every canary, `run` or `skip`, and why) and
+`canaries.select` (the ids), passes `--select canaries.select` to `selftest/canaries.sh`, and prints after the table
+(and in `--dry-run`) how many canaries it grades and skips, with a count per reason, for example:
+
+```
+canaries: grading 80 of 203, skipping 123; every canary and its reason: /var/tmp/validate/canaries.plan
+     38 gate/rigor_lib/baselines.py: gates structure
+     36 control
+      6 smoke
+```
+The runner's log has the same count in its `SELECTION:` line.
+
+`--full` validates as if every file changed (the base is the empty tree): every selftest and the whole canary pack.
+It is the nightly run on `main`.
+
+## The nightly run
+
+The farm validator runs on the farm host, outside this repository. The owner adds a timer there that runs, once a
+night, in a worktree of its own checked out at `origin/main`: `TMPDIR=<its own dir> tools/validate.sh --full HEAD`, and
+posts the result as commit status `nightly` on that `main` commit. It takes the same lock as the PR validator, so the
+farm stays serial. The exact script and timer are in the pull request of #351.
 
 Parallelism: `gate`, `grade`, `canaries` (with `--jobs 8`) and `trajectory_real` each get a lane of their own, because
 they do not build in this project root. The selftests that do (`product_checks profiles require ctest toolchain fuzz sim sanmodes structure mutate
