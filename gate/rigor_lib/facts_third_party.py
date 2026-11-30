@@ -39,7 +39,6 @@ PREFIXES_FILE = "RESERVED_PREFIXES"
 LIFETIME_EXPORTS_FILE = "LIFETIME_EXPORTS"
 LIFETIME_TYPES_FILE = "LIFETIME_TYPES"
 REGISTRATION_FILE = "REGISTRATION_CALLS"
-GATE_PREFIX = "gate"
 
 LABEL = re.compile(r"gate//third_party/[a-z0-9_]+:[a-z0-9_]+")
 NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -61,11 +60,6 @@ class ThirdParty:
     @property
     def trusted(self):
         return self.allowed | self.test_allowed
-
-
-def canonical(label):
-    """The `gate//` spelling of a label a gate-cell target prints (`//x:y` when the gate is the root)."""
-    return GATE_PREFIX + label if label.startswith("//") else label
 
 
 def _lines(path, pattern, what):
@@ -150,7 +144,7 @@ def split(facts_by_label, third):
             continue    # gate//rt:require (T128), gate//rt:conv (T069): gate code, not judged and not a module of the product
         if facts.kind != KIND:
             products[label] = facts
-        elif canonical(label) in third.trusted:
+        elif label in third.trusted:
             trusted[label] = facts
         else:
             found.append(finding("third-party-not-allowed", target=label))
@@ -165,7 +159,7 @@ def check_policy(policy, third):
         if outside:
             raise InternalError("policy: module %s permits third-party labels the gate does not allow: %s"
                                 % (label, outside))
-        if canonical(label) in third.trusted:
+        if label in third.trusted:
             raise InternalError("policy: %s is a trusted third-party library, not a module" % label)
 
 
@@ -183,7 +177,7 @@ def test_only_findings(products, third):
             if dep in seen:
                 continue
             seen.add(dep)
-            if canonical(dep) in third.test_allowed:
+            if dep in third.test_allowed:
                 hits.add(dep)
             elif dep in products:
                 stack.extend(products[dep].deps)

@@ -80,6 +80,10 @@ def _symbols_impl(ctx: AnalysisContext) -> list[Provider]:
         ctx.attrs._nm[RunInfo],
         "--cscan",
         ctx.attrs._cscan,
+        # The cell Buck resolved the gate's own targets to (#324, as rules/facts.bzl): `cscan.bind_label` writes the
+        # library's label as `gate//third_party/...` only for that cell, also when the gate is the root cell.
+        "--gate-cell",
+        ctx.attrs._require.label.cell,
         "--out",
         facts.as_output(),
     )
@@ -96,6 +100,7 @@ third_party_symbols = rule(
         "unit": attrs.dep(),
         "_nm": attrs.exec_dep(default = "toolchains//:llvm-nm", providers = [RunInfo]),
         "_cscan": attrs.source(default = "gate//gate/rigor_lib:cscan.py"),
+        "_require": attrs.dep(default = "gate//rt:require"),
         "_script": attrs.source(default = "gate//third_party:tp_facts.py"),
     },
 )

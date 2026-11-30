@@ -272,7 +272,8 @@ class ThirdPartyFactsCase(TempDirTestCase):
         out = self.tmp / "tp.json"
         argv = [sys.executable, "-I", "-B", str(GATE_DIR.parent / "third_party" / "tp_facts.py"),
                 "--label", "gate//third_party/mbedtls:mbedtls", "--nm", str(nm),
-                "--cscan", str(GATE_DIR / "rigor_lib" / "cscan.py"), "--out", str(out), "--unit", "a.c.o", str(obj)]
+                "--cscan", str(GATE_DIR / "rigor_lib" / "cscan.py"), "--gate-cell", "gate", "--out", str(out),
+                "--unit", "a.c.o", str(obj)]   # #324: the scanner binds the label to the gate's cell
         done = subprocess.run(argv, capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 0, msg=done.stderr)
         parsed = facts_data.parse_facts(str(out), out.read_bytes())

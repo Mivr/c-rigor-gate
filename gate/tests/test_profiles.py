@@ -121,9 +121,12 @@ class FloorTest(unittest.TestCase):
     def test_f_adapter_third_party_prefix_and_dep(self):
         self.assertEqual(self.floor(facts(undefined=["mbedtls_ssl_read"]), prefixes=("mbedtls_",)), {"adapter"})
         self.assertEqual(self.floor(facts(undefined=["mbedtls_ssl_read"])), {"pure"})
-        dep = facts(deps=["//third_party/mbedtls:mbedtls"])
+        dep = facts(deps=["gate//third_party/mbedtls:mbedtls"])
         self.assertEqual(self.floor(dep, third_labels=frozenset(["gate//third_party/mbedtls:mbedtls"])), {"adapter"})
         self.assertEqual(self.floor(dep, third_labels=frozenset(["gate//third_party/x:x"])), {"pure"})
+        # #324: a dep spelled `//third_party/...` is a product's (the scanners write the gate's as `gate//...`)
+        own = facts(deps=["//third_party/mbedtls:mbedtls"])
+        self.assertEqual(self.floor(own, third_labels=frozenset(["gate//third_party/mbedtls:mbedtls"])), {"pure"})
 
     def test_f_concurrent_symbols(self):
         for name in ("pthread_create", "thrd_create", "mtx_lock", "cnd_wait"):
@@ -163,7 +166,7 @@ class FloorTest(unittest.TestCase):
         # #34: linking the gate-owned UI toolkit is a fact; `ui` is no longer declared only.
         dep = facts(deps=["gate//third_party/lvgl:lvgl"])
         self.assertEqual(profiles.floor_reasons(dep)["ui"], [("F-ui", "gate//third_party/lvgl:lvgl")])
-        self.assertEqual(self.floor(facts(deps=["//third_party/lvgl:lvgl"])), {"ui"})
+        self.assertEqual(self.floor(facts(deps=["//third_party/lvgl:lvgl"])), {"pure"})   # a product's package (#324)
         self.assertEqual(self.floor(facts(undefined=["lv_obj_create"])), {"ui"})
         self.assertEqual(self.floor(facts(undefined=["lvx_init", "LV_ver", "slv_x"], deps=["gate//third_party/mbedtls:mbedtls"])),
                          {"pure"})

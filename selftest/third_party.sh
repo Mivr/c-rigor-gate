@@ -114,7 +114,7 @@ MUST_NOT_EXPORT = {"mbedtls_net_connect", "mbedtls_net_send", "mbedtls_ssl_ticke
 
 def exports(path):
     doc = json.load(open(path))
-    if doc["kind"] != "c_third_party" or doc["label"] != "//third_party/mbedtls:mbedtls":
+    if doc["kind"] != "c_third_party" or doc["label"] != "gate//third_party/mbedtls:mbedtls":
         print("  unexpected kind/label %s %s" % (doc["kind"], doc["label"])); sys.exit(1)
     defined = {s for u in doc["units"] for s in u["defined"]}
     undefined = {s for u in doc["units"] for s in u["undefined"]} - defined
@@ -156,7 +156,7 @@ LV_MUST_NOT_EXPORT = {"lv_test_display_create", "lv_test_screenshot_compare", "l
 
 def lvexports(path):
     doc = json.load(open(path))
-    if doc["kind"] != "c_third_party" or doc["label"] != "//third_party/lvgl:lvgl":
+    if doc["kind"] != "c_third_party" or doc["label"] != "gate//third_party/lvgl:lvgl":
         print("  unexpected kind/label %s %s" % (doc["kind"], doc["label"])); sys.exit(1)
     defined = {s for u in doc["units"] for s in u["defined"]}
     undefined = {s for u in doc["units"] for s in u["undefined"]} - defined
@@ -485,8 +485,9 @@ gate_case() { # <name> <gate> <want-exit> <policy> <facts>... -- <expected findi
 }
 SEM=semantic-suppressions
 SYM=symbols
-# With the gate as the root cell Buck2 prints the library as //third_party/...
-PERM="third-party-not-permitted://third_party/mbedtls:mbedtls"
+# With the gate as the root cell Buck2 prints the library as //third_party/...; the scanners bind it to the gate's
+# cell and write gate//third_party/... (#324, cscan.bind_label), as in a product grade.
+PERM="third-party-not-permitted:gate//third_party/mbedtls:mbedtls"
 
 begin "red: using the library without the policy's permission fails symbols"
 tool policy "$out/p_noperm.toml" "tp_noperm"
@@ -508,7 +509,7 @@ python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(1 if an
 begin "red: the library's facts missing from the facts directory is a finding, not a pass"
 tool policy "$out/p_ok.toml" "tp_ok;third=1"
 gate_case nolib $SYM 1 "$out/p_ok.toml" tp_ok -- \
-  "missing-dep-facts://third_party/mbedtls:mbedtls" "undeclared-symbol:mbedtls_ssl_init" "undeclared-symbol:psa_crypto_init"
+  "missing-dep-facts:gate//third_party/mbedtls:mbedtls" "undeclared-symbol:mbedtls_ssl_init" "undeclared-symbol:psa_crypto_init"
 
 begin "green: a permitted module passes both fact gates (the library is trusted, not scanned)"
 gate_case ok $SYM 0 "$out/p_ok.toml" tp_ok mbedtls --
@@ -516,7 +517,7 @@ gate_case ok $SEM 0 "$out/p_ok.toml" tp_ok mbedtls --
 
 # --------------------------------------------------------------------------------------
 # T012: the TLS test peer. Green first: a product client and its c_test pass both fact gates.
-PEERLIB="//third_party/tls_peer:tls_peer"
+PEERLIB="gate//third_party/tls_peer:tls_peer"
 begin "green: the throwaway client module and its c_test (which names the peer) pass both fact gates"
 tool policy "$out/p_tls.toml" "tls_client;third=1;libc=1;mutdata=1" "tls_client_test;third=1;peer=1;libc=1"
 for g in $SYM $SEM; do
@@ -582,7 +583,7 @@ took
 
 # --------------------------------------------------------------------------------------
 # T107: LVGL 9.6.0. Built in release and in san; exports and imports computed by the build and reviewed.
-LV_PERM="third-party-not-permitted://third_party/lvgl:lvgl"
+LV_PERM="third-party-not-permitted:gate//third_party/lvgl:lvgl"
 begin "build (release): LVGL, its computed exports, and the facts of the LVGL throwaway modules"
 must_pass build //third_party/lvgl:lvgl //third_party/lvgl:lvgl_symbols \
   //selftest/scratch_tp/lv:lvt_ok_facts //selftest/scratch_tp/lv:lvt_noperm_facts //selftest/scratch_tp/lv:lvt_collide_facts \
@@ -606,7 +607,7 @@ python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(1 if an
   || fail "$CUR: lv_fake_helper is exported by the library after all"
 begin "red (LVGL): the library's facts missing from the facts directory is a finding, not a pass"
 tool policy "$out/lv_ok.toml" "lv/lvt_ok;lvgl=1"
-gate_case lv_nolib $SYM 1 "$out/lv_ok.toml" lvt_ok -- "missing-dep-facts://third_party/lvgl:lvgl" "undeclared-symbol:lv_init"
+gate_case lv_nolib $SYM 1 "$out/lv_ok.toml" lvt_ok -- "missing-dep-facts:gate//third_party/lvgl:lvgl" "undeclared-symbol:lv_init"
 begin "green (LVGL): a permitted module and the throwaway test pass the symbols gate"
 gate_case lv_ok $SYM 0 "$out/lv_ok.toml" lvt_ok lvgl --
 tool policy "$out/lv_test.toml" "lv/lvgl_ui_test;lvgl=1" "lv/box"

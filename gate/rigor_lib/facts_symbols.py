@@ -42,7 +42,7 @@ def dep_exports(facts, facts_by_label, libs, module, found):
         if facts_rt.is_runtime(dep):
             continue    # gate//rt:require (T128), gate//rt:conv (T069): export nothing and need no facts or policy entry
         if dep in libs:
-            if facts_third_party.canonical(dep) in module.third_party:
+            if dep in module.third_party:
                 owner = libs[dep]
             else:
                 found.append(finding("third-party-not-permitted", target=facts.label, dep=dep))

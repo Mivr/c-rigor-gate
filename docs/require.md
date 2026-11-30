@@ -57,6 +57,23 @@ Likewise the `gate` flag of an identifier fact is decided only under the action'
 (`product_layout.ALWAYS_EXCLUDED`, `ignored-code`; canary `buck-out-path-spoof`). So a product file at
 `core/buck-out/v2/gen/gate/.../rt/require.h` cannot carry the trap allowance.
 
+**The other gate-owned labels and paths (#324).** The same binding covers every gate-owned target a product's facts
+name: `cscan.GATE_LIBRARIES` (`ctest:ctest`, `ctest:perf` and the vendored libraries of `third_party/ALLOWED_LABELS` and
+`ALLOWED_TEST_LABELS`; a unit test pins the list to those files). `cscan.bind_label` writes them `gate//...` only in the
+gate's cell, in the fact scanner, the structure scanner and the third-party facts (`third_party/tp_facts.py`,
+`rules/third_party.bzl` passes `--gate-cell`), so the gate's own selftests write `gate//ctest:ctest` and
+`gate//third_party/mbedtls:mbedtls` like a product grade (`policy/hello.toml` trusts `gate//ctest:ctest`). The one
+label rule of the decisions is `cscan.is_gate_label` (`gate//...`): `structure` exempts only such a dependency from
+`missing-dep-facts`, and `facts_third_party`, `facts_symbols` and `profiles` compare labels exactly. A product package
+`//ctest:x`, `//ctest:ctest` (in a product grade) or `//third_party/...` is the product's, in either cell: a dependency
+on it needs facts. Before #324 `structure` exempted the spellings `//ctest:` and `//third_party/`, and
+`facts_third_party.canonical` read `//third_party/...` as the gate's library. The mutation gate places a header with the
+same walk (`mutants_gate.OUTPUT_ROOT`, `cscan.OutputRoot.relative_only`): it runs on the grading host, which does not
+know the action's working directory, so an absolute path is never in the output tree (before, it split the path at the
+first `/buck-out/`). And a GNU line marker (`# 1 "<path>" 1`) in a file the compiler read is refused by the structure
+scanner (`cscan.source_line_markers`, docs/product-checks.md "Line markers"), so no warning flag is all that stands
+between a product and a gate path. Unit tests: `gate/tests/test_gate_origin.py`.
+
 Code: `gate/rigor_lib/facts_rt.py` (the label, the header path, the predicates), used by `buckfiles.py`,
 `facts_third_party.split`, `facts_symbols.py`, `facts_semantic.py` and `structure.py`; the scanner (`cscan.py`) reports
 the `gate` flag, the reserved-name uses and the guard sites; `guards_gate.py` is `rigor guards`. Selftest:

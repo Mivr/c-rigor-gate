@@ -97,7 +97,10 @@ final newline, regular file; any defect is exit 2. A label may not be on both la
    A product `#define`/`#undef` of a name such a header also defines stays `reserved-macro`, so a product cannot
    redefine `LV_*` or `MBEDTLS_*` behind the library's back. A product directory named `third_party`, or `x/art/gate/third_party/`, is under the product's cell and is not
    exempt, for every checker: `cscan.py`, `structure_scan.py`, and the mutation generator (`mutants_gate.outside_product`
-   decides by the cell after `buck-out/<version>/<kind>`); canary `vendor-path-spoof`. Without the marker nothing changes (fail closed).
+   decides by the cell after `buck-out/<version>/<kind>`, `cscan.output_tree`); canary `vendor-path-spoof`. Without the marker nothing changes (fail closed).
+   The library's label is bound like the gate's other targets (#324, `cscan.bind_label`): the facts of the library and
+   of its users name it `gate//third_party/<dir>:<name>` in every cell, also when the gate is the root cell and Buck2
+   prints `//third_party/...`; a label spelled `//third_party/...` is a product's and is never the trusted library.
 3. **`symbols`.** The policy gains `third_party = ["gate//third_party/mbedtls:mbedtls"]` per module (labels must
    be on the allowlist, else exit 2). A module that depends on a library without that entry gets
    `third-party-not-permitted`, and the library's exports do **not** count for it (so its calls are also

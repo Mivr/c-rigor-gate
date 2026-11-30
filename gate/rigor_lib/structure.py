@@ -56,7 +56,7 @@ Tests and fuzz targets (kind c_test, c_fuzz) must be present but are not graded.
 
 import tomllib
 
-from rigor_lib import (facts_rt, jsonio, structure_casts, structure_chars, structure_data, structure_effects,
+from rigor_lib import (cscan, jsonio, structure_casts, structure_chars, structure_data, structure_effects,
                        structure_graph, structure_intcasts, structure_ints, structure_limits, structure_names,
                        structure_types, structure_unions)
 from rigor_lib.errors import InternalError
@@ -65,7 +65,6 @@ from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 from rigor_lib.runner import gate_handler
 
 GATE_ID = "structure"
-GATE_OWNED = ("gate//", "//third_party/", "//ctest:")   # gate-owned code: graded by the gate's own tests, not here
 
 
 def load_policy(path):
@@ -155,8 +154,8 @@ def consistency_findings(structures, levels, trusted):
         if label not in levels:
             found.append(finding("module-not-in-policy", module=label))
         for dep in structures[label].deps:
-            if dep not in structures and dep not in trusted and not dep.startswith(GATE_OWNED) \
-                    and not facts_rt.is_runtime(dep):
+            # gate-owned code (`cscan.is_gate_label`, #324) is graded by the gate's own tests, not here
+            if dep not in structures and dep not in trusted and not cscan.is_gate_label(dep):
                 found.append(finding("missing-dep-facts", module=label, dep=dep))
     for label in sorted(levels):
         if label not in structures and label not in trusted:
