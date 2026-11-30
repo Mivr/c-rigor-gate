@@ -8,6 +8,7 @@ release object. A gate-owned Python script (`gate/rigor_lib/cscan.py`) scans the
 the symbols of the latter with the pinned `llvm-nm`. The file is data; `rigor facts` decides.
 """
 
+load("@prelude//cxx:comp_db.bzl", "CxxCompilationDbInfo")
 load("@prelude//cxx:preprocessor.bzl", "CPreprocessorInfo")
 
 def _label_text(label: Label, name: str | None = None) -> str:
@@ -24,6 +25,53 @@ def _exported_headers(dep: Dependency) -> list[Artifact]:
     if not found:
         fail("{}: the gate library exports no header, so no include guard can be read (#320)".format(dep.label))
     return found
+
+def _compile_commands(ctx: AnalysisContext) -> dict[str, cmd_args]:
+    """{object file name: the command that compiled it, without its output} of the unit (#340), from the compilation database
+    the prelude gives every C rule: the toolchain's compiler and flags, the rule's argsfile (with the headers of the deps
+    as its inputs), the `pic` flavour's flags where the facts read position-independent objects, the source."""
+    db = ctx.attrs.unit.get(CxxCompilationDbInfo)
+    if db == None:
+        fail("{}: {} has no compilation database, so its units cannot be preprocessed again (#340)".format(
+            ctx.label, ctx.attrs.unit.label,
+        ))
+    flavours = db.toolchain.compiler_flavor_flags or {"pic": ["-fPIC"]}
+    flavour = (flavours.get("pic") or []) if ctx.attrs.pic else []
+    found = {}
+    for src in db.info.values():
+        if src.is_header:
+            continue
+        base = src.src.short_path if src.index == None else "{}_{}".format(src.src.short_path, src.index)
+        found["{}.o".format(base)] = cmd_args(
+            src.cxx_compile_cmd.base_compile_cmd,
+            src.cxx_compile_cmd.argsfile.cmd_form,
+            flavour,
+            src.args,
+        )
+    return found
+
+def _inert_run(ctx: AnalysisContext, name: str, preprocessed: Artifact, command: cmd_args, markers: cmd_args) -> Artifact:
+    """#340: the unit preprocessed again with the same command, where no product macro expands (`facts_inert.py`)."""
+    out = ctx.actions.declare_output("inert/{}.i".format(name))
+    cmd = cmd_args(
+        "/usr/bin/env",
+        "python3",
+        "-I",
+        "-B",
+        ctx.attrs._inert,
+        "--cscan",
+        ctx.attrs._scanner,
+        ctx.attrs._roots[RunInfo],
+        "--preprocessed",
+        preprocessed,
+        "--out",
+        out.as_output(),
+        markers,
+        "--",
+        command,
+    )
+    ctx.actions.run(cmd, category = "c_inert", identifier = name)
+    return out
 
 def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
     # Headers of the gate's own third-party libraries are not the product's text (T108), like the toolchain's:
@@ -106,14 +154,21 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
             cmd.add(cmd_args(hidden = info.set.project_as_args("args")))
     for lib in ctx.attrs.system_libs:
         cmd.add("--system-lib", lib)
+    # #340: a name a toolchain or vendored header builds with `##` is in no header file; each unit is preprocessed a
+    # second time with the product's macros inert, and the scanner compares what each header's text spells in both runs.
+    commands = _compile_commands(ctx)
+    markers = cmd_args("--vendor-marker", vendor, "--gate-marker", gate_marker, "--gate-marker", ctest_marker,
+                       "--gate-marker", conv_marker)
     for name in sorted(objects.keys()):
+        command = commands.get(name.removeprefix("__objects__/"))
+        if command == None:
+            fail("{}: no compile command for {} (#340); the compilation database has {}".format(
+                ctx.label, name, sorted(commands.keys()),
+            ))
         unit = objects[name][DefaultInfo]
-        cmd.add(
-            "--unit",
-            name,
-            unit.sub_targets["preprocessed"][DefaultInfo].default_outputs[0],
-            unit.default_outputs[0],
-        )
+        preprocessed = unit.sub_targets["preprocessed"][DefaultInfo].default_outputs[0]
+        cmd.add("--unit", name, preprocessed, unit.default_outputs[0])
+        cmd.add("--inert", name, _inert_run(ctx, name, preprocessed, command, markers))
     ctx.actions.run(cmd, category = "c_facts")
 
     # The called-function set per unit, from the same preprocessed text (for the mode comparison).
@@ -155,6 +210,7 @@ _ATTRS = {
     "unit": attrs.dep(),
     "_conv": attrs.dep(default = "gate//rt:conv"),
     "_ctest": attrs.dep(default = "gate//ctest:ctest"),
+    "_inert": attrs.source(default = "gate//gate/rigor_lib:facts_inert.py"),
     "_modes_scanner": attrs.source(default = "gate//gate/rigor_lib:facts_modes.py"),
     "_require": attrs.dep(default = "gate//rt:require"),
     "_reserved_prefixes": attrs.source(default = "gate//third_party:RESERVED_PREFIXES"),
