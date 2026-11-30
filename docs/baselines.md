@@ -177,7 +177,7 @@ cases are canaries:
 | `baseline-two-versions` | adds `util_long` | lists it; two versions each hold one of its entries, and `approvals/` holds an approval naming each | `structure`: baseline-unsigned, baseline-version-conflict, function-length, statement-count; the gates that read approvals: forged-approval |
 
 `baseline-two-versions` is graded with its own `approvals/` (the runner passes `--approvals` for a canary that has one).
-Its approvals carry no signature, so `suppressions`, `tests-release`, `tests-san`, `tests-msan` and `witness-tests`
+Its approvals carry no signature, so `suppressions`, `tests-release`, `tests-san`, `tests-msan`
 report them as `forged-approval` and the gates that need green tests are NOT_RUN; `structure` still counts them.
 
 The signed green path is proven by unit tests with throwaway ssh keys, in `gate/tests/test_baselines.py`:
