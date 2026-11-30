@@ -1,0 +1,9 @@
+{
+  "bypass": "a vendored library's pasted name renamed before its header, so private state reads under a public spelling",
+  "description": "#340: //app:app writes #define private_s s before #include \"mbedtls/bignum.h\" and reads mbedtls_mpi's sign as value.s. mbedTLS builds the member's name with MBEDTLS_PRIVATE(s) (private_##s), so no header file spells private_s and #332's header names miss it; the unit's second preprocessor run, with the product's macros inert, spells private_s in bignum.h and the first run does not, so the #define is reserved-macro.",
+  "fail": {
+    "semantic-suppressions": [
+      "reserved-macro"
+    ]
+  }
+}
