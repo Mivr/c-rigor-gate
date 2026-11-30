@@ -22,7 +22,8 @@ the build. A header-only module (no sources) has nothing to compile and gets no 
 * Both are plain cacheable actions: an unchanged tree executes **0** actions; an edit to one source re-runs that
   source's unit and the join only.
 * **Wrapper units (T048).** A source the dump never names is normally a blind scan and fails. The one exception: its
-  text, with comments and whitespace removed, is only `#include "..."` lines (annas-c `tests/kit.c`), and the dump
+  text, read by the one lexer (`cscan.logical_lines`, #330: trigraphs, splices, comments as one space; a comment that
+  never ends is an error) and with whitespace removed, is only `#include "..."` lines (annas-c `tests/kit.c`), and the dump
   has a location in each included non-system file. The included functions are reported under their own paths and the
   main file is listed in `files`. Any other token (a `#define`, a `#pragma`, a declaration alone, an `#include <...>`
   of a system header, an include that produced no location, an empty file) stays a `ScanError`.

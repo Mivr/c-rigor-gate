@@ -8,71 +8,40 @@ conditional include counts as an include, a name inside `#if 0` as a name (docs/
 
 import re
 
-_INCLUDE = re.compile(r'[ \t]*#[ \t]*include[ \t]*(?:"([^"\n]+)"|<([^>\n]+)>)')
+from rigor_lib import cscan
+
+_INCLUDE = re.compile(r'include%s(?:"([^"\n]+)"|<([^>\n]+)>)' % cscan.SPACE)
 _IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
 _TOKEN = re.compile(r"[A-Za-z_][A-Za-z_0-9]*|[0-9][A-Za-z_0-9.]*|\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'|\S")
 _DEFINE = re.compile(r"# (define|undef) ([A-Za-z_][A-Za-z_0-9]*)")
-_SPLICE = "\x00"
-
-
-def _literal_end(text, start):
-    """Index after the string or character literal that starts at `start` (the end of its line if unterminated)."""
-    quote, i, size = text[start], start + 1, len(text)
-    while i < size and text[i] != "\n":
-        if text[i] == "\\":
-            i += 2
-        elif text[i] == quote:
-            return i + 1
-        else:
-            i += 1
-    return min(i, size)
-
-
-def _spliced(text):
-    """Line splices joined; each leaves the mark `_SPLICE`, which `_unmark` turns into a newline after the line."""
-    return text.replace("\\\r\n", _SPLICE).replace("\\\n", _SPLICE)
-
-
-def _unmark(text):
-    lines = []
-    for line in text.split("\n"):
-        lines.append(line.replace(_SPLICE, "") + "\n" * line.count(_SPLICE))
-    return "\n".join(lines)
 
 
 def strip(text, literals=True):
-    """The text with line splices joined and every comment replaced by one space. A joined line is followed by as
-    many empty lines as it had splices and a block comment keeps its newlines, so line numbers hold.
-    `literals=False` also empties string and character literals."""
-    text = _spliced(text.replace(_SPLICE, " "))
-    out, i, size = [], 0, len(text)
-    while i < size:
-        two = text[i:i + 2]
-        if two == "//":
-            end = text.find("\n", i)
-            end = size if end < 0 else end
-            out.append(" " + _SPLICE * text.count(_SPLICE, i, end))
-            i = end
-        elif two == "/*":
-            end = text.find("*/", i + 2)
-            end = size if end < 0 else end + 2
-            out.append(" " + "\n" * text.count("\n", i, end) + _SPLICE * text.count(_SPLICE, i, end))
-            i = end
-        elif text[i] in "\"'":
-            end = _literal_end(text, i)
-            out.append(text[i:end] if literals else text[i] * 2 + _SPLICE * text.count(_SPLICE, i, end))
-            i = end
-        else:
-            out.append(text[i])
-            i += 1
-    return _unmark("".join(out))
+    """The text as the one lexer reads it (`cscan.lex`, #330: trigraphs, splices, header names, the raw text of `#error`),
+    every comment one space. Line numbers hold: a block comment keeps its newlines, and a line joined by splices is
+    followed by as many empty lines as it joined. `literals=False` also empties string and character literals and drops
+    the raw text of an `#error` or `#warning` (no identifier is in it). A NUL is white space, as clang reads it."""
+    out, line = [], 1
+    for kind, piece, start in cscan.lex(text.replace("\x00", " ")):
+        if kind == "newline":
+            out.append("\n" * (start + 1 - line))
+            line = start + 1
+        elif kind in ("comment", "open"):
+            out.append(" " + piece)
+            line += len(piece)
+        elif kind == "literal" and not literals:
+            out.append(piece[0] * 2)
+        elif kind != "raw" or literals:
+            out.append(piece)
+    return "".join(out)
 
 
 def includes(text):
     """The operands of every `#include "x"` and `#include <x>` line, in order (a macro operand is not seen)."""
     found = []
     for line in strip(text).split("\n"):
-        match = _INCLUDE.match(line)
+        directive = cscan.directive_text(line)
+        match = None if directive is None else _INCLUDE.match(directive)
         if match:
             found.append(match.group(1) or match.group(2))
     return found
@@ -106,9 +75,10 @@ def declarations(text):
         words = _TOKEN.findall(line)
         if not words:
             continue
-        if words[0] == "#" and depth == 0 and not tokens:
+        directive = cscan.directive_text(line)
+        if directive is not None and depth == 0 and not tokens:
             # Blanks matter in a directive (`#define M(a)` is not `#define M (a)`): only their runs are folded.
-            found.append((number, "# " + " ".join(line.split())[1:].lstrip()))
+            found.append((number, "# " + " ".join(directive.split())))
             continue
         for word in words:
             if not tokens:

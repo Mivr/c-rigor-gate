@@ -72,7 +72,9 @@ A module is *frozen* when it is a `contract` or listed under `[modules] frozen`,
 base of the change**, a target of another package depends on it. Its frozen headers are its public headers and the
 headers of the same module they include. For each, the top-level declarations at the base (a preprocessor line; any
 other text up to a `;` outside braces and parentheses, or to the closing brace of a function body; comments removed,
-blank runs folded) must all be present at the head, unchanged and in the same order.
+blank runs folded) must all be present at the head, unchanged and in the same order. The text is read by the gate's one
+lexer (`cscan.lex`, #330: trigraphs, splices, `%:`, header names and the raw text of `#error` as clang reads them), which
+also finds the `#include` lines of the module scans.
 
 | Finding | When |
 |---|---|

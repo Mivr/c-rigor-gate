@@ -72,7 +72,9 @@ same walk (`mutants_gate.OUTPUT_ROOT`, `cscan.OutputRoot.relative_only`): it run
 know the action's working directory, so an absolute path is never in the output tree (before, it split the path at the
 first `/buck-out/`). And a GNU line marker (`# 1 "<path>" 1`) in a file the compiler read is refused by the structure
 scanner (`cscan.source_line_markers`, docs/product-checks.md "Line markers"), so no warning flag is all that stands
-between a product and a gate path. Unit tests: `gate/tests/test_gate_origin.py`.
+between a product and a gate path. Unit tests: `gate/tests/test_gate_origin.py`. That refusal, the include guards and
+names the scanner reads from the gate's own headers (#320, #325) and the structure scanner's wrapper test read source text
+with one lexer, `cscan.lex` (#330; `gate/tests/test_directive_lexer.py` compares it with clang).
 
 Code: `gate/rigor_lib/facts_rt.py` (the label, the header path, the predicates), used by `buckfiles.py`,
 `facts_third_party.split`, `facts_symbols.py`, `facts_semantic.py` and `structure.py`; the scanner (`cscan.py`) reports

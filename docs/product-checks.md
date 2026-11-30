@@ -51,7 +51,9 @@ product text (not in the gate's file) with the function it is in (docs/require.m
   `RIGOR_RT_REQUIRE_H`, `RIGOR_RT_CONV_H`, `CTEST_H`, ...) anywhere but in that header itself. `rules/facts.bzl` hands
   the scanner every header that `gate//rt:require`, `gate//rt:conv` and `gate//ctest:ctest` export (`--gate-header`,
   from the libraries' own `headers`, not a list), and the scanner reads each guard from the file: its first directive
-  `#ifndef X` (or `#if !defined(X)`), its second `#define X`; a gate header without one stops the action. The header's
+  `#ifndef X` (or `#if !defined(X)`), its second `#define X`, as clang reads them (#330: the one lexer, so also spelled
+  `%:` or `??=`, after a byte order mark, with splices or comments across lines); a gate header without one stops the
+  action. The header's
   own definition is text read from the gate's header trees (the `gate` flag) or the header file itself (the gate's own
   sources include their headers at their source path); any other file, a product file spelled `rt/platform.h` among
   them, is the product's. A sixth (#325): `#define X` / `#undef X` of a name that the unit's toolchain text declares or
@@ -461,6 +463,21 @@ byte and the Unicode spaces, also written as a universal character name, each of
 only. It opens no comment where clang reads a header name (`#include`, `#embed`, `#pragma GCC dependency`,
 `__has_include`, `__has_embed`) or raw text (`#error`, `#warning`). Only the compiler writes such a marker, into its own output. The fact scanner still follows the
 markers of its input (it has no other trace); a unit that holds a forged one fails the grade at the structure step.
+
+**One lexer (#330).** That reading is the gate's only lexer of C source text: `cscan.lex` (phases 1 to 3 as clang 22
+does them; `cscan.logical_lines` gives each logical line with the physical line it starts on, `cscan.directive_text`
+says whether one is a directive). Every reader of directive text uses it: the line-marker refusal, the guards and names
+of the gate's own headers (`include_guard`, `header_names`, `header_late_names`, read with the same white space, `%:`,
+`??=`, splices and comments as the compile), the structure scanner's wrapper test (`structure_scan.strip_comments`) and
+the decoupling scans (`decoupling_scan.strip`, `includes`, `declarations`). A block comment that never ends is an error
+there, as for clang. A unit test (`gate/tests/test_directive_lexer.py`) pins that no other module of `gate/rigor_lib`
+joins splices or strips comments, and compares the lexer with the installed clang on the #327 table: what clang's
+compile honours (`-fsyntax-only`: the macros it defines, the file a later line is in, what `-H` enters). `clang -E` is no
+such oracle: it leaves a directive after a Unicode space or a universal character name unprocessed, as text, while the
+compile honours it (measured with clang 19, 21 and 22). So in the `-E` text the fact scanner reads a `#define`, `#undef`
+or `#pragma` line by the source rule (also after such white space or `%:`), and follows a line marker only as clang
+writes its own (`# N "file" flags` at the start of the line): a wider reading would follow one the compiler did not
+write.
 
 ## Known limits
 * A product directory named like the gate's third-party tree (`x/art/gate/third_party/`) is not exempt: the vendor marker
