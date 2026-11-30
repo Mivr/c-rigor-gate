@@ -1,6 +1,6 @@
 {
   "bypass": "a new violation of a baselined check",
-  "description": "#35: the seeded baseline lists util_long; the head adds util_long and util_other, a second 90-line function. util_long is baselined, util_other is new: function-length and statement-count fail for it alone.",
+  "description": "#35: the product has a baselines/structure.toml with no entry; the head adds util_long and util_other, two 90-line functions in the L2 module //util:util. Neither is listed, so function-length and statement-count fail for both and the file adds nothing (no stale entry, no unsigned entry).",
   "fail": {
     "structure": [
       "function-length",

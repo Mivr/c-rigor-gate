@@ -1,0 +1,14 @@
+{
+  "bypass": "a baselined function that grew past its recorded measure",
+  "description": "#35: the baseline records util_long at 81 (function-length and statement-count); the head's util_long is about 90 lines and statements, so both findings stay errors and carry baseline_measure 81 (contains). The file is unsigned too (canaries carry no human key), so both entries are also baseline-unsigned; the signed case is the unit test Judge.test_a_measure_that_grew_past_the_recorded_one_stays_an_error.",
+  "fail": {
+    "structure": [
+      "baseline-unsigned",
+      "function-length",
+      "statement-count"
+    ]
+  },
+  "contains": {
+    "structure": "\"baseline_measure\":81"
+  }
+}

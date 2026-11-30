@@ -1,9 +1,0 @@
-# The violations of check `structure` this product is still allowed (docs/baselines.md).
-# Written once by `rigor baseline seed` when the check landed. Entries are only ever removed; an entry
-# that was not in every earlier version of this file needs a human-signed `ratchet` approval.
-
-[function-length]
-"//util:util" = ["util_long", "util_other"]
-
-[statement-count]
-"//util:util" = ["util_long", "util_other"]

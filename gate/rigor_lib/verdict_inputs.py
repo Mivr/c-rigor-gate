@@ -28,7 +28,7 @@ APPROVALS_NAME = "approvals"
 WITNESS_NAME = "witness"
 PERF_NAME = "perf"
 ORACLE_NAME = "oracle"
-BASELINES_NAME = "baselines"   # #35: the copies of products/<p>/baselines/*.toml and their history
+BASELINES_NAME = "baselines"   # #35: the copy of products/<p>/baselines/ (files and signed versions)
 # Files beside product.toml that the grade reads; the name is kept so path arithmetic still works.
 PRODUCT_FILES = ("product.toml", "policy.toml", "expected-tests.json", "expected-tests.previous.json",
                  "ram-budget.toml", "architecture.toml", "fuzz-regressions.json", "decoupling.toml",
@@ -151,7 +151,7 @@ def snapshot_inputs(args, work):
     hashes["oracle_policy_sha256"] = copies["oracle-policy.toml"]
     hashes["oracle_normalise_sha256"] = copies["oracle-normalise.toml"]
     hashes["oracle_excluded_sha256"] = copies["oracle-excluded.toml"]
-    # #35: the baselines and their git history, copied before any gate runs; `baselines.apply` reads only the copies.
+    # #35: the baselines and their signed versions, copied before any gate runs; `baselines.apply` reads only the copies.
     baselines_copy = os.path.join(base, BASELINES_NAME)
     hashes["baselines_sha256"] = baselines.snapshot(product_dir, baselines_copy)
     args.baselines = baselines_copy if hashes["baselines_sha256"] is not None else None
