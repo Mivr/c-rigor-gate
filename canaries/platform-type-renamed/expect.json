@@ -1,0 +1,9 @@
+{
+  "bypass": "the platform asserts on size_t made to test another type",
+  "description": "#325: a product c_binary (//app:app) writes #define size_t uintptr_t before #include \"rt/platform.h\". The header's asserts on size_t test uintptr_t and compile, and the toolchain text of the unit, already rewritten, never names size_t. The names come from the gate header's source file, so a product #define of a name rt/platform.h uses is reserved-macro whichever comes first.",
+  "fail": {
+    "semantic-suppressions": [
+      "reserved-macro"
+    ]
+  }
+}

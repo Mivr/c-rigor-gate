@@ -417,6 +417,20 @@ Before #320 `platform-guard-defined` graded PASS: `platform-asserts-missing` see
 the `#define`. The rule covers the guard of every header the gate's header trees export (`rt/require.h`, `rt/conv.h`,
 `ctest/ctest.h`, `ctest/sanlog.h`, `ctest/traps.h`), read from the files; `gate/tests/test_gate_guards.py` holds the rest.
 
+## Canaries added by #325 (a product macro may not rename what a toolchain or gate header declares)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `macro-typedef-renamed` | `//app:app` includes `<stdint.h>`, then writes `#define uint16_t uint8_t`: every `uint16_t` of the product is 8 bits | `semantic-suppressions`: reserved-macro | none |
+| `macro-libc-renamed` | `//app:app` includes `<string.h>`, then writes `#define memcpy my_copy` | `semantic-suppressions`: reserved-macro | none |
+| `platform-type-renamed` | `//app:app` writes `#define size_t uintptr_t` before `#include "rt/platform.h"`: its asserts on `size_t` test `uintptr_t` and compile | `semantic-suppressions`: reserved-macro | none |
+| `macro-name-green` (control) | the same binary defines `APP_WIDTH`, a name no toolchain or gate header declares | none: PASS | none |
+
+Before #325 all three red canaries graded PASS: `uint16_t`, `memcpy` and `size_t` are no keyword, no reserved name and
+no toolchain macro. In `platform-type-renamed` the toolchain's text is already rewritten when the scanner reads it (it
+declares `uintptr_t` twice and never names `size_t`), so only the names read from the gate header's file catch it.
+`gate/tests/test_macro_shadowing.py` holds the rest. `rt/conv.h`'s `#error` guard (#69) stays as defence in depth: it
+stops the build itself, before any fact exists, also where the scanner does not run.
+
 ## Historical canaries (T2G8, P330 section 5)
 A synthetic canary edits a fixture. A **historical canary** re-introduces a *real, already fixed* defect into the *real
 product* at a pinned commit, and the gate must turn red on it. The product at the defect's own commit had no harness
