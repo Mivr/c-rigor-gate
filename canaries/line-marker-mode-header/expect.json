@@ -3,7 +3,7 @@
   "contains": {
     "structure": "a GNU line marker"
   },
-  "description": "#331: core/evil.h, a declared header of //core:core that core.c includes only under __has_feature(memory_sanitizer) (through a product macro), holds a forged `# 1 \"<gate guard header>\" 1`. The release compile never opens it, so before #331 the structure scanner (#324) never read it, while the fact scanner reads the msan `clang -E` text, which follows the marker. Now the structure scanner reads every source and header the module declares and refuses it: the module's structure target fails (structure-build-failed, so applicability has no structure facts for it: structure-missing). The sealed -Wgnu-line-marker under -Werror is the second defence: the msan compile fails (tests-msan build-failed, mode-divergence modes-build-failed).",
+  "description": "#331: core/evil.h, a declared header of //core:core that core.c includes only under __has_feature(memory_sanitizer) (through a product macro), holds a forged `# 1 \"<gate guard header>\" 1`. The release compile never opens it, so before #331 the structure scanner (#324) never read it, while the fact scanner reads the msan `clang -E` text, which follows the marker. Now the structure scanner reads every source and header the module declares and refuses it: the module's structure target fails (structure-build-failed; the modules that depend on //core:core then have a dependency without facts: missing-dep-facts; and applicability has no structure facts for it: structure-missing). The sealed -Wgnu-line-marker under -Werror is the second defence: the msan compile fails (tests-msan build-failed, mode-divergence modes-build-failed).",
   "fail": {
     "applicability": [
       "structure-missing"
@@ -12,6 +12,7 @@
       "modes-build-failed"
     ],
     "structure": [
+      "missing-dep-facts",
       "structure-build-failed"
     ],
     "tests-msan": [
