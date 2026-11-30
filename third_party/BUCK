@@ -1,6 +1,10 @@
+load("@gate//rules:rigor_py.bzl", "rigor_resource")
+
 export_file(name = "extract.py", visibility = ["PUBLIC"])
 
 export_file(name = "tp_facts.py", visibility = ["PUBLIC"])
 
 # The vendored libraries' reserved prefixes, read by the fact scanner (#332, `rules/facts.bzl`) and by `rigor facts`.
 export_file(name = "RESERVED_PREFIXES", visibility = ["PUBLIC"])
+
+rigor_resource(name = "lists", srcs = ["ALLOWED_LABELS", "ALLOWED_TEST_LABELS", "RESERVED_PREFIXES"])

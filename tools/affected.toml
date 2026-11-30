@@ -164,6 +164,10 @@ selftests = ["grade", "product_checks", "structure", "mutate", "canaries", "requ
 [[rule]]
 glob = "gate/rigor_lib/**"
 selftests = ["grade", "product_checks", "structure", "mutate", "canaries"]
+# #360: the gate files the library opens, declared as `rigor_resource`s; every grading tree holds this package.
+[[rule]]
+glob = "gate/BUCK"
+selftests = ["grade", "product_checks", "canaries"]
 [[rule]]
 glob = "gate/order.txt"
 selftests = ["grade", "canaries"]
@@ -270,6 +274,13 @@ glob = "selftest/structure_product/**"
 selftests = ["structure"]
 [[rule]]
 glob = "selftest/product_checks.sh"
+selftests = ["product_checks"]
+# #360: the module graph selftest runs inside product_checks, and reads tools/pydeps.py.
+[[rule]]
+glob = "selftest/rigor_py.sh"
+selftests = ["product_checks"]
+[[rule]]
+glob = "tools/pydeps.py"
 selftests = ["product_checks"]
 [[rule]]
 glob = "selftest/toolchain.sh"
