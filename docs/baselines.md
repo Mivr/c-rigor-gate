@@ -61,8 +61,11 @@ signs it with an approval of kind `ratchet`, the approval file plus its human co
 ```
 for example `selftest:baselines/structure.toml:sha256:6d0a...`. The `repo_sha` of the approval is a product commit that
 is an ancestor of the graded head. The kind needs a human countersignature by a key of `gate/human_signers` (#270), so
-the agent alone can never sign a version. `rigor ratchet` cannot produce that scope: its scopes are `<file name>:<key>`,
-with no `/`. The approval binds the version's hash, and the gate checks the stored bytes against that hash, so every
+the agent alone can never sign a version. The `rigor ratchet` tool uses the same kind with the scope
+`<file name of --new>:<key>`. A top-level key may contain `/`, so a ratchet file named `<product>` with the key
+`baselines/<check>.toml:sha256:<sha256>` gives the same text: one approval then counts for both. The human
+countersigns exactly that text, which names the product, the check and the version's hash, whichever command reads it.
+The approval binds the version's hash, and the gate checks the stored bytes against that hash, so every
 byte that counts is bound by the signature.
 
 The current file is accepted **entry by entry**. An entry (key, measure) is covered when some signed version of the
@@ -101,7 +104,12 @@ run (NOT_RUN) is not judged.
 **BASELINED in the verdict.** A gate result that is PASS and holds a `baselined` finding is `BASELINED` in
 `core.gates[].status`, not `PASS`. `overall` is PASS when every gate is PASS or BASELINED (`verdict.PASSED`). The gate's
 own result file keeps `status: PASS`, so later gates that wait for it run. This is the per-check status of #36's
-verdict record (PASS, FAIL, BASELINED).
+verdict record (PASS, FAIL, BASELINED). `rigor verify` prints `rigor verify: BASELINED <gate>` for every such gate, so
+an accepted PASS that tolerates listed violations never reads as a plain one.
+
+**Pinning the baselines.** `gate/rigor baseline digest --product products/<p>/product.toml` prints the
+`baselines_sha256` a grade of that product binds, or `none` without `baselines/`. `rigor verify --expect-baselines-sha
+<digest|none>` accepts only a verdict graded with exactly those files, the way `--expect-policy-sha` pins the policy.
 
 ## Seeding: `rigor baseline seed`
 Run once by the gate maintainer when the check lands, for each product:
@@ -155,3 +163,13 @@ The signed green path is proven by unit tests with throwaway ssh keys, in `gate/
   an owner policy.
 * The signature shows that a listed human key signed those bytes, not that the human reviewed the violations, nor that
   the seed was everything the check found.
+* **Shrinking is not recorded.** Every signed version stays valid while its approval is in the approvals directory, and
+  coverage is per entry over all of them. Without git history nothing remembers that an entry was lowered or removed,
+  so the file may later raise it again, or list it again, up to the largest measure any signed version holds for its
+  key, with no new signature. Two signed versions also combine: an entry only in the older one and an entry only in
+  the newer one are both covered. The bound is what the human has signed for that key, never more. To retire an older
+  allowance, remove the approval of the older version when a smaller one is signed; closing it in the gate needs an
+  append-only, gate-owned record of each baseline (for example the ledger).
+* **The product name is the one in `product.toml`.** It is gate-owned, bound by `product_toml_sha256`, and the
+  verdict records it as `inputs.product`. A product directory that takes another product's name, with that product's
+  versions and approvals, is graded as that product; the approvals still need a `repo_sha` in the graded repository.

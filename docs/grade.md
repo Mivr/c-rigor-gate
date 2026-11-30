@@ -484,7 +484,7 @@ the same `core_sha256`, whether the build was cold or fully cached; changing any
 | `sim_salt_id`, `sim_seed_digest` | sha256 of the salt of the simulation seeds (never the salt) and the digest of the seed hashes of every `c_sim` target (`rigor sim`); `null` without a salt or a simulation run |
 | `oracle_sha256` | digest of the oracle bundle (the witness scheme: `oracle.toml` and every `files/` entry by sha256); `null` without `--oracle`. `rigor verify --expect-oracle-sha` |
 | `oracle_policy_sha256`, `oracle_normalise_sha256`, `oracle_excluded_sha256` | sha256 of `oracle-policy.toml`, `oracle-normalise.toml` and `oracle-excluded.toml` beside `policy.toml`; `null` if absent |
-| `baselines_sha256` | digest of the copies of `baselines/` beside `product.toml`: every `<check>.toml` and every signed-version file `<check>.versions/<sha256>.toml` (#35, [baselines.md](baselines.md)); `null` without `baselines/`. The approvals that sign the versions are bound by `approvals_sha256` |
+| `baselines_sha256` | digest of the copies of `baselines/` beside `product.toml`: every `<check>.toml` and every signed-version file `<check>.versions/<sha256>.toml` (#35, [baselines.md](baselines.md)); `null` without `baselines/`. The approvals that sign the versions are bound by `approvals_sha256`. `rigor verify --expect-baselines-sha` (`rigor baseline digest`) |
 | `uncached` | the `--uncached` flag (also kept as `core.uncached`) |
 | `tier` | `merge` or `nightly` (`--tier`, T137); a verdict of one tier never has the `core_sha256` of the other |
 
@@ -524,7 +524,8 @@ and the gates among them `gate/human_signers` (or `--human-signers`).
 gate/rigor verify --verdict verdict.json --allowed-signers SIGNERS \
     --expect-head <40-hex head> --expect-gate <40-hex gate commit> --expect-policy-sha <sha256 of policy.toml> \
     [--require-uncached] [--require-tier merge|nightly] [--signature verdict.json.sig] \
-    [--expect-sim-salt-id <sha256 of the salt>] [--expect-sim-spec-sha <sha256 of sim.toml>] [--expect-oracle-sha <oracle_sha256>]
+    [--expect-sim-salt-id <sha256 of the salt>] [--expect-sim-spec-sha <sha256 of sim.toml>] [--expect-oracle-sha <oracle_sha256>] \
+    [--expect-baselines-sha <rigor baseline digest output, or none>]
 ```
 Exit 0 only for a trustworthy PASS; exit 1 prints every reason it was rejected (`REJECTED: ...`); exit 2 is an
 internal error (unreadable file, no `ssh-keygen`). It checks, in order: the SSH signature over the exact file bytes
@@ -532,7 +533,8 @@ internal error (unreadable file, no `ssh-keygen`). It checks, in order: the SSH 
 `gate/allowed_signers` does not), then `core_sha256` recomputed from `core`, `overall == PASS`, every required input
 present and well formed, `gate_clean == true`, `core.uncached == inputs.uncached`, and the `--expect-*` values.
 `--require-tier TIER` rejects a verdict graded at another tier (`tier is merge, expected nightly`); the tier of the verdict is
-printed on every run (`rigor verify: tier merge`), also when it is rejected.
+printed on every run (`rigor verify: tier merge`), also when it is rejected. Every gate whose status is BASELINED is
+printed as `rigor verify: BASELINED <gate>` (#35): such a PASS tolerates the violations its product's baseline lists.
 `--expect-policy-sha` is the sha256 of the policy file the merge bot trusts (`sha256sum products/<p>/policy.toml`).
 Trust is keyed on `core_sha256` only together with these expectations.
 

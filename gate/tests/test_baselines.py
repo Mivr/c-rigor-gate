@@ -15,6 +15,7 @@ from rigor_lib import baselines, grade, grade_pipeline, jsonio, verdict, verdict
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
 from tests.helpers import HumanSigner, Repo, Signer, TempDirTestCase, read_json, run_rigor
+from tests.test_verdict_inputs import Fixture
 
 LONG = ("function-length", "//util:util", "util_long")
 LONG_STATEMENTS = ("statement-count", "//util:util", "util_long")
@@ -468,3 +469,73 @@ class SeedCommand(TempDirTestCase):
         self.assertExit(self.seed(result=self.result([], gate="symbols")), 2)
         self.assertExit(self.seed(result=self.result([], gate="symbols"), check="symbols"), 2)
         self.assertExit(self.seed("--key", self.tmp / "nokey"), 2)
+
+
+class Verify(TempDirTestCase):
+    """`rigor verify` names every BASELINED gate and pins the baselines with `--expect-baselines-sha`."""
+
+    def setUp(self):
+        super().setUp()
+        self.signer = Signer(self.tmp / "verdict-key", name="verdict", principal="grader",
+                             namespaces="c-rigor-gate-verdict")
+        self.signers = self.signer.write_allowed_signers(self.tmp / "verdict_signers")
+        self.verdict = self.tmp / "verdict.json"
+        self.fixture = Fixture(str(self.tmp))
+
+    def make(self, bound, structure_findings):
+        self.fixture.file_hashes["baselines_sha256"] = bound
+        results = {"symbols": {"status": "PASS", "findings": []},
+                   "structure": {"status": "PASS", "findings": structure_findings}}
+        core = verdict.build_core(["symbols", "structure"], results)
+        core["uncached"] = False
+        core["inputs"] = self.fixture.inputs()
+        document = {"core": core, "core_sha256": jsonio.sha256_hex(jsonio.canonical_dumps(core)), "metadata": {}}
+        self.verdict.write_bytes(jsonio.canonical_dumps(document))
+        self.signer.sign_file(self.verdict, "c-rigor-gate-verdict")
+
+    def verify(self, *extra):
+        return run_rigor(["verify", "--verdict", self.verdict, "--allowed-signers", self.signers, *extra])
+
+    def test_a_pass_that_holds_a_baselined_gate_says_so(self):
+        self.make("b" * 64, [finding(baselines.BASELINED, "info", entry="e")])
+        outcome = self.verify()
+        self.assertExit(outcome, 0)
+        self.assertIn("rigor verify: BASELINED structure\n", outcome.stdout)
+        self.assertNotIn("BASELINED symbols", outcome.stdout)
+
+    def test_a_plain_pass_names_no_baselined_gate(self):
+        self.make(None, [])
+        self.assertNotIn("BASELINED", self.verify().stdout)
+
+    def test_expect_baselines_sha_accepts_only_that_digest(self):
+        self.make("b" * 64, [])
+        self.assertExit(self.verify("--expect-baselines-sha", "b" * 64), 0)
+        outcome = self.verify("--expect-baselines-sha", "c" * 64)
+        self.assertExit(outcome, 1)
+        self.assertIn("baselines_sha256 is %s, expected %s" % ("b" * 64, "c" * 64), outcome.stdout)
+        self.assertIn("expected none", self.verify("--expect-baselines-sha", "none").stdout)
+
+    def test_none_accepts_only_a_grade_without_baselines(self):
+        self.make(None, [])
+        self.assertExit(self.verify("--expect-baselines-sha", "none"), 0)
+        outcome = self.verify("--expect-baselines-sha", "b" * 64)
+        self.assertExit(outcome, 1)
+        self.assertIn("baselines_sha256 is null (no baselines/), expected %s" % ("b" * 64), outcome.stdout)
+
+
+class DigestCommand(TempDirTestCase):
+    def test_digest_prints_what_a_grade_binds_or_none(self):
+        product = Product(self.tmp / "products" / "p")
+        toml = str(product.dir / "product.toml")
+        os.rmdir(product.baselines)
+        outcome = run_rigor(["baseline", "digest", "--product", toml])
+        self.assertExit(outcome, 0)
+        self.assertEqual(outcome.stdout, "none\n")
+        product.baselines.mkdir()
+        product.version(SEED)
+        product.current(SEED)
+        outcome = run_rigor(["baseline", "digest", "--product", toml])
+        self.assertExit(outcome, 0)
+        self.assertEqual(outcome.stdout.strip(), baselines.snapshot(str(product.dir), str(self.tmp / "snap")))
+        product.current({LONG: 80})
+        self.assertNotEqual(run_rigor(["baseline", "digest", "--product", toml]).stdout, outcome.stdout)

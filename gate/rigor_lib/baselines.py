@@ -16,7 +16,8 @@ Signed versions (owner decision 2026-11-30, no git history). The human signs a v
 `baselines/<check>.versions/<sha256>.toml` (the name is checked against the bytes), so every byte that counts is bound by
 the signature through its hash. The current file is accepted entry by entry: an entry is covered when a signed version
 of the same product and check holds the same key with a measure at least as large. Removing an entry or lowering its
-measure therefore needs nothing; adding one, or raising one, needs a new signed version.
+measure therefore needs nothing; adding a key or raising a measure past every signed one needs a new signed version.
+Shrinking is not recorded: up to what some signed version holds, an entry may come back (docs/baselines.md).
 
 `rigor grade` copies the files before any gate runs (`snapshot`) and reads only the copies; the approvals and the human
 signers file are the grade's snapshots too. Every gate result passes through `apply` (one function, in
@@ -34,6 +35,7 @@ docs/baselines.md.
 import json
 import os
 import re
+import tempfile
 import tomllib
 
 from rigor_lib import approvals, jsonio, product_layout
@@ -44,8 +46,10 @@ DIR_NAME = "baselines"
 SUFFIX = ".toml"
 VERSIONS_SUFFIX = ".versions"
 BASELINED = "baselined"
+GATE_STATUS = "BASELINED"   # the verdict status of a PASS gate result that holds a `baselined` finding
 STALE = "stale-baseline"
 UNSIGNED = "baseline-unsigned"
+NO_BASELINES = "none"   # `rigor baseline digest` and `rigor verify --expect-baselines-sha` for a product without one
 APPROVAL_KIND = approvals.KIND_RATCHET   # a baseline is a ratchet that may only shrink; the kind needs a human
 _FUNCTION = ("module", "function", "value")
 _FILE = ("module", "file", "value")
@@ -204,6 +208,13 @@ def snapshot(product_dir, destination):
     return jsonio.sha256_hex(jsonio.canonical_dumps(bound))
 
 
+def digest(product_dir):
+    """The `baselines_sha256` a grade of the product beside `product_dir` binds (None without `baselines/`): what
+    `rigor verify --expect-baselines-sha` is given."""
+    with tempfile.TemporaryDirectory() as scratch:
+        return snapshot(product_dir, os.path.join(scratch, DIR_NAME))
+
+
 def load(directory, check):
     """(listed entries, {sha256: entries of that version}) of `check` from the snapshot `directory`, or None when the
     product has no file for it."""
@@ -348,6 +359,12 @@ def run_seed(args):
     return 0
 
 
+def run_digest(args):
+    product_layout.load_product(args.product)
+    print(digest(os.path.dirname(os.path.abspath(args.product))) or NO_BASELINES)
+    return 0
+
+
 def add_parser(subparsers):
     parser = subparsers.add_parser("baseline", allow_abbrev=False, help="shrink-only baselines of a check (#35)")
     actions = parser.add_subparsers(dest="action", required=True)
@@ -361,3 +378,7 @@ def add_parser(subparsers):
     seed.add_argument("--approvals", help="the approvals directory the approval is written to (with --key)")
     seed.add_argument("--reason", default="baseline seeded when the check landed (#35)")
     seed.set_defaults(handler=run_seed, gate_id=None)
+    shown = actions.add_parser("digest", allow_abbrev=False,
+                               help="print the baselines_sha256 a grade of the product binds (`none` without baselines/)")
+    shown.add_argument("--product", required=True, help="products/<p>/product.toml")
+    shown.set_defaults(handler=run_digest, gate_id=None)

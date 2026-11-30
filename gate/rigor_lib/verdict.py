@@ -19,7 +19,7 @@ GATE_ID_PATTERN = re.compile(r"[a-z0-9][a-z0-9_.-]*")
 STATUS_PASS = "PASS"
 STATUS_FAIL = "FAIL"
 STATUS_NOT_RUN = "NOT_RUN"
-STATUS_BASELINED = "BASELINED"
+STATUS_BASELINED = baselines.GATE_STATUS
 PASSED = (STATUS_PASS, STATUS_BASELINED)
 _RESULT_KEYS = {"gate", "status", "findings", "metadata"}
 

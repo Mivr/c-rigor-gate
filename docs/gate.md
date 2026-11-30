@@ -108,14 +108,19 @@ with `direction = "down" | "up" | "shrink"`. Rules: `ratchet-regressed`, `missin
 `unspecified-key` (key in new but not in spec), `bad-value`; `new-key` (no baseline yet) is
 informational. An approval of kind `ratchet` and scope `<file name of --new>:<key>` covers a
 `ratchet-regressed` finding only. The same kind, with the scope
-`<product>:baselines/<check>.toml:sha256:<sha256>` (a scope `--new` cannot produce: it has a `/`), signs one version of
-a product's shrink-only baseline in `rigor grade` ([baselines.md](baselines.md), #35).
+`<product>:baselines/<check>.toml:sha256:<sha256>`, signs one version of a product's shrink-only baseline in
+`rigor grade` ([baselines.md](baselines.md), #35). The kind is shared, so an approval counts for whichever command reads
+its exact scope text.
 
 ### `baseline seed --product P/product.toml --check C --result R.json [--repo-sha SHA --key KEY --approvals DIR]`
 Writes the shrink-only baseline `P/baselines/C.toml` for a gate result `R.json` of check `C` (a grade's
 `<work>/results/C.json`), with the measure of every entry, and its copy `P/baselines/C.versions/<sha256>.toml`; prints
 the sha256 and the scope of the `ratchet` approval that signs it. With `--key` it writes that approval (signed by the
 agent role) and prints the `countersign` command the human runs ([baselines.md](baselines.md)).
+
+### `baseline digest --product P/product.toml`
+Prints the `baselines_sha256` a grade of the product binds (the files of `P/baselines/`), or `none` when there is no
+`baselines/`; the value for `rigor verify --expect-baselines-sha` ([baselines.md](baselines.md)).
 
 ### `verdict --order O.txt --results DIR --out verdict.json`
 `O.txt` lists gate ids (one per line, `[a-z0-9][a-z0-9_.-]*`). The result of gate `X` is
