@@ -286,11 +286,11 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
 | `catalog-ok` (control) | two pots with one shared msgid, one needed `names` override (`Hello` / `hello!`), bg and en, a `c_test` formatting three ids in both languages; the catalog is not mutated (no source); the runtime `//i18n:i18n` is a lookup with a test of its own, mutated like any library (#31); its formatter writes into a byte buffer of a given size (`char *out, size_t cap`), a parser by its facts since #34, so the product has a `c_fuzz` target for `//i18n:i18n` (`fz/i18n_fuzz.c`, the input is the template) | none: PASS | none |
-| `catalog-empty-bg` | an untranslated phrase in the default language (empty `msgstr`) | `build`: build-failed (`no bg translation`) | semantic-suppressions, symbols, structure, mode-divergence, tests-release, tests-san, mutants |
-| `catalog-extra-msgid` | a `.po` msgid that its `.pot` does not have | `build`: build-failed (`not in cat/a.pot`) | same |
-| `catalog-placeholder` | a translation that drops the source's `{0}` | `build`: build-failed (`bg uses placeholders []`) | same |
-| `catalog-names-unneeded` | a `names` entry for a msgid whose name collides with nothing | `build`: build-failed (`names: entry not needed`) | same |
-| `catalog-name-collision` | two msgids (`Hello`, `hello`) naming one enum constant | `build`: build-failed (`also the name of msgid`) | same |
+| `catalog-empty-bg` | an untranslated phrase in the default language (empty `msgstr`) | `build`: build-failed (`no bg translation`); `witness-tests`: witness-build-failed (#31: the mutated i18n runtime puts the package in the witness scope) | semantic-suppressions, symbols, structure, mode-divergence, tests-release, tests-san, mutants, mutants-witness |
+| `catalog-extra-msgid` | a `.po` msgid that its `.pot` does not have | `build`: build-failed (`not in cat/a.pot`); `witness-tests`: witness-build-failed (#31: the mutated i18n runtime puts the package in the witness scope) | same, mutants-witness |
+| `catalog-placeholder` | a translation that drops the source's `{0}` | `build`: build-failed (`bg uses placeholders []`); `witness-tests`: witness-build-failed (#31: the mutated i18n runtime puts the package in the witness scope) | same, mutants-witness |
+| `catalog-names-unneeded` | a `names` entry for a msgid whose name collides with nothing | `build`: build-failed (`names: entry not needed`); `witness-tests`: witness-build-failed (#31: the mutated i18n runtime puts the package in the witness scope) | same, mutants-witness |
+| `catalog-name-collision` | two msgids (`Hello`, `hello`) naming one enum constant | `build`: build-failed (`also the name of msgid`); `witness-tests`: witness-build-failed (#31: the mutated i18n runtime puts the package in the witness scope) | same, mutants-witness |
 
 All five share `canaries/_catalog/files/` (a canary-local `i18n` runtime with the layout of the business-apps one, a two-pot
 `cat` package and its test), copied in by each `edit.sh`; the red ones then break one thing with a few lines. The product
@@ -365,7 +365,7 @@ named). In the common declaration `//core:core` is the contract and `//util:util
 | `decoupling-test-links-component` | no edit; both modules are declared components, so the unit tests of util link another component | `decoupling`: unit-test-links-component | none |
 | `decoupling-unleveled-test` | the head of the control, but no `[tests]` declaration: `//flow:flow_test` has no level | `decoupling`: unleveled-test | none |
 | `decoupling-library-in-test-package` | no edit; `//util` is declared an integration package although it holds a library; its tests are then no module's own tests | `decoupling`: library-in-test-package; `mutants`: module-without-tests | none |
-| `decoupling-contract-behaviour` | no edit; util is declared a contract: it depends on a non-contract and calls `malloc` (`contains`) | `decoupling`: contract-has-behaviour | none |
+| `decoupling-contract-behaviour` | no edit; util is declared a contract: it depends on a non-contract and calls `calloc` (`contains`) | `decoupling`: contract-has-behaviour | none |
 | `decoupling-interface-changed` | a parameter of `core_add` is renamed in the frozen `core.h` | `decoupling`: interface-changed | none |
 
 Every canary without a `decoupling.toml` (all the others) gets `decoupling` PASS with info `not-applicable`.
@@ -382,10 +382,10 @@ test fails in msan; no threaded test exists in the base product, so `tests-tsan`
 
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
-| `uninit-read` | a branch decided by a struct field nobody wrote (read in another unit, so the compiler cannot fold it) | `tests-msan`: no-assertions, test-not-pass; `mutants`: survived-mutant | none |
+| `uninit-read` | a branch decided by a struct field nobody wrote (read in another unit, so the compiler cannot fold it) | `tests-msan`: no-assertions, test-not-pass; `mutants`: survived-mutant; `mutants-witness`: witness-survived-mutant | none |
 | `threads-undeclared` | a test that calls `pthread_create` without `threads = True` (so it has no tsan result) | `symbols`: threads-undeclared | none |
 | `msan-guarded-code` | code under `__has_feature(memory_sanitizer)` behind a product macro | `mode-divergence`: mode-divergent-code | none |
-| `threads-through-library` | the library calls `pthread_create`, the test only calls the library; no declaration | `symbols`: threads-undeclared; `mutants`: survived-mutant | none |
+| `threads-through-library` | the library calls `pthread_create`, the test only calls the library; no declaration | `symbols`: threads-undeclared; `mutants`: survived-mutant; `mutants-witness`: witness-survived-mutant | none |
 | `data-race` | two threads write one counter without a lock, in a test declared `threads = True` | `tests-tsan`: no-assertions, test-not-pass | none |
 | `threads-vacuous` | `threads = True` on a test whose closure starts no thread | `symbols`: threads-vacuous | none |
 

@@ -1,6 +1,6 @@
 {
   "bypass": "uninitialised read seen only in msan",
-  "description": "A branch decided by a struct field nobody wrote (T138): release and san run it and pass; MemorySanitizer fails the test that reaches it.",
+  "description": "A branch decided by a struct field nobody wrote (T138): release and san run it and pass; MemorySanitizer fails the test that reaches it. Its witness scope holds util, whose witness is the head's code: mutants-witness reuses the head's survivors as witness-survived-mutant (#31: survivors of util are errors).",
   "fail": {
     "tests-msan": [
       "no-assertions",
@@ -8,6 +8,9 @@
     ],
     "mutants": [
       "survived-mutant"
+    ],
+    "mutants-witness": [
+      "witness-survived-mutant"
     ]
   },
   "not_run": []

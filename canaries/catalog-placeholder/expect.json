@@ -3,10 +3,13 @@
   "contains": {
     "build": "bg uses placeholders []"
   },
-  "description": "c_catalog: a bg template without the source's {0} is a build error (T105).",
+  "description": "c_catalog: a bg template without the source's {0} is a build error (T105). The i18n runtime is mutated since #31, so its package is in the witness scope and the witness tree (the same catalog) fails to build as well: witness-build-failed.",
   "fail": {
     "build": [
       "build-failed"
+    ],
+    "witness-tests": [
+      "witness-build-failed"
     ]
   },
   "not_run": [
@@ -22,6 +25,7 @@
     "fuzz",
     "sim",
     "oracle",
-    "mutants"
+    "mutants",
+    "mutants-witness"
   ]
 }

@@ -413,7 +413,12 @@ EXPORTS = {"clean": "clean_len", "clean_bin": "main", "weak": "weak_f", "kill": 
            "dep_b": "b_value", "dep_c": "c_value", "ex_a": "ex_a_fn", "ex_b": "ex_b_fn", "ex_c": "ex_c_fn",
            "ex_d": "ex_d_fn", "b_alloca": "b_alloca_f", "b_paste": "b_paste_f", "b_frame": "b_frame_f",
            "b_longjmp": "b_longjmp_f", "b_hidden": "b_hidden_f", "b_sync": "b_sync_f", "b_ovf": "b_ovf_mul,b_ovf_off",
-           "sl_ok": "sl_run"}
+           "sl_ok": "sl_run", "paste": "paste_f", "splice": "splice_f", "digraph": "digraph_f",
+           "attr": "attr_f,attr_v", "asm": "asm_f", "unreach": "unreach_f", "mac_bad": "mac_bad_f",
+           "mac_undef": "mac_undef_f", "mac_ok": "mac_ok_f", "mac_defined": "mac_defined_f", "ext_kw": "ext_kw_f",
+           "ext_arr": "ext_arr_f", "ext_attr": "ext_attr_f", "ext_noret": "ext_noret_f",
+           "at_ok": "at_ok_get,at_ok_set", "at_fetch": "at_fetch_add,at_fetch_get", "b_io": "b_io_f",
+           "b_va": "b_va_sum", "b_hdrs": "b_hdrs_f", "b_direct": "b_direct_f"}
 
 def policy(dest, specs):
     """policy DEST SPEC...   SPEC = name[;allow=a,b][;exempt=x][;builtins=y][;exports=f,g|-]  (global block of

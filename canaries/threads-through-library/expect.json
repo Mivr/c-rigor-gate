@@ -1,12 +1,15 @@
 {
   "bypass": "a test that starts threads through a library, not declared threads = True",
-  "description": "T138: the library calls pthread_create, the test only calls the library. The test's own object has no thread-creation reference, but its link closure does, so it must declare threads = True; without it the test has no tsan result.",
+  "description": "T138: the library calls pthread_create, the test only calls the library. The test's own object has no thread-creation reference, but its link closure does, so it must declare threads = True; without it the test has no tsan result. Its witness scope holds util, whose witness is the head's code: mutants-witness reuses the head's survivors as witness-survived-mutant (#31: survivors of util are errors).",
   "fail": {
     "symbols": [
       "threads-undeclared"
     ],
     "mutants": [
       "survived-mutant"
+    ],
+    "mutants-witness": [
+      "witness-survived-mutant"
     ]
   }
 }

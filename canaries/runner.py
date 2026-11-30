@@ -353,7 +353,7 @@ def judge_control(outcome, canary_id, repo, base, control, task, work, only, tie
     with open(os.path.join(work, "control.log"), "w", encoding="utf-8") as log:
         log.write(result.stdout + result.stderr)
     judged = judge({"control": True}, result.returncode, os.path.join(work, "control"),
-                   os.path.join(work, OUT_NAMES["control"]), work, canary_id, tier)
+                   os.path.join(work, OUT_NAMES["control"]), work, canary_id)
     outcome["got"] += "; control %s" % judged["got"]
     outcome["expected"] += "; control PASS"
     outcome["why"] = outcome.get("why", []) + ["control: " + reason for reason in judged["why"]]

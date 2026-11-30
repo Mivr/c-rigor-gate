@@ -65,7 +65,7 @@ static uint64_t g_pool[LV_MEM_SIZE / 8];
 static uint8_t g_frame[LVGL_GATE_TEST_BUF_BYTES(8, 8)];
 static lv_draw_buf_t g_draw_buf;
 
-static uint32_t live_allocations(void)
+static size_t live_allocations(void)
 {
     lv_mem_monitor_t mon;
     lv_mem_monitor(&mon);
@@ -82,7 +82,7 @@ static void t_count(ctest_t *t)
 static void t_rebuild(ctest_t *t)
 {
     struct uio_scene scene = {NULL};
-    uint32_t steady;
+    size_t steady;
     lvgl_gate_set_pool(g_pool, sizeof g_pool);
     lv_init();
     CHECK(t, lvgl_gate_test_display_create(8, 8, g_frame, sizeof g_frame, &g_draw_buf) != NULL);

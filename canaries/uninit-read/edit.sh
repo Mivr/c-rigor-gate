@@ -31,11 +31,8 @@ int32_t util_sum(const int *values, size_t count) {
 
 int *util_make_ramp(size_t count) {
     int *ramp = calloc(count, sizeof *ramp);
-    if (ramp == NULL) {
-        return NULL;
-    }
     int v = 0;
-    for (size_t i = 0; i != count; i++) {
+    for (size_t i = 0; ramp != NULL && i != count; i++) {
         ramp[i] = v;
         v++;
     }
