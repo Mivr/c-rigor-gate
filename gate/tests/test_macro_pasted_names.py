@@ -179,7 +179,8 @@ class Runs(Case):
 
 @unittest.skipIf(CLANG is None, "no clang installed")
 class SecondRun(Runs):
-    command = ("-nostdinc", "-isystem", ROOT, "-I", TLS)
+    command = ("-nostdinc", "-isystem", ROOT, "-I", TLS, "-Wall", "-Wextra", "-Wpedantic", "-Werror",
+               "-Wno-unused-command-line-argument")
 
     def test_the_mbedtls_private_member(self):
         source = '#define private_s s\n#include "mbedtls/bignum.h"\nint f(const mbedtls_mpi *x);\n'
@@ -221,6 +222,19 @@ class SecondRun(Runs):
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("second preprocessor run", done.stderr)
 
+    def test_the_second_run_keeps_the_compiles_warnings(self):
+        self.preprocess("#define sinf my_sinf\n#include <math.h>\n")
+        done, _ = self.inert(["sh", "-c", 'echo "$@" >&2; exit 3', "cc", "-Werror"])
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("-Werror -E -ivfsoverlay", done.stderr)
+
+    def test_another_units_command_fails_the_action(self):
+        (self.tmp / "b.c").write_text("#include <math.h>\n", encoding="utf-8")
+        command = self.preprocess("#define sinf my_sinf\n#include <math.h>\n")
+        done, _ = self.inert(command[:-1] + ["b.c"])
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("the second run preprocessed b.c, the first run a.c", done.stderr)
+
     def test_a_header_that_is_no_input_fails_the_action(self):
         self.preprocess("#define sinf my_sinf\n#include <math.h>\n")
         (self.tmp / CALLS_H).unlink()
@@ -260,7 +274,8 @@ class Wiring(unittest.TestCase):
         for text in ('load("@prelude//cxx:comp_db.bzl", "CxxCompilationDbInfo")',
                      '"_inert": attrs.source(default = "gate//gate/rigor_lib:facts_inert.py")',
                      'cmd.add("--inert", name, _inert_run(ctx, name, preprocessed, command, markers))',
-                     'ctx.actions.run(cmd, category = "c_inert", identifier = name)'):
+                     'ctx.actions.run(cmd, category = "c_inert", identifier = name)',
+                     'fail("{}: no compile command for {} (#340); the compilation database has {}".format('):
             with self.subTest(text=text):
                 self.assertIn(text, rules)
         for rule in ("c_facts", "c_san_facts", "c_android_facts", "c_msan_facts", "c_tsan_facts"):
