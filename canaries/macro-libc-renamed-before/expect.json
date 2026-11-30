@@ -1,0 +1,9 @@
+{
+  "bypass": "a libc function renamed by a product header before the toolchain header",
+  "description": "#332: a product header (//app:names) writes #define memcpy my_copy and //app:app includes it before <string.h>. The unit's toolchain text is already renamed, so it declares my_copy and never names memcpy; <string.h>'s own file does, so a #define still defined when that header is entered is reserved-macro.",
+  "fail": {
+    "semantic-suppressions": [
+      "reserved-macro"
+    ]
+  }
+}
