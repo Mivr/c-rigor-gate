@@ -14,7 +14,8 @@ symbol. A file for another check, or a rule or field that is not there, is exit 
 through `apply` (one function, in `grade.run_gates`), so no gate reads a baseline by itself. For a check with a file:
   * an error finding whose key the file lists becomes the info finding `baselined` (the verdict shows the gate as
     BASELINED, not PASS);
-  * an error finding whose key it does not list stays an error: nothing new gets in;
+  * an error finding whose key it does not list stays an error: nothing new gets in. Nor does a second finding with
+    a listed key (two static functions of one name in one module): an entry tolerates one violation;
   * a listed key that the gate did not find is the error `stale-baseline`: the fix lands with a file that drops it;
   * a listed key that was not in EVERY committed version of the file since it was created is the error
     `baseline-grew`, unless a `ratchet` approval (which needs a human countersignature, #270) covers exactly
@@ -211,7 +212,7 @@ def judge(check, findings, listed, kept, covering):
     out, seen, used = [], set(), []
     for item in findings:
         key = finding_key(check, item)
-        if key is None or key not in listed:
+        if key is None or key not in listed or key in seen:   # one entry tolerates one violation, never a second
             out.append(item)
             continue
         seen.add(key)
