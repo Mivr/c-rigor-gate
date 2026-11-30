@@ -297,13 +297,6 @@ def _directive_start(output=False):
 
 _DIRECTIVE_START = _directive_start()
 _DIRECTIVE = re.compile(_DIRECTIVE_START)
-# Where clang reads `<...>` as a header name (C17 6.4.7), in which `/*` and `//` start no comment: the include directives,
-# `#embed`, `#pragma GCC dependency` (also `clang`), and `__has_include`, `__has_include_next`, `__has_embed`.
-_HEADER_NAME_BEFORE = re.compile(
-    r"(?:%s(?:include|include_next|import|embed|__include_macros|pragma%s(?:GCC|clang)%sdependency)"
-    r"|\b__has_(?:include|include_next|embed)%s\()%s$" % (_DIRECTIVE_START, SPACE, SPACE, SPACE, SPACE))
-# `#error` and `#warning` read the rest of their line as raw text, in which nothing starts a comment or a literal.
-_RAW_DIRECTIVE = re.compile(_DIRECTIVE_START + r"(?:error|warning)$")
 # The directives the fact scanner reads in the compiler's `-E` output. A line marker only as clang writes its own (a
 # wider reading would follow one the compiler did not write). A definition the compile command keeps (-dD; its body only
 # matters when expanded, and the expansion is what the rest of the text shows) or a pragma by the source rule: clang -E
@@ -312,6 +305,165 @@ _RAW_DIRECTIVE = re.compile(_DIRECTIVE_START + r"(?:error|warning)$")
 _MARKER = re.compile(_directive_start(output=True) + r'([0-9]+) "((?:[^"\\]|\\.)*)"((?: [0-9]+)*)$')
 _DEFINITION = re.compile(_DIRECTIVE_START + r"(define|undef)\b%s([A-Za-z_][A-Za-z_0-9]*)?(.*)$" % SPACE, re.S)
 _PRAGMA = re.compile(_DIRECTIVE_START + r"pragma\b(.*)$")
+
+
+# What `lex` asks of the logical line read so far: whether it is `SPACE`, `#` or `%:`, `SPACE` and `error` or `warning`,
+# whose rest is raw text, in which nothing starts a comment or a literal (`raw`); and whether a `<` after it starts a header
+# name (C17 6.4.7), in which `/*` and `//` start no comment (`header`): after the include directives, `#embed`, `#pragma
+# GCC dependency` (also `clang`), or `__has_include`, `__has_include_next` or `__has_embed` (at the start of a word), `SPACE`
+# and `(`, each then `SPACE`. Joining the line and searching it again at each `<` costs the length of the line each time,
+# so a line cost its square (#335). A deterministic automaton of the same expressions reads each character once instead.
+# It reads keys, not characters: (the character if the expressions name it, else None; a `_BLANK` character; a hex
+# digit; a word character, after which a `__has_` starts no word).
+_BLANK_CHAR = re.compile(r"[^\S\n]|\x00")
+_WORD_CHAR = re.compile(r"\w")
+
+
+class _Automaton:
+    """A nondeterministic automaton of the parts below: each state has its moves (a test of the key, the next state) and
+    the states it reaches reading nothing."""
+
+    def __init__(self):
+        self.moves, self.free, self.named = [], [], set()
+
+    def state(self):
+        self.moves.append([])
+        self.free.append([])
+        return len(self.moves) - 1
+
+    def reached(self, states):
+        found, todo = set(states), list(states)
+        while todo:
+            for state in self.free[todo.pop()]:
+                if state not in found:
+                    found.add(state)
+                    todo.append(state)
+        return frozenset(found)
+
+
+def _test(test):
+    def part(automaton, start):
+        end = automaton.state()
+        automaton.moves[start].append((test, end))
+        return end
+    return part
+
+
+def _char(wanted):
+    def part(automaton, start):
+        automaton.named.add(wanted)
+        return _test(lambda key: key[0] == wanted)(automaton, start)
+    return part
+
+
+def _sequence(*parts):
+    def part(automaton, start):
+        for each in parts:
+            start = each(automaton, start)
+        return start
+    return part
+
+
+def _text(word):
+    return _sequence(*map(_char, word))
+
+
+def _either(*parts):
+    def part(automaton, start):
+        end = automaton.state()
+        for each in parts:
+            automaton.free[each(automaton, start)].append(end)
+        return end
+    return part
+
+
+def _repeated(inner):
+    def part(automaton, start):
+        loop = automaton.state()
+        automaton.free[start].append(loop)
+        automaton.free[inner(automaton, loop)].append(loop)
+        return loop
+    return part
+
+
+def _line_parts():
+    """(raw, header after a directive, header after `__has_...(`) as parts; the first two start the line."""
+    hex_digit = _test(lambda key: key[2])
+    braced = _sequence(_char("\\"), _either(_char("u"), _char("N")), _char("{"),
+                       _repeated(_test(lambda key: key[0] not in ("}", "\n"))), _char("}"))
+    space = _repeated(_either(_test(lambda key: key[1]), _sequence(_text("\\u"), *[hex_digit] * 4),
+                              _sequence(_text("\\U"), *[hex_digit] * 8), braced))
+    start = _sequence(space, _either(_text("#"), _text("%:")), space)
+    names = _either(*map(_text, ("include", "include_next", "import", "embed", "__include_macros")),
+                    _sequence(_text("pragma"), space, _either(_text("GCC"), _text("clang")), space, _text("dependency")))
+    has = _sequence(_text("__has_"), _either(*map(_text, ("include", "include_next", "embed"))), space, _text("("))
+    return (_sequence(start, _either(_text("error"), _text("warning"))), _sequence(start, names, space),
+            _sequence(has, space))
+
+
+def _key_of(char, named):
+    return (char if char in named else None, bool(_BLANK_CHAR.match(char)), char in "0123456789abcdefABCDEF",
+            bool(_WORD_CHAR.match(char)))
+
+
+class _Line:
+    """The deterministic automaton, built as the lines read reach its states: a state is a set of states of the
+    nondeterministic one; `raw` and `header` are the states where the line is so."""
+
+    def __init__(self):
+        self.automaton = automaton = _Automaton()
+        line, word = automaton.state(), automaton.state()
+        raw_part, directive_part, has_part = _line_parts()
+        self.ends = raw_part(automaton, line), directive_part(automaton, line), has_part(automaton, word)
+        self.named = frozenset(automaton.named)
+        self.word = automaton.reached([word])
+        self.keys, self.key_list = {}, []
+        self.by_char = {char: self.key(char) for char in self.named | {chr(code) for code in range(128)}}
+        self.numbers, self.sets, self.steps, self.by_state_char, self.raw, self.header = {}, [], [], [], set(), set()
+        self.start = self.number(automaton.reached([line]) | self.word)
+
+    def key(self, char):
+        key = _key_of(char, self.named)
+        if key not in self.keys:
+            self.keys[key] = len(self.key_list)
+            self.key_list.append(key)
+        return self.keys[key]
+
+    def number(self, states):
+        if states not in self.numbers:
+            number = self.numbers[states] = len(self.sets)
+            self.sets.append(states)
+            self.steps.append({})
+            self.by_state_char.append({})
+            raw, directive, has = self.ends
+            if raw in states:
+                self.raw.add(number)
+            if directive in states or has in states:
+                self.header.add(number)
+        return self.numbers[states]
+
+    def step(self, state, char):
+        key = self.by_char.get(char)
+        key = self.key(char) if key is None else key
+        found = self.steps[state].get(key)
+        if found is None:
+            read = self.key_list[key]
+            ahead = self.automaton.reached([end for each in self.sets[state]
+                                            for test, end in self.automaton.moves[each] if test(read)])
+            found = self.steps[state][key] = self.number(ahead if read[3] else ahead | self.word)
+        if char in self.by_char:
+            self.by_state_char[state][char] = found
+        return found
+
+    def after(self, state, text):
+        """The state of the line after it reads `text`."""
+        for char in text:
+            found = self.by_state_char[state].get(char)
+            state = self.step(state, char) if found is None else found
+        return state
+
+
+_LINES = _Line()
 
 
 class LexError(ValueError):
@@ -343,21 +495,21 @@ def _comment_end(chars, index):
 _PLAIN = frozenset(chr(code) for code in range(128)) - frozenset("\n/<\"'")   # each one code, whatever came before
 
 
-def _piece(chars, index, current):
-    """(kind, end) of the piece of `chars` that starts at `index`; `current` is the logical line before it."""
+def _piece(chars, index, state, last):
+    """(kind, end) of the piece of `chars` that starts at `index`; `state` is the state of the logical line before it
+    (`_Line`), `last` its last character."""
     char = chars[index][0]
     two = char + (chars[index + 1][0] if index + 1 < len(chars) else "")
     if char == "\n":
         return "newline", index + 1
-    if current and current[-1] in "rg" and not (char.isalnum() or char in "_$") \
-            and _RAW_DIRECTIVE.search("".join(current)):
+    if last in ("r", "g") and not (char.isalnum() or char in "_$") and state in _LINES.raw:
         return "raw", _line_end(chars, index)
     if two == "//":
         return "comment", _line_end(chars, index)
     if two == "/*":
         end = _comment_end(chars, index)
         return ("open", len(chars)) if end is None else ("comment", end)
-    if char == "<" and _HEADER_NAME_BEFORE.search("".join(current)):   # a header name: no comment inside
+    if char == "<" and state in _LINES.header:   # a header name: no comment inside
         end = index
         while end < len(chars) and chars[end][0] not in (">", "\n"):
             end += 1
@@ -377,13 +529,13 @@ def lex(text):
     line. A reader of the compiler's `-E` output reads no pieces: there the compiler has done phases 1 to 3
     (`_directive_start`)."""
     chars = _logical_chars(text)
-    pieces, current, index = [], [], 0
+    pieces, state, last, index, seen = [], _LINES.start, "", 0, _LINES.by_state_char
     while index < len(chars):
         piece = chars[index][0]
-        if piece in _PLAIN and not (current and current[-1] in "rg"):
+        if piece in _PLAIN and last not in ("r", "g"):
             kind, end = "code", index + 1
         else:
-            kind, end = _piece(chars, index, current)
+            kind, end = _piece(chars, index, state, last)
             piece = "".join(char for char, _ in chars[index:end])
         if kind in ("comment", "open"):
             piece = "\n" * piece.count("\n")
@@ -392,9 +544,11 @@ def lex(text):
         else:
             pieces.append((kind, [piece], chars[index][1]))
         if kind == "newline":
-            current = []
+            state, last = _LINES.start, ""
         else:
-            current.extend(" " if kind in ("comment", "open") else piece)
+            read = " " if kind in ("comment", "open") else piece
+            known = seen[state].get(read)   # one character read before in this state
+            state, last = _LINES.after(state, read) if known is None else known, read[-1:] or last
         index = end
     return [(kind, "".join(parts), line) for kind, parts, line in pieces]
 
