@@ -2,9 +2,9 @@
 
 `#define uint16_t uint8_t` made `conv_size_to_u16(300, &n)` store 44 (#69's review), and `#define size_t uintptr_t`
 before `rt/platform.h` changes what its asserts test; neither name is reserved, a keyword or a toolchain macro. The
-toolchain's names are the ones its text in the unit declares (`cscan.FileScopeNames`); a gate header's are every name
-its source text uses (`cscan.header_names`, read from the `--gate-header` file), so they hold whether the macro comes
-before the include or after it."""
+toolchain's names are the ones its text in the unit declares (`cscan.FileScopeNames`, parameter names excepted); a gate
+header's are every name its source text uses (`cscan.header_names`, read from the `--gate-header` file) for a macro
+written before the include, and what the header still changes (`cscan.header_late_names`) for one written after it."""
 
 import json
 import subprocess
@@ -28,10 +28,11 @@ SOURCES = {"RIGOR_RT_PLATFORM_H": "gate/rt/platform.h", "RIGOR_RT_CONV_H": "gate
 TEXTS = {guard: (REPO / path[len("gate/"):]).read_text(encoding="utf-8") for guard, path in SOURCES.items()}
 GUARDS = {guard: {path} for guard, path in SOURCES.items()}
 NAMES = {guard: cscan.header_names(text) for guard, text in TEXTS.items()}
+LATE = {guard: cscan.header_late_names(text) for guard, text in TEXTS.items()}
 
 
-def product_names(text, guards=GUARDS, names=NAMES):
-    collector = cscan.Collector((ROOT,), (VENDOR,), (), None, guards, names)
+def product_names(text, guards=GUARDS, names=NAMES, late=None):
+    collector = cscan.Collector((ROOT,), (VENDOR,), (), None, guards, names, late)
     collector.scan(text)
     return sorted(i["name"] for i in collector.result()["identifiers"] if not i["gate"])
 
@@ -80,6 +81,23 @@ class ToolchainDeclarations(TempDirTestCase):
                 self.assertEqual(product_names(toolchain(declarations, "#define %s 1\n" % name)), [])
         self.assertEqual(product_names(toolchain(declarations, "#define twice(x) (x)\n")), ["#define twice"])
 
+    def test_parameter_names_are_not_declarations_of_the_header(self):
+        declarations = ("extern int mpi_exp_mod(void *X, const void *A, const void *N, unsigned long);\n"
+                        "void (*signal(int sig, void (*func)(int)))(int);\n"
+                        "extern int (*hook)(void);\n"
+                        "typedef void (*cb_t)(int code);\n"
+                        "typedef int fn_t(struct holder *self);\n"
+                        "static inline int twice(int value) { return value + value; }\n"
+                        "extern int put(const char *__restrict text) __attribute__((format(printf, 1, 0)));\n"
+                        "_Static_assert(LEFT_N == RIGHT_N, \"m\");\n")
+        for name in ("mpi_exp_mod", "signal", "hook", "cb_t", "fn_t", "holder", "twice", "put", "format", "printf",
+                     "LEFT_N", "RIGHT_N"):
+            with self.subTest(name=name):
+                self.assertEqual(product_names(toolchain(declarations, "#define %s 1\n" % name)), ["#define %s" % name])
+        for name in ("X", "A", "N", "sig", "code", "self", "value", "text"):
+            with self.subTest(name=name):
+                self.assertEqual(product_names(toolchain(declarations, "#define %s 1\n" % name)), [])
+
     def test_a_gate_owned_third_party_header_counts_like_the_toolchain(self):
         text = mark("a.c") + mark(LVGL_H, 1, " 1") + "void lv_obj_clean(void *obj);\n" + mark("a.c", 2, " 2") + \
             "#define lv_obj_clean my_clean\n"
@@ -106,6 +124,23 @@ class GateHeaderNames(TempDirTestCase):
                      "arg", "ifndef", "define", "error", "endif"):
             with self.subTest(name=name):
                 self.assertNotIn(name, names)
+
+    def test_after_the_include_only_what_the_header_declares_and_its_macros_use(self):
+        text = ('#ifndef G_H\n#define G_H\n#include <stdint.h>\n#if defined(tripped)\n#error rt renamed\n#endif\n'
+                'enum g_status { G_OK = 0 };\ntypedef struct { int member; } g_box;\n'
+                'static inline enum g_status g_put(size_t value, uint16_t *out) {\n'
+                '    const char *s = "w"; (void)s; *out = (uint16_t)value; return G_OK; }\n'
+                'void g_take(int (*sink)(int code), g_box *box);\n'
+                '#define G_CALL(arg, ...) g_put((arg), helper_name)\n#define G_MAX UINT16_MAX\n#endif\n')
+        late = cscan.header_late_names(text)
+        for name in ("G_H", "g_status", "G_OK", "g_box", "g_put", "size_t", "uint16_t", "g_take", "sink", "G_CALL",
+                     "helper_name", "G_MAX", "UINT16_MAX"):
+            with self.subTest(name=name):
+                self.assertIn(name, late)
+        for name in ("tripped", "value", "out", "s", "member", "code", "box", "arg"):
+            with self.subTest(name=name):
+                self.assertNotIn(name, late)
+        self.assertTrue(late <= cscan.header_names(text))
 
     def test_the_gates_own_headers(self):
         self.assertTrue({"size_t", "int32_t", "int64_t", "SIZE_MAX", "UINT32_MAX", "CHAR_BIT"}
@@ -139,6 +174,23 @@ class GateHeaderFacts(TempDirTestCase):
     def test_a_function_a_ctest_macro_uses(self):
         text = reads(CTEST_H, "CTEST_H", before="#undef ctest_check\n")
         self.assertEqual(product_names(text), ["#undef ctest_check"])
+
+    def test_after_the_include_a_parameter_name_is_free_and_a_declared_name_is_not(self):
+        for header, guard, name in ((CONV, "RIGOR_RT_CONV_H", "value"), (CONV, "RIGOR_RT_CONV_H", "out"),
+                                    (CTEST_H, "CTEST_H", "n"), (CTEST_H, "CTEST_H", "alen"),
+                                    (CTEST_H, "CTEST_H", "expr")):
+            with self.subTest(name=name):
+                define = "#define %s 2\n" % name
+                self.assertEqual(product_names(reads(header, guard, after=define), late=LATE), [])
+                self.assertEqual(product_names(reads(header, guard, before=define), late=LATE),
+                                 ["#define %s" % name])
+        for header, guard, name in ((CONV, "RIGOR_RT_CONV_H", "CONV_OK"), (CONV, "RIGOR_RT_CONV_H", "conv_size_to_u16"),
+                                    (CTEST_H, "CTEST_H", "ctest_check"), (CTEST_H, "CTEST_H", "ctest_fn"),
+                                    (CTEST_H, "CTEST_H", "argc"), (CTEST_H, "CTEST_H", "ctest_cases_"),
+                                    (PLATFORM, "RIGOR_RT_PLATFORM_H", "int32_t")):
+            with self.subTest(name=name):
+                self.assertEqual(product_names(reads(header, guard, after="#define %s 2\n" % name), late=LATE),
+                                 ["#define %s" % name])
 
     def test_a_unit_that_does_not_read_the_header_may_use_its_names(self):
         for text in (mark("a.c") + "#define value 1\n#define CHECK(x) (x)\n",
@@ -196,6 +248,17 @@ class EndToEnd(TempDirTestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual([(i["name"], i["file"], i["line"]) for i in doc["units"][0]["identifiers"]],
                          [("#define size_t", "a.c", 1)])
+
+    def test_the_scanner_frees_a_parameter_name_after_the_include_only(self):
+        header = self.tmp / SOURCES["RIGOR_RT_CONV_H"]
+        header.parent.mkdir(parents=True)
+        header.write_text(TEXTS["RIGOR_RT_CONV_H"], encoding="utf-8")
+        for where, want in (("after", []), ("before", [("#define value", "a.c", 1)])):
+            with self.subTest(where=where):
+                text = reads(CONV, "RIGOR_RT_CONV_H", **{where: "#define value 2\n"})
+                done, doc = self.cscan([SOURCES["RIGOR_RT_CONV_H"]], text)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual([(i["name"], i["file"], i["line"]) for i in doc["units"][0]["identifiers"]], want)
 
     def test_the_fact_is_reserved_macro(self):
         policy = self.tmp / "policy.toml"
