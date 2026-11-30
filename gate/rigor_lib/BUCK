@@ -12,6 +12,12 @@ export_file(
     visibility = ["PUBLIC"],
 )
 
+# The second preprocessor run of each unit, where no product macro expands (#340); it runs in the same action environment.
+export_file(
+    name = "facts_inert.py",
+    visibility = ["PUBLIC"],
+)
+
 # Likewise for the structure scanner (rules/structure.bzl).
 export_file(
     name = "structure_scan.py",
