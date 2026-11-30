@@ -101,8 +101,7 @@ def read_blob(repo, entry):
 
 def read_blobs(repo, entries):
     request = b"".join(entry.blob.encode("ascii") + b"\n" for entry in entries)
-    command = ["git", "--literal-pathspecs", "-c", "core.fsmonitor=false",
-               "-c", "core.hooksPath=" + os.devnull, "-C", os.fsencode(repo), "cat-file", "--batch"]
+    command = gitrun.git_command(repo, ["cat-file", "--batch"])
     try:
         done = subprocess.run(command, env=gitrun.git_environment(), input=request, capture_output=True,
                               timeout=gitrun.GIT_TIMEOUT_SECONDS)
