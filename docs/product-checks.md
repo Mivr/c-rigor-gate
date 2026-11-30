@@ -497,7 +497,12 @@ there, as for clang. A unit test (`gate/tests/test_directive_lexer.py`) pins tha
 joins splices or strips comments, and compares the lexer with the installed clang on the #327 table: what clang's
 compile honours (`-fsyntax-only`: the macros it defines, the file a later line is in, what `-H` enters). `clang -E` is no
 such oracle: it leaves a directive after a Unicode space or a universal character name unprocessed, as text, while the
-compile honours it (measured with clang 19, 21 and 22). So in the `-E` text the fact scanner reads a `#define`, `#undef`
+compile honours it (measured with clang 19, 21 and 22). The lexer costs time linear in the length of its text, also on one long logical line
+(#335): it keeps what it knows of the line read so far (one deterministic automaton of whether it is `#error` or
+`#warning` text and whether a `<` after it starts a header name) instead of searching the line again at each `<`, which
+cost 24.5 s for one line of 80 000 characters of `a<a<...`. A unit test (`gate/tests/test_lexer_cost.py`) times lines of
+10 000 to 200 000 characters of the pathological kinds and checks that `lex` returns exactly the pieces of the #330
+lexer, on a table of hard spellings, on generated texts and on every `.c` and `.h` file of the repository. So in the `-E` text the fact scanner reads a `#define`, `#undef`
 or `#pragma` line by the source rule (also after such white space or `%:`), and follows a line marker only as clang
 writes its own (`# N "file" flags` at the start of the line): a wider reading would follow one the compiler did not
 write.
