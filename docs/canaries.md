@@ -14,7 +14,7 @@ Exit 0 only if every non-pending canary behaved as declared. The output is a tab
 
 ## Where the time goes (T025)
 Measured 2026-11-06 on the shared farm (four other lanes running; numbers move with their load). Resources of a whole
-pack run come from `python3 -I -B canaries/measure.py [--keep] -- python3 -I -B canaries/runner.py ...` (wall, local CPU of
+pack run come from `python3 -I -B canaries/measure.py [--keep] [--breakdown] -- python3 -I -B canaries/runner.py ...` (wall, local CPU of
 every process including detached Buck2 daemons, peak summed RSS, peak scratch disk); worker time and queue time come from
 `tools/lanes/buck2_stats.py` over the kept trees.
 
@@ -56,6 +56,29 @@ resolved from the CAS even under `--no-remote-cache` (it is a pure download, so 
 
 The wall is now `weak-test`'s: with it the pack takes 300 to 380 s here and the 180 s target of T025 is not reachable
 while it stays uncached. The other 42 canaries finish in well under 180 s at `--jobs 8`.
+
+### Per grade, measured 2026-11-30 (#356)
+`python3 -I -B canaries/measure.py --breakdown -- python3 -I -B canaries/runner.py --jobs 1 --only control --only
+inline-asm --only alloc-deny --only nolint`, run in the farm validator's image on one host against the shared RE farm
+(cached canaries, other lanes running), twice each, alternating: `main` at 5a933b470a4b (gate copy with one
+`git cat-file` per file) and this change at e1fb8656e674, on `main` d14351801af0 (one `git cat-file --batch`).
+`--breakdown` samples `/proc` every 0.05 s: `prepare` is `rigor grade` start to its first `buck2` command, `judges` is
+the rest of the wall outside `buck2` commands, daemons are distinct `--daemon-id`s.
+
+| Per grade (mean of the 4 canaries) | wall | prepare | buck2 commands | in buck2 | judges | daemons |
+|---|---|---|---|---|---|---|
+| `main`, round 1 / round 2 | 23.6 s / 18.7 s | 5.9 s / 3.9 s | 57 to 58 | 16.1 s / 13.0 s | 1.7 s / 1.8 s | 7 |
+| one `git cat-file --batch`, round 1 / round 2 | 15.5 s / 15.1 s | 0.6 s / 0.6 s | 58 | 13.2 s / 12.8 s | 1.7 s / 1.7 s | 7 |
+
+Pack of these four at `--jobs 1`: 96 s and 76 s on `main`, 63 s and 61 s with the batch copy. Local CPU 47 to 56 s
+against 45 to 48 s.
+
+Every one of these grades (the head tree and the witness tree, every gate) runs 58 `buck2` commands across 7 daemons:
+30 `uquery` (6.0 s; 8 of them take 0.45 to 0.6 s, mostly the first command of a fresh daemon, the rest about 0.1 s),
+10 `build` (5.0 s), 10 `log what-ran` (0.9 s) and 8 `kill` (1.2 s) (the `control` grade of round 2 of this change). The
+design's estimate (30 to 45 commands, up to 7 daemons) was low on commands. Once the gate copy is one process, about
+85% of a cached grade's wall is inside `buck2` commands, which steps 2 (one daemon per tree) and later address. The
+sampling can miss a command shorter than 0.05 s (one grade showed 57).
 
 ## The rule
 **No bypass fix merges without its canary.** A change that closes a hole in the gate adds
