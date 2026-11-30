@@ -69,7 +69,7 @@ class DeclaredFiles(TempDirTestCase):
 
     def test_a_forged_marker_in_a_header_only_msan_includes_is_refused(self):
         base, declared = self.module("int core_evil(void);\n" + FORGED)
-        self.release_read(base)   # the units alone never see it
+        self.release_read(base)
         done = self.combine(base, declared)
         self.assertEqual(done.returncode, 1, done.stdout)
         self.assertIn("core/evil.h:2: a GNU line marker", done.stderr)
@@ -98,8 +98,8 @@ class DeclaredFiles(TempDirTestCase):
 
     @unittest.skipIf(CLANG is None, "no clang installed")
     def test_only_the_msan_text_holds_the_forged_marker(self):
-        # why the release unit cannot see it: its compile never opens the header, the msan `clang -E` text enters the gate
-        # path (the sealed `-Wgnu-line-marker` under `-Werror` is not in this command, which is what is not to be relied on)
+        """The release compile never opens the header; the msan `clang -E` text enters the gate path (without the sealed
+        `-Wgnu-line-marker` under `-Werror`, which is what is not to be relied on)."""
         base, _ = self.module("int core_evil(void);\n" + FORGED)
         release = subprocess.run([CLANG, "-std=c17", "-fsyntax-only", "-H", "core/core.c"], capture_output=True,
                                  text=True, timeout=60, cwd=base)

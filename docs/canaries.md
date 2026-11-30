@@ -434,7 +434,7 @@ stops the build itself, before any fact exists, also where the scanner does not 
 ## Canaries added by #331 (a forged line marker in a header only one build mode includes)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
-| `line-marker-mode-header` | `core/evil.h`, a declared header of `//core:core` that `core.c` includes only under `__has_feature(memory_sanitizer)` (through a product macro), holds a forged `# 1 "<gate guard header>" 1` | `structure`: structure-build-failed (contains `a GNU line marker`), missing-dep-facts (`util` and the tests depend on `core`); `applicability`: structure-missing; `tests-msan`: build-failed; `mode-divergence`: modes-build-failed | none |
+| `line-marker-mode-header` | `core/evil.h`, a declared header of `//core:core` that `core.c` includes only under `__has_feature(memory_sanitizer)` (through a product macro), holds a forged `# 1 "<gate guard header>" 1` | `structure`: structure-build-failed (contains `evil.h:1: a GNU line marker`), missing-dep-facts (`util` and the tests depend on `core`); `applicability`: structure-missing; `tests-msan`: build-failed; `mode-divergence`: modes-build-failed | none |
 | `line-marker-mode-header-green` (control) | the same declared msan-only header with the marker inside a comment and no code | none: PASS | none |
 
 The release compile never opens `evil.h`, so before #331 the structure scanner (#324), which reads the files that compile

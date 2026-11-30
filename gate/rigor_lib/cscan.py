@@ -439,10 +439,6 @@ def source_line_markers(text):
     return _line_markers(logical_lines(text))
 
 
-# The rules over the real text of a product file (#331), whatever build mode compiles it: a name, the function that gives
-# the physical lines it refuses among the file's logical lines (`logical_lines`), and why. The structure scanner applies
-# them to every file the release compile read and to every source and header a module declares; the grading driver to
-# the headers of a header-only module. A later rule over product source text is one more entry here.
 SOURCE_RULES = (
     ("line-marker", _line_markers, "a GNU line marker: only the compiler writes one"),
 )
@@ -450,7 +446,9 @@ SOURCE_RULES = (
 
 def source_refusals(text):
     """[(physical line, rule name, why)] of every rule of `SOURCE_RULES` that refuses the real text of a product file, in
-    line order. The text is lexed once; a block comment that never ends is `LexError`, as for clang."""
+    line order, whatever build mode compiles the file (#331). Each rule is a name, the function that gives the physical
+    lines it refuses among the file's `logical_lines`, and why. The text is lexed once; a block comment that never ends
+    is `LexError`, as for clang."""
     lines = logical_lines(text)
     return sorted((line, name, why) for name, rule, why in SOURCE_RULES for line in rule(lines))
 

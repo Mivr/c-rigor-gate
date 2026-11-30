@@ -133,8 +133,6 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
         join.add("--dep", _label_text(dep.label))
     for src in srcs:
         join.add("--src", package + "/" + src.short_path)
-    # #331: the text of every file the module declares is checked here, also a header only another build mode includes,
-    # which no unit's compile reads (structure_scan.check_declared).
     for declared in srcs + ctx.attrs.headers:
         join.add("--declared", declared)
     join.add(units)

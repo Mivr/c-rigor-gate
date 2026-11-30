@@ -9,7 +9,8 @@ Both read facts that Buck2 makes on RE from the product's own targets; the produ
     over the `c_facts` and `mutsrc` targets of the tree, never from the product's words. Header-only
     modules have no compile, so no target and no dependency edge (their text is read in every unit that
     includes it); the driver checks the real text of their headers itself (`refused-source`, #331). Tests and
-    fuzz targets get facts and are not graded (T011). `rigor structure` decides, with a policy the gate writes: every built module, with the level of `products/<p>/policy.toml`
+    fuzz targets get facts and are not graded (T011). `rigor structure` decides, with a policy the gate writes:
+    every built module, with the level of `products/<p>/policy.toml`
     (L4 and L5 are mutation levels; the structure limits stop at L3, so they are L3), or none for a
     module the policy has no level for (L3 and a note).
   * `mode-divergence`: the release facts and the `san` twins (`<name>_facts_san`, rule `c_san_facts`)
