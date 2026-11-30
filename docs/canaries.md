@@ -24,6 +24,8 @@ every process including detached Buck2 daemons, peak summed RSS, peak scratch di
 | after: `--jobs 4`, longest-first, uncached lane at t=0, trees removed when judged | 378 s | 96 s | 1536 MiB | 110 MiB | 0 live misses |
 | after: `--jobs 8` (new default) | 301 s | 102 s | 2916 MiB | 220 MiB | 0 live misses |
 | after: `--jobs 12` | 310 s | 131 s | 4257 MiB | 329 MiB | 0 live misses |
+| 2026-11-30, 210 canaries, farm `--jobs 8` | about 1,270 s | | | | the farm table of each PR |
+| 2026-11-30, 210 canaries, farm `--jobs 32` (#350) | measured on the PR's own farm run | | | | |
 
 Per canary (before, `--jobs 4`, farm busy): the 41 cached canaries took 15 to 44 s each, `control` 21 s, `weak-test [uncached]` 265 s.
 Alone on the same farm a cached canary takes about 8 s (`inline-asm`: 8 s wall, 3.6 s local CPU), so the 15 to 44 s
