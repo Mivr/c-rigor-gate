@@ -1471,34 +1471,47 @@ def check_wrapper(src, include_text, seen, files):
             raise ScanError("%s (the included %s produced no location)" % (blind, name))
 
 
-def check_line_markers(names, files):
-    """#324: a GNU line marker (`# N "file" 1`) in a file the compiler read outside the toolchain is one the compiler did
-    not write: it could say "entering" a gate path for the product's own text. The one lexer is the fact scanner's
-    (`cscan.source_line_markers`); a hit refuses the unit, whatever warning flags the compile had."""
+def refuse_source(name, data, cscan):
+    """The rules over the real text of a product file (`cscan.source_refusals`: #324's GNU line marker, which could say
+    "entering" a gate path for the product's own text, and any later rule of `cscan.SOURCE_RULES`): the first refusal fails
+    the unit, whatever warning flags its compile had."""
+    try:
+        found = cscan.source_refusals(data.decode("utf-8", "replace"))
+    except cscan.LexError as error:
+        raise ScanError("%s: %s" % (display_file(name), error)) from error
+    if found:
+        line, rule, why = found[0]
+        raise ScanError("%s:%d: %s; the scan refuses it (%s)" % (display_file(name), line, why, rule))
+
+
+def check_read(names, files):
+    """#324: every file the compiler read outside the toolchain."""
     for name in sorted(names):
         source = files.get(name)
-        if source is None or files.is_system(name):
-            continue
-        try:
-            lines = files.cscan.source_line_markers(source.data.decode("utf-8", "replace"))
-        except files.cscan.LexError as error:
-            raise ScanError("%s: %s" % (display_file(name), error)) from error
-        if lines:
-            raise ScanError("%s:%d: a GNU line marker: only the compiler writes one; the scan refuses it (#324)"
-                            % (display_file(name), lines[0]))
+        if source is not None and not files.is_system(name):
+            refuse_source(name, source.data, files.cscan)
+
+
+def check_declared(paths, cscan):
+    """#331: every source and header the module declares, whatever the release compile opens. A header that only another
+    build mode includes (`#if __has_feature(memory_sanitizer)`) is read by no compile the scanner runs, and the fact
+    scanner reads that mode's `clang -E` text."""
+    for path in sorted(set(paths)):
+        with open(path, "rb") as handle:
+            refuse_source(path, handle.read(), cscan)
 
 
 def unit_facts(label, src, ast, include_text, files):
     main = os.path.normpath(src)
     read = {main}
     read.update(parse_include_list(include_text, files))
-    check_line_markers(read, files)   # before anything of the dump is believed
+    check_read(read, files)   # before anything of the dump is believed
     functions, refs, (conversions, casts, unions, int_casts), seen = analyse(ast, main, files)
     if not any(os.path.normpath(n) == main for n in seen):
         check_wrapper(src, include_text, seen, files)
     names = set(read)
     names.update(os.path.normpath(n) for n in seen if not n.startswith("<") and not files.is_system(n))
-    check_line_markers(names - read, files)
+    check_read(names - read, files)
     return {"src": display_file(src), "files": file_facts(sorted(names), files),
             "functions": sorted(functions, key=lambda f: (f["file"], f["line"], f["key"])),
             "refs": sorted(refs, key=lambda r: (r["file"], r["line"], r["to"])),
@@ -1542,6 +1555,7 @@ def cmd_combine(args):
     if got != wanted:
         raise ScanError("units %r do not match the sources %r" % (got, wanted))
     cscan = load_cscan(args.cscan)
+    check_declared(args.declared, cscan)
     document = {"schema": SCHEMA, "label": cscan.bind_label(args.label, args.gate_cell), "kind": args.kind,
                 "deps": sorted(cscan.bind_label(dep, args.gate_cell) for dep in args.dep),
                 "srcs": wanted, "units": sorted(units, key=lambda u: u["src"])}
@@ -1573,6 +1587,8 @@ def main(argv):
     comb.add_argument("--kind", required=True)
     comb.add_argument("--dep", action="append", default=[])
     comb.add_argument("--src", action="append", default=[])
+    comb.add_argument("--declared", action="append", default=[],
+                      help="a source or header file the module declares (#331: its text is checked, whatever mode reads it)")
     comb.add_argument("--out", required=True)
     comb.add_argument("units", nargs="+")
     args = parser.parse_args(argv)

@@ -3,7 +3,9 @@
 For every source of the module, `structure_scan.py unit` runs the pinned clang with the module's exact compile
 command (the argsfile Buck2 itself uses) and `-Xclang -ast-dump=json -fsyntax-only -H`, and reduces the JSON
 AST to facts: functions with their extents, parameters, nesting, cyclomatic count and calls; files with their
-line counts. One more action joins the units into `structure.json`. The file is data; `rigor structure` decides.
+line counts. One more action joins the units into `structure.json`; it also reads every source and header the module
+declares and refuses a GNU line marker in any of them (#331), whatever build mode includes the file. The file is data;
+`rigor structure` decides.
 
 Headers of the gate's own third-party libraries (`buck-out/<version>/art/<gate cell>/third_party/`, T133) and of the toolchain are not the
 product's: neither their files nor their functions are reported. The header trees of the gate's own libraries (`rt:require`,
@@ -131,6 +133,10 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
         join.add("--dep", _label_text(dep.label))
     for src in srcs:
         join.add("--src", package + "/" + src.short_path)
+    # #331: the text of every file the module declares is checked here, also a header only another build mode includes,
+    # which no unit's compile reads (structure_scan.check_declared).
+    for declared in srcs + ctx.attrs.headers:
+        join.add("--declared", declared)
     join.add(units)
     ctx.actions.run(join, category = "c_structure")
     return [DefaultInfo(default_output = result)]

@@ -427,12 +427,32 @@ def directive_text(logical):
 _GNU_MARKER = re.compile(_DIRECTIVE_START + r"[0-9]")
 
 
+def _line_markers(lines):
+    return [line for line, logical in lines if _GNU_MARKER.match(logical)]
+
+
 def source_line_markers(text):
     """The physical lines of every GNU line marker directive (`# N "file" [flags]`, also spelled `%:` or `??=`, spliced, or
     with comments around the `#`) in the real text of a file the compiler read (#324). Only the compiler writes those, into
     its own output: in a source file one can say "entering a file" (flag 1) for a path the compiler never entered, so a
     scanner that sees one refuses the unit. A marker inside a skipped `#if 0` group is refused as well (fail closed)."""
-    return [line for line, logical in logical_lines(text) if _GNU_MARKER.match(logical)]
+    return _line_markers(logical_lines(text))
+
+
+# The rules over the real text of a product file (#331), whatever build mode compiles it: a name, the function that gives
+# the physical lines it refuses among the file's logical lines (`logical_lines`), and why. The structure scanner applies
+# them to every file the release compile read and to every source and header a module declares; the grading driver to
+# the headers of a header-only module. A later rule over product source text is one more entry here.
+SOURCE_RULES = (
+    ("line-marker", _line_markers, "a GNU line marker: only the compiler writes one"),
+)
+
+
+def source_refusals(text):
+    """[(physical line, rule name, why)] of every rule of `SOURCE_RULES` that refuses the real text of a product file, in
+    line order. The text is lexed once; a block comment that never ends is `LexError`, as for clang."""
+    lines = logical_lines(text)
+    return sorted((line, name, why) for name, rule, why in SOURCE_RULES for line in rule(lines))
 
 
 _IDENT_TEXT = r"[A-Za-z_][A-Za-z_0-9]*"
