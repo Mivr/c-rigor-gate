@@ -14,10 +14,13 @@ Signed versions (owner decision 2026-11-30, no git history). The human signs a v
 #270: an approval of kind `ratchet` (it needs a human countersignature) whose scope is
 `<product>:baselines/<check>.toml:sha256:<sha256 of the version's bytes>`. The signed bytes are kept beside the file as
 `baselines/<check>.versions/<sha256>.toml` (the name is checked against the bytes), so every byte that counts is bound by
-the signature through its hash. The current file is accepted entry by entry: an entry is covered when a signed version
-of the same product and check holds the same key with a measure at least as large. Removing an entry or lowering its
-measure therefore needs nothing; adding a key or raising a measure past every signed one needs a new signed version.
-Shrinking is not recorded: up to what some signed version holds, an entry may come back (docs/baselines.md).
+the signature through its hash. One signed version per product and check (#343, owner decision 2026-11-30): the
+approvals directory may name at most one version of a product's baseline for a check. Every approval whose scope names
+one counts, whatever its kind, signature or `repo_sha`; a second version named is the error `baseline-version-conflict`
+and the grade judges against no version. The current file is accepted entry by entry: an entry is covered when the
+signed version holds the same key with a measure at least as large. Removing an entry or lowering its measure passes;
+it is recorded only when the owner signs the smaller version and removes the old approval. Adding a key or raising a
+measure past the signed one needs a new signed version, which replaces the old approval (docs/baselines.md).
 
 `rigor grade` copies the files before any gate runs (`snapshot`) and reads only the copies; the approvals and the human
 signers file are the grade's snapshots too. Every gate result passes through `apply` (one function, in
@@ -29,6 +32,7 @@ signers file are the grade's snapshots too. Every gate result passes through `ap
   * a listed entry that the gate did not find is the error `stale-baseline`: the fix lands with a file that drops it;
   * a listed entry that no signed version covers is the error `baseline-unsigned`. A file without a signed version
     tolerates nothing.
+  * two or more versions named by the approvals are the error `baseline-version-conflict`, with or without a file.
 docs/baselines.md.
 """
 
@@ -49,6 +53,7 @@ BASELINED = "baselined"
 GATE_STATUS = "BASELINED"   # the verdict status of a PASS gate result that holds a `baselined` finding
 STALE = "stale-baseline"
 UNSIGNED = "baseline-unsigned"
+CONFLICT = "baseline-version-conflict"
 NO_BASELINES = "none"   # `rigor baseline digest` and `rigor verify --expect-baselines-sha` for a product without one
 APPROVAL_KIND = approvals.KIND_RATCHET   # a baseline is a ratchet that may only shrink; the kind needs a human
 _FUNCTION = ("module", "function", "value")
@@ -62,6 +67,7 @@ CHECKS = {
 _BARE = re.compile(r"[A-Za-z0-9_-]+")      # a TOML bare key
 _PART = re.compile(r"[^\s\x00-\x1f\x7f]+")   # a path or a symbol: no whitespace, so a key's text is unambiguous
 _SHA256 = re.compile(r"[0-9a-f]{64}")
+_JSON = ".json"
 HEADER = ("# The violations of check `%s` this product is still allowed, with their measures (docs/baselines.md).\n"
           "# Written by `rigor baseline seed`. Removing an entry or lowering a measure needs nothing; adding or raising\n"
           "# one needs a version the human signed (an approval of kind `ratchet`, countersigned, #270).\n")
@@ -285,17 +291,58 @@ def signed_versions(g, check, versions):
     return signed
 
 
+def _approval_scope(path):
+    if os.path.islink(path) or not os.path.isfile(path):
+        return None
+    try:
+        document = jsonio.strict_loads(jsonio.read_bytes(path))
+    except ValueError:
+        return None
+    return document.get("scope") if isinstance(document, dict) else None
+
+
+def _named_version(directory, name, prefix):
+    if not (name.endswith(_JSON) and _SHA256.fullmatch(name[:-len(_JSON)])):
+        return None
+    scope = _approval_scope(os.path.join(directory, name))
+    sha = scope[len(prefix):] if isinstance(scope, str) and scope.startswith(prefix) else ""
+    return sha if _SHA256.fullmatch(sha) else None
+
+
+def approved_versions(directory, product, check):
+    """{sha256: [approval stems]} of every approval in `directory` whose scope names a version of the product's baseline
+    for `check`, read before any signature check: its kind, signatures and `repo_sha` do not matter."""
+    prefix = version_scope(product, check, "")
+    named = {}
+    for name in sorted(os.listdir(directory)) if directory is not None and os.path.isdir(directory) else ():
+        sha = _named_version(directory, name, prefix)
+        if sha is not None:
+            named.setdefault(sha, []).append(name[:-len(_JSON)])
+    return named
+
+
+def conflict(check, named):
+    """The `baseline-version-conflict` findings of the versions the approvals name: none for at most one."""
+    if len(named) < 2:
+        return []
+    stems = sorted(stem for group in named.values() for stem in group)
+    return [finding(CONFLICT, check=check, versions=sorted(named), approvals=stems)]
+
+
 def apply(g, result):
     """THE baseline step of `rigor grade`: `result` judged against the product's baseline for its gate, or `result`
     itself when the product has none (or the grade has no snapshot of baselines)."""
     directory = getattr(g.args, "baselines", None)
-    if result is None or directory is None:
+    if result is None or directory is None or result.gate not in CHECKS:
         return result
+    conflicts = conflict(result.gate, approved_versions(getattr(g.args, "approvals", None), g.product.name, result.gate))
     loaded = load(directory, result.gate)
-    if loaded is None:
+    if loaded is None and not conflicts:
         return result
-    signed = signed_versions(g, result.gate, loaded[1])
-    found, counts, used = judge(result.gate, result.findings, loaded[0], signed)
+    listed, versions = loaded or ({}, {})
+    signed = [] if conflicts else signed_versions(g, result.gate, versions)
+    found, counts, used = judge(result.gate, result.findings, listed, signed)
+    found.extend(conflicts)
     metadata = dict(result.metadata)
     metadata["baseline"] = counts
     if used:
@@ -348,15 +395,26 @@ def run_seed(args):
                                os.path.join(folder, args.check + VERSIONS_SUFFIX, sha + SUFFIX)))
     print("sha256: %s" % sha)
     print("scope: %s" % scope)
+    previous = previous_approvals(args.approvals, product.name, args.check, sha)
     if args.key is None:
         print("sign: gate/rigor approve --kind %s --scope '%s' --reason REASON --repo-sha %s --key KEY --out DIR"
               % (APPROVAL_KIND, scope, args.repo_sha or "<graded commit>"))
-        return 0
-    path = approvals.create_approval(APPROVAL_KIND, scope, args.reason, args.repo_sha, args.key, args.approvals)
-    print("approval: %s" % path)
-    print("needs a human countersignature: gate/rigor countersign --approval %s --key <the human key of gate/human_signers>"
-          % path)
+    else:
+        path = approvals.create_approval(APPROVAL_KIND, scope, args.reason, args.repo_sha, args.key, args.approvals)
+        print("approval: %s" % path)
+        print("needs a human countersignature: gate/rigor countersign --approval %s --key <the human key of "
+              "gate/human_signers>" % path)
+    print("then remove the approval of the previous version of %s %s: one signed version per product and check "
+          "(docs/baselines.md)" % (product.name, args.check))
+    for path in previous:
+        print("remove: %s" % path)
     return 0
+
+
+def previous_approvals(directory, product, check, sha):
+    """The approval files in `directory` that name another version of the product's baseline for `check`."""
+    named = approved_versions(directory, product, check)
+    return [os.path.join(directory, stem + _JSON) for other in sorted(named) if other != sha for stem in named[other]]
 
 
 def run_digest(args):
@@ -375,7 +433,8 @@ def add_parser(subparsers):
     seed.add_argument("--result", required=True, help="<work>/results/<check>.json of a grade of the product")
     seed.add_argument("--repo-sha", help="the graded product commit the approval is for")
     seed.add_argument("--key", help="sign the approval with this agent key (it still needs the human countersignature)")
-    seed.add_argument("--approvals", help="the approvals directory the approval is written to (with --key)")
+    seed.add_argument("--approvals", help="the approvals directory: the approval is written to it (with --key), and the "
+                                          "approval of the previous version found in it is named for removal")
     seed.add_argument("--reason", default="baseline seeded when the check landed (#35)")
     seed.set_defaults(handler=run_seed, gate_id=None)
     shown = actions.add_parser("digest", allow_abbrev=False,
