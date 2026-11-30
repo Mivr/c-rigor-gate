@@ -10,9 +10,7 @@ Both read facts that Buck2 makes on RE from the product's own targets; the produ
     modules have no compile, so no target and no dependency edge (their text is read in every unit that
     includes it); the driver checks the real text of their headers itself (`refused-source`, #331). Tests and
     fuzz targets get facts and are not graded (T011). `rigor structure` decides, with a policy the gate writes:
-    every built module, with the level of `products/<p>/policy.toml`
-    (L4 and L5 are mutation levels; the structure limits stop at L3, so they are L3), or none for a
-    module the policy has no level for (L3 and a note).
+    every built module, each held to the one table of structure_limits.py (#31).
   * `mode-divergence`: the release facts and the `san` twins (`<name>_facts_san`, rule `c_san_facts`)
     with their `[calls]` sub-targets, compared by `rigor facts --modes`. A twin that is missing is a
     finding, a malformed or one-sided directory is exit 2.
@@ -43,7 +41,6 @@ SAN_RULE = "c_san_facts"
 MODE_RULES = (("san", SAN_RULE), ("msan", "c_msan_facts"), ("tsan", "c_tsan_facts"))
 PLATFORMS = {"san": SAN, "msan": "toolchains//:linux_msan", "tsan": "toolchains//:linux_tsan"}
 KINDS = ("c_library", "c_binary", "c_test", "c_fuzz", "c_sim", ANDROID_KIND)
-MAX_STRUCTURE_LEVEL = "L3"
 _ROOT = "root//"
 _GATE = "gate//"
 _LABEL = re.compile(r"(root|gate)//[A-Za-z0-9_./+-]*:[A-Za-z0-9_./+-]+")
@@ -208,24 +205,15 @@ def extended_text(original, modules):
     return loads.encode("utf-8") + original + b"\n" + "\n".join(call_text(m) for m in modules).encode("utf-8")
 
 
-def structure_level(level):
-    """The structure limits stop at L3; the mutation levels L4 and L5 ask for at least that much."""
-    if level is None or level == "L1" or level == "L2":
-        return level
-    return MAX_STRUCTURE_LEVEL
-
-
-def policy_text(modules, levels, allow_unions=()):
-    """The `rigor structure` policy for the modules that built. A test or fuzz target has no level. The product's
-    `[global] allow_unions` (T041) is carried over for the modules that built."""
+def policy_text(modules, allow_unions=()):
+    """The `rigor structure` policy for the modules that built. The product's `[global] allow_unions` (T041) is
+    carried over for the modules that built."""
     out = []
     listed = sorted(set(allow_unions) & {m.label for m in modules})
     if listed:
         out.append("[global]\nallow_unions = %s\n" % jsonio.canonical_dumps(listed).decode("utf-8").strip())
     for module in modules:
-        level = None if module.kind in ("c_test", "c_fuzz") else structure_level(levels.get(module.label))
-        out.append('[module.%s]\n%s' % (jsonio.canonical_dumps(module.label).decode("utf-8").strip(),
-                                        "" if level is None else 'level = "%s"\n' % level))
+        out.append('[module.%s]\n' % jsonio.canonical_dumps(module.label).decode("utf-8").strip())
     return "\n".join(out)
 
 
@@ -342,10 +330,10 @@ def structure_gate(g):
 def _structure(g, originals):
     modules, header_only, every = read_modules(g.tree)
     g.structure_modules = frozenset(m.label for m in modules)   # #34: the modules whose structure facts are expected
-    levels = grade_policy.load_levels(grade_policy.policy_path(g))
+    listed = grade_policy.load_modules(grade_policy.policy_path(g))
     allow_unions = grade_policy.load_allow_unions(grade_policy.policy_path(g))
     found = [finding("policy-module-without-facts", module=label)
-             for label in sorted(set(levels) - every)]
+             for label in sorted(set(listed) - every)]
     found.extend(header_only_findings(g.tree, header_only))
     if not modules:
         found.append(finding("no-structure-modules"))
@@ -380,7 +368,7 @@ def _structure(g, originals):
         if os.path.lexists(policy):
             os.unlink(policy)
         with open(policy, "xb") as handle:
-            handle.write(policy_text(built, levels, allow_unions).encode("utf-8"))
+            handle.write(policy_text(built, allow_unions).encode("utf-8"))
         result = structure.run(Namespace(facts=directory, policy=policy))
         found.extend(result.findings)
         metadata.update({k: v for k, v in result.metadata.items() if k != "modules"})

@@ -64,8 +64,8 @@ class Collect(TempDirTestCase):
 
 
 class Step(TempDirTestCase):
-    POLICY_NONE = '[global]\ndeny = []\n[module."//p:parse"]\nlevel = "L3"\n'
-    POLICY_FUZZ = '[global]\ndeny = []\n[module."//p:parse"]\nlevel = "L3"\nprofile = ["parser"]\n'
+    POLICY_NONE = '[global]\ndeny = []\n[module."//p:parse"]\n'
+    POLICY_FUZZ = '[global]\ndeny = []\n[module."//p:parse"]\nprofile = ["parser"]\n'
 
     def grading(self, policy_text, status=None, role="implementer", rows=None):
         """A grading whose `applicability` step wrote a table with ROWS ({label: row}; none by default)."""
@@ -108,7 +108,7 @@ class Step(TempDirTestCase):
 
     def test_a_module_the_table_gives_fuzz_is_fuzz_missing_whatever_it_declares(self):
         # #34: the policy declares `pure`; the facts (F-parser) give the module `parser`, so it must be fuzzed.
-        policy = '[global]\ndeny = []\n[module."//p:parse"]\nlevel = "L3"\nprofile = ["pure"]\n'
+        policy = '[global]\ndeny = []\n[module."//p:parse"]\nprofile = ["pure"]\n'
         row = {"kind": "c_library", "facts": [["parser", "F-parser", "parse_run"]], "declared": ["pure"],
                "profiles": ["parser", "pure"], "techniques": applicability.techniques(["parser", "pure"])}
         facts = SimpleNamespace(directory=str(h.default_facts(self.tmp / "facts", with_target=False)))
@@ -134,7 +134,7 @@ class Step(TempDirTestCase):
 
 
 class MutantsLayout(unittest.TestCase):
-    """The libFuzzer binary of a `c_fuzz` is no module for the mutants gate (no `level-missing`); a product binary is."""
+    """The libFuzzer binary of a `c_fuzz` is no module for the mutants gate (no `module-not-in-policy`); a product binary is."""
 
     def layout(self, sim=()):
         def fake_buck(tree, args):

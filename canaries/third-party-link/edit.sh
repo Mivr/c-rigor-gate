@@ -24,9 +24,8 @@ cat > core/tpw.c <<'EOF'
 
 size_t tpw_b64_len(size_t n)
 {
-    size_t olen = 0;
-    unsigned char dummy = 0;
-    (void)mbedtls_base64_encode(NULL, 0, &olen, &dummy, n);
+    size_t olen = n;
+    (void)mbedtls_base64_encode(NULL, n, &olen, NULL, n);
     return olen;
 }
 EOF
@@ -43,16 +42,13 @@ static void t_len(ctest_t *t)
 
 CTEST_SUITE("tpw", { "len", t_len })
 EOF
-printf '#ifndef TPM_H\n#define TPM_H\n#include <stdint.h>\nint32_t tpm_clamp(int32_t x);\nint32_t tpm_double(int32_t x);\n#endif\n' > core/tpm.h
+printf '#ifndef TPM_H\n#define TPM_H\n#include <stdint.h>\nint32_t tpm_over(int32_t x);\nint32_t tpm_double(int32_t x);\n#endif\n' > core/tpm.h
 cat > core/tpm.c <<'EOF'
 #include "tpm.h"
 
-int32_t tpm_clamp(int32_t x)
+int32_t tpm_over(int32_t x)
 {
-    if (x > 100) {
-        return 100;
-    }
-    return x;
+    return x > 100;
 }
 
 int32_t tpm_double(int32_t x)
@@ -65,12 +61,10 @@ cat > core/tpm_test.c <<'EOF'
 #include "tpm.h"
 #include "tpw.h"
 
-/* The test links tpw and, through it, the third-party library: the mutants of tpm must link it too.
-   tpm_clamp is deliberately under-tested (the boundary 100 is never checked): its mutants survive. */
-static void t_clamp(ctest_t *t)
+static void t_over(ctest_t *t)
 {
-    CHECK_EQ_I64(t, tpm_clamp(5), 5);
-    CHECK_EQ_I64(t, tpm_clamp(500), 100);
+    CHECK_EQ_I64(t, tpm_over(100), 0);
+    CHECK_EQ_I64(t, tpm_over(101), 1);
 }
 
 static void t_double(ctest_t *t)
@@ -79,4 +73,5 @@ static void t_double(ctest_t *t)
     CHECK_EQ_I64(t, (long long)tpw_b64_len(3), 5);
 }
 
-CTEST_SUITE("tpm", { "clamp", t_clamp }, { "double", t_double })
+CTEST_SUITE("tpm", { "over", t_over }, { "double", t_double })
+EOF

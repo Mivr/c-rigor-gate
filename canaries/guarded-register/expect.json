@@ -4,6 +4,9 @@
   "fail": {
     "semantic-suppressions": [
       "guarded-feature"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

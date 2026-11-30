@@ -12,7 +12,7 @@ from tests.test_verdict_inputs import Fixture
 
 FIXTURE = GATE_DIR / "tests" / "fixtures" / "perf" / "selftest"
 PRODUCT = GATE_DIR.parent / "products" / "selftest" / "product.toml"
-LEVELS = {"//core:core": "L3", "//util:util": "L2"}
+LISTED = ["//core:core", "//util:util"]
 
 
 class Snapshot(TempDirTestCase):
@@ -21,11 +21,11 @@ class Snapshot(TempDirTestCase):
         shutil.copytree(FIXTURE, target, symlinks=True)
         return target
 
-    def snapshot(self, source, product="selftest", levels=None):
+    def snapshot(self, source, product="selftest", listed=None):
         destination = self.tmp / ("w%d" % len(list(self.tmp.glob("w*")))) / "inputs" / "perf"
         destination.parent.mkdir(parents=True)
         result = verdict_inputs.snapshot_perf(None if source is None else str(source), str(destination), product,
-                                              LEVELS if levels is None else levels)
+                                              LISTED if listed is None else listed)
         return result, destination
 
     def core_sha256(self, perf_sha256):
@@ -96,8 +96,8 @@ class Snapshot(TempDirTestCase):
         (source / "stray.c").write_text("x")
         self.assertRefused(source, "does not name: stray.c")
         self.assertRefused(self.bundle("p"), "not 'annas-c'", product="annas-c")
-        self.assertRefused(self.bundle("q"), "not in the product policy", levels={})
-        self.assertRefused(self.bundle("r"), "below L3", levels={"//core:core": "L2"})
+        self.assertRefused(self.bundle("q"), "not in the product policy", listed=[])
+        self.assertRefused(self.bundle("r"), "not in the product policy", listed=["//util:util"])
         bad = self.bundle("s")
         (bad / "perf.toml").write_text('version = 1\nproduct = 1\n')
         self.assertRefused(bad, "perf.toml")
@@ -152,12 +152,12 @@ class GradePerfOption(TempDirTestCase):
         self.assertFalse((self.work / "src").exists())
         self.assertEqual(os.listdir(self.work / "results"), [])
 
-    def test_a_module_below_l3_is_exit_2_before_clone(self):
+    def test_a_module_outside_the_policy_is_exit_2_before_clone(self):
         source = self.bundle()
-        (source / "perf.toml").write_text((source / "perf.toml").read_text().replace("//core:core", "//util:util"))
+        (source / "perf.toml").write_text((source / "perf.toml").read_text().replace("//core:core", "//util:nope"))
         outcome = self.grade("--perf", source)
         self.assertExit(outcome, 2)
-        self.assertIn("below L3", outcome.stderr)
+        self.assertIn("not in the product policy", outcome.stderr)
         self.assertFalse(self.out.exists())
 
     def test_a_symlink_in_the_bundle_is_exit_2_before_clone(self):

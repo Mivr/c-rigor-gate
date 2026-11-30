@@ -1,7 +1,8 @@
 """Unit tests of the `mutants` step of `rigor grade` that need no Buck2 (selftest/grade.sh has the rest).
 
 The step decides three things the product must not be able to influence: which modules are mutated
-(the gate-owned policy levels), which tests run against a module's mutants (the tests of the module's own
+(the product libraries the gate-owned policy lists that have sources, never by a level), which tests run against a
+module's mutants (the tests of the module's own
 package that depend on it directly, found by a query in the tree), and whether "nothing was mutated" passes (never).
 """
 
@@ -19,15 +20,17 @@ from rigor_lib.errors import InternalError
 from tests.helpers import GATE_DIR, TempDirTestCase
 
 
-def layout(libs=(), binaries=(), tests=None, deps=None, external=()):
-    """A product layout: `tests` maps a test label to its direct deps; `deps` maps a library to its deps."""
+def layout(libs=(), binaries=(), tests=None, deps=None, external=(), sourceless=()):
+    """A product layout: `tests` maps a test label to its direct deps; `deps` maps a library to its deps;
+    `sourceless` are libraries with no source of their own (generated or header-only)."""
     tests = tests or {}
     graph = dict(deps or {})
     graph.update({t: tuple(d) for t, d in tests.items()})
     for label in tuple(libs) + tuple(external):
         graph.setdefault(label, ())
     own = {label: tuple(d for d in deps if d.startswith("//")) for label, deps in graph.items() if label.startswith("//")}
-    return grade_mutants.Layout(frozenset(libs), frozenset(binaries), frozenset(tests), own, frozenset(external), graph)
+    return grade_mutants.Layout(frozenset(libs), frozenset(binaries), frozenset(tests), own, frozenset(external), graph,
+                                sourceless=frozenset(sourceless))
 
 
 def rules(found):
@@ -39,7 +42,7 @@ class Planning(unittest.TestCase):
         lay = layout(libs=["//a:a", "//b:b"],
                      tests={"//a:t1": ["//a:a"], "//a:t0": [], "//b:t2": ["//b:b"], "//b:t3": ["//a:a", "//b:b"]},
                      deps={"//b:b": ("//a:a",)})
-        plan = grade_mutants.plan(lay, {"//a:a": "L3", "//b:b": "L2"})
+        plan = grade_mutants.plan(lay, ["//a:a", "//b:b"])
         self.assertEqual(plan.findings, [])
         by_label = {m.label: m for m in plan.modules}
         # not //b:t3: it lists a directly, but from another package; not //a:t0: own package, but it does not list a
@@ -55,7 +58,7 @@ class Planning(unittest.TestCase):
 
     def test_a_module_listed_only_by_tests_of_other_packages_is_a_module_without_tests(self):
         lay = layout(libs=["//a:a", "//b:b"], tests={"//b:t": ["//a:a", "//b:b"], "//c:t": ["//a:a"]})
-        plan = grade_mutants.plan(lay, {"//a:a": "L3", "//b:b": "L3"})
+        plan = grade_mutants.plan(lay, ["//a:a", "//b:b"])
         self.assertEqual([(f["rule"], f["severity"], f["module"], f["foreign_tests"]) for f in plan.findings],
                          [("module-without-tests", "error", "//a:a", 2)])
         self.assertEqual([m.label for m in plan.modules], ["//b:b"])   # never mutated without a test that counts
@@ -66,8 +69,8 @@ class Planning(unittest.TestCase):
         def planned(big_deps):
             lay = layout(libs=["//a:a", "//big:big", "//own:dep", "//far:far"],
                          tests={"//a:t": ["//a:a", "//own:dep"], "//big:t": ["//big:big", "//a:a"]},
-                         deps={"//big:big": big_deps})
-            return grade_mutants.plan(lay, {"//a:a": "L3", "//big:big": "L3", "//own:dep": "L1", "//far:far": "L1"})
+                         deps={"//big:big": big_deps}, sourceless=["//own:dep", "//far:far"])
+            return grade_mutants.plan(lay, ["//a:a", "//big:big", "//own:dep", "//far:far"])
         first, second = planned(("//a:a",)), planned(("//a:a", "//far:far"))
         module = {m.label: m for m in first.modules}["//a:a"]
         self.assertEqual((module.tests, module.deps), (("//a:t",), ("//own:dep",)))
@@ -77,53 +80,58 @@ class Planning(unittest.TestCase):
         self.assertIn("//b", grade_mutants.build_file_text([m for m in first.modules if m.label == "//big:big"]))
 
     def test_a_test_that_reaches_the_module_only_through_another_library_is_not_selected(self):
-        lay = layout(libs=["//a:a", "//b:b"], tests={"//b:t": ["//b:b"]}, deps={"//b:b": ("//a:a",)})
-        plan = grade_mutants.plan(lay, {"//a:a": "L3", "//b:b": "L1"})
+        lay = layout(libs=["//a:a", "//b:b"], tests={"//b:t": ["//b:b"]}, deps={"//b:b": ("//a:a",)},
+                     sourceless=["//b:b"])
+        plan = grade_mutants.plan(lay, ["//a:a", "//b:b"])
         self.assertEqual(rules(plan.findings), [("module-without-tests", "//a:a")])
         self.assertEqual(plan.modules, [])
 
-    def test_a_module_without_a_level_is_a_finding_and_is_not_mutated(self):
+    def test_a_module_the_policy_does_not_list_is_a_finding_and_is_not_mutated(self):
         lay = layout(libs=["//a:a", "//b:b"], tests={"//a:t": ["//a:a"], "//b:t": ["//b:b"]})
-        plan = grade_mutants.plan(lay, {"//a:a": "L3"})
-        self.assertEqual(rules(plan.findings), [("level-missing", "//b:b")])
+        plan = grade_mutants.plan(lay, ["//a:a"])
+        self.assertEqual(rules(plan.findings), [("module-not-in-policy", "//b:b")])
         self.assertEqual([m.label for m in plan.modules], ["//a:a"])
 
-    def test_level_one_is_not_mutated_and_is_not_a_finding(self):
-        lay = layout(libs=["//a:a", "//b:b"], tests={"//a:t": ["//a:a"], "//b:t": ["//b:b"]})
-        plan = grade_mutants.plan(lay, {"//a:a": "L3", "//b:b": "L1"})
+    def test_every_listed_library_with_sources_is_mutated_whatever_its_table_says(self):
+        libs = ["//a:l%d" % n for n in range(4)]
+        lay = layout(libs=libs, tests={"//a:t%d" % n: ["//a:l%d" % n] for n in range(4)})
+        plan = grade_mutants.plan(lay, libs)
+        self.assertEqual(plan.findings, [])
+        self.assertEqual([m.label for m in plan.modules], libs)
+
+    def test_a_library_without_sources_is_not_mutated_and_is_not_a_finding(self):
+        lay = layout(libs=["//a:a", "//cat:catalog"], tests={"//a:t": ["//a:a", "//cat:catalog"]},
+                     sourceless=["//cat:catalog"])
+        plan = grade_mutants.plan(lay, ["//a:a", "//cat:catalog"])
         self.assertEqual(plan.findings, [])
         self.assertEqual([m.label for m in plan.modules], ["//a:a"])
+        self.assertEqual(grade_mutants.mutated(lay, ["//a:a", "//cat:catalog"]), ["//a:a"])
 
-    def test_levels_two_to_five_are_all_mutated_with_their_level(self):
-        libs = ["//a:l%d" % n for n in (2, 3, 4, 5)]
-        lay = layout(libs=libs, tests={"//a:t%d" % n: ["//a:l%d" % n] for n in (2, 3, 4, 5)})
-        plan = grade_mutants.plan(lay, {"//a:l%d" % n: "L%d" % n for n in (2, 3, 4, 5)})
-        self.assertEqual([(m.label, m.level) for m in plan.modules],
-                         [("//a:l2", "L2"), ("//a:l3", "L3"), ("//a:l4", "L4"), ("//a:l5", "L5")])
+    def test_a_library_without_sources_has_none_by_the_facts_never_by_a_missing_attribute(self):
+        attributes = {"root//a:a": {"deps": []}, "root//a:a_mutsrc": {"srcs": []}, "root//b:b": {"deps": []},
+                      "root//b:b_mutsrc": {"srcs": ["b.c"]}, "root//c:c": {"deps": []}, "root//c:c_mutsrc": {}}
+        lay = grade_mutants.parse_layout({}, attributes, [])
+        self.assertEqual(lay.sourceless, frozenset({"//a:a"}))
 
-    def test_a_binary_needs_a_level_and_cannot_be_mutated(self):
+    def test_a_binary_is_never_mutated_but_must_be_listed(self):
         lay = layout(libs=["//a:a"], binaries=["//app:app", "//app:other"], tests={"//a:t": ["//a:a"]})
-        plan = grade_mutants.plan(lay, {"//a:a": "L3", "//app:app": "L2"})
-        self.assertEqual(rules(plan.findings), [("level-missing", "//app:other"), ("unmutatable-module", "//app:app")])
-        plan = grade_mutants.plan(lay, {"//a:a": "L3", "//app:app": "L1", "//app:other": "L1"})
+        plan = grade_mutants.plan(lay, ["//a:a", "//app:app"])
+        self.assertEqual(rules(plan.findings), [("module-not-in-policy", "//app:other")])
+        self.assertEqual([m.label for m in plan.modules], ["//a:a"])
+        plan = grade_mutants.plan(lay, ["//a:a", "//app:app", "//app:other"])
         self.assertEqual(plan.findings, [])
-
-    def test_a_level_on_a_test_is_a_finding(self):
-        lay = layout(libs=["//a:a"], tests={"//a:t": ["//a:a"]})
-        plan = grade_mutants.plan(lay, {"//a:a": "L3", "//a:t": "L3"})
-        self.assertEqual(rules(plan.findings), [("level-on-test", "//a:t")])
 
     def test_nothing_to_mutate_is_a_finding(self):
-        for lay, levels in ((layout(), {}),
-                            (layout(libs=["//a:a"], tests={"//a:t": ["//a:a"]}), {"//a:a": "L1"}),
-                            (layout(libs=["//a:a"], tests={"//a:t": ["//a:a"]}), {})):
-            plan = grade_mutants.plan(lay, levels)
-            self.assertIn("no-mutated-modules", [f["rule"] for f in plan.findings], levels)
+        for lay, listed in ((layout(), []),
+                            (layout(libs=["//a:a"], tests={"//a:t": ["//a:a"]}, sourceless=["//a:a"]), ["//a:a"]),
+                            (layout(libs=["//a:a"], tests={"//a:t": ["//a:a"]}), [])):
+            plan = grade_mutants.plan(lay, listed)
+            self.assertIn("no-mutated-modules", [f["rule"] for f in plan.findings], listed)
             self.assertEqual(plan.modules, [])
 
-    def test_a_policy_level_for_a_module_the_product_does_not_have_is_ignored_here(self):
+    def test_a_policy_table_for_a_module_the_product_does_not_have_is_ignored_here(self):
         lay = layout(libs=["//a:a"], tests={"//a:t": ["//a:a"]})
-        plan = grade_mutants.plan(lay, {"//a:a": "L3", "//gone:gone": "L3"})
+        plan = grade_mutants.plan(lay, ["//a:a", "//gone:gone"])
         self.assertEqual(plan.findings, [])
 
     def test_link_deps_are_the_closure_without_the_module_dependents_first(self):
@@ -131,8 +139,8 @@ class Planning(unittest.TestCase):
             libs=["//m:m", "//b:b", "//c:c", "//d:d", "//z:z"],
             tests={"//m:t": ["//m:m", "//b:b"]}, external=["gate//ctest:ctest"],
             deps={"//m:m": ("//d:d", "gate//ctest:ctest"), "//b:b": ("//c:c", "//m:m"), "//c:c": (),
-                  "//d:d": (), "//z:z": ()})
-        plan = grade_mutants.plan(lay, {"//m:m": "L3", "//b:b": "L1", "//c:c": "L1", "//d:d": "L1", "//z:z": "L1"})
+                  "//d:d": (), "//z:z": ()}, sourceless=["//b:b", "//c:c", "//d:d", "//z:z"])
+        plan = grade_mutants.plan(lay, ["//m:m", "//b:b", "//c:c", "//d:d", "//z:z"])
         (module,) = plan.modules
         self.assertEqual(set(module.deps), {"//b:b", "//c:c", "//d:d", "gate//ctest:ctest"})   # z is not linked
         self.assertLess(module.deps.index("//b:b"), module.deps.index("//c:c"))   # b needs c
@@ -145,53 +153,54 @@ class Planning(unittest.TestCase):
         deps = {"//t:tls": (self.TLS,), self.TLS: (), self.HDR: ()}
         deps.update(more.pop("deps", {}))
         return layout(libs=["//a:a", "//t:tls"], tests={"//a:t": ["//a:a", "//t:tls"]},
-                      external=[self.TLS, self.HDR], deps=deps, **more)
+                      external=[self.TLS, self.HDR], deps=deps, sourceless=["//t:tls"], **more)
 
     def test_a_third_party_library_of_another_cell_is_linked_after_the_library_that_needs_it(self):
-        plan = grade_mutants.plan(self.tls_layout(), {"//a:a": "L3", "//t:tls": "L1"})
+        plan = grade_mutants.plan(self.tls_layout(), ["//a:a", "//t:tls"])
         self.assertEqual(plan.findings, [])
         (module,) = plan.modules
         self.assertEqual(module.deps, ("//t:tls", self.TLS))   # dependents first: the archive after its user
 
     def test_a_third_party_library_reached_through_the_module_or_exported_deps_is_linked(self):
         lay = self.tls_layout(deps={"//a:a": (self.HDR,), self.HDR: (self.TLS,), self.TLS: ()})
-        (module,) = grade_mutants.plan(lay, {"//a:a": "L3", "//t:tls": "L1"}).modules
+        (module,) = grade_mutants.plan(lay, ["//a:a", "//t:tls"]).modules
         self.assertEqual(set(module.deps), {"//t:tls", self.HDR, self.TLS})
         self.assertEqual(module.deps[-1], self.TLS)   # the archive everything needs comes last
 
     def test_only_what_the_tests_link_is_linked(self):
         lay = self.tls_layout(deps={"//a:a": ()})
         links = dict(lay.links, **{"//a:t": ("//a:a",)})
-        lay = grade_mutants.Layout(lay.libs, lay.binaries, frozenset({"//a:t"}), lay.deps, lay.external, links)
-        (module,) = grade_mutants.plan(lay, {"//a:a": "L3", "//t:tls": "L1"}).modules
+        lay = grade_mutants.Layout(lay.libs, lay.binaries, frozenset({"//a:t"}), lay.deps, lay.external, links,
+                                   sourceless=lay.sourceless)
+        (module,) = grade_mutants.plan(lay, ["//a:a", "//t:tls"]).modules
         self.assertEqual(module.deps, ())   # neither //t:tls nor mbedtls: this test does not link them
 
     def test_a_dep_that_is_no_library_of_the_layout_is_a_finding_and_nothing_is_dropped(self):
         for odd in ("gate//other:thing", "//x:unknown", "prelude//a:b"):
             lay = layout(libs=["//a:a"], tests={"//a:t": ["//a:a", odd]})
-            plan = grade_mutants.plan(lay, {"//a:a": "L3"})
+            plan = grade_mutants.plan(lay, ["//a:a"])
             self.assertEqual(plan.findings, [{"rule": "unresolved-link-dep", "severity": "error",
                                               "module": "//a:a", "dep": odd}], odd)
             self.assertEqual(plan.modules, [], odd)
 
     def test_an_unresolved_dep_deeper_in_the_closure_is_found_too(self):
         lay = layout(libs=["//a:a", "//b:b"], tests={"//a:t": ["//a:a", "//b:b"]},
-                     deps={"//b:b": ("gate//third_party/gone:gone",)})
-        plan = grade_mutants.plan(lay, {"//a:a": "L3", "//b:b": "L1"})
+                     deps={"//b:b": ("gate//third_party/gone:gone",)}, sourceless=["//b:b"])
+        plan = grade_mutants.plan(lay, ["//a:a", "//b:b"])
         self.assertEqual([(f["rule"], f["dep"]) for f in plan.findings],
                          [("unresolved-link-dep", "gate//third_party/gone:gone")])
 
     def test_the_plan_does_not_depend_on_the_order_of_the_input(self):
         tests = {"//a:t%d" % n: ["//a:a"] for n in range(5)}
-        first = grade_mutants.plan(layout(libs=["//a:a"], tests=tests), {"//a:a": "L3"})
+        first = grade_mutants.plan(layout(libs=["//a:a"], tests=tests), ["//a:a"])
         shuffled = dict(reversed(list(tests.items())))
-        second = grade_mutants.plan(layout(libs=["//a:a"], tests=shuffled), {"//a:a": "L3"})
+        second = grade_mutants.plan(layout(libs=["//a:a"], tests=shuffled), ["//a:a"])
         self.assertEqual(first, second)
         self.assertEqual(first.modules[0].tests, tuple(sorted(tests)))
 
 
 def named(label):
-    return grade_mutants.target_name(grade_mutants.Module(label, "L2", (), ()))
+    return grade_mutants.target_name(grade_mutants.Module(label, (), ()))
 
 
 class GeneratedPackage(unittest.TestCase):
@@ -199,7 +208,7 @@ class GeneratedPackage(unittest.TestCase):
         lay = layout(libs=["//core:core", "//url:url"],
                      tests={"//core:t": ["//core:core"], "//url:t": ["//url:url", "//core:core"]},
                      deps={"//url:url": ("//core:core",)})
-        return grade_mutants.plan(lay, {"//core:core": "L3", "//url:url": "L2"}).modules
+        return grade_mutants.plan(lay, ["//core:core", "//url:url"]).modules
 
     def test_the_build_file_is_exactly_one_gate_macro_call_per_module(self):
         text = grade_mutants.build_file_text(self.modules())
@@ -227,7 +236,7 @@ class GeneratedPackage(unittest.TestCase):
         a, b = "//gate-mutants:" + named("//core:core"), "//gate-mutants:" + named("//url:url")
         self.assertEqual([grade_mutants.target_label(m) for m in modules], [a, b])
         self.assertEqual(grade_mutants.policy_text(modules),
-                         '[module."%s"]\nlevel = "L3"\n\n[module."%s"]\nlevel = "L2"\n' % (a, b))
+                         '[module."%s"]\n\n[module."%s"]\n' % (a, b))
 
 
 class PerfModules(unittest.TestCase):
@@ -236,8 +245,9 @@ class PerfModules(unittest.TestCase):
 
     def planned(self, perf, binaries=("//core:p", "//core:q"), deps=None):
         lay = layout(libs=["//core:core", "//u:u"], binaries=binaries, tests={"//core:t": ["//core:core"]},
-                     deps=dict({"//core:p": ("//core:core", "//u:u"), "//core:q": ("//core:core",)}, **(deps or {})))
-        return grade_mutants.plan(lay, {"//core:core": "L3", "//u:u": "L1", "//core:p": "L1", "//core:q": "L1"}, perf)
+                     deps=dict({"//core:p": ("//core:core", "//u:u"), "//core:q": ("//core:core",)}, **(deps or {})),
+                     sourceless=["//u:u"])
+        return grade_mutants.plan(lay, ["//core:core", "//u:u", "//core:p", "//core:q"], perf)
 
     def test_the_perf_targets_and_classes_are_part_of_the_module_and_their_deps_are_linked(self):
         chosen = self.planned(self.PERF)
@@ -259,7 +269,7 @@ class PerfModules(unittest.TestCase):
     def test_the_build_file_calls_the_perf_macro_only_for_a_module_with_perf(self):
         lay = layout(libs=["//core:core", "//url:url"], binaries=["//core:p"],
                      tests={"//core:t": ["//core:core"], "//url:t": ["//url:url"]}, deps={"//core:p": ("//core:core",)})
-        modules = grade_mutants.plan(lay, {"//core:core": "L3", "//url:url": "L2", "//core:p": "L1"},
+        modules = grade_mutants.plan(lay, ["//core:core", "//url:url", "//core:p"],
                                      {"//core:core": {"//core:p_perf": "O(log n)"}}).modules
         text = grade_mutants.build_file_text(modules)
         self.assertNotIn("mutate.bzl", text)
@@ -268,20 +278,20 @@ class PerfModules(unittest.TestCase):
                       '    tests = [\n        "//core:t",\n    ],\n    perf = [\n        "//core:p_perf",\n    ],\n' % a, text)
         self.assertIn('c_mutants(\n    name = "%s",' % b, text)
         self.assertEqual(grade_mutants.policy_text(modules),
-                         '[module."//gate-mutants:%s"]\nlevel = "L3"\n'
+                         '[module."//gate-mutants:%s"]\n'
                          '[module."//gate-mutants:%s".perf."//core:p_perf"]\nclass = "O(log n)"\n\n'
-                         '[module."//gate-mutants:%s"]\nlevel = "L2"\n' % (a, a, b))
+                         '[module."//gate-mutants:%s"]\n' % (a, a, b))
 
-    def test_the_gate_perf_binaries_need_no_level_and_the_perf_harness_is_never_linked_into_a_test(self):
+    def test_the_gate_perf_binaries_need_no_policy_table_and_the_perf_harness_is_never_linked_into_a_test(self):
         lay = layout(libs=["//core:core"], binaries=["//gate-perf:lk"], external=["gate//ctest:perf"],
                      tests={"//core:t": ["//core:core"]}, deps={"//gate-perf:lk": ("//core:core", "gate//ctest:perf")})
-        chosen = grade_mutants.plan(lay, {"//core:core": "L3"}, {"//core:core": {"//gate-perf:lk_perf": "O(1)"}})
+        chosen = grade_mutants.plan(lay, ["//core:core"], {"//core:core": {"//gate-perf:lk_perf": "O(1)"}})
         self.assertEqual(chosen.findings, [])
         self.assertEqual((chosen.modules[0].deps, chosen.modules[0].perf), ((), (("//gate-perf:lk_perf", "O(1)"),)))
 
     def test_a_plan_without_perf_has_the_old_build_file(self):
         lay = layout(libs=["//core:core"], tests={"//core:t": ["//core:core"]})
-        text = grade_mutants.build_file_text(grade_mutants.plan(lay, {"//core:core": "L3"}).modules)
+        text = grade_mutants.build_file_text(grade_mutants.plan(lay, ["//core:core"]).modules)
         self.assertNotIn("mutate.bzl", text)
 
 
@@ -329,46 +339,46 @@ class QueryParsing(unittest.TestCase):
                 grade_mutants.parse_layout(tests, attrs, [])
 
 
-class Levels(TempDirTestCase):
+class PolicyModules(TempDirTestCase):
     def policy(self, text):
         path = self.tmp / "policy.toml"
         path.write_text(text, encoding="utf-8")
         return str(path)
 
     GOOD = ('[global]\ndeny = ["kill"]\ntrusted = ["gate//ctest:ctest"]\n\n'
-            '[module."//core:core"]\nlevel = "L3"\nallow = ["memcpy"]\n\n'
+            '[module."//core:core"]\nallow = ["memcpy"]\n\n'
             '[module."//core:t"]\nallow = []\n')
 
-    def test_levels_are_read_per_module(self):
-        self.assertEqual(grade_policy.load_levels(self.policy(self.GOOD)), {"//core:core": "L3"})
-
-    def test_a_bad_level_is_a_policy_defect(self):
-        for level in ('"L0"', '"L6"', '"l3"', "3", '["L3"]', '""'):
-            text = '[global]\ndeny = []\n[module."//core:core"]\nlevel = %s\n' % level
-            with self.assertRaises(InternalError, msg=level):
-                grade_policy.load_levels(self.policy(text))
+    def test_the_modules_are_the_tables_of_the_policy(self):
+        self.assertEqual(grade_policy.load_modules(self.policy(self.GOOD)), ["//core:core", "//core:t"])
 
     def test_a_policy_that_is_not_toml_or_has_no_module_table_is_a_defect(self):
         for text in ("not toml [", '[global]\ndeny = []\n[module]\nx = 1\n', 'module = 3\n[global]\ndeny = []\n'):
             with self.assertRaises(InternalError, msg=text):
-                grade_policy.load_levels(self.policy(text))
+                grade_policy.load_modules(self.policy(text))
 
     def test_the_symbols_reader_takes_the_whole_policy_and_ignores_impl(self):
-        text = self.GOOD.replace('level = "L3"', 'level = "L3"\nimpl = ["core/core.c"]')
+        text = self.GOOD.replace('allow = ["memcpy"]', 'allow = ["memcpy"]\nimpl = ["core/core.c"]')
         loaded = facts_policy.load_policy(self.policy(text))
         self.assertEqual(loaded.deny, frozenset({"kill"}))
         self.assertEqual(loaded.trusted, frozenset({"gate//ctest:ctest"}))
         self.assertEqual(set(loaded.modules), {"//core:core", "//core:t"})
         self.assertEqual(loaded.modules["//core:core"].allow, frozenset({"memcpy"}))
-        self.assertEqual(loaded.modules["//core:core"].level, "L3")
+        self.assertEqual(loaded.obsolete, ())
+
+    def test_the_symbols_reader_keeps_every_obsolete_level_key_with_its_value(self):
+        for value, shown in (('"L3"', "L3"), ("1", 1), ('["L2"]', ["L2"])):
+            text = self.GOOD.replace('allow = []', 'allow = []\nlevel = %s' % value)
+            loaded = facts_policy.load_policy(self.policy(text))
+            self.assertEqual(loaded.obsolete, (("//core:t", shown),), value)
 
     def test_a_typo_next_to_impl_is_still_rejected_by_the_symbols_reader(self):
-        text = self.GOOD.replace('level = "L3"', 'level = "L3"\nimpl = ["core/core.c"]\nalloww = ["x"]')
+        text = self.GOOD.replace('allow = ["memcpy"]', 'allow = ["memcpy"]\nimpl = ["core/core.c"]\nalloww = ["x"]')
         with self.assertRaises(InternalError):
             facts_policy.load_policy(self.policy(text))
 
     def test_the_document_is_what_the_witness_scope_reads(self):
-        text = self.GOOD.replace('level = "L3"', 'level = "L3"\nimpl = ["core/core.c"]')
+        text = self.GOOD.replace('allow = ["memcpy"]', 'allow = ["memcpy"]\nimpl = ["core/core.c"]')
         document = grade_policy.load_document(self.policy(text))
         self.assertEqual(document["module"]["//core:core"]["impl"], ["core/core.c"])
         with self.assertRaises(InternalError):
@@ -377,8 +387,7 @@ class Levels(TempDirTestCase):
     def test_the_shipped_policies_load(self):
         for product in ("selftest", "annas-c"):
             path = str(GATE_DIR.parent / "products" / product / "policy.toml")
-            levels = grade_policy.load_levels(path)
-            self.assertTrue(levels, product)
+            self.assertTrue(grade_policy.load_modules(path), product)
             facts_policy.load_policy(path)
 
 
@@ -424,7 +433,7 @@ class ChunkedBuild(TempDirTestCase):
         return named("//m%d:m" % index)
 
     def modules(self, count, perf=()):
-        return [grade_mutants.Module("//m%d:m" % i, "L3", ("//m%d:t" % i,), (),
+        return [grade_mutants.Module("//m%d:m" % i, ("//m%d:t" % i,), (),
                                      (("//m%d:p_perf" % i, "O(1)"),) if i in perf else ()) for i in range(count)]
 
     def run_build(self, count, perf=()):
@@ -571,7 +580,7 @@ class OverlappedChunks(TempDirTestCase):
         self.lock = threading.Lock()
 
     def modules(self, count):
-        return [grade_mutants.Module("//m%d:m" % i, "L3", ("//m%d:t" % i,), ()) for i in range(count)]
+        return [grade_mutants.Module("//m%d:m" % i, ("//m%d:t" % i,), ()) for i in range(count)]
 
     def reports(self):
         return sorted(os.listdir(str(self.work / "mutants-reports")))
@@ -716,7 +725,7 @@ class Gate(TempDirTestCase):
             os.makedirs(path) if name == grade_mutants.PACKAGE_DIR else open(path, "w").close()
             lay = layout(libs=["//a:a"], tests={"//a:t": ["//a:a"]})
             with mock.patch.object(grade_mutants, "read_layout", return_value=lay), \
-                    mock.patch.object(grade_mutants.grade_policy, "load_levels", return_value={"//a:a": "L3"}), \
+                    mock.patch.object(grade_mutants.grade_policy, "load_modules", return_value=["//a:a"]), \
                     mock.patch("rigor_lib.grade_context.kill_daemon") as kill:
                 with self.assertRaises(InternalError):
                     grade_mutants.mutants_gate(g)
@@ -730,14 +739,14 @@ class Gate(TempDirTestCase):
         g = self.grading()
         lay = layout(libs=["//a:a"], tests={"//a:t": ["//a:a"]})
         with mock.patch.object(grade_mutants, "read_layout", return_value=lay), \
-                mock.patch.object(grade_mutants.grade_policy, "load_levels", return_value={}), \
+                mock.patch.object(grade_mutants.grade_policy, "load_modules", return_value=[]), \
                 mock.patch("rigor_lib.grade_build.run_buck") as buck, \
                 mock.patch("rigor_lib.grade_context.kill_daemon") as kill:
             result = grade_mutants.mutants_gate(g)
         buck.assert_not_called()
         kill.assert_called_once_with(g.tree)
         self.assertEqual(result.status, "FAIL")
-        self.assertEqual(sorted(f["rule"] for f in result.findings), ["level-missing", "no-mutated-modules"])
+        self.assertEqual(sorted(f["rule"] for f in result.findings), ["module-not-in-policy", "no-mutated-modules"])
         self.assertFalse(os.path.exists(os.path.join(g.tree, grade_mutants.PACKAGE_DIR)))
 
     def test_a_failed_mutants_build_is_a_finding_even_when_buck_exits_zero_without_reports(self):
@@ -752,7 +761,7 @@ class Gate(TempDirTestCase):
                 return 0, "", ""
             return 0, "", ""
         with mock.patch.object(grade_mutants, "read_layout", return_value=lay), \
-                mock.patch.object(grade_mutants.grade_policy, "load_levels", return_value={"//a:a": "L3"}), \
+                mock.patch.object(grade_mutants.grade_policy, "load_modules", return_value=["//a:a"]), \
                 mock.patch("rigor_lib.grade_build.run_buck", side_effect=fake_buck), \
                 mock.patch("rigor_lib.grade_build.action_counts", return_value=(0, 0)), \
                 mock.patch("rigor_lib.grade_context.kill_daemon"):
@@ -765,7 +774,7 @@ class Judging(TempDirTestCase):
     """`judge` hands `rigor mutants` the gate's own target labels: the extra approval kinds of a module too."""
 
     def judged(self, **more):
-        modules = [grade_mutants.Module("//a:a", "L3", ("//a:t",), ()), grade_mutants.Module("//b:b", "L3", ("//b:t",), ())]
+        modules = [grade_mutants.Module("//a:a", ("//a:t",), ()), grade_mutants.Module("//b:b", ("//b:t",), ())]
         g = SimpleNamespace(src="repo", head="h", args=SimpleNamespace(approvals=None, allowed_signers="s"))
         run = SimpleNamespace(work=str(self.sub("work")), mutants_reports=str(self.tmp / "reports"))
         result = SimpleNamespace(findings=[], metadata={"modules": {}, "approvals_used": ["x"],

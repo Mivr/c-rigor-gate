@@ -9,7 +9,6 @@ POLICY = '''[global]
 deny = ["kill"]
 
 [module."//p:parse"]
-level = "L3"
 impl = ["p/parse.c"]
 exports = ["parse_run"]
 fuzz = true
@@ -17,13 +16,11 @@ fuzz_runs = 5000
 profile = ["parser"]
 
 [module."//p:lex"]
-level = "L2"
 impl = ["p/lex.c"]
 profile = "parser"
 fuzz_runs = 7
 
 [module."//p:plain"]
-level = "L2"
 impl = ["p/plain.c"]
 '''
 
@@ -39,14 +36,13 @@ class EveryReader(TempDirTestCase):
         self.assertEqual(sorted(policy.modules), ["//p:lex", "//p:parse", "//p:plain"])
 
     def test_grade_policy_readers(self):
-        self.assertEqual(grade_policy.load_levels(self.path),
-                         {"//p:parse": "L3", "//p:lex": "L2", "//p:plain": "L2"})
+        self.assertEqual(grade_policy.load_modules(self.path), ["//p:lex", "//p:parse", "//p:plain"])
         document = grade_policy.load_document(self.path)
         self.assertEqual(document["module"]["//p:parse"]["fuzz_runs"], 5000)
 
     def test_the_witness_and_perf_readers(self):
         document = grade_policy.load_document(self.path)
-        mapping, _ = witness_scope.impl_map(document, grade_policy.load_levels(self.path))
+        mapping = witness_scope.impl_map(document)
         self.assertEqual(sorted(mapping), ["//p:lex", "//p:parse", "//p:plain"])
         self.assertEqual(perf_policy.from_policy(self.path), [])
 

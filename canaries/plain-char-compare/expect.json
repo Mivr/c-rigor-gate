@@ -4,6 +4,9 @@
   "fail": {
     "structure": [
       "plain-char-arithmetic"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

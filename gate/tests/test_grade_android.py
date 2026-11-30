@@ -119,7 +119,7 @@ class SymbolsPerKind(TempDirTestCase):
         so = facts("//p:club", [unit(defined=["ANativeActivity_onCreate", "ANativeWindow_lock"], undefined=["kill"])],
                    kind="c_android_so")
         policy = self.tmp / "policy.toml"
-        policy.write_text(GLOBAL + '[module."//p:club"]\nlevel = "L3"\nexports = ["ANativeActivity_onCreate", "ANativeWindow_lock"]\n',
+        policy.write_text(GLOBAL + '[module."//p:club"]\nexports = ["ANativeActivity_onCreate", "ANativeWindow_lock"]\n',
                           encoding="utf-8")
         fdir = self.sub("facts")
         for i, document in enumerate((so, CTEST)):
@@ -138,7 +138,7 @@ class SymbolsPerKind(TempDirTestCase):
         (fdir / "0.json").write_text(json.dumps(document), encoding="utf-8")
         (fdir / "1.json").write_text(json.dumps(CTEST), encoding="utf-8")
         policy = self.tmp / "policy.toml"
-        policy.write_text(GLOBAL + '[module."//p:lib"]\n', encoding="utf-8")
+        policy.write_text(GLOBAL + '[module."//p:lib"]\nexports = ["ANativeWindow_lock"]\n', encoding="utf-8")
         result = facts_symbols.run(facts_data.load_facts_dir(str(fdir)), load_policy(str(policy)), set(LIBC.split()),
                                    libc_android={"ANativeWindow_lock"})
         self.assertEqual([f["rule"] for f in result.findings if f["severity"] == "error"], [])

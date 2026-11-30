@@ -4,6 +4,9 @@
   "fail": {
     "symbols": [
       "symbol-collision"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

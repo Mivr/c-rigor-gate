@@ -1,0 +1,5 @@
+product = "canary"
+
+[module."//parse:parse"]
+origin = "canaries/fuzz-budget-lowered"
+written_against = "0000000000000000000000000000000000000000"

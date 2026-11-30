@@ -44,7 +44,6 @@ cp canaries/new-module/expected-tests.json "$work/product/expected-tests.json"
 cat >> "$work/product/policy.toml" <<'EOT'
 
 [module."//core:extra"]
-level = "L2"
 impl = ["core/extra.c"]
 allow = []
 exports = ["extra_twice"]

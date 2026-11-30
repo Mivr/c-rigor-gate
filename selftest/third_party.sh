@@ -62,6 +62,18 @@ def collect(log, dest):
         if m:
             shutil.copy(m.group(2), os.path.join(dest, m.group(1) + ".json"))
 
+# What each fixture module defines (#31: every listed module that is not a test is held to its exports list).
+EXPORTS = {"tp_ok": "tp_ok_init", "tp_noperm": "tp_noperm_init", "tp_collide": "mbedtls_ssl_read",
+           "tp_prefix": "psa_fake_helper",
+           "tls_client": "tls_client_close tls_client_eof tls_client_handshake tls_client_incoming tls_client_outgoing "
+                         "tls_client_read tls_client_start tls_client_stop tls_client_verify_flags tls_client_version "
+                         "tls_client_write",
+           "r_direct": "r_direct", "r_via_alias": "r_via_alias", "r_via_test": "r_via_test",
+           "r_collide": "srv_mbedtls_ssl_read srv_start tls_peer_step", "r_undeclared": "r_undeclared",
+           "lvt_ok": "lvt_ok_start", "lvt_noperm": "lvt_noperm_start", "lvt_collide": "lv_malloc",
+           "lvt_prefix": "lv_fake_helper", "lvt_undef": "lvt_undef_start", "lvt_redef": "lvt_redef_start",
+           "box": "box_ttf box_ttf_len"}
+
 def policy(dest, specs):
     """policy DEST SPEC...  SPEC = [pkg/]name[;third=1][;peer=1][;libc=1][;mutdata=1]: the global block of hello.toml plus modules"""
     head = open("policy/hello.toml").read().split("[module.")[0]
@@ -70,6 +82,8 @@ def policy(dest, specs):
         name, *opts = spec.split(";")
         pkg, _, name = name.rpartition("/")
         text += '[module."//selftest/scratch_tp/%s:%s"]\n' % (pkg or "p", name)
+        if name in EXPORTS:
+            text += "exports = [%s]\n" % ", ".join('"%s"' % e for e in EXPORTS[name].split())
         labels = (["gate//third_party/mbedtls:mbedtls"] if "third=1" in opts else []) + \
                  (["gate//third_party/tls_peer:tls_peer"] if "peer=1" in opts else []) + \
                  (["gate//third_party/lvgl:lvgl"] if "lvgl=1" in opts else [])

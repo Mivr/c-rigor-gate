@@ -15,8 +15,8 @@ from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
 from tests.helpers import Repo, TempDirTestCase
 
-POLICY = ('[module."//core:core"]\nlevel = "L3"\nimpl = ["core/core.c"]\n'
-          '[module."//util:util"]\nlevel = "L2"\nimpl = ["util/util.c"]\n')
+POLICY = ('[module."//core:core"]\nimpl = ["core/core.c"]\n'
+          '[module."//util:util"]\nimpl = ["util/util.c"]\n')
 BUILD_CONFIG = b"[buck2_re_client]\nengine_address = a\n\n[http]\n  x = 1\n"
 SHA = "0123456789abcdef0123456789abcdef01234567"
 
@@ -148,11 +148,11 @@ class WitnessTests(Setup):
                          [("no-new-tests", "error")])
         self.assertEqual(result.metadata["scope"], [])
 
-    def test_role_test_author_without_a_bundle_entry_is_witness_missing_even_at_l2(self):
+    def test_role_test_author_without_a_bundle_entry_is_witness_missing(self):
         for witness in (None, bundle({"core/core.c": b"x"})):
             g = self.grading(witness=witness, role="test-author")
             with mock.patch.object(grade_steps, "assemble_tree") as tree:
-                result, _ = self.run_gate(g, changed=("util/util.c",))   # the L2 module was stubbed
+                result, _ = self.run_gate(g, changed=("util/util.c",))   # util was stubbed
             tree.assert_not_called()
             self.assertEqual(result.status, "FAIL")
             self.assertEqual([(f["rule"], f["severity"], f["module"]) for f in result.findings
@@ -177,14 +177,17 @@ class WitnessTests(Setup):
         missing = [f for f in result.findings if f["rule"] == "witness-missing"]
         self.assertEqual([(f["module"], f["severity"]) for f in missing], [("//core:core", "error")])
 
-    def test_witness_missing_is_info_at_l2(self):
-        g = self.grading(witness=bundle({"core/core.c": b"x"}))
-        result, _ = self.run_gate(g, changed=("util/util_test.c",))
-        self.assertEqual(result.status, "PASS")
-        self.assertEqual([(f["rule"], f["severity"], f["module"]) for f in result.findings
-                          if f["rule"] == "witness-missing"], [("witness-missing", "info", "//util:util")])
+    def test_witness_missing_is_an_error_in_every_role_for_every_module(self):
+        for role in ("implementer", "audit"):
+            g = self.grading(witness=bundle({"core/core.c": b"x"}), role=role)
+            with mock.patch.object(grade_steps, "assemble_tree") as tree:
+                result, _ = self.run_gate(g, changed=("util/util_test.c",))
+            tree.assert_not_called()
+            self.assertEqual(result.status, "FAIL", role)
+            self.assertEqual([(f["rule"], f["severity"], f["module"]) for f in result.findings
+                              if f["rule"] == "witness-missing"], [("witness-missing", "error", "//util:util")])
 
-    def test_an_l3_module_without_impl_paths_is_impl_missing(self):
+    def test_a_judged_module_without_impl_paths_is_impl_missing(self):
         g = self.grading()
         (self.tmp / "p" / "policy.toml").write_text(POLICY.replace('impl = ["core/core.c"]\n', ""), encoding="utf-8")
         result, _ = self.run_gate(g, changed=("core/core.c",))
@@ -320,7 +323,7 @@ class MutantsWitness(Setup):
                                   mutants_reports=os.path.join(g.work, "witness", "mutants-reports"))
         lay = layout()
         lay = type(lay)(lay.libs, lay.binaries, lay.tests, lay.deps)
-        g.witness_state = grade_witness.State(list(judged), lay, {"//core:core": "L3", "//util:util": "L2"},
+        g.witness_state = grade_witness.State(list(judged), lay, ["//core:core", "//util:util"],
                                               run, equals_head, tuple(same))
 
     def gate(self, g):
@@ -344,7 +347,7 @@ class MutantsWitness(Setup):
                 "operator": "op", "original": "a > 0", "replacement": "a >= 0"}
 
     def write_head_result(self, g, approvals_used=(), modules=("//core:core", "//util:util"), status="FAIL"):
-        found = [finding("survivor", "info", **self.SURVIVOR), finding("survived-mutant", **self.SURVIVOR),
+        found = [finding("survived-mutant", **self.SURVIVOR),
                  finding("survived-mutant", **dict(self.SURVIVOR, module="//util:util"))]
         summary = {"total": 3, "verdicts": {}, "operators": {}, "tce": {},
                    "survivors": [{"id": "m1", "at": "core/core.c:3", "operator": "op", "replacement": "a >= 0"}]}
@@ -364,7 +367,7 @@ class MutantsWitness(Setup):
         self.assertEqual(result.status, "FAIL")
         rules = sorted((f["rule"], f.get("module")) for f in result.findings)
         self.assertEqual(rules, [("witness-equals-head", None), ("witness-scope", None),
-                                 ("witness-survived-mutant", "//core:core"), ("witness-survivor", "//core:core")])
+                                 ("witness-survived-mutant", "//core:core")])
         self.assertNotIn("a >= 0", json.dumps([result.findings, result.metadata]))
         self.assertEqual(list(result.metadata["modules"]), ["//core:core"])
         self.assertEqual((result.metadata["executed_actions"], result.metadata["cached_actions"]), (0, 0))
@@ -442,7 +445,7 @@ class MutantsWitness(Setup):
         return [f["module"] for f in result.findings if f["rule"] == "witness-survived-mutant"]
 
     def skipped(self, result):
-        return [(f["module"], f["severity"], f["level"], f["judged_by"]) for f in result.findings
+        return [(f["module"], f["severity"], f["judged_by"]) for f in result.findings
                 if f["rule"] == "witness-module-equals-head"]
 
     def test_a_module_equal_to_the_head_that_the_head_gate_judged_is_not_mutated_again(self):
@@ -461,7 +464,7 @@ class MutantsWitness(Setup):
         result, seen = self.mutated(g)
         self.assertEqual((seen["package"], seen["built"], seen["judged"]), (["//core:core"],) * 3)
         self.assertEqual(self.survivors(result), ["//core:core"])
-        self.assertEqual(self.skipped(result), [("//util:util", "info", "L2", "mutants")])
+        self.assertEqual(self.skipped(result), [("//util:util", "info", "mutants")])
         self.assertEqual(result.metadata["equal_to_head"], ["//util:util"])
         self.assertEqual(result.metadata["scope"], list(self.BOTH))
         self.assertEqual(list(result.metadata["modules"]), ["//core:core"])
@@ -503,7 +506,7 @@ class MutantsWitness(Setup):
             result, killed = self.gate(g)
         write.assert_not_called()
         self.assertEqual(result.status, "PASS")
-        self.assertEqual([m for m, _, _, _ in self.skipped(result)], list(self.BOTH))
+        self.assertEqual([m for m, _, _ in self.skipped(result)], list(self.BOTH))
         self.assertEqual((result.metadata["modules"], result.metadata["equal_to_head"]), ({}, list(self.BOTH)))
         killed.assert_called_once_with(g.witness_state.run.tree)
 
@@ -513,7 +516,7 @@ class MutantsWitness(Setup):
         self.write_head_result(g)
         result, _ = self.gate(g)
         rules = sorted({f["rule"] for f in result.findings})
-        self.assertEqual(rules, ["witness-equals-head", "witness-scope", "witness-survived-mutant", "witness-survivor"])
+        self.assertEqual(rules, ["witness-equals-head", "witness-scope", "witness-survived-mutant"])
         self.assertTrue(result.metadata["equals_head"])
 
 

@@ -1,0 +1,26 @@
+{
+  "bypass": "a module that a level used to exempt (L1: no structure limits, no exports check, no mutation)",
+  "description": "#31: //old:old has the shape an L1 module could have: old_long is a 120-line function (`{` to `}`, 118 statements) that the exports list does not name, and no test of its own package lists the module. With no levels every rule applies to it: structure function-length and statement-count, symbols unexpected-export, mutants module-without-tests. Its package is new and the canary's witness has no entry for it: witness-missing.",
+  "fail": {
+    "structure": [
+      "function-length",
+      "statement-count"
+    ],
+    "symbols": [
+      "unexpected-export"
+    ],
+    "mutants": [
+      "module-without-tests"
+    ],
+    "witness-tests": [
+      "witness-missing"
+    ]
+  },
+  "contains": {
+    "structure": "\"function\":\"old_long\"",
+    "symbols": "\"symbol\":\"old_long\""
+  },
+  "not_run": [
+    "mutants-witness"
+  ]
+}

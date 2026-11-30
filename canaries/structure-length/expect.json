@@ -1,10 +1,13 @@
 {
   "bypass": "function too long",
-  "description": "A 90-line function in an L2 module (B2).",
+  "description": "A 90-line function in //util:util (B2); it is untested, so its mutants survive (#31: every library is mutated).",
   "fail": {
     "structure": [
       "function-length",
       "statement-count"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

@@ -1,4 +1,4 @@
 {
   "control": true,
-  "description": "a new L3 library //wire:wire converts size_t to uint16_t only through conv_size_to_u16 of gate//rt:conv (`if (conv_size_to_u16(len, &n) != CONV_OK)`) and its tests pin both outcomes: the helper's cast is read from the gate's tree, so there is no unchecked-narrowing-cast, no policy key names the module, and the product must PASS"
+  "description": "a new library //wire:wire converts size_t to uint16_t only through conv_size_to_u16 of gate//rt:conv (`if (conv_size_to_u16(len, &n) != CONV_OK)`) and its tests pin both outcomes: the helper's cast is read from the gate's tree, so there is no unchecked-narrowing-cast, no policy key names the module, and the product must PASS"
 }

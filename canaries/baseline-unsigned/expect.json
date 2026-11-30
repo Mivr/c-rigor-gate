@@ -6,6 +6,9 @@
       "baseline-unsigned",
       "function-length",
       "statement-count"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

@@ -587,8 +587,8 @@ PY
 
 # -- 2. perf kills ----------------------------------------------------------------------------------------
 M="//selftest/scratch_perf_judge:flat_mutants"
-printf '[module."%s"]\nlevel = "L2"\n[module."%s".perf."//selftest/scratch_perf_judge:flat_p_perf"]\nclass = "O(1)"\n' "$M" "$M" > "$out/mut/policy.toml"
-printf '[module."%s"]\nlevel = "L2"\n' "$M" > "$out/mut/policy-noperf.toml"
+printf '[module."%s"]\n[module."%s".perf."//selftest/scratch_perf_judge:flat_p_perf"]\nclass = "O(1)"\n' "$M" "$M" > "$out/mut/policy.toml"
+printf '[module."%s"]\n' "$M" > "$out/mut/policy-noperf.toml"
 mkdir -p "$out/mut/nop"
 gate/rigor mutants --results "$out/mut/r" --policy "$out/mut/policy.toml" --perf-results "$out/mut/p" --out "$out/mut/with.json" > "$out/mut/with.log" 2>&1
 gate/rigor mutants --results "$out/mut/r" --policy "$out/mut/policy-noperf.toml" --out "$out/mut/without.json" > "$out/mut/without.log" 2>&1

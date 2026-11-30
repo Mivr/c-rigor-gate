@@ -11,12 +11,12 @@ force is the error `profile-below-floor`, as in `rigor policy-check`.
 `<work>/applicability.json` and binds it into the verdict's core: the gate's findings hold every row (info `applies`)
 and the sha256 of the file (info `applicability-table`), so `findings_sha256` changes with any row. The gates that
 used to read the declared `profile` read the file instead: `fuzz` (a module whose techniques hold `fuzz` must be
-fuzzed), `sim` (a module whose profiles meet `[sim] profiles` must be in a `c_sim`'s link closure) and the merge tier of
-`mutants` and `mutants-witness` (grade_tier). The level still says how much of a technique applies until levels are
-removed; this table says where. See docs/profiles.md.
+fuzzed) and `sim` (a module whose profiles meet `[sim] profiles` must be in a `c_sim`'s link closure). There are no
+rigor levels (#31): this table says where a technique applies, and it applies at its one strictness; no tier reads it. A module table that still carries the obsolete `level` key is the error
+`level-key-obsolete` (`obsolete_level`). See docs/profiles.md.
 """
 
-from rigor_lib import facts_data, grade_policy, jsonio, policy_check, profiles
+from rigor_lib import facts_data, grade_policy, jsonio, obsolete_level, policy_check, profiles
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO, finding
 
@@ -38,11 +38,11 @@ def graded(label, facts):
 
 
 def techniques(names):
-    """Sorted techniques of the matrix that a module with the profiles NAMES is held to, at any level.
+    """Sorted techniques of the matrix that a module with the profiles NAMES is held to.
 
-    A technique counts when one of the profiles has a cell for it (the level says how much of it, not whether),
-    except the cells of CONDITIONAL, which count only with their fact profile. Unknown names are ignored here:
-    the row's `profile-unknown` finding judges them."""
+    A technique counts when one of the profiles has a cell for it (gated or reported), except the cells of
+    CONDITIONAL, which count only with their fact profile. Unknown names are ignored here: the row's
+    `profile-unknown` finding judges them."""
     known = [name for name in names if name in profiles.PROFILES]
     found = []
     for technique in profiles.TECHNIQUES:
@@ -98,7 +98,7 @@ def build(document, facts_by_label, structures, third=None, sourced=None):
     tables = grade_policy.module_tables(document)
     prefixes = tuple(third.prefixes) if third else ()
     third_labels = frozenset(third.trusted) if third else frozenset()
-    rows, found = {}, []
+    rows, found = {}, obsolete_level.findings(obsolete_level.OBSOLETE_RULE, obsolete_level.carriers(tables))
     for label in sorted(facts_by_label):
         facts = facts_by_label[label]
         if not graded(label, facts):

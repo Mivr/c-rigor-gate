@@ -26,9 +26,9 @@ A gate that fails by findings does not stop the others (except as noted for `bui
 | `buckfiles` | `rigor buckfiles` over a copy of the product files of the tree only (never the gate's own `BUCK` files). A macro keyword is a string or a list of strings; `c_apk` (T-G3, `docs/products.md`) has keywords of its own (the manifest declaration: strings, `version_code` one int, `permissions` and `assets` lists; `so` must be `:name` of a `c_android_so` of the same BUCK file, no `__`; no `deps`, no flags, no signing keyword, `bad-argument` why `so` or `keyword`);; `c_embed` (T112, below) has keywords of its own too (`src`, `symbol` strings, `max_bytes` one int literal, `nul` one `True`/`False` literal, no `srcs`, `headers` or `deps`); `c_enum` (T069, docs/conv.md) has keywords of its own too (`symbol` a string, `values` one dict literal of string keys and int literals, no `srcs`, `headers` or `deps`); `c_catalog` (T105, below) has keywords of its own (no `srcs` or `headers`, but `deps` as usual) and takes one dict, `po`, of language -> list of strings; its `runtime` is one string checked like a `deps` entry (same-cell label, or `bad-argument` why `dep`; a test or a test-derived target is `test-target`); the only computed value (T102) is a package-local source glob, in `srcs` or `headers` of `c_library`, `c_binary` and `c_test`: (1) `glob(["<pat>", ...])`, or (2) one literal non-empty string list and one such glob joined by a single `+`, in either order (`["fp.h"] + glob(["src/*.h"])`). A pattern is `src/<stem>.c` or `src/<stem>.h` (the headers use `.h`), where the stem is a plain name or has exactly one `*` (`src/*.c`, `src/a.c`); no `..`, no leading `/`, no `**`, no other subdirectory. `glob` takes one list and nothing else (no `exclude`, no keyword). Everything else (a glob in `deps`, `tests/**`, `glob + glob`, a variable, a comprehension, any other `+`) stays `bad-argument` (why `value`). The layout check (below) needs nothing: a glob matches only `.c`/`.h` files, which are code by extension and so already covered, and a pattern is not a named file. |
 | `semantic-suppressions`, `symbols` | one Buck2 build (release, `--no-remote-cache` with `--uncached`) of every `kind(c_facts, //...)` target, `gate//ctest:ctest_facts` and `toolchains//:libc_symbols`; then `rigor facts` logic with `products/<p>/policy.toml` (gate-owned, next to `product.toml`; trusted module is `gate//ctest:ctest`, and test targets need their own `[module]` entries). If the facts cannot be built (e.g. the product does not compile) both are NOT_RUN and `build` says why. Metadata has executed/cached action counts. T138: `symbols` also owns the `threads` declaration of every `c_test` (the test facts are its): `threads-undeclared` (error: the test's own objects, or any library in its link closure, reference `pthread_create` or `thrd_create` without `threads = True`, so it has no tsan result; `via` names the modules) and `threads-vacuous` (error: `threads = True` and nothing in the closure references one). A test that links a threading library without starting a thread is treated as threaded on purpose (the facts say what the closure can do, not what a run does); the declaration is read from the `threads` attribute of the test's `ctest_results` target (one `uquery`, only when the product has a test). |
 | `layering` | the architecture contract (T087, `docs/layering.md`): the facts of the `symbols` gate against `products/<p>/architecture.toml`. No such file: PASS with info `no-architecture`. Otherwise it runs only after `toolchain` and `assemble` passed. |
-| `decoupling` | the decoupling rules under a baseline ratchet ([decoupling.md](decoupling.md); why: [lessons-decoupling.md](lessons-decoupling.md)): the `BUCK` files and `#include` lines of the tree plus the facts of the `symbols` gate (no build of its own), against `products/<p>/decoupling.toml` (module kinds and test packages) and `products/<p>/decoupling-baseline.toml` (the violations still tolerated). No `decoupling.toml`: PASS with info `not-applicable`, nothing read. Otherwise NOT_RUN unless `toolchain`, `assemble` and `buckfiles` passed and the facts built. Errors: `unused-dep`, `missing-export`, `needless-export`, `unit-test-links-component`, `unleveled-test`, `library-in-test-package`, `contract-has-behaviour` (each only for a violation the baseline does not list; `entry` is the baseline key), `stale-baseline` (a listed violation that is gone: the fix lands with a gate whose list dropped it) and `interface-changed` (a frozen header of the merge base lost or changed a declaration at the head; never baselined). Info: `interface-extended`, `decoupling-inputs` (sha256 of the two files, so the verdict commits to them). Metadata: per rule `violations`/`new`/`stale`, tests per level, the frozen modules, the fan-out report. |
+| `decoupling` | the decoupling rules under a baseline ratchet ([decoupling.md](decoupling.md); why: [lessons-decoupling.md](lessons-decoupling.md)): the `BUCK` files and `#include` lines of the tree plus the facts of the `symbols` gate (no build of its own), against `products/<p>/decoupling.toml` (module kinds and test packages) and `products/<p>/decoupling-baseline.toml` (the violations still tolerated). No `decoupling.toml`: PASS with info `not-applicable`, nothing read. Otherwise NOT_RUN unless `toolchain`, `assemble` and `buckfiles` passed and the facts built. Errors: `unused-dep`, `missing-export`, `needless-export`, `unit-test-links-component`, `unleveled-test`, `library-in-test-package`, `contract-has-behaviour` (each only for a violation the baseline does not list; `entry` is the baseline key), `stale-baseline` (a listed violation that is gone: the fix lands with a gate whose list dropped it) and `interface-changed` (a frozen header of the merge base lost or changed a declaration at the head; never baselined). Info: `interface-extended`, `decoupling-inputs` (sha256 of the two files, so the verdict commits to them). Metadata: per rule `violations`/`new`/`stale`, tests per test level (unit, integration, simulation), the frozen modules, the fan-out report. |
 | `build` | in the tree: `uquery 'kind(ctest_results, //...)'`, then `build --keep-going --build-report` of all of them in `release` and in `toolchains//:linux_san`. Findings: `build-failed` (target, mode), `missing-output`, `query-failed`, `no-results-targets`. Always ends with `buck2 kill` in the tree. Metadata: executed/cached action counts (from `buck2 log what-ran`, column 3 `cache` = hit), stderr tail. |
-| `structure` | recursion and size/complexity limits (T011, B1, B2; `docs/structure.md`) from clang AST facts. `gate/rigor_lib/grade_structure.py` reads the modules with `uquery` over the `c_facts` and `mutsrc` targets (never from the product's words) and appends one `c_structure` call per module that has sources to the BUCK file of the module's package in the tree (a source can only be named from its own package; the original bytes come back when the step ends, and `buckfiles` has already read the product's files). Header-only modules get no target and are no dependency edge; the driver reads the headers they declare from the tree and refuses a GNU line marker in one (`refused-source`, #331: `module`, `file`, `line`, `check`; docs/product-checks.md "Line markers"), as the structure target of a module with sources does for every file it declares. Tests and fuzz targets have facts and are not graded. The policy is written by the gate from the built modules: the `level` of `products/<p>/policy.toml` (L1, L2, L3; the mutation levels L4 and L5 are L3, the strictest structure level) or none (L3, with a note). A module that does not build is `structure-build-failed`, a policy level for a module the tree does not have is `policy-module-without-facts`, no module at all is `no-structure-modules`; a malformed facts file is exit 2. Needs `assemble` and `build` to have passed (a product that does not compile has no facts), otherwise NOT_RUN. Release build, `--no-remote-cache` with `--uncached`, executed/cached counts in the metadata. |
+| `structure` | recursion and size/complexity limits (T011, B1, B2; `docs/structure.md`) from clang AST facts. `gate/rigor_lib/grade_structure.py` reads the modules with `uquery` over the `c_facts` and `mutsrc` targets (never from the product's words) and appends one `c_structure` call per module that has sources to the BUCK file of the module's package in the tree (a source can only be named from its own package; the original bytes come back when the step ends, and `buckfiles` has already read the product's files). Header-only modules get no target and are no dependency edge; the driver reads the headers they declare from the tree and refuses a GNU line marker in one (`refused-source`, #331: `module`, `file`, `line`, `check`; docs/product-checks.md "Line markers"), as the structure target of a module with sources does for every file it declares. Tests and fuzz targets have facts and are not graded. The policy is written by the gate from the built modules and the tables of `products/<p>/policy.toml`: every module is held to the one table of limits (there are no rigor levels, #31). A module that does not build is `structure-build-failed`, a policy table for a module the tree does not have is `policy-module-without-facts`, no module at all is `no-structure-modules`; a malformed facts file is exit 2. Needs `assemble` and `build` to have passed (a product that does not compile has no facts), otherwise NOT_RUN. Release build, `--no-remote-cache` with `--uncached`, executed/cached counts in the metadata. |
 | `mode-divergence` | `rigor facts --modes` (T023, B3; `docs/product-checks.md` "Modes") over the release facts of every `kind(c_facts, //...)` target and the `san`, `msan` and `tsan` twins (`kind(c_san_facts, //...)`, `c_msan_facts`, `c_tsan_facts`; T138), each with its `[calls]` output, release against each mode in turn (`only_in` names the mode). A target without a twin (either way) is `missing-san-twin` / `missing-msan-twin` / `missing-tsan-twin` / `missing-release-twin`, except a target with a sysroot library beyond libc and pthread in its closure, which has no msan twin and is left out of the msan comparison; one that does not build is `modes-build-failed`; in both cases no comparison is made. Malformed or one-sided directories are exit 2. Same preconditions, caching and metadata as `structure`. Both gates sit right after `build` and before the tests: they only need a tree that compiles, they are cheap next to `mutants`, and a failing test does not hide them. |
 | `applicability` | where each check applies, decided from computed facts (#34; `docs/profiles.md`, "The applicability table"). Reads the release facts of the fact gates, the structure facts of `structure` and the policy, builds nothing, and writes one row per graded module to `<work>/applicability.json`: the profiles the floor rules force (F-adapter, F-concurrent, F-parser, F-ui, F-wiring), the declared ones, their union and the matrix techniques the union reaches. Findings: every row as info `applies` and the file's sha256 as info `applicability-table` (so the table is bound into `core` through `findings_sha256`), and the errors `profile-below-floor` (a declared profile list that lacks one the facts force), `profile-unknown` and `structure-missing`. `fuzz`, `sim` and the merge tier of the mutation gates read the table instead of the declared profile; a declaration only adds. NOT_RUN unless `structure` produced a result and the facts were built. |
 | `tests-release`, `tests-san` | the `tests` gate over the results artifacts of that mode, with `products/<p>/expected-tests.json` and, if present, `expected-tests.previous.json` (both next to `product.toml`, gate-owned). NOT_RUN if the build of that mode was not clean. In role `test-author` (T041) only presence is judged (`tests --presence-only`: `missing-test`, `duplicate-test`, parse problems, `test-removed`, empty lists), not pass/fail or assertions: the head is the stub commit; metadata `statuses_judged: false`. |
@@ -38,7 +38,7 @@ A gate that fails by findings does not stop the others (except as noted for `bui
 | `sim` | the whole-app simulation of every `c_sim` target of the product, built in the san and release platforms and judged by `rigor sim` in process (T2G2, P330 §1.8; "Simulation in the pipeline" below, `docs/sim.md`). Findings of the judge (`sim-crash`, `sim-nondeterministic`, `sim-vacuous`, `sim-seeds-short`, `sim-missing-target`, `sim-not-run`, ...) and `sim-build-failed` (a target that did not build or lacks an output). A product without a `c_sim` target and without `[sim] required = true` passes with info `no-sim-targets`, role `test-author` with `not-applicable`. NOT_RUN unless `assemble`, `buckfiles`, `build` and both `tests-*` passed (and the facts built). |
 | `oracle` | the byte-identical replay of the hidden Rust traces of the `--oracle` bundle by the product's replayer, built in the san platform and judged by `oracle_judge` in process (T2G7, P330 §3; "The oracle gate in the pipeline" below, `docs/oracle.md`). Findings of the judge (`oracle-divergence`, `oracle-no-settle`, `oracle-bundle-missing`, `oracle-count-short`, `oracle-excluded-grew`) and `oracle-replay-failed`. A product without `oracle-policy.toml` requirement and without `--oracle` passes with info `no-oracle`, role `test-author` with `not-applicable`. NOT_RUN unless `assemble`, `buckfiles`, `build` and both `tests-*` passed. |
 | `perf` | the cost counts of the perf targets of the policy and of the perf bundle, judged against their complexity classes (T090, `docs/perf.md` "Judging"). Findings `perf-class-exceeded`, `perf-counter-unavailable`, `perf-record-bad`, `perf-build-failed`; a product without perf targets passes with info `no-perf-targets`, role `test-author` with `not-applicable`. NOT_RUN unless `assemble`, `buckfiles`, `build` and both `tests-*` passed. It writes `gate-perf/` into the tree, builds the `<name>_perf` targets in the release platform and removes the package again. |
-| `mutants` | mutation testing of every product module the policy puts at L2 or above (below). NOT_RUN unless `assemble`, `buckfiles`, `build` and both `tests-*` passed. In role `test-author`: PASS with info `not-applicable` (mutating stubs only gives `baseline-red`). |
+| `mutants` | mutation testing of every product library with sources (below). NOT_RUN unless `assemble`, `buckfiles`, `build` and both `tests-*` passed. In role `test-author`: PASS with info `not-applicable` (mutating stubs only gives `baseline-red`). |
 | `witness-tests`, `mutants-witness` | the witness gates (T039; `docs/witness.md`, P002), below. |
 | baselines | not a gate: every gate's result passes through `baselines.apply` (#35, [baselines.md](baselines.md)). For a gate with `products/<p>/baselines/<gate>.toml`, a listed error finding whose entry a human-signed version covers (an approval of kind `ratchet`, countersigned, #270) and whose measure did not grow becomes the info `baselined`; every other one stays an error; a listed entry that is gone is `stale-baseline`, and one no signed version covers is `baseline-unsigned`. A PASS gate with a `baselined` finding is BASELINED in `core`. |
 | verdict | `rigor verdict` over `gate/order.txt`, plus `inputs`; with `--sign-key` (and a clean gate), `ssh-keygen -Y sign -n c-rigor-gate-verdict` writes `verdict.json.sig`. |
@@ -79,7 +79,7 @@ canaries `fuzz-crash`, `fuzz-missing`, `fuzz-vacuous-harness`, `fuzz-regression-
 or green on this gate only; `selftest/grade.sh` grades a product with a clean target (gate PASS), the same head again (0 fuzz actions)
 and the four corpus and budget cases above.
 Because the libFuzzer binary of a `c_fuzz` (`<name>__bin`) is a `cxx_binary`, the mutants gate's layout query leaves out the
-binaries that a `fuzz_run` target names in its `binary` attribute (otherwise it would ask for a `level`).
+binaries that a `fuzz_run` target names in its `binary` attribute (otherwise it would ask for a policy table).
 
 ## Simulation in the pipeline (T2G2, P330 §1.8)
 The `sim` gate runs after `fuzz` and before `perf`, under the same NOT_RUN rule (`assemble`, `buckfiles`, `build` and both `tests-*`
@@ -173,8 +173,8 @@ one generated `.c` (buck-out only, never checked in), plus `<name>__gen`, the ru
   against the compiled units, scanned and symbol-checked like any source: `cv_catalog` is a defined, exported, read-only symbol;
   `rules/facts.bzl`). `rigor structure` reads the `srcs` attribute only: the catalog has none, so like a header-only module it gets
   no `c_structure` target and no dependency edge (generated tables have no function to limit; a file-length limit would be
-  meaningless on them). `mutsrc` is empty, so a catalog needs `level = "L1"` in the policy (`exports = ["<symbol>"]`); at L2 or above it is
-  `no-mutants`. No test is needed at L1. A package that uses the catalog lists the runtime in its own `deps`
+  meaningless on them). `mutsrc` is empty, so a catalog is not mutated and needs no test; its policy table lists
+  `exports = ["<symbol>"]`. A package that uses the catalog lists the runtime in its own `deps`
   (`deps` is not exported, as for `c_library`). Canaries: `docs/canaries.md`, "T105".
 
 ## `c_embed`: a binary file as a const C byte array (T112)
@@ -203,8 +203,8 @@ checked in. `rigor buckfiles` accepts `c_embed` with literal arguments only (`sr
   the sanitizers, and `c_facts` scans it through the `generated` attribute (one const object pair, no function). The shape checks that are about
   hand-written code (lines per file, line length, function limits) do not apply, because `rigor structure` reads the `srcs` attribute only and a
   `c_embed` has none, so it has no `c_structure` target (a 400 KB array is no hand-written code). Facts, sanitizers and warnings do apply.
-  A `c_embed` is a leaf library of its package for architecture and layering (no `deps`; its facts list none). `mutsrc` is empty, so its policy
-  entry needs `level = "L1"` (`exports = ["<symbol>", "<symbol>_len"]` at L3 and above lists both); at L2 or above it is `no-mutants`.
+  A `c_embed` is a leaf library of its package for architecture and layering (no `deps`; its facts list none). `mutsrc` is empty, so it is not mutated; its policy
+  entry lists both symbols (`exports = ["<symbol>", "<symbol>_len"]`).
 - **Platforms:** built and tested in `linux_release` and `linux_san` (`selftest/embed.sh`, `selftest/product_checks.sh`); the other modes use
   the same `c_library` build and were not run.
 - **Licensing.** An embedded asset (a font, an image) needs its license file next to it in the package (for an OFL font, `OFL.txt` beside
@@ -215,13 +215,13 @@ checked in. `rigor buckfiles` accepts `c_embed` with literal arguments only (`sr
 `c_enum(name, symbol, values)` generates `enum <symbol>` and `bool <symbol>_decode(uint32_t raw, enum <symbol> *out)`,
 one `switch` that rejects every value no enumerator has, with `gate/rigor_lib/enum2c.py` (`rules/enum.bzl`), the way an
 integer read from input becomes an enum (`(enum x)raw` is `unchecked-narrowing-cast`). The other gate steps see it as a
-`c_embed`: an L1 module with no `c_structure` target and an empty `mutsrc`. Everything else, and the checked
+`c_embed`: a module with no `c_structure` target and an empty `mutsrc`, so it is not mutated. Everything else, and the checked
 conversions of `gate//rt:conv`: docs/conv.md.
 
 ## The perf bundle (`--perf DIR`, B13)
 `rigor grade --perf DIR` snapshots a hidden perf bundle (`docs/perf.md`, "The perf bundle") into `<work>/inputs/perf`
-before any gate runs, loads and checks it once (format, the product name, every target's module in the policy at
-level L3 or above; any defect or a bundle for another product is exit 2 before `clone`) and binds its digest as
+before any gate runs, loads and checks it once (format, the product name, every target's module in the policy; any
+defect or a bundle for another product is exit 2 before `clone`) and binds its digest as
 `core.inputs.perf_sha256` (`null` without `--perf`). Only the snapshot is read. No gate judges it yet: the grade runs
 exactly the gates it runs without the flag. `rigor verify --expect-perf-sha SHA` accepts only that bundle; `none`
 accepts only a grade without `--perf`.
@@ -233,22 +233,22 @@ accepts only a grade without `--perf`.
 after `mutants`, so the head's mutants result exists for the identical-tree reuse. A bundle for another product or
 with a file outside the policy's `impl` globs is exit 2 (checked in the `contract` step, before any build). In role
 `test-author` the witness gates are required: W also holds the modules whose impl paths changed (the stubbed ones),
-W = {} is `no-new-tests`, and a module of W without a bundle entry is `witness-missing` at every level.
+W = {} is `no-new-tests`, and a module of W without a bundle entry is `witness-missing`.
 - `impl = ["core/core.c"]` per module in `products/<p>/policy.toml` (globs; the paths an implementer may write and a
-  witness replaces). An L2+ module without it is `impl-missing` (error at L3 and above, info at L2). The symbols and
+  witness replaces). A mutated module without it is `impl-missing` (an error). The symbols and
   semantic-suppression readers accept the key and ignore it.
 - **`witness-tests`** needs `assemble` and `buckfiles` PASS (not the head's tests). Info `witness-scope` (role, W, the
-  modules with a bundle entry). A module of W without a bundle entry is `witness-missing` (error at L3 and above, info
-  at L2); with an error so far nothing is built. Otherwise `<work>/tree-witness` is assembled exactly like the head
+  modules with a bundle entry). A module of W without a bundle entry is `witness-missing` (an error in every role,
+  #31); with an error so far nothing is built. Otherwise `<work>/tree-witness` is assembled exactly like the head
   tree (`grade_steps.assemble_tree`) except that the head files matching the impl globs of the judged modules are
   left out and the bundle's files written (info `witness-manifest`: sha256 of its product files), and built in both
   modes with its own daemon (`--no-remote-cache` with `--uncached`; findings `witness-build-failed` with the original
   rule as `kind`; compiler output is not kept). Every expected test is then judged in both modes: `witness-test-not-pass`
   (rename of `test-not-pass`), `no-assertions`, `missing-test`, `unexpected-failing-test`, each with its `mode`.
-- **`mutants-witness`** needs `witness-tests` PASS. It plans the head's layout with the head's levels, keeps the modules
+- **`mutants-witness`** needs `witness-tests` PASS. It plans the head's layout, keeps the modules
   of W with a bundle entry, and runs the same generator, tests and rules as `mutants` on the witness tree
   (`gate-mutants/` in `tree-witness`), judged with the approval kind `witness-equivalent-mutant`. `survived-mutant`
-  is `witness-survived-mutant` (L3 and above) and the L2 info `survivor` is `witness-survivor`.
+  is `witness-survived-mutant`.
 - **Not applicable** (PASS, info `witness-scope`): W = {} or no module of W with a bundle entry. A grade of a pure
   implementation change runs one `uquery`, no action.
 - **Identical tree.** If the witness tree's product files are byte-identical to the head's (same manifest sha256) and
@@ -257,7 +257,7 @@ W = {} is `no-new-tests`, and a module of W without a bundle entry is `witness-m
   head result used an approval, whose kind is the implementer's.
 - **Identical module** (owner decision 2026-11-11). Otherwise `mutants-witness` leaves out every module of W whose
   witness is the head's code **and** that the head's `mutants` gate judged in this grade: info
-  `witness-module-equals-head` (module, level, `judged_by = "mutants"`) per module and metadata `equal_to_head` (the
+  `witness-module-equals-head` (module, `judged_by = "mutants"`) per module and metadata `equal_to_head` (the
   list); it is neither mutated nor judged a second time and needs no `witness-equivalent-mutant` approval for a mutant
   the head gate already judged with `equivalent-mutant`. "The head's code" (`grade_witness.modules_equal_to_head`): the
   files under the module's impl paths are the same paths with the same sha256 in the head tree and in the witness tree,
@@ -296,8 +296,8 @@ so the gate reads the head's results of both modes and builds nothing.
 
 ## Grade tiers: `--tier merge|nightly` (T137, P003 §9, D2)
 `rigor grade --tier merge|nightly`, default `nightly`. **`nightly` is the whole grade, exactly what `rigor grade` was
-before tiers.** `merge` is the grade a merge bot can afford: it differs in one place today, the mutation of the modules
-whose mutation can only report (below). The tier is bound into the verdict (`inputs.tier`, in the hashed `core`), so a
+before tiers.** `merge` is the grade a merge bot can afford: it runs fewer `sim` seeds and no soak (table below). Since
+#31 it mutates every module, as `nightly` does (below). The tier is bound into the verdict (`inputs.tier`, in the hashed `core`), so a
 merge PASS and a nightly PASS of the same inputs have different `core_sha256` and cannot be confused; `rigor verify`
 prints the tier and `--require-tier TIER` refuses a verdict of the other one.
 
@@ -305,8 +305,8 @@ prints the tier and `--require-tier TIER` refuses a verdict of the other one.
 |---|---|---|
 | every gate but the two below | runs | runs, unchanged |
 | `tests-msan`, `tests-tsan` (T138) | run | run, unchanged (both tiers run both gates) |
-| `mutants` | every module at L2 or above is built, run and judged | the modules that can only report are **deferred** (not built, not run); the others as in `nightly` |
-| `mutants-witness` | every module of the witness scope | the same deferral rule |
+| `mutants` | every mutated module is built, run and judged | the same: no module is deferred (#31) |
+| `mutants-witness` | every module of the witness scope | the same |
 | `sim`: seeds (T2G2) | the policy's `[sim.seeds] nightly` seeds (default 2000), hidden salt | `[sim.seeds] merge` (default 200) |
 | `sim`: soak (T2G6) | `<target>[soak]` is built in the san build with `-c rigor.sim_soak_days=N`, `N = max([sim.soak_days] nightly (default 400), the capacity rows' days)`; the judge needs `days >= N` (`soak-too-short`) and reports each failed assertion with its day | **no soak**: `[sim.soak_days] merge` is 0 by default, so no soak action is built or run; a soak result at a tier that demands none is exit 2 |
 | `oracle` (T2G7) | replays the whole bundle (`--oracle`) | replays the whole bundle, unchanged |
@@ -314,42 +314,23 @@ prints the tier and `--require-tier TIER` refuses a verdict of the other one.
 **No other gate changes with the tier** (`sim` only moves its seed and soak minimums, and whether the soak action is built). Later tasks add a row to this table for what they move; they do not invent a
 second mechanism (the tier is one string, `grade_tier.tier_of`, read from `args.tier`).
 
-**The deferral rule** (`gate/rigor_lib/grade_tier.py`). A module is deferred at tier `merge` when no finding of its
-mutation can be an error:
-- a module whose policy table declares no `profile`: level L2 (a surviving mutant is an info finding there). L3, L4 and L5
-  are mutated, judged as today;
-- a module that declares `profile` is judged by the technique matrix (`profiles.required`, P003 §4.1): it is deferred
-  unless `mutation_zero_survivors` is a `gate` for its profiles at its level (`pure` and `parser` gate from L3, `safety`
-  at every level; `adapter` and `concurrent` only report; `wiring` and `ui` have no mutation cell; with several
-  profiles one gating profile is enough). A profiled `adapter` at L3 is therefore deferred at merge even though a module
-  without a profile at L3 is not. An unknown profile or level is never deferred (the `policy-check` gate reports it).
-
-Each deferred module is an info finding `mutation-deferred` (`module`, `level`, `reason`) of the gate; the gate metadata
-has `tier` and `deferred` (the count). The metadata of a nightly grade has neither, and its findings are what they were.
-If every module is deferred the gate passes with the infos; `no-mutated-modules` still means the product has no module at
-L2 or above at all, in either tier. Findings that come from the plan, before a module is deferred (`level-missing`,
-`module-without-tests`, `unresolved-link-dep`, `unmutatable-module`, ...), are raised in both tiers.
-
-**What a deferred module can no longer raise at merge** (the nightly tier still raises all of them): `no-mutants` (an
-error at every level: a source with functions but no mutants), `all-unviable`, `mutants-build-failed` and
-`perf-build-failed` for it (nothing is built), the missing or malformed run reports of its mutants, and, for a profiled
-module at L3 or above whose profile only reports mutation, `survived-mutant`, `unviable-ratio`, `unmutated-function` and
-the other level-dependent errors (`rigor mutants` still judges every level L3 and above strictly, and the nightly grade
-does so as before). At L2 `unviable-ratio`, `unmutated-function` and survivors were info findings already; what is lost
-there is the report itself. A merge PASS is thus no evidence about these, which is why `rigor verify --require-tier
-nightly` exists for a bot that needs the whole grade.
+**No deferral** (`gate/rigor_lib/grade_tier.py`, #31). The merge tier used to defer (not build, not run) the mutation of
+a module whose mutation could only report: a module of a rigor level whose survivors were info findings, or a profile
+whose matrix cell only reported mutation. There are no levels now and every finding of a mutated module is an error, so
+no mutation can only report and both tiers mutate every module; `mutation-deferred` no longer exists. Deferring a
+module by its measured mutation cost is #33.
 
 ## Mutation testing in the pipeline (`mutants`, T008)
 `gate/rigor_lib/grade_mutants.py`. What is mutated, and against which tests, is decided by the gate alone:
-- **Levels.** `products/<p>/policy.toml` (gate-owned) has `level = "L1".."L5"` per module table. Every `c_library`
-  and `c_binary` of the product needs one (`level-missing`); a `level` on a test is `level-on-test`. L1: not
-  mutated. L2: mutated, survivors are info. L3, L4, L5: zero survivors (and the per-function rules of
-  `docs/mutate.md`). A `c_binary` cannot be mutated: above L1 it is `unmutatable-module`. The `symbols` and
-  `semantic-suppressions` gates read the same file whole (T055): the symbols gate uses the `level` to arm its
-  `exports` check (an L3 module without an `exports` list is `exports-missing`, an error).
-- **Nothing mutated is a failure.** No module at L2 or above is `no-mutated-modules`; a module whose sources
+- **What is mutated** (#31: there are no rigor levels). Every `c_library` of the product whose `mutsrc` lists
+  sources, judged with zero survivors and the per-function rules of `docs/mutate.md`, all errors. A `c_binary` has
+  no mutant runner; a generated library (`c_catalog`, `c_embed`, `c_enum`) or a header-only one has no source to
+  mutate. Every `c_library` and `c_binary` of the product needs a table in `products/<p>/policy.toml` (gate-owned;
+  `module-not-in-policy`). The `symbols` and `semantic-suppressions` gates read the same file whole (T055): a module
+  without an `exports` list is `exports-missing`, and a table that still carries `level` is `policy-level-key`.
+- **Nothing mutated is a failure.** No mutated module at all is `no-mutated-modules`; a module whose sources
   produce no mutant at all is `no-mutants` (also inside `rigor mutants`); a module that no test of its own package
-  lists directly is `module-without-tests` (an error at every mutated level, L2 included; it is not mutated, so it can
+  lists directly is `module-without-tests` (an error; it is not mutated, so it can
   never pass by having nothing judged; the field `foreign_tests` counts the tests of other packages that list it, which
   do not count: see "Tests"); a build that does not produce a report is `mutants-build-failed`.
   Perf kills (T090): a module with perf targets in the policy gets `c_mutants(..., perf = [...])` (the targets' binaries'
@@ -364,7 +345,7 @@ nightly` exists for a bot that needs the whole grade.
   closure of their `deps` and the module's, without the module, dependents first) are passed as `deps`. See "Link
   dependencies of the mutants (T070)". A test of another package never runs against the module's mutants and cannot
   kill one, however directly it lists the module: a mutant that only such a test would kill is a survivor
-  (`survived-mutant` at L3 and above), and a module with no own-package test that lists it is `module-without-tests`.
+  (`survived-mutant`), and a module with no own-package test that lists it is `module-without-tests`.
   The tests of a package the product declares an integration or simulation package (`decoupling.toml` `[tests]`,
   [decoupling.md](decoupling.md)) are never a module's own tests, even if a library sits in that package.
   Why: a module's `mutant_run` actions are keyed on every archive its tests link. When every test that lists a module
@@ -414,8 +395,8 @@ nightly` exists for a bot that needs the whole grade.
   sha256 of the generated `BUCK`.
 - **Test names.** Inside a report a test is `<package>__<name>` (`rules/mutate.bzl`), so tests with the same name
   in two packages can both run against a module.
-- **Unviable ratio (B11).** More than 25 % of a module's generated mutants unviable is `unviable-ratio`: an error
-  at L3+, info at L2. Code written so that its mutants fail to compile (for example constants at the limit of
+- **Unviable ratio (B11).** More than 25 % of a module's generated mutants unviable is `unviable-ratio`, an
+  error. Code written so that its mutants fail to compile (for example constants at the limit of
   their type, which trip `-Werror`) would otherwise escape.
 
 ## Layout coverage (B14)

@@ -8,8 +8,8 @@ python3 - oraclew/replay.c <<'PY'
 import sys
 path = sys.argv[1]
 text = open(path).read()
-old = "        pad->entered = 0;\n    } else if (has_op(line, \"submit\"))"
-new = "        pad->entered = pad->entered > 1 ? 0 : pad->entered;\n    } else if (has_op(line, \"submit\"))"
+old = "has_op(line, \"cancel\")) {\n        pad->entered = 0;"
+new = "has_op(line, \"cancel\")) {\n        pad->entered = pad->entered > 1 ? 0 : pad->entered;"
 assert old in text
 open(path, "w").write(text.replace(old, new))
 PY

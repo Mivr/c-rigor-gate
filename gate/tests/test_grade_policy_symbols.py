@@ -1,7 +1,7 @@
-"""T055: in `rigor grade` the symbols gate reads the policy whole, `level` included (B32 follow-up).
+"""T055: in `rigor grade` the symbols gate reads the policy whole (B32 follow-up).
 
-The module level arms the `exports` check: L1 exempt, L2 reports a missing list, L3 and above fail on it, and a
-table with neither `level` nor `exports` stays the legacy, unchecked case.
+Since #31 no level arms or disarms the `exports` check: every listed product module is held to it, a missing list is
+an error, and a table that still carries `level` is `policy-level-key`, whatever its value.
 """
 
 import json
@@ -10,7 +10,6 @@ from types import SimpleNamespace
 from unittest import mock
 
 from rigor_lib import grade_checks
-from rigor_lib.errors import InternalError
 from tests.helpers import TempDirTestCase
 from tests.test_facts import CTEST, GLOBAL, LIBC, facts, unit
 
@@ -35,32 +34,19 @@ class GradedSymbolsGate(TempDirTestCase):
     def rules(self, result):
         return sorted((f["rule"], f["severity"]) for f in result.findings)
 
-    def test_l3_without_a_list_fails_the_graded_symbols_gate(self):
-        result = self.graded('level = "L3"\n')
+    def test_a_table_without_a_list_fails_the_graded_symbols_gate(self):
+        result = self.graded("allow = []\n")
         self.assertEqual(self.rules(result), [("exports-missing", "error")])
         self.assertEqual(result.status, "FAIL")
 
-    def test_l4_and_l5_fail_too(self):
-        for level in ("L4", "L5"):
-            self.assertEqual(self.graded('level = "%s"\n' % level).status, "FAIL", level)
-
-    def test_l2_without_a_list_is_only_info(self):
-        result = self.graded('level = "L2"\n')
-        self.assertEqual(self.rules(result), [("exports-missing", "info")])
-        self.assertEqual(result.status, "PASS")
-
-    def test_l1_is_exempt(self):
-        self.assertEqual(self.graded('level = "L1"\n').findings, [])
-
-    def test_a_table_with_neither_level_nor_exports_is_legacy_and_unchecked(self):
-        self.assertEqual(self.graded("allow = []\n").findings, [])
-
-    def test_an_exports_list_is_still_compared_at_l3(self):
-        self.assertEqual(self.graded('level = "L3"\nexports = ["f"]\n').findings, [])
-        result = self.graded('level = "L3"\nexports = ["g"]\n')
+    def test_an_exports_list_is_compared(self):
+        self.assertEqual(self.graded('exports = ["f"]\n').findings, [])
+        result = self.graded('exports = ["g"]\n')
         self.assertEqual(self.rules(result), [("unexpected-export", "error")])
 
-    def test_a_malformed_level_is_an_internal_error_never_unchecked(self):
-        for level in ('"L0"', '"l3"', "3", '["L3"]'):
-            with self.assertRaises(InternalError, msg=level):
-                self.graded("level = %s\n" % level)
+    def test_a_level_key_is_an_error_and_lifts_nothing(self):
+        for level in ('"L1"', '"L2"', '"L5"', '"l3"', "3", '["L3"]'):
+            result = self.graded("level = %s\n" % level)
+            self.assertEqual(self.rules(result), [("exports-missing", "error"), ("policy-level-key", "error")], level)
+            result = self.graded('level = %s\nexports = ["f"]\n' % level)
+            self.assertEqual(self.rules(result), [("policy-level-key", "error")], level)

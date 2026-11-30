@@ -51,7 +51,7 @@ def check_witness_inputs(g):
         raise InternalError("role test-author needs %s next to product.toml" % PREVIOUS_NAME)
     if g.witness is not None:
         document = grade_policy.load_document(grade_policy.policy_path(g))
-        mapping, _ = witness_scope.impl_map(document, grade_policy.load_levels(grade_policy.policy_path(g)))
+        mapping = witness_scope.impl_map(document)
         witness_bundle.check(g.witness, g.product.name, mapping)
 
 

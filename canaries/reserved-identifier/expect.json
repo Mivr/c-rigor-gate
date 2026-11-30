@@ -4,6 +4,9 @@
   "fail": {
     "structure": [
       "reserved-identifier"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

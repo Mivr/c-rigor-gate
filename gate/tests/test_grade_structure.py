@@ -73,25 +73,18 @@ class Policy(unittest.TestCase):
                  "root//p:n_facts": facts_entry(name="n")}
         return grade_structure.parse_modules(facts, {})[0]
 
-    def test_levels_map_to_the_structure_limits_and_tests_have_none(self):
-        for level, expected in (("L1", "L1"), ("L2", "L2"), ("L3", "L3"), ("L4", "L3"), ("L5", "L3"), (None, None)):
-            self.assertEqual(grade_structure.structure_level(level), expected)
-        text = grade_structure.policy_text(self.modules(), {"//p:a": "L5", "//p:t": "L1", "//p:f": "L2"})
+    def test_every_built_module_is_listed_without_a_level(self):
+        text = grade_structure.policy_text(self.modules())
         document = tomllib.loads(text)["module"]
-        self.assertEqual(document, {"//p:a": {"level": "L3"}, "//p:f": {}, "//p:n": {}, "//p:t": {}})
-
-    def test_the_policy_text_is_what_rigor_structure_reads(self):
-        text = grade_structure.policy_text(self.modules(), {"//p:a": "L2"})
-        levels = tomllib.loads(text)["module"]
-        self.assertEqual(levels["//p:a"], {"level": "L2"})
+        self.assertEqual(document, {"//p:a": {}, "//p:f": {}, "//p:n": {}, "//p:t": {}})
         self.assertEqual(structure.GATE_ID, grade_structure.structure.GATE_ID)
 
     def test_allow_unions_is_carried_over_for_the_modules_that_built(self):
-        text = grade_structure.policy_text(self.modules(), {}, ["//p:a", "//p:gone"])
+        text = grade_structure.policy_text(self.modules(), ["//p:a", "//p:gone"])
         document = tomllib.loads(text)
         self.assertEqual(document["global"], {"allow_unions": ["//p:a"]})
         self.assertIn("//p:a", document["module"])
-        self.assertNotIn("global", tomllib.loads(grade_structure.policy_text(self.modules(), {})))
+        self.assertNotIn("global", tomllib.loads(grade_structure.policy_text(self.modules())))
 
 
 class Targets(TempDirTestCase):

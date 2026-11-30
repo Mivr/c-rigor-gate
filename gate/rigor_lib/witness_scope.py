@@ -1,16 +1,17 @@
 """Which modules the witness gates judge (P002, "Terms"): impl paths, test surface and the scope W.
 
+* **judged modules**: the modules mutation applies to (`grade_mutants.mutated`: the product libraries the policy
+  lists that have a source), decided from the facts of the layout, never from a declared level (#31).
 * **impl paths**: `impl = ["core/core.c"]` per module in the gate-owned `policy.toml`; the paths an
-  implementer may write and a witness replaces. An L2+ module without them is `impl-missing` (error
-  at L3 and above, info at L2).
+  implementer may write and a witness replaces. A judged module without them is the error `impl-missing`.
 * **test surface** of module m: every product path that is in no module's impl paths and lies in m's
-  own package, or in the package of an unjudged library (level L1 or none: a test kit, a helper) that
-  m's own-package tests link. Those tests are the only ones that run against m's mutants
+  own package, or in the package of an unjudged library (a test kit or helper with no source of its own, or one
+  the policy does not list) that m's own-package tests link. Those tests are the only ones that run against m's mutants
   (`grade_mutants.own_tests`), so a test of another package is not m's test surface; a kit they link
   is, wherever it lives, because no gate judges a kit on its own.
 * **W**: by role, over the head's layout and the changed paths `merge_base..head`:
-  `implementer` - the L2+ modules whose test surface changed; `test-author` - those plus the L2+
-  modules whose impl paths changed; `audit` - every L2+ module that has tests.
+  `implementer` - the judged modules whose test surface changed; `test-author` - those plus the judged
+  modules whose impl paths changed; `audit` - every judged module that has tests.
 
 Packages are the directories of the targets in the layout; a path belongs to the deepest of them that
 contains it. A directory with a BUCK file but no library, binary or test therefore counts toward the
@@ -18,22 +19,20 @@ enclosing package (more modules in W, never fewer). Pure functions; every malfor
 InternalError.
 """
 
-from rigor_lib import contract, globs, grade_mutants, grade_policy, paths, witness_bundle
+from rigor_lib import contract, globs, grade_mutants, paths, witness_bundle
 from rigor_lib.errors import InternalError
-from rigor_lib.findings import SEVERITY_ERROR, SEVERITY_INFO, finding
+from rigor_lib.findings import finding
 
 IMPL_KEY = "impl"
-JUDGED_LEVELS = ("L2", "L3", "L4", "L5")
 
 
-def _check_levels(levels):
-    if not isinstance(levels, dict):
-        raise InternalError("levels must be a dict")
-    for label, level in levels.items():
+def _check_judged(judged):
+    if not isinstance(judged, (list, tuple, set, frozenset)):
+        raise InternalError("judged modules must be a collection of labels")
+    for label in judged:
         if not isinstance(label, str) or not witness_bundle.LABEL.fullmatch(label):
-            raise InternalError("bad module label in levels: %r" % (label,))
-        if level not in grade_policy.LEVELS:
-            raise InternalError("module %s: level must be one of %s" % (label, ", ".join(grade_policy.LEVELS)))
+            raise InternalError("bad judged module label: %r" % (label,))
+    return frozenset(judged)
 
 
 def _impl_globs(label, value):
@@ -48,9 +47,8 @@ def _impl_globs(label, value):
     return list(value)
 
 
-def impl_map(policy_table, levels):
-    """({label: [globs]}, findings) from the parsed policy document and the module levels."""
-    _check_levels(levels)
+def impl_map(policy_table):
+    """{label: [globs]} from the parsed policy document."""
     if not isinstance(policy_table, dict):
         raise InternalError("policy must be a table")
     modules = policy_table.get("module", {})
@@ -63,13 +61,12 @@ def impl_map(policy_table, levels):
         if not witness_bundle.LABEL.fullmatch(label):
             raise InternalError("policy: bad module label %r" % (label,))
         mapping[label] = _impl_globs(label, table[IMPL_KEY])
-    found = []
-    for label in sorted(levels):
-        level = levels[label]
-        if level in JUDGED_LEVELS and label not in mapping:
-            severity = SEVERITY_INFO if level == "L2" else SEVERITY_ERROR
-            found.append(finding("impl-missing", severity, module=label, level=level))
-    return mapping, found
+    return mapping
+
+
+def impl_missing(mapping, judged):
+    """`impl-missing` (error) for every judged module without impl paths."""
+    return [finding("impl-missing", module=label) for label in sorted(_check_judged(judged)) if label not in mapping]
 
 
 def _check_paths(items, what):
@@ -121,10 +118,10 @@ def _direct_tests(layout, module):
     return list(grade_mutants.direct_tests(layout, module))
 
 
-def _unjudged_linked(layout, module, levels):
+def _unjudged_linked(layout, module, judged):
     """The product libraries that MODULE's own-package tests link (the closure of their deps) and that no
-    gate judges on their own: level L1 or none. Test kits and helpers; a change to one changes what the
-    module's tests check. A judged library (L2+) is not one of them: its own package puts it in W."""
+    gate judges on their own (not in JUDGED). Test kits and helpers; a change to one changes what the
+    module's tests check. A judged library is not one of them: its own package puts it in W."""
     links = layout.deps if layout.links is None else layout.links
     seen = set()
     stack = [d for t in grade_mutants.own_tests(layout, module) for d in links[t]]
@@ -134,15 +131,15 @@ def _unjudged_linked(layout, module, levels):
             continue
         seen.add(label)
         stack.extend(links.get(label, ()))
-    return sorted(d for d in seen if d != module and d in layout.libs and levels.get(d) not in JUDGED_LEVELS)
+    return sorted(d for d in seen if d != module and d in layout.libs and d not in judged)
 
 
-def test_surface(layout, impl_map_, paths_, levels=None):
+def test_surface(layout, impl_map_, paths_, judged=()):
     """{module: [paths of `paths_` in its test surface]} for every library and binary of the layout.
-    `levels` tells which libraries are judged (L2+); without it every linked library counts as a kit
+    `judged` tells which libraries are judged; without it every linked library counts as a kit
     (more paths, never fewer)."""
     _check_layout(layout)
-    levels = levels or {}
+    judged = _check_judged(judged)
     compiled = witness_bundle.compile_impl_map(impl_map_)
     candidates = [p for p in _check_paths(paths_, "paths")
                   if not any(globs.matches(g, p) for patterns in compiled.values() for g in patterns)]
@@ -150,7 +147,7 @@ def test_surface(layout, impl_map_, paths_, levels=None):
     owner = {p: _owning_package(packages, p) for p in candidates}
     surface = {}
     for module in _modules(layout):
-        wanted = {package_of(module)} | {package_of(d) for d in _unjudged_linked(layout, module, levels)}
+        wanted = {package_of(module)} | {package_of(d) for d in _unjudged_linked(layout, module, judged)}
         surface[module] = [p for p in candidates if owner[p] in wanted]
     return surface
 
@@ -159,15 +156,15 @@ def _impl_changed(compiled, module, changed):
     return any(globs.matches(g, p) for g in compiled.get(module, []) for p in changed)
 
 
-def scope(role, changed_paths, layout, impl_map_, levels):
-    """The sorted list W of module labels the witness gates judge."""
+def scope(role, changed_paths, layout, impl_map_, judged):
+    """The sorted list W of module labels the witness gates judge, from the JUDGED modules."""
     if role not in contract.ROLES:
         raise InternalError("unknown role %r" % (role,))
-    _check_levels(levels)
+    listed = _check_judged(judged)
     changed = _check_paths(changed_paths, "changed paths")
-    surface = test_surface(layout, impl_map_, changed, levels)
+    surface = test_surface(layout, impl_map_, changed, listed)
     compiled = witness_bundle.compile_impl_map(impl_map_)
-    judged = [m for m in _modules(layout) if levels.get(m) in JUDGED_LEVELS]
+    judged = [m for m in _modules(layout) if m in listed]
     if role == contract.ROLE_AUDIT:
         return [m for m in judged if _direct_tests(layout, m)]
     chosen = [m for m in judged if surface[m]]

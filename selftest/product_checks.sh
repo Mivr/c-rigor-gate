@@ -406,20 +406,31 @@ import json, os, re, shutil, subprocess, sys
 
 PKG = "//selftest/scratch_pc/p:"
 
+# What each fixture module defines: the `exports` its table gets unless the spec names its own (#31: every listed
+# module that is not a test or a fuzz target is held to an exports list).
+EXPORTS = {"clean": "clean_len", "clean_bin": "main", "weak": "weak_f", "kill": "ping", "rename": "rename_f",
+           "fopen": "open_it", "puts": "say", "write": "write", "ctestsym": "ctest_check", "dep_a": "a_value",
+           "dep_b": "b_value", "dep_c": "c_value", "ex_a": "ex_a_fn", "ex_b": "ex_b_fn", "ex_c": "ex_c_fn",
+           "ex_d": "ex_d_fn", "b_alloca": "b_alloca_f", "b_paste": "b_paste_f", "b_frame": "b_frame_f",
+           "b_longjmp": "b_longjmp_f", "b_hidden": "b_hidden_f", "b_sync": "b_sync_f", "b_ovf": "b_ovf_mul,b_ovf_off",
+           "sl_ok": "sl_run"}
+
 def policy(dest, specs):
-    """policy DEST SPEC...   SPEC = name[;allow=a,b][;exempt=x][;builtins=y]  (global block of hello.toml)"""
+    """policy DEST SPEC...   SPEC = name[;allow=a,b][;exempt=x][;builtins=y][;exports=f,g|-]  (global block of
+    hello.toml); a module of EXPORTS gets its list unless the spec has `exports`, and `exports=-` drops the key"""
     head = open("policy/hello.toml").read().split("[module.")[0]
     text = head
     for spec in specs:
         name, *opts = spec.split(";")
         text += '[module."%s"]\n' % (name if name.startswith("//") else PKG + name)
+        if name in EXPORTS and not any(opt.startswith("exports=") for opt in opts):
+            opts.append("exports=" + EXPORTS[name])
         for opt in opts:
             key, values = opt.split("=")
-            if key == "level":
-                text += 'level = "%s"\n' % values
-                continue
             if key == "mutable_data":    # T089: allow_mutable_data = true
                 text += "allow_mutable_data = %s\n" % values
+                continue
+            if values == "-":
                 continue
             key = {"exempt": "deny_exempt", "builtins": "allow_builtins", "extensions": "allow_extensions"}.get(key, key)
             text += "%s = [%s]\n" % (key, ", ".join('"%s"' % v for v in values.split(",")))
@@ -695,10 +706,10 @@ gate_case ex_d $SYM 1 "$out/p_ex_d.toml" ex_c ex_b ex_d -- undeclared-symbol:ex_
 begin "c_embed (T112): the generated const array and length are exactly its exports, a leaf library with no function and no dep"
 python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d["kind"]=="c_library" and d["deps"]==[] else 1)' "$out/facts/emb.json" \
   || fail "$CUR: emb facts are not a dep-free c_library"
-tool policy "$out/p_emb.toml" "emb;level=L3;exports=emb_blob,emb_blob_len"
+tool policy "$out/p_emb.toml" "emb;exports=emb_blob,emb_blob_len"
 gate_case emb $SYM 0 "$out/p_emb.toml" emb --
 gate_case emb $SEM 0 "$out/p_emb.toml" emb --
-tool policy "$out/p_emb_short.toml" "emb;level=L3;exports=emb_blob"
+tool policy "$out/p_emb_short.toml" "emb;exports=emb_blob"
 gate_case emb_short $SYM 1 "$out/p_emb_short.toml" emb -- unexpected-export:emb_blob_len
 
 begin "exported_deps (T110): a label in both deps and exported_deps is a load error (the whole package fails to evaluate)"
@@ -740,24 +751,22 @@ for g in $SEM $SYM; do
 done
 
 begin "exports (T033): exact list green; extra function, extra mutable global, extra const table, missing key are red"
-tool policy "$out/p_x_ok.toml" "x_ok;level=L3;exports=x_f,x_g"
+tool policy "$out/p_x_ok.toml" "x_ok;exports=x_f,x_g"
 gate_case x_ok $SYM 0 "$out/p_x_ok.toml" x_ok --
-tool policy "$out/p_x_func.toml" "x_func;level=L3;exports=x_f,x_g"
+tool policy "$out/p_x_func.toml" "x_func;exports=x_f,x_g"
 gate_case x_func $SYM 1 "$out/p_x_func.toml" x_func -- unexpected-export:x_hook
-tool policy "$out/p_x_mut.toml" "x_mut;level=L3;exports=x_f,x_g"
+tool policy "$out/p_x_mut.toml" "x_mut;exports=x_f,x_g"
 gate_case x_mut $SYM 1 "$out/p_x_mut.toml" x_mut -- unexpected-export:x_hook mutable-global-export:x_hook mutable-data:x_hook unexpected-export:x_state mutable-global-export:x_state mutable-data:x_state
-tool policy "$out/p_x_mut_listed.toml" "x_mut;level=L3;exports=x_f,x_g,x_hook,x_state"
+tool policy "$out/p_x_mut_listed.toml" "x_mut;exports=x_f,x_g,x_hook,x_state"
 gate_case x_mut_listed $SYM 1 "$out/p_x_mut_listed.toml" x_mut -- mutable-global-export:x_hook mutable-data:x_hook mutable-global-export:x_state mutable-data:x_state
-tool policy "$out/p_x_const.toml" "x_const;level=L3;exports=x_f,x_g"
+tool policy "$out/p_x_const.toml" "x_const;exports=x_f,x_g"
 gate_case x_const $SYM 1 "$out/p_x_const.toml" x_const -- unexpected-export:x_table unexpected-export:x_names
-tool policy "$out/p_x_const_ok.toml" "x_const;level=L3;exports=x_f,x_g,x_table,x_names"
+tool policy "$out/p_x_const_ok.toml" "x_const;exports=x_f,x_g,x_table,x_names"
 gate_case x_const_ok $SYM 0 "$out/p_x_const_ok.toml" x_const --
-tool policy "$out/p_x_nokey.toml" "x_ok;level=L3"
+tool policy "$out/p_x_nokey.toml" "x_ok;exports=-"
 gate_case x_nokey $SYM 1 "$out/p_x_nokey.toml" x_ok -- exports-missing
-tool policy "$out/p_x_l2.toml" "x_mut;level=L2;exports=x_f,x_g,x_hook,x_state;mutable_data=true"
-gate_case x_l2 $SYM 0 "$out/p_x_l2.toml" x_mut --
-tool policy "$out/p_x_l1.toml" "x_mut;level=L1;mutable_data=true"
-gate_case x_l1 $SYM 0 "$out/p_x_l1.toml" x_mut --
+tool policy "$out/p_x_listed_data.toml" "x_mut;exports=x_f,x_g,x_hook,x_state;mutable_data=true"
+gate_case x_listed_data $SYM 1 "$out/p_x_listed_data.toml" x_mut -- mutable-global-export:x_hook mutable-global-export:x_state
 
 begin "builtins are default-deny: alloca (also pasted), frame_address, longjmp (also behind a macro), __sync"
 tool policy "$out/p_b.toml" b_alloca b_paste b_frame b_longjmp b_sync b_hidden b_io b_ovf b_va b_va_test b_hdrs

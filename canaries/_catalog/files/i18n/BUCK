@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "i18n",
@@ -6,3 +6,5 @@ c_library(
     headers = ["i18n.h"],
     visibility = ["PUBLIC"],
 )
+
+c_test(name = "i18n_test", srcs = ["i18n_test.c"], deps = [":i18n"])

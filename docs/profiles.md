@@ -1,8 +1,8 @@
 # Profiles, floors and the technique matrix (T127, P003 section 4 and 10.1)
 
-A module's **profile** says what kind of code it is; the **level** (L1-L5) says how much of each technique. In v1 a
-level only tunes mutation. Nobody signs a profile or a level: the gate computes a **floor** from facts it already has,
-and a policy may only add. T127 made the pure library (`gate/rigor_lib/profiles.py`) and one judge,
+A module's **profile** says what kind of code it is, and the profile picks the techniques. There are no rigor levels
+(#31): no key says how strictly a module is graded. Nobody signs a profile: the gate computes a **floor** from facts it
+already has, and a policy may only add. T127 made the pure library (`gate/rigor_lib/profiles.py`) and one judge,
 `rigor policy-check` (`gate/rigor_lib/policy_check.py`). Since #34 `rigor grade` decides where each check applies from
 the same floors: its gate `applicability` writes one table per grade and the gates that used to read a declared profile
 read that table ("The applicability table" below). No product policy has a `profile` key yet.
@@ -10,11 +10,10 @@ read that table ("The applicability table" below). No product policy has a `prof
 ## The policy key
 ```toml
 [module."//pkg:name"]
-level = "L3"
 profile = ["pure", "parser"]     # a list of names; a single string ("pure") is accepted too
 ```
 Every reader of `policy.toml` accepts the key (`facts_policy` lists it among the allowed keys; the others read only the
-keys they know). `policy-check` and the gate `applicability` read it; `fuzz`, `sim` and the merge tier read it only as an
+keys they know). `policy-check` and the gate `applicability` read it; `fuzz` and `sim` read it only as an
 addition to the computed profiles, so a declaration can add checks and never remove one. A
 value that is neither a string nor a list of strings, or a list with a duplicate, is exit 2.
 
@@ -25,9 +24,10 @@ tables, roots, effect dispatch), `ui` (layout and text; computed from a link to 
 (failure moves hardware; declared only). A module may carry several; it then gets the union of their techniques.
 
 ## The technique matrix
-`●` gates the verdict, `○` is reported, blank is not run; `L3+` means from that level up. `profiles.MATRIX` is this
-table as data and `profiles.required(profiles, level)` returns `{technique: "gate" | "report"}`: the union over the
-profiles, `gate` winning over `report`, a step applying from its level up. Qualifiers the P003 table prints (`if it
+`●` gates the verdict, `○` is reported, blank is not run. `profiles.MATRIX` is this table as data and
+`profiles.required(profiles)` returns `{technique: "gate" | "report"}`: the union over the profiles, `gate` winning over
+`report`. P003 4.1 split some cells by rigor level (`● L3+`, `○ L3+, ● L4`); since #31 every such cell holds the
+strictest step it had. Qualifiers the P003 table prints (`if it
 parses`, `decoders`, `driver`, `round trip`, `where declared`, `per operation`, the MC/DC threshold) narrow what a
 technique is applied to, not whether it runs; they are in `profiles.QUALIFIERS` and `required` ignores them.
 
@@ -36,23 +36,24 @@ technique is applied to, not whether it runs; they are in `profiles.QUALIFIERS` 
 | `tests_release_san` | ● | ● | ● | ● | ● | ● | ● |
 | `msan` | ● | ● | ○ | ○ |  |  | ● |
 | `tsan` |  |  |  | ● | ● |  |  |
-| `mutation_zero_survivors` | ● L3+ | ● L3+ | ○ | ○ |  |  | ● |
-| `pseudo_tested_zero` | ● L2+ | ● L2+ | ● L2+ | ● | ● | ● | ● |
-| `model_or_property` | ● L3+ | ● |  |  |  |  | ● |
+| `mutation_zero_survivors` | ● | ● | ○ | ○ |  |  | ● |
+| `pseudo_tested_zero` | ● | ● | ● | ● | ● | ● | ● |
+| `model_or_property` | ● | ● |  |  |  |  | ● |
 | `fuzz` |  | ● | ● |  |  |  | ● |
 | `fault_injection_sweep` |  |  | ● |  |  |  | ● |
 | `real_os_tests` |  |  | ● | ● |  |  |  |
-| `cproof_no_ub` |  | ○ L3+, ● L4 |  |  |  |  | ● |
+| `cproof_no_ub` |  | ● |  |  |  |  | ● |
 | `cproof_safety_properties` |  |  |  |  |  |  | ● |
-| `mcdc` |  |  |  |  |  |  | ● L4 |
+| `mcdc` |  |  |  |  |  |  | ● |
 | `whole_app_simulation` |  |  |  |  | ● | ● | ● |
 | `oracle_trace_replay` |  |  |  |  | ● | ● |  |
 | `catalogue_and_layout` |  |  |  |  |  | ● |  |
 | `perf_class` | ● | ● | ● |  |  |  | ● |
-| `structure_caps` | ○ | ○ | ○ | ○ | ○ | ○ | ● L4 |
+| `structure_caps` | ○ | ○ | ○ | ○ | ○ | ○ | ● |
 
-Two readings of the P003 table, both literal: `structure_caps` for `safety` is blank below L4 (the cell says `● L4`),
-and `cproof_no_ub` for `parser` reports at L3 and gates from L4, nothing below L3.
+The matrix is where a technique applies, not what the gates enforce today: the `mutants` gate holds every mutated
+module to zero survivors and the `structure` gate holds every graded module to one table of limits, whatever its
+profile says (a `○` cell does not lower either).
 
 ## The floors (`profiles.profile_floor`)
 `profile_floor(facts, structure=None, prefixes=(), third_labels=())` returns the set of profiles the facts force, or
@@ -102,46 +103,34 @@ pure libc (`memcpy`, `str*`, `malloc`, `snprintf`, `abort`, `__errno_location`),
   Mutable-data is already an error unless the module's policy has `allow_mutable_data = true` (T089); a module that
   declares it and holds a table is the one `wiring` describes.
 
-## The level floor (`profiles.level_floor`)
-`level_floor(graph, levels)` is `{module: level}`: a module is at least the level of every module that depends on it
-(directly, or through a chain: the *effective* level of a dependent is the higher of its declared level and its own
-floor). The graph is `{dependent: {dependency: edge kind}}`; edges of kind `data` and `port` (the kinds of
-`architecture.toml`, docs/layering.md) are exempt. An edge the contract does not allow, or any edge when no
-architecture is given, has no kind and counts. When several edges allow one dependency the most permissive one
-decides (a `pure` or `composition` edge makes it count). Test and fuzz modules are never dependents (they may depend
-on anything). `level_floor_detail` also names the dependent that sets the floor; ties go to the first label. A module
-nothing depends on has the floor L1. The product's *declared risk roots* of P003 10.1 are not modelled yet: no input
-carries them.
-
 ## `rigor policy-check`
 ```
-rigor policy-check --policy P.toml --facts DIR --structure DIR [--architecture A.toml]
-                   [--require-profiles] [--emit-profiles] [--out F]
+rigor policy-check --policy P.toml --facts DIR --structure DIR [--require-profiles] [--emit-profiles] [--out F]
 ```
 Judges the modules the policy lists that have facts of kind `c_library` or `c_binary`. Exit 0 PASS, 1 FAIL, 2 on any
-defect of an input (missing or malformed policy, facts, structure facts or architecture), like the other judges.
+defect of an input (missing or malformed policy, facts or structure facts), like the other judges.
 
 | Finding | Severity | Fields |
 |---|---|---|
 | `profile-unknown` | error | `module`, `profile` |
 | `profile-missing` | info; error with `--require-profiles` | `module` (no `profile` key, or an empty list) |
 | `profile-below-floor` | error | `module`, `profile` (the missing one), `floor_rule`, `symbol` (or `function` for `F-parser`) |
-| `level-below-floor` | error | `module`, `level`, `floor`, `dependent` |
+| `level-key-obsolete` | error | `module`, `value`: a table that still carries the obsolete `level` key (#31) |
 | `structure-missing` | error | `module`: a judged module whose facts have at least one compiled unit and which has no structure facts (a header-only module is exempt) |
-| `facts-missing` | error | `module`: a `[module]` table with a `level` key and no facts in `--facts` |
+| `facts-missing` | error | `module`: a `[module]` table with no facts in `--facts` |
 | `profile-floor` | info | `module`, `floor`, `declared` (one per judged module) |
 
 A module without a profile is not checked against the profile floors (that is what `--require-profiles` is for); one
-with an unknown name is not either, its `profile-unknown` is the finding. Level checks use the policy's `level` keys
-and run whatever the profiles say.
+with an unknown name is not either, its `profile-unknown` is the finding. There is no level floor any more (#31): with no
+levels, nothing can sit below the level of a module that depends on it.
 
 `--emit-profiles` prints, sorted by label, a `[module."label"]` table with a `profile = [...]` line per judged module:
 the floor, `["pure"]` when none applies. The `[module]` header is part of the output so it is valid TOML; merge each
 line into the module's existing table (the table cannot be declared twice). The summary goes to stderr then, so stdout
 is only the policy text. This is how product policies get migrated.
 
-Tests: `gate/tests/test_profiles.py` (matrix cell by cell at every level, the union rule, every floor rule with a
-positive and a negative case, the level floor), `gate/tests/test_profiles_check.py` (findings, the policy key in every
+Tests: `gate/tests/test_profiles.py` (matrix cell by cell, the union rule, every floor rule with a
+positive and a negative case), `gate/tests/test_obsolete_level.py` (no source names a level), `gate/tests/test_profiles_check.py` (findings, the policy key in every
 reader, exit codes), and `selftest/profiles.sh` on `selftest/profiles_product/` (facts built on the RE farm; every case
 runs twice with byte-identical results).
 
@@ -164,8 +153,7 @@ third-party targets have no row) it writes one row of `<work>/applicability.json
 * `facts`: every `[profile, floor rule, symbol or function]` that `floor_reasons` found; `declared`: the policy's
   `profile` names; `profiles`: their union, with `pure` when no rule applies. The union holds every forced profile
   whatever is declared, so a declaration can only add.
-* `techniques`: the techniques of the matrix with a cell for one of the profiles, at any level (the level still says how
-  much of a technique, until levels are removed; this table says where). The two cells whose qualifier is itself a fact
+* `techniques`: the techniques of the matrix with a cell for one of the profiles, gated or reported. The two cells whose qualifier is itself a fact
   count only with that fact (`applicability.CONDITIONAL`): `fuzz` for `adapter` ("if it parses") and for `safety`
   ("decoders") need `parser`. So `fuzz` is in a row exactly when the F-parser fact holds or `parser` is declared.
 
@@ -176,6 +164,7 @@ Findings of the gate:
 | `profile-below-floor` | error | `module`, `profile` (forced and not declared), `floor_rule`, `symbol` (or `function` for F-parser): a declaration that contradicts the facts. A module without a `profile` key declares nothing and is never this finding |
 | `profile-unknown` | error | `module`, `profile` |
 | `structure-missing` | error | `module`: a module with product sources (one `structure` builds facts for) without structure facts, so F-parser could not be decided for it. A module whose only unit is generated by a gate rule (`c_catalog`, `c_embed`) has no product source and no structure facts by design: F-parser is not applied to that generated code |
+| `level-key-obsolete` | error | `module`, `value`: a policy table that still carries the obsolete `level` key, whatever its value (#31); the `symbols` gate reports the same table as `policy-level-key` |
 | `applies` | info | `module` and the whole row: one per row |
 | `applicability-table` | info | `sha256` of the table file, `modules` |
 
@@ -190,7 +179,6 @@ The readers, and what each takes from the table:
 |---|---|---|
 | `fuzz` | every row whose `techniques` hold `fuzz` must be fuzzed (`fuzz-missing`), with the default budget unless the policy sets `fuzz_runs`; the policy's `fuzz = true` and a declared `parser` still add (`fuzz_gate.load_policy`) | only `fuzz = true` and a declared `parser` |
 | `sim` | every row whose `profiles` meet `[sim] profiles` must be in a `c_sim`'s link closure (`sim-module-unreached`); a declared profile still adds (`sim_policy.profile_modules`) | only declared profiles |
-| `mutants`, `mutants-witness` at tier `merge` | the row's `profiles`: a module is deferred only when its level alone defers it (L2) AND the matrix over its profiles does not gate mutation at that level (`grade_tier.merge_deferral`) | the declared profiles alone decided, so declaring `adapter` deferred an L3 module |
 
 `rigor fuzz` and `rigor sim` take the table as `--applicability T.json`; without it (a caller that builds the inputs by
 hand) only the policy's additions count. `rigor grade` always passes the one its gate wrote.
@@ -203,7 +191,6 @@ the F-ui cases of `gate/tests/test_profiles.py`, `gate/tests/test_grade_tier.py`
 
 What it still does not show. Facts are only as good as the extractors: a capability reached through an uninstrumented
 library (threads created inside a vendored library, IO behind a function pointer) needs its own fact, and so does an
-actuator port: no extractor finds one yet, so `safety` stays declared only (and therefore can only add). The level
-floors and the level-tuned cells are untouched here; removing levels is a separate change. Every exported
+actuator port: no extractor finds one yet, so `safety` stays declared only (and therefore can only add). Every exported
 `(byte pointer, integer)` function is a parser by F-parser, an output buffer with its capacity included
 (over-reporting, the safe direction): such a module must now be fuzzed even when its policy declares otherwise.

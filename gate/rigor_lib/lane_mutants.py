@@ -10,16 +10,14 @@ Buck2 and judges the reports with `rigor mutants`' own code (`grade_mutants.judg
 action cache. Nothing is written to the product checkout: the work directory lives outside it.
 
 Only committed files are measured (the grade grades commits): a checkout with uncommitted changes to tracked
-files is refused. `--level` changes only the level the verdict is judged at (the actions do not depend on it).
-Exit 0: no error finding for the chosen modules at their level; 1: some; 2: internal error.
+files is refused. Exit 0: no error finding for the chosen modules; 1: some; 2: internal error.
 """
 
 import argparse
 import os
 import re
-from dataclasses import replace
 
-from rigor_lib import grade_build, grade_context, grade_mutants, grade_policy, grade_steps, grade_tree
+from rigor_lib import grade_build, grade_context, grade_mutants, grade_steps, grade_tree
 from rigor_lib import gitrun, mutants_report, mutants_verdict, product_layout
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO
@@ -40,15 +38,15 @@ def normalise(label):
     return label
 
 
-def select(modules, wanted, level):
-    """The planned modules that were asked for, with the level the verdict is judged at (the BUCK entry
-    does not carry it). A label that is no mutated module of the product is an error naming the choices."""
+def select(modules, wanted):
+    """The planned modules that were asked for. A label that is no mutated module of the product is an error
+    naming the choices."""
     by_label = {m.label: m for m in modules}
     missing = [label for label in wanted if label not in by_label]
     if missing:
-        raise InternalError("not a mutated module (level L2+ with tests) of the product: %s; known: %s"
+        raise InternalError("not a mutated module (a library with sources and tests) of the product: %s; known: %s"
                             % (", ".join(missing), ", ".join(sorted(by_label)) or "none"))
-    return [replace(by_label[label], level=level or by_label[label].level) for label in wanted]
+    return [by_label[label] for label in wanted]
 
 
 def table(reports):
@@ -104,14 +102,14 @@ def _prepare(args):
     return g
 
 
-def measure(g, wanted, level):
+def measure(g, wanted):
     """(reports dir, findings, summaries, build findings, metadata) of the chosen modules in a freshly assembled tree."""
     found, _, _ = grade_steps.assemble_tree(g, g.tree)
     if any(item.get("severity") != SEVERITY_INFO for item in found):
         raise InternalError("assembling the tree: %s" % [item for item in found if item.get("severity") != SEVERITY_INFO])
     run = grade_build.TreeRun(g.tree, g.work, mutants_reports=os.path.join(g.work, "mutants-reports"))
     chosen, shared = grade_mutants.build_plan(g, run)
-    modules = select(chosen.modules, wanted, level)
+    modules = select(chosen.modules, wanted)
     grade_mutants.write_package(run, modules, shared)
     build_found, metadata, built = grade_mutants.build_reports(run, g.args.uncached, modules)
     judged, summaries, _ = grade_mutants.judge(g, run, modules, built) if built else ([], {}, [])
@@ -129,7 +127,7 @@ def report(run, found, metadata, modules, built):
     print("mutant actions: %d executed, %d from the cache; modules built %d of %d" % (
         metadata["executed_actions"], metadata["cached_actions"], len(built), len(modules)))
     verdict = "FAIL" if errors or len(built) != len(modules) else "PASS"
-    print("verdict at %s: %s" % (", ".join("%s %s" % (m.label, m.level) for m in modules), verdict))
+    print("verdict of %s: %s" % (", ".join(m.label for m in modules), verdict))
     return EXIT_PASS if verdict == "PASS" else EXIT_FAIL
 
 
@@ -137,7 +135,7 @@ def run(args):
     g = _prepare(args)
     wanted = [normalise(label) for label in args.modules]
     try:
-        run_, found, _, metadata, modules, built = measure(g, wanted, args.level)
+        run_, found, _, metadata, modules, built = measure(g, wanted)
         return report(run_, found, metadata, modules, built)
     finally:
         grade_context.kill_daemon(g.tree)
@@ -150,7 +148,6 @@ def add_parser(subparsers):
     parser.add_argument("--product", required=True, help="products/<name>/product.toml (policy.toml beside it)")
     parser.add_argument("--repo", default=".", help="the product checkout (default: the current directory)")
     parser.add_argument("--head", help="commit to measure (default: HEAD; a checkout with uncommitted changes is refused)")
-    parser.add_argument("--level", choices=grade_policy.LEVELS[1:], help="judge at this level (default: the policy's)")
     parser.add_argument("--work", help="work directory, outside the checkout (default: $TMPDIR/lane-mutants/<checkout>)")
     parser.add_argument("--uncached", action="store_true", help="build with --no-remote-cache")
     parser.add_argument("--approvals")

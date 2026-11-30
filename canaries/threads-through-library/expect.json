@@ -4,6 +4,9 @@
   "fail": {
     "symbols": [
       "threads-undeclared"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

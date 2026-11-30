@@ -8,9 +8,9 @@ load("@gate//rules:structure.bzl", "c_structure")
 #   task    pthread_create / pthread_join: `concurrent` (F-concurrent)
 #   flag    __atomic_load_n: `concurrent` (F-concurrent, a builtin)
 #   state   writable static data: `wiring` (F-wiring)
-#   base    a leaf that top depends on (the level floor)
+#   base    a leaf that top depends on
 #   top     depends on base through a `pure` edge
-#   shape   a leaf that user depends on through a `data` edge (exempt from the level floor)
+#   shape   a leaf that user depends on
 #   user    depends on shape through a `data` edge
 [
     (

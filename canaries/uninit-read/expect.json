@@ -5,6 +5,9 @@
     "tests-msan": [
       "no-assertions",
       "test-not-pass"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   },
   "not_run": []
