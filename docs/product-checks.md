@@ -57,13 +57,18 @@ product text (not in the gate's file) with the function it is in (docs/require.m
   them, is the product's. A sixth (#325): `#define X` / `#undef X` of a name that the unit's toolchain text declares or
   that the text of a gate header the unit read uses. The toolchain's names are the identifiers of its text outside
   braces (fail-closed: the names of typedefs, functions and objects, and whatever else their declarations name, such as
-  tags and parameters) and every enumerator, as the preprocessed unit shows them; members and the code of function
-  bodies are not counted. Text of the gate-owned third-party libraries counts like the toolchain's. A gate header's names
-  are read from its file (the same `--gate-header` files): every identifier of its text except those of `#include` and
-  `#error` lines and the parameters of its function-like macros, so its declarations, its enumerators, its macros, the
-  names their bodies use (`ctest_check`) and the toolchain names it relies on (`size_t`, `int32_t`, `UINT16_MAX`). A
-  unit read a gate header when the header's own `#define` of its guard is in its text. The header's own definition of
-  such a name (gate text, or the file of a header whose text uses the name) is not a finding.
+  tags) and every enumerator, as the preprocessed unit shows them; members, the code of function bodies and the
+  parameter names of a function declarator (`N` of `mbedtls_mpi *N`: a later macro of that name changes nothing the
+  header declared) are not counted. Text of the gate-owned third-party libraries counts like the toolchain's. A gate
+  header's names are read from its file (the same `--gate-header` files): every identifier of its text except those of
+  `#include` and `#error` lines and the parameters of its function-like macros, so its declarations, its enumerators,
+  its parameters, its macros, the names their bodies use (`ctest_check`) and the toolchain names it relies on
+  (`size_t`, `int32_t`, `UINT16_MAX`). All of them count for a `#define` written before the header's own `#define` of
+  its guard (`#define alen *p` before `ctest.h` changes a parameter's type); after it, only what the header still
+  changes: what its text declares outside braces (as for the toolchain), its macros and the names their bodies use, so
+  `#define n 4` after `ctest.h` is the product's. A unit read a gate header when the header's own `#define` of its guard
+  is in its text. The header's own definition of such a name (gate text, or the file of a header whose text uses the
+  name) is not a finding.
 * **Symbols:** `llvm-nm -g --format=posix` of the object: defined, weak/indirect defined (`W V i I u`) and
   undefined (`U w v`) external symbols.
 

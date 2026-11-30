@@ -32,8 +32,8 @@ them only by naming it, and can change them only through macros, so (T014):
     guards are read from the header files the gate's libraries export (`--gate-header`, `rules/facts.bzl`);
   * and (#325) a `#define`/`#undef` of a name the unit's toolchain text declares (`FileScopeNames`: a typedef, a
     function, an object, an enumerator), or of a name the text of a gate header the unit read uses (`header_names`,
-    read from the `--gate-header` file, so it holds whichever comes first): `#define uint16_t uint8_t`, `#define memcpy
-    my_copy`, `#define size_t uintptr_t` before `rt/platform.h`.
+    read from the `--gate-header` file; after the header only what it still changes, `header_late_names`):
+    `#define uint16_t uint8_t`, `#define memcpy my_copy`, `#define size_t uintptr_t` before `rt/platform.h`.
 """
 
 import argparse
@@ -437,14 +437,40 @@ def header_names(text):
     return found - KEYWORDS
 
 
-def gate_names(paths):
-    """{guard: every name `header_names` reads from the gate headers it guards} of the header files `paths`."""
+def header_late_names(text):
+    """The names of a gate header's source text that a product macro defined after the include still changes: what the
+    text declares (`FileScopeNames`: no parameter names, members or function-body code), its macros and the names their
+    bodies use. The rest of `header_names` is read only while the header is included."""
+    scope = FileScopeNames()
+    found = set()
+    for line in source_text(text).split("\n"):
+        directive = _DIRECTIVE_LINE.fullmatch(line)
+        if directive is None:
+            for kind, tok in tokens(line):
+                scope.feed(kind, tok)
+        elif _MACRO_HEAD.fullmatch(directive.group(1)):
+            found |= directive_names(directive.group(1))
+    return (found | scope.names) - KEYWORDS
+
+
+def per_guard(paths, reader):
+    """{guard: the names `reader` reads from the text of the gate headers it guards} of the header files `paths`."""
     found = {}
     for path in paths:
         with open(path, "rb") as handle:
-            names = header_names(handle.read().decode("utf-8", "replace"))
+            names = reader(handle.read().decode("utf-8", "replace"))
         found.setdefault(include_guard(path), set()).update(names)
     return found
+
+
+def gate_names(paths):
+    """{guard: every name `header_names` reads from the gate headers it guards} of the header files `paths`."""
+    return per_guard(paths, header_names)
+
+
+def gate_late_names(paths):
+    """{guard: the names `header_late_names` reads from the gate headers it guards} of the header files `paths`."""
+    return per_guard(paths, header_late_names)
 
 
 def watched(name):
@@ -710,11 +736,18 @@ class ToolchainCode:
         return found
 
 
+# Words before a `(` that opens no parameter list: what the parentheses hold is not a declarator's parameters.
+_NOT_DECLARATORS = frozenset(("sizeof", "_Alignof", "_Alignas", "_Static_assert", "_Generic", "__alignof__",
+                              "__attribute__", "__attribute", "__asm__", "__asm", "asm", "typeof", "__typeof",
+                              "__typeof__", "__declspec"))
+
+
 class FileScopeNames:
     """The names toolchain text declares (#325), as the preprocessed unit shows them: every identifier outside braces
     (fail-closed: the name of a typedef, a function or an object, and whatever else its declaration names) and every
-    enumerator (the first identifier of each item of an `enum` body, at any depth). Member names and the code of
-    function bodies are not declarations of the header."""
+    enumerator (the first identifier of each item of an `enum` body, at any depth). Member names, the code of function
+    bodies and the parameter names of a function declarator are not declarations of the header: a later macro of such a
+    name changes nothing the header declared."""
 
     def __init__(self):
         self.names = set()
@@ -722,6 +755,8 @@ class FileScopeNames:
         self.head = []           # token texts since the last `;`, `{` or `}`
         self.parens = 0          # parenthesis depth inside the innermost enum body
         self.item = False        # the next identifier starts an enumerator
+        self.groups = []         # per open parenthesis outside braces: `ParameterItem` of a parameter list, or None
+        self.last = None         # the previous token text
 
     def feed(self, kind, text):
         if text in ("{", "}", ";"):
@@ -729,16 +764,48 @@ class FileScopeNames:
                 self.enums.append("enum" in self.head)
             elif text == "}" and self.enums:
                 self.enums.pop()
-            self.head, self.parens = [], 0
+            self.head, self.parens, self.groups, self.last = [], 0, [], text
             self.item = bool(self.enums) and self.enums[-1] and text == "{"
             return
         self.head.append(text)
-        if kind == "ident" and text not in KEYWORDS and (not self.enums or self.item):
+        if not self.enums:
+            self.declarator(kind, text)
+        elif kind == "ident" and text not in KEYWORDS and self.item:
             self.names.add(text)
         self.item = False
         if self.enums and self.enums[-1]:
             self.parens += (text == "(") - (text == ")")
             self.item = text == "," and self.parens == 0
+        self.last = text
+
+    def declarator(self, kind, text):
+        item = self.groups[-1] if self.groups else None
+        if text == "(":
+            opens = self.last == ")" or (self.last is not None and _IDENT.fullmatch(self.last) is not None
+                                         and self.last not in KEYWORDS and self.last not in _NOT_DECLARATORS)
+            self.groups.append(ParameterItem() if opens else None)
+        elif item is not None and text in (",", ")"):
+            self.names.update(item.names())
+            item.words = []
+        elif item is not None and text in ("[", "]"):
+            item.brackets += (text == "[") - (text == "]")
+        elif kind == "ident" and item is not None and not item.brackets:
+            item.words.append(text)
+        elif kind == "ident" and text not in KEYWORDS:
+            self.names.add(text)
+        if text == ")" and self.groups:
+            self.groups.pop()
+
+
+class ParameterItem:
+    """One item of a parameter list: its words outside brackets. The last of two or more is the parameter's name."""
+
+    def __init__(self):
+        self.words = []
+        self.brackets = 0
+
+    def names(self):
+        return {word for word in self.words[:-1 if len(self.words) > 1 else None] if word not in KEYWORDS}
 
 
 class GuardTracker:
@@ -1169,7 +1236,7 @@ def split_top(texts, separator):
 
 class Collector:
     def __init__(self, system_roots, vendor_markers=(), gate_markers=(), output_root=None, gate_guards=None,
-                 gate_names=None):
+                 gate_names=None, gate_late=None):
         self.roots = [os.path.normpath(root) + "/" for root in system_roots]
         # The action's real output root (#317): the only place a gate-owned file can be (`OutputRoot`).
         self.output_root = _root(output_root)
@@ -1182,6 +1249,8 @@ class Collector:
         self.gate_guards = dict(gate_guards or {})
         # What the text of each gate header uses (#325, `gate_names`): guard -> names a product must not define.
         self.gate_names = dict(gate_names or {})
+        # Of those, what a macro defined after the include still changes (`gate_late_names`); None: all of them.
+        self.gate_late = self.gate_names if gate_late is None else dict(gate_late)
         self.file_scope = FileScopeNames()
         self.pragmas = set()
         self.attributes = set()
@@ -1364,17 +1433,19 @@ class Collector:
         return name in self.gate_guards and not gate and os.path.normpath(path) not in self.gate_guards[name]
 
     def headers_read(self):
-        """The guards of the gate headers this unit read: each one's own `#define` of its guard is in the text."""
-        return {name for directive, name, _file, _line, gate, _rest, path in self.macros
+        """{guard: the place in `macros` of its own `#define`} of the gate headers this unit read."""
+        return {name: index for index, (directive, name, _file, _line, gate, _rest, path) in enumerate(self.macros)
                 if directive == "define" and name in self.gate_guards and not self.foreign_guard(name, path, gate)}
 
-    def shadowing(self, name, path, gate, read):
+    def shadowing(self, name, path, gate, read, index):
         """A `#define`/`#undef` of a name the unit's toolchain text declares (#325), or of a name the text of a gate
         header the unit read uses, when it is not that header's own: neither gate text nor one of the files of the
-        headers that use the name."""
+        headers that use the name. Before the header any name of its text counts; after it, what it declares, its macros
+        and the names their bodies use (a parameter or the code of an inline function is no longer read)."""
         if name in self.file_scope.names:
             return True
-        users = [guard for guard in read if name in self.gate_names.get(guard, ())]
+        users = [guard for guard, at in read.items() if name in self.gate_names.get(guard, ())
+                 and (index < at or name in self.gate_late.get(guard, ()))]
         own = set().union(*(self.gate_guards[guard] for guard in users))
         return bool(users) and not gate and os.path.normpath(path) not in own
 
@@ -1385,10 +1456,10 @@ class Collector:
         found = set()
         defined = set()
         read = self.headers_read()
-        for directive, name, file, line, gate, rest, path in self.macros:
+        for index, (directive, name, file, line, gate, rest, path) in enumerate(self.macros):
             flagged = (name is None or reserved(name) or name in self.toolchain_macros
                        or (name == GUARD_NAME and not gate) or self.foreign_guard(name, path, gate)
-                       or self.shadowing(name, path, gate, read))
+                       or self.shadowing(name, path, gate, read, index))
             if flagged:
                 found.add(("#%s %s" % (directive, name or "?"), file, line))
             elif not gate and directive == "define" and not macro_shape_ok(rest):
@@ -1497,10 +1568,10 @@ def read_symbols(nm, path):
     return sorted(defined), sorted(weak), sorted(undefined), sorted(mutable - read_relro(nm, path))
 
 
-def build_unit(args, name, preprocessed, obj, output_root, guards=None, names=None):
+def build_unit(args, name, preprocessed, obj, output_root, guards=None, names=None, late=None):
     with open(preprocessed, "rb") as handle:
         text = handle.read().decode("utf-8", "replace")
-    collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root, guards, names)
+    collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root, guards, names, late)
     collector.scan(text)
     defined, weak, undefined, mutable = read_symbols(args.nm, obj)
     unit = {"name": name, "defined": defined, "weak": weak, "undefined": undefined, "mutable": mutable,
@@ -1531,8 +1602,9 @@ def main(argv):
         output_root = OutputRoot.of_output(args.out)
     except ValueError as exc:
         raise SystemExit("cscan: %s" % exc)
-    guards, names = gate_guards(args.gate_header), gate_names(args.gate_header)
-    units = sorted((build_unit(args, *u, output_root, guards, names) for u in args.unit), key=lambda u: u["name"])
+    guards, names, late = gate_guards(args.gate_header), gate_names(args.gate_header), gate_late_names(args.gate_header)
+    units = sorted((build_unit(args, *u, output_root, guards, names, late) for u in args.unit),
+                   key=lambda u: u["name"])
     document = {"schema": SCHEMA, "label": bind_label(args.label, args.gate_cell), "kind": args.kind,
                 "deps": sorted({bind_label(dep, args.gate_cell) for dep in args.dep}),
                 "system_libs": sorted(set(args.system_lib)), "units": units}
