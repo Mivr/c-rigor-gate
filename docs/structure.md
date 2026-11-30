@@ -37,6 +37,10 @@ the build. A header-only module (no sources) has nothing to compile and gets no 
   a header that only the san, msan, tsan or android compile includes is read by no unit. Both reads apply the rules
   over real product text through one function, `cscan.source_refusals` (`cscan.SOURCE_RULES`). A header-only module
   has no target; `rigor grade` reads its headers itself (`refused-source`, docs/grade.md).
+* **Directives after Unicode white space (#334).** The same reads refuse a directive whose start, up to the white space
+  after its name, holds anything but a space, a tab, a form feed or a vertical tab: a Unicode space or a universal
+  character name (rule `unicode-directive` of `cscan.SOURCE_RULES`). `clang -E` writes such a directive back as text,
+  or fails, while the compile honours it (docs/product-checks.md "Directives after Unicode white space").
 * Not product code, so not reported: files under the toolchain's `--system-root`s, and the gate's own third-party
   libraries (path contains `/art/<gate cell>/third_party/`; a directory of that name in a product is not exempt).
 
