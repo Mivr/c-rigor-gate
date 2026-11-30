@@ -243,6 +243,13 @@ def oracle_dir(canary_id):
     return None
 
 
+def approvals_dir(canary_id):
+    """The approvals directory a canary is graded with (#343): its own `approvals/`, else None (graded without
+    `--approvals`). Canaries carry no key, so such approvals are never validly signed."""
+    own = os.path.join(CANARIES, canary_id, "approvals")
+    return own if os.path.isdir(own) else None
+
+
 def signing_files(work):
     """(private key, allowed_signers file) of a throwaway key, for a canary whose verdict `rigor verify` must judge."""
     key = os.path.join(work, "key")
@@ -290,6 +297,9 @@ def grade_command(canary_id, repo, base, head, task, work, name, only=()):
     bundle = oracle_dir(canary_id)
     if bundle is not None:
         command += ["--oracle", bundle]
+    approvals = approvals_dir(canary_id)
+    if approvals is not None:
+        command += ["--approvals", approvals]
     if only:
         command += ["--only", ",".join(only)]
     return command

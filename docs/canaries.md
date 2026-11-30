@@ -90,6 +90,7 @@ The pack also fails if some gate in `gate/order.txt` is not the expected failing
 | `edit.sh` | bash, run inside the product repo on top of the base commit; whatever it changes is the head commit |
 | `history.sh` | instead of `edit.sh`, for git tricks (graft, replace, unresolvable refs): full control of the repo, env `BASE`, `CANARY_DIR`, `CANARY_SCRATCH`; its last line prints `<base> <head>`. It must check that the trick is armed (see `git-graft`) |
 | `product/` | optional full product tree; default is the shared `canaries/_base/product` |
+| `approvals/` | optional; the canary is graded with `--approvals` on it (#343). Canaries carry no key, so nothing in it is validly signed |
 
 The product repository and its history are generated at run time under `$TMPDIR` and never committed
 (no nested repos). `canaries/_base/` holds the shared tree and defaults; copy its four gate files into a new
@@ -555,3 +556,14 @@ with throwaway keys.
 | `baseline-unsigned` | adds `util_long`; the file lists it (measures 200) and stores its version, which nobody signed | `structure`: baseline-unsigned, function-length, statement-count | none |
 | `baseline-measure-grew` | adds `util_long`; the file records it at 81 (`contains` `"baseline_measure":81`) | `structure`: baseline-unsigned, function-length, statement-count | none |
 | `baseline-stale` | no edit; the file lists `util_long`, which the tree does not have | `structure`: stale-baseline | none |
+
+## Canary added by #343 (one signed baseline version per product and check)
+The `baseline-unsigned` shape, with two stored versions (one holds the `function-length` entry, the other the
+`statement-count` one) and an `approvals/` directory with one approval naming each. The runner grades a canary that
+has its own `approvals/` with `--approvals` (`runner.approvals_dir`). Canaries carry no key, so the approvals are
+unsigned and every gate that reads approvals reports them as `forged-approval`; the one-version rule counts them
+anyway, before any signature check.
+
+| canary | what the head or the baseline does | fails | NOT_RUN |
+|---|---|---|---|
+| `baseline-two-versions` | adds `util_long`; the file lists both entries, two versions each hold one, an approval names each | `structure`: baseline-unsigned, baseline-version-conflict, function-length, statement-count; `suppressions`, `tests-release`, `tests-san`, `tests-msan`, `witness-tests`: forged-approval | fuzz, sim, oracle, mutants, mutants-witness |
