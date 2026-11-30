@@ -78,7 +78,7 @@ Every one of these grades (the head tree and the witness tree, every gate) runs 
 10 `build` (5.0 s), 10 `log what-ran` (0.9 s) and 8 `kill` (1.2 s) (the `control` grade of round 2 of this change). The
 design's estimate (30 to 45 commands, up to 7 daemons) was low on commands. Once the gate copy is one process, about
 85% of a cached grade's wall is inside `buck2` commands, which steps 2 (one daemon per tree) and later address. The
-sampling can miss a command shorter than 0.05 s (one grade showed 57).
+sampling can miss a command shorter than 0.05 s (two of the 16 grades showed 57).
 
 ## The rule
 **No bypass fix merges without its canary.** A change that closes a hole in the gate adds
