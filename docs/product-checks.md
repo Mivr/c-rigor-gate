@@ -441,7 +441,10 @@ So the check reads the real files instead: the structure scanner (`structure_sca
 module's exact compile command and reads every file the compiler read outside the toolchain) refuses the unit
 (`ScanError`, the structure build fails) when one holds a GNU line marker directive, found by
 `cscan.source_line_markers` after translation phases 1 to 3 (trigraphs, splices, comments; also `%:` and `??=`, a marker
-inside `#if 0` too). Only the compiler writes such a marker, into its own output. The fact scanner still follows the
+inside `#if 0` too). It reads white space as clang does, which is wider than C (#327): a leading byte order mark, a NUL
+byte and the Unicode spaces, also written as a universal character name, each of which clang accepts with a warning
+only. It opens no comment where clang reads a header name (`#include`, `#embed`, `#pragma GCC dependency`,
+`__has_include`, `__has_embed`) or raw text (`#error`, `#warning`). Only the compiler writes such a marker, into its own output. The fact scanner still follows the
 markers of its input (it has no other trace); a unit that holds a forged one fails the grade at the structure step.
 
 ## Known limits

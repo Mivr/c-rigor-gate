@@ -319,6 +319,25 @@ class MutantsOutputRoot(unittest.TestCase):
         self.assertIsNone(cscan.output_tree("/w/" + REAL_GATE, mutants_gate.OUTPUT_ROOT))
 
 
+    def test_a_product_directory_named_buck_headers(self):
+        # #327: a product header under a directory named `buck-headers`, before or after the tree's own segment, is the
+        # product's: read after the last segment it would look like a header of no package and not be reported
+        packages = frozenset(["m", "n/buck-headers"])
+        for path, shown in (("buck-out/v2/gen/root/%s/m/__m__/buck-headers/m/buck-headers/psa/x.h" % HASH,
+                             "m/buck-headers/psa/x.h"),
+                            ("buck-out/v2/gen/root/%s/n/buck-headers/__n__/buck-headers/n/buck-headers/a.h" % HASH,
+                             "n/buck-headers/a.h")):
+            with self.subTest(path=path):
+                self.assertFalse(mutants_gate.outside_product(path, packages))
+                self.assertEqual(mutants_gate.product_path(path, packages), shown)
+        # a segment that only ends in `buck-headers` is no header tree: the path stays reported, as it is
+        odd = "buck-out/v2/gen/root/%s/m/__g__/out/xbuck-headers/psa/x.h" % HASH
+        self.assertFalse(mutants_gate.outside_product(odd, packages))
+        self.assertEqual(mutants_gate.product_path(odd, packages), odd)
+        gate = "buck-out/v2/art/root/third_party/mbedtls/__h__/%s/buck-headers/mbedtls/buck-headers/x.h" % HASH
+        self.assertTrue(mutants_gate.outside_product(gate, packages))
+
+
 class ForgedLineMarker(TempDirTestCase):
     """#324 part 3: a GNU line marker (`# 1 "<path>" 1`) in a file the compiler read is never one the compiler wrote. The
     structure scanner, which reads the real files, refuses the unit, whatever warning flags the compile had."""
@@ -354,6 +373,29 @@ class ForgedLineMarker(TempDirTestCase):
             with self.subTest(text=text):
                 self.assertEqual(cscan.source_line_markers(text), [])
         self.assertEqual(cscan.source_line_markers('int a;\r\n# 2 "x" 1\r\n#include <a/*b>\n# 3 "y"\n'), [2, 4])
+
+    def test_white_space_and_comments_are_read_as_clang_reads_them(self):
+        # #327: each of these is a marker clang 22 honours (checked with `clang -E -std=c17` and the AST's presumed file);
+        # the sealed flags make each an error, which is not to be all that stands between a product and a gate path
+        marker = self.FORGED
+        texts = {"a byte order mark": "\ufeff" + marker, "a NUL": "\x00" + marker, "a NUL after the #": "#\x00 1 \"x\" 1\n",
+                 "a no-break space": "\u00a0" + marker, "an ideographic space": "\u3000" + marker,
+                 "a universal character name": "\\u00a0" + marker, "a long one": "\\U000000A0" + marker,
+                 "a named one": "\\N{NO-BREAK SPACE}" + marker, "a delimited one": "\\u{a0}" + marker,
+                 "#pragma GCC dependency": "#pragma GCC dependency <d/*x.h>\n" + marker + "/* */\n",
+                 "#pragma clang dependency": "%:pragma clang /**/ dependency <d/*x.h>\n" + marker + "/* */\n",
+                 "#embed": "#embed <d/*x.h>\n" + marker + "/* */\n",
+                 "__has_embed": "#if __has_embed(<d/*x.h>)\n#endif\n" + marker + "/* */\n",
+                 "#warning": "#warning a /* b\n" + marker + "/* */\n", "#error": "# /**/ error/*\n" + marker + "*/\n"}
+        for name, text in texts.items():
+            with self.subTest(name=name):
+                self.assertNotEqual(cscan.source_line_markers(text), [])
+        # what clang does not honour stays as it was: a comment opened in a directive that reads no header name or raw
+        # text hides the marker, and a byte order mark after the start is no white space
+        for text in ("#define H <d/*x.h>\n" + marker + "*/\n", "#pragma dependency <d/*x.h>\n" + marker + "*/\n",
+                     "#errors /*\n" + marker + "*/\n", "int a;\n\ufeff" + marker):
+            with self.subTest(text=text):
+                self.assertEqual(cscan.source_line_markers(text), [])
 
     def test_in_preprocessed_text_a_forged_marker_reads_like_the_compilers(self):
         # why the refusal reads the real files: the fact scanner's `clang -E` input cannot tell the two apart

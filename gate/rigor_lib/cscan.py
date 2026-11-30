@@ -253,7 +253,8 @@ _SPLICE_SPACE = " \t\v\f"
 
 
 def _logical_chars(text):
-    """[(char, physical line)] of `text` after phases 1 and 2."""
+    """[(char, physical line)] of `text` after phases 1 and 2 (clang skips a UTF-8 byte order mark that starts the file)."""
+    text = text[1:] if text.startswith("\ufeff") else text
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     chars, line, index = [], 1, 0
     while index < len(text):
@@ -278,9 +279,18 @@ def _logical_chars(text):
     return out
 
 
-# Where the lexer reads `<...>` as a header name (C17 6.4.7), in which `/*` and `//` start no comment.
-_HEADER_NAME_BEFORE = re.compile(r"(?:^[ \t\v\f]*(?:#|%:)[ \t\v\f]*(?:include|include_next|import)"
-                                 r"|\b__has_include(?:_next)?[ \t\v\f]*\()[ \t\v\f]*$")
+# Horizontal white space as clang lexes it: also a NUL byte and the Unicode spaces it treats as white space, written or as a
+# universal character name (each with a warning only, #327). Wider than clang is safe here: a marker is refused, and a
+# header name or a raw line opens no comment.
+_SPACE = r"(?:[^\S\n]|\x00|\\(?:u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|[uN]\{[^}\n]*\}))*"
+_DIRECTIVE_START = r"^" + _SPACE + r"(?:#|%:)" + _SPACE
+# Where clang reads `<...>` as a header name (C17 6.4.7), in which `/*` and `//` start no comment: the include directives,
+# `#embed`, `#pragma GCC dependency` (also `clang`), and `__has_include`, `__has_include_next`, `__has_embed`.
+_HEADER_NAME_BEFORE = re.compile(
+    r"(?:%s(?:include|include_next|import|embed|__include_macros|pragma%s(?:GCC|clang)%sdependency)"
+    r"|\b__has_(?:include|include_next|embed)%s\()%s$" % (_DIRECTIVE_START, _SPACE, _SPACE, _SPACE, _SPACE))
+# `#error` and `#warning` read the rest of their line as raw text, in which nothing starts a comment or a literal.
+_RAW_DIRECTIVE = re.compile(_DIRECTIVE_START + r"(?:error|warning)$")
 
 
 def _source_lines(text):
@@ -297,6 +307,11 @@ def _source_lines(text):
             lines.append((start, "".join(current)))
             current, index = [], index + 1
             start = chars[index][1] if index < len(chars) else line + 1
+        elif current and current[-1] in "rg" and not (char.isalnum() or char in "_$") \
+                and _RAW_DIRECTIVE.search("".join(current)):
+            while index < len(chars) and chars[index][0] != "\n":
+                current.append(chars[index][0])
+                index += 1
         elif two == "//":
             while index < len(chars) and chars[index][0] != "\n":
                 index += 1
@@ -331,7 +346,7 @@ def _source_lines(text):
     return lines
 
 
-_GNU_MARKER = re.compile(r"[ \t\v\f]*(?:#|%:)[ \t\v\f]*[0-9]")
+_GNU_MARKER = re.compile(_DIRECTIVE_START + r"[0-9]")
 
 
 def source_line_markers(text):

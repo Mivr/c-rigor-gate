@@ -124,7 +124,7 @@ def unviable_findings(report, level, verdicts):
                     severity="error" if level in STRICT_LEVELS else SEVERITY_INFO)]
 
 
-HEADERS_DIR = "buck-headers/"
+HEADERS_DIR = "buck-headers"
 
 
 # The action's output root as the grading host sees it (#324): the host does not know the working directory the mutant
@@ -132,12 +132,21 @@ HEADERS_DIR = "buck-headers/"
 OUTPUT_ROOT = cscan.OutputRoot.relative_only()
 
 
-def product_path(file):
+def header_paths(file):
+    """Every reading of a file of the action's output root as a path in a Buck2 header tree: the components after each
+    `buck-headers` segment, the first one first. A product directory may be named `buck-headers` too (#327), on either
+    side of the tree's own segment, so no one segment is taken to be the tree's."""
+    tree = cscan.output_tree(file, OUTPUT_ROOT)
+    tail = tree[2] if tree is not None else []
+    return ["/".join(tail[index + 1:]) for index, part in enumerate(tail[:-1]) if part == HEADERS_DIR]
+
+
+def product_path(file, packages=frozenset()):
     """The product-relative path of a source the compiler saw through Buck2's header tree of the action's output root
-    (`buck-out/.../buck-headers/annas/src/internal.h` is `annas/src/internal.h`). Any other path is shown as it is."""
-    if HEADERS_DIR in file and cscan.output_tree(file, OUTPUT_ROOT) is not None:
-        return file.rsplit(HEADERS_DIR, 1)[1]
-    return file
+    (`buck-out/.../buck-headers/annas/src/internal.h` is `annas/src/internal.h`): the first reading under one of
+    `packages`, else the first reading. Any other path is shown as it is."""
+    paths = header_paths(file)
+    return next((path for path in paths if in_packages(path, packages)), paths[0] if paths else file)
 
 
 PRODUCT_CELL = cscan.PRODUCT_CELL
@@ -172,7 +181,8 @@ def outside_product(file, packages):
         _, cell, _ = tree
         if cell != PRODUCT_CELL:
             return True
-        return HEADERS_DIR in file and not in_packages(product_path(file), packages)
+        paths = header_paths(file)
+        return bool(paths) and not any(in_packages(path, packages) for path in paths)
     if file.split("/")[0] == cscan.OUTPUT_DIR:
         return False   # a layout the root does not know (another version, `tmp`): the product's
     return file.startswith(OTHER_TREES)
@@ -189,7 +199,7 @@ def skipped_findings(report, level, packages=None):
             if reason == "header" and outside_product(file, packages):
                 continue
             found.append(finding("unmutated-function", module=report.label, source=source.file,
-                                 function=name, file=product_path(file), reason=reason,
+                                 function=name, file=product_path(file, packages), reason=reason,
                                  severity="error" if level in STRICT_LEVELS else SEVERITY_INFO))
     return found
 
