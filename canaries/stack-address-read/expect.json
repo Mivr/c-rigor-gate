@@ -1,4 +1,4 @@
 {
   "control": true,
-  "description": "Green control (check 64): util_peek passes &local to a callee that only reads it, and returns the callee's value: no stack-address-escape, so the grade PASSes (the new functions are untested, so their mutants are info for an L2 module)."
+  "description": "Green control (check 64): util_peek passes &local to a callee that only reads it, and returns the callee's value: no stack-address-escape, so the grade PASSes; a test of util's package kills every mutant of the new functions (#31)."
 }

@@ -4,6 +4,9 @@
   "fail": {
     "symbols": [
       "denied-symbol"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

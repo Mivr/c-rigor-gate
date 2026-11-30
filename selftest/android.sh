@@ -101,11 +101,9 @@ cat > "$out/policy.toml" <<'TOML'
 deny = ["getenv", "abort", "exit", "_exit", "signal", "sigaction", "system", "fopen", "open", "socket", "dlopen", "time"]
 
 [module."//examples/android:core"]
-level = "L3"
 exports = ["android_core_answer"]
 
 [module."//examples/android:club"]
-level = "L3"
 exports = ["ANativeActivity_onCreate"]
 system_libs = ["android", "log"]
 allow = ["__android_log_write", "ANativeActivity_finish"]
@@ -168,7 +166,6 @@ cat > "$out/policy_bad.toml" <<'TOML'
 deny = ["getenv", "abort", "exit"]
 
 [module."//selftest/scratch_android:bad"]
-level = "L3"
 exports = ["ANativeActivity_onCreate"]
 TOML
 cat > "$out/policy_clash.toml" <<'TOML'
@@ -176,7 +173,6 @@ cat > "$out/policy_clash.toml" <<'TOML'
 deny = ["getenv", "abort", "exit"]
 
 [module."//selftest/scratch_android:clash"]
-level = "L3"
 exports = ["ANativeActivity_onCreate", "ANativeWindow_lock"]
 TOML
 gate_case denied 1 "$out/facts_bad" "$out/policy_bad.toml" denied-symbol:getenv

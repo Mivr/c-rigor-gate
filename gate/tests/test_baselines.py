@@ -26,8 +26,7 @@ SEED = {LONG: 90, LONG_STATEMENTS: 90}
 def violation(key, value=90, line=3):
     """A structure finding as the gate writes it (structure.function_findings)."""
     rule, module, function = key
-    return finding(rule, value=value, limit=80, module=module, function=function, file="util/util.c", line=line,
-                   level="L2")
+    return finding(rule, value=value, limit=80, module=module, function=function, file="util/util.c", line=line)
 
 
 def rules(result):
@@ -314,6 +313,11 @@ class Grading(TempDirTestCase):
             self.assertExit(outcome, 0)
         return path.name[:-len(".json")]
 
+    def retire(self, stem):
+        """The owner removes an approval (#343): its file and both signatures."""
+        for suffix in (".json", ".json.sig", ".json.human.sig"):
+            os.unlink(self.approvals / (stem + suffix))
+
     def structure(self, *extra):
         return GateResult("structure", [violation(LONG), violation(LONG_STATEMENTS)] + list(extra), {"x": 1})
 
@@ -341,9 +345,10 @@ class Grading(TempDirTestCase):
         self.assertEqual(rules(result), [baselines.UNSIGNED, "function-length"])
 
     def test_growth_with_a_new_signed_version_passes(self):
-        self.sign(self.seed)
+        old = self.sign(self.seed)
         self.product.current({**SEED, OTHER: 90})
         self.sign(self.product.version({**SEED, OTHER: 90}))
+        self.retire(old)
         self.assertEqual(self.apply(self.structure(violation(OTHER))).status, "PASS")
 
     def test_a_signature_of_the_agent_key_alone_does_not_sign_a_version(self):
@@ -406,6 +411,83 @@ class Grading(TempDirTestCase):
         self.assertIsInstance(stopped, InternalError)
 
 
+def plant(directory, scope, kind="ratchet"):
+    """An approval file with no signature at all; returns its stem."""
+    data = jsonio.canonical_dumps({"kind": kind, "scope": scope, "reason": "r", "repo_sha": "0" * 40})
+    stem = jsonio.sha256_hex(data)
+    (Path(directory) / (stem + ".json")).write_bytes(data)
+    return stem
+
+
+class OneVersion(Grading):
+    """#343: at most one version of a product's baseline for a check is named by the approvals."""
+
+    def conflicts(self, result):
+        return [f for f in result.findings if f["rule"] == baselines.CONFLICT]
+
+    def test_a_shrink_signed_with_the_old_approval_removed_cannot_grow_back(self):
+        old = self.sign(self.seed)
+        shrunk = {LONG: 40, LONG_STATEMENTS: 90}
+        self.sign(self.product.version(shrunk))
+        self.retire(old)
+        self.product.current(shrunk)
+        self.assertEqual(self.apply(self.structure()).status, "FAIL")
+        self.assertEqual(self.apply(GateResult("structure", [violation(LONG, 40), violation(LONG_STATEMENTS)], {})).status,
+                         "PASS")
+        self.product.current(SEED)
+        self.assertEqual(rules(self.apply()), [baselines.UNSIGNED, "function-length"])
+
+    def test_two_signed_versions_are_an_error_whatever_entries_they_cover(self):
+        for first, second in (({LONG: 40, LONG_STATEMENTS: 90}, SEED),
+                              ({LONG: 90}, {LONG_STATEMENTS: 90}),
+                              ({LONG: 95, LONG_STATEMENTS: 95}, SEED)):
+            with self.subTest(first=first, second=second):
+                for path in self.approvals.iterdir():
+                    os.unlink(path)
+                versions = sorted({self.product.version(first), self.product.version(second)})
+                stems = sorted([self.sign(versions[0]), self.sign(versions[1])])
+                result = self.apply()
+                self.assertEqual(rules(result), [baselines.UNSIGNED, baselines.UNSIGNED, baselines.CONFLICT,
+                                                 "function-length", "statement-count"])
+                self.assertEqual(self.conflicts(result), [finding(baselines.CONFLICT, check="structure",
+                                                                  versions=versions, approvals=stems)])
+                self.assertEqual(result.metadata["baseline"]["signed_versions"], 0)
+
+    def test_every_approval_naming_a_version_counts_before_any_signature_check(self):
+        self.sign(self.seed)
+        stem = plant(self.approvals, baselines.version_scope("p", "structure", "e" * 64), kind="suppression")
+        result = self.apply()
+        self.assertIn(baselines.CONFLICT, rules(result))
+        self.assertIn(stem, self.conflicts(result)[0]["approvals"])
+
+    def test_two_versions_named_without_a_baseline_file_are_still_an_error(self):
+        os.unlink(self.product.baselines / "structure.toml")
+        plant(self.approvals, baselines.version_scope("p", "structure", self.seed))
+        plant(self.approvals, baselines.version_scope("p", "structure", "e" * 64))
+        result = self.apply(GateResult("structure", [], {}))
+        self.assertEqual(rules(result), [baselines.CONFLICT])
+
+    def test_a_single_newly_signed_version_that_raises_a_measure_is_tolerated(self):
+        old = self.sign(self.seed)
+        raised = {LONG: 95, LONG_STATEMENTS: 90}
+        self.sign(self.product.version(raised))
+        self.retire(old)
+        self.product.current(raised)
+        result = self.apply(GateResult("structure", [violation(LONG, 95), violation(LONG_STATEMENTS)], {}))
+        self.assertEqual((result.status, self.conflicts(result)), ("PASS", []))
+
+    def test_one_version_named_twice_an_unsigned_version_file_and_other_products_are_no_conflict(self):
+        self.sign(self.seed)
+        plant(self.approvals, baselines.version_scope("p", "structure", self.seed))
+        plant(self.approvals, baselines.version_scope("other", "structure", "e" * 64))
+        plant(self.approvals, baselines.version_scope("p", "symbols", "e" * 64))
+        plant(self.approvals, "p:baselines/structure.toml:sha256:short")
+        self.product.version({**SEED, OTHER: 90})
+        (self.approvals / "notes.json").write_text("{}")
+        (self.approvals / ("f" * 64 + ".json")).write_text("not json")
+        self.assertEqual(self.apply().status, "PASS")
+
+
 class Verdict(TempDirTestCase):
     def test_baselined_counts_as_passed_and_fail_stays_fail(self):
         baselined = {"status": "PASS", "findings": [finding(baselines.BASELINED, "info", entry="e")]}
@@ -457,6 +539,19 @@ class SeedCommand(TempDirTestCase):
         sha = jsonio.sha256_hex((self.product.baselines / "structure.toml").read_bytes())
         self.assertEqual((document["kind"], document["scope"]), ("ratchet", baselines.version_scope("p", "structure", sha)))
         self.assertIn("countersign --approval", outcome.stdout)
+
+    def test_seed_says_to_remove_the_previous_approval_and_names_it(self):
+        out = self.sub("approvals")
+        previous = plant(out, baselines.version_scope("p", "structure", "e" * 64))
+        plant(out, baselines.version_scope("other", "structure", "d" * 64))
+        outcome = self.seed("--approvals", out)
+        self.assertExit(outcome, 0)
+        self.assertIn("then remove the approval of the previous version of p structure", outcome.stdout)
+        self.assertEqual([line for line in outcome.stdout.splitlines() if line.startswith("remove: ")],
+                         ["remove: %s" % (out / (previous + ".json"))])
+        outcome = self.seed()
+        self.assertIn("then remove the approval of the previous version", outcome.stdout)
+        self.assertNotIn("remove: ", outcome.stdout)
 
     def test_seed_keeps_what_is_already_baselined_with_its_measure(self):
         found, _, _ = baselines.judge("structure", [violation(LONG, 60), violation(LONG_STATEMENTS), violation(OTHER)],

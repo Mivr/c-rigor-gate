@@ -2,9 +2,10 @@
 
 It reads what earlier steps already made and builds nothing: the release facts of the fact gates (grade_checks), the
 structure facts of `structure` (`<work>/structure-facts`), the gate-owned policy and the third-party lists. It writes
-the table to `<work>/applicability.json` (`applicability.build`) and records its path on the grading, for `fuzz`, `sim`
-and the merge tier of the mutation gates. Its findings: every row (info `applies`), the table's sha256 (info
-`applicability-table`), and the errors `structure-missing`, `profile-unknown` and `profile-below-floor`.
+the table to `<work>/applicability.json` (`applicability.build`) and records its path on the grading, for `fuzz` and
+`sim` (no tier reads it since #31: no mutation is deferred). Its findings: every row (info `applies`), the table's sha256 (info
+`applicability-table`), and the errors `structure-missing`, `profile-unknown`, `profile-below-floor` and
+`level-key-obsolete` (a module table that still carries the `level` key, #31).
 
 NOT_RUN unless `structure` produced a result (the tree compiled) and the facts were built: without them nothing can be
 decided, and the gates that read the table are NOT_RUN as well (fail closed).

@@ -4,6 +4,9 @@
   "fail": {
     "structure": [
       "untagged-union"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

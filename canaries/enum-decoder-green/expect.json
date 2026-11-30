@@ -1,4 +1,4 @@
 {
   "control": true,
-  "description": "c_enum (T069): //cmd:cmd is an enum and its generated switch decoder cmd_decode, which rejects unknown values; a c_test decodes a uint8_t byte through it and checks every known and four unknown values. No cast anywhere: PASS, the decoder is an L1 module"
+  "description": "c_enum (T069): //cmd:cmd is an enum and its generated switch decoder cmd_decode, which rejects unknown values; a c_test decodes a uint8_t byte through it and checks every known and four unknown values. No cast anywhere: PASS, the decoder is generated, so it is not mutated"
 }

@@ -22,7 +22,7 @@ on RE with `python3 -I -B`):
 
 What is not a divergence: text that comes from the gate's own toolchain headers, `<built-in>` and
 `<command line>` (the sealed `-fsanitize` / `-O` flags and the macros they define) is never product
-text. There is no policy knob: product code that differs between modes is a finding at every level.
+text. There is no policy knob: product code that differs between modes is always a finding.
 Comments are gone after preprocessing in both modes, so a comment cannot differ.
 
 A directory holds `<name>.json` (the facts file) and `<name>.calls.json` for each target. A missing

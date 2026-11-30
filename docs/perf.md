@@ -170,7 +170,7 @@ version = 1
 product = "annas-c"              # must equal product.toml's name
 [[target]]
 id = "json-many-keys"            # unique, [a-z0-9-]
-module = "//json:json"           # in the product policy, level L3 or above
+module = "//json:json"           # a module of the product policy
 srcs = ["gen/json_keys.c"]       # generator + driver (ctest/perf.h API), paths inside the bundle
 sizes = [1000, 4000]             # exactly two, second = k * first, k >= 2
 seed = 1                         # 0 <= seed < 2^64
@@ -178,7 +178,7 @@ class = "linear"                 # linear | nlogn
 ```
 
 Every defect is exit 2 (`InternalError`), like a bad witness bundle: unknown or missing keys, a wrong type, a bad
-`version` (only 1), a bad or duplicate `id`, a `module` that is not `//pkg:name`, in the policy or at L3 or above,
+`version` (only 1), a bad or duplicate `id`, a `module` that is not `//pkg:name` or not in the policy,
 bad `sizes` or `class` or `seed`, a `srcs` entry that is absolute, has `.`/`..`/empty segments or is `perf.toml`,
 a named file that is missing, a file the manifest does not name, a symlink (also the bundle directory itself), a
 special file, an empty directory, a non-UTF-8 name. Targets may share sources. Files are read once, without

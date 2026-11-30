@@ -31,6 +31,8 @@ glob = "c/**"
 selftests = ["all"]
 """
 
+MUTATION_GATES = frozenset({"mutants", "mutants-witness", "witness-tests"})
+
 PACK = {
     "ctrl": {"control": True},
     "smoky": {"fail": {"g9": ["r"]}},
@@ -164,8 +166,10 @@ class RealSelectionTests(unittest.TestCase):
     def test_baselines_selects_the_baseline_canaries_controls_and_smoke_not_the_mutation_canaries(self):
         chosen = self.pick("gate/rigor_lib/baselines.py")
         baseline = {cid for cid in self.pack if cid.startswith("baseline-")}
-        mutation = {cid for cid, expect in self.pack.items() if "mutants" in expect.get("fail", {})}
+        mutation = {cid for cid, expect in self.pack.items()
+                    if expect.get("fail") and set(expect["fail"]) <= MUTATION_GATES}
         self.assertTrue(baseline and mutation)
+        self.assertIn("weak-test", mutation)
         self.assertTrue(baseline | self.always <= chosen)
         self.assertEqual(chosen & mutation, set())
         self.assertEqual(chosen, self.always | self.naming("structure"))

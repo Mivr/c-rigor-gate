@@ -15,9 +15,9 @@ target for each mutant that survived all tests (functional killers cost nothing)
 A mutant is killed-perf when, for some target, its records are `ok` and a counter leaves the class (`perf_judge.exceeded`),
 or its harness run timed out (`timeout` status: the run exceeded 100 s, which is a blown class by any measure). A mutant that
 crashes, fails to link, or whose run is not ok otherwise stays `survived` (that is a behaviour the tests did not notice, not a
-complexity change). Findings: `perf-counter-unavailable` (the baseline could not be counted: no verdict; severity follows
-the level), `perf-baseline-bad` (baseline not ok, or outside its class), `perf-evidence-missing` (a survivor without a
-perf record: the rule and the verdicts disagree; always an error).
+complexity change). Findings, all errors: `perf-counter-unavailable` (the baseline could not be counted: no verdict),
+`perf-baseline-bad` (baseline not ok, or outside its class), `perf-evidence-missing` (a survivor without a perf record:
+the rule and the verdicts disagree).
 """
 
 import os
@@ -25,11 +25,10 @@ import os
 from rigor_lib import jsonio, perf_judge
 from rigor_lib.errors import InternalError
 from rigor_lib.facts_data import LABEL
-from rigor_lib.findings import SEVERITY_ERROR, SEVERITY_INFO, finding
+from rigor_lib.findings import finding
 from rigor_lib.mutants_verdict import Verdict
 
 SCHEMA = 1
-STRICT_LEVELS = ("L3", "L4", "L5")
 
 
 def _fail(path, why):
@@ -107,10 +106,9 @@ def mutant_kill(cost_class, records):
     return bad[0] if bad else None
 
 
-def apply(report, level, verdicts, targets, classes):
+def apply(report, verdicts, targets, classes):
     """(verdicts with the perf kills, findings, summary) for one module. `targets` is the evidence of the module
     (label -> (baseline, mutants)); `classes` the declared {target: class}."""
-    severity = SEVERITY_ERROR if level in STRICT_LEVELS else SEVERITY_INFO
     survivors = [v for v in verdicts if v.verdict == "survived"]
     found = []
     usable = {}
@@ -124,7 +122,7 @@ def apply(report, level, verdicts, targets, classes):
         elif survivors:
             rule = "perf-counter-unavailable" if state == "unavailable" else "perf-baseline-bad"
             extra = {} if state == "unavailable" else {"reason": state}
-            found.append(finding(rule, severity=severity, module=report.label, target=target,
+            found.append(finding(rule, module=report.label, target=target,
                                  **{"class": cost_class}, **extra))
     kills = {}
     for verdict in survivors:

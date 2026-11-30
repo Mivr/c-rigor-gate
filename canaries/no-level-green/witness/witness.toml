@@ -1,0 +1,5 @@
+product = "canary"
+
+[module."//calc:calc"]
+origin = "canaries/no-level-green"
+written_against = "0000000000000000000000000000000000000000"

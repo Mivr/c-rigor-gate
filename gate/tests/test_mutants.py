@@ -56,10 +56,10 @@ class MutantsTest(TempDirTestCase):
         super().setUp()
         self.results = self.sub("results")
         self.policy = self.tmp / "policy.toml"
-        self.write_policy("L3")
+        self.write_policy()
 
-    def write_policy(self, level, label=LABEL):
-        self.policy.write_text('[module."%s"]\nlevel = "%s"\n' % (label, level), encoding="utf-8")
+    def write_policy(self, label=LABEL):
+        self.policy.write_text('[module."%s"]\n' % label, encoding="utf-8")
 
     def put(self, document, name="mod.json"):
         (self.results / name).write_text(json.dumps(document), encoding="utf-8")
@@ -73,8 +73,7 @@ class MutantsTest(TempDirTestCase):
     def rules(self, result):
         return sorted(f["rule"] for f in result["findings"])
 
-    def fails_with(self, document, *rules, level="L3"):
-        self.write_policy(level)
+    def fails_with(self, document, *rules):
         self.put(document)
         outcome, result = self.grade()
         self.assertExit(outcome, 1)
@@ -108,13 +107,9 @@ class MutantsTest(TempDirTestCase):
                          ("%016x" % 2, 7, "arithmetic", "<=", "f"))
         self.assertEqual(result["metadata"]["modules"][LABEL]["survivors"][0]["at"], "m/a.c:7")
 
-    def test_a_survivor_in_an_l2_module_is_only_reported(self):
-        self.write_policy("L2")
-        self.put(report([mutant(1), mutant(2, runs={"t": PASS})]))
-        outcome, result = self.grade()
-        self.assertExit(outcome, 0)
-        self.assertEqual(self.rules(result), ["survivor"])
-        self.assertEqual(result["findings"][0]["severity"], "info")
+    def test_a_survivor_is_an_error_in_every_module(self):
+        result = self.fails_with(report([mutant(1), mutant(2, runs={"t": PASS})]), "survived-mutant")
+        self.assertEqual(result["findings"][0]["severity"], "error")
 
     def test_one_test_passing_is_not_enough_to_kill_but_one_failing_check_is(self):
         two = report([mutant(1, runs={"a": PASS, "b": KILLED}), mutant(2, runs={"a": PASS, "b": PASS})],
@@ -143,9 +138,8 @@ class MutantsTest(TempDirTestCase):
         self.fails_with(document, "no-mutants", "unaccounted-function")
 
     def test_a_module_that_has_no_mutants_at_all_fails_even_without_functions(self):
-        # T008: a gate that silently mutates nothing must fail. A pure-data module is L1, by policy.
-        for level in ("L2", "L3"):
-            self.fails_with(report([], functions=()), "no-mutants", level=level)
+        # T008: a gate that silently mutates nothing must fail.
+        self.fails_with(report([], functions=()), "no-mutants")
 
     def test_a_module_whose_every_source_is_empty_fails_even_if_a_second_report_has_mutants(self):
         document = report([], functions=())
@@ -162,15 +156,12 @@ class MutantsTest(TempDirTestCase):
         document["sources"][0]["definitions"] = 2  # the audit saw two definitions, the lists name one
         result = self.fails_with(document, "unaccounted-function")
         self.assertEqual(result["findings"][0]["problems"], {"listed": 1})
-        self.write_policy("L2")
-        outcome, _ = self.grade()
-        self.assertExit(outcome, 1)  # not a matter of level
 
     def test_a_function_with_neither_a_mutant_nor_a_reason_fails(self):
         result = self.fails_with(report([mutant(1)], functions=("f", "g")), "unaccounted-function")
         self.assertEqual(result["findings"][0]["problems"], {"no mutant and no reason": ["g"]})
 
-    def test_a_function_with_the_reason_no_mutable_token_is_an_error_in_l3_and_info_in_l2(self):
+    def test_a_function_with_the_reason_no_mutable_token_is_an_error(self):
         document = report([mutant(1)], functions=("f", "g"))
         document["sources"][0]["functions"][1]["reason"] = "no-mutable-token"
         self.put(document)
@@ -178,11 +169,6 @@ class MutantsTest(TempDirTestCase):
         self.assertExit(outcome, 1)
         self.assertEqual([(f["rule"], f["severity"], f["function"]) for f in result["findings"]],
                          [("no-mutable-token", "error", "g")])
-        self.write_policy("L2")
-        outcome, result = self.grade()
-        self.assertExit(outcome, 0)
-        self.assertEqual([(f["rule"], f["severity"], f["function"]) for f in result["findings"]],
-                         [("no-mutable-token", "info", "g")])
 
     def test_a_reason_for_a_function_that_has_mutants_is_a_lie(self):
         document = report([mutant(1)])
@@ -214,11 +200,11 @@ class MutantsTest(TempDirTestCase):
                    for n in range(1, total + 1)]
         return report(mutants)
 
-    def test_more_than_a_quarter_unviable_fails_at_l3_and_above(self):
-        for level in ("L3", "L4", "L5"):
-            result = self.fails_with(self.unviable_report(5, 19), "unviable-ratio", level=level)
-            found = result["findings"][0]
-            self.assertEqual((found["module"], found["unviable"], found["total"]), (LABEL, 5, 19))
+    def test_more_than_a_quarter_unviable_fails(self):
+        result = self.fails_with(self.unviable_report(5, 19), "unviable-ratio")
+        found = result["findings"][0]
+        self.assertEqual((found["module"], found["unviable"], found["total"], found["severity"]),
+                         (LABEL, 5, 19, "error"))
 
     def test_exactly_a_quarter_unviable_is_accepted(self):
         for unviable, total in ((1, 4), (5, 20), (25, 100)):
@@ -231,14 +217,6 @@ class MutantsTest(TempDirTestCase):
         for unviable, total in ((2, 7), (26, 100), (6, 20)):
             self.fails_with(self.unviable_report(unviable, total), "unviable-ratio")
 
-    def test_in_an_l2_module_the_ratio_is_info_only(self):
-        self.write_policy("L2")
-        self.put(self.unviable_report(5, 19))
-        outcome, result = self.grade()
-        self.assertExit(outcome, 0)
-        self.assertEqual(self.rules(result), ["unviable-ratio"])
-        self.assertEqual(result["findings"][0]["severity"], "info")
-
     def test_the_ratio_is_of_all_generated_mutants(self):
         # 3 unviable of 12 generated is a quarter; 3 of 11 is not.
         twelve = [mutant(n, status="unviable") for n in (1, 2, 3)] + [mutant(n) for n in range(4, 13)]
@@ -247,36 +225,20 @@ class MutantsTest(TempDirTestCase):
         eleven = [mutant(n, status="unviable") for n in (1, 2, 3)] + [mutant(n) for n in range(4, 12)]
         self.fails_with(report(eleven), "unviable-ratio")
 
-    # -- levels L4 and L5 are at least as strict as L3 ----------------------------------------
-    def test_l4_and_l5_modules_fail_on_a_survivor(self):
-        for level in ("L4", "L5"):
-            self.fails_with(report([mutant(1), mutant(2, runs={"t": PASS})]), "survived-mutant", level=level)
-
-    def test_l4_and_l5_modules_pass_when_everything_is_killed(self):
-        for level in ("L4", "L5"):
-            self.write_policy(level)
-            self.put(report([mutant(1)]))
-            self.assertExit(self.grade()[0], 0)
-
-    def test_l4_applies_the_per_function_rules_of_l3(self):
-        self.fails_with(report([mutant(1, runs={"t": CRASH})]), "crash-only-function", level="L4")
+    def test_the_per_function_rules_apply_to_every_module(self):
+        self.fails_with(report([mutant(1, runs={"t": CRASH})]), "crash-only-function")
 
     def test_everything_unviable_fails(self):
         self.fails_with(report([mutant(1, status="unviable"), mutant(2, status="unviable")]),
                         "all-unviable", "no-assert-kill-function")
 
     # -- R002 F1: code a product macro wrote inside a mutated function
-    def test_macro_hidden_code_fails_l3_with_file_line_and_macro_and_is_info_in_l2(self):
+    def test_macro_hidden_code_fails_with_file_line_and_macro(self):
         use = {"function": "f", "macro": "FAST_PATH", "line": 27, "defined_in": "m/a.c"}
         result = self.fails_with(report([mutant(1)], hidden=[use]), "macro-hidden-code")
         found = result["findings"][0]
         self.assertEqual((found["file"], found["line"], found["macro"], found["function"], found["severity"]),
                          ("m/a.c", 27, "FAST_PATH", "f", "error"))
-        self.write_policy("L2")
-        outcome, result = self.grade()
-        self.assertExit(outcome, 0)
-        self.assertEqual([(f["rule"], f["severity"]) for f in result["findings"]
-                          if f["rule"] == "macro-hidden-code"], [("macro-hidden-code", "info")])
 
     def test_macro_hidden_code_in_an_unlisted_function_is_unaccounted(self):
         use = {"function": "ghost", "macro": "M", "line": 2, "defined_in": "m/a.c"}
@@ -296,15 +258,12 @@ class MutantsTest(TempDirTestCase):
         self.put(document)
         self.assertExit(self.grade()[0], 2)
 
-    def test_a_function_no_mutant_can_reach_fails_l3_and_is_info_in_l2(self):
+    def test_a_function_no_mutant_can_reach_fails(self):
         hidden = [{"name": "made_by_macro", "file": "m/a.c", "reason": "macro"},
                   {"name": "inline_fn", "file": "m/a.h", "reason": "header"}]
         result = self.fails_with(report([mutant(1)], skipped=hidden), "unmutated-function", "unmutated-function")
         self.assertEqual(sorted(f["function"] for f in result["findings"]), ["inline_fn", "made_by_macro"])
-        self.write_policy("L2")
-        outcome, result = self.grade()
-        self.assertExit(outcome, 0)
-        self.assertEqual({f["severity"] for f in result["findings"]}, {"info"})
+        self.assertEqual({f["severity"] for f in result["findings"]}, {"error"})
 
     def test_a_header_found_through_buck_out_is_reported_by_its_product_path(self):
         header = "buck-out/v2/gen/root/0123abcd/m/__m__/buck-headers/m/src/internal.h"
@@ -336,7 +295,7 @@ class MutantsTest(TempDirTestCase):
         self.assertEqual(self.reported_headers([header]), (1, ["m/src/internal.h"]))
 
     def test_the_real_annas_paths_verbatim(self):
-        self.policy.write_text('[module."//m:mod_mutants"]\nlevel = "L3"\n[module."//annas:annas"]\nlevel = "L3"\n',
+        self.policy.write_text('[module."//m:mod_mutants"]\n[module."//annas:annas"]\n',
                                encoding="utf-8")
         hidden = [{"name": "mbed", "reason": "header", "file":
                    "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/65eb23d4c25a5c9c/buck-headers/mbedtls/cipher.h"},
@@ -371,7 +330,7 @@ class MutantsTest(TempDirTestCase):
         self.assertEqual(self.reported_headers(["third_party/x/y.c"], reason="macro"), (1, ["third_party/x/y.c"]))
 
     def test_the_packages_of_every_module_of_the_policy_are_the_products(self):
-        self.policy.write_text('[module."//m:mod_mutants"]\nlevel = "L3"\n[module."//n/p:other"]\nlevel = "L3"\n',
+        self.policy.write_text('[module."//m:mod_mutants"]\n[module."//n/p:other"]\n',
                                encoding="utf-8")
         header = [{"name": "g", "file": "n/p/b.h", "reason": "header"}]
         self.put(report([mutant(1)]), "a.json")
@@ -432,13 +391,6 @@ class MutantsTest(TempDirTestCase):
 
     def test_a_function_with_only_crash_kills_is_only_crash_only(self):
         self.fails_with(self.crash_mix(0, 5), "crash-only-function")
-
-    def test_crash_kill_ratio_is_info_in_an_l2_module(self):
-        self.write_policy("L2")
-        self.put(self.crash_mix(1, 3))
-        outcome, result = self.grade()
-        self.assertExit(outcome, 0)
-        self.assertEqual([(f["rule"], f["severity"]) for f in result["findings"]], [("crash-kill-ratio", "info")])
 
     def test_the_ratio_is_per_function_and_survivors_do_not_count_as_kills(self):
         document = self.crash_mix(1, 3)
@@ -522,12 +474,6 @@ class MutantsTest(TempDirTestCase):
             self.assertExit(outcome, 2)
             self.assertEqual(self.rules(result), ["internal-error"], what)
 
-    def test_the_function_rule_does_not_apply_to_l2(self):
-        self.write_policy("L2")
-        self.put(report([mutant(1, runs={"t": CRASH})]))
-        outcome, _ = self.grade()
-        self.assertExit(outcome, 0)
-
     # -- T121: runs skipped after a kill ----------------------------------------------------------
     T3 = ("t1", "t2", "t3")
 
@@ -561,7 +507,6 @@ class MutantsTest(TempDirTestCase):
                 self.fails_with(report([mutant(1, runs=runs)], tests=self.T3), "bad-skip")
 
     def test_a_skipped_run_of_a_test_that_is_not_in_the_report_is_refused(self):
-        self.write_policy("L3")
         self.put(report([mutant(1, runs={"t1": KILLED, "tx": {"killed_by": "t1"}})], tests=self.T3))
         outcome, _ = self.grade()
         self.assertExit(outcome, 2)
@@ -606,7 +551,7 @@ class MutantsTest(TempDirTestCase):
         outcome, result = self.grade()
         self.assertExit(outcome, 1)
         self.assertEqual(self.rules(result), ["module-not-in-policy"])
-        self.write_policy("L3", label="//m:gone")
+        self.write_policy(label="//m:gone")
         (self.results / "other.json").unlink()
         outcome, result = self.grade()
         self.assertEqual(self.rules(result), ["module-not-in-policy", "policy-module-without-report"])
@@ -633,8 +578,7 @@ class MutantsTest(TempDirTestCase):
         (self.results / "notes.txt").write_text("x", encoding="utf-8")
         self.assertExit(self.grade()[0], 2)
         (self.results / "notes.txt").unlink()
-        for text in ('[module."//m:mod_mutants"]\nlevel = "L1"\n', '[module."//m:mod_mutants"]\nlevel = "L6"\n',
-                     '[module."//m:mod_mutants"]\n',
+        for text in ('[module."%s"]\nlevel = "L3"\n' % LABEL, '[module."%s"]\nx = 1\n' % LABEL,
                      '[global]\nx = 1\n', 'not toml ['):
             self.policy.write_text(text, encoding="utf-8")
             self.assertExit(self.grade()[0], 2)
@@ -644,7 +588,7 @@ class ApprovalTest(TempDirTestCase):
     def setUp(self):
         super().setUp()
         self.results = self.sub("results")
-        (self.tmp / "policy.toml").write_text('[module."%s"]\nlevel = "L3"\n' % LABEL, encoding="utf-8")
+        (self.tmp / "policy.toml").write_text('[module."%s"]\n' % LABEL, encoding="utf-8")
         (self.results / "mod.json").write_text(json.dumps(
             report([mutant(1), mutant(2, runs={"t": PASS})])), encoding="utf-8")
         self.repo = Repo(self.tmp / "repo")
@@ -705,7 +649,7 @@ class HeadKindForOneModuleTest(ApprovalTest):
     def setUp(self):
         super().setUp()
         (self.tmp / "policy.toml").write_text(
-            "".join('[module."%s"]\nlevel = "L3"\n' % label for label in (self.COPY, self.OTHER)), encoding="utf-8")
+            "".join('[module."%s"]\n' % label for label in (self.COPY, self.OTHER)), encoding="utf-8")
         (self.results / "other.json").write_text(json.dumps(
             report([mutant(1), mutant(2, runs={"t": PASS})], label=self.OTHER)), encoding="utf-8")
 

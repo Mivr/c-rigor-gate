@@ -4,6 +4,9 @@
   "fail": {
     "structure": [
       "side-effect-in-condition"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   }
 }

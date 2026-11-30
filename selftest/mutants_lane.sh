@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Self-test of the lane entry point (T123): `tools/mutants` builds the grade's own mutant actions, so after a lane
 # measured a module the grade of the same head executes ZERO mutant_run actions for it, with identical verdicts.
-#   (a) a head that changes the independent module //core:extra (fresh code every run, so the lane really executes):
+#   (a) a head that changes the test of the independent module //core:extra (a fresh check every run, so the lane
+#       really executes; a change of extra.c itself would leave survivors, and every survivor is an error, #31):
 #       `tools/mutants //core:extra` executes mutant actions, prints a table, exit 0, and writes nothing in the repo;
 #   (b) `rigor grade` of the same head: every mutant_run action of //core:extra is answered by the cache, and its
 #       report and verdict counts equal the lane's;
@@ -41,7 +42,6 @@ cp canaries/new-module/expected-tests.json "$work/product/expected-tests.json"
 cat >> "$work/product/policy.toml" <<'EOT'
 
 [module."//core:extra"]
-level = "L2"
 impl = ["core/extra.c"]
 allow = []
 exports = ["extra_twice"]
@@ -95,8 +95,8 @@ mutants_findings() {  # the mutants gate's findings, canonical
 
 
 salt=$((RANDOM * 32768 + RANDOM))
-h_extra="$(head_of extra "sed -i 's/return a + a;/return a + a + (a > 1000000 ? $salt : 0);/' core/extra.c")"
-git -C "$repo" diff --quiet "$base" "$h_extra" -- core/extra.c && fail "the edit changed nothing"
+h_extra="$(head_of extra "sed -i 's/CHECK_EQ_I64(t, extra_twice(4), 8);/&\\n    CHECK_EQ_I64(t, extra_twice($salt), 2 * $salt);/' core/extra_test.c")"
+git -C "$repo" diff --quiet "$base" "$h_extra" -- core/extra_test.c && fail "the edit changed nothing"
 git -C "$repo" checkout -q -f "$h_extra"
 
 echo "[a] the lane command on //core:extra"
@@ -111,7 +111,7 @@ text = open(sys.argv[1]).read()
 rows = [l for l in text.splitlines() if re.match(r"(killed-\w+|survived|unviable|unrun|equivalent|duplicate)\s", l)]
 m = re.search(r"mutant actions: (\d+) executed", text)
 assert rows and m and int(m.group(1)) > 0, text
-assert "verdict at //core:extra L2: PASS" in text, text
+assert "verdict of //core:extra: PASS" in text, text
 print("  %d mutants listed, %s mutant actions executed" % (len(rows), m.group(1)))
 PY
 

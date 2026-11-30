@@ -3,7 +3,7 @@
 They run after `assemble` and before `build`. `buckfiles` reads the product files of the tree (not
 the gate's own). The two fact gates share one Buck2 build of every `*_facts` target (release) plus
 the gate's `ctest_facts` and the libc export list; the policy is `products/<p>/policy.toml` (both gates
-read it whole, `level` included: the symbols gate needs it for `exports`), next to `product.toml` (gate-owned, never read from the product). If the facts cannot be built (for example
+read it whole), next to `product.toml` (gate-owned, never read from the product). If the facts cannot be built (for example
 the product does not compile) the fact gates are NOT_RUN, which fails the verdict; the `build` gate
 reports why.
 """

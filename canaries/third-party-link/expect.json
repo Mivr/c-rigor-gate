@@ -1,7 +1,7 @@
 {
   "control": true,
-  "description": "Regression canary (T070): tpm (L2) is under-tested on purpose and its test links tpw, which depends on gate//third_party/mbedtls. The mutants of tpm and tpw must build and link against that library: real verdicts (info `survivor`), never `mutants-build-failed`, so the grade PASSes.",
+  "description": "Regression canary (T070): tpm's test links tpw, which depends on gate//third_party/mbedtls. The mutants of tpm and tpw must build and link against that library: real verdicts, never `mutants-build-failed`. Both modules are fully tested, so the grade PASSes (#31: a survivor is an error in every module). The pin is tpm's verdict summary, written only when its mutants ran.",
   "contains": {
-    "mutants": "core/tpm.c:5"
+    "mutants": "\"//core:tpm\":{\"operators\":"
   }
 }

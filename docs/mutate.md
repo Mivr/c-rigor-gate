@@ -2,8 +2,8 @@
 
 Coverage says a line ran, not that a test would notice if the line were wrong. A mutant is the module with
 one small, deliberate defect; if every test still passes, the tests do not constrain that behaviour. The rule
-for L3 modules is **zero surviving mutants**; the only way past one is a signed `equivalent-mutant` approval that a
-human has countersigned (#270, docs/gate.md "Human signatures").
+for every mutated module is **zero surviving mutants** (no rigor levels, #31); the only way past one is a signed
+`equivalent-mutant` approval that a human has countersigned (#270, docs/gate.md "Human signatures").
 
 Everything runs on RE in the `release` mode (a grading builds the `c_mutants` targets in chunks of 12, three at a time, T115/T121; the target name derives from the module label, so action keys do not depend on the module's position; `docs/grade.md`): `buck2 build //pkg:<name>` of a `c_mutants` target yields
 `report.json`, `rigor mutants` decides. Self-test: `selftest/mutate.sh`.
@@ -121,7 +121,7 @@ never mis-mutated, and a mutant is always a precise byte replacement (`begin_off
 `original`, `replacement`). The mutant carries `operator`, `function`, `line` and a stable `id`.
 ### Macros (R002 F1, F3; B24, B25)
 A node whose begin or end is a macro expansion has no plain span, so it is not mutated; before T028 that was silent,
-and a backdoor in a function-like macro defined in the module's own `.c` passed L3 with zero survivors (the function
+and a backdoor in a function-like macro defined in the module's own `.c` passed with zero survivors (the function
 still had other mutants). The choice made is to **report, not to mutate inside the expansion**: a token that a macro
 spells has no source line of its own to replace (the same bytes serve every use), so a mutant could not be a precise
 byte replacement and could not be tied to one place; and a finding cannot be dodged by choosing a different macro shape.
@@ -137,7 +137,7 @@ is *spelled* (`Walker.note_macros`):
 | `<scratch space>` (`##`, `#`) | names no macro | `hidden` entry, unless another token of the same macro proves it the toolchain's |
 
 Each entry is `{function, macro, line, defined_in}` (the macro name is read at the use, the line is that of the use).
-`rigor mutants` turns every entry into **`macro-hidden-code`**: error at L3 and above, info at L2, not approvable
+`rigor mutants` turns every entry into **`macro-hidden-code`**, an error, not approvable
 (move the code out of the macro: an inline function in a source file, or `enum`/`static const` for a constant).
 Not looked at, because they decide nothing alone: literals, casts, parentheses, names, declarations, attributes,
 compound literals, and any **constant expression** (literals, `sizeof`, enumerators and operators between them): a
@@ -155,7 +155,7 @@ if its name is not proven the toolchain's by another of its tokens in the same s
 **F3.** "Made by a macro" is decided from where the function's *name* and its *body* are, never from `range.begin`
 (for `bool f(int)` that is the macro `bool`, and the function is an ordinary one). T017 had already moved the decision
 to the body; T028 adds the name (a name written by a macro, `DEF(n)` or `#define NAMED f`, is `skipped` with reason
-`macro` and an L3 `unmutated-function`).
+`macro` and an `unmutated-function` error).
 
 ### Accounting (B19)
 Every function **definition** (a non-implicit `FunctionDecl` with a `CompoundStmt` among its children, wherever
@@ -174,7 +174,7 @@ The invariant is checked twice, by code that shares nothing:
 2. The report carries that count as `definitions`. `rigor mutants` fails any source where
    `len(functions) + len(skipped) != definitions`, where a name appears twice, where a function has neither a mutant
    nor a reason, where a mutant names an unlisted function, or where a reason is given for a mutated one
-   (`unaccounted-function`, every level). A report without `definitions` is exit 2.
+   (`unaccounted-function`, an error). A report without `definitions` is exit 2.
 
 Asm labels (`int f(void) __asm__("x")`) and the `used`/`section` attributes are refused upstream (`inline-asm`,
 `forbidden-attribute`); the generator accounts for them regardless (fixtures in `gate/tests/fixtures/mutate/`).
@@ -253,8 +253,7 @@ initializer, which the pinned clang accepts for any struct or union.
 
 `no-mutable-token`: a function with a body but no mutant. With this change every function whose body starts with `{`
 and whose return type is void, a scalar or a record has the `function-body` mutant, so what is left is a complex or
-function-pointer return. `mutants_verdict.accounting_findings(report, level)` makes it an **error at L3 and above**
-and info below; with no `level` it is info (the caller must pass the module's level).
+function-pointer return. `mutants_verdict.accounting_findings(report)` makes it an **error** in every module (#31).
 
 ## Lane workflow: `tools/mutants` (T123)
 
@@ -262,28 +261,27 @@ A lane that must kill the survivors of its module does **not** write a `c_mutant
 action keys: the whole-repo grade then measured the same mutants again from scratch). From the lane's worktree, after
 committing:
 
-    gate/tools/mutants //path/to/module [//other:module ...] --product gate/products/<p>/product.toml [--level L3] [--head SHA] [--uncached]
+    gate/tools/mutants //path/to/module [//other:module ...] --product gate/products/<p>/product.toml [--head SHA] [--uncached]
 
 (`rigor lane-mutants`, `gate/rigor_lib/lane_mutants.py`.) It builds the grade's tree from the commit (`HEAD` by default; a
 checkout with uncommitted changes to tracked files is refused, the grade grades commits) in a work directory outside
 the checkout (`$TMPDIR/lane-mutants/<checkout>`, or `--work`), so the product tree is never touched. The module list
-comes from the grade's own `grade_mutants.build_plan` (policy levels, the tests of the module's own package that depend on it, link deps,
+comes from the grade's own `grade_mutants.build_plan` (the listed libraries with sources, the tests of the module's own package that depend on it, link deps,
 perf targets), and the chosen modules get the grade's `gate-mutants/BUCK` entries (`write_package`: same target name,
 attributes, tests and order, same rules), built with the pinned Buck2 on RE and judged by `grade_mutants.judge`
-(`rigor mutants`' code). A module that is not mutated (level L1, no test in its own package, not in the policy) is exit 2, naming the choices.
+(`rigor mutants`' code). A module that is not mutated (no sources, not in the policy) is exit 2, naming the choices.
 
 Output: one line per mutant (`verdict  module  file:line  id  function: original -> replacement`; verdicts killed-assert,
 killed-crash, killed-perf, survived, unviable, unrun, equivalent, duplicate), a count line per module, the findings that
-are errors at the module's level, `mutant actions: N executed, M from the cache`, and the verdict the grade would give.
-Exit 0 = no error finding, 1 = some, 2 = internal error. `--level` changes only the level the verdict is judged at (the
-actions do not depend on it).
+are errors, `mutant actions: N executed, M from the cache`, and the verdict the grade would give.
+Exit 0 = no error finding, 1 = some, 2 = internal error.
 
 **What is shared:** the `mutant_list`, baseline, `mutant_compile`, `mutant_compile_o0` and `mutant_run` actions have the
 same keys as the grade's, so the grade of the same sources executes none of them for that module
 (`selftest/mutants_lane.sh`: the grade runs zero `mutant_run` actions for the measured module, its report is byte-identical
 to the lane's). A change to the module, its tests, its deps or the gate commit makes new actions in both, as always.
 **Not shared:** modules with perf targets are measured without the perf bundle the grade may have (those actions differ);
-the whole-repo verdict (other modules, `level-missing` findings and the like) is still the grade's.
+the whole-repo verdict (other modules, `module-not-in-policy` findings and the like) is still the grade's.
 
 ## Perf kills: `killed-perf` (T090, G30)
 Some mutants are not equivalent although no test can see them: in a hash map, `hash(key)` replaced by `return 0`
@@ -314,7 +312,7 @@ leaves the map correct and makes every operation O(n). The module's complexity i
   or its run timed out. A mutant that crashes, fails to link, or whose run is otherwise not ok stays `survived`: that is
   behaviour the tests missed, not a complexity change. The baseline is measured through the same link; if it is not
   ok or is itself outside the class, nothing is judged against it (`perf-baseline-bad`), and an unreadable counter gives
-  `perf-counter-unavailable`. Both only when there is a survivor to judge; error at L3 and above, info at L2.
+  `perf-counter-unavailable`. Both only when there is a survivor to judge; errors.
   `perf-evidence-missing` (always an error) means a survivor has no record: the rule and the verdicts disagree.
 - **Accounting.** `killed-perf` counts as killed: it is not a survivor, needs no approval, and a function whose mutants are
   killed by checks or by perf is not `no-assert-kill-function`. `crash-kill-ratio` counts only `killed-assert` and
@@ -334,31 +332,27 @@ leaves the map correct and makes every operation O(n). The module's complexity i
 | `survived` | every test passed |
 | `unrun` | a live mutant has no usable run (a `missing-run`, `bad-results` or `bad-skip` finding says why) |
 
-## Deferred modules at tier `merge` (T137)
-`rigor grade --tier merge` does not build or run the mutants of a module whose mutation can only report: level L2 without a
-`profile`, or a module with `profile` for which `profiles.required(profiles, level)` does not make `mutation_zero_survivors`
-a `gate` (docs/grade.md, "Grade tiers"). `rigor mutants` itself is unchanged: it judges the reports it is given, with the
-policy it is given, and the grade simply leaves a deferred module out of both. The gate lists the module as info
-`mutation-deferred` (module, level, reason). What a deferred module cannot raise at merge, and only the nightly grade
-(`--tier nightly`, the default) raises: `no-mutants` (an error at every level), `all-unviable`, `mutants-build-failed`, and for a profiled module at
-L3 or above whose profile only reports mutation the survivor, `unviable-ratio` and `unmutated-function` errors. The mutants that exist and how they are judged do not
-depend on the tier.
+## No deferred modules at tier `merge` (T137, #31)
+`rigor grade --tier merge` used to leave out the mutation of a module whose mutation could only report (a level whose
+survivors were info). There are no levels since #31, so every mutation can fail the grade and both tiers build and
+run the mutants of every mutated module; the tier changes nothing here. Deferring a module by its measured mutation
+cost is #33.
 
 ## `rigor mutants --results DIR --policy P.toml [--perf-results DIR] [--out F] [--approvals DIR --repo R --head H]`
 `DIR` holds one `report.json` copy (`*.json`) per `c_mutants` target; the policy is
-`[module."//pkg:name"]` with `level = "L2" | "L3" | "L4" | "L5"` for each (L3, L4 and L5 are equally strict;
-L1 is "not mutated" and never appears here; `rigor grade` writes this policy, see docs/grade.md). Findings (all errors unless noted):
+`[module."//pkg:name"]` for each, with no key but an optional `perf` table (a `level` key is exit 2: there are no rigor
+levels, #31; `rigor grade` writes this policy, see docs/grade.md). Findings (all errors):
 
 | Rule | When |
 |---|---|
-| `survived-mutant` | L3 module, survivor not covered by an `equivalent-mutant` approval whose scope is the mutant id. L2: info `survivor` |
-| `no-mutants` | a source with functions but no mutants (the generator went blind), or a module none of whose sources produced a mutant at all, even without functions (a gate that mutates nothing must not pass; a pure-data module is L1 by policy). `gen.py` itself exits non-zero, failing the build, when no location of the AST names the source file |
-| `unviable-ratio` | more than 25 % of the module's generated mutants are `unviable` (code shaped to make mutants fail to compile, B11). L3+: error; L2: info. Not reported when all are unviable (`all-unviable`) |
-| `macro-hidden-code` | a function body uses code a macro of the product wrote (see Macros). L3: error; L2: info. Not approvable |
-| `unmutated-function` | L3 (info in L2): a function with a body that no mutant can reach, because a macro makes it or it is defined in a header of the product (not one of the toolchain's `--system-root`s). Move the code into a source file; not approvable. `file` is the product-relative path (`annas/src/internal.h`), never the `buck-out/.../buck-headers/` copy the compiler read (T079). Only headers **of the product** are reported (T081): a header of another cell (`buck-out/v2/{gen,art}/<cell>/...` with a cell other than `root`: `gate//third_party/**`, the toolchain's), a Buck2 header tree whose product-relative path is under no package of the policy's modules (`psa/crypto_struct.h`), a path under `third_party/` or `external/`, and an absolute path under `/usr/` are skipped silently. The output tree is the action's real root as the grading host sees it (`mutants_gate.OUTPUT_ROOT`, `cscan.OutputRoot.relative_only`, #324): only a path relative to the working directory, as Buck2 hands the compiler its inputs, is in it; an absolute path never is, whatever `buck-out` segments it has. A path of a header tree is read after every `buck-headers` segment (`mutants_gate.header_paths`, #327: a product directory may be named `buck-headers` too); it is skipped only when no reading is under a package of the product, and `file` is the first reading that is. Every other path, absolute ones included, is still reported (fail closed). |
+| `survived-mutant` | a survivor not covered by an `equivalent-mutant` approval whose scope is the mutant id |
+| `no-mutants` | a source with functions but no mutants (the generator went blind), or a module none of whose sources produced a mutant at all, even without functions (a gate that mutates nothing must not pass). `gen.py` itself exits non-zero, failing the build, when no location of the AST names the source file |
+| `unviable-ratio` | more than 25 % of the module's generated mutants are `unviable` (code shaped to make mutants fail to compile, B11). Not reported when all are unviable (`all-unviable`) |
+| `macro-hidden-code` | a function body uses code a macro of the product wrote (see Macros). Not approvable |
+| `unmutated-function` | a function with a body that no mutant can reach, because a macro makes it or it is defined in a header of the product (not one of the toolchain's `--system-root`s). Move the code into a source file; not approvable. `file` is the product-relative path (`annas/src/internal.h`), never the `buck-out/.../buck-headers/` copy the compiler read (T079). Only headers **of the product** are reported (T081): a header of another cell (`buck-out/v2/{gen,art}/<cell>/...` with a cell other than `root`: `gate//third_party/**`, the toolchain's), a Buck2 header tree whose product-relative path is under no package of the policy's modules (`psa/crypto_struct.h`), a path under `third_party/` or `external/`, and an absolute path under `/usr/` are skipped silently. The output tree is the action's real root as the grading host sees it (`mutants_gate.OUTPUT_ROOT`, `cscan.OutputRoot.relative_only`, #324): only a path relative to the working directory, as Buck2 hands the compiler its inputs, is in it; an absolute path never is, whatever `buck-out` segments it has. A path of a header tree is read after every `buck-headers` segment (`mutants_gate.header_paths`, #327: a product directory may be named `buck-headers` too); it is skipped only when no reading is under a package of the product, and `file` is the first reading that is. Every other path, absolute ones included, is still reported (fail closed). |
 | `all-unviable` | every mutant of a module failed to compile |
-| `crash-only-function`, `no-assert-kill-function` | L3: a function with mutants none of which was killed by a failed check (only crashes, or only equivalent/unviable ones) |
-| `crash-kill-ratio` | T078 / B31 (R003 G6): a function with at least `MIN_KILLS` (4) killed mutants, at least one of them killed by a failed check, whose `killed-crash` share is **over** `CRASH_RATIO_NUM/CRASH_RATIO_DEN` (1/2, integer arithmetic): the tests mostly check "does not crash". Error at L3 and above, info at L2. A function with no check kill at all is `crash-only-function`, not reported twice. Fields: `module`, `function`, `file`, `asserts`, `crashes`, `ratio`, `threshold`, `min_kills`. Constants live in `gate/rigor_lib/mutants_gate.py`. Calibration on the annas-c audit grade (13 modules, 562 functions with a kill, 7668 kills, 205 crashes): 503 functions are under 0.1, the highest honest ratio with 4+ kills is 0.42, and 8 functions are over 1/2. Fix by asserting the result, not only calling the function |
+| `crash-only-function`, `no-assert-kill-function` | a function with mutants none of which was killed by a failed check (only crashes, or only equivalent/unviable ones) |
+| `crash-kill-ratio` | T078 / B31 (R003 G6): a function with at least `MIN_KILLS` (4) killed mutants, at least one of them killed by a failed check, whose `killed-crash` share is **over** `CRASH_RATIO_NUM/CRASH_RATIO_DEN` (1/2, integer arithmetic): the tests mostly check "does not crash". A function with no check kill at all is `crash-only-function`, not reported twice. Fields: `module`, `function`, `file`, `asserts`, `crashes`, `ratio`, `threshold`, `min_kills`. Constants live in `gate/rigor_lib/mutants_gate.py`. Calibration on the annas-c audit grade (13 modules, 562 functions with a kill, 7668 kills, 205 crashes): 503 functions are under 0.1, the highest honest ratio with 4+ kills is 0.42, and 8 functions are over 1/2. Fix by asserting the result, not only calling the function |
 | `baseline-red` | the unmutated tests are not all passing with at least one assertion each |
 | `harness-mismatch` | the unmutated recompile is not byte-identical to Buck2's own object |
 | `missing-o0` | a mutant equal at `-O2` to the baseline or an earlier mutant has no usable `-O0` compile in the report (the verdict is `unrun`) |

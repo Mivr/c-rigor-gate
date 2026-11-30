@@ -142,6 +142,10 @@ selftests = ["product_checks", "profiles", "grade", "canaries", "fuzz", "sim"]
 [[rule]]
 glob = "gate/rigor_lib/applicability.py"
 selftests = ["grade", "canaries", "fuzz", "sim", "mutate"]
+# #31: the obsolete `level` key, read by `symbols`, `applicability` and `rigor policy-check`.
+[[rule]]
+glob = "gate/rigor_lib/obsolete_level.py"
+selftests = ["product_checks", "profiles", "grade", "canaries"]
 # T132: the ledger library and the signer roles file; only `rigor ledger` and the optional approvals arguments use them.
 [[rule]]
 glob = "gate/rigor_lib/ledger.py"

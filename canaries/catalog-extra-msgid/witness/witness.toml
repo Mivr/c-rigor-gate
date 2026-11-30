@@ -1,0 +1,5 @@
+product = "canary"
+
+[module."//i18n:i18n"]
+origin = "canaries/catalog-extra-msgid"
+written_against = "0000000000000000000000000000000000000000"

@@ -1,0 +1,9 @@
+product = "canary"
+
+[module."//core:core"]
+origin = "canaries/ui-profile-dropped"
+written_against = "0000000000000000000000000000000000000000"
+
+[module."//core:uio"]
+origin = "canaries/ui-profile-dropped"
+written_against = "0000000000000000000000000000000000000000"

@@ -8,8 +8,8 @@ load("@gate//rules:structure.bzl", "c_structure")
         c_structure(name = n + "_s", module = ":" + n, srcs = [n + ".c"]),
     )
     for n in [
-        "clean", "selfrec", "macrorec", "stmtexprrec", "cleanuprec", "asmrec", "aliasrec", "len51", "params7",
-        "nest5", "fpcycle", "callbackcycle", "gotos", "stmtnest", "linehide", "packed", "longline", "macrofn",
+        "clean", "selfrec", "macrorec", "stmtexprrec", "cleanuprec", "asmrec", "aliasrec", "len21", "params5",
+        "nest4", "fpcycle", "callbackcycle", "gotos", "stmtnest", "linehide", "packed", "longline", "macrofn",
         "file501", "ports", "castcycle", "unprotocycle", "voidcastcycle", "ptrcast", "ptrcast_ok", "narrowcast", "narrowenum", "narrowok", "unionbad", "unionloose", "uniontag", "sidemulti", "sidecond", "sideok",
         "namebad", "namefuture", "namecoll", "nameok", "intbad", "intok", "charbad", "charok",
     ]

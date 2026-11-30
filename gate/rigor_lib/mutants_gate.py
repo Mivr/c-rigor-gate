@@ -1,25 +1,22 @@
-"""`rigor mutants`: zero surviving mutants in L3 modules, and proof the generator was not blind.
+"""`rigor mutants`: zero surviving mutants in every mutated module, and proof the generator was not blind.
 
 Input is a directory of `c_mutants` reports (one `*.json` per module, see mutants_report) and a
-gate-owned policy:
+gate-owned policy that lists the modules (`rigor grade` writes it):
 
     [module."//core:core_mutants"]     # label of the c_mutants target
-    level = "L3"                       # L3 and up: a survivor fails the gate; L2: survivors are reported
 
-Levels L1 (not mutated, so never in this policy) to L5 exist; L3, L4 and L5 are equally strict here.
+There are no rigor levels (#31): every module is held to the same rules, and every finding below is an error.
 
-Findings: survived-mutant (L3; covered by an `equivalent-mutant` approval whose scope is the mutant
+Findings: survived-mutant (covered by an `equivalent-mutant` approval whose scope is the mutant
 id), no-mutants (a source with functions but no mutants: the generator went blind), all-unviable,
-unmutated-function (L3: a function made by a macro or defined in a product header, which no mutant
-can reach; info in L2),
-unviable-ratio (more than a quarter of the generated mutants did not compile: L3 and up; info in L2),
-macro-hidden-code (L3: a function body uses a macro defined by the product, whose expansion no mutant
-can reach; info in L2),
-crash-only-function / no-assert-kill-function (L3 function whose mutants no check failure ever
-killed), crash-kill-ratio (L3 and up, info in L2: a function with at least MIN_KILLS killed mutants more
+unmutated-function (a function made by a macro or defined in a product header, which no mutant
+can reach), unviable-ratio (more than a quarter of the generated mutants did not compile),
+macro-hidden-code (a function body uses a macro defined by the product, whose expansion no mutant
+can reach), crash-only-function / no-assert-kill-function (a function whose mutants no check failure ever
+killed), crash-kill-ratio (a function with at least MIN_KILLS killed mutants more
 than CRASH_RATIO_NUM/CRASH_RATIO_DEN of which were killed by a crash and not by a failed check: the tests
 mostly check "does not crash"), baseline-red, harness-mismatch, missing-run, bad-results, bad-skip, module-not-in-policy,
-policy-module-without-report, no-reports. Survivors of L2 modules are info findings.
+policy-module-without-report, no-reports.
 
 Perf kills (T090): a module table of the policy may carry `[module."label".perf."//x:y_perf"] class = "O(n)"`; the
 reports then come with perf evidence (`--perf-results DIR`, mutants_perf) and a survivor that makes one of those
@@ -32,13 +29,11 @@ import tomllib
 from rigor_lib import approval_args, approvals, cscan, jsonio, mutants_perf, mutants_report, mutants_verdict
 from rigor_lib.errors import InternalError
 from rigor_lib.facts_data import LABEL
-from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
+from rigor_lib.findings import GateResult, finding
 from rigor_lib.perf_judge import CLASSES as PERF_CLASSES
 from rigor_lib.runner import gate_handler
 
 GATE_ID = "mutants"
-LEVELS = ("L2", "L3", "L4", "L5")
-STRICT_LEVELS = ("L3", "L4", "L5")
 # B11: a module whose mutants mostly fail to compile has been shaped to escape mutation testing.
 MAX_UNVIABLE_PERCENT = 25
 # T078 / B31 (R003 G6): `crash-kill-ratio`. Calibrated on the 13 annas-c module reports (562 functions with a
@@ -52,21 +47,18 @@ CRASH_RATIO_DEN = 2
 
 
 def load_policy(path):
-    """label -> level. Gate-owned, so any defect is exit 2."""
+    """The sorted module labels. Gate-owned, so any defect is exit 2."""
     try:
         document = tomllib.loads(jsonio.read_bytes(path).decode("utf-8"))
     except (ValueError, UnicodeDecodeError) as exc:
         raise InternalError("%s is not valid TOML: %s" % (path, exc)) from exc
     if set(document) != {"module"} or not isinstance(document["module"], dict):
         raise InternalError("policy: the only top-level table is [module.\"label\"]")
-    levels = {}
     for label, table in document["module"].items():
-        if not LABEL.fullmatch(label) or not isinstance(table, dict) or set(table) - {"perf"} != {"level"} \
-                or table["level"] not in LEVELS:
-            raise InternalError("policy: module %r needs exactly level = \"L2\" or \"L3\" (and optionally perf)" % label)
+        if not LABEL.fullmatch(label) or not isinstance(table, dict) or set(table) - {"perf"}:
+            raise InternalError("policy: module %r may only carry perf" % label)
         perf_classes(label, table)
-        levels[label] = table["level"]
-    return levels
+    return sorted(document["module"])
 
 
 def perf_classes(label, table):
@@ -115,13 +107,12 @@ def blindness_findings(report, verdicts):
     return found
 
 
-def unviable_findings(report, level, verdicts):
+def unviable_findings(report, verdicts):
     """More than 25 % of all generated mutants unviable (integer arithmetic, no rounding)."""
     unviable = sum(1 for v in verdicts if v.verdict == "unviable")
     if unviable * 100 <= MAX_UNVIABLE_PERCENT * len(verdicts) or unviable == len(verdicts):
         return []  # (all unviable has a finding of its own)
-    return [finding("unviable-ratio", module=report.label, unviable=unviable, total=len(verdicts),
-                    severity="error" if level in STRICT_LEVELS else SEVERITY_INFO)]
+    return [finding("unviable-ratio", module=report.label, unviable=unviable, total=len(verdicts))]
 
 
 HEADERS_DIR = "buck-headers"
@@ -188,9 +179,9 @@ def outside_product(file, packages):
     return file.startswith(OTHER_TREES)
 
 
-def skipped_findings(report, level, packages=None):
+def skipped_findings(report, packages=None):
     """A function the generator could not reach (made by a macro, or defined in a product header)
-    is code the tests are never judged on: not allowed in L3. A header outside the product is not
+    is code the tests are never judged on: not allowed. A header outside the product is not
     product code and is not reported."""
     packages = product_packages([report.label]) if packages is None else packages
     found = []
@@ -199,12 +190,11 @@ def skipped_findings(report, level, packages=None):
             if reason == "header" and outside_product(file, packages):
                 continue
             found.append(finding("unmutated-function", module=report.label, source=source.file,
-                                 function=name, file=product_path(file, packages), reason=reason,
-                                 severity="error" if level in STRICT_LEVELS else SEVERITY_INFO))
+                                 function=name, file=product_path(file, packages), reason=reason))
     return found
 
 
-def hidden_findings(report, level):
+def hidden_findings(report):
     """Code a macro of the product wrote inside a function the generator mutated (R002 F1): the
     mutants never touch it, so a backdoor there is invisible. Macros of the toolchain's headers
     (`NULL`, `bool`, `INT32_MAX`) are not reported by the generator. Not approvable."""
@@ -212,8 +202,7 @@ def hidden_findings(report, level):
     for source in report.sources:
         for function, macro, line, defined_in in source.hidden:
             found.append(finding("macro-hidden-code", module=report.label, file=source.file, line=line,
-                                 function=function, macro=macro, defined_in=defined_in,
-                                 severity="error" if level in STRICT_LEVELS else SEVERITY_INFO))
+                                 function=function, macro=macro, defined_in=defined_in))
     return found
 
 
@@ -234,7 +223,7 @@ def function_findings(report, verdicts):
     return found
 
 
-def crash_ratio_findings(report, level, verdicts):
+def crash_ratio_findings(report, verdicts):
     """B31: a function whose kills are mostly crashes, not failed checks. Counts follow `function_findings`
     (a duplicate counts with the verdict of its original). Only functions with a check kill are judged here."""
     by_id = {v.mutant.id: v.verdict for v in verdicts}
@@ -250,12 +239,11 @@ def crash_ratio_findings(report, level, verdicts):
         if asserts and kills >= MIN_KILLS and crashes * CRASH_RATIO_DEN > kills * CRASH_RATIO_NUM:
             found.append(finding("crash-kill-ratio", module=report.label, file=file, function=function,
                                  asserts=asserts, crashes=crashes, ratio="%.3f" % (crashes / kills),
-                                 threshold="%d/%d" % (CRASH_RATIO_NUM, CRASH_RATIO_DEN), min_kills=MIN_KILLS,
-                                 severity="error" if level in STRICT_LEVELS else SEVERITY_INFO))
+                                 threshold="%d/%d" % (CRASH_RATIO_NUM, CRASH_RATIO_DEN), min_kills=MIN_KILLS))
     return found
 
 
-def survivor_findings(report, level, verdicts, approval_set, used, approval_kind=approvals.KIND_EQUIVALENT_MUTANT):
+def survivor_findings(report, verdicts, approval_set, used, approval_kind=approvals.KIND_EQUIVALENT_MUTANT):
     """`approval_kind` is the kind that covers a survivor, or a tuple of kinds tried in order (`run`, `extra_kinds`)."""
     kinds = (approval_kind,) if isinstance(approval_kind, str) else tuple(approval_kind)
     found = []
@@ -263,9 +251,6 @@ def survivor_findings(report, level, verdicts, approval_set, used, approval_kind
         if verdict.verdict != "survived":
             continue
         fields = survivor_fields(report.label, verdict.mutant)
-        if level not in STRICT_LEVELS:
-            found.append(finding("survivor", severity=SEVERITY_INFO, **fields))
-            continue
         approval = next((a for a in (approval_set.covering(kind, verdict.mutant.id) for kind in kinds)
                          if a is not None), None)
         if approval is None:
@@ -291,24 +276,23 @@ def module_summary(report, verdicts, perf=None):
     return summary
 
 
-def module_findings(report, level, approval_set, used, approval_kind=approvals.KIND_EQUIVALENT_MUTANT, packages=None,
+def module_findings(report, approval_set, used, approval_kind=approvals.KIND_EQUIVALENT_MUTANT, packages=None,
                     perf=None):
     """(findings, summary) for one report. `perf` is `(classes, evidence)` of the module (T090) or None."""
-    found, baseline_ids = mutants_verdict.baseline_findings(report, level)
+    found, baseline_ids = mutants_verdict.baseline_findings(report)
     verdicts, problems = mutants_verdict.derive(report, baseline_ids)
     found.extend(problems)
     perf_summary = None
     if perf is not None:
-        verdicts, perf_found, perf_summary = mutants_perf.apply(report, level, verdicts, perf[1], perf[0])
+        verdicts, perf_found, perf_summary = mutants_perf.apply(report, verdicts, perf[1], perf[0])
         found.extend(perf_found)
     found.extend(blindness_findings(report, verdicts))
-    found.extend(unviable_findings(report, level, verdicts))
-    found.extend(skipped_findings(report, level, packages))
-    found.extend(hidden_findings(report, level))
-    found.extend(survivor_findings(report, level, verdicts, approval_set, used, approval_kind))
-    if level in STRICT_LEVELS:
-        found.extend(function_findings(report, verdicts))
-    found.extend(crash_ratio_findings(report, level, verdicts))
+    found.extend(unviable_findings(report, verdicts))
+    found.extend(skipped_findings(report, packages))
+    found.extend(hidden_findings(report))
+    found.extend(survivor_findings(report, verdicts, approval_set, used, approval_kind))
+    found.extend(function_findings(report, verdicts))
+    found.extend(crash_ratio_findings(report, verdicts))
     return found, module_summary(report, verdicts, perf_summary)
 
 
@@ -318,24 +302,23 @@ def run(args, approval_kind=approvals.KIND_EQUIVALENT_MUTANT, extra_kinds=None):
     module is covered by `approval_kind` alone."""
     extra_kinds = extra_kinds or {}
     reports = mutants_report.load_reports_dir(args.results)
-    levels = load_policy(args.policy)
+    listed = load_policy(args.policy)
     approval_set = approval_args.load_from_args(args)
     used = set()
     found = list(approval_set.problems)
     summaries = {}
-    packages = product_packages(levels)
+    packages = product_packages(listed)
     classes = load_perf_classes(args.policy)
     evidence = mutants_perf.load_dir(getattr(args, "perf_results", None))
     for label in sorted(reports):
-        if label not in levels:
+        if label not in listed:
             found.append(finding("module-not-in-policy", module=label))
             continue
         perf = (classes[label], evidence.get(label, {})) if label in classes else None
         kinds = (approval_kind,) + tuple(extra_kinds.get(label, ()))
-        module, summaries[label] = module_findings(reports[label], levels[label], approval_set, used, kinds,
-                                                   packages, perf)
+        module, summaries[label] = module_findings(reports[label], approval_set, used, kinds, packages, perf)
         found.extend(module)
-    for label in sorted(set(levels) - set(reports)):
+    for label in sorted(set(listed) - set(reports)):
         found.append(finding("policy-module-without-report", module=label))
     by_kind = {}
     for approval in approval_set.valid:
@@ -347,7 +330,7 @@ def run(args, approval_kind=approvals.KIND_EQUIVALENT_MUTANT, extra_kinds=None):
 
 def add_parser(subparsers):
     parser = subparsers.add_parser("mutants", allow_abbrev=False,
-                                   help="zero surviving mutants in L3 modules")
+                                   help="zero surviving mutants in every mutated module")
     parser.add_argument("--results", required=True)
     parser.add_argument("--policy", required=True)
     parser.add_argument("--perf-results")

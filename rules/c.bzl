@@ -292,7 +292,7 @@ def c_catalog(name, pots, po, langs, source_lang, symbol, runtime, deps = [], na
     header includes it, and `deps` of a library are not exported), e.g. the core and fmt of the business-apps i18n.
     `names`: {msgid: WORDS} overrides of the enum name, each only to resolve a real collision (po2c checks).
     `gate/rigor_lib/po2c.py` fails the build on a bad translation.
-    The sources are generated in buck-out and are not mutated: a catalog is an L1 module.
+    The sources are generated in buck-out and are not mutated: a catalog has no source of the product to mutate.
     """
     _catalog_files("c_catalog", "pots", pots, ".pot")
     _catalog_label("c_catalog", "runtime", runtime)
@@ -389,7 +389,7 @@ def c_enum(name, symbol, values, visibility = []):
     an enum (`(enum x)raw` is `unchecked-narrowing-cast`). `symbol`: a C identifier, the enum's tag and the decoder's
     prefix. `values`: a dict of enumerator name -> int from 0 to 2147483647, names and values each distinct. The C text is
     generated at build time by `gate/rigor_lib/enum2c.py`, which refuses every bad input (a build error); nothing generated
-    is checked in, the generated code has no cast, and it is not mutated: an enum decoder is an L1 module.
+    is checked in, the generated code has no cast, and it is not mutated: an enum decoder has no source of the product.
     """
     if type(symbol) != "string":
         fail("c_enum: `symbol` must be a string, got {}".format(type(symbol)))

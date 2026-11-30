@@ -1,14 +1,14 @@
 """`products/<p>/policy.toml` as `rigor grade` reads it: one gate-owned file, read whole by every consumer.
 
 The symbol and semantic-suppression gates read it with `facts_policy` (`allow`, `deny_exempt`, `allow_builtins`,
-`exports` and `level` per module; the symbols gate needs `level` to arm the `exports` check, T055, and ignores
-`impl`). The mutants gate reads only the module levels, `level = "L1".."L5"`, and the witness gates (T039) read
-`level` and `impl`, the implementation paths a witness replaces:
+`exports` per module). The mutants gate reads which modules the policy lists, and the witness gates (T039) read
+`impl`, the implementation paths a witness replaces:
 
     [module."//core:core"]
-    level = "L3"                 # L1: not mutated; L2: survivors are reported; L3..L5: zero survivors
-    impl = ["core/core.c"]       # globs; required for L2+ (finding `impl-missing`), see docs/witness.md
+    impl = ["core/core.c"]       # globs; required for every mutated module (finding `impl-missing`), docs/witness.md
     allow = ["memcpy"]
+
+There are no rigor levels (#31): no table says how strictly its module is graded (`obsolete_level`).
 
 Any defect in the file is exit 2, as for the other gate-owned files.
 """
@@ -18,8 +18,6 @@ import tomllib
 
 from rigor_lib import jsonio
 from rigor_lib.errors import InternalError
-
-LEVELS = ("L1", "L2", "L3", "L4", "L5")
 
 
 def policy_path(g):
@@ -47,15 +45,9 @@ def module_tables(document):
     return modules
 
 
-def load_levels(path):
-    """label -> level for every module table that has one."""
-    levels = {}
-    for label, table in module_tables(_load(path)).items():
-        if "level" in table:
-            if table["level"] not in LEVELS:
-                raise InternalError("policy: module %s: level must be one of %s" % (label, ", ".join(LEVELS)))
-            levels[label] = table["level"]
-    return levels
+def load_modules(path):
+    """The sorted labels of every module table of the policy."""
+    return sorted(module_tables(_load(path)))
 
 
 def load_allow_unions(path):

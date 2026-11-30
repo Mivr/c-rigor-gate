@@ -2,7 +2,7 @@
 
 The scanner (structure_scan.char_uses) records, per function, every use of a plain `char` (computed type, typedefs
 expanded) as an operand of arithmetic, a relational comparison or a shift, as an array index, or converted to a wider
-integer type. The finding is an error at every level; test and fuzz targets are not graded. A line written in a
+integer type. The finding is an error; test and fuzz targets are not graded. A line written in a
 header is charged to every graded module whose unit read that header.
 """
 

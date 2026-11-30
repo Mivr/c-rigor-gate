@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Self-test of `rigor policy-check` (T127): profile and level floors computed from the facts of a small product
+# Self-test of `rigor policy-check` (T127): profile floors computed from the facts of a small product
 # (selftest/profiles_product, copied to a scratch package). Red: a module that calls read(2) declared `pure`
-# (F-adapter), a (const uint8_t *, size_t) API declared `adapter` only (F-parser), an L2 module that an L3 module
-# depends on (level floor; a `data` edge to an L1 module is exempt). Green: the corrected policy, and the
+# (F-adapter), a (const uint8_t *, size_t) API declared `adapter` only (F-parser), a table that still carries the
+# obsolete `level` key (#31: there are no levels, so there is no level floor either). Green: the corrected policy, and the
 # `--emit-profiles` output pasted back. Every case runs twice and must give byte-identical results.
 # Needs bash, python3 (stdlib), tools/buck2.
 set -uo pipefail
@@ -33,10 +33,9 @@ cat > "$out/tool.py" <<'PY'
 import json, os, re, shutil, sys
 
 PKG = "//selftest/scratch_pf:"
-# module -> (profile, level) of the corrected policy
-GOOD = {"rd": ("adapter", "L2"), "calc": ("pure", "L2"), "hdr": ("parser", "L2"), "task": ("concurrent", "L2"),
-        "flag": ("concurrent", "L2"), "state": ("wiring", "L2"), "base": ("pure", "L3"), "top": ("pure", "L3"),
-        "shape": ("pure", "L1"), "user": ("pure", "L3")}
+# module -> profile of the corrected policy
+GOOD = {"rd": "adapter", "calc": "pure", "hdr": "parser", "task": "concurrent", "flag": "concurrent", "state": "wiring",
+        "base": "pure", "top": "pure", "shape": "pure", "user": "pure"}
 
 def collect(log, facts, st):
     os.makedirs(facts); os.makedirs(st)
@@ -46,18 +45,22 @@ def collect(log, facts, st):
             shutil.copy(m.group(3), os.path.join(st if m.group(2) == "s" else facts, m.group(1) + ".json"))
 
 def policy(dest, *changes):
-    """policy DEST [name=profile|-,level ...]: the corrected policy with changes; profile `-` drops the key"""
-    mods = dict(GOOD)
+    """policy DEST [name=profile|-[@obsolete] ...]: the corrected policy with changes; profile `-` drops the key, and
+    `@VALUE` writes the obsolete `level` key into the table (a number when VALUE is digits)"""
+    mods, stale = dict(GOOD), {}
     for c in changes:
         name, value = c.split("=")
-        prof, level = value.split(",")
-        mods[name] = (prof, level)
+        prof, _, old = value.partition("@")
+        mods[name] = prof
+        if old:
+            stale[name] = old
     text = ""
     for name in sorted(mods):
-        prof, level = mods[name]
-        text += '[module."%s%s"]\nlevel = "%s"\n' % (PKG, name, level)
-        if prof != "-":
-            text += 'profile = ["%s"]\n' % prof
+        text += '[module."%s%s"]\n' % (PKG, name)
+        if name in stale:
+            text += "level = %s\n" % (stale[name] if stale[name].isdigit() else '"%s"' % stale[name])
+        if mods[name] != "-":
+            text += 'profile = ["%s"]\n' % mods[name]
     open(dest, "w").write(text)
 
 def paste(emitted, base_policy, dest):
@@ -114,7 +117,7 @@ case_run() {
   expected=("$@")
   local i rc
   for i in 1 2; do
-    "${RIGOR[@]}" policy-check --policy "$pol" --facts "$out/facts" --structure "${ST:-$out/st}" --architecture "$out/architecture.toml" \
+    "${RIGOR[@]}" policy-check --policy "$pol" --facts "$out/facts" --structure "${ST:-$out/st}" \
       "${extra[@]}" --out "$out/$name.$i.json" > "$out/$name.$i.txt" 2> "$out/$name.$i.err"
     rc=$?
     [ "$rc" = "$want" ] || fail "$CUR: $name run $i exited $rc, wanted $want" "$out/$name.$i.txt"
@@ -131,23 +134,6 @@ run "$out/build.log" build "${args[@]}" --show-full-output || fail "$CUR: buck2 
 tool collect "$out/build.log" "$out/facts" "$out/st" || fail "$CUR: collect"
 ls "$out/facts" | wc -l | xargs echo "  fact files:"
 
-cat > "$out/architecture.toml" <<EOT
-[layers]
-order = ["low", "high"]
-[layer."low"]
-modules = ["$pkg:rd", "$pkg:calc", "$pkg:hdr", "$pkg:task", "$pkg:flag", "$pkg:state", "$pkg:base", "$pkg:shape"]
-[layer."high"]
-modules = ["$pkg:top", "$pkg:user"]
-[[edge]]
-from = "$pkg:top"
-to = "$pkg:base"
-kind = "pure"
-[[edge]]
-from = "$pkg:user"
-to = "$pkg:shape"
-kind = "data"
-EOT
-
 begin "green: the corrected policy passes; the floors are what the facts force"
 tool policy "$out/good.toml"
 case_run good 0 "$out/good.toml" --require-profiles --
@@ -157,28 +143,28 @@ done
 echo "  floors: rd adapter, hdr parser, task and flag concurrent, state wiring, calc and base pure"
 
 begin "red (F-adapter): a module that calls read(2) declared pure"
-tool policy "$out/rd_pure.toml" "rd=pure,L2"
+tool policy "$out/rd_pure.toml" "rd=pure"
 case_run rd_pure 1 "$out/rd_pure.toml" -- "profile-below-floor:rd:F-adapter:read"
 
 begin "red (F-parser): a (const uint8_t *, size_t) API declared adapter only"
-tool policy "$out/hdr_adapter.toml" "hdr=adapter,L2"
+tool policy "$out/hdr_adapter.toml" "hdr=adapter"
 case_run hdr_adapter 1 "$out/hdr_adapter.toml" -- "profile-below-floor:hdr:F-parser:hdr_parse"
 
 begin "red (F-concurrent, F-wiring): pthread calls, an atomic builtin and static state declared pure"
-tool policy "$out/others.toml" "task=pure,L2" "flag=pure,L2" "state=pure,L2"
+tool policy "$out/others.toml" "task=pure" "flag=pure" "state=pure"
 case_run others 1 "$out/others.toml" -- "profile-below-floor:task:F-concurrent:pthread_create" \
   "profile-below-floor:task:F-concurrent:pthread_join" "profile-below-floor:flag:F-concurrent:__atomic_load_n" \
   "profile-below-floor:state:F-wiring:g_count"
 
-begin "red (level floor): an L2 module that an L3 module depends on; the data edge to an L1 module is exempt"
-tool policy "$out/base_l2.toml" "base=pure,L2"
-case_run base_l2 1 "$out/base_l2.toml" -- "level-below-floor:base::$pkg:top"
+begin "red (#31): a table that still carries the obsolete level key, as a name or as a number"
+tool policy "$out/base_level.toml" "base=pure@L2" "shape=pure@1"
+case_run base_level 1 "$out/base_level.toml" -- "level-key-obsolete:base::" "level-key-obsolete:shape::"
 
-begin "red (fail closed): a module with units but no structure facts; a policy module with a level but no facts"
+begin "red (fail closed): a module with units but no structure facts; a policy module with no facts"
 mkdir -p "$out/st_short"
 for f in "$out"/st/*.json; do [ "$(basename "$f")" = calc.json ] || cp "$f" "$out/st_short/"; done
 ST="$out/st_short" case_run no_structure 1 "$out/good.toml" -- "structure-missing:calc::"
-tool policy "$out/ghost.toml" "ghost=pure,L2"
+tool policy "$out/ghost.toml" "ghost=pure"
 case_run no_facts 1 "$out/ghost.toml" -- "facts-missing:ghost::"
 if "${RIGOR[@]}" policy-check --policy "$out/good.toml" --facts "$out/facts" > "$out/nost.txt" 2>&1; then
   fail "$CUR: policy-check without --structure passed"
@@ -186,16 +172,16 @@ fi
 echo "  policy-check without --structure is refused"
 
 begin "red (profile-missing, profile-unknown): info without --require-profiles, an error with it; an unknown name is an error"
-tool policy "$out/missing.toml" "calc=-,L2"
+tool policy "$out/missing.toml" "calc=-"
 case_run missing 0 "$out/missing.toml" --
 case_run missing_req 1 "$out/missing.toml" --require-profiles -- "profile-missing:calc::"
-tool policy "$out/unknown.toml" "calc=bogus,L2"
+tool policy "$out/unknown.toml" "calc=bogus"
 case_run unknown 1 "$out/unknown.toml" -- "profile-unknown:calc::bogus"
 
 begin "--emit-profiles: the output of a policy with no profiles, pasted back, passes with --require-profiles"
-tool policy "$out/bare.toml" "rd=-,L2" "calc=-,L2" "hdr=-,L2" "task=-,L2" "flag=-,L2" "state=-,L2" "base=-,L3" "top=-,L3" "shape=-,L1" "user=-,L3"
+tool policy "$out/bare.toml" "rd=-" "calc=-" "hdr=-" "task=-" "flag=-" "state=-" "base=-" "top=-" "shape=-" "user=-"
 for i in 1 2; do
-  "${RIGOR[@]}" policy-check --policy "$out/bare.toml" --facts "$out/facts" --structure "$out/st" --architecture "$out/architecture.toml" \
+  "${RIGOR[@]}" policy-check --policy "$out/bare.toml" --facts "$out/facts" --structure "$out/st" \
     --emit-profiles > "$out/emit.$i.txt" 2> "$out/emit.$i.err" || fail "$CUR: emit exited $?" "$out/emit.$i.err"
 done
 cmp -s "$out/emit.1.txt" "$out/emit.2.txt" || fail "$CUR: emit output is not deterministic"

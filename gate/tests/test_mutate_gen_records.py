@@ -77,10 +77,10 @@ class RecordReturnTest(unittest.TestCase):
 
 
 class NoMutableTokenSeverityTest(unittest.TestCase):
-    """`no-mutable-token` is an error from L3 on (the level is passed in), info below and without a level."""
+    """`no-mutable-token` is an error for every module: there are no rigor levels (#31)."""
 
     @staticmethod
-    def findings(level):
+    def findings():
         sys.path.insert(0, str(HERE.parent))
         try:
             from rigor_lib import mutants_verdict
@@ -89,13 +89,10 @@ class NoMutableTokenSeverityTest(unittest.TestCase):
         source = types.SimpleNamespace(file="a.c", functions=("f",), skipped=(), definitions=1, unmutated=("f",),
                                        hidden=())
         report = types.SimpleNamespace(label="//m:x", sources=[source], mutants=[])
-        return [(f["rule"], f["severity"]) for f in mutants_verdict.accounting_findings(report, level)]
+        return [(f["rule"], f["severity"]) for f in mutants_verdict.accounting_findings(report)]
 
-    def test_severity_follows_the_level(self):
-        self.assertEqual(self.findings("L3"), [("no-mutable-token", "error")])
-        self.assertEqual(self.findings("L5"), [("no-mutable-token", "error")])
-        self.assertEqual(self.findings("L2"), [("no-mutable-token", "info")])
-        self.assertEqual(self.findings(None), [("no-mutable-token", "info")])
+    def test_it_is_an_error(self):
+        self.assertEqual(self.findings(), [("no-mutable-token", "error")])
 
 
 if __name__ == "__main__":
