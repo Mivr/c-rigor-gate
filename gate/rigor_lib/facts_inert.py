@@ -17,9 +17,11 @@ for `#ifdef`, but it expands to its own name) and ends by restoring it. Product 
 guards, `#if`s and `#error`s behave as in the compile. A product macro whose body is only numbers, strings and
 punctuators (`_POSIX_C_SOURCE 200809L`, a config file name) produces no name, and a header's `#if` reads its value:
 it stays as it is. The product macros are the ones `cscan` reads from the first run (`Collector.macros`), never a
-second reader. Warnings are off in this run only (`-w`): the compile itself already passed every sealed warning, and
-a copied header is no longer a system header. A run the compiler refuses fails the action. A unit with no product
-macro that could rename anything, or no toolchain or vendored header, has an empty second run.
+second reader. The run keeps every flag of the compile, the sealed warnings and `-Werror` too: a copy is found through
+the same include directory as its original, so a toolchain header stays a system header. A run the compiler refuses
+fails the action, and so does a run whose first line marker names another file than the first run's (the compile
+command of another unit). A unit with no product macro that could rename anything, or no toolchain or vendored
+header, has an empty second run.
 """
 
 import argparse
@@ -83,11 +85,27 @@ def overlay(paths, names, scratch):
 
 def preprocess(command, paths, names, out):
     with tempfile.TemporaryDirectory(prefix="inert-") as scratch:
-        argv = command + ["-E", "-w", "-ivfsoverlay", overlay(paths, names, scratch), "-o", out]
+        argv = command + ["-E", "-ivfsoverlay", overlay(paths, names, scratch), "-o", out]
         done = subprocess.run(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
     if done.returncode != 0:
         raise SystemExit("facts_inert: the second preprocessor run of %s failed (exit %d):\n%s"
                          % (out, done.returncode, "\n".join(done.stderr.splitlines()[-20:])))
+
+
+def unit_file(cscan, path):
+    """The file a run preprocessed: the name its first line marker gives."""
+    with open(path, "rb") as handle:
+        for raw in handle:
+            found = cscan._MARKER.match(raw.decode("utf-8", "replace").rstrip("\n"))
+            if found:
+                return found.group(2)
+    return None
+
+
+def same_unit(cscan, first, second):
+    if unit_file(cscan, first) != unit_file(cscan, second):
+        raise SystemExit("facts_inert: the second run preprocessed %s, the first run %s: the compile command is not this "
+                         "unit's" % (unit_file(cscan, second), unit_file(cscan, first)))
 
 
 def run(args, command):
@@ -102,6 +120,7 @@ def run(args, command):
     paths = sorted({path for _, path in collector.entered})
     if names and paths:
         preprocess(command, paths, names, args.out)
+        same_unit(cscan, args.preprocessed, args.out)
     else:
         with open(args.out, "w", encoding="utf-8"):
             pass
