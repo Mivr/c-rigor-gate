@@ -164,6 +164,11 @@ selftests = ["require"]
 glob = "gate/rigor_lib/cscan.py"
 selftests = ["grade", "product_checks", "structure", "mutate", "canaries", "require", "third_party", "sim", "fuzz",
              "profiles", "android"]
+# #340: the second preprocessor run of every unit, a step of every `_facts` target, like the scanner.
+[[rule]]
+glob = "gate/rigor_lib/facts_inert.py"
+selftests = ["grade", "product_checks", "structure", "mutate", "canaries", "require", "third_party", "sim", "fuzz",
+             "profiles", "android"]
 # Everything else in the library is shared plumbing (clone, contract, approvals, verdicts, scans, runner, ...).
 [[rule]]
 glob = "gate/rigor_lib/**"
