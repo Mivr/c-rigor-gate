@@ -2,11 +2,10 @@
 (or None when its input does not exist, which the verdict reports as NOT_RUN)."""
 
 import os
-from argparse import Namespace
 
-from rigor_lib import approvals, approvals_resolve, contract, gitfacts, gitfacts_data, grade_context, grade_decoupling
-from rigor_lib import grade_tree, jsonio, paths
-from rigor_lib import grade_policy, product_layout, stub_judge, suppressions, tests_gate, witness_bundle
+from rigor_lib import approvals_resolve, contract, contract_judge, gitfacts, gitfacts_data, grade_context, grade_decoupling
+from rigor_lib import grade_judge, grade_tree, jsonio, paths
+from rigor_lib import grade_policy, product_layout, suppressions_judge, tests_judge, tests_stub_judge, witness_bundle
 from rigor_lib import witness_scope
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
@@ -14,7 +13,7 @@ from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 _PLAIN_FILE_MODES = ("100644", "100755")
 EXPECTED_NAME = "expected-tests.json"
 PREVIOUS_NAME = "expected-tests.previous.json"
-NOT_APPLICABLE = "not-applicable"
+NOT_APPLICABLE = tests_stub_judge.NOT_APPLICABLE
 
 
 def clone_gate(g):
@@ -46,7 +45,7 @@ def git_facts(g):
 
 
 def contract_gate(g):
-    result = contract.judge(contract.load_contract(g.args.task), git_facts(g))
+    result = grade_judge.run(g, contract_judge, {"task": g.args.task, "gitfacts": g.gitfacts})
     check_witness_inputs(g)
     return result
 
@@ -81,8 +80,8 @@ def _graded_entries(g, facts=None):
 
 
 def suppressions_gate(g):
-    facts = git_facts(g)
-    return suppressions.judge(facts, approvals.load_resolved(g.approvals_resolved), _graded_entries(g, facts))
+    return grade_judge.run(g, suppressions_judge, {"gitfacts": g.gitfacts, "approvals": g.approvals_resolved,
+                                                   "product": g.args.product})
 
 
 def _product_entry_findings(g, tree, entry, manifest):
@@ -165,7 +164,7 @@ def _expected_input(g):
 
 
 def tests_gate_for(mode):
-    """The `tests` gate over one mode's results, registered as `tests-<mode>`.
+    """The `tests` gate over one mode's results, registered as `tests-<mode>` (tests_judge).
 
     In role test-author the head is the stub commit, whose tests fail by design (old ones too, when a
     function they use was stubbed): presence, duplicates and parse problems of every expected id are
@@ -177,31 +176,16 @@ def tests_gate_for(mode):
             return None  # the build did not produce clean results for this mode
         expected = _expected_input(g)
         previous = _product_input(g, PREVIOUS_NAME)
-        result = tests_gate.run(Namespace(
-            results=directory, expected=expected,
-            previous=previous if os.path.isfile(previous) else None,
-            resolved_approvals=g.approvals_resolved,
-            presence_only=role(g) == contract.ROLE_TEST_AUTHOR))
-        return GateResult("tests-" + mode, result.findings, result.metadata)
+        return grade_judge.run(g, tests_judge, {
+            "task": g.args.task, "results": directory, "expected": expected,
+            "previous": previous if os.path.isfile(previous) else None, "approvals": g.approvals_resolved},
+            gate="tests-" + mode)
     return gate
 
 
 def tests_stub_gate(g):
     """`tests-stub` (P002 Q2): in role test-author every new expected id fails on the stubs, in release
-    and in san (`stub_judge`). It reads the head's results of both modes and builds nothing.
-
-    Any other role: PASS with info `not-applicable`, whatever the build did (that role's head is not a
-    stub commit). Role test-author: NOT_RUN unless both modes built clean."""
-    current = role(g)
-    if current != contract.ROLE_TEST_AUTHOR:
-        return GateResult(stub_judge.GATE_ID, [finding(NOT_APPLICABLE, severity=SEVERITY_INFO, role=current)],
-                          {"role": current})
-    if any(g.built.get(mode) is None for mode in stub_judge.MODES):
-        return None  # no clean results of both modes: nothing to judge
-    previous = _product_input(g, PREVIOUS_NAME)
-    if not os.path.isfile(previous):
-        raise InternalError("role test-author needs %s next to product.toml" % PREVIOUS_NAME)
-    parsed = {mode: stub_judge.parse_directory(g.built[mode]) for mode in stub_judge.MODES}
-    result = stub_judge.judge(tests_gate.load_id_list(_expected_input(g)), tests_gate.load_id_list(previous),
-                              parsed)
-    return GateResult(stub_judge.GATE_ID, result.findings, dict(result.metadata, role=current))
+    and in san (tests_stub_judge). It reads the head's results of both modes and builds nothing."""
+    return grade_judge.run(g, tests_stub_judge, {
+        "task": g.args.task, "release": g.built.get("release"), "san": g.built.get("san"),
+        "expected": _product_input(g, EXPECTED_NAME), "previous": _product_input(g, PREVIOUS_NAME)})

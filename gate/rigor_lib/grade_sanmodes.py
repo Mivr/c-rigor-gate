@@ -20,17 +20,15 @@ ids each target holds).
 
 import os
 import re
-from argparse import Namespace
 
-from rigor_lib import cells, contract, grade_build, grade_steps, jsonio, results_parse, tests_gate
+from rigor_lib import cells, grade_build, grade_judge, grade_steps, jsonio, sanitizer_tests_judge
 from rigor_lib.errors import InternalError
-from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 
 SANITIZER_MODES = ("msan", "tsan")
 FACTS_RULE = "c_facts"
 # The runtime's own words when it cannot re-exec itself (the `startup_diag` of selftest/sanmodes.sh).
 STARTUP = re.compile(r"personality\(.*\) *!= *\(?\(?-1|memory layout is incompatible")
-PREREQUISITE = "the RE worker must allow personality(ADDR_NO_RANDOMIZE) (docs/toolchain.md, The farm prerequisite)"
+PREREQUISITE = sanitizer_tests_judge.PREREQUISITE
 _ROOT = cells.DISPLAY + "//"
 
 
@@ -100,20 +98,8 @@ def msan_blockers(tree):
     return blockers
 
 
-def _release_ids(release_dir, labels):
-    """{label: the test ids of its release results file}: the build gate named the files by the label's index."""
-    ids = {}
-    for index, label in enumerate(labels):
-        name = grade_build.result_file_name(index, label)
-        path = os.path.join(release_dir, name)
-        if not os.path.isfile(path):
-            raise InternalError("no release results for %s: %s" % (label, path))
-        ids[label] = {record.test_id for record in results_parse.parse_file(name, jsonio.read_bytes(path)).records}
-    return ids
-
-
 def _build(g, mode, labels):
-    """(findings, metadata, results directory) of one Buck2 build of `labels` in `mode`."""
+    """(the mode's build entry for sanitizer_tests_judge, the driver's metadata) of one Buck2 build of `labels`."""
     report = os.path.join(g.work, "build-report-%s.json" % mode)
     if os.path.lexists(report):
         os.unlink(report)
@@ -121,68 +107,29 @@ def _build(g, mode, labels):
     code, _, err = grade_build.run_buck(g.tree, ["build", "--target-platforms", "toolchains//:linux_" + mode,
                                                  "--keep-going", "--build-report", report] + flags + labels)
     executed, cached = grade_build.action_counts(g.tree)
-    metadata = {"executed_actions": executed, "cached_actions": cached, "exit_code": code, "targets": labels}
+    driver = {"executed_actions": executed, "cached_actions": cached}
     if code != 0 and STARTUP.search(err):
-        return [finding("sanitizer-startup", mode=mode, prerequisite=PREREQUISITE)], metadata, None
+        return {"exit_code": code, "startup": True, "outcomes": []}, driver
     directory = os.path.join(g.test_results, mode)
-    found = grade_build.collect_mode(g.tree, mode, labels, report, directory)
-    if code != 0 and not found:
-        found.append(finding("build-failed", mode=mode, target="*"))
-    return found, metadata, directory
+    return {"exit_code": code, "startup": False,
+            "outcomes": grade_build.collect_outcomes(g.tree, labels, report, directory)}, driver
 
 
-def _write_expected(g, mode, ids):
-    directory = os.path.join(g.work, "tmp")
-    os.makedirs(directory, exist_ok=True)
-    path = os.path.join(directory, "expected-%s.json" % mode)
-    with open(path, "wb") as handle:
-        handle.write(jsonio.canonical_dumps({"ids": sorted(ids)}))
-    return path
-
-
-def _scope(mode, labels, attributes, blockers):
-    """(labels the mode has a results target for, the info findings for the ones it has not)."""
-    if mode == "tsan":
-        return [label for label in labels if attributes[label][1]], []
-    chosen, infos = [], []
-    for label in labels:
-        library = blockers.get(attributes[label][0])
-        if library is None:
-            chosen.append(label)
-        else:
-            infos.append(finding("msan-not-applicable", severity=SEVERITY_INFO, target=attributes[label][0],
-                                 library=library))
-    return chosen, infos
-
-
-def _expected_for(mode, expected, ids, labels, chosen):
-    """The ids this mode must show: msan everything but the ids of the targets it lacks, tsan the ids of its targets."""
-    if mode == "tsan":
-        return expected & set().union(*(ids[label] for label in chosen)) if chosen else set()
-    return expected - set().union(*(ids[label] for label in labels if label not in chosen))
-
-
-def _judge(g, mode, release_dir):
+def _plan(g, mode, release_dir):
+    """The planner of `tests-<mode>`: what Buck2 says of the results targets, and the build of the mode's subset."""
     attributes = results_attributes(g.tree)
-    labels = sorted(attributes)
-    ids = _release_ids(release_dir, labels)
-    chosen, infos = _scope(mode, labels, attributes, msan_blockers(g.tree) if mode == "msan" else {})
+    blockers = msan_blockers(g.tree) if mode == "msan" else {}
+    chosen, _ = sanitizer_tests_judge.scope(mode, sorted(attributes), attributes, blockers)
+    plan = {"attributes": attributes, "blockers": blockers, "build": None}
+    driver = None
+    if chosen:
+        grade_steps._expected_input(g)   # a missing list is exit 2 before the build, as it always was
+        plan["build"], driver = _build(g, mode, chosen)
     gate_id = "tests-" + mode
-    metadata = {"mode": mode, "targets": chosen}
-    if not chosen:
-        rule = "no-threaded-tests" if mode == "tsan" else "no-msan-targets"
-        return GateResult(gate_id, infos + [finding(rule, severity=SEVERITY_INFO)], metadata)
-    wanted = _expected_for(mode, tests_gate.load_id_list(grade_steps._expected_input(g)), ids, labels, chosen)
-    found, built, directory = _build(g, mode, chosen)
-    metadata.update(built)
-    if found:
-        return GateResult(gate_id, infos + found, metadata)
-    result = tests_gate.run(Namespace(
-        results=directory, expected=_write_expected(g, mode, wanted), previous=None,
-        resolved_approvals=g.approvals_resolved,
-        presence_only=grade_steps.role(g) == contract.ROLE_TEST_AUTHOR))
-    metadata.update(result.metadata)
-    return GateResult(gate_id, infos + result.findings, metadata)
+    return grade_judge.run(g, sanitizer_tests_judge, {
+        "task": g.args.task, "plan": grade_judge.write_plan(g, gate_id, "plan", plan), "release": release_dir,
+        "results": os.path.join(g.test_results, mode), "expected": grade_steps._product_input(g, grade_steps.EXPECTED_NAME),
+        "approvals": g.approvals_resolved}, driver, gate=gate_id)
 
 
 def sanitizer_tests_gate(mode):
@@ -194,5 +141,5 @@ def sanitizer_tests_gate(mode):
         release, san = g.built.get("release"), g.built.get("san")
         if release is None or san is None:
             return None  # the build did not produce clean results (tests-san's condition; release names the ids)
-        return _judge(g, mode, release)
+        return _plan(g, mode, release)
     return gate

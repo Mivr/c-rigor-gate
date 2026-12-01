@@ -5,9 +5,10 @@ import os
 import subprocess
 import sys
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import grade_checks, grade_context, grade_pipeline, grade_tree, product_layout, verdict
+from rigor_lib import buckfiles_judge, grade_checks, grade_context, grade_pipeline, grade_tree, product_layout, verdict
 from rigor_lib.errors import InternalError
 from tests import legacy_gitreads
 from tests.helpers import GATE_DIR, Repo, TempDirTestCase, base_env
@@ -228,12 +229,13 @@ class ProductChecksStep(TempDirTestCase):
             (tree / path).parent.mkdir(parents=True, exist_ok=True)
             (tree / path).write_text(data, encoding="utf-8")
         return grade_context.Grading(
-            args=None, product=None, gate_sha="", work=str(self.tmp), src="", tree=str(tree),
+            args=SimpleNamespace(product=str(self.tmp / "product.toml")), product=None, gate_sha="", work=str(self.tmp),
+            src="", tree=str(tree),
             results="", test_results="", status={"assemble": assemble_status},
             product_paths=sorted(files))
 
     def layout_ok(self):
-        return mock.patch.object(grade_checks, "layout_findings", return_value=[])
+        return mock.patch.object(buckfiles_judge, "layout_findings", return_value=[])
 
     def test_layout_findings_read_the_product_head(self):
         repo = Repo(self.sub("src"))
@@ -245,12 +247,13 @@ class ProductChecksStep(TempDirTestCase):
         repo.git("add", "-A")
         repo.add_gitlink("vendor", "1" * 40)
         head = repo.commit(add_all=False)
-        config = product_layout.load_product(str(write_product(self.tmp, 'name = "p"\n[layout]\ninclude = ["core/**", "gone/**"]\n')))
+        product = str(write_product(self.tmp, 'name = "p"\n[layout]\ninclude = ["core/**", "gone/**"]\n'))
         g = self.grading("PASS", {"core/BUCK": (repo.root / "core/BUCK").read_text(), "core/a.c": ""})
-        g.src, g.head, g.product = str(repo.root), head, config
+        g.src, g.head = str(repo.root), head
         g.work = str(self.tmp / "work")
         legacy_gitreads.gitfacts_data.write(g.gitfacts, legacy_gitreads.gitfacts.read(g.src, head, head))
-        found = sorted((f["rule"], f["path"]) for f in grade_checks.layout_findings(g))
+        found = sorted((f["rule"], f["path"]) for f in buckfiles_judge.layout_findings(product, g.gitfacts, g.tree,
+                                                                                        g.product_paths))
         self.assertEqual([(e.path.decode(), e.mode) for e in legacy_gitreads.gitfacts_data.load(g.gitfacts).tree],
                          legacy_gitreads.layout_entries(g.src, head))
         self.assertEqual(found, [("stale-include", "gone/**"), ("ungraded-path", "app/BUCK"),

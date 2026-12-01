@@ -13,7 +13,7 @@ import importlib.util
 import os
 from types import SimpleNamespace
 
-from rigor_lib import approval_args, approvals, contract, decoupling_iface, gitfacts_data, grade_decoupling
+from rigor_lib import approval_args, approvals, contract, decoupling_iface, decoupling_judge, gitfacts_data, grade_decoupling
 from rigor_lib import grade_steps, grade_witness, paths, product_layout
 from rigor_lib.errors import InternalError
 from tests import legacy_gitreads
@@ -44,7 +44,8 @@ def grading(runner, canary_id, work, repo, base, head):
     args = SimpleNamespace(product_repo=repo, base=base, head=head, approvals=runner.approvals_dir(canary_id),
                            allowed_signers=approval_args.DEFAULT_ALLOWED_SIGNERS, human_signers=None,
                            product=os.path.join(source, "product.toml"))
-    return SimpleNamespace(args=args, src=os.path.join(work, "src"), product=product_layout.load_product(args.product),
+    return SimpleNamespace(args=args, work=work, src=os.path.join(work, "src"),
+                           product=product_layout.load_product(args.product),
                            gitfacts=os.path.join(work, "gitfacts"),
                            approvals_resolved=os.path.join(work, approvals.RESOLVED_FILE))
 
@@ -67,7 +68,7 @@ def _frozen(g, facts):
         return None, facts.frozen
     old = legacy_gitreads.commit_model(g.src, facts.merge_base, g.product)
     head = legacy_gitreads.commit_model(g.src, g.head, g.product)
-    new = grade_decoupling.base_model(facts)
+    new = decoupling_judge.base_model(facts)
 
     def view(model):
         headers = {label: {path: model.text(path) for path in decoupling_iface.frozen_headers(model, label)}

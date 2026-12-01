@@ -2,7 +2,7 @@
 
 import argparse
 
-from rigor_lib import facts_data, facts_modes, facts_policy, facts_semantic, facts_symbols, facts_third_party
+from rigor_lib import facts_data, facts_policy, facts_semantic, facts_symbols, facts_third_party, modes_compare
 from rigor_lib.errors import InternalError
 from rigor_lib.runner import gate_handler
 
@@ -19,10 +19,10 @@ class _GateChoice(argparse.Action):
 
 def run(args):
     if args.modes:
-        args.gate_id = facts_modes.GATE_ID    # an internal error replaces the right result file
+        args.gate_id = modes_compare.GATE_ID    # an internal error replaces the right result file
         if args.gate or args.facts or args.policy:
             raise InternalError("--modes takes no --gate, --facts or --policy")
-        return facts_modes.run(args)
+        return modes_compare.run(args)
     if not (args.gate and args.facts and args.policy):
         raise InternalError("rigor facts needs --gate, --facts and --policy (or --modes)")
     facts = facts_data.load_facts_dir(args.facts)

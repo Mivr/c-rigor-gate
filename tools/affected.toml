@@ -388,6 +388,10 @@ selftests = ["canaries", "tripwires"]
 [[rule]]
 glob = "tools/job*"
 selftests = []
+# #359: records the golden judge cases of gate/tests/fixtures/judges from a kept grade; no grade runs it.
+[[rule]]
+glob = "tools/judge_cases.py"
+selftests = []
 [[rule]]
 glob = "selftest/sanmodes.sh"
 selftests = ["sanmodes"]

@@ -7,7 +7,8 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import grade_pipeline, grade_structure, structure
+from rigor_lib import grade_pipeline, grade_structure, modes_judge, structure, structure_judge
+from rigor_lib.findings import GateResult
 from rigor_lib.errors import InternalError
 from tests.helpers import TempDirTestCase
 
@@ -74,17 +75,17 @@ class Policy(unittest.TestCase):
         return grade_structure.parse_modules(facts, {})[0]
 
     def test_every_built_module_is_listed_without_a_level(self):
-        text = grade_structure.policy_text(self.modules())
+        text = structure_judge.policy_text([m.label for m in self.modules()])
         document = tomllib.loads(text)["module"]
         self.assertEqual(document, {"//p:a": {}, "//p:f": {}, "//p:n": {}, "//p:t": {}})
         self.assertEqual(structure.GATE_ID, grade_structure.structure.GATE_ID)
 
     def test_allow_unions_is_carried_over_for_the_modules_that_built(self):
-        text = grade_structure.policy_text(self.modules(), ["//p:a", "//p:gone"])
+        text = structure_judge.policy_text([m.label for m in self.modules()], ["//p:a", "//p:gone"])
         document = tomllib.loads(text)
         self.assertEqual(document["global"], {"allow_unions": ["//p:a"]})
         self.assertIn("//p:a", document["module"])
-        self.assertNotIn("global", tomllib.loads(grade_structure.policy_text(self.modules())))
+        self.assertNotIn("global", tomllib.loads(structure_judge.policy_text([m.label for m in self.modules()])))
 
 
 class Targets(TempDirTestCase):
@@ -148,7 +149,7 @@ class Gating(unittest.TestCase):
                          ["structure", "mode-divergence", "applicability"])
 
     def test_san_twins(self):
-        self.assertEqual(grade_structure.san_twin("root//p:a_facts"), "root//p:a_facts_san")
+        self.assertEqual(modes_judge.twin("root//p:a_facts", "san"), "root//p:a_facts_san")
 
 
 class ModesFindings(TempDirTestCase):
@@ -161,7 +162,7 @@ class ModesFindings(TempDirTestCase):
         with mock.patch.object(grade_structure, "query_labels", lambda tree, expr: labels[expr.split("(")[1].split(",")[0]]), \
                 mock.patch.object(grade_structure.grade_sanmodes, "msan_blockers", lambda tree: {}), \
                 mock.patch.object(grade_structure, "_build_mode", lambda *a: ([], {"executed_actions": 0, "cached_actions": 0})), \
-                mock.patch.object(grade_structure.facts_modes, "run") as compare:
+                mock.patch.object(grade_structure.modes_compare, "run_dirs") as compare:
             result = grade_structure._modes(grading)
         compare.assert_not_called()
         rules = sorted((f["rule"], f["target"], f.get("mode")) for f in result.findings)
@@ -170,33 +171,38 @@ class ModesFindings(TempDirTestCase):
         self.assertEqual(result.status, "FAIL")
 
 
+def twins_of(release, mode, existing, blockers):
+    """The judge's twins of `mode`, with the labels the planner finds blocked by `blockers` ({module: library})."""
+    return modes_judge.twins_of(release, mode, existing, grade_structure.msan_blocked(release, blockers))
+
+
 class MsanBlockedTwins(unittest.TestCase):
-    """`_twins_of` skips a module `msan_blockers` names, by the label form buck2 prints (`root//pkg:name_facts`)."""
+    """`twins_of` skips a module `msan_blockers` names, by the label form buck2 prints (`root//pkg:name_facts`)."""
     RELEASE = ["root//p:a_facts", "root//x:t_facts"]
     BLOCKERS = {"//p:a": None, "//x:t": "X11"}
 
     def test_a_blocked_module_is_skipped_and_the_rest_keep_their_twin(self):
-        twins, found = grade_structure._twins_of(self.RELEASE, "msan", ["root//p:a_facts_msan"], self.BLOCKERS)
+        twins, found = twins_of(self.RELEASE, "msan", ["root//p:a_facts_msan"], self.BLOCKERS)
         self.assertEqual((twins, found), (["root//p:a_facts_msan"], []))
 
     def test_a_blocked_module_is_not_skipped_in_another_mode(self):
         for mode in ("san", "tsan"):
-            twins, found = grade_structure._twins_of(self.RELEASE, mode, ["root//p:a_facts_" + mode], self.BLOCKERS)
+            twins, found = twins_of(self.RELEASE, mode, ["root//p:a_facts_" + mode], self.BLOCKERS)
             self.assertEqual(twins, ["root//p:a_facts_" + mode])
             self.assertEqual([(f["rule"], f["target"]) for f in found], [("missing-%s-twin" % mode, "root//x:t_facts")])
 
     def test_an_unblocked_module_without_a_twin_still_fails(self):
-        twins, found = grade_structure._twins_of(self.RELEASE, "msan", [], self.BLOCKERS)
+        twins, found = twins_of(self.RELEASE, "msan", [], self.BLOCKERS)
         self.assertEqual(twins, [])
         self.assertEqual([(f["rule"], f["target"]) for f in found], [("missing-msan-twin", "root//p:a_facts")])
 
     def test_a_module_the_blockers_do_not_name_still_needs_its_twin(self):
-        _, found = grade_structure._twins_of(self.RELEASE, "msan", ["root//p:a_facts_msan"], {"//p:a": None})
+        _, found = twins_of(self.RELEASE, "msan", ["root//p:a_facts_msan"], {"//p:a": None})
         self.assertEqual([f["target"] for f in found], ["root//x:t_facts"])
 
     def test_a_label_not_ending_in_facts_is_internal_error(self):
         with self.assertRaises(grade_structure.InternalError):
-            grade_structure._twins_of(["root//p:a"], "msan", [], {})
+            twins_of(["root//p:a"], "msan", [], {})
 
 
 class MsanBlockedModes(TempDirTestCase):
@@ -214,9 +220,11 @@ class MsanBlockedModes(TempDirTestCase):
         with mock.patch.object(grade_structure, "query_labels", lambda tree, expr: labels[expr.split("(")[1].split(",")[0]]), \
                 mock.patch.object(grade_structure.grade_sanmodes, "msan_blockers", lambda tree: {"//p:a": None, "//x:t": "X11"}), \
                 mock.patch.object(grade_structure, "_build_mode", lambda g, platform, wanted, tag, directory: build(g, platform, wanted, tag, directory)), \
-                mock.patch.object(grade_structure, "_compared", lambda *a: "compared"):
+                mock.patch.object(grade_structure, "_release_subset", lambda *a: str(self.tmp / "subset")), \
+                mock.patch.object(grade_structure.modes_compare, "run_dirs",
+                                  lambda *a: GateResult("mode-divergence", [], {"targets": 2, "units": 3})):
             result = grade_structure._modes(grading)
-        self.assertEqual(result, "compared")
+        self.assertEqual((result.status, result.metadata["msan_units"]), ("PASS", 3))
         self.assertEqual(dict(built)["modes-msan"], ["root//p:a_facts_msan"])
 
 

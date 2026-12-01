@@ -154,6 +154,14 @@ and the merge-base files of its frozen interfaces. Exit 0, or 2 on any git error
 Verifies the approvals for head H once and writes `approvals.resolved.json` (`valid`, the `forged-approval`
 `problems`, `error`). Exit 0; exit 2 when verifying raised an internal error, which the written document then holds.
 
+### `judge GATE --inputs MANIFEST --out RESULT [--root DIR] [--output NAME=PATH]`
+One gate's judge over a manifest of its input files (#359, [judges.md](judges.md)): `contract`, `suppressions`,
+`buckfiles`, `semantic-suppressions`, `symbols`, `layering`, `decoupling`, `build`, `structure`, `mode-divergence`,
+`applicability`, `tests-*` and `tests-stub`. The manifest names a path (or null) for each role of the judge; relative
+paths are taken from `--root`. `--output table=PATH` writes the applicability table. Exit 0 PASS, 1 FAIL (and 1 with no
+result file for NOT_RUN), 2 internal error (an `internal-error` result for the gate). `rigor grade` writes every
+manifest it judged under `<work>/judges/`, so a gate can be judged again from them.
+
 ### `approve --kind K --scope S --reason TEXT --repo-sha SHA --key KEYFILE --out DIR`
 Writes `DIR/<sha256>.json` (canonical JSON of kind, scope, reason, repo_sha; named by the hash of
 its bytes) and `DIR/<sha256>.json.sig` made with `ssh-keygen -Y sign -n c-rigor-gate`.

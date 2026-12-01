@@ -21,11 +21,10 @@ are cached Buck2 builds like every other step (`--uncached` applies).
 
 import os
 import re
-from argparse import Namespace
 
-from rigor_lib import cells, cscan, facts_modes, grade_build, grade_context, grade_policy, grade_sanmodes, jsonio, structure
+from rigor_lib import cells, grade_build, grade_context, grade_judge, grade_policy, grade_sanmodes, jsonio, modes_compare
+from rigor_lib import modes_judge, structure, structure_judge
 from rigor_lib.errors import InternalError
-from rigor_lib.findings import GateResult, finding
 
 BUILD_FILE = "BUCK"
 LOAD_LINE = 'load("@gate//rules:structure.bzl", "c_structure")\n'
@@ -144,29 +143,10 @@ def file_path(module, name):
     return package + "/" + name if package else name
 
 
-def source_findings(label, name, data):
-    """`refused-source` for each refusal of the rules over real product text (`cscan.source_refusals`, #331) in one file."""
-    try:
-        refusals = cscan.source_refusals(data.decode("utf-8", "replace"))
-    except cscan.LexError as error:
-        return [finding("refused-source", module=label, file=name, check="lex", reason=str(error))]
-    return [finding("refused-source", module=label, file=name, line=line, check=rule, reason=why)
-            for line, rule, why in refusals]
-
-
-def header_only_findings(tree, modules):
-    """#331: a header-only module has no compile and no `c_structure` target, and a header that only another build mode
-    includes is read by no compile the structure scanner runs. So the driver reads each header such a module declares from
-    the grading tree, as the scanner reads every file a module with sources declares (`structure_scan.check_declared`)."""
-    root = os.path.realpath(tree)
-    found = []
-    for module in modules:
-        for name in module.headers:
-            path = os.path.realpath(os.path.join(tree, file_path(module, name)))
-            if not path.startswith(root + os.sep):
-                raise InternalError("%s: a header outside the tree: %r" % (module.label, name))
-            found.extend(source_findings(module.label, file_path(module, name), jsonio.read_bytes(path)))
-    return found
+def header_only_plan(modules):
+    """The `header_only` entry of the structure plan (structure_judge): each header-only module's headers, as declared
+    and as tree-relative paths."""
+    return [{"label": m.label, "headers": [[name, file_path(m, name)] for name in m.headers]} for m in modules]
 
 
 def target_name(module):
@@ -203,18 +183,6 @@ def extended_text(original, modules):
     """The BUCK file with the load first and the calls after it."""
     loads = LOAD_LINE + (ANDROID_LOAD_LINE if any(m.kind == ANDROID_KIND for m in modules) else "")
     return loads.encode("utf-8") + original + b"\n" + "\n".join(call_text(m) for m in modules).encode("utf-8")
-
-
-def policy_text(modules, allow_unions=()):
-    """The `rigor structure` policy for the modules that built. The product's `[global] allow_unions` (T041) is
-    carried over for the modules that built."""
-    out = []
-    listed = sorted(set(allow_unions) & {m.label for m in modules})
-    if listed:
-        out.append("[global]\nallow_unions = %s\n" % jsonio.canonical_dumps(listed).decode("utf-8").strip())
-    for module in modules:
-        out.append('[module.%s]\n' % jsonio.canonical_dumps(module.label).decode("utf-8").strip())
-    return "\n".join(out)
 
 
 def extend_build_files(tree, modules):
@@ -321,22 +289,23 @@ def structure_gate(g):
         return None   # no tree that compiles: nothing to read
     originals = {}
     try:
-        return _structure(g, originals)
+        plan, directory, driver = _plan_structure(g, originals)
     finally:
         restore_build_files(originals)
+    return grade_judge.run(g, structure_judge, {
+        "policy": grade_policy.policy_path(g), "plan": grade_judge.write_plan(g, structure.GATE_ID, "plan", plan),
+        "tree": g.tree, "structure": directory}, driver)
 
 
-def _structure(g, originals):
+def _plan_structure(g, originals):
+    """The planner of `structure` (structure_judge): the modules from Buck2, and their `c_structure` targets built
+    and copied. Returns (plan, the structure facts directory or None, the driver's metadata or None)."""
     modules, header_only, every = read_modules(g.tree)
     g.structure_modules = frozenset(m.label for m in modules)   # #34: the modules whose structure facts are expected
-    listed = grade_policy.load_modules(grade_policy.policy_path(g))
-    allow_unions = grade_policy.load_allow_unions(grade_policy.policy_path(g))
-    found = [finding("policy-module-without-facts", module=label)
-             for label in sorted(set(listed) - every)]
-    found.extend(header_only_findings(g.tree, header_only))
+    plan = {"every": sorted(every), "modules": [m.label for m in modules], "built": [],
+            "header_only": header_only_plan(header_only)}
     if not modules:
-        found.append(finding("no-structure-modules"))
-        return GateResult(structure.GATE_ID, found, {"modules": {}})
+        return plan, None, None
     originals.update(extend_build_files(g.tree, modules))
     labels = [target_label(m) for m in modules]
     linux = [target_label(m) for m in modules if m.kind != ANDROID_KIND]
@@ -352,42 +321,18 @@ def _structure(g, originals):
         if "stderr_tail" in extra:
             metadata["stderr_tail"] = metadata.get("stderr_tail", "") + extra["stderr_tail"]
     directory = fresh_dir(g, "structure-facts")
-    built = []
     for index, label in enumerate(labels):
         source = output_of(g, results, cells.DISPLAY + label)
         if source is None:
-            found.append(finding("structure-build-failed", module=modules[index].label))
             continue
         copy_file(source, os.path.join(directory, "%03d.json" % index))
-        built.append(modules[index])
-    metadata["modules"] = {}
-    if built:
-        policy = os.path.join(g.work, "tmp", "structure-policy.toml")
-        os.makedirs(os.path.dirname(policy), exist_ok=True)
-        if os.path.lexists(policy):
-            os.unlink(policy)
-        with open(policy, "xb") as handle:
-            handle.write(policy_text(built, allow_unions).encode("utf-8"))
-        result = structure.run(Namespace(facts=directory, policy=policy))
-        found.extend(result.findings)
-        metadata.update({k: v for k, v in result.metadata.items() if k != "modules"})
-        metadata["modules"] = result.metadata["modules"]
-    return GateResult(structure.GATE_ID, found, metadata)
+        plan["built"].append(modules[index].label)
+    return plan, directory, metadata
 
 
 # ---------------------------------------------------------------------------------------------
 # mode-divergence
 # ---------------------------------------------------------------------------------------------
-
-def san_twin(label):
-    """`//pkg:x_facts` -> `//pkg:x_facts_san`."""
-    return twin(label, "san")
-
-
-def twin(label, mode):
-    """`//pkg:x_facts` -> `//pkg:x_facts_<mode>`."""
-    return "%s_%s" % (label, mode)
-
 
 def modes_gate(g):
     if not structure_enabled(g):
@@ -410,57 +355,41 @@ def _build_mode(g, platform, labels, tag, directory):
     return built, metadata
 
 
-def _twins_of(release, mode, existing, blockers):
-    """(the twins of `mode` the release targets must have, the findings for the ones that do not exist).
-
-    A target with a sysroot library beyond libc and pthread in its closure has no msan twin (`msan-not-applicable`
-    in `tests-msan` names the library for tests): it is left out of the msan comparison."""
-    found, twins = [], []
-    for label in release:
-        if mode == "msan" and blockers.get(grade_sanmodes.facts_module(label)) is not None:
-            continue
-        if twin(label, mode) in existing:
-            twins.append(twin(label, mode))
-        else:
-            found.append(finding("missing-%s-twin" % mode, target=label))
-    return twins, found
+def msan_blocked(release, blockers):
+    """The release labels (`root//pkg:name_facts`, as buck2 prints them) whose module `msan_blockers` names: a target
+    with a sysroot library beyond libc and pthread in its closure has no msan twin."""
+    return [label for label in release if blockers.get(grade_sanmodes.facts_module(label)) is not None]
 
 
 def _modes(g):
+    """The planner of `mode-divergence` (modes_judge): the release facts and their twins from Buck2, built and copied."""
     release = query_labels(g.tree, "kind(%s, //...)" % FACTS_RULE)
     existing = {mode: query_labels(g.tree, "kind(%s, //...)" % rule) for mode, rule in MODE_RULES}
-    found = []
-    for mode, _ in MODE_RULES:
-        found += [finding("missing-release-twin", target=label, mode=mode) if mode != "san" else
-                  finding("missing-release-twin", target=label)
-                  for label in existing[mode] if label[:-len("_" + mode)] not in release]
+    plan = {"release": release, "existing": existing, "msan_blocked": [], "built": {}}
+    roles = {role: None for role in modes_judge.ROLES}
     if not release:
-        found.append(finding("no-mode-targets"))
-        return GateResult(facts_modes.GATE_ID, found, {})
-    blockers = grade_sanmodes.msan_blockers(g.tree)
-    twins = {}
-    for mode, _ in MODE_RULES:
-        twins[mode], missing = _twins_of(release, mode, existing[mode], blockers)
-        found += missing
-    release_dir = fresh_dir(g, "modes-release")
-    built_release, release_meta = _build_mode(g, RELEASE, release, "modes-release", release_dir)
-    found += [finding("modes-build-failed", target=label, mode="release") for label in release if label not in built_release]
-    metadata = {"release": release_meta, "targets": len(release)}
-    directories = {}
+        roles["plan"] = grade_judge.write_plan(g, modes_compare.GATE_ID, "plan", plan)
+        return grade_judge.run(g, modes_judge, roles)
+    plan["msan_blocked"] = msan_blocked(release, grade_sanmodes.msan_blockers(g.tree))
+    twins = {mode: modes_judge.twins_of(release, mode, existing[mode], set(plan["msan_blocked"]))[0]
+             for mode, _ in MODE_RULES}
+    roles["release"] = fresh_dir(g, "modes-release")
+    plan["built"]["release"], release_meta = _build_mode(g, RELEASE, release, "modes-release", roles["release"])
+    driver = {"release": release_meta}
     for mode, _ in MODE_RULES:
         if not twins[mode]:
-            metadata[mode] = {"executed_actions": 0, "cached_actions": 0, "exit_code": 0}   # nothing to compare (msan: all blocked)
+            driver[mode] = {"executed_actions": 0, "cached_actions": 0, "exit_code": 0}   # nothing to compare (msan: all blocked)
             continue
-        directories[mode] = fresh_dir(g, "modes-" + mode)
-        built, metadata[mode] = _build_mode(g, PLATFORMS[mode], twins[mode], "modes-" + mode, directories[mode])
-        found += [finding("modes-build-failed", target=label, mode=mode) for label in twins[mode] if label not in built]
+        roles[mode] = fresh_dir(g, "modes-" + mode)
+        plan["built"][mode], driver[mode] = _build_mode(g, PLATFORMS[mode], twins[mode], "modes-" + mode, roles[mode])
     for counter in ("executed_actions", "cached_actions"):
-        metadata[counter] = release_meta[counter] + sum(metadata[mode][counter] for mode, _ in MODE_RULES)
-    if found:
-        # Something is missing or did not build: the directories cannot line up, and a comparison
-        # of what is left would pass a module it never saw.
-        return GateResult(facts_modes.GATE_ID, found, metadata)
-    return _compared(g, release_dir, directories, twins, release, metadata)
+        driver[counter] = release_meta[counter] + sum(driver[mode][counter] for mode, _ in MODE_RULES)
+    complete = plan["built"]["release"] == release and all(plan["built"].get(mode, []) == twins[mode] for mode in twins)
+    for mode, _ in MODE_RULES:
+        if complete and twins[mode] and len(twins[mode]) != len(release):
+            roles["release_" + mode] = _release_subset(g, roles["release"], release, twins[mode], mode)
+    roles["plan"] = grade_judge.write_plan(g, modes_compare.GATE_ID, "plan", plan)
+    return grade_judge.run(g, modes_judge, roles, driver)
 
 
 def _release_subset(g, release_dir, release, twins, mode):
@@ -468,26 +397,8 @@ def _release_subset(g, release_dir, release, twins, mode):
     index of the target among `release`, as `_build_mode` wrote them)."""
     directory = fresh_dir(g, "modes-release-" + mode)
     for index, label in enumerate(release):
-        if twin(label, mode) in twins:
+        if modes_judge.twin(label, mode) in twins:
             for suffix in (".json", ".calls.json"):
                 copy_file(os.path.join(release_dir, "%03d%s" % (index, suffix)),
                           os.path.join(directory, "%03d%s" % (index, suffix)))
     return directory
-
-
-def _compared(g, release_dir, directories, twins, release, metadata):
-    """Release against each mode's twins, from the directories that hold the facts. A mode compares only the targets
-    it has a twin for (msan has none for a module with a sysroot library beyond pthread), so the release side is cut
-    to the same targets."""
-    found = []
-    for mode, _ in MODE_RULES:
-        if not twins[mode]:
-            continue
-        side = release_dir
-        if len(twins[mode]) != len(release):
-            side = _release_subset(g, release_dir, release, twins[mode], mode)
-        result = facts_modes.run(Namespace(modes=[side, directories[mode]], mode_name=mode))
-        found += result.findings
-        metadata[mode + "_units"] = result.metadata["units"]
-    metadata["units"] = metadata.get("san_units", 0)
-    return GateResult(facts_modes.GATE_ID, found, metadata)

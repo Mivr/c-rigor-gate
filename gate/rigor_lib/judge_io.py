@@ -1,0 +1,202 @@
+"""The judge interface (#359, docs/judges.md): a manifest of files in, one `GateResult` out.
+
+A judge is a module with `GATES` (the gate ids it judges), `ROLES` ({role: REQUIRED | OPTIONAL}) and
+`judge(manifest)`, which returns a GateResult, None (NOT_RUN), or `(GateResult, {name: bytes})` when the module also
+declares `OUTPUTS` (files it makes for later gates, e.g. the applicability table). A judge reads only the manifest's
+files: no Buck2, no git, no clock, no environment, no randomness, and it writes nothing itself.
+
+The manifest is JSON: `{"schema": 1, "gate": ID, "inputs": {role: path or null}}`. Every role of the judge must be
+present, and only those; OPTIONAL roles may be null. A relative path is taken relative to `root` (default: the current
+directory). `rigor grade` writes absolute paths and calls the judge in process (grade_judge); `rigor judge` and the
+Buck2 action of graph step 9 run the same function from the command line (`main`).
+
+The driver adds the metadata a judge cannot know (seconds, action counts, Buck2's stderr): `merged` puts it beside the
+judge's own keys, and a key both set is an internal error.
+"""
+
+import argparse
+import copy
+import os
+import sys
+from dataclasses import dataclass
+
+from rigor_lib import jsonio
+from rigor_lib.errors import InternalError
+from rigor_lib.findings import GateResult, finding
+
+SCHEMA = 1
+REQUIRED = "required"
+OPTIONAL = "optional"
+EXIT_PASS, EXIT_FAIL, EXIT_ERROR = 0, 1, 2
+
+
+@dataclass(frozen=True)
+class Manifest:
+    gate: str
+    inputs: dict
+
+    def optional(self, role):
+        """The path of `role`, or None when the manifest leaves it null."""
+        if role not in self.inputs:
+            raise InternalError("%s: the manifest has no role %r" % (self.gate, role))
+        return self.inputs[role]
+
+    def path(self, role):
+        """The path of a role that must be given."""
+        value = self.optional(role)
+        if value is None:
+            raise InternalError("%s: the manifest leaves %r null" % (self.gate, role))
+        return value
+
+    def data(self, role):
+        """The JSON document of `role` (a plan or status file the driver wrote)."""
+        return jsonio.strict_loads(jsonio.read_bytes(self.path(role)))
+
+
+def manifest_bytes(gate, inputs):
+    """The manifest of `gate` over {role: absolute path or None}, as canonical JSON."""
+    return jsonio.canonical_dumps({"schema": SCHEMA, "gate": gate, "inputs": dict(inputs)})
+
+
+def _resolved(root, value):
+    if value is None or os.path.isabs(value):
+        return value
+    return os.path.join(root, value)
+
+
+def parse_manifest(data, root=None):
+    """A Manifest from its bytes; a malformed one is an internal error."""
+    document = jsonio.strict_loads(data)
+    if not isinstance(document, dict) or set(document) != {"schema", "gate", "inputs"}:
+        raise InternalError("a judge manifest is an object with exactly schema, gate and inputs")
+    if document["schema"] != SCHEMA or type(document["schema"]) is not int:
+        raise InternalError("unsupported judge manifest schema: %r" % (document["schema"],))
+    inputs = document["inputs"]
+    if not isinstance(document["gate"], str) or not isinstance(inputs, dict):
+        raise InternalError("odd judge manifest: gate must be a string and inputs an object")
+    for role, value in inputs.items():
+        if value is not None and (not isinstance(value, str) or not value):
+            raise InternalError("%s: role %r must be a path or null" % (document["gate"], role))
+    root = os.getcwd() if root is None else root
+    return Manifest(document["gate"], {role: _resolved(root, value) for role, value in inputs.items()})
+
+
+def check_roles(module, manifest):
+    """The manifest fits the judge: its gate is one the module judges, its roles are exactly the module's, and every
+    REQUIRED role has a path."""
+    if manifest.gate not in module.GATES:
+        raise InternalError("%s does not judge the gate %r" % (module.__name__, manifest.gate))
+    if set(manifest.inputs) != set(module.ROLES):
+        raise InternalError("%s: roles %s, the judge takes %s" % (manifest.gate, sorted(manifest.inputs),
+                                                                   sorted(module.ROLES)))
+    for role, kind in sorted(module.ROLES.items()):
+        if kind == REQUIRED and manifest.inputs[role] is None:
+            raise InternalError("%s: role %r is required" % (manifest.gate, role))
+
+
+def judge(module, manifest):
+    """(GateResult or None, {output name: bytes}) of `module` over `manifest`."""
+    check_roles(module, manifest)
+    answer = module.judge(manifest)
+    outputs = {}
+    if isinstance(answer, tuple):
+        answer, outputs = answer
+    declared = tuple(getattr(module, "OUTPUTS", ()))
+    if answer is not None and (not isinstance(answer, GateResult) or answer.gate != manifest.gate):
+        raise InternalError("%s: the judge returned %r" % (manifest.gate, answer))
+    if (answer is None and outputs) or (answer is not None and sorted(outputs) != sorted(declared)):
+        raise InternalError("%s: outputs %s, the judge declares %s" % (manifest.gate, sorted(outputs), sorted(declared)))
+    return answer, outputs
+
+
+def _merge(into, extra, where):
+    for key, value in extra.items():
+        if isinstance(value, dict) and isinstance(into.get(key), dict):
+            _merge(into[key], value, where + (key,))
+        elif key in into:
+            raise InternalError("metadata %s: the judge and the driver both set it" % ".".join(where + (key,)))
+        else:
+            into[key] = value
+
+
+def merged(result, driver):
+    """`result` with the driver's metadata (`driver`: nested dicts) beside the judge's own."""
+    if result is None or not driver:
+        return result
+    metadata = copy.deepcopy(result.metadata)
+    _merge(metadata, driver, ())
+    return GateResult(result.gate, result.findings, metadata)
+
+
+def _named_outputs(items):
+    named = {}
+    for item in items:
+        name, sep, path = item.partition("=")
+        if not sep or not name or not path or name in named:
+            raise InternalError("--output wants distinct NAME=PATH, got %r" % item)
+        named[name] = path
+    return named
+
+
+def parser(prog):
+    parsed = argparse.ArgumentParser(prog=prog, allow_abbrev=False)
+    add_arguments(parsed)
+    return parsed
+
+
+def add_arguments(parsed):
+    parsed.add_argument("--inputs", required=True, metavar="MANIFEST", help="the judge manifest (docs/judges.md)")
+    parsed.add_argument("--root", help="relative manifest paths are taken from here (default: the current directory)")
+    parsed.add_argument("--out", required=True, help="the result file (the gate's GateResult)")
+    parsed.add_argument("--output", action="append", default=[], metavar="NAME=PATH",
+                        help="where to write an output the judge declares (applicability: table)")
+
+
+def run(module, args):
+    """Judge, write the result (and the declared outputs); 0 PASS, 1 FAIL or NOT_RUN (no result file)."""
+    manifest = parse_manifest(jsonio.read_bytes(args.inputs), args.root)
+    named = _named_outputs(args.output)
+    result, outputs = judge(module, manifest)
+    if result is None:
+        _discard(args.out)
+        print("%s NOT_RUN" % manifest.gate)
+        return EXIT_FAIL
+    if sorted(named) != sorted(outputs):
+        raise InternalError("%s: --output %s, the judge makes %s" % (manifest.gate, sorted(named), sorted(outputs)))
+    for name in sorted(outputs):
+        jsonio.write_atomic(named[name], outputs[name])
+    jsonio.write_atomic(args.out, result.to_json_bytes())
+    print("%s %s (%d findings)" % (manifest.gate, result.status, len(result.findings)))
+    return EXIT_PASS if result.status == "PASS" else EXIT_FAIL
+
+
+def _discard(path):
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        pass
+
+
+def failed(gate, exc):
+    """The result an internal error leaves, as `rigor grade` records it."""
+    return GateResult(gate, [finding("internal-error")], {"error": "%s: %s" % (type(exc).__name__, exc)})
+
+
+def main(module, argv):
+    """`run` from a command line (`python3 -I -S -B` over the judge's closure); an error is exit 2 and an
+    `internal-error` result for the gate the manifest names."""
+    args = parser(module.__name__).parse_args(argv)
+    try:
+        return run(module, args)
+    except Exception as exc:  # fail closed, as `rigor` does
+        print("judge: internal error: %s: %s" % (type(exc).__name__, exc), file=sys.stderr)
+        gate = module.GATES[0] if len(module.GATES) == 1 else None
+        try:
+            gate = parse_manifest(jsonio.read_bytes(args.inputs), args.root).gate
+        except Exception:  # the manifest itself is what failed
+            pass
+        if gate is None:
+            _discard(args.out)
+        else:
+            jsonio.write_atomic(args.out, failed(gate, exc).to_json_bytes())
+        return EXIT_ERROR

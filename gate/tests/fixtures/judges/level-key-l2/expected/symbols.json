@@ -1,0 +1,1 @@
+{"findings":[{"module":"//util:util","rule":"policy-level-key","severity":"error","value":"'L2'"}],"gate":"symbols","metadata":{"libraries":3,"ram":{},"targets":6,"units":5},"status":"FAIL"}
