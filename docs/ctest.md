@@ -116,7 +116,7 @@ same in release, san, cov and every mutant run (a mutant run is the same binary)
 | `RLIMIT_FSIZE` | 64 MiB per file | a write past it fails with `EFBIG` (`SIGXFSZ` is ignored), so the test's own check fails |
 | `RLIMIT_CPU` | 20 s per test process (the runner itself: 600 s) | an infinite loop dies by `SIGXCPU` (`killed by signal 24`); twice the 10 s wall timeout, so two busy threads still pass |
 | `RLIMIT_NOFILE` | 256 | a leaking loop of opens fails with `EMFILE` |
-| `RLIMIT_CORE` | 0 | no core file |
+| `RLIMIT_CORE` | 0 | no core file. It does not stop a piped `kernel.core_pattern` from starting the host's crash handler for every crashing test: turn that off on the machine (`docs/crash-handler.md`) |
 | scratch quota | 256 MiB (apparent size) and 4096 entries per test | many files, each under 64 MiB, cannot add up |
 
 The scratch quota: the runner makes a private directory `$TMPDIR/ctest.XXXXXX` (`/tmp` if `$TMPDIR` is unset) for each test and
