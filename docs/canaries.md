@@ -17,7 +17,9 @@ Exit 0 only if every non-pending canary behaved as declared. The output is a tab
 A pull request's farm run grades only the canaries its change can affect, plus every `control` and the smoke set of
 `tools/affected_canaries.toml`; the whole pack runs nightly on `main` (`tools/validate.sh --full`). A canary is
 selected by the gates its `expect.json` names (`fail`, `not_run`, `contains`), by a change to its own directory, or by
-any change the map cannot narrow (fail closed). docs/validation.md has the rules.
+any change the map cannot narrow (fail closed). The maps and the selection tool are the merge base's, and a change
+to the selection itself (`tools/affected*`, `tools/validate.sh`, this runner, `selftest/canaries.sh`) grades the whole
+pack. docs/validation.md has the rules.
 
 `--select FILE` changes only which canaries run: each is graded and judged as in a full run, the coverage check still
 covers the whole pack, a file that leaves out a control or names an unknown id is exit 2, and the uncached canary is

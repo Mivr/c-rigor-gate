@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Which canaries a change can affect (#351). Stdlib only; run as `python3 -I tools/affected_canaries.py ...`.
 
-    tools/affected_canaries.py BASE HEAD          the canary ids to grade, one per line
-    tools/affected_canaries.py --why BASE HEAD    every canary: `run` or `skip`, its id and the reason
-    tools/affected_canaries.py --check            the map and the pack agree (docs/validation.md)
+    tools/affected_canaries.py [--repo DIR] BASE HEAD          the canary ids to grade, one per line
+    tools/affected_canaries.py [--repo DIR] --why BASE HEAD    every canary: `run` or `skip`, its id and the reason
+    tools/affected_canaries.py [--repo DIR] --check            the map and the pack agree (docs/validation.md)
+
+A selection reads both maps as they are at BASE, never the head's (docs/validation.md).
 """
 
+import argparse
 import importlib.util
 import json
 import os
+import subprocess
 import sys
 import tomllib
 from typing import NamedTuple
@@ -16,11 +20,12 @@ from typing import NamedTuple
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 MAP_FILE = os.path.join(HERE, "affected_canaries.toml")
-PACK_DIR = os.path.join(ROOT, "canaries")
-GATE_ORDER = os.path.join(ROOT, "gate", "order.txt")
+SELFTEST_MAP = "tools/affected.toml"
+CANARY_MAP = "tools/affected_canaries.toml"
 PACK = "canaries"
 WHOLE = "all"
 EXPECT_GATE_KEYS = ("fail", "not_run", "contains")
+GUARDED = ("tools/affected*", "tools/validate.sh", "canaries/runner.py", "selftest/canaries.sh")
 
 
 def load_affected():
@@ -45,12 +50,17 @@ class CanaryMap(NamedTuple):
     rules: list
 
 
-def known_gates(path=GATE_ORDER):
-    with open(path, encoding="utf-8") as handle:
+class GitError(Exception):
+    pass
+
+
+def known_gates(repo=ROOT):
+    with open(os.path.join(repo, "gate", "order.txt"), encoding="utf-8") as handle:
         return [line.strip() for line in handle if line.strip()]
 
 
-def load_pack(directory=PACK_DIR):
+def load_pack(repo=ROOT):
+    directory = os.path.join(repo, PACK)
     pack = {}
     for name in sorted(os.listdir(directory)):
         path = os.path.join(directory, name, "expect.json")
@@ -75,7 +85,10 @@ def map_rule(entry):
 
 def load_map(path=MAP_FILE):
     with open(path, "rb") as handle:
-        data = tomllib.load(handle)
+        return map_from_data(tomllib.load(handle))
+
+
+def map_from_data(data):
     if set(data) - {"smoke", "rule"}:
         raise ValueError("unknown keys %s" % sorted(set(data) - {"smoke", "rule"}))
     return CanaryMap(tuple(data.get("smoke", ())), [map_rule(entry) for entry in data.get("rule", [])])
@@ -138,6 +151,52 @@ def select(paths, selftest_rules, canary_map, pack):
     return reasons
 
 
+def git(repo, args):
+    done = subprocess.run(["git", "-C", repo] + args, capture_output=True, check=False)
+    if done.returncode != 0:
+        raise GitError("git %s: %s" % (" ".join(args), done.stderr.decode(errors="replace").strip()))
+    return done.stdout
+
+
+def changed_paths(repo, base, head):
+    out = git(repo, ["diff", "--name-only", "--no-renames", "-z", base, head, "--"])
+    return [p.decode("utf-8", "surrogateescape") for p in out.split(b"\0") if p]
+
+
+def map_at(repo, rev, path):
+    try:
+        return tomllib.loads(git(repo, ["show", "%s:%s" % (rev, path)]).decode("utf-8"))
+    except GitError:
+        return None
+
+
+def base_maps(repo, base):
+    selftest_data, canary_data = map_at(repo, base, SELFTEST_MAP), map_at(repo, base, CANARY_MAP)
+    if selftest_data is None or canary_data is None:
+        return None
+    return affected.rules_from_data(selftest_data), map_from_data(canary_data)
+
+
+def guarded(paths):
+    patterns = [affected.glob_regex(glob) for glob in GUARDED]
+    return [path for path in paths if any(p.match(path) for p in patterns)]
+
+
+def whole_pack(pack, reason):
+    return {cid: "control" if expect.get("control") else reason for cid, expect in pack.items()}
+
+
+def plan(repo, base, head, pack):
+    paths = changed_paths(repo, base, head)
+    touched = guarded(paths)
+    if touched:
+        return whole_pack(pack, "%s: changes the selection itself (whole pack)" % touched[0])
+    maps = base_maps(repo, base)
+    if maps is None:
+        return whole_pack(pack, "no %s or %s at the merge base (fail closed)" % (SELFTEST_MAP, CANARY_MAP))
+    return select(paths, maps[0], maps[1], pack)
+
+
 def unnamed_gates(pack, canary_map, gates):
     known = set(gates)
     bad = []
@@ -170,8 +229,8 @@ def plan_lines(reasons, pack):
     return lines
 
 
-def run_check(pack, canary_map):
-    bad = problems(pack, canary_map, known_gates())
+def run_check(repo, pack):
+    bad = problems(pack, load_map(), known_gates(repo))
     for line in bad:
         print(line)
     if bad:
@@ -181,29 +240,36 @@ def run_check(pack, canary_map):
     return 0
 
 
-def run_select(base, head, why, maps, pack):
-    selftest_rules, canary_map = maps
-    reasons = select(affected.changed_paths(base, head), selftest_rules, canary_map, pack)
+def run_select(repo, base, head, why, pack):
+    reasons = plan(repo, base, head, pack)
     lines = plan_lines(reasons, pack) if why else [cid for cid in pack if cid in reasons]
     for line in lines:
         print(line)
     return 0
 
 
+def arguments(argv):
+    parser = argparse.ArgumentParser(prog="affected_canaries.py", description="which canaries a change can affect")
+    parser.add_argument("--why", action="store_true")
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--repo", default=ROOT)
+    parser.add_argument("revisions", nargs="*", metavar="BASE HEAD")
+    args = parser.parse_args(argv)
+    if args.check != (not args.revisions) or (args.revisions and len(args.revisions) != 2) or (args.check and args.why):
+        parser.error("use [--why] BASE HEAD, or --check")
+    return args
+
+
 def main(argv):
-    flags = {a for a in argv if a in ("--why", "--check")}
-    rest = [a for a in argv if a not in flags]
+    args = arguments(argv)
     try:
-        maps, pack = (affected.load_rules(), load_map()), load_pack()
-    except (OSError, ValueError, tomllib.TOMLDecodeError, json.JSONDecodeError) as err:
+        pack = load_pack(args.repo)
+        if args.check:
+            return run_check(args.repo, pack)
+        return run_select(args.repo, args.revisions[0], args.revisions[1], args.why, pack)
+    except (OSError, ValueError, GitError, UnicodeDecodeError, tomllib.TOMLDecodeError, json.JSONDecodeError) as err:
         sys.stderr.write("affected_canaries.py: %s\n" % err)
         return 2
-    if flags == {"--check"} and not rest:
-        return run_check(pack, maps[1])
-    if "--check" in flags or len(rest) != 2:
-        sys.stderr.write("usage: affected_canaries.py [--why] BASE HEAD | --check\n")
-        return 2
-    return run_select(rest[0], rest[1], "--why" in flags, maps, pack)
 
 
 if __name__ == "__main__":

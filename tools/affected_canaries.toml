@@ -25,9 +25,6 @@ gates = ["mutants", "mutants-witness", "witness-tests"]
 glob = "gate/rigor_lib/perf_gate.py"
 gates = ["perf", "mutants", "mutants-witness", "witness-tests"]
 [[rule]]
-glob = "gate/rigor_lib/perf_judge.py"
-gates = ["perf", "mutants", "mutants-witness", "witness-tests"]
-[[rule]]
 glob = "gate/rigor_lib/perf_package.py"
 gates = ["perf", "mutants", "mutants-witness", "witness-tests"]
 [[rule]]

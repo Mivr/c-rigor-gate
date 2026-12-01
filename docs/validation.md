@@ -39,8 +39,19 @@ When `canaries` is selected, the pack is narrowed too: a farm run grades the can
 and judged exactly as in a full run, and the runner's coverage check (every gate is the expected failure of some canary)
 still runs over the whole pack.
 
-A canary names gates in its `expect.json`: the keys of `fail` and `contains`, and the entries of `not_run`. A changed path
-selects canaries in this order:
+A canary names gates in its `expect.json`: the keys of `fail` and `contains`, and the entries of `not_run`.
+
+A change can never narrow its own run:
+* A change to any `tools/affected*` file, `tools/validate.sh`, `canaries/runner.py` or `selftest/canaries.sh` grades the
+  **whole pack**. This is decided in code (`GUARDED` in `tools/affected_canaries.py`) before either map is read.
+* Otherwise both maps (`tools/affected.toml` and `tools/affected_canaries.toml`) are read as they are at the **merge
+  base** (`git show BASE:...`), never from the head or the working tree. With the guard above, the head's maps are the
+  base's anyway; the base read means nothing in the change itself decides what it skips.
+* `tools/validate.sh` runs the merge base's copy of the selection tool (the four `tools/affected*` files from
+  `git show`), so the code that selects is the base's too. If the base has no such tool, or it fails, the plan is the
+  whole pack.
+
+Then a changed path selects canaries in this order:
 
 1. The path's rule in `tools/affected.toml` (above). No rule, or a rule that selects `all`: the **whole pack**. A rule
    without `canaries`: no canary.
@@ -49,10 +60,14 @@ selects canaries in this order:
    one of its `gates`. `gates = ["all"]`: the whole pack. **No rule: the whole pack** (fail closed).
 
 So only a path that a rule of `tools/affected_canaries.toml` names narrows the pack: the judges whose gate is clear
-(`baselines.py`, `structure*`, `decoupling*`, `layering*`, `mutants*`, the perf judges, `fuzz_gate.py`, the sim judges,
-`stub_judge.py`, `suppressions.py`, `applicability.py`, `mutate/**`). Shared plumbing (`facts*`, `cscan.py`, `findings.py`,
-`runner.py`, ...), `ctest/**`, `rt/**`, `canaries/_base/**`, `canaries/runner.py`, `tools/validate.sh` and the selection
-itself select the whole pack. The smoke set is `smoke` in the same file: a few cheap canaries over the early gates, the
+(`baselines.py`, `structure*`, `decoupling*`, `layering*`, `mutants*`, `lane_mutants.py`, `perf_gate.py`,
+`perf_package.py`, `fuzz_gate.py`, `sim_judge.py`, `sim_policy.py`, `stub_judge.py`, `suppressions.py`,
+`applicability.py`, `mutate/**`). Shared plumbing (`facts*`, `cscan.py`, `findings.py`, `runner.py`, ...), `ctest/**`,
+`rt/**` and `canaries/_base/**` select the whole pack. So does `perf_judge.py`: its `CLASSES` is read by `perf_policy.py`,
+which `facts_policy.py` uses to parse every product's policy, so a change there can reach any gate. The selection files
+above select the whole pack through the guard, and `tools/affected.toml` maps them to `canaries` and `tripwires`.
+`baselines.py` is mapped to `structure` because `baselines.CHECKS` names only `structure`; a unit test fails when
+`CHECKS` names a gate that rule does not, so a new baselined check widens the rule in the same change. The smoke set is `smoke` in the same file: a few cheap canaries over the early gates, the
 historical runner and `rigor verify` (`tier-forged`, which names no gate).
 
 ```sh
@@ -65,9 +80,15 @@ python3 -I tools/affected_canaries.py --check            # every canary names a 
 with its gates or leave it to the whole pack. A rule that is too narrow is the dangerous direction, and the nightly
 full pack is what catches it.
 
-What a selected run gives up, until the nightly run: a canary of another gate that the change makes fail in an
-unexpected second gate, and the `--uncached` proof when `weak-test` is not selected (the runner says
-`uncached: none (weak-test is not selected)`).
+What a selected run gives up, until the nightly run:
+* a canary of another gate that the change makes fail in an unexpected second gate;
+* the reach of the map is checked by review only: `--check` checks gate names, not imports (see #380);
+* the tripwires are not narrowed (they always run whole, so nothing is lost there, but nothing is saved either);
+* the `--uncached` proof when `weak-test` is not selected (the runner says `uncached: none (weak-test is not
+  selected)`). `weak-test` stays the one uncached canary on purpose: it has the largest uncached action graph (the
+  toolchain unpack, the facts build and two mutant waves), so it proves the most about the cache, and an uncached grade
+  costs about 250 s on its own lane, which would be the critical path of most narrowed runs. Rotating a small selected
+  canary instead would prove less on every run; the nightly whole pack grades `weak-test` uncached every night.
 
 ## `tools/validate.sh [--dry-run] [--full] BRANCH`
 

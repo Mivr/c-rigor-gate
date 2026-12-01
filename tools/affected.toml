@@ -351,10 +351,10 @@ glob = "tools/lanes/**"
 selftests = []
 [[rule]]
 glob = "tools/affected.*"
-selftests = []
+selftests = ["canaries", "tripwires"]
 [[rule]]
 glob = "tools/affected_canaries.*"
-selftests = ["canaries"]
+selftests = ["canaries", "tripwires"]
 [[rule]]
 glob = "tools/backlog_fold.py"
 selftests = []

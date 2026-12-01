@@ -40,6 +40,7 @@ logdir="$TMPDIR/validate"
 mkdir -p "$logdir" || exit 2
 canary_plan="$logdir/canaries.plan"
 canary_select="$logdir/canaries.select"
+base_tools="$logdir/base-tools"
 
 # The command of each selftest.
 command_of() {
@@ -58,8 +59,31 @@ command_of() {
 # canaries and tripwires work in their own clones; gate and trajectory_real do not use Buck2.
 have() { printf '%s\n' "$selected" | grep -qx "$1"; }
 
+base_tools() {
+  local name
+  rm -rf "$base_tools" && mkdir -p "$base_tools" || return 1
+  for name in affected.py affected.toml affected_canaries.py affected_canaries.toml; do
+    git show "$base:tools/$name" > "$base_tools/$name" 2>/dev/null || return 1
+  done
+}
+
+whole_pack_plan() {
+  local dir
+  for dir in canaries/*/; do
+    [ -f "$dir/expect.json" ] && printf 'run\t%s\t%s\n' "$(basename "$dir")" "$1"
+  done
+  return 0
+}
+
 plan_canaries() {
-  python3 -I tools/affected_canaries.py --why "$base" "$head" > "$canary_plan" || return 1
+  local code
+  if ! base_tools; then
+    whole_pack_plan "no selection tool at the merge base ${base:0:12} (whole pack)" > "$canary_plan" || return 1
+  else
+    python3 -I "$base_tools/affected_canaries.py" --repo "$root" --why "$base" "$head" > "$canary_plan"
+    code=$?
+    [ "$code" = 0 ] || whole_pack_plan "the merge base's selection tool exited $code (whole pack)" > "$canary_plan" || return 1
+  fi
   awk -F'\t' '$1 == "run" { print $2 }' "$canary_plan" > "$canary_select"
 }
 
@@ -72,7 +96,7 @@ canary_summary() {
 }
 
 if have canaries; then
-  plan_canaries || { echo "validate.sh: tools/affected_canaries.py failed" >&2; exit 2; }
+  plan_canaries || { echo "validate.sh: cannot write the canary plan" >&2; exit 2; }
 fi
 ROOT_ORDER=(product_checks profiles require ctest perf toolchain android fuzz sim sanmodes structure mutate third_party)
 root_lane=()

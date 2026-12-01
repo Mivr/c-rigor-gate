@@ -7,6 +7,9 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+from rigor_lib import baselines
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 TOOL = ROOT / "tools" / "affected_canaries.py"
@@ -202,8 +205,126 @@ class RealSelectionTests(unittest.TestCase):
     def test_a_decoupling_change_selects_the_decoupling_canaries(self):
         self.assertEqual(self.pick("gate/rigor_lib/decoupling_rules.py"), self.always | self.naming("decoupling"))
 
+    def test_a_perf_judge_reaching_every_policy_parse_selects_the_whole_pack(self):
+        self.assertEqual(self.pick("gate/rigor_lib/perf_judge.py"), set(self.pack))
+
+    def test_the_selection_files_select_the_canaries_and_tripwires_in_affected(self):
+        for path in ("tools/affected.py", "tools/affected.toml", "tools/affected_canaries.py",
+                     "tools/affected_canaries.toml", "tools/validate.sh"):
+            chosen = sel.affected.select([path], self.rules)[0]
+            self.assertTrue({"canaries", "tripwires"} <= chosen, path)
+
+    def test_every_check_baselines_can_tolerate_is_a_gate_its_rule_selects(self):
+        rule = sel.affected.match_rule(self.map.rules, "gate/rigor_lib/baselines.py")
+        self.assertIsNotNone(rule)
+        self.assertNotIn(sel.WHOLE, rule[2])
+        self.assertTrue(set(baselines.CHECKS) <= rule[2], "widen the baselines.py rule to %s" % sorted(baselines.CHECKS))
+
     def test_docs_and_unit_tests_select_only_the_always_set(self):
         self.assertEqual(self.pick("docs/canaries.md", "gate/tests/test_x.py"), self.always)
+
+
+BASE_SELFTEST_MAP = """
+[[rule]]
+glob = "canaries/**"
+selftests = ["canaries"]
+[[rule]]
+glob = "a/**"
+selftests = ["canaries"]
+[[rule]]
+glob = "tools/**"
+selftests = ["canaries"]
+[[rule]]
+glob = "selftest/**"
+selftests = ["canaries"]
+"""
+BASE_CANARY_MAP = ('smoke = []\n[[rule]]\nglob = "a/x"\ngates = ["g1"]\n'
+                   '[[rule]]\nglob = "tools/**"\ngates = ["g1"]\n[[rule]]\nglob = "selftest/**"\ngates = ["g1"]\n'
+                   '[[rule]]\nglob = "canaries/runner.py"\ngates = ["g1"]\n')
+NARROW_CANARY_MAP = 'smoke = []\n[[rule]]\nglob = "a/x"\ngates = ["g2"]\n'
+
+
+class ScratchRepo:
+    def __init__(self, directory):
+        self.dir = directory
+
+    def write(self, path, text):
+        full = os.path.join(self.dir, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def git(self, *args):
+        done = subprocess.run(["git", "-C", self.dir, "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                               "-c", "commit.gpgsign=false"] + list(args), capture_output=True, text=True, timeout=60)
+        if done.returncode != 0:
+            raise AssertionError(done.stderr)
+        return done.stdout.strip()
+
+    def commit(self, files):
+        for path, text in files.items():
+            self.write(path, text)
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", "c")
+        return self.git("rev-parse", "HEAD")
+
+
+def pack_files():
+    return {"gate/order.txt": "g1\ng2\n", "canaries/ctrl/expect.json": '{"control": true}',
+            "canaries/one/expect.json": '{"fail": {"g1": []}}', "canaries/two/expect.json": '{"fail": {"g2": []}}',
+            "a/x": "0\n"}
+
+
+class BaseMapTests(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR", "/var/tmp"))
+        self.addCleanup(scratch.cleanup)
+        self.repo = ScratchRepo(scratch.name)
+        self.repo.git("init", "-q", "-b", "main")
+        files = dict(pack_files(), **{"tools/affected.toml": BASE_SELFTEST_MAP,
+                                      "tools/affected_canaries.toml": BASE_CANARY_MAP})
+        self.base = self.repo.commit(files)
+
+    def plan(self, head):
+        return set(sel.plan(self.repo.dir, self.base, head, sel.load_pack(self.repo.dir)))
+
+    def test_the_base_map_narrows(self):
+        self.assertEqual(self.plan(self.repo.commit({"a/x": "1\n"})), {"ctrl", "one"})
+
+    def test_the_working_tree_map_is_not_read(self):
+        head = self.repo.commit({"a/x": "1\n"})
+        self.repo.write("tools/affected_canaries.toml", NARROW_CANARY_MAP)
+        self.assertEqual(self.plan(head), {"ctrl", "one"})
+
+    def test_narrowing_a_rule_in_the_head_map_does_not_narrow_the_plan(self):
+        head = self.repo.commit({"a/x": "1\n", "tools/affected_canaries.toml": NARROW_CANARY_MAP})
+        self.assertEqual(self.plan(head), {"ctrl", "one", "two"})
+
+    def test_without_the_guard_the_head_map_still_does_not_decide(self):
+        head = self.repo.commit({"a/x": "1\n", "tools/affected_canaries.toml": NARROW_CANARY_MAP})
+        with mock.patch.object(sel, "GUARDED", ()):
+            self.assertEqual(self.plan(head), {"ctrl", "one"})
+
+    def test_a_change_to_any_selection_file_selects_the_whole_pack(self):
+        for path in ("tools/affected.py", "tools/affected.toml", "tools/affected_canaries.py",
+                     "tools/affected_canaries.toml", "tools/affected_new.py", "tools/validate.sh",
+                     "canaries/runner.py", "selftest/canaries.sh"):
+            head = self.repo.commit({path: "# %s\n" % path})
+            self.assertEqual(self.plan(head), {"ctrl", "one", "two"}, path)
+            self.repo.git("reset", "-q", "--hard", self.base)
+
+    def test_a_selection_file_change_is_decided_before_any_map_is_read(self):
+        self.base = self.repo.commit({"tools/affected_canaries.toml": "not toml ["})
+        head = self.repo.commit({"tools/validate.sh": "#\n"})
+        self.assertEqual(self.plan(head), {"ctrl", "one", "two"})
+
+    def test_a_base_without_the_maps_selects_the_whole_pack(self):
+        self.repo.git("rm", "-q", "tools/affected_canaries.toml")
+        self.repo.git("commit", "-q", "-m", "no map")
+        self.base = self.repo.git("rev-parse", "HEAD")
+        reasons = sel.plan(self.repo.dir, self.base, self.repo.commit({"a/x": "2\n"}), sel.load_pack(self.repo.dir))
+        self.assertEqual(set(reasons), {"ctrl", "one", "two"})
+        self.assertIn("fail closed", reasons["two"])
 
 
 class CliTests(unittest.TestCase):
@@ -234,6 +355,25 @@ class CliTests(unittest.TestCase):
 
 
 class ValidateTests(unittest.TestCase):
+    def test_the_merge_base_tool_plans_not_the_working_tree_tool(self):
+        scratch = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR", "/var/tmp"))
+        self.addCleanup(scratch.cleanup)
+        repo = ScratchRepo(os.path.join(scratch.name, "repo"))
+        os.makedirs(repo.dir)
+        repo.git("init", "-q", "-b", "main")
+        real = {"tools/%s" % name: (ROOT / "tools" / name).read_text()
+                for name in ("affected.py", "affected_canaries.py", "validate.sh")}
+        repo.commit(dict(pack_files(), **real, **{"tools/affected.toml": BASE_SELFTEST_MAP,
+                                                  "tools/affected_canaries.toml": BASE_CANARY_MAP}))
+        repo.git("checkout", "-q", "-b", "pr")
+        repo.commit({"a/x": "1\n"})
+        repo.write("tools/affected_canaries.py", "print('run\\tctrl\\tforged')\n")
+        done = subprocess.run(["bash", os.path.join(repo.dir, "tools", "validate.sh"), "--dry-run", "HEAD"],
+                              capture_output=True, text=True, timeout=120, env=dict(os.environ, TMPDIR=scratch.name))
+        self.assertEqual(done.returncode, 0, done.stderr)
+        listed = Path(scratch.name, "validate", "canaries.select").read_text().split()
+        self.assertEqual(sorted(listed), ["ctrl", "one"])
+
     def test_full_dry_run_plans_every_canary_and_passes_the_selection_to_the_runner(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR", "/var/tmp")) as scratch:
             done = subprocess.run(["bash", str(VALIDATE), "--dry-run", "--full", "HEAD"], capture_output=True,
@@ -243,7 +383,7 @@ class ValidateTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("canaries: grading %d of %d, skipping 0" % (total, total), done.stdout)
         self.assertIn("--select %s" % Path(scratch, "validate", "canaries.select"), done.stdout)
-        self.assertEqual(listed, list(sel.load_pack()))
+        self.assertEqual(sorted(listed), sorted(sel.load_pack()))
 
 
 if __name__ == "__main__":
