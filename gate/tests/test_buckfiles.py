@@ -243,6 +243,15 @@ class BuckFilesCase(TempDirTestCase):
                 self.assertEqual(self.check({"BUCK": GOOD, "sub/" + name: ""}, 1), ["forbidden-file"])
                 self.setUp()
 
+    def test_any_file_under_a_buckconfig_directory(self):
+        """#407: Buck2 reads every file of a `.buckconfig.d/` as configuration, whatever the file is called."""
+        for path in (".buckconfig.d/x", "sub/.buckconfig.d/notes.txt", ".buckconfig.d/a/b.c", ".buckconfig.local.d/x"):
+            with self.subTest(path=path):
+                self.assertEqual(self.check({"BUCK": GOOD, path: "[rbe]\n  cache_only = true\n"}, 1),
+                                 ["forbidden-file"])
+                self.setUp()
+        self.assertEqual(self.check({"BUCK": GOOD, "sub/buckconfig.d/x.txt": ""}, 0), [])
+
     def test_symlinked_build_file_and_directory(self):
         root = self.sub("product")
         (root / "real").mkdir()

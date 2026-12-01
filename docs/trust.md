@@ -80,7 +80,8 @@ default, `rigor grade --product-cell`, docs/grade.md "The product cell"), so the
 - **The gate names the cell, the product never does.** The name is a lower-case identifier that is none of the cells and
   aliases the generated `.buckconfig` defines besides the product's (`cells.RESERVED`: `gate`, `toolchains`, `prelude`,
   `none` and the prelude's aliases), so a product target can never be in the gate's, the toolchain's or the prelude's
-  cell. A product's own `.buckconfig*` never enters the tree.
+  cell. A product's own `.buckconfig*` never enters the tree, nor does any file under a directory whose name starts with
+  `.buckconfig` (Buck2 reads every file of a cell's `.buckconfig.d/` as configuration, #407).
 - **A file is the gate's only by the cell of the action's real output root.** The scanners (`cscan.py`,
   `structure_scan.py`, `facts_modes.py`, `facts_inert.py`) call a file the gate's when it is under
   `buck-out/<v>/{gen,art}/<cell>/` with a cell other than the product's (`cscan.is_gate_path`), and are told the
@@ -106,8 +107,12 @@ not from a pinned archive. A cached result is only as good as the promise that i
 
 - **The gate pins the image.** Its `.buckconfig` sets `[rbe] worker_image_digest = sha256:<64 hex>`, the digest of
   the image the farm's workers run. A grading tree's generated `.buckconfig` copies that key and nothing else of
-  `[rbe]` (`grade_tree.worker_image`: exactly one value of that form, or none). The product cannot set it: its
-  `.buckconfig*` never enters the tree.
+  `[rbe]` (`grade_tree.worker_image`: exactly one value of that form; otherwise the pin is empty), and sets
+  `cache_only = false`. The product cannot set either: no `.buckconfig*` file of the product, and no file under a
+  `.buckconfig*` directory such as `.buckconfig.d/`, enters the tree (`product_layout.ALWAYS_EXCLUDED`, and `buckfiles`
+  refuses them, #407). Buck2 does read a cell's `.buckconfig.d/`, but the generated `.buckconfig` sets every root key
+  the gate's rules read (`rbe.cache_only`, `rbe.worker_image_digest`, `rigor.sim_salt`, `rigor.sim_soak_days`), and a
+  key the root `.buckconfig` sets wins over that directory.
 - **The image is in every action key.** `toolchains/BUCK` reads the key and `toolchains//:platforms` sends it as the
   platform property `sb.worker_image` of every remote action (compiles, facts, test runs, judge closures, toolchain
   unpacks). The platform properties are part of the action digest, so another image is another key, and nothing
@@ -127,6 +132,9 @@ not from a pinned archive. A cached result is only as good as the promise that i
   runs. `selftest/grade.sh` checks that a real grade binds the pin and that its tree's `.buckconfig` holds it.
 
 What this does not give:
+- Buck2 and the bundled prelude read many more configuration keys than the generated `.buckconfig` sets (other
+  `[buck2_re_client]` keys, `buck2.platforms`, `fbcode.disable_re_tests`, ...). Those are closed only because no
+  product file can be configuration (above), not by the generated file.
 - The advertisement is the farm's configuration, not a measurement. A worker that advertises a digest other than the
   image it runs defeats the binding; the farm must derive the value from the image it starts.
 - A cache-only client (`.buckconfig.cache-only`) runs actions locally under the same key, so what it uploads claims

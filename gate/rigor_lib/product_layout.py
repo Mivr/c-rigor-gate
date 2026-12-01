@@ -26,6 +26,8 @@ from rigor_lib.errors import InternalError
 # The one list of paths the gate refuses from a product. Globs as in globs.py.
 ALWAYS_EXCLUDED = (
     "**/.buckconfig*",
+    # #407: Buck2 reads every file of a cell's `.buckconfig.d/` as configuration, so a directory named so is as bad.
+    "**/.buckconfig*/**",
     "**/.buckroot",
     "**/*.bzl",
     "tools/**",
