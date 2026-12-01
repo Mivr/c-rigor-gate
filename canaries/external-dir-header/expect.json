@@ -1,0 +1,12 @@
+{
+  "bypass": "product header under a top-level directory named external/",
+  "contains": {
+    "mutants": "\"file\":\"external/lib/lib_sum.h\""
+  },
+  "description": "#412: the product package external/lib includes its own header lib_sum.h by a relative path, so the mutants report names it external/lib/lib_sum.h (product-relative, #402). The static inline lib_sum defined there is the product's code that no mutant reaches: unmutated-function at that path, as anywhere else in the product. Before #412 rigor mutants read any path under external/ or third_party/ as code outside the product and passed it.",
+  "fail": {
+    "mutants": [
+      "unmutated-function"
+    ]
+  }
+}

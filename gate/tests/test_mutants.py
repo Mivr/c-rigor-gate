@@ -284,11 +284,18 @@ class MutantsTest(TempDirTestCase):
         outside = [tree % ("gate", "third_party/mbedtls/__mbedtls__", "psa/crypto_struct.h"),  # another cell
                    tree % ("root", "third_party/x/__x__", "mbedtls/ssl.h"),  # under no package of the product
                    tree % ("gate", "third_party/x/__x__", "m/ssl.h"),  # another cell, a package-like name
-                   "third_party/mbedtls/include/mbedtls/ssl.h", "external/zlib/zlib.h",
                    "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/65eb23d4c25a5c9c/buck-headers/mbedtls/cipher.h",
                    "buck-out/v2/art/toolchains/__sysroot__/0123abcd/buck-headers/m/x.h",  # another cell, `m` by name
                    "/usr/include/x86_64-linux-gnu/bits/stdio.h"]
         self.assertEqual(self.reported_headers(outside + ["m/a.h"]), (1, ["m/a.h"]))
+
+    def test_a_product_header_under_a_directory_named_like_another_tree_is_reported(self):
+        # #412: a relative path outside the output root is how `mutate/gen.py` names a source of the module's cell
+        # (`cscan.ProductRoot.relative`), so a top-level `external/` or `third_party/` of the product is the product's: no
+        # directory name makes a header another tree's, only the cell of the output tree that holds it.
+        own = ["external/lib/x.h", "external/zlib/zlib.h", "third_party/mbedtls/include/mbedtls/ssl.h",
+               "external/m/a.h", "third_party/m/a.h"]
+        self.assertEqual(self.reported_headers(own + ["/usr/include/stdio.h"]), (1, sorted(own)))
 
     def test_an_art_header_of_the_product_is_reported_by_its_product_path(self):
         header = "buck-out/v2/art/root/m/__m__/1cb38945d4577fdd/buck-headers/m/src/internal.h"

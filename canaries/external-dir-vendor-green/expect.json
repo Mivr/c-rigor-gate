@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "#412 green control: the product package external/keys uses the gate's mbedTLS. mbedtls/cipher.h defines static inline functions that no mutant reaches; the compiler reads them from the gate cell's header tree (buck-out/v2/art/gate/third_party/mbedtls/...), so they are not the product's and unmutated-function does not apply. The module's own code is fully tested: the grade PASSes. Without the cell rule (a header of the gate's output tree read as the product's) mutants fails with unmutated-function."
+}

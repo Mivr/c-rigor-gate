@@ -89,7 +89,8 @@ default, `rigor grade --product-cell`, docs/grade.md "The product cell"), so the
   the target's own package (`native.get_cell_name()` in `rules/c.bzl`) and fails analysis if it is not the target's own
   cell; `rules/structure.bzl` and `rules/mutate.bzl` take the module's cell. A wrong name would make product text the
   gate's; `test_product_cell` shows that, so the name is load-bearing and checked. `rigor mutants` places a header of a
-  mutants report by the same rule, with the cell of the tree that built it (`grade_mutants.judge`).
+  mutants report by the same rule, with the cell of the tree that built it (`grade_mutants.judge`); a relative path
+  outside the output root is the product's whatever its directories are called (`external/`, `third_party/`, #412).
 - **A label is the gate's only by its cell.** The rules print a label of the product's cell without a cell
   (`//rt:require`), and `cscan.bind_label` writes `gate//...` only for a target in the cell the gate's own
   `gate//rt:require` resolved to; a label without a cell is the product's. `rules/third_party.bzl` writes every label
