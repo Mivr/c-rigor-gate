@@ -161,7 +161,8 @@ The rule that a PASS needs every required input bound stays inside the action.
 ### 2.7 The grading tree: the product as a named cell
 
 ```
-<work>/project/                 root cell: gate-owned scaffold only (generated .buckconfig, .buckroot)
+<work>/project/                 root cell: gate-owned scaffold only (generated .buckconfig, .buckroot); as built
+                                (#402): `<work>/tree/`, cell `project`
   gate/                         cell `gate`: the gate commit (one copy per grade, one per pack)
   product/                      cell `product`: the assembled product (canaries: cn_<id>/, cn_<id>_w/)
   grade/<cell>/BUCK             generated: judges, plan targets, structure, mutants, perf, oracle packages
@@ -377,6 +378,18 @@ As built (#361): the product is the named cell at the tree's root (`<name> = .`)
 the compiler a source of a cell in a subdirectory by its path from the project root (`product/core/core.c`, measured),
 so that layout changes every file path in facts, structure facts, function keys and findings. Steps 7 and 10, which
 need the product out of the root, must first decide how those paths stay the same (docs/grade.md, "The product cell").
+As built (#402, step 6b, the owner's option 1 in #390, "Subdir, strip paths"): the tree's root is the scaffold cell
+`project` (generated `.buckconfig` and `.buckroot` only, with `gate/` beside), and the product is the cell `<name>` in the
+directory `<name>/` (`[cells] <name> = <name>`); `project`, `grade` and `cache` are reserved names. Every reader of a
+source path (`cscan`, `facts_modes`, `facts_inert`, `structure_scan`, `mutate/gen.py`; `po2c` and the fuzz judge for
+the file names in their texts) takes the cell's directory off
+through one helper, `cscan.ProductRoot.relative`: an exact leading-segment match on a path relative to the action's
+real working directory, given the cell and its directory as Buck2 renders `ctx.label.cell_root` (`--product-root`);
+anything else is refused (docs/trust.md, "Cell names"). `mutants_gate`, policies and baselines read only what those
+readers wrote. The driver runs Buck2 in the product's directory, so `//...` stays the product's cell. Every result file
+of the canary pack is identical to main's apart from the generated `.buckconfig` (its manifest entry and
+`buckconfig_sha256`) and what the pack comparison normalises. `<work>/tree/` keeps its name (it is the design's
+`<work>/project/`), and the generated packages stay in the product's directory until step 7 moves them to `grade/<cell>/`.
 
 **7. Structure and generated packages leave the product tree**
 Scope: `MutSources` (or a new `CSources` provider) for every module kind in `rules/c.bzl`; `c_structure` reads it;

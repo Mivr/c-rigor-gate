@@ -24,7 +24,7 @@ class ScanCase(TempDirTestCase):
         ast = json.loads(case["ast"].replace("@D@", base))
         if tamper:
             tamper(ast)
-        files = structure_scan.Files([], product_cell="root")
+        files = structure_scan.Files([], output_root=structure_scan.load_cscan().OutputRoot("v2", str(self.tmp)), product_cell="root", product_root=".")
         return structure_scan.unit_facts("//t:t", os.path.join(base, "SRC.c"), ast,
                                          case["includes"].replace("@D@", base), files)
 
@@ -179,7 +179,7 @@ class LocationsTest(ScanCase):
 class CommandLineTest(ScanCase):
     def run_scan(self, mode, *args):
         """The scanner as an action runs it: `--cscan` given, the working directory the project root (#317)."""
-        cscan_args = ["--cscan", str(GATE_DIR / "rigor_lib" / "cscan.py"), "--product-cell", "root"]
+        cscan_args = ["--cscan", str(GATE_DIR / "rigor_lib" / "cscan.py"), "--product-cell", "root", "--product-root", "."]
         if mode == "combine":
             cscan_args += ["--gate-cell", "gate"]
         return subprocess.run([sys.executable, "-I", "-B", str(SCAN), mode] + cscan_args + [str(a) for a in args],
@@ -192,23 +192,27 @@ class CommandLineTest(ScanCase):
             (self.tmp / "cli" / fn).write_text(text, encoding="utf-8")
         (self.tmp / "ast.json").write_text(case["ast"].replace("@D@", base), encoding="utf-8")
         (self.tmp / "inc.txt").write_text(case["includes"].replace("@D@", base), encoding="utf-8")
-        unit, joined = buck_out(self.tmp, "unit.json"), self.tmp / "structure.json"
+        unit, joined = buck_out(self.tmp, "unit.json"), buck_out(self.tmp, "structure.json")
         done = self.run_scan("unit", "--label", "//t:t", "--src", base + "/SRC.c", "--out", unit,
                              "--ast", self.tmp / "ast.json", "--include-list", self.tmp / "inc.txt")
         self.assertEqual(done.returncode, 0, done.stderr)
         done = self.run_scan("combine", "--label", "//t:t", "--kind", "c_library", "--dep", "//t:d",
                              "--src", base + "/SRC.c", "--out", joined, self.tmp / unit)
         self.assertEqual(done.returncode, 0, done.stderr)
-        document = json.loads(joined.read_text(encoding="utf-8"))
+        document = json.loads((self.tmp / joined).read_text(encoding="utf-8"))
         self.assertEqual((document["schema"], document["label"], document["deps"]), (1, "//t:t", ["//t:d"]))
         self.assertEqual(len(document["units"]), 1)
+        # #402: a source of the cell, named absolutely below the working directory, is named by its relative path
+        self.assertEqual((document["srcs"], document["units"][0]["src"]), (["cli/SRC.c"], "cli/SRC.c"))
 
     def test_combine_refuses_a_missing_unit(self):
         (self.tmp / "u.json").write_text('{"src": "a.c"}', encoding="utf-8")
+        out = buck_out(self.tmp, "o.json")
         done = self.run_scan("combine", "--label", "//t:t", "--kind", "c_library", "--src", "a.c", "--src", "b.c",
-                             "--out", self.tmp / "o.json", self.tmp / "u.json")
+                             "--out", out, self.tmp / "u.json")
         self.assertEqual(done.returncode, 1)
-        self.assertFalse((self.tmp / "o.json").exists())
+        self.assertIn("do not match", done.stderr)
+        self.assertFalse((self.tmp / out).exists())
 
     def test_unit_needs_a_command_or_an_ast_not_both_nor_neither(self):
         done = self.run_scan("unit", "--label", "//t:t", "--src", "a.c", "--out", buck_out(self.tmp, "o.json"))
@@ -222,7 +226,7 @@ class CommandLineTest(ScanCase):
         self.assertIn("status 3", done.stderr)
 
     def test_toolchain_and_gate_owned_third_party_files_are_not_the_products(self):
-        files = structure_scan.Files(["/usr/include"], ["/art/root/third_party/"], product_cell="root")
+        files = structure_scan.Files(["/usr/include"], ["/art/root/third_party/"], product_cell="root", product_root=".")
         self.assertTrue(files.is_system("/usr/include/stdio.h"))
         self.assertTrue(files.is_system("buck-out/v2/art/root/third_party/mbedtls/__h__/0123456789abcdef/buck-headers/ssl.h"))
         self.assertTrue(files.is_system("<built-in>"))

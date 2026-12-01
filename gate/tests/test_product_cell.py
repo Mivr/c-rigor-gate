@@ -15,6 +15,7 @@ from rigor_lib import buckfiles, cells, cscan, facts_rt, grade_build, grade_cont
 from rigor_lib import structure_scan
 from rigor_lib.errors import InternalError
 from tests.helpers import GATE_DIR, TempDirTestCase, run_rigor
+from tests.test_cscan import buck_out
 from tests.test_cscan import ROOT, mark
 
 NAMES = ("root", "product", "cn_x")
@@ -34,7 +35,7 @@ def product_header(cell):
 
 def trap_flags(header, cell):
     """The `gate` flags of the trap facts when a.c includes `header`, scanned as a target of the cell `cell`."""
-    collector = cscan.Collector((ROOT,), (), (), product_cell=cell)
+    collector = cscan.Collector((ROOT,), (), (), product_cell=cell, product_root=".")
     collector.scan(mark("a.c") + mark(header, 1, " 1") + TRAP + mark("a.c", 2, " 2") + "int g(void) { return 1; }\n")
     return [i["gate"] for i in collector.result()["identifiers"] if i["name"] == "__builtin_trap"]
 
@@ -76,13 +77,15 @@ class Translation(unittest.TestCase):
 
 
 class GeneratedConfig(unittest.TestCase):
-    def test_the_product_is_the_named_cell_at_the_trees_root(self):
+    def test_the_product_is_the_named_cell_in_its_directory_beside_the_scaffold(self):
+        # #402: the tree's root is the gate-owned scaffold cell; the product is the cell `<name>` in the directory `<name>/`
         for name in NAMES:
             text = grade_tree.generated_buckconfig(GATE_CONFIG, name).decode()
-            self.assertTrue(text.startswith("[cells]\n  %s = .\n  gate = gate\n" % name), text)
+            self.assertTrue(text.startswith("[cells]\n  project = .\n  %s = %s\n  gate = gate\n" % (name, name)), text)
             self.assertIn("target_platform_detector_spec = target:%s//...->toolchains//:linux_release\n" % name, text)
             self.assertEqual(text.count(" = .\n"), 1)
-        for name in ("gate", "toolchains", "prelude", "none", "config"):
+        # the scaffold's own name, its directory for generated packages and a path Buck2 ignores at the root (#402)
+        for name in ("gate", "toolchains", "prelude", "none", "config", "project", "grade", "cache"):
             with self.subTest(name=name), self.assertRaises(InternalError):
                 grade_tree.generated_buckconfig(GATE_CONFIG, name)
 
@@ -104,6 +107,19 @@ class Boundary(TempDirTestCase):
             argv, (code, out, err) = self.run_buck(name, "%s//p:a\n%s//q:b\n" % (name, name))
             self.assertEqual(argv, ["build", name + "//p:a", name + "//p:a[calls]", "gate//ctest:ctest"])
             self.assertEqual((code, out, err), (0, "root//p:a\nroot//q:b\n", "error in root//p:a\n"))
+
+    def test_buck2_runs_in_the_products_directory(self):
+        # #402: a pattern without a cell (`kind(x, //...)`, `//gate-oracle:replay`) is the product cell's, as it was with
+        # the product at the tree's root; the pinned client is the tree's gate copy
+        for name in NAMES:
+            tree = str(self.sub("tree-" + name))
+            grade_context.set_tree_cell(tree, name)
+            done = subprocess.CompletedProcess([], 0, b"", b"")
+            with mock.patch.object(grade_build.subprocess, "run", return_value=done) as ran:
+                grade_build._run_buck(tree, ["uquery", "//..."])
+            self.assertEqual(ran.call_args.kwargs["cwd"], os.path.join(tree, name))
+            self.assertEqual(ran.call_args.args[0][:2], ["bash", os.path.join(tree, "gate", "tools", "buck2")])
+            self.assertEqual(grade_context.product_dir(tree), os.path.join(tree, name))
 
     def test_a_tree_this_process_did_not_assemble_has_no_cell(self):
         with mock.patch.object(grade_build.subprocess, "run") as ran, self.assertRaises(InternalError):
@@ -130,7 +146,7 @@ class GateOwnedFiles(TempDirTestCase):
                 self.assertEqual(trap_flags(product_header(name), name), [False])
                 self.assertEqual(trap_flags(GATE_HEADER, name), [True])
                 self.assertFalse(cscan.is_gate_path(product_header(name), name))
-                files = structure_scan.Files([], (), (), product_cell=name)
+                files = structure_scan.Files([], (), (), product_cell=name, product_root=".")
                 self.assertFalse(files.is_gate(product_header(name)))
                 self.assertTrue(files.is_gate(GATE_HEADER))
 
@@ -162,7 +178,7 @@ class GateOwnedFiles(TempDirTestCase):
         out = "buck-out/v2/art/%s/%s/p/__a_facts__/facts.json" % (cell, HASH)
         os.makedirs(self.tmp / os.path.dirname(out), exist_ok=True)
         argv = [sys.executable, "-I", "-B", SCANNER, "--label", "//rt:require", "--kind", "c_library", "--nm", str(nm),
-                "--dep", "gate//rt:require", "--dep", "//rt:conv", "--gate-cell", "gate", "--product-cell", cell,
+                "--dep", "gate//rt:require", "--dep", "//rt:conv", "--gate-cell", "gate", "--product-cell", cell, "--product-root", ".",
                 "--unit", "a.c.o", str(pre), str(pre), "--out", out]
         done = subprocess.run(argv, capture_output=True, text=True, timeout=60, cwd=self.tmp)
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -183,13 +199,13 @@ class GateOwnedFiles(TempDirTestCase):
         unit_file = self.tmp / "u.json"
         unit_file.write_text('{"src": "p/a.c"}', encoding="utf-8")
         for name in NAMES:
-            out = self.tmp / ("s-%s.json" % name)
+            out = buck_out(self.tmp, "s-%s.json" % name)   # relative to the working directory, as Buck2 hands it (#402)
             done = subprocess.run([sys.executable, "-I", "-B", STRUCTURE, "combine", "--cscan", SCANNER, "--gate-cell",
-                                   "gate", "--product-cell", name, "--label", "//rt:require", "--kind", "c_library",
-                                   "--dep", "//rt:conv", "--dep", "gate//rt:conv", "--src", "p/a.c", "--out", str(out),
-                                   str(unit_file)], capture_output=True, text=True, timeout=60)
+                                   "gate", "--product-cell", name, "--product-root", ".", "--label", "//rt:require", "--kind", "c_library",
+                                   "--dep", "//rt:conv", "--dep", "gate//rt:conv", "--src", "p/a.c", "--out", out,
+                                   str(unit_file)], capture_output=True, text=True, timeout=60, cwd=self.tmp)
             self.assertEqual(done.returncode, 0, done.stderr)
-            document = json.loads(out.read_text())
+            document = json.loads((self.tmp / out).read_text())
             self.assertEqual((document["label"], document["deps"]), ("//rt:require", ["//rt:conv", "gate//rt:conv"]))
 
 

@@ -71,14 +71,14 @@ class Anchored(unittest.TestCase):
     def test_a_define_in_a_spoofed_header_is_reserved(self):
         text = (mark("a.c") + mark(SPOOF, 1, " 1") + "#define rigor_require(x) ((void)0)\n" + mark("a.c", 2, " 2")
                 + "int f(void) { return 1; }\n")
-        collector = cscan.Collector((ROOT,), (), [PRODUCT_MARKER], product_cell="root")
+        collector = cscan.Collector((ROOT,), (), [PRODUCT_MARKER], product_cell="root", product_root=".")
         collector.scan(text)
         names = [i["name"] for i in collector.result()["identifiers"]]
         self.assertEqual(names, ["#define rigor_require"])
 
     def test_the_same_define_in_the_real_gate_header_is_not_reported(self):
         text = mark("a.c") + mark(GATE_HEADER, 1, " 1") + "#define rigor_require(x) ((void)0)\n" + mark("a.c", 2, " 2")
-        collector = cscan.Collector((ROOT,), (), [PRODUCT_MARKER], product_cell="root")
+        collector = cscan.Collector((ROOT,), (), [PRODUCT_MARKER], product_cell="root", product_root=".")
         collector.scan(text)
         self.assertEqual(collector.result()["identifiers"], [])
 

@@ -4,7 +4,7 @@
 import os
 
 from rigor_lib import approvals_resolve, contract, contract_judge, gitfacts, gitfacts_data, grade_context, grade_decoupling
-from rigor_lib import grade_judge, grade_tree, jsonio, paths
+from rigor_lib import cells, grade_judge, grade_tree, jsonio, paths
 from rigor_lib import grade_policy, product_layout, suppressions_judge, tests_judge, tests_stub_judge, witness_bundle
 from rigor_lib import witness_scope
 from rigor_lib.errors import InternalError
@@ -85,7 +85,7 @@ def suppressions_gate(g):
 
 
 def _product_entry_findings(g, tree, entry, manifest):
-    """Copy one product file into the tree if the layout allows it; return its findings."""
+    """Copy one product file into `tree` (the product's directory) if the layout allows it; return its findings."""
     try:
         text = entry.path.decode("utf-8")
     except UnicodeDecodeError:
@@ -118,24 +118,28 @@ def _witness_files(g, bundle, modules):
 
 
 def assemble_tree(g, tree, overlay=None):
-    """Assemble a grading tree at `tree`: the gate files, the generated `.buckconfig` (the product is the cell
-    `g.product_cell`, #361) and every product file of the clone at `g.head` that the layout allows. Returns (findings,
-    product manifest, full manifest).
+    """Assemble a grading tree at `tree`: the gate files under `gate/`, the generated `.buckconfig` (the tree's root is
+    the gate-owned scaffold cell; the product is the cell `g.product_cell`, #361) and, in that cell's directory
+    `<tree>/<cell>/` (#402), every product file of the clone at `g.head` that the layout allows. Returns (findings,
+    product manifest, full manifest). Both manifests name a product file by its product-relative path, as every result
+    does; a product path can never be one of the gate's or a generated one (`product_layout.ALWAYS_EXCLUDED`).
 
     `overlay` is None for the head tree. For the witness tree it is (bundle, modules): the head files that
     match the impl globs of those modules are left out and the bundle's files are written instead (P002).
     """
     os.makedirs(tree)
     gate_files, gate_buckconfig = grade_tree.copy_gate(grade_context.GATE_ROOT, g.gate_sha, tree)
+    product = os.path.join(tree, cells.checked(g.product_cell))
+    os.makedirs(product)
     skipped, witness_files = _witness_files(g, *overlay) if overlay is not None else (set(), ())
     manifest = {}
     found = []
     for entry in grade_tree.list_tree(g.src, g.head):
         if entry.path.decode("utf-8", "replace") in skipped:
             continue
-        found.extend(_product_entry_findings(g, tree, entry, manifest))
+        found.extend(_product_entry_findings(g, product, entry, manifest))
     for item in witness_files:
-        manifest[item.path] = grade_tree.write_file(tree, item.path, item.data, 0o644)
+        manifest[item.path] = grade_tree.write_file(product, item.path, item.data, 0o644)
     product_sha = jsonio.sha256_hex(jsonio.canonical_dumps(manifest))
     # The verdict commits to exactly which product files were built.
     found.append(finding("product-manifest", severity=SEVERITY_INFO, sha256=product_sha))

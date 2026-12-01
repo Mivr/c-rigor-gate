@@ -116,3 +116,42 @@ class FuzzGateTests(TempDirTestCase):
 
     def test_the_budget_constants_match_the_rules(self):
         self.assertEqual(h.default_budget_from_bzl(GATE_DIR.parent), (fuzz_gate.DEFAULT_RUNS, fuzz_gate.MAX_RUNS))
+
+
+class ProductFrameTests(TempDirTestCase):
+    """#402: the compiler names a source of the product cell from the project root (`product/p/parse.c`); the frame
+    names it relative to the cell, through `cscan.ProductRoot`, and leaves every other path as written."""
+
+    def frame(self, text, cell="product", root="./product"):
+        results, out = self.tmp / ("r" + str(len(list(self.tmp.iterdir())))), self.tmp / "out.json"
+        report = "fuzz: x\n==PID==ERROR: AddressSanitizer: x\n    #0 0xADDR in %s\n" % text
+        h.write_run(results, "fz", h.FUZZ, h.stats_doc(runs_done=1, sha=h.SHA_A), verdict="fail rc=1", report=report)
+        outcome = run_rigor(["fuzz", "--results", results, "--policy", h.policy_file(self.tmp / "policy.toml"),
+                             "--facts", h.default_facts(self.tmp / "facts"), "--product-cell", cell,
+                             "--product-root", root, "--out", out])
+        if outcome.code == 2:
+            return ("exit 2", outcome.stdout + outcome.stderr)
+        self.assertExit(outcome, 1)
+        return h.findings(out, "fuzz-crash")[0]["top_frame"]
+
+    def test_the_cells_directory_is_taken_off_once(self):
+        self.assertEqual(self.frame("parse_run product/p/parse.c:15:22"), "parse_run p/parse.c:15:22")
+        self.assertEqual(self.frame("parse_run product/product/parse.c:15"), "parse_run product/parse.c:15")
+
+    def test_a_product_at_the_project_root_keeps_every_path(self):
+        self.assertEqual(self.frame("parse_run product/p/parse.c:15:22", "root", "."), "parse_run product/p/parse.c:15:22")
+
+    def test_other_paths_stay_as_the_compiler_wrote_them(self):
+        for text in ("parse_run gate/ctest/ctest.c:3:1", "parse_run x/product/parse.c:3", "parse_run productx/a.c:3",
+                     "memcpy /usr/lib/llvm/asan.cpp:9", "parse_run buck-out/v2/gen/product/a.c:1", "parse_run",
+                     "parse_run product"):
+            self.assertEqual(self.frame(text), text)
+
+    def test_a_path_that_leaves_the_cell_is_refused(self):
+        for text in ("parse_run product/../gate/rt/require.c:1:1", "parse_run product/buck-out/v2/x.c:1"):
+            code, said = self.frame(text)
+            self.assertIn("is no source of the cell 'product'", said)
+
+    def test_a_bad_cell_root_is_refused(self):
+        code, said = self.frame("parse_run product/p/parse.c:1", "product", "./other")
+        self.assertIn("neither the project root nor the directory of the cell", said)

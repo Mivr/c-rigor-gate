@@ -14,9 +14,10 @@ import sys
 import unittest
 from unittest import mock
 
-from rigor_lib import cscan, grade_structure, structure_judge, structure_scan
+from rigor_lib import cscan, grade_context, grade_structure, structure_judge, structure_scan
 from rigor_lib.errors import InternalError
 from tests.helpers import GATE_DIR, TempDirTestCase
+from tests.test_cscan import buck_out
 from tests.test_directive_lexer import CLANG
 
 REAL_GATE = "buck-out/v2/gen/gate/0123456789abcdef/rt/__require__/buck-headers/rt/require.h"
@@ -55,14 +56,14 @@ class DeclaredFiles(TempDirTestCase):
 
     def release_read(self, base):
         """#324's check of what the release compile of core.c read: core.c and core.h, the msan header never."""
-        files = structure_scan.Files([], (), [GATE_MARKER], output_root=cscan.OutputRoot("v2", str(base)), product_cell="root")
+        files = structure_scan.Files([], (), [GATE_MARKER], output_root=cscan.OutputRoot("v2", str(base)), product_cell="root", product_root=".")
         structure_scan.check_read({str(base / "core" / "core.c"), str(base / "core" / "core.h")}, files)
 
     def combine(self, base, declared):
         unit = base / "unit.json"
         unit.write_text('{"src": "core/core.c"}', encoding="utf-8")
-        args = [sys.executable, "-I", "-B", STRUCTURE, "combine", "--cscan", SCANNER, "--gate-cell", "gate", "--product-cell", "root",
-                "--label", "//core:core", "--kind", "c_library", "--src", "core/core.c", "--out", str(base / "s.json")]
+        args = [sys.executable, "-I", "-B", STRUCTURE, "combine", "--cscan", SCANNER, "--gate-cell", "gate", "--product-cell", "root", "--product-root", ".",
+                "--label", "//core:core", "--kind", "c_library", "--src", "core/core.c", "--out", buck_out(base, "s.json")]
         for name in declared:
             args += ["--declared", name]
         return subprocess.run(args + [str(unit)], capture_output=True, text=True, timeout=60, cwd=base)
@@ -73,24 +74,26 @@ class DeclaredFiles(TempDirTestCase):
         done = self.combine(base, declared)
         self.assertEqual(done.returncode, 1, done.stdout)
         self.assertIn("core/evil.h:2: a GNU line marker", done.stderr)
-        self.assertFalse((base / "s.json").exists())
+        self.assertFalse((base / buck_out(base, "s.json")).exists())
 
     def test_check_declared_reads_every_file(self):
         base, declared = self.module("int core_evil(void);\n")
+        files = structure_scan.Files([], output_root=cscan.OutputRoot("v2", str(base)), cscan=cscan, product_cell="root",
+                                     product_root=".")
         for name, text in (("core/core.c", MSAN_ONLY + FORGED), ("core/core.h", "/*\n*/" + FORGED)):
             (base / name).write_text(text, encoding="utf-8")
             with self.subTest(name=name), self.assertRaisesRegex(structure_scan.ScanError, re.escape(name)):
-                structure_scan.check_declared([str(base / n) for n in declared], cscan)
+                structure_scan.check_declared([str(base / n) for n in declared], files)
             (base / name).write_text(MSAN_ONLY if name.endswith(".c") else "int core_add(int a);\n", encoding="utf-8")
         (base / "core" / "evil.h").write_text("/* never ends\n", encoding="utf-8")
-        with self.assertRaisesRegex(structure_scan.ScanError, "evil.h: line 1: a block comment that never ends"):
-            structure_scan.check_declared([str(base / n) for n in declared], cscan)
+        with self.assertRaisesRegex(structure_scan.ScanError, "^core/evil.h: line 1: a block comment that never ends"):
+            structure_scan.check_declared([str(base / n) for n in declared], files)
 
     def test_an_honest_msan_only_header_passes(self):
         base, declared = self.module('/* only the msan compile reads this: # 1 "x" 1 */\nint core_evil(void);\n')
         done = self.combine(base, declared)
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertTrue((base / "s.json").exists())
+        self.assertTrue((base / buck_out(base, "s.json")).exists())
 
     def test_the_rule_hands_the_join_every_source_and_header(self):
         text = RULE.read_text(encoding="utf-8")
@@ -153,7 +156,9 @@ class HeaderOnlyModules(TempDirTestCase):
             structure_judge.header_only_findings(tree, grade_structure.header_only_plan(self.kit()))
 
     def test_the_gate_reports_them_also_when_no_module_has_sources(self):
-        tree = self.tree(FORGED)
+        product = self.tree(FORGED)
+        tree = os.path.dirname(product)
+        grade_context.set_tree_cell(tree, os.path.basename(product))   # the product's directory of the tree (#402)
         grading = type("G", (), {"tree": tree, "work": str(self.tmp),
                                  "status": {"assemble": "PASS", "build": "PASS"}})()
         header_only = self.kit()

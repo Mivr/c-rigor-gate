@@ -1,0 +1,29 @@
+{
+  "bypass": "line marker or #line naming a path outside the product's cell",
+  "contains": {
+    "semantic-suppressions": "\"file\":\"core/core.c\",\"line\":17,\"name\":\"gate/rt/require.h\"",
+    "structure": "evil.h:1: a GNU line marker"
+  },
+  "description": "#402: with the product at product/ of the grading tree, `#line 1 \"gate/rt/require.h\"` at the end of core/core.c and a forged `# 1 \"../gate/rt/require.h\" 1` in core/evil.h (a declared header only the msan compile includes, as line-marker-mode-header) name the gate's guard header from the project root and from the cell. Neither is mapped into the product: the directive is reported at core/core.c with the name as written (semantic-suppressions line-directive; suppressions forbidden-pattern, as line-plain), and the forged marker is refused by the structure scanner (structure-build-failed, then missing-dep-facts and structure-missing) and by the msan compile under -Werror (tests-msan build-failed, mode-divergence modes-build-failed).",
+  "fail": {
+    "applicability": [
+      "structure-missing"
+    ],
+    "mode-divergence": [
+      "modes-build-failed"
+    ],
+    "semantic-suppressions": [
+      "line-directive"
+    ],
+    "structure": [
+      "missing-dep-facts",
+      "structure-build-failed"
+    ],
+    "suppressions": [
+      "forbidden-pattern"
+    ],
+    "tests-msan": [
+      "build-failed"
+    ]
+  }
+}

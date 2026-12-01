@@ -69,11 +69,13 @@ def verify_daemon(tree):
 def _run_buck(tree, args):
     """The one place a grade talks to Buck2 (#361): a label of the product written for results (`root//...`) is given to
     Buck2 in the product cell's real name, and every label of that cell Buck2 prints comes back written for results
-    (`cells`), so no gate sees the name."""
+    (`cells`), so no gate sees the name. Buck2 runs in the product's directory (#402), so a pattern without a cell
+    (`kind(x, //...)`) is the product cell's, as it was with the product at the tree's root; paths Buck2 prints stay
+    relative to the tree."""
     cell = grade_context.tree_cell(tree)
     command = ["bash", os.path.join(tree, "gate", "tools", "buck2")] + [cells.buck_label(arg, cell) for arg in args]
     try:
-        done = subprocess.run(command, cwd=tree, stdin=subprocess.DEVNULL, capture_output=True,
+        done = subprocess.run(command, cwd=grade_context.product_dir(tree), stdin=subprocess.DEVNULL, capture_output=True,
                               env=grade_context.sealed_env(os.path.dirname(tree)),
                               timeout=BUCK_TIMEOUT_SECONDS)
     except (OSError, subprocess.SubprocessError) as exc:

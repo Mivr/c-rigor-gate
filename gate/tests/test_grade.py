@@ -225,9 +225,10 @@ class ExpectedTool(TempDirTestCase):
 class ProductChecksStep(TempDirTestCase):
     def grading(self, assemble_status, files):
         tree = self.sub("tree")
+        grade_context.set_tree_cell(str(tree), "product")   # the product's files are in its cell's directory (#402)
         for path, data in files.items():
-            (tree / path).parent.mkdir(parents=True, exist_ok=True)
-            (tree / path).write_text(data, encoding="utf-8")
+            (tree / "product" / path).parent.mkdir(parents=True, exist_ok=True)
+            (tree / "product" / path).write_text(data, encoding="utf-8")
         return grade_context.Grading(
             args=SimpleNamespace(product=str(self.tmp / "product.toml")), product=None, gate_sha="", work=str(self.tmp),
             src="", tree=str(tree),
@@ -252,8 +253,8 @@ class ProductChecksStep(TempDirTestCase):
         g.src, g.head = str(repo.root), head
         g.work = str(self.tmp / "work")
         legacy_gitreads.gitfacts_data.write(g.gitfacts, legacy_gitreads.gitfacts.read(g.src, head, head))
-        found = sorted((f["rule"], f["path"]) for f in buckfiles_judge.layout_findings(product, g.gitfacts, g.tree,
-                                                                                        g.product_paths))
+        found = sorted((f["rule"], f["path"]) for f in buckfiles_judge.layout_findings(
+            product, g.gitfacts, grade_context.product_dir(g.tree), g.product_paths))
         self.assertEqual([(e.path.decode(), e.mode) for e in legacy_gitreads.gitfacts_data.load(g.gitfacts).tree],
                          legacy_gitreads.layout_entries(g.src, head))
         self.assertEqual(found, [("stale-include", "gone/**"), ("ungraded-path", "app/BUCK"),

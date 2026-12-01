@@ -68,7 +68,7 @@ to its mutant ids; an approval's scope is a mutant id). `over_cap(count, mutants
 `forged-approval` with reason `tighten-only`. An approval with **no** claim entry is not affected by this rule: the
 rule is defined on claim order. Making every approval need a claim is part of the verdict binding below.
 
-## Cell names (#361, wired)
+## Cell names (#361, #402, wired)
 Unlike the rest of this page, this is about the grade itself, not about claims: which Buck2 cell a file or a label is
 in decides whether the gate trusts it as its own (#317). The product's cell has a name the gate chooses (`product` by
 default, `rigor grade --product-cell`, docs/grade.md "The product cell"), so these hold for any name:
@@ -94,6 +94,35 @@ default, `rigor grade --product-cell`, docs/grade.md "The product cell"), so the
 - **No result shows the name.** Buck2's output is translated in one place (`grade_build`), so a verdict's findings are
   the same under every name; only `buckconfig_sha256` (the generated `.buckconfig`) changes. `selftest/grade.sh` grades
   canaries under three names, a #317 canary among them, and compares every result file.
+- **The product lies in its cell's directory, and a source path is stripped exactly (#402).** The tree's root is a
+  gate-owned scaffold cell (`project`, generated files only); the product is the cell `<name>` in the directory `<name>/`
+  (`[cells] <name> = <name>`), so `grade/` and every later generated package can live outside the product's cell. The
+  name can also not be `project`, `grade` (the scaffold's directory for generated packages) or `cache` (a path Buck2
+  ignores at the root). Buck2 hands the compiler a source of that cell by its path from the project root
+  (`product/core/core.c`). One gate-owned helper, `cscan.ProductRoot.relative`, turns such a path into the
+  product-relative path every fact, finding, mutant id, policy and baseline uses (`core/core.c`). It is told the cell and
+  the cell's directory as Buck2 itself renders `ctx.label.cell_root` for the action (`--product-cell`, `--product-root`;
+  `.` or `./<cell>`, anything else refused at start), never a default. It takes off the leading segment `<cell>` of a path
+  relative to the action's real working directory (an absolute path only below that directory, as given or as it
+  resolves), by an exact match: never a substring, never a segment found later in the path, and only once, so a product
+  directory `product/` of the cell `product` stays `product/x.c`. Anything else is refused, never passed through: a path
+  outside the working directory, one that does not start with exactly that segment (`gate/...`, `x/product/...`,
+  `productx/...`), and one whose rest is empty, leaves the cell (`..`) or starts in `buck-out`. A refusal stops the
+  scan, so the action and the gate that needs its facts fail. Only paths that are neither the compiler's own buffers
+  (`<built-in>`), the toolchain's (`--system-root`) nor of the action's output root reach it; those keep the names they
+  always had. Every reader uses it: `cscan` (line markers of the `-E` text; a `#line` never moves the scan, so its
+  name is never mapped into the product), `facts_modes`, `facts_inert`, `structure_scan` (AST locations, the include
+  list, the declared files, `static:FILE:NAME` keys) and `mutate/gen.py` (the report's files and the main file in every
+  mutant id); `mutants_gate.product_path`, policies and baselines read only what these wrote, so nothing is stripped
+  twice. Two readers only name files in free text and may meet a file of another cell or a generated one: `po2c` (the
+  files in a catalog build error) and the fuzz judge (the top frame of a crash, `fuzz_gate.product_frame`, told
+  `./<cell>` by the driver). They map a path that begins with exactly the cell's directory (`ProductRoot.holds`) through
+  the same helper, a refused one being an error of the action or of the gate, and keep any other path as Buck2 or the
+  compiler wrote it. The driver runs Buck2 in the product's directory, so `//...` is still the product cell, and the `assemble`
+  manifest names a product file by its product-relative path (it can never be a `gate/` or generated path,
+  `product_layout.ALWAYS_EXCLUDED`). Unit tests: `test_product_root` (decoy segments earlier and later, substrings,
+  `..`, absolute paths, a symlinked working directory, line markers and `#line` naming paths outside the cell);
+  canaries `cell-named-dir`, `scaffold-named-dirs`, `line-outside-cell`.
 
 ## Not built (later tasks)
 - The **arbiter** identity and its key as the only one in `allowed_signers`; removing kinds from `orchestrator`.

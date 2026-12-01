@@ -22,7 +22,7 @@ class LiteralsTest(unittest.TestCase):
     def setUpClass(cls):
         cls.data = (FIXTURES / "literals.c").read_bytes()
         ast = json.loads((FIXTURES / "literals.ast.json").read_text(encoding="utf-8"))
-        cls.result = gen.generate("literals.c", cls.data, ast, ["sysinc"])
+        cls.result = gen.generate("literals.c", cls.data, ast, ["sysinc"], shown=str)
 
     def pairs(self, function, operator):
         return [(m["original"], m["replacement"]) for m in self.result["mutants"]

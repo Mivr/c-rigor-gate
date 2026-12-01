@@ -21,7 +21,7 @@ class TypeScanTest(TempDirTestCase):
         with open(os.path.join(base, "SRC.c"), "w", encoding="utf-8") as handle:
             handle.write(SRC)
         ast = json.loads(AST.replace("@D@", base))
-        files = structure_scan.Files([base] if system else [], product_cell="root")
+        files = structure_scan.Files([base] if system else [], output_root=structure_scan.load_cscan().OutputRoot("v2", str(self.tmp)), product_cell="root", product_root=".")
         unit = structure_scan.unit_facts("//t:t", os.path.join(base, "SRC.c"), ast, "", files)
         self.unit = unit
         return {(t["name"], t["where"]): (t["type"], t["line"]) for t in unit["declared_types"]}
@@ -49,11 +49,11 @@ class TypeScanTest(TempDirTestCase):
         self.assertEqual(self.types(system=True), {})
 
     def test_gate_headers_are_listed_only_when_read_from_the_gates_tree(self):
-        files = structure_scan.Files([], [], ["/root/rt/__require__/"], product_cell="root")
+        files = structure_scan.Files([], [], ["/root/rt/__require__/"], product_cell="root", product_root=".")
         names = [GATE, ROOT_GATE, SPOOF, "p/rt/platform.h", "rt/platform.h"]
         self.assertEqual(structure_scan.gate_headers(names, files), ["rt/platform.h"])
         self.assertTrue(files.is_gate(GATE) and files.is_gate(ROOT_GATE))
         self.assertFalse(files.is_gate(SPOOF) or files.is_gate("rt/platform.h") or files.is_gate("p/rt/platform.h"))
 
     def test_the_marker_decides_for_the_root_cell(self):
-        self.assertFalse(structure_scan.Files([], [], [], product_cell="root").is_gate(ROOT_GATE))
+        self.assertFalse(structure_scan.Files([], [], [], product_cell="root", product_root=".").is_gate(ROOT_GATE))

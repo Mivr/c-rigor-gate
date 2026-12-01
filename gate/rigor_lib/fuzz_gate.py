@@ -1,6 +1,7 @@
 """`rigor fuzz`: the verdict on the fuzz runs of a product (T126, P003 §7.2, G23). Run by `rigor grade` as the gate `fuzz` (grade_fuzz.py, T129).
 
-    rigor fuzz --results DIR --policy P.toml --facts DIR [--applicability T.json] [--regressions R.json] [--out F]
+    rigor fuzz --results DIR --policy P.toml --facts DIR [--applicability T.json] [--regressions R.json]
+               [--product-cell C --product-root ./C] [--out F]
 
 What must be fuzzed is decided from computed facts (#34): every module whose row of the applicability table (`T.json`,
 docs/profiles.md; `rigor grade` always passes the one its `applicability` gate wrote) holds the technique `fuzz`, which
@@ -26,7 +27,7 @@ import os
 import re
 from dataclasses import dataclass
 
-from rigor_lib import applicability, facts_data, grade_policy, jsonio, policy_check
+from rigor_lib import applicability, cells, cscan, facts_data, grade_policy, jsonio, policy_check
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 from rigor_lib.runner import gate_handler
@@ -40,6 +41,7 @@ _SHA = re.compile(r"[0-9a-f]{64}")
 _ID = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 _VERDICT = re.compile(r"pass|fail rc=[0-9]+")
 _FRAME = re.compile(r"\s+#[0-9]+ 0x[0-9A-Za-z]+ in (.+?)(?: \([^()]*\))?")
+_WHERE = re.compile(r"(.* )?([^ ]+?)(:[0-9]+(?::[0-9]+)?)")
 _STATS_KEYS = {"runs_done", "corpus_files", "replayed", "phase", "reproducer_sha256"}
 _SUFFIXES = (".stats.json", ".verdict", ".report", ".replayed", ".crash")
 _FRAME_LIMIT = 300
@@ -123,12 +125,23 @@ def load_regressions(path):
     return found
 
 
-def top_frame(report):
-    """The symbolized top frame of the report (`function file:line:col`), or ''."""
+def product_frame(text, root):
+    """The frame with a source of the product's cell named relative to the cell, as every finding names it (#402): the
+    compiler wrote the path Buck2 handed it, from the project root (`product/parse/parse.c`). Only a path that begins with
+    the cell's directory goes through `cscan.ProductRoot.relative` (refused there: `PathRefused`); any other (the gate's,
+    the toolchain's, an absolute one) stays as the compiler wrote it."""
+    match = _WHERE.fullmatch(text)
+    if not match or not root.holds(match.group(2)):
+        return text
+    return (match.group(1) or "") + root.relative(match.group(2)) + match.group(3)
+
+
+def top_frame(report, root):
+    """The symbolized top frame of the report (`function file:line:col`, `product_frame`), or ''."""
     for line in report.split("\n"):
         match = _FRAME.fullmatch(line)
         if match:
-            return match.group(1)[:_FRAME_LIMIT]
+            return product_frame(match.group(1), root)[:_FRAME_LIMIT]
     return ""
 
 
@@ -170,7 +183,7 @@ def _check_consistent(label, passed, stats, crash_path):
             _fail(label, "the crash file does not match reproducer_sha256")
 
 
-def load_result(directory, label, ident):
+def load_result(directory, label, ident, root):
     base = os.path.join(directory, ident)
     stats = _stats(base + ".stats.json")
     verdict = _text(base + ".verdict").rstrip("\n")
@@ -179,13 +192,17 @@ def load_result(directory, label, ident):
     passed = verdict == "pass"
     crash = base + ".crash" if os.path.exists(base + ".crash") else None
     _check_consistent(label, passed, stats, crash)
-    frame = "" if passed else top_frame(_text(base + ".report"))
+    try:
+        frame = "" if passed else top_frame(_text(base + ".report"), root)
+    except cscan.PathRefused as error:
+        _fail(base + ".report", str(error))
     return Result(label, passed, stats["runs_done"], stats["corpus_files"], stats["phase"],
                   stats["reproducer_sha256"], _replayed(base + ".replayed", stats["replayed"]), frame)
 
 
-def load_results(directory):
-    """{target label: Result}. The directory holds the index and the files of its ids, nothing else."""
+def load_results(directory, root):
+    """{target label: Result}. The directory holds the index and the files of its ids, nothing else. `root`: the
+    product's `cscan.ProductRoot`."""
     if not os.path.isdir(directory):
         _fail(directory, "results path is not a directory")
     index = _json(os.path.join(directory, INDEX)) if os.path.isfile(os.path.join(directory, INDEX)) else None
@@ -200,7 +217,7 @@ def load_results(directory):
         full = os.path.join(directory, name)
         if name not in allowed or not os.path.isfile(full) or os.path.islink(full):
             _fail(full, "not a results file")
-    return {label: load_result(directory, label, ident) for label, ident in sorted(index.items())}
+    return {label: load_result(directory, label, ident, root) for label, ident in sorted(index.items())}
 
 
 def exports_of(facts):
@@ -288,7 +305,11 @@ def load_applicability(args):
 def run(args):
     required = load_policy(args.policy, load_applicability(args))
     facts_by_label = facts_data.load_facts_dir(args.facts)
-    results = load_results(args.results)
+    try:
+        root = cscan.ProductRoot(args.product_root, args.product_cell)
+    except ValueError as error:
+        _fail("--product-root", str(error))
+    results = load_results(args.results, root)
     regressions = load_regressions(args.regressions)
     found = judge(facts_by_label, required, results, regressions)
     metadata = {"required_modules": sorted(required),
@@ -307,5 +328,9 @@ def add_parser(subparsers):
     parser.add_argument("--applicability", metavar="T.json",
                         help="the applicability table (docs/profiles.md): every module it gives `fuzz` must be fuzzed")
     parser.add_argument("--regressions")
+    parser.add_argument("--product-cell", default=cells.DEFAULT,
+                        help="the product's cell (`rigor grade` passes its own; default %(default)s)")
+    parser.add_argument("--product-root", default=".",
+                        help="the cell's directory as Buck2 renders it, `.` or `./<cell>` (`rigor grade`: `./<cell>`)")
     parser.add_argument("--out")
     parser.set_defaults(handler=gate_handler(run), gate_id=GATE_ID)

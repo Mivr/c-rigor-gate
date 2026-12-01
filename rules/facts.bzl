@@ -71,6 +71,8 @@ def _inert_run(ctx: AnalysisContext, name: str, preprocessed: Artifact, command:
         markers,
         "--product-cell",
         ctx.attrs.product_cell,
+        "--product-root",
+        ctx.label.cell_root,
         "--",
         command,
     )
@@ -145,6 +147,11 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         gate_cell,
         "--product-cell",
         product_cell,
+        # The directory of that cell as Buck2 renders it for the action (#402): `.`, or `./<cell>` for the product beside a
+        # grading tree's scaffold root cell. Buck2 hands the compiler the cell's sources by their path from the project
+        # root, and the scanners name them product-relative through the one helper (`cscan.ProductRoot`).
+        "--product-root",
+        ctx.label.cell_root,
         "--out",
         facts.as_output(),
     )
@@ -203,6 +210,8 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         gate_cell,
         "--product-cell",
         product_cell,
+        "--product-root",
+        ctx.label.cell_root,
         "--out",
         calls.as_output(),
     )

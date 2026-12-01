@@ -16,7 +16,7 @@ NOT_RUN unless `assemble` and `buckfiles` passed and the facts built. docs/decou
 import os
 
 from rigor_lib import decoupling_baseline, decoupling_config, decoupling_judge, grade_checks, grade_judge, grade_toolchain
-from rigor_lib import layering
+from rigor_lib import grade_context, layering
 
 GATE_ID = decoupling_judge.GATE_ID
 INPUTS = decoupling_judge.INPUTS
@@ -44,7 +44,7 @@ def judge_inputs(g, config_path, facts_directory):
     baseline = os.path.join(product_dir, decoupling_baseline.FILE_NAME)
     plan = grade_judge.write_plan(g, GATE_ID, "plan", {"product_paths": g.product_paths})
     return {"config": config_path, "architecture": architecture if os.path.isfile(architecture) else None,
-            "baseline": baseline if os.path.isfile(baseline) else None, "tree": g.tree, "plan": plan,
+            "baseline": baseline if os.path.isfile(baseline) else None, "tree": grade_context.product_dir(g.tree), "plan": plan,
             "gitfacts": g.gitfacts, "facts": facts_directory}
 
 

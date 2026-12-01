@@ -23,7 +23,7 @@ class RecordReturnTest(unittest.TestCase):
     def setUpClass(cls):
         cls.data = (FIXTURES / "records.c").read_bytes()
         ast = json.loads((FIXTURES / "records.ast.json").read_text(encoding="utf-8"))
-        cls.result = gen.generate("records.c", cls.data, ast)
+        cls.result = gen.generate("records.c", cls.data, ast, shown=str)
 
     def pairs(self, function, operator):
         return [m["replacement"] for m in self.result["mutants"]

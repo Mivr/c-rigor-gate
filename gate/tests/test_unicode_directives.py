@@ -114,24 +114,30 @@ class ProductFiles(TempDirTestCase):
             (base / name).write_text(text, encoding="utf-8")
         return base, [str(base / name) for name in sorted(files)]
 
+    @staticmethod
+    def files(base):
+        """The module's files as the action reads them, below its working directory `base` (#402)."""
+        return structure_scan.Files([], output_root=cscan.OutputRoot("v2", str(base)), cscan=cscan, product_cell="root",
+                                    product_root=".")
+
     def test_a_declared_header_with_one_is_refused(self):
         for name, blank in INCLUDE_SPELLINGS:
             with self.subTest(spelling=name):
-                _, declared = self.module("int core_evil(void);\n" + blank + '#include "x.h"\n')
-                pattern = re.escape("core/evil.h:2: a directive after Unicode white space") + ".*" + re.escape(RULE)
+                base, declared = self.module("int core_evil(void);\n" + blank + '#include "x.h"\n')
+                pattern = "^" + re.escape("core/evil.h:2: a directive after Unicode white space") + ".*" + re.escape(RULE)
                 with self.assertRaisesRegex(structure_scan.ScanError, pattern):
-                    structure_scan.check_declared(declared, cscan)
+                    structure_scan.check_declared(declared, self.files(base))
 
     def test_a_source_the_compiler_read_with_one_is_refused(self):
         base, _ = self.module("int core_evil(void);\n")
         (base / "core" / "core.c").write_text('\\N{NO-BREAK SPACE}#include "evil.h"\n', encoding="utf-8")
-        files = structure_scan.Files([], (), [GATE_MARKER], output_root=cscan.OutputRoot("v2", str(base)), product_cell="root")
+        files = structure_scan.Files([], (), [GATE_MARKER], output_root=cscan.OutputRoot("v2", str(base)), product_cell="root", product_root=".")
         with self.assertRaisesRegex(structure_scan.ScanError, re.escape("core/core.c:1: a directive after Unicode")):
             structure_scan.check_read({str(base / "core" / "core.c")}, files)
 
     def test_plain_white_space_passes(self):
-        _, declared = self.module('\f#include "core.h"\n#\vdefine V 7\n#undef\tV\n')
-        structure_scan.check_declared(declared, cscan)
+        base, declared = self.module('\f#include "core.h"\n#\vdefine V 7\n#undef\tV\n')
+        structure_scan.check_declared(declared, self.files(base))
 
     def test_a_header_only_modules_header_with_one_is_refused(self):
         tree = self.sub("t")

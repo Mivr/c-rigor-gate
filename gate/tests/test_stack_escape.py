@@ -10,7 +10,7 @@ from tests.test_lifetime import LVGL, lvgl_dir
 
 
 def scan(text):
-    collector = cscan.Collector((), (), product_cell="root")
+    collector = cscan.Collector((), (), product_cell="root", product_root=".")
     collector.scan(mark("a.c") + text)
     return sorted((e["name"], e["line"]) for e in collector.result().get("escapes", []))
 

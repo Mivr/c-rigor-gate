@@ -121,7 +121,8 @@ def regressions_path(g):
 def judge(g, facts_dir, directory, failed):
     """The judge's result over the collected directory, without `fuzz-not-run` for what failed to build."""
     result = fuzz_gate.run(Namespace(policy=grade_policy.policy_path(g), facts=facts_dir, results=directory,
-                                     applicability=grade_applicability.table_path(g), regressions=regressions_path(g)))
+                                     applicability=grade_applicability.table_path(g), regressions=regressions_path(g),
+                                     product_cell=g.product_cell, product_root=cells.cell_root(g.product_cell)))
     skipped = {facts_label(label) for label in failed}
     kept = [item for item in result.findings if not (item["rule"] == "fuzz-not-run" and item.get("target") in skipped)]
     return kept, result.metadata

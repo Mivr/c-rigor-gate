@@ -18,10 +18,12 @@ _GATE_SKIPPED = (".buckconfig", ".buckroot")
 # Sections copied verbatim from the gate's own .buckconfig, so RE settings stay in one place.
 _COPIED_SECTIONS = ("buck2_re_client", "http")
 
-# The product is the cell at the tree's root, named by the gate (#361, `cells`): `{cell}` below.
+# The tree's root is the gate-owned scaffold cell (`cells.SCAFFOLD`, #402); the product is the cell `{cell}` in the
+# directory of the same name, named by the gate (#361, `cells`).
 _BUCKCONFIG_HEAD = """\
 [cells]
-  {cell} = .
+  {scaffold} = .
+  {cell} = {cell}
   gate = gate
   toolchains = gate/toolchains
   prelude = prelude
@@ -203,9 +205,10 @@ def _section(text, name):
 
 
 def generated_buckconfig(gate_buckconfig, cell):
-    """The only Buck2 configuration of a grading tree, with the product as the cell `cell` (#361). Nothing of the
-    product's goes in."""
+    """The only Buck2 configuration of a grading tree: the scaffold root cell, and the product as the cell `cell` in the
+    directory `cell/` (#361, #402). Nothing of the product's goes in."""
     text = gate_buckconfig.decode("utf-8")
     copied = "".join(_section(text, name) for name in _COPIED_SECTIONS)
     cell = cells.checked(cell)
-    return (_BUCKCONFIG_HEAD.format(cell=cell) + copied + _BUCKCONFIG_TAIL.format(cell=cell)).encode("utf-8")
+    return (_BUCKCONFIG_HEAD.format(scaffold=cells.SCAFFOLD, cell=cell) + copied
+            + _BUCKCONFIG_TAIL.format(cell=cell)).encode("utf-8")

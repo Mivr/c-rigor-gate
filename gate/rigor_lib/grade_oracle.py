@@ -18,7 +18,8 @@ In role test-author the head is the stub commit: PASS with info `not-applicable`
 import os
 import shutil
 
-from rigor_lib import cells, contract, grade_build, grade_fuzz, grade_mutants, grade_tree, jsonio, oracle_bundle, oracle_judge
+from rigor_lib import cells, contract, grade_build, grade_context, grade_fuzz, grade_mutants, grade_tree, jsonio, oracle_bundle
+from rigor_lib import oracle_judge
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 
@@ -63,7 +64,7 @@ def remove_package(tree):
 
 def _replay(g, replayer, path, bundle, due, directory):
     """Build the replay package, copy its outputs into `directory`. Returns (findings, metadata)."""
-    write_package(g.tree, replayer, path, bundle, due)
+    write_package(grade_context.product_dir(g.tree), replayer, path, bundle, due)
     report = os.path.join(g.work, "build-report-oracle.json")
     if os.path.lexists(report):
         os.unlink(report)
@@ -112,7 +113,7 @@ def _step(g):
         try:
             found, metadata = _replay(g, policy.replayer, path, bundle, due, directory)
         finally:
-            remove_package(g.tree)
+            remove_package(grade_context.product_dir(g.tree))
     if found:   # the replay failed: nothing to compare (a count-short finding would only repeat it)
         metadata.update(oracle_judge.metadata_of(bundle, {}, table, excluded))
         return GateResult(GATE_ID, found + oracle_judge.policy_findings(policy, bundle, excluded), metadata)

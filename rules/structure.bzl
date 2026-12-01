@@ -72,7 +72,6 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     # scans is the module's text, and a file of another cell of the output root is the gate's.
     product_cell = ctx.attrs.module.label.cell
     label = _label_text(ctx.attrs.module.label, product_cell, ctx.attrs.facts_name)
-    package = ctx.attrs.module.label.package
     # The gate's own header trees (`gate//rt:require`, which holds `rt/platform.h`, ctest, and `gate//rt:conv`, the checked
     # conversions of T069): a file read from them is the gate's, not the product's, also when the gate is the root cell
     # (T047; the same computed markers as facts.bzl). A cast written there is the gate's (structure_scan.Measure.int_cast).
@@ -110,6 +109,9 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
                 ctx.attrs._cscan,
                 "--product-cell",
                 product_cell,
+                # The module's cell directory as Buck2 renders it (#402): the scanner names its sources product-relative.
+                "--product-root",
+                ctx.attrs.module.label.cell_root,
                 "--",
                 prefix,
             ),
@@ -130,6 +132,8 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
         ctx.attrs._require.label.cell,
         "--product-cell",
         product_cell,
+        "--product-root",
+        ctx.attrs.module.label.cell_root,
         "--label",
         label,
         "--kind",
@@ -140,7 +144,7 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     for dep in ctx.attrs.deps:
         join.add("--dep", _label_text(dep.label, product_cell))
     for src in srcs:
-        join.add("--src", package + "/" + src.short_path)
+        join.add("--src", src)
     for declared in srcs + ctx.attrs.headers:
         join.add("--declared", declared)
     join.add(units)

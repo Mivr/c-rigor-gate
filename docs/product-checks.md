@@ -30,6 +30,10 @@ header tree `rules/facts.bzl` names with `--gate-marker` (`/<cell>/<package>/__r
 It comes from the path of the line marker, never from the include spelling or the display path (`rt/require.h` is the
 same text for the gate's header and for a product's header of that name). `guards` lists every call of `rigor_require` in
 product text (not in the gate's file) with the function it is in (docs/require.md).
+Every `file` names a product file by its product-relative path: in a grade the product's cell lies at `<cell>/` of the
+tree and Buck2 hands its sources as `<cell>/core/core.c`; the one helper `cscan.ProductRoot` (`--product-root`, the cell
+root as Buck2 renders it, #402, docs/trust.md "Cell names") takes the cell's directory off, and a path that is neither
+the toolchain's, of the output root nor of the cell stops the scan.
 * **Preprocessed text:** every `#pragma` line (so `_Pragma`, splices, pasting and digraphs all show up as
   pragma lines), every *watched* identifier outside strings (`cscan.WATCHED_IDENTIFIERS`: `asm`, `__asm`,
   `__asm__`, `_Pragma`, `__pragma`, the alloca spellings and the measured prefix-less builtins below; and

@@ -34,7 +34,7 @@ class VendorScanTest(TempDirTestCase):
         tree = base + "/buck-out/v2/art/"
         ast = json.loads((FIXTURE / "ast.json").read_text().replace("@D@/art/", tree).replace("@D@", base))
         includes = (FIXTURE / "includes.txt").read_text().replace("@D@/art/", tree).replace("@D@", base)
-        files = structure_scan.Files([], [MARKER], output_root=cscan.OutputRoot("v2", base), product_cell="root")   # base is the project root (#317)
+        files = structure_scan.Files([], [MARKER], output_root=cscan.OutputRoot("v2", base), product_cell="root", product_root=".")   # base is the project root (#317)
         return {f["name"]: f for f in structure_scan.unit_facts(
             "//t:t", os.path.join(base, "src", "v.c"), ast, includes, files)["functions"]}
 
@@ -66,7 +66,7 @@ class VendorScanTest(TempDirTestCase):
         self.assertEqual(calls["lib_set"]["passes"], ["cb_a"])
 
     def test_the_library_is_the_directory_after_the_marker(self):
-        files = structure_scan.Files([], [MARKER], product_cell="root")
+        files = structure_scan.Files([], [MARKER], product_cell="root", product_root=".")
         self.assertEqual(files.vendor_lib("buck-out/v2/art/root/third_party/mbedtls/__h__/ssl.h"), "mbedtls")
         self.assertIsNone(files.vendor_lib("core/arena.h"))
         self.assertIsNone(files.vendor_lib("buck-out/v2/art/root/third_party/"))

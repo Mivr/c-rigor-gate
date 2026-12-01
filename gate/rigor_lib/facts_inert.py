@@ -2,7 +2,7 @@
 (`rules/facts.bzl`), Python 3.8+ stdlib only.
 
     python3 -I -B facts_inert.py --cscan cscan.py [--system-root R]... [--vendor-marker M]... [--gate-marker M]...
-                                 --preprocessed PRE --out FILE -- COMPILE COMMAND...
+                                 --product-cell CELL --product-root DIR --preprocessed PRE --out FILE -- COMPILE COMMAND...
 
 A product macro defined before a toolchain or vendored header renames what that header's text declares. #332 reads the
 header's own file, which spells most of those names; a name the header builds with `##` (glibc's `__MATH_PRECNAME(sin,
@@ -114,9 +114,12 @@ def run(args, command):
         output_root = cscan.OutputRoot.of_output(args.out)
     except ValueError as error:
         raise SystemExit("facts_inert: %s" % error) from error
-    collector = cscan.Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root,
-                                product_cell=args.product_cell)
-    collector.scan(cscan.read_text(args.preprocessed))
+    try:
+        collector = cscan.Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root,
+                                    product_cell=args.product_cell, product_root=args.product_root)
+        collector.scan(cscan.read_text(args.preprocessed))
+    except ValueError as error:   # a cell root or a path that is no source of the cell (#402)
+        raise SystemExit("facts_inert: %s" % error) from error
     names = product_names(cscan, collector)
     paths = sorted({path for _, path in collector.entered})
     if names and paths:
@@ -137,6 +140,8 @@ def main(argv):
     parser.add_argument("--vendor-marker", action="append", default=[])
     parser.add_argument("--gate-marker", action="append", default=[])
     parser.add_argument("--product-cell", required=True, help="the cell of the target whose unit this is (#361)")
+    parser.add_argument("--product-root", required=True,
+                        help="the directory of that cell, as Buck2 renders its cell root for the action (#402)")
     parser.add_argument("--preprocessed", required=True, help="the unit's first run (`clang -E -dD`)")
     parser.add_argument("--out", required=True)
     command = argv[split + 1:]

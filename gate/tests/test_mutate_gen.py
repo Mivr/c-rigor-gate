@@ -29,7 +29,7 @@ class SampleTest(unittest.TestCase):
     def setUpClass(cls):
         data, ast = sample()
         cls.data = data
-        cls.result = gen.generate("gen_sample.c", data, ast)
+        cls.result = gen.generate("gen_sample.c", data, ast, shown=str)
         cls.mutants = cls.result["mutants"]
 
     def of(self, function, operator=None):
@@ -141,7 +141,7 @@ class UnreachableTest(unittest.TestCase):
     SOURCE = b"int a(void) { return 1; }\n" + b" " * 200
 
     def skipped(self, nodes, roots=()):
-        return gen.generate("a.c", self.SOURCE, {"inner": nodes}, roots)["skipped"]
+        return gen.generate("a.c", self.SOURCE, {"inner": nodes}, roots, shown=str)["skipped"]
 
     def test_a_product_header_function_and_a_macro_made_function_are_listed(self):
         nodes = [function("h", 0, 30, "inc/p.h"), function("a", 0, 24, "a.c"),
@@ -162,8 +162,8 @@ class UnreachableTest(unittest.TestCase):
 
     def test_an_ast_that_never_names_the_source_file_is_a_blind_generator_and_an_error(self):
         with self.assertRaises(SystemExit):
-            gen.generate("a.c", self.SOURCE, {"inner": [function("a", 0, 24, "other.c")]})
-        self.assertEqual(gen.generate("a.c", b"  \n", {"inner": []})["mutants"], [])
+            gen.generate("a.c", self.SOURCE, {"inner": [function("a", 0, 24, "other.c")]}, shown=str)
+        self.assertEqual(gen.generate("a.c", b"  \n", {"inner": []}, shown=str)["mutants"], [])
 
 
 class IdTest(unittest.TestCase):
@@ -248,14 +248,21 @@ class IdStabilityTest(unittest.TestCase):
         import sys
         import tempfile
         with tempfile.TemporaryDirectory(dir=where) as tmp:
-            for name in ("gen_sample.c", "gen_sample.ast.json"):
-                shutil.copy(HERE / "data" / name, tmp)
-            out = Path(tmp) / "out.json"
+            # #402: the module's cell lies in the directory `product/` of the project, the action's working directory,
+            # so Buck2 hands the source and clang names it `product/gen_sample.c`; ids stay those of `gen_sample.c`
+            os.makedirs(os.path.join(tmp, "product"))
+            os.makedirs(os.path.join(tmp, "buck-out", "v2", "gen", "product"))
+            shutil.copy(HERE / "data" / "gen_sample.c", os.path.join(tmp, "product"))
+            ast = (HERE / "data" / "gen_sample.ast.json").read_text(encoding="utf-8")
+            Path(tmp, "ast.json").write_text(ast.replace('"gen_sample.c"', '"product/gen_sample.c"'), encoding="utf-8")
+            out = "buck-out/v2/gen/product/out.json"
             done = subprocess.run([sys.executable, "-I", "-B", str(HERE.parent.parent / "mutate" / "gen.py"),
-                                   "--src", "gen_sample.c", "--ast", "gen_sample.ast.json", "--out", str(out)],
+                                   "--src", "product/gen_sample.c", "--ast", "ast.json", "--out", out,
+                                   "--cscan", str(HERE.parent / "rigor_lib" / "cscan.py"), "--product-cell", "product",
+                                   "--product-root", "./product"],
                                   cwd=tmp, env={"PYTHONHASHSEED": str(seed)}, capture_output=True)
             self.assertEqual(done.returncode, 0, done.stderr)
-            return json.loads(out.read_text(encoding="utf-8"))
+            return json.loads(Path(tmp, out).read_text(encoding="utf-8"))
 
     def test_ids_do_not_depend_on_the_run_or_on_where_the_checkout_is(self):
         import tempfile
@@ -263,20 +270,21 @@ class IdStabilityTest(unittest.TestCase):
             first = self.run_gen(a, 1)
             second = self.run_gen(b, 2)
         data, ast = sample()
-        direct = gen.generate("gen_sample.c", data, ast)
+        direct = gen.generate("gen_sample.c", data, ast, shown=str)
         self.assertEqual(first["mutants"], second["mutants"])
         self.assertEqual(first["mutants"], direct["mutants"])
+        self.assertEqual((first["file"], {m["file"] for m in first["mutants"]}), ("gen_sample.c", {"gen_sample.c"}))
         ids = [m["id"] for m in first["mutants"]]
         self.assertEqual(len(set(ids)), len(ids))
         self.assertTrue(all("body" not in m for m in first["mutants"]))
 
     def test_a_different_body_hash_changes_every_id_of_the_module(self):
         data, ast = sample()
-        real = gen.generate("gen_sample.c", data, ast)["mutants"]
+        real = gen.generate("gen_sample.c", data, ast, shown=str)["mutants"]
         original = gen.Walker.body_hash
         gen.Walker.body_hash = lambda self, body: "edited"
         try:
-            edited = gen.generate("gen_sample.c", data, sample()[1])["mutants"]
+            edited = gen.generate("gen_sample.c", data, sample()[1], shown=str)["mutants"]
         finally:
             gen.Walker.body_hash = original
         self.assertEqual(len(real), len(edited))

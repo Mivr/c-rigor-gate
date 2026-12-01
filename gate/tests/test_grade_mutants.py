@@ -680,6 +680,8 @@ class Gate(TempDirTestCase):
     def grading(self, status=None, role="implementer"):
         work = self.sub("work")
         tree = self.sub("work/tree")
+        grade_context.set_tree_cell(str(tree), "root")   # the generated packages go into the product's directory (#402)
+        self.sub("work/tree/root")
         product = self.sub("product") / "product.toml"
         (self.sub("product") / "policy.toml").write_text("[global]\ndeny = []\n", encoding="utf-8")   # no perf entries
         task = self.tmp / "task.toml"

@@ -31,7 +31,7 @@ TP_FACTS = str(REPO / "third_party" / "tp_facts.py")
 
 def traps(header):
     """The `gate` flags of the trap facts when a.c includes `header` holding the guard's body."""
-    collector = cscan.Collector((ROOT,), (), [GATE_MARKER], product_cell="root")
+    collector = cscan.Collector((ROOT,), (), [GATE_MARKER], product_cell="root", product_root=".")
     collector.scan(mark("a.c") + mark(header, 1, " 1") + TRAP + mark("a.c", 2, " 2") + "int f(void) { return 1; }\n")
     return [i["gate"] for i in collector.result()["identifiers"] if i["name"] == "__builtin_trap"]
 
@@ -53,13 +53,13 @@ class OutputLayout(unittest.TestCase):
 
     def test_the_structure_scanners_gate_headers_use_the_same_walk(self):
         # `structure_scan.Files.is_gate` (#47) is `cscan.is_gate_path` under the same root, not a copy of the old walk
-        files = structure_scan.Files([], [], [GATE_MARKER], product_cell="root")
+        files = structure_scan.Files([], [], [GATE_MARKER], product_cell="root", product_root=".")
         for path in (SPOOF_SOURCE, SPOOF_HEADER, "/work/tree/" + SPOOF_HEADER):
             with self.subTest(path=path):
                 self.assertFalse(files.is_gate(path))
         self.assertTrue(files.is_gate(REAL_GATE))
         base = "/srv/buck-out/v2/gen/gate/work"
-        files = structure_scan.Files([], [], [], output_root=cscan.OutputRoot("v2", base), product_cell="root")
+        files = structure_scan.Files([], [], [], output_root=cscan.OutputRoot("v2", base), product_cell="root", product_root=".")
         self.assertFalse(files.is_gate(base + "/buck-out/v2/gen/root/%s/core/__core__/buck-headers/core/x.h" % HASH))
         self.assertTrue(files.is_gate(base + "/" + REAL_GATE))
 
@@ -104,7 +104,7 @@ class Scanners(TempDirTestCase):
         nm.chmod(0o755)
         out = buck_out(self.tmp, "facts.json") if out is None else out
         argv = [sys.executable, "-I", "-B", SCANNER, "--label", label, "--kind", "c_library", "--nm", str(nm),
-                "--gate-cell", gate_cell, "--product-cell", "root", "--unit", "a.c.o", str(pre), str(pre), "--out", str(out)]
+                "--gate-cell", gate_cell, "--product-cell", "root", "--product-root", ".", "--unit", "a.c.o", str(pre), str(pre), "--out", str(out)]
         for dep in deps:
             argv += ["--dep", dep]
         done = subprocess.run(argv, capture_output=True, text=True, timeout=60, cwd=self.tmp)
@@ -129,13 +129,13 @@ class Scanners(TempDirTestCase):
         unit_file.write_text('{"src": "p/a.c"}', encoding="utf-8")
         found = {}
         for cell in ("root", "gate"):
-            out = self.tmp / ("s-%s.json" % cell)
+            out = buck_out(self.tmp, "s-%s.json" % cell)   # relative to the working directory, as Buck2 hands it (#402)
             done = subprocess.run([sys.executable, "-I", "-B", STRUCTURE, "combine", "--cscan", SCANNER, "--gate-cell",
-                                   cell, "--product-cell", "root", "--label", "//p:a", "--kind", "c_library", "--dep", "//rt:require",
-                                   "--src", "p/a.c", "--out", str(out), str(unit_file)],
-                                  capture_output=True, text=True, timeout=60)
+                                   cell, "--product-cell", "root", "--product-root", ".", "--label", "//p:a", "--kind", "c_library", "--dep", "//rt:require",
+                                   "--src", "p/a.c", "--out", out, str(unit_file)],
+                                  capture_output=True, text=True, timeout=60, cwd=self.tmp)
             self.assertEqual(done.returncode, 0, done.stderr)
-            found[cell] = json.loads(out.read_text())["deps"]
+            found[cell] = json.loads((self.tmp / out).read_text())["deps"]
         self.assertEqual(found, {"root": [facts_rt.LABEL], "gate": ["//rt:require"]})
 
 
@@ -354,7 +354,7 @@ class ForgedLineMarker(TempDirTestCase):
         if header_text is not None:
             (base / "core" / "a.h").write_text(header_text, encoding="utf-8")
             includes = ". %s\n" % (base / "core" / "a.h")
-        files = structure_scan.Files([], (), [GATE_MARKER], output_root=cscan.OutputRoot("v2", str(base)), product_cell="root")
+        files = structure_scan.Files([], (), [GATE_MARKER], output_root=cscan.OutputRoot("v2", str(base)), product_cell="root", product_root=".")
         return structure_scan.unit_facts("//core:core", str(base / "core" / "a.c"), {}, includes, files)
 
     def test_a_forged_marker_for_a_gate_path_is_refused(self):
