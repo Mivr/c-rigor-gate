@@ -55,13 +55,13 @@ class DeclaredFiles(TempDirTestCase):
 
     def release_read(self, base):
         """#324's check of what the release compile of core.c read: core.c and core.h, the msan header never."""
-        files = structure_scan.Files([], (), [GATE_MARKER], output_root=cscan.OutputRoot("v2", str(base)))
+        files = structure_scan.Files([], (), [GATE_MARKER], output_root=cscan.OutputRoot("v2", str(base)), product_cell="root")
         structure_scan.check_read({str(base / "core" / "core.c"), str(base / "core" / "core.h")}, files)
 
     def combine(self, base, declared):
         unit = base / "unit.json"
         unit.write_text('{"src": "core/core.c"}', encoding="utf-8")
-        args = [sys.executable, "-I", "-B", STRUCTURE, "combine", "--cscan", SCANNER, "--gate-cell", "gate",
+        args = [sys.executable, "-I", "-B", STRUCTURE, "combine", "--cscan", SCANNER, "--gate-cell", "gate", "--product-cell", "root",
                 "--label", "//core:core", "--kind", "c_library", "--src", "core/core.c", "--out", str(base / "s.json")]
         for name in declared:
             args += ["--declared", name]

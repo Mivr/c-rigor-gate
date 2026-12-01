@@ -67,7 +67,7 @@ class Buckconfig(unittest.TestCase):
             b"[http]\n  connect_timeout_ms = 1\n\n[parser]\n  x = y\n")
 
     def test_re_settings_are_copied_and_cells_are_the_grading_cells(self):
-        text = grade_tree.generated_buckconfig(self.GATE).decode()
+        text = grade_tree.generated_buckconfig(self.GATE, "product").decode()
         self.assertIn("[buck2_re_client]\nengine_address = a\ntls = false\n", text)
         self.assertIn("[http]\n  connect_timeout_ms = 1\n", text)
         self.assertIn("  toolchains = gate/toolchains\n", text)
@@ -76,7 +76,7 @@ class Buckconfig(unittest.TestCase):
 
     def test_missing_section_is_an_error(self):
         with self.assertRaises(InternalError):
-            grade_tree.generated_buckconfig(b"[cells]\n")
+            grade_tree.generated_buckconfig(b"[cells]\n", "product")
 
 
 class SealedEnvironment(TempDirTestCase):

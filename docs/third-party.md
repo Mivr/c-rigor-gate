@@ -101,8 +101,9 @@ final newline, regular file; any defect is exit 2. A label may not be on both la
    exempt, for every checker: `cscan.py`, `structure_scan.py`, and the mutation generator (`mutants_gate.outside_product`
    decides by the cell after `buck-out/<version>/<kind>`, `cscan.output_tree`); canary `vendor-path-spoof`. Without the marker nothing changes (fail closed).
    The library's label is bound like the gate's other targets (#324, `cscan.bind_label`): the facts of the library and
-   of its users name it `gate//third_party/<dir>:<name>` in every cell, also when the gate is the root cell and Buck2
-   prints `//third_party/...`; a label spelled `//third_party/...` is a product's and is never the trusted library.
+   of its users name it `gate//third_party/<dir>:<name>` in every cell, also when the gate is the root cell
+   (`rules/third_party.bzl` writes the library's label with its cell, `root//third_party/...`, #361); a label spelled
+   `//third_party/...` is a product's and is never the trusted library.
 3. **`symbols`.** The policy gains `third_party = ["gate//third_party/mbedtls:mbedtls"]` per module (labels must
    be on the allowlist, else exit 2). A module that depends on a library without that entry gets
    `third-party-not-permitted`, and the library's exports do **not** count for it (so its calls are also

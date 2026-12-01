@@ -104,7 +104,9 @@ class Products(TempDirTestCase):
     def grading(self, repo, layout):
         (self.tmp / "product.toml").write_text(layout, encoding="utf-8")
         product = product_layout.load_product(str(self.tmp / "product.toml"))
-        return SimpleNamespace(src=str(repo.root), head=repo.commit(), gate_sha=gate_head(), product=product)
+        # `root`: the product cell's name before #361, so the generated `.buckconfig` is the legacy code's byte for byte
+        return SimpleNamespace(src=str(repo.root), head=repo.commit(), gate_sha=gate_head(), product=product,
+                               product_cell="root")
 
     def assert_same_assembly(self, g):
         legacy = LegacyGate.result(g.gate_sha, str(self.sub("legacy-gate")))

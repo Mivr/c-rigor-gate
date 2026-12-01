@@ -267,7 +267,7 @@ class Wrappers(TempDirTestCase):
 
     def test_the_table(self):
         (self.tmp / "a.h").write_text("int a_h;\n", encoding="utf-8")
-        header, files = str(self.tmp / "a.h"), structure_scan.Files([])
+        header, files = str(self.tmp / "a.h"), structure_scan.Files([], product_cell="root")
         for name, text, (_, accepted) in WRAPPERS:
             with self.subTest(name=name):
                 (self.tmp / "w.c").write_bytes(text.encode("utf-8"))

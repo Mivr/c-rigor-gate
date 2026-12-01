@@ -18,7 +18,7 @@ In role test-author the head is the stub commit: PASS with info `not-applicable`
 import os
 import shutil
 
-from rigor_lib import contract, grade_build, grade_fuzz, grade_mutants, grade_tree, jsonio, oracle_bundle, oracle_judge
+from rigor_lib import cells, contract, grade_build, grade_fuzz, grade_mutants, grade_tree, jsonio, oracle_bundle, oracle_judge
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 
@@ -71,7 +71,7 @@ def _replay(g, replayer, path, bundle, due, directory):
     code, _, err = grade_build.run_buck(g.tree, ["build", "--target-platforms", PLATFORM, "--build-report", report] + flags + [TARGET])
     executed, cached = grade_build.action_counts(g.tree)
     metadata = {"executed_actions": executed, "cached_actions": cached, "exit_code": code}
-    entry = (grade_build.read_report(report) or {}).get("root" + TARGET)
+    entry = (grade_build.read_report(report, g.tree) or {}).get(cells.DISPLAY + TARGET)
     produced = _output_directory(g.tree, entry) if entry and entry.get("success") == "SUCCESS" else None
     if produced is None:
         # The replayer's own diagnostics are not kept: they may quote the trace it was given.

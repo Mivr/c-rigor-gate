@@ -31,7 +31,7 @@ TP_FACTS = str(REPO / "third_party" / "tp_facts.py")
 
 def traps(header):
     """The `gate` flags of the trap facts when a.c includes `header` holding the guard's body."""
-    collector = cscan.Collector((ROOT,), (), [GATE_MARKER])
+    collector = cscan.Collector((ROOT,), (), [GATE_MARKER], product_cell="root")
     collector.scan(mark("a.c") + mark(header, 1, " 1") + TRAP + mark("a.c", 2, " 2") + "int f(void) { return 1; }\n")
     return [i["gate"] for i in collector.result()["identifiers"] if i["name"] == "__builtin_trap"]
 
@@ -42,10 +42,10 @@ class OutputLayout(unittest.TestCase):
         for path in (SPOOF_SOURCE, SPOOF_HEADER, "/work/tree/" + SPOOF_HEADER, "x/buck-out/v2/art/gate/a/b.h"):
             with self.subTest(path=path):
                 self.assertIsNone(cscan.output_tree(path))
-                self.assertFalse(cscan.is_gate_path(path))
-                self.assertFalse(cscan.is_gate_path(path, [GATE_MARKER]))
+                self.assertFalse(cscan.is_gate_path(path, "root"))
+                self.assertFalse(cscan.is_gate_path(path, "root", [GATE_MARKER]))
         self.assertIsNone(cscan.vendor_tail("core/buck-out/v2/art/gate/third_party/x.h", ["/art/gate/third_party/"]))
-        self.assertTrue(cscan.is_gate_path(REAL_GATE))
+        self.assertTrue(cscan.is_gate_path(REAL_GATE, "root"))
 
     def test_the_trap_in_a_spoofed_header_gets_no_gate_flag(self):
         self.assertEqual(traps(SPOOF_HEADER), [False])
@@ -53,13 +53,13 @@ class OutputLayout(unittest.TestCase):
 
     def test_the_structure_scanners_gate_headers_use_the_same_walk(self):
         # `structure_scan.Files.is_gate` (#47) is `cscan.is_gate_path` under the same root, not a copy of the old walk
-        files = structure_scan.Files([], [], [GATE_MARKER])
+        files = structure_scan.Files([], [], [GATE_MARKER], product_cell="root")
         for path in (SPOOF_SOURCE, SPOOF_HEADER, "/work/tree/" + SPOOF_HEADER):
             with self.subTest(path=path):
                 self.assertFalse(files.is_gate(path))
         self.assertTrue(files.is_gate(REAL_GATE))
         base = "/srv/buck-out/v2/gen/gate/work"
-        files = structure_scan.Files([], [], [], output_root=cscan.OutputRoot("v2", base))
+        files = structure_scan.Files([], [], [], output_root=cscan.OutputRoot("v2", base), product_cell="root")
         self.assertFalse(files.is_gate(base + "/buck-out/v2/gen/root/%s/core/__core__/buck-headers/core/x.h" % HASH))
         self.assertTrue(files.is_gate(base + "/" + REAL_GATE))
 
@@ -70,9 +70,9 @@ class OutputLayout(unittest.TestCase):
         root = cscan.OutputRoot("v2", base)
         product = base + "/buck-out/v2/gen/root/%s/core/__core__/buck-headers/core/x.h" % HASH
         self.assertEqual(cscan.output_tree(product, root)[:2], ("gen", "root"))
-        self.assertFalse(cscan.is_gate_path(product, (), root))
-        self.assertTrue(cscan.is_gate_path(base + "/" + REAL_GATE, (), root))
-        self.assertTrue(cscan.is_gate_path(REAL_GATE, (), root))   # relative to the working directory
+        self.assertFalse(cscan.is_gate_path(product, "root", (), root))
+        self.assertTrue(cscan.is_gate_path(base + "/" + REAL_GATE, "root", (), root))
+        self.assertTrue(cscan.is_gate_path(REAL_GATE, "root", (), root))   # relative to the working directory
         self.assertIsNone(cscan.output_tree("/srv/buck-out/v2/gen/gate/x.h", root))
         decoy = "buck-out/v2/gen/root/%s/core/buck-out/v2/gen/gate/x.h" % HASH   # a later one, inside the real tree
         self.assertEqual(cscan.output_tree(decoy, root)[:2], ("gen", "root"))
@@ -104,7 +104,7 @@ class Scanners(TempDirTestCase):
         nm.chmod(0o755)
         out = buck_out(self.tmp, "facts.json") if out is None else out
         argv = [sys.executable, "-I", "-B", SCANNER, "--label", label, "--kind", "c_library", "--nm", str(nm),
-                "--gate-cell", gate_cell, "--unit", "a.c.o", str(pre), str(pre), "--out", str(out)]
+                "--gate-cell", gate_cell, "--product-cell", "root", "--unit", "a.c.o", str(pre), str(pre), "--out", str(out)]
         for dep in deps:
             argv += ["--dep", dep]
         done = subprocess.run(argv, capture_output=True, text=True, timeout=60, cwd=self.tmp)
@@ -131,7 +131,7 @@ class Scanners(TempDirTestCase):
         for cell in ("root", "gate"):
             out = self.tmp / ("s-%s.json" % cell)
             done = subprocess.run([sys.executable, "-I", "-B", STRUCTURE, "combine", "--cscan", SCANNER, "--gate-cell",
-                                   cell, "--label", "//p:a", "--kind", "c_library", "--dep", "//rt:require",
+                                   cell, "--product-cell", "root", "--label", "//p:a", "--kind", "c_library", "--dep", "//rt:require",
                                    "--src", "p/a.c", "--out", str(out), str(unit_file)],
                                   capture_output=True, text=True, timeout=60)
             self.assertEqual(done.returncode, 0, done.stderr)
@@ -141,20 +141,20 @@ class Scanners(TempDirTestCase):
 
 class LabelBinding(unittest.TestCase):
     def test_when_the_gate_is_the_root_cell(self):
-        self.assertEqual(cscan.bind_label("//rt:require", "root"), facts_rt.LABEL)
+        self.assertEqual(cscan.bind_label("//rt:require", "root", "root"), facts_rt.LABEL)
         for label in ("//rt:require2", "//rt:other", "//selftest/require_product:table", "//ctest:x"):
             with self.subTest(label=label):
-                self.assertEqual(cscan.bind_label(label, "root"), label)
+                self.assertEqual(cscan.bind_label(label, "root", "root"), label)
 
     def test_when_the_gate_is_not_the_root_cell(self):
-        self.assertEqual(cscan.bind_label("gate//rt:require", "gate"), facts_rt.LABEL)
+        self.assertEqual(cscan.bind_label("gate//rt:require", "gate", "root"), facts_rt.LABEL)
         for label in ("//rt:require", "toolchains//rt:require", "//core:core", "prelude//rt:require"):
             with self.subTest(label=label):
-                self.assertEqual(cscan.bind_label(label, "gate"), label)
-                self.assertFalse(facts_rt.is_require(cscan.bind_label(label, "gate")))
+                self.assertEqual(cscan.bind_label(label, "gate", "root"), label)
+                self.assertFalse(facts_rt.is_require(cscan.bind_label(label, "gate", "root")))
 
     def test_no_cell_binds_nothing(self):
-        self.assertEqual(cscan.bind_label("//rt:require", ""), "//rt:require")
+        self.assertEqual(cscan.bind_label("//rt:require", "", "root"), "//rt:require")
 
     def test_the_scanner_and_the_decisions_name_the_same_targets(self):
         # T069 adds `rt:conv` next to `rt:require`: both lists name the same targets, nothing else
@@ -224,31 +224,31 @@ class GateLibraryLabels(TempDirTestCase):
         for cell in ("root", "gate"):
             for label in ("//ctest:x", "//ctest:ctest_extra", "//third_party/rogue:rogue", "//third_party/mbedtls:x"):
                 with self.subTest(cell=cell, label=label):
-                    self.assertEqual(cscan.bind_label(label, cell), label)
-                    self.assertFalse(cscan.is_gate_label(cscan.bind_label(label, cell)))
+                    self.assertEqual(cscan.bind_label(label, cell, "root"), label)
+                    self.assertFalse(cscan.is_gate_label(cscan.bind_label(label, cell, "root")))
         # a product grade: the product's own `//ctest:ctest` and `//third_party/mbedtls:mbedtls` keep their spelling
         for label in ("//ctest:ctest", "//ctest:perf", "//third_party/mbedtls:mbedtls"):
             with self.subTest(label=label):
-                self.assertEqual(cscan.bind_label(label, "gate"), label)
-                self.assertFalse(cscan.is_gate_label(cscan.bind_label(label, "gate")))
+                self.assertEqual(cscan.bind_label(label, "gate", "root"), label)
+                self.assertFalse(cscan.is_gate_label(cscan.bind_label(label, "gate", "root")))
 
     def test_the_gates_own_targets_are_bound_in_their_cell(self):
         for rest in cscan.GATE_LIBRARIES:
             with self.subTest(rest=rest):
-                self.assertEqual(cscan.bind_label("//" + rest, "root"), "gate//" + rest)
-                self.assertEqual(cscan.bind_label("gate//" + rest, "gate"), "gate//" + rest)
-                self.assertTrue(cscan.is_gate_label(cscan.bind_label("//" + rest, "root")))
+                self.assertEqual(cscan.bind_label("//" + rest, "root", "root"), "gate//" + rest)
+                self.assertEqual(cscan.bind_label("gate//" + rest, "gate", "root"), "gate//" + rest)
+                self.assertTrue(cscan.is_gate_label(cscan.bind_label("//" + rest, "root", "root")))
 
     def test_it_is_not_exempt_from_missing_dep_facts(self):
         for cell in ("root", "gate"):
             with self.subTest(cell=cell):
-                deps = [cscan.bind_label(d, cell) for d in ("//ctest:x", "//third_party/rogue:rogue")]
+                deps = [cscan.bind_label(d, cell, "root") for d in ("//ctest:x", "//third_party/rogue:rogue")]
                 if cell == "gate":   # a product package in a product grade
-                    deps += [cscan.bind_label(d, cell) for d in ("//ctest:ctest", "//third_party/mbedtls:mbedtls")]
+                    deps += [cscan.bind_label(d, cell, "root") for d in ("//ctest:ctest", "//third_party/mbedtls:mbedtls")]
                 found = structure.consistency_findings({"//p:a": types.SimpleNamespace(deps=deps)}, {"//p:a": None}, ())
                 self.assertEqual(sorted((f["rule"], f["dep"]) for f in found),
                                  sorted(("missing-dep-facts", d) for d in deps))
-        bound = [cscan.bind_label(d, "root") for d in ("//ctest:ctest", "//third_party/mbedtls:mbedtls", "//rt:conv")]
+        bound = [cscan.bind_label(d, "root", "root") for d in ("//ctest:ctest", "//third_party/mbedtls:mbedtls", "//rt:conv")]
         self.assertEqual(structure.consistency_findings({"//p:a": types.SimpleNamespace(deps=bound)}, {"//p:a": None}, ()),
                          [])
 
@@ -273,8 +273,10 @@ class GateLibraryLabels(TempDirTestCase):
         nm.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
         nm.chmod(0o755)
         found = []
-        for cell, label in (("root", "//third_party/mbedtls:mbedtls"), ("gate", "gate//third_party/mbedtls:mbedtls"),
-                            ("gate", "//third_party/mbedtls:mbedtls")):
+        # #361: rules/third_party.bzl writes the library's label with its cell (`root//...` when the gate is the root cell,
+        # its selftests); a label without a cell is never bound, whatever the gate's cell
+        for cell, label in (("root", "root//third_party/mbedtls:mbedtls"), ("gate", "gate//third_party/mbedtls:mbedtls"),
+                            ("gate", "//third_party/mbedtls:mbedtls"), ("root", "//third_party/mbedtls:mbedtls")):
             out = self.tmp / ("tp-%d.json" % len(found))
             done = subprocess.run([sys.executable, "-I", "-B", TP_FACTS, "--label", label, "--nm", str(nm), "--cscan",
                                    SCANNER, "--gate-cell", cell, "--out", str(out)], capture_output=True, text=True,
@@ -282,7 +284,7 @@ class GateLibraryLabels(TempDirTestCase):
             self.assertEqual(done.returncode, 0, done.stderr)
             found.append(json.loads(out.read_text())["label"])
         self.assertEqual(found, ["gate//third_party/mbedtls:mbedtls", "gate//third_party/mbedtls:mbedtls",
-                                 "//third_party/mbedtls:mbedtls"])
+                                 "//third_party/mbedtls:mbedtls", "//third_party/mbedtls:mbedtls"])
 
     def test_a_root_cell_spelling_is_never_the_trusted_library(self):
         third = facts_third_party.ThirdParty(frozenset(["gate//third_party/mbedtls:mbedtls"]), ())
@@ -304,18 +306,18 @@ class MutantsOutputRoot(unittest.TestCase):
         for path in ("/srv/buck-out/v2/gen/gate/work/" + self.PRODUCT, "/srv/buck-out/v2/art/gate/x/core/x.h",
                      "/w/buck-out/v2/gen/toolchains/%s/m/__m__/buck-headers/psa/x.h" % HASH):
             with self.subTest(path=path):
-                self.assertFalse(mutants_gate.outside_product(path, packages))
+                self.assertFalse(mutants_gate.outside_product(path, packages, "root"))
                 self.assertEqual(mutants_gate.product_path(path), path)
 
     def test_a_relative_path_is_placed_by_the_one_walk(self):
         packages = frozenset(["core"])
-        self.assertFalse(mutants_gate.outside_product(self.PRODUCT, packages))
+        self.assertFalse(mutants_gate.outside_product(self.PRODUCT, packages, "root"))
         self.assertEqual(mutants_gate.product_path(self.PRODUCT), "core/x.h")
-        self.assertTrue(mutants_gate.outside_product(REAL_GATE, packages))
+        self.assertTrue(mutants_gate.outside_product(REAL_GATE, packages, "root"))
         decoy = "core/buck-out/v2/gen/gate/%s/rt/__require__/buck-headers/rt/require.h" % HASH
-        self.assertFalse(mutants_gate.outside_product(decoy, packages))
+        self.assertFalse(mutants_gate.outside_product(decoy, packages, "root"))
         self.assertEqual(mutants_gate.product_path(decoy), decoy)
-        self.assertFalse(mutants_gate.outside_product(REAL_GATE.replace("/v2/", "/v9/"), packages))   # not this root
+        self.assertFalse(mutants_gate.outside_product(REAL_GATE.replace("/v2/", "/v9/"), packages, "root"))   # not this root
         self.assertIsNone(cscan.output_tree("/w/" + REAL_GATE, mutants_gate.OUTPUT_ROOT))
 
 
@@ -328,14 +330,14 @@ class MutantsOutputRoot(unittest.TestCase):
                             ("buck-out/v2/gen/root/%s/n/buck-headers/__n__/buck-headers/n/buck-headers/a.h" % HASH,
                              "n/buck-headers/a.h")):
             with self.subTest(path=path):
-                self.assertFalse(mutants_gate.outside_product(path, packages))
+                self.assertFalse(mutants_gate.outside_product(path, packages, "root"))
                 self.assertEqual(mutants_gate.product_path(path, packages), shown)
         # a segment that only ends in `buck-headers` is no header tree: the path stays reported, as it is
         odd = "buck-out/v2/gen/root/%s/m/__g__/out/xbuck-headers/psa/x.h" % HASH
-        self.assertFalse(mutants_gate.outside_product(odd, packages))
+        self.assertFalse(mutants_gate.outside_product(odd, packages, "root"))
         self.assertEqual(mutants_gate.product_path(odd, packages), odd)
         gate = "buck-out/v2/art/root/third_party/mbedtls/__h__/%s/buck-headers/mbedtls/buck-headers/x.h" % HASH
-        self.assertTrue(mutants_gate.outside_product(gate, packages))
+        self.assertTrue(mutants_gate.outside_product(gate, packages, "root"))
 
 
 class ForgedLineMarker(TempDirTestCase):
@@ -352,7 +354,7 @@ class ForgedLineMarker(TempDirTestCase):
         if header_text is not None:
             (base / "core" / "a.h").write_text(header_text, encoding="utf-8")
             includes = ". %s\n" % (base / "core" / "a.h")
-        files = structure_scan.Files([], (), [GATE_MARKER], output_root=cscan.OutputRoot("v2", str(base)))
+        files = structure_scan.Files([], (), [GATE_MARKER], output_root=cscan.OutputRoot("v2", str(base)), product_cell="root")
         return structure_scan.unit_facts("//core:core", str(base / "core" / "a.c"), {}, includes, files)
 
     def test_a_forged_marker_for_a_gate_path_is_refused(self):

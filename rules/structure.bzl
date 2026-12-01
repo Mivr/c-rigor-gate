@@ -25,8 +25,9 @@ the grading driver writes it in a gate-owned package, as it does for `c_mutants`
 
 load("@prelude//cxx:cxx_toolchain_types.bzl", "CxxToolchainInfo")
 
-def _label_text(label: Label, name: str = "") -> str:
-    cell = "" if label.cell == "root" else label.cell
+def _label_text(label: Label, product_cell: str, name: str = "") -> str:
+    """The label as the scanner takes it: without a cell when it is in the product's cell (#361, as rules/facts.bzl)."""
+    cell = "" if label.cell == product_cell else label.cell
     return "{}//{}:{}".format(cell, label.package, name if name else label.name)
 
 def _objects(dep: Dependency, pic: bool = False) -> dict[str, Artifact]:
@@ -67,7 +68,10 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
         fail("{}: srcs {} do not match the objects the module compiles {}".format(ctx.label, wanted, sorted(objects.keys())))
     toolchain = ctx.attrs._toolchain[CxxToolchainInfo]
     prefix = _compile_prefix(ctx, ctx.attrs.headers, toolchain)
-    label = _label_text(ctx.attrs.module.label, ctx.attrs.facts_name)
+    # The product's cell (#361) is the module's: wherever this target is written (the grading driver writes it), what it
+    # scans is the module's text, and a file of another cell of the output root is the gate's.
+    product_cell = ctx.attrs.module.label.cell
+    label = _label_text(ctx.attrs.module.label, product_cell, ctx.attrs.facts_name)
     package = ctx.attrs.module.label.package
     # The gate's own header trees (`gate//rt:require`, which holds `rt/platform.h`, ctest, and `gate//rt:conv`, the checked
     # conversions of T069): a file read from them is the gate's, not the product's, also when the gate is the root cell
@@ -104,6 +108,8 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
                 gate_markers[2],
                 "--cscan",
                 ctx.attrs._cscan,
+                "--product-cell",
+                product_cell,
                 "--",
                 prefix,
             ),
@@ -122,6 +128,8 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
         # product's.
         "--gate-cell",
         ctx.attrs._require.label.cell,
+        "--product-cell",
+        product_cell,
         "--label",
         label,
         "--kind",
@@ -130,7 +138,7 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
         result.as_output(),
     )
     for dep in ctx.attrs.deps:
-        join.add("--dep", _label_text(dep.label))
+        join.add("--dep", _label_text(dep.label, product_cell))
     for src in srcs:
         join.add("--src", package + "/" + src.short_path)
     for declared in srcs + ctx.attrs.headers:

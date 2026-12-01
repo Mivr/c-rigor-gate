@@ -659,7 +659,7 @@ class HeadKindForOneModuleTest(ApprovalTest):
         result = mutants_gate.run(Namespace(
             results=str(self.results), policy=str(self.tmp / "policy.toml"), perf_results=None, approvals=str(self.dir),
             repo=str(self.repo.root), head=self.head, allowed_signers=str(self.allowed),
-            human_signers=str(self.humans)), self.WITNESS, extra_kinds)
+            human_signers=str(self.humans), product_cell="root"), self.WITNESS, extra_kinds)
         survivors = sorted(f["module"] for f in result.findings if f["rule"] == "survived-mutant")
         self.assertEqual([f for f in result.findings if f["rule"] not in ("survived-mutant",)], [])
         return survivors, result.metadata

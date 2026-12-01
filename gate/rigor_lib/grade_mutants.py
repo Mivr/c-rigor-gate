@@ -25,7 +25,8 @@ from argparse import Namespace
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 
-from rigor_lib import approval_args, approvals, contract, grade_build, grade_decoupling, grade_policy, grade_tier, jsonio
+from rigor_lib import approval_args, approvals, cells, contract, grade_build, grade_context, grade_decoupling, grade_policy
+from rigor_lib import grade_tier, jsonio
 from rigor_lib import mutants_gate as rigor_mutants
 from rigor_lib import perf_package, perf_policy
 from rigor_lib.errors import InternalError
@@ -37,7 +38,7 @@ PACKAGE_FILE = "PACKAGE"
 PACKAGE_TEXT = 'package(visibility = ["PUBLIC"], inherit = True)\n'
 REQUIRED = ("assemble", "buckfiles", "build", "tests-release", "tests-san")
 PLATFORM = "toolchains//:linux_release"
-_ROOT = "root//"
+_ROOT = cells.DISPLAY + "//"
 _LABEL = re.compile(r"[A-Za-z0-9_.-]+//[A-Za-z0-9_./+-]*:[A-Za-z0-9_.+-]+")
 _TAIL_CHARS = 4000
 # Modules per `buck2 build` (T115). 112 modules in one build (42k actions) died three times of 3 with an h2
@@ -83,7 +84,7 @@ def _short(label):
     """`root//pkg:name` -> `//pkg:name`; a label of another cell keeps its cell (`gate//pkg:name`)."""
     if not isinstance(label, str) or not _LABEL.fullmatch(label):
         raise InternalError("odd target label from buck2: %r" % (label,))
-    return label[len("root"):] if label.startswith(_ROOT) else label
+    return label[len(cells.DISPLAY):] if label.startswith(_ROOT) else label
 
 
 def _direct_deps(label, entry, keys=("deps",)):
@@ -378,8 +379,8 @@ def _build_chunk(run, flags, number, indexes, labels, perf_labels):
                                                      "--build-report", report, "--event-log", events] + flags + wanted + extra)
         done_executed, done_cached = grade_build.action_counts(run.tree, events)
         executed, cached = executed + done_executed, cached + done_cached
-        results = grade_build.read_report(report) or {}
-        missing = any((results.get("root" + label) or {}).get("success") != "SUCCESS" for label in wanted)
+        results = grade_build.read_report(report, run.tree) or {}
+        missing = any((results.get(cells.DISPLAY + label) or {}).get("success") != "SUCCESS" for label in wanted)
         if retried or not (code != 0 and missing and grade_build.transport_failure(err)):
             return results, code, err, executed, cached, retried
         retried = True   # the same daemon: its cache is warm, so the retry only redoes what was not finished
@@ -435,7 +436,7 @@ def build_reports(run, uncached, modules):
                 metadata["exit_code"] = code
             metadata["stderr_tail"] = err[-_TAIL_CHARS:]
         for index in indexes:
-            entry = results.get("root" + labels[index])
+            entry = results.get(cells.DISPLAY + labels[index])
             source = None
             if entry is not None and entry.get("success") == "SUCCESS":
                 source = grade_build.output_path(run.tree, labels[index], entry)
@@ -457,7 +458,7 @@ def _copy_perf(run, results, perf_labels, built, modules):
     os.makedirs(out_dir, exist_ok=True)
     found = []
     for index, label in sorted(perf_labels.items()):
-        entry = results.get("root" + label.split("[")[0])   # the report lists the sub-target's output under the target
+        entry = results.get(cells.DISPLAY + label.split("[")[0])   # the report lists the sub-target's output under the target
         source = None
         if entry is not None and entry.get("success") == "SUCCESS":
             source = grade_build.output_path(run.tree, label, {"outputs": {"DEFAULT": entry.get("outputs", {}).get("perf", [])}})
@@ -491,7 +492,8 @@ def judge(g, run, modules, built, approval_kind=approvals.KIND_EQUIVALENT_MUTANT
     result = rigor_mutants.run(Namespace(
         results=run.mutants_reports, policy=policy, perf_results=perf_dir, approvals=g.args.approvals,
         repo=g.src, head=g.head, allowed_signers=g.args.allowed_signers,
-        human_signers=getattr(g.args, "human_signers", None)), approval_kind,
+        human_signers=getattr(g.args, "human_signers", None), product_cell=grade_context.tree_cell(run.tree)),
+        approval_kind,
         {target_label(modules[i]): kinds for i in built for kinds in [(extra_kinds or {}).get(modules[i].label)] if kinds})
     if used_by_kind is not None:
         used_by_kind.update(result.metadata["approvals_used_by_kind"])

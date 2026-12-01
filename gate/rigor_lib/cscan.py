@@ -1,7 +1,7 @@
 """Fact scanner. Runs inside a Buck2 action on RE (`rules/facts.bzl`), Python 3.8+ stdlib only.
 
     python3 -I -B cscan.py --label L --kind K [--dep D]... [--system-lib L]... --nm NM [--system-root R]... [--vendor-marker M]...
-                           [--gate-marker M]... [--gate-header H]... [--reserved-prefixes F] --gate-cell CELL
+                           [--gate-marker M]... [--gate-header H]... [--reserved-prefixes F] --gate-cell CELL --product-cell CELL
                            [--unit NAME PREPROCESSED OBJECT]... [--inert NAME INERT]... --out FILE
 
 It reports facts, never verdicts (the decision is `rigor facts`):
@@ -10,11 +10,12 @@ It reports facts, never verdicts (the decision is `rigor facts`):
     and every identifier with a WATCHED_PREFIXES prefix: the compiler builtins), and every identifier
     inside `__attribute__((...))` / `[[...]]`;
   * every identifier fact says whether its file is the gate's own (`gate`: a file of the action's real output root,
-    `buck-out/<version>` as `--out` shows it (`OutputRoot`, #317), under a cell other than the product's `root`, as the
-    compiler read it; the same notion `mutate/gen.py` calls "a header of another cell");
+    `buck-out/<version>` as `--out` shows it (`OutputRoot`, #317), under a cell other than the product's (`--product-cell`,
+    the cell of the target the rule scans, #361), as the compiler read it; the same notion `mutate/gen.py` calls "a header
+    of another cell");
   * the label and the deps are written as the decisions read them (`bind_label`, #317, #324): a gate-owned target of
     `GATE_TARGETS` or `GATE_LIBRARIES` is `gate//...` only when it is in the cell the rule resolved the gate to
-    (`--gate-cell`);
+    (`--gate-cell`), and a label without a cell is one of `--product-cell`;
   * the guards (T131): every call of `rigor_require` in product text (file, line, enclosing function), and, as
     identifier facts, every other use of that name in product text (a declaration, a definition, an address) and
     every product `#define`/`#undef` of it: the name is reserved (docs/require.md);
@@ -120,10 +121,10 @@ _VOLATILE_SEGMENT = re.compile(r"^[0-9a-f]{16}$")
 GUARD_NAME = "rigor_require"
 # What may stand before a call of it: the end of a statement, a block, a condition or a label; `else`/`do`.
 CALL_PREVIOUS = frozenset((";", "{", "}", ")", ":", "else", "do"))
-# Buck2 output layout `buck-out/<version>/{gen,art}/<cell>/...` and the cell of the product.
+# Buck2 output layout `buck-out/<version>/{gen,art}/<cell>/...`. The product's cell is never a constant (#361): every
+# decision takes the cell of the target the rule scans (`--product-cell`).
 OUTPUT_DIR = "buck-out"
 OUTPUT_KINDS = ("gen", "art")
-PRODUCT_CELL = "root"
 DEFAULT_VERSION = "v2"
 # Gate-owned targets whose label the decisions match exactly (`facts_rt.LABELS`: `rt:require`, T128; `rt:conv`, T069), as
 # `package:name`. A label of one of them is written with the gate's canonical cell name only when the target really is in
@@ -216,29 +217,34 @@ def vendor_tail(path, markers, root=None):
     return None
 
 
-def is_gate_path(path, markers=(), root=None):
-    """True when the compiler read `path` from the gate's output tree: a cell other than the product's, or (the gate being
-    the root cell) a tree that starts, right after the output kind, with one of `markers` (`/<cell>/<package>/__<name>__/`).
-    A marker is never matched anywhere else in the path, and an unrecognised layout is the product's."""
+def is_gate_path(path, product_cell, markers=(), root=None):
+    """True when the compiler read `path` from the gate's output tree: a cell other than `product_cell` (the cell of the
+    target being scanned, #361), or (the gate being the product's cell: its own selftests) a tree that starts, right after
+    the output kind, with one of `markers` (`/<cell>/<package>/__<name>__/`). A marker is never matched anywhere else in
+    the path, and an unrecognised layout is the product's."""
+    if not product_cell:
+        raise ValueError("no product cell")
     tree = output_tree(path, root)
     if tree is None:
         return False
     _, cell, tail = tree
-    if cell != PRODUCT_CELL:
+    if cell != product_cell:
         return True
     start = "/" + cell + "/" + "/".join(tail) + "/"
     return any(start.startswith(marker) for marker in markers)
 
 
-def bind_label(label, gate_cell):
+def bind_label(label, gate_cell, product_cell):
     """The label as the decisions read it (#317, #324). `gate_cell` is the cell the gate's rule resolved its own targets to
-    (`root` when the gate is the root cell, its selftests; `gate` in a product grade). A label of `GATE_TARGETS` or
-    `GATE_LIBRARIES` is written `gate//<package>:<name>` only when its cell is that cell; any other label, a product's
-    `//rt:require`, `//ctest:ctest` or `//ctest:x` in a product grade among them, is returned as it is."""
+    (`root` when the gate is the root cell, its selftests; `gate` in a product grade); `product_cell` is the cell of a
+    label written without one (the rules write the scanned target's own cell so, #361), or None when the rule writes every
+    label with its cell (`rules/third_party.bzl`). A label of `GATE_TARGETS` or `GATE_LIBRARIES` is written
+    `gate//<package>:<name>` only when its cell is that cell; any other label, a product's `//rt:require`, `//ctest:ctest`
+    or `//ctest:x` in a product grade among them, is returned as it is."""
     cell, sep, rest = label.partition("//")
     if not gate_cell or not sep:
         return label
-    if (cell or PRODUCT_CELL) == gate_cell and (rest in GATE_TARGETS or rest in GATE_LIBRARIES):
+    if (cell or product_cell) == gate_cell and (rest in GATE_TARGETS or rest in GATE_LIBRARIES):
         return GATE_SPELLING + "//" + rest
     return label
 
@@ -1541,8 +1547,10 @@ def split_top(texts, separator):
 
 class Collector:
     def __init__(self, system_roots, vendor_markers=(), gate_markers=(), output_root=None, gate_guards=None,
-                 gate_names=None, gate_late=None, prefixes=(), headers=None, inert=None):
+                 gate_names=None, gate_late=None, prefixes=(), headers=None, inert=None, *, product_cell):
         self.roots = [os.path.normpath(root) + "/" for root in system_roots]
+        # The cell of the target being scanned (#361): a file of another cell of the output root is the gate's.
+        self.product_cell = product_cell
         # The action's real output root (#317): the only place a gate-owned file can be (`OutputRoot`).
         self.output_root = _root(output_root)
         # Gate-owned third-party header trees (`/art/<gate cell>/third_party/`, T108): text there is not the
@@ -1598,7 +1606,7 @@ class Collector:
     def is_gate(self, path):
         """The compiler read `path` from the gate's own output tree: another cell than the product's, or a header tree
         the rule named (`--gate-marker`)."""
-        return is_gate_path(path, self.gate_markers, self.output_root)
+        return is_gate_path(path, self.product_cell, self.gate_markers, self.output_root)
 
     def root_name(self, path):
         """`path` relative to the most specific system root that holds it (`sys/types.h`), or None."""
@@ -1921,14 +1929,16 @@ def inert_names(args, output_root, path):
     None for a unit without one."""
     if path is None:
         return None
-    collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root)
+    collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root,
+                          product_cell=args.product_cell)
     collector.scan(read_text(path))
     return collector.spelled
 
 
 def build_unit(args, name, preprocessed, obj, output_root, guards=None, names=None, late=None, prefixes=(), headers=None):
     collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root, guards, names, late,
-                          prefixes, headers, inert_names(args, output_root, dict(args.inert).get(name)))
+                          prefixes, headers, inert_names(args, output_root, dict(args.inert).get(name)),
+                          product_cell=args.product_cell)
     collector.scan(read_text(preprocessed))
     defined, weak, undefined, mutable = read_symbols(args.nm, obj)
     unit = {"name": name, "defined": defined, "weak": weak, "undefined": undefined, "mutable": mutable,
@@ -1957,6 +1967,8 @@ def main(argv):
     parser.add_argument("--inert", nargs=2, action="append", default=[], metavar=("NAME", "INERT"),
                         help="the unit's second preprocessor run, where no product macro expands (#340, facts_inert.py)")
     parser.add_argument("--gate-cell", required=True, help="the cell of the gate's own targets (rules/facts.bzl)")
+    parser.add_argument("--product-cell", required=True,
+                        help="the cell of the scanned target, whose labels are written without a cell (#361)")
     parser.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     stray = sorted(set(name for name, _ in args.inert) - set(unit[0] for unit in args.unit))
@@ -1971,8 +1983,8 @@ def main(argv):
     headers = EnteredHeaders()
     units = sorted((build_unit(args, *u, output_root, guards, names, late, prefixes, headers) for u in args.unit),
                    key=lambda u: u["name"])
-    document = {"schema": SCHEMA, "label": bind_label(args.label, args.gate_cell), "kind": args.kind,
-                "deps": sorted({bind_label(dep, args.gate_cell) for dep in args.dep}),
+    document = {"schema": SCHEMA, "label": bind_label(args.label, args.gate_cell, args.product_cell), "kind": args.kind,
+                "deps": sorted({bind_label(dep, args.gate_cell, args.product_cell) for dep in args.dep}),
                 "system_libs": sorted(set(args.system_lib)), "units": units}
     text = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     with open(args.out, "wb") as handle:

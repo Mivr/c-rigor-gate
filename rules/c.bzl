@@ -200,6 +200,7 @@ def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []
             facts_deps = deps,
             system_libs = system_libs,
             generated = generated,
+            product_cell = native.get_cell_name(),
             target_compatible_with = mode,
         )
 
@@ -603,6 +604,7 @@ def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibili
         srcs = srcs,
         facts_deps = deps,
         system_libs = system_libs,
+        product_cell = native.get_cell_name(),
         target_compatible_with = _ANDROID_ONLY,
     )
 

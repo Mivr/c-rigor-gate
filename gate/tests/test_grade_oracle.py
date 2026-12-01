@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import grade_oracle, grade_pipeline, jsonio, oracle_bundle, verdict, verdict_inputs
+from rigor_lib import grade_context, grade_oracle, grade_pipeline, jsonio, oracle_bundle, verdict, verdict_inputs
 from rigor_lib.errors import InternalError
 from tests.helpers import GATE_DIR, TempDirTestCase, base_env, run_rigor
 from tests.test_oracle import gen
@@ -120,6 +120,7 @@ class Step(TempDirTestCase):
         done = {gate: "PASS" for gate in grade_oracle.REQUIRED}
         done.update(status or {})
         work, tree = self.sub("work"), self.sub("tree")
+        grade_context.set_tree_cell(str(tree), "root")   # the fake reports are keyed as a `root` product cell prints them
         return SimpleNamespace(args=args, work=str(work), tree=str(tree), status=done, inputs={"oracle_sha256": sha},
                                product=SimpleNamespace(name="canary"))
 

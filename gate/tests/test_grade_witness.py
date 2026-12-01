@@ -48,7 +48,7 @@ class AssembledTree(TempDirTestCase):
         self.head = repo.commit()
         config = 'name = "p"\n[layout]\ninclude = ["core/**", "util/**"]\n'
         (self.tmp / "product.toml").write_text(config, encoding="utf-8")
-        self.g = SimpleNamespace(src=str(repo.root), head=self.head, gate_sha="g",
+        self.g = SimpleNamespace(src=str(repo.root), head=self.head, gate_sha="g", product_cell="root",
                                  product=product_layout.load_product(str(self.tmp / "product.toml")))
         self.patch = mock.patch("rigor_lib.grade_tree.copy_gate",
                                 return_value=({"gate/x": "0" * 64}, BUILD_CONFIG))

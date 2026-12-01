@@ -56,7 +56,7 @@ class Case(TempDirTestCase):
 
     def names(self, text, inert):
         collector = cscan.Collector((self.at(ROOT),), (VENDOR,), (), cscan.OutputRoot(base=str(self.tmp)),
-                                    headers=cscan.EnteredHeaders(), inert=inert)
+                                    headers=cscan.EnteredHeaders(), inert=inert, product_cell="root")
         collector.scan(text)
         return sorted(i["name"] for i in collector.result()["identifiers"] if not i["gate"])
 
@@ -111,7 +111,7 @@ class PastedNames(Case):
         self.assertEqual(self.names(text, {self.at(CALLS_H): {"extern", "float", "sinf", "__x"}}), [])
 
     def test_what_a_run_spells_is_its_toolchain_and_vendored_text(self):
-        collector = cscan.Collector((self.at(ROOT),), (VENDOR,), (), cscan.OutputRoot(base=str(self.tmp)))
+        collector = cscan.Collector((self.at(ROOT),), (VENDOR,), (), cscan.OutputRoot(base=str(self.tmp)), product_cell="root")
         collector.scan(mark("a.c") + "int product_name;\n" + self.enter(
             CALLS_H, "#define __in_a_define 1\n#pragma once_pragma_name\nextern float sinf (float __x);\n", 2))
         self.assertEqual(collector.spelled, {self.at(CALLS_H): {"extern", "float", "sinf", "__x"}})
@@ -126,7 +126,7 @@ class InertNames(unittest.TestCase):
                 self.assertEqual(facts_inert.renaming(cscan, rest), can)
 
     def test_only_the_products_own_defines(self):
-        collector = cscan.Collector(("sys",), ())
+        collector = cscan.Collector(("sys",), (), product_cell="root")
         collector.scan(mark("a.c") + "#define B b_name\n#define A 1\n#define C\n#undef B\n" + mark("g.c", 1, " 1")
                        + mark("sys/h.h", 1, " 1") + "#define TOOLCHAIN t\n" + mark("g.c", 2, " 2"))
         self.assertEqual(facts_inert.product_names(cscan, collector), ["B", "C"])
@@ -152,7 +152,7 @@ class Runs(Case):
     def inert(self, command, roots=(ROOT,)):
         out = buck_out(self.tmp, "inert/a.c.o.i")
         argv = [sys.executable, "-I", "-B", INERT, "--cscan", SCANNER, "--vendor-marker", VENDOR,
-                "--preprocessed", "a.i", "--out", out]
+                "--product-cell", "root", "--preprocessed", "a.i", "--out", out]
         for root in roots:
             argv += ["--system-root", root]
         done = subprocess.run(argv + ["--"] + command, capture_output=True, text=True, timeout=60, cwd=self.tmp)
@@ -166,7 +166,7 @@ class Runs(Case):
         nm.chmod(0o755)
         facts = buck_out(self.tmp, "facts.json")
         argv = [sys.executable, "-I", "-B", SCANNER, "--label", "//app:app", "--kind", "c_binary", "--nm", str(nm),
-                "--vendor-marker", VENDOR, "--gate-cell", "gate", "--unit", "a.c.o", "a.i", "a.i", "--out", facts]
+                "--vendor-marker", VENDOR, "--gate-cell", "gate", "--product-cell", "root", "--unit", "a.c.o", "a.i", "a.i", "--out", facts]
         for root in roots:
             argv += ["--system-root", root]
         if inert:
@@ -285,7 +285,7 @@ class Wiring(unittest.TestCase):
 
     def test_an_inert_run_of_no_unit_is_refused(self):
         done = subprocess.run([sys.executable, "-I", "-B", SCANNER, "--label", "//a:a", "--kind", "c_binary", "--nm",
-                               "nm", "--gate-cell", "gate", "--inert", "b.c.o", "b.i", "--out", "x"],
+                               "nm", "--gate-cell", "gate", "--product-cell", "root", "--inert", "b.c.o", "b.i", "--out", "x"],
                               capture_output=True, text=True, timeout=60)
         self.assertNotEqual(done.returncode, 0)
         self.assertIn("b.c.o", done.stderr)

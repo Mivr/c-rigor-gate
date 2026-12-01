@@ -60,8 +60,8 @@ def _cscan(path=None):
 
 def _call_collector(cscan):
     class CallCollector(cscan.Collector):
-        def __init__(self, system_roots, vendor_markers=(), output_root=None):
-            super().__init__(system_roots, vendor_markers, (), output_root)
+        def __init__(self, system_roots, vendor_markers=(), output_root=None, *, product_cell):
+            super().__init__(system_roots, vendor_markers, (), output_root, product_cell=product_cell)
             self.calls = set()
             self.pending = None
             self.skip = cscan.KEYWORDS | NOT_CALLS
@@ -84,6 +84,8 @@ def scan_main(argv):
     parser.add_argument("--vendor-marker", action="append", default=[])
     parser.add_argument("--unit", nargs=2, action="append", default=[], metavar=("NAME", "PREPROCESSED"))
     parser.add_argument("--gate-cell", required=True, help="the cell of the gate's own targets (rules/facts.bzl)")
+    parser.add_argument("--product-cell", required=True,
+                        help="the cell of the scanned target, whose labels are written without a cell (#361)")
     parser.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     cscan = _cscan(args.cscan)
@@ -95,12 +97,14 @@ def scan_main(argv):
     for name, path in sorted(args.unit):
         with open(path, "rb") as handle:
             text = handle.read().decode("utf-8", "replace")
-        collector = _call_collector(cscan)(args.system_root, args.vendor_marker, output_root)
+        collector = _call_collector(cscan)(args.system_root, args.vendor_marker, output_root,
+                                           product_cell=args.product_cell)
         collector.scan(text)
         units.append({"name": name, "calls": [{"name": n, "file": f, "line": line}
                                               for n, f, line in sorted(collector.calls)]})
     # Written as its facts file writes it (`cscan.bind_label`), so the two stay partners.
-    document = {"schema": SCHEMA, "label": cscan.bind_label(args.label, args.gate_cell), "units": units}
+    document = {"schema": SCHEMA, "label": cscan.bind_label(args.label, args.gate_cell, args.product_cell),
+                "units": units}
     text = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     with open(args.out, "wb") as handle:
         handle.write(text.encode("ascii") + b"\n")

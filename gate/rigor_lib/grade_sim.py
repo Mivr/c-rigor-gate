@@ -25,7 +25,7 @@ import re
 import shutil
 from argparse import Namespace
 
-from rigor_lib import contract, grade_applicability, grade_build, grade_checks, grade_fuzz, grade_policy, grade_tier, jsonio
+from rigor_lib import cells, contract, grade_applicability, grade_build, grade_checks, grade_fuzz, grade_policy, grade_tier, jsonio
 from rigor_lib import sim_judge, sim_policy
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
@@ -43,7 +43,7 @@ SAN_OUTPUTS = {"verdict": ".verdict", "report": ".report", "stats": ".stats.json
 RELEASE_OUTPUTS = {"hashes": ".release.hashes"}
 SOAK_OUTPUTS = {"soak": ".soak.json"}
 _TAIL_CHARS = 4000
-_LABEL = re.compile(r"root//[A-Za-z0-9_./+-]*:[A-Za-z0-9_./+-]+")
+_LABEL = re.compile(re.escape(cells.DISPLAY) + r"//[A-Za-z0-9_./+-]*:[A-Za-z0-9_./+-]+")
 
 
 def _built(results, label):
@@ -101,7 +101,7 @@ def _build(g, platform, outputs, labels, salt_hex, soak_days=0, soak_labels=()):
                                                      "--build-report", report] + flags + wanted)
         done_executed, done_cached = grade_build.action_counts(g.tree)
         executed, cached = executed + done_executed, cached + done_cached
-        results = grade_build.read_report(report) or {}
+        results = grade_build.read_report(report, g.tree) or {}
         missing = not all(_built(results, label) for label in labels)
         if retried or not (code != 0 and missing and grade_build.transport_failure(err)):
             return results, code, err, executed, cached

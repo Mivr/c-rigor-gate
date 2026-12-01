@@ -5,12 +5,13 @@ built from gate files plus the product files its layout allows. Gates are listed
 grade_pipeline.GATES. See docs/grade.md.
 """
 
+import argparse
 import os
 import subprocess
 import sys
 import time
 
-from rigor_lib import approvals, baselines, grade_context, grade_pipeline, grade_policy, grade_tier, jsonio, product_layout, runner, verdict
+from rigor_lib import approvals, baselines, cells, grade_context, grade_pipeline, grade_policy, grade_tier, jsonio, product_layout, runner, verdict
 from rigor_lib import verdict_inputs
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
@@ -120,7 +121,7 @@ def start_grading(args):
         src=os.path.join(work, "src"), tree=os.path.join(work, "tree"),
         results=os.path.join(work, "results"), test_results=os.path.join(work, "test-results"),
         inputs=inputs, order_bytes=order_bytes, gate_clean=gate_clean, witness=witness, perf=perf,
-        selected=selected)
+        selected=selected, product_cell=getattr(args, "product_cell", cells.DEFAULT))
 
 
 def file_sha256(path):
@@ -185,6 +186,13 @@ def _gate_list(text):
     return text.split(",")
 
 
+def _cell_name(text):
+    try:
+        return cells.checked(text)
+    except InternalError as error:
+        raise argparse.ArgumentTypeError(str(error)) from error
+
+
 def add_parser(subparsers):
     parser = subparsers.add_parser("grade", allow_abbrev=False,
                                    help="clone, assemble, build and judge one product change")
@@ -220,6 +228,9 @@ def add_parser(subparsers):
                              "(docs/grade.md); bound into the verdict")
     parser.add_argument("--uncached", action="store_true",
                         help="no remote action-cache reads or writes: every action runs on a worker")
+    parser.add_argument("--product-cell", type=_cell_name, default=cells.DEFAULT, metavar="NAME",
+                        help="the name of the product's Buck2 cell in the grading tree (default %(default)s, #361). No "
+                             "result depends on it; selftest/grade.sh grades canaries under several names and compares")
     # Not `dest="out"`: cli.report_internal_error deletes args.out, but a failed grading must
     # leave the FAIL verdict it wrote.
     parser.add_argument("--out", dest="verdict_out", required=True)

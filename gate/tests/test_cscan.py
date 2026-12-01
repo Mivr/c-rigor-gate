@@ -17,7 +17,7 @@ LVGL_H = "buck-out/v2/art/gate/third_party/lvgl/__lvgl_headers__/0123456789abcde
 
 
 def scan(text, roots=(ROOT,), vendor=()):
-    collector = cscan.Collector(roots, vendor)
+    collector = cscan.Collector(roots, vendor, product_cell="root")
     collector.scan(text)
     return collector.result()
 
@@ -218,7 +218,7 @@ class ScanCase(TempDirTestCase):
             argv = [sys.executable, "-I", "-B", str(GATE_DIR / "rigor_lib" / "cscan.py"),
                     "--label", "//p:a", "--kind", "c_library", "--dep", "//q:b", "--dep", "//q:b",
                     "--nm", str(nm), "--system-root", ROOT, "--unit", "a.c.o", str(pre), str(obj),
-                    "--gate-cell", "gate", "--out", out]
+                    "--gate-cell", "gate", "--product-cell", "root", "--out", out]
             done = subprocess.run(argv, capture_output=True, text=True, timeout=60, cwd=self.tmp)
             out = self.tmp / out
             self.assertEqual(done.returncode, 0, msg=done.stderr)
@@ -239,7 +239,7 @@ class ScanCase(TempDirTestCase):
         out = buck_out(self.tmp, "o.json")
         argv = [sys.executable, "-I", "-B", str(GATE_DIR / "rigor_lib" / "cscan.py"), "--label", "//p:a",
                 "--kind", "c_library", "--nm", str(nm), "--unit", "a.c.o", str(pre), str(pre),
-                "--gate-cell", "gate", "--out", out]
+                "--gate-cell", "gate", "--product-cell", "root", "--out", out]
         done = subprocess.run(argv, capture_output=True, text=True, timeout=60, cwd=self.tmp)
         self.assertNotEqual(done.returncode, 0)
         self.assertFalse(os.path.exists(self.tmp / out))

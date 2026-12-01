@@ -434,8 +434,9 @@ class Files:
     (`--gate-marker`) name the header trees of the gate's own libraries; their text is reported like the product's, except
     that a cast written there is the gate's (T069: the checked conversions of `rt/conv.h`, `Measure.int_cast`)."""
 
-    def __init__(self, system_roots, vendor_markers=(), gate_markers=(), output_root=None, cscan=None):
+    def __init__(self, system_roots, vendor_markers=(), gate_markers=(), output_root=None, cscan=None, *, product_cell):
         self.roots = [os.path.normpath(root) + "/" for root in system_roots]
+        self.product_cell = product_cell   # the cell of the module being scanned (#361)
         self.vendor = list(vendor_markers)
         self.gate = [marker for marker in gate_markers if marker]
         self.cscan = load_cscan() if cscan is None else cscan
@@ -450,7 +451,7 @@ class Files:
         or (the gate being the root cell) a tree that starts, right after the output kind, with a `--gate-marker`
         (`/<cell>/<package>/__<name>__/`). Never decided by the file name: `cscan.is_gate_path` under the action's real
         output root (#317), the one walk."""
-        return self.cscan.is_gate_path(name, self.gate, self.output_root)
+        return self.cscan.is_gate_path(name, self.product_cell, self.gate, self.output_root)
 
     def is_system(self, name):
         if name.startswith("<"):
@@ -1526,7 +1527,8 @@ def canonical(obj):
 
 def cmd_unit(args, command):
     cscan = load_cscan(args.cscan)
-    files = Files(args.system_root, args.vendor_marker, args.gate_marker, cscan.OutputRoot.of_output(args.out), cscan)
+    files = Files(args.system_root, args.vendor_marker, args.gate_marker, cscan.OutputRoot.of_output(args.out), cscan,
+                  product_cell=args.product_cell)
     if command:
         done = subprocess.run(command + ["-Xclang", "-ast-dump=json", "-fsyntax-only", "-H", args.src],
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -1556,8 +1558,9 @@ def cmd_combine(args):
         raise ScanError("units %r do not match the sources %r" % (got, wanted))
     cscan = load_cscan(args.cscan)
     check_declared(args.declared, cscan)
-    document = {"schema": SCHEMA, "label": cscan.bind_label(args.label, args.gate_cell), "kind": args.kind,
-                "deps": sorted(cscan.bind_label(dep, args.gate_cell) for dep in args.dep),
+    document = {"schema": SCHEMA, "label": cscan.bind_label(args.label, args.gate_cell, args.product_cell),
+                "kind": args.kind,
+                "deps": sorted(cscan.bind_label(dep, args.gate_cell, args.product_cell) for dep in args.dep),
                 "srcs": wanted, "units": sorted(units, key=lambda u: u["src"])}
     with open(args.out, "wb") as handle:
         handle.write(canonical(document))
@@ -1580,9 +1583,12 @@ def main(argv):
     unit.add_argument("--ast")
     unit.add_argument("--include-list")
     unit.add_argument("--cscan", required=True, help="path of cscan.py (the output-layout walk)")
+    unit.add_argument("--product-cell", required=True, help="the cell of the module (#361, rules/structure.bzl)")
     comb = sub.add_parser("combine")
     comb.add_argument("--cscan", required=True, help="path of cscan.py (the label binding)")
     comb.add_argument("--gate-cell", required=True, help="the cell of the gate's own targets (rules/structure.bzl)")
+    comb.add_argument("--product-cell", required=True,
+                      help="the cell of the module, whose labels are written without a cell (#361, rules/structure.bzl)")
     comb.add_argument("--label", required=True)
     comb.add_argument("--kind", required=True)
     comb.add_argument("--dep", action="append", default=[])

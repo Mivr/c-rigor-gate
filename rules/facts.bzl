@@ -11,8 +11,10 @@ the symbols of the latter with the pinned `llvm-nm`. The file is data; `rigor fa
 load("@prelude//cxx:comp_db.bzl", "CxxCompilationDbInfo")
 load("@prelude//cxx:preprocessor.bzl", "CPreprocessorInfo")
 
-def _label_text(label: Label, name: str | None = None) -> str:
-    cell = "" if label.cell == "root" else label.cell
+def _label_text(label: Label, product_cell: str, name: str | None = None) -> str:
+    """The label as the scanners take it: without a cell when it is in the product's cell (#361), so it prints as
+    `//core:core` whatever the cell is named; `gate//ctest:ctest` for one of the gate's."""
+    cell = "" if label.cell == product_cell else label.cell
     return "{}//{}:{}".format(cell, label.package, name if name else label.name)
 
 def _exported_headers(dep: Dependency) -> list[Artifact]:
@@ -67,6 +69,8 @@ def _inert_run(ctx: AnalysisContext, name: str, preprocessed: Artifact, command:
         "--out",
         out.as_output(),
         markers,
+        "--product-cell",
+        ctx.attrs.product_cell,
         "--",
         command,
     )
@@ -74,6 +78,12 @@ def _inert_run(ctx: AnalysisContext, name: str, preprocessed: Artifact, command:
     return out
 
 def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
+    # The product's cell (#361): the cell of the package whose macro defined this target (`native.get_cell_name()` in
+    # rules/c.bzl), which is this target's own. A file of any other cell of the output root is the gate's (`cscan`), so a
+    # wrong name here would make product text the gate's: refused.
+    product_cell = ctx.attrs.product_cell
+    if product_cell != ctx.label.cell:
+        fail("{}: product_cell {!r} is not the target's own cell {!r} (#361)".format(ctx.label, product_cell, ctx.label.cell))
     # Headers of the gate's own third-party libraries are not the product's text (T108), like the toolchain's:
     # their materialised tree is `buck-out/<version>/art/<gate cell>/third_party/...`; the scanners match this marker
     # only right after `buck-out/<version>` (T133), never as a fragment deeper in a path.
@@ -117,7 +127,7 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         "-B",
         ctx.attrs._scanner,
         "--label",
-        _label_text(ctx.label, ctx.attrs.facts_name),
+        _label_text(ctx.label, product_cell, ctx.attrs.facts_name),
         "--kind",
         ctx.attrs.kind,
         "--nm",
@@ -133,6 +143,8 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         conv_marker,
         "--gate-cell",
         gate_cell,
+        "--product-cell",
+        product_cell,
         "--out",
         facts.as_output(),
     )
@@ -148,7 +160,7 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
     cmd.add("--reserved-prefixes", ctx.attrs._reserved_prefixes)
     cmd.add(cmd_args(hidden = ctx.attrs._roots[DefaultInfo].other_outputs))
     for dep in ctx.attrs.facts_deps:
-        cmd.add("--dep", _label_text(dep.label))
+        cmd.add("--dep", _label_text(dep.label, product_cell))
         info = dep.get(CPreprocessorInfo)
         if info != None and info.set != None:
             cmd.add(cmd_args(hidden = info.set.project_as_args("args")))
@@ -181,7 +193,7 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         ctx.attrs._modes_scanner,
         "scan",
         "--label",
-        _label_text(ctx.label, ctx.attrs.facts_name),
+        _label_text(ctx.label, product_cell, ctx.attrs.facts_name),
         "--cscan",
         ctx.attrs._scanner,
         ctx.attrs._roots[RunInfo],
@@ -189,6 +201,8 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         vendor,
         "--gate-cell",
         gate_cell,
+        "--product-cell",
+        product_cell,
         "--out",
         calls.as_output(),
     )
@@ -205,6 +219,8 @@ _ATTRS = {
     "generated": attrs.list(attrs.string(), default = []),
     "kind": attrs.string(),
     "pic": attrs.bool(default = False),
+    # The cell of the package whose macro defines the target (`native.get_cell_name()`, rules/c.bzl; #361).
+    "product_cell": attrs.string(),
     "srcs": attrs.list(attrs.string(), default = []),
     "system_libs": attrs.list(attrs.string(), default = []),
     "unit": attrs.dep(),

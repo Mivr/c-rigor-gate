@@ -425,6 +425,7 @@ class ChunkedBuild(TempDirTestCase):
         self.work = self.sub("work")
         self.tree = self.sub("work/tree")
         self.sub("work/tree/buck-out")
+        grade_context.set_tree_cell(str(self.tree), "root")   # the fake reports are keyed as a `root` product cell prints them
         self.calls = []
         self.lock = threading.Lock()
         self.script = {}   # (chunk number, attempt) -> (exit code, stderr, labels that fail)
@@ -577,6 +578,7 @@ class OverlappedChunks(TempDirTestCase):
         self.work = self.sub("work")
         self.tree = self.sub("work/tree")
         self.sub("work/tree/buck-out")
+        grade_context.set_tree_cell(str(self.tree), "root")   # the fake reports are keyed as a `root` product cell prints them
         self.lock = threading.Lock()
 
     def modules(self, count):
@@ -776,7 +778,9 @@ class Judging(TempDirTestCase):
     def judged(self, **more):
         modules = [grade_mutants.Module("//a:a", ("//a:t",), ()), grade_mutants.Module("//b:b", ("//b:t",), ())]
         g = SimpleNamespace(src="repo", head="h", args=SimpleNamespace(approvals=None, allowed_signers="s"))
-        run = SimpleNamespace(work=str(self.sub("work")), mutants_reports=str(self.tmp / "reports"))
+        tree = str(self.sub("tree"))
+        grade_context.set_tree_cell(tree, "cn_x")
+        run = SimpleNamespace(work=str(self.sub("work")), tree=tree, mutants_reports=str(self.tmp / "reports"))
         result = SimpleNamespace(findings=[], metadata={"modules": {}, "approvals_used": ["x"],
                                                         "approvals_used_by_kind": {"equivalent-mutant": ["x"]}})
         with mock.patch.object(grade_mutants.rigor_mutants, "run", return_value=result) as ran:
@@ -787,6 +791,11 @@ class Judging(TempDirTestCase):
         out, args, _ = self.judged()
         self.assertEqual(args[1:], ("equivalent-mutant", {}))
         self.assertEqual(out[2], ["x"])
+
+    def test_the_judge_is_told_the_cell_the_tree_built_the_modules_in(self):
+        # #361: `rigor mutants` places a header of the reports by the real cell of the output tree (`outside_product`)
+        _, args, _ = self.judged()
+        self.assertEqual(args[0].product_cell, "cn_x")
 
     def test_extra_kinds_are_keyed_by_the_module_s_target_and_only_for_the_modules_named(self):
         used = {}

@@ -1,0 +1,51 @@
+"""The product's cell in a grading tree (#361): its name, and how a label of that cell is written in every result.
+
+The generated `.buckconfig` (`grade_tree.generated_buckconfig`) makes the product the cell `<name>` at the tree's root,
+beside the cells `gate`, `toolchains`, `prelude` and `none`. The gate chooses the name (`rigor grade --product-cell`,
+default `product`); a product never names it, and it is never a name the generated `.buckconfig` gives another cell
+or alias (`RESERVED`).
+
+Buck2 prints a label of the product with the cell's name (`product//core:core`, `cn_x//core:core`). Results write it
+as a grade wrote it when the product was the cell `root` (`root//core:core`; facts and policy files write `//core:core`),
+whatever the name is, so a result never depends on it. The translation happens once, where the driver talks to Buck2
+(`grade_build`): `buck_label` on every argument, `displayed` on what Buck2 prints and on the keys of a build report.
+Nothing else in the driver knows the name.
+
+Whether a file or a label is the gate's own is never decided here: the scanners compare a cell of the action's real
+output root, or of a label, with the product cell their rule hands them (`--product-cell`, #317, docs/trust.md).
+"""
+
+import re
+
+from rigor_lib.errors import InternalError
+
+DEFAULT = "product"
+# How a label of the product cell is written in results (`root//pkg:name`): the name of the cell before #361.
+DISPLAY = "root"
+# The cells and cell aliases of the generated `.buckconfig` (`grade_tree`): a product cell of one of these names would
+# make the product's targets the gate's, the toolchain's or the prelude's.
+RESERVED = ("gate", "toolchains", "prelude", "none", "config", "ovr_config", "fbcode", "fbsource", "fbcode_macros",
+            "buck")
+NAME = re.compile(r"[a-z][a-z0-9_]{0,31}")
+
+
+def checked(name):
+    """`name` if it can be the product cell's name, else an internal error."""
+    if not isinstance(name, str) or not NAME.fullmatch(name) or name in RESERVED:
+        raise InternalError("not a product cell name: %r (a lower-case identifier, not one of %s)"
+                            % (name, ", ".join(RESERVED)))
+    return name
+
+
+def buck_label(text, cell):
+    """A command-line argument for Buck2: a label written for the product cell (`root//...`) in the cell's real name."""
+    prefix = DISPLAY + "//"
+    return cell + "//" + text[len(prefix):] if text.startswith(prefix) else text
+
+
+def displayed(text, cell):
+    """Buck2's output with every label of the product cell (`<cell>//...`, not part of a longer word) written for
+    results (`root//...`). Labels of other cells and paths (`buck-out/v2/art/<cell>/...`) are left as they are."""
+    if cell == DISPLAY:
+        return text
+    return re.sub(r"(?<![A-Za-z0-9_.-])" + re.escape(cell) + r"//", DISPLAY + "//", text)

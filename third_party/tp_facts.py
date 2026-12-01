@@ -9,8 +9,9 @@ class, written by `cscan.read_data` (loaded from `--cscan`, the gate's scanner) 
 the writable data of the trusted libraries it links.
 
 The label is written as the decisions read it (`cscan.bind_label`, #324): `gate//third_party/<dir>:<name>` only when the
-library is in the cell the rule resolved the gate's own targets to (`--gate-cell`), so the gate's own selftests, where
-the gate is the root cell and Buck2 prints `//third_party/...`, write the label a product grade writes.
+library is in the cell the rule resolved the gate's own targets to (`--gate-cell`). The rule writes `--label` with its
+cell (`root//third_party/...` in the gate's own selftests, where the gate is the root cell; `gate//third_party/...` in a
+product grade, #361), so both write the label a product grade writes, and no label here is read as the product's.
 
 Usage: tp_facts.py --label L --nm NM --cscan CSCAN.PY --gate-cell CELL --out F --unit NAME OBJECT [--unit NAME OBJECT ...]
 """
@@ -68,7 +69,7 @@ def main(argv):
     args = parser.parse_args(argv)
     cscan = load_cscan(args.cscan)
     units = sorted((unit(args.nm, cscan, *u) for u in args.unit), key=lambda u: u["name"])
-    label = cscan.bind_label(args.label, args.gate_cell)
+    label = cscan.bind_label(args.label, args.gate_cell, None)
     document = {"schema": 1, "label": label, "kind": "c_third_party", "deps": [], "units": units}
     text = json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     with open(args.out, "wb") as handle:

@@ -46,7 +46,8 @@ not name it yet.
 counts. The scanners write it so only for the gate's own target: `rules/facts.bzl` and `rules/structure.bzl` pass the
 cell Buck resolved `gate//rt:require` to (`--gate-cell`: `root` when the gate is the root cell, in its own selftests;
 `gate` in a product grade), and `cscan.bind_label` writes a label of that target as `gate//rt:require` only when its cell
-is that cell. A product package `//rt:require` in a product grade keeps its spelling and is a product module like any
+is that cell. A label the rules print without a cell is in the product's cell (`--product-cell`, #361), whatever the
+gate named it. A product package `//rt:require` in a product grade keeps its spelling and is a product module like any
 other: its facts are judged (`semantic-suppressions`, `symbols`, `layering`, `guards`), a dependency on it needs facts,
 and it needs a policy entry (canary `rt-require-spoof`; the control `rt-require-green` uses the real one). Before #317 the
 spelling `//rt:require` was read as the gate's in every cell.

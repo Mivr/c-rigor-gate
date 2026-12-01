@@ -166,17 +166,17 @@ class Binding(unittest.TestCase):
     """`cscan.bind_label` (#317) binds `gate//rt:conv` exactly as it binds `gate//rt:require`."""
 
     def test_when_the_gate_is_the_root_cell(self):
-        self.assertEqual(cscan.bind_label(SPOOF, "root"), CONV)
+        self.assertEqual(cscan.bind_label(SPOOF, "root", "root"), CONV)
         for label in ("//rt:conv2", "//rt:convert", "//x/rt:conv"):
             with self.subTest(label=label):
-                self.assertEqual(cscan.bind_label(label, "root"), label)
+                self.assertEqual(cscan.bind_label(label, "root", "root"), label)
 
     def test_when_the_gate_is_not_the_root_cell(self):
-        self.assertEqual(cscan.bind_label(CONV, "gate"), CONV)
+        self.assertEqual(cscan.bind_label(CONV, "gate", "root"), CONV)
         for label in (SPOOF, "toolchains//rt:conv", "prelude//rt:conv"):
             with self.subTest(label=label):
-                self.assertEqual(cscan.bind_label(label, "gate"), label)
-                self.assertFalse(facts_rt.is_runtime(cscan.bind_label(label, "gate")))
+                self.assertEqual(cscan.bind_label(label, "gate", "root"), label)
+                self.assertFalse(facts_rt.is_runtime(cscan.bind_label(label, "gate", "root")))
 
     def test_the_scanner_and_the_decisions_name_the_same_targets(self):
         self.assertEqual(sorted(cscan.GATE_SPELLING + "//" + t for t in cscan.GATE_TARGETS), sorted(facts_rt.LABELS))
@@ -200,7 +200,7 @@ class ScannerBinding(TempDirTestCase):
         for cell in ("root", "gate"):
             out = self.tmp / ("s-%s.json" % cell)
             done = subprocess.run([sys.executable, "-I", "-B", STRUCTURE, "combine", "--cscan", SCANNER, "--gate-cell",
-                                   cell, "--label", SPOOF, "--kind", "c_library", "--dep", SPOOF, "--src", "p/a.c",
+                                   cell, "--product-cell", "root", "--label", SPOOF, "--kind", "c_library", "--dep", SPOOF, "--src", "p/a.c",
                                    "--out", str(out), str(unit_file)], capture_output=True, text=True, timeout=60)
             self.assertEqual(done.returncode, 0, done.stderr)
             document = json.loads(out.read_text())
