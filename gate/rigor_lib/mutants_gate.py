@@ -128,7 +128,9 @@ HEADERS_DIR = "buck-headers"
 
 # The action's output root as the grading host sees it (#324): the host does not know the working directory the mutant
 # generator ran in, so only a path relative to it is in the output tree (`cscan.OutputRoot.relative_only`, the one walk).
-OUTPUT_ROOT = cscan.OutputRoot.relative_only()
+# The base is given (and unused: no absolute path is in the tree), so loading this module never reads the working
+# directory (#395): a judge imports it.
+OUTPUT_ROOT = cscan.OutputRoot(cscan.DEFAULT_VERSION, base="", absolute=False)
 
 
 def header_paths(file):

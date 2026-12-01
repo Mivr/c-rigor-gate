@@ -337,7 +337,8 @@ def plan_document(g, run, layout, modules, built, found):
     """The plan mutants_judge reads: the layout, the tier, the modules built and what became of them."""
     return {"layout": mutants_plan.layout_document(layout), "tier": grade_tier.metadata(g),
             "product_cell": grade_context.tree_cell(run.tree) if built else None,
-            "modules": [m.label for m in modules], "built": list(built), "perf_failed": perf_failed(found, modules)}
+            "modules": [m.label for m in modules], "chunks": [list(chunk) for chunk in chunks_of(len(modules))],
+            "built": list(built), "perf_failed": perf_failed(found, modules)}
 
 
 def judge_inputs(g, run, gate, document, head=None):

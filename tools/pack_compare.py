@@ -5,20 +5,23 @@ changes no result.
     python3 -I tools/pack_compare.py OLD NEW
 
 OLD and NEW are each a kept pack scratch (`selftest/canaries.sh --keep`: `<canary>/grade/results/*.json` and the
-`verdict.json` or `control.json` of each canary) or a tar of one. Every result file and verdict of the two runs is
-compared after the fields that differ between any two runs of the same code are made equal:
+`verdict.json` or `control.json` of each canary) or a tar of one. Both must hold the same canaries and the same files,
+and at least one canary; anything else is exit 1. Every result file and verdict is then compared, after making equal
+exactly what differs between any two runs of the same code, in exactly these places:
 
-  * `seconds`, `executed_actions`, `cached_actions` (the clock and the action cache);
-  * `stderr_tail` (Buck2's timestamps, build ids, and which of several parallel failures it printed first);
-  * the scratch directory's name (`rigor-canaries.XXXXXXXX`);
-  * the commit ids of each canary's repository, built anew every run (`head`, `base`, `merge_base`, read from its
-    `clone` result and its verdict's inputs), and the gate's own commit (`gate_sha`): each is replaced by its name
-    wherever it appears;
-  * the gate's own files in the `assemble` manifest (`gate/...`), which differ by construction when the gate changed,
-    and `core_sha256`, the verdict's hash over those inputs.
+  * in a result: under `metadata`, at any depth, the keys `seconds`, `executed_actions`, `cached_actions` (the clock
+    and the action cache) and `stderr_tail` (Buck2's timestamps, build ids, and which of several parallel failures it
+    printed first), and the scratch directory's name (`rigor-canaries.XXXXXXXX`) in any string; in the result of
+    `assemble`, the gate's own files (`gate/...`) in `metadata.manifest`, which differ by construction when the gate
+    changed;
+  * in a verdict: the same keys under `metadata` at any depth, the gate's own files in
+    `metadata.gate_metadata.assemble.manifest`, and `core_sha256` (a hash over `core`, whose inputs hold the commits);
+  * everywhere: the commit ids of each canary's repository, built anew every run (`head`, `base`, `merge_base`, read
+    from its `clone` and `assemble` results and its verdict's inputs), and the gate's own commit (`gate_sha`), each
+    replaced by its name.
 
-Everything else must be equal: every finding, every status, every other metadata key, every verdict's core. Prints
-the counts and every difference; exit 0 when there is none, 1 otherwise.
+Nothing else is touched: `gate`, `status`, every finding and the verdict's `core` must be equal apart from the commit
+ids. Prints the counts and every difference; exit 0 when there is none, 1 otherwise.
 """
 
 import io
@@ -29,7 +32,7 @@ import sys
 import tarfile
 from collections import Counter
 
-VOLATILE = {"seconds", "executed_actions", "cached_actions", "stderr_tail", "core_sha256"}
+VOLATILE = {"seconds", "executed_actions", "cached_actions", "stderr_tail"}
 COMMITS = ("head", "base", "merge_base", "gate_sha")
 VERDICTS = ("verdict.json", "control.json")
 _SCRATCH = re.compile(r"rigor-canaries\.[A-Za-z0-9_]+")
@@ -79,44 +82,88 @@ def commits(files, canary):
     return found
 
 
-def normalised(value, names):
+def _named(value, names):
+    """`value` with the commit ids replaced by their names, everywhere; nothing dropped."""
     if isinstance(value, dict):
-        out = {}
-        for key, item in value.items():
-            if key in VOLATILE:
-                continue
-            if key == "manifest" and isinstance(item, list):
-                item = [entry for entry in item if not (isinstance(entry, list) and entry and
-                                                        str(entry[0]).startswith("gate/"))]
-            out[key] = normalised(item, names)
-        return out
+        return {key: _named(item, names) for key, item in value.items()}
     if isinstance(value, list):
-        return [normalised(item, names) for item in value]
+        return [_named(item, names) for item in value]
     if isinstance(value, str):
-        value = _SCRATCH.sub("rigor-canaries.<scratch>", value)
         for commit, name in names.items():
             value = value.replace(commit, name)
     return value
 
 
+def _without_volatile(metadata):
+    """Metadata without the VOLATILE keys, at any depth, and with the scratch directory's name made equal."""
+    if isinstance(metadata, dict):
+        return {key: _without_volatile(item) for key, item in metadata.items() if key not in VOLATILE}
+    if isinstance(metadata, list):
+        return [_without_volatile(item) for item in metadata]
+    if isinstance(metadata, str):
+        return _SCRATCH.sub("rigor-canaries.<scratch>", metadata)
+    return metadata
+
+
+def _product_manifest(manifest):
+    """An `assemble` manifest without the gate's own files."""
+    if not isinstance(manifest, list):
+        return manifest
+    return [entry for entry in manifest if not (isinstance(entry, list) and entry and str(entry[0]).startswith("gate/"))]
+
+
+def normalised(document, names, verdict=False):
+    """A result or verdict with only the run-dependent fields made equal (the module docstring lists them)."""
+    document = _named(document, names)
+    if not isinstance(document, dict):
+        return document
+    out = dict(document)
+    if verdict:
+        out.pop("core_sha256", None)
+    metadata = out.get("metadata")
+    if isinstance(metadata, dict):
+        metadata = _without_volatile(metadata)
+        if verdict:
+            assemble = metadata.get("gate_metadata", {}).get("assemble")
+            if isinstance(assemble, dict) and "manifest" in assemble:
+                metadata["gate_metadata"]["assemble"] = dict(assemble, manifest=_product_manifest(assemble["manifest"]))
+        elif out.get("gate") == "assemble" and "manifest" in metadata:
+            metadata["manifest"] = _product_manifest(metadata["manifest"])
+        out["metadata"] = metadata
+    return out
+
+
+class Refused(Exception):
+    """The two runs cannot be compared: one is empty, or they hold different canaries."""
+
+
 def compare(old, new):
-    """(Counter of outcomes, [(file, why)] of every difference)."""
+    """(Counter of outcomes, [(file, why)] of every difference). Refused when a run holds no canary or the two runs
+    hold different canaries."""
+    old_canaries = {name.split("/")[0] for name in old}
+    new_canaries = {name.split("/")[0] for name in new}
+    if not old_canaries or not new_canaries:
+        raise Refused("a run holds no canary: %s" % ("the old run" if not old_canaries else "the new run"))
+    if old_canaries != new_canaries:
+        raise Refused("the runs hold different canaries: only in the old run %s, only in the new run %s"
+                      % (sorted(old_canaries - new_canaries), sorted(new_canaries - old_canaries)))
     stats, differences = Counter(), []
-    canaries = sorted({name.split("/")[0] for name in set(old) | set(new)})
-    for canary in canaries:
+    for canary in sorted(old_canaries):
         old_names, new_names = commits(old, canary), commits(new, canary)
         for name in sorted(n for n in set(old) | set(new) if n.split("/")[0] == canary):
-            kind = "verdict" if name.endswith(VERDICTS) else "result"
+            verdict = name.endswith(VERDICTS)
+            kind = "verdict" if verdict else "result"
             if name not in old or name not in new:
                 differences.append((name, "only in %s" % ("the old run" if name in old else "the new run")))
             elif old[name] == new[name]:
                 stats[kind + " byte-identical"] += 1
-            elif normalised(json.loads(old[name]), old_names) == normalised(json.loads(new[name]), new_names):
+            elif normalised(json.loads(old[name]), old_names, verdict) == \
+                    normalised(json.loads(new[name]), new_names, verdict):
                 stats[kind + " equal after normalising"] += 1
             else:
                 stats[kind + " different"] += 1
                 differences.append((name, "content"))
-    stats["canaries"] = len(canaries)
+    stats["canaries"] = len(old_canaries)
     return stats, differences
 
 
@@ -124,7 +171,11 @@ def main(argv):
     if len(argv) != 2:
         print(__doc__.split("\n\n")[1], file=sys.stderr)
         return 2
-    stats, differences = compare(load(argv[0]), load(argv[1]))
+    try:
+        stats, differences = compare(load(argv[0]), load(argv[1]))
+    except Refused as exc:
+        print("pack_compare: refused: %s" % exc, file=sys.stderr)
+        return 1
     out = io.StringIO()
     for key in sorted(stats):
         out.write("%-34s %d\n" % (key, stats[key]))

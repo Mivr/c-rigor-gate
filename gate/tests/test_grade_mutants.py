@@ -479,6 +479,19 @@ class ChunkedBuild(TempDirTestCase):
     def reports(self):
         return sorted(os.listdir(str(self.work / "mutants-reports")))
 
+    def test_the_judge_gives_the_build_findings_in_the_order_the_chunks_were_built(self):
+        """#359: `mutants_judge` makes the build findings again from the plan, in the planner's order: chunk by chunk,
+        a chunk's failed reports before its failed perf evidence (13 modules: two chunks)."""
+        self.script[(0, 0)] = (1, "", {self.name(0)})
+        self.script[(1, 0)] = (1, "", {self.name(self.N)})
+        modules, (found, _, built) = self.run_build(self.N + 1, perf=(0, self.N))
+        plan = {"chunks": [list(chunk) for chunk in grade_mutants.chunks_of(len(modules))], "built": built,
+                "perf_failed": grade_mutants.perf_failed(found, modules)}
+        self.assertEqual([(f["rule"], f["module"]) for f in found], [
+            ("mutants-build-failed", "//m0:m"), ("perf-build-failed", "//m0:m"),
+            ("mutants-build-failed", "//m%d:m" % self.N), ("perf-build-failed", "//m%d:m" % self.N)])
+        self.assertEqual(mutants_judge.build_findings(modules, plan), found)
+
     def test_chunk_boundaries(self):
         n = self.N
         for count, sizes in ((1, [1]), (n, [n]), (n + 1, [n, 1]), (2 * n + 1, [n, n, 1])):

@@ -80,6 +80,59 @@ class PackCompare(TempDirTestCase):
             json.dump(document, handle)
         self.assertEqual(self.compare(old, new)[1], [("c/grade/results/assemble.json", "content")])
 
+    def edit(self, root, name, change):
+        path = os.path.join(root, "c", *name.split("/"))
+        with open(path, encoding="utf-8") as handle:
+            document = json.load(handle)
+        change(document)
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(document, handle)
+
+    def pair(self, tag=""):
+        return (self.run_dir("old" + tag, "a" * 40, "c" * 40, "rigor-canaries.aaaa1111", "x"),
+                self.run_dir("new" + tag, "d" * 40, "e" * 40, "rigor-canaries.bbbb2222", "y"))
+
+    def test_a_changed_status_is_a_difference(self):
+        old, new = self.pair()
+        self.edit(new, "grade/results/build.json", lambda d: d.update(status="PASS"))
+        self.assertEqual(self.compare(old, new)[1], [("c/grade/results/build.json", "content")])
+
+    def test_a_volatile_name_inside_a_finding_is_compared(self):
+        """`seconds`, `stderr_tail`, `manifest` and a scratch path are made equal only in metadata, never in a finding."""
+        for key, old_value, new_value in (("seconds", 1, 999), ("stderr_tail", "a", "b"),
+                                          ("manifest", [["gate/x", "1"]], [["gate/x", "2"]]),
+                                          ("path", "/out/tmp/rigor-canaries.aaaa1111/x",
+                                           "/out/tmp/rigor-canaries.bbbb2222/x")):
+            old, new = self.pair(key)
+            self.edit(old, "grade/results/build.json", lambda d: d["findings"][0].update({key: old_value}))
+            self.edit(new, "grade/results/build.json", lambda d: d["findings"][0].update({key: new_value}))
+            with self.subTest(key=key):
+                self.assertEqual(self.compare(old, new)[1], [("c/grade/results/build.json", "content")])
+
+    def test_the_gate_files_are_dropped_only_from_the_assemble_manifest(self):
+        old, new = self.pair()
+        self.edit(new, "grade/results/build.json", lambda d: d["metadata"].update(manifest=[["gate/y", "2"]]))
+        self.assertEqual(self.compare(old, new)[1], [("c/grade/results/build.json", "content")])
+
+    def test_the_verdict_core_is_compared(self):
+        old, new = self.pair()
+        self.edit(new, "verdict.json", lambda d: d["core"].update(status="PASS"))
+        self.assertEqual(self.compare(old, new)[1], [("c/verdict.json", "content")])
+
+    def test_an_empty_run_or_other_canaries_are_refused(self):
+        old, _ = self.pair()
+        empty = str(self.sub("empty"))
+        for left, right in ((empty, old), (old, empty), (empty, empty)):
+            with self.subTest(left=left, right=right):
+                with self.assertRaisesRegex(pack_compare.Refused, "no canary"):
+                    self.compare(left, right)
+        other = self.run_dir("other", "f" * 40, "e" * 40, "rigor-canaries.cccc3333", "x")
+        os.rename(os.path.join(other, "c"), os.path.join(other, "d"))
+        with self.assertRaisesRegex(pack_compare.Refused, "different canaries"):
+            self.compare(old, other)
+        self.assertEqual(pack_compare.main([empty, old]), 1)
+
+
 
 if __name__ == "__main__":
     unittest.main()
