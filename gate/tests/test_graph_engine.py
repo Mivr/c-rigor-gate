@@ -335,10 +335,19 @@ class Judgement(TempDirTestCase):
         (self.tmp / "blobs" / jsonio.sha256_hex(b"x")).write_bytes(b"y")
         with self.assertRaises(InternalError):
             judge_io.action(module, args)
-        for path in ("../x", "/x", "a//x", "a/./x", ""):
+        good = self.sub("good")
+        (good / jsonio.sha256_hex(b"x")).write_bytes(b"x")
+        judge_io.lay_out(judge_io.layout_bytes("fake", {}, {"a/x": jsonio.sha256_hex(b"x")}, [], None), str(good), None,
+                         str(self.tmp / "fine"))
+        self.assertEqual((self.tmp / "fine" / "a" / "x").read_bytes(), b"x")
+        for index, path in enumerate(("../x", "/x", "a//x", "a/./x", "")):
             layout = judge_io.layout_bytes("fake", {}, {path: jsonio.sha256_hex(b"x")}, [], None)
             with self.subTest(path=path), self.assertRaises(InternalError):
-                judge_io.lay_out(layout, str(self.tmp / "blobs"), None, str(self.tmp / "r"))
+                judge_io.lay_out(layout, str(good), None, str(self.tmp / ("r%d" % index) / "in"))
+        for index, path in enumerate(("../e", "/e", "")):
+            with self.subTest(empty=path), self.assertRaises(InternalError):
+                judge_io.lay_out(judge_io.layout_bytes("fake", {}, {}, [path], None), str(good), None,
+                                 str(self.tmp / ("e%d" % index) / "in"))
         with self.assertRaises(InternalError):
             judge_io.lay_out(judge_io.layout_bytes("fake", {}, {"a": "../../etc/passwd"}, [], None), "/", None,
                              str(self.tmp / "r"))
