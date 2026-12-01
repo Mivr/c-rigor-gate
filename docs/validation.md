@@ -26,6 +26,7 @@ script that runs calls it, as a step of that selftest (#387):
 | `selftest/mutants_lane.sh` (`tools/mutants`, `rigor lane-mutants`) | `grade` | its own scratch product repo, lane and grading trees |
 | `selftest/embed.sh` (`c_embed`, #398) | `ctest` | the project root, in its own `selftest/scratch_embed` package; last step, after the cache steps that read `what-ran` |
 | `selftest/rigor_py.sh` | `product_checks` | the project root |
+| `selftest/worker_image.sh` (#363) | `product_checks` | the project root, in its own `selftest/scratch_wi`, and a copy of the project in `$TMPDIR` with its own daemon |
 
 The rule of such a script, and of every file it reads, selects the selftest it is a step of: `selftest/mutants_lane.sh`,
 `tools/mutants`, `canaries/new-module/**` (its edit and expected tests), `selftest/grade_product/**`,

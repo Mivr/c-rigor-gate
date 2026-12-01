@@ -144,6 +144,27 @@ class Products(TempDirTestCase):
         self.assert_same_assembly(g)
 
 
+class WorkerImage(TempDirTestCase):
+    """#363: a grading tree pins the worker image of the gate commit, whatever the product's files say, and `assemble`
+    records it for the verdict."""
+
+    grading = Products.grading
+
+    def test_the_tree_pins_the_gate_commits_worker_image(self):
+        repo = Repo(self.tmp / "odd")
+        repo.write("core/a.c", "a\n")
+        repo.write(".buckconfig", "[rbe]\n  worker_image_digest = sha256:%s\n" % ("0" * 64))
+        g = self.grading(repo, 'name = "odd"\n[layout]\ninclude = ["core/**", ".buckconfig"]\n')
+        g.tree = str(self.tmp / "tree")
+        pinned = grade_tree.worker_image(gitrun.run_git(str(ROOT), ["show", g.gate_sha + ":.buckconfig"]))
+        self.assertIsNotNone(pinned)
+        result = grade_steps.assemble_gate(g)
+        self.assertEqual(result.metadata["worker_image"], pinned)
+        tree_config = (Path(g.tree) / ".buckconfig").read_bytes()
+        self.assertEqual(grade_tree.worker_image(tree_config), pinned)
+        self.assertEqual(dict(result.metadata["manifest"])[".buckconfig"], jsonio.sha256_hex(tree_config))
+
+
 class Batch(TempDirTestCase):
     def setUp(self):
         super().setUp()

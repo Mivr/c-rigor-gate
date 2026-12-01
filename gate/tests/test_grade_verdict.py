@@ -11,7 +11,7 @@ from unittest import mock
 from rigor_lib import approval_args, approvals, grade, grade_steps, jsonio, verdict, witness_bundle
 from rigor_lib.errors import InternalError
 from tests.helpers import GATE_DIR, TempDirTestCase, base_env, read_json, run_rigor
-from tests.test_verdict_inputs import Fixture, HEAD, GATE, WITNESS_FIXTURE
+from tests.test_verdict_inputs import Fixture, HEAD, GATE, WITNESS_FIXTURE, WORKER_IMAGE
 
 
 def passing_results(directory, order):
@@ -67,6 +67,13 @@ class GradeVerdict(TempDirTestCase):
         (self.results / "clone.json").write_text(json.dumps(meta))
         with self.assertRaises(InternalError):
             grade.write_verdict(g)
+        self.assertFalse(self.out.exists())
+
+    def test_a_pass_without_a_pinned_worker_image_is_an_internal_error(self):
+        """#363: a grade whose tree pinned no worker image never signs a PASS."""
+        self.fixture.worker_image = None
+        with self.assertRaises(InternalError):
+            grade.write_verdict(self.grading())
         self.assertFalse(self.out.exists())
 
     def test_a_fail_may_have_null_inputs(self):
@@ -236,6 +243,17 @@ class Verify(TempDirTestCase):
             core["inputs"]["policy_sha256"] = None
         self.make(null)
         self.assertRejected(self.verify(), "policy_sha256 is missing")
+
+    def test_the_worker_image_is_required_and_can_be_expected(self):
+        """#363: `rigor verify` knows `worker_image_sha256`: a verdict without it (an older gate's) or with a null one
+        is rejected, and `--expect-worker-image` accepts only that image."""
+        self.make()
+        self.assertEqual(self.verify("--expect-worker-image", WORKER_IMAGE).code, 0)
+        self.assertRejected(self.verify("--expect-worker-image", "c" * 64), "worker_image_sha256 is %s" % WORKER_IMAGE)
+        self.make(lambda core: core["inputs"].pop("worker_image_sha256"))
+        self.assertRejected(self.verify(), "no well-formed inputs")
+        self.make(lambda core: core["inputs"].update(worker_image_sha256=None))
+        self.assertRejected(self.verify(), "input worker_image_sha256 is missing or malformed")
 
     def test_uncached_flag_must_agree_and_can_be_required(self):
         self.make()

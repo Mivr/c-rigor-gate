@@ -41,7 +41,7 @@ SHA_KEYS = ("task_sha256", "product_toml_sha256", "policy_sha256", "expected_tes
             "order_sha256", "buckconfig_sha256", "toolchain_buck_sha256", "llvm_sha256",
             "sysroot_sha256", "buck2_sha256", "witness_sha256", "perf_sha256",
             "fuzz_regressions_sha256", "sim_spec_sha256", "sim_regressions_sha256", "sim_salt_id", "sim_seed_digest", "oracle_sha256", "oracle_policy_sha256", "oracle_normalise_sha256",
-            "oracle_excluded_sha256", "baselines_sha256")
+            "oracle_excluded_sha256", "baselines_sha256", "worker_image_sha256")
 COMMIT_KEYS = ("gate_sha", "head", "base", "merge_base")
 INPUT_KEYS = frozenset(SHA_KEYS + COMMIT_KEYS + ("gate_clean", "product", "uncached", "tier"))
 # Absent on purpose in many grades: no approvals bundle, no previous expected-tests file, no witness, no perf bundle,
@@ -327,10 +327,17 @@ def _commit(metadata, key):
     return value if isinstance(value, str) and _FULL_SHA.fullmatch(value) else None
 
 
+def _worker_image(assemble):
+    """#363: the hex of the worker image digest the generated `.buckconfig` pinned, so every action key holds it."""
+    image = assemble.get("worker_image")
+    return image[len("sha256:"):] if isinstance(image, str) and image.startswith("sha256:") else None
+
+
 def build_inputs(g, documents):
     """The `inputs` object. Anything the grade did not get far enough to know is null."""
     clone = _metadata(documents, "clone")
-    manifest = dict(_metadata(documents, "assemble").get("manifest", []))
+    assemble = _metadata(documents, "assemble")
+    manifest = dict(assemble.get("manifest", []))
     pins = (None, None, None, None)
     if manifest:
         pins = toolchain_pins(g, manifest)
@@ -345,6 +352,7 @@ def build_inputs(g, documents):
         "buckconfig_sha256": manifest.get(".buckconfig"),
         "toolchain_buck_sha256": pins[0], "llvm_sha256": pins[1],
         "sysroot_sha256": pins[2], "buck2_sha256": pins[3],
+        "worker_image_sha256": _worker_image(assemble),
     })
     if set(inputs) != INPUT_KEYS:
         raise InternalError("verdict inputs are incomplete: %s" % sorted(INPUT_KEYS ^ set(inputs)))
@@ -414,7 +422,8 @@ def check_verdict(data, signature_path, allowed_signers, expect, require_uncache
     if require_tier is not None and inputs["tier"] != require_tier:
         problems.append("tier is %s, expected %s" % (inputs["tier"], require_tier))
     for option, key in (("head", "head"), ("gate", "gate_sha"), ("policy_sha", "policy_sha256"),
-                        ("sim_salt_id", "sim_salt_id"), ("sim_spec_sha", "sim_spec_sha256")):
+                        ("sim_salt_id", "sim_salt_id"), ("sim_spec_sha", "sim_spec_sha256"),
+                        ("worker_image", "worker_image_sha256")):
         wanted = expect.get(option)
         if wanted is not None and inputs[key] != wanted:
             problems.append("%s is %s, expected %s" % (key, inputs[key], wanted))
@@ -484,7 +493,8 @@ def run_verify(args):
     expect = {"head": args.expect_head, "gate": args.expect_gate,
               "policy_sha": args.expect_policy_sha, "witness_sha": args.expect_witness_sha,
               "perf_sha": args.expect_perf_sha, "oracle_sha": args.expect_oracle_sha, "sim_salt_id": args.expect_sim_salt_id,
-              "sim_spec_sha": args.expect_sim_spec_sha, "baselines_sha": args.expect_baselines_sha}
+              "sim_spec_sha": args.expect_sim_spec_sha, "baselines_sha": args.expect_baselines_sha,
+              "worker_image": args.expect_worker_image}
     problems = check_verdict(data, signature, args.allowed_signers, expect, args.require_uncached,
                              args.require_tier)
     print("rigor verify: tier %s" % verdict_tier(data))
@@ -524,6 +534,9 @@ def add_verify_parser(subparsers):
     parser.add_argument("--expect-baselines-sha",
                         help="baselines_sha256 of the product's baselines/ it must have been graded with "
                              "(`rigor baseline digest`), or `none` for a product without one")
+    parser.add_argument("--expect-worker-image",
+                        help="worker_image_sha256 (the hex of the RE worker image digest, #363) it must have been "
+                             "graded on")
     parser.add_argument("--require-uncached", action="store_true")
     parser.add_argument("--require-tier", choices=grade_tier.TIERS,
                         help="reject a verdict graded at another tier (a merge-tier PASS is not a nightly one)")

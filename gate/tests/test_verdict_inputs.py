@@ -18,6 +18,7 @@ HEAD, BASE, MERGE_BASE, GATE = "a" * 40, "b" * 40, "c" * 40, "d" * 40
 BUCK_TEXT = ('fetched_tree(\n    name = "llvm",\n    url = "u",\n    sha256 = "%s",\n    size_bytes = 1,\n)\n\n'
              'fetched_tree(\n    name = "sysroot",\n    url = "u",\n    sha256 = "%s",\n    size_bytes = 1,\n)\n')
 LLVM, SYSROOT, BUCK2 = "1" * 64, "2" * 64, "3" * 64
+WORKER_IMAGE = "b" * 64
 FILE_HASHES = {key: jsonio.sha256_hex(key.encode()) for key in
                ("task_sha256", "product_toml_sha256", "policy_sha256", "expected_tests_sha256",
                 "expected_tests_previous_sha256", "ram_budget_sha256", "approvals_sha256", "allowed_signers_sha256",
@@ -40,6 +41,7 @@ class Fixture:
         self.tier = "nightly"
         self.file_hashes = dict(FILE_HASHES)
         self.sim_digest = None
+        self.worker_image = "sha256:" + WORKER_IMAGE
 
     def grading(self):
         buck = (BUCK_TEXT % (self.llvm, self.sysroot)).encode()
@@ -52,7 +54,8 @@ class Fixture:
         manifest = [[".buckconfig", self.buckconfig],
                     ["gate/toolchains/BUCK", jsonio.sha256_hex(buck)],
                     ["gate/tools/buck2.version", jsonio.sha256_hex(version)]]
-        documents = {"clone": {"metadata": dict(self.commits)}, "assemble": {"metadata": {"manifest": manifest}}}
+        documents = {"clone": {"metadata": dict(self.commits)},
+                     "assemble": {"metadata": {"manifest": manifest, "worker_image": self.worker_image}}}
         if self.sim_digest is not None:
             documents["sim"] = {"metadata": {"seed_digest": self.sim_digest}}
         g = SimpleNamespace(tree=self.tree, work=self.root, gate_sha=self.gate_sha, gate_clean=self.gate_clean,
@@ -109,6 +112,7 @@ class EveryInputChangesTheHash(TempDirTestCase):
         cases["llvm_sha256"] = lambda f: setattr(f, "llvm", "6" * 64)
         cases["sysroot_sha256"] = lambda f: setattr(f, "sysroot", "7" * 64)
         cases["buck2_sha256"] = lambda f: setattr(f, "buck2", "8" * 64)
+        cases["worker_image_sha256"] = lambda f: setattr(f, "worker_image", "sha256:" + "c" * 64)
         self.assertEqual(set(cases) | {"toolchain_buck_sha256"}, verdict_inputs.INPUT_KEYS)
         seen = {self.baseline}
         for key, mutate in cases.items():
@@ -136,6 +140,22 @@ class EveryInputChangesTheHash(TempDirTestCase):
         self.assertIsNone(inputs["llvm_sha256"])
         self.assertIn("head", verdict_inputs.missing_inputs(inputs))
         self.assertIn("buckconfig_sha256", verdict_inputs.missing_inputs(inputs))
+        self.assertIn("worker_image_sha256", verdict_inputs.missing_inputs(inputs))
+
+    def test_the_worker_image_is_the_hex_of_the_pinned_digest_and_required(self):
+        """#363: the verdict binds the worker image the generated `.buckconfig` pinned; without one no input set is
+        complete, so a PASS is refused (exit 2) and `rigor verify` rejects it."""
+        self.assertEqual(self.fixture.inputs()["worker_image_sha256"], WORKER_IMAGE)
+        self.assertNotIn("worker_image_sha256", verdict_inputs.OPTIONAL_KEYS)
+        for image in (None, "", WORKER_IMAGE, "sha512:" + WORKER_IMAGE, ["sha256:" + WORKER_IMAGE]):
+            fixture = Fixture(str(self.tmp))
+            fixture.worker_image = image
+            inputs = fixture.inputs()
+            self.assertIsNone(inputs["worker_image_sha256"], image)
+            self.assertEqual(verdict_inputs.missing_inputs(inputs), ["worker_image_sha256"], image)
+        for value in ("short", "B" * 64, "sha256:" + WORKER_IMAGE):
+            broken = dict(self.fixture.inputs(), worker_image_sha256=value)
+            self.assertEqual(verdict_inputs.missing_inputs(broken), ["worker_image_sha256"], value)
 
     def test_a_toolchain_file_changed_after_assembly_is_an_error(self):
         g, documents = self.fixture.grading()

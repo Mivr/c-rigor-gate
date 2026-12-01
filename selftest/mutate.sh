@@ -1431,6 +1431,9 @@ echo "    graded: $(json 'r["metadata"]["modules"].popitem()[1]["verdicts"]')"
 # --------------------------------------------------------------------------------------
 # T095: `system_libs = ["pthread"]`. A module that starts a real pthread links into its c_test (release and san), a
 # c_binary and every mutant binary of its c_mutants; the same code without the declaration does not link.
+# thread_test stops after a failed sum of 4 (#363): checks do not stop a test, so `i <= n` -> `i > n` went on into
+# thread_sum(0) and counted to INT_MAX at -O0, about 2^31 steps against a 5 s limit, and timed out on a slow worker.
+# Every mutant that the guard stops has already failed the check before it, so it is killed as before, only fast.
 # --------------------------------------------------------------------------------------
 PLAT=toolchains//:linux_
 slpkg="//selftest/scratch_mut/sl"
@@ -1509,6 +1512,9 @@ static void t_sum(ctest_t *t)
 
     CHECK_EQ_I64(t, thread_sum(4, &out), 0);
     CHECK_EQ_I64(t, out, 10);
+    if (out != 10) {
+        return;
+    }
     CHECK_EQ_I64(t, thread_sum(0, &out), 0);
     CHECK_EQ_I64(t, out, 0);
     CHECK_EQ_I64(t, thread_sum(1, &out), 0);

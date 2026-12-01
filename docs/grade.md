@@ -537,6 +537,7 @@ the same `core_sha256`, whether the build was cold or fully cached; changing any
 | `allowed_signers_sha256` | `gate/allowed_signers` as read at the start |
 | `order_sha256` | the bytes of `gate/order.txt` the verdict was built from |
 | `buckconfig_sha256` | the generated `.buckconfig` (from the `assemble` manifest) |
+| `worker_image_sha256` | the hex of the RE worker image digest (`sha256:<hex>`) the gate pins in its `.buckconfig` (`[rbe] worker_image_digest`, #363), which the generated `.buckconfig` copies and Buck2 sends as the platform property `sb.worker_image` of every action; from `assemble` metadata `worker_image`. Required: without a pin no grade is a PASS. `rigor verify --expect-worker-image` ([trust.md](trust.md), "Worker image") |
 | `toolchain_buck_sha256`, `llvm_sha256`, `sysroot_sha256`, `buck2_sha256` | `toolchains/BUCK`, the LLVM and sysroot archive pins in it, and the Buck2 binary pin (`tools/buck2.version`), all from the assembled tree and checked against the manifest |
 | `sim_spec_sha256`, `sim_regressions_sha256` | sha256 of `sim.toml` and `sim-regressions.json` beside `policy.toml`; `null` if absent |
 | `sim_salt_id`, `sim_seed_digest` | sha256 of the salt of the simulation seeds (never the salt) and the digest of the seed hashes of every `c_sim` target (`rigor sim`); `null` without a salt or a simulation run |
@@ -584,7 +585,7 @@ gate/rigor verify --verdict verdict.json --allowed-signers SIGNERS \
     --expect-head <40-hex head> --expect-gate <40-hex gate commit> --expect-policy-sha <sha256 of policy.toml> \
     [--require-uncached] [--require-tier merge|nightly] [--signature verdict.json.sig] \
     [--expect-sim-salt-id <sha256 of the salt>] [--expect-sim-spec-sha <sha256 of sim.toml>] [--expect-oracle-sha <oracle_sha256>] \
-    [--expect-baselines-sha <rigor baseline digest output, or none>]
+    [--expect-baselines-sha <rigor baseline digest output, or none>] [--expect-worker-image <worker_image_sha256>]
 ```
 Exit 0 only for a trustworthy PASS; exit 1 prints every reason it was rejected (`REJECTED: ...`); exit 2 is an
 internal error (unreadable file, no `ssh-keygen`). It checks, in order: the SSH signature over the exact file bytes

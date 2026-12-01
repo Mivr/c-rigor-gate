@@ -315,6 +315,10 @@ selftests = ["product_checks"]
 [[rule]]
 glob = "tools/pydeps.py"
 selftests = ["product_checks"]
+# #363: the worker image in every action key; a step of product_checks. The pin itself is in .buckconfig ("all").
+[[rule]]
+glob = "selftest/worker_image.sh"
+selftests = ["product_checks"]
 [[rule]]
 glob = "selftest/toolchain.sh"
 selftests = ["toolchain"]
