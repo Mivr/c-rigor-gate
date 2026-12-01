@@ -1,44 +1,47 @@
-"""The graph engine of `rigor grade` (#364, part (a); docs/design/grade-graph.md 2.3; docs/grade.md "Engines").
+"""The graph engine of `rigor grade` (#364; docs/design/grade-graph.md 2.3; docs/grade.md "Engines").
 
-`rigor grade --engine graph` grades the gates up to `tests-stub` in stages over the head tree's one daemon:
+`rigor grade --engine graph` grades every gate in stages over the head tree's one daemon, its `buck2` commands these:
 
   1. the driver's steps, in pipeline order: `clone`, the witness checks of `contract` (`check_witness_inputs`),
      `assemble` and `toolchain` (grade_steps, grade_toolchain), their results kept for `grade.run_gates`, which
      baselines them as it baselines every result; an exception stops here as it stops the in-process pipeline;
-  2. Q: one `buck2 uquery` (graph_layout), when `assemble` and `toolchain` passed (otherwise no gate that builds runs);
-  3. E1: the evidence of every gate in two `buck2 build`s, `facts` and `build` before `gate-structure` is written and
-     the rest after (graph_plan, graph_evidence), copied where the in-process planners copy it;
-  4. J1: every judgement in one `buck2 build`, each a cached action (graph_judges);
-  5. `grade.run_gates`, with a step per gate that decides, from the statuses of the gates before it, exactly as the
-     in-process step does, whether the gate runs, and then takes J1's judgement with the driver's metadata (or raises
-     what the in-process planner raised there).
+  2. Q: one `buck2 uquery` (graph_layout), when `assemble` and `toolchain` passed (otherwise no gate that builds runs),
+     after `gate-perf` is written (graph_later);
+  3. B1: E1's first build, the evidence of `facts` and `build` (graph_plan, graph_evidence), while no `gate-structure`
+     exists, as in process;
+  4. B2: E1's second build, the evidence of `structure`, `mode-divergence` and the sanitizer modes, once `gate-structure`
+     is written, beside J1's judges of every gate up to `tests-stub` whose evidence B1 gave (graph_judges);
+  5. B3, at the turn of the first gate of `graph_plan.SECOND`: the judges of those gates, beside stage E2, the evidence
+     of `fuzz`, `sim`, `oracle`, `perf` and `mutants`, when the head built and its tests can pass (`buildable`);
+  6. B4, at `fuzz`'s turn: J2, the judges of the gates after `tests-stub` (graph_later), and, only for a grade that
+     builds the witness tree, the witness tree's own query, build and judges in its own daemon, after the head's stops.
 
-The gates after `tests-stub` (fuzz to mutants-witness) run in process as before (part (b) of #364 makes them E2 and J2);
-they read what the in-process steps leave on the grading (`facts`, `built`, `applicability`), which the stages set.
-When step 1 stops (an internal error before the tree is complete) nothing is staged and every step is the in-process
-one; the pipeline then stops at the same gate.
+Every command of the head tree has the same configuration flags (`graph_later.config_flags`). The step of each gate
+decides, from the statuses of the gates before it, exactly as the in-process step does, whether the gate runs, and then
+takes its judgement with the driver's metadata (or raises what the in-process planner raised there). Each build's actions
+are counted from its own event log (graph_events), with no command of its own. When step 1 stops (an internal error
+before the tree is complete) nothing is staged and every step is the in-process one; the pipeline then stops at the same
+gate.
 """
 
 import os
 
-from rigor_lib import grade_checks, grade_pipeline, grade_steps, grade_structure, grade_toolchain
-from rigor_lib import graph_evidence, graph_judges, graph_layout, graph_plan, jsonio, judge_io
+from rigor_lib import baselines, grade_checks, grade_pipeline, grade_steps, grade_structure, grade_toolchain
+from rigor_lib import graph_evidence, graph_judges, graph_later, graph_layout, graph_plan, jsonio, judge_io
 from rigor_lib.errors import InternalError
 
 DRIVER = ("clone", "assemble", "toolchain")
 LAST = "tests-stub"
 _IDS = [gate for gate, _ in grade_pipeline.GATES]
-STAGED = tuple(_IDS[:_IDS.index(LAST) + 1])
+FIRST = tuple(_IDS[:_IDS.index(LAST) + 1])      # judged by J1 (part (a)); the rest by J2 (graph_later)
+STAGED = tuple(_IDS)
 APPLICABILITY_TABLE = "applicability.json"
+# What `fuzz`, `sim`, `oracle`, `perf` and `mutants` need before they build (the `REQUIRED` of each): E2 is built when
+# these pass, with the toolchain.
+REQUIRED = ("assemble", "buckfiles", "build", "tests-release", "tests-san")
 
 
-class Recorded(Exception):
-    """An internal error a judge action recorded (or J1 could not judge): `recorded` is the `error` of the gate's
-    result, the text the in-process engine writes for the same exception (`judge_io.error_text`)."""
-
-    def __init__(self, text):
-        super().__init__(text)
-        self.recorded = text
+Recorded = graph_judges.Recorded
 
 
 def _selected(g, gate):
@@ -106,18 +109,65 @@ class Failed:
 
 
 class Stages:
-    """Steps 2 to 4, run when constructed, and the step of each staged gate over their outcome."""
+    """Steps 2 to 4, run when constructed, B3 and B4 when a gate first needs them, and the step of each staged gate over
+    their outcome."""
 
     def __init__(self, g):
+        self.g = g
         buildable = g.status.get("assemble") == "PASS" and g.status.get("toolchain") == "PASS"
-        self.plan = graph_plan.Plan(g, graph_layout.query(g.tree) if buildable else None)
+        self.flags = graph_later.config_flags(g) if buildable else []
+        self.later = graph_later.Later(g, self)
+        g.graph = self.later
+        if buildable:
+            self.later.write_perf()
+        self.plan = graph_plan.Plan(g, graph_layout.query(g.tree, self.flags) if buildable else None)
         self.plan.request()
-        stage = graph_evidence.Builds(g.tree, g.work, g.args.uncached, self.plan.requests.values())
-        stage.build(self.plan.phases()[0])
+        first, second = self.plan.phases()
+        self.builds = graph_evidence.Builds(g.tree, g.work, g.args.uncached, self.plan.requests.values(), self.flags,
+                                            prefix="b")
+        self.judges = graph_judges.Judges(g)
+        self.builds.build(first)
+        self.plan.collect_first(self.builds)
+        early = dict(self.plan.judgings)
         self.plan.write_structure()
-        stage.build(self.plan.phases()[1])
-        self.plan.collect(stage)
-        self.judged = graph_judges.run(g, self.plan.judgings, g.args.uncached)
+        stage = self.builds.build(second, self.judges.add(early))
+        self.judged = self.judges.read(sorted(early), stage)
+        self.plan.collect_second(self.builds)
+        self.second = {gate: judging for gate, judging in self.plan.judgings.items() if gate not in early}
+        self.e2_done = False
+
+    def flags_of(self, tree):
+        """The configuration flags of every command in `tree`: the head tree's (`config_flags`); none in the witness
+        tree, which builds no `sim`."""
+        return self.flags if tree == self.g.tree else []
+
+    def buildable(self, g):
+        """Whether the gates after `tests-stub` that build can run: the toolchain passed and each of `REQUIRED` passed,
+        or will at its turn, as its step decides from J1's judgement (baselined as `grade.run_gates` baselines it)."""
+        if g.status.get(grade_toolchain.GATE_ID) != "PASS":
+            return False
+        for gate in REQUIRED:
+            status = g.status.get(gate)
+            if gate in ("tests-release", "tests-san"):
+                try:
+                    result = self.step(gate)(g)
+                    result = None if result is None else baselines.apply(g, result)
+                except Exception:  # the pipeline stops at that gate
+                    return False
+                status = None if result is None else result.status
+            if status != "PASS":
+                return False
+        return True
+
+    def e2(self, g):
+        """B3 (module docstring), once."""
+        if self.e2_done:
+            return
+        self.e2_done = True
+        requests = self.later.requests_of(self.plan.layout is not None and self.buildable(g))
+        stage = self.builds.build(requests, self.judges.add(self.second))
+        self.judged.update(self.judges.read(sorted(self.second), stage))
+        self.later.after_build()
 
     def step(self, gate):
         rules = {
@@ -128,7 +178,14 @@ class Stages:
             "tests-release": self._tests, "tests-san": self._tests, "tests-msan": self._sanitizer,
             "tests-tsan": self._sanitizer,
         }
+        if gate in graph_later.GATES:
+            return self.later.step(gate)
         rule = rules[gate]
+        if gate in graph_plan.SECOND:
+            def second(g):
+                self.e2(g)
+                return rule(g, gate)
+            return second
         return lambda g: rule(g, gate)
 
     def _raise_planned(self, gate):

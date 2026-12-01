@@ -277,7 +277,29 @@ def action_parser(prog):
     parsed.add_argument("--root", required=True, help="the input directory to make (and empty after judging)")
     parsed.add_argument("--out", required=True, help="the judgement document")
     parsed.add_argument("--output", action="append", default=[], metavar="NAME=PATH")
+    parsed.add_argument("--after", action="append", default=[], metavar="ROLE=PATH",
+                        help="the judgement document of another judge action, laid out as ROLE (`after_role`)")
     return parsed
+
+
+def after_role(manifest, root, role, data):
+    """`manifest` with `role` (null in the layout) given the result of another judge action from its judgement document
+    `data` (`judgement_bytes`): the GateResult file, as the grade writes it before the driver's metadata, at
+    `<role>/<gate>.json` under `root`; null when that judge did not judge (NOT_RUN or an internal error), as the grade
+    names no result of a gate that has none. `mutants-witness` reads the head's `mutants` result this way (graph step 9
+    (b), rules/grade_graph.bzl `after`)."""
+    if role not in manifest.inputs or manifest.inputs[role] is not None:
+        raise InternalError("%s: the layout leaves no role %r for another judge's result" % (manifest.gate, role))
+    document = jsonio.strict_loads(data)
+    gate = (document.get("result") or {}).get("gate") if isinstance(document, dict) else None
+    result, error = read_judgement(data, gate if isinstance(gate, str) else "")
+    if result is None or error is not None:
+        return manifest
+    path = os.path.join(_inside(root, role), gate + ".json")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "xb") as handle:
+        handle.write(result.to_json_bytes())
+    return Manifest(manifest.gate, dict(manifest.inputs, **{role: path}))
 
 
 def action(module, argv):
@@ -291,6 +313,8 @@ def action(module, argv):
     args = action_parser(module.__name__).parse_args(argv)
     named = _named_outputs(args.output)
     manifest = lay_out(jsonio.read_bytes(args.layout), args.blobs, args.third_party, args.root)
+    for role, path in sorted(_named_outputs(args.after).items()):
+        manifest = after_role(manifest, args.root, role, jsonio.read_bytes(path))
     made = {}
     try:
         result, made = judge(module, manifest)

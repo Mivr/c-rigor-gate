@@ -58,7 +58,10 @@ def _changed_paths(g):
 
 def _head_layout(g):
     """The layout of the head tree, its last `buck2` command: the head's daemon is stopped here, so a grade never
-    holds two daemons at once (#357); `witness-tests` and `mutants-witness` build in the witness tree."""
+    holds two daemons at once (#357); `witness-tests` and `mutants-witness` build in the witness tree. The graph engine
+    (`g.graph`) answers it from stage Q and stops the head's daemon only if it builds the witness tree (graph_later)."""
+    if getattr(g, "graph", None) is not None:
+        return grade_mutants.read_graded_layout(g, grade_build.TreeRun(g.tree, g.work))
     try:
         layout = grade_mutants.read_graded_layout(g, grade_build.TreeRun(g.tree, g.work))
     finally:
@@ -147,6 +150,8 @@ def witness_tests_gate(g):
     plan = {"layout": mutants_plan.layout_document(layout), "manifest_sha256": None, "equals_head": False}
     if not witness_judge.must_build(found, judged):
         return grade_judge.run(g, witness_judge, _tests_inputs(g, plan))  # nothing to build, or already failed
+    if getattr(g, "graph", None) is not None:
+        g.graph.building()
     return _build_and_judge(g, mapping, judged, plan)
 
 
@@ -166,7 +171,8 @@ def _build_and_judge(g, mapping, judged, plan):
     if state.equals_head:
         # The witness is the head: its results are the head's (zero actions).
         return grade_judge.run(g, witness_judge, _tests_inputs(g, plan, results=g.built))
-    status, driver = grade_build.plan_tree(run, g.args.uncached)
+    graph = getattr(g, "graph", None)
+    status, driver = grade_build.plan_tree(run, g.args.uncached) if graph is None else graph.witness_build(run, g.args.uncached)
     built = build_judge.judge_status(status)
     results = run.built if not built.findings else None
     driver = {"build": _without_compiler_output(driver), "executed_actions": driver.get("executed_actions", 0),
@@ -193,18 +199,32 @@ def mutants_witness_gate(g):
     return _mutants(g, state)
 
 
-def _mutants(g, state):
-    head = _head_result(g)
-    plan = {"judged": state.judged, "same": list(state.same), "equals_head": state.equals_head,
+def _plan_of(g, state):
+    return {"judged": state.judged, "same": list(state.same), "equals_head": state.equals_head,
             "layout": mutants_plan.layout_document(state.layout), "tier": grade_tier.metadata(g)}
+
+
+def witness_mutant_modules(g, state, head):
+    """The modules `mutants-witness` mutates (`mutants_judge.witness_modules`), `head` the path of the head's `mutants`
+    result or None."""
     document = jsonio.strict_loads(jsonio.read_bytes(head)) if head is not None else None
-    _, _, modules, _ = mutants_judge.witness_modules(plan, state.listed, document)
+    return mutants_judge.witness_modules(_plan_of(g, state), state.listed, document)[2]
+
+
+def _mutants(g, state):
+    graph = getattr(g, "graph", None)
+    # The graph engine gives the head's judgement without the driver's metadata, which this judge never reads.
+    head = _head_result(g) if graph is None else graph.head_document()
+    plan = _plan_of(g, state)
+    modules = witness_mutant_modules(g, state, head)
     run = state.run or grade_build.TreeRun(g.tree, g.work, mutants_reports=os.path.join(
         g.work, grade_context.WITNESS_WORK, "mutants-reports"))   # nothing was judged: nothing is read there
     driver, built, found = {}, [], []
     if modules:
-        driver["package_sha256"] = grade_mutants.write_package(state.run, modules)
-        found, build_metadata, built = grade_mutants.build_reports(state.run, g.args.uncached, modules)
+        if graph is not None:
+            graph.witness_mutants(state.run, modules)
+        driver["package_sha256"] = grade_mutants.write_package(state.run, modules, graph)
+        found, build_metadata, built = grade_mutants.build_reports(state.run, g.args.uncached, modules, graph)
         driver.update(_without_compiler_output(build_metadata))
     plan.update(grade_mutants.plan_document(g, run, state.layout, modules, built, found))
     inputs = grade_mutants.judge_inputs(g, run, MUTANTS_ID, plan, head)

@@ -565,6 +565,7 @@ def c_fuzz(name, srcs = [], deps = [], corpus = [], runs = None):
         corpus = corpus,
         runs = runs,
         target_compatible_with = _ONLY_FUZZ,
+        visibility = grade_visibility([]),
     )
 
     # The fuzz target itself only builds in the fuzz mode; its facts are read from a release-mode
@@ -943,6 +944,7 @@ def c_sim(name, srcs = [], deps = [], seeds = None, run_ms = None, shards = None
         seeds = seeds,
         soak = ":" + name + "__soak",
         target_compatible_with = _RELEASE_OR_SAN_ONLY,
+        visibility = grade_visibility([]),
     )
 
     # The facts of the world are read from a release-mode (and san, msan, tsan) twin that compiles the same sources with

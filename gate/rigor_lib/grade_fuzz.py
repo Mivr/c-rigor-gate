@@ -36,9 +36,10 @@ _TAIL_CHARS = 4000
 _LABEL = re.compile(re.escape(cells.DISPLAY) + r"//[A-Za-z0-9_./+-]*:[A-Za-z0-9_./+-]+")
 
 
-def fuzz_targets(tree):
-    """(code, labels of every c_fuzz run target of the product, sorted, stderr)."""
-    code, out, err = grade_build.run_buck(tree, ["uquery", "kind(%s, //...)" % KIND])
+def fuzz_targets(tree, graph=None):
+    """(code, labels of every c_fuzz run target of the product, sorted, stderr); in the graph engine from stage Q
+    (`graph`, graph_later)."""
+    code, out, err = grade_build.run_buck(tree, ["uquery", "kind(%s, //...)" % KIND]) if graph is None else graph.query(KIND)
     if code != 0:
         return code, [], err
     labels = sorted(line.strip() for line in out.splitlines() if line.strip())
@@ -124,7 +125,8 @@ def _step(g):
     table = grade_applicability.table_path(g)
     if table is None:
         return None   # no applicability table: what must be fuzzed is unknown
-    code, labels, err = fuzz_targets(g.tree)
+    graph = getattr(g, "graph", None)
+    code, labels, err = fuzz_targets(g.tree, graph)
     if code != 0:
         return grade_judge.run(g, fuzz_gate, _inputs(g, {"query": "failed", "targets": [], "failed": [],
                                                           "product_cell": g.product_cell}),
@@ -139,7 +141,7 @@ def _step(g):
     directory = os.path.join(g.work, RESULTS_DIR)
     results, code, err, executed, cached = {}, 0, "", 0, 0
     if labels:
-        results, code, err, executed, cached = build_targets(g, labels)
+        results, code, err, executed, cached = build_targets(g, labels) if graph is None else graph.answer(GATE_ID)
     plan["failed"], _ = collect(g.tree, labels, results, directory)
     driver = {"executed_actions": executed, "cached_actions": cached, "exit_code": code}
     if code != 0:

@@ -97,9 +97,9 @@ def transport_failure(stderr):
     return _TRANSPORT.search(stderr) is not None
 
 
-def result_targets(tree):
+def result_targets(tree, flags=()):
     """Labels of every ctest_results target in the product, sorted. (code, labels, stderr)."""
-    code, out, err = run_buck(tree, ["uquery", "kind(%s, //...)" % RESULT_KIND])
+    code, out, err = run_buck(tree, ["uquery", "kind(%s, //...)" % RESULT_KIND] + list(flags))
     if code != 0:
         return code, [], err
     labels = sorted(line.strip() for line in out.splitlines() if line.strip())

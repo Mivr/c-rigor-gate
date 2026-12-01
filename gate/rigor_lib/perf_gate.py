@@ -46,27 +46,35 @@ def perf_gate(g):
         return grade_judge.run(g, perf_targets_judge, _inputs(g))   # no-perf-targets, or not-applicable
     if any(g.status.get(gate) != "PASS" for gate in REQUIRED):
         return None
+    graph = getattr(g, "graph", None)   # the graph engine (#364): the package was written before stage Q
     try:
-        return _run(g, targets)
+        return _run(g, targets, graph)
     finally:
-        perf_package.remove(g.tree)
+        if graph is None:
+            perf_package.remove(g.tree)
+        else:
+            graph.perf_remove(g.tree)
 
 
-def _run(g, targets):
-    perf_package.write(g.tree, targets)
+def _run(g, targets, graph=None):
     labels = sorted({t.label for t in targets})
-    report = os.path.join(g.work, "build-report-perf.json")
-    if os.path.lexists(report):
-        os.unlink(report)
-    flags = ["--no-remote-cache"] if g.args.uncached else []
-    code, _, err = grade_build.run_buck(g.tree, ["build", "--target-platforms", PLATFORM, "--keep-going",
-                                                 "--build-report", report] + flags
-                                     + [grade_packages.label(label, g.tree) for label in labels])
-    executed, cached = grade_build.action_counts(g.tree)
+    if graph is None:
+        perf_package.write(g.tree, targets)
+        report = os.path.join(g.work, "build-report-perf.json")
+        if os.path.lexists(report):
+            os.unlink(report)
+        flags = ["--no-remote-cache"] if g.args.uncached else []
+        code, _, err = grade_build.run_buck(g.tree, ["build", "--target-platforms", PLATFORM, "--keep-going",
+                                                     "--build-report", report] + flags
+                                            + [grade_packages.label(label, g.tree) for label in labels])
+        executed, cached = grade_build.action_counts(g.tree)
+        results = grade_build.read_report(report, g.tree) or {}
+    else:
+        graph.perf_write(g.tree, targets)
+        results, code, err, executed, cached = graph.answer(GATE_ID)
     driver = {"executed_actions": executed, "cached_actions": cached, "exit_code": code}
     if code != 0:
         driver["stderr_tail"] = err[-_TAIL_CHARS:]
-    results = grade_build.read_report(report, g.tree) or {}
     directory = os.path.join(g.work, grade_context.PERF_RECORDS_DIR)
     os.makedirs(directory)
     outputs = {}

@@ -31,6 +31,7 @@ to_linux_san = transition(impl = _pick, refs = {"target": "toolchains//:linux_sa
 to_linux_msan = transition(impl = _pick, refs = {"target": "toolchains//:linux_msan"})
 to_linux_tsan = transition(impl = _pick, refs = {"target": "toolchains//:linux_tsan"})
 to_android_release = transition(impl = _pick, refs = {"target": "toolchains//:android_release"})
+to_linux_fuzz = transition(impl = _pick, refs = {"target": "toolchains//:linux_fuzz"})
 
 def _forward(ctx: AnalysisContext) -> list[Provider]:
     return [ctx.attrs.actual[DefaultInfo]]
@@ -39,16 +40,19 @@ _evidence_san = rule(impl = _forward, attrs = {"actual": attrs.transition_dep(cf
 _evidence_msan = rule(impl = _forward, attrs = {"actual": attrs.transition_dep(cfg = to_linux_msan)})
 _evidence_tsan = rule(impl = _forward, attrs = {"actual": attrs.transition_dep(cfg = to_linux_tsan)})
 _evidence_android = rule(impl = _forward, attrs = {"actual": attrs.transition_dep(cfg = to_android_release)})
+_evidence_fuzz = rule(impl = _forward, attrs = {"actual": attrs.transition_dep(cfg = to_linux_fuzz)})
 
 _EVIDENCE = {
     "android_release": _evidence_android,
+    "linux_fuzz": _evidence_fuzz,
     "linux_msan": _evidence_msan,
     "linux_san": _evidence_san,
     "linux_tsan": _evidence_tsan,
 }
 
 def rigor_evidence(name: str, platform: str, actual: str):
-    """`actual` built in `toolchains//:<platform>` (one of `linux_san`, `linux_msan`, `linux_tsan`, `android_release`)."""
+    """`actual` built in `toolchains//:<platform>` (one of `linux_san`, `linux_msan`, `linux_tsan`, `android_release`,
+    `linux_fuzz`)."""
     if platform not in _EVIDENCE:
         fail("rigor_evidence: no transition to {}".format(platform))
     _EVIDENCE[platform](name = name, actual = actual)
@@ -95,6 +99,8 @@ def _rigor_judge_impl(ctx: AnalysisContext) -> list[Provider]:
             "--out",
             judgement.as_output(),
             [cmd_args("--output", cmd_args(outputs[name].as_output(), format = name + "={}")) for name in sorted(outputs)],
+            [cmd_args("--after", cmd_args(ctx.attrs.after[role][DefaultInfo].default_outputs[0], format = role + "={}"))
+             for role in sorted(ctx.attrs.after)],
         ),
         category = "rigor_judge",
         identifier = ctx.attrs.gate,
@@ -107,6 +113,7 @@ def _rigor_judge_impl(ctx: AnalysisContext) -> list[Provider]:
 rigor_judge = rule(
     impl = _rigor_judge_impl,
     attrs = {
+        "after": attrs.dict(attrs.string(), attrs.dep(), default = {}),
         "blobs": attrs.list(attrs.source(), default = []),
         "closure": attrs.dep(providers = [RigorPyClosureInfo]),
         "gate": attrs.string(),

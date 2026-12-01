@@ -57,6 +57,10 @@ def only(module, **given):
 
 
 def run(g, module, inputs, driver=None, gate=None):
-    """The result of `module` for `gate`, with the driver's metadata `driver` merged in (None: NOT_RUN)."""
+    """The result of `module` for `gate`, with the driver's metadata `driver` merged in (None: NOT_RUN). In the graph
+    engine (#364, `g.graph`, graph_later), while it records a step, the judgement is asked of a judge action instead."""
+    graph = getattr(g, "graph", None)
+    if graph is not None and graph.recording:
+        return graph.judge(g, module, inputs, driver, gate)
     result, _ = judgement(g, module, inputs, gate)
     return judge_io.merged(result, driver)

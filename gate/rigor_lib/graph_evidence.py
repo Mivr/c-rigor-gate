@@ -29,11 +29,11 @@ import os
 import re
 from dataclasses import dataclass
 
-from rigor_lib import cells, grade_build, grade_context, grade_packages, jsonio
+from rigor_lib import cells, grade_build, grade_context, grade_packages, graph_events, jsonio
 from rigor_lib.errors import InternalError
 
 RELEASE = "linux_release"
-PLATFORMS = (RELEASE, "linux_san", "linux_msan", "linux_tsan", "android_release")
+PLATFORMS = (RELEASE, "linux_san", "linux_msan", "linux_tsan", "android_release", "linux_fuzz")
 LOAD_LINE = 'load("@gate//rules:grade_graph.bzl", "rigor_evidence")\n'
 BUILD_FAILED = 3   # Buck2's exit code for a build with a failed target (`buck2 build` in both engines)
 _TOOLCHAINS = "toolchains//:"
@@ -96,41 +96,40 @@ def _quoted(text):
 
 
 class Stage:
-    """E1 over a set of Requests: `build` once, then `answer` each."""
+    """One `buck2 build --keep-going` of a set of Requests (and of `extra` labels beside them, the judges of a stage):
+    `build` once, then `answer` each."""
 
-    def __init__(self, tree, work, uncached, name="e1"):
-        self.tree, self.work, self.uncached, self.name = tree, work, uncached, name
+    def __init__(self, tree, work, uncached, name="e1", flags=()):
+        self.tree, self.work, self.uncached, self.name, self.flags = tree, work, uncached, name, list(flags)
         self.code, self.stderr, self.report, self.strings, self.counts = None, "", {}, {}, {}
-
-    def _wrapped(self, requests):
-        return {(r.platform, target) for r in requests if r.platform != RELEASE for target in r.targets()}
+        self.lines = []
 
     def requested(self, request, label):
-        """What E1 names on the command line for `label` of `request`."""
+        """What the build names on the command line for `label` of `request`."""
         if request.platform == RELEASE:
             return label
         sub = label[len(base(label)):]
         return grade_packages.label("//%s:%s" % (grade_packages.EVIDENCE, wrapper_name(request.platform, base(label))),
                                     self.tree) + sub
 
-    def build(self, requests, evidence=None):
-        """Write `gate-evidence` with the targets of `evidence` (default `requests`) in another mode, when there are any,
-        and build `requests`; no build when there is nothing to build."""
-        wrapped = self._wrapped(requests if evidence is None else evidence)
-        if wrapped:
-            grade_packages.write(self.tree, grade_packages.EVIDENCE, [(grade_packages.BUILD_FILE, package_text(
-                wrapped, grade_context.tree_cell(self.tree)).encode("utf-8"))])
-        requests = [r for r in requests if r.labels]
-        if not requests:
+    def events(self):
+        return os.path.join(self.work, self.name + graph_events.SUFFIX)
+
+    def build(self, requests, extra=()):
+        """Build `requests` and `extra`; no build when there is nothing to build. `gate-evidence` must already name the
+        targets of the requests in another mode (`Builds`)."""
+        evidence = [self.requested(r, label) for r in requests for label in r.labels]
+        labels = list(dict.fromkeys(evidence + list(extra)))
+        if not labels:
             return
-        labels = list(dict.fromkeys(self.requested(r, label) for r in requests for label in r.labels))
         path = os.path.join(self.work, "build-report-%s.json" % self.name)
-        events = os.path.join(self.work, "%s.events.pb.zst" % self.name)
         flags = ["--no-remote-cache"] if self.uncached else []
         self.code, _, self.stderr = grade_build.run_buck(self.tree, ["build", "--target-platforms", _TOOLCHAINS + RELEASE,
                                                                      "--keep-going", "--build-report", path,
-                                                                     "--event-log", events] + flags + labels)
-        self.counts = owner_counts(grade_build.what_ran(self.tree, events))
+                                                                     "--event-log", self.events()]
+                                                         + self.flags + flags + labels, compiles=bool(evidence))
+        self.lines = graph_events.what_ran(self.events(), grade_context.tree_cell(self.tree))
+        self.counts = owner_counts(self.lines)
         self.report, self.strings = read_report(path, self.tree)
 
     def answer(self, request):
@@ -148,24 +147,52 @@ class Stage:
         return Answer(results, code, self.stderr, messages(failed, self.strings), executed, cached)
 
 
-class Builds:
-    """E1 as builds in turn (module docstring): each request is answered by the build that built it. The first writes
-    `gate-evidence` for every request of `every` (a generated package is written once)."""
+def wrapped(requests):
+    """{(platform, target)} of the requests' targets in another mode than release: the targets of `gate-evidence`."""
+    return {(r.platform, target) for r in requests if r.platform != RELEASE for target in r.targets()}
 
-    def __init__(self, tree, work, uncached, every):
-        self.tree, self.work, self.uncached, self.every = tree, work, uncached, list(every)
+
+class Builds:
+    """The builds of the graph engine over one tree, in turn and in its one daemon (module docstring): each request is
+    answered by the build that built it. `gate-evidence` names every target in another mode of every request known so
+    far; it is written before the first build, and written again, with what it held, before a build that needs more (a
+    target's `rigor_evidence` is named after its platform and label alone, so its key never moves)."""
+
+    def __init__(self, tree, work, uncached, every=(), flags=(), prefix="e1-"):
+        self.tree, self.work, self.uncached, self.flags, self.prefix = tree, work, uncached, list(flags), prefix
+        self.every = list(every)
+        self.written = None
         self.done = []    # [(requests, Stage)]
 
-    def build(self, requests):
-        stage = Stage(self.tree, self.work, self.uncached, "e1-%d" % (len(self.done) + 1))
-        stage.build(requests, () if self.done else self.every)
+    def _evidence(self, requests):
+        wanted = wrapped(self.every + list(requests))
+        if not wanted or (self.written is not None and wanted <= self.written):
+            return
+        wanted |= self.written or set()
+        text = package_text(wanted, grade_context.tree_cell(self.tree)).encode("utf-8")
+        if self.written is not None:
+            grade_packages.remove(self.tree, grade_packages.EVIDENCE)
+        grade_packages.write(self.tree, grade_packages.EVIDENCE, [(grade_packages.BUILD_FILE, text)])
+        self.written = wanted
+
+    def build(self, requests, extra=(), more=()):
+        """One build of `requests` and `extra`; `more` are requests a later build will make (written now with these)."""
+        self.every.extend(more)
+        self._evidence(requests)
+        stage = Stage(self.tree, self.work, self.uncached, "%s%d" % (self.prefix, len(self.done) + 1), self.flags)
+        stage.build([r for r in requests if r.labels], extra)
         self.done.append((list(requests), stage))
+        return stage
 
     def answer(self, request):
         for requests, stage in self.done:
             if any(r is request for r in requests):
                 return stage.answer(request)
-        raise InternalError("E1 built no request %r" % (request,))
+        raise InternalError("no build of the graph engine built %r" % (request,))
+
+    def lines(self):
+        """The `what_ran` lines of every build so far, in order."""
+        return [line for _, stage in self.done for line in stage.lines]
 
 
 def read_report(path, tree):
