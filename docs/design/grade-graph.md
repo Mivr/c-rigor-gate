@@ -467,6 +467,26 @@ engines has 0 live misses in each and the same result files (2975, 2389 byte-ide
 6.2 s a grade. Of the 24, Q, E1's two builds with their `log what-ran` and J1 are 6; the other 18 are the in-process
 gates after `tests-stub` (14 `uquery`, a `build` and its `log what-ran`) and the two `kill`s, which part (b) takes
 to its target of 6. The selftest product: 16 judge actions, a repeat grade 0 executed, an uncached grade 0 cache hits.
+As built, part (b) (#364): every gate is staged. The planners of `fuzz`, `sim`, `oracle`, `perf`, `mutants`,
+`witness-tests` and `mutants-witness` are the in-process steps themselves, run with the graph engine on the grading
+(`graph_later`): their queries come from Q (which now also asks `fuzz_run`, `sim_merge` and the mutants layout, with the
+libraries of the gate cell's `third_party`, `rt`, `ctest` and `sim`, and `gate-perf`, written before Q), their builds
+from E2, and their judgements from J2 actions (`grade_judge.run` records them). To keep the commands to six, E1's second
+build carries J1's judges of the gates whose evidence the first gave, and E2 rides with the judges of `structure`,
+`mode-divergence`, `applicability` and the sanitizer modes (built only when the head built and its tests can pass, as
+their steps decide from J1's judgements); J2 is one build at `fuzz`'s turn. `mutants-witness` takes the head's `mutants`
+judgement as an input of its action (`rigor_judge` `after`), without the driver's metadata, which it never reads. Action
+counts come from each build's own JSON-lines event log (`graph_events`), not `log what-ran`. A warm grade that builds no
+witness tree runs 6 `buck2` commands (Q, four builds, `kill`) in one daemon. Left for later: a grade whose witness gates
+must build takes more: one build of the witness judges in the head's daemon when the witness is the head (eight commands
+with both trees' `kill`, one daemon), and otherwise the witness tree is still its own tree and daemon (the head's
+stopped first; three commands and a `kill` of its own), which step 10's `cn_<id>_w` cells replace; baselines and the
+verdict stay in the driver (`rigor_baseline`, `rigor_verdict` and #371 are not built). `fuzz_run`, `sim_merge` and the
+replay genrule of `gate-oracle` are visible to `gate-evidence`, as every other target the gate builds in another mode.
+Measured on the farm (2026-12-01): the whole pack (223 canaries) equal under both engines, 0 live misses each, wall 763
+s in process and 405 s graph (`--jobs 10`); `measure.py --breakdown`: 52 to 58 commands and 11.1 to 13.1 s a grade in
+process, 6 commands and 4.5 to 4.9 s graph (8 and 5.6 s where the witness is the head), one daemon each; the selftest
+product: 23 judge actions, a repeat grade 0 of 526 actions executed, an uncached grade 0 cache hits of 524.
 
 **10. The canary pack in one daemon**
 Scope: `canaries/runner.py --graph`: parallel prepare, the pack project with `cn_<id>` cells, `pack/BUCK` with

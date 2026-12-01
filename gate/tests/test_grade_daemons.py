@@ -1,7 +1,8 @@
 """#357: a grading tree keeps one Buck2 daemon from its first command to the end of the grade.
 
 No gate stops the daemon of a tree another gate still builds in: the head tree's daemon is stopped once, when the
-grade hands over to the witness tree (`grade_witness._head_layout`, its last command), and `grade.run` stops both at
+grade hands over to the witness tree (`grade_witness._head_layout`, its last command; `graph_later.Later._start_witness`
+under `--engine graph`), and `grade.run` stops both at
 the end. Each stop costs the next command a fresh daemon (about 0.5 s and the prelude analysis again) and, in an
 uncached grade, a second toolchain verification. The measured counts are in docs/grade.md, "Daemons"."""
 
@@ -27,6 +28,7 @@ ALLOWED = {
     "grade.py": {"run"},                      # the end of the grade: both trees
     "grade_context.py": {"prepare_work"},     # a work directory left by an earlier run
     "grade_witness.py": {"_head_layout"},     # the head tree's last command, before the witness tree starts
+    "graph_later.py": {"_start_witness"},     # the same moment under `--engine graph`, where _head_layout stops none
     "lane_mutants.py": {"run"},               # `rigor lane-mutants`: the end of its one run
 }
 

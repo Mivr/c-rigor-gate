@@ -455,11 +455,11 @@ class MutantsWitness(Setup):
         seen = {}
         mutants = grade_witness.grade_mutants
 
-        def fake_write(run, modules):
+        def fake_write(run, modules, graph=None):
             seen["package"] = [m.label for m in modules]
             return "sha"
 
-        def fake_build(run, uncached, modules):
+        def fake_build(run, uncached, modules, graph=None):
             seen["built"] = [m.label for m in modules]
             return [], {"executed_actions": 4, "cached_actions": 0}, list(range(len(modules)))
 

@@ -34,6 +34,7 @@ ANDROID = "android_release"
 SANITIZER_MODES = grade_sanmodes.SANITIZER_MODES
 MODE_PLATFORMS = {"san": "linux_san", "msan": "linux_msan", "tsan": "linux_tsan"}
 BEFORE_STRUCTURE = ("facts", "facts-android", "build-release", "build-san")   # E1's first build (`phases`)
+SECOND = ("structure", "mode-divergence", "applicability", "tests-msan", "tests-tsan")   # judged after E1's second build
 FACT_USERS = ("semantic-suppressions", "symbols", "layering", "decoupling", "applicability")
 _TAIL_CHARS = 4000
 _REASON_CHARS = 500
@@ -47,6 +48,7 @@ class Judging:
     roles: dict
     driver: dict = None
     outputs: tuple = ()
+    after: dict = None    # {role: gate}: the role is that gate's judgement, laid out by the action (rigor_judge `after`)
 
 
 @dataclass
@@ -106,19 +108,34 @@ class Plan:
                 self.requests.pop(name, None)
 
     def collect(self, stage):
-        """After E1 (`stage`, graph_evidence.Stage): the evidence copied, the grading's state set, every judgement."""
+        """After E1 (`stage`, graph_evidence.Builds): the evidence copied, the grading's state set, every judgement."""
+        self.collect_first(stage)
+        self.collect_second(stage)
+
+    def collect_first(self, stage):
+        """After E1's first build: the evidence of `facts` and `build` copied, the grading's state set, and the
+        judgements that need no more evidence (every gate up to `tests-stub` but those of `SECOND`)."""
         g = self.g
         if self.layout is not None:
             if "facts" in self.notes:
                 g.facts = self._collect_facts(stage)
                 if isinstance(g.facts, str):
                     print("facts          not built: %s" % g.facts)
-            for gate, collect in (("build", self._collect_build), ("structure", self._collect_structure),
-                                  ("mode-divergence", self._collect_modes)):
+            if "build" in self.notes:
+                self.deferred("build", self._collect_build, stage)
+        self._judge_checks()
+        self._judge_tests()
+
+    def collect_second(self, stage):
+        """After E1's second build: the evidence of `SECOND`'s gates copied and their judgements."""
+        if self.layout is not None:
+            for gate, collect in (("structure", self._collect_structure), ("mode-divergence", self._collect_modes)):
                 if gate in self.notes:
                     self.deferred(gate, collect, stage)
-        self._judge_checks()
-        self._judge_tests(stage)
+        if self.selected("applicability") and isinstance(self.g.facts, grade_checks.FactsBuild) \
+                and "structure-modules" in self.notes:
+            self.deferred("applicability", self._judge_applicability, self.g.facts)
+        self._judge_sanitizers(stage)
 
     # -------------------------------------------------------------------------------------------- facts
 
@@ -375,8 +392,6 @@ class Plan:
             self.deferred("layering", self._judge_layering, built)
         if self.selected("decoupling"):
             self.deferred("decoupling", self._judge_decoupling, built)
-        if self.selected("applicability") and built is not None and "structure-modules" in self.notes:
-            self.deferred("applicability", self._judge_applicability, built)
 
     def _judge(self, gate, module, roles, driver):
         self.judgings[gate] = Judging(gate, module, roles(self.g), driver)
@@ -423,16 +438,19 @@ class Plan:
             "policy": grade_policy.policy_path(g), "third_party": facts_third_party.DEFAULT_DIR, "plan": plan},
             outputs=tuple(applicability_judge.OUTPUTS))
 
-    def _judge_tests(self, stage):
+    def _judge_sanitizers(self, stage):
+        g = self.g
+        for mode in SANITIZER_MODES:
+            gate = "tests-" + mode
+            if gate in self.notes and g.built.get("release") is not None and g.built.get("san") is not None:
+                self.deferred(gate, self._collect_sanitizer, stage, mode)
+
+    def _judge_tests(self):
         g = self.g
         for mode in grade_context.MODES:
             gate = "tests-" + mode
             if self.selected(gate) and g.built.get(mode) is not None:
                 self.deferred(gate, self._judge_tests_mode, mode)
-        for mode in SANITIZER_MODES:
-            gate = "tests-" + mode
-            if gate in self.notes and g.built.get("release") is not None and g.built.get("san") is not None:
-                self.deferred(gate, self._collect_sanitizer, stage, mode)
         if self.selected("tests-stub"):
             self.judgings["tests-stub"] = Judging("tests-stub", tests_stub_judge, {
                 "task": g.args.task, "release": g.built.get("release"), "san": g.built.get("san"),

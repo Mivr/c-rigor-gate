@@ -128,33 +128,51 @@ def add_external(attributes, query):
     return attributes
 
 
-def read_layout(run):
+_ATTRIBUTE = ["--output-format", "json", "--output-attribute"]
+
+
+def _query(tree, args, flags=()):
+    code, out, err = grade_build.run_buck(tree, ["uquery"] + args + list(flags))
+    if code != 0:
+        raise InternalError("buck2 uquery failed: %s" % err.strip()[-500:])
+    return grade_packages.shown(out, tree)
+
+
+def query_libraries(tree, labels, flags=()):
+    """The attributes `deps` and `exported_deps` of those of `labels` that are libraries (`add_external`'s question)."""
+    expression = "kind('%s', set(%s))" % (_EXTERNAL_KINDS, " ".join(labels))
+    return jsonio.strict_loads(_query(tree, [expression] + _ATTRIBUTE + ["^(deps|exported_deps)$"], flags).encode("utf-8"))
+
+
+def read_layout(run, graph=None):
     """The Layout of the product in `run.tree`, and of the `c_perf` binaries of the grade's `gate-perf` package while it
     exists (`read_plan` writes it), named as results name them (`//gate-perf:x`, `grade_packages.shown`), as when the
-    package lay in the product's directory."""
+    package lay in the product's directory. The graph engine (#364, `graph`) answers the same queries from its stage Q
+    (graph_later.Later.layout)."""
+    if graph is not None:
+        return graph.layout(run.tree)
+
     def query(args):
-        code, out, err = grade_build.run_buck(run.tree, ["uquery"] + args)
-        if code != 0:
-            raise InternalError("buck2 uquery failed: %s" % err.strip()[-500:])
-        return grade_packages.shown(out, run.tree)
-    attribute = ["--output-format", "json", "--output-attribute"]
+        return _query(run.tree, args)
+    attribute = _ATTRIBUTE
     perf = grade_packages.exists(run.tree, perf_policy.PACKAGE)
     product = "//..." + (" + " + grade_packages.label("//%s/..." % perf_policy.PACKAGE, run.tree) if perf else "")
-
-    def libraries(labels):
-        expression = "kind('%s', set(%s))" % (_EXTERNAL_KINDS, " ".join(labels))
-        return jsonio.strict_loads(query([expression] + attribute + ["^(deps|exported_deps)$"]).encode("utf-8"))
     results = jsonio.strict_loads(query(["kind(ctest_results, //...)"] + attribute + ["^test$"]).encode("utf-8"))
     attributes = jsonio.strict_loads(query(
         ["kind('^(cxx_library|cxx_binary|cxx_test|mutsrc)$', %s)" % product] + attribute + ["^(deps|exported_deps|srcs)$"]).encode("utf-8"))
     binaries = [line.strip() for line in query(["kind(cxx_binary, %s)" % product]).splitlines() if line.strip()]
-    # The libFuzzer binary behind a `c_fuzz` (`<name>__bin`) is the fuzz target's, not a module: no mutants.
     fuzz = jsonio.strict_loads(query(["kind(fuzz_run, //...)"] + attribute + ["^binary$"]).encode("utf-8"))
+    sim = jsonio.strict_loads(query(["kind(sim_run, //...)"] + attribute + ["^binary$"]).encode("utf-8"))
+    return layout_from(results, attributes, binaries, fuzz, sim, lambda labels: query_libraries(run.tree, labels))
+
+
+def layout_from(results, attributes, binaries, fuzz, sim, libraries):
+    """The Layout from the answers of `read_layout`'s queries; `libraries(labels)` answers `query_libraries`."""
+    # The libFuzzer binary behind a `c_fuzz` (`<name>__bin`) is the fuzz target's, not a module: no mutants.
     if not isinstance(fuzz, dict) or not all(isinstance(entry, dict) for entry in fuzz.values()):
         raise InternalError("odd query output from buck2")
     behind_fuzz = {entry.get("binary") for entry in fuzz.values()}
     # Likewise the binary behind a `c_sim` (`<name>__bin`, T2G1): the world is graded through its facts, not mutated as a module.
-    sim = jsonio.strict_loads(query(["kind(sim_run, //...)"] + attribute + ["^binary$"]).encode("utf-8"))
     if not isinstance(sim, dict) or not all(isinstance(entry, dict) for entry in sim.values()):
         raise InternalError("odd query output from buck2")
     behind_fuzz |= {entry.get("binary") for entry in sim.values()}
@@ -164,9 +182,16 @@ def read_layout(run):
     return parse_layout(results, add_external(attributes, libraries), binaries)
 
 
-def write_package(run, modules):
-    """Write the `c_mutants` package of the tree (`grade_packages`). Returns the sha256 of its BUCK file."""
-    files = grade_packages.write(run.tree, PACKAGE_DIR, [(grade_packages.BUILD_FILE, build_file_text(modules).encode("utf-8"))])
+def write_package(run, modules, graph=None):
+    """Write the `c_mutants` package of the tree (`grade_packages`). Returns the sha256 of its BUCK file. The graph engine
+    (`graph`) wrote it before the build that built it (graph_later)."""
+    if graph is not None:
+        return graph.mutants_package(run, modules)
+    return write_package_files(run.tree, modules)
+
+
+def write_package_files(tree, modules):
+    files = grade_packages.write(tree, PACKAGE_DIR, [(grade_packages.BUILD_FILE, build_file_text(modules).encode("utf-8"))])
     return files[grade_packages.BUILD_FILE]
 
 
@@ -224,13 +249,14 @@ def inflight(uncached):
     return 1 if uncached else MUTANTS_INFLIGHT
 
 
-def build_reports(run, uncached, modules):
+def build_reports(run, uncached, modules, graph=None):
     """Build every c_mutants target in chunks of `MUTANTS_CHUNK` modules, `MUTANTS_INFLIGHT` chunks at a time in
     one daemon; copy the reports. Returns (findings, metadata, built indexes). One build of every module died of
     a dropped stream and took every pending target with it (T115); a chunk that dies that way is retried once,
     and a chunk that still fails costs only its own modules. Sequential chunks left the farm idle while the
     slowest module of each one finished (T121); the chunks overlap now. The outcome never depends on the order
-    in which they finish: results, findings and metadata are assembled in chunk order."""
+    in which they finish: results, findings and metadata are assembled in chunk order. In the graph engine (`graph`)
+    each chunk is a request of the build that built them (graph_later.Later.mutants_outcomes)."""
     labels = [target_label(m) for m in modules]
     perf_labels = {i: target_label(m) + "[perf]" for i, m in enumerate(modules) if m.perf}
     flags = ["--no-remote-cache"] if uncached else []
@@ -238,7 +264,8 @@ def build_reports(run, uncached, modules):
     os.makedirs(out_dir)
     metadata = {"executed_actions": 0, "cached_actions": 0, "exit_code": 0, "chunks": 0, "retried": []}
     found, built = [], []
-    outcomes = _build_chunks(run, flags, labels, perf_labels, uncached)
+    outcomes = _build_chunks(run, flags, labels, perf_labels, uncached) if graph is None else \
+        graph.mutants_outcomes(run, modules)
     for number, (indexes, outcome) in enumerate(zip(chunks_of(len(modules)), outcomes)):
         results, code, err, executed, cached, retried = outcome
         metadata["chunks"] += 1
@@ -339,7 +366,7 @@ def mutants_gate(g):
 def read_graded_layout(g, run):
     """`read_layout` plus the product's integration and simulation tests (`grade_decoupling.apart_tests`): the
     layout every mutant selection of a grade starts from."""
-    layout = read_layout(run)
+    layout = read_layout(run, getattr(g, "graph", None))
     return replace(layout, apart=grade_decoupling.apart_tests(g, layout.tests))
 
 
@@ -348,7 +375,10 @@ def read_plan(g, run):
     (`lane_mutants`) measures for the modules it is asked about, comes from this one function."""
     listed = grade_policy.load_modules(grade_policy.policy_path(g))
     targets = perf_policy.load(grade_policy.policy_path(g), getattr(g, "perf", None))
-    if targets:   # the perf binaries must be in the tree before the layout is read
+    graph = getattr(g, "graph", None)
+    if targets and graph is not None:   # the graph engine wrote it before stage Q
+        graph.perf_write(run.tree, targets)
+    elif targets:   # the perf binaries must be in the tree before the layout is read
         perf_package.write(run.tree, targets)
     layout = read_graded_layout(g, run)
     return layout, plan(layout, listed, perf_policy.by_module(targets))
@@ -362,9 +392,10 @@ def build_plan(g, run):
 def _run(g, run):
     layout, chosen = read_plan(g, run)
     modules, built, found, driver = chosen.modules, [], [], {}
+    graph = getattr(g, "graph", None)
     if modules:
-        driver["package_sha256"] = write_package(run, modules)
-        found, build_metadata, built = build_reports(run, g.args.uncached, modules)
+        driver["package_sha256"] = write_package(run, modules, graph)
+        found, build_metadata, built = build_reports(run, g.args.uncached, modules, graph)
         driver.update(build_metadata)
     document = plan_document(g, run, layout, modules, built, found)
     return grade_judge.run(g, mutants_judge, judge_inputs(g, run, rigor_mutants.GATE_ID, document), driver,

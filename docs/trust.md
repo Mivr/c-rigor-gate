@@ -38,15 +38,16 @@ listed in `docs/judges.md` (time, action counts, Buck2's stderr, exit codes, the
 wrote a file, the hash of a package it wrote), never over a key the judge set. A unit test runs every judge over evidence
 recorded from real grades, from a directory that holds only its closure, under a hostile working directory, time zone,
 hash seed and environment, and requires the recorded bytes. What this does not give yet: under the default engine the
-judges still run in the grade's process, so their closure is an action key only with `--engine graph` and only for the
-gates up to `tests-stub` (below, #364), and some closures still hold functions
+judges still run in the grade's process, so their closure is an action key only with `--engine graph` (below, #364),
+and some closures still hold functions
 that can start a process (in `gitrun`, `approvals` and `grade_tree`, through `contract` and `gitfacts`; in `cscan`),
 which no judge runs (#373, #395). A unit test reads every function of every module of every judge closure for the clock,
 randomness, processes, the network and the environment, apart from those named functions (`docs/judges.md`,
 Purity).
 
 ### Judge results from the action cache (#364, wired with `--engine graph`)
-With `rigor grade --engine graph` the judgement of every gate from `contract` to `tests-stub` is a Buck2 action
+With `rigor grade --engine graph` the judgement of every gate that has a judge (`contract` to `mutants-witness`) is a
+Buck2 action
 (`rigor_judge`, rules/grade_graph.bzl; docs/grade.md "Engines"), so a cached grade takes a whole gate result from the
 action cache. A cached result is only as good as its key. The key of a judge action holds:
 
@@ -66,6 +67,10 @@ action cache. A cached result is only as good as its key. The key of a judge act
   `gate/tests/test_graph_engine.py` judges a budget both ways. The manifest the action reads is written by the rule from the roles in the package's
   BUCK file, with paths relative to the input directory: no path of the grading reaches the key, and the action can
   open nothing else (RE only; `python3 -I -S -B`, so no `PYTHONPATH`, user site or working directory);
+- **an earlier judgement**: `mutants-witness` reads the head's `mutants` result. Its action takes the judgement
+  document of `mutants`' action as an input (`rigor_judge`'s `after`, laid out by `judge_io.after_role`), an output of
+  that action and so in the key through it; the driver's metadata of `mutants` (time, action counts, Buck2's stderr)
+  is not in it, and the judge never reads it (`gate/tests/test_graph_later.py` judges every recorded case both ways);
 - **the interpreter**: the worker image digest is a platform property of every action (`sb.worker_image`, "Worker
   image" below), so a judgement made under another image is another key.
 
@@ -74,10 +79,10 @@ directory are refused by the purity test of every module of every judge closure 
 recorded judgement, run through the rule's own entry over its closure alone and an input directory laid out as the rule
 lays it out, gives the recorded bytes (`gate/tests/test_graph_engine.py`). The driver keeps what is not a judgement and
 is bound by `gate_sha`: whether a gate runs (the statuses before it), the baseline step, the driver's metadata, the copy
-of the evidence. A judgement of a gate that then does not run is discarded. The evidence E1 builds through
+of the evidence. A judgement of a gate that then does not run is discarded. The evidence the stages build through
 `gate-evidence` has the configuration, and so the keys, the in-process build gives it: no new kind of action is
 trusted there. `selftest/grade_engine.sh` holds this: graded right after the in-process grade of a fresh nonce, a graph
-grade executes no action of E1, so a transition whose configuration drifted (new hash, new keys) fails it. A product can reach neither package: `buckfiles` refuses every label with a cell, and the generated
+grade executes no evidence action, so a transition whose configuration drifted (new hash, new keys) fails it. A product can reach neither package: `buckfiles` refuses every label with a cell, and the generated
 targets keep the default visibility; what the product's targets gain is visibility to `gate-evidence` of their own
 grade (`grade_visibility`).
 
@@ -268,8 +273,7 @@ What this does not give:
   the pinned image without having run in it. That is R7 of the design (`docs/design/grade-graph.md`), closed by Q2:
   only farm workers write the action cache (step 11). Merge-decisive grades stay `--uncached` until then.
 - Judges that the grade driver still runs in its own process use the grader's `python3`, bound only by `gate_sha`: every
-  judge under the default engine, and the judges after `tests-stub` under `--engine graph`, until part (b) of #364 runs
-  them as actions too.
+  judge under the default engine; under `--engine graph` none.
 - A running Buck2 daemon does not give its actions new keys when the pin in `.buckconfig` changes (observed). A grade
   always starts its own daemon in a fresh tree, and `selftest/worker_image.sh` uses one daemon per pin.
 - A new worker image needs a gate commit that changes the pin. Until it is merged, grades queue on a farm that only

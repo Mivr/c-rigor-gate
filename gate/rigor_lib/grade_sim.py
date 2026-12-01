@@ -60,9 +60,9 @@ def _output_file(tree, entry, name):
     return path if os.path.isfile(path) else None
 
 
-def sim_targets(tree):
-    """(code, labels of every c_sim target of the product, sorted, stderr)."""
-    code, out, err = grade_build.run_buck(tree, ["uquery", "kind(%s, //...)" % KIND])
+def sim_targets(tree, graph=None):
+    """(code, labels of every c_sim target of the product, sorted, stderr); in the graph engine from stage Q."""
+    code, out, err = grade_build.run_buck(tree, ["uquery", "kind(%s, //...)" % KIND]) if graph is None else graph.query(KIND)
     if code != 0:
         return code, [], err
     labels = sorted(line.strip() for line in out.splitlines() if line.strip())
@@ -155,7 +155,8 @@ def _inputs(g, plan, facts=None, results=None):
 
 def _step(g):
     tier = grade_tier.tier_of(g)
-    code, labels, err = sim_targets(g.tree)
+    graph = getattr(g, "graph", None)
+    code, labels, err = sim_targets(g.tree, graph)
     if code != 0:
         return grade_judge.run(g, sim_judge, _inputs(g, {"query": "failed", "targets": [], "failed": [], "tier": tier}),
                                {"stderr_tail": err[-_TAIL_CHARS:]})
@@ -175,8 +176,13 @@ def _step(g):
         salt_hex = _salt_hex(g)
         soak_days = policy.soak_required(tier)
         soak = soak_labels(labels, policy) if soak_days else ()
-        san, code, err, executed, cached = _build(g, SAN, SAN_OUTPUTS, labels, salt_hex, soak_days, soak)
-        release, code2, err2, done_executed, done_cached = _build(g, RELEASE, RELEASE_OUTPUTS, labels, salt_hex, soak_days)
+        if graph is None:
+            san, code, err, executed, cached = _build(g, SAN, SAN_OUTPUTS, labels, salt_hex, soak_days, soak)
+            release, code2, err2, done_executed, done_cached = _build(g, RELEASE, RELEASE_OUTPUTS, labels, salt_hex,
+                                                                      soak_days)
+        else:   # the graph engine's E2 built both, with the same `-c` flags (graph_later.config_flags)
+            san, code, err, executed, cached = graph.answer("sim-san")
+            release, code2, err2, done_executed, done_cached = graph.answer("sim-release")
         built, executed, cached = (san, release), executed + done_executed, cached + done_cached
         code, err = (code, err) if code != 0 else (code2, err2)
     plan["failed"], _ = collect(g.tree, labels, built, directory, soak)

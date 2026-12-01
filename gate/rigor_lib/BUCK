@@ -564,6 +564,7 @@ rigor_py(
 rigor_py(
     name = "graph_engine",
     deps = [
+        ":baselines",
         ":errors",
         ":grade_cycle",
         ":grade_pipeline",
@@ -571,12 +572,15 @@ rigor_py(
         ":grade_toolchain",
         ":graph_evidence",
         ":graph_judges",
+        ":graph_later",
         ":graph_layout",
         ":graph_plan",
         ":jsonio",
         ":judge_io",
     ],
 )
+
+rigor_py(name = "graph_events", deps = [":cells", ":errors"])
 
 rigor_py(
     name = "graph_evidence",
@@ -586,6 +590,7 @@ rigor_py(
         ":grade_build",
         ":grade_context",
         ":grade_packages",
+        ":graph_events",
         ":jsonio",
     ],
 )
@@ -600,13 +605,46 @@ rigor_py(
         ":grade_judge",
         ":grade_packages",
         ":grade_tree",
+        ":graph_evidence",
         ":jsonio",
         ":judge_io",
         ":ram_budget",
     ],
 )
 
-rigor_py(name = "graph_layout", deps = [":errors", ":grade_build", ":jsonio"])
+rigor_py(
+    name = "graph_later",
+    deps = [
+        ":build_judge",
+        ":errors",
+        ":grade_build",
+        ":grade_context",
+        ":grade_cycle",
+        ":grade_fuzz",
+        ":grade_judge",
+        ":grade_oracle",
+        ":grade_packages",
+        ":grade_pipeline",
+        ":grade_policy",
+        ":grade_sim",
+        ":grade_tier",
+        ":grade_toolchain",
+        ":grade_witness",
+        ":graph_evidence",
+        ":graph_judges",
+        ":graph_layout",
+        ":graph_plan",
+        ":jsonio",
+        ":judge_io",
+        ":mutants_plan",
+        ":perf_package",
+        ":perf_policy",
+        ":role_judge",
+        ":sim_policy",
+    ],
+)
+
+rigor_py(name = "graph_layout", deps = [":cells", ":errors", ":grade_build", ":grade_packages", ":jsonio", ":perf_policy"])
 
 rigor_py(
     name = "graph_plan",

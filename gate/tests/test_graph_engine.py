@@ -1,4 +1,4 @@
-"""The graph engine of `rigor grade` (#364, part (a); docs/grade.md "Engines").
+"""The graph engine of `rigor grade` (#364; docs/grade.md "Engines").
 
 What runs Buck2 (stages Q, E1 and J1) is proven by the canary pack and `selftest/grade.sh` with `--engine graph`, and
 compared with the in-process engine by `tools/engine_compare.py`. Here, without Buck2:
@@ -21,11 +21,12 @@ from types import SimpleNamespace
 from unittest import mock
 
 from rigor_lib import facts_third_party, grade_build, grade_packages, graph_evidence, graph_judges, graph_layout
-from rigor_lib import baselines, grade, grade_pipeline, grade_steps, grade_structure, graph_engine, graph_plan
+from rigor_lib import baselines, grade, grade_pipeline, grade_steps, grade_structure, graph_engine, graph_later, graph_plan
 from rigor_lib import jsonio, judge_cmd, judge_io
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
 from tests.helpers import GATE_DIR, TempDirTestCase
+from tests.test_graph_later import HEAD_DRIVER
 from tests.test_judges import cases, closure_of, pydeps
 
 ROOT = GATE_DIR.parent
@@ -194,7 +195,7 @@ class Phases(TempDirTestCase):
                 "tests-msan": graph_evidence.Request("linux_msan", ("root//a:a_results",))})
             plan.notes["structure"] = (["//a:a"], {}, ["project//grade/x/gate-structure:s_a"])
 
-        def build(stage, requests, evidence=None):
+        def build(stage, requests, extra=()):
             order.append(sorted(label for r in requests for label in r.labels))
             stage.code, stage.report, stage.counts = 0, {}, {}
 
@@ -204,10 +205,17 @@ class Phases(TempDirTestCase):
                 mock.patch.object(graph_plan.Plan, "request", request), \
                 mock.patch.object(graph_evidence.Stage, "build", build), \
                 mock.patch.object(grade_structure, "write_package", lambda tree, modules: order.append("gate-structure")), \
-                mock.patch.object(graph_plan.Plan, "collect", lambda plan, stage: setattr(plan, "e1", stage)), \
-                mock.patch.object(graph_judges, "run", return_value={}):
+                mock.patch.object(graph_plan.Plan, "collect_first", lambda plan, stage: setattr(plan, "e1", stage)), \
+                mock.patch.object(graph_plan.Plan, "collect_second", lambda plan, stage: None), \
+                mock.patch.object(graph_later, "config_flags", return_value=[]), \
+                mock.patch.object(graph_evidence, "grade_context", SimpleNamespace(tree_cell=lambda tree: "x")), \
+                mock.patch.object(grade_packages, "write", lambda tree, package, files: order.append(package)), \
+                mock.patch.object(graph_later.Later, "write_perf"), \
+                mock.patch.object(graph_judges.Judges, "add", return_value=[]), \
+                mock.patch.object(graph_judges.Judges, "read", return_value={}):
             stages = graph_engine.Stages(g)
-        self.assertEqual(order, [["root//a:a_facts", "root//a:a_results", "root//a:a_results"], "gate-structure",
+        self.assertEqual(order, ["gate-evidence", ["root//a:a_facts", "root//a:a_results", "root//a:a_results"],
+                                 "gate-structure",
                                  ["project//grade/x/gate-structure:s_a", "root//a:a_results"]])
         e1 = stages.plan.e1
         self.assertEqual(e1.answer(stages.plan.requests["structure"]).exit_code, graph_evidence.BUILD_FAILED)
@@ -220,13 +228,13 @@ class Phases(TempDirTestCase):
         second = graph_evidence.Request("linux_msan", ("root//a:a_facts_msan", "root//a:a_facts_msan[calls]"))
         empty = graph_evidence.Request("linux_tsan", ())
 
-        def run_buck(tree, argv):
+        def run_buck(tree, argv, compiles=False):
             commands.append(argv)
             return 0, "", ""
 
         with mock.patch.object(grade_packages, "write", lambda tree, package, files: written.append((package, files))), \
                 mock.patch.object(grade_build, "run_buck", run_buck), \
-                mock.patch.object(grade_build, "what_ran", return_value=[]), \
+                mock.patch.object(graph_evidence.graph_events, "what_ran", return_value=[]), \
                 mock.patch.object(graph_evidence, "read_report", return_value=({}, {})), \
                 mock.patch.object(graph_evidence, "grade_context", SimpleNamespace(tree_cell=lambda tree: "cn_x")), \
                 mock.patch.object(grade_packages, "label", lambda label, tree: "project//grade/cn_x" + label[1:]):
@@ -414,7 +422,7 @@ class StageJ1(TempDirTestCase):
         values = dict(re.findall(r"^    (\w+) = (.*),$", call, re.M))
         return {key: eval(value, {"True": True, "False": False, "None": None}) for key, value in values.items()}
 
-    def run_rule(self, package, judging, work):
+    def run_rule(self, package, judging, work, after=None):
         """`rigor_judge`'s action over the package's last call, as the rule runs it: its blobs by digest, its layout,
         the closure's third-party lists, the interpreter and flags of the rule, its `_ENTRY`."""
         call = self.call_of(package)
@@ -436,6 +444,8 @@ class StageJ1(TempDirTestCase):
         command += ["--root", str(work / "inputs"), "--out", str(out)]
         for output in judging.outputs:
             command += ["--output", "%s=%s" % (output, work / output)]
+        for role, path in sorted((after or {}).items()):
+            command += ["--after", "%s=%s" % (role, path)]
         done = subprocess.run(command, cwd=str(work), capture_output=True, text=True, timeout=300,
                               env={"PATH": "/usr/bin:/bin"})
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -460,8 +470,7 @@ class StageJ1(TempDirTestCase):
         for index, case in enumerate(cases()):
             module = case.module()
             name = module.__name__.rpartition(".")[2]
-            if name not in graph_judges.CLOSURES:
-                continue   # a judge of part (b): it still runs in process
+            self.assertIn(name, graph_judges.CLOSURES)
             judged.add(name)
             with self.subTest(case=case.name):
                 result, error, work = self.judged(case.manifest(), module, str(index))
@@ -470,6 +479,30 @@ class StageJ1(TempDirTestCase):
                 for output, data in case.outputs().items():
                     self.assertEqual((work / output).read_bytes(), data)
         self.assertEqual(judged, set(graph_judges.CLOSURES))
+
+    def test_mutants_witness_reads_the_head_s_judgement_through_the_action_s_after(self):
+        compared = 0
+        for index, case in enumerate(cases()):
+            manifest = case.manifest()
+            if manifest.gate != "mutants-witness" or manifest.inputs["head"] is None:
+                continue
+            with self.subTest(case=case.name):
+                head = json.loads(Path(manifest.inputs["head"]).read_text(encoding="utf-8"))
+                metadata = {key: value for key, value in head["metadata"].items() if key not in HEAD_DRIVER}
+                work = self.sub("after-%d" % index)
+                (work / "head.json").write_bytes(judge_io.judgement_bytes(GateResult("mutants", head["findings"], metadata)))
+                module = case.module()
+                judging = graph_plan.Judging(manifest.gate, module, dict(manifest.inputs, head=None),
+                                             outputs=tuple(getattr(module, "OUTPUTS", ())), after={"head": "mutants"})
+                package = graph_judges.Package()
+                with mock.patch.object(facts_third_party, "DEFAULT_DIR",
+                                       manifest.inputs.get(graph_judges.THIRD_PARTY) or "/nowhere"):
+                    package.add(judging)
+                result, error = self.run_rule(package, judging, work, after={"head": work / "head.json"})
+                self.assertIsNone(error)
+                self.assertEqual(result.to_json_bytes(), case.expected)
+                compared += 1
+        self.assertGreaterEqual(compared, 2)
 
     def test_the_ram_budget_next_to_the_policy_is_judged_by_the_action(self):
         budgeted = 0
@@ -502,6 +535,9 @@ class StageJ1(TempDirTestCase):
                 mock.patch.object(graph_judges.grade_judge, "manifest_record"), \
                 mock.patch.object(graph_judges.grade_context, "product_dir", return_value="/tree/product"), \
                 mock.patch.object(graph_evidence, "read_report", return_value=({}, {})), \
+                mock.patch.object(grade_packages, "exists", return_value=False), \
+                mock.patch.object(graph_evidence.graph_events, "what_ran", return_value=[]), \
+                mock.patch.object(graph_evidence.grade_context, "tree_cell", return_value="x"), \
                 mock.patch.object(grade_packages, "label", lambda label, tree: "project//grade/x" + label[1:]):
             graph_judges.run(g, {"contract": judging}, True)
             self.assertEqual(primed, [])
@@ -642,9 +678,9 @@ class StageJ1(TempDirTestCase):
             with self.subTest(roles=roles), self.assertRaises(InternalError):
                 graph_judges.Package().add(graph_plan.Judging("semantic-suppressions", judge_cmd.BY_GATE["symbols"], roles))
         with self.assertRaises(InternalError):
-            graph_judges.Package().add(graph_plan.Judging("fuzz", judge_cmd.BY_GATE["fuzz"], {}))
+            graph_judges.Package().add(graph_plan.Judging("fuzz", SimpleNamespace(__name__="rigor_lib.nowhere"), {}))
 
-    def test_every_judge_of_part_a_has_its_closure_and_the_closure_holds_its_lists(self):
+    def test_every_judge_has_its_closure_and_the_closure_holds_its_lists(self):
         closures = dict(self.library.closures)
         for name, closure in graph_judges.CLOSURES.items():
             with self.subTest(judge=name):

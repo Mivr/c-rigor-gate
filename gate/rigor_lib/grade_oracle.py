@@ -30,6 +30,9 @@ TARGET = "//%s:replay" % PACKAGE
 RESULTS_DIR = "oracle"
 POLICY_NAME, NORMALISE_NAME, EXCLUDED_NAME = "oracle-policy.toml", "oracle-normalise.toml", "oracle-excluded.toml"
 _TAIL_CHARS = 4000
+# The genrule is visible to the other generated packages of its grade: the graph engine builds it from `gate-evidence`
+# in the san mode (#364); the in-process engine names it on the command line, where Buck2 checks no visibility.
+LOAD_LINE = 'load("@gate//rules:grade_packages.bzl", "generated_visibility")\n'
 
 
 def _sibling(g, name):
@@ -38,11 +41,13 @@ def _sibling(g, name):
 
 
 def build_file_text(replayer, trace_ids):
-    """The generated BUCK file: one genrule that replays every listed trace with the replayer (stdin to stdout).
+    """The generated BUCK file: one genrule that replays every listed trace with the replayer (stdin to stdout), visible
+    to the grade's other generated packages (`LOAD_LINE`).
     `replayer` is the replayer's real label (`<cell>//app:replay`, `replayer_label`): the package is not in its cell."""
     sources = ", ".join('"files/%s%s"' % (trace_id, oracle_bundle.SUFFIX) for trace_id in trace_ids)
     command = 'mkdir -p $OUT && for f in $SRCS; do $(location %s) < $f > $OUT/${f##*/} || exit 1; done' % replayer
-    return 'native.genrule(\n    name = "replay",\n    srcs = [%s],\n    out = "traces",\n    cmd = %s,\n)\n' % (
+    return (LOAD_LINE + '\nnative.genrule(\n    name = "replay",\n    srcs = [%s],\n    out = "traces",\n    cmd = %s,\n'
+            '    visibility = generated_visibility(),\n)\n') % (
         sources, jsonio.canonical_dumps(command).decode("ascii"))
 
 
@@ -69,17 +74,24 @@ def remove_package(tree):
 
 
 def _replay(g, replayer, path, bundle, due, directory):
-    """Build the replay package, copy its outputs into `directory`. Returns (whether it replayed, driver metadata)."""
-    write_package(g.tree, replayer, path, bundle, due)
-    report = os.path.join(g.work, "build-report-oracle.json")
-    if os.path.lexists(report):
-        os.unlink(report)
-    flags = ["--no-remote-cache"] if g.args.uncached else []
+    """Build the replay package, copy its outputs into `directory`. Returns (whether it replayed, driver metadata). In
+    the graph engine (`g.graph`) the package was written before stage E2 and built there (graph_later)."""
     target = grade_packages.label(TARGET, g.tree)
-    code, _, err = grade_build.run_buck(g.tree, ["build", "--target-platforms", PLATFORM, "--build-report", report] + flags + [target])
-    executed, cached = grade_build.action_counts(g.tree)
+    graph = getattr(g, "graph", None)
+    if graph is None:
+        write_package(g.tree, replayer, path, bundle, due)
+        report = os.path.join(g.work, "build-report-oracle.json")
+        if os.path.lexists(report):
+            os.unlink(report)
+        flags = ["--no-remote-cache"] if g.args.uncached else []
+        code, _, err = grade_build.run_buck(g.tree, ["build", "--target-platforms", PLATFORM, "--build-report", report]
+                                            + flags + [target])
+        executed, cached = grade_build.action_counts(g.tree)
+        entry = (grade_build.read_report(report, g.tree) or {}).get(target)
+    else:
+        results, code, _, executed, cached = graph.answer(GATE_ID)
+        entry = results.get(target)
     metadata = {"executed_actions": executed, "cached_actions": cached, "exit_code": code}
-    entry = (grade_build.read_report(report, g.tree) or {}).get(target)
     produced = _output_directory(g.tree, entry) if entry and entry.get("success") == "SUCCESS" else None
     if produced is None:
         # The replayer's own diagnostics are not kept: they may quote the trace it was given.
@@ -107,21 +119,29 @@ def _inputs(g, plan, results=None):
             "normalise": _sibling(g, NORMALISE_NAME), "excluded": _sibling(g, EXCLUDED_NAME), "results": results}
 
 
-def _step(g):
+def preflight(g):
+    """What the step reads and checks before it builds anything: (the traces to replay, None when there is nothing to
+    judge but the policy's absence, the policy, the bundle's path, the bundle). Raises what the step raises."""
     policy = oracle_judge.load_policy(_sibling(g, POLICY_NAME))
     path = getattr(g.args, "oracle", None)
     bundle = oracle_bundle.load(path) if path is not None else None
     excluded = oracle_judge.load_excluded(_sibling(g, EXCLUDED_NAME))
     oracle_judge.load_table(_sibling(g, NORMALISE_NAME))   # a bad table is exit 2 before anything is built
     if bundle is None and not policy.required:
-        return grade_judge.run(g, oracle_judge, _inputs(g, None))
+        return None, policy, path, bundle
     if bundle is not None:
         oracle_bundle.check(bundle, g.product.name)
         if oracle_bundle.digest(bundle) != g.inputs.get("oracle_sha256"):
             raise InternalError("oracle bundle differs from the one the verdict binds")
         if policy.replayer == "":
             raise InternalError("an oracle bundle needs `replayer` in %s" % POLICY_NAME)
-    due = [trace_id for trace_id in (bundle.ids if bundle else ()) if trace_id not in excluded.entries]
+    return [trace_id for trace_id in (bundle.ids if bundle else ()) if trace_id not in excluded.entries], policy, path, bundle
+
+
+def _step(g):
+    due, policy, path, bundle = preflight(g)
+    if due is None:
+        return grade_judge.run(g, oracle_judge, _inputs(g, None))
     replayed, driver, directory = True, {}, os.path.join(g.work, RESULTS_DIR)
     if due:
         try:

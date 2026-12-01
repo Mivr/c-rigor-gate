@@ -24,13 +24,13 @@ an input of the action like the role's file.
 import hashlib
 import os
 
-from rigor_lib import facts_third_party, grade_build, grade_context, grade_judge, grade_packages, grade_tree, jsonio
-from rigor_lib import judge_io, ram_budget
+from rigor_lib import facts_third_party, grade_build, grade_context, grade_judge, grade_packages, grade_tree, graph_evidence
+from rigor_lib import jsonio, judge_io, ram_budget
 from rigor_lib.errors import InternalError
 
 LOAD_LINE = 'load("@gate//rules:grade_graph.bzl", "rigor_judge")\n'
 INPUTS = "in"
-EVENTS = "j1.events.pb.zst"   # J1's event log, in `<work>/judges/`: `buck2 log what-ran` reads what J1 ran
+BUILD_NOT_RUN = -1   # the exit code a judgement names when its build never ran
 THIRD_PARTY = "third_party"
 SIBLINGS = (ram_budget.FILE_NAME,)
 _CLOSURE = "gate//gate/rigor_lib:"
@@ -42,8 +42,20 @@ CLOSURES = {
     "semantic_judge": "judge_semantic_suppressions", "structure_judge": "judge_structure",
     "suppressions_judge": "judge_suppressions", "symbols_judge": "judge_symbols", "tests_judge": "judge_tests",
     "tests_stub_judge": "judge_tests_stub",
+    # part (b): the gates after `tests-stub` (graph_later)
+    "fuzz_gate": "judge_fuzz", "mutants_judge": "judge_mutants", "oracle_judge": "judge_oracle",
+    "perf_targets_judge": "judge_perf", "sim_judge": "judge_sim", "witness_judge": "judge_witness_tests",
 }
 _TAIL = 2000
+
+
+class Recorded(Exception):
+    """An internal error a judge action recorded (or a build of judges could not judge): `recorded` is the `error` of
+    the gate's result, the text the in-process engine writes for the same exception (`judge_io.error_text`)."""
+
+    def __init__(self, text):
+        super().__init__(text)
+        self.recorded = text
 
 
 def target_name(gate):
@@ -151,12 +163,17 @@ class Package:
         closure = CLOSURES.get(judging.module.__name__.rpartition(".")[2])
         if closure is None:
             raise InternalError("no judge closure for %s" % judging.module.__name__)
+        after = dict(judging.after or {})
+        if any(roles.get(role, "") is not None for role in after):
+            raise InternalError("%s: a role laid out from another judge must be null: %s" % (judging.gate, sorted(after)))
         layout = self._stored(judge_io.layout_bytes(judging.gate, roles, files, empty, third_party))
         self.calls.append("rigor_judge(\n    name = %s,\n    gate = %s,\n    closure = %s,\n    layout = %s,\n"
-                          "    blobs = %s,\n    third_party = %s,\n    outputs = %s,\n)\n" % (
+                          "    blobs = %s,\n    third_party = %s,\n    outputs = %s,\n%s)\n" % (
                               _text(target_name(judging.gate)), _text(judging.gate), _text(_CLOSURE + closure),
                               _text(_path(layout)), _text(sorted({_path(d) for d in files.values()})),
-                              "True" if third_party else "False", _text(list(judging.outputs))))
+                              "True" if third_party else "False", _text(list(judging.outputs)),
+                              "    after = %s,\n" % _text({role: ":" + target_name(gate) for role, gate in after.items()})
+                              if after else ""))
         return roles
 
     def files(self):
@@ -180,36 +197,61 @@ def _text(value):
     return grade_packages.starlark_string(value)
 
 
+class Judges:
+    """The judges of one grading over its stages (graph step 9): `add` puts judgings into `gate-judges` (written again
+    with all it held, so a judge's target, and so its key, never depends on the stage that builds it) and returns the
+    labels to build; `read` takes their judgements from the report of the build that built them."""
+
+    def __init__(self, g, tree=None):
+        self.g, self.tree = g, g.tree if tree is None else tree
+        self.package = Package()
+        self.judgings, self.labels = {}, {}
+
+    def add(self, judgings):
+        """Add `judgings` ({gate: Judging}); returns the labels to build (each judge and its declared outputs)."""
+        if not judgings:
+            return []
+        if self.package.product is None:
+            self.package.product = (grade_context.product_dir(self.g.tree), lambda: product_files(self.g))
+        wanted = []
+        for gate, judging in sorted(judgings.items()):
+            if gate in self.judgings:
+                raise InternalError("the graph engine judges %s twice" % gate)
+            grade_judge.manifest_record(self.g, gate, judging.roles)
+            self.package.add(judging)
+            self.judgings[gate] = judging
+            self.labels[gate] = grade_packages.label("//%s:%s" % (grade_packages.JUDGES, target_name(gate)), self.tree)
+            wanted.append(self.labels[gate])
+            wanted.extend("%s[%s]" % (self.labels[gate], name) for name in judging.outputs)
+        if grade_packages.exists(self.tree, grade_packages.JUDGES):
+            grade_packages.remove(self.tree, grade_packages.JUDGES)
+        grade_packages.write(self.tree, grade_packages.JUDGES, self.package.files())
+        return wanted
+
+    def read(self, gates, stage):
+        """{gate: (GateResult or None, error text or None, {output: path})} of `gates` from the build `stage`
+        (graph_evidence.Stage) that built them."""
+        code = BUILD_NOT_RUN if stage.code is None else stage.code
+        return {gate: _judgement(self.g, gate, self.judgings[gate], stage.report.get(self.labels[gate]), code,
+                                 stage.stderr, self.tree) for gate in gates}
+
+
 def run(g, judgings, uncached):
-    """J1 over `judgings` ({gate: Judging}): {gate: (GateResult or None, error text or None, {output: path})}. A gate
-    whose action did not succeed gets an error text that says so (the grade fails closed on it at that gate's turn)."""
+    """J1 over `judgings` alone, in one `buck2 build` of their judges (the stages of graph_engine build them beside the
+    evidence of a later gate; this is that build without any)."""
     if not judgings:
         return {}
-    package = Package((grade_context.product_dir(g.tree), lambda: product_files(g)))
-    for gate, judging in sorted(judgings.items()):
-        grade_judge.manifest_record(g, gate, judging.roles)
-        package.add(judging)
-    grade_packages.write(g.tree, grade_packages.JUDGES, package.files())
-    labels = {gate: grade_packages.label("//%s:%s" % (grade_packages.JUDGES, target_name(gate)), g.tree)
-              for gate in judgings}
-    wanted = []
-    for gate, judging in sorted(judgings.items()):
-        wanted.append(labels[gate])
-        wanted.extend("%s[%s]" % (labels[gate], name) for name in judging.outputs)
-    report = grade_judge.work_path(g, "build-report-j1.json")
-    events = grade_judge.work_path(g, EVENTS)
-    flags = ["--no-remote-cache"] if uncached else []
-    code, _, err = grade_build.run_buck(g.tree, ["build", "--target-platforms", "toolchains//:linux_release",
-                                                 "--keep-going", "--build-report", report, "--event-log", events]
-                                        + flags + wanted, compiles=False)
-    results = grade_build.read_report(report, g.tree) or {}
-    return {gate: _judgement(g, gate, judgings[gate], results.get(labels[gate]), code, err) for gate in judgings}
+    judges = Judges(g)
+    labels = judges.add(judgings)
+    stage = graph_evidence.Stage(g.tree, grade_judge.work_path(g, ""), uncached, "j1")
+    stage.build([], labels)
+    return judges.read(sorted(judgings), stage)
 
 
-def _judgement(g, gate, judging, entry, code, err):
+def _judgement(g, gate, judging, entry, code, err, tree):
     if entry is None or entry.get("success") != "SUCCESS":
         return None, "InternalError: the judge action of %s failed (buck2 exit %d): %s" % (gate, code, err[-_TAIL:]), {}
-    path = grade_build.output_path(g.tree, gate, entry)
+    path = grade_build.output_path(tree, gate, entry)
     if path is None:
         return None, "InternalError: the judge action of %s left no judgement" % gate, {}
     result, error = judge_io.read_judgement(jsonio.read_bytes(path), gate)
@@ -217,5 +259,5 @@ def _judgement(g, gate, judging, entry, code, err):
     for name in judging.outputs:
         made = entry.get("outputs", {}).get(name, [])
         if error is None and result is not None:
-            outputs[name] = grade_build.output_path(g.tree, gate, {"outputs": {"DEFAULT": made}})
+            outputs[name] = grade_build.output_path(tree, gate, {"outputs": {"DEFAULT": made}})
     return result, error, outputs
