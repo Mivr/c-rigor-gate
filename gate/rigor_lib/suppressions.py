@@ -1,6 +1,7 @@
 """`rigor suppressions`: no added line may switch off a check, plus no build products."""
 
-from rigor_lib import approval_args, approvals, diffparse, gitrun, paths, patterns
+from rigor_lib import approval_args, approvals, diffparse, gitfacts, gitfacts_data, paths, patterns
+from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
 from rigor_lib.runner import gate_handler
 
@@ -21,13 +22,18 @@ def _line_ids(path_text, line_text, line_above):
 
 
 def patch_violations(path_text, patch, head_text=lambda: b""):
-    """(line number, pattern id) for every forbidden pattern on every added line.
+    """(line number, pattern id) for every forbidden pattern on every added line of a zero-context patch."""
+    return added_violations(path_text, diffparse.added_lines(patch), head_text)
+
+
+def added_violations(path_text, added_lines, head_text=lambda: b""):
+    """(line number, pattern id) for every forbidden pattern on every added line ((number, bytes) pairs).
 
     A secret's hit is accepted when the test-key marker is on the line directly above it. That line is
-    read from the patch when it was added too, otherwise from `head_text()`, the whole file at head.
+    read from the added lines when it was added too, otherwise from `head_text()`, the whole file at head.
     """
     added = {number: raw_line.decode("latin-1")  # lossless: every byte becomes one character
-             for number, raw_line in diffparse.added_lines(patch)}
+             for number, raw_line in added_lines}
     head_lines = []
 
     def line_at(number):
@@ -45,25 +51,26 @@ def patch_violations(path_text, patch, head_text=lambda: b""):
     return found
 
 
-def _head_text(repo, head, entry):
-    """The file `entry` at `head`, as bytes (a submodule entry has no text)."""
-    if entry.new_mode == "160000":
+def _head_text(facts, change):
+    """The file `change` at head, as bytes (a submodule entry has no text)."""
+    if change.new_mode == gitfacts_data.GITLINK_MODE:
         return b""
-    return gitrun.run_git(repo, ["cat-file", "blob", head.encode("ascii") + b":" + entry.path])
+    return facts.blob(change.new_blob)
 
 
-def entry_findings(repo, base, head, entry, approval_set, used, seen):
+def entry_findings(facts, change, approval_set, used, seen):
     """Findings for one changed path. Ids of approvals that cover a violation go in `used`;
     every diff violation (reported or approved) goes in `seen` as (path, line, pattern)."""
-    if entry.status == "D":
+    if change.status == "D":
         return []
-    shown = paths.display_path(entry.path)
-    text = paths.match_text(entry.path)
+    shown = paths.display_path(change.path)
+    text = paths.match_text(change.path)
     found = []
     if patterns.is_binary_artifact_name(text):
         found.append(finding("binary-artifact", path=shown))
-    patch = gitrun.patch_for_path(repo, base, head, entry.path)
-    for number, pattern_id in patch_violations(text, patch, lambda: _head_text(repo, head, entry)):
+    if change.patch_error is not None:
+        raise InternalError(change.patch_error)
+    for number, pattern_id in added_violations(text, change.added, lambda: _head_text(facts, change)):
         seen.add((shown, number, pattern_id))
         approval = approval_set.covering(approvals.KIND_SUPPRESSION,
                                          violation_scope(shown, number, pattern_id))
@@ -86,16 +93,16 @@ def text_violations(path_text, data):
     return found
 
 
-def tree_findings(repo, entries, seen, approval_set, used):
+def tree_findings(facts, entries, seen, approval_set, used):
     """`forbidden-pattern-in-tree` findings for lines of the graded tree the diff scan did not see.
 
-    `entries` have `.path` (bytes) and `.blob`; `seen` holds the (path, line, pattern) triples the
+    `entries` have `.path` (bytes) and `.blob`, read from `facts`; `seen` holds the (path, line, pattern) triples the
     diff scan already handled (reported or approved), so a hit is never reported twice.
     """
     found = []
     for entry in entries:
         shown = paths.display_path(entry.path)
-        data = gitrun.run_git(repo, ["cat-file", "blob", entry.blob])
+        data = facts.blob(entry.blob)
         for number, pattern_id in text_violations(paths.match_text(entry.path), data):
             if (shown, number, pattern_id) in seen:
                 continue
@@ -109,18 +116,23 @@ def tree_findings(repo, entries, seen, approval_set, used):
     return found
 
 
-def run(args, tree_entries=()):
-    base, head = gitrun.resolve_range(args.repo, args.base, args.head)
-    approval_set = approval_args.load_from_args(args)
+def judge(facts, approval_set, tree_entries=()):
+    """The gate over the git facts of the change (gitfacts_data.GitFacts) with the grade's approvals; `tree_entries`
+    are the graded files of the head (their blobs are in `facts`)."""
     used = set()
     seen = set()
     found = list(approval_set.problems)
-    for entry in gitrun.changed_entries(args.repo, base, head):
-        found.extend(entry_findings(args.repo, base, head, entry, approval_set, used, seen))
-    found.extend(tree_findings(args.repo, tree_entries, seen, approval_set, used))
-    found.extend(approvals.approval_lookalike_findings(args.repo, head))
-    metadata = {"merge_base": base, "head": head, "approvals_used": sorted(used)}
+    for change in facts.changed:
+        found.extend(entry_findings(facts, change, approval_set, used, seen))
+    found.extend(tree_findings(facts, tree_entries, seen, approval_set, used))
+    found.extend(approvals.approval_lookalike_findings(facts.tree_paths()))
+    metadata = {"merge_base": facts.merge_base, "head": facts.head, "approvals_used": sorted(used)}
     return GateResult(GATE_ID, found, metadata)
+
+
+def run(args):
+    facts = gitfacts.read_range(args.repo, args.base, args.head)
+    return judge(facts, approval_args.load_from_args(args))
 
 
 def add_parser(subparsers):

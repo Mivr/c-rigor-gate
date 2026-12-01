@@ -10,7 +10,7 @@ command-line surface**. No existing gate calls them: nothing changes in any grad
 
 ### Signer roles
 `gate/signer_roles.toml` (`[principal.<name>] kinds = [...]`), read by `approvals.load_roles`. With the roles file
-given to `load_approvals` (`--signer-roles`), an approval counts only if the signer's principal is listed with its
+given to `approvals_resolve.load_approvals` (`--signer-roles`), an approval counts only if the signer's principal is listed with its
 kind, else `forged-approval` / `kind-not-allowed-for-signer`. A principal not listed signs nothing. The shipped file
 gives `orchestrator` every kind that exists today. Details: `docs/gate.md`.
 
@@ -20,6 +20,16 @@ check (every kind today) counts only with a countersignature `<sha256>.json.huma
 `c-rigor-gate-human` by a key of `gate/human_signers`, a file apart from `allowed_signers` and `signer_roles.toml`. The
 agent roles sign tightening only. The shipped file lists one interim key, held by the lead Claude session on the owner's authority (2026-11-30) until
 he replaces it with his own. Reasons and the owner's steps: `docs/gate.md`, "Human signatures".
+
+### Resolved approvals and git facts (#358, wired)
+The grader's `clone` step verifies the approvals once and reads git once. It writes the results, unsigned, to
+`<work>/approvals.resolved.json` and `<work>/gitfacts/`. Every later gate in the same grade (contract, suppressions,
+layout, decoupling, witness, tests, mutants, sanitizer modes, the unused-approvals report) trusts these files and does not
+verify the signatures again. Only the grader writes them, and it writes them read-only. A new grade clears them first.
+So `--work` must be writable by the grader alone, just as for `results/` and `test-results/`. Whoever can write there
+can already change a grade's results. A verification error is stored in the file, not dropped. Every gate that reads
+approvals raises it again, so the grade always stops on it. Details: `docs/grade.md`, "Git facts and resolved
+approvals (#358)".
 
 ### The ledger (`gate/rigor_lib/ledger.py`)
 A directory of `NNNNNN.jsonl` files (at most 1000 entries each) forming one hash chain. An entry is canonical JSON:
@@ -45,7 +55,7 @@ to its mutant ids; an approval's scope is a mutant id). `over_cap(count, mutants
 
 ### Tighten-only
 `tighten_only(ledger)` is true from a `tighten-only-on` entry to the next `tighten-only-off`. With `--ledger DIR`
-(`load_approvals(..., ledger=DIR)`) an approval whose claim entry comes after the `tighten-only-on` entry is a
+(`approvals_resolve.load_approvals(..., ledger=DIR)`) an approval whose claim entry comes after the `tighten-only-on` entry is a
 `forged-approval` with reason `tighten-only`. An approval with **no** claim entry is not affected by this rule: the
 rule is defined on claim order. Making every approval need a claim is part of the verdict binding below.
 

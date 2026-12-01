@@ -14,7 +14,7 @@ import sys
 from dataclasses import dataclass
 
 from rigor_lib import buckfiles, facts_data, facts_policy, facts_semantic, facts_symbols, layering, layering_check
-from rigor_lib import grade_build, grade_context, grade_policy, facts_third_party, grade_toolchain, grade_tree
+from rigor_lib import gitfacts_data, grade_build, grade_context, grade_policy, facts_third_party, grade_toolchain
 from rigor_lib import facts_threads, grade_sanmodes
 from rigor_lib import paths, product_layout
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
@@ -45,10 +45,10 @@ def _display(text):
 def layout_findings(g):
     """The layout coverage rule (B14): product code the layout leaves out is a finding, not silence.
 
-    Reads the product head from the clone (git blobs, as `assemble` does) and the BUCK files that were
+    Reads the head's tree listing from the git facts `clone` wrote and the BUCK files that were
     copied into the tree. It is part of this gate because `assemble` cannot be extended from here.
     """
-    entries = [(paths.match_text(e.path), e.mode) for e in grade_tree.list_tree(g.src, g.head)]
+    entries = [(paths.match_text(e.path), e.mode) for e in gitfacts_data.load(g.gitfacts).tree]
     buck_texts = []
     for path in g.product_paths:
         if product_layout.is_build_file(path):
@@ -206,7 +206,7 @@ def symbols_gate(g):
     return _fact_gate(g, judged)
 
 
-ARCHITECTURE_FILE = "architecture.toml"
+ARCHITECTURE_FILE = layering.FILE_NAME
 NO_ARCHITECTURE = "no-architecture"
 
 

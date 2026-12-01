@@ -62,14 +62,17 @@ rigor_py(
     ],
 )
 
-rigor_py(name = "approval_args", deps = [":approvals", ":errors", ":gitrun"], resources = ["//gate:allowed_signers"])
+rigor_py(
+    name = "approval_args",
+    deps = [":approvals", ":approvals_resolve", ":errors", ":runner"],
+    resources = ["//gate:allowed_signers"],
+)
 
 rigor_py(
     name = "approvals",
     deps = [
         ":errors",
         ":findings",
-        ":gitrun",
         ":jsonio",
         ":ledger",
         ":paths",
@@ -78,6 +81,8 @@ rigor_py(
         "//gate:human_signers",
     ],
 )
+
+rigor_py(name = "approvals_resolve", deps = [":approvals", ":errors", ":gitrun", ":jsonio"])
 
 rigor_py(name = "approve", deps = [":approvals"])
 
@@ -90,12 +95,14 @@ rigor_py(name = "buckfiles", deps = [":errors", ":facts_rt", ":facts_third_party
 rigor_py(
     name = "cli",
     deps = [
+        ":approval_args",
         ":approve",
         ":baselines",
         ":contract",
         ":errors",
         ":findings",
         ":fuzz_gate",
+        ":gitfacts",
         ":grade",
         ":guards_gate",
         ":jsonio",
@@ -122,7 +129,7 @@ rigor_py(
         ":approvals",
         ":errors",
         ":findings",
-        ":gitrun",
+        ":gitfacts",
         ":globs",
         ":jsonio",
         ":paths",
@@ -242,6 +249,25 @@ rigor_py(
     ],
 )
 
+rigor_py(
+    name = "gitfacts",
+    deps = [
+        ":buckfiles",
+        ":decoupling_config",
+        ":decoupling_iface",
+        ":decoupling_model",
+        ":diffparse",
+        ":errors",
+        ":gitfacts_data",
+        ":gitrun",
+        ":grade_tree",
+        ":product_layout",
+        ":runner",
+    ],
+)
+
+rigor_py(name = "gitfacts_data", deps = [":errors", ":jsonio", ":paths", ":product_layout"])
+
 rigor_py(name = "gitrun", deps = [":errors"])
 
 rigor_py(name = "globs", deps = [":errors", ":paths"])
@@ -282,7 +308,7 @@ rigor_py(
 
 rigor_py(name = "grade_build", deps = [":cells", ":errors", ":findings", ":grade_context", ":jsonio", ":toolchain_verify"])
 
-rigor_py(name = "grade_context", deps = [":cells", ":errors", ":gitrun", ":jsonio"], resources = ["//gate:order"])
+rigor_py(name = "grade_context", deps = [":cells", ":errors", ":grade_tree", ":jsonio"], resources = ["//gate:order"])
 
 rigor_py(
     name = "grade_cycle",
@@ -297,6 +323,7 @@ rigor_py(
     deps = [
         ":approval_args",
         ":approvals",
+        ":approvals_resolve",
         ":buckfiles",
         ":cells",
         ":contract",
@@ -313,7 +340,8 @@ rigor_py(
         ":facts_third_party",
         ":facts_threads",
         ":findings",
-        ":gitrun",
+        ":gitfacts",
+        ":gitfacts_data",
         ":globs",
         ":grade_build",
         ":grade_context",
@@ -435,12 +463,11 @@ rigor_py(name = "grade_tree", deps = [":cells", ":errors", ":gitrun", ":jsonio",
 rigor_py(
     name = "grade_witness",
     deps = [
-        ":approval_args",
         ":approvals",
         ":contract",
         ":errors",
         ":findings",
-        ":gitrun",
+        ":gitfacts_data",
         ":globs",
         ":grade_build",
         ":grade_context",
@@ -473,6 +500,7 @@ rigor_py(name = "jsonio")
 rigor_py(
     name = "lane_mutants",
     deps = [
+        ":approvals_resolve",
         ":errors",
         ":findings",
         ":gitrun",
@@ -692,8 +720,10 @@ rigor_py(
         ":approval_args",
         ":approvals",
         ":diffparse",
+        ":errors",
         ":findings",
-        ":gitrun",
+        ":gitfacts",
+        ":gitfacts_data",
         ":paths",
         ":patterns",
         ":runner",

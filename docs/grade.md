@@ -5,7 +5,8 @@ gate/rigor grade --product-repo R --base B --head H --task TASK.toml --product p
                  [--approvals DIR] [--witness DIR] [--oracle DIR] [--sign-key KEY] [--tier merge|nightly] [--uncached] [--allow-dirty-gate] --work DIR --out verdict.json
 ```
 Exit 0 = overall PASS, 1 = FAIL, 2 = internal error (the verdict, if written, is FAIL). `--work` is
-emptied (`src`, `tree`, `results`, `test-results`, `facts`, `mutants-reports`, `mutants-perf`) at the start, so re-grading into the same `--work` never reads or collides with a previous run's files; `R` must be a local directory.
+emptied (`src`, `tree`, `results`, `test-results`, `facts`, `mutants-reports`, `mutants-perf`, `gitfacts`,
+`approvals.resolved.json`) at the start, so re-grading into the same `--work` never reads or collides with a previous run's files; `R` must be a local directory.
 A stale `verdict.json` and `.sig` are removed first, so a crash can never leave an old PASS.
 
 ## The gate list
@@ -19,8 +20,8 @@ A gate that fails by findings does not stop the others (except as noted for `bui
 
 | Gate | What it does |
 |---|---|
-| `clone` | `git clone --no-local --no-hardlinks` of R into `<work>/src` with the hardened git environment of `gitrun` (no replace objects, grafts, fsmonitor, hooks, global config); resolves B and H **in the clone** (commit ids or refs the clone has, e.g. `origin/x`); detached checkout of H. Every later git gate reads the clone, never R. |
-| `contract`, `suppressions` | the existing gates, in process, against the clone, `--task` and `--approvals`. `suppressions` also scans **every file the layout grades at H** (the same file set `assemble` copies; T054, R001 R5) with the same patterns, line by line, so a suppression committed before B (an ungraded ancestor, e.g. under a sanitizer macro) is found. A hit that is in the diff is reported once, as `forbidden-pattern`; any other hit is `forbidden-pattern-in-tree` (error, with path, line, pattern). Approvals use the same scope text and cover both. |
+| `clone` | `git clone --no-local --no-hardlinks` of R into `<work>/src` with the hardened git environment of `gitrun` (no replace objects, grafts, fsmonitor, hooks, global config); resolves B and H **in the clone** (commit ids or refs the clone has, e.g. `origin/x`); detached checkout of H. Then it reads, once, everything a later gate learns from git (#358, [below](#git-facts-and-resolved-approvals-358)): the approvals, verified for H (`<work>/approvals.resolved.json`), and the git facts of the change (`<work>/gitfacts/`). Later gates read those files, never R; only `assemble` still reads blobs of the clone. |
+| `contract`, `suppressions` | the existing gates, in process, against the git facts, `--task` and the resolved approvals. `suppressions` also scans **every file the layout grades at H** (the same file set `assemble` copies; T054, R001 R5) with the same patterns, line by line, so a suppression committed before B (an ungraded ancestor, e.g. under a sanitizer macro) is found. A hit that is in the diff is reported once, as `forbidden-pattern`; any other hit is `forbidden-pattern-in-tree` (error, with path, line, pattern). Approvals use the same scope text and cover both. |
 | `assemble` | builds `<work>/tree` from scratch (below). Findings: `bad-path`, `unsupported-entry` (symlink or gitlink that the layout would copy); info `ignored-by-gate` (a product path that matched `include` but is always excluded), info `product-manifest` (sha256 of the copied product files, so the verdict hash commits to them). An error here means no tree: `build` and `tests-*` are NOT_RUN. |
 | `toolchain` | grader integrity (T073, B33 a; below): is the toolchain the one `toolchains/*.manifest` pins? In an `--uncached` grade it verifies the cached LLVM and sysroot trees once, before anything compiles: PASS with info `toolchain-verified` (`manifests`: path and sha256 of each manifest), or FAIL with error `toolchain-mismatch`. A cached grade: PASS with info `toolchain-not-verified` (`reason: cached grade`). NOT_RUN in an uncached grade without a tree (`assemble` failed). Unless it passed, the gates that compile (`semantic-suppressions`, `symbols`, `build`, `structure`, `mode-divergence`, `fuzz`, `sim`, `oracle`, `mutants`, `witness-tests`, `mutants-witness`) are NOT_RUN (the log names the reason: `<gate> not run: gate toolchain is FAIL`). |
 | `buckfiles` | `rigor buckfiles` over a copy of the product files of the tree only (never the gate's own `BUCK` files). A macro keyword is a string or a list of strings; `c_apk` (T-G3, `docs/products.md`) has keywords of its own (the manifest declaration: strings, `version_code` one int, `permissions` and `assets` lists; `so` must be `:name` of a `c_android_so` of the same BUCK file, no `__`; no `deps`, no flags, no signing keyword, `bad-argument` why `so` or `keyword`);; `c_embed` (T112, below) has keywords of its own too (`src`, `symbol` strings, `max_bytes` one int literal, `nul` one `True`/`False` literal, no `srcs`, `headers` or `deps`); `c_enum` (T069, docs/conv.md) has keywords of its own too (`symbol` a string, `values` one dict literal of string keys and int literals, no `srcs`, `headers` or `deps`); `c_catalog` (T105, below) has keywords of its own (no `srcs` or `headers`, but `deps` as usual) and takes one dict, `po`, of language -> list of strings; its `runtime` is one string checked like a `deps` entry (same-cell label, or `bad-argument` why `dep`; a test or a test-derived target is `test-target`); the only computed value (T102) is a package-local source glob, in `srcs` or `headers` of `c_library`, `c_binary` and `c_test`: (1) `glob(["<pat>", ...])`, or (2) one literal non-empty string list and one such glob joined by a single `+`, in either order (`["fp.h"] + glob(["src/*.h"])`). A pattern is `src/<stem>.c` or `src/<stem>.h` (the headers use `.h`), where the stem is a plain name or has exactly one `*` (`src/*.c`, `src/a.c`); no `..`, no leading `/`, no `**`, no other subdirectory. `glob` takes one list and nothing else (no `exclude`, no keyword). Everything else (a glob in `deps`, `tests/**`, `glob + glob`, a variable, a comprehension, any other `+`) stays `bad-argument` (why `value`). The layout check (below) needs nothing: a glob matches only `.c`/`.h` files, which are code by extension and so already covered, and a pattern is not a named file. |
@@ -422,6 +423,44 @@ one is `unsupported-entry` from `assemble`). `third_party/**` is always excluded
 `third_party = [...]` policy entries. The check runs in `buckfiles` (not `assemble`) because `assemble`'s step lives in
 `grade_steps.py`; moving it is a one-line follow-up.
 
+## Git facts and resolved approvals (#358)
+Step 3 of #349 (`docs/design/grade-graph.md` 2.2, 7). `clone` is the one place a grade reads the product's history:
+
+- `gitfacts.py` (`rigor gitfacts --repo R --base B --head H [--product P] --dir D`) writes `<work>/gitfacts/`:
+  `gitfacts.json` (base, head, merge base; every changed path of merge base..H with modes, full blob ids and the added
+  lines of its zero-context patch; the head's `ls-tree -r` listing; for a product whose `decoupling.toml` declares
+  contracts or frozen modules, the merge base's layout files and which of them `decoupling` compares) and `blobs/<id>`
+  (the bytes of every file the layout copies at H, the head side of every changed path, and the merge-base `BUCK`
+  files and headers of frozen modules). Byte strings are latin-1 text in the JSON, one code point per byte.
+  `gitfacts_data.py` reads it and runs no git.
+- `approvals_resolve.py` (`rigor approvals resolve --repo R --head H --approvals DIR [...] --out F`) verifies the
+  approvals directory once, exactly as before (name, signature, human countersignature, symlink refusal, strict
+  document, signer roles and ledger when given; `repo_sha` an ancestor of H, asked through `gitrun`'s hardened
+  environment), and writes `approvals.resolved.json`: `{"error", "problems", "valid"}`. Gates read it with
+  `approvals.load_resolved`. An `InternalError` while verifying (no such directory, an unusable signers file, no
+  `ssh-keygen`) is written as `error` and raised again by every reader, so the grade still fails in the gate that
+  first read the approvals, with the same message.
+
+`contract`, `suppressions`, the layout coverage of `buckfiles`, the frozen interfaces of `decoupling`, the witness
+scope, every `tests-*` gate, `mutants`, `witness-tests`, `mutants-witness`, the baselines and the unused-approval report
+read those two files. In the grade, only `gitfacts`, `approvals_resolve` and `grade_tree` (clone, `assemble`, the gate
+checkout) import `gitrun`; `tests/test_pydeps.py` checks it over the closure of `grade`. A path's added lines are those
+its own `git diff -U0 -- <path>` gave, though one `git diff` prints every path: the patch is cut at its `diff --git`
+lines, each must be the line git prints for the next changed path (C-quoted with `core.quotePath=true`, prefixes
+`a/` and `b/` forced), and a path's lines also take those of the paths below it, as its pathspec did (a directory that
+became a file). Where that patch could not be read before (a type change, a directory that became a file:
+`unexpected line inside a hunk`), the facts keep the error and `suppressions` raises it, as it did.
+Their files are written read-only (0444; the directories stay writable, so `rm -rf` still works) and are not signed; the trust boundary this sets on
+`--work` is in `docs/trust.md`, "Resolved approvals and git facts".
+`tests/test_gitfacts_canaries.py` builds every canary's repository and requires every one of these reads to equal the
+code before #358 (`tests/legacy_gitreads.py`); every approval test runs the old and the new verification side by side.
+
+Git processes of a grade, product side (before: one per changed path and per graded file, and each approval verified
+again by each reader): `clone`, `rev-parse` ×2, `merge-base`, `diff --raw`, `diff -U0`, `ls-tree`, `cat-file --batch`,
+`checkout`; with frozen interfaces also `ls-tree` and `cat-file --batch` of the merge base; two per valid approval
+(`cat-file -e`, `merge-base --is-ancestor`), once; then `assemble` (`ls-tree` and one `cat-file` per product file of
+each tree, #376).
+
 ## The grading tree
 `<work>/tree/` contains only:
 - `gate/`: the gate repository at the commit `rigor` itself runs from (sha in `assemble` metadata),
@@ -509,10 +548,11 @@ an internal error (exit 2), and in a FAIL it is just `null`.
 **Signers and order from the snapshot (T071).** `gate/allowed_signers` and `gate/order.txt` are copied to
 `<work>/inputs/allowed_signers` and `<work>/inputs/order.txt` with the other inputs, before any gate runs, and hashed
 from the copies (`allowed_signers_sha256`, `order_sha256`; the keys and their meaning are unchanged). `args.allowed_signers`
-and `args.order_file` point at the copies: every step that loads approvals (suppressions, tests, mutants, witness),
-the unused-approval report and the verdict's gate order read only those. A file that cannot be copied is an internal
+and `args.order_file` point at the copies: `clone` verifies the approvals with that copy, once (#358), every step that
+reads approvals (suppressions, tests, mutants, witness, baselines) and the unused-approval report read what it
+resolved, and the verdict's gate order is read from the copy. A file that cannot be copied is an internal
 error (exit 2) before `clone`. `verdict.metadata.order_file` is now the snapshot path. `gate/human_signers` (#270) is
-copied the same way to `<work>/inputs/human_signers` and every step that loads approvals reads only that copy; it has
+copied the same way to `<work>/inputs/human_signers` and `clone` verifies the approvals with only that copy; it has
 no verdict key of its own (`gate_sha` and `gate_clean` bind it). Standalone `rigor approvals`,
 `tests`, `mutants`, `suppressions` and `verify` still read `gate/allowed_signers` (or `--allowed-signers`) directly,
 and the gates among them `gate/human_signers` (or `--human-signers`).

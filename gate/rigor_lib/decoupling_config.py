@@ -20,6 +20,7 @@ of the product's `architecture.toml`, which stands for that layer's patterns. Th
 architecture are fakes too. A module in none of the lists (a library, a pure domain module) is not restricted.
 """
 
+import os
 import tomllib
 from dataclasses import dataclass
 
@@ -113,3 +114,13 @@ def load(path, arch=None):
         return parse(jsonio.read_bytes(path).decode("utf-8"), arch)
     except UnicodeDecodeError as exc:
         raise InternalError("%s: not UTF-8" % path) from exc
+
+
+def load_for_product(product_toml):
+    """The Config of the product whose `product.toml` is given, or None when no `decoupling.toml` is next to it."""
+    directory = os.path.dirname(product_toml)
+    path = os.path.join(directory, FILE_NAME)
+    if not os.path.isfile(path):
+        return None
+    arch_path = os.path.join(directory, layering.FILE_NAME)
+    return load(path, layering.load(arch_path) if os.path.isfile(arch_path) else None)

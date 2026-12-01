@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 from rigor_lib import grade_pipeline, grade_steps, stub_judge, verdict
 from rigor_lib.errors import InternalError
+from tests import legacy_gitreads
 from tests.helpers import GATE_DIR, TempDirTestCase
 
 
@@ -31,7 +32,8 @@ class Setup(TempDirTestCase):
         task.write_text(text, encoding="utf-8")
         args = SimpleNamespace(task=str(task), product=str(product / "product.toml"), approvals=None, allowed_signers="signers")
         dirs = {mode: str(self.sub("results-" + mode)) for mode in stub_judge.MODES} if built else {}
-        return SimpleNamespace(args=args, built=dirs, src="", head="h")
+        return SimpleNamespace(args=args, built=dirs, src="", head="h",
+                               approvals_resolved=legacy_gitreads.resolved_file(self.tmp))
 
     def results(self, g, mode, lines):
         total = len(lines)

@@ -490,10 +490,8 @@ def judge(g, run, modules, built, approval_kind=approvals.KIND_EQUIVALENT_MUTANT
         handle.write(policy_text([modules[i] for i in built]).encode("utf-8"))
     perf_dir = os.path.join(os.path.dirname(run.mutants_reports), PERF_DIR)
     result = rigor_mutants.run(Namespace(
-        results=run.mutants_reports, policy=policy, perf_results=perf_dir, approvals=g.args.approvals,
-        repo=g.src, head=g.head, allowed_signers=g.args.allowed_signers,
-        human_signers=getattr(g.args, "human_signers", None), product_cell=grade_context.tree_cell(run.tree)),
-        approval_kind,
+        results=run.mutants_reports, policy=policy, perf_results=perf_dir,
+        resolved_approvals=g.approvals_resolved, product_cell=grade_context.tree_cell(run.tree)), approval_kind,
         {target_label(modules[i]): kinds for i in built for kinds in [(extra_kinds or {}).get(modules[i].label)] if kinds})
     if used_by_kind is not None:
         used_by_kind.update(result.metadata["approvals_used_by_kind"])
