@@ -3,14 +3,18 @@ a cached Buck2 action, in one `buck2 build`.
 
 For each `graph_plan.Judging` the generated package `gate-judges` gets one `rigor_judge` target (rules/grade_graph.bzl).
 Every role's file is copied into the package as `in/<sha256>` (so no file of a role is ever named `BUCK` there, and a file
-two roles share is one input) and laid out in the action's input directory at `<role>/<its name>`; a directory role keeps
-its tree under `<role>/`, its empty directories included. The judge reads the manifest the rule writes, whose paths are
-those, relative to the input directory: the action key holds the judge's closure, the bytes and names of the files and
-nothing of the grading's own paths, so the same judgement of the same evidence is the same action in every grade. The
-third-party lists are the closure's own resources (`third_party`), never a copy of the grader's checkout. A role's path
-that does not exist is named all the same and laid out as nothing, as the in-process judge would find nothing there.
-A file a loader reads next to a role's file (`SIBLINGS`: `facts_policy.load_policy` reads the `ram-budget.toml` next to
-the policy) is laid out next to it, so it is an input of the action like the role's file.
+two roles share is one input). Where each one goes in the action's input directory is the judge's layout document
+(`judge_io.layout_bytes`, itself an `in/<sha256>`): `<role>/<its name>` for a file role, the tree under `<role>/` for a
+directory role, its empty directories included; the action makes the directory from it (`judge_io.lay_out`) and judges
+a manifest relative to it. So the action key holds the judge's closure, the names and bytes of the files and nothing of
+the grading's own paths, and the same judgement of the same evidence is the same action in every grade. The names of
+the product's files are only in the document: the BUCK file holds digests and the gate's own names (`_text` writes
+Starlark strings), and Buck2 never handles a path made of them (a name Starlark or Buck2 cannot hold, an emoji or a
+backslash, is judged as in process: canary `odd-file-names`). The third-party lists are the closure's own resources
+(`third_party`), never a copy of the grader's checkout. A role's path that does not exist is named all the same and
+laid out as nothing, as the in-process judge would find nothing there. A file a loader reads next to a role's file
+(`SIBLINGS`: `facts_policy.load_policy` reads the `ram-budget.toml` next to the policy) is laid out next to it, so it is
+an input of the action like the role's file.
 
 `<work>/judges/<gate>.json` still records, with the grading's paths, the manifest the in-process engine would judge.
 """
@@ -68,10 +72,12 @@ class Package:
         self.calls = []
 
     def _source(self, path):
-        data = jsonio.read_bytes(path)
+        return self._stored(jsonio.read_bytes(path))
+
+    def _stored(self, data):
         digest = hashlib.sha256(data).hexdigest()
         self.blobs[digest] = data
-        return "%s/%s" % (INPUTS, digest)
+        return digest
 
     def _siblings(self, gate, role, value):
         """{laid-out path: source} of the `SIBLINGS` next to the file of `role`."""
@@ -112,28 +118,33 @@ class Package:
         closure = CLOSURES.get(judging.module.__name__.rpartition(".")[2])
         if closure is None:
             raise InternalError("no judge closure for %s" % judging.module.__name__)
-        self.calls.append("rigor_judge(\n    name = %s,\n    gate = %s,\n    closure = %s,\n    roles = %s,\n"
-                          "    files = %s,\n    empty_dirs = %s,\n    third_party = %s,\n    outputs = %s,\n)\n" % (
+        layout = self._stored(judge_io.layout_bytes(judging.gate, roles, files, empty, third_party))
+        self.calls.append("rigor_judge(\n    name = %s,\n    gate = %s,\n    closure = %s,\n    layout = %s,\n"
+                          "    blobs = %s,\n    third_party = %s,\n    outputs = %s,\n)\n" % (
                               _text(target_name(judging.gate)), _text(judging.gate), _text(_CLOSURE + closure),
-                              _text(roles), _text(files), _text(sorted(empty)), _text(third_party),
-                              _text(list(judging.outputs))))
+                              _text(_path(layout)), _text(sorted({_path(d) for d in files.values()})),
+                              "True" if third_party else "False", _text(list(judging.outputs))))
         return roles
 
     def files(self):
         """[(path in the package, bytes)], the BUCK file first."""
         return [(grade_packages.BUILD_FILE, (LOAD_LINE + "\n" + "\n".join(self.calls)).encode("utf-8"))] + [
-            ("%s/%s" % (INPUTS, digest), data) for digest, data in sorted(self.blobs.items())]
+            (_path(digest), data) for digest, data in sorted(self.blobs.items())]
+
+
+def _path(digest):
+    return "%s/%s" % (INPUTS, digest)
 
 
 def _text(value):
-    """`value` as Starlark: JSON's spelling of strings, lists and dicts is Starlark's; null is None."""
+    """`value` as Starlark: lists and dicts of strings (`grade_packages.starlark_string`); null is None."""
     if value is None:
         return "None"
     if isinstance(value, dict):
         return "{%s}" % ", ".join("%s: %s" % (_text(k), _text(v)) for k, v in sorted(value.items()))
     if isinstance(value, list):
         return "[%s]" % ", ".join(_text(v) for v in value)
-    return jsonio.canonical_dumps(value).decode("utf-8").strip()
+    return grade_packages.starlark_string(value)
 
 
 def run(g, judgings, uncached):

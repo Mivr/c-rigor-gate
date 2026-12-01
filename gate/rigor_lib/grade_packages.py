@@ -34,6 +34,28 @@ BUILD_FILE = "BUCK"
 _WRITTEN = re.compile(r"//(%s)(?=[:/]|$)" % "|".join(re.escape(name) for name in PACKAGES))
 
 
+def starlark_string(text):
+    """`text` as a Starlark string literal that Buck2 reads back as `text`: printable ASCII as is (`"` and `\\`
+    escaped), any other character as `\\uXXXX` or `\\UXXXXXXXX`. A lone surrogate (a name that is not UTF-8) has no
+    Starlark spelling: an internal error."""
+    if not isinstance(text, str):
+        raise InternalError("not a string: %r" % (text,))
+    spelled = []
+    for char in text:
+        code = ord(char)
+        if char in "\"\\":
+            spelled.append("\\" + char)
+        elif 0x20 <= code < 0x7f:
+            spelled.append(char)
+        elif 0xd800 <= code < 0xe000:
+            raise InternalError("no Starlark string holds %r" % (text,))
+        elif code < 0x10000:
+            spelled.append("\\u%04x" % code)
+        else:
+            spelled.append("\\U%08x" % code)
+    return '"%s"' % "".join(spelled)
+
+
 def directory(tree):
     """`<tree>/grade/<cell>`: the generated packages of the product cell of `tree`."""
     return os.path.join(tree, cells.GRADE, grade_context.tree_cell(tree))

@@ -21,7 +21,8 @@ from types import SimpleNamespace
 from unittest import mock
 
 from rigor_lib import facts_third_party, grade_build, grade_packages, graph_evidence, graph_judges, graph_layout
-from rigor_lib import grade_structure, graph_engine, graph_plan, jsonio, judge_cmd, judge_io
+from rigor_lib import baselines, grade, grade_pipeline, grade_steps, grade_structure, graph_engine, graph_plan
+from rigor_lib import jsonio, judge_cmd, judge_io
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
 from tests.helpers import GATE_DIR, TempDirTestCase
@@ -35,6 +36,12 @@ def rule_entry():
     """The program `rigor_judge` runs (`_ENTRY` of rules/grade_graph.bzl), as Python text."""
     block = RULE.split("_ENTRY = \"\\n\".join([", 1)[1].split("\n])", 1)[0]
     return "\n".join(json.loads(line.strip().rstrip(",")) for line in block.strip().splitlines())
+
+
+def rule_interpreter():
+    """The interpreter and its flags in the command of `rigor_judge` (rules/grade_graph.bzl), up to `_ENTRY`."""
+    block = RULE.split("ctx.actions.run(\n        cmd_args(\n", 1)[1].split("            _ENTRY,", 1)[0]
+    return [json.loads(line.strip().rstrip(",")) for line in block.strip().splitlines()]
 
 
 def layout_of(targets):
@@ -245,33 +252,96 @@ class Phases(TempDirTestCase):
         self.assertEqual(plan.phases(), ([], []))
 
 
-class Judgement(TempDirTestCase):
-    def args(self, inputs, out, outputs=()):
-        return (["--inputs", inputs, "--root", str(self.tmp), "--out", out]
-                + [item for name, path in outputs for item in ("--output", "%s=%s" % (name, path))])
+class Driver(TempDirTestCase):
+    def test_the_driver_s_results_are_baselined_once_by_the_pipeline(self):
+        applied = []
+        made = {gate: GateResult(gate, [], {}) for gate in ("clone", "contract", "assemble")}
 
-    def manifest(self, gate, roles):
-        path = str(self.tmp / ("%s.manifest.json" % gate))
-        Path(path).write_bytes(judge_io.manifest_bytes(gate, roles))
-        return path
+        def step(gate):
+            def run(g):
+                if gate == "toolchain":
+                    raise InternalError("no toolchain")
+                return made[gate]
+            return run
+        gates = [(gate, step(gate)) for gate, _ in grade_pipeline.GATES]
+        g = SimpleNamespace(status={}, results=str(self.tmp), selected={"clone", "contract", "assemble", "toolchain"})
+        with mock.patch.object(grade_pipeline, "GATES", gates), mock.patch.object(grade, "grade_pipeline") as pipeline, \
+                mock.patch.object(grade_steps, "check_witness_inputs"), \
+                mock.patch.object(baselines, "apply", lambda g, result: applied.append(result) or result):
+            pipeline.GATES = gates
+            replayed = graph_engine.steps(g)
+            self.assertEqual(applied, [])
+            self.assertEqual(g.status, {"clone": "PASS", "assemble": "PASS"})
+            stopped = grade.run_gates(g, replayed)
+        self.assertEqual(str(stopped), "no toolchain")
+        self.assertEqual(applied, [made["clone"], made["contract"], made["assemble"]])
+        self.assertFalse(set(graph_engine.DRIVER) & set(baselines.CHECKS))
+
+
+class Judgement(TempDirTestCase):
+    def args(self, gate, files, roles, out, outputs=(), empty=()):
+        """The arguments `rigor_judge` gives `judge_io.action` over `files` ({path: bytes}) laid out for `roles`."""
+        blobs = self.tmp / "blobs"
+        blobs.mkdir(exist_ok=True)
+        digests = {}
+        for path, data in files.items():
+            digests[path] = jsonio.sha256_hex(data)
+            (blobs / digests[path]).write_bytes(data)
+        self.made = getattr(self, "made", 0) + 1
+        layout = self.tmp / ("layout-%d.json" % self.made)
+        layout.write_bytes(judge_io.layout_bytes(gate, roles, digests, empty, None))
+        return (["--layout", str(layout), "--blobs", str(blobs), "--root", str(self.tmp / ("in-%d" % self.made)),
+                 "--out", out] + [item for name, path in outputs for item in ("--output", "%s=%s" % (name, path))])
 
     def test_every_outcome_is_a_document_and_the_action_succeeds(self):
         build = judge_cmd.BY_GATE["build"]
-        (self.tmp / "status.json").write_bytes(jsonio.canonical_dumps({"query": "failed", "targets": [], "modes": {}}))
+        status = jsonio.canonical_dumps({"query": "failed", "targets": [], "modes": {}})
+        roles = {"status": "status/status.json"}
         out = str(self.tmp / "j.json")
-        self.assertEqual(judge_io.action(build, self.args(self.manifest("build", {"status": "status.json"}), out)), 0)
+        self.assertEqual(judge_io.action(build, self.args("build", {"status/status.json": status}, roles, out)), 0)
         result, error = judge_io.read_judgement(Path(out).read_bytes(), "build")
         self.assertEqual((result.status, error), ("FAIL", None))
-        self.assertEqual(result.to_json_bytes(), build.judge_status(json.loads((self.tmp / "status.json").read_text()))
-                         .to_json_bytes())
-        (self.tmp / "status.json").write_bytes(b"{")
-        path = self.manifest("build", {"status": "status.json"})
-        judge_io.action(build, self.args(path, out))
+        self.assertEqual(result.to_json_bytes(), build.judge_status(json.loads(status)).to_json_bytes())
+        judge_io.action(build, self.args("build", {"status/status.json": b"{"}, roles, out))
         result, error = judge_io.read_judgement(Path(out).read_bytes(), "build")
         self.assertIsNone(result)
+        (self.tmp / "status.json").write_bytes(b"{")
         with self.assertRaises(Exception) as raised:   # what the in-process grade records for the same input
-            judge_io.judge(build, judge_io.parse_manifest(Path(path).read_bytes(), str(self.tmp)))
+            judge_io.judge(build, judge_io.parse_manifest(judge_io.manifest_bytes(
+                "build", {"status": str(self.tmp / "status.json")})))
         self.assertEqual(error, judge_io.error_text(raised.exception))
+
+    def test_the_action_makes_its_input_directory_from_the_layout_alone(self):
+        names = {"tree/core/notes-\u00fc-\U0001f600.txt": b"a", "tree/core/back\\slash.txt": b"b",
+                 "tree/core/x.c": b"a"}
+        seen = {}
+
+        def judge(manifest):
+            root = manifest.path("tree")
+            seen.update({os.path.relpath(os.path.join(d, f), root): Path(d, f).read_bytes()
+                         for d, _, fs in os.walk(root) for f in fs})
+            seen["empty"] = sorted(os.listdir(os.path.join(root, "e")))
+            return GateResult("fake", [], {})
+        module = SimpleNamespace(__name__="rigor_lib.fake", GATES=("fake",), ROLES={"tree": judge_io.REQUIRED},
+                                 judge=judge)
+        out = str(self.tmp / "j.json")
+        judge_io.action(module, self.args("fake", names, {"tree": "tree"}, out, empty=["tree/e"]))
+        self.assertEqual(judge_io.read_judgement(Path(out).read_bytes(), "fake")[0].status, "PASS")
+        self.assertEqual(seen, {**{k[len("tree/"):]: v for k, v in names.items()}, "empty": []})
+
+    def test_a_layout_that_cannot_be_made_fails_the_action(self):
+        module = SimpleNamespace(__name__="rigor_lib.fake", GATES=("fake",), ROLES={}, judge=lambda m: None)
+        args = self.args("fake", {"a/x": b"x"}, {}, str(self.tmp / "j.json"))
+        (self.tmp / "blobs" / jsonio.sha256_hex(b"x")).write_bytes(b"y")
+        with self.assertRaises(InternalError):
+            judge_io.action(module, args)
+        for path in ("../x", "/x", "a//x", "a/./x", ""):
+            layout = judge_io.layout_bytes("fake", {}, {path: jsonio.sha256_hex(b"x")}, [], None)
+            with self.subTest(path=path), self.assertRaises(InternalError):
+                judge_io.lay_out(layout, str(self.tmp / "blobs"), None, str(self.tmp / "r"))
+        with self.assertRaises(InternalError):
+            judge_io.lay_out(judge_io.layout_bytes("fake", {}, {"a": "../../etc/passwd"}, [], None), "/", None,
+                             str(self.tmp / "r"))
 
     def test_an_error_reads_as_the_in_process_grade_writes_it(self):
         exc = InternalError("x: y")
@@ -282,11 +352,11 @@ class Judgement(TempDirTestCase):
         module = SimpleNamespace(__name__="rigor_lib.fake", GATES=("fake",), ROLES={}, OUTPUTS=("table",),
                                  judge=lambda manifest: None)
         out, table = str(self.tmp / "j.json"), str(self.tmp / "t")
-        judge_io.action(module, self.args(self.manifest("fake", {}), out, [("table", table)]))
+        judge_io.action(module, self.args("fake", {}, {}, out, [("table", table)]))
         self.assertEqual(judge_io.read_judgement(Path(out).read_bytes(), "fake"), (None, None))
         self.assertEqual(Path(table).read_bytes(), b"")
         module.judge = lambda manifest: (GateResult("fake", [], {}), {"table": b"rows"})
-        judge_io.action(module, self.args(self.manifest("fake", {}), out, [("table", table)]))
+        judge_io.action(module, self.args("fake", {}, {}, out, [("table", table)]))
         self.assertEqual(Path(table).read_bytes(), b"rows")
         self.assertEqual(judge_io.read_judgement(Path(out).read_bytes(), "fake")[0].status, "PASS")
 
@@ -295,7 +365,7 @@ class Judgement(TempDirTestCase):
             raise MemoryError()
         module = SimpleNamespace(__name__="rigor_lib.fake", GATES=("fake",), ROLES={}, judge=exhausted)
         with self.assertRaises(MemoryError):
-            judge_io.action(module, self.args(self.manifest("fake", {}), str(self.tmp / "j.json")))
+            judge_io.action(module, self.args("fake", {}, {}, str(self.tmp / "j.json")))
 
     def test_a_malformed_judgement_is_refused(self):
         good = GateResult("build", [finding("build-failed", mode="san", target="*")], {"targets": []})
@@ -326,43 +396,52 @@ class StageJ1(TempDirTestCase):
             self.closures[module] = root
         return self.closures[module]
 
-    def lay_out(self, package, call_roles, judging, inputs):
-        """The input directory `rigor_judge` makes of the package's call (files, empty directories, third_party)."""
+    def call_of(self, package):
+        """The arguments of the package's last `rigor_judge` call, as Python values."""
         call = package.calls[-1]
-        files = eval(call.split("files = ", 1)[1].split(",\n    empty_dirs", 1)[0])   # Starlark dict = Python dict
-        empty = eval(call.split("empty_dirs = ", 1)[1].split(",\n    third_party", 1)[0])
-        for path, source in files.items():
-            target = inputs / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(package.blobs[source[len(graph_judges.INPUTS) + 1:]])
-        for path in empty:
-            (inputs / path).mkdir(parents=True, exist_ok=True)
-        if call_roles.get(graph_judges.THIRD_PARTY):
-            shutil.copytree(judging.roles[graph_judges.THIRD_PARTY], inputs / graph_judges.THIRD_PARTY)
+        values = dict(re.findall(r"^    (\w+) = (.*),$", call, re.M))
+        return {key: eval(value, {"True": True, "False": False, "None": None}) for key, value in values.items()}
 
-    def judged(self, manifest, module, label):
-        """The action's (GateResult, error, work dir) for the recorded `manifest`, laid out and judged as J1 does."""
-        name = module.__name__.rpartition(".")[2]
-        judging = graph_plan.Judging(manifest.gate, module, manifest.inputs, outputs=tuple(getattr(module, "OUTPUTS", ())))
-        package = graph_judges.Package()
-        third_party = manifest.inputs.get(graph_judges.THIRD_PARTY)
-        with mock.patch.object(facts_third_party, "DEFAULT_DIR", third_party or "/nowhere"):
-            roles = package.add(judging)
-        work = self.sub("case-" + label)
-        inputs = work / "inputs"
-        inputs.mkdir()
-        self.lay_out(package, roles, judging, inputs)
-        (work / "manifest.json").write_bytes(json.dumps({"gate": manifest.gate, "inputs": roles, "schema": 1}).encode())
+    def run_rule(self, package, judging, work):
+        """`rigor_judge`'s action over the package's last call, as the rule runs it: its blobs by digest, its layout,
+        the closure's third-party lists, the interpreter and flags of the rule, its `_ENTRY`."""
+        call = self.call_of(package)
+        name = judging.module.__name__.rpartition(".")[2]
+        blobs = work / "blobs"
+        blobs.mkdir()
+        for source in call["blobs"]:
+            digest = source[len(graph_judges.INPUTS) + 1:]
+            (blobs / digest).write_bytes(package.blobs[digest])
+        layout = work / "layout.json"
+        layout.write_bytes(package.blobs[call["layout"][len(graph_judges.INPUTS) + 1:]])
         out = work / "judgement.json"
-        command = [sys.executable, "-I", "-S", "-B", "-c", rule_entry(), str(self.closure(name) / "gate"),
-                   "rigor_lib." + name, "--inputs", str(work / "manifest.json"), "--root", str(inputs), "--out", str(out)]
+        interpreter = rule_interpreter()
+        self.assertEqual(interpreter[:2], ["/usr/bin/env", "python3"])
+        command = [sys.executable] + interpreter[2:] + [rule_entry(), str(self.closure(name) / "gate"),
+                                                        "rigor_lib." + name, "--layout", str(layout), "--blobs", str(blobs)]
+        if call["third_party"]:
+            command += ["--third-party", judging.roles[graph_judges.THIRD_PARTY]]
+        command += ["--root", str(work / "inputs"), "--out", str(out)]
         for output in judging.outputs:
             command += ["--output", "%s=%s" % (output, work / output)]
         done = subprocess.run(command, cwd=str(work), capture_output=True, text=True, timeout=300,
                               env={"PATH": "/usr/bin:/bin"})
         self.assertEqual(done.returncode, 0, done.stderr)
-        result, error = judge_io.read_judgement(out.read_bytes(), manifest.gate)
+        return judge_io.read_judgement(out.read_bytes(), judging.gate)
+
+    def judged(self, manifest, module, label):
+        """The action's (GateResult, error, work dir) for the recorded `manifest`, laid out and judged as J1 does."""
+        judging = graph_plan.Judging(manifest.gate, module, manifest.inputs, outputs=tuple(getattr(module, "OUTPUTS", ())))
+        package = graph_judges.Package()
+        third_party = manifest.inputs.get(graph_judges.THIRD_PARTY)
+        with mock.patch.object(facts_third_party, "DEFAULT_DIR", third_party or "/nowhere"):
+            package.add(judging)
+        work = self.sub("case-" + label)
+        result, error = self.run_rule(package, judging, work)
         return result, error, work
+
+    def test_the_action_runs_python_isolated_without_site_or_bytecode(self):
+        self.assertEqual(rule_interpreter(), ["/usr/bin/env", "python3", "-I", "-S", "-B", "-c"])
 
     def test_every_recorded_judgement_is_judged_alike_by_the_action(self):
         judged = set()
@@ -417,6 +496,9 @@ class StageJ1(TempDirTestCase):
             graph_evidence.Stage("/tree", str(self.tmp), True).build([graph_evidence.Request("linux_release", ("root//a:b",))])
             self.assertEqual(primed, ["/tree"])
 
+    def layout(self, package):
+        return json.loads(package.blobs[self.call_of(package)["layout"][len(graph_judges.INPUTS) + 1:]])
+
     def test_a_judgement_names_no_path_of_the_grading(self):
         (self.tmp / "facts").mkdir()
         (self.tmp / "facts" / "000.json").write_bytes(b"{}")
@@ -429,13 +511,59 @@ class StageJ1(TempDirTestCase):
         self.assertEqual(roles, {"facts": "facts", "policy": "policy/policy.toml", "third_party": "third_party"})
         call = package.calls[0]
         self.assertNotIn(str(self.tmp), call)
-        self.assertIn('"facts/000.json": "in/%s"' % jsonio.sha256_hex(b"{}"), call)
-        self.assertIn('empty_dirs = ["facts/empty"]', call)
-        self.assertIn('third_party = "third_party"', call)
+        layout = self.layout(package)
+        self.assertEqual(layout["files"], {"facts/000.json": jsonio.sha256_hex(b"{}"),
+                                           "policy/policy.toml": jsonio.sha256_hex(b"x = 1\n")})
+        self.assertEqual((layout["empty"], layout["third_party"], layout["roles"]), (["facts/empty"], "third_party", roles))
+        self.assertNotIn(str(self.tmp), json.dumps(layout))
+        self.assertIn("third_party = True", call)
         self.assertIn('closure = "gate//gate/rigor_lib:judge_semantic_suppressions"', call)
         names = [path for path, _ in package.files()]
         self.assertEqual(names[0], "BUCK")
         self.assertTrue(all(re.fullmatch(r"in/[0-9a-f]{64}", name) for name in names[1:]), names)
+
+    def test_no_name_of_the_product_reaches_the_build_file(self):
+        tree = self.tmp / "tree" / "core"
+        tree.mkdir(parents=True)
+        odd = ["notes-\u00fc-\U0001f600.txt", "back\\slash \"quoted\".txt", "new\nline.txt"]
+        for name in odd:
+            (tree / name).write_bytes(name.encode("utf-8"))
+        package = graph_judges.Package()
+        package.add(graph_plan.Judging("structure", judge_cmd.BY_GATE["structure"], {
+            "policy": None, "plan": None, "tree": str(self.tmp / "tree"), "structure": None}))
+        build = package.files()[0][1]
+        self.assertTrue(build.isascii())
+        self.assertTrue(re.fullmatch(rb'[ -~\n]*', build))
+        for name in odd + ["notes", "slash", "line"]:
+            self.assertNotIn(name.encode("utf-8"), build)
+        self.assertEqual(sorted(self.layout(package)["files"]), sorted("tree/core/" + name for name in odd))
+        with self.subTest("the action lays them out"):
+            files = {}
+
+            def judge(manifest):
+                root = manifest.path("tree")
+                files.update({os.path.relpath(os.path.join(d, f), root): Path(d, f).read_bytes()
+                              for d, _, fs in os.walk(root) for f in fs})
+                return None
+            work = self.sub("odd")
+            blobs = work / "blobs"
+            blobs.mkdir()
+            for digest, data in package.blobs.items():
+                (blobs / digest).write_bytes(data)
+            roles = dict.fromkeys(judge_cmd.BY_GATE["structure"].ROLES, judge_io.OPTIONAL)
+            fake = SimpleNamespace(__name__="rigor_lib.fake", GATES=("structure",), ROLES=roles, judge=judge)
+            (work / "layout.json").write_bytes(package.blobs[self.call_of(package)["layout"][3:]])
+            judge_io.action(fake, ["--layout", str(work / "layout.json"), "--blobs", str(blobs), "--root",
+                                   str(work / "in"), "--out", str(work / "j.json")])
+            self.assertEqual(files, {"core/" + name: name.encode("utf-8") for name in odd})
+
+    def test_a_starlark_string_reads_back_as_written(self):
+        for text, spelled in (("a", '"a"'), ('q"b\\s', '"q\\"b\\\\s"'), ("\u00fc", '"\\u00fc"'),
+                              ("\U0001f600", '"\\U0001f600"'), ("\n", '"\\u000a"')):
+            with self.subTest(text=text):
+                self.assertEqual(grade_packages.starlark_string(text), spelled)
+        with self.assertRaises(InternalError):
+            grade_packages.starlark_string("x\udcff")
 
     def test_a_role_that_does_not_exist_is_named_and_laid_out_as_nothing(self):
         package = graph_judges.Package()
@@ -444,7 +572,8 @@ class StageJ1(TempDirTestCase):
             "previous": str(self.tmp / "p.json")}))
         self.assertEqual(roles["task"], "task/none.toml")
         self.assertIsNone(roles["release"])
-        self.assertIn("files = {}", package.calls[0])
+        self.assertEqual(self.layout(package)["files"], {})
+        self.assertIn("blobs = []", package.calls[0])
 
     def test_an_empty_directory_role_is_laid_out_empty(self):
         (self.tmp / "results").mkdir()
@@ -452,7 +581,7 @@ class StageJ1(TempDirTestCase):
         roles = package.add(graph_plan.Judging("tests-release", judge_cmd.BY_GATE["tests-release"], {
             "task": None, "results": str(self.tmp / "results"), "expected": None, "previous": None, "approvals": None}))
         self.assertEqual(roles["results"], "results")
-        self.assertIn('empty_dirs = ["results"]', package.calls[0])
+        self.assertEqual(self.layout(package)["empty"], ["results"])
 
     def test_refused_inputs(self):
         (self.tmp / "d").mkdir()

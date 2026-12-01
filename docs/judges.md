@@ -97,8 +97,9 @@ python3 -I -S -B -c "import sys; sys.path[:0] = [sys.argv[1]]; ..." <closure>/ga
 
 ## As an action (`--engine graph`, #364)
 Stage J1 of the graph engine (docs/grade.md "Engines") judges each gate up to `tests-stub` with the rule `rigor_judge`
-(rules/grade_graph.bzl) over the judge's `rigor_py_closure` and its manifest's files, laid out at `<role>/<name>` in the
-action's input directory (`graph_judges`; the closures are `graph_judges.CLOSURES`). The action runs the module with
+(rules/grade_graph.bzl) over the judge's `rigor_py_closure` and its manifest's files, which the action lays out at
+`<role>/<name>` in its input directory from a layout document (`judge_io.lay_out`; `graph_judges`; the closures are
+`graph_judges.CLOSURES`). The action runs the module with
 `judge_io.action` instead of `main`: every outcome is a document (`{"outcome": "result", "result": ...}`, `not-run`, or
 `error` with the text the in-process grade records, `judge_io.error_text`), the exit is 0, and every declared output is
 written (empty when the judge made none), so the action is cached whatever the judgement. `judge_io.read_judgement`

@@ -5,17 +5,19 @@ written by gate/rigor_lib/graph_*.py):
 
   * `rigor_evidence`: one target of the product in one mode, so that stage E1 builds the evidence of every mode in one
     `buck2 build`. The target is configured to the mode's platform by a transition, which gives it the configuration
-    `--target-platforms` would (the same configuration hash, so the same actions, keys and output paths), and its
+    `--target-platforms` would (the same configuration hash, so the same actions, keys and output paths; checked by
+    selftest/grade_engine.sh, where a graph grade after an in-process one executes no evidence action), and its
     `DefaultInfo` (sub-targets included, `[calls]`) is passed on unchanged. Release targets need none: E1 runs with
     `--target-platforms toolchains//:linux_release` and names them directly.
-  * `rigor_judge`: one gate's judge as an action (stage J1). Its inputs are the judge's `rigor_py_closure` and the
-    files of its manifest, every one a source file of the package (`files`: a path in the action's input directory to a
-    file the driver wrote, named by its sha256) or a directory of the closure (`third_party`, the lists the closure
-    declares as resources). The manifest names each role by that path, relative to the input directory, so the action
-    key holds exactly what the judge reads: its code, the bytes of every input file, the worker image (platform
-    property), and nothing of the grade's paths. The action always writes `judgement.json`:
-    `{"outcome": "result" | "not-run" | "error", ...}` (`judge_io.action`); only an import failure or a crash of the
-    interpreter fails it.
+  * `rigor_judge`: one gate's judge as an action (stage J1). Its inputs are the judge's `rigor_py_closure`, its layout
+    document (`layout`, judge_io.layout_bytes) and every file the document names (`blobs`, source files of the package
+    named by their sha256), plus, with `third_party`, the lists the closure declares as resources. The action makes its
+    input directory from the document (`judge_io.lay_out`: each file at its path, its digest checked; the empty
+    directories; the lists) and judges a manifest relative to it, so the key holds exactly what the judge reads: its
+    code, the names and bytes of its input files, the worker image (platform property), and nothing of the grade's
+    paths. No name of the product is in the BUCK file or in a path Buck2 handles. The action writes `judgement.json`:
+    `{"outcome": "result" | "not-run" | "error", ...}` (`judge_io.action`); only a layout that cannot be made, an
+    import failure or a crash of the interpreter fails it.
 """
 
 load("@gate//rules:rigor_py.bzl", "RigorPyClosureInfo")
@@ -66,15 +68,9 @@ def _rigor_judge_impl(ctx: AnalysisContext) -> list[Provider]:
     closure = ctx.attrs.closure[RigorPyClosureInfo]
     if len(closure.modules) != 1:
         fail("{}: a judge closure has one entry module, not {}".format(ctx.label, closure.modules))
-    layout = dict(ctx.attrs.files)
-    if ctx.attrs.empty_dirs:
-        empty = ctx.actions.copied_dir("empty", {})
-        for path in ctx.attrs.empty_dirs:
-            layout[path] = empty
-    if ctx.attrs.third_party:
-        layout[ctx.attrs.third_party] = closure.tree.project("third_party")
-    inputs = ctx.actions.copied_dir("inputs", layout)
-    manifest = ctx.actions.write_json("manifest.json", {"gate": ctx.attrs.gate, "inputs": ctx.attrs.roles, "schema": 1})
+    blobs = ctx.actions.copied_dir("blobs", {blob.basename: blob for blob in ctx.attrs.blobs})
+    third_party = cmd_args("--third-party", closure.tree.project("third_party")) if ctx.attrs.third_party else []
+    inputs = ctx.actions.declare_output("inputs", dir = True)
     judgement = ctx.actions.declare_output("judgement.json")
     outputs = {name: ctx.actions.declare_output("outputs/" + name) for name in ctx.attrs.outputs}
     ctx.actions.run(
@@ -88,10 +84,13 @@ def _rigor_judge_impl(ctx: AnalysisContext) -> list[Provider]:
             _ENTRY,
             _import_root(closure.tree, closure.root),
             closure.modules[0],
-            "--inputs",
-            manifest,
+            "--layout",
+            ctx.attrs.layout,
+            "--blobs",
+            blobs,
+            third_party,
             "--root",
-            inputs,
+            inputs.as_output(),
             "--out",
             judgement.as_output(),
             [cmd_args("--output", cmd_args(outputs[name].as_output(), format = name + "={}")) for name in sorted(outputs)],
@@ -107,12 +106,11 @@ def _rigor_judge_impl(ctx: AnalysisContext) -> list[Provider]:
 rigor_judge = rule(
     impl = _rigor_judge_impl,
     attrs = {
+        "blobs": attrs.list(attrs.source(), default = []),
         "closure": attrs.dep(providers = [RigorPyClosureInfo]),
-        "empty_dirs": attrs.list(attrs.string(), default = []),
-        "files": attrs.dict(attrs.string(), attrs.source(), default = {}),
         "gate": attrs.string(),
+        "layout": attrs.source(),
         "outputs": attrs.list(attrs.string(), default = []),
-        "roles": attrs.dict(attrs.string(), attrs.option(attrs.string())),
-        "third_party": attrs.option(attrs.string(), default = None),
+        "third_party": attrs.bool(default = False),
     },
 )

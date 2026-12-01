@@ -3,8 +3,8 @@
 `rigor grade --engine graph` grades the gates up to `tests-stub` in stages over the head tree's one daemon:
 
   1. the driver's steps, in pipeline order: `clone`, the witness checks of `contract` (`check_witness_inputs`),
-     `assemble` and `toolchain` (grade_steps, grade_toolchain), each through the baseline step as `grade.run_gates`
-     does; an exception stops here as it stops the in-process pipeline;
+     `assemble` and `toolchain` (grade_steps, grade_toolchain), their results kept for `grade.run_gates`, which
+     baselines them as it baselines every result; an exception stops here as it stops the in-process pipeline;
   2. Q: one `buck2 uquery` (graph_layout), when `assemble` and `toolchain` passed (otherwise no gate that builds runs);
   3. E1: the evidence of every gate in two `buck2 build`s, `facts` and `build` before `gate-structure` is written and
      the rest after (graph_plan, graph_evidence), copied where the in-process planners copy it;
@@ -21,7 +21,7 @@ one; the pipeline then stops at the same gate.
 
 import os
 
-from rigor_lib import baselines, grade_checks, grade_pipeline, grade_steps, grade_structure, grade_toolchain
+from rigor_lib import grade_checks, grade_pipeline, grade_steps, grade_structure, grade_toolchain
 from rigor_lib import graph_evidence, graph_judges, graph_layout, graph_plan, jsonio, judge_io
 from rigor_lib.errors import InternalError
 
@@ -47,7 +47,9 @@ def _selected(g, gate):
 
 
 def _prepare(g):
-    """Step 1: {gate: GateResult, None or the exception} of the driver's steps, and whether every one finished."""
+    """Step 1: {gate: GateResult, None or the exception} of the driver's steps, and whether every one finished. The
+    results are the steps' own: `grade.run_gates` baselines them when it replays them, once, as it does every result.
+    The status the stages read is the step's (no driver gate is in `baselines.CHECKS`, so a baseline cannot change it)."""
     steps = dict(grade_pipeline.GATES)
     done = {}
     for gate in STAGED:
@@ -57,7 +59,7 @@ def _prepare(g):
             if gate == "contract":
                 grade_steps.check_witness_inputs(g)
                 continue
-            result = baselines.apply(g, steps[gate](g))
+            result = steps[gate](g)
         except Exception as exc:  # the in-process pipeline stops at this gate
             if gate != "contract":
                 done[gate] = exc

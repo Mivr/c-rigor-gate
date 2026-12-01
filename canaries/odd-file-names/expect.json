@@ -1,0 +1,1 @@
+{"control": true, "description": "the base product with two added files under core/ named with a character outside the BMP (an emoji) and with a backslash: legal repository paths, so the grade must PASS under both engines; the graph engine lays judge inputs out from a document, so no product name reaches gate-judges/BUCK or a Buck2 path (#419)"}
