@@ -5,8 +5,8 @@ judge the modules W (`witness_scope.scope`, from the head's layout and the paths
 
 * `witness-tests` assembles the witness tree (`<work>/tree-witness`: the head with the witness bundle's
   files in place of the impl paths of W), builds it in both modes and requires every expected test to pass
-  there. Its own Buck2 daemon is shared with the next gate and killed at the end of `mutants-witness`
-  (and again by `rigor grade`'s `finally`).
+  there. Its own Buck2 daemon is shared with the next gate and stopped by `rigor grade`'s `finally` (#357).
+  The head tree's daemon is stopped before (`_head_layout`), so the two never run at once.
 * `mutants-witness` mutates the witness of the modules in W (the same generator, tests and rules as the
   head's `mutants`) and requires zero survivors. Approvals use their own kind.
 
@@ -64,11 +64,14 @@ def _changed_paths(g):
 
 
 def _head_layout(g):
-    """The layout of the head tree. The head's daemon is stopped again: `witness-tests` has its own tree."""
+    """The layout of the head tree, its last `buck2` command: the head's daemon is stopped here, so a grade never
+    holds two daemons at once (#357); `witness-tests` and `mutants-witness` build in the witness tree."""
     try:
-        return grade_mutants.read_graded_layout(g, grade_build.TreeRun(g.tree, g.work))
+        layout = grade_mutants.read_graded_layout(g, grade_build.TreeRun(g.tree, g.work))
     finally:
-        grade_context.kill_daemon(g.tree)
+        left = grade_context.kill_daemon(g.tree)
+    grade_context.require_stopped(g.tree, left)   # never a head daemon beside the witness tree's
+    return layout
 
 
 def _head_manifest_sha(g):
@@ -137,13 +140,6 @@ def _without_compiler_output(metadata):
     return clean
 
 
-def _stop(g, state_run, result):
-    """Stop the witness tree's daemon when nothing more will run on it."""
-    if state_run is not None and result.status != "PASS":
-        grade_context.kill_daemon(state_run.tree)
-    return result
-
-
 def witness_tests_gate(g):
     if g.status.get("assemble") != "PASS" or g.status.get("buckfiles") != "PASS":
         return None  # no trustworthy layout
@@ -189,7 +185,7 @@ def _build_and_judge(g, mapping, judged, found, metadata):
         found.append(finding("witness-equals-head", severity=SEVERITY_INFO))
         found.extend(_judge_tests(g, g.built))
         metadata.update(executed_actions=0, cached_actions=0, equals_head=True)
-        return _stop(g, run, GateResult(TESTS_ID, found, metadata))
+        return GateResult(TESTS_ID, found, metadata)
     built = grade_build.build_tree(run, g.args.uncached)
     metadata["build"] = _without_compiler_output(built.metadata)
     metadata["equals_head"] = False
@@ -198,7 +194,7 @@ def _build_and_judge(g, mapping, judged, found, metadata):
     found.extend(_build_findings(built))
     if not built.findings:
         found.extend(_judge_tests(g, run.built))
-    return _stop(g, run, GateResult(TESTS_ID, found, metadata))
+    return GateResult(TESTS_ID, found, metadata)
 
 
 def redact_finding(item):
@@ -250,11 +246,7 @@ def mutants_witness_gate(g):
     state = getattr(g, STATE_ATTR, None)
     if g.status.get(TESTS_ID) != "PASS" or state is None:
         return None
-    try:
-        return _mutants(g, state)
-    finally:
-        if state.run is not None:
-            grade_context.kill_daemon(state.run.tree)
+    return _mutants(g, state)
 
 
 def _mutants(g, state):

@@ -109,7 +109,7 @@ class Setup(TempDirTestCase):
     def patches(self, changed=("core/core_test.c",)):
         return (mock.patch.object(grade_witness, "_head_layout", return_value=layout()),
                 mock.patch.object(grade_witness, "_changed_paths", return_value=list(changed)),
-                mock.patch("rigor_lib.grade_context.kill_daemon"))
+                mock.patch("rigor_lib.grade_context.kill_daemon", return_value=0))
 
 
 class WitnessTests(Setup):
@@ -245,7 +245,7 @@ class WitnessTests(Setup):
         self.assertEqual(result.status, "PASS")
         self.assertEqual((result.metadata["executed_actions"], result.metadata["cached_actions"]), (5, 7))
         self.assertFalse(g.witness_state.equals_head)
-        killed.assert_not_called()   # the witness's daemon lives on for mutants-witness
+        killed.assert_not_called()   # #357: the witness tree keeps its daemon until `grade.run` stops it
 
     def test_the_modules_whose_witness_is_the_head_s_code_are_noted_for_mutants_witness(self):
         """A bundle with a rewritten core and a copy of the head's util: only util is "equal to the head"."""
@@ -280,7 +280,7 @@ class WitnessTests(Setup):
         failed = [f for f in result.findings if f["rule"] == "witness-build-failed"]
         self.assertEqual([(f["mode"], f["kind"]) for f in failed], [("release", "build-failed")])
         self.assertNotIn("SECRET", json.dumps(result.metadata))
-        self.assertIn(mock.call(os.path.join(g.work, grade_context.WITNESS_TREE)), killed.call_args_list)
+        killed.assert_not_called()   # #357: a red witness build no longer stops its daemon; `grade.run` does
 
 
 class EqualToHead(unittest.TestCase):
@@ -330,7 +330,7 @@ class MutantsWitness(Setup):
                                               run, equals_head, tuple(same))
 
     def gate(self, g):
-        with mock.patch("rigor_lib.grade_context.kill_daemon") as killed:
+        with mock.patch("rigor_lib.grade_context.kill_daemon", return_value=0) as killed:
             result = grade_witness.mutants_witness_gate(g)
         return result, killed
 
@@ -374,7 +374,7 @@ class MutantsWitness(Setup):
         self.assertNotIn("a >= 0", json.dumps([result.findings, result.metadata]))
         self.assertEqual(list(result.metadata["modules"]), ["//core:core"])
         self.assertEqual((result.metadata["executed_actions"], result.metadata["cached_actions"]), (0, 0))
-        killed.assert_called_once_with(g.witness_state.run.tree)
+        killed.assert_not_called()   # #357: the last gate leaves the daemon to `grade.run`
 
     def test_a_head_result_that_used_an_approval_is_not_reused(self):
         g = self.grading(status={"witness-tests": "PASS"})
@@ -511,7 +511,7 @@ class MutantsWitness(Setup):
         self.assertEqual(result.status, "PASS")
         self.assertEqual([m for m, _, _ in self.skipped(result)], list(self.BOTH))
         self.assertEqual((result.metadata["modules"], result.metadata["equal_to_head"]), ({}, list(self.BOTH)))
-        killed.assert_called_once_with(g.witness_state.run.tree)
+        killed.assert_not_called()   # #357: the last gate leaves the daemon to `grade.run`
 
     def test_the_whole_tree_reuse_still_comes_first(self):
         g = self.grading(status={"witness-tests": "PASS"})

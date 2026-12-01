@@ -88,7 +88,7 @@ class GradeVerdict(TempDirTestCase):
         g.args.sign_key = "key"
         with mock.patch.object(grade, "start_grading", return_value=g), \
                 mock.patch.object(grade, "run_gates", return_value=None), \
-                mock.patch.object(grade.grade_context, "kill_daemon"), \
+                mock.patch.object(grade.grade_context, "kill_daemon", return_value=0), \
                 mock.patch.object(grade, "sign_verdict") as sign:
             code = grade.run(g.args)
         return code, sign
@@ -105,10 +105,26 @@ class GradeVerdict(TempDirTestCase):
         g.gate_clean = True
         with mock.patch.object(grade, "start_grading", return_value=g), \
                 mock.patch.object(grade, "run_gates", return_value=None), \
-                mock.patch.object(grade.grade_context, "kill_daemon") as kill:
+                mock.patch.object(grade.grade_context, "kill_daemon", return_value=0) as kill:
             grade.run(g.args)
         self.assertEqual([c.args for c in kill.call_args_list],
                          [(g.tree,), (os.path.join(g.work, "tree-witness"),)])
+
+    def test_a_process_left_in_a_tree_is_an_internal_error_and_nothing_is_signed(self):
+        # #357 review: a daemon that outlives the stop fails closed (exit 2), whichever tree it is in.
+        for left in ((1, 0), (0, 2)):
+            g = self.grading()
+            g.gate_clean = True
+            g.args.sign_key = "key"
+            with mock.patch.object(grade, "start_grading", return_value=g), \
+                    mock.patch.object(grade, "run_gates", return_value=None), \
+                    mock.patch.object(grade.grade_context, "kill_daemon", side_effect=list(left)) as kill, \
+                    mock.patch.object(grade, "sign_verdict") as sign:
+                with self.assertRaisesRegex(InternalError, "still running in"):
+                    grade.run(g.args)
+            self.assertEqual(kill.call_count, 2)   # both trees were stopped before failing
+            sign.assert_not_called()
+            self.assertTrue(os.path.isfile(self.out))   # the verdict is written, unsigned, as for any internal error
 
     def test_signing_only_happens_for_a_clean_gate(self):
         code, sign = self.run_grade(True)

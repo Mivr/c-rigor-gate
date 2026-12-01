@@ -8,10 +8,11 @@ import stat
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from rigor_lib import grade_build, toolchain_verify
+from rigor_lib import grade_build, grade_context, toolchain_verify
 from rigor_lib.errors import InternalError
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -251,13 +252,22 @@ class PrepareTest(unittest.TestCase):
 class RunBuckTest(unittest.TestCase):
     def setUp(self):
         self.calls = []
+        self.trees = []
         self.original = grade_build._run_buck
         grade_build._run_buck = self.stub
         self.addCleanup(setattr, grade_build, "_run_buck", self.original)
+        # The daemon serving each tree: (pid, daemon id), as `buckd.info` and the daemon's command line give it.
+        self.daemons = {}
+        for patcher in (mock.patch.object(grade_context, "_VERIFIED", {}),
+                        mock.patch.object(grade_context, "daemon_identity",
+                                          side_effect=lambda tree: self.daemons.setdefault(tree, (1, tree + "-1")))):
+            patcher.start()
+            self.addCleanup(patcher.stop)
         self.verify_code = 0
 
     def stub(self, tree, args):
         self.calls.append(args)
+        self.trees.append(tree)
         if "--no-remote-cache" in args and toolchain_verify.VERIFY_TARGETS[0] in args:
             return self.verify_code, "", "differs"
         return 0, "", ""
@@ -275,6 +285,63 @@ class RunBuckTest(unittest.TestCase):
         self.assertEqual(grade_build.run_buck("t", args)[0], 0)
         self.assertEqual(self.calls[-1], args)
         self.assertEqual(len(self.calls), 4)
+
+    def verifications(self):
+        return [tree for tree, args in zip(self.trees, self.calls) if toolchain_verify.VERIFY_TARGETS[0] in args]
+
+    def test_a_daemon_verifies_once_however_many_uncached_builds_it_runs(self):
+        # #357: a tree keeps one daemon for the whole grade, so only its first uncached build primes it.
+        args = ["build", "--no-remote-cache", "//p:results"]
+        for _ in range(3):
+            grade_build.run_buck("t", args)
+        self.assertEqual(self.verifications(), ["t"])
+        self.assertEqual(self.calls[3:], [args, args, args])
+
+    def test_each_tree_has_its_own_daemon_and_verifies_it_once(self):
+        args = ["build", "--no-remote-cache", "//p:results"]
+        for tree in ("t", "w", "t", "w"):
+            grade_build.run_buck(tree, args)
+        self.assertEqual(self.verifications(), ["t", "w"])
+
+    def test_a_stopped_daemon_verifies_again(self):
+        args = ["build", "--no-remote-cache", "//p:results"]
+        grade_build.run_buck("t", args)
+        grade_context.kill_daemon("t")   # no tools/buck2 under "t": nothing runs, the daemon is forgotten
+        grade_build.run_buck("t", args)
+        self.assertEqual(self.verifications(), ["t", "t"])
+
+    def test_a_daemon_buck2_restarted_behind_the_gate_is_primed_again(self):
+        # #357 review: an OOM kill, a crash or an outside `buck2 kill`, and Buck2 starts a new daemon on the next
+        # command. The tree is the same; the daemon is not, so it must take the verified trees again.
+        args = ["build", "--no-remote-cache", "//p:results"]
+        grade_build.run_buck("t", args)
+        self.daemons["t"] = (2, "t-2")
+        grade_build.run_buck("t", args)
+        grade_build.run_buck("t", args)
+        self.assertEqual(self.verifications(), ["t", "t"])
+
+    def test_a_reused_pid_with_another_daemon_id_is_another_daemon(self):
+        args = ["build", "--no-remote-cache", "//p:results"]
+        grade_build.run_buck("t", args)
+        self.daemons["t"] = (1, "t-other")
+        grade_build.run_buck("t", args)
+        self.assertEqual(self.verifications(), ["t", "t"])
+
+    def test_a_daemon_that_cannot_be_identified_is_primed_every_time(self):
+        args = ["build", "--no-remote-cache", "//p:results"]
+        self.daemons["t"] = None
+        grade_build.run_buck("t", args)
+        grade_build.run_buck("t", args)
+        self.assertEqual(self.verifications(), ["t", "t"])
+
+    def test_a_failed_verification_is_never_remembered_as_verified(self):
+        self.verify_code = 1
+        with self.assertRaises(InternalError):
+            grade_build.run_buck("t", ["build", "--no-remote-cache", "//p:results"])
+        self.assertFalse(grade_context.daemon_verified("t"))
+        with self.assertRaises(InternalError):
+            grade_build.run_buck("t", ["build", "--no-remote-cache", "//p:results"])
+        self.assertEqual(self.verifications(), ["t", "t"])
 
     def test_cached_and_non_build_commands_are_untouched(self):
         grade_build.run_buck("t", ["build", "//p:results"])

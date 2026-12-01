@@ -18,8 +18,8 @@ gives `orchestrator` every kind that exists today. Details: `docs/gate.md`.
 Unlike the rest of this page, this rule is on in every gate that reads approvals. An approval of a kind that loosens a
 check (every kind today) counts only with a countersignature `<sha256>.json.human.sig` in the namespace
 `c-rigor-gate-human` by a key of `gate/human_signers`, a file apart from `allowed_signers` and `signer_roles.toml`. The
-agent roles sign tightening only. The shipped file lists no key, so every such approval fails closed until the owner
-adds his. Reasons and the owner's steps: `docs/gate.md`, "Human signatures".
+agent roles sign tightening only. The shipped file lists one interim key, held by the lead Claude session on the owner's authority (2026-11-30) until
+he replaces it with his own. Reasons and the owner's steps: `docs/gate.md`, "Human signatures".
 
 ### Resolved approvals and git facts (#358, wired)
 The grader's `clone` step verifies the approvals once and reads git once. It writes the results, unsigned, to

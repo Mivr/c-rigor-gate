@@ -366,12 +366,12 @@ module by its measured mutation cost is #33.
 - **Build and judge.** `buck2 build` of the `c_mutants` targets in the release platform, in **chunks** of
   `MUTANTS_CHUNK` (12) modules, `MUTANTS_INFLIGHT` (3) chunk builds at a time in the one daemon (T121; they ran one after
   the other and the RE farm idled while each chunk waited for its slowest module; `--uncached` keeps them one at a
-  time, because the toolchain re-priming around an uncached build reads "the last command"). Memory: 3 x 12 modules is
+  time, because priming a daemon that has not verified the toolchain reads "the last command"). Memory: 3 x 12 modules is
   about 12k actions in the daemon at once, a third of the 42k-action single build that died and three times one chunk;
   `MUTANTS_INFLIGHT` is the knob to lower. Each chunk counts its own actions from its own `--event-log`, and the
   outcome is assembled in chunk order, so it never depends on who finishes first. One build per chunk with its own `build-report-mutants-<NNN>.json` and the chunk's
   `[perf]` outputs (T115; one build of about 112 modules died of an h2 `BrokenPipe` and failed every pending target).
-  The daemon stays up between chunks (its cache is warm) and is killed at the end. A chunk whose build exits non-zero,
+  The daemon stays up between chunks (its cache is warm) and after them; `rigor grade` stops it at the end (#357). A chunk whose build exits non-zero,
   leaves a target without SUCCESS and whose stderr matches `grade_build.transport_failure` (`h2 protocol error`,
   `broken pipe`, `connection reset`, ...) is retried once; a real compile or test failure is never retried. A chunk
   that still fails gives `mutants-build-failed` for its missing modules only. Report names keep the global module
@@ -588,11 +588,18 @@ worker, against the gate-owned `toolchains/*.manifest`, never a silent re-fetch.
   `step` (`fetch`, `verify`, `what-ran`, `verify-served-from-cache`), `exit_code` (of that buck2 command) and
   `verifier_exit_code` (of the verify action, as buck2 reports it, or `null`); metadata `stderr_tail`. The gates
   that compile are then NOT_RUN, so a grader-integrity failure is never reported as the product's `build-failed`.
-- **Later daemons.** `build` and `structure`, `mode-divergence`, `mutants` and the witness tree each end by killing
-  their daemon, so a later gate's uncached `buck2 build` starts a fresh one. `grade_build.run_buck` re-primes it with
-  the same two commands (cached fetch, uncached verify) before the build: the verify action executes once per daemon,
-  as before T073, and the alternative (no priming) would re-unpack the archive per daemon. "Once per grade" in
-  the T073 spec means this (orchestrator ruling): the gate verifies once, and a daemon verifies at most once. If that re-check fails
+- **Other daemons.** A grading tree keeps one daemon for the whole grade (#357, "Daemons" below), so every later
+  gate of the head tree builds in the daemon `toolchain` verified, and nothing primes it again. Before every uncached
+  build `grade_build.run_buck` asks whether the daemon serving the tree now is the one that was verified
+  (`grade_context.daemon_verified`: the pid the pinned Buck2 records in `$HOME/.buck/buckd/<tree>/v2/buckd.info` and
+  that process's `--daemon-id`; two file reads, no `buck2` command, against about 0.3 s for `buck2 status`). If
+  not (the witness tree's daemon, one started after a stop, one Buck2 started anew by itself after an out-of-memory
+  kill, a crash or an outside `buck2 kill`, or one that cannot be identified) it primes it with the same two
+  commands (cached fetch, uncached verify) first: the verify action executes once per daemon, and the alternative
+  (no priming) would re-unpack the archive. A daemon that restarts between that check and the build is not primed;
+  its build re-runs the sha256-pinned fetch and unpack uncached, which costs about two minutes and trusts nothing
+  more. "Once per grade" in the T073 spec means this
+  (orchestrator ruling): the gate verifies once, and a daemon verifies at most once. If that re-check fails
   after `toolchain` passed, the toolchain changed during the grade: an internal error (exit 2, the step's
   `internal-error` FAIL), never a product finding.
 - **Canaries.** No product can make `toolchain` fail, so no canary expects it to: `canaries/runner.py`
@@ -607,8 +614,45 @@ worker, against the gate-owned `toolchains/*.manifest`, never a silent re-fetch.
   of that grade either way.)
 
 ## Daemons
-Every grading tree starts its own Buck2 daemon; the build gate kills it in a `finally`, and `rigor
-grade` kills it again if anything escaped (and before reusing a work directory).
+A grading tree keeps one Buck2 daemon from its first `buck2` command to its last (#357, step 2 of #349). No gate
+stops it in between, so later gates reuse its loaded graph instead of starting a fresh daemon and analysing the
+prelude again. The head tree's daemon is stopped once, after its last command (`grade_witness._head_layout`, the head
+layout `witness-tests` reads), before the witness tree starts its own daemon, so a grade never holds two daemons at
+once. `rigor grade` stops both at the end, in a `finally` (and before reusing a work directory). Generated packages
+(`gate-mutants/`, perf, oracle) and the BUCK files `structure` extends and restores reach the running daemon through
+its file watcher, as they did within one gate before. An uncached grade verifies the toolchain once per daemon
+(`--uncached` above).
+
+`kill_daemon` waits until every process whose working directory is in the tree has exited (pidfds taken before
+`buck2 kill`, at most `STOP_SECONDS`, 30 s): `buck2 kill` can return while the daemon or its forkserver is still
+exiting, and the leak checks of `selftest/grade.sh` and `canaries/runner.py` look right after the grade. It waits on
+the pidfds with `poll` (no descriptor limit) and never raises. Nothing is killed beyond `buck2 kill`. A process that
+outlives the wait fails closed (`require_stopped`): at the end of `rigor grade` it is an internal error (exit 2,
+the verdict written but unsigned), and at the head tree's stop (`_head_layout`) the `witness-tests` step's
+`internal-error` FAIL, so the head daemon never runs beside the witness tree's. The scan is the same as the
+runner's `find_daemons` but not shared with it: the runner is the check that watches `rigor grade` from outside.
+
+Measured 2026-12-01 in the farm validator's image (16 GiB, 8 CPUs) on one host against the shared RE farm, with
+`canaries/measure.py --breakdown` of PR #369 (daemons are distinct `--daemon-id`s), `--jobs 1`, cached canaries,
+`main` bc4ac9a against this change on it. Times of the first two rows are the mean of the four grades of a round;
+those of the last two are the range over every grade:
+
+| Per grade | `buck2` commands | daemons | in `buck2` | wall |
+|---|---|---|---|---|
+| `control`, `inline-asm`, `alloc-deny`, `nolint` (no witness tree), `main`, 2 rounds | 58 | 7 | 13.0 / 14.5 s | 18.3 / 21.6 s |
+| the same, #357, 5 rounds | 52 | 1 | 9.2 to 10.7 s | 14.6 to 18.5 s |
+| `stub-green`, `witness-green`, `witness-survivor`, `main`, 2 rounds | 56 / 60 / 67 | 7 / 7 / 8 | 14.7 to 18.4 s | 26.7 to 30.7 s |
+| the same, #357, 5 rounds | 50 / 53 / 60 | 2 / 1 / 2 | 9.5 to 13.7 s | 18.4 to 25.3 s |
+
+`witness-green`'s witness tree is the head's (`witness-equals-head`), so it builds no second tree. The six commands
+that went are `kill`s; what remains of the 52 is 30 `uquery`, 10 `build`, 10 `log what-ran` and 2 `kill`. Each fresh
+daemon used to make its first command take 0.45 to 0.6 s instead of about 0.1 s. Peak summed RSS of a canary run
+stayed at 457 to 466 MiB.
+
+Uncached, one grade of `witness-survivor` (`--uncached witness-survivor`, both trees built): on `main` 109 commands
+across 8 daemons, 14 toolchain primings (a cached fetch and an uncached verify, plus `log what-ran`, before every
+uncached build), 115 s; with #357 66 commands across 2 daemons, 2 primings (the `toolchain` gate in the head
+tree, the first witness build in the witness tree), 93 s.
 
 ## Known limits
 - The environment of Buck2 is the orchestrator's (including `HOME` and `BUCK2_BIN`); the binary is

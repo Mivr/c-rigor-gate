@@ -22,7 +22,7 @@ import os
 import re
 from argparse import Namespace
 
-from rigor_lib import contract, grade_build, grade_context, grade_steps, jsonio, results_parse, tests_gate
+from rigor_lib import contract, grade_build, grade_steps, jsonio, results_parse, tests_gate
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 
@@ -194,8 +194,5 @@ def sanitizer_tests_gate(mode):
         release, san = g.built.get("release"), g.built.get("san")
         if release is None or san is None:
             return None  # the build did not produce clean results (tests-san's condition; release names the ids)
-        try:
-            return _judge(g, mode, release)
-        finally:
-            grade_context.kill_daemon(g.tree)
+        return _judge(g, mode, release)
     return gate

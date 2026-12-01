@@ -2,7 +2,8 @@
 
 Buck2 runs through the pinned wrapper `tools/buck2` of the gate checkout inside the tree (so
 the same sha256 check applies), with the generated .buckconfig, on the RE farm. Whatever the
-product wrote anywhere is not consulted. The daemon is always killed when the gate ends.
+product wrote anywhere is not consulted. The daemon stays up for the later gates (#357): the head tree's is stopped
+after its last command (`grade_witness._head_layout`), the witness tree's by `grade.run` at the end.
 """
 
 import os
@@ -46,17 +47,24 @@ def run_buck(tree, args):
     """Run the pinned Buck2 in `tree`; returns (exit code, stdout text, stderr text).
 
     The `toolchain` gate (grade_toolchain) verifies the cached toolchain trees once, before any gate
-    that compiles, and reports a mismatch; nothing here reports one. An uncached `build` re-primes
-    its daemon the same way first (toolchain_verify: in the daemon the gate primed that executes
-    nothing; a gate that killed its daemon gets a fresh one that must take the verified tree again,
-    or it would re-unpack the archive). That re-priming failing after the gate passed means the
-    grader's toolchain changed during the grade: an internal error (exit 2), never a product finding.
+    that compiles, and reports a mismatch; nothing here reports one. The first uncached `build` in a
+    daemon that has not verified them (the witness tree's, or one started after `kill_daemon`) primes
+    it the same way first (toolchain_verify), or it would re-unpack the archive; a tree keeps its
+    daemon for the whole grade (#357), so that is once per daemon. That priming failing after the gate
+    passed means the grader's toolchain changed during the grade: an internal error (exit 2), never a
+    product finding.
     """
-    if toolchain_verify.needs_verification(args):
-        failure = toolchain_verify.prepare(_run_buck, tree)
-        if failure is not None:
-            raise InternalError("toolchain re-check failed after the toolchain gate: " + failure.message())
+    if toolchain_verify.needs_verification(args) and not grade_context.daemon_verified(tree):
+        verify_daemon(tree)
     return _run_buck(tree, args)
+
+
+def verify_daemon(tree):
+    """Prime the daemon of `tree` with the verified toolchain trees, once; an internal error if they differ."""
+    failure = toolchain_verify.prepare(_run_buck, tree)
+    if failure is not None:
+        raise InternalError("toolchain re-check failed after the toolchain gate: " + failure.message())
+    grade_context.mark_daemon_verified(tree)
 
 
 def _run_buck(tree, args):
@@ -204,8 +212,4 @@ def build_tree(run, uncached):
 def build_gate(g):
     if g.status.get("assemble") != "PASS":
         return None  # no trustworthy tree to build
-    run = head_run(g)
-    try:
-        return build_tree(run, g.args.uncached)
-    finally:
-        grade_context.kill_daemon(run.tree)
+    return build_tree(head_run(g), g.args.uncached)

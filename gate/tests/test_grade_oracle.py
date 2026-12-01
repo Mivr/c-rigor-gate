@@ -149,7 +149,7 @@ class Step(TempDirTestCase):
     def run_step(self, g, **kwargs):
         seen, patch = self.fake_buck(g, **kwargs)
         with patch, mock.patch.object(grade_oracle.grade_build, "action_counts", return_value=(2, 3)), \
-                mock.patch.object(grade_oracle.grade_context, "kill_daemon"):
+                mock.patch("rigor_lib.grade_context.kill_daemon", return_value=0):
             return grade_oracle.oracle_gate_step(g), seen
 
     def test_it_does_not_run_unless_the_tree_built_and_every_test_passed(self):

@@ -25,7 +25,7 @@ from argparse import Namespace
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 
-from rigor_lib import approval_args, approvals, contract, grade_build, grade_context, grade_decoupling, grade_policy, grade_tier, jsonio
+from rigor_lib import approval_args, approvals, contract, grade_build, grade_decoupling, grade_policy, grade_tier, jsonio
 from rigor_lib import mutants_gate as rigor_mutants
 from rigor_lib import perf_package, perf_policy
 from rigor_lib.errors import InternalError
@@ -402,8 +402,9 @@ def _build_chunks(run, flags, labels, perf_labels, uncached):
 
 
 def inflight(uncached):
-    """Chunk builds running at once. An uncached build re-primes and verifies the toolchain around every build
-    command (`grade_build.run_buck`, which reads "the last command"): those stay one at a time."""
+    """Chunk builds running at once. The first uncached build in a daemon that has not verified the toolchain
+    primes it first (`grade_build.run_buck`, whose check reads "the last command"): uncached chunks stay one at a
+    time, so that priming never runs beside another build."""
     return 1 if uncached else MUTANTS_INFLIGHT
 
 
@@ -509,11 +510,7 @@ def mutants_gate(g):
         # instead (`mutants-witness`), and modules outside W kept their code and tests (P002 Q2).
         return GateResult(rigor_mutants.GATE_ID, [finding("not-applicable", SEVERITY_INFO, role=role)],
                           {"role": role, "modules": {}})
-    run = grade_build.TreeRun(g.tree, g.work, mutants_reports=os.path.join(g.work, "mutants-reports"))
-    try:
-        return _run(g, run)
-    finally:
-        grade_context.kill_daemon(run.tree)
+    return _run(g, grade_build.TreeRun(g.tree, g.work, mutants_reports=os.path.join(g.work, "mutants-reports")))
 
 
 def read_graded_layout(g, run):

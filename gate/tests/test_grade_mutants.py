@@ -398,7 +398,7 @@ class WorkDirectory(TempDirTestCase):
         for name in ("facts", "mutants-reports", "tree"):
             (work / name).mkdir()
             (work / name / "stale.json").write_text("{}", encoding="utf-8")
-        with mock.patch("rigor_lib.grade_context.kill_daemon"):
+        with mock.patch("rigor_lib.grade_context.kill_daemon", return_value=0):
             grade_context.prepare_work(str(work))
         self.assertEqual(sorted(p.name for p in work.iterdir()), ["home", "results", "tmp"])
 
@@ -407,7 +407,7 @@ class WorkDirectory(TempDirTestCase):
         work = self.sub("work")
         (work / "mutants-perf").mkdir()
         (work / "mutants-perf" / "004.json").write_text("stale", encoding="utf-8")
-        with mock.patch("rigor_lib.grade_context.kill_daemon"):
+        with mock.patch("rigor_lib.grade_context.kill_daemon", return_value=0):
             grade_context.prepare_work(str(work))
         self.assertFalse((work / "mutants-perf").exists())
         out_dir = work / grade_mutants.PERF_DIR
@@ -699,7 +699,7 @@ class Gate(TempDirTestCase):
             for value in ("FAIL", None):
                 g = self.grading({gate: value})
                 with mock.patch.object(grade_mutants, "read_layout") as layout_mock, \
-                        mock.patch("rigor_lib.grade_context.kill_daemon"):
+                        mock.patch("rigor_lib.grade_context.kill_daemon", return_value=0):
                     self.assertIsNone(grade_mutants.mutants_gate(g), (gate, value))
                 layout_mock.assert_not_called()
 
@@ -727,10 +727,10 @@ class Gate(TempDirTestCase):
             lay = layout(libs=["//a:a"], tests={"//a:t": ["//a:a"]})
             with mock.patch.object(grade_mutants, "read_layout", return_value=lay), \
                     mock.patch.object(grade_mutants.grade_policy, "load_modules", return_value=["//a:a"]), \
-                    mock.patch("rigor_lib.grade_context.kill_daemon") as kill:
+                    mock.patch("rigor_lib.grade_context.kill_daemon", return_value=0) as kill:
                 with self.assertRaises(InternalError):
                     grade_mutants.mutants_gate(g)
-                kill.assert_called_once_with(g.tree)   # the daemon dies on every path
+                kill.assert_not_called()   # #357: the head's daemon lives on; `grade.run` stops it
             if name == "PACKAGE":
                 os.unlink(path)
             else:
@@ -742,10 +742,10 @@ class Gate(TempDirTestCase):
         with mock.patch.object(grade_mutants, "read_layout", return_value=lay), \
                 mock.patch.object(grade_mutants.grade_policy, "load_modules", return_value=[]), \
                 mock.patch("rigor_lib.grade_build.run_buck") as buck, \
-                mock.patch("rigor_lib.grade_context.kill_daemon") as kill:
+                mock.patch("rigor_lib.grade_context.kill_daemon", return_value=0) as kill:
             result = grade_mutants.mutants_gate(g)
         buck.assert_not_called()
-        kill.assert_called_once_with(g.tree)
+        kill.assert_not_called()
         self.assertEqual(result.status, "FAIL")
         self.assertEqual(sorted(f["rule"] for f in result.findings), ["module-not-in-policy", "no-mutated-modules"])
         self.assertFalse(os.path.exists(os.path.join(g.tree, grade_mutants.PACKAGE_DIR)))
@@ -765,7 +765,7 @@ class Gate(TempDirTestCase):
                 mock.patch.object(grade_mutants.grade_policy, "load_modules", return_value=["//a:a"]), \
                 mock.patch("rigor_lib.grade_build.run_buck", side_effect=fake_buck), \
                 mock.patch("rigor_lib.grade_build.action_counts", return_value=(0, 0)), \
-                mock.patch("rigor_lib.grade_context.kill_daemon"):
+                mock.patch("rigor_lib.grade_context.kill_daemon", return_value=0):
             result = grade_mutants.mutants_gate(g)
         self.assertEqual(result.status, "FAIL")
         self.assertIn("mutants-build-failed", [f["rule"] for f in result.findings])
