@@ -5,7 +5,8 @@ import json
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import facts_data, facts_modes, facts_threads, grade_build, grade_context, grade_pipeline, grade_sanmodes
+from rigor_lib import facts_data, facts_threads, grade_build, grade_context, grade_pipeline, grade_sanmodes, modes_compare
+from rigor_lib import modes_judge
 from tests import legacy_gitreads
 from tests.helpers import TempDirTestCase
 
@@ -21,6 +22,16 @@ def record(test_id, status="pass"):
 def results_text(*records):
     passed = sum(1 for r in records if json.loads(r)["status"] == "pass")
     return "\n".join(list(records) + [json.dumps({"summary": {"total": len(records), "passed": passed}})]) + "\n"
+
+
+def built(labels, code=0):
+    """The build entry of a build of `labels` that exited `code` with every target built."""
+    return {"exit_code": code, "startup": False, "outcomes": [[label, "built"] for label in labels]}
+
+
+def startup(mode, labels):
+    """The build entry of a build whose sanitizer runtime stopped at its start-up CHECK."""
+    return {"exit_code": 1, "startup": True, "outcomes": []}
 
 
 class Fixture(TempDirTestCase):
@@ -50,11 +61,10 @@ class Fixture(TempDirTestCase):
         (self.product / "expected-tests.json").write_text(json.dumps({"ids": ids}), encoding="utf-8")
 
     def fake_build(self, outcome):
-        """`outcome(mode, labels)` -> (findings, directory or None); every call is remembered."""
+        """`outcome(mode, labels)` -> the mode's build entry (sanitizer_tests_judge); every call is remembered."""
         def build(g, mode, labels):
             self.built.append((mode, list(labels)))
-            found, directory = outcome(mode, labels)
-            return found, {"executed_actions": 1, "cached_actions": 2, "exit_code": 0, "targets": labels}, directory
+            return outcome(mode, labels), {"executed_actions": 1, "cached_actions": 2}
         return build
 
     def writes(self, results):
@@ -64,7 +74,7 @@ class Fixture(TempDirTestCase):
             directory.mkdir(parents=True, exist_ok=True)
             for stem, records in results.items():
                 (directory / (stem + ".jsonl")).write_text(results_text(*records), encoding="utf-8")
-            return [], str(directory)
+            return built(labels)
         return outcome
 
     def run_gate(self, mode, outcome, blockers=None):
@@ -106,15 +116,16 @@ class Msan(Fixture):
         self.assertIn("no-msan-targets", [f["rule"] for f in result.findings])
 
     def test_a_build_failure_is_a_finding_and_no_tests_are_judged(self):
-        failing = lambda mode, labels: ([{"rule": "build-failed", "severity": "error", "mode": mode, "target": "*"}], None)
-        result = self.run_gate("msan", failing)
+        result = self.run_gate("msan", lambda mode, labels: built(labels, code=1))
         self.assertEqual(result.status, "FAIL")
+        self.assertIn({"rule": "build-failed", "severity": "error", "mode": "msan", "target": "*"}, result.findings)
         self.assertNotIn("missing-test", [f["rule"] for f in result.findings])
 
     def test_the_startup_check_is_one_error_that_names_the_prerequisite(self):
-        item = grade_sanmodes.finding("sanitizer-startup", mode="msan", prerequisite=grade_sanmodes.PREREQUISITE)
-        result = self.run_gate("msan", lambda mode, labels: ([item], None))
+        result = self.run_gate("msan", startup)
         self.assertEqual([f["rule"] for f in result.findings if f["severity"] == "error"], ["sanitizer-startup"])
+        [item] = [f for f in result.findings if f["rule"] == "sanitizer-startup"]
+        self.assertEqual(item["mode"], "msan")
         self.assertIn("personality(ADDR_NO_RANDOMIZE)", item["prerequisite"])
 
     def test_role_test_author_judges_presence_only(self):
@@ -154,8 +165,7 @@ class Tsan(Fixture):
         self.assertEqual(self.built, [])
 
     def test_the_startup_check_is_an_error_not_a_list_of_missing_tests(self):
-        item = grade_sanmodes.finding("sanitizer-startup", mode="tsan", prerequisite=grade_sanmodes.PREREQUISITE)
-        result = self.run_gate("tsan", lambda mode, labels: ([item], None))
+        result = self.run_gate("tsan", startup)
         self.assertEqual(rules(result), [("sanitizer-startup", "error")])
 
 
@@ -190,12 +200,11 @@ class Startup(TempDirTestCase):
         err = "ctest: test binary could not run (status 1)\nCHECK failed: personality(0) != -1 (-1, -1)\n"
         with mock.patch.object(grade_build, "run_buck", return_value=(1, "", err)), \
                 mock.patch.object(grade_build, "action_counts", return_value=(1, 0)), \
-                mock.patch.object(grade_build, "collect_mode") as collect:
-            found, metadata, directory = grade_sanmodes._build(g, "tsan", ["root//a:a_results"])
+                mock.patch.object(grade_build, "collect_outcomes") as collect:
+            entry, driver = grade_sanmodes._build(g, "tsan", ["root//a:a_results"])
         collect.assert_not_called()
-        self.assertEqual([(f["rule"], f["severity"], f["mode"]) for f in found], [("sanitizer-startup", "error", "tsan")])
-        self.assertIsNone(directory)
-        self.assertEqual(metadata["exit_code"], 1)
+        self.assertEqual(entry, {"exit_code": 1, "startup": True, "outcomes": []})
+        self.assertEqual(driver, {"executed_actions": 1, "cached_actions": 0})
 
 
 class Closure(TempDirTestCase):
@@ -289,16 +298,15 @@ class Compare(TempDirTestCase):
     def test_the_mode_is_named_in_the_finding(self):
         item = ("call", "core_msan_only", "core/core.c", 12)
         for mode in ("san", "msan", "tsan"):
-            found = facts_modes.compare(side({"core.c.o": set()}), side({"core.c.o": {item}}), mode)
+            found = modes_compare.compare(side({"core.c.o": set()}), side({"core.c.o": {item}}), mode)
             self.assertEqual([(f["only_in"], f["item"]) for f in found], [(mode, "core_msan_only")])
-        found = facts_modes.compare(side({"core.c.o": {item}}), side({"core.c.o": set()}), "tsan")
+        found = modes_compare.compare(side({"core.c.o": {item}}), side({"core.c.o": set()}), "tsan")
         self.assertEqual([f["only_in"] for f in found], ["release"])
 
     def test_the_default_mode_is_san(self):
         item = ("call", "f", "a.c", 1)
-        [found] = facts_modes.compare(side({"a.c.o": set()}), side({"a.c.o": {item}}))
+        [found] = modes_compare.compare(side({"a.c.o": set()}), side({"a.c.o": {item}}))
         self.assertEqual(found["only_in"], "san")
 
     def test_the_twin_name_helper(self):
-        from rigor_lib import grade_structure
-        self.assertEqual(grade_structure.twin("root//p:a_facts", "tsan"), "root//p:a_facts_tsan")
+        self.assertEqual(modes_judge.twin("root//p:a_facts", "tsan"), "root//p:a_facts_tsan")

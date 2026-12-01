@@ -13,11 +13,11 @@ import shutil
 import sys
 from dataclasses import dataclass
 
-from rigor_lib import buckfiles, facts_data, facts_policy, facts_semantic, facts_symbols, layering, layering_check
-from rigor_lib import gitfacts_data, grade_build, grade_context, grade_policy, facts_third_party, grade_toolchain
-from rigor_lib import facts_threads, grade_sanmodes
-from rigor_lib import paths, product_layout
-from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
+from rigor_lib import buckfiles, buckfiles_judge, facts_data, facts_symbols, facts_threads, layering, layering_check
+from rigor_lib import layering_judge
+from rigor_lib import grade_build, grade_judge, grade_policy, facts_third_party, grade_toolchain
+from rigor_lib import grade_sanmodes, semantic_judge, symbols_judge
+from rigor_lib.errors import InternalError
 
 FACTS_KIND = "c_facts"
 ANDROID_FACTS_KIND = "c_android_facts"   # the facts of every c_android_so (T-G2), built in the android mode
@@ -38,27 +38,8 @@ class FactsBuild:
     libc_android: str = None   # the NDK's export list, read for the facts of a c_android_so; None: the product has none
 
 
-def _display(text):
-    return text.encode("utf-8", "surrogateescape").decode("utf-8", "backslashreplace")
-
-
-def layout_findings(g):
-    """The layout coverage rule (B14): product code the layout leaves out is a finding, not silence.
-
-    Reads the head's tree listing from the git facts `clone` wrote and the BUCK files that were
-    copied into the tree. It is part of this gate because `assemble` cannot be extended from here.
-    """
-    entries = [(paths.match_text(e.path), e.mode) for e in gitfacts_data.load(g.gitfacts).tree]
-    buck_texts = []
-    for path in g.product_paths:
-        if product_layout.is_build_file(path):
-            with open(os.path.join(g.tree, path), "rb") as handle:
-                buck_texts.append((path, handle.read().decode("utf-8", "replace")))
-    return [finding(rule, path=_display(path), reason=reason)
-            for rule, path, reason in product_layout.coverage_findings(g.product, entries, buck_texts)]
-
-
 def buckfiles_gate(g):
+    """The planner of `buckfiles` (buckfiles_judge): the product files of the tree, copied into a view of their own."""
     if g.status.get("assemble") != "PASS":
         return None
     view = os.path.join(g.work, "tmp", "product-view")
@@ -67,8 +48,9 @@ def buckfiles_gate(g):
         os.makedirs(os.path.dirname(target), exist_ok=True)
         shutil.copyfile(os.path.join(g.tree, path), target)
     os.makedirs(view, exist_ok=True)
-    found = buckfiles.walk_findings(view) + layout_findings(g)
-    return GateResult(buckfiles.GATE_ID, found, {"files": len(g.product_paths)})
+    plan = grade_judge.write_plan(g, buckfiles.GATE_ID, "plan", {"product_paths": g.product_paths})
+    return grade_judge.run(g, buckfiles_judge, {"view": view, "plan": plan, "product": g.args.product,
+                                                "gitfacts": g.gitfacts, "third_party": facts_third_party.DEFAULT_DIR})
 
 
 def _artifacts(g, labels, results):
@@ -178,48 +160,56 @@ def _android_facts(g, directory, start, flags):
     return {"libc": libc, "targets": len(labels), "executed": executed, "cached": cached}
 
 
-def _fact_gate(g, run):
+def _fact_gate(g, module, roles=lambda built: {}):
+    """The planner of a fact gate: the facts built once, then `module` judges them with the policy, the third-party
+    lists and `roles(built)`; the build's metadata (target and action counts) is the driver's."""
     if g.status.get("assemble") != "PASS":
         return None
     built = build_facts(g)
     if isinstance(built, str):
         return None
-    facts = facts_data.load_facts_dir(built.directory)
-    policy = facts_policy.load_policy(grade_policy.policy_path(g))
-    result = run(facts, policy, built)
-    result.metadata.update(built.metadata)
-    return result
+    inputs = {"facts": built.directory, "policy": grade_policy.policy_path(g), "third_party": facts_third_party.DEFAULT_DIR}
+    inputs.update(roles(built))
+    return grade_judge.run(g, module, inputs, built.metadata)
 
 
 def semantic_gate(g):
-    return _fact_gate(g, lambda facts, policy, _built: facts_semantic.run(facts, policy))
+    return _fact_gate(g, semantic_judge)
+
+
+def threads_plan(g, built):
+    """{"declared": {test module: its `threads` declaration}} from Buck2 when the facts hold a test (none: {}), or
+    {"error": why}, which symbols_judge raises where the gate always failed with it."""
+    if not any(item.kind == facts_threads.TEST_KIND for item in facts_data.load_facts_dir(built.directory).values()):
+        return {"declared": {}}
+    try:
+        return {"declared": grade_sanmodes.declared_threads(g.tree)}
+    except InternalError as exc:
+        return {"error": str(exc)}
 
 
 def symbols_gate(g):
     """`symbols`, plus the `threads` declaration of every test against its own objects (`facts_threads`, T138)."""
-    def judged(facts, policy, built):
-        result = facts_symbols.run(facts, policy, facts_data.load_symbol_list(built.libc),
-                                   libc_android=None if built.libc_android is None else facts_data.load_symbol_list(built.libc_android))
-        if any(item.kind == facts_threads.TEST_KIND for item in facts.values()):   # no test, nothing to declare
-            result.findings.extend(facts_threads.findings(facts, grade_sanmodes.declared_threads(g.tree)))
-        return result
-    return _fact_gate(g, judged)
+    def roles(built):
+        return {"libc": built.libc, "libc_android": built.libc_android,
+                "threads": grade_judge.write_plan(g, facts_symbols.GATE_ID, "threads", threads_plan(g, built))}
+    return _fact_gate(g, symbols_judge, roles)
 
 
 ARCHITECTURE_FILE = layering.FILE_NAME
-NO_ARCHITECTURE = "no-architecture"
+NO_ARCHITECTURE = layering_judge.NO_ARCHITECTURE
 
 
 def layering_gate(g):
     """Gate `layering` (T087): the facts against `products/<p>/architecture.toml`, next to `product.toml`.
 
-    A product without the file has no contract: PASS with info `no-architecture` (a NOT_RUN would fail every
-    product that has none), before any facts are looked at."""
+    A product without the file has no contract: the judge says PASS with info `no-architecture` (a NOT_RUN would fail
+    every product that has none), before any facts are looked at."""
     path = os.path.join(os.path.dirname(g.args.product), ARCHITECTURE_FILE)
     if not os.path.isfile(path):
-        return GateResult(layering_check.GATE_ID, [finding(NO_ARCHITECTURE, severity=SEVERITY_INFO)], {})
-    arch = layering.load(path)
+        return grade_judge.run(g, layering_judge, {role: None for role in layering_judge.ROLES})
+    layering.load(path)   # a defect of the file is exit 2 before anything else, as before the toolchain check
 
     def judged(grading):
-        return _fact_gate(grading, lambda facts, policy, _built: layering_check.run(facts, arch, policy.trusted))
+        return _fact_gate(grading, layering_judge, lambda built: {"architecture": path})
     return grade_toolchain.needs_toolchain(layering_check.GATE_ID, judged)(g)

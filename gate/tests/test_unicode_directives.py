@@ -12,7 +12,7 @@ import re
 import subprocess
 import unittest
 
-from rigor_lib import cscan, grade_structure, structure_scan
+from rigor_lib import cscan, grade_structure, structure_judge, structure_scan
 from tests.helpers import TempDirTestCase
 from tests.test_directive_lexer import CLANG
 from tests.test_mode_headers import GATE_MARKER
@@ -140,7 +140,7 @@ class ProductFiles(TempDirTestCase):
         facts = {"root//kit:kit_facts": {"kind": "c_library", "srcs": [], "facts_deps": [], "facts_name": "kit",
                                          "unit": "root//kit:kit"}}
         _, header_only, _ = grade_structure.parse_all(facts, {"root//kit:kit_mutsrc": {"headers": ["root//kit/kit.h"]}})
-        found = grade_structure.header_only_findings(str(tree), header_only)
+        found = structure_judge.header_only_findings(str(tree), grade_structure.header_only_plan(header_only))
         self.assertEqual([(f["rule"], f["file"], f["line"], f["check"]) for f in found],
                          [("refused-source", "kit/kit.h", 3, RULE)])
 

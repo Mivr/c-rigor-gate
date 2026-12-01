@@ -276,8 +276,9 @@ class CloneStep(TempDirTestCase):
                                allowed_signers=approval_args.DEFAULT_ALLOWED_SIGNERS, human_signers=None,
                                product=str(layout))
         work = self.sub("work")
-        return SimpleNamespace(args=args, src=str(work / "src"), product=product_layout.load_product(str(layout)),
-                               gitfacts=str(work / "gitfacts"), approvals_resolved=str(work / "approvals.resolved.json"))
+        return SimpleNamespace(args=args, work=str(work), src=str(work / "src"),
+                               product=product_layout.load_product(str(layout)), gitfacts=str(work / "gitfacts"),
+                               approvals_resolved=str(work / "approvals.resolved.json"))
 
     def test_clone_writes_the_facts_and_the_approvals(self):
         g = self.grading(None)

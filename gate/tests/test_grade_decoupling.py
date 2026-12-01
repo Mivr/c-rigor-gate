@@ -5,7 +5,8 @@ import sys
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import decoupling_baseline, gitfacts_data, grade_checks, grade_decoupling, grade_mutants, grade_steps
+from rigor_lib import decoupling_baseline, decoupling_judge, gitfacts_data, grade_checks, grade_decoupling, grade_mutants
+from rigor_lib import grade_steps
 from rigor_lib import product_layout
 from rigor_lib.errors import InternalError
 from tests import legacy_gitreads
@@ -48,6 +49,7 @@ class Graded(TempDirTestCase):
         paths = self.repo.git("ls-files").split()
         g = SimpleNamespace(
             args=SimpleNamespace(product=str(self.directory / "product.toml")), src=str(self.repo.root), base=base,
+            work=str(self.sub("work")),
             head=head, tree=str(self.repo.root), product_paths=paths, facts=None,
             product=product_layout.load_product(str(self.directory / "product.toml")),
             status=dict({"toolchain": "PASS", "assemble": "PASS", "buckfiles": "PASS"}, **(status or {})))
@@ -57,13 +59,13 @@ class Graded(TempDirTestCase):
     def run_gate(self, g, world=None):
         built = grade_checks.FactsBuild("facts", "libc", {"facts_targets": 1})
         with mock.patch.object(grade_checks, "build_facts", return_value=built), \
-                mock.patch.object(grade_decoupling.facts_data, "load_facts_dir",
+                mock.patch.object(decoupling_judge.facts_data, "load_facts_dir",
                                   side_effect=lambda _d: world or self.world(g)):
             return grade_decoupling.decoupling_gate(g)
 
     @staticmethod
     def world(g):
-        return {label: facts(label) for label in grade_decoupling.head_model(g).targets}
+        return {label: facts(label) for label in decoupling_judge.head_model(g.tree, g.product_paths).targets}
 
     @staticmethod
     def errors(result):
@@ -140,7 +142,7 @@ class Gate(Graded):
         tree = shop()
         tree["docs/BUCK"] = "not a build file ("
         g = self.grading(tree)
-        model = grade_decoupling.base_model(gitfacts_data.load(g.gitfacts))
+        model = decoupling_judge.base_model(gitfacts_data.load(g.gitfacts))
         self.assertNotIn("docs/BUCK", model.paths)
         self.assertIn(CART, model.targets)
         old = legacy_gitreads.commit_model(g.src, g.head, g.product)
@@ -150,7 +152,7 @@ class Gate(Graded):
         g = self.grading(shop())
         facts = gitfacts_data.load(g.gitfacts)
         self.assertLess(set(facts.frozen["files"]), set(facts.frozen["paths"]))
-        model = grade_decoupling.base_model(facts)
+        model = decoupling_judge.base_model(facts)
         source = sorted(set(facts.frozen["paths"]) - set(facts.frozen["files"]))[0]
         with self.assertRaisesRegex(InternalError, "no merge-base bytes"):
             model.text(source)

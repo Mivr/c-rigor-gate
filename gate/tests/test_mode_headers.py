@@ -14,7 +14,7 @@ import sys
 import unittest
 from unittest import mock
 
-from rigor_lib import cscan, grade_structure, structure_scan
+from rigor_lib import cscan, grade_structure, structure_judge, structure_scan
 from rigor_lib.errors import InternalError
 from tests.helpers import GATE_DIR, TempDirTestCase
 from tests.test_directive_lexer import CLANG
@@ -134,13 +134,13 @@ class HeaderOnlyModules(TempDirTestCase):
         self.assertEqual((module.label, module.srcs, module.headers, module.deps), ("//kit:kit", (), ("kit.h",), ()))
 
     def test_a_forged_marker_in_a_header_only_modules_header_is_refused(self):
-        found = grade_structure.header_only_findings(self.tree("#ifndef K\n#define K\n" + FORGED + "#endif\n"), self.kit())
+        found = structure_judge.header_only_findings(self.tree("#ifndef K\n#define K\n" + FORGED + "#endif\n"), grade_structure.header_only_plan(self.kit()))
         self.assertEqual([(f["rule"], f["module"], f["file"], f["line"], f["check"], f["severity"]) for f in found],
                          [("refused-source", "//kit:kit", "kit/kit.h", 3, "line-marker", "error")])
 
     def test_an_honest_header_passes_and_an_open_comment_is_refused(self):
-        self.assertEqual(grade_structure.header_only_findings(self.tree('/* # 1 "x" 1 */\nint k;\n'), self.kit()), [])
-        found = grade_structure.header_only_findings(self.tree("/* never ends\n"), self.kit())
+        self.assertEqual(structure_judge.header_only_findings(self.tree('/* # 1 "x" 1 */\nint k;\n'), grade_structure.header_only_plan(self.kit())), [])
+        found = structure_judge.header_only_findings(self.tree("/* never ends\n"), grade_structure.header_only_plan(self.kit()))
         self.assertEqual([(f["rule"], f["check"]) for f in found], [("refused-source", "lex")])
 
     def test_a_header_outside_the_tree_is_an_internal_error(self):
@@ -150,18 +150,18 @@ class HeaderOnlyModules(TempDirTestCase):
         os.unlink(os.path.join(tree, "kit", "kit.h"))
         os.symlink(outside, os.path.join(tree, "kit", "kit.h"))
         with self.assertRaises(InternalError):
-            grade_structure.header_only_findings(tree, self.kit())
+            structure_judge.header_only_findings(tree, grade_structure.header_only_plan(self.kit()))
 
     def test_the_gate_reports_them_also_when_no_module_has_sources(self):
         tree = self.tree(FORGED)
-        grading = type("G", (), {"tree": tree, "work": str(self.tmp)})()
+        grading = type("G", (), {"tree": tree, "work": str(self.tmp),
+                                 "status": {"assemble": "PASS", "build": "PASS"}})()
         header_only = self.kit()
-        originals = {}
         with mock.patch.object(grade_structure, "read_modules", lambda t: ([], header_only, {"//kit:kit"})), \
-                mock.patch.object(grade_structure.grade_policy, "policy_path", lambda g: None), \
+                mock.patch.object(grade_structure.grade_policy, "policy_path", lambda g: "policy.toml"), \
                 mock.patch.object(grade_structure.grade_policy, "load_modules", lambda p: []), \
                 mock.patch.object(grade_structure.grade_policy, "load_allow_unions", lambda p: []):
-            result = grade_structure._structure(grading, originals)
+            result = grade_structure.structure_gate(grading)
         self.assertEqual(sorted(f["rule"] for f in result.findings), ["no-structure-modules", "refused-source"])
         self.assertEqual(result.status, "FAIL")
 

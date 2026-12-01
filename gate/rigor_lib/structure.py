@@ -69,8 +69,13 @@ GATE_ID = "structure"
 def load_policy(path):
     """-> (module labels, trusted labels, cast module label or None, allow_unions labels). Gate-owned, so any defect is
     exit 2."""
+    return parse_policy(jsonio.read_bytes(path), path)
+
+
+def parse_policy(data, path):
+    """`load_policy` of the bytes `data`; `path` names them in an error."""
     try:
-        document = tomllib.loads(jsonio.read_bytes(path).decode("utf-8"))
+        document = tomllib.loads(data.decode("utf-8"))
     except (ValueError, UnicodeDecodeError) as exc:
         raise InternalError("%s is not valid TOML: %s" % (path, exc)) from exc
     modules = document.get("module", {})

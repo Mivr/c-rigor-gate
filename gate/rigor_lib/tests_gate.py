@@ -98,11 +98,16 @@ def run(args):
     presence_only = getattr(args, "presence_only", False)
     if not isinstance(presence_only, bool):
         raise InternalError("presence_only must be a boolean")
-    judge_status = not presence_only
     expected = load_id_list(args.expected)
     previous = load_id_list(args.previous) if args.previous else None
     parsed_files = parse_results_directory(args.results)
-    approval_set = approval_args.load_from_args(args)
+    return judge(expected, previous, parsed_files, approval_args.load_from_args(args), presence_only)
+
+
+def judge(expected, previous, parsed_files, approval_set, presence_only=False):
+    """The `tests` result over the expected ids, the previous ids (or None), the parsed results files and the
+    approvals; with `presence_only` the statuses are not judged (module docstring)."""
+    judge_status = not presence_only
     used = set()
     found = list(approval_set.problems)
     if not expected:

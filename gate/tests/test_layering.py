@@ -220,7 +220,7 @@ class Wiring(TempDirTestCase):
         (directory / "product.toml").write_text('name = "p"\n')
         if architecture is not None:
             (directory / "architecture.toml").write_text(architecture)
-        return SimpleNamespace(args=SimpleNamespace(product=str(directory / "product.toml")),
+        return SimpleNamespace(args=SimpleNamespace(product=str(directory / "product.toml")), work=str(self.sub("work")),
                                status={"toolchain": toolchain, "assemble": "PASS"})
 
     def test_no_architecture_passes_with_an_info_finding_and_touches_nothing(self):

@@ -7,7 +7,7 @@ import os
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import applicability, facts_third_party, fuzz_gate, grade_applicability, grade_pipeline
+from rigor_lib import applicability, applicability_judge, facts_third_party, fuzz_gate, grade_applicability, grade_pipeline
 from rigor_lib import jsonio, profiles, sim_policy, verdict
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult
@@ -198,7 +198,7 @@ class Step(TempDirTestCase):
         return g
 
     def run_step(self, g, structures):
-        with mock.patch.object(grade_applicability, "load_structures", return_value=structures), \
+        with mock.patch.object(applicability_judge, "load_structures", return_value=structures), \
                 mock.patch.object(grade_applicability.facts_third_party, "load", return_value=third()):
             return grade_applicability.applicability_gate(g)
 

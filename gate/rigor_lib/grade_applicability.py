@@ -13,8 +13,8 @@ decided, and the gates that read the table are NOT_RUN as well (fail closed).
 
 import os
 
-from rigor_lib import applicability, facts_data, facts_third_party, grade_checks, grade_policy, jsonio, structure_data
-from rigor_lib.findings import GateResult
+from rigor_lib import applicability, applicability_judge, facts_third_party, grade_checks, grade_judge, grade_policy, jsonio
+from rigor_lib import judge_io
 
 GATE_ID = applicability.GATE_ID
 STRUCTURE_GATE = "structure"
@@ -26,26 +26,20 @@ def table_path(g):
     return getattr(g, "applicability", None)
 
 
-def load_structures(directory):
-    """{label: Structure}; {} when `structure` had no module with sources (it then writes no directory) or none built."""
-    if not os.path.isdir(directory) or not os.listdir(directory):
-        return {}
-    return structure_data.load_structure_dir(directory)
-
-
 def applicability_gate(g):
+    """The planner of `applicability` (applicability_judge); it writes the judge's table where `fuzz`, `sim` and
+    `mutants` read it and records its path on the grading."""
     if g.status.get(STRUCTURE_GATE) not in ("PASS", "FAIL"):
         return None   # the tree did not compile: no structure facts, nothing to decide
     built = grade_checks.build_facts(g)
     if isinstance(built, str):
         return None
-    facts_by_label = facts_data.load_facts_dir(built.directory)
-    structures = load_structures(os.path.join(g.work, STRUCTURE_DIR))
-    document = grade_policy.load_document(grade_policy.policy_path(g))
     sourced = getattr(g, "structure_modules", None)   # None: every module with compiled units (fail closed)
-    table, found = applicability.build(document, facts_by_label, structures, facts_third_party.load(), sourced)
+    plan = grade_judge.write_plan(g, GATE_ID, "plan", {"sourced": None if sourced is None else sorted(sourced)})
+    result, outputs = grade_judge.judgement(g, applicability_judge, {
+        "facts": built.directory, "structure": os.path.join(g.work, STRUCTURE_DIR), "policy": grade_policy.policy_path(g),
+        "third_party": facts_third_party.DEFAULT_DIR, "plan": plan})
     path = os.path.join(g.work, applicability.TABLE_NAME)
-    jsonio.write_atomic(path, applicability.table_bytes(table))
+    jsonio.write_atomic(path, outputs["table"])
     g.applicability = path
-    found.extend(applicability.info_findings(table))
-    return GateResult(GATE_ID, found, {"modules": len(table["modules"]), "table": path})
+    return judge_io.merged(result, {"table": path})

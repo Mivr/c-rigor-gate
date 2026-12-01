@@ -11,9 +11,8 @@ import re
 import subprocess
 from dataclasses import dataclass, field
 
-from rigor_lib import grade_context, jsonio, toolchain_verify
+from rigor_lib import build_judge, grade_context, grade_judge, jsonio, judge_io, toolchain_verify
 from rigor_lib.errors import InternalError
-from rigor_lib.findings import GateResult, finding
 
 BUCK_TIMEOUT_SECONDS = 3600
 RESULT_KIND = "ctest_results"
@@ -145,33 +144,33 @@ def output_path(tree, label, entry):
     return path if os.path.isfile(path) else None
 
 
-def result_file_name(index, label):
-    """The name `collect_mode` gives the results file of the `index`-th label."""
-    return "%03d-%s.jsonl" % (index, re.sub(r"[^A-Za-z0-9_.-]", "_", label))
+result_file_name = build_judge.result_file_name
 
 
-def collect_mode(tree, mode, labels, report_path, out_dir):
-    """Findings for one mode; copies each target's results file into `out_dir`."""
+def collect_outcomes(tree, labels, report_path, out_dir):
+    """[[label, outcome]] of one mode's build (build_judge: built, failed, missing-output); copies each built
+    target's results file into `out_dir`."""
     results = read_report(report_path)
-    found = []
+    outcomes = []
     os.makedirs(out_dir)
     for index, label in enumerate(labels):
         entry = (results or {}).get(label)
         if entry is None or entry.get("success") != "SUCCESS":
-            found.append(finding("build-failed", mode=mode, target=label))
+            outcomes.append([label, build_judge.FAILED])
             continue
         source = output_path(tree, label, entry)
         if source is None:
-            found.append(finding("missing-output", mode=mode, target=label))
+            outcomes.append([label, build_judge.MISSING])
             continue
         name = result_file_name(index, label)
         with open(os.path.join(out_dir, name), "xb") as handle:
             handle.write(jsonio.read_bytes(source))
-    return found
+        outcomes.append([label, build_judge.BUILT])
+    return outcomes
 
 
 def build_mode(run, uncached, mode, labels):
-    """Build all labels in one mode. Returns (findings, metadata)."""
+    """Build all labels in one mode. Returns (the mode's entry of the build status, the driver's metadata)."""
     report = run.report_path(mode)
     if os.path.lexists(report):
         os.unlink(report)
@@ -180,36 +179,42 @@ def build_mode(run, uncached, mode, labels):
     code, _, err = run_buck(run.tree, ["build", "--target-platforms", "toolchains//:linux_" + mode,
                                        "--keep-going", "--build-report", report] + flags + labels)
     executed, cached = action_counts(run.tree)
-    metadata = {"executed_actions": executed, "cached_actions": cached, "exit_code": code}
+    driver = {"executed_actions": executed, "cached_actions": cached}
     out_dir = os.path.join(run.test_results, mode)
-    found = collect_mode(run.tree, mode, labels, report, out_dir)
-    if code != 0 and not found:
-        found.append(finding("build-failed", mode=mode, target="*"))
+    entry = {"exit_code": code, "outcomes": collect_outcomes(run.tree, labels, report, out_dir)}
     if code != 0:
-        metadata["stderr_tail"] = err[-_TAIL_CHARS:]
-    if not found:
+        driver["stderr_tail"] = err[-_TAIL_CHARS:]
+    if build_judge.clean(mode, entry):
         run.built[mode] = out_dir
-    return found, metadata
+    return entry, driver
+
+
+def plan_tree(run, uncached):
+    """The planner of `build` for `run.tree`: query and build every results target in both modes. Returns (the build
+    status build_judge reads, the driver's metadata: action counts and Buck2's stderr)."""
+    code, labels, err = result_targets(run.tree)
+    if code != 0:
+        return {"query": "failed", "targets": [], "modes": {}}, {"stderr_tail": err[-_TAIL_CHARS:]}
+    status, driver = {"query": "ok", "targets": labels, "modes": {}}, {}
+    if not labels:
+        return status, driver
+    for mode in grade_context.MODES:
+        status["modes"][mode], driver[mode] = build_mode(run, uncached, mode, labels)
+    for counter in ("executed_actions", "cached_actions"):
+        driver[counter] = sum(driver[m][counter] for m in grade_context.MODES)
+    return status, driver
 
 
 def build_tree(run, uncached):
-    """The build of every results target of `run.tree` in both modes; always a GateResult."""
-    code, labels, err = result_targets(run.tree)
-    if code != 0:
-        return GateResult("build", [finding("query-failed")], {"stderr_tail": err[-_TAIL_CHARS:]})
-    if not labels:
-        return GateResult("build", [finding("no-results-targets")], {})
-    found, metadata = [], {"targets": labels}
-    for mode in grade_context.MODES:
-        mode_found, mode_metadata = build_mode(run, uncached, mode, labels)
-        found.extend(mode_found)
-        metadata[mode] = mode_metadata
-    for counter in ("executed_actions", "cached_actions"):
-        metadata[counter] = sum(metadata[m][counter] for m in grade_context.MODES)
-    return GateResult("build", found, metadata)
+    """The build of every results target of `run.tree` in both modes, judged; always a GateResult (the witness tree's
+    build is judged this way too)."""
+    status, driver = plan_tree(run, uncached)
+    return judge_io.merged(build_judge.judge_status(status), driver)
 
 
 def build_gate(g):
     if g.status.get("assemble") != "PASS":
         return None  # no trustworthy tree to build
-    return build_tree(head_run(g), g.args.uncached)
+    status, driver = plan_tree(head_run(g), g.args.uncached)
+    path = grade_judge.write_plan(g, build_judge.GATE_ID, "status", status)
+    return grade_judge.run(g, build_judge, {"status": path}, driver)
