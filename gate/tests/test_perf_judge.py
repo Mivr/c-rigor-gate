@@ -1,11 +1,13 @@
 """Judging cost counts against a complexity class (T090): thresholds, record handling, the policy table, the gate step."""
 
 import json
+import os
 import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import facts_policy, grade_pipeline, perf_bundle, perf_gate, perf_judge, perf_package, perf_policy, verdict
+from rigor_lib import facts_policy, grade_context, grade_pipeline, perf_bundle, perf_gate, perf_judge, perf_package, perf_policy
+from rigor_lib import verdict
 from rigor_lib.errors import InternalError
 from tests.helpers import GATE_DIR, TempDirTestCase
 
@@ -334,23 +336,36 @@ class Package(TempDirTestCase):
                                    (("perf/a.c", b"A"), ("perf/b.c", b"B"))),
                 perf_policy.Target("b", "//x:z", "O(n)", (5, 20, 80), 0, ("perf/a.c",), (("perf/a.c", b"A"),))]
 
+    def tree(self, name="tree"):
+        """A grading tree of the product cell `product`, with its (empty) directory."""
+        tree = self.sub(name)
+        grade_context.set_tree_cell(str(tree), "product")
+        self.sub(name + "/product")
+        return tree
+
     def test_the_build_file_is_one_c_perf_per_target_and_the_sources_are_written(self):
-        tree = self.sub("tree")
+        tree = self.tree()
         perf_package.write(str(tree), self.targets())
-        self.assertEqual((tree / "gate-perf" / "BUCK").read_text(encoding="utf-8"), (
+        package = tree / "grade" / "product" / "gate-perf"   # #362: the scaffold, never the product's directory
+        self.assertEqual(os.listdir(str(tree / "product")), [])
+        self.assertEqual((package / "BUCK").read_text(encoding="utf-8"), (
             'load("@gate//rules:c.bzl", "c_perf")\n\n'
             'c_perf(\n    name = "a",\n    module = "//x:y",\n    srcs = ["perf/a.c", "perf/b.c"],\n    sizes = [10, 40],\n    seed = 7,\n)\n\n'
             'c_perf(\n    name = "b",\n    module = "//x:z",\n    srcs = ["perf/a.c"],\n    sizes = [5, 20, 80],\n    seed = 0,\n)\n'))
-        self.assertEqual((tree / "gate-perf" / "perf" / "b.c").read_bytes(), b"B")
+        self.assertEqual((package / "perf" / "b.c").read_bytes(), b"B")
         perf_package.remove(str(tree))
-        self.assertFalse((tree / "gate-perf").exists())
+        self.assertFalse(package.exists())
 
     def test_it_refuses_an_existing_package_and_two_files_under_one_name(self):
-        tree = self.sub("tree")
-        (tree / "gate-perf").mkdir()
+        tree = self.tree()
+        (tree / "product" / "gate-perf").mkdir()   # results name the package's targets `//gate-perf:x`: the product may not
         with self.assertRaises(InternalError):
             perf_package.write(str(tree), self.targets())
-        other = self.sub("tree2")
+        (tree / "product" / "gate-perf").rmdir()
+        perf_package.write(str(tree), self.targets())
+        with self.assertRaises(InternalError):     # nor twice
+            perf_package.write(str(tree), self.targets())
+        other = self.tree("tree2")
         clash = self.targets()
         clash[1] = perf_policy.Target("b", "//x:z", "O(n)", (5, 20), 0, ("perf/a.c",), (("perf/a.c", b"DIFFERENT"),))
         with self.assertRaises(InternalError):

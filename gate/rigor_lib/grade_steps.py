@@ -149,6 +149,7 @@ def assemble_tree(g, tree, overlay=None):
         full[name] = grade_tree.write_file(tree, name, data, 0o644)
     full.update(manifest)
     grade_context.set_tree_cell(tree, g.product_cell)
+    grade_context.record_product_files(tree, manifest)
     return found, manifest, full
 
 

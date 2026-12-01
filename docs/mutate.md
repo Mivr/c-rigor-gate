@@ -267,7 +267,8 @@ committing:
 checkout with uncommitted changes to tracked files is refused, the grade grades commits) in a work directory outside
 the checkout (`$TMPDIR/lane-mutants/<checkout>`, or `--work`), so the product tree is never touched. The module list
 comes from the grade's own `grade_mutants.build_plan` (the listed libraries with sources, the tests of the module's own package that depend on it, link deps,
-perf targets), and the chosen modules get the grade's `gate-mutants/BUCK` entries (`write_package`: same target name,
+perf targets), and the chosen modules get the grade's `gate-mutants/BUCK` entries (`write_package`, in the scaffold's
+`grade/<cell>/gate-mutants/`, #362: same target name,
 attributes, tests and order, same rules), built with the pinned Buck2 on RE and judged by `grade_mutants.judge`
 (`rigor mutants`' code). A module that is not mutated (no sources, not in the policy) is exit 2, naming the choices.
 
@@ -289,7 +290,8 @@ leaves the map correct and makes every operation O(n). The module's complexity i
 "Judging"); a mutant that breaks it is killed by that promise.
 
 - **The attribute.** `c_mutants(name, module, tests, deps, perf = [":x_perf", ...])` (`rules/c.bzl`): `perf` lists the
-  `c_perf` targets that exercise the module. `rigor grade` writes it into `gate-mutants/BUCK` for a module
+  `c_perf` targets that exercise the module. `rigor grade` writes it into `gate-mutants/BUCK` (`grade/<cell>/` of the
+  scaffold cell, #362; the macro reads `//gate-perf:x_perf` there as the grade's `gate-perf` package) for a module
   whose policy declares perf targets, and links the libraries of the perf binaries into the module's mutant links. The
   `[perf]` sub-target of the `c_mutants` target is `perf.json` (evidence, below).
 - **Which mutants.** A functional killer costs nothing extra. The perf stage is a `dynamic_output` over the test runs: a

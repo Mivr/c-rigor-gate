@@ -406,6 +406,7 @@ rigor_py(
         ":grade_build",
         ":grade_context",
         ":grade_judge",
+        ":grade_packages",
         ":grade_policy",
         ":grade_tier",
         ":grade_toolchain",
@@ -451,6 +452,8 @@ rigor_py(
     ],
 )
 
+rigor_py(name = "grade_packages", deps = [":cells", ":errors", ":grade_context", ":grade_tree"])
+
 rigor_py(name = "grade_judge", deps = [":grade_context", ":jsonio", ":judge_io", ":verdict_inputs"])
 
 rigor_py(
@@ -460,10 +463,9 @@ rigor_py(
         ":errors",
         ":grade_build",
         ":grade_context",
-        ":grade_cycle",
         ":grade_fuzz",
         ":grade_judge",
-        ":grade_tree",
+        ":grade_packages",
         ":jsonio",
         ":oracle_bundle",
         ":oracle_judge",
@@ -518,6 +520,7 @@ rigor_py(
         ":grade_context",
         ":grade_cycle",
         ":grade_judge",
+        ":grade_packages",
         ":grade_policy",
         ":jsonio",
         ":modes_compare",
@@ -742,11 +745,10 @@ rigor_py(name = "perf_bundle", deps = [":errors", ":jsonio", ":paths", ":witness
 rigor_py(
     name = "perf_gate",
     deps = [
-        ":cells",
         ":grade_build",
         ":grade_context",
-        ":grade_cycle",
         ":grade_judge",
+        ":grade_packages",
         ":grade_policy",
         ":jsonio",
         ":perf_package",
@@ -758,7 +760,7 @@ rigor_py(
 
 rigor_py(name = "perf_judge", deps = [":errors", ":jsonio"])
 
-rigor_py(name = "perf_package", deps = [":errors", ":grade_tree", ":perf_policy"])
+rigor_py(name = "perf_package", deps = [":errors", ":grade_packages", ":perf_policy"])
 
 rigor_py(name = "perf_policy", deps = [":errors", ":facts_data", ":grade_policy", ":paths", ":perf_judge"])
 

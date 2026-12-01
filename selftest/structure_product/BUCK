@@ -5,7 +5,7 @@ load("@gate//rules:structure.bzl", "c_structure")
 [
     (
         c_library(name = n, srcs = [n + ".c"]),
-        c_structure(name = n + "_s", module = ":" + n, srcs = [n + ".c"]),
+        c_structure(name = n + "_s", module = ":" + n),
     )
     for n in [
         "clean", "selfrec", "macrorec", "stmtexprrec", "cleanuprec", "asmrec", "aliasrec", "len21", "params5",
@@ -16,33 +16,33 @@ load("@gate//rules:structure.bzl", "c_structure")
 ]
 
 c_library(name = "mutual", srcs = ["ping.c", "pong.c"], headers = ["pp.h"])
-c_structure(name = "mutual_s", module = ":mutual", srcs = ["ping.c", "pong.c"], headers = ["pp.h"])
+c_structure(name = "mutual_s", module = ":mutual")
 
 c_library(name = "splitbody", srcs = ["splitbody.c"], headers = ["mid.h"])
-c_structure(name = "splitbody_s", module = ":splitbody", srcs = ["splitbody.c"], headers = ["mid.h"])
+c_structure(name = "splitbody_s", module = ":splitbody")
 
 # Impossible by construction: the real build cannot see inc2.c while it compiles inc1.c.
 c_library(name = "included", srcs = ["inc1.c", "inc2.c"])
-c_structure(name = "included_s", module = ":included", srcs = ["inc1.c", "inc2.c"])
+c_structure(name = "included_s", module = ":included")
 
 # A cycle across two modules (xa declares xb's function itself).
 c_library(name = "xa", srcs = ["xa.c"], headers = ["xa.h"])
-c_structure(name = "xa_s", module = ":xa", srcs = ["xa.c"], headers = ["xa.h"])
+c_structure(name = "xa_s", module = ":xa")
 c_library(name = "xb", srcs = ["xb.c"], deps = [":xa"])
-c_structure(name = "xb_s", module = ":xb", srcs = ["xb.c"], deps = [":xa"])
+c_structure(name = "xb_s", module = ":xb", deps = [":xa"])
 
 # T069: a module that converts through the gate's checked helpers (header-only gate//rt:conv, rt/conv.h).
 c_library(name = "narrowconv", srcs = ["narrowconv.c"], deps = ["gate//rt:conv"])
-c_structure(name = "narrowconv_s", module = ":narrowconv", srcs = ["narrowconv.c"], deps = ["gate//rt:conv"])
+c_structure(name = "narrowconv_s", module = ":narrowconv", deps = ["gate//rt:conv"])
 # Impossible by construction: a product macro that renames a type of rt/conv.h stops the build at the header's #error.
 c_library(name = "narrowrename", srcs = ["narrowrename.c"], deps = ["gate//rt:conv"])
-c_structure(name = "narrowrename_s", module = ":narrowrename", srcs = ["narrowrename.c"], deps = ["gate//rt:conv"])
+c_structure(name = "narrowrename_s", module = ":narrowrename", deps = ["gate//rt:conv"])
 
 # A callback handed to a gate-owned vendored library (T106): red if it calls back into the library, green if not.
 [
     (
         c_library(name = n, srcs = [n + ".c"], deps = ["gate//third_party/mbedtls:mbedtls"]),
-        c_structure(name = n + "_s", module = ":" + n, srcs = [n + ".c"], deps = ["gate//third_party/mbedtls:mbedtls"]),
+        c_structure(name = n + "_s", module = ":" + n, deps = ["gate//third_party/mbedtls:mbedtls"]),
     )
     for n in ["tpcallback", "tpgreen"]
 ]

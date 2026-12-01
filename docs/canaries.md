@@ -384,6 +384,14 @@ same findings: the directory taken off is the cell's, whatever its name.
 Before #412 `rigor mutants` read any relative path under `external/` or `third_party/` as code outside the product
 (`mutants_gate.OTHER_TREES`) and passed `external-dir-header`.
 
+## Canaries added by #362 (the generated packages in the scaffold cell)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `scaffold-cell-dep` | a product dep on a target of the grade's generated packages, `project//grade/product/gate-structure:s_core_core` (the scaffold cell's `grade/<cell>/`): `buckfiles` refuses every label with a cell (`contains`: why `dep` at `util/BUCK`), and no generated package exists while the product is built (`contains`: the missing package in `build`) | `buckfiles`: bad-argument; `build`: build-failed | every gate that needs the build |
+
+`scaffold-named-dirs` (#402) has a product directory `grade/`: it stays a package of the product's cell
+(`<cell>/grade/`), never the scaffold's `grade/` where the generated packages lie.
+
 ## Canaries added by T129 (the `fuzz` gate)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|

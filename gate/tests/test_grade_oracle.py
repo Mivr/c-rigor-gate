@@ -120,8 +120,8 @@ class Step(TempDirTestCase):
         done = {gate: "PASS" for gate in grade_oracle.REQUIRED}
         done.update(status or {})
         work, tree = self.sub("work"), self.sub("tree")
-        grade_context.set_tree_cell(str(tree), "root")   # the fake reports are keyed as a `root` product cell prints them
-        self.sub("tree/root")   # the product's directory (#402), where the gate writes its package
+        grade_context.set_tree_cell(str(tree), "cn_x")
+        self.sub("tree/cn_x")   # the product's directory (#402); the gate writes its package into the scaffold (#362)
         return SimpleNamespace(args=args, work=str(work), tree=str(tree), status=done, inputs={"oracle_sha256": sha},
                                product=SimpleNamespace(name="canary"))
 
@@ -130,10 +130,10 @@ class Step(TempDirTestCase):
         seen = {}
 
         def run(tree, args):
-            package = os.path.join(grade_context.product_dir(tree), "gate-oracle")
+            package = os.path.join(tree, "grade", "cn_x", "gate-oracle")
             seen["files"] = sorted(os.listdir(os.path.join(package, "files")))
             seen["buck"] = Path(package, "BUCK").read_text()
-            seen["package_file"] = os.path.isfile(os.path.join(grade_context.product_dir(tree), "PACKAGE"))
+            seen["product"] = os.listdir(grade_context.product_dir(tree))
             output = os.path.join(tree, "buck-out", "out", "traces")
             os.makedirs(output, exist_ok=True)
             for name in seen["files"]:
@@ -142,7 +142,7 @@ class Step(TempDirTestCase):
                     handle.write(replay(data) if replay else data)
             report = args[args.index("--build-report") + 1]
             entry = {"success": "SUCCESS" if success else "FAIL", "outputs": {"DEFAULT": ["buck-out/out/traces"]}}
-            jsonio.write_atomic(report, jsonio.canonical_dumps({"results": {"root//gate-oracle:replay": entry}}))
+            jsonio.write_atomic(report, jsonio.canonical_dumps({"results": {"project//grade/cn_x/gate-oracle:replay": entry}}))
             seen["args"] = args
             return (0 if success else 1), "", "stderr of the replayer: secret trace text"
 
@@ -179,11 +179,12 @@ class Step(TempDirTestCase):
         result, seen = self.run_step(g)
         self.assertEqual((result.status, result.findings), ("PASS", []))
         self.assertEqual(seen["files"], ["random-0011.trace", "random-0012.trace", "scripted-01.trace", "scripted-02.trace"])
-        self.assertTrue(seen["package_file"])
+        self.assertEqual(seen["product"], [])   # #362: nothing in the product's directory, not even a PACKAGE file
+        self.assertIn("$(location cn_x//rp:replay) < $f", seen["buck"])   # the replayer in the product's cell
         self.assertEqual(seen["args"][seen["args"].index("--target-platforms") + 1], "toolchains//:linux_san")
-        self.assertEqual(seen["args"][-1], "//gate-oracle:replay")
-        self.assertEqual((sorted(os.listdir(g.tree)), os.listdir(grade_context.product_dir(g.tree))),
-                         (["buck-out", "root"], []))
+        self.assertEqual(seen["args"][-1], "project//grade/cn_x/gate-oracle:replay")
+        self.assertEqual((sorted(os.listdir(g.tree)), os.listdir(grade_context.product_dir(g.tree)),
+                          os.listdir(os.path.join(g.tree, "grade", "cn_x"))), (["buck-out", "cn_x", "grade"], [], []))
         self.assertEqual((result.metadata["executed_actions"], result.metadata["cached_actions"]), (2, 3))
         self.assertEqual((result.metadata["traces"], result.metadata["replayed"], result.metadata["steps"]), (4, 4, 71))
         self.assertEqual(result.metadata["oracle_sha256"], g.inputs["oracle_sha256"])

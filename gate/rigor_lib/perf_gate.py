@@ -3,8 +3,9 @@ complexity class for, judged by `perf_targets_judge` (#359).
 
 What is judged is gate-owned: the targets, their drivers and their classes come from `products/<p>/policy.toml`
 (`[module."//x:y".perf.<name>]`) and from the perf bundle (`--perf DIR`), see `perf_policy`; never from the product.
-The step writes the package `gate-perf/` (`perf_package`) into the grading tree, builds the `<name>_perf` targets in the
-release platform (cached like any build; `--uncached` applies), reads each `perf.jsonl` and removes the package again.
+The step writes the package `gate-perf/` (`perf_package`) into the scaffold cell of the grading tree (#362,
+`grade_packages`), builds the `<name>_perf` targets in the release platform (cached like any build; `--uncached`
+applies), reads each `perf.jsonl` and removes the package again.
 Findings:
 
     perf-class-exceeded       a counter at n2 is above what the class allows (target, class, counter, n1, n2; the counts and the ratio are metadata)
@@ -18,7 +19,7 @@ PASS with info `not-applicable`. NOT_RUN unless the tree built and every test pa
 
 import os
 
-from rigor_lib import cells, grade_build, grade_context, grade_judge, grade_mutants, grade_policy, jsonio
+from rigor_lib import grade_build, grade_context, grade_judge, grade_packages, grade_policy, jsonio
 from rigor_lib import perf_package, perf_policy, perf_targets_judge, role_judge
 
 GATE_ID = "perf"
@@ -48,20 +49,19 @@ def perf_gate(g):
     try:
         return _run(g, targets)
     finally:
-        perf_package.remove(grade_context.product_dir(g.tree))
-        grade_mutants.remove_shared_package_file(grade_context.product_dir(g.tree))
+        perf_package.remove(g.tree)
 
 
 def _run(g, targets):
-    grade_mutants.write_shared_package_file(grade_context.product_dir(g.tree))
-    perf_package.write(grade_context.product_dir(g.tree), targets)
+    perf_package.write(g.tree, targets)
     labels = sorted({t.label for t in targets})
     report = os.path.join(g.work, "build-report-perf.json")
     if os.path.lexists(report):
         os.unlink(report)
     flags = ["--no-remote-cache"] if g.args.uncached else []
     code, _, err = grade_build.run_buck(g.tree, ["build", "--target-platforms", PLATFORM, "--keep-going",
-                                                 "--build-report", report] + flags + labels)
+                                                 "--build-report", report] + flags
+                                     + [grade_packages.label(label, g.tree) for label in labels])
     executed, cached = grade_build.action_counts(g.tree)
     driver = {"executed_actions": executed, "cached_actions": cached, "exit_code": code}
     if code != 0:
@@ -71,7 +71,7 @@ def _run(g, targets):
     os.makedirs(directory)
     outputs = {}
     for index, label in enumerate(labels):
-        entry = results.get(cells.DISPLAY + label)
+        entry = results.get(grade_packages.label(label, g.tree))
         path = grade_build.output_path(g.tree, label, entry) if entry and entry.get("success") == "SUCCESS" else None
         outputs[label] = None if path is None else "%03d.jsonl" % index
         if path is not None:
