@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "#410 green control: core/core_test.c asserts at compile time that __FILE__ is \"core/core_test.c\", as in the product's own root-cell build. In a grade Buck2 hands the compiler <cell>/core/core_test.c; the gate's -fmacro-prefix-map takes the cell's directory off __FILE__, so the test compiles and the grade PASSes. Without the map no test of the product builds. selftest/grade.sh grades it under the cell names root, product and cn_x."
+}

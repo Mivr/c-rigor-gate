@@ -493,10 +493,12 @@ facts, structure facts, mutants reports and policies, as the rules print it). Th
 driver talks to Buck2 (`grade_build._run_buck` for arguments and output, `grade_build.read_report` for build reports);
 the rules print a label of the product's cell without a cell (`rules/facts.bzl`, `structure.bzl`, `mutate.bzl`, with the
 cell their macros or their module give them), and the scanners are told the cell (`--product-cell`). Only
-`buckconfig_sha256` changes with the name. `selftest/grade.sh` grades the canaries `control`, `rt-require-spoof` and
-`unicode-directive-mode-header` and `cell-named-dir` with the cell named `root`, `product` and `cn_x`, checks that each
-tree's product files are in that cell's directory, and requires the same status and findings in every result file. Why a
-cell name carries trust: docs/trust.md, "Cell names".
+`buckconfig_sha256` changes with the name. `selftest/grade.sh` grades the canaries `control`, `rt-require-spoof`,
+`unicode-directive-mode-header`, `cell-named-dir` and `file-macro-cell` with the cell named `root`, `product` and `cn_x`,
+checks that each tree's product files are in that cell's directory, and requires every result file and verdict to be the
+same, metadata included, after `tools/pack_compare.py`'s normalisation with the run's scratch directory and the generated
+`.buckconfig`'s sha256 made equal (#410). The product's `__FILE__` does not show the name either (`-fmacro-prefix-map`,
+#410). Why a cell name carries trust: docs/trust.md, "Cell names".
 
 Source paths stay product-relative (#402, the owner's choice in #390). Buck2 hands the compiler a source of a cell in a
 subdirectory by its path from the project root (`product/core/core.c`). Every reader of such a path turns it into the

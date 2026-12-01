@@ -910,16 +910,21 @@ echo "  the gate checkout is unchanged and no daemon is left"
 
 # ---------------------------------------------------------------------------------------
 # #361: the product as a named cell. The same canaries, graded with the product's cell named `root`, `product` (the
-# default) and `cn_x`, give the same findings in every result file, and each grade really used its name (its tree's
+# default) and `cn_x`, give the same result files and verdicts, and each grade really used its name (its tree's
 # `.buckconfig`: the scaffold root cell `project` and the product cell in the directory of its name, #402, where the
 # product's files are). `control` runs every gate; `rt-require-spoof` is a #317 canary (a product package spelled
 # `//rt:require` stays the product's); `unicode-directive-mode-header` reports labels of the product (build failures of
 # one mode, `missing-dep-facts`, `structure-build-failed`); `cell-named-dir` has a top-level directory `product/`, the
 # default cell's name, so its findings show that the cell's directory is taken off exactly once whatever the cell is
-# named (#402). Each run is the canary runner, which also judges the expectations.
+# named (#402); `file-macro-cell` asserts at compile time that `__FILE__` is the product-relative path, as in the
+# product's own root-cell build (#410). Each run is the canary runner, which also judges the expectations. #410: every
+# result and verdict is compared whole (status, findings and metadata), after `tools/pack_compare.py`'s normalisation
+# (commit ids, the clock, the action cache, Buck2's stderr) and after making equal the two things that differ by
+# construction: the run's scratch directory (`$work/cells/<name>`) and the sha256 of the tree's generated `.buckconfig`,
+# the one input that names the cell.
 # ---------------------------------------------------------------------------------------
 step=$((step + 1))
-cell_canaries=(control rt-require-spoof unicode-directive-mode-header cell-named-dir)
+cell_canaries=(control rt-require-spoof unicode-directive-mode-header cell-named-dir file-macro-cell)
 echo "[$step] product cell names: ${cell_canaries[*]} graded with the product cell named root, product and cn_x"
 started="$(now)"
 for cell in root product cn_x; do
@@ -929,11 +934,29 @@ for cell in root product cn_x; do
     || { tail -n 30 "$work/cells/$cell.log" >&2; fail "product cell $cell: the canaries did not grade as expected"; }
 done
 python3 -I - "$work/cells" "${cell_canaries[@]}" <<'EOF16' || fail "product cell names: the results differ"
-import glob, json, os, sys
+import glob, hashlib, importlib.util, json, os, sys
+spec = importlib.util.spec_from_file_location("pack_compare", os.path.join("tools", "pack_compare.py"))
+pack_compare = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(pack_compare)
 base, ids, names = sys.argv[1], sys.argv[2:], ("root", "product", "cn_x")
+verdict_of = {grade: verdict for verdict, grade in pack_compare.GRADE_OF_VERDICT.items()}
 def grades(name, canary):
     [scratch] = glob.glob(os.path.join(base, name, "rigor-canaries.*"))
     return sorted(glob.glob(os.path.join(scratch, canary, "*", "results")))
+def documents(name, canary, directory):
+    grade = os.path.basename(os.path.dirname(directory))
+    files = {"%s/%s/results/%s" % (canary, grade, f): open(os.path.join(directory, f), encoding="utf-8").read()
+             for f in sorted(os.listdir(directory)) if f.endswith(".json")}
+    verdict = os.path.join(os.path.dirname(os.path.dirname(directory)), verdict_of[grade])
+    files["%s/%s" % (canary, verdict_of[grade])] = open(verdict, encoding="utf-8").read()
+    commits, conflicts = pack_compare.commits(files, (canary, grade))
+    assert not conflicts, (canary, name, conflicts)
+    config = os.path.join(os.path.dirname(directory), "tree", ".buckconfig")
+    config_sha = hashlib.sha256(open(config, "rb").read()).hexdigest()
+    scratch = os.path.join(base, name) + "/"
+    return {key: pack_compare.normalised(json.loads(text.replace(scratch, "<scratch>/").replace(config_sha, "<buckconfig>")),
+                                         commits, key.endswith(pack_compare.VERDICTS))
+            for key, text in files.items()}
 compared = 0
 for canary in ids:
     runs = {name: grades(name, canary) for name in names}
@@ -947,17 +970,14 @@ for canary in ids:
             assert config.startswith("[cells]\n  project = .\n  %s = %s\n" % (name, name)), (canary, name, config[:80])
             assert os.path.isfile(os.path.join(tree, name, "core", "core.c")), (canary, name, "no product file in its cell")
             assert not os.path.exists(os.path.join(tree, "core")), (canary, name, "a product file at the scaffold root")
-            files = sorted(f for f in os.listdir(directory) if f.endswith(".json"))
-            seen[name] = {f: (lambda d: (d["status"], d["findings"]))(json.load(open(os.path.join(directory, f))))
-                          for f in files}
+            seen[name] = documents(name, canary, directory)
         for name in names[1:]:
             assert sorted(seen[name]) == sorted(seen["root"]), (canary, name, sorted(seen[name]), sorted(seen["root"]))
             for f in sorted(seen["root"]):
-                assert seen[name][f] == seen["root"][f], (canary, os.path.basename(os.path.dirname(directory)), f, name,
-                                                          seen[name][f], seen["root"][f])
+                assert seen[name][f] == seen["root"][f], (f, name, seen[name][f], seen["root"][f])
         compared += len(seen["root"])
-        print("  %s/%s: %d result files, identical under %s" % (canary, os.path.basename(os.path.dirname(results)),
-                                                               len(seen["root"]), ", ".join(names)))
+        print("  %s/%s: %d result files and the verdict, identical with their metadata under %s"
+              % (canary, os.path.basename(os.path.dirname(results)), len(seen["root"]) - 1, ", ".join(names)))
 assert compared > 0
 EOF16
 [ -z "$(find_daemons "$work/cells")" ] || fail "product cell names: a process is still running"

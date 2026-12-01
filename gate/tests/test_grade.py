@@ -123,8 +123,9 @@ class Buckconfig(unittest.TestCase):
     def test_every_root_key_the_gate_reads_is_set(self):
         """#407: Buck2 also reads a cell's `.buckconfig.d/`, so every root key the gate's rules read is set in the generated
         file, which wins over that directory: `rbe.cache_only` false (true would run every action on the grader host and
-        upload it under the farm's key), the worker image pin, and the `rigor` keys at their defaults."""
-        reads, calls = set(), 0
+        upload it under the farm's key), the worker image pin, and the `rigor` keys at their defaults. #410: `rules/c.bzl`
+        reads the `[cells]` entries of the calling package's cell and of `gate`, both written by the generated file."""
+        reads, calls, cell_reads = set(), 0, 0
         for directory, subdirs, files in os.walk(GATE_DIR.parent):
             subdirs[:] = [name for name in subdirs if name not in (".git", "buck-out", "cache")]
             starlark = [name for name in files if name == "BUCK" or name.endswith((".bzl", ".bxl"))]
@@ -135,13 +136,16 @@ class Buckconfig(unittest.TestCase):
                 # #402: the product cell is not the root, so only the root cell's (generated) file binds a key
                 self.assertNotIn("read_config(", text, "%s reads a key from its own cell's configuration" % name)
                 reads |= set(re.findall(r'read_(?:root_)?config\("([a-z0-9_]+)", "([a-z0-9_]+)"', text))
-        self.assertEqual(calls, 4, "a config read the generated .buckconfig does not set, or one this test cannot parse")
+                cell_reads += text.count('read_root_config("cells", native.get_cell_name())')
+        self.assertEqual(calls, 6, "a config read the generated .buckconfig does not set, or one this test cannot parse")
+        self.assertEqual(cell_reads, 1)
         self.assertEqual(reads, {("rbe", "cache_only"), ("rbe", "worker_image_digest"), ("rigor", "sim_salt"),
-                                 ("rigor", "sim_soak_days")})
+                                 ("rigor", "sim_soak_days"), ("cells", "gate")})
         for gate in (self.GATE, self.GATE + b"\n[rbe]\n  worker_image_digest = %s\n" % self.IMAGE.encode()):
             sections = _sections(grade_tree.generated_buckconfig(gate, "product").decode())
-            for section, key in reads:
+            for section, key in reads | {("cells", "product")}:
                 self.assertIn(key, sections.get(section, {}), "%s.%s" % (section, key))
+            self.assertEqual((sections["cells"]["product"], sections["cells"]["gate"]), ("product", "gate"))
             self.assertEqual(sections["rbe"]["cache_only"], "false")
             self.assertEqual(sections["rigor"], {"sim_salt": "", "sim_soak_days": "0"})
 

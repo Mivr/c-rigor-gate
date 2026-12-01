@@ -102,8 +102,25 @@ _LINK_BY_MODE = {
     "toolchains//:android": _RELEASE_LINK,
 }
 
+# #410: Buck2 hands the compiler a source of a cell in a subdirectory by its path from the project root, so in a grade
+# (`[cells] <cell> = <cell>`, #402) `__FILE__` would spell `product/core/x.c` where the product's own root-cell build
+# spells `core/x.c`, and a product could tell that it is graded, and under which name. The macro map takes the cell's
+# directory off `__FILE__` and `__builtin_FILE()` only (a header of another package comes from Buck2's header tree in
+# `buck-out` and keeps its name): line markers, the AST, diagnostics and debug info keep the path Buck2 handed over, so
+# `cscan.ProductRoot` stays the one strip for the scanners and the fuzz judge (docs/trust.md, "Cell names"). The
+# directory is the one the root cell's `[cells]` gives the calling package's cell (`ctx.label.cell_root` is not visible
+# to a macro); a cell at the project root and the gate's own cell get no map.
+def _cell_prefix_map():
+    where = read_root_config("cells", native.get_cell_name()) or "."
+    if where.startswith("./"):
+        where = where[2:]
+    where = where.rstrip("/")
+    if where in ("", ".") or where == read_root_config("cells", "gate"):
+        return []
+    return ["-fmacro-prefix-map={}/=".format(where)]
+
 def _compile_flags():
-    return select(_COMPILE_BY_MODE) + _SEALED_HEAD + _FRAME_LIMIT + _SEALED_TAIL
+    return select(_COMPILE_BY_MODE) + _SEALED_HEAD + _FRAME_LIMIT + _SEALED_TAIL + _cell_prefix_map()
 
 def _link_flags():
     return select(_LINK_BY_MODE)

@@ -244,7 +244,7 @@ log to stderr, so a runtime that died at start-up names its reason.
 
 `rules/c.bzl` appends `-std=c17 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow
 -Wcast-qual -Wcast-align -Wcast-function-type -Wvla -Wexpansion-to-defined -Wframe-larger-than=512 -Wformat=2 -Wnull-dereference -Wimplicit-fallthrough` after the mode
-flags (`-Wcast-align` and `-Wcast-function-type` are the compiler backstop of the `pointer-cast` structure rule, docs/structure.md). The macros `c_library`, `c_binary`, `c_test`, `c_fuzz` have no flag parameters. (`-Wframe-larger-than=512` is left out in the msan mode only, see above.)
+flags (`-Wcast-align` and `-Wcast-function-type` are the compiler backstop of the `pointer-cast` structure rule, docs/structure.md). The macros `c_library`, `c_binary`, `c_test`, `c_fuzz` have no flag parameters. (`-Wframe-larger-than=512` is left out in the msan mode only, see above.) A package of a cell in a subdirectory (the product in a grade) also gets `-fmacro-prefix-map=<dir>/=`, so `__FILE__` is the cell-relative path (#410, docs/trust.md "Cell names").
 
 ## WebAssembly (wasm32)
 

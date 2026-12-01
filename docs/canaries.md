@@ -374,6 +374,13 @@ spelling `//rt:require` as the gate's in every cell: `semantic-suppressions` pas
 `selftest/grade.sh` also grades `cell-named-dir` with the product cell named `root`, `product` and `cn_x` and requires the
 same findings: the directory taken off is the cell's, whatever its name.
 
+## Canaries added by #410 (the product's `__FILE__` does not name its cell)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `file-macro-cell` (control) | `core/core_test.c` asserts at compile time that `__FILE__` is `"core/core_test.c"`, as in the product's own root-cell build; Buck2 hands the compiler `<cell>/core/core_test.c` in a grade, so without the gate's `-fmacro-prefix-map` a product could tell it is graded and under which name, and this test would not build | none: PASS | none |
+
+`selftest/grade.sh` grades `file-macro-cell` with the product cell named `root`, `product` and `cn_x` as well.
+
 ## Canaries added by #412 (no directory name makes a product header another tree's)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
