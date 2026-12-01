@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from rigor_lib import approvals, grade_context, grade_steps, grade_witness, jsonio, product_layout
-from rigor_lib import witness_bundle
+from rigor_lib import mutants_judge, witness_bundle, witness_judge
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
 from tests import legacy_gitreads
@@ -26,6 +26,24 @@ def bundle(files, modules=("//core:core",), product="p"):
     entries = {label: witness_bundle.ModuleEntry(label, "A001", SHA) for label in modules}
     items = tuple(sorted((witness_bundle.WitnessFile(p, d) for p, d in files.items()), key=lambda f: f.path))
     return witness_bundle.Bundle(product, entries, items, "0" * 64)
+
+
+def write_bundle(directory, loaded):
+    """The snapshot a grade keeps of `loaded` (`<work>/inputs/witness`), which the judges read (#359)."""
+    if os.path.isdir(directory):
+        import shutil
+        shutil.rmtree(directory)
+    lines = ['product = "%s"\n' % loaded.product]
+    for label, entry in sorted(loaded.modules.items()):
+        lines.append('[module."%s"]\norigin = "%s"\nwritten_against = "%s"\n' % (label, entry.origin, entry.written_against))
+    os.makedirs(os.path.join(directory, witness_bundle.FILES_DIR))
+    with open(os.path.join(directory, witness_bundle.MANIFEST), "w", encoding="utf-8") as handle:
+        handle.write("".join(lines))
+    for item in loaded.files:
+        path = os.path.join(directory, witness_bundle.FILES_DIR, item.path)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as handle:
+            handle.write(item.data)
 
 
 def layout():
@@ -101,15 +119,27 @@ class Setup(TempDirTestCase):
                                uncached=False, approvals=None, allowed_signers="signers")
         done = {"assemble": "PASS", "buckfiles": "PASS"}
         done.update(status or {})
+        if witness is not None:
+            write_bundle(str(work / "inputs" / "witness"), witness)
         return SimpleNamespace(args=args, work=str(work), tree=str(work / "tree"), results=str(work / "results"),
                                src="", base="b", head="h", witness=witness, status=done, built={},
                                approvals_resolved=legacy_gitreads.resolved_file(self.tmp),
+                               gitfacts=str(self.tmp / "gitfacts"),
                                product_paths=["core/core.c", "core/core_test.c", "util/util.c"])
 
     def patches(self, changed=("core/core_test.c",)):
         return (mock.patch.object(grade_witness, "_head_layout", return_value=layout()),
-                mock.patch.object(grade_witness, "_changed_paths", return_value=list(changed)),
+                mock.patch.object(witness_judge, "changed_paths", return_value=list(changed)),
                 mock.patch("rigor_lib.grade_context.kill_daemon", return_value=0))
+
+
+LABEL = "root//core:t_results"
+
+
+def status(release="built", san="built", code=0):
+    """A witness build status (build_judge) of one results target."""
+    return {"query": "ok", "targets": [LABEL], "modes": {"release": {"exit_code": code, "outcomes": [[LABEL, release]]},
+                                                         "san": {"exit_code": 0, "outcomes": [[LABEL, san]]}}}
 
 
 class WitnessTests(Setup):
@@ -212,14 +242,14 @@ class WitnessTests(Setup):
         g = self.grading(witness=bundle({"core/core.c": b"x"}))
         manifest = {"core/core.c": "a" * 64}
         self.write_head_manifest(g, jsonio.sha256_hex(jsonio.canonical_dumps(manifest)))
-        g.built = {"release": "R", "san": "S"}
+        g.built = {"release": str(self.tmp / "R"), "san": str(self.tmp / "S")}
         verdicts = [GateResult("tests", [finding("test-not-pass", id="t.a", status="fail")], {}),
                     GateResult("tests", [], {})]
         with self.assembled(manifest), mock.patch("rigor_lib.tests_gate.run", side_effect=verdicts) as judge, \
                 mock.patch("rigor_lib.grade_build.build_tree") as build:
             result, _ = self.run_gate(g)
         build.assert_not_called()
-        self.assertEqual([c.args[0].results for c in judge.call_args_list], ["R", "S"])
+        self.assertEqual([c.args[0].results for c in judge.call_args_list], [str(self.tmp / "R"), str(self.tmp / "S")])
         self.assertTrue(g.witness_state.equals_head)
         self.assertEqual(g.witness_state.same, ())   # the head manifest listed no file here: nothing is called equal
         rules = {(f["rule"], f.get("mode")) for f in result.findings}
@@ -230,13 +260,11 @@ class WitnessTests(Setup):
     def test_a_different_witness_is_built_in_its_own_tree_and_judged_in_both_modes(self):
         g = self.grading(witness=bundle({"core/core.c": b"x"}))
         self.write_head_manifest(g, "f" * 64)
-        built = GateResult("build", [], {"executed_actions": 5, "cached_actions": 7, "release": {}, "san": {}})
-
         def fake_build(run, uncached):
-            run.built.update(release="R", san="S")
-            return built
+            run.built.update(release=str(self.tmp / "R"), san=str(self.tmp / "S"))
+            return status(), {"executed_actions": 5, "cached_actions": 7, "release": {}, "san": {}}
         with self.assembled({"core/core.c": "a" * 64}), \
-                mock.patch("rigor_lib.grade_build.build_tree", side_effect=fake_build) as build, \
+                mock.patch("rigor_lib.grade_build.plan_tree", side_effect=fake_build) as build, \
                 mock.patch("rigor_lib.tests_gate.run", return_value=GateResult("tests", [], {})) as judge:
             result, killed = self.run_gate(g)
         run = build.call_args.args[0]
@@ -254,10 +282,10 @@ class WitnessTests(Setup):
         self.write_head_manifest(g, "f" * 64, head)
 
         def fake_build(run, uncached):
-            run.built.update(release="R", san="S")
-            return GateResult("build", [], {"executed_actions": 1, "cached_actions": 0})
+            run.built.update(release=str(self.tmp / "R"), san=str(self.tmp / "S"))
+            return status(), {"executed_actions": 1, "cached_actions": 0}
         with self.assembled(dict(head, **{"core/core.c": "a" * 64})), \
-                mock.patch("rigor_lib.grade_build.build_tree", side_effect=fake_build) as build, \
+                mock.patch("rigor_lib.grade_build.plan_tree", side_effect=fake_build) as build, \
                 mock.patch("rigor_lib.tests_gate.run", return_value=GateResult("tests", [], {})) as judge:
             result, _ = self.run_gate(g, changed=("core/core_test.c", "util/util_test.c"))
         build.assert_called_once()                       # `witness-tests` is unchanged: the whole witness tree is built
@@ -269,10 +297,10 @@ class WitnessTests(Setup):
     def test_a_failed_witness_build_is_witness_build_failed_without_compiler_output(self):
         g = self.grading(witness=bundle({"core/core.c": b"x"}))
         self.write_head_manifest(g, "f" * 64)
-        built = GateResult("build", [finding("build-failed", mode="release", target="root//core:t_results")],
-                           {"executed_actions": 1, "cached_actions": 0, "release": {"stderr_tail": "SECRET LINE"}})
+        built = (status(release="failed", code=1),
+                 {"executed_actions": 1, "cached_actions": 0, "release": {"stderr_tail": "SECRET LINE"}})
         with self.assembled({"core/core.c": "a" * 64}), \
-                mock.patch("rigor_lib.grade_build.build_tree", return_value=built), \
+                mock.patch("rigor_lib.grade_build.plan_tree", return_value=built), \
                 mock.patch("rigor_lib.tests_gate.run") as judge:
             result, killed = self.run_gate(g)
         judge.assert_not_called()
@@ -324,6 +352,7 @@ class MutantsWitness(Setup):
         from rigor_lib import grade_build
         run = grade_build.TreeRun(os.path.join(g.work, "tree-witness"), os.path.join(g.work, "witness"),
                                   mutants_reports=os.path.join(g.work, "witness", "mutants-reports"))
+        grade_context.set_tree_cell(run.tree, "root")   # as `assemble_tree` records it for the witness tree
         lay = layout()
         lay = type(lay)(lay.libs, lay.binaries, lay.tests, lay.deps)
         g.witness_state = grade_witness.State(list(judged), lay, ["//core:core", "//util:util"],
@@ -393,16 +422,15 @@ class MutantsWitness(Setup):
         summary = {"total": 1, "survivors": [{"id": "m1", "at": "x:1", "operator": "op", "replacement": "SRC"}]}
         calls = {}
 
-        def fake_judge(grading, run, modules, built, kind, renames, extra_kinds, used_by_kind):
+        def fake_judge(manifest, plan, modules, kind, renames, extra_kinds):
             calls.update(kind=kind, renames=renames, modules=[m.label for m in modules], extra_kinds=extra_kinds)
-            used_by_kind[kind] = ["ap"]
-            return judged, {"//core:core": summary}, ["ap"]
+            return judged, {"//core:core": summary}, ["ap"], {kind: ["ap"]}
         mutants = grade_witness.grade_mutants
         with mock.patch.object(mutants, "write_package", return_value="sha"), \
                 mock.patch.object(mutants, "build_reports",
                                   return_value=([], {"executed_actions": 9, "cached_actions": 1,
                                                      "stderr_tail": "SECRET"}, [0])), \
-                mock.patch.object(mutants, "judge", side_effect=fake_judge):
+                mock.patch.object(mutants_judge, "judge_modules", side_effect=fake_judge):
             result, _ = self.gate(g)
         self.assertEqual(calls["kind"], approvals.KIND_WITNESS_EQUIVALENT_MUTANT)
         self.assertEqual(calls["renames"], grade_witness.MUTANT_RENAMES)
@@ -433,14 +461,15 @@ class MutantsWitness(Setup):
             seen["built"] = [m.label for m in modules]
             return [], {"executed_actions": 4, "cached_actions": 0}, list(range(len(modules)))
 
-        def fake_judge(grading, run, modules, built, kind, renames, extra_kinds, used_by_kind):
+        def fake_judge(manifest, plan, modules, kind, renames, extra_kinds):
+            built = plan["built"]
             seen["judged"] = [modules[i].label for i in built]
             seen["kind"], seen["extra_kinds"] = kind, extra_kinds
             found = [finding("witness-survived-mutant", **dict(self.SURVIVOR, module=modules[i].label)) for i in built]
-            return found, {modules[i].label: {"total": 1, "survivors": []} for i in built}, []
+            return found, {modules[i].label: {"total": 1, "survivors": []} for i in built}, [], {}
         with mock.patch.object(mutants, "write_package", side_effect=fake_write), \
                 mock.patch.object(mutants, "build_reports", side_effect=fake_build), \
-                mock.patch.object(mutants, "judge", side_effect=fake_judge):
+                mock.patch.object(mutants_judge, "judge_modules", side_effect=fake_judge):
             result, _ = self.gate(g)
         return result, seen
 

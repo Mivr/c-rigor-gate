@@ -1,13 +1,13 @@
 """Which modules the witness gates judge (P002, "Terms"): impl paths, test surface and the scope W.
 
-* **judged modules**: the modules mutation applies to (`grade_mutants.mutated`: the product libraries the policy
+* **judged modules**: the modules mutation applies to (`mutants_plan.mutated`: the product libraries the policy
   lists that have a source), decided from the facts of the layout, never from a declared level (#31).
 * **impl paths**: `impl = ["core/core.c"]` per module in the gate-owned `policy.toml`; the paths an
   implementer may write and a witness replaces. A judged module without them is the error `impl-missing`.
 * **test surface** of module m: every product path that is in no module's impl paths and lies in m's
   own package, or in the package of an unjudged library (a test kit or helper with no source of its own, or one
   the policy does not list) that m's own-package tests link. Those tests are the only ones that run against m's mutants
-  (`grade_mutants.own_tests`), so a test of another package is not m's test surface; a kit they link
+  (`mutants_plan.own_tests`), so a test of another package is not m's test surface; a kit they link
   is, wherever it lives, because no gate judges a kit on its own.
 * **W**: by role, over the head's layout and the changed paths `merge_base..head`:
   `implementer` - the judged modules whose test surface changed; `test-author` - those plus the judged
@@ -19,7 +19,7 @@ enclosing package (more modules in W, never fewer). Pure functions; every malfor
 InternalError.
 """
 
-from rigor_lib import contract, globs, grade_mutants, paths, witness_bundle
+from rigor_lib import contract, globs, mutants_plan, paths, witness_bundle
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import finding
 
@@ -80,8 +80,8 @@ def _check_paths(items, what):
 
 
 def _check_layout(layout):
-    if not isinstance(layout, grade_mutants.Layout):
-        raise InternalError("layout must be a grade_mutants.Layout")
+    if not isinstance(layout, mutants_plan.Layout):
+        raise InternalError("layout must be a mutants_plan.Layout")
     for label in layout.libs | layout.binaries | layout.tests:
         if label not in layout.deps:
             raise InternalError("layout has no deps for %s" % label)
@@ -115,7 +115,7 @@ def _modules(layout):
 
 
 def _direct_tests(layout, module):
-    return list(grade_mutants.direct_tests(layout, module))
+    return list(mutants_plan.direct_tests(layout, module))
 
 
 def _unjudged_linked(layout, module, judged):
@@ -124,7 +124,7 @@ def _unjudged_linked(layout, module, judged):
     module's tests check. A judged library is not one of them: its own package puts it in W."""
     links = layout.deps if layout.links is None else layout.links
     seen = set()
-    stack = [d for t in grade_mutants.own_tests(layout, module) for d in links[t]]
+    stack = [d for t in mutants_plan.own_tests(layout, module) for d in links[t]]
     while stack:
         label = stack.pop()
         if label in seen or not label.startswith("//"):

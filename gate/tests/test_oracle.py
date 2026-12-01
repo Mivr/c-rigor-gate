@@ -316,7 +316,7 @@ class Judge(Case):
         files = {"policy": policy, "normalise": normalise, "excluded": excluded}
         paths = {name: (toml_file(self.tmp, name + ".toml", text) if text else None) for name, text in files.items()}
         table, skipped = oj.load_table(paths["normalise"]), oj.load_excluded(paths["excluded"])
-        found = oj.judge(oj.load_policy(paths["policy"]), loaded, table, skipped, oj.load_results(str(results), loaded, skipped))
+        found = oj.judge_results(oj.load_policy(paths["policy"]), loaded, table, skipped, oj.load_results(str(results), loaded, skipped))
         return [(item["rule"], {k: v for k, v in item.items() if k not in ("rule", "severity")}) for item in found]
 
     def test_the_fixture_replays_with_zero_divergence(self):
@@ -419,9 +419,9 @@ class Judge(Case):
 
     def test_no_bundle_while_required(self):
         policy = oj.load_policy(toml_file(self.tmp, "p.toml", "required = true\n"))
-        found = oj.judge(policy, None, oj.Table(), oj.Excluded(), {})
+        found = oj.judge_results(policy, None, oj.Table(), oj.Excluded(), {})
         self.assertEqual([item["rule"] for item in found], ["oracle-bundle-missing"])
-        self.assertEqual(oj.judge(oj.OraclePolicy(), None, oj.Table(), oj.Excluded(), {}), [])
+        self.assertEqual(oj.judge_results(oj.OraclePolicy(), None, oj.Table(), oj.Excluded(), {}), [])
 
     def test_exclusions_are_a_ratchet(self):
         base = self.bundle()

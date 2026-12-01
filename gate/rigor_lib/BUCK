@@ -288,12 +288,15 @@ rigor_py(
     name = "fuzz_gate",
     deps = [
         ":applicability",
+        ":cells",
         ":errors",
         ":facts_data",
         ":findings",
         ":grade_policy",
         ":jsonio",
+        ":judge_io",
         ":policy_check",
+        ":role_judge",
         ":runner",
     ],
 )
@@ -379,10 +382,8 @@ rigor_py(
         "grade_mutants.py",
         "grade_sanmodes.py",
         "grade_steps.py",
-        "witness_scope.py",
     ],
     deps = [
-        ":approval_args",
         ":approvals",
         ":approvals_resolve",
         ":buckfiles",
@@ -401,7 +402,6 @@ rigor_py(
         ":findings",
         ":gitfacts",
         ":gitfacts_data",
-        ":globs",
         ":grade_build",
         ":grade_context",
         ":grade_judge",
@@ -410,14 +410,18 @@ rigor_py(
         ":grade_toolchain",
         ":grade_tree",
         ":jsonio",
+        ":judge_io",
         ":layering",
         ":layering_check",
         ":layering_judge",
         ":mutants_gate",
+        ":mutants_judge",
+        ":mutants_plan",
         ":paths",
         ":perf_package",
         ":perf_policy",
         ":product_layout",
+        ":role_judge",
         ":sanitizer_tests_judge",
         ":semantic_judge",
         ":suppressions_judge",
@@ -425,6 +429,7 @@ rigor_py(
         ":tests_judge",
         ":tests_stub_judge",
         ":witness_bundle",
+        ":witness_scope",
     ],
 )
 
@@ -433,34 +438,34 @@ rigor_py(
     deps = [
         ":applicability",
         ":cells",
-        ":contract",
         ":errors",
-        ":findings",
         ":fuzz_gate",
         ":grade_applicability",
         ":grade_build",
         ":grade_cycle",
+        ":grade_judge",
         ":grade_policy",
         ":jsonio",
+        ":role_judge",
     ],
 )
 
-rigor_py(name = "grade_judge", deps = [":grade_context", ":jsonio", ":judge_io"])
+rigor_py(name = "grade_judge", deps = [":grade_context", ":jsonio", ":judge_io", ":verdict_inputs"])
 
 rigor_py(
     name = "grade_oracle",
     deps = [
         ":cells",
-        ":contract",
         ":errors",
-        ":findings",
         ":grade_build",
         ":grade_cycle",
         ":grade_fuzz",
+        ":grade_judge",
         ":grade_tree",
         ":jsonio",
         ":oracle_bundle",
         ":oracle_judge",
+        ":role_judge",
     ],
 )
 
@@ -487,16 +492,16 @@ rigor_py(
     name = "grade_sim",
     deps = [
         ":cells",
-        ":contract",
         ":errors",
-        ":findings",
         ":grade_applicability",
         ":grade_build",
         ":grade_cycle",
         ":grade_fuzz",
+        ":grade_judge",
         ":grade_policy",
         ":grade_tier",
         ":jsonio",
+        ":role_judge",
         ":sim_judge",
         ":sim_policy",
     ],
@@ -529,21 +534,24 @@ rigor_py(name = "grade_tree", deps = [":cells", ":errors", ":gitrun", ":jsonio",
 rigor_py(
     name = "grade_witness",
     deps = [
-        ":approvals",
+        ":build_judge",
         ":contract",
         ":errors",
-        ":findings",
-        ":gitfacts_data",
         ":globs",
         ":grade_build",
         ":grade_context",
         ":grade_cycle",
+        ":grade_judge",
         ":grade_policy",
         ":grade_tier",
         ":jsonio",
         ":mutants_gate",
-        ":tests_gate",
+        ":mutants_judge",
+        ":mutants_plan",
+        ":verdict_inputs",
         ":witness_bundle",
+        ":witness_judge",
+        ":witness_scope",
     ],
 )
 
@@ -572,17 +580,23 @@ rigor_py(
         ":contract_judge",
         ":decoupling_judge",
         ":errors",
+        ":fuzz_gate",
         ":jsonio",
         ":judge_io",
         ":layering_judge",
         ":modes_judge",
+        ":mutants_judge",
+        ":oracle_judge",
+        ":perf_targets_judge",
         ":sanitizer_tests_judge",
         ":semantic_judge",
+        ":sim_judge",
         ":structure_judge",
         ":suppressions_judge",
         ":symbols_judge",
         ":tests_judge",
         ":tests_stub_judge",
+        ":witness_judge",
     ],
 )
 
@@ -663,6 +677,25 @@ rigor_py(
 )
 
 rigor_py(
+    name = "mutants_judge",
+    deps = [
+        ":approvals",
+        ":errors",
+        ":findings",
+        ":grade_policy",
+        ":jsonio",
+        ":judge_io",
+        ":mutants_gate",
+        ":mutants_perf",
+        ":mutants_plan",
+        ":mutants_report",
+        ":perf_policy",
+        ":perf_targets_judge",
+        ":role_judge",
+    ],
+)
+
+rigor_py(
     name = "mutants_perf",
     deps = [
         ":errors",
@@ -674,6 +707,8 @@ rigor_py(
     ],
 )
 
+rigor_py(name = "mutants_plan", deps = [":findings", ":perf_policy"])
+
 rigor_py(name = "mutants_report", deps = [":errors", ":facts_data", ":jsonio"])
 
 rigor_py(name = "mutants_verdict", deps = [":findings", ":jsonio", ":results_parse"])
@@ -682,7 +717,19 @@ rigor_py(name = "obsolete_level", deps = [":findings"])
 
 rigor_py(name = "oracle_bundle", deps = [":errors", ":jsonio"])
 
-rigor_py(name = "oracle_judge", deps = [":errors", ":facts_data", ":findings", ":jsonio", ":oracle_bundle", ":runner"])
+rigor_py(
+    name = "oracle_judge",
+    deps = [
+        ":errors",
+        ":facts_data",
+        ":findings",
+        ":jsonio",
+        ":judge_io",
+        ":oracle_bundle",
+        ":role_judge",
+        ":runner",
+    ],
+)
 
 rigor_py(name = "paths")
 
@@ -694,15 +741,15 @@ rigor_py(
     name = "perf_gate",
     deps = [
         ":cells",
-        ":contract",
-        ":findings",
         ":grade_build",
         ":grade_cycle",
+        ":grade_judge",
         ":grade_policy",
         ":jsonio",
-        ":perf_judge",
         ":perf_package",
         ":perf_policy",
+        ":perf_targets_judge",
+        ":role_judge",
     ],
 )
 
@@ -711,6 +758,19 @@ rigor_py(name = "perf_judge", deps = [":errors", ":jsonio"])
 rigor_py(name = "perf_package", deps = [":errors", ":grade_tree", ":perf_policy"])
 
 rigor_py(name = "perf_policy", deps = [":errors", ":facts_data", ":grade_policy", ":paths", ":perf_judge"])
+
+rigor_py(
+    name = "perf_targets_judge",
+    deps = [
+        ":findings",
+        ":jsonio",
+        ":judge_io",
+        ":perf_bundle",
+        ":perf_judge",
+        ":perf_policy",
+        ":role_judge",
+    ],
+)
 
 rigor_py(name = "po2c")
 
@@ -741,6 +801,8 @@ rigor_py(name = "ram_budget", deps = [":errors", ":facts_data", ":findings", ":j
 rigor_py(name = "ratchet", deps = [":approval_args", ":approvals", ":errors", ":findings", ":jsonio", ":runner"])
 
 rigor_py(name = "results_parse", deps = [":findings", ":jsonio"])
+
+rigor_py(name = "role_judge", deps = [":contract", ":findings"])
 
 rigor_py(name = "runner", deps = [":jsonio"])
 
@@ -779,7 +841,10 @@ rigor_py(
         ":errors",
         ":facts_data",
         ":findings",
+        ":fuzz_gate",
         ":jsonio",
+        ":judge_io",
+        ":role_judge",
         ":runner",
         ":sim_policy",
     ],
@@ -1021,6 +1086,35 @@ rigor_py(name = "wasm_exports")
 
 rigor_py(name = "witness_bundle", deps = [":errors", ":globs", ":jsonio", ":paths"])
 
+rigor_py(
+    name = "witness_judge",
+    deps = [
+        ":build_judge",
+        ":contract",
+        ":findings",
+        ":gitfacts_data",
+        ":grade_policy",
+        ":judge_io",
+        ":mutants_plan",
+        ":tests_gate",
+        ":witness_bundle",
+        ":witness_scope",
+    ],
+)
+
+rigor_py(
+    name = "witness_scope",
+    deps = [
+        ":contract",
+        ":errors",
+        ":findings",
+        ":globs",
+        ":mutants_plan",
+        ":paths",
+        ":witness_bundle",
+    ],
+)
+
 rigor_py_closure(name = "judge_applicability", main = ":applicability_judge")
 
 rigor_py_closure(name = "judge_buckfiles", main = ":buckfiles_judge")
@@ -1037,11 +1131,11 @@ rigor_py_closure(name = "judge_layering", main = ":layering_judge")
 
 rigor_py_closure(name = "judge_mode_divergence", main = ":modes_judge")
 
-rigor_py_closure(name = "judge_mutants", main = ":mutants_gate")
+rigor_py_closure(name = "judge_mutants", main = ":mutants_judge")
 
 rigor_py_closure(name = "judge_oracle", main = ":oracle_judge")
 
-rigor_py_closure(name = "judge_perf", main = ":perf_judge")
+rigor_py_closure(name = "judge_perf", main = ":perf_targets_judge")
 
 rigor_py_closure(name = "judge_semantic_suppressions", main = ":semantic_judge")
 
@@ -1058,3 +1152,5 @@ rigor_py_closure(name = "judge_tests", main = ":tests_judge")
 rigor_py_closure(name = "judge_tests_sanitizer", main = ":sanitizer_tests_judge")
 
 rigor_py_closure(name = "judge_tests_stub", main = ":tests_stub_judge")
+
+rigor_py_closure(name = "judge_witness_tests", main = ":witness_judge")

@@ -23,12 +23,10 @@ modules those profiles name are the ones whose computed profiles meet them).
 import os
 import re
 import shutil
-from argparse import Namespace
 
-from rigor_lib import cells, contract, grade_applicability, grade_build, grade_checks, grade_fuzz, grade_policy, grade_tier, jsonio
-from rigor_lib import sim_judge, sim_policy
+from rigor_lib import cells, grade_applicability, grade_build, grade_checks, grade_fuzz, grade_judge, grade_policy, grade_tier
+from rigor_lib import jsonio, role_judge, sim_judge, sim_policy
 from rigor_lib.errors import InternalError
-from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 
 GATE_ID = sim_judge.GATE_ID
 REQUIRED = grade_fuzz.REQUIRED
@@ -137,17 +135,6 @@ def _sibling(g, name):
     return path if os.path.isfile(path) else None
 
 
-def judge(g, facts_dir, directory, failed):
-    """The judge's result over the collected directory, without `sim-not-run` for what failed to build."""
-    result = sim_judge.run(Namespace(
-        policy=grade_policy.policy_path(g), facts=facts_dir, results=directory, spec=_sibling(g, SPEC_NAME),
-        regressions=_sibling(g, REGRESSIONS_NAME), salt=salt_path(g), salt_id=None, tier=grade_tier.tier_of(g),
-        applicability=grade_applicability.table_path(g)))
-    skipped = {grade_fuzz.facts_label(label) for label in failed}
-    kept = [item for item in result.findings if not (item["rule"] == "sim-not-run" and item.get("target") in skipped)]
-    return kept, result.metadata
-
-
 def soak_labels(labels, policy):
     """The targets whose soak is built: the policy's target, or every target when it names none (the judge's rule)."""
     return tuple(label for label in labels if not policy.target or grade_fuzz.facts_label(label) == policy.target)
@@ -158,13 +145,24 @@ def _salt_hex(g):
     return "" if path is None else sim_policy.load_salt(path)[0].hex()
 
 
+def _inputs(g, plan, facts=None, results=None):
+    """The judge's manifest roles (sim_judge.ROLES)."""
+    return {"task": g.args.task, "plan": grade_judge.write_plan(g, GATE_ID, "plan", plan),
+            "policy": grade_policy.policy_path(g), "facts": facts, "results": results, "spec": _sibling(g, SPEC_NAME),
+            "regressions": _sibling(g, REGRESSIONS_NAME), "salt": salt_path(g),
+            "applicability": grade_applicability.table_path(g)}
+
+
 def _step(g):
+    tier = grade_tier.tier_of(g)
     code, labels, err = sim_targets(g.tree)
     if code != 0:
-        return GateResult(GATE_ID, [finding("query-failed")], {"stderr_tail": err[-_TAIL_CHARS:]})
+        return grade_judge.run(g, sim_judge, _inputs(g, {"query": "failed", "targets": [], "failed": [], "tier": tier}),
+                               {"stderr_tail": err[-_TAIL_CHARS:]})
+    plan = {"query": "ok", "targets": labels, "failed": [], "tier": tier}
     policy = sim_policy.load_policy(grade_policy.policy_path(g))
     if not labels and not policy.required:
-        return GateResult(GATE_ID, [finding("no-sim-targets", SEVERITY_INFO)], {"targets": {}})
+        return grade_judge.run(g, sim_judge, _inputs(g, plan))   # nothing to simulate: no facts needed
     if policy.profiles and grade_applicability.table_path(g) is None:
         return None  # `[sim] profiles` needs the computed profiles of the applicability table (#34)
     facts = grade_checks.build_facts(g)
@@ -175,25 +173,22 @@ def _step(g):
     built, code, err, soak = ({}, {}), 0, "", ()
     if labels:
         salt_hex = _salt_hex(g)
-        soak_days = policy.soak_required(grade_tier.tier_of(g))
+        soak_days = policy.soak_required(tier)
         soak = soak_labels(labels, policy) if soak_days else ()
         san, code, err, executed, cached = _build(g, SAN, SAN_OUTPUTS, labels, salt_hex, soak_days, soak)
         release, code2, err2, done_executed, done_cached = _build(g, RELEASE, RELEASE_OUTPUTS, labels, salt_hex, soak_days)
         built, executed, cached = (san, release), executed + done_executed, cached + done_cached
         code, err = (code, err) if code != 0 else (code2, err2)
-    failed, _ = collect(g.tree, labels, built, directory, soak)
-    found, metadata = judge(g, facts.directory, directory, failed)
-    found.extend(finding("sim-build-failed", target=grade_fuzz.facts_label(label)) for label in failed)
-    metadata.update({"executed_actions": executed, "cached_actions": cached, "exit_code": code})
+    plan["failed"], _ = collect(g.tree, labels, built, directory, soak)
+    driver = {"executed_actions": executed, "cached_actions": cached, "exit_code": code}
     if code != 0:
-        metadata["stderr_tail"] = err[-_TAIL_CHARS:]
-    return GateResult(GATE_ID, found, metadata)
+        driver["stderr_tail"] = err[-_TAIL_CHARS:]
+    return grade_judge.run(g, sim_judge, _inputs(g, plan, facts.directory, directory), driver)
 
 
 def sim_gate_step(g):
     if any(g.status.get(gate) != "PASS" for gate in REQUIRED):
         return None  # no clean build and green tests: nothing to judge
-    role = contract.load_contract(g.args.task).role
-    if role == contract.ROLE_TEST_AUTHOR:
-        return GateResult(GATE_ID, [finding("not-applicable", SEVERITY_INFO, role=role)], {"role": role, "targets": {}})
+    if role_judge.is_test_author(g.args.task):
+        return grade_judge.run(g, sim_judge, grade_judge.only(sim_judge, task=g.args.task))
     return _step(g)

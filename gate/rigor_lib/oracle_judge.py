@@ -27,12 +27,18 @@ import re
 import tomllib
 from dataclasses import dataclass, field
 
-from rigor_lib import facts_data, jsonio, oracle_bundle
+from rigor_lib import facts_data, jsonio, oracle_bundle, role_judge
 from rigor_lib.errors import InternalError
-from rigor_lib.findings import GateResult, finding
+from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
+from rigor_lib.judge_io import OPTIONAL, REQUIRED
 from rigor_lib.runner import gate_handler
 
 GATE_ID = "oracle"
+GATES = (GATE_ID,)
+# The judge of `rigor grade` (#359, docs/judges.md): `bundle` is the snapshot of `--oracle`, `results` the replayer's
+# outputs grade_oracle copied, and `plan` {"replay": "ok" | "failed" | "none"} what became of the replay build.
+ROLES = {"task": REQUIRED, "plan": OPTIONAL, "policy": OPTIONAL, "bundle": OPTIONAL, "normalise": OPTIONAL,
+         "excluded": OPTIONAL, "results": OPTIONAL}
 SUFFIX = oracle_bundle.SUFFIX
 _NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 _ROW_KEYS = {"id", "kind", "decision", "reason"}
@@ -306,7 +312,7 @@ def policy_findings(policy, bundle, excluded):
     return found
 
 
-def judge(policy, bundle, table, excluded, results):
+def judge_results(policy, bundle, table, excluded, results):
     """The findings over the bundle (None without one), the normalisation table, the exclusions and the replayer's results."""
     found = policy_findings(policy, bundle, excluded)
     if bundle is None:
@@ -339,7 +345,28 @@ def run(args):
     bundle = oracle_bundle.load(args.bundle) if args.bundle is not None else None
     table, excluded = load_table(args.normalise), load_excluded(args.excluded)
     results = load_results(args.results, bundle, excluded) if bundle is not None else {}
-    return GateResult(GATE_ID, judge(policy, bundle, table, excluded, results), metadata_of(bundle, results, table, excluded))
+    return GateResult(GATE_ID, judge_results(policy, bundle, table, excluded, results),
+                      metadata_of(bundle, results, table, excluded))
+
+
+def judge(manifest):
+    """The `oracle` gate of a grade: not-applicable for a test author, no-oracle, oracle-replay-failed (nothing to
+    compare then), or the comparison of every replayed trace."""
+    answer = role_judge.not_applicable(manifest, {"traces": 0})
+    if answer is not None:
+        return answer
+    policy = load_policy(manifest.optional("policy"))
+    path = manifest.optional("bundle")
+    bundle = oracle_bundle.load(path) if path is not None else None
+    table, excluded = load_table(manifest.optional("normalise")), load_excluded(manifest.optional("excluded"))
+    if bundle is None and not policy.required:
+        return GateResult(GATE_ID, [finding("no-oracle", SEVERITY_INFO)], {"traces": 0})
+    if manifest.data("plan")["replay"] == "failed":   # a count-short finding would only repeat it
+        return GateResult(GATE_ID, [finding("oracle-replay-failed", replayer=policy.replayer)]
+                          + policy_findings(policy, bundle, excluded), metadata_of(bundle, {}, table, excluded))
+    results = load_results(manifest.path("results"), bundle, excluded) if bundle is not None else {}
+    return GateResult(GATE_ID, judge_results(policy, bundle, table, excluded, results),
+                      metadata_of(bundle, results, table, excluded))
 
 
 def add_parser(subparsers):
