@@ -51,6 +51,15 @@ HIST_REPOS = {}   # `--hist-repo NAME=PATH`: the product (and fix) repositories 
 PRODUCT_CELL = []  # `--product-cell NAME` (#361): the name of the product's cell every grade uses; empty: rigor's default
 OUT_NAMES = {"grade": "verdict.json", "control": "control.json"}
 HIST_TOOL = os.path.join(ROOT, "tools", "hist_canary.py")
+# What a missed canary prints about itself (#379): the `error` of each internal-error result and the end of its
+# grade log, for the first DETAIL_MISSES misses. Bounded so it stays inside the tail of the log a farm comment shows.
+DETAIL_MISSES = 3
+DETAIL_ERRORS = 2
+DETAIL_ERROR_CHARS = 500
+DETAIL_LINES = 12
+DETAIL_LINE_CHARS = 200
+DETAIL_CHARS = 1500
+DETAIL_MAX_LINES = 14
 
 GIT_ENV = {
     "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0",
@@ -282,6 +291,61 @@ def judge_verify(expect, verdict, signers, head):
     return why
 
 
+def internal_errors(results_dir):
+    """['<gate>: <error>'] of every result file in `results_dir` with an internal-error finding, in name order."""
+    found = []
+    names = sorted(os.listdir(results_dir)) if os.path.isdir(results_dir) else []
+    for name in (n for n in names if n.endswith(".json")):
+        try:
+            result = read_json(os.path.join(results_dir, name))
+            if any(f.get("rule") == "internal-error" for f in result["findings"]):
+                found.append("%s: %s" % (name[:-len(".json")], result.get("metadata", {}).get("error")))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+            found.append("%s: unreadable (%s)" % (name, error))
+    return found
+
+
+def log_tail(path):
+    """The last DETAIL_LINES non-blank lines of a log, each cut to DETAIL_LINE_CHARS; [] when there is none."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as handle:
+            lines = [line.rstrip() for line in handle if line.strip()]
+    except OSError:
+        return []
+    return [line[:DETAIL_LINE_CHARS] for line in lines[-DETAIL_LINES:]]
+
+
+def miss_detail(work):
+    """Why a canary missed, read before its scratch is removed (#379): the internal errors of its grades and the
+    end of their logs, at most DETAIL_MAX_LINES lines and DETAIL_CHARS characters (the log's oldest lines go first)."""
+    errors, tails = [], []
+    for name in OUT_NAMES:
+        errors += [("internal-error %s %s" % (name, " ".join(text.split())))[:DETAIL_ERROR_CHARS]
+                   for text in internal_errors(os.path.join(work, name, "results"))]
+        tail = log_tail(os.path.join(work, name + ".log"))
+        tails += (["%s.log:" % name] + ["  " + line for line in tail]) if tail else []
+    lines = errors[:DETAIL_ERRORS]
+    budget = DETAIL_CHARS - sum(len(line) for line in lines)
+    kept = []
+    for line in reversed(tails):
+        budget -= len(line)
+        if budget < 0 or len(lines) + len(kept) >= DETAIL_MAX_LINES:
+            break
+        kept.insert(0, line)
+    return lines + kept
+
+
+def print_details(outcomes):
+    """The detail of the first DETAIL_MISSES misses (pending canaries are not misses)."""
+    missed = [o for o in outcomes if not o["ok"] and not o["pending"]]
+    for item in missed[:DETAIL_MISSES]:
+        print("why %s:" % item["id"])
+        for line in item.get("detail") or ["(no grade log and no internal error)"]:
+            print("  " + line)
+    if len(missed) > DETAIL_MISSES:
+        print("(%d more misses: run them with --only ID --keep to read their grade.log)" % (len(missed) - DETAIL_MISSES))
+
+
 def grade_command(canary_id, repo, base, head, task, work, name, only=()):
     """The `rigor grade` command line. `only` (a historical canary's `gates`) restricts the gates graded."""
     source = os.path.join(CANARIES, canary_id)
@@ -350,6 +414,8 @@ def grade_one(canary_id, scratch, uncached, keep=True, tier=None):
     except Exception as error:  # a canary that cannot run is a failed canary, never a skipped one
         outcome.update(got="ERROR %s" % str(error)[:300], ok=False, why=["harness error"])
     outcome["seconds"] = time.time() - started
+    if not outcome["ok"]:
+        outcome["detail"] = miss_detail(work)
     if not keep:  # the verdict is judged; a canary's tree (buck-out) is the bulk of the scratch disk
         remove_tree(work)
     return outcome
@@ -631,6 +697,7 @@ def main():
             if not item["ok"]:
                 print("%s %s: %s" % ("PENDING" if item["pending"] else "MISS", item["id"],
                                      "; ".join(item.get("why", []))))
+        print_details(outcomes)
         if pending:
             print("pending (run, verdict printed, do not fail the pack): " +
                   ", ".join("%s (%s)" % (o["id"], o["pending"]) for o in pending))
