@@ -13,7 +13,8 @@ written by gate/rigor_lib/graph_*.py):
     document (`layout`, judge_io.layout_bytes) and every file the document names (`blobs`, source files of the package
     named by their sha256), plus, with `third_party`, the lists the closure declares as resources. The action makes its
     input directory from the document (`judge_io.lay_out`: each file at its path, its digest checked; the empty
-    directories; the lists) and judges a manifest relative to it, so the key holds exactly what the judge reads: its
+    directories; the lists), judges a manifest relative to it and empties it again (it is a declared output, and
+    Buck2 cannot hold every name a product file may have), so the key holds exactly what the judge reads: its
     code, the names and bytes of its input files, the worker image (platform property), and nothing of the grade's
     paths. No name of the product is in the BUCK file or in a path Buck2 handles. The action writes `judgement.json`:
     `{"outcome": "result" | "not-run" | "error", ...}` (`judge_io.action`); only a layout that cannot be made, an

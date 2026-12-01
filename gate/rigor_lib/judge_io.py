@@ -274,7 +274,7 @@ def action_parser(prog):
     parsed.add_argument("--layout", required=True, help="the layout document (`layout_bytes`)")
     parsed.add_argument("--blobs", required=True, help="the directory of the input files, each named by its sha256")
     parsed.add_argument("--third-party", help="the closure's third-party lists")
-    parsed.add_argument("--root", required=True, help="the input directory to make")
+    parsed.add_argument("--root", required=True, help="the input directory to make (and empty after judging)")
     parsed.add_argument("--out", required=True, help="the judgement document")
     parsed.add_argument("--output", action="append", default=[], metavar="NAME=PATH")
     return parsed
@@ -284,9 +284,10 @@ def action(module, argv):
     """The judge of graph step 9's action: `run`, except that every outcome is a document (`judgement_bytes`) and the
     exit is 0, so the action succeeds and is cached for NOT_RUN, FAIL and an internal error alike: the judge is a
     function of its inputs, so the same inputs give the same document. Every declared output is written (empty when
-    the judge made none), as the action declares them. The input directory is made first (`lay_out`). Only a layout
-    that cannot be made and a `MemoryError` are no judgement: they propagate and fail the action, which Buck2 never
-    caches."""
+    the judge made none), as the action declares them. The input directory `--root` is made first (`lay_out`) and
+    emptied last: it is an output of the action, and Buck2 cannot hold every name a product file may have. Only a
+    layout that cannot be made and a `MemoryError` are no judgement: they propagate and fail the action, which Buck2
+    never caches."""
     args = action_parser(module.__name__).parse_args(argv)
     named = _named_outputs(args.output)
     manifest = lay_out(jsonio.read_bytes(args.layout), args.blobs, args.third_party, args.root)
@@ -303,6 +304,8 @@ def action(module, argv):
     for name in sorted(named):
         jsonio.write_atomic(named[name], made.get(name, b""))
     jsonio.write_atomic(args.out, document)
+    shutil.rmtree(args.root)
+    os.makedirs(args.root)
     return EXIT_PASS
 
 
