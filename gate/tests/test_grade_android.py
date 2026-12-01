@@ -8,7 +8,8 @@ import os
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import decoupling_model, facts_data, facts_symbols, grade_build, grade_checks, grade_structure, structure_data
+from rigor_lib import decoupling_model, facts_data, facts_symbols, grade_build, grade_checks, grade_context, grade_structure
+from rigor_lib import structure_data
 from rigor_lib.facts_policy import load_policy
 from tests.helpers import TempDirTestCase
 from tests.test_facts import CTEST, GLOBAL, LIBC, facts, unit
@@ -62,6 +63,7 @@ class FakeBuck:
 class AndroidFacts(TempDirTestCase):
     def build(self, android_labels, shared, fail_android=False, apk_checks=()):
         tree = self.sub("tree")
+        grade_context.set_tree_cell(str(tree), "root")   # the reports below are keyed as a `root` product cell prints them
         work = self.sub("work")
         fake = FakeBuck(str(tree), android_labels, shared, fail_android, apk_checks)
         g = SimpleNamespace(tree=str(tree), work=str(work), args=SimpleNamespace(uncached=False), facts=None)

@@ -16,7 +16,7 @@ class IntCastScanCase(TempDirTestCase):
                 handle.write(text)
         ast = json.loads(AST.replace("@D@", base))
         return structure_scan.unit_facts("//t:t", os.path.join(base, "SRC.c"), ast, INCLUDES.replace("@D@", base),
-                                         structure_scan.Files([]))
+                                         structure_scan.Files([], product_cell="root"))
 
     def casts(self, name):
         found = {f["name"]: f for f in self.facts()["functions"]}
@@ -58,7 +58,7 @@ class GateTreeCastTest(TempDirTestCase):
                 handle.write(text)
         ast = json.loads(data.AST.replace("@D@", base))
         # `base` is the project root, the action's working directory (#317): its `buck-out/v2` is the real output root
-        files = structure_scan.Files([], (), markers, output_root=cscan.OutputRoot("v2", base))
+        files = structure_scan.Files([], (), markers, output_root=cscan.OutputRoot("v2", base), product_cell="root")
         return structure_scan.unit_facts("//t:t", os.path.join(base, "SRC.c"), ast, data.INCLUDES.replace("@D@", base),
                                          files)
 
@@ -81,8 +81,8 @@ class GateTreeCastTest(TempDirTestCase):
         # The one walk of #317 (`cscan.is_gate_path` under the real output root); the scanner has no copy of its own.
         self.assertFalse(hasattr(structure_scan, "is_gate_path") or hasattr(structure_scan, "output_tree"))
         markers = ["/root/rt/__conv__/"]
-        self.assertTrue(structure_scan.Files([]).is_gate("buck-out/v2/gen/gate/0123456789abcdef/rt/__conv__/h/rt/conv.h"))
-        self.assertTrue(structure_scan.Files([], (), markers).is_gate(
+        self.assertTrue(structure_scan.Files([], product_cell="root").is_gate("buck-out/v2/gen/gate/0123456789abcdef/rt/__conv__/h/rt/conv.h"))
+        self.assertTrue(structure_scan.Files([], (), markers, product_cell="root").is_gate(
             "buck-out/v2/art/root/rt/__conv__/0123456789abcdef/h/rt/conv.h"))
         for path in ("buck-out/v2/art/root/rt/__conv__/0123456789abcdef/h/rt/conv.h",   # no marker given
                      "buck-out/v2/art/root/x/root/rt/__conv__/h/rt/conv.h", "rt/conv.h", "a/gate/rt/__conv__/rt/conv.h",
@@ -90,4 +90,4 @@ class GateTreeCastTest(TempDirTestCase):
                      # round 2 finding 1: a `buck-out` segment that is not the real output root is a plain directory
                      "x/buck-out/v2/gen/gate/0123456789abcdef/rt/__conv__/h/rt/conv.h", "core/buck-out/v2/gen/gate/a.c"):
             with self.subTest(path=path):
-                self.assertFalse(structure_scan.Files([], (), markers if "x/root" in path else []).is_gate(path))
+                self.assertFalse(structure_scan.Files([], (), markers if "x/root" in path else [], product_cell="root").is_gate(path))

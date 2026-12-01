@@ -125,7 +125,7 @@ class ProductFiles(TempDirTestCase):
     def test_a_source_the_compiler_read_with_one_is_refused(self):
         base, _ = self.module("int core_evil(void);\n")
         (base / "core" / "core.c").write_text('\\N{NO-BREAK SPACE}#include "evil.h"\n', encoding="utf-8")
-        files = structure_scan.Files([], (), [GATE_MARKER], output_root=cscan.OutputRoot("v2", str(base)))
+        files = structure_scan.Files([], (), [GATE_MARKER], output_root=cscan.OutputRoot("v2", str(base)), product_cell="root")
         with self.assertRaisesRegex(structure_scan.ScanError, re.escape("core/core.c:1: a directive after Unicode")):
             structure_scan.check_read({str(base / "core" / "core.c")}, files)
 

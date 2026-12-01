@@ -48,6 +48,7 @@ VERIFY_NAMESPACE = "c-rigor-gate-verdict"
 GRADER_INTEGRITY_GATES = frozenset({"toolchain"})
 
 HIST_REPOS = {}   # `--hist-repo NAME=PATH`: the product (and fix) repositories of the historical canaries
+PRODUCT_CELL = []  # `--product-cell NAME` (#361): the name of the product's cell every grade uses; empty: rigor's default
 OUT_NAMES = {"grade": "verdict.json", "control": "control.json"}
 HIST_TOOL = os.path.join(ROOT, "tools", "hist_canary.py")
 
@@ -298,7 +299,7 @@ def grade_command(canary_id, repo, base, head, task, work, name, only=()):
         command += ["--approvals", approvals]
     if only:
         command += ["--only", ",".join(only)]
-    return command
+    return command + ["--product-cell=" + name for name in PRODUCT_CELL]
 
 
 def grade_one(canary_id, scratch, uncached, keep=True, tier=None):
@@ -579,9 +580,12 @@ def main():
     parser.add_argument("--hist-repo", action="append", default=[], metavar="NAME=PATH",
                         help="a repository a historical canary's pin.toml names (its `product` or `fix_repo`)")
     parser.add_argument("--root", default="canaries", help="the pack directory (default %(default)s; tripwires)")
+    parser.add_argument("--product-cell", metavar="NAME", default=None,
+                        help="grade with this name for the product's cell (#361; selftest/grade.sh compares names)")
     args = parser.parse_args()
     global CANARIES
     CANARIES = os.path.abspath(os.path.join(ROOT, args.root))
+    PRODUCT_CELL[:] = [args.product_cell] if args.product_cell else []
     for item in args.hist_repo:
         name, sep, path = item.partition("=")
         if not sep or not name or not path:

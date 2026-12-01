@@ -46,7 +46,7 @@ class ShapeCase(unittest.TestCase):
         marker = "/root/ctest/__ctest__/"
         found = []
         for path, name in ((gate_file, "CHECK"), ("ctest/x.h", "CAT")):
-            collector = cscan.Collector((ROOT,), (), (marker,))
+            collector = cscan.Collector((ROOT,), (), (marker,), product_cell="root")
             collector.scan(mark(path) + "#define %s(a, b) a##b\n" % name)
             found += [i["name"] for i in collector.result()["identifiers"] if not i["gate"]]
         self.assertEqual(found, [shape("CAT")])

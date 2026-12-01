@@ -7,7 +7,7 @@ import subprocess
 import time
 from dataclasses import dataclass, field
 
-from rigor_lib import grade_tree, jsonio
+from rigor_lib import cells, grade_tree, jsonio
 from rigor_lib.errors import InternalError
 
 # gate/rigor_lib/grade_context.py -> the gate repository root
@@ -59,6 +59,8 @@ class Grading:
     applicability: object = None
     # #34: labels of the modules with product sources, whose structure facts `structure` builds (set by grade_structure)
     structure_modules: object = None
+    # #361: the name of the product's cell in every tree of this grading (`cells`, `grade_tree.generated_buckconfig`)
+    product_cell: str = cells.DEFAULT
 
     @property
     def gitfacts(self):
@@ -126,6 +128,23 @@ def seal_process_environment(work):
 # started anew by itself (out of memory, a crash, a `buck2 kill` from outside) has another identity and is primed
 # again; `kill_daemon` forgets the tree.
 _VERIFIED = {}
+
+
+# #361: tree -> the name of the product's cell in it, recorded when the tree is assembled (`grade_steps.assemble_tree`
+# writes the tree's `.buckconfig` with it). Every Buck2 command of a tree translates labels with it (`grade_build`).
+_CELLS = {}
+
+
+def set_tree_cell(tree, cell):
+    _CELLS[os.path.realpath(tree)] = cells.checked(cell)
+
+
+def tree_cell(tree):
+    """The product cell of an assembled tree; an internal error for a tree this process did not assemble."""
+    cell = _CELLS.get(os.path.realpath(tree))
+    if cell is None:
+        raise InternalError("no product cell is known for the tree %s" % tree)
+    return cell
 
 
 def daemon_info_path(tree):

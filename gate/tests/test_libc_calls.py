@@ -12,7 +12,7 @@ STDLIB = (mark("a.c") + mark(ROOT + "/stdlib.h", 1, " 1 3") + "extern int abs(in
 
 
 def scan(text):
-    collector = cscan.Collector((ROOT,), ())
+    collector = cscan.Collector((ROOT,), (), product_cell="root")
     collector.scan(text)
     return collector.result()
 
@@ -36,7 +36,7 @@ class ScanVendor(TempDirTestCase):
     def test_a_function_a_vendored_library_header_declares_is_not_a_libc_call(self):
         text = (mark("a.c") + mark(LVGL_H, 1, " 1") + "extern int mbed_conf(int __x);\n" + mark("a.c", 2, " 2")
                 + "int f(int x) { return mbed_conf(x); }\n")
-        collector = cscan.Collector((ROOT,), [VENDOR])
+        collector = cscan.Collector((ROOT,), [VENDOR], product_cell="root")
         collector.scan(text)
         self.assertNotIn("libc_calls", collector.result())
 

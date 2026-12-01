@@ -14,7 +14,7 @@ ROOT = "buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include
 
 
 def calls_of(text):
-    collector = facts_modes._call_collector(cscan)((ROOT,))
+    collector = facts_modes._call_collector(cscan)((ROOT,), product_cell="root")
     collector.scan(text)
     return sorted((name, line) for name, _, line in collector.calls)
 
@@ -50,7 +50,7 @@ class ScanCase(TempDirTestCase):
         done = subprocess.run([sys.executable, "-I", "-B", str(GATE_DIR / "rigor_lib" / "facts_modes.py"), "scan",
                                "--label", "//p:lib", "--cscan",
                                str(GATE_DIR / "rigor_lib" / "cscan.py"), "--system-root", ROOT, "--unit", "a.c.o", str(pre),
-                               "--gate-cell", "gate", "--out", out], capture_output=True, text=True, cwd=self.tmp)
+                               "--gate-cell", "gate", "--product-cell", "root", "--out", out], capture_output=True, text=True, cwd=self.tmp)
         out = self.tmp / out
         self.assertEqual(done.returncode, 0, done.stderr)
         doc = json.loads(out.read_text(encoding="utf-8"))
@@ -66,7 +66,7 @@ class ScanCase(TempDirTestCase):
         done = subprocess.run([sys.executable, "-I", "-B", str(GATE_DIR / "rigor_lib" / "facts_modes.py"), "scan",
                                "--label", "//p:lib", "--cscan", str(GATE_DIR / "rigor_lib" / "cscan.py"),
                                "--vendor-marker", "/art/gate/third_party/", "--unit", "a.c.o", str(pre),
-                               "--gate-cell", "gate", "--out", out], capture_output=True, text=True, cwd=self.tmp)
+                               "--gate-cell", "gate", "--product-cell", "root", "--out", out], capture_output=True, text=True, cwd=self.tmp)
         out = self.tmp / out
         self.assertEqual(done.returncode, 0, done.stderr)
         doc = json.loads(out.read_text(encoding="utf-8"))

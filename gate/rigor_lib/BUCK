@@ -137,6 +137,8 @@ rigor_py(
     ],
 )
 
+rigor_py(name = "cells", deps = [":errors"])
+
 rigor_py(name = "cscan")
 
 rigor_py(name = "decoupling_baseline", deps = [":decoupling_rules", ":errors", ":findings", ":jsonio"])
@@ -275,6 +277,7 @@ rigor_py(
     deps = [
         ":approvals",
         ":baselines",
+        ":cells",
         ":errors",
         ":findings",
         ":grade_context",
@@ -303,9 +306,9 @@ rigor_py(
     ],
 )
 
-rigor_py(name = "grade_build", deps = [":errors", ":findings", ":grade_context", ":jsonio", ":toolchain_verify"])
+rigor_py(name = "grade_build", deps = [":cells", ":errors", ":findings", ":grade_context", ":jsonio", ":toolchain_verify"])
 
-rigor_py(name = "grade_context", deps = [":errors", ":grade_tree", ":jsonio"], resources = ["//gate:order"])
+rigor_py(name = "grade_context", deps = [":cells", ":errors", ":grade_tree", ":jsonio"], resources = ["//gate:order"])
 
 rigor_py(
     name = "grade_cycle",
@@ -322,6 +325,7 @@ rigor_py(
         ":approvals",
         ":approvals_resolve",
         ":buckfiles",
+        ":cells",
         ":contract",
         ":decoupling_baseline",
         ":decoupling_config",
@@ -365,6 +369,7 @@ rigor_py(
     name = "grade_fuzz",
     deps = [
         ":applicability",
+        ":cells",
         ":contract",
         ":errors",
         ":findings",
@@ -380,6 +385,7 @@ rigor_py(
 rigor_py(
     name = "grade_oracle",
     deps = [
+        ":cells",
         ":contract",
         ":errors",
         ":findings",
@@ -415,6 +421,7 @@ rigor_py(name = "grade_policy", deps = [":errors", ":jsonio"])
 rigor_py(
     name = "grade_sim",
     deps = [
+        ":cells",
         ":contract",
         ":errors",
         ":findings",
@@ -433,6 +440,7 @@ rigor_py(
 rigor_py(
     name = "grade_structure",
     deps = [
+        ":cells",
         ":cscan",
         ":errors",
         ":facts_modes",
@@ -450,7 +458,7 @@ rigor_py(name = "grade_tier")
 
 rigor_py(name = "grade_toolchain", deps = [":findings", ":grade_build", ":grade_context", ":jsonio", ":toolchain_verify"])
 
-rigor_py(name = "grade_tree", deps = [":errors", ":gitrun", ":jsonio", ":paths"])
+rigor_py(name = "grade_tree", deps = [":cells", ":errors", ":gitrun", ":jsonio", ":paths"])
 
 rigor_py(
     name = "grade_witness",
@@ -577,6 +585,7 @@ rigor_py(name = "perf_bundle", deps = [":errors", ":jsonio", ":paths", ":witness
 rigor_py(
     name = "perf_gate",
     deps = [
+        ":cells",
         ":contract",
         ":findings",
         ":grade_build",

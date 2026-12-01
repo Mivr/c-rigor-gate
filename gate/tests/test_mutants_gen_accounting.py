@@ -174,7 +174,7 @@ class AsmLabelTest(unittest.TestCase):
 
     def test_the_product_checks_refuse_an_asm_label_before_any_mutation(self):
         text = '# 1 "asm_label.c"\n' + (FIXTURES / "asm_label.c").read_text(encoding="utf-8")
-        collector = cscan.Collector(())
+        collector = cscan.Collector((), product_cell="root")
         collector.scan(text)
         names = {item["name"] for item in collector.result()["identifiers"]}
         self.assertEqual(names, {"__asm__"})

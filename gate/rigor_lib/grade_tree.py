@@ -8,7 +8,7 @@ import os
 import subprocess
 from dataclasses import dataclass
 
-from rigor_lib import gitrun, jsonio, paths
+from rigor_lib import cells, gitrun, jsonio, paths
 from rigor_lib.errors import InternalError
 
 CLONE_TIMEOUT_SECONDS = 600
@@ -18,9 +18,10 @@ _GATE_SKIPPED = (".buckconfig", ".buckroot")
 # Sections copied verbatim from the gate's own .buckconfig, so RE settings stay in one place.
 _COPIED_SECTIONS = ("buck2_re_client", "http")
 
+# The product is the cell at the tree's root, named by the gate (#361, `cells`): `{cell}` below.
 _BUCKCONFIG_HEAD = """\
 [cells]
-  root = .
+  {cell} = .
   gate = gate
   toolchains = gate/toolchains
   prelude = prelude
@@ -46,7 +47,7 @@ _BUCKCONFIG_HEAD = """\
 """
 _BUCKCONFIG_TAIL = """\
 [parser]
-  target_platform_detector_spec = target:root//...->toolchains//:linux_release
+  target_platform_detector_spec = target:{cell}//...->toolchains//:linux_release
 """
 
 
@@ -201,8 +202,10 @@ def _section(text, name):
     raise InternalError("gate .buckconfig has no [%s] section" % name)
 
 
-def generated_buckconfig(gate_buckconfig):
-    """The only Buck2 configuration of a grading tree. Nothing of the product's goes in."""
+def generated_buckconfig(gate_buckconfig, cell):
+    """The only Buck2 configuration of a grading tree, with the product as the cell `cell` (#361). Nothing of the
+    product's goes in."""
     text = gate_buckconfig.decode("utf-8")
     copied = "".join(_section(text, name) for name in _COPIED_SECTIONS)
-    return (_BUCKCONFIG_HEAD + copied + _BUCKCONFIG_TAIL).encode("utf-8")
+    cell = cells.checked(cell)
+    return (_BUCKCONFIG_HEAD.format(cell=cell) + copied + _BUCKCONFIG_TAIL.format(cell=cell)).encode("utf-8")

@@ -28,7 +28,7 @@ class Scan(TempDirTestCase):
                 handle.write(text)
         ast = json.loads(data.AST.replace("@D@", base))
         # `base` is the project root, the action's working directory: its `buck-out/v2` is the real output root
-        files = structure_scan.Files([], (), [GATE_MARKER], output_root=cscan.OutputRoot("v2", base))
+        files = structure_scan.Files([], (), [GATE_MARKER], output_root=cscan.OutputRoot("v2", base), product_cell="root")
         return structure_scan.unit_facts("//core:core", os.path.join(base, SPOOF_SOURCE), ast,
                                          data.INCLUDES.replace("@D@", base), files)
 
@@ -55,9 +55,9 @@ class BuckOutSegment(Scan):
         for path in (SPOOF_SOURCE, SPOOF_HEADER, "/w/" + SPOOF_SOURCE, "/w/" + SPOOF_HEADER):
             with self.subTest(path=path):
                 self.assertIsNone(cscan.output_tree(path, root))
-                self.assertFalse(cscan.is_gate_path(path, [GATE_MARKER], root))
-                self.assertFalse(structure_scan.Files([], (), [GATE_MARKER], output_root=root).is_gate(path))
-        self.assertTrue(cscan.is_gate_path("/w/" + GATE_HEADER, [GATE_MARKER], root))
+                self.assertFalse(cscan.is_gate_path(path, "root", [GATE_MARKER], root))
+                self.assertFalse(structure_scan.Files([], (), [GATE_MARKER], output_root=root, product_cell="root").is_gate(path))
+        self.assertTrue(cscan.is_gate_path("/w/" + GATE_HEADER, "root", [GATE_MARKER], root))
 
     def test_tree_assembly_refuses_them(self):
         # #317: `product_layout.ALWAYS_EXCLUDED` holds `**/buck-out/**`, so such a file never reaches the scanner
@@ -80,7 +80,7 @@ class ProductConvTree(Scan):
         self.assertEqual(self.casts()["via_own"], [("narrowing", "unsigned long", "unsigned short")])
         root = cscan.OutputRoot("v2", "/w")
         self.assertEqual(cscan.output_tree(OWN_HEADER, root)[:2], ("gen", "root"))
-        self.assertFalse(cscan.is_gate_path(OWN_HEADER, [GATE_MARKER], root))
+        self.assertFalse(cscan.is_gate_path(OWN_HEADER, "root", [GATE_MARKER], root))
 
 
 class EnumToEnum(Scan):

@@ -21,7 +21,8 @@ Python, run on RE) writes one JSON file:
 ```
 `gate` and `guards` (T131) are optional for the reader: older facts lack them (nothing is the gate's then). `gate` says
 whether the compiler read the identifier's file from the gate's own tree: a file of `buck-out/<v>/{gen,art}/<cell>/` under
-a cell other than the product's `root` (the notion `mutate/gen.py` uses for "a header of another cell"), where
+a cell other than the product's (`--product-cell`, the cell of the scanned target: `product` in a grade, `root` in the
+gate's own selftests, #361; the notion `mutate/gen.py` uses for "a header of another cell"), where
 `buck-out/<v>` is the action's real output root (`cscan.OutputRoot`, #317: relative to the action's working directory or
 absolute below it, `<v>` read from the action's own `--out`; a `buck-out` segment anywhere else in a path is a plain
 directory name, and a product path with one never enters the tree), or under the

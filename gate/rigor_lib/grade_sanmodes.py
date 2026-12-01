@@ -22,7 +22,7 @@ import os
 import re
 from argparse import Namespace
 
-from rigor_lib import contract, grade_build, grade_steps, jsonio, results_parse, tests_gate
+from rigor_lib import cells, contract, grade_build, grade_steps, jsonio, results_parse, tests_gate
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 
@@ -31,7 +31,7 @@ FACTS_RULE = "c_facts"
 # The runtime's own words when it cannot re-exec itself (the `startup_diag` of selftest/sanmodes.sh).
 STARTUP = re.compile(r"personality\(.*\) *!= *\(?\(?-1|memory layout is incompatible")
 PREREQUISITE = "the RE worker must allow personality(ADDR_NO_RANDOMIZE) (docs/toolchain.md, The farm prerequisite)"
-_ROOT = "root//"
+_ROOT = cells.DISPLAY + "//"
 
 
 def _query(tree, expression, attributes):

@@ -23,7 +23,7 @@ import os
 import re
 from argparse import Namespace
 
-from rigor_lib import cscan, facts_modes, grade_build, grade_context, grade_policy, grade_sanmodes, jsonio, structure
+from rigor_lib import cells, cscan, facts_modes, grade_build, grade_context, grade_policy, grade_sanmodes, jsonio, structure
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
 
@@ -41,9 +41,9 @@ SAN_RULE = "c_san_facts"
 MODE_RULES = (("san", SAN_RULE), ("msan", "c_msan_facts"), ("tsan", "c_tsan_facts"))
 PLATFORMS = {"san": SAN, "msan": "toolchains//:linux_msan", "tsan": "toolchains//:linux_tsan"}
 KINDS = ("c_library", "c_binary", "c_test", "c_fuzz", "c_sim", ANDROID_KIND)
-_ROOT = "root//"
+_ROOT = cells.DISPLAY + "//"
 _GATE = "gate//"
-_LABEL = re.compile(r"(root|gate)//[A-Za-z0-9_./+-]*:[A-Za-z0-9_./+-]+")
+_LABEL = re.compile(r"(%s|gate)//[A-Za-z0-9_./+-]*:[A-Za-z0-9_./+-]+" % re.escape(cells.DISPLAY))
 _TAIL_CHARS = 4000
 
 
@@ -284,7 +284,7 @@ def run_build(g, platform, labels, tag):
     metadata = {"executed_actions": executed, "cached_actions": cached, "exit_code": code}
     if code != 0:
         metadata["stderr_tail"] = err[-_TAIL_CHARS:]
-    return grade_build.read_report(report) or {}, metadata
+    return grade_build.read_report(report, g.tree) or {}, metadata
 
 
 def output_of(g, results, label, key="DEFAULT"):
@@ -354,7 +354,7 @@ def _structure(g, originals):
     directory = fresh_dir(g, "structure-facts")
     built = []
     for index, label in enumerate(labels):
-        source = output_of(g, results, "root" + label)
+        source = output_of(g, results, cells.DISPLAY + label)
         if source is None:
             found.append(finding("structure-build-failed", module=modules[index].label))
             continue

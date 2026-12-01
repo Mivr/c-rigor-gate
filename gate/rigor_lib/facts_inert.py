@@ -114,7 +114,8 @@ def run(args, command):
         output_root = cscan.OutputRoot.of_output(args.out)
     except ValueError as error:
         raise SystemExit("facts_inert: %s" % error) from error
-    collector = cscan.Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root)
+    collector = cscan.Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root,
+                                product_cell=args.product_cell)
     collector.scan(cscan.read_text(args.preprocessed))
     names = product_names(cscan, collector)
     paths = sorted({path for _, path in collector.entered})
@@ -135,6 +136,7 @@ def main(argv):
     parser.add_argument("--system-root", action="append", default=[])
     parser.add_argument("--vendor-marker", action="append", default=[])
     parser.add_argument("--gate-marker", action="append", default=[])
+    parser.add_argument("--product-cell", required=True, help="the cell of the target whose unit this is (#361)")
     parser.add_argument("--preprocessed", required=True, help="the unit's first run (`clang -E -dD`)")
     parser.add_argument("--out", required=True)
     command = argv[split + 1:]
