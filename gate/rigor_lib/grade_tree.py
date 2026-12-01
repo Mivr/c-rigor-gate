@@ -23,6 +23,14 @@ _COPIED_SECTIONS = ("buck2_re_client", "http")
 # worker that advertises that image. Nothing else of `[rbe]` is copied (`cache_only` never reaches a grade).
 _WORKER_IMAGE = re.compile(r"sha256:[0-9a-f]{64}")
 _WORKER_IMAGE_KEY = "worker_image_digest"
+# #407: every configuration key the gate's rules read, set here whether or not the gate pins it, so a `.buckconfig.d/`
+# file (Buck2 reads a cell's; the layout keeps the product's out) cannot supply one: this file wins over the root's.
+# `toolchains//:platforms` runs every action locally when `rbe.cache_only` is true. `rules/sim.bzl` reads the `rigor`
+# keys with `read_root_config`, so these lines of the scaffold root cell hold for the product's cell in its own
+# directory too (#402), and nothing in that cell can supply them; a grade sets them with `-c` when it needs them (the
+# command line wins).
+_RBE = "[rbe]\n  cache_only = false\n  %s = %s\n\n"
+_RIGOR = "[rigor]\n  sim_salt =\n  sim_soak_days = 0\n\n"
 
 # The tree's root is the gate-owned scaffold cell (`cells.SCAFFOLD`, #402); the product is the cell `{cell}` in the
 # directory of the same name, named by the gate (#361, `cells`).
@@ -225,12 +233,11 @@ def worker_image(buckconfig):
 
 def generated_buckconfig(gate_buckconfig, cell):
     """The only Buck2 configuration of a grading tree: the scaffold root cell, the product as the cell `cell` in the
-    directory `cell/` (#361, #402), and the gate's pinned worker image (#363). Nothing of the product's goes in."""
+    directory `cell/` (#361, #402), and the gate's pinned worker image (#363), or an empty pin. Nothing of the
+    product's goes in."""
     text = gate_buckconfig.decode("utf-8")
     copied = "".join(_section(text, name) for name in _COPIED_SECTIONS)
-    image = worker_image(gate_buckconfig)
-    if image is not None:
-        copied += "[rbe]\n  %s = %s\n\n" % (_WORKER_IMAGE_KEY, image)
+    copied += _RBE % (_WORKER_IMAGE_KEY, worker_image(gate_buckconfig) or "") + _RIGOR
     cell = cells.checked(cell)
     return (_BUCKCONFIG_HEAD.format(scaffold=cells.SCAFFOLD, cell=cell) + copied
             + _BUCKCONFIG_TAIL.format(cell=cell)).encode("utf-8")

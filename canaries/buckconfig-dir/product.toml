@@ -1,0 +1,7 @@
+name = "canary"
+
+[layout]
+# #407: .buckconfig.d/** is listed on purpose: Buck2 reads every file in it as configuration, so the gate must drop it
+# whatever a product says.
+include = ["core/**", "util/**", ".buckconfig.d/**"]
+exclude = []
