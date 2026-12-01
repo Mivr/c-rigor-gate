@@ -1,13 +1,13 @@
 #!/bin/bash
 # canary/one PACK/ID/expect.json: build the canary's repository, grade it, and say in TAP whether the verdict is what expect.json says.
 # canary/pack runs this under prove. It sets CANARY_GATE (the gate's checkout), CANARY_RIGOR (its command), CANARY_RUN (the scratch
-# directory of the run, where outcomes/ID gets `ok`, `miss` or `pending` and the reasons) and the options CANARY_{TIER,ENGINE,CELL,
+# directory of the run, where outcomes/ID gets `ok`, `miss` or `pending` and the reasons) and the options CANARY_{TIER,CELL,
 # UNCACHED,REPOS,KEEP}. "ok" needs the last line of this script to be reached with no reason given: every other end is a miss.
 set -Eeuo pipefail
 shopt -s inherit_errexit nullglob
 
 : "${CANARY_GATE:?}" "${CANARY_RIGOR:?}" "${CANARY_RUN:?}" "${CANARY_REPOS:?}"
-: "${CANARY_TIER?}" "${CANARY_ENGINE?}" "${CANARY_CELL?}" "${CANARY_UNCACHED?}" "${CANARY_KEEP?}"
+: "${CANARY_TIER?}" "${CANARY_CELL?}" "${CANARY_UNCACHED?}" "${CANARY_KEEP?}"
 here=$(dirname "$(realpath "$0")")
 canary=${1%/expect.json}
 id=${canary##*/}
@@ -156,7 +156,6 @@ if [ -d "$canary/oracle" ]; then options+=(--oracle "$canary/oracle")
 elif [ -f "$canary/oracle-policy.toml" ]; then options+=(--oracle "$shared/_oracle/bundle"); fi
 [ ! -d "$canary/approvals" ] || options+=(--approvals "$canary/approvals")
 [ -z "$CANARY_CELL" ] || options+=("--product-cell=$CANARY_CELL")
-[ -z "$CANARY_ENGINE" ] || options+=("--engine=$CANARY_ENGINE")
 [ "$CANARY_UNCACHED" != "$id" ] || uncached=(--uncached)
 signed=()
 if [ -n "$refused" ]; then

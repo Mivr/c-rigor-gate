@@ -25,6 +25,18 @@ must_fail_with() { # <regex> <args...>
   grep -Eq "$re" "$log" || fail "$CUR: failed, but not for the right reason (wanted /$re/)" "$log"
 }
 
+begin "every package loads, and every label that it, a rule or a toolchain names exists"
+packages="$(git ls-files '*BUCK' ':!canaries' ':!selftest' ':!toolchains' | sed 's#^#//#; s#/\?BUCK$#:#')"
+[ "$(wc -l <<< "$packages")" -gt 15 ] || fail "$CUR: these are not all packages: $packages"
+for platform in linux_release linux_san linux_cov linux_fuzz linux_msan linux_tsan android_release; do
+  must_pass cquery --target-platforms "toolchains//:$platform" "deps(set($(tr '\n' ' ' <<< "$packages")toolchains//:))"
+done
+git ls-files '*.bzl' toolchains/BUCK ':!selftest' ':!canaries' | xargs -d '\n' sed 's/#.*//' \
+  | grep -oE '(toolchains//|gate//[a-z_/]*|prelude//(cpu|os)/constraints):[A-Za-z0-9_.+-]+' | grep -v '\.bzl$' | sort -u > "$out/labels"
+[ "$(wc -l < "$out/labels")" -gt 40 ] || fail "$CUR: these are not all labels" "$out/labels"
+mapfile -t labels < "$out/labels"
+must_pass targets "${labels[@]}"
+
 begin "hello builds on RE (release)"
 must_pass build //examples/hello:hello
 

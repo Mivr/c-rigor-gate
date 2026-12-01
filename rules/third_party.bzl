@@ -11,8 +11,8 @@ Only `third_party/*/BUCK` files (gate-owned) load this; product build files may 
 """
 
 def _label_text(label: Label, name: str | None = None) -> str:
-    """The library's label with its cell, always (#361): a gate library is in no product's cell, and `tp_facts.py` binds
-    it to `gate//` by that cell (`cscan.bind_label`)."""
+    """The library's label with its cell, always (#361): a gate library is in no product's cell, and `tp_facts` binds
+    it to `gate//` by that cell."""
     return "{}//{}:{}".format(label.cell, label.package, name if name else label.name)
 
 def _tree_impl(ctx: AnalysisContext) -> list[Provider]:
@@ -62,7 +62,7 @@ def _symbols_impl(ctx: AnalysisContext) -> list[Provider]:
         _label_text(ctx.label, ctx.attrs.lib_name),
         "--nm",
         ctx.attrs._nm[RunInfo],
-        # The cell Buck resolved the gate's own targets to (#324, as rules/facts.bzl): `cscan.bind_label` writes the
+        # The cell Buck resolved the gate's own targets to (#324, as rules/facts.bzl): the scanner writes the
         # library's label as `gate//third_party/...` only for that cell, also when the gate is the root cell.
         "--gate-cell",
         ctx.attrs._require.label.cell,

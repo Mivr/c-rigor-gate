@@ -6,12 +6,12 @@ spelled through a macro alias). Product code also shares a process with the test
 try to forge a result (kill the runner, `_exit(0)`, rewrite the results file). Both are closed by
 checking what the compiler and the linker actually saw, as cached build actions on RE.
 
-## 1. `<name>_facts` (rules/facts.bzl, gate/rigor_lib/cscan.py)
+## 1. `<name>_facts` (rules/facts.bzl, native/scan/cscan.c)
 `c_library`, `c_binary`, `c_test` and `c_fuzz` each define `<name>_facts`, built in the **release**
 platform only (`target_compatible_with = toolchains//:release`). The action reads, per source, the
 prelude's own sub-targets of the real compile: `[objects][<unit>][preprocessed]` (the `clang -E -dD` text
-of the same compile command, same flags, same toolchain) and the release object. The scanner (stdlib
-Python, run on RE) writes one JSON file:
+of the same compile command, same flags, same toolchain) and the release object. The scanner (`rigor-scan cscan`,
+run on RE) writes one JSON file:
 
 ```
 {"schema":1,"label":"//pkg:name","kind":"c_library","deps":["//pkg:dep",...],
@@ -22,8 +22,8 @@ Python, run on RE) writes one JSON file:
 `gate` and `guards` (T131) are optional for the reader: older facts lack them (nothing is the gate's then). `gate` says
 whether the compiler read the identifier's file from the gate's own tree: a file of `buck-out/<v>/{gen,art}/<cell>/` under
 a cell other than the product's (`--product-cell`, the cell of the scanned target: `product` in a grade, `root` in the
-gate's own selftests, #361; the notion `mutate/gen.py` uses for "a header of another cell"), where
-`buck-out/<v>` is the action's real output root (`cscan.OutputRoot`, #317: relative to the action's working directory or
+gate's own selftests, #361; the mutation generator decides "a header of another cell" the same way), where
+`buck-out/<v>` is the action's real output root (#317: relative to the action's working directory or
 absolute below it, `<v>` read from the action's own `--out`; a `buck-out` segment anywhere else in a path is a plain
 directory name, and a product path with one never enters the tree), or under the
 header tree `rules/facts.bzl` names with `--gate-marker` (`/<cell>/<package>/__require__/`, for a gate that is the root cell).
@@ -31,13 +31,13 @@ It comes from the path of the line marker, never from the include spelling or th
 same text for the gate's header and for a product's header of that name). `guards` lists every call of `rigor_require` in
 product text (not in the gate's file) with the function it is in (docs/require.md).
 Every `file` names a product file by its product-relative path: in a grade the product's cell lies at `<cell>/` of the
-tree and Buck2 hands its sources as `<cell>/core/core.c`; the one helper `cscan.ProductRoot` (`--product-root`, the cell
+tree and Buck2 hands its sources as `<cell>/core/core.c`; the scanner (`--product-root`, the cell
 root as Buck2 renders it, #402, docs/trust.md "Cell names") takes the cell's directory off, and a path that is neither
 the toolchain's, of the output root nor of the cell stops the scan.
 * **Preprocessed text:** every `#pragma` line (so `_Pragma`, splices, pasting and digraphs all show up as
-  pragma lines), every *watched* identifier outside strings (`cscan.WATCHED_IDENTIFIERS`: `asm`, `__asm`,
+  pragma lines), every *watched* identifier outside strings (`asm`, `__asm`,
   `__asm__`, `_Pragma`, `__pragma`, the alloca spellings and the measured prefix-less builtins below; and
-  every identifier with a `cscan.WATCHED_PREFIXES` prefix: `__builtin_`, `__sync_`, `__atomic_`,
+  every identifier with one of the prefixes `__builtin_`, `__sync_`, `__atomic_`,
   `__c11_atomic_`, `__opencl_atomic_`, `__hip_atomic_`, `__scoped_atomic_`), and every identifier inside
   `__attribute__((...))` / `__attribute((...))` / `[[...]]` (any nesting, any line; digraphs are read as
   their primary spelling). `#define`/`#undef` lines (kept by `-dD`) are not scanned as code: only
@@ -93,19 +93,19 @@ a symlink, an empty directory, a duplicate label or a malformed file is exit 2).
 The two gates are two runs (`--gate semantic-suppressions`, `--gate symbols`, `--libc` required for the
 latter), each with its own `--out` like every other gate.
 
-### Gate `semantic-suppressions` (decision table: `rigor_lib/semantic_table.py`)
+### Gate `semantic-suppressions`
 | Rule | When |
 |---|---|
 | `pragma` | any `#pragma` in product text after preprocessing |
 | `pragma-operator` | `_Pragma` / `__pragma` survives preprocessing |
 | `inline-asm` | `asm`, `__asm`, `__asm__` |
-| `forbidden-attribute` | an attribute (`__x__` spelling normalised) in `FORBIDDEN_ATTRIBUTES`: `optnone`, `no_instrument_function`, `no_profile_instrument_function`, `disable_sanitizer_instrumentation`, `no_sanitize`, `no_sanitize_address/memory/thread`, `no_address_safety_analysis`, `no_stack_protector`, `weak`, `weakref`, `alias`, `ifunc`, `constructor`, `destructor`, `section`, `used`, `visibility`, `naked`. `packed`, `aligned`, `cleanup` and `noreturn` are `guarded-feature` instead. |
+| `forbidden-attribute` | an attribute (`__x__` spelling normalised) of this list: `optnone`, `no_instrument_function`, `no_profile_instrument_function`, `disable_sanitizer_instrumentation`, `no_sanitize`, `no_sanitize_address/memory/thread`, `no_address_safety_analysis`, `no_stack_protector`, `weak`, `weakref`, `alias`, `ifunc`, `constructor`, `destructor`, `section`, `used`, `visibility`, `naked`. `packed`, `aligned`, `cleanup` and `noreturn` are `guarded-feature` instead. |
 | `line-directive` | a line marker the compiler did not write: a flag-less marker that names another file, or goes back in the same file (a user `#line`), or a return marker that does not name the file it returns to. Markers are never believed: the file stays the one the compiler is really reading, so a `#line` naming a system header cannot hide the text after it |
 | `banned-builtin` | `alloca`, `__alloca`, `_alloca`, and every `__builtin_alloca*` (`_with_align`, `_uninitialized`, ...). No policy can allow it (`allow_builtins` naming one is exit 2) |
-| `forbidden-builtin` | any other builtin (a watched prefix, or a measured prefix-less builtin) that is not in `ALLOWED_BUILTINS` (the four `__builtin_va_*` of `<stdarg.h>` included, unless the target is a `c_test` or `c_fuzz`: `semantic_table.VARARG_BUILTINS`); except `__builtin_trap`/`__builtin_unreachable`/`__builtin_debugtrap`/`__atomic_load_n`/`__atomic_store_n` (the lock-free flag primitive; no other `__atomic_*`, `__sync_*` or `__c11_atomic_*`; the memory-order argument is not checked, the facts carry identifier names only) where the module's `allow_builtins` lists it, and `__builtin_setjmp`/`__builtin_longjmp` where the module may reference `setjmp`/`longjmp` (`deny_exempt`, or `allow` when the symbol is not denied) |
-| `reserved-macro` | a product `#define`/`#undef` of a reserved identifier (`__x`, `_X`), a C keyword, or a name a toolchain or gate-owned third-party header (or `<built-in>`/`<command line>`) also defines or undefines in that unit; or (#320, VER-04) of the include guard of one of the gate's own headers: defined before the include, it skips the header's whole text while the include still looks read, so `rt/platform.h`'s asserts (`platform-asserts-missing`, docs/structure.md) would never be compiled. Or (#325, UB-20, VER-04) of a name the unit's toolchain text declares (a typedef, a function, an object, an enumerator: `#define uint16_t uint8_t`, `#define memcpy my_copy`), or that the text of a gate header the unit read uses (`#define size_t uintptr_t` before `rt/platform.h` makes its asserts test another type; `#define ctest_check fake` makes every `CHECK` call the product's function). The gate header's names come from its file, so the order of the `#define` and the `#include` does not matter. Or (#332, UB-20, VER-04) of a name that starts with a reserved prefix of a gate-owned third-party library (`third_party/RESERVED_PREFIXES`, which `rules/facts.bzl` hands the scanner as `--reserved-prefixes`, and the upper-case spelling of each: `MBEDTLS_`, `PSA_`, `LV_`, `LVGL_`, `SRV_`, `TLS_PEER_`), whatever the order; or a product `#define` still defined (no `#undef` of it yet) when the compiler enters a toolchain or vendored header whose own source text uses its name (`cscan.header_names` of the file at the path the line marker names: `#define lv_obj_t my_obj_t` before `lvgl.h`, after which the stored name is `my_obj_t` and `third-party-pointer-stored` does not fire; `#define N NN` before `mbedtls/bignum.h`, which renames a parameter; `#define memcpy my_copy` in a product header before `<string.h>`). The toolchain's declared names above come from its text in the unit, which such a macro has already rewritten; the header's file has not been. `rules/facts.bzl` makes the toolchain's include trees (`toolchains//:system-roots`, `other_outputs`) and the header trees of the target's deps (what their dependents' compiles get) inputs of the facts action, so the file is the one the compile read; a header entered while a product macro is defined that cannot be read fails the action. Each such header file is lexed once per facts action (the #332 sweep below: 104 headers for 1128 units, under half a second in one process). Or (#340, UB-20, VER-04) such a `#define` of a name that header's text produces only by token pasting, which no file spells: glibc's `__MATH_PRECNAME(sin, f)` is `sinf` (`#define sinf my_sinf` before `<math.h>` makes it `my_sinf`), mbedTLS's `MBEDTLS_PRIVATE(s)` is `private_s` (`#define private_s s` before `mbedtls/bignum.h` lets the product read the private member as `s`). Each unit is preprocessed a second time (`rules/facts.bzl`, action `c_inert`, `gate/rigor_lib/facts_inert.py`) with the compile command the prelude's compilation database holds for it, where the compiler reads every toolchain or vendored header the first run entered from a copy that first saves each product macro and redefines it as itself (`#define sinf sinf`: still defined for `#ifdef`, expanding to its own name) and at its end restores it; a product macro whose body has no identifier (`_POSIX_C_SOURCE 200809L`, a file name in a string) makes no name, and `#if` reads its value, so it stays. The product's own text reads as in the compile. `Collector.produces`: the name is spelled in that header's text in the second run and not in the first. The run keeps every flag of the compile, the sealed warnings and `-Werror` included (a copy is found through its original's include directory, so a toolchain header stays a system header). A second run the compiler refuses, a header it cannot read, or a second run whose first line marker names another file than the first run's (the compile command of another unit: `rules/facts.bzl` matches objects to commands by the prelude's object naming, and an object with no command fails analysis) fails the action; a unit with no such product macro or no toolchain or vendored header has an empty second run. Cost (2026-11-30, local clang 22, host glibc, the 1087 Simple units in one process, release flags): first run plus scan 98.8 s, the second run plus its scan 72.5 s more (+73 %: 47 ms and 19 ms a unit); on the farm the second run is one more action per unit, beside the others, and the facts action itself only scans its output. Only the gate's own text and the headers' own text may define these names. Feature-test macros (`semantic_table.FEATURE_TEST_MACROS`: `_GNU_SOURCE`, `_POSIX_C_SOURCE`, ...; not `_FORTIFY_SOURCE`) are fine |
+| `forbidden-builtin` | any other builtin (a watched prefix, or a measured prefix-less builtin) that is not in the list of allowed ones, `native/src/semantic_table.c` (the four `__builtin_va_*` of `<stdarg.h>` included, unless the target is a `c_test` or `c_fuzz`); except `__builtin_trap`/`__builtin_unreachable`/`__builtin_debugtrap`/`__atomic_load_n`/`__atomic_store_n` (the lock-free flag primitive; no other `__atomic_*`, `__sync_*` or `__c11_atomic_*`; the memory-order argument is not checked, the facts carry identifier names only) where the module's `allow_builtins` lists it, and `__builtin_setjmp`/`__builtin_longjmp` where the module may reference `setjmp`/`longjmp` (`deny_exempt`, or `allow` when the symbol is not denied) |
+| `reserved-macro` | a product `#define`/`#undef` of a reserved identifier (`__x`, `_X`), a C keyword, or a name a toolchain or gate-owned third-party header (or `<built-in>`/`<command line>`) also defines or undefines in that unit; or (#320, VER-04) of the include guard of one of the gate's own headers: defined before the include, it skips the header's whole text while the include still looks read, so `rt/platform.h`'s asserts (`platform-asserts-missing`, docs/structure.md) would never be compiled. Or (#325, UB-20, VER-04) of a name the unit's toolchain text declares (a typedef, a function, an object, an enumerator: `#define uint16_t uint8_t`, `#define memcpy my_copy`), or that the text of a gate header the unit read uses (`#define size_t uintptr_t` before `rt/platform.h` makes its asserts test another type; `#define ctest_check fake` makes every `CHECK` call the product's function). The gate header's names come from its file, so the order of the `#define` and the `#include` does not matter. Or (#332, UB-20, VER-04) of a name that starts with a reserved prefix of a gate-owned third-party library (`third_party/RESERVED_PREFIXES`, which `rules/facts.bzl` hands the scanner as `--reserved-prefixes`, and the upper-case spelling of each: `MBEDTLS_`, `PSA_`, `LV_`, `LVGL_`, `SRV_`, `TLS_PEER_`), whatever the order; or a product `#define` still defined (no `#undef` of it yet) when the compiler enters a toolchain or vendored header whose own source text uses its name (the file at the path that the line marker names: `#define lv_obj_t my_obj_t` before `lvgl.h`, after which the stored name is `my_obj_t` and `third-party-pointer-stored` does not fire; `#define N NN` before `mbedtls/bignum.h`, which renames a parameter; `#define memcpy my_copy` in a product header before `<string.h>`). The toolchain's declared names above come from its text in the unit, which such a macro has already rewritten; the header's file has not been. `rules/facts.bzl` makes the toolchain's include trees (`toolchains//:system-roots`, `other_outputs`) and the header trees of the target's deps (what their dependents' compiles get) inputs of the facts action, so the file is the one the compile read; a header entered while a product macro is defined that cannot be read fails the action. Each such header file is lexed once per facts action (the #332 sweep below: 104 headers for 1128 units, under half a second in one process). Or (#340, UB-20, VER-04) such a `#define` of a name that header's text produces only by token pasting, which no file spells: glibc's `__MATH_PRECNAME(sin, f)` is `sinf` (`#define sinf my_sinf` before `<math.h>` makes it `my_sinf`), mbedTLS's `MBEDTLS_PRIVATE(s)` is `private_s` (`#define private_s s` before `mbedtls/bignum.h` lets the product read the private member as `s`). Each unit is preprocessed a second time (`rules/facts.bzl`, action `c_inert`) with the compile command the prelude's compilation database holds for it, where the compiler reads every toolchain or vendored header the first run entered from a copy that first saves each product macro and redefines it as itself (`#define sinf sinf`: still defined for `#ifdef`, expanding to its own name) and at its end restores it; a product macro whose body has no identifier (`_POSIX_C_SOURCE 200809L`, a file name in a string) makes no name, and `#if` reads its value, so it stays. The product's own text reads as in the compile. `Collector.produces`: the name is spelled in that header's text in the second run and not in the first. The run keeps every flag of the compile, the sealed warnings and `-Werror` included (a copy is found through its original's include directory, so a toolchain header stays a system header). A second run the compiler refuses, a header it cannot read, or a second run whose first line marker names another file than the first run's (the compile command of another unit: `rules/facts.bzl` matches objects to commands by the prelude's object naming, and an object with no command fails analysis) fails the action; a unit with no such product macro or no toolchain or vendored header has an empty second run. Cost (2026-11-30, local clang 22, host glibc, the 1087 Simple units in one process, release flags): first run plus scan 98.8 s, the second run plus its scan 72.5 s more (+73 %: 47 ms and 19 ms a unit); on the farm the second run is one more action per unit, beside the others, and the facts action itself only scans its output. Only the gate's own text and the headers' own text may define these names. Feature-test macros (`_GNU_SOURCE`, `_POSIX_C_SOURCE`, ...; not `_FORTIFY_SOURCE`) are fine |
 | `reserved-identifier` | the name `rigor_require` in product code (a file that is not the gate's) other than called: a `#define` or `#undef` of it, a declaration or definition of a function or object with that name, taking its address. Calling it is the only use (docs/require.md). Fields: name, file, line. This is not the check of declared names: a product that declares a reserved name or two colliding external names is `rigor structure` (`reserved-identifier`, `identifier-collision`, docs/structure.md). |
-| `guarded-feature` | a language extension outside a module whose policy lists it under `allow_extensions` (T045): the keywords `register`, `restrict` (also `__restrict`, `__restrict__`), `_Noreturn` (so `noreturn` of `<stdnoreturn.h>`), `typeof` (also `__typeof`, `__typeof__`), `__auto_type`, an array parameter `[static N]` (the fact is named `[static`), and the attributes `packed`, `aligned`, `cleanup`, `noreturn` (`__x__` spelling normalised). Decided on the preprocessed text of the product's own files, like the guarded builtins; the gate's own headers (the `gate` flag of an identifier fact), trusted modules and `c_test`/`c_fuzz` targets (they compile `ctest.h`, which declares `_Noreturn`; `semantic_table.EXTENSION_EXEMPT_KINDS`) are not graded, text from toolchain headers is not scanned. Fields: name, file, line. Extension names: `register restrict noreturn static_array packed aligned cleanup typeof auto_type`. Inside an allowed module the features are as dangerous as before: the rule only makes them few and visible. Deviation from the issue text: there is no separate "declared panic function" exemption for `noreturn`; the module that holds it lists `noreturn`. |
+| `guarded-feature` | a language extension outside a module whose policy lists it under `allow_extensions` (T045): the keywords `register`, `restrict` (also `__restrict`, `__restrict__`), `_Noreturn` (so `noreturn` of `<stdnoreturn.h>`), `typeof` (also `__typeof`, `__typeof__`), `__auto_type`, an array parameter `[static N]` (the fact is named `[static`), and the attributes `packed`, `aligned`, `cleanup`, `noreturn` (`__x__` spelling normalised). Decided on the preprocessed text of the product's own files, like the guarded builtins; the gate's own headers (the `gate` flag of an identifier fact), trusted modules and `c_test`/`c_fuzz` targets (they compile `ctest.h`, which declares `_Noreturn`) are not graded, text from toolchain headers is not scanned. Fields: name, file, line. Extension names: `register restrict noreturn static_array packed aligned cleanup typeof auto_type`. Inside an allowed module the features are as dangerous as before: the rule only makes them few and visible. Deviation from the issue text: there is no separate "declared panic function" exemption for `noreturn`; the module that holds it lists `noreturn`. |
 | `macro-shape` | a product `#define` (T046, UB-20) whose body is not a constant, an include guard or one parenthesised expression. Object-like: empty (a guard) or one expression: no `#`, `##`, `defined`, braces, `;` or statement keyword (`if else for while do switch case default goto return break continue`), parentheses and brackets balanced, not starting with a binary operator or comma (`+`, `<`, `,`), not ending with an operator, not only punctuators. Function-like: additionally the whole body is one `( ... )`. The name field is `#macro-shape NAME`. Macros read from the gate's own header trees (`gate//rt:require`, `gate//ctest:ctest`, found by the scanner's computed gate-marker, never by file name) and trusted modules are not graded. `-Wexpansion-to-defined` is a sealed flag (docs/toolchain.md). Single-expression macros still evaluate their arguments more than once |
 | `undef-product-macro` | an `#undef` of a macro the product itself defined earlier in the same unit (name field `#undef-product NAME`). `#undef` of a reserved name or a toolchain macro stays `reserved-macro` |
 | `block-scope-include` | a toolchain header entered while a product brace is open (inside a function body or a struct) |
@@ -160,17 +160,17 @@ reports `third-party-lifetime-call` for each such symbol of the unit (an undefin
 `third-party-pointer-stored` for each such name in a declaration that stores: a struct/union member, a file-scope object
 or a `typedef` (a typedef would hide the pointer from every later declaration). Parameters, return types, locals,
 function declarators and function-pointer members are not storage. The facts come from the token scan of the
-preprocessed product text (`stored` key of a unit, `cscan.StoreTracker`: `<member|object|typedef> <identifier>` with
+preprocessed product text (`stored` key of a unit: `<member|object|typedef> <identifier>` with
 file and line); the gate keeps the names of the lists. Tests and fuzzers (`c_test`, `c_fuzz`) are exempt. The rule applies
 wherever the library's lists exist. Canaries `third-party-lifetime-call`, `third-party-pointer-stored`,
-control `third-party-lifetime-owner`; unit tests `gate/tests/test_lifetime.py`.
+control `third-party-lifetime-owner`.
 What it does not show: inside the owner module a pointer can still dangle (the rule confines, it does not prove), and a
 type reached only through `typeof`, a macro-built type name outside the list or a `void *` handle is not seen.
 
 ### The address of an automatic object may not escape (check 64)
 `symbols` reports `stack-address-escape` for every `return`, `store` and registration `call` that carries the address of
 an automatic object (MEM-06, UB-04; CERT DCL30-C, CWE-562). The facts are the `escapes` key of a unit
-(`cscan.EscapeTracker`, one function body at a time, from the token stream of the preprocessed product text):
+(one function body at a time, from the token stream of the preprocessed product text):
 * an **address** is `&name` of a local, a parameter or a local array element or member (`&buf[2]`, `&s.f`), not
   `&p->m` or `&p[i]` of a pointer; a local array's name used as a value (`ctx->buf = local_buf`, `return buf`, `buf + 2`,
   a cast of it); a local pointer that was assigned one earlier in the function (statement order: a later assignment of
@@ -184,8 +184,7 @@ an automatic object (MEM-06, UB-04; CERT DCL30-C, CWE-562). The facts are the `e
   after they return (LVGL: event callbacks, timers and the `*_set_user_data` setters). Only a call of a listed name is a
   finding; any other callee only reads, as far as this check can tell.
 The check applies to every module, tests and fuzzers included, wherever the fact holds. It is not
-interprocedural. Canaries `stack-address-escape`, control `stack-address-read`; unit tests
-`gate/tests/test_stack_escape.py`.
+interprocedural. Canaries `stack-address-escape`, control `stack-address-read`.
 What it does not show: a callee that stores its parameter (`void keep(int *p) { g = p; }` called as `keep(&x)`) is not seen;
 the san-mode use-after-return detection is the dynamic backstop. A value copied through `memcpy`, a struct
 holding the address returned by value, a branch that assigns an address to a pointer that is later overwritten on the
@@ -196,12 +195,12 @@ other branch, a typedef'd or macro-built declaration the scanner reads as an exp
 `c_library(..., system_libs = ["pthread"])` is the only way for a product to link a sysroot library (a
 `#pragma comment(lib, ...)` is a `pragma` finding, correctly). The rules accept bare names from an allow-list, `pthread`
 and `X11` (T117, below), and the macro fails analysis for any other name, a duplicate, or a non-list. A `c_test`, `c_binary` and `c_fuzz`
-take no such argument (`rigor buckfiles`: `bad-argument`). The cross-check is the symbols gate's: `cscan.py` writes the
+take no such argument (`rigor buckfiles`: `bad-argument`). The cross-check is the symbols gate's: the scanner writes the
 facts key `system_libs` (sorted; empty for every kind but `c_library`; required in every product facts file, absent
 only from gate-owned third-party facts), the policy lists the same set under the module's table, and **both
 directions are errors**, so a stale allow cannot wait for a later declaration. A policy or facts file that names a
-library outside the allow-list is exit 2. `facts_data.SYSTEM_LIBS` and `rules/c.bzl` `_SYSTEM_LIBS` are the same list; a
-unit test pins it. The module still needs `allow = ["pthread_create", ...]` for the symbols it references (libpthread
+library outside the allow-list is exit 2. `native/src/facts.c` and `rules/c.bzl` `_SYSTEM_LIBS` have the same list;
+`selftest/files.sh` compares them. The module still needs `allow = ["pthread_create", ...]` for the symbols it references (libpthread
 symbols are not in the libc export list of the pinned glibc 2.31 sysroot), and the global deny list still applies.
 Canaries `system-lib-not-allowed` and `system-lib-not-declared` pin both directions end to end.
 
@@ -225,7 +224,7 @@ binary lists `main`). Nothing in the product can change it: the policy file is g
 * **No levels** (#31). Every module the policy lists is held to its list, unless its kind is `c_test` or `c_fuzz` (a
   test or fuzz target is held to a list it has). A defined symbol outside the list is an `unexpected-export`, a
   missing list is `exports-missing`; both are errors, so no product module can pass without a list.
-* **Mutable objects.** `cscan.py` reads the nm class of each defined external symbol and writes the unit key `mutable`:
+* **Mutable objects.** The scanner reads the nm class of each defined external symbol and writes the unit key `mutable`:
   the objects in writable storage (classes `D B G S C`: data, bss, small data, common; thread-local data is among them).
   `const` data (`R`) and code (`T`) are not. The objects are position independent, so a `const` table of addresses
   sits in `.data.rel.ro` and nm calls it `D`; a second `llvm-nm --format=sysv` listing names the section, and symbols in
@@ -243,10 +242,7 @@ binary lists `main`). Nothing in the product can change it: the policy file is g
 * **Generating the first list.** Build the product's facts as `rigor grade` does (`<name>_facts` in the release
   platform) and print what each module defines; review the output against the module's public header before pasting it:
   ```sh
-  python3 -I -c 'import glob,json,sys
-  for f in sorted(glob.glob(sys.argv[1] + "/*.json")):
-      d = json.load(open(f)); names = sorted({s for u in d["units"] for s in u["defined"]})
-      print(d["label"], "exports = " + json.dumps(names))' FACTS_DIR
+  jq -r '"\(.label) exports = \([.units[].defined[]] | unique | tojson)"' FACTS_DIR/*.json
   ```
   A symbol a library defines that none of its `headers` mentions is exported but undeclared: remove the export
   (make it `static`) or declare it. Test and binary modules only need `main` plus their own shared test-kit helpers.
@@ -259,7 +255,7 @@ Products with a static-memory rule (`Mivr/business-apps`) need to see state that
 * **Facts.** Every unit of a product facts file carries `data` (required: a product facts file without it is exit 2;
   gate-owned third-party facts may omit it, and then count as 0 bytes and are listed as `unmeasured` in the metadata):
   `"data":[{"name":"f.counter","size":4,"section":"bss","local":true}]`, one entry per defined object, external and local,
-  sorted. `cscan.read_data` reads `llvm-nm --defined-only --format=sysv` (all symbols, no `-g`; the Size column is
+  sorted. The scanner reads `llvm-nm --defined-only --format=sysv` (all symbols, no `-g`; the Size column is
   hex) and keeps the symbols whose Type is `OBJECT` or `TLS`. `section` is the **class of the section name**, not the nm
   letter (which cannot tell `.data.rel.ro` from `.data`, nor `.tbss` from `.bss`): `ro` for `.rodata*`, `.lrodata*`
   and `.data.rel.ro*`; `data` for `.data*`, `.sdata*`, `.ldata*`; `bss` for `.bss*`, `.sbss*`, `.lbss*` and common;
@@ -278,9 +274,9 @@ Products with a static-memory rule (`Mivr/business-apps`) need to see state that
   `tls` objects over every unit it links: the binary's own, and those of every library reachable through `deps`;
   product code and trusted third-party code are reported separately in the `symbols` result,
   `metadata.ram[<binary>] = {"product":N,"third_party":M,"total":N+M,"unmeasured":[...]}`. Read-only data is not RAM.
-  `products/<p>/ram-budget.toml` (gate-owned, next to `policy.toml`, read with it by `facts_policy.load_policy`) holds
+  `products/<p>/ram-budget.toml` (gate-owned, next to `policy.toml`, read with it) holds
   `[binary."//x:y"]` with `max_bytes = N`; a total above N is `ram-over-budget` (bytes, max_bytes), a binary the file does
-  not list is `ram-unbudgeted`; no file means no check. Third-party facts carry `data` too (`third_party/tp_facts.py` loads `cscan.read_data`), so trusted libraries'
+  not list is `ram-unbudgeted`; no file means no check. Third-party facts carry `data` too, so trusted libraries'
   writable data is in `third_party`; a library whose facts have no `data` is listed as `unmeasured`.
   `rigor ratchet` governs the file: spec `[binary."*".max_bytes] direction = "down"` (a `*` path part matches any table name)
   compares the flattened keys `binary."//x:y".max_bytes`; a raise needs a `ratchet` approval scoped
@@ -296,7 +292,7 @@ from a product header that tests either) is invisible to a release-only scan. So
 `c_test` and `c_fuzz` also has `<name>_facts_san` (`target_compatible_with = toolchains//:san`; rule type `c_san_facts`, the same implementation, named so that `kind(c_facts, //...)`, what `rigor grade` builds in release, does not pick it up): the same rule,
 the same scanner, the compile command of the `san` build, cached like the release facts. A `c_fuzz` reads a
 `<name>__facts_unit` twin that now builds in release and san. Both `_facts` and `_facts_san` have a `[calls]`
-sub-target, `calls.json`: the functions the preprocessed text calls, per unit (`gate/rigor_lib/facts_modes.py scan`;
+sub-target, `calls.json`: the functions the preprocessed text calls, per unit (`rigor-scan facts_modes`;
 an identifier followed by `(` in product text, keywords excluded; a declaration counts, so a function that exists
 in one mode only is found).
 
@@ -309,8 +305,8 @@ the preprocessed text of each mode, so a product macro that wraps `__has_feature
 beyond libc and pthread has no msan twin and is left out of the msan comparison. What is still not seen: a difference that
 changes no watched item (a different constant in one branch, no call, pragma, attribute or reserved identifier in it).
 
-`rigor facts --modes RELEASE_DIR SAN_DIR [--out F]` (gate `mode-divergence`; the CLI compares two directories, `facts_modes.run`
-takes the name of the second mode as `mode_name`, default `san`). Each directory holds, per target,
+`rigor facts --modes RELEASE_DIR SAN_DIR [--out F]` compares two directories; the gate `mode-divergence` compares release with
+each other mode. Each directory holds, per target,
 `<name>.json` (the facts file) and `<name>.calls.json`. For every unit, each semantic item present in one
 mode and not in the other is a finding `mode-divergent-code` with `target`, `unit`, `only_in` (`release`|`san`),
 `item_kind` (`pragma`, `attribute`, `line-directive`, `identifier` (asm, builtins, `#define`/`#undef` of reserved
@@ -339,8 +335,7 @@ code under `#ifndef NDEBUG` or `#ifdef __OPTIMIZE__` is the same text in both (a
 ### `gate//rt:require` (T128)
 The one gate library besides `ctest` and the third-party libraries that a product `c_library`, `c_binary` or `c_test`
 may list in `deps` (and a `c_library` in `exported_deps`). Every gate matches the label `gate//rt:require` exactly; the
-scanners write a label so only when the target is in the cell the gate's rule resolved its own targets to (`--gate-cell`,
-`cscan.bind_label`, #317), so a product package `//rt:require` is a product module like any other (canary
+scanners write a label so only when the target is in the cell the gate's rule resolved its own targets to (`--gate-cell`, #317), so a product package `//rt:require` is a product module like any other (canary
 `rt-require-spoof`). `buckfiles` accepts exactly that label, `symbols` and `layering`
 treat it as gate code (no facts needed, no policy entry, never a module), `structure` needs no facts for it, and the
 semantic scan accepts the `__builtin_trap` that sits in `rt/require.h` in a unit of a target that depends on it, with no
@@ -381,7 +376,7 @@ no symbol and is watched by name: `__rdtsc`, `_mm_clflush`, `_mm_getcsr`, `_mm_s
 `_mm_mfence`, `_mm_sfence`, `_mm_pause`, `_mm_prefetch`, `__arithmetic_fence`, `__xray_customevent`,
 `__xray_typedevent`. A toolchain bump must repeat the measurement.
 
-**Allowlist** (`semantic_table.ALLOWED_BUILTINS`, gate-owned, the same for every module). Measured: annas-c
+**Allowlist** (gate-owned, the same for every module). Measured: annas-c
 `main` (all 123 units, including the ones its `product.toml` layout does not yet include) and the ctest
 runtime expand to `__builtin_va_start`, `__builtin_va_arg`, `__builtin_va_end` (app/tests/parse_err_test.c, a test
 target) and to nothing else of a builtin family. Since #39 those three are no longer allowed outside test targets.
@@ -403,7 +398,7 @@ expand to `__builtin_huge_val`, `__builtin_nanf`, `__builtin_inff`, `__builtin_i
 `tolower`/`toupper` at `-O2` (`__builtin_constant_p`), `<stdatomic.h>` (`__c11_atomic_*`; it stays out: it expands to the forbidden `__c11_atomic_*` family, and the two guarded `__atomic_load_n`/`__atomic_store_n` builtins cover the lock-free flag need of a module that owns threads, opt-in per module via `allow_builtins`; their memory-order argument is not checked by the gate, review it).
 
 **Every spelling that reaches a builtin**, and what covers it (red fixtures in `selftest/product_checks.sh`
-step "builtins ...", unit tests in `gate/tests/test_cscan_builtins.py` and `test_facts_builtins.py`):
+step "builtins ..."):
 * a macro, token pasting (`CAT(__builtin_, alloca)`), a line splice inside the name: the scan reads the
   preprocessed text, so the use appears under its final spelling at the line of the use (reds `b_paste`,
   `b_hidden`).
@@ -420,7 +415,7 @@ step "builtins ...", unit tests in `gate/tests/test_cscan_builtins.py` and `test
 * builtins pulled in through system headers: a **macro** from a toolchain header (`alloca`, `offsetof`,
   `va_start`, `atomic_fetch_add`, ...) expands at the product's line, so the builtin is a fact there. A
   **function** defined in a toolchain header (`static inline`, `extern inline`) runs builtins or inline asm
-  from text that is skipped: `cscan.ToolchainCode` keeps, for every function defined (and object
+  from text that is skipped: the scanner keeps, for every function defined (and object
   initialised) in toolchain text, the identifiers of its body, and a product identifier that names one is
   charged with every watched identifier the body reaches, transitively (`<sys/io.h>` `inb` is `inline-asm`
   at the call, red `b_io`; `_rdrand32_step` is `__builtin_ia32_rdrand32_step`; `__get_cpuid` is `__asm`).
@@ -471,10 +466,10 @@ step "the GNU line-marker form ... does not compile"), so a product cannot forge
 Defence in depth (#324): the warning flag is not all that stands between a product and a gate path. In `clang -E` text a
 forged `# 1 "<gate path>" 1` reads exactly like the compiler's own entry (and clang's `-H` include trace follows it too;
 its dependency file does not, but it is a set, so a forged marker naming a header the unit really includes would pass it).
-So the check reads the real files instead: the structure scanner (`structure_scan.check_read`, which runs the
+So the check reads the real files instead: the structure scanner (which runs the
 module's exact compile command and reads every file the compiler read outside the toolchain) refuses the unit
-(`ScanError`, the structure build fails) when one holds a GNU line marker directive, found by
-`cscan.source_line_markers` after translation phases 1 to 3 (trigraphs, splices, comments; also `%:` and `??=`, a marker
+(`ScanError`, the structure build fails) when one holds a GNU line marker directive, found
+after translation phases 1 to 3 (trigraphs, splices, comments; also `%:` and `??=`, a marker
 inside `#if 0` too). It reads white space as clang does, which is wider than C (#327): a leading byte order mark, a NUL
 byte and the Unicode spaces, also written as a universal character name, each of which clang accepts with a warning
 only. It opens no comment where clang reads a header name (`#include`, `#embed`, `#pragma GCC dependency`,
@@ -484,29 +479,22 @@ markers of its input (it has no other trace); a unit that holds a forged one fai
 **Every build mode (#331).** The release compile is not the only one the fact scanner reads: it reads the `clang -E` text
 of the san, msan, tsan and android compiles too, and a product header that only one of them includes
 (`#if __has_feature(memory_sanitizer)` / `#include "evil.h"`) is a file the release compile never opens. So the refusal
-does not depend on the mode: the structure scanner's join action (`structure_scan.check_declared`, the `--declared` files
+does not depend on the mode: the structure scanner's join action (the `--declared` files
 `rules/structure.bzl` hands it) reads every source and header the module declares (`srcs`, and `headers` of
 `rules/structure.bzl`, which are the library's `headers`), whatever the release compile opens, and a hit fails the module's
 structure target (`structure-build-failed`). A header-only module has no compile and no structure target: the grading
-driver reads each header it declares from the grading tree (`grade_structure.header_only_findings`), and a hit is the
+driver reads each header it declares from the grading tree, and a hit is the
 error `refused-source` of the `structure` gate (`module`, `file`, `line`, `check`: the rule's name). The rules both apply
-are the rules over real product text, `cscan.SOURCE_RULES` (`line-marker`, and `unicode-directive` of #334), through one function,
-`cscan.source_refusals(text)` -> `[(physical line, rule, why)]`; the read files of #324 go through it too. A later rule
-over product source text is one more entry of `SOURCE_RULES`. Cost: one more lex of each declared file per module.
+are the rules over real product text: `line-marker`, and `unicode-directive` of #334 (`native/scan/directives.c`). Cost: one more lex of each declared file per module.
 Canaries: `line-marker-mode-header` (red: `structure`; the sealed flag is the second defence, so the msan compile fails
-too) and `line-marker-mode-header-green`. Unit tests: `gate/tests/test_mode_headers.py`. Not shown: that a generated
+too) and `line-marker-mode-header-green`. Not shown: that a generated
 source, whose generator runs in a mode the gate does not scan, is free of markers (a generator is product code and is
 graded as such).
 
-**One lexer (#330).** That reading is the gate's only lexer of C source text: `cscan.lex` (phases 1 to 3 as clang 22
-does them; `cscan.logical_lines` gives each logical line with the physical line it starts on, `cscan.directive_text`
-says whether one is a directive). Every reader of directive text uses it: the line-marker refusal, the guards and names
-of the gate's own headers (`include_guard`, `header_names`, `header_late_names`, read with the same white space, `%:`,
-`??=`, splices and comments as the compile), the structure scanner's wrapper test (`structure_scan.strip_comments`) and
-the decoupling scans (`decoupling_scan.strip`, `includes`, `declarations`). A block comment that never ends is an error
-there, as for clang. A unit test (`gate/tests/test_directive_lexer.py`) pins that no other module of `gate/rigor_lib`
-joins splices or strips comments, and compares the lexer with the installed clang on the #327 table: what clang's
-compile honours (`-fsyntax-only`: the macros it defines, the file a later line is in, what `-H` enters). `clang -E` is no
+**One lexer (#330).** That reading is the gate's only lexer of C source text: `native/scan/lexer.c` (phases 1 to 3 as clang 22 does them). Every reader of directive text uses it: the line-marker refusal, the guards and names
+of the gate's own headers (read with the same white space, `%:`, `??=`, splices and comments as the compile), the structure
+scanner's wrapper test and the decoupling scans. A block comment that never ends is an error there, as for clang. It reads
+what clang's compile honours (`-fsyntax-only`: the macros it defines, the file a later line is in, what `-H` enters). `clang -E` is no
 such oracle: it leaves a directive after a Unicode space or a universal character name unprocessed, as text, while the
 compile honours it (measured with clang 19, 21 and 22). So in the `-E` text the fact scanner reads a `#define`, `#undef`
 or `#pragma` line by the source rule (also after such white space or `%:`), and follows a line marker only as clang
@@ -516,10 +504,7 @@ write.
 **Its cost (#335).** The lexer costs time linear in the length of its text, also on one long logical line: it keeps what
 it knows of the line read so far (one deterministic automaton of whether it is `#error` or `#warning` text and whether
 a `<` after it starts a header name, built as lines reach its states, fewer than 2 000) instead of searching the
-line again at each `<`, which cost 24.5 s for one line of 80 000 characters of `a<a<...`. A unit test
-(`gate/tests/test_lexer_cost.py`) times lines of 10 000 to 200 000 characters of the pathological kinds and checks that
-`lex` returns exactly the pieces of the #330 lexer, on a table of hard spellings, on generated texts and on every `.c`
-and `.h` file of the repository.
+line again at each `<`, which is quadratic in one long line of `a<a<...`.
 
 **Directives after Unicode white space (#334).** The reading of the `-E` text above is not enough. A directive whose start
 holds a Unicode space or a universal character name is honoured by the compile and not by `clang -E`, so the text the fact
@@ -539,19 +524,17 @@ reads, and the uses of a macro defined as in the second reach the facts unexpand
 vertical tab and `%:` are read alike by both. The sealed `-Wunicode-whitespace` and
 `-Wdelimited-escape-sequence-extension` under `-Werror` stop these spellings in a compile, but a
 `#pragma clang diagnostic ignored` turns them off (reported only as `pragma`), so they are not all that stands there.
-The rule `unicode-directive` of `cscan.SOURCE_RULES` refuses a logical line that is a directive (`#` or `%:`, after
+The rule `unicode-directive` refuses a logical line that is a directive (`#` or `%:`, after
 optional white space) whose start, up to the end of its name and the white space after it, holds anything but an ASCII
-space, tab, form feed or vertical tab: a Unicode space as `cscan.SPACE` reads it (Python's `\s`, and U+180E, which clang
-still skips), a universal character name in any spelling, a NUL byte. It reads the real text with the one lexer
-(`cscan.logical_lines`: trigraphs, splices, comments), so it reaches every file the release compile read, every declared
+space, tab, form feed or vertical tab: a Unicode space (also U+180E, which clang still skips), a universal character name in any spelling, a NUL byte. It reads the real text with the one lexer
+(trigraphs, splices, comments), so it reaches every file the release compile read, every declared
 file and the headers of a header-only module, as `line-marker` does ("Every build mode" above), and a directive in a
 skipped `#if 0` group is refused too (fail closed).
 A refusal is `<file>:<line>: a directive after Unicode white space or a universal character name ...; the scan refuses it
 (unicode-directive)`, or `refused-source` with `check` `unicode-directive`. Cost: one more regular expression per logical
 line. Canaries: `unicode-directive-mode-header` (red: `structure`; the sealed flag is the second defence, so the msan
-compile fails too) and `unicode-directive-mode-header-green` (a form feed, a tab and a vertical tab: PASS). Unit tests:
-`gate/tests/test_unicode_directives.py`, with the table above run against the installed clang (skipped only where none
-is installed). Not shown: that clang has no other spelling on which `-E` and the compile disagree; the table is rerun with
+compile fails too) and `unicode-directive-mode-header-green` (a form feed, a tab and a vertical tab: PASS).
+Not shown: that clang has no other spelling on which `-E` and the compile disagree; check the table above with
 a new clang. `#import` and `#include_next` (`-Wpedantic`) are still stopped only by the sealed flags.
 
 ## Known limits
@@ -572,7 +555,7 @@ a new clang. `#import` and `#include_next` (`-Wpedantic`) are still stopped only
   Known limits: the match is by name, so a product function named like a toolchain-declared function is judged too
   (such names are reserved anyway); a function reached only through a macro that hides the call, a function pointer,
   or vendored-library code is not a product call; calls inside toolchain inline bodies are not charged.
-  Canary `libc-inline-abs`; unit tests `gate/tests/test_libc_calls.py`.
+  Canary `libc-inline-abs`.
 * The policy `deny` list in `policy/hello.toml` is the contract's list plus a few aliases of the same
   powers (`environ`, `putenv`, `posix_spawn`, `clone`, ...).
 * Contract wording: the task text listed `weak, alias, constructor, ... noreturn` under "is allowed". It is

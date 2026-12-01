@@ -2,9 +2,9 @@
 
 `c_sim` is the target kind for the one check that runs the *composition* of an app (reactors, runtime, adapters, clock, files,
 network, faults) on simulated ports. T2G1 is the base: the rule, the runner, the world interface and the identity and crash
-handling, proven on a fixture product (`selftest/sim`, run by `selftest/sim.sh`). T2G2 added the judge `rigor sim` and the grade wiring
-(below). The invariants (T2G3, T2G4, T2G5) are engine code that no world taps yet, and the real product comes later; the grade checks no
-safety property until a world wires them (T2G9).
+handling, proven on a fixture product (`selftest/sim`, run by `selftest/sim.sh`). The judge is `rigor sim` (below). The invariants of
+`sim/inv` are engines that no world taps yet, and the real product comes later; the grade checks no safety property until a world wires
+them (T2G9).
 
 ## The rule
 
@@ -23,7 +23,7 @@ not depend on any product and vendors none of its code (orchestrator decision on
 
 | Target | Content |
 |---|---|
-| `<name>` | the test: runs every shard and merges them (`rigor_lib/sim_merge.py`); fails unless the verdict is `pass` |
+| `<name>` | the test: runs every shard and merges them (`native/generate/sim_merge.c`); fails unless the verdict is `pass` |
 | `<name>[stats]` | `stats.json`, canonical JSON, schema `sim-stats/1`: `count`, `seeds_run`, `distinct_hashes`, `failures` (`seed`, `index`, `rule`, `detail`), `run_ms`, `world_sha256`, `salt_sha256`, `shards` |
 | `<name>[hashes]` | one line per finished seed: `index seed trace_hash state_hash` (hex) |
 | `<name>[verdict]` | `pass`, or `fail <rule>` |
@@ -43,7 +43,7 @@ not depend on any product and vendors none of its code (orchestrator decision on
 * Each seed runs **twice on fresh worlds in a forked child**; equal trace hash and equal final state hash are required
   (`sim-nondeterministic`, with the record index of the first difference). The trace is the rolling FNV-1a of the records the
   world sends to the tap (`sim/trace_fmt.h`, kinds `ev fx fr io vw st`).
-* Release vs san: `sim_merge.py compare RELEASE_HASHES SAN_HASHES` requires the hashes of seeds 0 to 9 to be equal
+* Release vs san: `sim_merge compare RELEASE_HASHES SAN_HASHES` requires the hashes of seeds 0 to 9 to be equal
   (`sim-nondeterministic`); a seed missing in one mode is a finding too.
 * Distinctness: fewer distinct trace hashes than seeds (2 or more) is `sim-vacuous`.
 
@@ -56,8 +56,8 @@ limit counted by the world (50,000,000) or a stuck clock is `sim-timeout` / `sim
 
 ## Kind matching: a world is product code
 
-The facts of a `c_sim` have kind `c_sim`, which every gate treats as a **product** kind (`facts_data`, `policy_check.PRODUCT_KINDS`,
-`structure_data` / `grade_structure` KINDS, `guards_gate.MODULE_KINDS`; not a test kind, so `mutable-data` and the profile floors apply). A world needs
+The facts of a `c_sim` have kind `c_sim`, which every gate treats as a **product** kind (not a test kind, so `mutable-data` and the
+profile floors apply). A world needs
 a policy entry (`module-not-in-policy` otherwise), its sources go through the semantic and symbols gates (a denied symbol in a world is
 `denied-symbol`, `selftest/sim.sh` step "kind matching"), `buckfiles` accepts `c_sim` with literal `srcs` and int-literal `seeds`, `run_ms`,
 `shards` only, and the mutation layout skips `<name>__bin` like a fuzz binary. The runner and `sim/world.h` are gate code and are no facts dep of a world.
@@ -150,7 +150,7 @@ The runner evaluates I11 to I13 once per seed after the quiet drain (a seed that
 `at_ms`) and writes into `stats.json`: `invariants` (`{I11..I14: {checked, violated}}`: per seed whose antecedent held, and per seed that failed),
 `faults` (`{kind: {fired, observed}}`: `fired` counted by the workload when the world accepted the fault, `observed` by the world's
 `fault_observed[kind]`: the effect, a fault without one is `fault-not-observed`), `screens` (the closed set of P330 §1.6, from the world's bitmask) and `counters` (summed by
-name). The shards are summed by `sim_merge.py`. The judge's floors on them are the spec's (`min_checked`, `min_fired`; `docs/sim.md` "What the stats
+name). The shards are summed by `sim_merge`. The judge's floors on them are the spec's (`min_checked`, `min_fired`; `docs/sim.md` "What the stats
 must show"). The antecedent counters of I1 to I10 and I15 appear when a world taps the invariant engines (T2G9); a spec that lists one before that is
 `sim-vacuous`, on purpose.
 
@@ -189,7 +189,7 @@ map of the real product), the measured budgets, and the invariant engines of `si
 base product. They were pending in T2G1 (the grade passed them: every existing gate accepts a world, which also proves a world is graded like a
 library) and are red in gate `sim` since T2G2. There is no `sim-no-seeds` canary: the macro refuses `seeds < 1` at load time and the
 runner/merge produce `sim-no-seeds` only for a run that did not execute, which a product cannot author; that rule is covered by
-`gate/tests/test_sim_merge.py` and `selftest/sim.sh` (`--count 0`). T2G2 added `sim-vacuous` (a world whose workload does nothing),
+`selftest/sim.sh` (`--count 0`). T2G2 added `sim-vacuous` (a world whose workload does nothing),
 `sim-seeds-short` (the policy asks for more seeds than the target runs), T2G6 `sim-checks-nothing` (a world that reports nothing to `world_stats`: `sim-vacuous`, `fault-not-observed`, `sim-stats-counter`), `sim-missing-target` (`[sim] required = true`, no `c_sim`) and the control
 `sim-green` (a clean world with a public salt, graded PASS).
 
@@ -219,17 +219,16 @@ chain (only a read that shows the coil off does), so a coil that ignores the all
 and the engine's board-observable rules (`ON_FRAME`, `TWO_ENERGISED`, `UNITS`, `BURN`) disagree.
 
 **Constants** are in `policy/sim_constants.toml`, each with the section of `hardware-safety.md` it comes from; `sim/inv/wire_consts.h` carries the same
-values and `gate/tests/test_sim_wire_data.py` fails if the two differ. One constant has no source in that file, and says so: `VERIFY_SLACK_MS` (the "frame
+values and `selftest/files.sh` fails if the two differ. One constant has no source in that file, and says so: `VERIFY_SLACK_MS` (the "frame
 deadline" of P330 §2.1 I5; 150 ms is the kiosk's own `FRAME_DEADLINE_MS`), open for the owner to confirm.
 
 **Boundaries pinned by tests:** gap 299/300 ms, units 8/9 (and 0), all-off at 899/900/901 ms, deadlines 249/250 (1 unit), 649/650 (5), 849/850 (7), 899/900 (8),
 verified-off answer at 2050/2051 ms for a flash at 1000, burn at 999/1000 ms, a coil's earliest and latest off time.
 
 **Positive control** (`selftest/sim/data`, sha256 in `SHA256SUMS`, source in `SOURCE`): the recording of the real board and the one of the club-apps
-simulator, converted by `tools/sim/fixture_to_fr.py` into `sim/inv/tests/fixtures_data.{h,c}` (generated; the unit test `test_sim_wire_data.py`
-regenerates and compares), PASS I3 to I6b. The recorded script paces its three flights 10 ms apart and reuses each verify read as the read before the
+simulator, which are the C data of `sim/inv/tests/fixtures_data.{h,c}`, PASS I3 to I6b. The recorded script paces its three flights 10 ms apart and reuses each verify read as the read before the
 next flash, so the control is checked per flight; the **uncut** recordings are pinned to FAIL I5 (`GAP` and `NO_PREREAD`, nothing else). Both files contain no
-IPv4 address; the converter never copies `host` or `port` and refuses output that matches an address.
+IPv4 address, and the C data has neither `host` nor `port`; `selftest/files.sh` checks the sums and looks for an address.
 
 **Not yet:** the wiring of the engines into a world's tap (T2G9). Since T2G4 `selftest/sim.sh` runs the tests of all of `//sim/inv/...`
 in release and san and judges the `c_mutants` targets (`frame`, `wire`, `audit`, `events`, and since T2G5 `ui`) with `rigor mutants`.
@@ -261,7 +260,7 @@ name. `book_digest` must write its argument when it returns 0; `audit_read` retu
 
 **Spec decisions** (P330 left them open or `[V]`):
 * The authorising events are data, not code: `auth[]`. A retry after a failed open is legal exactly when the product's reactor emits a new authorising event for it; the engine never infers one. The product's list is `sim.toml [inv.I1]` (the
-  proposal in business-apps `plan/reviews/2026-11-13-sim-toml-proposal.md` section 3: `visit_staged` 17, the shift's inspection and end-of-shift requests, corr `LK_SHIFT_CORR`; the effect and its hand-over are both `fx 26`, told apart by
+  proposal in business-apps (2026-11-13): `visit_staged` 17, the shift's inspection and end-of-shift requests, corr `LK_SHIFT_CORR`; the effect and its hand-over are both `fx 26`, told apart by
   `b == 0xFFFFFFFF`: `has_handover = 1`, `handover_b = 0xFFFFFFFF`; two flash-on frames per door: `flashes_per_open = 2`; phase timers choose 30000, opened 8000, lockout 60000 plus the slack of P330 I15).
 * The "audit" the invariant reads is the **durable audit file** through `audit_read` (the `io` records name files, not lines), checked after every power cut and at the end; `"seq":N` is the only key the engine needs from a line.
 * The book check does not decode the book: `book_reserves` and `book_digest` are the world's, and the product proves them with P1 against its other implementation. Without a callback the check does not run and its antecedent counter

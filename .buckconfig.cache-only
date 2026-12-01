@@ -1,8 +1,7 @@
 # Cache-only overlay: local execution plus the remote Action Cache, no remote
 # execution. For hosts that reach a cache endpoint but have no Execution
-# service, e.g. Claude cloud sessions: `sbws-cache-up` tunnels the sb-ws
-# cache-only NativeLink front to 127.0.0.1:9092 and maps forge.internal to it,
-# so the [buck2_re_client] addresses in .buckconfig already point there.
+# service: the host forwards the cache's port to 127.0.0.1 and maps the name in
+# [buck2_re_client] of .buckconfig to it, so the addresses there already fit.
 #
 #   buck2 build --config-file .buckconfig.cache-only //some:target
 #

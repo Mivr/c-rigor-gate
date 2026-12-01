@@ -1,14 +1,15 @@
 # rigor: the gate decision kernel
 
-`gate/rigor` is a small Python 3.12 (standard library only) program that decides pass/fail.
-Everything fails closed. Run its tests with `selftest/gate.sh`.
+`gate/rigor` decides pass/fail. The programs behind it are the C sources of `native/`: `gate/rigor` is a shell script that
+builds them with the pinned Buck2 from the commit of its checkout, in a clone of its own, keeps them in `gate/programs`
+with their hashes and starts `rigor` (docs/grade.md, "The programs"). Everything fails closed.
 
 ## Exit codes and result files
 | Exit | Meaning |
 |---|---|
 | 0 | PASS |
 | 1 | FAIL |
-| 2 | internal error (unreadable input, unknown field, tool failure, any exception). Counts as FAIL. |
+| 2 | internal error (unreadable input, unknown field, failure of a tool). Counts as FAIL. |
 
 Each gate subcommand takes `--out FILE` and writes
 `{"gate": id, "status": "PASS"|"FAIL", "findings": [...], "metadata": {...}}` as canonical JSON
@@ -28,8 +29,8 @@ being judged), `-c core.fsmonitor=false -c core.hooksPath=/dev/null`, `--no-ext-
 must be a clone assembled by the gate driver; its own config is not a trusted input.
 
 ## Subcommands
-### `contract --repo R --base B --head H --contract T.toml [--out F]`
-Contract keys: `id` (string), `allowed` (globs, required), `protected` (globs, wins over allowed),
+### The gate `contract`
+It is judged in `rigor grade` and by `rigor judge contract`. Contract keys: `id` (string), `allowed` (globs, required), `protected` (globs, wins over allowed),
 `max_files` (non-negative integer). Unknown keys, wrong types and bad globs are exit 2.
 Checked: every path in `git diff merge-base(B,H)..H` (renames are two paths: old and new).
 Rules: `outside-allowed`, `protected`, `symlink` (any symlink added, changed or removed),
@@ -42,8 +43,7 @@ path segments. Every other character is literal (no `?`, no `[...]`). Matching i
 
 ### `suppressions --repo R --base B --head H [--approvals DIR] [--allowed-signers F] [--out F]`
 Scans every **added** line (zero-context patch, files forced to text so attributes cannot hide
-them) of every non-deleted changed path against the table in `gate/rigor_lib/patterns.py`; that
-file is the only place patterns live. Rules: `forbidden-pattern` (path, line, pattern id),
+them) of every non-deleted changed path against the gate's one table of patterns (`native/src/patterns.c`). Rules: `forbidden-pattern` (path, line, pattern id),
 `binary-artifact` (added or changed `*.o *.a *.so *.profdata *.profraw`, anywhere in the repo),
 plus `approval-in-repo` and `forged-approval`.
 An approval of kind `suppression` and scope `<path>:<line>-<pattern id>` covers one violation.
@@ -62,22 +62,21 @@ every line of every graded file (`forbidden-pattern-in-tree` at grade time), lik
 62 (base62; base64 and the rest of the token alphabet are larger, so their random tokens clear the floor more
 easily). A fixed floor misses short random tokens: about 3% of random 20-character hex tokens have less than
 3.0 bits per character, and about 0.1% of base62 ones less than 3.5. So the floor depends on the length: it is
-3.5 bits (3.0 for hex), lowered to the entropy below which at most one in ten million (`RANDOM_MISS_RATE`) of
+3.5 bits (3.0 for hex), lowered to the entropy below which at most one in ten million of
 uniformly random tokens of that length falls. That share is computed exactly, from the probability of each
-multiset of character counts (`patterns.exact_entropy_floor`), and not estimated by sampling or by a normal or
+multiset of character counts, and not estimated by sampling or by a normal or
 chi-square approximation, which are poor for short tokens. The floor rises from 2.08 bits at 20 hex characters
 and 2.97 at 20 others to the fixed floor at 45 hex and 29 other characters; from there on the fixed floor already
 misses less than that share. A length-dependent floor was chosen over a character-class test because a random
 token can lack any one class (a random 20-character hex token has no letter about once in 12,000 draws), while the
-entropy floor keeps every token the #215 floors flagged and only adds the short ones they missed. It is checked by
-10,000 seeded tokens at every length from 20 to 64, hex and base62, with no miss.
+entropy floor keeps every token the #215 floors flagged and only adds the short ones they missed.
 
 A **placeholder** is a token of segments separated by `-` or `_` that are all words of a small fixed list
-(`patterns.PLACEHOLDER_WORDS`: lower case, three letters or more), such as `your-access-token-goes-here`. It is
+(lower case, three letters or more), such as `your-access-token-goes-here`. It is
 never a `bearer-token` hit, whatever its entropy.
 
 A hit fails unless a signed `suppression` approval names it, or the line itself or the line directly above it holds
-the **test-key marker** `THROWAWAY TEST KEY` (`patterns.TEST_KEY_MARKER`). That is the comment every key of the
+the **test-key marker** `THROWAWAY TEST KEY`. That is the comment every key of the
 gate's own test PKI already carries (`third_party/tls_peer/pki/*.key.pem`, see `docs/third-party.md`), so a test
 fixture is a key with the marker comment on the line above its BEGIN line. The diff scan reads that line from the
 file at head when the line itself was not added. The marker accepts only the four secret patterns, never a
@@ -91,15 +90,16 @@ alphabet smaller than 62 symbols other than hex (base32, lower-case base36) may 
 than one in ten million; a real key under the marker passes by design (the marker is a declaration, and a reviewer
 reads it); secrets in deployed configuration outside the repository are not seen.
 
-### `tests --results DIR --expected E.json [--previous P.json] [--approvals DIR --repo R --head H]`
-Results are `*.jsonl` files in DIR (not recursive): one `{"id","status","asserts"}` object (plus an optional `reason` string of at most 1024
-characters) per test and one final `{"summary":{"total","passed"}}` per file. `E.json` and `P.json` are
+### The gates `tests-release`, `tests-san`, `tests-msan`, `tests-tsan` and `witness-tests`
+They are judged in `rigor grade` and by `rigor judge`. Test results are a directory of `*.jsonl` files (not recursive):
+one `{"id","status","asserts"}` object (plus an optional `reason` string of at most 1024 characters) per test and one
+final `{"summary":{"total","passed"}}` per file. The roles `expected` and `previous` are
 `{"ids": ["suite/name", ...]}` (gate-owned input; a defect is exit 2). Ids match
 `[A-Za-z0-9_.+:-]+/[A-Za-z0-9_.+:-]+`.
 Rules: `missing-test`, `duplicate-test`, `test-not-pass`, `no-assertions`,
 `unexpected-failing-test`, `malformed-line` (with `reason`), `missing-summary`,
-`summary-mismatch`, `no-results`, `expected-empty`, `test-removed` (id in `--previous` but not in
-`--expected`; covered by a `test-removal` approval whose scope is the test id), and the
+`summary-mismatch`, `no-results`, `expected-empty`, `test-removed` (id in `previous` but not in
+`expected`; covered by a `test-removal` approval whose scope is the test id), and the
 informational `unexpected-test`.
 
 ### `ratchet --old O.toml --new N.toml --spec S.toml [--approvals DIR --repo R --head H]`
@@ -150,16 +150,15 @@ What a grade learns from the product's history, read once into the new directory
 `docs/grade.md`, "Git facts and resolved approvals"). With `--product`, also the blobs of every file its layout copies
 and the merge-base files of its frozen interfaces. Exit 0, or 2 on any git error.
 
-### `approvals resolve --repo R --head H --approvals DIR [--allowed-signers F] [--human-signers F] [--signer-roles F] [--ledger DIR] --out F`
+### `approvals resolve --repo R --head H --approvals DIR [--allowed-signers F] [--human-signers F] --out F`
 Verifies the approvals for head H once and writes `approvals.resolved.json` (`valid`, the `forged-approval`
 `problems`, `error`). Exit 0; exit 2 when verifying raised an internal error, which the written document then holds.
 
 ### `judge GATE --inputs MANIFEST --out RESULT [--root DIR] [--output NAME=PATH]`
-One gate's judge over a manifest of its input files (#359, [judges.md](judges.md)): `contract`, `suppressions`,
-`buckfiles`, `semantic-suppressions`, `symbols`, `layering`, `decoupling`, `build`, `structure`, `mode-divergence`,
-`applicability`, `tests-*` and `tests-stub`. The manifest names a path (or null) for each role of the judge; relative
-paths are taken from `--root`. `--output table=PATH` writes the applicability table. Exit 0 PASS, 1 FAIL (and 1 with no
-result file for NOT_RUN), 2 internal error (an `internal-error` result for the gate). `rigor grade` writes every
+One gate's judge over a manifest of its input files ([judges.md](judges.md)), for every gate but `clone`,
+`assemble` and `toolchain`. The manifest names a path (or null) for each role of the judge; relative paths are taken
+from `--root`. `--output table=PATH` writes the applicability table. Exit 0 PASS, 1 FAIL (and 1 with no result file for
+NOT_RUN), 2 internal error (an `internal-error` result for the gate). `rigor grade` writes every
 manifest it judged under `<work>/judges/`, so a gate can be judged again from them.
 
 ### `approve --kind K --scope S --reason TEXT --repo-sha SHA --key KEYFILE --out DIR`
@@ -197,8 +196,7 @@ without them. Existence of ssh-keygen is only required when the approvals direct
 An approval of a kind that loosens a check needs, besides its signature, a **human countersignature**
 `<sha256>.json.human.sig`: an SSH signature over the same bytes in the namespace `c-rigor-gate-human` by a principal of
 the human signers file. Every kind that exists loosens a check (`suppression`, `test-removal`, `ratchet`,
-`equivalent-mutant`, `witness-equivalent-mutant`); `approvals.TIGHTENING_KINDS` lists the kinds that tighten one, and it
-is empty, so a kind added later needs a human until it is listed there. Agent roles (the principals of
+`equivalent-mutant`, `witness-equivalent-mutant`), and a kind added later needs a human too. Agent roles (the principals of
 `allowed_signers`) sign tightening only. The rule is always on, in every gate that reads approvals and in `rigor grade`.
 
 The file has the `allowed_signers` format, one human per line, `<principal> namespaces="c-rigor-gate-human" ssh-ed25519
@@ -235,21 +233,6 @@ input, so it cannot ask, fails, and leaves an empty `.human.sig` (which then cou
 Never sign with the approval as a file argument: ssh-keygen would write `<sha256>.json.sig` and replace the agent's
 signature.
 
-### Signer roles (`gate/signer_roles.toml`, T132)
-`[principal.<name>] kinds = [...]` lists the approval kinds a signer may sign; the name is the principal of
-`allowed_signers` as `ssh-keygen -Y find-principals` reports it. With `--signer-roles FILE` an approval counts only
-if its signer's principal is listed with the approval's kind; otherwise it is a `forged-approval` finding with
-reason `kind-not-allowed-for-signer`. A principal in `allowed_signers` that the file does not list may sign nothing.
-The shipped file gives `orchestrator` the five kinds that exist (`suppression`, `test-removal`, `ratchet`,
-`equivalent-mutant`, `witness-equivalent-mutant`), so it reproduces today's rule. **The flag is off by default and no
-gate passes it yet** (a later task wires it); `approvals_resolve.load_approvals(..., roles_path=None, ledger=None)` is
-the library surface. `--ledger DIR` likewise switches on the tighten-only rule of `docs/trust.md`
-(reason `tighten-only`). Both are accepted wherever `--approvals` is.
-
-### `ledger append|verify|claims`
-`ledger append --ledger DIR --kind K --subject S [--evidence FILE] --at N`, `ledger verify --ledger DIR [--head SHA]`
-(prints the head; exit 1 if the chain is broken), `ledger claims --ledger DIR`. See `docs/trust.md`.
-
 ## Known limits
 - Pattern scanning is a line regex. Line splices (a backslash-newline inside a token) and macro
   token-pasting still evade it. A semantic scan over the preprocessed source and the object
@@ -257,19 +240,3 @@ the library surface. `--ledger DIR` likewise switches on the tighten-only rule o
 - `symlink` and `submodule` changes are refused outright rather than judged by target.
 - Scope strings for `suppression` approvals pin a line number, so they go stale when lines move.
 
-## Hygiene: why `-B` and `PYTHONDONTWRITEBYTECODE`
-Python would otherwise write `__pycache__/*.pyc` next to the sources, which dirties the worktree
-(and the contract gate would see the files) and lets a stale compiled module outlive its source.
-`selftest/gate.sh` runs `python3 -I -B`, and `gate/rigor` sets `sys.dont_write_bytecode` before any
-import. `-I` ignores `PYTHON*` variables, so the `-B` flag (not `PYTHONDONTWRITEBYTECODE`) is what
-works under isolated mode; the test helper also launches `rigor` with `-I -B`. Nothing here
-depends on `.gitignore`.
-
-## Running the tests
-`selftest/gate.sh` runs the unit tests through `gate/tests/run_parallel.py`: the same discovery as
-`unittest discover -s gate/tests -t gate`, but each test module runs in its own subprocess with its own
-`TMPDIR`, `--jobs` at a time (default: twice the effective CPUs, from the cgroup `cpu.max` quota and affinity, clamped to 2..16; `--timeout` kills a hung module after 900 s).
-It prints one line per module, the full output of failed modules, and `Ran N tests in S s`. It exits 1 on any
-failure, import error, missing test count, or when tests run differs from tests discovered, and 2 on a runner
-error. Module durations are kept in `$TMPDIR/gate-test-durations.json` to start the longest modules first (a
-scheduling hint only). `GATE_SERIAL=1 selftest/gate.sh` runs the old single-process command.

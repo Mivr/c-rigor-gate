@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+# What the files of the gate say of each other, without a build: no Python file, no call and no name of it; every file that a text names is
+# there; and what is written down in two places (a rule and the C, a policy and a header, the gates and the documents) is the same in both.
+# Reads the files that git tracks. Needs bash, git, jq and the GNU tools. selftest/files.txt has the exceptions, each with its reason.
+set -uo pipefail
+export LC_ALL=C
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$root" || exit 1
+out="$(mktemp -d)"
+trap 'rm -rf "$out"' EXIT
+
+step=0 failures=0
+begin() { step=$((step + 1)); echo "[$step] $1"; CUR="$1"; }
+fail() { echo "FAIL [$step]: $1" >&2; failures=$((failures + 1)); }
+die() { fail "$1"; exit 1; }
+tracked() { git ls-files -- "$@" > "$out/tracked" && [ -s "$out/tracked" ] || die "git names no file for $*"; } # to $out/tracked
+none() { [ ! -s "$out/left" ] || { cut -c1-240 "$out/left" >&2; fail "$CUR"; }; }                                # $out/left is empty
+same() { [ -s "$1" ] && [ -s "$2" ] || die "$CUR: there is nothing to compare"; diff -u "$1" "$2" >&2 || fail "$CUR"; }
+# numbers FILE NAME...: the NAME = NUMBER of a rule or of a C enum, as `NAME NUMBER`
+numbers() {
+  local file="$1" name; shift
+  for name; do grep -oE "\\b$name = [0-9]+" "$file" | sed 's/ = / /' | sort -u; done
+}
+strings() { grep -oE '"[^"]+"' | tr -d '"'; }
+# Records of decisions and of measurements, and what another tool wrote: they say what was.
+records=(':!plan' ':!docs/design' ':!docs/problem-classes')
+
+# excepted: the lines `FILE:LINE:TEXT` of the standard input that still have PATTERN when what files.txt accepts for FILE is taken out
+excepted() {
+  PATTERN="$1" awk -F '\t' '
+    NR == FNR { if ($0 !~ /^(#|$)/) { if (NF != 3 || $3 == "") { print "selftest/files.txt:" FNR ": FILE, TEXT and REASON, with tabs"; next } n++; file[n] = $1; text[n] = $2 }; next }
+    { line = $0; name = $0; sub(/:.*/, "", name); sub(/^[^:]*:[^:]*:/, "", line)
+      for (i = 1; i <= n; i++) if (index(name, file[i]) == 1 && gsub(text[i], "", line)) used[i] = 1
+      if (tolower(line) ~ ENVIRON["PATTERN"]) print $0 }
+    END { for (i = 1; i <= n; i++) if (used[i]) print file[i] "\t" text[i] >> "/dev/fd/3" }' selftest/files.txt - 3>> "$out/used"
+}
+
+# what calls or names Python or another interpreter, in lower case
+words='python|\.py([^a-z0-9_]|$)|(^|[^a-z0-9_])(pypy[0-9.]*|uvx|conda|pytest|py_(binary|library|test)|(pip[0-9.]*|pipx|uv) +(add|download|install|lock|pip|run|sync|tool|venv|wheel))([^a-z0-9_]|$)'
+words="$words|(^|[^a-z0-9_])(perl|ruby|node|lua|php)[0-9.]* +(-[a-z]|[^ ]+\\.(pl|rb|[cm]?js|lua|php)([^a-z0-9_]|\$))"
+begin "no file is Python, calls it or names it, and none needs another interpreter"
+tracked .
+grep -iE '(^|/)[^/]*python[^/]*$|\.(py[a-z]?|ipynb|whl)$|(^|/)(requirements[^/]*\.txt|pyproject\.toml|pipfile[^/]*|(uv|poetry)\.lock|tox\.ini)$' "$out/tracked" >&2 && fail "Python files"
+git grep -nIiE "$words" -- . "${records[@]}" ':!selftest/files.sh' ':!selftest/files.txt' > "$out/python"
+[ "$?" -le 1 ] || die "git grep"
+excepted "$words" < "$out/python" > "$out/left"
+none
+{ git ls-files -s | awk '$1 == "100755" { print substr($0, index($0, "\t") + 1) }'; git grep -nI '^#!' -- . | sed -n 's/:1:#!.*//p'; } | sort -u > "$out/programs"
+[ -s "$out/programs" ] || die "no file is a program"
+while IFS= read -r file; do
+  IFS= read -r line < "$file"
+  case "$line" in "#!/bin/sh" | "#!/bin/bash" | "#!/bin/bash -p" | "#!/usr/bin/env bash") ;; *) fail "$file is a program of $line" ;; esac
+done < "$out/programs"
+
+begin "every file that a text names is there"
+tracked '*.md' rules toolchains tools gate .github ctest rt sim policy native third_party 'selftest/*.sh' selftest/canary selftest/sim/data '.buckconfig*' "${records[@]}"
+ours='(canaries|ctest|docs|examples|gate|native|plan|policy|products|rt|rules|selftest|sim|third_party|toolchains|tools|tripwires|\.github)/[A-Za-z0-9_./-]*[A-Za-z0-9_]\.(sh|bzl|bxl|c|h|md|toml|json|jq|txt|yml|patch)\b'
+whole='(gate|native|selftest|tools)/[A-Za-z0-9_./-]*[A-Za-z0-9_](?![A-Za-z0-9_*])' # these also without an extension: a program or a directory
+xargs -d '\n' grep -noP "(?<![A-Za-z0-9_./-])(gate//)?($whole|$ours)" -- < "$out/tracked" > "$out/named" || die "no text names a file"
+tracked canaries tripwires examples # their products have directories of the same names, but not these files
+xargs -d '\n' grep -noP '(?<![A-Za-z0-9_./-])((native|rules|selftest|toolchains)/[A-Za-z0-9_./-]*[A-Za-z0-9_]|docs/[a-z-]+\.md\b)' -- < "$out/tracked" >> "$out/named" || die "no canary names a file"
+git ls-files | awk -F / '{ path = $1; print path; for (i = 2; i <= NF; i++) print path = path "/" $i }' | sort -u > "$out/there" # with the directories
+awk 'NR == FNR { there[$0]; next } { name = $0; sub(/^[^:]*:[^:]*:(gate\/\/)?/, "", name); inside = name; sub(/^gate\//, "", inside) } # a product has the gate in gate/
+  !(name in there) && !(inside in there)' "$out/there" "$out/named" | excepted . > "$out/left"
+git ls-files selftest/canary | while IFS= read -r script; do # a script of the pack calls the files beside it
+  grep -oP '"\$here/\K[A-Za-z0-9_][A-Za-z0-9_.-]*' "$script" | sort -u | while IFS= read -r name; do
+    grep -qxF "selftest/canary/$name" "$out/there" || echo "$script: \$here/$name"
+  done
+done >> "$out/left"
+none
+
+begin "every link of a document leads to a file, and every section that a text names is there"
+tracked '*.md' "${records[@]}"
+while IFS= read -r file; do
+  grep -oE '\]\([^) ]+' "$file" | cut -c3- | grep -vE '^[a-z]+:' | while IFS='#' read -r link section; do
+    link="${link:+$(dirname "$file")/$link}"
+    [ -e "${link:-$file}" ] || { echo "$file: $link"; continue; }
+    [ -z "$section" ] || sed -n 's/^##* //p' "${link:-$file}" | tr '[:upper:] ' '[:lower:]-' | tr -cd 'a-z0-9_\n-' | grep -xF -- "$section" > /dev/null || echo "$file: $link#$section"
+  done
+done < "$out/tracked" > "$out/left"
+tracked . "${records[@]}" ':!selftest/files.sh'
+xargs -d '\n' grep -noP '[a-z-]+\.md[])`]*(\([^)]*\))?,? \(?"[^"]+"' -- < "$out/tracked" > "$out/sections" || die "no text names a section"
+while IFS=: read -r file line text; do
+  name="docs/${text%%.md*}.md" title="${text#*\"}"
+  [ ! -f "$name" ] || grep -E '^(#|- |\*|\|)' "$name" | grep -iF -- "${title%\"}" > /dev/null || echo "$file:$line:$text"
+done < "$out/sections" >> "$out/left"
+none
+
+begin "every exception is needed"
+grep -vE '^(#|$)' selftest/files.txt | cut -f1,2 | sort > "$out/exceptions"
+sort -u "$out/used" > "$out/needed"
+same "$out/exceptions" "$out/needed"
+
+begin "the fact scanner knows each library of the gate that a product can link"
+{ sed -n 's/^    name = "\(.*\)",$/ctest:\1/p' ctest/BUCK; cat third_party/ALLOWED_LABELS third_party/ALLOWED_TEST_LABELS | sed 's#^gate//##'; echo rt:require; echo rt:conv; } | sort > "$out/libraries"
+sed -n '/^static const char \*const gate_targets\[/,/^};/p' native/scan/labels.c | strings | sort > "$out/known"
+same "$out/libraries" "$out/known"
+
+begin "the system libraries of rules/c.bzl are those of the C"
+grep '^_SYSTEM_LIBS = \[' rules/c.bzl | strings > "$out/rule"
+grep '^const char \*const facts_system_libs\[\]' native/src/facts.c | strings > "$out/c"
+same "$out/rule" "$out/c"
+
+begin "the budgets of rules/fuzz.bzl are those of the C"
+numbers rules/fuzz.bzl FUZZ_DEFAULT_RUNS FUZZ_MAX_RUNS > "$out/rule"
+numbers native/src/fuzz.h FUZZ_DEFAULT_RUNS FUZZ_MAX_RUNS > "$out/c"
+same "$out/rule" "$out/c"
+
+begin "the rules read only the root cell's configuration, and only keys that a grade sets"
+tracked '*.bzl' '*.bxl' '*BUCK'
+xargs -d '\n' grep -hoE 'read_(root_)?config\([^)]*\)?' -- < "$out/tracked" | sort -u > "$out/reads"
+cat > "$out/wanted" <<'END'
+read_root_config("cells", "gate")
+read_root_config("cells", native.get_cell_name()
+read_root_config("rbe", "cache_only", "false")
+read_root_config("rbe", "worker_image_digest", "")
+read_root_config("rigor", "grade_root", "")
+read_root_config("rigor", "sim_salt", "")
+read_root_config("rigor", "sim_soak_days", "0")
+read_root_config("rigor", "tools")
+END
+same "$out/wanted" "$out/reads"
+
+begin "the gate pins the image of its workers"
+bash selftest/tool.sh pin .buckconfig > /dev/null || fail "$CUR"
+
+begin "each fact scanner gets the second run, the product's root and the reserved prefixes"
+for rule in c_facts c_san_facts c_android_facts c_msan_facts c_tsan_facts; do
+  grep -q "^$rule = rule(impl = _facts_impl, " rules/facts.bzl || fail "$rule is not a rule of _facts_impl"
+done
+for text in 'cmd.add("--inert", name, _inert_run(ctx, name, preprocessed, command, markers))' 'ctx.actions.run(cmd, category = "c_inert", identifier = name)' \
+  '"_reserved_prefixes": attrs.source(default = "gate//third_party:RESERVED_PREFIXES")' 'cmd.add("--reserved-prefixes", ctx.attrs._reserved_prefixes)' '"--product-root",'; do
+  grep -qF -- "$text" rules/facts.bzl || fail "rules/facts.bzl has no $text"
+done
+
+begin "sim/inv/wire_consts.h has the constants of policy/sim_constants.toml"
+awk '/^\[[A-Z0-9_]+\]$/ { name = substr($0, 2, length($0) - 2) } /^value = / { print name, $3 }' policy/sim_constants.toml | sort > "$out/policy"
+sed -nE 's/^    WIRE_([A-Z_0-9]+) = (0x[0-9A-Fa-f]+|[0-9]+),$/\1 \2/p' sim/inv/wire_consts.h | sort > "$out/header"
+same "$out/policy" "$out/header"
+[ "$(grep -c '^source = "....................' policy/sim_constants.toml)" = "$(wc -l < "$out/policy")" ] || fail "a constant without its source"
+
+begin "the recordings of the wire are the ones that were taken, without an address"
+(cd selftest/sim/data && sha256sum --quiet --strict -c SHA256SUMS) || fail "$CUR"
+sed 's/^\([0-9a-f]*\)  \(.*\)$/\2 (sha256 \1)/' selftest/sim/data/SHA256SUMS | while IFS= read -r text; do
+  grep -qF "$text" sim/inv/tests/fixtures_data.h || echo "sim/inv/tests/fixtures_data.h does not name $text"
+done > "$out/left"
+none
+tracked 'selftest/sim/data/*.json'
+[ "$(wc -l < "$out/tracked")" = "$(wc -l < selftest/sim/data/SHA256SUMS)" ] || fail "a recording without its sum"
+grep -nE '[0-9]{1,3}(\.[0-9]{1,3}){3}' selftest/sim/data/* sim/inv/tests/fixtures_data.* && fail "an address is in the recordings"
+
+begin "each tripwire is whole, and each gate has one or a line in docs/tripwires.md"
+tracked 'tripwires/*/expect.json'
+while IFS= read -r expect; do
+  for file in product.toml policy.toml expected-tests.json task.toml edit.sh; do [ -f "$(dirname "$expect")/$file" ] || echo "$(dirname "$expect") has no $file"; done
+  jq -er '.fail | keys[]' "$expect" >> "$out/covered" || echo "$expect expects nothing"
+done < "$out/tracked" > "$out/left"
+[ -s "$out/covered" ] && [ -s gate/order.txt ] || die "no gate"
+grep -vxFf gate/order.txt "$out/covered" | sed 's/$/ is not a gate/' >> "$out/left"
+while IFS= read -r gate; do grep -qxF -- "$gate" "$out/covered" || grep -qF -- "\`$gate\`" docs/tripwires.md || echo "nothing about $gate"; done < gate/order.txt >> "$out/left"
+none
+
+begin "each witness is a directory of files and the list of them"
+tracked 'canaries/*/witness/*' 'tripwires/*/witness/*'
+sed -E 's#^((canaries|tripwires)/[^/]*/witness)/([^/]*).*#\1 \3#' "$out/tracked" | sort -u | awk '{ has[$1] = has[$1] " " $2 } END { for (w in has) print w has[w] }' | grep -v ' files witness\.toml$' > "$out/left"
+none
+
+begin "every selftest is run: by tools/validate.sh, or by one that is"
+sed -nE 's/^(root_lane|other_lanes)=\((.*)\)$/\2/p' tools/validate.sh | tr ' ' '\n' | sort > "$out/run"
+[ "$(wc -l < "$out/run")" -gt 10 ] || die "tools/validate.sh names no selftests"
+git ls-files -- 'selftest/*.sh' ':!selftest/*/*' | sed -E 's#^selftest/(.*)\.sh$#\1#' | sort > "$out/there"
+comm -23 "$out/run" "$out/there" | sed 's/$/ is not there/' > "$out/left"
+comm -13 "$out/run" "$out/there" | while IFS= read -r name; do
+  grep -lE "^[^#]*\\bselftest/$name\\.sh\\b" selftest/*.sh | grep -vxF "selftest/$name.sh" > /dev/null || echo "nothing runs selftest/$name.sh"
+done >> "$out/left"
+none
+
+[ "$failures" = 0 ] || { echo "selftest/files.sh: $failures failures" >&2; exit 1; }
+echo "ALL CHECKS PASSED ($step)"

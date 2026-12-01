@@ -69,16 +69,15 @@ is ignored. The ratchet does both jobs:
    which packages hold integration and simulation tests. Start with what exists; a kind with no module yet may be an
    empty list.
 2. Grade the main branch once with that file and no baseline. The grade fails, listing every violation, and keeps
-   its facts in `<work>/facts`.
+   its results in `<work>/results`.
 3. Generate the list of tolerated violations and commit it next to the declarations:
    ```sh
-   gate/tools/decoupling.py baseline --product-repo R --commit <main> --product <p> --facts <work>/facts \
-       > products/<p>/decoupling-baseline.toml
+   jq -j -f tools/decoupling_baseline.jq <work>/results/decoupling.json > products/<p>/decoupling-baseline.toml
    ```
 4. Pin the gate. From this moment a change that **adds** a violation fails with the rule's name, and ordinary work
    is otherwise untouched.
 5. Every change that **removes** violations lands together with the gate commit that drops those entries (the same
-   tool on the change's head; `--check` verifies a file). Until it does, the grade fails with `stale-baseline` and
+   command after a grade of the change's head without the old list). Until it does, the grade fails with `stale-baseline` and
    names the entries. This is the part that makes the list shrink: an entry that outlived its violation would be a
    licence to bring the violation back.
 6. When a rule's list is empty, delete its key. The rule is then a plain error.

@@ -4,5 +4,3 @@ buck-out/
 *.profraw
 *.profdata
 selftest/scratch/
-__pycache__/
-*.pyc

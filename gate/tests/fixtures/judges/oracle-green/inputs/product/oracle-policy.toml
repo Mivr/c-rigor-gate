@@ -1,3 +1,0 @@
-required = true
-replayer = "//oraclew:replay"
-traces = ["scripted-01", "scripted-02"]

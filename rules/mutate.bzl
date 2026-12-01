@@ -1,7 +1,7 @@
 """`c_mutants`: mutation testing of one C module, one cached Buck2 action per mutant and test.
 
 Pipeline (all on RE, release mode):
-  1. per source: `gen.py` runs the pinned clang with the module's exact compile command and
+  1. per source: `mutate_gen` runs the pinned clang with the module's exact compile command and
      `-ast-dump=json`, and lists mutants as byte-exact text replacements;
   2. baseline: every source is recompiled unmodified through the same path, every test is relinked
      from those objects and run (it must pass), and the objects are compared with the ones Buck2's
@@ -58,7 +58,7 @@ def _test_key(label: Label) -> str:
 
 def _own_package(module: Label, test: Label) -> bool:
     """Is `test` a test of the module's own package (same cell, same package)? The one definition of "own
-    package": `rigor grade` hands a module only such tests (`grade_mutants.own_tests` mirrors it); the order and
+    package": `rigor grade` hands a module only such tests (native/src/mutants_choose.c has the same rule); the order and
     the groups below use it for a `c_mutants` target written by hand with tests of other packages too."""
     return test.package == module.package and test.cell == module.cell
 
@@ -342,7 +342,7 @@ def _stage3(dctx, artifacts, outputs, cfg, compiled, ordered, results, baseline_
     """The verdict-relevant runs. A candidate (same -O2 object as the baseline or as an earlier mutant)
     is equivalent / a duplicate only if its -O0 object matches too (the baseline's, or that of the
     earlier mutant with the same -O2 object); otherwise it is live and its -O0 object is run.
-    `mutants_verdict.derive` makes the same decisions from the report: keep the two in step."""
+    The judge (native/src/mutants_derive.c) makes the same decisions from the report: keep the two in step."""
     actions = dctx.actions
     base_o0 = {r: artifacts[cfg.base_info_o0[r]].read_json()["hash"] for r in cfg.base_info_o0}
     seen = {}

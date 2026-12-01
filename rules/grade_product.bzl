@@ -78,7 +78,7 @@ def _external(ctx, links):
     fail("the links of the product's libraries do not end")
 
 def read_layout(ctx, product, apart, with_perf):
-    """The layout of mutants_plan.py: `apart` are the integration and simulation tests, `with_perf` adds the binaries of `gate-perf`.
+    """The layout of the mutants plan: `apart` are the integration and simulation tests, `with_perf` adds the binaries of `gate-perf`.
     None, which no judge takes, when it would not be whole: a package does not load, or a raw rule gives results of what is no test."""
     nodes = {}
     for kinds in [product.kinds] + ([product.generated["gate-perf"]] if with_perf and "gate-perf" in product.generated else []):

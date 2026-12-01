@@ -1,1 +1,0 @@
-{"gate":"witness-tests","inputs":{"approvals":null,"expected":null,"gitfacts":"gitfacts","plan":"judges/witness-tests.plan.json","policy":"inputs/product/policy.toml","release":null,"san":null,"status":null,"task":"inputs/TASK.toml","witness":"inputs/witness"},"schema":1}

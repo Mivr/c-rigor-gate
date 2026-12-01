@@ -1,6 +1,6 @@
 # Hermetic C toolchain (T001)
 
-Everything compiles, links and tests on the RE farm (`grpc://forge.internal:9092`, concurrency 64) with a
+Everything compiles, links and tests on the remote-execution farm that `.buckconfig` names, with a
 toolchain and sysroot that Buck2 downloads by sha256. Nothing on the host or in the worker image is used for
 compiling or linking: no host clang, no `/usr/include`, no `/usr/lib`.
 
@@ -30,8 +30,8 @@ cannot just be trusted from it. Design:
 - `toolchains/{llvm,sysroot,ndk}.manifest` list every member of the extracted trees (directory,
   symlink with target, file with sha256, and once more each file with the exec bit). They are gate files (`toolchains/**`), covered by the
   gate-clean check, and a change to one is a review item of its own.
-- The `toolchain` gate of `rigor grade` (`gate/rigor_lib/grade_toolchain.py`, T073; `docs/grade.md`) runs right after
-  `assemble`, before any gate that compiles, and does this in the head tree's daemon (`toolchain_verify.prepare`):
+- The `toolchain` gate of `rigor grade` (`docs/grade.md`) runs right after `assemble`, before any gate that compiles, and
+  does this in the head tree's daemon:
   (1) `build toolchains//:{llvm,sysroot,ndk}_ref`, cache allowed, nothing materialised, so the tree comes from the action
   cache (the unpack runs only when the cache truly lacks it); (2) `build --no-remote-cache
   toolchains//:{llvm,sysroot,ndk}_verified`: the `verified_tree` rule (`toolchains/fetch.bzl`) runs
@@ -45,14 +45,11 @@ cannot just be trusted from it. Design:
   compiles is NOT_RUN, the verdict is FAIL, exit 1. It never falls back to a re-fetch. The verify action being
   answered from a cache is also refused (`log what-ran`). A cached grade verifies nothing (`toolchain` PASS with
   info `toolchain-not-verified`).
-- Other daemons: a grading tree keeps one daemon for the whole grade (#357), so every later gate of the head tree
-  builds in the daemon the gate verified and primes nothing again. Before an uncached `buck2 build`,
-  `grade_build.run_buck` primes any daemon that is not the verified one with the same two steps. The check is
-  `grade_context.daemon_verified`: the daemon's pid from `buckd.info` under the sealed HOME, plus its
-  `--daemon-id`, which is two file reads. That daemon is the witness tree's, one started after a stop, one Buck2
-  restarted by itself (out of memory, a crash, an outside `buck2 kill`), or one that cannot be identified. So the
-  verify action runs once per daemon, and an uncached grade without a restart has two. A re-check that fails after
-  `toolchain` passed is an internal error (exit 2).
+- Other daemons: a grading tree keeps one daemon for the whole grade, so every later gate of the head tree builds in the
+  daemon the gate verified. The witness tree has a daemon of its own, which is verified with the same two steps before it
+  builds. A check that fails there after `toolchain` passed is an internal error (exit 2).
+- Before a grade, `gate/rigor` compiles its programs. With `--uncached` it compares the toolchain trees with the manifests
+  first, in the same way. A tree that differs is exit 2 there, without a verdict.
 - Not covered: cached builds (`--uncached` absent) still trust the cache, as before; the worker's `bash`, `find` and `sha256sum` run the
   verifier (the worker image is in every action key since #363, [trust.md](trust.md), "Worker image"); the fetched
   archive itself is sha256-pinned by `download_file`.
@@ -83,9 +80,8 @@ cannot just be trusted from it. Design:
   (bionic has it in libc) and is unchanged on Linux.
 - The SDK trees of `c_apk` (T-G3) are verified the same way: `android_build_tools` (zip, `fetched_zip_tree`), `android_platform`
   (zip) and `jdk` (a `.tar.gz`: `fetched_tree` with `gzip = True`; the `.tar.xz` command of llvm and sysroot is untouched, so
-  their action digests did not change: `aquery` of both trees is byte-identical to the previous commit, and the `linux_release`
-  `hello` actions have the same digests). The pins are the Rust kiosk's `toolchains/android.bzl` ones (URL, sha256, size). Members
-  only (`docs/products.md`, "`c_apk`"): 10, 4 and 78 manifest lines. `toolchain_verify.TREES` lists all six trees; each
+  their action digests did not change). The pins are the Rust kiosk's (URL, sha256, size). Members
+  only (`docs/products.md`, "`c_apk`"): 10, 4 and 78 manifest lines. The gate verifies all six trees; each
   `Linux` `--uncached` grade now verifies them too (cost: see the report of T-G3; the JDK tree is 270 MB, of which `lib/modules` 142 MB).
   Regenerate with `toolchains/gen_manifests.sh`. It no longer stops any daemon (the pinned Buck2 forbids a private
   `--isolation-dir`, ADR 0039, and a lane must not kill the shared one); it needs a daemon that has not built the trees, which
@@ -113,8 +109,7 @@ cannot just be trusted from it. Design:
   `selftest/android.sh` reads the APK back and breaks it inside ONE RE action (`rules/apk_lab.sh`, rule `apk_lab`), whose output is a
   small log. `buck2 run` of `<name>_check[run]`, `toolchains//:aapt2`, `:zipalign`, `:apksigner` on a client may fail the same way;
   `toolchains//:keytool` (the JDK tree) works.
-- Tests: `gate/tests/test_grade_toolchain.py`; the last step of `selftest/grade.sh` grades with a scratch gate copy whose verifier
-  expects another llvm tree (`toolchain` FAIL).
+- Test: a step of `selftest/grade.sh` grades with a scratch gate copy whose manifest is of another llvm tree (`toolchain` FAIL).
 
 ## Modes
 
@@ -148,7 +143,7 @@ a flag only if every declared `c_perf` target moves by under 3% in instructions*
 
 **Adopted (release mode only; `_HARDENED_RELEASE` in `rules/c.bzl`):** `-ftrivial-auto-var-init=zero` and
 `-fstrict-flex-arrays=3`. **Under 3% but deferred:** `-fstack-protector-strong`: every function with a stack array then
-imports `__stack_chk_fail`, which the `symbols` gate (`gate/rigor_lib/facts_symbols.py`, `facts_data.py`) reports as
+imports `__stack_chk_fail`, which the `symbols` gate reports as
 `undeclared-symbol`, so `selftest/product_checks.sh` and `selftest/third_party.sh` fail with it. Adopting it needs that
 gate to know the compiler-implied import (outside T139's paths); the flag is measured and verified below, not on.
 **Not adopted:** `-fsanitize=bounds -fsanitize-trap=bounds`
@@ -262,12 +257,9 @@ the multi-call `bin/lld` and clang's builtin headers. `toolchains/BUCK` adds:
 - `toolchains//:wasm32_release`, a target platform with cpu `toolchains//:wasm32`, os `prelude//os/constraints:none`
   and mode `release`. The cpu is a gate-owned constraint (setting `toolchains//:wasm_cpu`, which no other platform
   sets): the pinned bundled prelude has no `prelude//cpu/constraints:wasm32` (its `prelude//cpu:wasm32` is a
-  `config_setting`, not a constraint value), and a select key the gate owns cannot drift with the prelude. The first
-  version named the missing prelude label, which broke the analysis of every target, native ones included, because
-  `toolchains//:cxx` selects on it. `gate/tests/test_toolchain_labels.py` now guards this without Buck2: every
-  `prelude//cpu|os/constraints:*` label in `toolchains/` and `rules/` must be one the pinned prelude has, and every
-  `toolchains//:` label (and every `":name"` select key or platform attribute in `toolchains/BUCK`) must be a target
-  that `toolchains/BUCK` defines;
+  `config_setting`, not a constraint value), and a select key the gate owns cannot drift with the prelude. A label that
+  does not exist here breaks the analysis of every target, native ones included, because `toolchains//:cxx` selects on
+  it: the first step of `selftest/toolchain.sh` asks Buck2 for every label that `toolchains/` and `rules/` name;
 - `toolchains//:wasm_cc` (`wasm_cc` in `toolchains/tools.bzl`): `clang-19 --target=wasm32-unknown-unknown -nostdinc
   -ffreestanding -nostdlib`, then exactly two include directories, `-isystem <clang's builtin headers>` and `-isystem
   toolchains/wasm/include`. No sysroot;
@@ -336,7 +328,7 @@ found, that an undefined symbol and a missing export fail the link, and that a d
 - clang has no `-Wstack-usage`; `-Wframe-larger-than=512` is used instead.
 - Tools (clang, lld, llvm-*) and test binaries dynamically load the worker image's glibc/libstdc++/libz/libxml2/ICU
   at run time. Headers, link libraries, crt files and sanitizer runtimes come only from the pinned archives.
-- `python_bootstrap` and `genrule` toolchains use the worker's `python3` and `/bin/sh` (script interpreters only).
+- The `genrule` toolchain and the gate's scripts use the worker's shell and basic tools (script interpreters only).
 - Sanitizer reports in `<name>_results` and in `c_fuzz` runs are symbolized with the pinned `llvm-symbolizer` (see below).
 
 ## Sanitizer symbolization

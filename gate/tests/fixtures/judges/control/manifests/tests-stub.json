@@ -1,1 +1,0 @@
-{"gate":"tests-stub","inputs":{"expected":"inputs/product/expected-tests.json","previous":"inputs/product/expected-tests.previous.json","release":"test-results/release","san":"test-results/san","task":"inputs/TASK.toml"},"schema":1}

@@ -43,27 +43,24 @@ in the product.
 
 The library is header-only and gate-owned, like `gate//rt:require` (docs/require.md). A `c_library`, `c_binary` or
 `c_test` may list it in `deps` (a library also in `exported_deps`); no other macro may. The gates treat it as they treat
-`rt:require` (`facts_rt.LABELS`): `buckfiles` accepts exactly the label, `symbols`, `layering` and `structure` need no
+`rt:require`: `buckfiles` accepts exactly the label, `symbols`, `layering` and `structure` need no
 facts or policy entry for it, and the `unmutated-function` check skips its functions (a header of another cell). The
 trap allowance of `rt/require.h` is not extended to it.
 
 **Which label is the gate's (#317).** The scanners write a target's label as `gate//rt:conv` only when it is in the cell
-the gate's rule resolved its own targets to (`cscan.bind_label`, `cscan.GATE_TARGETS`, `--gate-cell` from the rule's own
-`gate//rt:require` attribute): `gate` in a product grade, `root` when the gate is the root cell. `facts_rt.is_runtime` is
-an exact match on that label. A product package spelled `//rt:conv` in a product grade keeps its spelling and is a
+the gate's rule resolved its own targets to (`--gate-cell` from the rule's own `gate//rt:require` attribute): `gate` in a
+product grade, `root` when the gate is the root cell. The checks match that label exactly. A product package spelled `//rt:conv` in a product grade keeps its spelling and is a
 product module: `structure` grades it (its casts are findings, a dep on it needs its facts) and `semantic-suppressions`,
-`symbols`, `layering` and `guards` judge it (`facts_third_party.split` keeps it).
+`symbols`, `layering` and `guards` judge it.
 
-**Why its casts are not the product's.** The structure scanner (`structure_scan.py`, `--gate-marker`) drops a cast
+**Why its casts are not the product's.** The structure scanner (`--gate-marker`) drops a cast
 whose file the compiler read from the gate's own tree: a cell other than the product's, or, when the gate is the root
 cell (its own selftests), the header tree `/<cell>/rt/__conv__/` (and those of `rt:require` and `ctest`). It is the
-computed fact the semantic scanner already uses for `rt/require.h` (T131), from the same one walk (#317:
-`cscan.is_gate_path` under the action's real output root `buck-out/<version>`, `cscan.OutputRoot`, read from the
-action's own `--out`; the structure scanner loads `cscan.py` with `--cscan` and has no copy of it). It is never a name
+computed fact the semantic scanner already uses for `rt/require.h` (T131), from the same one walk (#317) under the
+action's real output root `buck-out/<version>`, read from the action's own `--out`. It is never a name
 the product or its policy declares, so there is nothing to exempt: a product's own file called `rt/conv.h`, or a
 product path that copies the marker deeper down, is the product's text and its casts are findings. A product path with
-a `buck-out` segment anywhere (`core/buck-out/v2/gen/gate/...`) never enters the tree (`product_layout.ALWAYS_EXCLUDED`,
-`buckfiles`: `ignored-code`), and the scanner would read it as the product's anyway: only the real output root counts.
+a `buck-out` segment anywhere (`core/buck-out/v2/gen/gate/...`) never enters the tree (`buckfiles`: `ignored-code`), and the scanner would read it as the product's anyway: only the real output root counts.
 The helpers' functions are still reported to the structure gate like any header function (limits, names, side effects).
 
 **A product macro cannot rewrite the helpers.** The casts in `rt/conv.h` are the gate's only while its text means what it
@@ -98,9 +95,9 @@ also when their symbols differ only in case (`cmd`, `Cmd`).
 capital: C17 7.31). `values`: a dict literal of enumerator name (a C identifier) to an int literal from 0 to
 2147483647; names and values each distinct; at most 4096 of them; the enumerators keep the order written.
 
-Both files are generated at build time by `<name>__gen`, the rule `rules/enum.bzl`, which runs
-`gate/rigor_lib/enum2c.py` (`python3 -I -B`, stdlib only; the output is a pure function of the arguments), like
-`po2c.py` for `c_catalog` and `bin2c.py` for `c_embed`. Nothing generated is checked in. Every bad input is a build
+Both files are generated at build time by `<name>__gen`, the rule `rules/enum.bzl`, which runs the gate's program
+`enum2c` (`native/generate/enum2c.c`; the output is a pure function of the arguments), like `po2c` for `c_catalog` and
+`bin2c` for `c_embed`. Nothing generated is checked in. Every bad input is a build
 error of that action (`enum2c: error: ...`); a `values` that is not a dict of ints is an analysis error of the macro.
 `rigor buckfiles` accepts `c_enum` with literal arguments only (`symbol` a string, `values` a dict of string keys and
 int literals, `name`, `visibility`; no `srcs`, `headers`, `deps` or flags).
@@ -112,13 +109,7 @@ warnings and the sanitizers, and `c_facts` scans it (`generated`), so its one ex
 
 ## Tests and canaries
 
-Unit tests: `gate/tests/test_conv.py` (the label in every gate, the header's shape), `gate/tests/test_enum2c.py` (the
-generated text, every refusal, the command line, `rigor buckfiles`), `gate/tests/test_structure_scan_intcasts.py` (a
-real clang AST with casting headers in a gate tree, the gate's root tree, a product path that copies the marker, and the
-product's own tree), `gate/tests/test_structure_conv_origin.py` (a real clang AST of a product source and header under
-`core/buck-out/v2/gen/gate/`, refused at tree assembly and the product's at the scanner; the header tree of a product
-package `//rt:conv`; an enum-to-enum cast) and `gate/tests/test_structure_intcasts.py` (the decision). Selftest: case `T069` of
-`selftest/structure.sh` (`narrowconv`: a module that converts through `rt/conv.h`, with the gate as the root cell) and
+Selftest: case `T069` of `selftest/structure.sh` (`narrowconv`: a module that converts through `rt/conv.h`, with the gate as the root cell) and
 its `IMPOSSIBLE` case `narrowrename` (a product `#define uint16_t uint8_t` before the include does not build).
 Canaries: `narrowing-cast-u16` and `narrowing-cast-enum` (red); `rt-conv-buck-out-spoof` (a casting copy of `rt/conv.h`
 under `core/buck-out/v2/gen/gate/`: `buckfiles` ignored-code) and `rt-conv-spoof` (a product package `//rt:conv` with a
@@ -129,4 +120,4 @@ pragma and an attribute: judged like `rt-require-spoof`) (red); controls `narrow
 
 Implicit narrowing is already a compile error under `-Wconversion`. The rule does not judge whether the caller handles
 `CONV_RANGE` or a `false` from a decoder well; that is the tests' and the mutants' job. The helpers are tested by
-these unit tests and the selftest, not by the product's tests.
+the gate's own tests and the selftest, not by the product's tests.

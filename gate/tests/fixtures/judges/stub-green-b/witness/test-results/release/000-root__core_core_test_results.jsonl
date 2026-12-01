@@ -1,4 +1,0 @@
-{"id":"core/add","status":"pass","asserts":2,"reason":""}
-{"id":"core/pos","status":"pass","asserts":5,"reason":""}
-{"id":"core/sign","status":"pass","asserts":5,"reason":""}
-{"summary":{"total":3,"passed":3}}

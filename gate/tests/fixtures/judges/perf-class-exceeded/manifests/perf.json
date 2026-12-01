@@ -1,1 +1,0 @@
-{"gate":"perf","inputs":{"perf":null,"plan":"judges/perf.plan.json","policy":"inputs/product/policy.toml","results":"perf-records","task":"inputs/TASK.toml"},"schema":1}

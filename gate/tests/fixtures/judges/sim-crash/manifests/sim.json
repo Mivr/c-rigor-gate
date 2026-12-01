@@ -1,1 +1,0 @@
-{"gate":"sim","inputs":{"applicability":"applicability.json","facts":"facts","plan":"judges/sim.plan.json","policy":"inputs/product/policy.toml","regressions":null,"results":"sim","salt":null,"spec":null,"task":"inputs/TASK.toml"},"schema":1}

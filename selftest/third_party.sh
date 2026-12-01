@@ -387,7 +387,7 @@ gate_case() { # <name> <gate> <want-exit> <policy> <facts>... -- <expected findi
 SEM=semantic-suppressions
 SYM=symbols
 # With the gate as the root cell Buck2 prints the library as //third_party/...; the scanners bind it to the gate's
-# cell and write gate//third_party/... (#324, cscan.bind_label), as in a product grade.
+# cell and write gate//third_party/... (#324), as in a product grade.
 PERM="third-party-not-permitted:gate//third_party/mbedtls:mbedtls"
 
 begin "red: using the library without the policy's permission fails symbols"

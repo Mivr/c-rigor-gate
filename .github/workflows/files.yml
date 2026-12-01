@@ -1,0 +1,23 @@
+# selftest/files.sh on a GitHub-hosted runner, for main and for every branch of an agent, so each pull request head carries an independent
+# result `files` (docs/agents.md). The selftests that use Buck2, and the canary pack, need the remote-execution farm.
+name: files
+on:
+  push:
+    branches: [main, "check/**", "agents/**"]
+permissions:
+  contents: read
+concurrency:
+  group: files-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  files:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the pushed commit (plain git, no third-party action)
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+      - name: What the files say of each other
+        run: selftest/files.sh

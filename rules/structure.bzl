@@ -1,6 +1,6 @@
 """`c_structure`: the structure facts of one C module (T011), one cacheable Buck2 action per source.
 
-For every source of the module, `structure_scan.py unit` runs the pinned clang with the module's exact compile
+For every source of the module, `structure_scan unit` runs the pinned clang with the module's exact compile
 command (the argsfile Buck2 itself uses) and `-Xclang -ast-dump=json -fsyntax-only -H`, and reduces the JSON
 AST to facts: functions with their extents, parameters, nesting, cyclomatic count and calls; files with their
 line counts. One more action joins the units into `structure.json`; it also reads every source and header the module
@@ -24,7 +24,7 @@ targets into a generated package of the scaffold cell (rules/grade_packages.bzl)
 """
 
 load("@prelude//cxx:cxx_toolchain_types.bzl", "CxxToolchainInfo")
-load("@gate//rules:grade_packages.bzl", "generated_visibility", "product_label")
+load("@gate//rules:grade_packages.bzl", "product_label")
 
 # The source files and headers of one module, exactly as its macro was given them (#362): what `c_structure` scans.
 CSources = provider(fields = ["srcs", "headers"])
@@ -90,7 +90,7 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     label = _label_text(ctx.attrs.module.label, product_cell, ctx.attrs.facts_name)
     # The gate's own header trees (`gate//rt:require`, which holds `rt/platform.h`, ctest, and `gate//rt:conv`, the checked
     # conversions of T069): a file read from them is the gate's, not the product's, also when the gate is the root cell
-    # (T047; the same computed markers as facts.bzl). A cast written there is the gate's (structure_scan.Measure.int_cast).
+    # (T047; the same computed markers as facts.bzl). A cast written there is the gate's.
     require = ctx.attrs._require.label
     ctest = ctx.attrs._ctest.label
     conv = ctx.attrs._conv.label
@@ -143,7 +143,7 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
         "combine",
         "--cscan",
         "unread",
-        # The cell Buck resolved the gate's own targets to (#317): `cscan.bind_label` writes `gate//rt:require` and
+        # The cell Buck resolved the gate's own targets to (#317): the scanner writes `gate//rt:require` and
         # `gate//rt:conv` only for a dep in that cell, so a product package spelled `//rt:require` or `//rt:conv` stays the
         # product's.
         "--gate-cell",
@@ -221,19 +221,4 @@ def c_structure(name, module, deps = [], kind = "c_library", facts_name = ""):
         kind = kind,
         facts_name = facts_name,
         target_compatible_with = ["toolchains//:release"],
-    )
-
-def c_android_structure(name, module, deps = [], facts_name = ""):
-    """Structure facts of a `c_android_so` (its `<name>__lib` unit); android mode only."""
-    module = product_label(module)
-    c_android_structure_rule(
-        name = name,
-        module = module,
-        sources = _sources(module, facts_name),
-        deps = [product_label(d) for d in deps],
-        kind = "c_android_so",
-        facts_name = facts_name,
-        target_compatible_with = ["toolchains//:android"],
-        # Stage E1 of the graph engine builds it from `gate-evidence` in the android mode (#364).
-        visibility = generated_visibility(),
     )

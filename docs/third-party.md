@@ -78,16 +78,15 @@ final newline, regular file; any defect is exit 2. A label may not be on both la
    `ALLOWED_LABELS`**. Any other cell-prefixed label (`gate//third_party/curl:curl`, `...:mbedtls_symbols`,
    `@gate//...`, a near miss, and the gate's own targets spelled `//third_party/...`) stays `bad-argument`
    (`why=dep`). A label of `ALLOWED_TEST_LABELS` is accepted from a `c_test` only; from any other macro it is
-   `bad-argument` with `why=test-only-dep`. `walk_findings(root, allowed=None, test_allowed=None)` reads the gate's
-   own lists by default; `--allowed-labels FILE` and `--allowed-test-labels FILE` override them for tests.
+   `bad-argument` with `why=test-only-dep`. `rigor buckfiles` reads the gate's own lists by default;
+   `--allowed-labels FILE` and `--allowed-test-labels FILE` override them for tests.
 2. **`semantic-suppressions`.** A facts file of kind `c_third_party` whose label is on the allowlist is **not
    scanned**. One whose label is not on the allowlist is a finding (`third-party-not-allowed`) and is not trusted.
    Text of the library's headers that ends up in a product unit is **not** the product's text (T108): the facts
    rule (`rules/facts.bzl`) passes `--vendor-marker /art/<gate cell>/third_party/` to the scanner (the marker
    `c_structure` already uses), and a file is skipped like a file below a `--system-root` only when its path is
-   `buck-out/<version>` followed by the marker (T133, `vendor_tail` in `cscan.py`, which `structure_scan.py` loads with
-   `--cscan` instead of keeping a copy, #317): the output tree of the gate's cell. `buck-out/<version>` is the action's
-   real output root (`cscan.OutputRoot`): relative to the action's working directory, or absolute below it, with the
+   `buck-out/<version>` followed by the marker (T133): the output tree of the gate's cell. `buck-out/<version>` is the
+   action's real output root: relative to the action's working directory, or absolute below it, with the
    version read from the action's own `--out`; it is never the first `buck-out` found anywhere in a path, so neither a
    product directory spelled `core/buck-out/v2/art/gate/third_party/` nor a `buck-out` earlier in an absolute path counts.
    A product path with a `buck-out` segment is also always excluded from the grading tree (`ignored-code`, canary
@@ -98,9 +97,9 @@ final newline, regular file; any defect is exit 2. A label may not be on both la
    redefine `LV_*` or `MBEDTLS_*` behind the library's back; and (#332) so is one of any name with a prefix of
    `RESERVED_PREFIXES` or its upper-case spelling, before or after the include, and a `#define` still defined when a
    library header whose file uses its name is entered (`#define lv_obj_t my_obj_t` before `lvgl.h`; docs/product-checks.md). A product directory named `third_party`, or `x/art/gate/third_party/`, is under the product's cell and is not
-   exempt, for every checker: `cscan.py`, `structure_scan.py`, and the mutation generator (`mutants_gate.outside_product`
-   decides by the cell after `buck-out/<version>/<kind>`, `cscan.output_tree`); canary `vendor-path-spoof`. Without the marker nothing changes (fail closed).
-   The library's label is bound like the gate's other targets (#324, `cscan.bind_label`): the facts of the library and
+   exempt, for every checker: the two scanners and the mutation generator, which decides by the cell after
+   `buck-out/<version>/<kind>`; canary `vendor-path-spoof`. Without the marker nothing changes (fail closed).
+   The library's label is bound like the gate's other targets (#324): the facts of the library and
    of its users name it `gate//third_party/<dir>:<name>` in every cell, also when the gate is the root cell
    (`rules/third_party.bzl` writes the library's label with its cell, `root//third_party/...`, #361); a label spelled
    `//third_party/...` is a product's and is never the trusted library.
@@ -122,14 +121,11 @@ final newline, regular file; any defect is exit 2. A label may not be on both la
    pointer argument after they return. A call of one with the address of an automatic object as an argument is a
    `stack-address-escape`. See [product-checks.md](product-checks.md), "The address of an automatic object may not escape".
 
-### Not wired yet (outside T009's paths)
+### In a grade
 
-`rigor grade` collects `kind(c_facts, //...)` of the **product** tree. For a product that uses the library the
-grade pipeline must additionally build `gate//third_party/mbedtls:mbedtls_symbols` and put its output in the
-facts directory (otherwise the `symbols` gate reports `missing-dep-facts` for the dependency: fail closed). That
-is `gate/rigor_lib/grade_*.py`, which T008 owns. Defaults of `facts_semantic.run` / `facts_symbols.run` load the
-gate's own lists, so the in-process callers in `grade_checks.py` get the new checks without a change. The
-product's `products/<p>/policy.toml` needs `third_party = [...]` on the modules that use it.
+`rigor grade` builds the facts of the gate's library (`gate//third_party/mbedtls:mbedtls_symbols`) next to those of the
+product and puts both into the facts directory; without them the `symbols` gate reports `missing-dep-facts` for the
+dependency. The product's `products/<p>/policy.toml` needs `third_party = [...]` on the modules that use it.
 
 ## Self-test
 
@@ -181,8 +177,8 @@ is. `tls_peer_symbols` is its facts target (kind `c_third_party`, symbols of the
 4. `facts` takes `--third-party DIR` with all three files (`ALLOWED_TEST_LABELS` is required: a missing file is
    exit 2).
 
-`rigor grade` must build `gate//third_party/tls_peer:tls_peer_symbols` next to `mbedtls_symbols` for a product
-whose tests use the peer (T008 owns `grade_*.py`; see "Not wired yet").
+`rigor grade` builds `gate//third_party/tls_peer:tls_peer_symbols` next to `mbedtls_symbols` for a product whose tests
+use the peer.
 
 ### The test PKI
 
@@ -463,8 +459,8 @@ the pointee type of a data-pointer parameter, which has the same size, class and
 therefore behaves exactly as with the right type, and a release build already runs this code.
 
 Evidence (`selftest/third_party.sh`). The test `tiny_ttf_glyphs_and_label_from_memory` in `lvgl_ui_test.c` loads a TTF
-from memory (`c_embed` of `selftest/third_party/lvgl/font/box.ttf`: three glyphs, 'A', 'B' and U+0411, generated by
-`font/mkttf.py` from nothing, CC0, `font/LICENSE.txt`), reads glyph descriptors and draws a label. Before the flag it
+from memory (`c_embed` of `selftest/third_party/lvgl/font/box.ttf`: three glyphs, 'A', 'B' and U+0411, made for this
+test, CC0, `font/LICENSE.txt`), reads glyph descriptors and draws a label. Before the flag it
 passes in release and aborts in san with the message above; after, it passes in both. Canary: `fn_canary.c` is product
 code that calls `fnc_twice(int *)` through an `int (*)(void *)` pointer; it passes in release and in san is still aborted
 by `-fsanitize=function` ("incorrect function type", naming `fnc_twice`), so product code keeps the check.

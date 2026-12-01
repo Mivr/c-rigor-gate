@@ -1,0 +1,22 @@
+# What selftest/files.sh accepts: the beginning of a FILE's name, the TEXT (a regular expression) and the REASON, with tabs between them.
+native/	(bin2c|enum2c|po2c|sim_merge|gen|tool|structure_scan|facts_modes|cscan|tp_facts)\.py	the first words of messages and the notes in generated files: recorded outputs compare them byte for byte
+native/	(is known to|calling a) Python	the same
+native/	[A-Za-z0-9_]*(python|PYTHON)_[A-Za-z0-9_]*|float_format_python	helpers that read and print text and numbers as CPython does, which the recorded outputs need
+toolchains/BUCK	prelude//toolchains:python\.bzl|python_bootstrap_toolchain|"python_bootstrap"	the prelude's C++ toolchain has a dependency of this name; it is `false` here and no action runs it
+third_party/lvgl/files.bzl	src/stdlib/micropython/lv_mem_core_micropython\.c	the name of a file in the LVGL release
+products/business-apps/decoupling-baseline.toml	gate/tools/decoupling\.py	the first line of a list that a product owns; it changes with the list
+sim/	docs/(lockers/)?(hardware-safety|ui-rules)\.md	a document of the product's repository
+policy/sim_constants.toml	docs/(lockers/)?hardware-safety\.md	the same
+selftest/	selftest/scratch(_[a-z0-9_]*)?(/.*)?	a directory that the selftest writes and removes
+docs/g	gate/programs	gate/rigor makes it; git does not know it
+gate/rigor	gate/programs	the same
+docs/oracle.md	tools/vm-trace	a program of another repository
+selftest/sim/data/SOURCE	tools/conformance(/fixtures)?	the same
+docs/third-party.md	gate//third_party/curl	a library that the gate does not have, as an example
+selftest/third_party.sh	gate//third_party/curl	the same
+AGENTS.md	\*\*no Python\*\*	the rule itself
+docs/validation.md	there is no Python file, no script with a Python interpreter and no call of Python	the rule itself
+docs/third-party.md	stdlib/\{clib,micropython	the names of directories in the LVGL release
+docs/canaries.md	(gate/x|gate/rt/require|third_party/lib/lib_sum)\.[ch]	paths of a product that imitates the gate's
+docs/decoupling.md	products/shop/decoupling\.toml	the product of the example
+docs/products.md	gate/\.git	the directory of the submodule in a product

@@ -1,1 +1,0 @@
-#define NOTHING 1

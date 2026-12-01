@@ -1,1 +1,0 @@
-{"findings":[{"file":"util/util.c","line":27,"name":"__asm__","rule":"inline-asm","severity":"error","target":"//util:util","unit":"util.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":6,"units":8},"status":"FAIL"}

@@ -32,16 +32,15 @@ mkdir -p "$logdir" || exit 2
 
 # Lanes run in parallel with each other. Selftests that build in THIS project root share one Buck2 daemon and read
 # `buck2 log what-ran` (the last command of the root), so they run one after another in lane "root". grade and
-# canaries and tripwires work in their own clones; gate and trajectory_real do not use Buck2.
+# canaries and tripwires work in their own clones; files does not use Buck2.
 root_lane=(product_checks profiles require ctest perf toolchain android fuzz sim sanmodes structure mutate third_party)
-other_lanes=(gate grade canaries tripwires trajectory_real)
+other_lanes=(files grade canaries tripwires)
 selected=("${root_lane[@]}" "${other_lanes[@]}")
 
 command_of() {
   case "$1" in
     canaries) echo "selftest/canaries.sh --jobs 32" ;;
     tripwires) echo "selftest/tripwires.sh --jobs 12" ;;
-    trajectory_real) echo "gate/tests/trajectory_real.sh" ;;
     *) echo "selftest/$1.sh" ;;
   esac
 }

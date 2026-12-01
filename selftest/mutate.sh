@@ -653,7 +653,7 @@ gen() { # gen TARGET OUT: the exit code goes to GEN_CODE
   program="$(awk -v t="root$1" '$1 == t { print $2 }' "$out/gen.log" | tail -1)"
   [ -x "$program" ] || fail "$CUR: no $1" "$out/gen.log"
   mkdir -p "$out/gen/buck-out/v2/gen/root/t"
-  cp gate/tests/fixtures/mutate/attributes.c gate/tests/fixtures/mutate/attributes.ast.json "$out/gen/"
+  cp selftest/mutate/attributes.c selftest/mutate/attributes.ast.json "$out/gen/"
   (cd "$out/gen" && "$program" --src attributes.c --ast attributes.ast.json --cscan unread --product-cell root --product-root . --out "buck-out/v2/gen/root/t/$2") > "$out/gen.said" 2>&1
   GEN_CODE=$?
 }

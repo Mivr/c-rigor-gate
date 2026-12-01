@@ -1,8 +1,7 @@
-"""C17 rules for rigor-c: the sealed warning profile of c-rigor-gate (rules/c.bzl there) and two modes.
+"""C17 rules of the gate's own programs: the sealed warning profile of rules/c.bzl and two modes.
 
 `release` is the default target platform; `san` (--target-platforms toolchains//:linux_san) adds ASan, UBSan and LSan.
-In the gate tree (gate/make_tree.sh) the programs are built as tools, for the execution platform, which has no mode: the default is release.
-tools/cc_build.sh repeats these flags for a plain compiler (CI); keep the two in step.
+The programs are built as tools, for the execution platform, which has no mode: the default is release.
 """
 
 SEALED_HEAD = [

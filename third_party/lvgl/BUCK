@@ -1,5 +1,4 @@
 load("@gate//rules:third_party.bzl", "c_third_party")
-load("@gate//rules:rigor_py.bzl", "rigor_resource")
 load(":files.bzl", "LVGL_FILES")
 
 # LVGL 9.6.0, release tarball pinned by sha256. See docs/third-party.md.
@@ -160,5 +159,3 @@ export_file(name = "gate_lv_conf.h", visibility = ["//third_party/..."])
 export_file(name = "lvgl_gate.h", visibility = ["//third_party/..."])
 
 export_file(name = "lvgl_gate.c", visibility = ["//third_party/..."])
-
-rigor_resource(name = "lists", srcs = ["LIFETIME_EXPORTS", "LIFETIME_TYPES", "REGISTRATION_CALLS"])

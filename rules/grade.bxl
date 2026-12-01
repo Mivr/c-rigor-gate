@@ -1,4 +1,4 @@
-"""`rigor grade` runs these over the tree it assembled (docs/driver.md). Each is one command: it finds the product's targets, builds
+"""`rigor grade` runs these over the tree it assembled (docs/grade.md). Each is one command: it finds the product's targets, builds
 their evidence in every mode and runs the judges. A target that does not load, configure, analyse or build is data for the judges;
 a judge that does not run fails the command. What the driver decided is in project//grade/inputs:plan.bzl."""
 

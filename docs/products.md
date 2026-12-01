@@ -10,6 +10,40 @@ check, [baselines.md](baselines.md)). Products never edit it; see [grade.md](gra
 | `annas-c` | `Mivr/annas-c` | `core/**`, `json/**`, `url/**`, ... (14 module directories) | The model product; policy is the standard deny list. |
 | `business-apps` | `Mivr/business-apps` (private monorepo, cell `biz`) | `lib/**` | Add `apps/**` when the first app module lands (a pattern that matches nothing is `stale-include`). `main` holds `lib/base/core` only (131 tests), moved from annas-c `core`. |
 
+## Registering a product
+1. Make `products/<name>/` with `product.toml` (the name, and in `[layout] include` every directory with code), `policy.toml` (a table for each library, binary and test,
+   [product-checks.md](product-checks.md)), `expected-tests.json` (`{"ids": []}` at first) and a task contract ([gate.md](gate.md)). The smallest example is `products/selftest/`, for the product in `selftest/grade_product/`.
+2. Grade the product's main branch with it ([grade.md](grade.md), "Grading a whole product"). The findings name what the policy lacks. The ids of the tests: [witness.md](witness.md), "New test ids".
+3. Add a line to the table above.
+
+## The pin
+A product has this repository as the git submodule `gate`, at one commit, so that its authors build with the rules that will judge them. Its own `.buckconfig` makes it a cell:
+```
+[cells]
+  <product> = .
+  root = gate
+  prelude = prelude
+  toolchains = gate/toolchains
+  none = none
+[cell_aliases]
+  gate = root
+[project]
+  ignore = .git, buck-out, gate/.git
+[parser]
+  target_platform_detector_spec = target:<product>//...->toolchains//:linux_release
+```
+and the rest (the other aliases, `[external_cells]`, `[build]`, `[rbe]`, `[buck2_re_client]`, `[http]`) as in the `.buckconfig` of the gate. Then `gate/tools/buck2 build //...` and `gate/tools/buck2 test //...` work in the product.
+No grade reads any of it: the rules that count are those of the checkout whose `gate/rigor` is started, and `rigor verify --expect-gate` names its commit.
+
+**A new pin** is a commit of its own, because `contract` refuses a change of the submodule (`submodule`). It is the base of the next grade:
+```sh
+git -C gate fetch origin && git -C gate checkout --detach COMMIT
+gate/tools/buck2 kill                       # a daemon keeps the configuration that it was started with
+gate/tools/buck2 test //...                 # the new rules may refuse code that the old ones accepted
+git add gate && git commit -m "gate: COMMIT"
+```
+From then on grades use a checkout of the gate at that commit. What the new commit adds to `products/<name>/` (a policy key, a smaller list of tolerated violations) comes with it.
+
 ## `c_library` parameters and `exported_deps` (T110)
 `c_library(name, srcs, headers, deps, exported_deps, visibility, system_libs)`. `deps` are private: their headers are not
 visible to the library's dependents. `exported_deps` (a literal list of labels, `c_library` only) are passed to the cxx
@@ -28,7 +62,7 @@ convenience, to save a dependent a line, or because the library's `.c` files use
 A module that needs libpthread (business-apps `lib/io/osal`, the only module allowed to call pthread) declares it on its
 library, and the product policy repeats it in that module's table (the gate's cross-check; both directions are errors):
 
-```python
+```starlark
 c_library(name = "osal", srcs = ["osal.c"], headers = ["osal.h"], system_libs = ["pthread"])
 ```
 ```toml
@@ -54,14 +88,13 @@ AArch64 shared object, every `PT_LOAD` segment aligned to a power of two that is
 no program interpreter, and a dynamic symbol table that defines exactly `exports` (no more, none missing, none twice). Nothing may
 `deps` on a `c_android_so` or on what it derives (`<name>_facts`, `<name>__lib`, `<name>__map`): `buckfiles` refuses it.
 
-**What `rigor grade` does with it** (`grade_checks._android_facts`): `<name>_facts` (kind `c_android_so`, rule
+**What `rigor grade` does with it**: `<name>_facts` (kind `c_android_so`, rule
 `c_android_facts`, which a `kind(c_facts, //...)` Linux query never selects) is built for `toolchains//:android_release`
 together with the `android_so` output itself and `toolchains//:libc_symbols_android`. A `c_android_so` without its facts
 target, or any build failure there, makes the fact gates NOT_RUN, which fails the verdict. The facts then go through the
 same gates as every module, in the one directory: `semantic-suppressions`, `symbols` (the NDK export list is the reserved
-list for the Android kinds, `facts_symbols.run(libc_android=...)`), `layering`, `decoupling` (kind judged: declared deps =
-used deps) and `structure` (structure targets for the module are built in the android mode, `c_android_structure`, NDK
-clang and roots). Canaries `android-so-denied-symbol` (a `getenv` call) and `android-so-inline-asm` fail the grade.
+list for the Android kinds), `layering`, `decoupling` (kind judged: declared deps =
+used deps) and `structure` (the module's structure facts are built in the android mode, with the NDK's clang and roots). Canaries `android-so-denied-symbol` (a `getenv` call) and `android-so-inline-asm` fail the grade.
 
 **What it does NOT grade (condition for T-A2)**: the facts cover the `.so`'s own `srcs` as the NDK compiles them. The
 libraries in its dependency closure are graded from their Linux release facts only, so code under `#ifdef __ANDROID__`,
@@ -69,8 +102,7 @@ libraries in its dependency closure are graded from their Linux release facts on
 release and android compiles of a library (no android `mode-divergence`). T-A2 must add an android facts twin per
 library of that closure (a distinct facts label, selected by the closure of the `android_so` targets) and that comparison
 before a product ships a closure that contains such code; until then a product must keep platform-conditional code in
-the `c_android_so`'s own sources. Example: `examples/android`. Self-test: `selftest/android.sh`; unit tests:
-`gate/tests/test_grade_android.py`.
+the `c_android_so`'s own sources. Example: `examples/android`. Self-test: `selftest/android.sh`.
 
 ## `c_apk`: a signed APK of one `c_android_so` (T-G3)
 `c_apk(name, so, package, label, version_code, version_name, orientation, permissions, assets, java_srcs, java_classes, java_packages, res_xml, application_class, receivers, launch_mode, lock_task_mode, exclude_from_recents, soft_input_mode, categories, visibility)` packages the
@@ -120,7 +152,7 @@ The shared object must export exactly `ANativeActivity_onCreate`.
   platform API; `-Xlint:all` stays on with `-Werror`, except the `options` category, whose only message is "source value 8 is obsolete".
 
 `<name>_check` (a build action; `buck2 build` of it fails when the APK is not acceptable, and the grader builds the
-`_check` of every `c_apk`, `grade_checks._android_facts`) runs `rules/apk_check.sh`: **entries** (exactly the manifest,
+`_check` of every `c_apk`) runs `rules/apk_check.sh`: **entries** (exactly the manifest,
 `resources.arsc`, the object, the declared assets, `res/xml/<name>.xml` for each `res_xml` and `classes.dex` exactly when there is Java; no other file, no META-INF, no repeated name; all STORED, with the right CRC), **dex**
 (the pinned `dexdump` accepts `classes.dex`, checksum included, the file is as long and has as many classes as its header says, and the classes are exactly `java_classes`, none missing, none extra), **library**
 (`rules/elf_check.sh`: AArch64 shared object, LOAD alignment 16384, dynamic exports exactly
@@ -134,20 +166,19 @@ certificate's), **manifest** (`aapt2 dump xmltree` of the APK equals that of the
 config value; a release-signed APK fails the `signature` check by its certificate digest, so a release step must be a
 separate, gate-owned step outside `c_apk` with its own check (open item). The lockers' own Java and JNI belong to T-A6.
 
-**Pins** (the Rust kiosk's `toolchains/android.bzl`, owner-approved; same URLs, sha256 and sizes): build-tools r35
+**Pins** (the Rust kiosk's, owner-approved; same URLs, sha256 and sizes): build-tools r35
 (`build-tools_r35_linux.zip`, sha256 `bd3a4966...1d88`), platform-35 r02 (`platform-35_r02.zip`, `0988caca...c8e0`), Temurin
 JDK 21.0.6+7 (`OpenJDK21U-jdk_x64_linux_hotspot_21.0.6_7.tar.gz`, `a2650fba...dbae`). Members only (`toolchains/BUCK`):
 `aapt2`, `dexdump`, `zipalign`, `lib64/libc++.so`, `apksigner.jar`, `d8.jar`; `android.jar`; `bin/java`, `bin/keytool`, `lib/modules`,
 the JVM and its libraries, `conf`, `lib/security`. Each tree has a manifest (`toolchains/{android_build_tools,android_platform,jdk}.manifest`)
-and is verified by the `toolchain` grade gate with the other three (`toolchain_verify.TREES`). The tools are `toolchains//:aapt2`,
+and is verified by the `toolchain` grade gate with the other three. The tools are `toolchains//:aapt2`,
 `:dexdump`, `:zipalign`, `:keytool`, `:apksigner`, `:d8`, `:jar`, `:javac` (RunInfo; javac and jar are modules of the JDK's `lib/modules`, no `bin/javac` is fetched).
 
 Examples: `examples/android:app` (no Java), `examples/android:app_java` (a Runnable, a DeviceAdminReceiver with application and boot
 receiver, one `res/xml` file, the dedicated-device activity attributes). Self-test: `selftest/android.sh` (builds the APK and breaks
 it: a misaligned APK, a compressed object, an extra file, a wrong export, an APK signed by another key, another manifest; and the Java one: a dex with an
 extra class, a missing declared class, a corrupt dex, one with a byte appended, no dex, an undeclared res file, an undeclared receiver; a `java_srcs` file outside the
-package, an unknown attribute and a javac warning are refused at analysis or by `-Werror`; each must fail with its own check). Unit tests:
-`gate/tests/test_buckfiles.py`, `test_grade_android.py`.
+package, an unknown attribute and a javac warning are refused at analysis or by `-Werror`; each must fail with its own check).
 
 ## G25: the allocation deny list (P002)
 `business-apps` adds, to annas-c's standard `[global]` deny list, every way to get memory outside a caller-supplied arena

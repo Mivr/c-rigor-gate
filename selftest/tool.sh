@@ -12,7 +12,7 @@
 #   take FROM DIR FILE...                  copy these files of the directory FROM, which must all be there
 #   pin FILE                               print the image of the workers that the `[rbe]` section of a .buckconfig pins
 #   made TREE PLATFORM TARGET...           print the file of each TARGET in the grading tree TREE. Every action must be one of that grade, from the cache
-#   ran TREE                               {identity: [executor, digest]} of each mutant_run action of the grading tree TREE
+#   ran TREE [CATEGORY]                    {identity: [executor, digest]} of each action of the category (mutant_run) in the grading tree TREE
 # A null is less than any number and has the length 0, so a FILTER says `number`, `list`, `text` or `need("key")` where a missing key could look right.
 # shellcheck disable=SC2016 # the filters in single quotes have their own $
 set -euo pipefail
@@ -154,7 +154,7 @@ graded() { # graded [OPTION OF what-ran]...: the same for the grade whose tree i
 }
 ran() {
   cd "$1"
-  graded --filter-category mutant_run
+  graded --filter-category "${2-mutant_run}"
 }
 made() {
   local tree=$1 platform=$2 said file files known now

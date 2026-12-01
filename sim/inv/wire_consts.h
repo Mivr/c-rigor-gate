@@ -1,5 +1,5 @@
 /* Constants of the wire invariants I3 to I6b. The values and the line of docs/lockers/hardware-safety.md each comes from
- * are in policy/sim_constants.toml (gate-owned); gate/tests/test_sim_wire_data.py keeps this file equal to it. */
+ * are in policy/sim_constants.toml (gate-owned); selftest/files.sh keeps this file equal to it. */
 #ifndef SIM_INV_WIRE_CONSTS_H
 #define SIM_INV_WIRE_CONSTS_H
 

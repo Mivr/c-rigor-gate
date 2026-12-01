@@ -64,7 +64,7 @@ target_platform(
 # The cpu is a gate-owned constraint: the pinned bundled prelude has no `prelude//cpu/constraints:wasm32` (its
 # `prelude//cpu:wasm32` is a config_setting, not a constraint value), and a gate-owned select key cannot drift with the
 # prelude. No other platform sets `:wasm_cpu`, so every native platform takes the DEFAULT branch of a select on it.
-# gate/tests/test_toolchain_labels.py checks every prelude constraint label used here against the pinned prelude.
+# selftest/toolchain.sh checks every prelude constraint label used here against the pinned prelude.
 constraint_setting(name = "wasm_cpu")
 
 constraint_value(name = "wasm32", constraint_setting = ":wasm_cpu", visibility = ["PUBLIC"])
@@ -293,7 +293,7 @@ fetched_zip_tree(
     **_UNPACK
 )
 
-# Android SDK parts for `c_apk` (T-G3), the very releases of the Rust kiosk's toolchains/android.bzl (same URLs, sha256, sizes).
+# Android SDK parts for `c_apk` (T-G3), the very releases of the Rust kiosk (same URLs, sha256, sizes).
 # Members only, as for the NDK: build-tools r35 (aapt2, zipalign and their library, the apksigner and d8 jars), the platform-35
 # android.jar, and the Temurin 21.0.6+7 JDK (java and keytool with the runtime they load: `lib/modules`, `lib/*.so`, the
 # security files), no `src.zip`, `ct.sym`, `jmods`, JFR or any other tool.
@@ -360,7 +360,7 @@ java_jar(name = "d8", jdk = ":jdk", java = _JDK + "bin/java", tree = ":android_b
 export_file(name = "android_debug.keystore", visibility = ["PUBLIC"])
 export_file(name = "android_debug.cert.sha256", visibility = ["PUBLIC"])
 
-# Verified reuse of the trees by an `--uncached` grade (gate/rigor_lib/toolchain_verify.py).
+# Verified reuse of the trees by an `--uncached` grade.
 [
     (
         tree_ref(name = t + "_ref", tree = ":" + t, visibility = ["PUBLIC"]),
@@ -524,7 +524,9 @@ cxx_select(
 )
 
 system_genrule_toolchain(name = "genrule", visibility = ["PUBLIC"])
-system_python_bootstrap_toolchain(name = "python_bootstrap", visibility = ["PUBLIC"])
+
+# The prelude's C++ toolchain asks for an interpreter of this name. No action runs it, and `false` would fail in one that did.
+system_python_bootstrap_toolchain(name = "python_bootstrap", interpreter = "false", visibility = ["PUBLIC"])
 
 
 noop_test_toolchain(name = "test", visibility = ["PUBLIC"])

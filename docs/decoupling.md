@@ -61,7 +61,7 @@ baseline lists.
 Test levels follow from the layout: a `c_test` of a declared `simulation` or `integration` package has that level,
 any other test in a package with a module is a *unit* test, the rest are unleveled. The metadata counts the tests
 per level (`tests`). Tests of the declared packages are never a module's own tests: `mutants` and the witness scope
-leave them out even if a library sits in such a package (`grade_mutants.own_tests`), so they are never an input of a
+leave them out even if a library sits in such a package, so they are never an input of a
 mutant run.
 
 `metadata.fan_out` is a report, never a finding: per library, how many non-test targets and how many tests link it
@@ -73,7 +73,7 @@ base of the change**, a target of another package depends on it. Its frozen head
 headers of the same module they include. For each, the top-level declarations at the base (a preprocessor line; any
 other text up to a `;` outside braces and parentheses, or to the closing brace of a function body; comments removed,
 blank runs folded) must all be present at the head, unchanged and in the same order. The text is read by the gate's one
-lexer (`cscan.lex`, #330: trigraphs, splices, `%:`, header names and the raw text of `#error` as clang reads them), which
+lexer (#330: trigraphs, splices, `%:`, header names and the raw text of `#error` as clang reads them), which
 also finds the `#include` lines of the module scans.
 
 | Finding | When |
@@ -113,17 +113,14 @@ change that edits the target can fix an `unused-dep` or an export (they depend o
 file), so an unrelated change rarely meets it; `unit-test-links-component` can be fixed from a distance (a module
 far below the test drops an edge), and then the finding lists exactly which entries to drop.
 
-### The tool
+### Making the file
+Grade the commit with a product whose `decoupling-baseline.toml` is not there (or is empty). The result names every
+violation, and `tools/decoupling_baseline.jq` writes the file that tolerates exactly these, sorted, the same bytes on
+every run:
 ```sh
-gate/tools/decoupling.py baseline --product-repo R --commit C --product NAME --facts WORK/facts > products/NAME/decoupling-baseline.toml
-gate/tools/decoupling.py baseline --product-repo R --commit C --product NAME --facts WORK/facts --check
+jq -j -f tools/decoupling_baseline.jq WORK/results/decoupling.json > products/<p>/decoupling-baseline.toml
 ```
-It prints the file for the tree of commit `C`: every violation, sorted, the same bytes on every run; `--check`
-compares with the committed file instead (exit 1 and `+`/`-` lines on stderr). `--facts` is the facts directory of a
-grade of that commit (`<work>/facts`, kept after every grade), and with it the output is exactly what the gate
-computes. Without `--facts` nothing needs to be built, and the answer is an approximation for a first look: a target
-"references a symbol" of a dep when its own files name a symbol of the dep's policy `exports`, and the parts of
-`contract-has-behaviour` that need objects see nothing. Pin only a file made with `--facts`.
+It refuses the result of a grade that had a baseline. `diff` compares the output with the committed file.
 
 ## Adopting the rules in a product: a minimal example
 An imaginary product: two components (`cart`, `pay`), one contract (`clock`) with its fake, a composition module, a
@@ -135,7 +132,7 @@ apps/shop/parts/pay/         pay.h, pay.c, pay_test.c                 BUCK: c_li
 apps/shop/main/              main.h, main.c                           BUCK: c_library main (deps: cart, pay)
 apps/shop/itest/flow/        flow_test.c                              BUCK: c_test flow_test (deps: cart, pay)
 ```
-```python
+```starlark
 # apps/shop/parts/cart/BUCK
 c_library(name = "cart", srcs = glob(["src/*.c"]), headers = ["cart.h"],
           exported_deps = ["//apps/shop/contracts/clock:clock"])     # cart.h includes clock.h
@@ -156,8 +153,8 @@ integration = ["//apps/shop/itest/**"]
 A clean product needs no baseline file. An existing one adopts each rule by declaring what the rule reads:
 `unused-dep` and the export rules need only the (possibly empty) `decoupling.toml`; the test rules need `component`
 (and `[tests]` once a module-less test package exists); `contract-has-behaviour` and `interface-changed` need
-`contract` (or `frozen`). Then: grade the main branch once, run the tool with that grade's facts, commit the output
-as the baseline, pin the gate. From then on the list only shrinks.
+`contract` (or `frozen`). Then: grade the main branch once, make the file from that grade's result, commit it as the
+baseline, pin the gate. From then on the list only shrinks.
 
 ## What the gate cannot see
 * **Includes are read from the text**, not from the preprocessor: an `#include` under `#if 0` counts as a use, an
@@ -178,8 +175,5 @@ as the baseline, pin the gate. From then on the list only shrinks.
 * **Kinds are declarations.** A component left out of `component` is free. The file is gate-owned for that reason.
 
 ## Files
-`gate/rigor_lib/decoupling_config.py` (the declarations), `decoupling_scan.py` (text scans), `decoupling_model.py`
-(targets and includes of a tree), `decoupling_rules.py` (violations), `decoupling_baseline.py` (the ratchet),
-`decoupling_iface.py` (frozen headers), `grade_decoupling.py` (the gate), `gate/tools/decoupling.py` (the tool).
-Unit tests: `gate/tests/test_decoupling.py`, `test_decoupling_iface.py`, `test_grade_decoupling.py`. Canaries:
-`canaries/decoupling-*` ([canaries.md](canaries.md)).
+`native/src/decoupling_*.c` (the declarations, the text scans, the rules, the ratchet, the frozen headers) and
+`tools/decoupling_baseline.jq`. Canaries: `canaries/decoupling-*` ([canaries.md](canaries.md)).

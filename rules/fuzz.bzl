@@ -9,8 +9,8 @@ The sanitizer settings are `sanitizer_env_lines` of rules/ctest.bzl, never weake
 
 load("@gate//rules:ctest.bzl", "sanitizer_env_lines")
 
-# The budget of a target: sealed default and sealed maximum, in runs. `gate/rigor_lib/fuzz_gate.py` holds the same
-# default (what the judge demands when the policy sets no `fuzz_runs`) and the same maximum; a unit test compares them.
+# The budget of a target: sealed default and sealed maximum, in runs. `native/src/fuzz.h` holds the same
+# default (what the judge demands when the policy sets no `fuzz_runs`) and the same maximum; selftest/files.sh compares them.
 FUZZ_DEFAULT_RUNS = 200000
 FUZZ_MAX_RUNS = 2000000
 

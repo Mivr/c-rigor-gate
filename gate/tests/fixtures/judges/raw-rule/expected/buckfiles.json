@@ -1,1 +1,0 @@
-{"findings":[{"line":12,"path":"core/BUCK","rule":"bad-call","severity":"error"}],"gate":"buckfiles","metadata":{"files":9},"status":"FAIL"}

@@ -1,7 +1,7 @@
 # Fuzzing: `c_fuzz` with a corpus, and the judge `rigor fuzz` (T126, P003 §7.2, G23)
 
 `rigor grade` runs the judge as the gate `fuzz` (T129; `docs/grade.md`, "Fuzz in the pipeline"): it builds every `c_fuzz` target in
-`toolchains//:linux_fuzz`, collects the outputs into the results directory below and judges them in process.
+`toolchains//:linux_fuzz`, collects the outputs into the results directory below and judges them.
 
 ## The rule: `c_fuzz`
 
@@ -71,7 +71,7 @@ of those modules. The budget comes from the policy, not from the product, so a p
 
 **Results directory** (flat, nothing else in it): `index.json` = `{"<target label>": "<id>"}`, and per id `<id>.stats.json`,
 `<id>.verdict`, `<id>.report`, `<id>.replayed`, and optionally `<id>.crash` (its sha256 must equal `reproducer_sha256`).
-These are the outputs of the run action; `rigor grade` collects them (`grade_fuzz.collect`).
+These are the outputs of the run action; `rigor grade` collects them.
 
 **Regressions** `R.json` is gate-owned: `{"<target label>": ["<sha256>", ...]}`, the inputs that once crashed. In a grade it is
 `products/<p>/fuzz-regressions.json`, bound into the verdict (`inputs.fuzz_regressions_sha256`).
@@ -80,15 +80,15 @@ These are the outputs of the run action; `rigor grade` collects them (`grade_fuz
 |---|---|---|
 | `fuzz-missing` (`module`) | error | a module that must be fuzzed (its table row holds `fuzz`, or `fuzz = true`, or a declared `parser`) that no `c_fuzz` target lists in `deps` |
 | `fuzz-harness-no-call` (`target`, `module`) | error | the harness references no symbol that the module defines (symbol facts, as the `symbols` gate reads them) |
-| `fuzz-crash` (`target`, `phase`, `reproducer_sha256`, `top_frame`, and `frame_refused` when set) | error | the run did not pass; `top_frame` is the first symbolized frame of the report (`function file:line:col`, a file of the product's cell by its path in the cell, #402), or empty. A frame whose path begins with the cell's directory but that `cscan.ProductRoot` refuses (it leaves the cell, is empty or starts in `buck-out`; the product can write it with `#line`) is kept as written and `frame_refused` gives the reason (#411) |
+| `fuzz-crash` (`target`, `phase`, `reproducer_sha256`, `top_frame`, and `frame_refused` when set) | error | the run did not pass; `top_frame` is the first symbolized frame of the report (`function file:line:col`, a file of the product's cell by its path in the cell, #402), or empty. A frame whose path begins with the cell's directory but that the gate refuses (it leaves the cell, is empty or starts in `buck-out`; the product can write it with `#line`) is kept as written and `frame_refused` gives the reason (#411) |
 | `fuzz-not-run` (`target`) | error | a required target without results |
 | `fuzz-short` (`target`) | error | a passing run with fewer `runs_done` than its budget |
 | `fuzz-regression-missing` (`target`, `sha256`) | error | an input of `R.json` that is not among the replayed files (also for a target that is gone). Not reported while the replay of that target stopped at a crash: that is `fuzz-crash` already |
 | `fuzz-empty-corpus` (`target`) | info | the target has no corpus |
 
 Findings are sorted and byte-identical on rerun; counts (`runs_done`, `corpus_files`, `replayed`) go to `metadata` only.
-`DEFAULT_RUNS` and `MAX_RUNS` in `gate/rigor_lib/fuzz_gate.py` equal `FUZZ_DEFAULT_RUNS` and `FUZZ_MAX_RUNS` in
-`rules/fuzz.bzl`; a unit test compares the two files.
+`FUZZ_DEFAULT_RUNS` and `FUZZ_MAX_RUNS` are in `native/src/fuzz.h` and in `rules/fuzz.bzl`; `selftest/files.sh` compares the
+two files.
 
 ## What stops a crashing input from being deleted
 
@@ -100,7 +100,7 @@ deletion, so the entry is part of the fix.
 
 - **Where it lives.** In the product, in a directory of the `c_fuzz` package (`parse/corpus/<file>`), every file listed in `corpus`.
   The layout (`product.toml`) must cover the files: a copied `BUCK` that names a file makes it a product file, so a corpus file
-  outside `layout.include` is `ungraded-path` (`product_layout.named_files`, the rule that covers `srcs`). A file that no
+  outside `layout.include` is `ungraded-path` (the rule that covers `srcs`). A file that no
   `BUCK` lists is not read by anything.
 - **A corpus file is data.** It reaches the grading tree like any product file and is replayed by the `fuzz` gate. The other
   checks: `suppressions` scans the added lines of every file as text (so a corpus input that contains `NOLINT`, `-Wno-`, `#line`

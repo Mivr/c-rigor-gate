@@ -1,1 +1,0 @@
-{"findings":[{"role":"test-author","rule":"not-applicable","severity":"info"}],"gate":"fuzz","metadata":{"role":"test-author","targets":{}},"status":"PASS"}

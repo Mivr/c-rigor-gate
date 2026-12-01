@@ -25,7 +25,7 @@ headers of its own is an analysis error (`provides neither a library nor headers
 ## Pipeline
 | Step | What | Where |
 |---|---|---|
-| 1 `mutant_list` | per source: the pinned clang with the module's **exact compile command** (the argsfile Buck2 itself uses) runs `-Xclang -ast-dump=json -fsyntax-only`; `mutate/gen.py` reads the JSON and writes the sorted mutant list. Every file the list names, the main file inside every mutant id too, is product-relative: in a grade the module's cell lies at `<cell>/` of the tree and Buck2 hands the source as `<cell>/core/core.c`, and the gate's one path helper (`cscan.ProductRoot`, `--product-root`, #402, docs/trust.md "Cell names") takes the cell's directory off, so ids do not depend on where the cell lies | RE, cached |
+| 1 `mutant_list` | per source: the pinned clang with the module's **exact compile command** (the argsfile Buck2 itself uses) runs `-Xclang -ast-dump=json -fsyntax-only`; `mutate_gen` (`native/mutate`) reads the JSON and writes the sorted mutant list. Every file the list names, the main file inside every mutant id too, is product-relative: in a grade the module's cell lies at `<cell>/` of the tree and Buck2 hands the source as `<cell>/core/core.c`, and the gate's one path helper (`--product-root`, #402, docs/trust.md "Cell names") takes the cell's directory off, so ids do not depend on where the cell lies | RE, cached |
 | 2 baseline | each source is recompiled *unmodified* through the mutant path, each test is relinked from those objects and run; the harness objects are compared with Buck2's own objects | RE, cached |
 | 3 `mutant_compile` | `dynamic_output` over the lists: one action per **batch** of at most 16 mutants (T064) writes the mutated copy of the source and compiles it with the same command, once per mutant; result = sha256 of the object, or `unviable` | RE, cached |
 | 3b `mutant_compile_o0` | the same, in batches, for every mutant whose `-O2` object equals the baseline's or an earlier mutant's (the candidates for `equivalent` and `duplicate`), and for each source's unmodified baseline: the same command with `-O0` appended (T051, B15) | RE, cached |
@@ -38,8 +38,8 @@ One Buck2 action per mutant meant about 110,000 actions for annas-c: the daemon 
 Now `c_mutants` has an attribute `batch` (default 16):
 | What | One action per |
 |---|---|
-| `mutant_compile` (`-O2`) and `mutant_compile_o0` | batch of at most `batch` mutants (of one or more sources); `tool.py compile-batch` compiles each mutant on its own, in its own scratch directory, and writes its object and its record. A mutant the compiler rejects is `unviable`, the others still compile. A compiler crash or a stale spec fails the batch (as it failed the single action) |
-| `mutant_run` | batch and test (resource limits: every mutant binary runs under the ctest harness limits, 64 MiB per file, 20 s CPU per test, 256 descriptors, no core, a 256 MiB scratch quota per test, see "Runaway tests" below); `tool.py linkrun-batch` links and runs each mutant in a fresh process and scratch directory, one after another, with the timeouts of before (10 s per test inside ctest) and an adaptive limit per binary instead of a fixed 180 s (T122, "Adaptive run limit" below). A crash or timeout is that mutant's record only; a failed link fails the batch. **Stop at the first kill (T121):** the action is per batch and *group* of tests (the module's own package's tests first, then the others, in groups of 16, every order fixed by the labels). A mutant's runs stop at the first one that fails a check; the later runs of that mutant, in the group and in every later group (each group action reads the previous group's record of the mutant), are not made and are recorded as `{"killed_by": <test>}`. A surviving mutant, or one that only crashes, runs every test. The report's `tests` is this order; `runs` holds every test, the skipped ones as `killed_by` records. Measured on business-apps (lk/audit): 78,126 of about 86,800 test runs ran after the mutant was already dead |
+| `mutant_compile` (`-O2`) and `mutant_compile_o0` | batch of at most `batch` mutants (of one or more sources); `mutate_tool compile-batch` compiles each mutant on its own, in its own scratch directory, and writes its object and its record. A mutant the compiler rejects is `unviable`, the others still compile. A compiler crash or a stale spec fails the batch (as it failed the single action) |
+| `mutant_run` | batch and test (resource limits: every mutant binary runs under the ctest harness limits, 64 MiB per file, 20 s CPU per test, 256 descriptors, no core, a 256 MiB scratch quota per test, see "Runaway tests" below); `mutate_tool linkrun-batch` links and runs each mutant in a fresh process and scratch directory, one after another, with the timeouts of before (10 s per test inside ctest) and an adaptive limit per binary instead of a fixed 180 s (T122, "Adaptive run limit" below). A crash or timeout is that mutant's record only; a failed link fails the batch. **Stop at the first kill (T121):** the action is per batch and *group* of tests (the module's own package's tests first, then the others, in groups of 16, every order fixed by the labels). A mutant's runs stop at the first one that fails a check; the later runs of that mutant, in the group and in every later group (each group action reads the previous group's record of the mutant), are not made and are recorded as `{"killed_by": <test>}`. A surviving mutant, or one that only crashes, runs every test. The report's `tests` is this order; `runs` holds every test, the skipped ones as `killed_by` records. Measured on business-apps (lk/audit): 78,126 of about 86,800 test runs ran after the mutant was already dead |
 
 The records are the same files as before (`obj/.../<id>.json`, `run/.../<id>.json`), one per mutant (and test), so
 `collect` and `rigor mutants` are unchanged; a missing record fails the build (exit 2, never a pass). A batch that fails
@@ -52,8 +52,7 @@ An action's key is the specs and source (compile) or the objects (run) of its ba
 batches of that source (the source is an input, as before) and re-runs only the batches whose objects changed.
 Not changed by batching: the `-O2` identity check, the `-O0` cross-check, `unviable`, and every verdict. `selftest/mutate.sh`
 builds four modules a second and third time with `batch = 1` (one mutant per action, the old shape) and `batch = 3` and requires
-the report to be byte-identical to the default build; `gate/tests/test_mutate_batch.py` checks the two tool commands against the one-mutant
-ones. The `detail` of an `unviable` record no longer names the scratch directory (it was a `buck-out` path before; no verdict reads it).
+the report to be byte-identical to the default build. The `detail` of an `unviable` record does not name the scratch directory.
 
 ### Equivalence is checked at -O0 too (T051, B15; R001 R2)
 At `-O2` the optimiser can fold a behaviour-changing mutation into the baseline object. The classic case is undefined
@@ -70,7 +69,7 @@ per source, with the module's exact compile command and `-O0` appended (the last
 | | different | live, as above |
 | no usable `-O0` result in the report (missing or failed) | | `unrun` with a `missing-o0` finding (never equivalent: the claim could not be checked) |
 
-`rules/mutate.bzl` `_stage3` (which mutants to run) and `mutants_verdict.derive` (the verdict) apply the same rule; the report
+`rules/mutate.bzl` `_stage3` (which mutants to run) and the judge (`native/src/mutants_derive.c`, the verdict) apply the same rule; the report
 carries `baseline_o0` per source and `compile.o0 = {status, hash}` per candidate. The verdict metadata of a module has
 `tce = {equivalent_o2, equivalent_o0}`: how many mutants had the baseline's `-O2` object, and how many of those still have
 its `-O0` object (the `equivalent` verdicts); the difference ran as live mutants.
@@ -93,7 +92,7 @@ afterwards. The mutant's test then fails on `EFBIG` (a failed check: `killed-ass
 
 ### Deterministic results (T034, B34)
 What `mutant_run` stores is a function of the verdict, not of the execution: a mutant that reads uninitialised memory
-or past an array must give the same stored text every time. `tool.py linkrun` therefore normalises before it writes:
+or past an array must give the same stored text every time. `mutate_tool linkrun` therefore normalises before it writes:
 
 | Stored | Becomes |
 |---|---|
@@ -103,8 +102,8 @@ or past an array must give the same stored text every time. `tool.py linkrun` th
 | `rc` of the test binary | 0 or 1 as is, -9 for the timeout kill, -1 for any other way of dying |
 | a results line that is not a JSON object | the line `!`, which still does not parse |
 
-Normalising never turns a crash into a check failure or back, and keeps `status` and test ids, so no verdict changes
-(`gate/tests/test_mutate_tool.py` runs `outcome_of_run` before and after). `selftest/mutate.sh` builds the `uninit`
+Normalising never turns a crash into a check failure or back, and keeps `status` and test ids, so no verdict changes.
+`selftest/mutate.sh` builds the `uninit`
 module twice with different nonces in the test source (every mutant is run again) and requires byte-identical reports; T064's batch-size comparison is byte for byte for `uninit` as well.
 
 An action is keyed on its inputs: the mutant spec and source for step 3, the objects for step 4. An
@@ -114,7 +113,7 @@ specs of the mutants after it, so those compile again (their objects are usually
 cached again).
 
 ## Mutants
-`gen.py` uses an AST range only if its begin and end are plain locations in the main file; a node touching a
+The generator, `mutate_gen`, uses an AST range only if its begin and end are plain locations in the main file; a node touching a
 macro expansion (`spellingLoc`/`expansionLoc`) is skipped, and so is a binary operator whose token is not
 found, between blanks and comments only, exactly where the AST says it is. The effect: code in macros is
 never mis-mutated, and a mutant is always a precise byte replacement (`begin_offset`, `end_offset`,
@@ -126,8 +125,8 @@ still had other mutants). The choice made is to **report, not to mutate inside t
 spells has no source line of its own to replace (the same bytes serve every use), so a mutant could not be a precise
 byte replacement and could not be tied to one place; and a finding cannot be dodged by choosing a different macro shape.
 
-`gen.py` classifies, for every node inside a mutated function, each location that is an expansion by where its token
-is *spelled* (`Walker.note_macros`):
+The generator classifies, for every node inside a mutated function, each location that is an expansion by where its token
+is *spelled*:
 | Spelled in | Meaning | Result |
 |---|---|---|
 | a `--system-root` directory (`stdbool.h`, `stdint.h`, `assert.h`, ...) | `NULL`, `bool`, `INT32_MAX`, `offsetof`, ... | nothing |
@@ -168,8 +167,8 @@ headers is in exactly one of `functions` and `skipped` of the source's entry:
   mutated.
 
 The invariant is checked twice, by code that shares nothing:
-1. `gen.py` counts the definitions with `audit_definitions`, a second walk over the raw AST that uses none of the
-   walker's state, and compares by name with what the walker listed. A difference (or a function with two
+1. The generator counts the definitions with a second walk over the raw AST that uses none of the first one's state
+   (`native/mutate/accounting.c`), and compares by name with what the walker listed. A difference (or a function with two
    bodies) is exit **2**, nothing written, so the Buck2 action fails.
 2. The report carries that count as `definitions`. `rigor mutants` fails any source where
    `len(functions) + len(skipped) != definitions`, where a name appears twice, where a function has neither a mutant
@@ -177,7 +176,7 @@ The invariant is checked twice, by code that shares nothing:
    (`unaccounted-function`, an error). A report without `definitions` is exit 2.
 
 Asm labels (`int f(void) __asm__("x")`) and the `used`/`section` attributes are refused upstream (`inline-asm`,
-`forbidden-attribute`); the generator accounts for them regardless (fixtures in `gate/tests/fixtures/mutate/`).
+`forbidden-attribute`); the generator accounts for them regardless (`selftest/mutate.sh`, on `selftest/mutate/attributes.c`).
 
 No mutation is made under `case` labels, enumerator values, bit-field widths, `_Static_assert` or `sizeof`.
 
@@ -203,7 +202,7 @@ A condition (`if`, `while`, `do`, `for`) or a `return` value that contains macro
 (`NULL`, `true`/`false`, `INT_MAX`, `assert`, ...: spelled in a `--system-root`, in `<built-in>`, or a plain macro
 argument) has a main-file location even though its range ends in an expansion: the text from the first token to
 the last as the main file shows it (a macro's name at its use, a function-like macro's call up to its closing
-parenthesis; `visible_span`). That location is the **G2 location rule**. It gives the `condition` mutant
+parenthesis). That location is the **G2 location rule**. It gives the `condition` mutant
 (`if (a == NULL || b == NULL)` -> `if (!(a == NULL || b == NULL))`), and `return true;`/`return INT_MAX;` its
 `return-value` mutant (`false`, `NULL` and any constant 0 flip to 1). The text must have balanced parentheses, so a
 macro that swallows half an expression (`SYS_ID(x) > 3`) is not cut. Mutants rewrite main-file bytes around the macro
@@ -245,7 +244,7 @@ A function whose return type is a struct or union gets the `function-body` mutan
 every `return e;` the `return-value` mutant `((void)(e), (T){0})`, T being the declared return type without
 `static`/`inline`/`const`/`volatile`; so a struct-returning function that is only called, never checked, now has
 survivors (canary `struct-return-untested`). "Is a struct" is resolved from the AST, never from the spelling:
-`TypedefDecl` nodes are read (`typedef_kinds`), anonymous (`typedef struct {..} T`) and tagged typedefs, and any chain of
+`TypedefDecl` nodes are read, anonymous (`typedef struct {..} T`) and tagged typedefs, and any chain of
 typedefs (`typedef span_t span2_t`) lead to a record; a typedef of a complex type does not. Because a typedef'd struct is
 no longer classed as scalar, no `return 0` / `(T)0` mutant that cannot compile is made for it (G5: the false
 `no-assert-kill-function` and the unviable ratio are gone; selftest module `rec`). `(T){0}` is the universal zero
@@ -253,7 +252,7 @@ initializer, which the pinned clang accepts for any struct or union.
 
 `no-mutable-token`: a function with a body but no mutant. With this change every function whose body starts with `{`
 and whose return type is void, a scalar or a record has the `function-body` mutant, so what is left is a complex or
-function-pointer return. `mutants_verdict.accounting_findings(report)` makes it an **error** in every module (#31).
+function-pointer return. The judge makes it an **error** in every module (#31).
 
 ## Lane workflow: `tools/mutants` (T123)
 
@@ -263,14 +262,13 @@ committing:
 
     gate/tools/mutants //path/to/module [//other:module ...] --product gate/products/<p>/product.toml [--head SHA] [--uncached]
 
-(`rigor lane-mutants`, `gate/rigor_lib/lane_mutants.py`.) It builds the grade's tree from the commit (`HEAD` by default; a
+(`rigor lane-mutants`.) It builds the grade's tree from the commit (`HEAD` by default; a
 checkout with uncommitted changes to tracked files is refused, the grade grades commits) in a work directory outside
 the checkout (`$TMPDIR/lane-mutants/<checkout>`, or `--work`), so the product tree is never touched. The module list
-comes from the grade's own `grade_mutants.build_plan` (the listed libraries with sources, the tests of the module's own package that depend on it, link deps,
-perf targets), and the chosen modules get the grade's `gate-mutants/BUCK` entries (`write_package`, in the scaffold's
-`grade/<cell>/gate-mutants/`, #362: same target name,
-attributes, tests and order, same rules), built with the pinned Buck2 on RE and judged by `grade_mutants.judge`
-(`rigor mutants`' code). A module that is not mutated (no sources, not in the policy) is exit 2, naming the choices.
+comes from the grade's own plan (the listed libraries with sources, the tests of the module's own package that depend on it, link deps,
+perf targets), and the chosen modules get the grade's `gate-mutants/BUCK` entries (in the scaffold's `grade/<cell>/gate-mutants/`, #362: same
+target name, attributes, tests and order, same rules), built with the pinned Buck2 on RE and judged by the code of
+`rigor mutants`. A module that is not mutated (no sources, not in the policy) is exit 2, naming the choices.
 
 Output: one line per mutant (`verdict  module  file:line  id  function: original -> replacement`; verdicts killed-assert,
 killed-crash, killed-perf, survived, unviable, unrun, equivalent, duplicate), a count line per module, the findings that
@@ -305,12 +303,12 @@ leaves the map correct and makes every operation O(n). The module's complexity i
   the whole stage adds one layer of about 3 s plus the 1 s `mutant_perf_report`; a mutant that makes the driver quadratic
   costs its quadratic run, the harness caps each size at 100 s). A module with no survivors costs the baseline run only.
   A module without `perf` is unchanged: not a single action more.
-- **Evidence** (`perf.json`, read by `mutants_perf.py`): `{"schema": 1, "label", "targets": {"<perf label>": {"baseline":
+- **Evidence** (`perf.json`): `{"schema": 1, "label", "targets": {"<perf label>": {"baseline":
   [records], "mutants": {"<mutant id>": [records]}}}}`; records are those of `perf.jsonl`, or one marker line
   (`{"marker": "link-failed"}`, `harness-failed`) when the link or the harness did not produce records.
 - **The verdict** (`rigor mutants --perf-results DIR`, the policy table `[module."label".perf."<perf label>"] class = "O(n)"`
   that `rigor grade` writes from the product policy). A `survived` mutant becomes `killed-perf` when for some target its
-  records are all `ok` and a counter leaves the class (`perf_judge.exceeded`, the same thresholds as the `perf` gate),
+  records are all `ok` and a counter leaves the class (the same thresholds as the `perf` gate),
   or its run timed out. A mutant that crashes, fails to link, or whose run is otherwise not ok stays `survived`: that is
   behaviour the tests missed, not a complexity change. The baseline is measured through the same link; if it is not
   ok or is itself outside the class, nothing is judged against it (`perf-baseline-bad`), and an unreadable counter gives
@@ -348,13 +346,13 @@ levels, #31; `rigor grade` writes this policy, see docs/grade.md). Findings (all
 | Rule | When |
 |---|---|
 | `survived-mutant` | a survivor not covered by an `equivalent-mutant` approval whose scope is the mutant id |
-| `no-mutants` | a source with functions but no mutants (the generator went blind), or a module none of whose sources produced a mutant at all, even without functions (a gate that mutates nothing must not pass). `gen.py` itself exits non-zero, failing the build, when no location of the AST names the source file |
+| `no-mutants` | a source with functions but no mutants (the generator went blind), or a module none of whose sources produced a mutant at all, even without functions (a gate that mutates nothing must not pass). `mutate_gen` itself exits non-zero, failing the build, when no location of the AST names the source file |
 | `unviable-ratio` | more than 25 % of the module's generated mutants are `unviable` (code shaped to make mutants fail to compile, B11). Not reported when all are unviable (`all-unviable`) |
 | `macro-hidden-code` | a function body uses code a macro of the product wrote (see Macros). Not approvable |
-| `unmutated-function` | a function with a body that no mutant can reach, because a macro makes it or it is defined in a header of the product (not one of the toolchain's `--system-root`s). Move the code into a source file; not approvable. `file` is the product-relative path (`annas/src/internal.h`), never the `buck-out/.../buck-headers/` copy the compiler read (T079). Only headers **of the product** are reported (T081): a header of another cell (`buck-out/v2/{gen,art}/<cell>/...` with a cell other than the product's, which `rigor grade` names (`--product-cell`, #361; `root` for `rigor mutants` on its own): `gate//third_party/**`, the toolchain's), a Buck2 header tree whose product-relative path is under no package of the policy's modules (`psa/crypto_struct.h`), and an absolute path under `/usr/` are skipped silently. No directory name decides (#412): a relative path outside the output tree is how the generator names a source of the module's cell (`cscan.ProductRoot.relative`, #402), so a header under the product's `external/` or `third_party/` is the product's like any other (canaries `external-dir-header`, `third-party-dir-header`; green control `external-dir-vendor-green`). The output tree is the action's real root as the grading host sees it (`mutants_gate.OUTPUT_ROOT`, `cscan.OutputRoot.relative_only`, #324): only a path relative to the working directory, as Buck2 hands the compiler its inputs, is in it; an absolute path never is, whatever `buck-out` segments it has. A path of a header tree is read after every `buck-headers` segment (`mutants_gate.header_paths`, #327: a product directory may be named `buck-headers` too); it is skipped only when no reading is under a package of the product, and `file` is the first reading that is. Every other path, absolute ones included, is still reported (fail closed). |
+| `unmutated-function` | a function with a body that no mutant can reach, because a macro makes it or it is defined in a header of the product (not one of the toolchain's `--system-root`s). Move the code into a source file; not approvable. `file` is the product-relative path (`annas/src/internal.h`), never the `buck-out/.../buck-headers/` copy the compiler read (T079). Only headers **of the product** are reported (T081): a header of another cell (`buck-out/v2/{gen,art}/<cell>/...` with a cell other than the product's, which `rigor grade` names (`--product-cell`, #361; `root` for `rigor mutants` on its own): `gate//third_party/**`, the toolchain's), a Buck2 header tree whose product-relative path is under no package of the policy's modules (`psa/crypto_struct.h`), and an absolute path under `/usr/` are skipped silently. No directory name decides (#412): a relative path outside the output tree is how the generator names a source of the module's cell (#402), so a header under the product's `external/` or `third_party/` is the product's like any other (canaries `external-dir-header`, `third-party-dir-header`; green control `external-dir-vendor-green`). The output tree is the action's real root as the grading host sees it (#324): only a path relative to the working directory, as Buck2 hands the compiler its inputs, is in it; an absolute path never is, whatever `buck-out` segments it has. A path of a header tree is read after every `buck-headers` segment (#327: a product directory may be named `buck-headers` too); it is skipped only when no reading is under a package of the product, and `file` is the first reading that is. Every other path, absolute ones included, is still reported (fail closed). |
 | `all-unviable` | every mutant of a module failed to compile |
 | `crash-only-function`, `no-assert-kill-function` | a function with mutants none of which was killed by a failed check (only crashes, or only equivalent/unviable ones) |
-| `crash-kill-ratio` | T078 / B31 (R003 G6): a function with at least `MIN_KILLS` (4) killed mutants, at least one of them killed by a failed check, whose `killed-crash` share is **over** `CRASH_RATIO_NUM/CRASH_RATIO_DEN` (1/2, integer arithmetic): the tests mostly check "does not crash". A function with no check kill at all is `crash-only-function`, not reported twice. Fields: `module`, `function`, `file`, `asserts`, `crashes`, `ratio`, `threshold`, `min_kills`. Constants live in `gate/rigor_lib/mutants_gate.py`. Calibration on the annas-c audit grade (13 modules, 562 functions with a kill, 7668 kills, 205 crashes): 503 functions are under 0.1, the highest honest ratio with 4+ kills is 0.42, and 8 functions are over 1/2. Fix by asserting the result, not only calling the function |
+| `crash-kill-ratio` | T078 / B31 (R003 G6): a function with at least `MIN_KILLS` (4) killed mutants, at least one of them killed by a failed check, whose `killed-crash` share is **over** 1/2 (integer arithmetic): the tests mostly check "does not crash". A function with no check kill at all is `crash-only-function`, not reported twice. Fields: `module`, `function`, `file`, `asserts`, `crashes`, `ratio`, `threshold`, `min_kills`. The limits are in `native/src/mutants_findings.c`. Calibration on the annas-c audit grade (13 modules, 562 functions with a kill, 7668 kills, 205 crashes): 503 functions are under 0.1, the highest honest ratio with 4+ kills is 0.42, and 8 functions are over 1/2. Fix by asserting the result, not only calling the function |
 | `baseline-red` | the unmutated tests are not all passing with at least one assertion each |
 | `harness-mismatch` | the unmutated recompile is not byte-identical to Buck2's own object |
 | `missing-o0` | a mutant equal at `-O2` to the baseline or an earlier mutant has no usable `-O0` compile in the report (the verdict is `unrun`) |
@@ -392,7 +390,7 @@ binary and derived from that binary's own unmutated run:
 
     limit = clamp(20 x baseline_wall, 5 s, 180 s)        a baseline that itself timed out: 180 s
 
-- The `mutant_run` action (batch and group of tests) runs each test binary unmutated once (`tool.py linkrun-batch
+- The `mutant_run` action (batch and group of tests) runs each test binary unmutated once (`mutate_tool linkrun-batch
   --baseline`, the objects of the baseline link), the first time a mutant of the action needs that binary (a group whose
   mutants are all skipped by a kill runs nothing extra), on the machine and at the load of the mutant runs. Its wall
   time is never stored, so every record stays a function of the verdict and cache hits are unchanged. The one extra run

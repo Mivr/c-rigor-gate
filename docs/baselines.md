@@ -38,15 +38,15 @@ rule's limit applies to: the finding's `value` (the body lines for `function-len
 `statement-count`, and so on). In findings an entry is written `<rule> <path> <symbol>`
 (`function-length //util:util util_long`).
 
-`gate/rigor_lib/baselines.py` (`CHECKS`) says which rules of which check can be baselined and which fields of their
-findings are the path, the symbol and the measure:
+The gate (`native/command/baselines.c`) says which rules of which check can be baselined and which fields of their findings
+are the path, the symbol and the measure:
 
 | Check | Rules | Path | Symbol | Measure |
 |---|---|---|---|---|
 | `structure` | `function-length`, `statement-count`, `parameter-count`, `nesting-depth`, `cyclomatic-complexity` | `module` (the module's label) | `function` | `value` |
 | `structure` | `file-length`, `line-length` | `module` | `file` | `value` |
 
-A check that lands with a baseline adds its row here and in `CHECKS`; no gate reads a baseline by itself.
+A check that lands with a baseline adds its row here and there; no gate reads a baseline by itself.
 
 Any defect is exit 2, before `clone`:
 - a file for another check, or a rule that is not listed;
@@ -98,7 +98,7 @@ win anything by adding one. It also lets a canary, which carries no human key, s
 **Two or more versions named** is the error `baseline-version-conflict` on that gate (fields `check`, `versions`, the
 sorted sha256s, and `approvals`, the sorted stems of the approvals that name them). The grade then judges against **no**
 version: every listed entry that is found is `baseline-unsigned` and its finding stays an error. The error is reported
-whether or not the product has a `<check>.toml`, for every check in `CHECKS` of a product with `baselines/`.
+whether or not the product has a `<check>.toml`, for every check of the table above, of a product with `baselines/`.
 
 **How to shrink so it is recorded.** Run `rigor baseline seed` on a grade that has the smaller list; it writes the new
 file and version and prints what to sign. The owner countersigns the new approval and removes the approval of the
@@ -115,8 +115,8 @@ as `forged-approval`.
 `rigor grade` copies `baselines/`, each `<check>.toml` and each `<check>.versions/` file, to `<work>/inputs/baselines/`
 before any gate runs. It binds them into the verdict as `core.inputs.baselines_sha256`, the sha256 of the sorted list of
 names and content hashes, or `null` when the product has no `baselines/`. The approvals and `gate/human_signers` are
-read from their own snapshots (`approvals_sha256`, #270). Every gate result then passes through `baselines.apply`, in
-`grade.run_gates`, the one place every step's result goes through. For a gate with a file:
+read from their own snapshots (`approvals_sha256`, #270). Every gate result then passes through the baselines, at the one
+place every gate's result goes through. For a gate with a file:
 
 | Finding | Severity | When |
 |---|---|---|
@@ -132,7 +132,7 @@ them. A gate without a file is unchanged, and so is every grade of a product wit
 run (NOT_RUN) is not judged.
 
 **BASELINED in the verdict.** A gate result that is PASS and holds a `baselined` finding is `BASELINED` in
-`core.gates[].status`, not `PASS`. `overall` is PASS when every gate is PASS or BASELINED (`verdict.PASSED`). The gate's
+`core.gates[].status`, not `PASS`. `overall` is PASS when every gate is PASS or BASELINED. The gate's
 own result file keeps `status: PASS`, so later gates that wait for it run. This is the per-check status of #36's
 verdict record (PASS, FAIL, BASELINED). `rigor verify` prints `rigor verify: BASELINED <gate>` for every such gate, so
 an accepted PASS that tolerates listed violations never reads as a plain one.
@@ -180,7 +180,7 @@ cases are canaries:
 Its approvals carry no signature, so `suppressions`, `tests-release`, `tests-san`, `tests-msan`
 report them as `forged-approval` and the gates that need green tests are NOT_RUN; `structure` still counts them.
 
-The signed green path is proven by unit tests with throwaway ssh keys, in `gate/tests/test_baselines.py`:
+What holds with signatures, and so has no canary:
 - a signed seed is tolerated, and its approval is used;
 - shrinking is tolerated;
 - growth without a new signed version fails, and passes with one once the old approval is removed;
@@ -191,7 +191,7 @@ The signed green path is proven by unit tests with throwaway ssh keys, in `gate/
 - a signature by the agent key alone, or by the agent key standing in for the human one, signs nothing;
 - a signed version of another product, check or kind does not cover;
 - tampered signed content (edited in place, or renamed to its new hash) fails;
-- `run_gates` applies the baseline to every gate, and the verdict shows BASELINED;
+- the baseline applies to every gate, and the verdict shows BASELINED;
 - the seeding command, including the line that names the previous approval to remove.
 
 ## Not done, and what it still does not show
@@ -209,7 +209,7 @@ The signed green path is proven by unit tests with throwaway ssh keys, in `gate/
   keeps the old approval and drops the newer one is judged against the larger signed version, and its entries may
   grow back up to it with no new signature. The one-version rule closes combining (two versions are an error) and
   accidental regrowth (the owner removes the old approval), not that substitution. Closing it needs an append-only,
-  gate-owned record of each baseline (for example the ledger).
+  gate-owned record of each baseline.
 * **An unsigned shrink is not recorded.** Lowering or removing an entry passes against the signed version without a
   new signature, and until the owner signs the smaller version the entry may come back up to the signed measure.
 * **The product name is the one in `product.toml`.** It is gate-owned, bound by `product_toml_sha256`, and the

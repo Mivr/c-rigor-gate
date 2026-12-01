@@ -99,7 +99,7 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
     conv_marker = "/{}/{}/__{}__/".format(conv.cell, conv.package, conv.name)
     # The cell Buck resolved the gate's own `gate//rt:require` to (`root` when the gate is the root cell, `gate` in a
     # product grade): the scanners write that target's label as `gate//rt:require` (and `gate//rt:conv`, its sibling in the
-    # same package, T069) only when it is in this cell (#317, `cscan.bind_label`), so a product package spelled
+    # same package, T069) only when it is in this cell (#317), so a product package spelled
     # `//rt:require` or `//rt:conv` stays the product's.
     gate_cell = require.cell
     subs = ctx.attrs.unit[DefaultInfo].sub_targets
@@ -143,7 +143,7 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         product_cell,
         # The directory of that cell as Buck2 renders it for the action (#402): `.`, or `./<cell>` for the product beside a
         # grading tree's scaffold root cell. Buck2 hands the compiler the cell's sources by their path from the project
-        # root, and the scanners name them product-relative through the one helper (`cscan.ProductRoot`).
+        # root, and the scanners name them product-relative through the one helper.
         "--product-root",
         ctx.label.cell_root,
         "--out",
@@ -230,7 +230,7 @@ _ATTRS = {
     "_reserved_prefixes": attrs.source(default = "gate//third_party:RESERVED_PREFIXES"),
     "_nm": attrs.exec_dep(default = "toolchains//:llvm-nm", providers = [RunInfo]),
     "_roots": attrs.exec_dep(default = "toolchains//:system-roots", providers = [RunInfo]),
-    # `rigor-scan` holds the five scanners. They take `--cscan`, the path the Python ones import, and do not read it.
+    # `rigor-scan` holds the five scanners. They take `--cscan PATH` and do not read it.
     "_scan": attrs.exec_dep(default = "gate//native:rigor-scan", providers = [RunInfo]),
 }
 

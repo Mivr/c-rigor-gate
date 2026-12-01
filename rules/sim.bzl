@@ -11,7 +11,7 @@ empty otherwise. The sanitizer settings are `sanitizer_env_lines` of rules/ctest
 
 load("@gate//rules:ctest.bzl", "sanitizer_env_lines")
 
-# Sealed defaults and maxima; `gate/rigor_lib/sim_*` and docs/sim.md hold the same numbers [P: T2G9 sets them by measurement].
+# Sealed defaults and maxima [P: T2G9 sets them by measurement].
 SIM_DEFAULT_SEEDS = 200
 SIM_MAX_SEEDS = 4096
 SIM_DEFAULT_RUN_MS = 3600000

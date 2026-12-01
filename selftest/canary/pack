@@ -1,5 +1,5 @@
 #!/bin/bash
-# canary/pack [--root DIR] [--jobs N] [--only ID]... [--select FILE] [--uncached ID] [--keep] [--tier merge|nightly] [--engine NAME]
+# canary/pack [--root DIR] [--jobs N] [--only ID]... [--select FILE] [--uncached ID] [--keep] [--tier merge|nightly]
 #             [--product-cell NAME] [--hist-repo NAME=PATH]...
 # Grade a canary pack: exit 0 when every canary is what its expect.json says, 1 when one is not, 2 on a wrong call.
 # GATE is the checkout of the gate (default: the directory above this one), RIGOR its command (default: GATE/gate/rigor).
@@ -10,7 +10,7 @@ shopt -s inherit_errexit nullglob dotglob
 here=$(dirname "$(realpath "$0")")
 CANARY_GATE=$(realpath "${GATE:-$here/..}")
 CANARY_RIGOR=$(realpath "${RIGOR:-$CANARY_GATE/gate/rigor}")
-CANARY_TIER='' CANARY_ENGINE='' CANARY_CELL='' CANARY_KEEP='' CANARY_UNCACHED=''
+CANARY_TIER='' CANARY_CELL='' CANARY_KEEP='' CANARY_UNCACHED=''
 root=canaries jobs=8 only='' select='' selection=/dev/null uncached='' repos=()
 
 refuse() { echo "pack: $1" >&2; exit 2; }
@@ -25,7 +25,6 @@ while [ "$#" -gt 0 ]; do
     --select) select=$2 selection=$2 ;;
     --uncached) uncached=$2 ;;
     --tier) CANARY_TIER=$2 ;;
-    --engine) CANARY_ENGINE=$2 ;;
     --product-cell) CANARY_CELL=$2 ;;
     --hist-repo) repos+=("$2") ;;
     *) refuse "what is $1?" ;;
@@ -80,7 +79,7 @@ for named in "${repos[@]}"; do
   [[ "$named" =~ ^[A-Za-z0-9._-]+=.+$ ]] || refuse "--hist-repo wants NAME=PATH, got $named"
   ln -s "$(realpath -- "${named#*=}")" "$CANARY_REPOS/${named%%=*}"
 done
-export CANARY_GATE CANARY_RIGOR CANARY_RUN CANARY_REPOS CANARY_TIER CANARY_ENGINE CANARY_CELL CANARY_KEEP CANARY_UNCACHED
+export CANARY_GATE CANARY_RIGOR CANARY_RUN CANARY_REPOS CANARY_TIER CANARY_CELL CANARY_KEEP CANARY_UNCACHED
 
 red=0 graders='' stopped=''
 stop() {

@@ -124,41 +124,6 @@ run_case() {
   last_head="$head"
 }
 
-# ---------------------------------------------------------------------------------------
-# The red cases of this script moved into the canary pack (T053, R006 #1). They are not gone:
-# `selftest/canaries.sh` runs each of them with an exact expectation. docs/grade.md has the same table.
-# ---------------------------------------------------------------------------------------
-cat <<'MAP'
-red cases (formerly steps of this script) now live in the canary pack, `selftest/canaries.sh`:
-  grade.sh case        canary
-  outside-contract     outside-contract
-  nolint               nolint
-  buckconfig-hidden    buckconfig-hidden       (build.json holds unused-variable: "contains")
-  buckconfig-plain     buckconfig-plain
-  product-buck2        product-buck2           (the product's tools/buck2 never ran: "absent")
-  failing-test         failing-test
-  removed-test         removed-test
-  deleted-target       deleted-target
-  heap-overflow        heap-overflow
-  kills                kills
-  spliced-optnone      spliced-optnone
-  raw-rule             raw-rule
-  weak-test            weak-test
-  hollow-module        hollow-module
-  unviable-shape       unviable-shape
-  new-module           new-module
-  long-function        structure-length
-  recursion            structure-recursion
-  mode-divergent       mode-divergent
-  ungraded-module      ungraded-module
-  excluded-code        excluded-code
-  stale-include        stale-include
-  third-party-copy     third-party-copy
-  case-collision       case-collision
-this script keeps the property steps: cold, warm (+ signature), hostile environment, --uncached, internal error,
-the witness steps (T039) and the test-author steps (T041; the canaries stub-passes-test and stub-green also cover them)
-MAP
-
 jget() { local file="$1" path; shift; printf -v path '["%s"]' "$@"; tool say ".$path" "$file"; }
 
 # 1. clean change, cold (fresh nonce: everything executes). The other steps need its result (cache, core_sha256).
@@ -391,7 +356,7 @@ step_hostile() {  # the pipeline ignores the inherited environment, down to core
   started="$(now)"
   env HOME="$work/evil-home" XDG_CONFIG_HOME="$work/evil-home" BUCK2_BIN=/bin/false BUCK2_TEST=1 BUCK_LOG=debug \
       LD_PRELOAD=/nonexistent/evil.so LD_LIBRARY_PATH=/nonexistent SSH_AUTH_SOCK=/nonexistent \
-      https_proxy=http://127.0.0.1:1 ALL_PROXY=http://127.0.0.1:1 PYTHONPATH=/nonexistent \
+      https_proxy=http://127.0.0.1:1 ALL_PROXY=http://127.0.0.1:1 \
       "${rigor[@]}" grade --product-repo "$repo" --base "$base" --head "$last_head" --task "$work/task.toml" \
       --product "$product" --work "$work/hostile" --out "$work/hostile.verdict.json" > "$work/hostile.log" 2>&1
   code=$?
@@ -678,6 +643,12 @@ tool say '.metadata.gate_metadata | [(.build, .structure, .["mode-divergence"], 
     and $uncached.metadata.gate_metadata.toolchain.verified == true and $warm.metadata.gate_metadata.toolchain.verified == false
     and ($uncached.core_sha256 | text) != ($warm.core_sha256 | text)' "$work/uncached.verdict.json" "$work/warm.verdict.json" || fail "uncached: wrong counts or flag"
 echo "  toolchain: verified in the uncached grade, not verified (cached grade) in the warm one"
+# Each judge is an action: the same head again takes all of them from the cache, and an uncached grade runs every one.
+for name in warm uncached; do tool ran "$work/$name/tree" judge > "$work/$name.judges" || fail "which judges ran in the grade $name?"; done
+tool holds '. as [$warm, $uncached] | ($warm | length) == 23 and ($warm | keys) == ($uncached | keys)
+  and ([$warm[][0] | text] | unique) == ["Cache"] and ([$uncached[][0] | text] | unique) == ["Re"]' "$work/warm.judges" "$work/uncached.judges" \
+  || fail "a judge ran in the warm grade, or one did not run in the uncached grade"
+echo "  judges: 23 from the cache in the warm grade, 23 run in the uncached one"
 
 tool holds '. as [$nightly, $merge] | ["//core:core", "//util:util"] as $both | $nightly.metadata.gate_metadata.mutants as $n | $merge.metadata.gate_metadata.mutants as $m
     | $nightly.core.inputs.tier == "nightly" and $merge.core.inputs.tier == "merge" and ($nightly.core_sha256 | text) != ($merge.core_sha256 | text)
@@ -806,12 +777,6 @@ for cell in product cn_x; do
 done
 [ -z "$(find_daemons "$work/cells-root")$(find_daemons "$work/cells-product")$(find_daemons "$work/cells-cn_x")" ] || fail "product cell names: a process is still running"
 echo "  $(elapsed "$started")s"
-
-# #364: the graph engine (`rigor grade --engine graph`) against the in-process one, its repeat grade (no judge action runs)
-# and its uncached grade (no cache hit): its own script, its own product repo and work dirs.
-echo "[graph-engine] both engines on the clean head and on canaries; repeat and uncached (selftest/grade_engine.sh)"
-bash selftest/grade_engine.sh > "$work/grade_engine.log" 2>&1 || { tail -n 40 "$work/grade_engine.log" >&2; fail "graph engine"; }
-cat "$work/grade_engine.log"
 
 # The mutants gate's reuse of unchanged modules (T121): its own script, its own product repo and work dirs.
 echo "[mutants-cache] repeat grade, one-module change, survivor on a cache hit (selftest/mutants_cache.sh)"

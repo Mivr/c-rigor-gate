@@ -1019,10 +1019,6 @@ for m in san cov fuzz; do
   grep -q "is incompatible with" "$out/inc.log" || fail "$CUR: $m failed for the wrong reason" "$out/inc.log"
 done
 
-begin "the module graph of gate//gate/rigor_lib on RE (#360): selftest/rigor_py.sh"
-"$root/selftest/rigor_py.sh" > "$out/rigor_py.log" 2>&1 || fail "$CUR" "$out/rigor_py.log"
-sed 's/^/  /' "$out/rigor_py.log"
-
 begin "the worker image in every judge and evidence action key (#363): selftest/worker_image.sh"
 "$root/selftest/worker_image.sh" > "$out/worker_image.log" 2>&1 || fail "$CUR" "$out/worker_image.log"
 sed 's/^/  /' "$out/worker_image.log"

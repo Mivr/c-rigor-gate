@@ -109,7 +109,7 @@ _LINK_BY_MODE = {
 # spells `core/x.c`, and a product could tell that it is graded, and under which name. The macro map takes the cell's
 # directory off `__FILE__` and `__builtin_FILE()` only (a header of another package comes from Buck2's header tree in
 # `buck-out` and keeps its name): line markers, the AST, diagnostics and debug info keep the path Buck2 handed over, so
-# `cscan.ProductRoot` stays the one strip for the scanners and the fuzz judge (docs/trust.md, "Cell names"). The
+# the scanners and the fuzz judge take the directory off themselves (docs/trust.md, "Cell names"). The
 # directory is the one the root cell's `[cells]` gives the calling package's cell (`ctx.label.cell_root` is not visible
 # to a macro); a cell at the project root and the gate's own cell get no map.
 def _cell_prefix_map():
@@ -244,7 +244,7 @@ def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []
 # libpthread; bionic has them in libc, so it links nothing in the android mode. `X11` (T117): libX11 for a Linux X11
 # shell. `android` and `log` (T-G1): the NDK's libandroid.so (ANativeWindow_*, AInput*, ALooper_*, ANativeActivity_*)
 # and liblog.so (__android_log_write), linked in the android mode only. A new entry needs a product that needs it, and
-# `facts_data.SYSTEM_LIBS` (the same list, checked against this one by a test) so the policy gate knows it.
+# `facts_system_libs` in native/src/facts.c (selftest/files.sh compares the two lists) so the policy gate knows it.
 _SYSTEM_LIBS = ["pthread", "X11", "android", "log"]
 
 # What a name links, in link order. libX11 is a shared object whose own dependencies (libxcb, then libXau and
@@ -329,7 +329,7 @@ def c_catalog(name, pots, po, langs, source_lang, symbol, runtime, deps = [], na
     header is `<package>/<name>.h`, a dep of the library. `deps`: the libraries the runtime header includes from (the generated
     header includes it, and `deps` of a library are not exported), e.g. the core and fmt of the business-apps i18n.
     `names`: {msgid: WORDS} overrides of the enum name, each only to resolve a real collision (po2c checks).
-    `gate/rigor_lib/po2c.py` fails the build on a bad translation.
+    `native/generate/po2c.c` fails the build on a bad translation.
     The sources are generated in buck-out and are not mutated: a catalog has no source of the product to mutate.
     """
     _catalog_files("c_catalog", "pots", pots, ".pot")
@@ -390,7 +390,7 @@ def c_embed(name, src, symbol, max_bytes = 1048576, nul = False, visibility = []
     exactly the file and `<symbol>_len` is its size. By default there is no terminator; with `nul = True` one 0x00 byte
     follows the data inside the array (`<symbol>[<symbol>_len] == 0`, so it is a C string) and `<symbol>_len` still does
     NOT count it. `src`: one checked-in file of the package, 1 to
-    `max_bytes` bytes (at most 16 MiB). The C text is generated at build time by `gate/rigor_lib/bin2c.py`; nothing
+    `max_bytes` bytes (at most 16 MiB). The C text is generated at build time by `native/generate/bin2c.c`; nothing
     generated is checked in. A bad `symbol`, `src` or `max_bytes` is an analysis error, an empty or oversized file a
     build error. Licensing: an embedded asset needs its license file next to it in the package.
     """
@@ -428,7 +428,7 @@ def c_enum(name, symbol, values, visibility = []):
     enumerator, false and `*out` unchanged for any other value. It is how a product turns an integer read from input into
     an enum (`(enum x)raw` is `unchecked-narrowing-cast`). `symbol`: a C identifier, the enum's tag and the decoder's
     prefix. `values`: a dict of enumerator name -> int from 0 to 2147483647, names and values each distinct. The C text is
-    generated at build time by `gate/rigor_lib/enum2c.py`, which refuses every bad input (a build error); nothing generated
+    generated at build time by `native/generate/enum2c.c`, which refuses every bad input (a build error); nothing generated
     is checked in, the generated code has no cast, and it is not mutated: an enum decoder has no source of the product.
     """
     if type(symbol) != "string":
@@ -636,8 +636,7 @@ def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibili
         preferred_linkage = "shared",
         link_style = "static",
         target_compatible_with = _ANDROID_ONLY,
-        # The unchecked object is the macro's own: only `<name>` (the checked one) is a product output. The grade's
-        # `gate-structure` reads it (#362).
+        # The unchecked object is the macro's own: only `<name>` (the checked one) is a product output.
         visibility = grade_visibility([]),
     )
     android_so(

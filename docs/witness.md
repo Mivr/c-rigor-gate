@@ -24,8 +24,8 @@ origin = "A012"                     # the task that wrote it (information)
 written_against = "<40-hex>"        # the test-author head it was calibrated on (information)
 ```
 
-It is gate-owned input: every defect is exit 2 (`InternalError`), like a malformed `expected-tests.json`.
-`gate/rigor_lib/witness_bundle.py` checks:
+It is gate-owned input: every defect is exit 2, like a malformed `expected-tests.json`.
+The gate checks:
 - the top level holds exactly `witness.toml` (a regular file) and `files/` (a directory), and the bundle
   directory itself is not a symlink;
 - under `files/`: no symlinks (to files or directories), no special files (FIFOs, sockets, devices), no
@@ -33,21 +33,20 @@ It is gate-owned input: every defect is exit 2 (`InternalError`), like a malform
 - `witness.toml` is UTF-8 TOML with exactly the keys `product` (non-empty string) and `[module]` (at least
   one table); each module label is `//pkg:name` and has exactly `origin` (non-empty string) and
   `written_against` (40 lowercase hex digits);
-- against the policy (`check`): the product name matches; every listed module has `impl` paths; every
+- against the policy: the product name matches; every listed module has `impl` paths; every
   file matches the `impl` paths of exactly one module of the policy, and the bundle lists that module;
   every listed module has at least one file.
 
 Files are read once, without following symlinks, and kept in memory; file modes are not part of a bundle
 (witness files are written `0644`).
 
-**Digest.** `witness_sha256` is the sha256 of `canonical_dumps(entries)`, where `entries` is
+**Digest.** `witness_sha256` is the sha256 of the canonical JSON ([gate.md](gate.md), "Exit codes and result files") of
 `[["witness.toml", sha256 of witness.toml], ["files/<path>", sha256 of the file], ...]`: the manifest
 first, then every file by its bundle path, sorted by path. It does not depend on where the bundle is
 stored.
 
-**Overlay.** `overlay(head_paths, bundle, modules)` is the witness tree's product file list. `modules` maps
-each module in W to its `impl` globs. For each one the bundle lists, the head paths matching its globs are
-left out and the bundle files matching them are added; a module in W that the bundle does not list keeps
+**Overlay.** The product files of the witness tree are those of the head, changed for each module in W that the bundle
+lists: the head paths that match its `impl` globs are left out and the bundle files that match them are added; a module in W that the bundle does not list keeps
 its head files (the gate reports `witness-missing`). A path that would be both a file and a directory is
 exit 2.
 
@@ -56,8 +55,8 @@ exit 2.
 The bundle is bound like `policy.toml` (T021's rules: copy once, hash the copy), with no signature.
 - `rigor grade --witness DIR`: DIR is made absolute and copied once into `<work>/inputs/witness/`.
   The copy refuses symlinks (the bundle directory itself, files, directories, `witness.toml`) and
-  special files. The copy is then loaded once with `witness_bundle.load`; that one load is both the
-  grade's `g.witness` and what `witness_sha256` is computed from (`digest`, above), so nothing is
+  special files. The copy is then loaded once; that one load is both what the grade uses and what
+  `witness_sha256` is computed from (above), so nothing is
   hashed from one read and used from another, and the original can change afterwards without effect.
 - Any defect (missing or unreadable DIR, symlink, special file, any format defect of the loader) is
   exit 2 before `clone`: no gate runs and no verdict is written.
@@ -69,7 +68,7 @@ The bundle is bound like `policy.toml` (T021's rules: copy once, hash the copy),
 - `rigor grade` clears `<work>/tree-witness/` and `<work>/witness/` before a run (stopping the witness
   tree's Buck2 daemon first), and stops that daemon again on exit, as it does for `<work>/tree/`. The witness
   gates (T039) fill them. Both witness gates build in one daemon, started by the first `buck2` command in the
-  witness tree; the head tree's daemon is stopped just before, after its last command (`_head_layout`, #357).
+  witness tree; the head tree's daemon is stopped just before, after its last command (#357).
 - **Approvals** (owner decision 4, not yet confirmed): an equivalent mutant of the witness is approved
   with the separate kind `witness-equivalent-mutant` (`rigor approve --kind witness-equivalent-mutant
   --scope <mutant id> ...`, countersigned by a human like every approval that loosens a check, #270), never
@@ -98,7 +97,7 @@ second approval of another kind.
   the same mutant id (metadata `head_approvals_accepted`: the modules; `approvals_used_by_kind`: which approvals
   covered a survivor, by kind). This is sound because of how an approval binds: its `scope` is the mutant id, and
   the id is a hash over the file, the function, the operator, the original and replacement text **and the sha256 of
-  the function's body** (`mutate/gen.py`; any change to the body changes every id in it), and its `repo_sha` must be
+  the function's body** (any change to the body changes every id in it), and its `repo_sha` must be
   an ancestor of the graded head. For byte-identical code the id names the very mutant the owner approved on the
   head. A survivor that exists because the author weakened the tests has no approval of either kind and still
   fails. A module that differs from the head by one byte accepts the witness kind only, as always: a head approval
@@ -111,14 +110,12 @@ second approval of another kind.
 | `witness-copy-weak-tests` | role test-author; `util` is stubbed and has a real witness, `core` is a copy, and the author dropped the positive `core_sign` checks | `mutants-witness`: witness-survived-mutant (the copy is still judged; the head's approval kind is accepted for it, and no approval of either kind exists for a survivor of weakened tests) |
 | `foreign-test-scope` (control) | role implementer; only `util/util_core_test.c` changes (a test of util's package that lists `//core:core`), and the bundle has no entry for `core` | none: PASS. W = {`//util:util`}; with the old, wider W it was `witness-missing` for `core` |
 
-The canary pack carries no signed approvals (the runner passes no `--approvals`), so "an approved survivor of a copy
-passes in a test-author grade" has no canary: `gate/tests/test_mutants.py` `HeadKindForOneModuleTest` proves it with
-real signatures, and `test_grade_witness.py` / `test_grade_mutants.py` `Judging` prove the wiring.
+The canary pack carries no signed approvals (it has no human key), so "an approved survivor of a copy
+passes in a test-author grade" has no canary.
 
 ## Roles
 
-`role` is an optional key of the task contract (`TASK.toml`), read by `contract.load_contract` as
-`Contract.role`:
+`role` is an optional key of the task contract (`TASK.toml`):
 
 | Role | Meaning |
 |---|---|
@@ -140,11 +137,9 @@ What role `test-author` changes in `rigor grade` (T041):
 
 ## impl paths, test surface and W
 
-`gate/rigor_lib/witness_scope.py`:
 - **impl paths**: `impl = ["core/core.c"]` per module in the gate-owned `policy.toml`, the paths an
-  implementer task may write and a witness replaces. `impl_map(policy)` returns them, and `impl_missing`
-  gives the error `impl-missing` for every judged module without them. The judged modules are the ones mutation
-  applies to (`grade_mutants.mutated`: the product libraries the policy lists that have a source), decided from the
+  implementer task may write and a witness replaces. Every judged module without them is the error `impl-missing`. The judged modules are the ones mutation
+  applies to (the product libraries the policy lists that have a source), decided from the
   facts of the layout, never from a declared level (#31). A value that
   is not a non-empty list of distinct valid globs is exit 2.
   A product's BUCK files are test surface and are not replaced, so a witness that chooses its own file names
@@ -156,8 +151,8 @@ What role `test-author` changes in `rigor grade` (T041):
 - **test surface** of module m (owner decision 2026-11-11, with the own-package rule of `docs/grade.md` "Tests"):
   every product path that is in no module's impl paths and lies
   - in m's **own package** (the header, the BUCK file, the tests, a kit that lives there), or
-  - in the package of an **unjudged library that m's own-package tests link** (`_unjudged_linked`: the closure of the
-    `deps` and `exported_deps` of the tests `grade_mutants.own_tests` gives m; a product `c_library` that is not judged, i.e. a test kit or a helper with no
+  - in the package of an **unjudged library that m's own-package tests link** (the closure of the
+    `deps` and `exported_deps` of the tests of m's package; a product `c_library` that is not judged, i.e. a test kit or a helper with no
     source of its own, or one the policy does not list, wherever it lives). No gate judges a kit on its own, and a change to it
     changes what m's tests check, so it is m's test surface.
 
@@ -170,7 +165,7 @@ What role `test-author` changes in `rigor grade` (T041):
   The packages are the directories of the layout's targets; a path belongs to the deepest one that contains it, so a
   directory with a BUCK file but no library, binary or test counts toward the enclosing package (more modules in W,
   never fewer).
-- **W** (`scope(role, changed_paths, layout, impl_map, judged)`), over the head's layout and the changed
+- **W**, over the head's layout and the changed
   paths `merge_base..head`, sorted:
   - `implementer`: the judged modules whose test surface changed; a pure implementation change gives W = {};
   - `test-author`: those, plus every judged module whose impl paths changed (the stubbed ones);
@@ -186,9 +181,8 @@ directly but is a test of util's package, so a change to it alone gives W = {`//
 
 ## The stub judgement (`tests-stub`)
 
-`gate/rigor_lib/stub_judge.py`, `judge(expected, previous, parsed_by_mode)`: the new ids are `expected` minus
-`previous` (`expected-tests.previous.json`, required in role test-author; `None` is exit 2). The results
-are those of the head, release and san (`parse_directory` per mode).
+The new ids are those of `expected-tests.json` that are not in `expected-tests.previous.json` (required in role
+test-author; without it the grade is exit 2). The results are those of the head, release and san.
 
 | Finding | When |
 |---|---|
@@ -201,7 +195,7 @@ Any `status: fail` counts as failing on the stub. Its kind is read from the ctes
 metadata `fail_kinds` per mode: `check` (`N of M checks failed`), `crash` (a signal, an exit status, a
 sanitizer report, no or an invalid report), `timeout`, `no-checks`, and `other` (any other reason).
 
-**Wiring (T041).** The gate `tests-stub` (`grade_steps.tests_stub_gate`) runs right after `tests-san`. In role
+**Wiring (T041).** The gate `tests-stub` runs right after `tests-san`. In role
 test-author it is NOT_RUN unless both modes built clean; in the other roles it is PASS with info
 `not-applicable`. There is no approval kind for a test that passes on the stubs.
 
@@ -212,24 +206,21 @@ test-author it is NOT_RUN unless both modes built clean; in the other roles it i
 
 Both carry `expected-tests.previous.json` (the base list) and their own one-module bundle in `witness/`.
 
-## `gate/tools/witness.py`
+## A bundle from a commit
 
 ```sh
-gate/tools/witness.py from-commit --repo R --commit C --module //core:core --paths core/core.c \
-    [--module LABEL --paths GLOB... ...] --product NAME --out DIR
-gate/tools/witness.py digest DIR
-gate/tools/witness.py check DIR --product NAME --impl //core:core=core/core.c [LABEL=GLOB ...]
+mkdir -p DIR/files && git -C REPO archive COMMIT core/core.c | tar -x -C DIR/files
+printf 'product = "NAME"\n\n[module."//core:core"]\norigin = "from-commit"\nwritten_against = "%s"\n' "$(git -C REPO rev-parse COMMIT)" > DIR/witness.toml
 ```
-- `from-commit` reads the commit's blobs (`ls-tree` and `cat-file`, as the grading tree does; never a
-  working directory) into a new bundle at DIR, which must not exist. A symlink, a gitlink, or a path
-  matched by two modules is exit 2, as is a module with no files. The bundle is written next to DIR,
-  loaded and checked, and only then renamed into place. `origin` is `from-commit` and `written_against`
-  is the commit. It prints the digest.
-- `digest` prints `witness_sha256`.
-- `check` loads the bundle and checks it against the product name and the impl globs; it prints `ok`
-  and the digest.
+`rigor grade --witness DIR` checks the bundle before it builds anything, and `core.inputs.witness_sha256` is its digest.
 
-Exit 0 when done, 2 on any defect.
+## New test ids
+
+After a grade, the ids that the tests gave and the expected list does not have are added with
+```sh
+jq -n --slurpfile old products/<p>/expected-tests.json \
+  '{ids: ($old[0].ids + [inputs.findings[] | select(.rule | startswith("unexpected-")).id] | unique)}' WORK/results/tests-{release,san}.json > new.json
+```
 
 ## Procedure (P002, Q1)
 
@@ -237,30 +228,28 @@ Exit 0 when done, 2 on any defect.
 1. Write the tests, the header, the BUCK file and failing stubs, and commit them (`role = "test-author"`). Stub
    every function the new tests exercise, with a sentinel (`-12345`) rather than a plausible value; a stub that
    never returns works, but costs 10 s per mode (info `stub-timeout`).
-2. Write the witness as a bundle in your own `/var/tmp/cache/A<NNN>/witness/`. Never commit it.
-3. Acceptance is a cached `rigor grade --witness /var/tmp/cache/A<NNN>/witness` against a scratch copy of
-   `products/<p>` with the new ids added by `expected.py add` and the old list as
-   `expected-tests.previous.json`.
+2. Write the witness as a bundle in a directory outside the repository. Never commit it.
+3. Acceptance is a cached `rigor grade --witness DIR` against a scratch copy of `products/<p>` with the new ids
+   added ("New test ids") and the old list as `expected-tests.previous.json`.
 4. The report lists the new ids, the stub fail kinds and the witness verdict, never the witness code.
 
 **Orchestrator, at validation.**
-1. Commit the bundle to the private `c-rigor-hidden/<product>/witness/`, replacing that module's files.
-2. Delete the cache copy.
+1. Commit the bundle to the private repository of the hidden files, replacing that module's files.
+2. Delete the other copy.
 3. Update the gate-owned expected lists.
-4. Run the decisive grade with a work directory under a `*-hidden` path (it holds witness copies in
-   `inputs/` and `tree-witness/`, and the trajectory rule `read-hidden-repo` covers it).
+4. Run the decisive grade with a work directory that contributors cannot read (it holds witness copies in
+   `inputs/` and `tree-witness/`).
 
 **Who may read a bundle:** the orchestrator, the gate process, and the test-author lane that wrote it,
 during its own task and its fix tasks. Never an implementer, never a later test author. The orchestrator
 never forwards a test-author verdict to an implementer.
 
-**Bootstrap.** For modules that already exist, `witness.py from-commit` at main builds a bundle from their
-impl paths. Such a witness equals the head, so it adds no G1 strength for them, but it makes every later
+**Bootstrap.** For modules that already exist, a bundle from a commit of main holds their impl paths. Such a witness equals the head, so it adds no G1 strength for them, but it makes every later
 strengthening task gradeable and costs nothing through the identical-tree reuse.
 
 ## The oracle bundle (T2G7)
 The hidden half of the oracle replay (`docs/oracle.md`) is a bundle in the same family: `oracle.toml` + `files/`, no symlinks or
 special files, exact keys, a sha256 of every file, every defect exit 2, `rigor grade --oracle DIR` copies it once and binds
-`inputs.oracle_sha256` with the scheme of `witness_sha256` (`oracle_bundle.digest`). Differences: it holds Rust traces, not
+`inputs.oracle_sha256` with the scheme of `witness_sha256`. Differences: it holds Rust traces, not
 implementation files, so it has no module table and no overlay; the same custody rules apply (the orchestrator, the gate process,
-never an implementer; a work directory that holds a copy lives under a `*-hidden` path).
+never an implementer; a work directory that holds a copy is one that contributors cannot read).
