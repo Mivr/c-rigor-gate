@@ -160,14 +160,16 @@ def write_verdict(g):
 
 def run(args):
     g = start_grading(args)
+    trees = (g.tree, os.path.join(g.work, grade_context.WITNESS_TREE))
     try:
         failure = run_gates(g)
     finally:
-        grade_context.kill_daemon(g.tree)
-        grade_context.kill_daemon(os.path.join(g.work, grade_context.WITNESS_TREE))
+        left = {tree: grade_context.kill_daemon(tree) for tree in trees}
     code = write_verdict(g)
     if failure is not None:
         raise InternalError("grading stopped by an internal error: %s" % (failure,))
+    for tree in trees:
+        grade_context.require_stopped(tree, left[tree])   # #357: exit 2, the verdict left unsigned
     if args.sign_key is not None and not g.gate_clean:
         print("rigor grade: dirty gate: the verdict is left unsigned", file=sys.stderr)
     elif args.sign_key is not None:

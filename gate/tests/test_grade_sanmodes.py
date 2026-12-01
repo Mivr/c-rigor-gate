@@ -69,7 +69,7 @@ class Fixture(TempDirTestCase):
         with mock.patch.object(grade_sanmodes, "results_attributes", lambda tree: dict(LABELS)), \
                 mock.patch.object(grade_sanmodes, "msan_blockers", lambda tree: {"//x:x_test": "X11"} if blockers is None else blockers), \
                 mock.patch.object(grade_sanmodes, "_build", self.fake_build(outcome)), \
-                mock.patch.object(grade_context, "kill_daemon"):
+                mock.patch.object(grade_context, "kill_daemon", return_value=0):
             return grade_sanmodes.sanitizer_tests_gate(mode)(self.g)
 
 

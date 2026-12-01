@@ -370,7 +370,7 @@ class PrepareWork(TempDirTestCase):
         for name in ("tree", grade_context.WITNESS_TREE, grade_context.WITNESS_WORK):
             (self.sub(name) / "stale").write_text("x")
         (self.sub("inputs/witness/files") / "old.c").write_text("x")
-        with mock.patch.object(grade_context, "kill_daemon") as kill:
+        with mock.patch.object(grade_context, "kill_daemon", return_value=0) as kill:
             grade_context.prepare_work(str(self.tmp))
         self.assertEqual([c.args for c in kill.call_args_list],
                          [(str(self.tmp / "tree"),), (str(self.tmp / "tree-witness"),)])

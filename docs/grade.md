@@ -549,10 +549,16 @@ worker, against the gate-owned `toolchains/*.manifest`, never a silent re-fetch.
   `verifier_exit_code` (of the verify action, as buck2 reports it, or `null`); metadata `stderr_tail`. The gates
   that compile are then NOT_RUN, so a grader-integrity failure is never reported as the product's `build-failed`.
 - **Other daemons.** A grading tree keeps one daemon for the whole grade (#357, "Daemons" below), so every later
-  gate of the head tree builds in the daemon `toolchain` verified, and nothing primes it again. The witness tree's
-  daemon is primed by `grade_build.run_buck` with the same two commands (cached fetch, uncached verify) before its
-  first uncached build, and only then (`grade_context.daemon_verified`): the verify action executes once per daemon,
-  and the alternative (no priming) would re-unpack the archive. "Once per grade" in the T073 spec means this
+  gate of the head tree builds in the daemon `toolchain` verified, and nothing primes it again. Before every uncached
+  build `grade_build.run_buck` asks whether the daemon serving the tree now is the one that was verified
+  (`grade_context.daemon_verified`: the pid the pinned Buck2 records in `$HOME/.buck/buckd/<tree>/v2/buckd.info` and
+  that process's `--daemon-id`; two file reads, no `buck2` command, against about 0.3 s for `buck2 status`). If
+  not (the witness tree's daemon, one started after a stop, one Buck2 started anew by itself after an out-of-memory
+  kill, a crash or an outside `buck2 kill`, or one that cannot be identified) it primes it with the same two
+  commands (cached fetch, uncached verify) first: the verify action executes once per daemon, and the alternative
+  (no priming) would re-unpack the archive. A daemon that restarts between that check and the build is not primed;
+  its build re-runs the sha256-pinned fetch and unpack uncached, which costs about two minutes and trusts nothing
+  more. "Once per grade" in the T073 spec means this
   (orchestrator ruling): the gate verifies once, and a daemon verifies at most once. If that re-check fails
   after `toolchain` passed, the toolchain changed during the grade: an internal error (exit 2, the step's
   `internal-error` FAIL), never a product finding.
@@ -579,8 +585,12 @@ its file watcher, as they did within one gate before. An uncached grade verifies
 
 `kill_daemon` waits until every process whose working directory is in the tree has exited (pidfds taken before
 `buck2 kill`, at most `STOP_SECONDS`, 30 s): `buck2 kill` can return while the daemon or its forkserver is still
-exiting, and the leak checks of `selftest/grade.sh` and `canaries/runner.py` look right after the grade. Nothing is
-killed beyond `buck2 kill`; a process that outlives the wait is still a leak those checks report.
+exiting, and the leak checks of `selftest/grade.sh` and `canaries/runner.py` look right after the grade. It waits on
+the pidfds with `poll` (no descriptor limit) and never raises. Nothing is killed beyond `buck2 kill`. A process that
+outlives the wait fails closed (`require_stopped`): at the end of `rigor grade` it is an internal error (exit 2,
+the verdict written but unsigned), and at the head tree's stop (`_head_layout`) the `witness-tests` step's
+`internal-error` FAIL, so the head daemon never runs beside the witness tree's. The scan is the same as the
+runner's `find_daemons` but not shared with it: the runner is the check that watches `rigor grade` from outside.
 
 Measured 2026-12-01 in the farm validator's image (16 GiB, 8 CPUs) on one host against the shared RE farm, with
 `canaries/measure.py --breakdown` of PR #369 (daemons are distinct `--daemon-id`s), `--jobs 1`, cached canaries,

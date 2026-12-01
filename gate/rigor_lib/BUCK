@@ -279,7 +279,7 @@ rigor_py(
 
 rigor_py(name = "grade_build", deps = [":errors", ":findings", ":grade_context", ":jsonio", ":toolchain_verify"])
 
-rigor_py(name = "grade_context", deps = [":errors", ":gitrun"], resources = ["//gate:order"])
+rigor_py(name = "grade_context", deps = [":errors", ":gitrun", ":jsonio"], resources = ["//gate:order"])
 
 rigor_py(
     name = "grade_cycle",

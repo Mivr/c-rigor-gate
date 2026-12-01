@@ -5,8 +5,8 @@ judge the modules W (`witness_scope.scope`, from the head's layout and the paths
 
 * `witness-tests` assembles the witness tree (`<work>/tree-witness`: the head with the witness bundle's
   files in place of the impl paths of W), builds it in both modes and requires every expected test to pass
-  there. Its own Buck2 daemon is shared with the next gate and killed at the end of `mutants-witness`
-  (and again by `rigor grade`'s `finally`).
+  there. Its own Buck2 daemon is shared with the next gate and stopped by `rigor grade`'s `finally` (#357).
+  The head tree's daemon is stopped before (`_head_layout`), so the two never run at once.
 * `mutants-witness` mutates the witness of the modules in W (the same generator, tests and rules as the
   head's `mutants`) and requires zero survivors. Approvals use their own kind.
 
@@ -68,9 +68,11 @@ def _head_layout(g):
     """The layout of the head tree, its last `buck2` command: the head's daemon is stopped here, so a grade never
     holds two daemons at once (#357); `witness-tests` and `mutants-witness` build in the witness tree."""
     try:
-        return grade_mutants.read_graded_layout(g, grade_build.TreeRun(g.tree, g.work))
+        layout = grade_mutants.read_graded_layout(g, grade_build.TreeRun(g.tree, g.work))
     finally:
-        grade_context.kill_daemon(g.tree)
+        left = grade_context.kill_daemon(g.tree)
+    grade_context.require_stopped(g.tree, left)   # never a head daemon beside the witness tree's
+    return layout
 
 
 def _head_manifest_sha(g):
