@@ -388,7 +388,14 @@ real working directory, given the cell and its directory as Buck2 renders `ctx.l
 anything else is refused (docs/trust.md, "Cell names"). `mutants_gate`, policies and baselines read only what those
 readers wrote. The driver runs Buck2 in the product's directory, so `//...` stays the product's cell. Every result file
 of the canary pack is identical to main's apart from the generated `.buckconfig` (its manifest entry and
-`buckconfig_sha256`) and what the pack comparison normalises. `<work>/tree/` keeps its name (it is the design's
+`buckconfig_sha256`) and what the pack comparison normalises: over the 213 canaries main had, `tools/pack_compare.py`
+found 2743 result files byte-identical, 2240 equal after its normalisation and 213 different, each only in the
+`.buckconfig` hash of the `assemble` manifest; 213 of the 214 verdicts differ only in that hash and `buckconfig_sha256`
+(the other is equal after normalising). The
+fuzz judge's plan carries the cell (a crash's frame names `product/...`), and the golden cases `fuzz-crash` and
+`fuzz-green` were recorded again with their expected results unchanged. What the evidence does change: a product's
+`__FILE__` (and so the size of its string data in the facts, and a test's or sanitizer's message) now spells
+`<cell>/core/x.c`, since the compiler is handed that path; no gate reads it today. `<work>/tree/` keeps its name (it is the design's
 `<work>/project/`), and the generated packages stay in the product's directory until step 7 moves them to `grade/<cell>/`.
 
 **7. Structure and generated packages leave the product tree**
