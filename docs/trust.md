@@ -31,14 +31,17 @@ can already change a grade's results. A verification error is stored in the file
 approvals raises it again, so the grade always stops on it. Details: `docs/grade.md`, "Git facts and resolved
 approvals (#358)".
 
-### Judges read only their manifest (#359, part (a) wired)
-Every gate from `contract` to `tests-stub` is judged by a module that reads only the files its manifest names
-(`docs/judges.md`); the grade driver keeps Buck2, git and the `Grading`, and adds only the metadata a judge cannot
-know (time, action counts, Buck2's stderr), never over a key the judge set. A unit test runs every judge over evidence
+### Judges read only their manifest (#359)
+Every gate that judges evidence, from `contract` to `mutants-witness`, is judged by a module that reads only the files
+its manifest names (`docs/judges.md`); the grade driver keeps Buck2, git and the `Grading`, and adds only the metadata
+listed in `docs/judges.md` (time, action counts, Buck2's stderr, exit codes, the facts build's targets, where it
+wrote a file, the hash of a package it wrote), never over a key the judge set. A unit test runs every judge over evidence
 recorded from real grades, from a directory that holds only its closure, under a hostile working directory, time zone,
 hash seed and environment, and requires the recorded bytes. What this does not give yet: the judges still run in the
-grade's process, so their closure is not an action key until graph step 9, and some closures still hold `gitrun` and
-`approvals` through modules with their own command lines (#373).
+grade's process, so their closure is not an action key until graph step 9, and some closures still hold modules that
+can start a process (`gitrun`, `approvals`, `grade_tree` through `contract` and `gitfacts`; `cscan`), which no judge
+calls (#373, #395). A unit test reads every module of every judge closure apart from those four for the clock,
+randomness, processes, the network and the environment.
 
 ### The ledger (`gate/rigor_lib/ledger.py`)
 A directory of `NNNNNN.jsonl` files (at most 1000 entries each) forming one hash chain. An entry is canonical JSON:

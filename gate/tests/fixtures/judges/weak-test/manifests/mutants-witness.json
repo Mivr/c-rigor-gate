@@ -1,0 +1,1 @@
+{"gate":"mutants-witness","inputs":{"approvals":"approvals.resolved.json","head":"results/mutants.json","perf":null,"perf_results":"witness/mutants-perf","plan":"judges/mutants-witness.plan.json","policy":"inputs/product/policy.toml","reports":"witness/mutants-reports","task":"inputs/TASK.toml"},"schema":1}

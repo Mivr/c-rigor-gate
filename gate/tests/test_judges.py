@@ -52,6 +52,32 @@ DRIVER = ("grade.py", "grade_build.py", "grade_checks.py", "grade_context.py", "
 # working directory (judge_io alone takes it as the default root of relative manifest paths, for `rigor judge`).
 FORBIDDEN_IMPORTS = {"datetime", "random", "secrets", "socket", "subprocess", "time", "uuid", "urllib", "http"}
 FORBIDDEN_CALLS = {"environ", "getenv", "putenv", "getcwd", "chdir", "Grading"}
+# Modules of some judge closures that hold a process or the environment, which no judge calls (#373 item 2, #395):
+# `contract` reaches them through `gitfacts` (the git reader of `clone`), and `mutants_gate`, `decoupling` and
+# `structure` through `cscan` (the fact scanner, which runs `nm` inside a Buck2 action). The judges read the
+# contract, the git facts and the scanner's constants and pure helpers only.
+NEVER_CALLED = {"approvals", "cscan", "gitrun", "grade_tree"}
+# `judge_io` takes the working directory as the default `--root` of `rigor judge`, never inside a judgement.
+ALLOWED = {"judge_io": {"getcwd"}}
+
+
+def path_text(path):
+    with open(path, encoding="utf-8") as handle:
+        return handle.read()
+
+
+def impure(source):
+    """The forbidden modules a source imports and the forbidden names it uses."""
+    tree = ast.parse(source)
+    imported = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported |= {alias.name.split(".")[0] for alias in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported.add(node.module.split(".")[0])
+    names = {node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute)}
+    names |= {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+    return (imported & FORBIDDEN_IMPORTS) | (names & FORBIDDEN_CALLS)
 
 
 class Case:
@@ -179,8 +205,8 @@ class Hostile(TempDirTestCase):
 
 
 class Purity(unittest.TestCase):
-    """A judge is a function of its manifest: it never reaches the grade driver, and its own code reads no clock,
-    randomness, process, network or environment."""
+    """A judge is a function of its manifest: it never reaches the grade driver, and no module of its closure reads a
+    clock, randomness, process, network or the environment, apart from the few the judges never call (NEVER_CALLED)."""
 
     def setUp(self):
         self.library = pydeps.load_library(str(ROOT))
@@ -191,23 +217,21 @@ class Purity(unittest.TestCase):
             with self.subTest(module=module):
                 self.assertEqual(sorted(files & set(DRIVER)), [])
 
-    def test_judge_modules_import_nothing_impure_and_read_no_environment(self):
-        modules = {m.__name__.rpartition(".")[2] for m in judge_cmd.JUDGES} | {"judge_io", "modes_compare"}
-        for module in sorted(modules):
-            source = (GATE_DIR / "rigor_lib" / (module + ".py")).read_text(encoding="utf-8")
-            tree = ast.parse(source)
-            imported = set()
-            for node in ast.walk(tree):
-                if isinstance(node, ast.Import):
-                    imported |= {alias.name.split(".")[0] for alias in node.names}
-                elif isinstance(node, ast.ImportFrom) and node.module:
-                    imported.add(node.module.split(".")[0])
-            names = {node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute)}
-            names |= {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
-            allowed = {"getcwd"} if module == "judge_io" else set()
-            with self.subTest(module=module):
-                self.assertEqual(sorted(imported & FORBIDDEN_IMPORTS), [])
-                self.assertEqual(sorted(names & FORBIDDEN_CALLS - allowed), [])
+    def test_no_module_of_a_judge_closure_imports_anything_impure_or_reads_the_environment(self):
+        """Every module of every judge closure (#395), not just the judge's own: a library module that reads the
+        environment or the clock would change a judge's bytes only for the inputs that reach it."""
+        for module in sorted({m.__name__.rpartition(".")[2] for m in judge_cmd.JUDGES}):
+            for path in sorted(pydeps.closure_files(self.library, closure_of(self.library, module))):
+                name = os.path.basename(path)[:-3]
+                if not path.endswith(".py") or name in NEVER_CALLED:
+                    continue
+                with self.subTest(module=module, file=name):
+                    self.assertEqual(impure(path_text(path)) - ALLOWED.get(name, set()), set())
+
+    def test_the_check_sees_a_library_module_that_reads_the_environment(self):
+        self.assertEqual(impure("import os\n\ndef rules():\n    return os.environ.get('X')\n"), {"environ"})
+        self.assertEqual(impure("from time import monotonic\n"), {"time"})
+        self.assertEqual(impure("import json\n\ndef f(data):\n    return json.loads(data)\n"), set())
 
     def test_every_judge_has_its_closure(self):
         for module in judge_cmd.JUDGES:

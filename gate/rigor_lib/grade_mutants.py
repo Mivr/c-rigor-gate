@@ -14,7 +14,8 @@ Everything that decides what is mutated and against which tests is gate-owned:
     module) that is written after the product was copied, so `buckfiles` never sees it. A root `PACKAGE`
     file (the product may not carry one, `buckfiles` flags it) makes the product's targets visible to it.
 The reports are built in release mode (cached like any build; `--uncached` applies) and judged by
-`mutants_gate` (`rigor mutants`) in process. NOT_RUN unless the tree built and every test passed.
+`mutants_judge` (#359: the layout this step read is its plan; `rigor mutants`' own code judges the reports) in
+process. NOT_RUN unless the tree built and every test passed.
 In role test-author it is PASS with info `not-applicable`: the head is the stub commit (P002 Q2).
 """
 
