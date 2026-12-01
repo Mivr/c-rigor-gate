@@ -22,9 +22,9 @@ rigor_py(name = "approvals", deps = [...], resources = ["//gate:human_signers"])
   `LIFETIME_TYPES`, `REGISTRATION_CALLS`). A missing third-party list reads as "no list", not as an error
   (`facts_third_party.load_lifetime`), so a unit test requires every such file under `third_party/` to be a declared
   resource.
-- An import cycle is one target with several `srcs`. Today there is one: `grade_cycle` (the six grade-step modules
-  `grade_checks`, `grade_decoupling`, `grade_mutants`, `grade_sanmodes`, `grade_steps` and `witness_scope`, which
-  import each other). A module that leaves the cycle gets its own target again: pydeps does not see a group that is
+- An import cycle is one target with several `srcs`. Today there is one: `grade_cycle` (the five grade-step modules
+  `grade_checks`, `grade_decoupling`, `grade_mutants`, `grade_sanmodes` and `grade_steps`, which import each other;
+  `witness_scope` left it in #359, when the pure half of `grade_mutants` became `mutants_plan`). A module that leaves the cycle gets its own target again: pydeps does not see a group that is
   larger than its cycle.
 - The package's `__init__.py` belongs to every module, because importing any of them runs it.
 - The `export_file` targets (`cscan.py`, `structure_scan.py`, ...) stay as they were; the fact and structure rules
@@ -54,8 +54,10 @@ The closures are named after the gates (`judge_layering`, `judge_structure`, `ju
 each closure of part (a) is its judge module (`layering_judge`, `structure_judge`, `tests_judge`, ...; judges.md), and
 `judge_build`, `judge_decoupling`, `judge_mode_divergence` and `judge_tests_sanitizer` are new. The comparison of
 `mode-divergence` left `facts_modes` (which loads `cscan` through `importlib` inside its action) for `modes_compare`, so
-its judge has a closure (#372). The closures of `fuzz`, `sim`, `oracle`, `perf` and `mutants` still point at their
-judging modules until part (b). One closure is not declared:
+its judge has a closure (#372). Part (b) points `judge_fuzz`, `judge_sim` and `judge_oracle` at the modules that already
+judged (`fuzz_gate`, `sim_judge`, `oracle_judge`, which now also take a manifest), `judge_perf` at `perf_targets_judge`
+and `judge_mutants` at `mutants_judge` (also `mutants-witness`), and adds `judge_witness_tests` (`witness_judge`). One
+closure is not declared:
 
 - the verdict: it is not a gate judge; step 9 declares the closure of its `rigor_verdict` action. Since #347,
   `grade_tier` imports no library module, so the closure of `verdict` no longer holds the grade driver (30 targets, no

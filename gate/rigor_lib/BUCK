@@ -742,6 +742,7 @@ rigor_py(
     deps = [
         ":cells",
         ":grade_build",
+        ":grade_context",
         ":grade_cycle",
         ":grade_judge",
         ":grade_policy",

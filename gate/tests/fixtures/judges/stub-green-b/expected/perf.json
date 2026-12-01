@@ -1,0 +1,1 @@
+{"findings":[{"rule":"no-perf-targets","severity":"info"}],"gate":"perf","metadata":{"targets":{}},"status":"PASS"}

@@ -1,0 +1,1 @@
+{"gate":"mutants","inputs":{"approvals":null,"head":null,"perf":null,"perf_results":null,"plan":null,"policy":"inputs/product/policy.toml","reports":null,"task":"inputs/TASK.toml"},"schema":1}

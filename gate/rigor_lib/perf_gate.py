@@ -18,7 +18,7 @@ PASS with info `not-applicable`. NOT_RUN unless the tree built and every test pa
 
 import os
 
-from rigor_lib import cells, grade_build, grade_judge, grade_mutants, grade_policy, jsonio, perf_package, perf_policy
+from rigor_lib import cells, grade_build, grade_context, grade_judge, grade_mutants, grade_policy, jsonio, perf_package, perf_policy
 from rigor_lib import perf_targets_judge, role_judge
 
 GATE_ID = "perf"
@@ -29,7 +29,6 @@ _TAIL_CHARS = 4000
 
 judge_target = perf_targets_judge.judge_target
 evidence = perf_targets_judge.evidence
-RECORDS_DIR = "perf-records"
 
 
 def _inputs(g, plan=None, results=None):
@@ -68,7 +67,7 @@ def _run(g, targets):
     if code != 0:
         driver["stderr_tail"] = err[-_TAIL_CHARS:]
     results = grade_build.read_report(report, g.tree) or {}
-    directory = os.path.join(g.work, RECORDS_DIR)
+    directory = os.path.join(g.work, grade_context.PERF_RECORDS_DIR)
     os.makedirs(directory)
     outputs = {}
     for index, label in enumerate(labels):
