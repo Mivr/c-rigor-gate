@@ -9,6 +9,7 @@ import ast
 import json
 import os
 import pathlib
+import resource
 import subprocess
 import sys
 import time
@@ -104,6 +105,10 @@ print("ready", flush=True)
 while True:
     time.sleep(60)
 """
+# `select.select` refuses a descriptor at or above FD_SETSIZE (1024); the wait is tested with one above it.
+SELECT_BOUND = 1024
+HIGH_DESCRIPTOR = 1500
+HIGH_LIMIT = 4096
 # `tools/buck2 kill` that asks the daemon to stop and returns at once, before it exited.
 FAKE_BUCK2 = '#!/bin/bash\n[ "$1" = kill ] && kill -TERM "$(cat daemon.pid)"\nexit 0\n'
 
@@ -142,12 +147,27 @@ class StopWaits(TempDirTestCase):
             grade_context.require_stopped(str(tree), 1)
         grade_context.require_stopped(str(tree), 0)
 
+    def high_descriptor(self):
+        """A descriptor number at or above `select.select`'s bound of 1024 that `dup2` accepts: the soft descriptor
+        limit is raised (within the hard one) for this test and restored after it (#391)."""
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        wanted = HIGH_LIMIT if hard == resource.RLIM_INFINITY else min(hard, HIGH_LIMIT)
+        if wanted <= SELECT_BOUND:
+            self.fail("the hard descriptor limit is %d: no descriptor at or above %d can be opened"
+                      % (hard, SELECT_BOUND))
+        if soft != resource.RLIM_INFINITY and soft < wanted:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (wanted, hard))
+            self.addCleanup(resource.setrlimit, resource.RLIMIT_NOFILE, (soft, hard))
+        return min(HIGH_DESCRIPTOR, wanted - 1)
+
     def test_the_wait_has_no_descriptor_limit(self):
         # `select.select` refuses a descriptor of 1024 or more; a stop must never raise.
+        number = self.high_descriptor()
+        self.assertGreaterEqual(number, SELECT_BOUND)
         tree = self.sub("tree")
         child = self.daemon(tree)
         [handle] = grade_context.tree_processes(str(tree))
-        high = os.dup2(handle, 1500)
+        high = os.dup2(handle, number)
         os.close(handle)
         child.terminate()
         self.assertEqual(grade_context.wait_for_exit([high], 10), 0)
