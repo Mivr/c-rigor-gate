@@ -448,8 +448,9 @@ driver's steps (`clone`, `contract`'s witness checks, `assemble`, `toolchain`), 
 `graph_layout`, from which every planner query of `facts`, `build`, `structure`, `mode-divergence` and the sanitizer
 modes is answered), E1 (two `build --keep-going`s of all their evidence, those of `facts` and `build` before `gate-structure` is written,
 as in process; a target of another mode than release through a
-`rigor_evidence` transition target in `grade/<cell>/gate-evidence`, which gives it the configuration hash
-`--target-platforms` gives, so in-process and graph grades share every evidence action), the copies the in-process
+`rigor_evidence` transition target in `grade/<cell>/gate-evidence`, whose configuration is that of
+`--target-platforms`, so in-process and graph grades share every evidence action: `selftest/grade_engine.sh` grades a
+fresh nonce in process and then by graph, and E1 executes no action), the copies the in-process
 planners make, and J1 (one `build` of a `rigor_judge` per gate, `grade/<cell>/gate-judges`, inputs content-addressed as
 `in/<sha256>`, the manifest relative to the action's input directory, `judge_io.action` writing every outcome as a
 cached document). The pipeline then runs as before, with a step per staged gate that applies the in-process gating to

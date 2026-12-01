@@ -92,7 +92,7 @@ def package_text(wrapped, cell):
 
 
 def _quoted(text):
-    return jsonio.canonical_dumps(text).decode("utf-8").strip()
+    return grade_packages.starlark_string(text)
 
 
 class Stage:
@@ -125,11 +125,12 @@ class Stage:
             return
         labels = list(dict.fromkeys(self.requested(r, label) for r in requests for label in r.labels))
         path = os.path.join(self.work, "build-report-%s.json" % self.name)
+        events = os.path.join(self.work, "%s.events.pb.zst" % self.name)
         flags = ["--no-remote-cache"] if self.uncached else []
         self.code, _, self.stderr = grade_build.run_buck(self.tree, ["build", "--target-platforms", _TOOLCHAINS + RELEASE,
-                                                                     "--keep-going", "--build-report", path]
-                                                         + flags + labels)
-        self.counts = owner_counts(grade_build.what_ran(self.tree))
+                                                                     "--keep-going", "--build-report", path,
+                                                                     "--event-log", events] + flags + labels)
+        self.counts = owner_counts(grade_build.what_ran(self.tree, events))
         self.report, self.strings = read_report(path, self.tree)
 
     def answer(self, request):

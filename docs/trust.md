@@ -54,8 +54,11 @@ action cache. A cached result is only as good as its key. The key of a judge act
   resources), each file by its bytes; an undeclared import is an `ImportError` on the worker (`local_enabled = False`),
   never a stale hit (#360);
 - **every byte it reads**: each file of its manifest is a source file of the generated package `gate-judges` (named
-  `in/<sha256>`; Buck2 keys it by its own digest of the bytes, never by the name), laid out at `<role>/<name>` in the
-  action's input directory, empty directories included; the third-party lists are the closure's own resources, not a
+  `in/<sha256>`; Buck2 keys it by its own digest of the bytes, never by the name). Where each goes is the judge's
+  layout document, itself an input (`judge_io.layout_bytes`): the action makes its input directory from it
+  (`judge_io.lay_out`, each file at `<role>/<name>` with its digest checked, empty directories included), so the names
+  are in the key and no product file name reaches the BUCK file or a path Buck2 handles (canary `odd-file-names`);
+  the third-party lists are the closure's own resources, not a
   copy of the grader's checkout. A file a loader opens next to a role's file is laid out next to it
   (`graph_judges.SIBLINGS`: `facts_policy` reads the `ram-budget.toml` next to the policy). A read the layout misses
   is not a stale hit but a judgement without that file (the action can open nothing else), which differs from the
@@ -73,7 +76,8 @@ lays it out, gives the recorded bytes (`gate/tests/test_graph_engine.py`). The d
 is bound by `gate_sha`: whether a gate runs (the statuses before it), the baseline step, the driver's metadata, the copy
 of the evidence. A judgement of a gate that then does not run is discarded. The evidence E1 builds through
 `gate-evidence` has the configuration, and so the keys, the in-process build gives it: no new kind of action is
-trusted there. A product can reach neither package: `buckfiles` refuses every label with a cell, and the generated
+trusted there. `selftest/grade_engine.sh` holds this: graded right after the in-process grade of a fresh nonce, a graph
+grade executes no action of E1, so a transition whose configuration drifted (new hash, new keys) fails it. A product can reach neither package: `buckfiles` refuses every label with a cell, and the generated
 targets keep the default visibility; what the product's targets gain is visibility to `gate-evidence` of their own
 grade (`grade_visibility`).
 

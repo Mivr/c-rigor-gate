@@ -745,8 +745,10 @@ The stages of `--engine graph`:
    second builds its targets, the facts and `[calls]` of release and of each twin mode, and the results each sanitizer
    mode has. E1 runs with `--target-platforms toolchains//:linux_release` and names a release target directly; a
    target of another mode is built through a `rigor_evidence` target of the generated package `gate-evidence`, whose
-   transition gives it the configuration `--target-platforms` gives (the same configuration hash, so the same action
-   keys and outputs). From the report of the build that built it each in-process build gets what it would have
+   transition is meant to give it the configuration `--target-platforms` gives (the same configuration hash, so the
+   same action keys and outputs). `selftest/grade_engine.sh` checks that it does: a graph grade right after the
+   in-process grade of a fresh nonce executes no action of E1 (its event logs `<work>/e1-1.events.pb.zst` and
+   `e1-2`, read with `buck2 log what-ran`), the san and msan evidence included. From the report of the build that built it each in-process build gets what it would have
    reported: its targets' entries, exit code 0 when they all built and that build's otherwise (3 for a failed build),
    the messages of its own failed targets (the sanitizer start-up check is looked for there), and the actions that
    build ran or found in the cache whose owner is one of its targets in its mode. The evidence is then copied where
@@ -754,15 +756,17 @@ The stages of `--engine graph`:
    and `facts` and `built` are set on the grading for the gates after `tests-stub`.
 4. **J1** (`graph_judges`): every judgement in one `buck2 build`, one `rigor_judge` action per gate in the generated
    package `gate-judges`. Its inputs are the judge's `rigor_py_closure`, every file of its manifest (copied into the
-   package as `in/<sha256>` and laid out at `<role>/<name>`; a directory role keeps its tree, empty directories
-   included) and, for `third_party`, the lists the closure declares as resources. A file a loader reads next to a
-   role's file is laid out next to it too (`graph_judges.SIBLINGS`: the `ram-budget.toml` next to the policy). The
-   action writes a judgement document (`judge_io.action`: the result, NOT_RUN, or the text of the internal error the
-   in-process grade would record) and exits 0, so FAIL and errors are cached like a PASS. J1 compiles nothing, so an
-   uncached J1 does not prime the daemon with the verified toolchain (`grade_build.run_buck(compiles=False)`): the
-   judges of `contract` and `suppressions` run after a failed `toolchain`, as they do in process. `<work>/judges/<gate>.json` still records the
-   manifest with the grading's paths, and `<work>/judges/j1.events.pb.zst` is J1's event log
-   (`buck2 log what-ran` on it lists the judge actions).
+   package as `in/<sha256>`), a layout document that places each at `<role>/<name>` (a directory role keeps its tree,
+   empty directories included) and, for `third_party`, the lists the closure declares as resources. The action makes its
+   input directory from the document (`judge_io.lay_out`), so the BUCK file holds only digests and the gate's own names,
+   and a product file name Starlark or Buck2 cannot hold (an emoji, a backslash) is judged as in process (canary
+   `odd-file-names`). A file a loader reads next to a role's file is laid out next to it too (`graph_judges.SIBLINGS`:
+   the `ram-budget.toml` next to the policy). The action writes a judgement document (`judge_io.action`: the result,
+   NOT_RUN, or the text of the internal error the in-process grade would record) and exits 0, so FAIL and errors are
+   cached like a PASS. J1 compiles nothing, so an uncached J1 does not prime the daemon with the verified toolchain
+   (`grade_build.run_buck(compiles=False)`): the judges of `contract` and `suppressions` run after a failed `toolchain`,
+   as they do in process. `<work>/judges/<gate>.json` still records the manifest with the grading's paths, and
+   `<work>/judges/j1.events.pb.zst` is J1's event log (`buck2 log what-ran` on it lists the judge actions).
 5. **The pipeline** (`grade.run_gates`), with a step per staged gate that decides from the statuses of the gates before
    it, exactly as the in-process step does, whether the gate runs (`needs_toolchain`, `assemble`, `build`,
    `structure`, the clean builds), and then returns J1's judgement with the driver's metadata, or raises what the

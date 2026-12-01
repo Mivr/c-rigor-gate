@@ -16,7 +16,10 @@ judge's own keys, and a key both set is an internal error.
 
 import argparse
 import copy
+import hashlib
 import os
+import re
+import shutil
 import sys
 from dataclasses import dataclass
 
@@ -28,6 +31,8 @@ SCHEMA = 1
 REQUIRED = "required"
 OPTIONAL = "optional"
 EXIT_PASS, EXIT_FAIL, EXIT_ERROR = 0, 1, 2
+LAYOUT_KEYS = ("empty", "files", "gate", "roles", "schema", "third_party")
+_DIGEST = re.compile(r"[0-9a-f]{64}")
 
 
 @dataclass(frozen=True)
@@ -221,17 +226,72 @@ def read_judgement(data, gate):
     return judged, None
 
 
+def layout_bytes(gate, roles, files, empty, third_party):
+    """The layout document of a judge action (`lay_out`): {"files": {path: sha256}, "empty": [path], "roles": {role:
+    path or None}, "third_party": path or None}, paths relative to the input directory."""
+    return jsonio.canonical_dumps({"empty": sorted(empty), "files": dict(files), "gate": gate, "roles": dict(roles),
+                                   "schema": SCHEMA, "third_party": third_party})
+
+
+def _inside(root, path):
+    if not isinstance(path, str) or path == "" or "\x00" in path or path.startswith("/") or any(
+            part in ("", ".", "..") for part in path.split("/")):
+        raise InternalError("odd path in a judge layout: %r" % (path,))
+    return os.path.join(root, path)
+
+
+def lay_out(data, blobs, third_party, root):
+    """The input directory `root` of a judge action (graph step 9, rules/grade_graph.bzl `rigor_judge`), made from its
+    layout document (`layout_bytes`): each file copied from `blobs/<sha256>` after its bytes are checked against the
+    digest, each empty directory made, the closure's third-party lists (`third_party`) copied to their path. Returns
+    the Manifest. The names of the product's files are only in the document, never in a BUCK file or a Buck2 path. A
+    malformed layout is an internal error that fails the action (nothing is cached)."""
+    document = jsonio.strict_loads(data)
+    if not isinstance(document, dict) or tuple(sorted(document)) != LAYOUT_KEYS or document["schema"] != SCHEMA:
+        raise InternalError("odd judge layout")
+    os.makedirs(root, exist_ok=True)
+    for path, digest in sorted(document["files"].items()):
+        if not isinstance(digest, str) or not _DIGEST.fullmatch(digest):
+            raise InternalError("odd digest in a judge layout: %r" % (digest,))
+        target = _inside(root, path)
+        content = jsonio.read_bytes(os.path.join(blobs, digest))
+        if hashlib.sha256(content).hexdigest() != digest:
+            raise InternalError("the input %s does not have its digest" % digest)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "xb") as handle:
+            handle.write(content)
+    for path in document["empty"]:
+        os.makedirs(_inside(root, path), exist_ok=True)
+    if document["third_party"] is not None:
+        if third_party is None:
+            raise InternalError("the judge layout wants the third-party lists, the action has none")
+        shutil.copytree(third_party, _inside(root, document["third_party"]))
+    return parse_manifest(manifest_bytes(document["gate"], document["roles"]), root)
+
+
+def action_parser(prog):
+    parsed = argparse.ArgumentParser(prog=prog, allow_abbrev=False)
+    parsed.add_argument("--layout", required=True, help="the layout document (`layout_bytes`)")
+    parsed.add_argument("--blobs", required=True, help="the directory of the input files, each named by its sha256")
+    parsed.add_argument("--third-party", help="the closure's third-party lists")
+    parsed.add_argument("--root", required=True, help="the input directory to make")
+    parsed.add_argument("--out", required=True, help="the judgement document")
+    parsed.add_argument("--output", action="append", default=[], metavar="NAME=PATH")
+    return parsed
+
+
 def action(module, argv):
     """The judge of graph step 9's action: `run`, except that every outcome is a document (`judgement_bytes`) and the
     exit is 0, so the action succeeds and is cached for NOT_RUN, FAIL and an internal error alike: the judge is a
     function of its inputs, so the same inputs give the same document. Every declared output is written (empty when
-    the judge made none), as the action declares them. Only a `MemoryError` is no judgement: it propagates and fails
-    the action, which Buck2 never caches."""
-    args = parser(module.__name__).parse_args(argv)
+    the judge made none), as the action declares them. The input directory is made first (`lay_out`). Only a layout
+    that cannot be made and a `MemoryError` are no judgement: they propagate and fail the action, which Buck2 never
+    caches."""
+    args = action_parser(module.__name__).parse_args(argv)
     named = _named_outputs(args.output)
+    manifest = lay_out(jsonio.read_bytes(args.layout), args.blobs, args.third_party, args.root)
     made = {}
     try:
-        manifest = parse_manifest(jsonio.read_bytes(args.inputs), args.root)
         result, made = judge(module, manifest)
         if result is not None and sorted(named) != sorted(made):
             raise InternalError("%s: --output %s, the judge makes %s" % (manifest.gate, sorted(named), sorted(made)))
