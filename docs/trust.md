@@ -124,8 +124,10 @@ default, `rigor grade --product-cell`, docs/grade.md "The product cell"), so the
   twice. Two readers only name files in free text and may meet a file of another cell or a generated one: `po2c` (the
   files in a catalog build error) and the fuzz judge (the top frame of a crash, `fuzz_gate.product_frame`, told
   `./<cell>` by the driver). They map a path that begins with exactly the cell's directory (`ProductRoot.holds`) through
-  the same helper, a refused one being an error of the action or of the gate, and keep any other path as Buck2 or the
-  compiler wrote it. The driver runs Buck2 in the product's directory, so `//...` is still the product cell, and the `assemble`
+  the same helper and keep any other path as Buck2 or the compiler wrote it. A path that `holds` but that the helper
+  refuses fails the catalog's build action in `po2c`; in the fuzz judge it is the product's text (a `#line` changes the
+  line table), so the crash stays `fuzz-crash` with the frame as written and the helper's reason (`frame_refused`), never
+  an error of the gate (#411). The driver runs Buck2 in the product's directory, so `//...` is still the product cell, and the `assemble`
   manifest names a product file by its product-relative path (it can never be a `gate/` or generated path,
   `product_layout.ALWAYS_EXCLUDED`). Unit tests: `test_product_root` (decoy segments earlier and later, substrings,
   `..`, absolute paths, a symlinked working directory, line markers and `#line` naming paths outside the cell);

@@ -20,7 +20,7 @@ caller: `index.json` = `{"<target label>": "<id>"}` and, per id, `<id>.stats.jso
 whose sha256 must match the stats). `R.json` is gate-owned: `{"<target label>": ["<sha256>", ...]}`, the inputs that once
 crashed. Findings are errors unless noted (docs/fuzz.md): `fuzz-missing`, `fuzz-harness-no-call`, `fuzz-crash`,
 `fuzz-not-run`, `fuzz-short`, `fuzz-regression-missing`, and the info `fuzz-empty-corpus`. Counts go to metadata only.
-Every malformed input is exit 2.
+Every malformed input is exit 2; the text of a crash report is the product's, so nothing in it is (#411).
 """
 
 import os
@@ -65,6 +65,7 @@ class Result:
     reproducer: str
     replayed: frozenset
     top_frame: str
+    frame_refused: str
 
 
 def _fail(where, why):
@@ -144,12 +145,18 @@ def product_frame(text, root):
 
 
 def top_frame(report, root):
-    """The symbolized top frame of the report (`function file:line:col`, `product_frame`), or ''."""
+    """(frame, why): the symbolized top frame of the report (`function file:line:col`, `product_frame`), or '', and ''.
+    The product writes the frame's path (`#line 1 "product/../x.c"` changes the line table, #411): a path that `holds` but
+    that `relative` refuses is kept as written, with the helper's reason as `why`, so the crash is still `fuzz-crash` and
+    never an error of the gate."""
     for line in report.split("\n"):
         match = _FRAME.fullmatch(line)
         if match:
-            return product_frame(match.group(1), root)[:_FRAME_LIMIT]
-    return ""
+            try:
+                return product_frame(match.group(1), root)[:_FRAME_LIMIT], ""
+            except cscan.PathRefused as error:
+                return match.group(1)[:_FRAME_LIMIT], str(error)[:_FRAME_LIMIT]
+    return "", ""
 
 
 def _stats(path):
@@ -199,12 +206,9 @@ def load_result(directory, label, ident, root):
     passed = verdict == "pass"
     crash = base + ".crash" if os.path.exists(base + ".crash") else None
     _check_consistent(label, passed, stats, crash)
-    try:
-        frame = "" if passed else top_frame(_text(base + ".report"), root)
-    except cscan.PathRefused as error:
-        _fail(base + ".report", str(error))
+    frame, refused = ("", "") if passed else top_frame(_text(base + ".report"), root)
     return Result(label, passed, stats["runs_done"], stats["corpus_files"], stats["phase"],
-                  stats["reproducer_sha256"], _replayed(base + ".replayed", stats["replayed"]), frame)
+                  stats["reproducer_sha256"], _replayed(base + ".replayed", stats["replayed"]), frame, refused)
 
 
 def load_results(directory, root):
@@ -262,8 +266,9 @@ def run_findings(result, budget):
     """The findings of one run: a crash, or too few runs; the info for an empty corpus."""
     found = []
     if not result.passed:
+        refused = {"frame_refused": result.frame_refused} if result.frame_refused else {}
         found.append(finding("fuzz-crash", target=result.label, phase=result.phase,
-                             reproducer_sha256=result.reproducer, top_frame=result.top_frame))
+                             reproducer_sha256=result.reproducer, top_frame=result.top_frame, **refused))
     elif result.runs_done < budget:
         found.append(finding("fuzz-short", target=result.label))
     if result.corpus_files == 0:

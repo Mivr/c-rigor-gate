@@ -122,9 +122,8 @@ class ProductFrameTests(TempDirTestCase):
     """#402: the compiler names a source of the product cell from the project root (`product/p/parse.c`); the frame
     names it relative to the cell, through `cscan.ProductRoot`, and leaves every other path as written."""
 
-    def frame(self, text, cell="product", root="./product"):
+    def crash(self, report, cell="product", root="./product"):
         results, out = self.tmp / ("r" + str(len(list(self.tmp.iterdir())))), self.tmp / "out.json"
-        report = "fuzz: x\n==PID==ERROR: AddressSanitizer: x\n    #0 0xADDR in %s\n" % text
         h.write_run(results, "fz", h.FUZZ, h.stats_doc(runs_done=1, sha=h.SHA_A), verdict="fail rc=1", report=report)
         outcome = run_rigor(["fuzz", "--results", results, "--policy", h.policy_file(self.tmp / "policy.toml"),
                              "--facts", h.default_facts(self.tmp / "facts"), "--product-cell", cell,
@@ -132,7 +131,14 @@ class ProductFrameTests(TempDirTestCase):
         if outcome.code == 2:
             return ("exit 2", outcome.stdout + outcome.stderr)
         self.assertExit(outcome, 1)
-        return h.findings(out, "fuzz-crash")[0]["top_frame"]
+        return h.findings(out, "fuzz-crash")[0]
+
+    def frame(self, text, cell="product", root="./product"):
+        found = self.crash("fuzz: x\n==PID==ERROR: AddressSanitizer: x\n    #0 0xADDR in %s\n" % text, cell, root)
+        if isinstance(found, tuple):
+            return found
+        self.assertNotIn("frame_refused", found)
+        return found["top_frame"]
 
     def test_the_cells_directory_is_taken_off_once(self):
         self.assertEqual(self.frame("parse_run product/p/parse.c:15:22"), "parse_run p/parse.c:15:22")
@@ -147,10 +153,28 @@ class ProductFrameTests(TempDirTestCase):
                      "parse_run product"):
             self.assertEqual(self.frame(text), text)
 
-    def test_a_path_that_leaves_the_cell_is_refused(self):
-        for text in ("parse_run product/../gate/rt/require.c:1:1", "parse_run product/buck-out/v2/x.c:1"):
-            code, said = self.frame(text)
-            self.assertIn("is no source of the cell 'product'", said)
+    def test_a_path_that_leaves_the_cell_is_the_crash_as_written_with_the_reason(self):
+        # #411: the product writes the frame's path, so a path the helper refuses is a finding, never exit 2.
+        for text in ("parse_run product/../gate/rt/require.c:1:1", "parse_run product/buck-out/v2/x.c:1",
+                     "parse_run product/.:1", "parse_run product/:1"):
+            found = self.crash("fuzz: x\n==PID==ERROR: AddressSanitizer: x\n    #0 0xADDR in %s\n" % text)
+            self.assertNotIsInstance(found, tuple, text)
+            self.assertEqual(found["top_frame"], text)
+            self.assertIn("is no source of the cell 'product'", found["frame_refused"])
+
+    def test_a_line_directive_out_of_the_cell_in_a_real_report_is_a_crash(self):
+        # #411: `#line 1 "product/../x.c"` in the harness's parser: the symbolized frame names that path.
+        report = ("INFO: Seed: 1\n==4242==ERROR: AddressSanitizer: stack-buffer-overflow on address 0x7ffc0000 at pc 0x55"
+                  " bp 0x7ffc sp 0x7ffc\nREAD of size 1 at 0x7ffc0000 thread T0\n"
+                  "    #0 0x55d0c0de1234 in parse_run product/../x.c:1:41\n"
+                  "    #1 0x55d0c0de5678 in LLVMFuzzerTestOneInput product/p/parse_fuzz.c:9:5\n"
+                  "SUMMARY: AddressSanitizer: stack-buffer-overflow product/../x.c:1:41 in parse_run\n")
+        found = self.crash(report)
+        self.assertNotIsInstance(found, tuple)
+        self.assertEqual((found["rule"], found["severity"], found["top_frame"], found["frame_refused"]),
+                         ("fuzz-crash", "error", "parse_run product/../x.c:1:41",
+                          "product/../x.c is no source of the cell 'product'"))
+        self.assertEqual(self.crash(report, "cn_x", "./cn_x")["top_frame"], "parse_run product/../x.c:1:41")
 
     def test_a_bad_cell_root_is_refused(self):
         code, said = self.frame("parse_run product/p/parse.c:1", "product", "./other")

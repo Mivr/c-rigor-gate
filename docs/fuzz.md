@@ -80,7 +80,7 @@ These are the outputs of the run action; `rigor grade` collects them (`grade_fuz
 |---|---|---|
 | `fuzz-missing` (`module`) | error | a module that must be fuzzed (its table row holds `fuzz`, or `fuzz = true`, or a declared `parser`) that no `c_fuzz` target lists in `deps` |
 | `fuzz-harness-no-call` (`target`, `module`) | error | the harness references no symbol that the module defines (symbol facts, as the `symbols` gate reads them) |
-| `fuzz-crash` (`target`, `phase`, `reproducer_sha256`, `top_frame`) | error | the run did not pass; `top_frame` is the first symbolized frame of the report (`function file:line:col`, a file of the product's cell by its path in the cell, #402), or empty |
+| `fuzz-crash` (`target`, `phase`, `reproducer_sha256`, `top_frame`, and `frame_refused` when set) | error | the run did not pass; `top_frame` is the first symbolized frame of the report (`function file:line:col`, a file of the product's cell by its path in the cell, #402), or empty. A frame whose path begins with the cell's directory but that `cscan.ProductRoot` refuses (it leaves the cell, is empty or starts in `buck-out`; the product can write it with `#line`) is kept as written and `frame_refused` gives the reason (#411) |
 | `fuzz-not-run` (`target`) | error | a required target without results |
 | `fuzz-short` (`target`) | error | a passing run with fewer `runs_done` than its budget |
 | `fuzz-regression-missing` (`target`, `sha256`) | error | an input of `R.json` that is not among the replayed files (also for a target that is gone). Not reported while the replay of that target stopped at a crash: that is `fuzz-crash` already |
