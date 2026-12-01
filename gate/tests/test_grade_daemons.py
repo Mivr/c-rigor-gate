@@ -6,12 +6,15 @@ the end. Each stop costs the next command a fresh daemon (about 0.5 s and the pr
 uncached grade, a second toolchain verification. The measured counts are in docs/grade.md, "Daemons"."""
 
 import ast
+import subprocess
+import sys
+import time
 import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import grade_witness
-from tests.helpers import GATE_DIR
+from rigor_lib import grade_context, grade_witness
+from tests.helpers import GATE_DIR, TempDirTestCase
 
 LIBRARY = GATE_DIR / "rigor_lib"
 # module -> the functions that may stop a daemon
@@ -67,6 +70,59 @@ class OneDaemonPerTree(unittest.TestCase):
                     self.assertEqual(grade_witness._head_layout(g), "layout")
             self.assertEqual(read.call_args.args[1].tree, "/w/tree")
             kill.assert_called_once_with("/w/tree")
+
+
+# A stand-in daemon: its working directory is inside the tree (as Buck2's is, `buck-out/v2`), and it takes a
+# while to exit after SIGTERM, as a daemon that `buck2 kill` has told to stop may.
+SLOW_DAEMON = """
+import signal, sys, time
+def stop(*_):
+    time.sleep(1.0)
+    sys.exit(0)
+signal.signal(signal.SIGTERM, stop)
+print("ready", flush=True)
+while True:
+    time.sleep(60)
+"""
+# `tools/buck2 kill` that asks the daemon to stop and returns at once, before it exited.
+FAKE_BUCK2 = '#!/bin/bash\n[ "$1" = kill ] && kill -TERM "$(cat daemon.pid)"\nexit 0\n'
+
+
+class StopWaits(TempDirTestCase):
+    def daemon(self, tree):
+        cwd = tree / "buck-out" / "v2"
+        cwd.mkdir(parents=True)
+        child = subprocess.Popen([sys.executable, "-I", "-c", SLOW_DAEMON], cwd=cwd, stdout=subprocess.PIPE)
+        self.addCleanup(child.wait)
+        self.addCleanup(lambda: child.poll() is None and child.kill())
+        self.assertEqual(child.stdout.readline(), b"ready\n")
+        child.stdout.close()
+        (tree / "daemon.pid").write_text(str(child.pid))
+        return child
+
+    def test_a_stopped_tree_has_no_process_left(self):
+        tree = self.sub("work") / "tree"
+        (tree / "gate" / "tools").mkdir(parents=True)
+        (tree / "gate" / "tools" / "buck2").write_text(FAKE_BUCK2)
+        child = self.daemon(tree)
+        started = time.monotonic()
+        grade_context.kill_daemon(str(tree))
+        self.assertIsNotNone(child.poll(), "kill_daemon returned while the daemon was still running")
+        self.assertLess(time.monotonic() - started, grade_context.STOP_SECONDS)
+
+    def test_the_wait_has_a_bound_and_says_what_is_left(self):
+        tree = self.sub("tree")
+        child = self.daemon(tree)
+        handles = grade_context.tree_processes(str(tree))
+        self.assertEqual(len(handles), 1)
+        self.assertEqual(grade_context.wait_for_exit(handles, 0.2), 1)
+        child.terminate()
+        self.assertEqual(grade_context.wait_for_exit(grade_context.tree_processes(str(tree)), 10), 0)
+
+    def test_a_process_outside_the_tree_is_not_waited_for(self):
+        tree, other = self.sub("tree"), self.sub("other")
+        self.daemon(other)
+        self.assertEqual(grade_context.tree_processes(str(tree)), [])
 
 
 if __name__ == "__main__":
