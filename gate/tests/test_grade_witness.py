@@ -13,6 +13,7 @@ from rigor_lib import approvals, grade_context, grade_steps, grade_witness, json
 from rigor_lib import witness_bundle
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
+from tests import legacy_gitreads
 from tests.helpers import Repo, TempDirTestCase
 
 POLICY = ('[module."//core:core"]\nimpl = ["core/core.c"]\n'
@@ -48,8 +49,9 @@ class AssembledTree(TempDirTestCase):
         self.head = repo.commit()
         config = 'name = "p"\n[layout]\ninclude = ["core/**", "util/**"]\n'
         (self.tmp / "product.toml").write_text(config, encoding="utf-8")
-        self.g = SimpleNamespace(src=str(repo.root), head=self.head, gate_sha="g",
-                                 product=product_layout.load_product(str(self.tmp / "product.toml")))
+        product = product_layout.load_product(str(self.tmp / "product.toml"))
+        self.g = SimpleNamespace(src=str(repo.root), head=self.head, gate_sha="g", product=product,
+                                 gitfacts=legacy_gitreads.facts_dir(self.tmp, repo.root, self.head, self.head, product))
         self.patch = mock.patch("rigor_lib.grade_tree.copy_gate",
                                 return_value=({"gate/x": "0" * 64}, BUILD_CONFIG))
         self.patch.start()
@@ -101,6 +103,7 @@ class Setup(TempDirTestCase):
         done.update(status or {})
         return SimpleNamespace(args=args, work=str(work), tree=str(work / "tree"), results=str(work / "results"),
                                src="", base="b", head="h", witness=witness, status=done, built={},
+                               approvals_resolved=legacy_gitreads.resolved_file(self.tmp),
                                product_paths=["core/core.c", "core/core_test.c", "util/util.c"])
 
     def patches(self, changed=("core/core_test.c",)):

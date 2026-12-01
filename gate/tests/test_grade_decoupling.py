@@ -5,8 +5,10 @@ import sys
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import decoupling_baseline, grade_checks, grade_decoupling, grade_mutants, product_layout
+from rigor_lib import decoupling_baseline, gitfacts_data, grade_checks, grade_decoupling, grade_mutants, grade_steps
+from rigor_lib import product_layout
 from rigor_lib.errors import InternalError
+from tests import legacy_gitreads
 from tests.helpers import GATE_DIR, Repo, TempDirTestCase, base_env
 from tests.test_decoupling import CART, CONFIG, PAY, PAY_TEST, TEXT, facts, shop
 from tests.test_decoupling_iface import CLOCK_H, HEADER
@@ -44,11 +46,13 @@ class Graded(TempDirTestCase):
         if baseline is not None:
             (self.directory / "decoupling-baseline.toml").write_text(baseline)
         paths = self.repo.git("ls-files").split()
-        return SimpleNamespace(
+        g = SimpleNamespace(
             args=SimpleNamespace(product=str(self.directory / "product.toml")), src=str(self.repo.root), base=base,
             head=head, tree=str(self.repo.root), product_paths=paths, facts=None,
             product=product_layout.load_product(str(self.directory / "product.toml")),
             status=dict({"toolchain": "PASS", "assemble": "PASS", "buckfiles": "PASS"}, **(status or {})))
+        g.gitfacts = legacy_gitreads.facts_dir(self.tmp, g.src, base, head, g.product, grade_steps._frozen_config(g))
+        return g
 
     def run_gate(self, g, world=None):
         built = grade_checks.FactsBuild("facts", "libc", {"facts_targets": 1})
@@ -136,9 +140,32 @@ class Gate(Graded):
         tree = shop()
         tree["docs/BUCK"] = "not a build file ("
         g = self.grading(tree)
-        model = grade_decoupling.commit_model(g.src, g.head, g.product)
+        model = grade_decoupling.base_model(gitfacts_data.load(g.gitfacts))
         self.assertNotIn("docs/BUCK", model.paths)
         self.assertIn(CART, model.targets)
+        old = legacy_gitreads.commit_model(g.src, g.head, g.product)
+        self.assertEqual((model.paths, model.targets), (old.paths, old.targets))
+
+    def test_the_base_model_reads_only_what_clone_fetched(self):
+        g = self.grading(shop())
+        facts = gitfacts_data.load(g.gitfacts)
+        self.assertLess(set(facts.frozen["files"]), set(facts.frozen["paths"]))
+        model = grade_decoupling.base_model(facts)
+        source = sorted(set(facts.frozen["paths"]) - set(facts.frozen["files"]))[0]
+        with self.assertRaisesRegex(InternalError, "no merge-base bytes"):
+            model.text(source)
+
+    def test_a_base_whose_model_cannot_be_built_fails_in_the_gate_as_before(self):
+        tree = shop()
+        tree["shop/parts/cart/BUCK"] = "not a build file ("
+        g = self.grading(tree, shop())
+        with self.assertRaisesRegex(InternalError, "not a build file the gate can read"):
+            legacy_gitreads.commit_model(g.src, g.base, g.product)
+        with self.assertRaisesRegex(InternalError, "not a build file the gate can read"):
+            self.run_gate(g)
+        g.gitfacts = legacy_gitreads.facts_dir(self.tmp, g.src, g.base, g.head, g.product, None)
+        with self.assertRaisesRegex(InternalError, "no merge-base model"):
+            self.run_gate(g)
 
 
 class TestLevels(Graded):

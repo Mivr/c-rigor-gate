@@ -15,7 +15,7 @@ import subprocess
 import tomllib
 from dataclasses import dataclass
 
-from rigor_lib import gitrun, jsonio, ledger as ledger_lib, paths
+from rigor_lib import jsonio, ledger as ledger_lib, paths
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import finding
 
@@ -81,10 +81,10 @@ class ApprovalSet:
 EMPTY = ApprovalSet([], [])
 
 
-def approval_lookalike_findings(repo, head_sha):
-    """Approvals never live in the graded repo: any file named like one is a finding."""
+def approval_lookalike_findings(tree_paths):
+    """Approvals never live in the graded repo: any file of the head's tree (raw paths) named like one is a finding."""
     found = []
-    for raw in gitrun.tree_paths(repo, head_sha):
+    for raw in tree_paths:
         basename = raw.rsplit(b"/", 1)[-1]
         if APPROVAL_FILE_NAME.fullmatch(basename):
             found.append(finding("approval-in-repo", path=paths.display_path(raw)))
@@ -219,12 +219,6 @@ def _forged(file_name, reason):
     return finding("forged-approval", file=paths.display_path(file_name), reason=reason)
 
 
-def _applies_to(approval, repo, head_sha):
-    """An approval is usable only if its repo_sha is an ancestor of the graded head."""
-    return (gitrun.commit_exists(repo, approval.repo_sha)
-            and gitrun.is_ancestor(repo, approval.repo_sha, head_sha))
-
-
 def _check_one(directory, stem, allowed_signers, roles=None, human_signers=DEFAULT_HUMAN_SIGNERS):
     """Verify one `<stem>.json`. Returns (Approval or None, problem reason or None).
 
@@ -279,9 +273,10 @@ def _classify_names(names):
     return sorted(stems), sorted(orphans), sorted(others)
 
 
-def load_approvals(directory, repo, head_sha, allowed_signers, roles_path=None, ledger=None,
-                   human_signers=DEFAULT_HUMAN_SIGNERS):
-    """Verify every file in the approvals directory against the graded head.
+def load_verified(directory, applies, allowed_signers, roles_path=None, ledger=None,
+                  human_signers=DEFAULT_HUMAN_SIGNERS):
+    """Verify every file in the approvals directory; `applies(approval)` says whether a verified one applies to the
+    graded head (approvals_resolve: its `repo_sha` is an ancestor of the head). Only approvals_resolve calls this.
 
     `human_signers`: the human signers file (always applied; the gate's own file by default). An
     approval of a kind that loosens a check counts only with a countersignature by one of its keys.
@@ -310,9 +305,41 @@ def load_approvals(directory, repo, head_sha, allowed_signers, roles_path=None, 
             reason = _tighten_reason(approval, since, claims)
         if reason is not None:
             problems.append(_forged(stem + b".json", reason))
-        elif _applies_to(approval, repo, head_sha):
+        elif applies(approval):
             valid.append(approval)
     return ApprovalSet(valid, problems)
+
+
+# --- approvals.resolved.json (#358): written once per grade by approvals_resolve, read by every gate --------------
+RESOLVED_FILE = "approvals.resolved.json"
+_RESOLVED_KEYS = {"error", "problems", "valid"}
+_APPROVAL_KEYS = ("kind", "scope", "reason", "repo_sha", "stem")
+
+
+def resolved_document(approval_set=None, error=None):
+    """The document of an ApprovalSet, or of the InternalError resolving raised (every reader raises it again)."""
+    if error is not None:
+        return {"error": error, "problems": [], "valid": []}
+    return {"error": None, "problems": approval_set.problems,
+            "valid": [{key: getattr(a, key) for key in _APPROVAL_KEYS} for a in approval_set.valid]}
+
+
+def from_resolved(document):
+    """The ApprovalSet of a resolved document; its error, if it has one, is raised as an InternalError."""
+    if not isinstance(document, dict) or set(document) != _RESOLVED_KEYS:
+        raise InternalError("approvals.resolved.json: not a resolved approvals document")
+    if document["error"] is not None:
+        raise InternalError(document["error"])
+    try:
+        valid = [Approval(*(item[key] for key in _APPROVAL_KEYS)) for item in document["valid"]]
+    except (KeyError, TypeError) as exc:
+        raise InternalError("approvals.resolved.json: malformed approval: %s" % exc) from exc
+    return ApprovalSet(valid, list(document["problems"]))
+
+
+def load_resolved(path):
+    """The ApprovalSet a grade resolved once (approvals_resolve), read from `approvals.resolved.json`."""
+    return from_resolved(jsonio.strict_loads(jsonio.read_bytes(path)))
 
 
 def create_approval(kind, scope, reason, repo_sha, key_path, out_dir):

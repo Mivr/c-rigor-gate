@@ -8,6 +8,7 @@ from unittest import mock
 
 from rigor_lib import approvals
 from rigor_lib.errors import InternalError
+from tests import legacy_gitreads
 from tests.helpers import HumanSigner, Repo, Signer, TempDirTestCase, run_rigor
 
 SCOPE = "src/a.c:3-nolint"
@@ -46,7 +47,7 @@ class ApprovalCase(TempDirTestCase):
         return path
 
     def load(self, repo_sha_head=None, allowed=None):
-        return approvals.load_approvals(self.dir, self.repo.root, repo_sha_head or self.head,
+        return legacy_gitreads.both_load_approvals(self.dir, self.repo.root, repo_sha_head or self.head,
                                         allowed or self.allowed, human_signers=self.humans)
 
     def put_raw(self, data, sign_with=None, namespace=None, stem=None, sign=True):
@@ -318,13 +319,13 @@ class ApprovalFailClosedTests(ApprovalCase):
 
     def test_missing_approvals_directory_is_an_internal_error(self):
         with self.assertRaises(InternalError):
-            approvals.load_approvals(self.tmp / "nodir", self.repo.root, self.head, self.allowed)
+            legacy_gitreads.both_load_approvals(self.tmp / "nodir", self.repo.root, self.head, self.allowed)
 
     def test_approvals_path_that_is_a_file_is_an_internal_error(self):
         plain = self.tmp / "file"
         plain.write_text("x")
         with self.assertRaises(InternalError):
-            approvals.load_approvals(plain, self.repo.root, self.head, self.allowed)
+            legacy_gitreads.both_load_approvals(plain, self.repo.root, self.head, self.allowed)
 
 
 class ApprovalHistorySubstitutionTests(ApprovalCase):

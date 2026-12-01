@@ -4,7 +4,8 @@
 import os
 from argparse import Namespace
 
-from rigor_lib import approval_args, contract, gitrun, grade_context, grade_tree, jsonio, paths
+from rigor_lib import approvals, approvals_resolve, contract, gitfacts, gitfacts_data, grade_context, grade_decoupling
+from rigor_lib import grade_tree, jsonio, paths
 from rigor_lib import grade_policy, product_layout, stub_judge, suppressions, tests_gate, witness_bundle
 from rigor_lib import witness_scope
 from rigor_lib.errors import InternalError
@@ -17,16 +18,35 @@ NOT_APPLICABLE = "not-applicable"
 
 
 def clone_gate(g):
+    """Clone, resolve base and head, then read everything later gates learn from git, once (#358): the approvals,
+    verified for the head (`approvals.resolved.json`), and the git facts of the change (`gitfacts/`)."""
     grade_tree.clone(g.args.product_repo, g.src)
-    g.base = gitrun.resolve_commit(g.src, g.args.base)
-    g.head = gitrun.resolve_commit(g.src, g.args.head)
-    merge_base = gitrun.merge_base(g.src, g.base, g.head)
+    g.base = gitfacts.commit(g.src, g.args.base)
+    g.head = gitfacts.commit(g.src, g.args.head)
+    approvals_resolve.write(g.approvals_resolved, approvals_resolve.resolve(
+        g.args.approvals, g.src, g.head, g.args.allowed_signers, getattr(g.args, "human_signers", None)))
+    facts = gitfacts.read(g.src, g.base, g.head, g.product, _frozen_config(g))
+    gitfacts_data.write(g.gitfacts, facts)
     grade_tree.checkout_detached(g.src, g.head)
-    return GateResult("clone", [], {"base": g.base, "head": g.head, "merge_base": merge_base})
+    return GateResult("clone", [], {"base": g.base, "head": g.head, "merge_base": facts.merge_base})
+
+
+def _frozen_config(g):
+    """The product's decoupling config when it freezes an interface. One that does not load is left to the
+    `decoupling` gate, which loads it first thing and fails with that error."""
+    try:
+        return gitfacts.frozen_config(grade_decoupling.load_config(g))
+    except InternalError:
+        return None
+
+
+def git_facts(g):
+    """The git facts `clone` wrote (gitfacts_data.GitFacts)."""
+    return gitfacts_data.load(g.gitfacts)
 
 
 def contract_gate(g):
-    result = contract.run(Namespace(repo=g.src, base=g.base, head=g.head, contract=g.args.task))
+    result = contract.judge(contract.load_contract(g.args.task), git_facts(g))
     check_witness_inputs(g)
     return result
 
@@ -55,28 +75,14 @@ def check_witness_inputs(g):
         witness_bundle.check(g.witness, g.product.name, mapping)
 
 
-def _graded_entries(g):
+def _graded_entries(g, facts=None):
     """The plain files of `head` that `assemble` copies into the tree (same layout test)."""
-    graded = []
-    for entry in grade_tree.list_tree(g.src, g.head):
-        try:
-            text = entry.path.decode("utf-8")
-        except UnicodeDecodeError:
-            continue
-        if paths.unsafe_path_reason(text) is not None:
-            continue
-        if product_layout.classify(g.product, text) != product_layout.COPY:
-            continue
-        if entry.mode in _PLAIN_FILE_MODES:
-            graded.append(entry)
-    return graded
+    return gitfacts_data.copied(g.product, (facts or git_facts(g)).tree)
 
 
 def suppressions_gate(g):
-    return suppressions.run(Namespace(
-        repo=g.src, base=g.base, head=g.head, approvals=g.args.approvals,
-        allowed_signers=g.args.allowed_signers, human_signers=getattr(g.args, "human_signers", None)),
-        _graded_entries(g))
+    facts = git_facts(g)
+    return suppressions.judge(facts, approvals.load_resolved(g.approvals_resolved), _graded_entries(g, facts))
 
 
 def _product_entry_findings(g, tree, entry, manifest):
@@ -172,8 +178,7 @@ def tests_gate_for(mode):
         result = tests_gate.run(Namespace(
             results=directory, expected=expected,
             previous=previous if os.path.isfile(previous) else None,
-            approvals=g.args.approvals, repo=g.src, head=g.head,
-            allowed_signers=g.args.allowed_signers, human_signers=getattr(g.args, "human_signers", None),
+            resolved_approvals=g.approvals_resolved,
             presence_only=role(g) == contract.ROLE_TEST_AUTHOR))
         return GateResult("tests-" + mode, result.findings, result.metadata)
     return gate

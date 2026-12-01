@@ -17,7 +17,7 @@ import argparse
 import os
 import re
 
-from rigor_lib import grade_build, grade_context, grade_mutants, grade_steps, grade_tree
+from rigor_lib import approvals_resolve, grade_build, grade_context, grade_mutants, grade_steps, grade_tree
 from rigor_lib import gitrun, mutants_report, mutants_verdict, product_layout
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO
@@ -99,6 +99,9 @@ def _prepare(args):
     g.head = gitrun.resolve_commit(g.src, args.head or "HEAD")
     grade_tree.checkout_detached(g.src, g.head)
     g.args.repo, g.args.head = g.src, g.head
+    # #358: the mutants gate reads the approvals `clone` resolves in a grade; the lane resolves them the same way.
+    approvals_resolve.write(g.approvals_resolved, approvals_resolve.resolve(
+        g.args.approvals, g.src, g.head, g.args.allowed_signers, None))
     return g
 
 

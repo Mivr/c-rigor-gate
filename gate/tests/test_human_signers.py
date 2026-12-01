@@ -8,8 +8,9 @@ import json
 import shutil
 from pathlib import Path
 
-from rigor_lib import approvals
+from rigor_lib import approvals, gitfacts
 from rigor_lib.errors import InternalError
+from tests import legacy_gitreads
 from tests.helpers import HumanSigner, Repo, Signer, TempDirTestCase, read_json, run_rigor
 from tests.test_mutants import PASS, mutant, report
 
@@ -53,7 +54,7 @@ class HumanCase(TempDirTestCase):
         return args + ["--human-signers", humans or self.humans]
 
     def load(self, humans=None):
-        return approvals.load_approvals(self.dir, self.repo.root, self.head, self.allowed,
+        return legacy_gitreads.both_load_approvals(self.dir, self.repo.root, self.head, self.allowed,
                                         human_signers=humans or self.humans)
 
     def ratchet(self, args):
@@ -225,7 +226,7 @@ class SignatureTests(HumanCase):
     def test_a_countersignature_in_the_graded_tree_is_an_approval_in_repo(self):
         self.repo.write("notes/" + "ab" * 32 + ".json.human.sig", "x\n")
         head = self.repo.commit("planted")
-        found = approvals.approval_lookalike_findings(self.repo.root, head)
+        found = approvals.approval_lookalike_findings(gitfacts.read_range(str(self.repo.root), head, head).tree_paths())
         self.assertEqual([f["rule"] for f in found], ["approval-in-repo"])
 
 
@@ -290,7 +291,7 @@ class ShippedFileTests(HumanCase):
     def test_until_the_owner_adds_a_key_every_loosening_approval_fails_closed(self):
         self.approve("suppression", "a.c:1-nolint")
         self.countersign(self.approve("suppression", "a.c:2-nolint"), self.human.key)
-        result = approvals.load_approvals(self.dir, self.repo.root, self.head, self.allowed)
+        result = legacy_gitreads.both_load_approvals(self.dir, self.repo.root, self.head, self.allowed)
         self.assertEqual(result.valid, [])
         self.assertEqual(self.reasons(result.problems), ["human-signature-missing", "human-signature-rejected"])
 

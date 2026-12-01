@@ -7,7 +7,8 @@ with the info `not-applicable`, before anything is read. With it:
   * `decoupling_rules` lists every violation and `decoupling_baseline` judges them against
     `products/<p>/decoupling-baseline.toml` (absent: nothing is tolerated): a violation the list does not name is an
     error, and so is an entry that is no longer a violation (`stale-baseline`);
-  * `decoupling_iface` compares the frozen headers of the merge base with the head (`interface-changed`).
+  * `decoupling_iface` compares the frozen headers of the merge base with the head (`interface-changed`); the merge
+    base's files are those `clone` read into the git facts (gitfacts.py), never the clone itself.
 The info `decoupling-inputs` carries the sha256 of both product files, so the verdict commits to them.
 NOT_RUN unless `assemble` and `buckfiles` passed and the facts built. docs/decoupling.md.
 """
@@ -15,13 +16,12 @@ NOT_RUN unless `assemble` and `buckfiles` passed and the facts built. docs/decou
 import os
 
 from rigor_lib import decoupling_baseline, decoupling_config, decoupling_iface, decoupling_model, decoupling_rules
-from rigor_lib import facts_data, gitrun, grade_checks, grade_steps, grade_toolchain, grade_tree, jsonio, layering
-from rigor_lib import paths, product_layout
+from rigor_lib import facts_data, gitfacts_data, grade_checks, grade_steps, grade_toolchain, jsonio
+from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 
 GATE_ID = "decoupling"
 INPUTS = "decoupling-inputs"
-_PLAIN_FILE_MODES = ("100644", "100755")
 
 
 def _product_file(g, name):
@@ -30,11 +30,7 @@ def _product_file(g, name):
 
 def load_config(g):
     """The product's Config, or None when it has no `decoupling.toml`."""
-    path = _product_file(g, decoupling_config.FILE_NAME)
-    if not os.path.isfile(path):
-        return None
-    arch_path = _product_file(g, grade_checks.ARCHITECTURE_FILE)
-    return decoupling_config.load(path, layering.load(arch_path) if os.path.isfile(arch_path) else None)
+    return decoupling_config.load_for_product(g.args.product)
 
 
 def load_baseline_file(directory):
@@ -54,26 +50,28 @@ def head_model(g):
     return decoupling_model.load(g.product_paths, read)
 
 
-def commit_model(repo, commit, product):
-    """The model of the files of `commit` that the product's layout copies, read from the blobs."""
-    entries = {}
-    for entry in grade_tree.list_tree(repo, commit):
-        try:
-            text = entry.path.decode("utf-8")
-        except UnicodeDecodeError:
-            continue
-        if (paths.unsafe_path_reason(text) is None and entry.mode in _PLAIN_FILE_MODES
-                and product_layout.classify(product, text) == product_layout.COPY):
-            entries[text] = entry
-    return decoupling_model.load(entries, lambda path: grade_tree.read_blob(repo, entries[path]))
+def base_model(facts):
+    """The model of the merge base's files that the product's layout copies, from the git facts: `clone` read the BUCK
+    files and every header of a frozen module. Asking for another file, or facts without the model, is exit 2."""
+    frozen = facts.frozen
+    if frozen is None:
+        raise InternalError("the git facts hold no merge-base model")
+    if "error" in frozen:
+        raise InternalError(frozen["error"])
+    files = frozen["files"]
+
+    def read(path):
+        if path not in files:
+            raise InternalError("the git facts hold no merge-base bytes of %s" % path)
+        return facts.blob(files[path])
+    return decoupling_model.load(frozen["paths"], read)
 
 
 def _interfaces(g, config, head):
     """The frozen-interface findings; the base is read only when the product declares something to freeze."""
     if not (config.contract or config.frozen):
         return [], []
-    base = commit_model(g.src, gitrun.merge_base(g.src, g.base, g.head), g.product)
-    return decoupling_iface.findings(base, head, config)
+    return decoupling_iface.findings(base_model(gitfacts_data.load(g.gitfacts)), head, config)
 
 
 def _fan_out_summary(model):

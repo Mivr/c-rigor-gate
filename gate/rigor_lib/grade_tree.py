@@ -75,6 +75,16 @@ def clone(source, dest):
         raise InternalError("git clone failed: %s" % done.stderr.decode("utf-8", "replace").strip())
 
 
+def checkout_is_clean(root):
+    """True if no tracked file of the checkout at `root` (the gate's own) differs from its HEAD."""
+    return gitrun.run_git(root, ["status", "--porcelain=v1", "-z", "--untracked-files=no",
+                                 "--ignore-submodules=none"]) == b""
+
+
+def checkout_head(root):
+    return gitrun.run_git(root, ["rev-parse", "--verify", "HEAD"]).decode("ascii").strip()
+
+
 def checkout_detached(repo, head_sha):
     gitrun.run_git(repo, ["checkout", "--quiet", "--detach", "--force", head_sha])
 

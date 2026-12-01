@@ -14,6 +14,7 @@ from unittest import mock
 from rigor_lib import baselines, grade, grade_pipeline, jsonio, verdict, verdict_inputs
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
+from tests import legacy_gitreads
 from tests.helpers import HumanSigner, Repo, Signer, TempDirTestCase, read_json, run_rigor
 from tests.test_verdict_inputs import Fixture
 
@@ -299,8 +300,10 @@ class Grading(TempDirTestCase):
         baselines.snapshot(str(self.product.dir), snap)
         args = SimpleNamespace(baselines=snap, approvals=str(self.approvals), allowed_signers=str(self.allowed),
                                human_signers=str(self.humans))
+        resolved = legacy_gitreads.resolved_file(self.tmp, self.approvals, self.repo.root, self.head, self.allowed,
+                                                 self.humans)
         return SimpleNamespace(args=args, src=str(self.repo.root), head=self.head, product=SimpleNamespace(name=name),
-                               results=str(self.sub("results")), status={}, selected=None)
+                               results=str(self.sub("results")), status={}, selected=None, approvals_resolved=resolved)
 
     def sign(self, sha, product="p", check="structure", kind="ratchet", human=True, human_key=None):
         """`rigor approve` by the agent role, countersigned by the human (or `human_key`) unless `human` is false."""

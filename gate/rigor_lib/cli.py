@@ -6,7 +6,8 @@ import sys
 
 from rigor_lib.errors import InternalError
 from rigor_lib import grade
-from rigor_lib import approve, baselines, contract, jsonio, ratchet, suppressions, tests_gate, verdict
+from rigor_lib import approval_args, approve, baselines, contract, gitfacts, jsonio, ratchet, suppressions, tests_gate
+from rigor_lib import verdict
 from rigor_lib.findings import GateResult, finding
 from rigor_lib.runner import EXIT_ERROR, EXIT_FAIL, EXIT_PASS
 from rigor_lib import fuzz_gate, lane_mutants, mutants_gate, product_checks, structure
@@ -15,7 +16,7 @@ from rigor_lib import guards_gate, ledger, oracle_judge, policy_check, sim_judge
 # Each module has add_parser(subparsers).
 COMMANDS = [contract, suppressions, tests_gate, ratchet, verdict, approve, product_checks, mutants_gate, grade,
             trajectory, structure, lane_mutants, policy_check, fuzz_gate, ledger, guards_gate, sim_judge, oracle_judge,
-            baselines]
+            baselines, gitfacts, approval_args]
 
 
 def build_parser():
