@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 from rigor_lib import approvals, gitfacts, gitfacts_data, grade_tree, patterns, product_layout, suppressions
+from rigor_lib.errors import InternalError
 from tests import legacy_gitreads, secret_samples
 from tests.helpers import HumanSigner, Repo, Signer, TempDirTestCase, read_json, run_rigor
 
@@ -498,6 +499,21 @@ class SuppressionErrorTests(SuppressionCase):
         patch = (b"diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -2,1 +2,2 @@\n-old\n+new\n+newer\n"
                  b"\\ No newline at end of file\n")
         self.assertEqual(diffparse.added_lines(patch), [(2, b"new"), (3, b"newer")])
+
+
+class UnreadablePatchTests(SuppressionCase):
+    """A path whose own `git diff -U0` could not be parsed before #358 (a file that became a symlink: git prints two
+    sections) is still exit 2, with the same error, although one `git diff` now reads every path."""
+
+    def test_a_file_that_becomes_a_symlink_is_exit_2_as_before(self):
+        self.repo.remove("src/a.c")
+        self.repo.symlink("src/a.c", "README.md")
+        head = self.repo.commit("type change")
+        outcome, _ = self.grade(head=head)
+        self.assertExit(outcome, 2)
+        self.assertIn("unexpected line inside a hunk", outcome.stderr)
+        with self.assertRaisesRegex(InternalError, "unexpected line inside a hunk"):
+            legacy_gitreads.suppressions_run(str(self.repo.root), self.base, head, approvals.EMPTY)
 
 
 class TreeScanTests(SuppressionCase):

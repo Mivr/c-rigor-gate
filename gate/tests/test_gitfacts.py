@@ -2,9 +2,11 @@
 
 import os
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import diffparse, gitfacts, gitfacts_data, gitrun, grade_tree, product_layout
+from rigor_lib import approval_args, approvals, diffparse, gitfacts, gitfacts_data, gitrun, grade_steps, grade_tree
+from rigor_lib import product_layout
 from rigor_lib.errors import InternalError
 from tests import legacy_gitreads
 from tests.helpers import Repo, TempDirTestCase, read_json, run_rigor
@@ -257,3 +259,42 @@ class TreeOfTheHead(Repository):
                          [(e.mode, e.kind, e.blob, e.path) for e in grade_tree.list_tree(self.root, head)])
         self.assertEqual(facts.tree_paths(), legacy_gitreads.tree_paths(self.root, head))
         self.assertEqual(facts.changed, ())
+
+
+class CloneStep(TempDirTestCase):
+    """`clone` writes both files; an approvals error is kept and raised by the first gate that reads approvals."""
+
+    def grading(self, approvals_dir):
+        repo = Repo(self.tmp / "repo")
+        repo.write("core/a.c", "int a;\n")
+        base = repo.commit("base")
+        repo.write("core/a.c", "int a;\nint b;\n")
+        head = repo.commit("head")
+        layout = self.tmp / "product.toml"
+        layout.write_text('name = "p"\n[layout]\ninclude = ["core/**"]\n', encoding="utf-8")
+        args = SimpleNamespace(product_repo=str(repo.root), base=base, head=head, approvals=approvals_dir,
+                               allowed_signers=approval_args.DEFAULT_ALLOWED_SIGNERS, human_signers=None,
+                               product=str(layout))
+        work = self.sub("work")
+        return SimpleNamespace(args=args, src=str(work / "src"), product=product_layout.load_product(str(layout)),
+                               gitfacts=str(work / "gitfacts"), approvals_resolved=str(work / "approvals.resolved.json"))
+
+    def test_clone_writes_the_facts_and_the_approvals(self):
+        g = self.grading(None)
+        result = grade_steps.clone_gate(g)
+        facts = gitfacts_data.load(g.gitfacts)
+        self.assertEqual((result.metadata["merge_base"], facts.base, facts.head), (facts.merge_base, g.base, g.head))
+        self.assertEqual(approvals.load_resolved(g.approvals_resolved).valid, [])
+        self.assertEqual(grade_steps.suppressions_gate(g).status, "PASS")
+
+    def test_an_approvals_error_fails_the_first_reader_with_the_message_it_always_had(self):
+        missing = str(self.tmp / "no-such-approvals")
+        g = self.grading(missing)
+        self.assertEqual(grade_steps.clone_gate(g).status, "PASS")
+        with self.assertRaises(InternalError) as old:
+            legacy_gitreads.load_approvals(missing, g.src, g.head, approval_args.DEFAULT_ALLOWED_SIGNERS)
+        with self.assertRaises(InternalError) as new:
+            grade_steps.suppressions_gate(g)
+        self.assertEqual(str(new.exception), str(old.exception))
+        with self.assertRaises(InternalError):
+            approvals.load_resolved(g.approvals_resolved)
