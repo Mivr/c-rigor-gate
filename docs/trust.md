@@ -146,7 +146,24 @@ default, `rigor grade --product-cell`, docs/grade.md "The product cell"), so the
   allowlists, whatever the product's cell is named (`root//`, `product//`, `cn_x//` included).
 - **No result shows the name.** Buck2's output is translated in one place (`grade_build`), so a verdict's findings are
   the same under every name; only `buckconfig_sha256` (the generated `.buckconfig`) changes. `selftest/grade.sh` grades
-  canaries under three names, a #317 canary among them, and compares every result file.
+  canaries under three names, a #317 canary among them, and compares every result file and verdict whole, metadata
+  included (#410), after `tools/pack_compare.py`'s normalisation and with that one sha256 made equal.
+- **Nor does the product's `__FILE__` (#410).** `rules/c.bzl` compiles a cell in a subdirectory with
+  `-fmacro-prefix-map=<dir>/=`, `<dir>` being what the root cell's `[cells]` gives the calling package's cell (a macro
+  cannot read `ctx.label.cell_root`; a cell at the project root and the gate's own cell get no map). So `__FILE__` and
+  `__builtin_FILE()` in a source and in a header of its own package spell `core/x.c` in a grade under any name, as in
+  the product's own root-cell build (canary `file-macro-cell`, graded under the three names). The macro map changes
+  nothing else: line markers of the `-E` text, the AST, diagnostics and debug info keep the path Buck2 handed over
+  (`<cell>/core/x.c`), so `ProductRoot` stays the one strip for the scanners, and the fuzz judge's `product_frame` still
+  maps a crash frame once (measured: the `-E` text of a test differs only in its `__FILE__` strings, its line markers and
+  its structure facts are byte-identical, and so are the `-E` text, facts and structure facts of a source without
+  `__FILE__`). Not closed: a header of another package is included through Buck2's header tree,
+  `buck-out/v2/art/<cell>/<package>/__<lib>__/<hash>/buck-headers/`, whose cell segment and hash both change with the
+  name, so its `__FILE__` still does; no prefix map can take that off. `-ffile-prefix-map` was not taken: it would also rewrite debug
+  info for the product cell's compiles only, so a frame `product/x.c` could be a product file already mapped (a
+  directory named like the cell) or one compiled elsewhere still to be mapped, and the judge could no longer strip
+  exactly once. The map only ever removes the leading `<dir>/`, and a product path can never begin with `buck-out`
+  (`product_layout.ALWAYS_EXCLUDED`), so a mapped path is never one the scanners take for the gate's.
 - **The product lies in its cell's directory, and a source path is stripped exactly (#402).** The tree's root is a
   gate-owned scaffold cell (`project`, generated files only); the product is the cell `<name>` in the directory `<name>/`
   (`[cells] <name> = <name>`), so `grade/` and every later generated package can live outside the product's cell. The
@@ -171,8 +188,10 @@ default, `rigor grade --product-cell`, docs/grade.md "The product cell"), so the
   twice. Two readers only name files in free text and may meet a file of another cell or a generated one: `po2c` (the
   files in a catalog build error) and the fuzz judge (the top frame of a crash, `fuzz_gate.product_frame`, told
   `./<cell>` by the driver). They map a path that begins with exactly the cell's directory (`ProductRoot.holds`) through
-  the same helper, a refused one being an error of the action or of the gate, and keep any other path as Buck2 or the
-  compiler wrote it. The driver runs Buck2 in the product's directory, so `//...` is still the product cell, and the `assemble`
+  the same helper and keep any other path as Buck2 or the compiler wrote it. A path that `holds` but that the helper
+  refuses fails the catalog's build action in `po2c`; in the fuzz judge it is the product's text (a `#line` changes the
+  line table), so the crash stays `fuzz-crash` with the frame as written and the helper's reason (`frame_refused`), never
+  an error of the gate (#411). The driver runs Buck2 in the product's directory, so `//...` is still the product cell, and the `assemble`
   manifest names a product file by its product-relative path (it can never be a `gate/` or generated path,
   `product_layout.ALWAYS_EXCLUDED`). Unit tests: `test_product_root` (decoy segments earlier and later, substrings,
   `..`, absolute paths, a symlinked working directory, line markers and `#line` naming paths outside the cell);
