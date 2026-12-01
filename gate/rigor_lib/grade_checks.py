@@ -45,13 +45,18 @@ def buckfiles_gate(g):
     return grade_judge.run(g, buckfiles_judge, buckfiles_inputs(g))
 
 
-def buckfiles_inputs(g):
-    """The roles of `buckfiles`: the product files of the tree copied into `<work>/tmp/product-view`, and the plan."""
+def buckfiles_inputs(g, files=None):
+    """The roles of `buckfiles`: the product files of the tree copied into `<work>/tmp/product-view` (or, from the graph
+    engine, written there from `files`, {path: bytes} of the same files, graph_judges.product_files), and the plan."""
     view = os.path.join(g.work, "tmp", "product-view")
     for path in g.product_paths:
         target = os.path.join(view, path)
         os.makedirs(os.path.dirname(target), exist_ok=True)
-        shutil.copyfile(os.path.join(grade_context.product_dir(g.tree), path), target)
+        if files is None:
+            shutil.copyfile(os.path.join(grade_context.product_dir(g.tree), path), target)
+        else:
+            with open(target, "xb") as handle:
+                handle.write(files[path])
     os.makedirs(view, exist_ok=True)
     plan = grade_judge.write_plan(g, buckfiles.GATE_ID, "plan", {"product_paths": g.product_paths})
     return {"view": view, "plan": plan, "product": g.args.product, "gitfacts": g.gitfacts,

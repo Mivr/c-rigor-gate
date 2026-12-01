@@ -23,7 +23,8 @@ from dataclasses import dataclass, field
 from rigor_lib import applicability, applicability_judge, buckfiles_judge, build_judge, contract_judge
 from rigor_lib import decoupling_config, decoupling_judge, facts_third_party, grade_build, grade_checks, grade_context
 from rigor_lib import grade_decoupling, grade_judge, grade_packages, grade_policy, grade_sanmodes, grade_steps
-from rigor_lib import grade_structure, graph_evidence, graph_layout, layering, layering_judge, modes_compare, modes_judge
+from rigor_lib import grade_structure, graph_evidence, graph_judges, graph_layout, layering, layering_judge, modes_compare
+from rigor_lib import modes_judge
 from rigor_lib import sanitizer_tests_judge, semantic_judge, structure, structure_judge, suppressions_judge, symbols_judge
 from rigor_lib import tests_judge, tests_stub_judge
 from rigor_lib.errors import InternalError
@@ -359,7 +360,7 @@ class Plan:
                 module = contract_judge if gate == "contract" else suppressions_judge
                 self.judgings[gate] = Judging(gate, module, roles())
         if self.selected("buckfiles") and g.status.get("assemble") == "PASS":
-            self.deferred("buckfiles", self._judge, "buckfiles", buckfiles_judge, grade_checks.buckfiles_inputs, None)
+            self.deferred("buckfiles", self._judge, "buckfiles", buckfiles_judge, self._buckfiles_inputs, None)
         built = g.facts if isinstance(g.facts, grade_checks.FactsBuild) else None
         if self.selected("semantic-suppressions") and built is not None:
             self.judgings["semantic-suppressions"] = Judging("semantic-suppressions", semantic_judge,
@@ -379,6 +380,12 @@ class Plan:
 
     def _judge(self, gate, module, roles, driver):
         self.judgings[gate] = Judging(gate, module, roles(self.g), driver)
+
+    def _buckfiles_inputs(self, g):
+        """`grade_checks.buckfiles_inputs` with the product's files from the clone: this runs between Buck2 commands, and
+        Buck2's file watcher fails the next one on an open in the tree of a file whose name it cannot hold
+        (`graph_judges.product_files`)."""
+        return grade_checks.buckfiles_inputs(g, graph_judges.product_files(g))
 
     def _judge_layering(self, built):
         """`grade_checks.layering_gate`: no file, the judge over nothing; else the file must load (exit 2 at the gate's

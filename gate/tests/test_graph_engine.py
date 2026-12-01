@@ -599,6 +599,16 @@ class StageJ1(TempDirTestCase):
                         mock.patch.object(graph_judges.grade_context, "product_files", return_value=recorded):
                     graph_judges.product_files(g)
 
+    def test_the_buckfiles_view_of_the_graph_engine_is_written_from_the_clone(self):
+        g = SimpleNamespace(work=str(self.tmp), tree="/nowhere", product_paths=["BUCK", "core/back\\slash.txt"],
+                            args=SimpleNamespace(product="p.toml"), gitfacts="gf")
+        plan = graph_plan.Plan(g, layout_of({}))
+        with mock.patch.object(graph_judges, "product_files", return_value={"BUCK": b"b", "core/back\\slash.txt": b"x"}), \
+                mock.patch.object(shutil, "copyfile", side_effect=AssertionError("a file of the tree was read")):
+            roles = plan._buckfiles_inputs(g)
+        self.assertEqual((Path(roles["view"]) / "core" / "back\\slash.txt").read_bytes(), b"x")
+        self.assertEqual((Path(roles["view"]) / "BUCK").read_bytes(), b"b")
+
     def test_a_starlark_string_reads_back_as_written(self):
         for text, spelled in (("a", '"a"'), ('q"b\\s', '"q\\"b\\\\s"'), ("\u00fc", '"\\u00fc"'),
                               ("\U0001f600", '"\\U0001f600"'), ("\n", '"\\u000a"')):

@@ -628,6 +628,7 @@ rigor_py(
         ":grade_policy",
         ":grade_structure",
         ":graph_evidence",
+        ":graph_judges",
         ":graph_layout",
         ":layering",
         ":layering_judge",
