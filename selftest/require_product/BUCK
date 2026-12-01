@@ -4,11 +4,11 @@ load("@gate//rules:structure.bzl", "c_structure")
 # A module with a guard (rigor_require before an array read), the tests that must pass, the tests that must fail,
 # and a binary that uses the guard directly. The only gate target any of them names is gate//rt:require.
 c_library(name = "table", srcs = ["table.c"], headers = ["table.h"], deps = ["gate//rt:require"])
-c_structure(name = "table_s", module = ":table", srcs = ["table.c"], headers = ["table.h"], deps = ["gate//rt:require"])
+c_structure(name = "table_s", module = ":table", deps = ["gate//rt:require"])
 c_test(name = "table_test", srcs = ["table_test.c"], deps = [":table"])
 c_test(name = "table_bad", srcs = ["table_bad.c"], deps = [":table"])
 c_binary(name = "table_bin", srcs = ["table_bin.c"], deps = [":table", "gate//rt:require"])
-c_structure(name = "table_bin_s", module = ":table_bin", srcs = ["table_bin.c"], deps = [":table", "gate//rt:require"], kind = "c_binary")
+c_structure(name = "table_bin_s", module = ":table_bin", deps = [":table", "gate//rt:require"], kind = "c_binary")
 c_mutants(name = "table_mutants", module = ":table", tests = [":table_test"])
 
 # The tests without CHECK_TRAPS: what the zero-survivors rule says about a guard no test can make fire.
@@ -29,9 +29,9 @@ c_library(name = "reserved_addr", srcs = ["reserved_addr.c"], deps = ["gate//rt:
 
 # The guard budget (`rigor guards`): six guards and two guards in 130 lines each (cap 3 per module).
 c_library(name = "guards_a", srcs = ["guards_a.c"], deps = ["gate//rt:require"])
-c_structure(name = "guards_a_s", module = ":guards_a", srcs = ["guards_a.c"], deps = ["gate//rt:require"])
+c_structure(name = "guards_a_s", module = ":guards_a", deps = ["gate//rt:require"])
 c_library(name = "guards_b", srcs = ["guards_b.c"], deps = ["gate//rt:require"])
-c_structure(name = "guards_b_s", module = ":guards_b", srcs = ["guards_b.c"], deps = ["gate//rt:require"])
+c_structure(name = "guards_b_s", module = ":guards_b", deps = ["gate//rt:require"])
 
 # T131 review: a header of a product package `root/rt` (library `require`) that defines `rigor_require`; it is the
 # product's, so the definition is `reserved-identifier` (the gate marker is matched right after the output kind only).

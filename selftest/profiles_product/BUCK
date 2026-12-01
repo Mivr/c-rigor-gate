@@ -16,8 +16,7 @@ load("@gate//rules:structure.bzl", "c_structure")
     (
         c_library(name = n, srcs = [n + ".c"], headers = [n + ".h"], deps = [":" + d for d in deps],
                   system_libs = libs),
-        c_structure(name = n + "_s", module = ":" + n, srcs = [n + ".c"], headers = [n + ".h"],
-                    deps = [":" + d for d in deps]),
+        c_structure(name = n + "_s", module = ":" + n, deps = [":" + d for d in deps]),
     )
     for n, deps, libs in [
         ("rd", [], []),
