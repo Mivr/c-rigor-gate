@@ -101,6 +101,28 @@ def verdict(name):
     return json.load(open(os.path.join(work, name + ".verdict.json")))
 
 
+def evidence(name):
+    """{action: executor} of E1's two builds in grade NAME (`buck2 log what-ran` of their event logs)."""
+    found = {}
+    for log in ("e1-1", "e1-2"):
+        for line in open(os.path.join(work, "%s.%s.txt" % (name, log))):
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) >= 4 and fields[0] == "build":
+                found[fields[1]] = fields[2]
+    return found
+
+
+# The graph grade right after the in-process grade of this fresh nonce: E1 builds the evidence of every mode, the other
+# modes through `rigor_evidence` transitions, and finds every action of it in the cache, so each has the key the
+# in-process build (`--target-platforms`) gave it. A transition whose configuration differs is a new hash, new keys,
+# and executed actions here.
+after = evidence("graph")
+ran = sorted(action for action, executor in after.items() if executor != "cache")
+modes = {m for action in after for m in ("linux_san", "linux_msan", "linux_tsan") if "toolchains//:%s#" % m in action}
+print("  E1 after the in-process grade: %d actions, %d executed; other modes built: %s" % (len(after), len(ran),
+                                                                                       ", ".join(sorted(modes))))
+assert after and not ran, ran[:5]
+assert {"linux_san", "linux_msan"} <= modes, modes
 inprocess, graph = results("inprocess"), results("graph")
 assert sorted(inprocess) == sorted(graph), (sorted(inprocess), sorted(graph))
 for f in sorted(inprocess):
@@ -119,17 +141,6 @@ def judges(name):
     return [fields[2] for fields in lines]
 
 
-def evidence(name):
-    """{action: executor} of E1's two builds in grade NAME (`buck2 log what-ran` of their event logs)."""
-    found = {}
-    for log in ("e1-1", "e1-2"):
-        for line in open(os.path.join(work, "%s.%s.txt" % (name, log))):
-            fields = line.rstrip("\n").split("\t")
-            if len(fields) >= 4 and fields[0] == "build":
-                found[fields[1]] = fields[2]
-    return found
-
-
 staged = [g for g in ("contract", "suppressions", "buckfiles", "semantic-suppressions", "symbols", "layering", "decoupling",
                       "build", "structure", "mode-divergence", "applicability", "tests-release", "tests-san", "tests-msan",
                       "tests-tsan", "tests-stub")]
@@ -139,17 +150,6 @@ print("  judge actions: first graph grade %d (%d executed), repeat %d (%d execut
     sum(e == "cache" for e in uncached)))
 assert len(repeat) == len(staged) and all(e == "cache" for e in repeat), repeat
 assert len(uncached) == len(staged) and all(e != "cache" for e in uncached), uncached
-# The graph grade right after the in-process grade of this fresh nonce: E1 builds the evidence of every mode, the other
-# modes through `rigor_evidence` transitions, and finds every action of it in the cache, so each has the key the
-# in-process build (`--target-platforms`) gave it. A transition whose configuration differs is a new hash, new keys,
-# and executed actions here.
-after = evidence("graph")
-ran = sorted(action for action, executor in after.items() if executor != "cache")
-modes = {m for action in after for m in ("linux_san", "linux_msan", "linux_tsan") if "toolchains//:%s#" % m in action}
-print("  E1 after the in-process grade: %d actions, %d executed; other modes built: %s" % (len(after), len(ran),
-                                                                                       ", ".join(sorted(modes))))
-assert after and not ran, ran[:5]
-assert {"linux_san", "linux_msan"} <= modes, modes
 first_meta = verdict("graph")["metadata"]["gate_metadata"]
 for gate in staged:
     if gate in first_meta and "executed_actions" in first_meta[gate]:
