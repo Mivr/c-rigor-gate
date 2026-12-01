@@ -365,12 +365,12 @@ module by its measured mutation cost is #33.
 - **Build and judge.** `buck2 build` of the `c_mutants` targets in the release platform, in **chunks** of
   `MUTANTS_CHUNK` (12) modules, `MUTANTS_INFLIGHT` (3) chunk builds at a time in the one daemon (T121; they ran one after
   the other and the RE farm idled while each chunk waited for its slowest module; `--uncached` keeps them one at a
-  time, because the toolchain re-priming around an uncached build reads "the last command"). Memory: 3 x 12 modules is
+  time, because priming a daemon that has not verified the toolchain reads "the last command"). Memory: 3 x 12 modules is
   about 12k actions in the daemon at once, a third of the 42k-action single build that died and three times one chunk;
   `MUTANTS_INFLIGHT` is the knob to lower. Each chunk counts its own actions from its own `--event-log`, and the
   outcome is assembled in chunk order, so it never depends on who finishes first. One build per chunk with its own `build-report-mutants-<NNN>.json` and the chunk's
   `[perf]` outputs (T115; one build of about 112 modules died of an h2 `BrokenPipe` and failed every pending target).
-  The daemon stays up between chunks (its cache is warm) and is killed at the end. A chunk whose build exits non-zero,
+  The daemon stays up between chunks (its cache is warm) and after them; `rigor grade` stops it at the end (#357). A chunk whose build exits non-zero,
   leaves a target without SUCCESS and whose stderr matches `grade_build.transport_failure` (`h2 protocol error`,
   `broken pipe`, `connection reset`, ...) is retried once; a real compile or test failure is never retried. A chunk
   that still fails gives `mutants-build-failed` for its missing modules only. Report names keep the global module
@@ -548,11 +548,12 @@ worker, against the gate-owned `toolchains/*.manifest`, never a silent re-fetch.
   `step` (`fetch`, `verify`, `what-ran`, `verify-served-from-cache`), `exit_code` (of that buck2 command) and
   `verifier_exit_code` (of the verify action, as buck2 reports it, or `null`); metadata `stderr_tail`. The gates
   that compile are then NOT_RUN, so a grader-integrity failure is never reported as the product's `build-failed`.
-- **Later daemons.** `build` and `structure`, `mode-divergence`, `mutants` and the witness tree each end by killing
-  their daemon, so a later gate's uncached `buck2 build` starts a fresh one. `grade_build.run_buck` re-primes it with
-  the same two commands (cached fetch, uncached verify) before the build: the verify action executes once per daemon,
-  as before T073, and the alternative (no priming) would re-unpack the archive per daemon. "Once per grade" in
-  the T073 spec means this (orchestrator ruling): the gate verifies once, and a daemon verifies at most once. If that re-check fails
+- **Other daemons.** A grading tree keeps one daemon for the whole grade (#357, "Daemons" below), so every later
+  gate of the head tree builds in the daemon `toolchain` verified, and nothing primes it again. The witness tree's
+  daemon is primed by `grade_build.run_buck` with the same two commands (cached fetch, uncached verify) before its
+  first uncached build, and only then (`grade_context.daemon_verified`): the verify action executes once per daemon,
+  and the alternative (no priming) would re-unpack the archive. "Once per grade" in the T073 spec means this
+  (orchestrator ruling): the gate verifies once, and a daemon verifies at most once. If that re-check fails
   after `toolchain` passed, the toolchain changed during the grade: an internal error (exit 2, the step's
   `internal-error` FAIL), never a product finding.
 - **Canaries.** No product can make `toolchain` fail, so no canary expects it to: `canaries/runner.py`

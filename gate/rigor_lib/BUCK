@@ -343,7 +343,6 @@ rigor_py(
         ":fuzz_gate",
         ":grade_applicability",
         ":grade_build",
-        ":grade_context",
         ":grade_cycle",
         ":grade_policy",
         ":jsonio",
@@ -357,7 +356,6 @@ rigor_py(
         ":errors",
         ":findings",
         ":grade_build",
-        ":grade_context",
         ":grade_cycle",
         ":grade_fuzz",
         ":grade_tree",
@@ -422,7 +420,7 @@ rigor_py(
 
 rigor_py(name = "grade_tier")
 
-rigor_py(name = "grade_toolchain", deps = [":findings", ":grade_build", ":jsonio", ":toolchain_verify"])
+rigor_py(name = "grade_toolchain", deps = [":findings", ":grade_build", ":grade_context", ":jsonio", ":toolchain_verify"])
 
 rigor_py(name = "grade_tree", deps = [":errors", ":gitrun", ":jsonio", ":paths"])
 
@@ -554,7 +552,6 @@ rigor_py(
         ":contract",
         ":findings",
         ":grade_build",
-        ":grade_context",
         ":grade_cycle",
         ":grade_policy",
         ":jsonio",

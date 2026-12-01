@@ -18,7 +18,7 @@ PASS with info `not-applicable`. NOT_RUN unless the tree built and every test pa
 
 import os
 
-from rigor_lib import contract, grade_build, grade_context, grade_mutants, grade_policy, jsonio, perf_judge
+from rigor_lib import contract, grade_build, grade_mutants, grade_policy, jsonio, perf_judge
 from rigor_lib import perf_package, perf_policy
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 
@@ -65,7 +65,6 @@ def perf_gate(g):
     try:
         return _run(g, targets)
     finally:
-        grade_context.kill_daemon(g.tree)
         perf_package.remove(g.tree)
         grade_mutants.remove_shared_package_file(g.tree)
 

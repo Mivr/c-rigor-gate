@@ -108,8 +108,26 @@ def seal_process_environment(work):
     os.environ.update(env)
 
 
+# #357: the grading trees whose current daemon verified the cached toolchain trees (toolchain_verify.prepare). A
+# tree keeps one daemon for the whole grade, so it is verified once; `kill_daemon` forgets it.
+_VERIFIED = set()
+
+
+def daemon_verified(tree):
+    """Whether the daemon of `tree` already verified the toolchain trees in this process."""
+    return os.path.realpath(tree) in _VERIFIED
+
+
+def mark_daemon_verified(tree):
+    _VERIFIED.add(os.path.realpath(tree))
+
+
 def kill_daemon(tree):
-    """Stop the Buck2 daemon of a grading tree. Never raises: this runs on every exit path."""
+    """Stop the Buck2 daemon of a grading tree. Never raises: this runs on every exit path.
+
+    #357: a tree keeps one daemon from its first `buck2` command to the end of the grade (`grade.run`); no gate
+    stops it in between. The next daemon of the tree must verify the toolchain trees again."""
+    _VERIFIED.discard(os.path.realpath(tree))
     script = os.path.join(tree, "gate", "tools", "buck2")
     if not os.path.isfile(script):
         return

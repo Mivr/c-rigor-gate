@@ -2,8 +2,8 @@
 
 It is a grader-integrity check, not a product check, and it runs before every gate that compiles. In an
 `--uncached` grade it verifies the cached toolchain trees against `toolchains/*.manifest` once
-(`toolchain_verify.prepare`, in the head tree's daemon, which `semantic-suppressions`, `symbols` and
-`build` then reuse). A cached grade trusts the action cache for every action anyway, so nothing is
+(`toolchain_verify.prepare`, in the head tree's daemon, which every later gate of the head tree reuses:
+#357, one daemon per tree). A cached grade trusts the action cache for every action anyway, so nothing is
 verified there. Outcomes:
 
   * PASS, info `toolchain-verified` (each manifest's path and sha256);
@@ -17,7 +17,7 @@ they do not run (NOT_RUN), so no product gate ever reports the grader's toolchai
 
 import os
 
-from rigor_lib import grade_build, jsonio, toolchain_verify
+from rigor_lib import grade_build, grade_context, jsonio, toolchain_verify
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 
 GATE_ID = "toolchain"
@@ -47,6 +47,7 @@ def toolchain_gate(g):
     failure = toolchain_verify.prepare(grade_build._run_buck, g.tree)
     if failure is not None:
         return GateResult(GATE_ID, [mismatch(failure)], {"verified": False, "stderr_tail": failure.message()})
+    grade_context.mark_daemon_verified(g.tree)
     return GateResult(GATE_ID, [finding("toolchain-verified", severity=SEVERITY_INFO,
                                         manifests=manifest_hashes(g.tree))], {"verified": True})
 

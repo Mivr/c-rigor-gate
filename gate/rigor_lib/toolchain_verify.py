@@ -13,8 +13,9 @@ from it. Before uncached builds a daemon is therefore primed with two commands:
 Buck2 keeps the tree of step 1 in the daemon, so the build that follows consumes the digest step 2
 verified; in a daemon that already ran both, neither re-executes anything. Any difference (forged, extra,
 missing or altered member) makes step 2 fail: there is never a silent re-fetch. The `toolchain` gate
-(grade_toolchain) runs this first and reports it; `grade_build.run_buck` re-primes the fresh daemon of a
-later gate the same way. Both steps cost seconds when the daemon is warm.
+(grade_toolchain) runs this first and reports it; `grade_build.run_buck` primes a daemon that has not run
+it (the witness tree's) the same way before its first uncached build. A tree keeps one daemon for the whole
+grade (#357), so this runs once per daemon. Both steps cost seconds when the daemon is warm.
 """
 
 import re

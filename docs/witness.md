@@ -68,7 +68,8 @@ The bundle is bound like `policy.toml` (T021's rules: copy once, hash the copy),
   accepted. The merge bot passes it for every decisive grade of a product with mutated modules.
 - `rigor grade` clears `<work>/tree-witness/` and `<work>/witness/` before a run (stopping the witness
   tree's Buck2 daemon first), and stops that daemon again on exit, as it does for `<work>/tree/`. The witness
-  gates (T039) fill them.
+  gates (T039) fill them. Both witness gates build in one daemon, started by the first `buck2` command in the
+  witness tree; the head tree's daemon is stopped just before, after its last command (`_head_layout`, #357).
 - **Approvals** (owner decision 4, not yet confirmed): an equivalent mutant of the witness is approved
   with the separate kind `witness-equivalent-mutant` (`rigor approve --kind witness-equivalent-mutant
   --scope <mutant id> ...`, countersigned by a human like every approval that loosens a check, #270), never

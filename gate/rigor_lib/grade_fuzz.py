@@ -20,7 +20,7 @@ import re
 import shutil
 from argparse import Namespace
 
-from rigor_lib import applicability, contract, fuzz_gate, grade_applicability, grade_build, grade_checks, grade_context
+from rigor_lib import applicability, contract, fuzz_gate, grade_applicability, grade_build, grade_checks
 from rigor_lib import grade_policy, jsonio
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
@@ -142,10 +142,7 @@ def _step(g):
     directory = os.path.join(g.work, RESULTS_DIR)
     results, code, err, executed, cached = {}, 0, "", 0, 0
     if labels:
-        try:
-            results, code, err, executed, cached = build_targets(g, labels)
-        finally:
-            grade_context.kill_daemon(g.tree)   # the fuzz runs are the longest actions: do not keep the daemon around
+        results, code, err, executed, cached = build_targets(g, labels)
     failed, _ = collect(g.tree, labels, results, directory)
     found, metadata = judge(g, facts.directory, directory, failed)
     found.extend(finding("fuzz-build-failed", target=facts_label(label)) for label in failed)

@@ -8,7 +8,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import grade, grade_build, grade_pipeline, grade_toolchain, jsonio, toolchain_verify, verdict
+from rigor_lib import grade, grade_build, grade_context, grade_pipeline, grade_toolchain, jsonio, toolchain_verify, verdict
 from rigor_lib.findings import GateResult
 from tests.helpers import GATE_DIR, TempDirTestCase
 
@@ -45,9 +45,14 @@ class ToolchainPipeline(TempDirTestCase):
         original = grade_build._run_buck
         grade_build._run_buck = self.buck
         self.addCleanup(setattr, grade_build, "_run_buck", original)
+        patcher = mock.patch.object(grade_context, "_VERIFIED", set())
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def buck(self, tree, args):
         self.calls.append(args)
+        if args[-1] == "//p:results":
+            return 0, "", ""
         if toolchain_verify.CACHED_TARGETS[0] in args:
             return 0, "", ""
         if toolchain_verify.VERIFY_TARGETS[0] in args:
@@ -103,6 +108,19 @@ class ToolchainPipeline(TempDirTestCase):
         self.assertEqual(self.ran, COMPILING + ["tests-stub"])
         self.assertIn("--no-remote-cache", self.calls[1])
         self.assertEqual(len(self.calls), 3)  # fetch, uncached verify, what-ran: once per grade
+
+    def test_the_head_daemon_the_gate_verified_is_not_verified_again(self):
+        # #357: every later gate of the head tree builds in the daemon the gate verified; no re-priming.
+        self.grade(uncached=True)
+        build = ["build", "--no-remote-cache", "//p:results"]
+        grade_build.run_buck(str(self.tree), build)
+        grade_build.run_buck(str(self.tree), build)
+        self.assertEqual(self.calls[3:], [build, build])
+
+    def test_a_mismatch_leaves_the_daemon_unverified(self):
+        self.verify = (3, VERIFY_STDERR)
+        self.grade(uncached=True)
+        self.assertFalse(grade_context.daemon_verified(str(self.tree)))
 
     def test_cached_grade_is_not_verified_and_runs_no_buck2(self):
         statuses, overall, _ = self.grade(uncached=False)

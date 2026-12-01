@@ -102,7 +102,7 @@ class Step(TempDirTestCase):
         facts = SimpleNamespace(directory=str(h.default_facts(self.tmp / "facts", with_target=False)))
         with mock.patch.object(grade_fuzz.grade_build, "run_buck", return_value=(0, "", "")), \
                 mock.patch.object(grade_fuzz.grade_checks, "build_facts", return_value=facts), \
-                mock.patch.object(grade_fuzz.grade_context, "kill_daemon"):
+                mock.patch("rigor_lib.grade_context.kill_daemon"):
             result = grade_fuzz.fuzz_gate_step(g)
         self.assertEqual([f["rule"] for f in result.findings], ["fuzz-missing"])
 
@@ -115,7 +115,7 @@ class Step(TempDirTestCase):
         for rows, want in (({"//p:parse": row}, ["fuzz-missing"]), ({}, ["no-fuzz-targets"])):
             with mock.patch.object(grade_fuzz.grade_build, "run_buck", return_value=(0, "", "")), \
                     mock.patch.object(grade_fuzz.grade_checks, "build_facts", return_value=facts), \
-                    mock.patch.object(grade_fuzz.grade_context, "kill_daemon"):
+                    mock.patch("rigor_lib.grade_context.kill_daemon"):
                 result = grade_fuzz.fuzz_gate_step(self.grading(policy, rows=rows))
             self.assertEqual([f["rule"] for f in result.findings], want)
 
@@ -129,7 +129,7 @@ class Step(TempDirTestCase):
     def test_facts_that_did_not_build_is_not_run(self):
         with mock.patch.object(grade_fuzz.grade_build, "run_buck", return_value=(0, "", "")), \
                 mock.patch.object(grade_fuzz.grade_checks, "build_facts", return_value="query failed"), \
-                mock.patch.object(grade_fuzz.grade_context, "kill_daemon"):
+                mock.patch("rigor_lib.grade_context.kill_daemon"):
             self.assertIsNone(grade_fuzz.fuzz_gate_step(self.grading(self.POLICY_FUZZ)))
 
 

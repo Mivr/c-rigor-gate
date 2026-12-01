@@ -729,7 +729,7 @@ class Gate(TempDirTestCase):
                     mock.patch("rigor_lib.grade_context.kill_daemon") as kill:
                 with self.assertRaises(InternalError):
                     grade_mutants.mutants_gate(g)
-                kill.assert_called_once_with(g.tree)   # the daemon dies on every path
+                kill.assert_not_called()   # #357: the head's daemon lives on; `grade.run` stops it
             if name == "PACKAGE":
                 os.unlink(path)
             else:
@@ -744,7 +744,7 @@ class Gate(TempDirTestCase):
                 mock.patch("rigor_lib.grade_context.kill_daemon") as kill:
             result = grade_mutants.mutants_gate(g)
         buck.assert_not_called()
-        kill.assert_called_once_with(g.tree)
+        kill.assert_not_called()
         self.assertEqual(result.status, "FAIL")
         self.assertEqual(sorted(f["rule"] for f in result.findings), ["module-not-in-policy", "no-mutated-modules"])
         self.assertFalse(os.path.exists(os.path.join(g.tree, grade_mutants.PACKAGE_DIR)))
