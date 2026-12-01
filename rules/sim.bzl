@@ -38,16 +38,18 @@ def sim_params(macro, seeds, run_ms, shards):
     return seeds, run_ms, shards
 
 def sim_salt():
-    """The salt of the seed derivation: lowercase hex from `-c rigor.sim_salt=`, empty by default."""
-    salt = read_config("rigor", "sim_salt", "")
+    """The salt of the seed derivation: lowercase hex from `-c rigor.sim_salt=`, empty by default. Read from the root
+    cell (`read_root_config`): in a grade that is the gate's scaffold cell, whose generated `.buckconfig` sets it, never
+    the product's cell in its own directory (#402, #407)."""
+    salt = read_root_config("rigor", "sim_salt", "")
     if len(salt) % 2 != 0 or len(salt) > 128 or any([c not in "0123456789abcdef" for c in salt.elems()]):
         fail("rigor.sim_salt must be lowercase hex of at most 64 bytes, got {!r}".format(salt))
     return salt
 
 def sim_soak_days():
     """The simulated days of the soak, from `-c rigor.sim_soak_days=N` (the grader passes the tier's days; 0 by default,
-    which builds no soak: the merge tier never runs one)."""
-    raw = read_config("rigor", "sim_soak_days", "0")
+    which builds no soak: the merge tier never runs one). Read from the root cell, as `sim_salt`."""
+    raw = read_root_config("rigor", "sim_soak_days", "0")
     if raw == "" or any([c not in "0123456789" for c in raw.elems()]) or int(raw) > SIM_MAX_SOAK_DAYS:
         fail("rigor.sim_soak_days must be an integer in [0, {}], got {!r}".format(SIM_MAX_SOAK_DAYS, raw))
     return int(raw)

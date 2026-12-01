@@ -1,12 +1,16 @@
 """Structure fact scanner. Runs inside Buck2 actions on RE (`rules/structure.bzl`), Python 3.8+ stdlib only.
 
-    structure_scan.py unit --cscan CSCAN --label L --src SRC --out FILE [--system-root R]... [--vendor-marker M]...
-                           [--gate-marker M]... -- <clang command>
-    structure_scan.py unit --cscan CSCAN --label L --src SRC --out FILE [--system-root R]... --ast AST --include-list FILE
-    structure_scan.py combine --cscan CSCAN --gate-cell CELL --label L --kind K [--dep D]... --src S... --out FILE UNIT.json...
+    structure_scan.py unit --cscan CSCAN --product-cell CELL --product-root DIR --label L --src SRC --out FILE
+                           [--system-root R]... [--vendor-marker M]... [--gate-marker M]... -- <clang command>
+    structure_scan.py unit --cscan CSCAN --product-cell CELL --product-root DIR --label L --src SRC --out FILE
+                           [--system-root R]... --ast AST --include-list FILE
+    structure_scan.py combine --cscan CSCAN --gate-cell CELL --product-cell CELL --product-root DIR --label L --kind K
+                              [--dep D]... --src S... [--declared F]... --out FILE UNIT.json...
 
 `--cscan` is the fact scanner (`cscan.py`), which holds the one output-layout walk (`OutputRoot`: a file is the gate's
-only under the action's real `buck-out/<version>`, read from `--out`) and the label binding (`bind_label`, #317).
+only under the action's real `buck-out/<version>`, read from `--out`), the label binding (`bind_label`, #317) and the one
+path helper (`ProductRoot`, #402: a source of the module's cell, handed by its path from the project root, is named by its
+product-relative path; any other path that is neither the toolchain's nor of the output root stops the scan).
 
 `unit` runs the module's exact compile command (the argsfile Buck2 itself uses) with
 `-Xclang -ast-dump=json -fsyntax-only -H` on one source and reduces clang's JSON AST to facts. It reports
@@ -434,14 +438,26 @@ class Files:
     (`--gate-marker`) name the header trees of the gate's own libraries; their text is reported like the product's, except
     that a cast written there is the gate's (T069: the checked conversions of `rt/conv.h`, `Measure.int_cast`)."""
 
-    def __init__(self, system_roots, vendor_markers=(), gate_markers=(), output_root=None, cscan=None, *, product_cell):
+    def __init__(self, system_roots, vendor_markers=(), gate_markers=(), output_root=None, cscan=None, *, product_cell,
+                 product_root):
         self.roots = [os.path.normpath(root) + "/" for root in system_roots]
         self.product_cell = product_cell   # the cell of the module being scanned (#361)
         self.vendor = list(vendor_markers)
         self.gate = [marker for marker in gate_markers if marker]
         self.cscan = load_cscan() if cscan is None else cscan
         self.output_root = self.cscan.OutputRoot.of_working_directory() if output_root is None else output_root
+        # The module's cell directory as Buck2 renders it for the action (`--product-root`, #402): `cscan.ProductRoot`,
+        # the one helper that turns a path the compiler was handed into a product-relative one.
+        self.product_root = self.cscan.ProductRoot(product_root, product_cell, self.output_root.base)
         self.cache = {}
+
+    def show(self, name):
+        """How a fact names a file the compiler read (#402): the compiler's own text, a toolchain or vendored header and a
+        file of the action's output root as `display_file` writes them; any other file only as a source of the module's
+        cell, by its product-relative path (`cscan.ProductRoot.relative`), else the scan stops (`cscan.PathRefused`)."""
+        if name.startswith("<") or self.is_system(name) or self.output_root.tree(name) is not None:
+            return display_file(name)
+        return display_file(self.product_root.relative(name))
 
     def vendor_tail(self, name):
         return self.cscan.vendor_tail(name, self.vendor, self.output_root)
@@ -626,7 +642,7 @@ class Resolver:
         place = node.get("_loc")
         if place is None or place.expansion is None:
             raise ScanError("function %s has no location" % node.get("name"))
-        return display_file(place.expansion[0])
+        return self.files.show(place.expansion[0])
 
 
 def peel(expr):
@@ -905,7 +921,7 @@ class Measure:
                 return {"file": "unknown", "line": 0}
             raise ScanError("a call without a location")
         file, line, _ = place.expansion
-        return {"file": display_file(file), "line": line}
+        return {"file": self.files.show(file), "line": line}
 
     def call(self, node):
         inner = children(node)
@@ -1181,7 +1197,7 @@ def scan_function(func, resolver, files):
         "name": func.get("name", ""),
         "key": resolver.key_of(func),
         "static": any(m.get("storageClass") == "static" for m in resolver.groups.get(resolver.find(func["id"]), [func])),
-        "file": display_file(file),
+        "file": files.show(file),
         "line": line,
         "end_line": end_line,
         "body_lines": lines,
@@ -1239,7 +1255,7 @@ def top_level_refs(nodes, resolver, files):
             place = node.get("_begin")
             if ref is not None and id(node) not in measure.callee_nodes and place is not None:
                 file, line, _ = place.expansion
-                found.append({"to": resolver.key_of(ref), "file": display_file(file), "line": line,
+                found.append({"to": resolver.key_of(ref), "file": files.show(file), "line": line,
                               "type": resolver.types.function(spelled(ref), False)})
         stack.extend(reversed(children(node)))
     return found
@@ -1308,7 +1324,7 @@ def declared_names(ast, files):
                 continue
             if place.expansion is None or place.expansion[1] is None or files.is_system(place.expansion[0]):
                 continue
-            entry = {"file": display_file(place.expansion[0]), "line": place.expansion[1], "name": child["name"],
+            entry = {"file": files.show(place.expansion[0]), "line": place.expansion[1], "name": child["name"],
                      "kind": kind, "scope": here, "linkage": name_linkage(child, here),
                      "defined": name_defined(child)}
             found[tuple(sorted(entry.items()))] = entry
@@ -1336,7 +1352,7 @@ def product_place(child, files):
         return None
     if files.is_system(place.expansion[0]) or files.is_gate(place.expansion[0]):
         return None
-    return display_file(place.expansion[0]), place.expansion[1]
+    return files.show(place.expansion[0]), place.expansion[1]
 
 
 def type_entries(child, scope):
@@ -1380,7 +1396,7 @@ def declared_types(ast, files):
 
 def gate_headers(names, files):
     """Sorted include names (`rt/platform.h`) of the files the unit read from the gate's own header trees."""
-    return sorted({display_file(n) for n in names if not n.startswith("<") and files.is_gate(n)})
+    return sorted({files.show(n) for n in names if not n.startswith("<") and files.is_gate(n)})
 
 
 def analyse(ast, main_file, files):
@@ -1419,7 +1435,7 @@ def file_facts(names, files):
         source = files.get(name)
         if source is None or files.is_system(name):
             continue
-        facts[display_file(name)] = {"path": display_file(name), "lines": source.lines,
+        facts[files.show(name)] = {"path": files.show(name), "lines": source.lines,
                                      "bytes": source.size, "longest_line": source.longest}
     return [facts[k] for k in sorted(facts)]
 
@@ -1472,17 +1488,18 @@ def check_wrapper(src, include_text, seen, files):
             raise ScanError("%s (the included %s produced no location)" % (blind, name))
 
 
-def refuse_source(name, data, cscan):
+def refuse_source(name, data, files):
     """The rules over the real text of a product file (`cscan.source_refusals`: #324's GNU line marker, which could say
     "entering" a gate path for the product's own text, and any later rule of `cscan.SOURCE_RULES`): the first refusal fails
     the unit, whatever warning flags its compile had."""
+    cscan = files.cscan
     try:
         found = cscan.source_refusals(data.decode("utf-8", "replace"))
     except cscan.LexError as error:
-        raise ScanError("%s: %s" % (display_file(name), error)) from error
+        raise ScanError("%s: %s" % (files.show(name), error)) from error
     if found:
         line, rule, why = found[0]
-        raise ScanError("%s:%d: %s; the scan refuses it (%s)" % (display_file(name), line, why, rule))
+        raise ScanError("%s:%d: %s; the scan refuses it (%s)" % (files.show(name), line, why, rule))
 
 
 def check_read(names, files):
@@ -1490,16 +1507,16 @@ def check_read(names, files):
     for name in sorted(names):
         source = files.get(name)
         if source is not None and not files.is_system(name):
-            refuse_source(name, source.data, files.cscan)
+            refuse_source(name, source.data, files)
 
 
-def check_declared(paths, cscan):
+def check_declared(paths, files):
     """#331: every source and header the module declares, whatever the release compile opens. A header that only another
     build mode includes (`#if __has_feature(memory_sanitizer)`) is read by no compile the scanner runs, and the fact
     scanner reads that mode's `clang -E` text."""
     for path in sorted(set(paths)):
         with open(path, "rb") as handle:
-            refuse_source(path, handle.read(), cscan)
+            refuse_source(path, handle.read(), files)
 
 
 def unit_facts(label, src, ast, include_text, files):
@@ -1513,7 +1530,7 @@ def unit_facts(label, src, ast, include_text, files):
     names = set(read)
     names.update(os.path.normpath(n) for n in seen if not n.startswith("<") and not files.is_system(n))
     check_read(names - read, files)
-    return {"src": display_file(src), "files": file_facts(sorted(names), files),
+    return {"src": files.show(src), "files": file_facts(sorted(names), files),
             "functions": sorted(functions, key=lambda f: (f["file"], f["line"], f["key"])),
             "refs": sorted(refs, key=lambda r: (r["file"], r["line"], r["to"])),
             "conversions": conversions, "pointer_casts": casts, "int_casts": int_casts, "unions": unions,
@@ -1528,7 +1545,7 @@ def canonical(obj):
 def cmd_unit(args, command):
     cscan = load_cscan(args.cscan)
     files = Files(args.system_root, args.vendor_marker, args.gate_marker, cscan.OutputRoot.of_output(args.out), cscan,
-                  product_cell=args.product_cell)
+                  product_cell=args.product_cell, product_root=args.product_root)
     if command:
         done = subprocess.run(command + ["-Xclang", "-ast-dump=json", "-fsyntax-only", "-H", args.src],
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -1552,12 +1569,14 @@ def cmd_combine(args):
     for path in args.units:
         with open(path, "rb") as handle:
             units.append(json.loads(handle.read()))
-    wanted = sorted(display_file(s) for s in args.src)
+    cscan = load_cscan(args.cscan)
+    files = Files([], (), (), cscan.OutputRoot.of_output(args.out), cscan, product_cell=args.product_cell,
+                  product_root=args.product_root)
+    wanted = sorted(files.show(s) for s in args.src)
     got = sorted(u["src"] for u in units)
     if got != wanted:
         raise ScanError("units %r do not match the sources %r" % (got, wanted))
-    cscan = load_cscan(args.cscan)
-    check_declared(args.declared, cscan)
+    check_declared(args.declared, files)
     document = {"schema": SCHEMA, "label": cscan.bind_label(args.label, args.gate_cell, args.product_cell),
                 "kind": args.kind,
                 "deps": sorted(cscan.bind_label(dep, args.gate_cell, args.product_cell) for dep in args.dep),
@@ -1584,11 +1603,15 @@ def main(argv):
     unit.add_argument("--include-list")
     unit.add_argument("--cscan", required=True, help="path of cscan.py (the output-layout walk)")
     unit.add_argument("--product-cell", required=True, help="the cell of the module (#361, rules/structure.bzl)")
+    unit.add_argument("--product-root", required=True,
+                      help="the directory of that cell, as Buck2 renders its cell root for the action (#402)")
     comb = sub.add_parser("combine")
     comb.add_argument("--cscan", required=True, help="path of cscan.py (the label binding)")
     comb.add_argument("--gate-cell", required=True, help="the cell of the gate's own targets (rules/structure.bzl)")
     comb.add_argument("--product-cell", required=True,
                       help="the cell of the module, whose labels are written without a cell (#361, rules/structure.bzl)")
+    comb.add_argument("--product-root", required=True,
+                      help="the directory of that cell, as Buck2 renders its cell root for the action (#402)")
     comb.add_argument("--label", required=True)
     comb.add_argument("--kind", required=True)
     comb.add_argument("--dep", action="append", default=[])

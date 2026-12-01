@@ -189,7 +189,7 @@ def write_gate_package(tree, package_dir, build_text, shared=False):
 
 def write_package(run, modules, shared=False):
     """Write the `c_mutants` package of the tree."""
-    return write_gate_package(run.tree, PACKAGE_DIR, build_file_text(modules), shared)
+    return write_gate_package(grade_context.product_dir(run.tree), PACKAGE_DIR, build_file_text(modules), shared)
 
 
 def chunks_of(count):
@@ -371,8 +371,8 @@ def read_plan(g, run):
     listed = grade_policy.load_modules(grade_policy.policy_path(g))
     targets = perf_policy.load(grade_policy.policy_path(g), getattr(g, "perf", None))
     if targets:   # the perf binaries must be in the tree before the layout is read
-        write_shared_package_file(run.tree)
-        perf_package.write(run.tree, targets)
+        write_shared_package_file(grade_context.product_dir(run.tree))
+        perf_package.write(grade_context.product_dir(run.tree), targets)
     layout = read_graded_layout(g, run)
     return layout, plan(layout, listed, perf_policy.by_module(targets)), bool(targets)
 

@@ -126,9 +126,10 @@ def _step(g):
         return None   # no applicability table: what must be fuzzed is unknown
     code, labels, err = fuzz_targets(g.tree)
     if code != 0:
-        return grade_judge.run(g, fuzz_gate, _inputs(g, {"query": "failed", "targets": [], "failed": []}),
+        return grade_judge.run(g, fuzz_gate, _inputs(g, {"query": "failed", "targets": [], "failed": [],
+                                                          "product_cell": g.product_cell}),
                                {"stderr_tail": err[-_TAIL_CHARS:]})
-    plan = {"query": "ok", "targets": labels, "failed": []}
+    plan = {"query": "ok", "targets": labels, "failed": [], "product_cell": g.product_cell}
     required = fuzz_gate.load_policy(grade_policy.policy_path(g), applicability.load_table(table))
     if not labels and not required:
         return grade_judge.run(g, fuzz_gate, _inputs(g, plan))   # nothing to fuzz: no facts needed

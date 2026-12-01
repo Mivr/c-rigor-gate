@@ -16,7 +16,7 @@ class EffectScanTest(TempDirTestCase):
                 handle.write(text)
         ast = json.loads(AST.replace("@D@", base))
         unit = structure_scan.unit_facts("//t:t", os.path.join(base, "SRC.c"), ast, INCLUDES.replace("@D@", base),
-                                         structure_scan.Files([], product_cell="root"))
+                                         structure_scan.Files([], output_root=structure_scan.load_cscan().OutputRoot("v2", str(self.tmp)), product_cell="root", product_root="."))
         return {f["name"]: [(s["line"], s["kind"]) for s in f["side_effects"]] for f in unit["functions"]}
 
     def test_two_modifications_in_one_full_expression_are_multiple(self):

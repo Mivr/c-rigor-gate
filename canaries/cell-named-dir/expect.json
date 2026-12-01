@@ -1,0 +1,22 @@
+{
+  "bypass": "product directory named like its own cell",
+  "contains": {
+    "semantic-suppressions": "\"file\":\"product/x.c\""
+  },
+  "description": "#402: the product's top-level directory product/ has the name of the cell it is graded under (the default `product`), so Buck2 hands the compiler product/product/x.c. The cell's directory is taken off exactly once: the pragma and the no_sanitize attribute of product/x.c are reported at product/x.c (a strip done twice would say x.c, none product/product/x.c). The package is a product module like any other (no policy entry, as new-module). selftest/grade.sh grades it under the cell names root, product and cn_x and requires the same findings.",
+  "fail": {
+    "mutants": [
+      "module-not-in-policy"
+    ],
+    "semantic-suppressions": [
+      "forbidden-attribute",
+      "pragma"
+    ],
+    "suppressions": [
+      "forbidden-pattern"
+    ],
+    "symbols": [
+      "module-not-in-policy"
+    ]
+  }
+}

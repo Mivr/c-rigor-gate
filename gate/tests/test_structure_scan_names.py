@@ -18,7 +18,7 @@ class NameScanTest(TempDirTestCase):
         with open(os.path.join(base, "SRC.c"), "w", encoding="utf-8") as handle:
             handle.write(SRC)
         ast = json.loads(AST.replace("@D@", base))
-        files = structure_scan.Files([base] if system else [], product_cell="root")
+        files = structure_scan.Files([base] if system else [], output_root=structure_scan.load_cscan().OutputRoot("v2", str(self.tmp)), product_cell="root", product_root=".")
         unit = structure_scan.unit_facts("//t:t", os.path.join(base, "SRC.c"), ast, "", files)
         self.defined = {n["name"]: n["defined"] for n in unit["names"]}
         return {(n["name"], n["kind"], n["scope"], n["linkage"]): n["line"] for n in unit["names"]}

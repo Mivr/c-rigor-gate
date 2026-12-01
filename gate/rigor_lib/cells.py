@@ -1,9 +1,10 @@
 """The product's cell in a grading tree (#361): its name, and how a label of that cell is written in every result.
 
-The generated `.buckconfig` (`grade_tree.generated_buckconfig`) makes the product the cell `<name>` at the tree's root,
-beside the cells `gate`, `toolchains`, `prelude` and `none`. The gate chooses the name (`rigor grade --product-cell`,
+The generated `.buckconfig` (`grade_tree.generated_buckconfig`) makes the product the cell `<name>` in the directory
+`<name>/` of the tree (#402), beside the gate-owned scaffold root cell `project` (the tree's root: generated files only)
+and the cells `gate`, `toolchains`, `prelude` and `none`. The gate chooses the name (`rigor grade --product-cell`,
 default `product`); a product never names it, and it is never a name the generated `.buckconfig` gives another cell
-or alias (`RESERVED`).
+or alias, nor a directory of the scaffold or a path Buck2 ignores there (`RESERVED`).
 
 Buck2 prints a label of the product with the cell's name (`product//core:core`, `cn_x//core:core`). Results write it
 as a grade wrote it when the product was the cell `root` (`root//core:core`; facts and policy files write `//core:core`),
@@ -22,10 +23,13 @@ from rigor_lib.errors import InternalError
 DEFAULT = "product"
 # How a label of the product cell is written in results (`root//pkg:name`): the name of the cell before #361.
 DISPLAY = "root"
+# The scaffold root cell of a grading tree (#402): the tree's root, which holds only what the gate generates.
+SCAFFOLD = "project"
 # The cells and cell aliases of the generated `.buckconfig` (`grade_tree`): a product cell of one of these names would
-# make the product's targets the gate's, the toolchain's or the prelude's.
-RESERVED = ("gate", "toolchains", "prelude", "none", "config", "ovr_config", "fbcode", "fbsource", "fbcode_macros",
-            "buck")
+# make the product's targets the gate's, the toolchain's, the prelude's or the scaffold's. Also reserved (#402): the
+# scaffold's directory `grade` (the generated packages of later steps) and `cache`, a path Buck2 ignores at the root.
+RESERVED = (SCAFFOLD, "gate", "toolchains", "prelude", "none", "config", "ovr_config", "fbcode", "fbsource",
+            "fbcode_macros", "buck", "grade", "cache")
 NAME = re.compile(r"[a-z][a-z0-9_]{0,31}")
 
 
@@ -35,6 +39,12 @@ def checked(name):
         raise InternalError("not a product cell name: %r (a lower-case identifier, not one of %s)"
                             % (name, ", ".join(RESERVED)))
     return name
+
+
+def cell_root(name):
+    """The product cell's directory in a grading tree as Buck2 renders `ctx.label.cell_root` for its actions (`./<name>`):
+    what a judge in the driver gives `cscan.ProductRoot` for a path a product action wrote (`fuzz_gate`)."""
+    return "./" + checked(name)
 
 
 def buck_label(text, cell):

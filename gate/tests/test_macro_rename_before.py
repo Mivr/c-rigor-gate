@@ -54,7 +54,7 @@ class Case(TempDirTestCase):
 
     def collector(self, prefixes=(), headers=True):
         return cscan.Collector((self.at(ROOT),), (VENDOR,), (), cscan.OutputRoot(base=str(self.tmp)),
-                               prefixes=prefixes, headers=cscan.EnteredHeaders() if headers else None, product_cell="root")
+                               prefixes=prefixes, headers=cscan.EnteredHeaders() if headers else None, product_cell="root", product_root=".")
 
     def names(self, text, prefixes=(), headers=True):
         collector = self.collector(prefixes, headers)
@@ -203,7 +203,7 @@ class EndToEnd(Case):
         nm.chmod(0o755)
         out = buck_out(self.tmp, "facts.json")
         argv = [sys.executable, "-I", "-B", SCANNER, "--label", "//app:app", "--kind", "c_binary", "--nm", str(nm),
-                "--system-root", ROOT, "--vendor-marker", VENDOR, "--gate-cell", "gate", "--product-cell", "root",
+                "--system-root", ROOT, "--vendor-marker", VENDOR, "--gate-cell", "gate", "--product-cell", "root", "--product-root", ".",
                 "--unit", "app.c.o", str(pre), str(pre), "--out", out]
         if prefixes:
             argv += ["--reserved-prefixes", str(REPO / "third_party" / "RESERVED_PREFIXES")]

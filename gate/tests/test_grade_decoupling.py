@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from rigor_lib import decoupling_baseline, decoupling_judge, gitfacts_data, grade_checks, grade_decoupling, grade_mutants
-from rigor_lib import grade_steps
+from rigor_lib import grade_context, grade_steps
 from rigor_lib import product_layout
 from rigor_lib.errors import InternalError
 from tests import legacy_gitreads
@@ -47,10 +47,11 @@ class Graded(TempDirTestCase):
         if baseline is not None:
             (self.directory / "decoupling-baseline.toml").write_text(baseline)
         paths = self.repo.git("ls-files").split()
+        grade_context.set_tree_cell(str(self.tmp), "src")   # the clone is the product's directory of the tree (#402)
         g = SimpleNamespace(
             args=SimpleNamespace(product=str(self.directory / "product.toml")), src=str(self.repo.root), base=base,
             work=str(self.sub("work")),
-            head=head, tree=str(self.repo.root), product_paths=paths, facts=None,
+            head=head, tree=str(self.tmp), product_paths=paths, facts=None,
             product=product_layout.load_product(str(self.directory / "product.toml")),
             status=dict({"toolchain": "PASS", "assemble": "PASS", "buckfiles": "PASS"}, **(status or {})))
         g.gitfacts = legacy_gitreads.facts_dir(self.tmp, g.src, base, head, g.product, grade_steps._frozen_config(g))
@@ -65,7 +66,8 @@ class Graded(TempDirTestCase):
 
     @staticmethod
     def world(g):
-        return {label: facts(label) for label in decoupling_judge.head_model(g.tree, g.product_paths).targets}
+        return {label: facts(label) for label in decoupling_judge.head_model(grade_context.product_dir(g.tree),
+                                                                             g.product_paths).targets}
 
     @staticmethod
     def errors(result):

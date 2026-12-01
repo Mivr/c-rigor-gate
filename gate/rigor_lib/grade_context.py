@@ -151,6 +151,13 @@ def tree_cell(tree):
     return cell
 
 
+def product_dir(tree):
+    """Where the product's files are in an assembled tree (#402): the directory of its cell, `<tree>/<cell>`, beside the
+    gate-owned scaffold at the tree's root. Every Buck2 command of the tree runs there, so `//...` is the product's cell
+    (`grade_build`); every file the driver writes into the product's packages goes there."""
+    return os.path.join(tree, tree_cell(tree))
+
+
 def daemon_info_path(tree):
     """Where the pinned Buck2 records the daemon of `tree` under the sealed HOME (`buckd.info`: pid, endpoint, ...)."""
     root = os.path.realpath(tree)

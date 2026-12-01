@@ -76,7 +76,9 @@ class AssembledTree(TempDirTestCase):
         self.addCleanup(self.patch.stop)
 
     def read(self, tree, path):
-        return (self.tmp / tree / path).read_text(encoding="utf-8")
+        """A product file of an assembled tree: in its cell's directory (#402), never at the scaffold root."""
+        self.assertFalse((self.tmp / tree / path).exists())
+        return (self.tmp / tree / self.g.product_cell / path).read_text(encoding="utf-8")
 
     def test_the_head_tree_is_what_assemble_always_made(self):
         found, manifest, full = grade_steps.assemble_tree(self.g, str(self.tmp / "head"))

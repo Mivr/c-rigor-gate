@@ -1,10 +1,16 @@
 """`po2c`: gettext `.pot`/`.po` files -> one const C message catalog (T105, `c_catalog`, docs/grade.md).
 
-Runs inside a Buck2 action (`rules/catalog.bzl`) and in the unit tests; Python 3.8+ stdlib only, no import of
-the rest of the gate (a Buck action runs it with `python3 -I -B`).
+Runs inside a Buck2 action (`rules/catalog.bzl`) and in the unit tests; Python 3.8+ stdlib only. Of the rest of the
+gate it loads only the fact scanner, from the file `--cscan` names (an input of the action, like `mutate/gen.py`), for
+the one path helper (a Buck action runs it with `python3 -I -B`).
 
-    python3 -I -B po2c.py --symbol S --langs bg,en --source-lang en --header pkg/name.h --runtime-header RH
+    python3 -I -B po2c.py --cscan cscan.py --product-cell C --product-root ./C
+                          --symbol S --langs bg,en --source-lang en --header pkg/name.h --runtime-header RH
                           --pot FILE... [--po LANG FILE]... [--name MSGID WORDS]... --out-h FILE --out-c FILE
+
+An error names a file of the target's cell by its path in the cell (`cat/a.pot`), though Buck2 hands it from the project
+root (`product/cat/a.pot`): `cscan.ProductRoot` takes the cell's directory off (#402; a path it refuses is an error),
+and any other file (a generated one in `buck-out`) keeps the name Buck2 gave it.
 
 The generated code targets the runtime `i18n.h` (`i18n_catalog_t`): `str[msgid * n_langs + lang]` and `n_args[msgid]`.
 Every violation is a build error that names the file, the line and the msgid; the first one stops the run
@@ -25,6 +31,7 @@ unknown msgid, a bad value, an entry that collides with nothing, or an override 
 """
 
 import argparse
+import importlib.util
 import re
 import sys
 
@@ -394,12 +401,30 @@ def render_source(messages, langs, symbol, header):
 # command line
 # ---------------------------------------------------------------------------------------------
 
-def read(path):
+def load_cscan(path):
+    spec = importlib.util.spec_from_file_location("cscan", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def file_name(root, path):
+    """How an error names `path`: through `cscan.ProductRoot.relative` when it lies in the cell's directory."""
+    if not root.holds(path):
+        return path
+    try:
+        return root.relative(path)
+    except ValueError as error:
+        raise CatalogError(str(error))
+
+
+def read(path, root):
+    name = file_name(root, path)
     try:
         with open(path, "rb") as handle:
-            return path, handle.read()
+            return name, handle.read()
     except OSError as error:
-        raise CatalogError("%s: cannot read: %s" % (path, error.strerror))
+        raise CatalogError("%s: cannot read: %s" % (name, error.strerror))
 
 
 def write(path, text):
@@ -409,6 +434,9 @@ def write(path, text):
 
 def parser():
     p = argparse.ArgumentParser(prog="po2c", allow_abbrev=False)
+    p.add_argument("--cscan", required=True, help="the gate's fact scanner, for the path helper")
+    p.add_argument("--product-cell", required=True)
+    p.add_argument("--product-root", required=True, help="the cell's directory as Buck2 renders it: . or ./<cell>")
     p.add_argument("--symbol", required=True)
     p.add_argument("--langs", required=True, help="comma separated, index = runtime lang")
     p.add_argument("--source-lang", required=True)
@@ -427,10 +455,14 @@ def run(args):
     for path in (args.header, args.runtime_header):
         if not HEADER_PATH.match(path) or ".." in path.split("/"):
             raise CatalogError("%s is not a plain include path" % show(path))
+    try:
+        root = load_cscan(args.cscan).ProductRoot(args.product_root, args.product_cell)
+    except ValueError as error:
+        raise CatalogError(str(error))
     pos = {}
     for lang, path in args.po:
-        pos.setdefault(lang, []).append(read(path))
-    messages = build([read(p) for p in args.pot], pos, langs, args.source_lang, args.symbol, dict(args.name))
+        pos.setdefault(lang, []).append(read(path, root))
+    messages = build([read(p, root) for p in args.pot], pos, langs, args.source_lang, args.symbol, dict(args.name))
     header = render_header(messages, args.symbol, args.runtime_header)
     source = render_source(messages, langs, args.symbol, args.header)
     write(args.out_h, header)

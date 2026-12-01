@@ -121,6 +121,7 @@ class Step(TempDirTestCase):
         done.update(status or {})
         work, tree = self.sub("work"), self.sub("tree")
         grade_context.set_tree_cell(str(tree), "root")   # the fake reports are keyed as a `root` product cell prints them
+        self.sub("tree/root")   # the product's directory (#402), where the gate writes its package
         return SimpleNamespace(args=args, work=str(work), tree=str(tree), status=done, inputs={"oracle_sha256": sha},
                                product=SimpleNamespace(name="canary"))
 
@@ -129,10 +130,10 @@ class Step(TempDirTestCase):
         seen = {}
 
         def run(tree, args):
-            package = os.path.join(tree, "gate-oracle")
+            package = os.path.join(grade_context.product_dir(tree), "gate-oracle")
             seen["files"] = sorted(os.listdir(os.path.join(package, "files")))
             seen["buck"] = Path(package, "BUCK").read_text()
-            seen["package_file"] = os.path.isfile(os.path.join(tree, "PACKAGE"))
+            seen["package_file"] = os.path.isfile(os.path.join(grade_context.product_dir(tree), "PACKAGE"))
             output = os.path.join(tree, "buck-out", "out", "traces")
             os.makedirs(output, exist_ok=True)
             for name in seen["files"]:
@@ -181,7 +182,8 @@ class Step(TempDirTestCase):
         self.assertTrue(seen["package_file"])
         self.assertEqual(seen["args"][seen["args"].index("--target-platforms") + 1], "toolchains//:linux_san")
         self.assertEqual(seen["args"][-1], "//gate-oracle:replay")
-        self.assertEqual(os.listdir(g.tree), ["buck-out"])
+        self.assertEqual((sorted(os.listdir(g.tree)), os.listdir(grade_context.product_dir(g.tree))),
+                         (["buck-out", "root"], []))
         self.assertEqual((result.metadata["executed_actions"], result.metadata["cached_actions"]), (2, 3))
         self.assertEqual((result.metadata["traces"], result.metadata["replayed"], result.metadata["steps"]), (4, 4, 71))
         self.assertEqual(result.metadata["oracle_sha256"], g.inputs["oracle_sha256"])
@@ -221,7 +223,7 @@ class Step(TempDirTestCase):
 
     def test_a_product_that_put_a_package_in_the_way_is_exit_2(self):
         g = self.grading()
-        os.makedirs(os.path.join(g.tree, "gate-oracle"))
+        os.makedirs(os.path.join(grade_context.product_dir(g.tree), "gate-oracle"))
         with self.assertRaises(InternalError):
             self.run_step(g)
 

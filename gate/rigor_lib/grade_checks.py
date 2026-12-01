@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 from rigor_lib import buckfiles, buckfiles_judge, facts_data, facts_symbols, facts_threads, layering, layering_check
 from rigor_lib import layering_judge
-from rigor_lib import grade_build, grade_judge, grade_policy, facts_third_party, grade_toolchain
+from rigor_lib import grade_build, grade_context, grade_judge, grade_policy, facts_third_party, grade_toolchain
 from rigor_lib import grade_sanmodes, semantic_judge, symbols_judge
 from rigor_lib.errors import InternalError
 
@@ -46,7 +46,7 @@ def buckfiles_gate(g):
     for path in g.product_paths:
         target = os.path.join(view, path)
         os.makedirs(os.path.dirname(target), exist_ok=True)
-        shutil.copyfile(os.path.join(g.tree, path), target)
+        shutil.copyfile(os.path.join(grade_context.product_dir(g.tree), path), target)
     os.makedirs(view, exist_ok=True)
     plan = grade_judge.write_plan(g, buckfiles.GATE_ID, "plan", {"product_paths": g.product_paths})
     return grade_judge.run(g, buckfiles_judge, {"view": view, "plan": plan, "product": g.args.product,

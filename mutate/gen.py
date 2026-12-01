@@ -2,8 +2,13 @@
 """Mutant generator: reads clang's JSON AST of one C source and lists precise text replacements.
 
 Runs inside a Buck2 action on RE (see rules/mutate.bzl), stdlib only:
-    gen.py --src PATH --out FILE -- <clang command that prints the JSON AST on stdout>
-or, for tests, `gen.py --src PATH --ast FILE --out FILE` (PATH is the source file, FILE its AST).
+    gen.py --src PATH --out FILE --cscan CSCAN --product-cell CELL --product-root DIR -- <clang command that prints the
+           JSON AST on stdout>
+or, for tests, `gen.py --src PATH --ast FILE --out FILE --cscan ...` (PATH is the source file, FILE its AST).
+Every file the report names, the main file in the ids too, is product-relative: a source of the module's cell is handed by
+its path from the project root (`product/core/core.c`), and the gate's one path helper (`cscan.ProductRoot`, loaded from
+`--cscan`, #402) takes the cell's directory off; a path that is neither the cell's, the toolchain's nor of the output
+root stops the generator.
 
 A mutant is a replacement of source bytes [begin_offset, end_offset) by text. Only AST ranges that
 lie in the main file and in no macro expansion are used; a node whose operator token is not found
@@ -35,6 +40,7 @@ changes every id in it: an approval of an old id matches nothing (B18, R001 R6; 
 import argparse
 import bisect
 import hashlib
+import importlib.util
 import json
 import re
 import subprocess
@@ -919,7 +925,10 @@ def check_accounting(walker, ast):
     return len(outside)
 
 
-def generate(file_path, data, ast, system_roots=()):
+def generate(file_path, data, ast, system_roots=(), *, shown):
+    """The report of the source `file_path` (as the compiler was handed it) with bytes `data` and JSON AST `ast`. Every
+    file it names is written as `shown` names it (`main`: the one path helper `cscan.ProductRoot`, #402), the main file
+    in the mutant ids too, so no report and no id depends on where the product's cell lies."""
     if not annotate(ast, file_path, data) and data.strip():
         raise SystemExit("gen.py: no location in the AST names %r; the generator would be blind"
                          % file_path)
@@ -931,14 +940,37 @@ def generate(file_path, data, ast, system_roots=()):
         walker.visit(top, {"function": None, "live": True})
     walker.finish()
     definitions = check_accounting(walker, ast)
-    mutants = assign_ids(walker.mutants, file_path)
+    main = shown(file_path)
+    mutants = assign_ids([dict(m, file=main) for m in walker.mutants], main)
     mutated = {m["function"] for m in mutants}
     functions = [dict(f, reason=NO_MUTABLE_TOKEN) if f["name"] not in mutated else f
                  for f in walker.functions]
-    return {"schema": SCHEMA, "file": file_path, "sha256": hashlib.sha256(data).hexdigest(),
-            "definitions": definitions, "functions": functions, "skipped": walker.skipped,
-            "hidden": sorted(walker.hidden, key=lambda h: (h["line"], h["macro"], h["function"], h["defined_in"])),
+    skipped = [dict(s, file=shown(s["file"])) for s in walker.skipped]
+    hidden = [dict(h, defined_in=shown(h["defined_in"])) for h in walker.hidden]
+    return {"schema": SCHEMA, "file": main, "sha256": hashlib.sha256(data).hexdigest(),
+            "definitions": definitions, "functions": functions, "skipped": skipped,
+            "hidden": sorted(hidden, key=lambda h: (h["line"], h["macro"], h["function"], h["defined_in"])),
             "mutants": mutants}
+
+
+def load_cscan(path):
+    """The gate's fact scanner, which holds the one path helper (`ProductRoot`, #402), loaded from `--cscan`."""
+    spec = importlib.util.spec_from_file_location("cscan", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def file_names(cscan, root, output_root, system_roots):
+    """How the report names a file the compiler read: the compiler's own buffers (`<built-in>`), a file under a
+    `--system-root` and a file of the action's output root (a Buck2 header tree: `mutants_gate` reads its layout) as the
+    compiler named them; any other file only as a source of the module's cell, by its product-relative path
+    (`cscan.ProductRoot.relative`), else the generator stops (`cscan.PathRefused`, #402)."""
+    def shown(path):
+        if path.startswith("<") or in_roots(path, system_roots) or output_root.tree(path) is not None:
+            return path
+        return root.relative(path)
+    return shown
 
 
 def canonical(obj):
@@ -965,16 +997,29 @@ def main(argv):
     parser.add_argument("--out", required=True)
     parser.add_argument("--ast")
     parser.add_argument("--system-root", action="append", default=[])
+    parser.add_argument("--cscan", required=True, help="path of cscan.py, which holds the path helper (#402)")
+    parser.add_argument("--product-cell", required=True, help="the cell of the module (#361)")
+    parser.add_argument("--product-root", required=True,
+                        help="the directory of that cell, as Buck2 renders its cell root for the action (#402)")
     args = parser.parse_args(argv)
     if bool(args.ast) == bool(command):
         sys.exit("gen.py: give either --ast FILE or a clang command after --")
+    cscan = load_cscan(args.cscan)
+    try:
+        output_root = cscan.OutputRoot.of_output(args.out)
+        shown = file_names(cscan, cscan.ProductRoot(args.product_root, args.product_cell, output_root.base), output_root,
+                           args.system_root)
+    except ValueError as exc:
+        sys.exit("gen.py: %s" % exc)
     with open(args.src, "rb") as handle:
         data = handle.read()
     try:
-        result = generate(args.src, data, read_ast(args.ast, command), args.system_root)
+        result = generate(args.src, data, read_ast(args.ast, command), args.system_root, shown=shown)
     except AccountingError as exc:
         sys.stderr.write("gen.py: accounting failed for %s: %s\n" % (args.src, exc))
         sys.exit(EXIT_ACCOUNTING)
+    except cscan.PathRefused as exc:
+        sys.exit("gen.py: %s" % exc)
     with open(args.out, "wb") as handle:
         handle.write(canonical(result))
 

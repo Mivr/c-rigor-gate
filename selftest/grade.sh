@@ -911,13 +911,15 @@ echo "  the gate checkout is unchanged and no daemon is left"
 # ---------------------------------------------------------------------------------------
 # #361: the product as a named cell. The same canaries, graded with the product's cell named `root`, `product` (the
 # default) and `cn_x`, give the same findings in every result file, and each grade really used its name (its tree's
-# `.buckconfig`). `control` runs every gate; `rt-require-spoof` is a #317 canary (a product package spelled
+# `.buckconfig`: the scaffold root cell `project` and the product cell in the directory of its name, #402, where the
+# product's files are). `control` runs every gate; `rt-require-spoof` is a #317 canary (a product package spelled
 # `//rt:require` stays the product's); `unicode-directive-mode-header` reports labels of the product (build failures of
-# one mode, `missing-dep-facts`, `structure-build-failed`). Each run is the canary runner, which also judges the
-# expectations.
+# one mode, `missing-dep-facts`, `structure-build-failed`); `cell-named-dir` has a top-level directory `product/`, the
+# default cell's name, so its findings show that the cell's directory is taken off exactly once whatever the cell is
+# named (#402). Each run is the canary runner, which also judges the expectations.
 # ---------------------------------------------------------------------------------------
 step=$((step + 1))
-cell_canaries=(control rt-require-spoof unicode-directive-mode-header)
+cell_canaries=(control rt-require-spoof unicode-directive-mode-header cell-named-dir)
 echo "[$step] product cell names: ${cell_canaries[*]} graded with the product cell named root, product and cn_x"
 started="$(now)"
 for cell in root product cn_x; do
@@ -940,8 +942,11 @@ for canary in ids:
         seen = {}
         for name in names:
             directory = runs[name][index]
-            config = open(os.path.join(os.path.dirname(directory), "tree", ".buckconfig"), encoding="utf-8").read()
-            assert config.startswith("[cells]\n  %s = .\n" % name), (canary, name, config[:60])
+            tree = os.path.join(os.path.dirname(directory), "tree")
+            config = open(os.path.join(tree, ".buckconfig"), encoding="utf-8").read()
+            assert config.startswith("[cells]\n  project = .\n  %s = %s\n" % (name, name)), (canary, name, config[:80])
+            assert os.path.isfile(os.path.join(tree, name, "core", "core.c")), (canary, name, "no product file in its cell")
+            assert not os.path.exists(os.path.join(tree, "core")), (canary, name, "a product file at the scaffold root")
             files = sorted(f for f in os.listdir(directory) if f.endswith(".json"))
             seen[name] = {f: (lambda d: (d["status"], d["findings"]))(json.load(open(os.path.join(directory, f))))
                           for f in files}

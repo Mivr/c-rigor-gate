@@ -16,6 +16,7 @@ from types import SimpleNamespace
 
 from rigor_lib import cscan, facts_rt, facts_third_party, guards_gate, layering, layering_check, structure
 from tests.helpers import GATE_DIR, TempDirTestCase
+from tests.test_cscan import buck_out
 from tests.test_facts import CTEST, POLICY, facts, unit
 from tests.test_gate_origin import SCANNER, STRUCTURE
 from tests.test_layering import GOOD, THIRD, mod, world
@@ -198,12 +199,12 @@ class ScannerBinding(TempDirTestCase):
         unit_file.write_text('{"src": "p/a.c"}', encoding="utf-8")
         found = {}
         for cell in ("root", "gate"):
-            out = self.tmp / ("s-%s.json" % cell)
+            out = buck_out(self.tmp, "s-%s.json" % cell)   # relative to the working directory, as Buck2 hands it (#402)
             done = subprocess.run([sys.executable, "-I", "-B", STRUCTURE, "combine", "--cscan", SCANNER, "--gate-cell",
-                                   cell, "--product-cell", "root", "--label", SPOOF, "--kind", "c_library", "--dep", SPOOF, "--src", "p/a.c",
-                                   "--out", str(out), str(unit_file)], capture_output=True, text=True, timeout=60)
+                                   cell, "--product-cell", "root", "--product-root", ".", "--label", SPOOF, "--kind", "c_library", "--dep", SPOOF, "--src", "p/a.c",
+                                   "--out", out, str(unit_file)], capture_output=True, text=True, timeout=60, cwd=self.tmp)
             self.assertEqual(done.returncode, 0, done.stderr)
-            document = json.loads(out.read_text())
+            document = json.loads((self.tmp / out).read_text())
             found[cell] = (document["label"], document["deps"])
         self.assertEqual(found, {"root": (CONV, [CONV]), "gate": (SPOOF, [SPOOF])})
 

@@ -51,8 +51,9 @@ def _cscan(path=None):
 
 def _call_collector(cscan):
     class CallCollector(cscan.Collector):
-        def __init__(self, system_roots, vendor_markers=(), output_root=None, *, product_cell):
-            super().__init__(system_roots, vendor_markers, (), output_root, product_cell=product_cell)
+        def __init__(self, system_roots, vendor_markers=(), output_root=None, *, product_cell, product_root):
+            super().__init__(system_roots, vendor_markers, (), output_root, product_cell=product_cell,
+                             product_root=product_root)
             self.calls = set()
             self.pending = None
             self.skip = cscan.KEYWORDS | NOT_CALLS
@@ -77,6 +78,8 @@ def scan_main(argv):
     parser.add_argument("--gate-cell", required=True, help="the cell of the gate's own targets (rules/facts.bzl)")
     parser.add_argument("--product-cell", required=True,
                         help="the cell of the scanned target, whose labels are written without a cell (#361)")
+    parser.add_argument("--product-root", required=True,
+                        help="the directory of that cell, as Buck2 renders its cell root for the action (#402)")
     parser.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     cscan = _cscan(args.cscan)
@@ -88,9 +91,12 @@ def scan_main(argv):
     for name, path in sorted(args.unit):
         with open(path, "rb") as handle:
             text = handle.read().decode("utf-8", "replace")
-        collector = _call_collector(cscan)(args.system_root, args.vendor_marker, output_root,
-                                           product_cell=args.product_cell)
-        collector.scan(text)
+        try:
+            collector = _call_collector(cscan)(args.system_root, args.vendor_marker, output_root,
+                                               product_cell=args.product_cell, product_root=args.product_root)
+            collector.scan(text)
+        except ValueError as exc:   # a cell root or a path that is no source of the cell (#402)
+            raise SystemExit("facts_modes: %s" % exc)
         units.append({"name": name, "calls": [{"name": n, "file": f, "line": line}
                                               for n, f, line in sorted(collector.calls)]})
     # Written as its facts file writes it (`cscan.bind_label`), so the two stay partners.
@@ -104,5 +110,5 @@ def scan_main(argv):
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] != "scan":
-        sys.exit("usage: facts_modes.py scan --label L --cscan cscan.py --gate-cell CELL [--system-root R]... [--vendor-marker M]... --unit NAME PREPROCESSED --out F")
+        sys.exit("usage: facts_modes.py scan --label L --cscan cscan.py --gate-cell CELL --product-cell CELL --product-root DIR [--system-root R]... [--vendor-marker M]... --unit NAME PREPROCESSED --out F")
     sys.exit(scan_main(sys.argv[2:]))

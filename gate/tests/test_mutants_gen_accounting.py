@@ -33,7 +33,7 @@ def load(name):
 
 def generate(name, roots=()):
     data, ast = load(name)
-    return gen.generate(name + ".c", data, ast, roots)
+    return gen.generate(name + ".c", data, ast, roots, shown=str)
 
 
 class AttributeShapesTest(unittest.TestCase):
@@ -115,7 +115,7 @@ class MacroPrefixTest(unittest.TestCase):
         victim = next(n for n in ast["inner"] if n.get("name") == "after_noinline")
         hidden = {"spellingLoc": {"offset": 900, "tokLen": 8}, "expansionLoc": {"offset": 1, "tokLen": 8}}
         victim["range"] = {"begin": hidden, "end": victim["range"]["end"]}
-        result = gen.generate("attributes.c", data, ast)
+        result = gen.generate("attributes.c", data, ast, shown=str)
         self.assertIn("after_noinline", [f["name"] for f in result["functions"]])
         self.assertEqual(result["skipped"], [])
         self.assertEqual(result["definitions"], 11)
@@ -174,7 +174,7 @@ class AsmLabelTest(unittest.TestCase):
 
     def test_the_product_checks_refuse_an_asm_label_before_any_mutation(self):
         text = '# 1 "asm_label.c"\n' + (FIXTURES / "asm_label.c").read_text(encoding="utf-8")
-        collector = cscan.Collector((), product_cell="root")
+        collector = cscan.Collector((), product_cell="root", product_root=".")
         collector.scan(text)
         names = {item["name"] for item in collector.result()["identifiers"]}
         self.assertEqual(names, {"__asm__"})
@@ -196,10 +196,16 @@ class AccountingInvariantTest(unittest.TestCase):
 
     def test_main_exits_2_and_writes_nothing(self):
         with tempfile.TemporaryDirectory() as scratch:
-            out = Path(scratch) / "gen.json"
-            argv = ["--src", "attributes.c", "--ast", str(FIXTURES / "attributes.ast.json"), "--out", str(out)]
+            # the action's working directory, the project root: the AST names the source as `attributes.c`, of the cell
+            # at that root, and the report goes below `buck-out/v2` as Buck2 hands an action its output (#402)
+            (Path(scratch) / "attributes.c").write_bytes((FIXTURES / "attributes.c").read_bytes())
+            (Path(scratch) / "buck-out" / "v2" / "gen" / "root").mkdir(parents=True)
+            out = Path(scratch) / "buck-out" / "v2" / "gen" / "root" / "gen.json"
+            argv = ["--src", "attributes.c", "--ast", str(FIXTURES / "attributes.ast.json"),
+                    "--out", "buck-out/v2/gen/root/gen.json", "--cscan", cscan.__file__, "--product-cell", "root",
+                    "--product-root", "."]
             before = os.getcwd()
-            os.chdir(FIXTURES)  # the AST names the source as `attributes.c`
+            os.chdir(scratch)
             try:
                 with mock.patch.object(gen.Walker, "enter_function", lost_the_body_enter_function_unfixed), \
                         contextlib.redirect_stderr(io.StringIO()) as stderr:
@@ -227,7 +233,7 @@ class AccountingInvariantTest(unittest.TestCase):
                 if child["kind"] == "CompoundStmt":
                     child["range"] = victim["range"]
             with self.assertRaises(gen.AccountingError) as caught:
-                gen.generate("attributes.c", data, ast)
+                gen.generate("attributes.c", data, ast, shown=str)
         self.assertIn("user", str(caught.exception))
 
     def test_two_bodies_are_not_a_body(self):
@@ -235,7 +241,7 @@ class AccountingInvariantTest(unittest.TestCase):
         victim = next(n for n in ast["inner"] if n.get("name") == "user")
         victim["inner"].append(dict(victim["inner"][-1]))
         with self.assertRaises(gen.AccountingError):
-            gen.generate("attributes.c", data, ast)
+            gen.generate("attributes.c", data, ast, shown=str)
 
     def test_the_audit_counts_without_the_walkers_help(self):
         _, ast = load("attributes")

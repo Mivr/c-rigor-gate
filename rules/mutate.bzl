@@ -598,6 +598,14 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
                 "--out",
                 out.as_output(),
                 ctx.attrs._roots[RunInfo],
+                # The report names the module's sources product-relative, the ids too (#402): the one path helper of
+                # the fact scanner, with the module's cell and its directory as Buck2 renders it.
+                "--cscan",
+                ctx.attrs._cscan,
+                "--product-cell",
+                ctx.attrs.module.label.cell,
+                "--product-root",
+                ctx.attrs.module.label.cell_root,
                 "--",
                 cfg.prefix,
                 "-Xclang",
@@ -663,6 +671,7 @@ c_mutants_rule = rule(
         "module_src": attrs.dep(providers = [MutSources]),
         "perf": attrs.list(attrs.dep(providers = [PerfInfo]), default = []),
         "test_targets": attrs.list(attrs.dep()),
+        "_cscan": attrs.source(default = "gate//gate/rigor_lib:cscan.py"),
         "_ctest": attrs.dep(default = "gate//ctest:ctest"),
         "_perfkit": attrs.dep(default = "gate//ctest:perf"),
         "_gen": attrs.source(default = "gate//mutate:gen.py"),

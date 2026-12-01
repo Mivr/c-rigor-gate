@@ -24,7 +24,7 @@ class RealAstTest(unittest.TestCase):
     def setUpClass(cls):
         data = (FIXTURES / "macros.c").read_bytes()
         ast = json.loads((FIXTURES / "macros.ast.json").read_text(encoding="utf-8"))
-        cls.result = gen.generate("macros.c", data, ast, ["sysinc"])
+        cls.result = gen.generate("macros.c", data, ast, ["sysinc"], shown=str)
         cls.hidden = {h["function"]: h for h in cls.result["hidden"]}
 
     def operators(self, function):
@@ -80,7 +80,7 @@ class RealAstTest(unittest.TestCase):
     def test_without_the_roots_the_toolchain_headers_are_the_products(self):
         data = (FIXTURES / "macros.c").read_bytes()
         ast = json.loads((FIXTURES / "macros.ast.json").read_text(encoding="utf-8"))
-        result = gen.generate("macros.c", data, ast, [])
+        result = gen.generate("macros.c", data, ast, [], shown=str)
         self.assertIn("args_only", {h["function"] for h in result["hidden"]})
 
     def test_every_mutant_is_still_an_exact_replacement_of_main_file_text(self):
@@ -111,7 +111,7 @@ class PastedTokenTest(unittest.TestCase):
         function = {"kind": "FunctionDecl", "name": "a", "loc": loc(4, "a.c"),
                     "range": {"begin": loc(0), "end": loc(30)}, "type": {"qualType": "int (void)"},
                     "inner": [body]}
-        return gen.generate("a.c", self.SOURCE, {"inner": [function]}, ["sys"])["hidden"]
+        return gen.generate("a.c", self.SOURCE, {"inner": [function]}, ["sys"], shown=str)["hidden"]
 
     def test_a_token_pasted_by_an_unproven_macro_is_a_finding(self):
         found = self.program(pasted("<scratch space>", 14))

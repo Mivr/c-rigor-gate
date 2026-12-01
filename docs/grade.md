@@ -472,18 +472,21 @@ each tree, #376).
 - `gate/`: the gate repository at the commit `rigor` itself runs from (sha in `assemble` metadata),
   read as git blobs. `rigor grade` refuses (exit 2) if tracked files of the gate checkout differ from
   that commit. Its `.buckconfig` and `.buckroot` are not copied (it is a cell, not the root).
-- product files, read as git blobs from the clone at H (so no attributes, filters or symlink tricks),
-  only if they match `product.toml` `[layout] include` and none of `exclude` and none of
+- `<product cell>/`: the product files (#402), read as git blobs from the clone at H (so no attributes, filters or
+  symlink tricks), only if they match `product.toml` `[layout] include` and none of `exclude` and none of
   `product_layout.ALWAYS_EXCLUDED` (`.buckconfig*`, `.buckroot`, `*.bzl`, `tools/**`, `toolchains/**`,
   `prelude/**`, `gate/**`, `.git*`, `**/buck-out/**` (#317)). Always-excluded wins over anything the product says.
-- a generated `.buckconfig`: cells `<product cell> = .`, `gate = gate`, `toolchains = gate/toolchains`, bundled
+- a generated `.buckconfig`: cells `project = .` (the gate-owned scaffold root cell: the tree's root holds only
+  generated files), `<product cell> = <product cell>`, `gate = gate`, `toolchains = gate/toolchains`, bundled
   prelude, `[buck2_re_client]` and `[http]` copied from the gate commit's own `.buckconfig`, the
   default platform `toolchains//:linux_release`; and an empty `.buckroot`.
 
-**The product cell (#361, step 6 of #349).** The product is the cell at the tree's root, and the gate names it:
-`product` by default, any name with `rigor grade --product-cell NAME` (a lower-case identifier that is none of the
-tree's other cells or cell aliases: `gate`, `toolchains`, `prelude`, `none`, `config`, `ovr_config`, `fbcode`,
-`fbsource`, `fbcode_macros`, `buck`; `gate/rigor_lib/cells.py`). The product never names it. No result depends on the
+**The product cell (#361, step 6 of #349; #402, step 6b).** The product is the cell in the directory of its name,
+`<work>/tree/<cell>/`, beside the scaffold root cell `project`, and the gate names it: `product` by default, any name
+with `rigor grade --product-cell NAME` (a lower-case identifier that is none of the tree's other cells or cell aliases:
+`project`, `gate`, `toolchains`, `prelude`, `none`, `config`, `ovr_config`, `fbcode`, `fbsource`, `fbcode_macros`,
+`buck`; nor `grade`, the scaffold's directory for generated packages, nor `cache`, a path Buck2 ignores at the root;
+`gate/rigor_lib/cells.py`). The product never names it. No result depends on the
 name: Buck2 prints a product label in the cell's name (`product//core:core`), and the driver writes it as a grade wrote
 it when the product was the cell `root` (`root//core:core` in `build`, `tests-*` and `mode-divergence`; `//core:core` in
 facts, structure facts, mutants reports and policies, as the rules print it). The translation is in one place, where the
@@ -491,17 +494,26 @@ driver talks to Buck2 (`grade_build._run_buck` for arguments and output, `grade_
 the rules print a label of the product's cell without a cell (`rules/facts.bzl`, `structure.bzl`, `mutate.bzl`, with the
 cell their macros or their module give them), and the scanners are told the cell (`--product-cell`). Only
 `buckconfig_sha256` changes with the name. `selftest/grade.sh` grades the canaries `control`, `rt-require-spoof` and
-`unicode-directive-mode-header` with the cell named `root`, `product` and `cn_x` and requires the same status and
-findings in every result file. Why a cell name carries trust: docs/trust.md, "Cell names".
+`unicode-directive-mode-header` and `cell-named-dir` with the cell named `root`, `product` and `cn_x`, checks that each
+tree's product files are in that cell's directory, and requires the same status and findings in every result file. Why a
+cell name carries trust: docs/trust.md, "Cell names".
 
-The product stays at the tree's root, not in a subdirectory `product/` beside a scaffold root cell (the layout of
-`docs/design/grade-graph.md` section 2.7): Buck2 hands the compiler a source of a cell in a subdirectory by its path
-from the project root (`product/core/core.c`), so every file path in the facts, structure facts, function keys and
-findings would change with the directory. Moving the product out of the root is left to the step that needs it, with a
-decision on those paths.
+Source paths stay product-relative (#402, the owner's choice in #390). Buck2 hands the compiler a source of a cell in a
+subdirectory by its path from the project root (`product/core/core.c`). Every reader of such a path turns it into the
+product-relative one (`core/core.c`) through one gate-owned helper, `cscan.ProductRoot`, told the cell and its directory
+as Buck2 renders the cell root for the action (`--product-cell`, `--product-root`): an exact match of the leading
+segment `<cell>/`, never a substring or a later segment, and anything else refused (the rule in full: docs/trust.md,
+"Cell names"). So facts, structure facts, mutant ids, findings, policies and baselines are what they were with the
+product at the tree's root; so are a catalog's build errors (`po2c`) and a fuzz crash's `top_frame`, which name a file of
+the cell through the same helper and keep any other path as written. The driver runs Buck2 in `<work>/tree/<cell>/` (`grade_build._run_buck`), so a pattern
+without a cell (`kind(c_facts, //...)`, `//gate-oracle:replay`) is the product cell's; the packages the driver generates
+for a grade (`gate-mutants/`, `gate-perf/`, `gate-oracle/`, the structure targets, the `PACKAGE` file) are still written
+into the product's directory (`grade_context.product_dir`) until graph step 7 (#362) moves them to `grade/<cell>/` of
+the scaffold cell.
 
-`assemble` metadata has the `manifest`: `[path, sha256]` for every file in the tree (gate files,
-generated files and product files).
+`assemble` metadata has the `manifest`: `[path, sha256]` for every file in the tree (gate files and generated files by
+their path in the tree, product files by their product-relative path, as every result names them; a product path can
+never be a `gate/` or generated one, `product_layout.ALWAYS_EXCLUDED`).
 Buck2 is the gate's pinned wrapper (`tree/gate/tools/buck2` checks the binary's sha256), so the
 product's `tools/` is never consulted.
 

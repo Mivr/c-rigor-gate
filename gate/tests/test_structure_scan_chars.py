@@ -16,7 +16,7 @@ class CharScanTest(TempDirTestCase):
                 handle.write(text)
         ast = json.loads(AST.replace("@D@", base))
         unit = structure_scan.unit_facts("//t:t", os.path.join(base, "SRC.c"), ast, INCLUDES.replace("@D@", base),
-                                         structure_scan.Files([], product_cell="root"))
+                                         structure_scan.Files([], output_root=structure_scan.load_cscan().OutputRoot("v2", str(self.tmp)), product_cell="root", product_root="."))
         return {f["name"]: [(s["line"], s["context"]) for s in f["plain_chars"]] for f in unit["functions"]}
 
     def test_the_issue_canary_is_a_comparison(self):

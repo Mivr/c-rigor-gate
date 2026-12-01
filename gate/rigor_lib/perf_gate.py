@@ -18,8 +18,8 @@ PASS with info `not-applicable`. NOT_RUN unless the tree built and every test pa
 
 import os
 
-from rigor_lib import cells, grade_build, grade_context, grade_judge, grade_mutants, grade_policy, jsonio, perf_package, perf_policy
-from rigor_lib import perf_targets_judge, role_judge
+from rigor_lib import cells, grade_build, grade_context, grade_judge, grade_mutants, grade_policy, jsonio
+from rigor_lib import perf_package, perf_policy, perf_targets_judge, role_judge
 
 GATE_ID = "perf"
 REQUIRED = ("assemble", "buckfiles", "build", "tests-release", "tests-san")
@@ -48,13 +48,13 @@ def perf_gate(g):
     try:
         return _run(g, targets)
     finally:
-        perf_package.remove(g.tree)
-        grade_mutants.remove_shared_package_file(g.tree)
+        perf_package.remove(grade_context.product_dir(g.tree))
+        grade_mutants.remove_shared_package_file(grade_context.product_dir(g.tree))
 
 
 def _run(g, targets):
-    grade_mutants.write_shared_package_file(g.tree)
-    perf_package.write(g.tree, targets)
+    grade_mutants.write_shared_package_file(grade_context.product_dir(g.tree))
+    perf_package.write(grade_context.product_dir(g.tree), targets)
     labels = sorted({t.label for t in targets})
     report = os.path.join(g.work, "build-report-perf.json")
     if os.path.lexists(report):

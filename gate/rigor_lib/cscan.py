@@ -2,6 +2,7 @@
 
     python3 -I -B cscan.py --label L --kind K [--dep D]... [--system-lib L]... --nm NM [--system-root R]... [--vendor-marker M]...
                            [--gate-marker M]... [--gate-header H]... [--reserved-prefixes F] --gate-cell CELL --product-cell CELL
+                           --product-root DIR
                            [--unit NAME PREPROCESSED OBJECT]... [--inert NAME INERT]... --out FILE
 
 It reports facts, never verdicts (the decision is `rigor facts`):
@@ -159,6 +160,7 @@ class OutputRoot:
             raise ValueError("an output root needs its base: `of_working_directory` inside the action (#403)")
         self.version = version
         relative = (OUTPUT_DIR, version)
+        self.base = base if absolute else None   # the action's working directory, which `ProductRoot` shares
         prefixes = {relative}
         for real in ((os.path.normpath(base), os.path.realpath(base)) if absolute else ()):
             if os.path.isabs(real):
@@ -239,6 +241,72 @@ def is_gate_path(path, product_cell, markers=(), root=None):
         return True
     start = "/" + cell + "/" + "/".join(tail) + "/"
     return any(start.startswith(marker) for marker in markers)
+
+
+class PathRefused(ValueError):
+    """A path an action was handed that is no source of the scanned target's cell (`ProductRoot.relative`, #402). It is
+    never passed through: the scan stops."""
+
+
+class ProductRoot:
+    """The directory of the scanned target's cell (#402), relative to the action's real project root (the action's
+    working directory), as Buck2 renders `ctx.label.cell_root` for the action: `.` for a cell at the project root (the
+    gate's own selftests), `./<cell>` (or the bare `<cell>`) for the product of a grading tree, which lies at `<cell>/` beside the gate-owned
+    scaffold root cell (`grade_tree.generated_buckconfig`). Any other directory, a cell named otherwise among them, is
+    refused when the scanner starts.
+
+    Buck2 hands the compiler a source of a cell in a subdirectory by its path from the project root
+    (`product/core/core.c`). `relative` is the one place that turns such a path into the product-relative path every fact,
+    finding, function key and policy writes (`core/core.c`), so no result depends on where the cell lies. Every reader
+    (`cscan`, `facts_modes`, `facts_inert`, `structure_scan`, `mutate/gen.py`) takes it from here."""
+
+    def __init__(self, rendered, cell, base=None):
+        if not cell:
+            raise ValueError("no product cell")
+        parts = rendered.split("/") if isinstance(rendered, str) else [None]
+        if parts[:1] == ["."]:
+            parts = parts[1:]
+        if parts not in ([], [cell]):
+            raise ValueError("the cell root %r is neither the project root nor the directory of the cell %r"
+                             % (rendered, cell))
+        self.parts = tuple(parts)
+        self.cell = cell
+        # The project root as an absolute path, as given and as it resolves (`OutputRoot`): a compiler may name a file of
+        # the working directory absolutely; the path is then read from that root. Only an action knows it (its
+        # `OutputRoot.base`, #403); without it no absolute path is the cell's.
+        self.bases = sorted({os.path.normpath(base), os.path.realpath(base)} - {"/"}, key=len, reverse=True) \
+            if base else []
+
+    def holds(self, path):
+        """True when `path` is relative and begins with exactly the segment of the cell's directory, the paths `relative`
+        takes that directory off; always False for a cell at the project root, whose paths carry none. A reader of free
+        text that may also name other files (a fuzz report's frame) maps only these and keeps any other path as written."""
+        return bool(self.parts) and isinstance(path, str) and not path.startswith("/") \
+            and tuple(path.split("/")[:len(self.parts)]) == self.parts
+
+    def relative(self, path):
+        """`path`, relative to the action's working directory (or absolute below it), without the cell's directory: an
+        exact match of the leading segment `<cell>` (nothing for a cell at the project root), never a substring and never
+        a segment found later in the path. Refused (`PathRefused`), never passed through: an absolute path outside the
+        working directory, a path that does not start with exactly that segment, and a rest that is empty, leaves the
+        cell (`..`) or starts in Buck2's output directory. The rest is returned as the compiler spelled it
+        (`core/../util/util.h` stays so, as it did with the product at the root)."""
+        if not isinstance(path, str) or not path or "\0" in path:
+            raise PathRefused("not a path: %r" % (path,))
+        if path.startswith("/"):
+            inside = next((path[len(base) + 1:] for base in self.bases if path.startswith(base + "/")), None)
+            if not inside:
+                raise PathRefused("%s is outside the working directory, no source of the cell %r" % (path, self.cell))
+            path = inside
+        parts = path.split("/")
+        if tuple(parts[:len(self.parts)]) != self.parts:
+            raise PathRefused("%s is not under %s/, the directory of the cell %r"
+                              % (path, "/".join(self.parts), self.cell))
+        rest = "/".join(parts[len(self.parts):])
+        normal = os.path.normpath(rest) if rest else ""
+        if normal in ("", ".", "..") or normal.startswith(("../", "/")) or normal.split("/")[0] == OUTPUT_DIR:
+            raise PathRefused("%s is no source of the cell %r" % (path, self.cell))
+        return rest
 
 
 def bind_label(label, gate_cell, product_cell):
@@ -1554,12 +1622,16 @@ def split_top(texts, separator):
 
 class Collector:
     def __init__(self, system_roots, vendor_markers=(), gate_markers=(), output_root=None, gate_guards=None,
-                 gate_names=None, gate_late=None, prefixes=(), headers=None, inert=None, *, product_cell):
+                 gate_names=None, gate_late=None, prefixes=(), headers=None, inert=None, *, product_cell, product_root):
         self.roots = [os.path.normpath(root) + "/" for root in system_roots]
         # The cell of the target being scanned (#361): a file of another cell of the output root is the gate's.
         self.product_cell = product_cell
         # The action's real output root (#317): the only place a gate-owned file can be (`OutputRoot`).
         self.output_root = _root(output_root)
+        # The cell's directory as Buck2 renders it for the action (`--product-root`, #402), below the same working
+        # directory: how a fact names a source of the cell.
+        self.product_root = ProductRoot(product_root, product_cell, self.output_root.base)
+        self.shown_files = {}
         # Gate-owned third-party header trees (`/art/<gate cell>/third_party/`, T108): text there is not the
         # product's either. A marker counts only right after `buck-out/<version>` (T133, `vendor_tail`).
         self.vendor = [marker for marker in vendor_markers if marker]
@@ -1615,6 +1687,20 @@ class Collector:
         the rule named (`--gate-marker`)."""
         return is_gate_path(path, self.product_cell, self.gate_markers, self.output_root)
 
+    def shown(self, path):
+        """How a fact names the file the compiler read (#402): the compiler's own text (`<built-in>`), a toolchain or
+        vendored header and a file of the action's output root as `display_file` writes them; any other file only as a
+        source of the scanned cell, by its product-relative path (`ProductRoot.relative`), else the scan stops
+        (`PathRefused`)."""
+        found = self.shown_files.get(path)
+        if found is None:
+            if path.startswith("<") or self.is_system(path) or self.output_root.tree(path) is not None:
+                found = display_file(path)
+            else:
+                found = display_file(self.product_root.relative(path))
+            self.shown_files[path] = found
+        return found
+
     def root_name(self, path):
         """`path` relative to the most specific system root that holds it (`sys/types.h`), or None."""
         norm = os.path.normpath(path)
@@ -1626,7 +1712,7 @@ class Collector:
         for root in self.roots:
             if (norm + "/").startswith(root):
                 return norm[len(root):]
-        return display_file(path)
+        return self.shown(path)
 
     def marker(self, match):
         """Follow one line marker. The compiler writes flag 1 (enter include) and flag 2 (return)
@@ -1666,14 +1752,14 @@ class Collector:
         if not name.startswith("<") and not self.is_system(self.current) and not self.is_gate(self.current):
             relative = self.root_name(name)
             if relative is not None:
-                self.system_includes.add((relative, display_file(self.current), self.number))
+                self.system_includes.add((relative, self.shown(self.current), self.number))
         if self.depth > 0 and not name.startswith("<") and self.is_system(name) \
                 and not self.is_system(self.current):
             self.identifiers.add(("#include <%s>" % self.header_name(name),
-                                  display_file(self.current), self.number))
+                                  self.shown(self.current), self.number))
 
     def line_directive(self, name):
-        self.line_directives.add((name, display_file(self.current), self.number + 1))
+        self.line_directives.add((name, self.shown(self.current), self.number + 1))
 
     def scan(self, text):
         attributes = AttributeTracker()
@@ -1689,7 +1775,7 @@ class Collector:
             if was_system and not system:
                 self.toolchain.leave()
             was_system = system
-            where = (display_file(current), self.number)
+            where = (self.shown(current), self.number)
             gate = not system and self.is_gate(current)
             definition = _DEFINITION.match(raw)
             if definition:
@@ -1937,7 +2023,7 @@ def inert_names(args, output_root, path):
     if path is None:
         return None
     collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root,
-                          product_cell=args.product_cell)
+                          product_cell=args.product_cell, product_root=args.product_root)
     collector.scan(read_text(path))
     return collector.spelled
 
@@ -1945,7 +2031,7 @@ def inert_names(args, output_root, path):
 def build_unit(args, name, preprocessed, obj, output_root, guards=None, names=None, late=None, prefixes=(), headers=None):
     collector = Collector(args.system_root, args.vendor_marker, args.gate_marker, output_root, guards, names, late,
                           prefixes, headers, inert_names(args, output_root, dict(args.inert).get(name)),
-                          product_cell=args.product_cell)
+                          product_cell=args.product_cell, product_root=args.product_root)
     collector.scan(read_text(preprocessed))
     defined, weak, undefined, mutable = read_symbols(args.nm, obj)
     unit = {"name": name, "defined": defined, "weak": weak, "undefined": undefined, "mutable": mutable,
@@ -1976,6 +2062,8 @@ def main(argv):
     parser.add_argument("--gate-cell", required=True, help="the cell of the gate's own targets (rules/facts.bzl)")
     parser.add_argument("--product-cell", required=True,
                         help="the cell of the scanned target, whose labels are written without a cell (#361)")
+    parser.add_argument("--product-root", required=True,
+                        help="the directory of that cell, as Buck2 renders its cell root for the action (#402)")
     parser.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     stray = sorted(set(name for name, _ in args.inert) - set(unit[0] for unit in args.unit))
@@ -1988,8 +2076,11 @@ def main(argv):
     guards, names, late = gate_guards(args.gate_header), gate_names(args.gate_header), gate_late_names(args.gate_header)
     prefixes = read_prefixes(args.reserved_prefixes) if args.reserved_prefixes else ()
     headers = EnteredHeaders()
-    units = sorted((build_unit(args, *u, output_root, guards, names, late, prefixes, headers) for u in args.unit),
-                   key=lambda u: u["name"])
+    try:
+        units = sorted((build_unit(args, *u, output_root, guards, names, late, prefixes, headers) for u in args.unit),
+                       key=lambda u: u["name"])
+    except ValueError as exc:   # a cell root or a path that is no source of the cell (#402): never passed through
+        raise SystemExit("cscan: %s" % exc)
     document = {"schema": SCHEMA, "label": bind_label(args.label, args.gate_cell, args.product_cell), "kind": args.kind,
                 "deps": sorted({bind_label(dep, args.gate_cell, args.product_cell) for dep in args.dep}),
                 "system_libs": sorted(set(args.system_lib)), "units": units}

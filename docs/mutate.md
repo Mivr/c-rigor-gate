@@ -25,7 +25,7 @@ headers of its own is an analysis error (`provides neither a library nor headers
 ## Pipeline
 | Step | What | Where |
 |---|---|---|
-| 1 `mutant_list` | per source: the pinned clang with the module's **exact compile command** (the argsfile Buck2 itself uses) runs `-Xclang -ast-dump=json -fsyntax-only`; `mutate/gen.py` reads the JSON and writes the sorted mutant list | RE, cached |
+| 1 `mutant_list` | per source: the pinned clang with the module's **exact compile command** (the argsfile Buck2 itself uses) runs `-Xclang -ast-dump=json -fsyntax-only`; `mutate/gen.py` reads the JSON and writes the sorted mutant list. Every file the list names, the main file inside every mutant id too, is product-relative: in a grade the module's cell lies at `<cell>/` of the tree and Buck2 hands the source as `<cell>/core/core.c`, and the gate's one path helper (`cscan.ProductRoot`, `--product-root`, #402, docs/trust.md "Cell names") takes the cell's directory off, so ids do not depend on where the cell lies | RE, cached |
 | 2 baseline | each source is recompiled *unmodified* through the mutant path, each test is relinked from those objects and run; the harness objects are compared with Buck2's own objects | RE, cached |
 | 3 `mutant_compile` | `dynamic_output` over the lists: one action per **batch** of at most 16 mutants (T064) writes the mutated copy of the source and compiles it with the same command, once per mutant; result = sha256 of the object, or `unviable` | RE, cached |
 | 3b `mutant_compile_o0` | the same, in batches, for every mutant whose `-O2` object equals the baseline's or an earlier mutant's (the candidates for `equivalent` and `duplicate`), and for each source's unmodified baseline: the same command with `-O0` appended (T051, B15) | RE, cached |

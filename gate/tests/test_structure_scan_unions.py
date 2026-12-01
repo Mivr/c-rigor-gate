@@ -16,7 +16,7 @@ class UnionScanTest(TempDirTestCase):
                 handle.write(text)
         ast = json.loads(AST.replace("@D@", base))
         return structure_scan.unit_facts("//t:t", os.path.join(base, "SRC.c"), ast, INCLUDES.replace("@D@", base),
-                                         structure_scan.Files([], product_cell="root"))
+                                         structure_scan.Files([], output_root=structure_scan.load_cscan().OutputRoot("v2", str(self.tmp)), product_cell="root", product_root="."))
 
     def test_a_union_member_right_after_an_enum_member_is_tagged_also_through_a_typedef_and_when_anonymous(self):
         found = {(u["line"], u["tagged"]) for u in self.facts()["unions"]}

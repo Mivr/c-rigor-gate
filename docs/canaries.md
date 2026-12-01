@@ -364,6 +364,16 @@ Before T133 `semantic-suppressions` passed it (the vendor marker was matched any
 Before #317 the scanners took the first `buck-out` of a path as the real output root, and the decisions read the
 spelling `//rt:require` as the gate's in every cell: `semantic-suppressions` passed `rt-require-spoof`.
 
+## Canaries added by #402 (the product in its cell's directory, source paths stripped exactly)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `cell-named-dir` | a top-level product directory `product/`, named like the cell it is graded under (the default `product`): Buck2 hands `product/product/x.c`, and the findings must name `product/x.c` (`contains`), so the cell's directory is taken off exactly once | `semantic-suppressions`: forbidden-attribute, pragma; `suppressions`: forbidden-pattern; `symbols`: module-not-in-policy; `mutants`: module-not-in-policy | none |
+| `scaffold-named-dirs` | product directories `gate/` (the gate's cell), `project/` (the scaffold root cell) and `grade/` (the scaffold's directory for generated packages): `gate/` never enters the tree; `grade/` and `project/` are the product's own packages, whose pragma, attribute and plain `int` are reported at their paths (`contains`: `gate/x.c` in `buckfiles`, `project/p.c` in `semantic-suppressions`, `grade/g.c` in `structure`) | `buckfiles`: ignored-code; `semantic-suppressions`: forbidden-attribute, pragma; `structure`: plain-integer-type; `suppressions`: forbidden-pattern; `symbols`: module-not-in-policy | fuzz, sim, oracle, mutants, witness-tests, mutants-witness |
+| `line-outside-cell` | `#line 1 "gate/rt/require.h"` in `core/core.c` and a forged `# 1 "../gate/rt/require.h" 1` in a header only the msan compile includes: paths outside the product's cell, never mapped into the product (`contains`: the directive at `core/core.c` line 17 with its name as written) | `semantic-suppressions`: line-directive; `suppressions`: forbidden-pattern; `structure`: missing-dep-facts, structure-build-failed; `applicability`: structure-missing; `tests-msan`: build-failed; `mode-divergence`: modes-build-failed | none |
+
+`selftest/grade.sh` also grades `cell-named-dir` with the product cell named `root`, `product` and `cn_x` and requires the
+same findings: the directory taken off is the cell's, whatever its name.
+
 ## Canaries added by T129 (the `fuzz` gate)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|

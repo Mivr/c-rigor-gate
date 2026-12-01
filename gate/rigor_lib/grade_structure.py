@@ -186,7 +186,8 @@ def extended_text(original, modules):
 
 
 def extend_build_files(tree, modules):
-    """Append the targets; returns {path: (original bytes, mode)} for `restore_build_files`.
+    """Append the targets to the BUCK files of the product's directory `tree` (#402: `grade_context.product_dir`); returns
+    {path: (original bytes, mode)} for `restore_build_files`.
 
     A module whose unit is not in its own package would need a file of another package: refused."""
     originals = {}
@@ -294,7 +295,7 @@ def structure_gate(g):
         restore_build_files(originals)
     return grade_judge.run(g, structure_judge, {
         "policy": grade_policy.policy_path(g), "plan": grade_judge.write_plan(g, structure.GATE_ID, "plan", plan),
-        "tree": g.tree, "structure": directory}, driver)
+        "tree": grade_context.product_dir(g.tree), "structure": directory}, driver)
 
 
 def _plan_structure(g, originals):
@@ -306,7 +307,7 @@ def _plan_structure(g, originals):
             "header_only": header_only_plan(header_only)}
     if not modules:
         return plan, None, None
-    originals.update(extend_build_files(g.tree, modules))
+    originals.update(extend_build_files(grade_context.product_dir(g.tree), modules))
     labels = [target_label(m) for m in modules]
     linux = [target_label(m) for m in modules if m.kind != ANDROID_KIND]
     results, metadata = run_build(g, RELEASE, linux, "structure") if linux else ({}, {"executed_actions": 0, "cached_actions": 0, "exit_code": 0})

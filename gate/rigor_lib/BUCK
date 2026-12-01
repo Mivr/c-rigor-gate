@@ -289,6 +289,7 @@ rigor_py(
     deps = [
         ":applicability",
         ":cells",
+        ":cscan",
         ":errors",
         ":facts_data",
         ":findings",
@@ -458,6 +459,7 @@ rigor_py(
         ":cells",
         ":errors",
         ":grade_build",
+        ":grade_context",
         ":grade_cycle",
         ":grade_fuzz",
         ":grade_judge",

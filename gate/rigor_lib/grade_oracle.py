@@ -18,8 +18,8 @@ In role test-author the head is the stub commit: PASS with info `not-applicable`
 import os
 import shutil
 
-from rigor_lib import cells, grade_build, grade_fuzz, grade_judge, grade_mutants, grade_tree, jsonio, oracle_bundle
-from rigor_lib import oracle_judge, role_judge
+from rigor_lib import cells, grade_build, grade_context, grade_fuzz, grade_judge, grade_mutants, grade_tree, jsonio
+from rigor_lib import oracle_bundle, oracle_judge, role_judge
 from rigor_lib.errors import InternalError
 
 GATE_ID = oracle_judge.GATE_ID
@@ -63,7 +63,7 @@ def remove_package(tree):
 
 def _replay(g, replayer, path, bundle, due, directory):
     """Build the replay package, copy its outputs into `directory`. Returns (whether it replayed, driver metadata)."""
-    write_package(g.tree, replayer, path, bundle, due)
+    write_package(grade_context.product_dir(g.tree), replayer, path, bundle, due)
     report = os.path.join(g.work, "build-report-oracle.json")
     if os.path.lexists(report):
         os.unlink(report)
@@ -119,7 +119,7 @@ def _step(g):
         try:
             replayed, driver = _replay(g, policy.replayer, path, bundle, due, directory)
         finally:
-            remove_package(g.tree)
+            remove_package(grade_context.product_dir(g.tree))
     if replayed:
         os.makedirs(directory, exist_ok=True)
     plan = {"replay": ("ok" if replayed else "failed") if due else "none"}

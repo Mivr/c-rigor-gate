@@ -79,7 +79,7 @@ class Step(TempDirTestCase):
         done = {k: "PASS" for k in grade_fuzz.REQUIRED}
         done.update(status or {})
         return SimpleNamespace(args=args, work=str(self.sub("work")), tree=str(self.sub("tree")), status=done,
-                               facts=None, applicability=str(table))
+                               facts=None, applicability=str(table), product_cell="product")
 
     def test_it_does_not_run_unless_the_tree_built_and_every_test_passed(self):
         for gate in grade_fuzz.REQUIRED:

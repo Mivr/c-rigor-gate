@@ -689,18 +689,25 @@ gen.Walker.fixed_enter_function = gen.Walker.enter_function
 gen.Walker.enter_function = broken
 gen.main(sys.argv[2:])
 """)
-common = ["--src", "attributes.c", "--ast", os.path.join(fix, "attributes.ast.json")]
+# run as the c_mutants action runs it (#402): in the project root, the module in the root cell, `--out` in buck-out
+work = os.path.join(out, "gen-work")
+os.makedirs(os.path.join(work, "buck-out/v2/gen/root/t"), exist_ok=True)
+with open(os.path.join(fix, "attributes.c"), "rb") as source, open(os.path.join(work, "attributes.c"), "wb") as copy:
+    copy.write(source.read())
+common = ["--src", "attributes.c", "--ast", os.path.join(fix, "attributes.ast.json"),
+          "--cscan", os.path.join(root, "gate/rigor_lib/cscan.py"), "--product-cell", "root", "--product-root", "."]
 gen_py = os.path.join(root, "mutate/gen.py")
-good = subprocess.run([sys.executable, "-I", "-B", gen_py] + common + ["--out", os.path.join(out, "good.json")],
-                      cwd=fix, capture_output=True, text=True)
+good_json, bad_json = "buck-out/v2/gen/root/t/good.json", "buck-out/v2/gen/root/t/bad.json"
+good = subprocess.run([sys.executable, "-I", "-B", gen_py] + common + ["--out", good_json],
+                      cwd=work, capture_output=True, text=True)
 assert good.returncode == 0, good.stderr
-bad = subprocess.run([sys.executable, "-I", "-B", runner, gen_py] + common + ["--out", os.path.join(out, "bad.json")],
-                     cwd=fix, capture_output=True, text=True)
+bad = subprocess.run([sys.executable, "-I", "-B", runner, gen_py] + common + ["--out", bad_json],
+                     cwd=work, capture_output=True, text=True)
 assert bad.returncode == 2, (bad.returncode, bad.stderr)
-assert not os.path.exists(os.path.join(out, "bad.json"))
+assert not os.path.exists(os.path.join(work, bad_json))
 assert "after_noinline" in bad.stderr and "accounting failed" in bad.stderr, bad.stderr
 print("    fixed generator: exit 0 with %d definitions; broken generator: exit 2, writes nothing" %
-      json.load(open(os.path.join(out, "good.json")))["definitions"])
+      json.load(open(os.path.join(work, good_json)))["definitions"])
 print("   ", bad.stderr.strip()[:200])
 PY
 # the gate's own cross-check: a report whose generator dropped a function (and lied about nothing else)

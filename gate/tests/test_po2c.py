@@ -10,6 +10,7 @@ import sys
 from rigor_lib import po2c
 from tests.helpers import GATE_DIR, TempDirTestCase
 
+CELL = ["--cscan", str(GATE_DIR / "rigor_lib" / "cscan.py"), "--product-cell", "root", "--product-root", "."]
 HEADER = 'msgid ""\nmsgstr ""\n"Content-Type: text/plain; charset=UTF-8\\n"\n"Language: bg\\n"\n\n'
 
 
@@ -374,7 +375,7 @@ class CliCase(TempDirTestCase):
         (self.tmp / "a.bg.po").write_bytes(bg.encode("utf-8"))
 
     def run_cli(self):
-        command = [sys.executable, "-I", "-B", str(GATE_DIR / "rigor_lib" / "po2c.py"), "--symbol", "lk_cat",
+        command = [sys.executable, "-I", "-B", str(GATE_DIR / "rigor_lib" / "po2c.py"), *CELL, "--symbol", "lk_cat",
                    "--langs", "bg,en", "--source-lang", "en", "--header", "pkg/cat.h", "--runtime-header",
                    "lib/fmt/i18n/i18n.h", "--pot", str(self.tmp / "a.pot"), "--po", "bg", str(self.tmp / "a.bg.po"),
                    "--out-h", str(self.tmp / "o.h"), "--out-c", str(self.tmp / "o.c")]
@@ -394,7 +395,7 @@ class CliCase(TempDirTestCase):
         self.files(pot_text("Open", "open!"), po_text(("Open", "1"), ("open!", "2")))
         done = self.run_cli()
         self.assertEqual(done.returncode, 1)
-        command = [sys.executable, "-I", "-B", str(GATE_DIR / "rigor_lib" / "po2c.py"), "--symbol", "s",
+        command = [sys.executable, "-I", "-B", str(GATE_DIR / "rigor_lib" / "po2c.py"), *CELL, "--symbol", "s",
                    "--langs", "bg,en", "--source-lang", "en", "--header", "x.h", "--runtime-header", "r.h",
                    "--pot", str(self.tmp / "a.pot"), "--po", "bg", str(self.tmp / "a.bg.po"),
                    "--name", "open!", "OPEN_BANG", "--out-h", str(self.tmp / "o.h"), "--out-c", str(self.tmp / "o.c")]
@@ -419,10 +420,43 @@ class CliCase(TempDirTestCase):
 
     def test_bad_include_path_exits_1(self):
         self.files(pot_text("a"), po_text(("a", "1")))
-        command = [sys.executable, "-I", "-B", str(GATE_DIR / "rigor_lib" / "po2c.py"), "--symbol", "s",
+        command = [sys.executable, "-I", "-B", str(GATE_DIR / "rigor_lib" / "po2c.py"), *CELL, "--symbol", "s",
                    "--langs", "bg,en", "--source-lang", "en", "--header", "../x.h", "--runtime-header", "r.h",
                    "--pot", str(self.tmp / "a.pot"), "--po", "bg", str(self.tmp / "a.bg.po"),
                    "--out-h", str(self.tmp / "o.h"), "--out-c", str(self.tmp / "o.c")]
         done = subprocess.run(command, capture_output=True, text=True, timeout=60)
         self.assertEqual(done.returncode, 1)
         self.assertIn("include path", done.stderr)
+
+
+class CellPathCase(TempDirTestCase):
+    """#402: Buck2 hands a source of a cell in a subdirectory from the project root (`product/cat/a.pot`); an error names
+    it as the cell does (`cat/a.pot`), through `cscan.ProductRoot`, and keeps any other path as Buck2 gave it."""
+
+    def run_in(self, pot, po, root="./product"):
+        for path, text in ((pot, pot_text("a")), (po, po_text(("a", "")))):
+            if not path.startswith(".."):
+                (self.tmp / path).parent.mkdir(parents=True, exist_ok=True)
+                (self.tmp / path).write_bytes(text.encode("utf-8"))
+        command = [sys.executable, "-I", "-B", str(GATE_DIR / "rigor_lib" / "po2c.py"), "--cscan",
+                   str(GATE_DIR / "rigor_lib" / "cscan.py"), "--product-cell", "product", "--product-root", root,
+                   "--symbol", "s", "--langs", "bg,en", "--source-lang", "en", "--header", "x.h", "--runtime-header",
+                   "r.h", "--pot", pot, "--po", "bg", po, "--out-h", "o.h", "--out-c", "o.c"]
+        done = subprocess.run(command, capture_output=True, text=True, timeout=60, cwd=str(self.tmp))
+        self.assertEqual(done.returncode, 1)
+        return done.stderr
+
+    def test_the_cells_directory_is_taken_off_once(self):
+        self.assertIn("error: cat/a.bg.po:6", self.run_in("product/cat/a.pot", "product/cat/a.bg.po"))
+        self.assertIn("error: product/a.bg.po:6", self.run_in("product/product/a.pot", "product/product/a.bg.po"))
+
+    def test_a_file_outside_the_cells_directory_keeps_its_name(self):
+        said = self.run_in("product/cat/a.pot", "buck-out/v2/gen/product/a.bg.po")
+        self.assertIn("error: buck-out/v2/gen/product/a.bg.po:6", said)
+
+    def test_a_path_that_leaves_the_cell_is_an_error(self):
+        said = self.run_in("product/../a.pot", "product/cat/a.bg.po")
+        self.assertIn("is no source of the cell 'product'", said)
+
+    def test_a_bad_cell_root_is_an_error(self):
+        self.assertIn("neither the project root", self.run_in("product/a.pot", "product/a.bg.po", "./other"))
