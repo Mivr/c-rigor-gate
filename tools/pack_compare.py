@@ -17,8 +17,9 @@ exactly what differs between any two runs of the same code, in exactly these pla
   * in a verdict: the same keys under `metadata` at any depth, the gate's own files in
     `metadata.gate_metadata.assemble.manifest`, and `core_sha256` (a hash over `core`, whose inputs hold the commits);
   * everywhere: the commit ids of each canary's repository, built anew every run (`head`, `base`, `merge_base`, read
-    from its `clone` and `assemble` results and its verdict's inputs), and the gate's own commit (`gate_sha`), each
-    replaced by its name.
+    per grade from its `clone` and `assemble` results and its verdict's inputs), and the gate's own commit
+    (`gate_sha`), each replaced by its name. A grade must hold one id per name: two different ids for one name (a
+    verdict that binds another head than the grade cloned) are a difference, never made equal (#403).
 
 Nothing else is touched: `gate`, `status`, every finding and the verdict's `core` must be equal apart from the commit
 ids. Prints the counts and every difference; exit 0 when there is none, 1 otherwise.
@@ -35,6 +36,7 @@ from collections import Counter
 VOLATILE = {"seconds", "executed_actions", "cached_actions", "stderr_tail"}
 COMMITS = ("head", "base", "merge_base", "gate_sha")
 VERDICTS = ("verdict.json", "control.json")
+GRADE_OF_VERDICT = {"verdict.json": "grade", "control.json": "control"}
 _SCRATCH = re.compile(r"rigor-canaries\.[A-Za-z0-9_]+")
 
 
@@ -68,18 +70,35 @@ def load(path):
     return files
 
 
-def commits(files, canary):
-    """{commit id: "<name>"} of one canary's run, from its `clone` and `assemble` results and its verdict."""
-    found = {}
-    own = sorted(name for name in files if name.split("/")[0] == canary)
-    sources = [json.loads(files[name]).get("metadata", {}) for name in own
+def grade_of(name):
+    """The grade a file belongs to: `<canary>/<grade>/results/...` and `<canary>/verdict.json` (grade `grade`) or
+    `<canary>/control.json` (grade `control`). A canary may hold several grades (`hist-selftest`)."""
+    parts = name.split("/")
+    if len(parts) == 2:
+        return parts[0], GRADE_OF_VERDICT[parts[1]]
+    return parts[0], parts[1]
+
+
+def commits(files, grade):
+    """({commit id: "<name>"}, [conflicts]) of one grade of a run, from its `clone` and `assemble` results and its
+    verdict's inputs. Each name must have one id in a grade: a second, different id (a verdict that binds another head
+    than the grade cloned) is a conflict, never made equal."""
+    own = sorted(name for name in files if grade_of(name) == grade)
+    sources = [(name, json.loads(files[name]).get("metadata", {})) for name in own
                if name.endswith(("/results/clone.json", "/results/assemble.json"))]
-    sources += [json.loads(files[name]).get("core", {}).get("inputs", {}) for name in own if name.endswith(VERDICTS)]
-    for source in sources:
+    sources += [(name, json.loads(files[name]).get("core", {}).get("inputs", {})) for name in own
+                if name.endswith(VERDICTS)]
+    ids, conflicts = {}, []
+    for name, source in sources:
         for key in COMMITS:
-            if isinstance(source.get(key), str) and source[key]:
-                found[source[key]] = "<%s>" % key
-    return found
+            value = source.get(key)
+            if not isinstance(value, str) or not value:
+                continue
+            if key in ids and ids[key] != value:
+                conflicts.append("%s: %s is %s, but %s elsewhere in the grade" % (name, key, value, ids[key]))
+                continue
+            ids[key] = value
+    return {value: "<%s>" % key for key, value in ids.items()}, conflicts
 
 
 def _named(value, names):
@@ -148,21 +167,25 @@ def compare(old, new):
         raise Refused("the runs hold different canaries: only in the old run %s, only in the new run %s"
                       % (sorted(old_canaries - new_canaries), sorted(new_canaries - old_canaries)))
     stats, differences = Counter(), []
-    for canary in sorted(old_canaries):
-        old_names, new_names = commits(old, canary), commits(new, canary)
-        for name in sorted(n for n in set(old) | set(new) if n.split("/")[0] == canary):
-            verdict = name.endswith(VERDICTS)
-            kind = "verdict" if verdict else "result"
-            if name not in old or name not in new:
-                differences.append((name, "only in %s" % ("the old run" if name in old else "the new run")))
-            elif old[name] == new[name]:
-                stats[kind + " byte-identical"] += 1
-            elif normalised(json.loads(old[name]), old_names, verdict) == \
-                    normalised(json.loads(new[name]), new_names, verdict):
-                stats[kind + " equal after normalising"] += 1
-            else:
-                stats[kind + " different"] += 1
-                differences.append((name, "content"))
+    names = {}
+    for side, files in (("old", old), ("new", new)):
+        for grade in sorted({grade_of(name) for name in files}):
+            names[side, grade], conflicts = commits(files, grade)
+            differences.extend(("%s/%s" % grade, "the %s run: %s" % (side, why)) for why in conflicts)
+    for name in sorted(set(old) | set(new)):
+        grade = grade_of(name)
+        verdict = name.endswith(VERDICTS)
+        kind = "verdict" if verdict else "result"
+        if name not in old or name not in new:
+            differences.append((name, "only in %s" % ("the old run" if name in old else "the new run")))
+        elif old[name] == new[name]:
+            stats[kind + " byte-identical"] += 1
+        elif normalised(json.loads(old[name]), names["old", grade], verdict) == \
+                normalised(json.loads(new[name]), names["new", grade], verdict):
+            stats[kind + " equal after normalising"] += 1
+        else:
+            stats[kind + " different"] += 1
+            differences.append((name, "content"))
     stats["canaries"] = len(old_canaries)
     return stats, differences
 

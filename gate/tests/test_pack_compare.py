@@ -134,6 +134,28 @@ class PackCompare(TempDirTestCase):
         self.assertEqual(pack_compare.main([empty, old]), 1)
 
 
+    def test_a_verdict_that_binds_another_head_than_the_grade_cloned_is_a_difference(self):
+        """#403: the names are one id each per grade. With the old collection both heads became `<head>`."""
+        old, new = self.pair()
+        self.edit(new, "verdict.json", lambda d: d["core"]["inputs"].update(head="9" * 40))
+        differences = self.compare(old, new)[1]
+        self.assertIn(("c/grade", "the new run: c/verdict.json: head is %s, but %s elsewhere in the grade"
+                       % ("9" * 40, "d" * 40)), differences)
+
+    def test_the_grades_of_one_canary_keep_their_own_commits(self):
+        """`hist-selftest` holds two grades: `grade/` with `verdict.json` and `control/` with `control.json`."""
+        old, new = self.pair()
+        for root, head in ((old, "1" * 40), (new, "2" * 40)):
+            results = os.path.join(root, "c", "control", "results")
+            os.makedirs(results)
+            with open(os.path.join(results, "clone.json"), "w", encoding="utf-8") as handle:
+                json.dump(result("clone", [], {"head": head}), handle)
+            with open(os.path.join(root, "c", "control.json"), "w", encoding="utf-8") as handle:
+                json.dump({"core": {"inputs": {"head": head}}, "core_sha256": head[:8]}, handle)
+        stats, differences = self.compare(old, new)
+        self.assertEqual(differences, [])
+        self.assertEqual(stats["verdict equal after normalising"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

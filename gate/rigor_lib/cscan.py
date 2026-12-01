@@ -155,9 +155,10 @@ class OutputRoot:
     def __init__(self, version=DEFAULT_VERSION, base=None, absolute=True):
         if not version or "/" in version or version in (".", ".."):
             raise ValueError("bad Buck2 output version %r" % (version,))
+        if base is None:
+            raise ValueError("an output root needs its base: `of_working_directory` inside the action (#403)")
         self.version = version
         relative = (OUTPUT_DIR, version)
-        base = os.getcwd() if base is None else base
         prefixes = {relative}
         for real in ((os.path.normpath(base), os.path.realpath(base)) if absolute else ()):
             if os.path.isabs(real):
@@ -165,11 +166,17 @@ class OutputRoot:
         self.prefixes = sorted(prefixes, key=len, reverse=True)
 
     @classmethod
+    def of_working_directory(cls, version=DEFAULT_VERSION):
+        """The root of the action this process is (#317): its working directory is the project root. The only reader of
+        the working directory here; the decisions outside the action never call it (#403)."""
+        return cls(version, os.getcwd())
+
+    @classmethod
     def relative_only(cls, version=DEFAULT_VERSION):
         """The root as a process that is not the action sees it (`mutants_gate` on the grading host, #324): it does not
         know the action's working directory, so only a path relative to it (how Buck2 hands the compiler its inputs) can
         be in the output tree. An absolute path never is, whatever `buck-out` segments it has."""
-        return cls(version, absolute=False)
+        return cls(version, base="", absolute=False)
 
     @classmethod
     def of_output(cls, out, base=None):
@@ -177,7 +184,7 @@ class OutputRoot:
         parts = os.path.normpath(out).split("/")
         if os.path.isabs(out) or len(parts) < 4 or parts[0] != OUTPUT_DIR or parts[2] not in OUTPUT_KINDS:
             raise ValueError("not a Buck2 output path: %r" % (out,))
-        return cls(parts[1], base)
+        return cls(parts[1], base) if base is not None else cls.of_working_directory(parts[1])
 
     def tree(self, path):
         """(kind, cell, the components after the cell) of `<root>/{gen,art}/<cell>/...`, or None when `path` does not
@@ -194,7 +201,7 @@ class OutputRoot:
 
 
 def _root(root):
-    return OutputRoot() if root is None else root
+    return OutputRoot.of_working_directory() if root is None else root
 
 
 def output_tree(path, root=None):

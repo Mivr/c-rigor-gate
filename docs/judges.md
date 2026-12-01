@@ -119,10 +119,12 @@ python3 -I -S -B -c "import sys; sys.path[:0] = [sys.argv[1]]; ..." <closure>/ga
   (`EXEMPT`), each with the reason no judgement runs it; a module that has them may import `subprocess` for them alone:
   - `approvals._ssh_keygen`: signature verification, which only `clone` runs (judges read the resolved file);
   - `cscan.read_relro`, `read_data`, `read_symbols`: `nm` and `readelf` inside the fact action;
-    `cscan.OutputRoot.__init__` reads the working directory only without a `base`, and `mutants_gate` gives one;
+    `cscan.OutputRoot.of_working_directory`: the root of that action; `OutputRoot` refuses to be built without a base
+    anywhere else (#403);
   - `gitrun.git_environment`, `gitrun._run`, `grade_tree.clone`, `grade_tree.read_blobs`: git, in `clone` and
     `rigor approvals resolve`;
-  - `judge_io.parse_manifest`: the working directory is the default `--root` of `rigor judge`.
+  - `judge_io._resolved`: the working directory is the default `--root` of `rigor judge`, read only for a relative
+    path; `rigor grade` writes absolute paths, so an in-grade judgement never reads it (#403).
 
   Loading every judge module with `os.getcwd` and `subprocess` replaced by a refusal must succeed, so no exempt code
   runs at import. A test shows that a read of `os.environ` added to `approvals.load_resolved` or
@@ -150,7 +152,9 @@ python3 -I -S -B -c "import sys; sys.path[:0] = [sys.argv[1]]; ..." <closure>/ga
      `metadata.gate_metadata.assemble.manifest` of a verdict, which differ by construction;
    - the verdict's top-level `core_sha256`, a hash over `core`, whose inputs hold the commits;
    - everywhere, the commit ids each canary builds anew every run (`head`, `base`, `merge_base`) and the gate's
-     `gate_sha`, replaced by their names.
+     `gate_sha`, replaced by their names. They are read per grade (`<canary>/grade/` with `verdict.json`,
+     `<canary>/control/` with `control.json`), and a grade must hold one id per name: a verdict that binds another
+     head than its grade cloned is a difference (#403).
 
    `gate`, `status`, every finding and the verdict's `core` are compared exactly apart from the commit ids.
 
