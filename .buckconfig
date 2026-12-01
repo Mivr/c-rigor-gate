@@ -22,6 +22,14 @@
 [build]
   execution_platforms = toolchains//:platforms
 
+# #363: the image the RE workers run actions in. toolchains/BUCK sends it as the platform property sb.worker_image, so
+# it is in every action key, and the farm runs an action only on a worker that advertises this image (docs/trust.md,
+# "Worker image"). A grading tree's .buckconfig copies this key alone, and the verdict binds it (worker_image_sha256);
+# without it no grade is a PASS. Change it only together with the workers; a value no worker advertises queues every
+# action.
+[rbe]
+  worker_image_digest = sha256:892a09406704c30b69329b6f6e2e528daf65fb7925ad17d31d61e17f6a8fea07
+
 [buck2_re_client]
 engine_address = grpc://forge.internal:9092
 action_cache_address = grpc://forge.internal:9092

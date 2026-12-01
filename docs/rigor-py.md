@@ -111,7 +111,8 @@ Add `rigor_py(name = "<module>", deps = [...])` to `gate/rigor_lib/BUCK` and run
 
 ## Not covered
 
-- The interpreter: the closure runs the worker image's `python3`, which is not in the action key until step 8 (Q1).
+- The interpreter: the closure runs the worker image's `python3`. Since #363 the image is in the action key
+  (`sb.worker_image`, [trust.md](trust.md), "Worker image"), not the interpreter on its own.
 - `rigor grade` does not run the closures; judges still run in-process (steps 4 and 9).
 - A module that opens a gate file by a path that is not derived from `__file__` (an argument, a constant) is not
   found by the check; such files are arguments or snapshot inputs of the grade.

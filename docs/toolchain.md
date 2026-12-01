@@ -54,7 +54,8 @@ cannot just be trusted from it. Design:
   verify action runs once per daemon, and an uncached grade without a restart has two. A re-check that fails after
   `toolchain` passed is an internal error (exit 2).
 - Not covered: cached builds (`--uncached` absent) still trust the cache, as before; the worker's `python3` runs the
-  verifier; the fetched archive itself is sha256-pinned by `download_file`.
+  verifier (the worker image is in every action key since #363, [trust.md](trust.md), "Worker image"); the fetched
+  archive itself is sha256-pinned by `download_file`.
 - Regenerating the manifests: `toolchains/gen_manifests.sh` (a real, uncached unpack; deterministic, so a second
   run leaves `git diff` empty). Bootstrapping a new pin needs empty `*.manifest` placeholder files first (the BUCK
   file names them as sources).

@@ -179,6 +179,17 @@ cold_verdict="$verdict"
 exec_cold="$(jget "$cold_verdict" metadata gate_metadata build executed_actions)"
 [ "$exec_cold" -gt 0 ] || fail "cold run executed no actions: the nonce did not reach the build"
 sha_cold="$(jget "$cold_verdict" core_sha256)"
+# #363: the verdict binds the worker image the gate pins, and the grading tree's .buckconfig pinned it for Buck2.
+python3 -I - "$cold_verdict" .buckconfig "$work/clean/tree/.buckconfig" <<'EOF4' || fail "cold: the worker image is not bound"
+import json, sys
+sys.path.insert(0, "gate")
+from rigor_lib import grade_tree
+pin = grade_tree.worker_image(open(sys.argv[2], "rb").read())
+assert pin is not None and grade_tree.worker_image(open(sys.argv[3], "rb").read()) == pin, pin
+bound = json.load(open(sys.argv[1]))["core"]["inputs"]["worker_image_sha256"]
+assert "sha256:" + bound == pin, (bound, pin)
+print("  worker_image_sha256 %s (the gate's pin, in the tree's .buckconfig)" % bound)
+EOF4
 python3 -I - "$cold_verdict" <<'EOF2' || fail "cold: the mutants gate did not mutate the modules it should"
 import json, sys
 m = json.load(open(sys.argv[1]))["metadata"]["gate_metadata"]["mutants"]

@@ -99,6 +99,46 @@ default, `rigor grade --product-cell`, docs/grade.md "The product cell"), so the
   the same under every name; only `buckconfig_sha256` (the generated `.buckconfig`) changes. `selftest/grade.sh` grades
   canaries under three names, a #317 canary among them, and compares every result file.
 
+## Worker image (#363, wired)
+Like the cell names, this is about the grade itself. The judges' closures run `/usr/bin/env python3` on a worker,
+genrules run its `/bin/sh`, and the compilers and test binaries load its glibc: all from the image the RE workers run,
+not from a pinned archive. A cached result is only as good as the promise that it came from the same image. So:
+
+- **The gate pins the image.** Its `.buckconfig` sets `[rbe] worker_image_digest = sha256:<64 hex>`, the digest of
+  the image the farm's workers run. A grading tree's generated `.buckconfig` copies that key and nothing else of
+  `[rbe]` (`grade_tree.worker_image`: exactly one value of that form, or none). The product cannot set it: its
+  `.buckconfig*` never enters the tree.
+- **The image is in every action key.** `toolchains/BUCK` reads the key and `toolchains//:platforms` sends it as the
+  platform property `sb.worker_image` of every remote action (compiles, facts, test runs, judge closures, toolchain
+  unpacks). The platform properties are part of the action digest, so another image is another key, and nothing
+  cached under one image is served for another.
+- **The farm runs an action only on that image.** The farm's scheduler matches `sb.worker_image` exactly against the
+  value each worker advertises, the digest of the image it runs (the farm's configuration, outside this repository).
+  An action whose pin no worker advertises is never run: it stays queued (`re_queued`). A pin that disagrees with the
+  farm therefore stops grades, visibly; it cannot produce or reuse a result of another image.
+- **The verdict binds it.** `inputs.worker_image_sha256` is the hex of the pinned digest, read from `assemble`
+  (the tree's `.buckconfig` as Buck2 read it). It is a required input: a grade without a pin is never a PASS (exit 2),
+  and `rigor verify` rejects a verdict without the key (an older gate's) or with a null one. `--expect-worker-image`
+  accepts only the image the verifier trusts.
+- `selftest/worker_image.sh` (a step of `product_checks`) builds every judge closure and the evidence of a small
+  library (compile, facts, test run) with a fresh nonce: with the pin, every one of their actions runs on RE and
+  carries it; in a copy of the project without the pin, every action of the first build (cache hits of the toolchain
+  included) has another digest; with a digest no worker advertises, the judge's action gets a third digest and never
+  runs. `selftest/grade.sh` checks that a real grade binds the pin and that its tree's `.buckconfig` holds it.
+
+What this does not give:
+- The advertisement is the farm's configuration, not a measurement. A worker that advertises a digest other than the
+  image it runs defeats the binding; the farm must derive the value from the image it starts.
+- A cache-only client (`.buckconfig.cache-only`) runs actions locally under the same key, so what it uploads claims
+  the pinned image without having run in it. That is R7 of the design (`docs/design/grade-graph.md`), closed by Q2:
+  only farm workers write the action cache (step 11). Merge-decisive grades stay `--uncached` until then.
+- Judges that the grade driver still runs in its own process use the grader's `python3`, bound only by `gate_sha`,
+  until graph step 9 runs them as actions.
+- A running Buck2 daemon does not give its actions new keys when the pin in `.buckconfig` changes (observed). A grade
+  always starts its own daemon in a fresh tree, and `selftest/worker_image.sh` uses one daemon per pin.
+- A new worker image needs a gate commit that changes the pin. Until it is merged, grades queue on a farm that only
+  advertises the new image.
+
 ## Not built (later tasks)
 - The **arbiter** identity and its key as the only one in `allowed_signers`; removing kinds from `orchestrator`.
 - The **refuter** (nightly, runs a refutation test and appends a `revocation`).
