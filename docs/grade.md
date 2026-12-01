@@ -450,6 +450,8 @@ lines, each must be the line git prints for the next changed path (C-quoted with
 `a/` and `b/` forced), and a path's lines also take those of the paths below it, as its pathspec did (a directory that
 became a file). Where that patch could not be read before (a type change, a directory that became a file:
 `unexpected line inside a hunk`), the facts keep the error and `suppressions` raises it, as it did.
+Their files are written read-only (0444; the directories stay writable, so `rm -rf` still works) and are not signed; the trust boundary this sets on
+`--work` is in `docs/trust.md`, "Resolved approvals and git facts".
 `tests/test_gitfacts_canaries.py` builds every canary's repository and requires every one of these reads to equal the
 code before #358 (`tests/legacy_gitreads.py`); every approval test runs the old and the new verification side by side.
 

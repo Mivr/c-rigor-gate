@@ -21,6 +21,16 @@ check (every kind today) counts only with a countersignature `<sha256>.json.huma
 agent roles sign tightening only. The shipped file lists no key, so every such approval fails closed until the owner
 adds his. Reasons and the owner's steps: `docs/gate.md`, "Human signatures".
 
+### Resolved approvals and git facts (#358, wired)
+The grader's `clone` step verifies the approvals once and reads git once. It writes the results, unsigned, to
+`<work>/approvals.resolved.json` and `<work>/gitfacts/`. Every later gate in the same grade (contract, suppressions,
+layout, decoupling, witness, tests, mutants, sanitizer modes, the unused-approvals report) trusts these files and does not
+verify the signatures again. Only the grader writes them, and it writes them read-only. A new grade clears them first.
+So `--work` must be writable by the grader alone, just as for `results/` and `test-results/`. Whoever can write there
+can already change a grade's results. A verification error is stored in the file, not dropped. Every gate that reads
+approvals raises it again, so the grade always stops on it. Details: `docs/grade.md`, "Git facts and resolved
+approvals (#358)".
+
 ### The ledger (`gate/rigor_lib/ledger.py`)
 A directory of `NNNNNN.jsonl` files (at most 1000 entries each) forming one hash chain. An entry is canonical JSON:
 `seq` (dense from 1), `prev` (sha256 of the previous entry's bytes; 64 zeros first), `kind` (`claim`, `revocation`,

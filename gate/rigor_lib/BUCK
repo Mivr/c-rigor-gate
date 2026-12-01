@@ -494,6 +494,7 @@ rigor_py(name = "jsonio")
 rigor_py(
     name = "lane_mutants",
     deps = [
+        ":approvals_resolve",
         ":errors",
         ":findings",
         ":gitrun",

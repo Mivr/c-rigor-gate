@@ -10,6 +10,8 @@ document instead of stopping the grade here: every reader raises it again, at th
 approvals used to raise it, so the grade fails closed in the same gate with the same message.
 """
 
+import os
+
 from rigor_lib import approvals, gitrun, jsonio
 from rigor_lib.errors import InternalError
 
@@ -45,7 +47,9 @@ def resolve(directory, repo, head_sha, allowed_signers, human_signers, roles_pat
 
 
 def write(path, document):
+    """Write the document read-only: nothing in a grade writes it again (prepare_work clears it before the next)."""
     jsonio.write_atomic(path, jsonio.canonical_dumps(document))
+    os.chmod(path, 0o444)
 
 
 def from_args(args):

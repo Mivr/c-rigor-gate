@@ -137,7 +137,9 @@ def from_document(document, blobs):
 
 
 def write(directory, facts):
-    """Write `facts` (with its blobs in memory) as a gitfacts directory; `directory` must not hold one yet."""
+    """Write `facts` (with its blobs in memory) as a gitfacts directory; `directory` must not hold one yet. Its files
+    are left read-only: nothing in a grade writes them again (prepare_work clears them before the next). The directories
+    stay writable, so a plain `rm -rf` of a work directory still works."""
     blob_dir = os.path.join(directory, BLOBS)
     os.makedirs(blob_dir)
     for blob_id in sorted(facts.blobs):
@@ -146,6 +148,9 @@ def write(directory, facts):
         with open(os.path.join(blob_dir, blob_id), "xb") as handle:
             handle.write(facts.blobs[blob_id])
     jsonio.write_atomic(os.path.join(directory, FILE_NAME), jsonio.canonical_dumps(to_document(facts)))
+    for name in os.listdir(blob_dir):
+        os.chmod(os.path.join(blob_dir, name), 0o444)
+    os.chmod(os.path.join(directory, FILE_NAME), 0o444)
 
 
 def load(directory):

@@ -287,6 +287,24 @@ class CloneStep(TempDirTestCase):
         self.assertEqual(approvals.load_resolved(g.approvals_resolved).valid, [])
         self.assertEqual(grade_steps.suppressions_gate(g).status, "PASS")
 
+    def test_both_files_are_read_only_and_the_next_grade_clears_them(self):
+        g = self.grading(None)
+        grade_steps.clone_gate(g)
+        written = [g.approvals_resolved] + [str(p) for p in Path(g.gitfacts).rglob("*") if p.is_file()]
+        self.assertGreater(len(written), 2)
+        for path in written:
+            with self.subTest(path=path):
+                self.assertEqual(os.stat(path).st_mode & 0o222, 0)
+        with self.assertRaises(PermissionError):
+            Path(g.approvals_resolved).write_text("{}")
+        with self.assertRaises(PermissionError):
+            Path(written[-1]).write_bytes(b"")
+        for directory in (g.gitfacts, os.path.join(g.gitfacts, gitfacts_data.BLOBS)):
+            self.assertTrue(os.stat(directory).st_mode & 0o200, directory)
+        work = os.path.dirname(g.gitfacts)
+        grade_steps.grade_context.prepare_work(work)
+        self.assertFalse(os.path.lexists(g.gitfacts) or os.path.lexists(g.approvals_resolved))
+
     def test_an_approvals_error_fails_the_first_reader_with_the_message_it_always_had(self):
         missing = str(self.tmp / "no-such-approvals")
         g = self.grading(missing)
