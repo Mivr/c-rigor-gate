@@ -568,8 +568,41 @@ worker, against the gate-owned `toolchains/*.manifest`, never a silent re-fetch.
   of that grade either way.)
 
 ## Daemons
-Every grading tree starts its own Buck2 daemon; the build gate kills it in a `finally`, and `rigor
-grade` kills it again if anything escaped (and before reusing a work directory).
+A grading tree keeps one Buck2 daemon from its first `buck2` command to its last (#357, step 2 of #349). No gate
+stops it in between, so later gates reuse its loaded graph instead of starting a fresh daemon and analysing the
+prelude again. The head tree's daemon is stopped once, after its last command (`grade_witness._head_layout`, the head
+layout `witness-tests` reads), before the witness tree starts its own daemon, so a grade never holds two daemons at
+once. `rigor grade` stops both at the end, in a `finally` (and before reusing a work directory). Generated packages
+(`gate-mutants/`, perf, oracle) and the BUCK files `structure` extends and restores reach the running daemon through
+its file watcher, as they did within one gate before. An uncached grade verifies the toolchain once per daemon
+(`--uncached` above).
+
+`kill_daemon` waits until every process whose working directory is in the tree has exited (pidfds taken before
+`buck2 kill`, at most `STOP_SECONDS`, 30 s): `buck2 kill` can return while the daemon or its forkserver is still
+exiting, and the leak checks of `selftest/grade.sh` and `canaries/runner.py` look right after the grade. Nothing is
+killed beyond `buck2 kill`; a process that outlives the wait is still a leak those checks report.
+
+Measured 2026-12-01 in the farm validator's image (16 GiB, 8 CPUs) on one host against the shared RE farm, with
+`canaries/measure.py --breakdown` of PR #369 (daemons are distinct `--daemon-id`s), `--jobs 1`, cached canaries,
+`main` bc4ac9a against this change on it. Times of the first two rows are the mean of the four grades of a round;
+those of the last two are the range over every grade:
+
+| Per grade | `buck2` commands | daemons | in `buck2` | wall |
+|---|---|---|---|---|
+| `control`, `inline-asm`, `alloc-deny`, `nolint` (no witness tree), `main`, 2 rounds | 58 | 7 | 13.0 / 14.5 s | 18.3 / 21.6 s |
+| the same, #357, 5 rounds | 52 | 1 | 9.2 to 10.7 s | 14.6 to 18.5 s |
+| `stub-green`, `witness-green`, `witness-survivor`, `main`, 2 rounds | 56 / 60 / 67 | 7 / 7 / 8 | 14.7 to 18.4 s | 26.7 to 30.7 s |
+| the same, #357, 5 rounds | 50 / 53 / 60 | 2 / 1 / 2 | 9.5 to 13.7 s | 18.4 to 25.3 s |
+
+`witness-green`'s witness tree is the head's (`witness-equals-head`), so it builds no second tree. The six commands
+that went are `kill`s; what remains of the 52 is 30 `uquery`, 10 `build`, 10 `log what-ran` and 2 `kill`. Each fresh
+daemon used to make its first command take 0.45 to 0.6 s instead of about 0.1 s. Peak summed RSS of a canary run
+stayed at 457 to 466 MiB.
+
+Uncached, one grade of `witness-survivor` (`--uncached witness-survivor`, both trees built): on `main` 109 commands
+across 8 daemons, 14 toolchain primings (a cached fetch and an uncached verify, plus `log what-ran`, before every
+uncached build), 115 s; with #357 66 commands across 2 daemons, 2 primings (the `toolchain` gate in the head
+tree, the first witness build in the witness tree), 93 s.
 
 ## Known limits
 - The environment of Buck2 is the orchestrator's (including `HOME` and `BUCK2_BIN`); the binary is
