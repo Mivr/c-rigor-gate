@@ -68,6 +68,33 @@ to its mutant ids; an approval's scope is a mutant id). `over_cap(count, mutants
 `forged-approval` with reason `tighten-only`. An approval with **no** claim entry is not affected by this rule: the
 rule is defined on claim order. Making every approval need a claim is part of the verdict binding below.
 
+## Cell names (#361, wired)
+Unlike the rest of this page, this is about the grade itself, not about claims: which Buck2 cell a file or a label is
+in decides whether the gate trusts it as its own (#317). The product's cell has a name the gate chooses (`product` by
+default, `rigor grade --product-cell`, docs/grade.md "The product cell"), so these hold for any name:
+
+- **The gate names the cell, the product never does.** The name is a lower-case identifier that is none of the cells and
+  aliases the generated `.buckconfig` defines besides the product's (`cells.RESERVED`: `gate`, `toolchains`, `prelude`,
+  `none` and the prelude's aliases), so a product target can never be in the gate's, the toolchain's or the prelude's
+  cell. A product's own `.buckconfig*` never enters the tree.
+- **A file is the gate's only by the cell of the action's real output root.** The scanners (`cscan.py`,
+  `structure_scan.py`, `facts_modes.py`, `facts_inert.py`) call a file the gate's when it is under
+  `buck-out/<v>/{gen,art}/<cell>/` with a cell other than the product's (`cscan.is_gate_path`), and are told the
+  product's cell by their rule (`--product-cell`), never by a default: `rules/facts.bzl` takes it from the macro of
+  the target's own package (`native.get_cell_name()` in `rules/c.bzl`) and fails analysis if it is not the target's own
+  cell; `rules/structure.bzl` and `rules/mutate.bzl` take the module's cell. A wrong name would make product text the
+  gate's; `test_product_cell` shows that, so the name is load-bearing and checked. `rigor mutants` places a header of a
+  mutants report by the same rule, with the cell of the tree that built it (`grade_mutants.judge`).
+- **A label is the gate's only by its cell.** The rules print a label of the product's cell without a cell
+  (`//rt:require`), and `cscan.bind_label` writes `gate//...` only for a target in the cell the gate's own
+  `gate//rt:require` resolved to; a label without a cell is the product's. `rules/third_party.bzl` writes every label
+  with its cell, so its labels are never read as the product's.
+- **A product can name no other cell.** `buckfiles` refuses every cell-prefixed label but the exact labels of the gate's
+  allowlists, whatever the product's cell is named (`root//`, `product//`, `cn_x//` included).
+- **No result shows the name.** Buck2's output is translated in one place (`grade_build`), so a verdict's findings are
+  the same under every name; only `buckconfig_sha256` (the generated `.buckconfig`) changes. `selftest/grade.sh` grades
+  canaries under three names, a #317 canary among them, and compares every result file.
+
 ## Not built (later tasks)
 - The **arbiter** identity and its key as the only one in `allowed_signers`; removing kinds from `orchestrator`.
 - The **refuter** (nightly, runs a refutation test and appends a `revocation`).

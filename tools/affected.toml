@@ -58,6 +58,10 @@ selftests = ["all"]
 [[rule]]
 glob = "gate/rigor_lib/grade*"
 selftests = ["all"]
+# #361: the product cell's name and the translation of its labels, used by every grade's Buck2 commands.
+[[rule]]
+glob = "gate/rigor_lib/cells.py"
+selftests = ["all"]
 [[rule]]
 glob = "gate/rigor"
 selftests = ["all"]

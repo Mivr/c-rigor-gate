@@ -32,7 +32,7 @@ LATE = {guard: cscan.header_late_names(text) for guard, text in TEXTS.items()}
 
 
 def product_names(text, guards=GUARDS, names=NAMES, late=None):
-    collector = cscan.Collector((ROOT,), (VENDOR,), (), None, guards, names, late)
+    collector = cscan.Collector((ROOT,), (VENDOR,), (), None, guards, names, late, product_cell="root")
     collector.scan(text)
     return sorted(i["name"] for i in collector.result()["identifiers"] if not i["gate"])
 
@@ -233,7 +233,7 @@ class EndToEnd(TempDirTestCase):
         nm.chmod(0o755)
         out = buck_out(self.tmp, "facts.json")
         argv = [sys.executable, "-I", "-B", SCANNER, "--label", "//app:app", "--kind", "c_binary", "--nm", str(nm),
-                "--gate-cell", "gate", "--unit", "app.c.o", str(pre), str(pre), "--out", out]
+                "--gate-cell", "gate", "--product-cell", "root", "--unit", "app.c.o", str(pre), str(pre), "--out", out]
         for header in headers:
             argv += ["--gate-header", header]
         done = subprocess.run(argv, capture_output=True, text=True, timeout=60, cwd=self.tmp)

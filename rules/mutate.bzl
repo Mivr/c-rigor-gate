@@ -43,8 +43,9 @@ mutsrc = rule(
     },
 )
 
-def _label_text(label: Label) -> str:
-    cell = "" if label.cell == "root" else label.cell
+def _label_text(label: Label, product_cell: str) -> str:
+    """The label as the report writes it: without a cell when it is in the product's cell (#361), the module's."""
+    cell = "" if label.cell == product_cell else label.cell
     return "{}//{}:{}".format(cell, label.package, label.name)
 
 _TEST_KEY_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789_"
@@ -547,7 +548,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
     perf_out = ctx.actions.declare_output("perf.json") if len(ctx.attrs.perf) > 0 else None
     perf = [
         struct(
-            label = _label_text(p.label),
+            label = _label_text(p.label, ctx.attrs.module.label.cell),
             name = p[PerfInfo].name,
             seed = p[PerfInfo].seed,
             sizes = p[PerfInfo].sizes,
@@ -565,7 +566,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
         "base_obj": {},
         "batch": ctx.attrs.batch,
         "gens": {},
-        "label": _label_text(ctx.label),
+        "label": _label_text(ctx.label, ctx.attrs.module.label.cell),
         "libs": _link_inputs(ctx.label, ctx.attrs.deps + [ctx.attrs._ctest]) + _system_lib_flags(ctx.label, [ctx.attrs.module] + ctx.attrs.deps),
         "link_flags": ctx.attrs.link_flags,
         "linker": toolchain.linker_info.linker,

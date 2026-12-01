@@ -24,7 +24,7 @@ class ScanCase(TempDirTestCase):
         ast = json.loads(case["ast"].replace("@D@", base))
         if tamper:
             tamper(ast)
-        files = structure_scan.Files([])
+        files = structure_scan.Files([], product_cell="root")
         return structure_scan.unit_facts("//t:t", os.path.join(base, "SRC.c"), ast,
                                          case["includes"].replace("@D@", base), files)
 
@@ -179,7 +179,7 @@ class LocationsTest(ScanCase):
 class CommandLineTest(ScanCase):
     def run_scan(self, mode, *args):
         """The scanner as an action runs it: `--cscan` given, the working directory the project root (#317)."""
-        cscan_args = ["--cscan", str(GATE_DIR / "rigor_lib" / "cscan.py")]
+        cscan_args = ["--cscan", str(GATE_DIR / "rigor_lib" / "cscan.py"), "--product-cell", "root"]
         if mode == "combine":
             cscan_args += ["--gate-cell", "gate"]
         return subprocess.run([sys.executable, "-I", "-B", str(SCAN), mode] + cscan_args + [str(a) for a in args],
@@ -222,7 +222,7 @@ class CommandLineTest(ScanCase):
         self.assertIn("status 3", done.stderr)
 
     def test_toolchain_and_gate_owned_third_party_files_are_not_the_products(self):
-        files = structure_scan.Files(["/usr/include"], ["/art/root/third_party/"])
+        files = structure_scan.Files(["/usr/include"], ["/art/root/third_party/"], product_cell="root")
         self.assertTrue(files.is_system("/usr/include/stdio.h"))
         self.assertTrue(files.is_system("buck-out/v2/art/root/third_party/mbedtls/__h__/0123456789abcdef/buck-headers/ssl.h"))
         self.assertTrue(files.is_system("<built-in>"))

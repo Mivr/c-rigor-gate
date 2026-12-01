@@ -18,7 +18,7 @@ PASS with info `not-applicable`. NOT_RUN unless the tree built and every test pa
 
 import os
 
-from rigor_lib import contract, grade_build, grade_mutants, grade_policy, jsonio, perf_judge
+from rigor_lib import cells, contract, grade_build, grade_mutants, grade_policy, jsonio, perf_judge
 from rigor_lib import perf_package, perf_policy
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 
@@ -84,11 +84,11 @@ def _run(g, targets):
     metadata = {"executed_actions": executed, "cached_actions": cached, "exit_code": code, "targets": {}}
     if code != 0:
         metadata["stderr_tail"] = err[-_TAIL_CHARS:]
-    results = grade_build.read_report(report) or {}
+    results = grade_build.read_report(report, g.tree) or {}
     found = []
     for label in labels:
         module, cost_class = by_label[label].module, by_label[label].cost_class
-        entry = results.get("root" + label)
+        entry = results.get(cells.DISPLAY + label)
         path = grade_build.output_path(g.tree, label, entry) if entry and entry.get("success") == "SUCCESS" else None
         if path is None:
             found.append(finding("perf-build-failed", module=module, target=label, **{"class": cost_class}))

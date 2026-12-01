@@ -475,9 +475,29 @@ each tree, #376).
   only if they match `product.toml` `[layout] include` and none of `exclude` and none of
   `product_layout.ALWAYS_EXCLUDED` (`.buckconfig*`, `.buckroot`, `*.bzl`, `tools/**`, `toolchains/**`,
   `prelude/**`, `gate/**`, `.git*`, `**/buck-out/**` (#317)). Always-excluded wins over anything the product says.
-- a generated `.buckconfig`: cells `root = .`, `gate = gate`, `toolchains = gate/toolchains`, bundled
+- a generated `.buckconfig`: cells `<product cell> = .`, `gate = gate`, `toolchains = gate/toolchains`, bundled
   prelude, `[buck2_re_client]` and `[http]` copied from the gate commit's own `.buckconfig`, the
   default platform `toolchains//:linux_release`; and an empty `.buckroot`.
+
+**The product cell (#361, step 6 of #349).** The product is the cell at the tree's root, and the gate names it:
+`product` by default, any name with `rigor grade --product-cell NAME` (a lower-case identifier that is none of the
+tree's other cells or cell aliases: `gate`, `toolchains`, `prelude`, `none`, `config`, `ovr_config`, `fbcode`,
+`fbsource`, `fbcode_macros`, `buck`; `gate/rigor_lib/cells.py`). The product never names it. No result depends on the
+name: Buck2 prints a product label in the cell's name (`product//core:core`), and the driver writes it as a grade wrote
+it when the product was the cell `root` (`root//core:core` in `build`, `tests-*` and `mode-divergence`; `//core:core` in
+facts, structure facts, mutants reports and policies, as the rules print it). The translation is in one place, where the
+driver talks to Buck2 (`grade_build._run_buck` for arguments and output, `grade_build.read_report` for build reports);
+the rules print a label of the product's cell without a cell (`rules/facts.bzl`, `structure.bzl`, `mutate.bzl`, with the
+cell their macros or their module give them), and the scanners are told the cell (`--product-cell`). Only
+`buckconfig_sha256` changes with the name. `selftest/grade.sh` grades the canaries `control`, `rt-require-spoof` and
+`unicode-directive-mode-header` with the cell named `root`, `product` and `cn_x` and requires the same status and
+findings in every result file. Why a cell name carries trust: docs/trust.md, "Cell names".
+
+The product stays at the tree's root, not in a subdirectory `product/` beside a scaffold root cell (the layout of
+`docs/design/grade-graph.md` section 2.7): Buck2 hands the compiler a source of a cell in a subdirectory by its path
+from the project root (`product/core/core.c`), so every file path in the facts, structure facts, function keys and
+findings would change with the directory. Moving the product out of the root is left to the step that needs it, with a
+decision on those paths.
 
 `assemble` metadata has the `manifest`: `[path, sha256]` for every file in the tree (gate files,
 generated files and product files).

@@ -20,7 +20,7 @@ import re
 import shutil
 from argparse import Namespace
 
-from rigor_lib import applicability, contract, fuzz_gate, grade_applicability, grade_build, grade_checks
+from rigor_lib import applicability, cells, contract, fuzz_gate, grade_applicability, grade_build, grade_checks
 from rigor_lib import grade_policy, jsonio
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
@@ -35,7 +35,7 @@ RESULTS_DIR = "fuzz"
 OUTPUTS = {"verdict": ".verdict", "report": ".report", "crash": ".crash", "stats": ".stats.json",
            "replayed": ".replayed"}
 _TAIL_CHARS = 4000
-_LABEL = re.compile(r"root//[A-Za-z0-9_./+-]*:[A-Za-z0-9_./+-]+")
+_LABEL = re.compile(re.escape(cells.DISPLAY) + r"//[A-Za-z0-9_./+-]*:[A-Za-z0-9_./+-]+")
 
 
 def fuzz_targets(tree):
@@ -70,7 +70,7 @@ def build_targets(g, labels):
                                                      "--build-report", report] + flags + wanted)
         done_executed, done_cached = grade_build.action_counts(g.tree)
         executed, cached = executed + done_executed, cached + done_cached
-        results = grade_build.read_report(report) or {}
+        results = grade_build.read_report(report, g.tree) or {}
         missing = not all(_built(results, label) for label in labels)
         if retried or not (code != 0 and missing and grade_build.transport_failure(err)):
             return results, code, err, executed, cached
@@ -108,8 +108,9 @@ def collect(tree, labels, results, directory):
 
 
 def facts_label(label):
-    """`root//pkg:name` (Buck2) as the facts and the policy write it: `//pkg:name`."""
-    return label[len("root"):] if label.startswith("root//") else label
+    """`root//pkg:name` (a label of the product as results write it, `cells`) as the facts and the policy write it:
+    `//pkg:name`."""
+    return label[len(cells.DISPLAY):] if label.startswith(cells.DISPLAY + "//") else label
 
 
 def regressions_path(g):

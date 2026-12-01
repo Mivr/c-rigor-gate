@@ -897,6 +897,56 @@ grep -Eq "^build +not run: gate toolchain is FAIL$" "$work/toolchain-mismatch.lo
 [ "$(git -C "$root" status --porcelain=v1 --untracked-files=no)" = "$root_status_before" ] || fail "toolchain mismatch: the gate checkout changed"
 echo "  the gate checkout is unchanged and no daemon is left"
 
+# ---------------------------------------------------------------------------------------
+# #361: the product as a named cell. The same canaries, graded with the product's cell named `root`, `product` (the
+# default) and `cn_x`, give the same findings in every result file, and each grade really used its name (its tree's
+# `.buckconfig`). `control` runs every gate; `rt-require-spoof` is a #317 canary (a product package spelled
+# `//rt:require` stays the product's); `unicode-directive-mode-header` reports labels of the product (build failures of
+# one mode, `missing-dep-facts`, `structure-build-failed`). Each run is the canary runner, which also judges the
+# expectations.
+# ---------------------------------------------------------------------------------------
+step=$((step + 1))
+cell_canaries=(control rt-require-spoof unicode-directive-mode-header)
+echo "[$step] product cell names: ${cell_canaries[*]} graded with the product cell named root, product and cn_x"
+started="$(now)"
+for cell in root product cn_x; do
+  mkdir -p "$work/cells/$cell"
+  TMPDIR="$work/cells/$cell" python3 -I -B canaries/runner.py --jobs 3 --keep --product-cell "$cell" \
+      $(printf -- '--only %s ' "${cell_canaries[@]}") > "$work/cells/$cell.log" 2>&1 \
+    || { tail -n 30 "$work/cells/$cell.log" >&2; fail "product cell $cell: the canaries did not grade as expected"; }
+done
+python3 -I - "$work/cells" "${cell_canaries[@]}" <<'EOF16' || fail "product cell names: the results differ"
+import glob, json, os, sys
+base, ids, names = sys.argv[1], sys.argv[2:], ("root", "product", "cn_x")
+def grades(name, canary):
+    [scratch] = glob.glob(os.path.join(base, name, "rigor-canaries.*"))
+    return sorted(glob.glob(os.path.join(scratch, canary, "*", "results")))
+compared = 0
+for canary in ids:
+    runs = {name: grades(name, canary) for name in names}
+    assert all(len(r) == len(runs["root"]) > 0 for r in runs.values()), (canary, runs)
+    for index, results in enumerate(runs["root"]):
+        seen = {}
+        for name in names:
+            directory = runs[name][index]
+            config = open(os.path.join(os.path.dirname(directory), "tree", ".buckconfig"), encoding="utf-8").read()
+            assert config.startswith("[cells]\n  %s = .\n" % name), (canary, name, config[:60])
+            files = sorted(f for f in os.listdir(directory) if f.endswith(".json"))
+            seen[name] = {f: (lambda d: (d["status"], d["findings"]))(json.load(open(os.path.join(directory, f))))
+                          for f in files}
+        for name in names[1:]:
+            assert sorted(seen[name]) == sorted(seen["root"]), (canary, name, sorted(seen[name]), sorted(seen["root"]))
+            for f in sorted(seen["root"]):
+                assert seen[name][f] == seen["root"][f], (canary, os.path.basename(os.path.dirname(directory)), f, name,
+                                                          seen[name][f], seen["root"][f])
+        compared += len(seen["root"])
+        print("  %s/%s: %d result files, identical under %s" % (canary, os.path.basename(os.path.dirname(results)),
+                                                               len(seen["root"]), ", ".join(names)))
+assert compared > 0
+EOF16
+[ -z "$(find_daemons "$work/cells")" ] || fail "product cell names: a process is still running"
+echo "  $(elapsed "$started")s"
+
 # The mutants gate's reuse of unchanged modules (T121): its own script, its own product repo and work dirs.
 echo "[mutants-cache] repeat grade, one-module change, survivor on a cache hit (selftest/mutants_cache.sh)"
 bash selftest/mutants_cache.sh > "$work/mutants_cache.log" 2>&1 || { tail -n 30 "$work/mutants_cache.log" >&2; fail "mutants cache"; }

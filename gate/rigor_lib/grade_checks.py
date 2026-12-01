@@ -98,7 +98,7 @@ def _build_facts(g):
                                                  "--keep-going", "--build-report", report] + flags
                                         + labels + [LIBC_TARGET])
     executed, cached = grade_build.action_counts(g.tree)
-    results = grade_build.read_report(report)
+    results = grade_build.read_report(report, g.tree)
     if code != 0 or results is None:
         return "build failed: %s" % err.strip()[-500:]
     found, bad = _artifacts(g, labels + [LIBC_TARGET], results)
@@ -148,7 +148,7 @@ def _android_facts(g, directory, start, flags):
                                                  "--keep-going", "--build-report", report] + flags
                                         + labels + shared + apk_checks + [LIBC_ANDROID_TARGET])
     executed, cached = grade_build.action_counts(g.tree)
-    results = grade_build.read_report(report)
+    results = grade_build.read_report(report, g.tree)
     if code != 0 or results is None:
         return "android build failed: %s" % err.strip()[-500:]
     found, bad = _artifacts(g, labels + [LIBC_ANDROID_TARGET], results)

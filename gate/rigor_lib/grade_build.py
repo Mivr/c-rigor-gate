@@ -11,12 +11,12 @@ import re
 import subprocess
 from dataclasses import dataclass, field
 
-from rigor_lib import build_judge, grade_context, grade_judge, jsonio, judge_io, toolchain_verify
+from rigor_lib import build_judge, cells, grade_context, grade_judge, jsonio, judge_io, toolchain_verify
 from rigor_lib.errors import InternalError
 
 BUCK_TIMEOUT_SECONDS = 3600
 RESULT_KIND = "ctest_results"
-_LABEL = re.compile(r"root//[A-Za-z0-9_./+-]*:[A-Za-z0-9_./+-]+")
+_LABEL = re.compile(re.escape(cells.DISPLAY) + r"//[A-Za-z0-9_./+-]*:[A-Za-z0-9_./+-]+")
 _ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 _TAIL_CHARS = 4000
 
@@ -67,15 +67,19 @@ def verify_daemon(tree):
 
 
 def _run_buck(tree, args):
-    command = ["bash", os.path.join(tree, "gate", "tools", "buck2")] + args
+    """The one place a grade talks to Buck2 (#361): a label of the product written for results (`root//...`) is given to
+    Buck2 in the product cell's real name, and every label of that cell Buck2 prints comes back written for results
+    (`cells`), so no gate sees the name."""
+    cell = grade_context.tree_cell(tree)
+    command = ["bash", os.path.join(tree, "gate", "tools", "buck2")] + [cells.buck_label(arg, cell) for arg in args]
     try:
         done = subprocess.run(command, cwd=tree, stdin=subprocess.DEVNULL, capture_output=True,
                               env=grade_context.sealed_env(os.path.dirname(tree)),
                               timeout=BUCK_TIMEOUT_SECONDS)
     except (OSError, subprocess.SubprocessError) as exc:
         raise InternalError("cannot run buck2: %s" % exc) from exc
-    return (done.returncode, _ANSI.sub("", done.stdout.decode("utf-8", "replace")),
-            _ANSI.sub("", done.stderr.decode("utf-8", "replace")))
+    return (done.returncode, cells.displayed(_ANSI.sub("", done.stdout.decode("utf-8", "replace")), cell),
+            cells.displayed(_ANSI.sub("", done.stderr.decode("utf-8", "replace")), cell))
 
 
 _TRANSPORT = re.compile(r"h2 protocol error|broken pipe|connection reset|transport error|connection closed|"
@@ -124,13 +128,21 @@ def action_counts(tree, event_log=None):
     return executed, cached
 
 
-def read_report(path):
+def read_report(path, tree):
+    """The `results` of the build report of a build in `tree`, keyed by labels written for results (`root//...`, #361)."""
     if not os.path.isfile(path):
         return None
     document = jsonio.strict_loads(jsonio.read_bytes(path))
     if not isinstance(document, dict) or not isinstance(document.get("results"), dict):
         raise InternalError("odd build report")
-    return document["results"]
+    cell = grade_context.tree_cell(tree)
+    results = {}
+    for label, entry in document["results"].items():
+        key = cells.displayed(label, cell)
+        if key in results:
+            raise InternalError("odd build report: %s twice" % key)
+        results[key] = entry
+    return results
 
 
 def output_path(tree, label, entry):
@@ -150,7 +162,7 @@ result_file_name = build_judge.result_file_name
 def collect_outcomes(tree, labels, report_path, out_dir):
     """[[label, outcome]] of one mode's build (build_judge: built, failed, missing-output); copies each built
     target's results file into `out_dir`."""
-    results = read_report(report_path)
+    results = read_report(report_path, tree)
     outcomes = []
     os.makedirs(out_dir)
     for index, label in enumerate(labels):

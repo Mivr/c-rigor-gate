@@ -18,7 +18,7 @@ WORK = cscan.OutputRoot("v2", "/work/tree")   # the project root of these paths:
 
 
 def collectors(markers, root=None):
-    return [cscan.Collector([], markers, (), root), structure_scan.Files([], markers, output_root=root)]
+    return [cscan.Collector([], markers, (), root, product_cell="root"), structure_scan.Files([], markers, output_root=root, product_cell="root")]
 
 
 class VendorPathTest(unittest.TestCase):
@@ -55,13 +55,13 @@ class VendorPathTest(unittest.TestCase):
             self.assertFalse(scanner.is_system("buck-out/v2/art/gate/third_partyx/x.h"))
 
     def test_the_library_name_is_read_from_the_anchored_path_only(self):
-        files = structure_scan.Files([], [PRODUCT_MARKER])
+        files = structure_scan.Files([], [PRODUCT_MARKER], product_cell="root")
         self.assertEqual(files.vendor_lib(REAL), "mbedtls")
         self.assertIsNone(files.vendor_lib(SPOOF))
         self.assertIsNone(files.vendor_lib("buck-out/v2/art/gate/third_party/"))
 
     def test_the_two_scanners_decide_alike(self):
-        files = structure_scan.Files([], [PRODUCT_MARKER], output_root=WORK)
+        files = structure_scan.Files([], [PRODUCT_MARKER], output_root=WORK, product_cell="root")
         for path in (REAL, SPOOF, SPOOF_HEADERS, "/w/" + REAL, "/work/tree/" + REAL, "x.h",
                      "buck-out/v2/art/gate/third_party/"):
             self.assertEqual(cscan.vendor_tail(path, [PRODUCT_MARKER], WORK), files.vendor_tail(path), path)
@@ -70,22 +70,22 @@ class VendorPathTest(unittest.TestCase):
         # #317: the structure scanner has no copy of the walk; it calls the fact scanner's (loaded from `--cscan`)
         for name in ("output_tree", "vendor_tail", "OUTPUT_KINDS", "OutputRoot"):
             self.assertFalse(hasattr(structure_scan, name), name)
-        self.assertIs(structure_scan.Files([]).cscan, cscan)
+        self.assertIs(structure_scan.Files([], product_cell="root").cscan, cscan)
 
     def test_a_spoofed_header_text_is_judged_as_the_products(self):
         text = '# 1 "%s" 1\n#pragma clang diagnostic ignored "-Wall"\n__attribute__((no_sanitize("address"))) int f;\n' % SPOOF_HEADERS
-        collector = cscan.Collector([], [PRODUCT_MARKER])
+        collector = cscan.Collector([], [PRODUCT_MARKER], product_cell="root")
         collector.scan(text)
         self.assertEqual(len(collector.pragmas), 1)
         self.assertTrue(collector.attributes)
-        real = cscan.Collector([], [PRODUCT_MARKER])
+        real = cscan.Collector([], [PRODUCT_MARKER], product_cell="root")
         real.scan(text.replace(SPOOF_HEADERS, REAL))
         self.assertFalse(real.pragmas)
 
     def test_the_mutation_generator_decides_by_cell_not_by_fragment(self):
         packages = frozenset(["core"])
-        self.assertTrue(mutants_gate.outside_product(REAL, packages))
-        self.assertFalse(mutants_gate.outside_product(SPOOF, packages))
-        self.assertFalse(mutants_gate.outside_product(SPOOF_HEADERS, packages))
-        self.assertFalse(mutants_gate.outside_product("/work/tree/" + SPOOF_HEADERS, packages))
-        self.assertFalse(mutants_gate.outside_product("core/art/gate/third_party/spoof.h", packages))
+        self.assertTrue(mutants_gate.outside_product(REAL, packages, "root"))
+        self.assertFalse(mutants_gate.outside_product(SPOOF, packages, "root"))
+        self.assertFalse(mutants_gate.outside_product(SPOOF_HEADERS, packages, "root"))
+        self.assertFalse(mutants_gate.outside_product("/work/tree/" + SPOOF_HEADERS, packages, "root"))
+        self.assertFalse(mutants_gate.outside_product("core/art/gate/third_party/spoof.h", packages, "root"))

@@ -14,7 +14,7 @@ LIFETIME = ("lv_obj_delete", "lv_obj_clean")
 
 
 def scan(text):
-    collector = cscan.Collector((), ())
+    collector = cscan.Collector((), (), product_cell="root")
     collector.scan(mark("a.c") + text)
     return {(e["name"], e["line"]) for e in collector.result().get("stored", [])}
 

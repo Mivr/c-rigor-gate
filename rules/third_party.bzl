@@ -11,8 +11,9 @@ Only `third_party/*/BUCK` files (gate-owned) load this; product build files may 
 """
 
 def _label_text(label: Label, name: str | None = None) -> str:
-    cell = "" if label.cell == "root" else label.cell
-    return "{}//{}:{}".format(cell, label.package, name if name else label.name)
+    """The library's label with its cell, always (#361): a gate library is in no product's cell, and `tp_facts.py` binds
+    it to `gate//` by that cell (`cscan.bind_label`)."""
+    return "{}//{}:{}".format(label.cell, label.package, name if name else label.name)
 
 def _tree_impl(ctx: AnalysisContext) -> list[Provider]:
     archive = ctx.actions.declare_output("archive.tar")

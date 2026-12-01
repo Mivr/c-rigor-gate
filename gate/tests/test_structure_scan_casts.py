@@ -16,7 +16,7 @@ class CastScanCase(TempDirTestCase):
                 handle.write(text)
         ast = json.loads(AST.replace("@D@", base))
         return structure_scan.unit_facts("//t:t", os.path.join(base, "SRC.c"), ast, INCLUDES.replace("@D@", base),
-                                         structure_scan.Files([]))
+                                         structure_scan.Files([], product_cell="root"))
 
     def casts(self, name):
         found = {f["name"]: f for f in self.facts()["functions"]}

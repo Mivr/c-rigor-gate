@@ -140,7 +140,9 @@ def product_path(file, packages=frozenset()):
     return next((path for path in paths if in_packages(path, packages)), paths[0] if paths else file)
 
 
-PRODUCT_CELL = cscan.PRODUCT_CELL
+# `rigor mutants` on its own judges reports of a project whose root cell holds the modules (the gate's own selftests);
+# `rigor grade` names the product's cell of its tree (#361, `grade_mutants.judge`).
+DEFAULT_PRODUCT_CELL = "root"
 OTHER_TREES = ("third_party/", "external/")
 SYSTEM_ROOTS = ("/usr/",)  # the system's headers; the toolchain's own live in `toolchains//` of buck-out
 
@@ -150,7 +152,7 @@ def label_package(label):
 
 
 def product_packages(labels):
-    """The packages of the labels of the product's own modules (the root cell)."""
+    """The packages of the labels of the product's own modules (written without a cell, `cscan.bind_label`)."""
     return frozenset(label_package(label) for label in labels if label.startswith("//"))
 
 
@@ -158,8 +160,9 @@ def in_packages(path, packages):
     return any(path == package or path.startswith(package + "/") for package in packages)
 
 
-def outside_product(file, packages):
-    """True when a header is certainly not product code: of another cell of the action's output root (`gate//third_party/**`,
+def outside_product(file, packages, product_cell):
+    """True when a header is certainly not product code: of a cell other than `product_cell` (the cell the module was built
+    in, #361) in the action's output root (`gate//third_party/**`,
     the toolchain's: `buck-out/v2/{gen,art}/<cell>/...`, `cscan.output_tree`, #324), of a Buck2 header tree there whose
     product-relative path is under no package of the product (`psa/crypto_struct.h`), under `third_party/` or
     `external/`, or an absolute path under the system's `/usr/`. An absolute path is never in the output root (the
@@ -170,7 +173,7 @@ def outside_product(file, packages):
     tree = cscan.output_tree(file, OUTPUT_ROOT)
     if tree is not None:
         _, cell, _ = tree
-        if cell != PRODUCT_CELL:
+        if cell != product_cell:
             return True
         paths = header_paths(file)
         return bool(paths) and not any(in_packages(path, packages) for path in paths)
@@ -179,7 +182,7 @@ def outside_product(file, packages):
     return file.startswith(OTHER_TREES)
 
 
-def skipped_findings(report, packages=None):
+def skipped_findings(report, product_cell, packages=None):
     """A function the generator could not reach (made by a macro, or defined in a product header)
     is code the tests are never judged on: not allowed. A header outside the product is not
     product code and is not reported."""
@@ -187,7 +190,7 @@ def skipped_findings(report, packages=None):
     found = []
     for source in report.sources:
         for name, file, reason in source.skipped:
-            if reason == "header" and outside_product(file, packages):
+            if reason == "header" and outside_product(file, packages, product_cell):
                 continue
             found.append(finding("unmutated-function", module=report.label, source=source.file,
                                  function=name, file=product_path(file, packages), reason=reason))
@@ -277,8 +280,9 @@ def module_summary(report, verdicts, perf=None):
 
 
 def module_findings(report, approval_set, used, approval_kind=approvals.KIND_EQUIVALENT_MUTANT, packages=None,
-                    perf=None):
-    """(findings, summary) for one report. `perf` is `(classes, evidence)` of the module (T090) or None."""
+                    perf=None, *, product_cell):
+    """(findings, summary) for one report. `perf` is `(classes, evidence)` of the module (T090) or None; `product_cell`
+    the cell the module was built in (`outside_product`)."""
     found, baseline_ids = mutants_verdict.baseline_findings(report)
     verdicts, problems = mutants_verdict.derive(report, baseline_ids)
     found.extend(problems)
@@ -288,7 +292,7 @@ def module_findings(report, approval_set, used, approval_kind=approvals.KIND_EQU
         found.extend(perf_found)
     found.extend(blindness_findings(report, verdicts))
     found.extend(unviable_findings(report, verdicts))
-    found.extend(skipped_findings(report, packages))
+    found.extend(skipped_findings(report, product_cell, packages))
     found.extend(hidden_findings(report))
     found.extend(survivor_findings(report, verdicts, approval_set, used, approval_kind))
     found.extend(function_findings(report, verdicts))
@@ -316,7 +320,8 @@ def run(args, approval_kind=approvals.KIND_EQUIVALENT_MUTANT, extra_kinds=None):
             continue
         perf = (classes[label], evidence.get(label, {})) if label in classes else None
         kinds = (approval_kind,) + tuple(extra_kinds.get(label, ()))
-        module, summaries[label] = module_findings(reports[label], approval_set, used, kinds, packages, perf)
+        module, summaries[label] = module_findings(reports[label], approval_set, used, kinds, packages, perf,
+                                                   product_cell=args.product_cell)
         found.extend(module)
     for label in sorted(set(listed) - set(reports)):
         found.append(finding("policy-module-without-report", module=label))
@@ -334,6 +339,9 @@ def add_parser(subparsers):
     parser.add_argument("--results", required=True)
     parser.add_argument("--policy", required=True)
     parser.add_argument("--perf-results")
+    parser.add_argument("--product-cell", default=DEFAULT_PRODUCT_CELL,
+                        help="the cell the modules were built in, as the output tree names it (default %(default)s: the "
+                             "project's root cell; `rigor grade` passes its tree's product cell, #361)")
     parser.add_argument("--out")
     approval_args.add_approval_arguments(parser, repo_and_head_optional=True)
     parser.set_defaults(handler=gate_handler(run), gate_id=GATE_ID)

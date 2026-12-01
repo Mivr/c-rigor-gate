@@ -21,7 +21,7 @@ ids each target holds).
 import os
 import re
 
-from rigor_lib import grade_build, grade_judge, grade_steps, jsonio, sanitizer_tests_judge
+from rigor_lib import cells, grade_build, grade_judge, grade_steps, jsonio, sanitizer_tests_judge
 from rigor_lib.errors import InternalError
 
 SANITIZER_MODES = ("msan", "tsan")
@@ -29,7 +29,7 @@ FACTS_RULE = "c_facts"
 # The runtime's own words when it cannot re-exec itself (the `startup_diag` of selftest/sanmodes.sh).
 STARTUP = re.compile(r"personality\(.*\) *!= *\(?\(?-1|memory layout is incompatible")
 PREREQUISITE = sanitizer_tests_judge.PREREQUISITE
-_ROOT = "root//"
+_ROOT = cells.DISPLAY + "//"
 
 
 def _query(tree, expression, attributes):

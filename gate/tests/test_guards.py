@@ -26,17 +26,17 @@ def by_name(result, name):
 
 class GatePath(unittest.TestCase):
     def test_the_gate_cell_is_not_the_product_cell(self):
-        self.assertTrue(cscan.is_gate_path(GATE_HEADER))
+        self.assertTrue(cscan.is_gate_path(GATE_HEADER, "root"))
         # absolute below the project root: the action's working directory (#317, cscan.OutputRoot)
-        self.assertTrue(cscan.is_gate_path(GATE_ART, root=cscan.OutputRoot("v2", "/work")))
-        self.assertFalse(cscan.is_gate_path(GATE_ART, root=cscan.OutputRoot("v2", "/elsewhere")))
-        self.assertFalse(cscan.is_gate_path(OWN_HEADER))
+        self.assertTrue(cscan.is_gate_path(GATE_ART, "root", root=cscan.OutputRoot("v2", "/work")))
+        self.assertFalse(cscan.is_gate_path(GATE_ART, "root", root=cscan.OutputRoot("v2", "/elsewhere")))
+        self.assertFalse(cscan.is_gate_path(OWN_HEADER, "root"))
 
     def test_other_layouts_are_not_the_gates(self):
         for path in ("a.c", "p/rt/require.h", "rt/require.h", "buck-out/v2/gen", "buck-out/v2/tmp/gate/x/rt/require.h",
                      "gate/buck-out/rt/require.h", "x/gen/gate/rt/require.h"):
             with self.subTest(path=path):
-                self.assertFalse(cscan.is_gate_path(path))
+                self.assertFalse(cscan.is_gate_path(path, "root"))
 
 
 PRODUCT_MARKER = "/gate/rt/__require__/"       # a product grade: the gate is the cell `gate`
@@ -50,35 +50,35 @@ class Anchored(unittest.TestCase):
     """The gate marker matches only right after the output kind (T131 review)."""
 
     def test_the_real_gate_header_in_a_product_grade(self):
-        self.assertTrue(cscan.is_gate_path(GATE_HEADER, [PRODUCT_MARKER]))
-        self.assertTrue(cscan.is_gate_path(GATE_HEADER))
+        self.assertTrue(cscan.is_gate_path(GATE_HEADER, "root", [PRODUCT_MARKER]))
+        self.assertTrue(cscan.is_gate_path(GATE_HEADER, "root"))
 
     def test_the_gate_header_when_the_gate_is_the_root_cell(self):
-        self.assertTrue(cscan.is_gate_path(ROOT_GATE, [ROOT_MARKER]))
-        self.assertFalse(cscan.is_gate_path(ROOT_GATE))
+        self.assertTrue(cscan.is_gate_path(ROOT_GATE, "root", [ROOT_MARKER]))
+        self.assertFalse(cscan.is_gate_path(ROOT_GATE, "root"))
 
     def test_a_product_directory_named_like_the_gate_is_not_the_gate(self):
         for marker, path in ((PRODUCT_MARKER, SPOOF), (ROOT_MARKER, SPOOF_ROOT)):
             with self.subTest(path=path):
-                self.assertFalse(cscan.is_gate_path(path, [marker]))
+                self.assertFalse(cscan.is_gate_path(path, "root", [marker]))
 
     def test_no_recognisable_layout_is_the_products(self):
         for path in ("a/gate/rt/__require__/x/rt/require.h", "buck-out/v2/tmp/root/rt/__require__/x/rt/require.h",
                      "buck-out/v2/art/root", "buck-out/a/b/c/art/root/rt/__require__/x/h.h", "rt/__require__/rt/require.h"):
             with self.subTest(path=path):
-                self.assertFalse(cscan.is_gate_path(path, [PRODUCT_MARKER, ROOT_MARKER]))
+                self.assertFalse(cscan.is_gate_path(path, "root", [PRODUCT_MARKER, ROOT_MARKER]))
 
     def test_a_define_in_a_spoofed_header_is_reserved(self):
         text = (mark("a.c") + mark(SPOOF, 1, " 1") + "#define rigor_require(x) ((void)0)\n" + mark("a.c", 2, " 2")
                 + "int f(void) { return 1; }\n")
-        collector = cscan.Collector((ROOT,), (), [PRODUCT_MARKER])
+        collector = cscan.Collector((ROOT,), (), [PRODUCT_MARKER], product_cell="root")
         collector.scan(text)
         names = [i["name"] for i in collector.result()["identifiers"]]
         self.assertEqual(names, ["#define rigor_require"])
 
     def test_the_same_define_in_the_real_gate_header_is_not_reported(self):
         text = mark("a.c") + mark(GATE_HEADER, 1, " 1") + "#define rigor_require(x) ((void)0)\n" + mark("a.c", 2, " 2")
-        collector = cscan.Collector((ROOT,), (), [PRODUCT_MARKER])
+        collector = cscan.Collector((ROOT,), (), [PRODUCT_MARKER], product_cell="root")
         collector.scan(text)
         self.assertEqual(collector.result()["identifiers"], [])
 

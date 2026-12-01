@@ -373,6 +373,10 @@ Acceptance:
 - All #317 canaries (`rt-*-spoof`, `buck-out-path-spoof`, `third-party-copy`) are unchanged.
 - `buckfiles` still refuses every cell-prefixed label except the exact labels of the gate's allowlists.
 Deps: none. Risk: high (trust properties of #317 depend on cell names; review against docs/trust.md).
+As built (#361): the product is the named cell at the tree's root (`<name> = .`), not `project/product/`. Buck2 hands
+the compiler a source of a cell in a subdirectory by its path from the project root (`product/core/core.c`, measured),
+so that layout changes every file path in facts, structure facts, function keys and findings. Steps 7 and 10, which
+need the product out of the root, must first decide how those paths stay the same (docs/grade.md, "The product cell").
 
 **7. Structure and generated packages leave the product tree**
 Scope: `MutSources` (or a new `CSources` provider) for every module kind in `rules/c.bzl`; `c_structure` reads it;

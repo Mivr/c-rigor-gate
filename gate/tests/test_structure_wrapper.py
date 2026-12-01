@@ -24,7 +24,7 @@ class WrapperCase(TempDirTestCase):
                 handle.write(extra)
         ast = json.loads((FIXTURES / case / "ast.json").read_text().replace("@D@", base))
         includes = (FIXTURES / case / "includes.txt").read_text().replace("@D@", base)
-        files = structure_scan.Files([SYSTEM])
+        files = structure_scan.Files([SYSTEM], product_cell="root")
         return structure_scan.unit_facts("//t:t", os.path.join(base, src), ast, includes, files)
 
     def refused(self, case, src="tests/w.c", needle="blind", extra=None):

@@ -118,8 +118,9 @@ def _witness_files(g, bundle, modules):
 
 
 def assemble_tree(g, tree, overlay=None):
-    """Assemble a grading tree at `tree`: the gate files, the generated `.buckconfig` and every product file
-    of the clone at `g.head` that the layout allows. Returns (findings, product manifest, full manifest).
+    """Assemble a grading tree at `tree`: the gate files, the generated `.buckconfig` (the product is the cell
+    `g.product_cell`, #361) and every product file of the clone at `g.head` that the layout allows. Returns (findings,
+    product manifest, full manifest).
 
     `overlay` is None for the head tree. For the witness tree it is (bundle, modules): the head files that
     match the impl globs of those modules are left out and the bundle's files are written instead (P002).
@@ -138,11 +139,12 @@ def assemble_tree(g, tree, overlay=None):
     product_sha = jsonio.sha256_hex(jsonio.canonical_dumps(manifest))
     # The verdict commits to exactly which product files were built.
     found.append(finding("product-manifest", severity=SEVERITY_INFO, sha256=product_sha))
-    generated = {".buckconfig": grade_tree.generated_buckconfig(gate_buckconfig), ".buckroot": b""}
+    generated = {".buckconfig": grade_tree.generated_buckconfig(gate_buckconfig, g.product_cell), ".buckroot": b""}
     full = dict(gate_files)
     for name, data in generated.items():
         full[name] = grade_tree.write_file(tree, name, data, 0o644)
     full.update(manifest)
+    grade_context.set_tree_cell(tree, g.product_cell)
     return found, manifest, full
 
 
