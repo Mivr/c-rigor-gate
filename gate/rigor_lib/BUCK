@@ -352,7 +352,9 @@ rigor_py(
     ],
 )
 
-rigor_py(name = "grade_build", deps = [
+rigor_py(
+    name = "grade_build",
+    deps = [
         ":build_judge",
         ":errors",
         ":grade_context",
@@ -360,7 +362,8 @@ rigor_py(name = "grade_build", deps = [
         ":jsonio",
         ":judge_io",
         ":toolchain_verify",
-    ])
+    ],
+)
 
 rigor_py(name = "grade_context", deps = [":errors", ":grade_tree", ":jsonio"], resources = ["//gate:order"])
 

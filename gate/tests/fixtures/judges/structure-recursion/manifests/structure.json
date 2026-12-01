@@ -1,0 +1,1 @@
+{"gate":"structure","inputs":{"plan":"judges/structure.plan.json","policy":"inputs/product/policy.toml","structure":"structure-facts","tree":"tree"},"schema":1}

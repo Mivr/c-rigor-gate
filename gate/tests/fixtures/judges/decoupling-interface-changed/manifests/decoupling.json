@@ -1,0 +1,1 @@
+{"gate":"decoupling","inputs":{"architecture":null,"baseline":null,"config":"inputs/product/decoupling.toml","facts":"facts","gitfacts":"gitfacts","plan":"judges/decoupling.plan.json","tree":"tree"},"schema":1}

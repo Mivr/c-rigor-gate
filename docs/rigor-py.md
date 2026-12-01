@@ -2,7 +2,8 @@
 
 Step 5 of Phase 1 of #349 (`docs/design/grade-graph.md`, section 2.5). A judge that runs as a Buck2 action must be
 keyed on exactly the Python modules it imports, and must fail if it imports anything else. This page describes the
-graph, the rules and the checks. Nothing in `rigor grade` uses the closures yet; steps 4 and 9 do that.
+graph, the rules and the checks. `rigor grade` still runs its judges in process (step 4, #359, [judges.md](judges.md));
+step 9 runs each closure as the judge's Buck2 action.
 
 ## The graph: `gate/rigor_lib/BUCK`
 
@@ -49,11 +50,13 @@ worker's `sys.version` and the loaded modules. The execution platform has `local
 from the closure is an `ImportError` on the worker. It fails closed; it is never a stale hit. `RigorPyClosureInfo`
 (`tree`, `root`, `modules`, `manifest`) is what `rigor_judge` will take as its `impl` in step 9.
 
-The closures declared now are named after the gates whose judging module exists today (`judge_layering`,
-`judge_structure`, `judge_tests`, ...). Step 4 points each one at its `rigor judge <gate>` entry. Two are not declared:
+The closures are named after the gates (`judge_layering`, `judge_structure`, `judge_tests`, ...). Since #359 the main of
+each closure of part (a) is its judge module (`layering_judge`, `structure_judge`, `tests_judge`, ...; judges.md), and
+`judge_build`, `judge_decoupling`, `judge_mode_divergence` and `judge_tests_sanitizer` are new. The comparison of
+`mode-divergence` left `facts_modes` (which loads `cscan` through `importlib` inside its action) for `modes_compare`, so
+its judge has a closure (#372). The closures of `fuzz`, `sim`, `oracle`, `perf` and `mutants` still point at their
+judging modules until part (b). One closure is not declared:
 
-- `mode-divergence`: `facts_modes` loads `cscan` through `importlib` when it runs inside an action, and a closure
-  refuses `importlib`.
 - the verdict: it is not a gate judge; step 9 declares the closure of its `rigor_verdict` action. Since #347,
   `grade_tier` imports no library module, so the closure of `verdict` no longer holds the grade driver (30 targets, no
   `grade_cycle`, no `layering_check.py`).
