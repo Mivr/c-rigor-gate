@@ -1,8 +1,10 @@
 """State shared by the steps of `rigor grade`, and the checks done before any step runs."""
 
 import os
+import select
 import shutil
 import subprocess
+import time
 from dataclasses import dataclass, field
 
 from rigor_lib import gitrun
@@ -131,11 +133,62 @@ def kill_daemon(tree):
     script = os.path.join(tree, "gate", "tools", "buck2")
     if not os.path.isfile(script):
         return
+    running = tree_processes(tree)
     try:
         subprocess.run(["bash", script, "kill"], cwd=tree, stdin=subprocess.DEVNULL,
                        env=sealed_env(os.path.dirname(tree)), capture_output=True, timeout=120)
     except (OSError, subprocess.SubprocessError):
         pass
+    wait_for_exit(running, STOP_SECONDS)
+
+
+# `buck2 kill` can return while the daemon (or its forkserver) is still exiting. A grade must not end with a process
+# in its tree (the leak checks of selftest/grade.sh and canaries/runner.py), so the stop waits for them, this long.
+STOP_SECONDS = 30
+
+
+def _inside(pid, root):
+    try:
+        cwd = os.path.realpath(os.readlink("/proc/%d/cwd" % pid))
+    except OSError:
+        return False
+    return cwd == root or cwd.startswith(root + os.sep)
+
+
+def tree_processes(tree):
+    """pidfds of the processes whose working directory is inside `tree` (its Buck2 daemon and forkserver)."""
+    root = os.path.realpath(tree)
+    found = []
+    for name in os.listdir("/proc"):
+        if not name.isdigit() or not _inside(int(name), root):
+            continue
+        try:
+            handle = os.pidfd_open(int(name))
+        except OSError:
+            continue
+        if _inside(int(name), root):   # the pidfd is for the process that was checked, not a reused pid
+            found.append(handle)
+        else:
+            os.close(handle)
+    return found
+
+
+def wait_for_exit(handles, seconds):
+    """Wait until every process of `handles` (pidfds) exited, at most `seconds`; close them. Returns how many are still
+    running. A pidfd becomes readable when its process exits, so this waits on the kernel, never polls."""
+    deadline = time.monotonic() + seconds
+    left = list(handles)
+    try:
+        while left:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            done, _, _ = select.select(left, [], [], remaining)
+            left = [handle for handle in left if handle not in done]
+    finally:
+        for handle in handles:
+            os.close(handle)
+    return len(left)
 
 
 def prepare_work(work):
