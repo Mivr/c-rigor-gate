@@ -443,6 +443,29 @@ Acceptance:
 - `--uncached` reports 0 cache hits.
 Deps: 4, 5, 6, 7. Risk: high. Split it if review is too large: (a) E1/J1 for gates through `tests-stub`;
 (b) E2/J2, witness and verdict.
+As built, part (a) (#364): `rigor grade --engine graph` (default still `inprocess`; docs/grade.md "Engines") runs the
+driver's steps (`clone`, `contract`'s witness checks, `assemble`, `toolchain`), then Q (one union `uquery`,
+`graph_layout`, from which every planner query of `facts`, `build`, `structure`, `mode-divergence` and the sanitizer
+modes is answered), E1 (two `build --keep-going`s of all their evidence, those of `facts` and `build` before `gate-structure` is written,
+as in process; a target of another mode than release through a
+`rigor_evidence` transition target in `grade/<cell>/gate-evidence`, which gives it the configuration hash
+`--target-platforms` gives, so in-process and graph grades share every evidence action), the copies the in-process
+planners make, and J1 (one `build` of a `rigor_judge` per gate, `grade/<cell>/gate-judges`, inputs content-addressed as
+`in/<sha256>`, the manifest relative to the action's input directory, `judge_io.action` writing every outcome as a
+cached document). The pipeline then runs as before, with a step per staged gate that applies the in-process gating to
+the statuses before it and takes J1's judgement; baselines and NOT_RUN stay in the driver, so `rigor_baseline` and the
+`after` attribute of 2.4 are part (b), which also needs `rigor_verdict` and so #371 (the verdict's closure still holds
+the grade driver through `verdict_inputs`: `grade_tier`, `grade_context`, `approval_args`). The gates after `tests-stub`
+run in process. Per-gate action counts are those of E1 whose owner is one of the gate's targets in its mode.
+`tools/engine_compare.py` grades the pack with both engines and runs `tools/pack_compare.py`; `selftest/grade_engine.sh`
+(a step of `selftest/grade.sh`) checks the same `core_sha256`, a repeat grade with no judge or evidence action executed,
+and an uncached grade with no cache hit. Measured on the farm (2026-12-01): the whole pack (221 canaries) graded by both
+engines has 0 live misses in each and the same result files (2975, 2389 byte-identical, the rest equal after
+`pack_compare`'s normalising) and verdicts (222); wall 728 s in process, 462 s graph (`--jobs 10`). `measure.py
+--breakdown` on four warm canaries: 52 `buck2` commands per grade in process, 24 graph, one daemon in both, 11.2 s and
+6.2 s a grade. Of the 24, Q, E1's two builds with their `log what-ran` and J1 are 6; the other 18 are the in-process
+gates after `tests-stub` (14 `uquery`, a `build` and its `log what-ran`) and the two `kill`s, which part (b) takes
+to its target of 6. The selftest product: 16 judge actions, a repeat grade 0 executed, an uncached grade 0 cache hits.
 
 **10. The canary pack in one daemon**
 Scope: `canaries/runner.py --graph`: parallel prepare, the pack project with `cn_<id>` cells, `pack/BUCK` with

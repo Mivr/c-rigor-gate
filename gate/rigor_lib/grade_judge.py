@@ -21,11 +21,23 @@ def write_plan(g, gate, name, document):
     return path
 
 
+def work_path(g, name):
+    """`<work>/judges/<name>`, the directory made."""
+    return _path(g, name)
+
+
+def manifest_record(g, gate, inputs):
+    """Write `<work>/judges/<gate>.json`, the manifest of `gate` over {role: path or None}; returns its path. The graph
+    engine (#364) writes it too, as the record of what its judge action judged, with the grading's paths."""
+    path = _path(g, gate + ".json")
+    jsonio.write_atomic(path, judge_io.manifest_bytes(gate, inputs))
+    return path
+
+
 def judgement(g, module, inputs, gate=None):
     """(GateResult or None, outputs) of `module` for `gate` (default: its one gate) over {role: path or None}."""
     gate = module.GATES[0] if gate is None else gate
-    path = _path(g, gate + ".json")
-    jsonio.write_atomic(path, judge_io.manifest_bytes(gate, inputs))
+    path = manifest_record(g, gate, inputs)
     return judge_io.judge(module, judge_io.parse_manifest(jsonio.read_bytes(path)))
 
 

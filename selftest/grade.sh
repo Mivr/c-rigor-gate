@@ -975,6 +975,12 @@ EOF16
 [ -z "$(find_daemons "$work/cells")" ] || fail "product cell names: a process is still running"
 echo "  $(elapsed "$started")s"
 
+# #364: the graph engine (`rigor grade --engine graph`) against the in-process one, its repeat grade (no judge action runs)
+# and its uncached grade (no cache hit): its own script, its own product repo and work dirs.
+echo "[graph-engine] both engines on the clean head and on canaries; repeat and uncached (selftest/grade_engine.sh)"
+bash selftest/grade_engine.sh > "$work/grade_engine.log" 2>&1 || { tail -n 40 "$work/grade_engine.log" >&2; fail "graph engine"; }
+cat "$work/grade_engine.log"
+
 # The mutants gate's reuse of unchanged modules (T121): its own script, its own product repo and work dirs.
 echo "[mutants-cache] repeat grade, one-module change, survivor on a cache hit (selftest/mutants_cache.sh)"
 bash selftest/mutants_cache.sh > "$work/mutants_cache.log" 2>&1 || { tail -n 30 "$work/mutants_cache.log" >&2; fail "mutants cache"; }

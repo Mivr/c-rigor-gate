@@ -42,7 +42,7 @@ def head_run(g):
                    "build-report", g.built)
 
 
-def run_buck(tree, args):
+def run_buck(tree, args, compiles=True):
     """Run the pinned Buck2 in `tree`; returns (exit code, stdout text, stderr text).
 
     The `toolchain` gate (grade_toolchain) verifies the cached toolchain trees once, before any gate
@@ -51,9 +51,11 @@ def run_buck(tree, args):
     it the same way first (toolchain_verify), or it would re-unpack the archive; a tree keeps its
     daemon for the whole grade (#357), so that is once per daemon. That priming failing after the gate
     passed means the grader's toolchain changed during the grade: an internal error (exit 2), never a
-    product finding.
+    product finding. A build that compiles nothing (`compiles=False`: the judge actions of the graph engine, #364, which
+    run on the worker's Python and use no toolchain) is not primed: a judge runs whatever `toolchain` says, as it does
+    in process.
     """
-    if toolchain_verify.needs_verification(args) and not grade_context.daemon_verified(tree):
+    if compiles and toolchain_verify.needs_verification(args) and not grade_context.daemon_verified(tree):
         verify_daemon(tree)
     return _run_buck(tree, args)
 
@@ -113,21 +115,27 @@ def action_counts(tree, event_log=None):
 
     Column 3 is the executor: `cache` for an action-cache hit, otherwise where it really ran.
     """
+    lines = what_ran(tree, event_log)
+    cached = sum(1 for _, executor in lines if executor == "cache")
+    return len(lines) - cached, cached
+
+
+def what_ran(tree, event_log=None):
+    """[(identity, executor)] of every action of the last Buck2 command (of EVENT_LOG's when given), from `log what-ran`:
+    the identity names the action's owner, its configuration and its category (`root//a:b (toolchains//:linux_san#..)
+    (c_compile a.c)`), the executor is `cache` for an action-cache hit, otherwise where it really ran."""
     code, out, err = run_buck(tree, ["log", "what-ran"] + ([event_log] if event_log else []))
     if code != 0:
         raise InternalError("buck2 log what-ran failed: %s" % err.strip()[-500:])
-    executed = cached = 0
+    lines = []
     for line in out.splitlines():
         if not line.strip() or line.startswith("Showing"):
             continue
         fields = line.split("\t")
         if len(fields) < 4:
             raise InternalError("odd what-ran line: %r" % line)
-        if fields[2] == "cache":
-            cached += 1
-        else:
-            executed += 1
-    return executed, cached
+        lines.append((fields[1], fields[2]))
+    return lines
 
 
 def read_report(path, tree):
@@ -164,7 +172,11 @@ result_file_name = build_judge.result_file_name
 def collect_outcomes(tree, labels, report_path, out_dir):
     """[[label, outcome]] of one mode's build (build_judge: built, failed, missing-output); copies each built
     target's results file into `out_dir`."""
-    results = read_report(report_path, tree)
+    return collect_outcomes_from(tree, labels, read_report(report_path, tree), out_dir)
+
+
+def collect_outcomes_from(tree, labels, results, out_dir):
+    """`collect_outcomes` over the `results` of a build report (`read_report`; None for no report)."""
     outcomes = []
     os.makedirs(out_dir)
     for index, label in enumerate(labels):

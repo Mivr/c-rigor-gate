@@ -24,6 +24,9 @@ def grade_root() -> str:
 # one that holds the `c_structure` targets.
 _SHOWN = ["gate-mutants", "gate-perf", "gate-oracle"]
 _STRUCTURE = "gate-structure"
+# The package of the graph engine's stage E1 (#364, rules/grade_graph.bzl): it builds a product target in another mode
+# than release, so it sees every target the gate builds as evidence.
+_EVIDENCE = "gate-evidence"
 
 def grade_visibility(visibility = None) -> list[str]:
     """What a product target adds to its visibility for the generated packages of its own cell's grade
@@ -33,14 +36,17 @@ def grade_visibility(visibility = None) -> list[str]:
         the product's directory: it is visible to every generated package of its grade;
       * a target that names one (even `[]`, which Buck2 takes as given) kept it then: it is visible to the generated
         packages its own patterns named (`//...`, `//gate-mutants...`), and to `gate-structure`, whose targets were
-        appended to the module's own package."""
+        appended to the module's own package;
+      * every target is visible to `gate-evidence` (#364), whose targets only pass a target's outputs on in another
+        mode (rules/grade_graph.bzl `rigor_evidence`): the graph engine builds there what the in-process engine names
+        on the command line, where Buck2 checks no visibility."""
     root = grade_root()
     if not root:
         return []
     mount = "{}/{}".format(root, native.get_cell_name())
     if visibility == None:
         return [mount + "/..."]
-    added = [mount + "/" + _STRUCTURE + "/..."]
+    added = [mount + "/" + _STRUCTURE + "/...", mount + "/" + _EVIDENCE + "/..."]
     for pattern in visibility:
         if pattern == "//...":
             added.append(mount + "/...")

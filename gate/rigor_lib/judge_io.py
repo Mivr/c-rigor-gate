@@ -183,6 +183,69 @@ def failed(gate, exc):
     return GateResult(gate, [finding("internal-error")], {"error": "%s: %s" % (type(exc).__name__, exc)})
 
 
+OUTCOME_RESULT, OUTCOME_NOT_RUN, OUTCOME_ERROR = "result", "not-run", "error"
+
+
+def error_text(exc):
+    """How a grade records an exception in the `error` of an `internal-error` result (`failed`, grade.run_gates)."""
+    return "%s: %s" % (type(exc).__name__, exc)
+
+
+def judgement_bytes(result, error=None):
+    """The document the judge action of graph step 9 writes (rules/grade_graph.bzl `rigor_judge`): the outcome, and the
+    GateResult as its file would hold it, or the error text."""
+    if error is not None:
+        return jsonio.canonical_dumps({"outcome": OUTCOME_ERROR, "error": error})
+    if result is None:
+        return jsonio.canonical_dumps({"outcome": OUTCOME_NOT_RUN})
+    return jsonio.canonical_dumps({"outcome": OUTCOME_RESULT, "result": jsonio.strict_loads(result.to_json_bytes())})
+
+
+def read_judgement(data, gate):
+    """(GateResult or None, error text or None) of a judgement document of `gate`; a malformed one is an internal
+    error."""
+    document = jsonio.strict_loads(data)
+    outcome = document.get("outcome") if isinstance(document, dict) else None
+    if outcome == OUTCOME_NOT_RUN and set(document) == {"outcome"}:
+        return None, None
+    if outcome == OUTCOME_ERROR and set(document) == {"outcome", "error"} and isinstance(document["error"], str):
+        return None, document["error"]
+    result = document.get("result") if outcome == OUTCOME_RESULT and set(document) == {"outcome", "result"} else None
+    if not isinstance(result, dict) or set(result) != {"gate", "status", "findings", "metadata"} \
+            or result["gate"] != gate or not isinstance(result["findings"], list) \
+            or not isinstance(result["metadata"], dict):
+        raise InternalError("%s: a malformed judgement document" % gate)
+    judged = GateResult(gate, result["findings"], result["metadata"])
+    if judged.status != result["status"]:
+        raise InternalError("%s: a judgement document whose status is not its findings'" % gate)
+    return judged, None
+
+
+def action(module, argv):
+    """The judge of graph step 9's action: `run`, except that every outcome is a document (`judgement_bytes`) and the
+    exit is 0, so the action succeeds and is cached for NOT_RUN, FAIL and an internal error alike: the judge is a
+    function of its inputs, so the same inputs give the same document. Every declared output is written (empty when
+    the judge made none), as the action declares them. Only a `MemoryError` is no judgement: it propagates and fails
+    the action, which Buck2 never caches."""
+    args = parser(module.__name__).parse_args(argv)
+    named = _named_outputs(args.output)
+    made = {}
+    try:
+        manifest = parse_manifest(jsonio.read_bytes(args.inputs), args.root)
+        result, made = judge(module, manifest)
+        if result is not None and sorted(named) != sorted(made):
+            raise InternalError("%s: --output %s, the judge makes %s" % (manifest.gate, sorted(named), sorted(made)))
+        document = judgement_bytes(result)
+    except MemoryError:
+        raise
+    except Exception as exc:  # fail closed, as `rigor grade` records it
+        made, document = {}, judgement_bytes(None, error_text(exc))
+    for name in sorted(named):
+        jsonio.write_atomic(named[name], made.get(name, b""))
+    jsonio.write_atomic(args.out, document)
+    return EXIT_PASS
+
+
 def main(module, argv):
     """`run` from a command line (`python3 -I -S -B` over the judge's closure); an error is exit 2 and an
     `internal-error` result for the gate the manifest names."""

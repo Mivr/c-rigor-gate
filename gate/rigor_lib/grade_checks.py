@@ -42,6 +42,11 @@ def buckfiles_gate(g):
     """The planner of `buckfiles` (buckfiles_judge): the product files of the tree, copied into a view of their own."""
     if g.status.get("assemble") != "PASS":
         return None
+    return grade_judge.run(g, buckfiles_judge, buckfiles_inputs(g))
+
+
+def buckfiles_inputs(g):
+    """The roles of `buckfiles`: the product files of the tree copied into `<work>/tmp/product-view`, and the plan."""
     view = os.path.join(g.work, "tmp", "product-view")
     for path in g.product_paths:
         target = os.path.join(view, path)
@@ -49,8 +54,8 @@ def buckfiles_gate(g):
         shutil.copyfile(os.path.join(grade_context.product_dir(g.tree), path), target)
     os.makedirs(view, exist_ok=True)
     plan = grade_judge.write_plan(g, buckfiles.GATE_ID, "plan", {"product_paths": g.product_paths})
-    return grade_judge.run(g, buckfiles_judge, {"view": view, "plan": plan, "product": g.args.product,
-                                                "gitfacts": g.gitfacts, "third_party": facts_third_party.DEFAULT_DIR})
+    return {"view": view, "plan": plan, "product": g.args.product, "gitfacts": g.gitfacts,
+            "third_party": facts_third_party.DEFAULT_DIR}
 
 
 def _artifacts(g, labels, results):
@@ -168,32 +173,43 @@ def _fact_gate(g, module, roles=lambda built: {}):
     built = build_facts(g)
     if isinstance(built, str):
         return None
+    return grade_judge.run(g, module, fact_inputs(g, built, roles), built.metadata)
+
+
+def fact_inputs(g, built, roles=lambda built: {}):
+    """The roles of a fact gate over the facts `built`: the facts, the policy, the third-party lists and `roles(built)`."""
     inputs = {"facts": built.directory, "policy": grade_policy.policy_path(g), "third_party": facts_third_party.DEFAULT_DIR}
     inputs.update(roles(built))
-    return grade_judge.run(g, module, inputs, built.metadata)
+    return inputs
 
 
 def semantic_gate(g):
     return _fact_gate(g, semantic_judge)
 
 
-def threads_plan(g, built):
+def threads_plan(g, built, declared=None):
     """{"declared": {test module: its `threads` declaration}} from Buck2 when the facts hold a test (none: {}), or
-    {"error": why}, which symbols_judge raises where the gate always failed with it."""
+    {"error": why}, which symbols_judge raises where the gate always failed with it. `declared()` gives the
+    declarations (default: a query of the tree; the graph engine answers it from stage Q)."""
     if not any(item.kind == facts_threads.TEST_KIND for item in facts_data.load_facts_dir(built.directory).values()):
         return {"declared": {}}
     try:
-        return {"declared": grade_sanmodes.declared_threads(g.tree)}
+        return {"declared": declared() if declared is not None else grade_sanmodes.declared_threads(g.tree)}
     except InternalError as exc:
         return {"error": str(exc)}
 
 
-def symbols_gate(g):
-    """`symbols`, plus the `threads` declaration of every test against its own objects (`facts_threads`, T138)."""
+def symbols_roles(g, declared=None):
+    """`roles(built)` of `symbols` (`fact_inputs`): the libc lists and the threads plan (`threads_plan`)."""
     def roles(built):
         return {"libc": built.libc, "libc_android": built.libc_android,
-                "threads": grade_judge.write_plan(g, facts_symbols.GATE_ID, "threads", threads_plan(g, built))}
-    return _fact_gate(g, symbols_judge, roles)
+                "threads": grade_judge.write_plan(g, facts_symbols.GATE_ID, "threads", threads_plan(g, built, declared))}
+    return roles
+
+
+def symbols_gate(g):
+    """`symbols`, plus the `threads` declaration of every test against its own objects (`facts_threads`, T138)."""
+    return _fact_gate(g, symbols_judge, symbols_roles(g))
 
 
 ARCHITECTURE_FILE = layering.FILE_NAME

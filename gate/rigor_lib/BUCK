@@ -337,6 +337,7 @@ rigor_py(
         ":grade_pipeline",
         ":grade_policy",
         ":grade_tier",
+        ":graph_engine",
         ":jsonio",
         ":product_layout",
         ":runner",
@@ -557,6 +558,88 @@ rigor_py(
         ":witness_bundle",
         ":witness_judge",
         ":witness_scope",
+    ],
+)
+
+rigor_py(
+    name = "graph_engine",
+    deps = [
+        ":baselines",
+        ":errors",
+        ":grade_cycle",
+        ":grade_pipeline",
+        ":grade_structure",
+        ":grade_toolchain",
+        ":graph_evidence",
+        ":graph_judges",
+        ":graph_layout",
+        ":graph_plan",
+        ":jsonio",
+        ":judge_io",
+    ],
+)
+
+rigor_py(
+    name = "graph_evidence",
+    deps = [
+        ":cells",
+        ":errors",
+        ":grade_build",
+        ":grade_context",
+        ":grade_packages",
+        ":jsonio",
+    ],
+)
+
+rigor_py(
+    name = "graph_judges",
+    deps = [
+        ":errors",
+        ":facts_third_party",
+        ":grade_build",
+        ":grade_judge",
+        ":grade_packages",
+        ":jsonio",
+        ":judge_io",
+        ":ram_budget",
+    ],
+)
+
+rigor_py(name = "graph_layout", deps = [":errors", ":grade_build", ":jsonio"])
+
+rigor_py(
+    name = "graph_plan",
+    deps = [
+        ":applicability",
+        ":applicability_judge",
+        ":buckfiles_judge",
+        ":build_judge",
+        ":contract_judge",
+        ":decoupling_config",
+        ":decoupling_judge",
+        ":errors",
+        ":facts_third_party",
+        ":grade_build",
+        ":grade_context",
+        ":grade_cycle",
+        ":grade_judge",
+        ":grade_packages",
+        ":grade_policy",
+        ":grade_structure",
+        ":graph_evidence",
+        ":graph_layout",
+        ":layering",
+        ":layering_judge",
+        ":modes_compare",
+        ":modes_judge",
+        ":sanitizer_tests_judge",
+        ":semantic_judge",
+        ":structure",
+        ":structure_judge",
+        ":suppressions_judge",
+        ":symbols_judge",
+        ":tests_judge",
+        ":tests_stub_judge",
     ],
 )
 

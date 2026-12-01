@@ -209,6 +209,7 @@ def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []
             generated = generated,
             product_cell = native.get_cell_name(),
             target_compatible_with = mode,
+            visibility = grade_visibility([]),
         )
 
 # The sysroot libraries a `c_library` may name (T095). `pthread`: glibc 2.31 keeps pthread_create and friends in
@@ -473,6 +474,7 @@ def c_test(name, srcs = [], deps = [], threads = False):
         test = ":" + name,
         threads = threads,
         target_compatible_with = _RESULTS_THREADED if threads else _RESULTS_EVERY_MODE,
+        visibility = grade_visibility([]),
         env_lines = select({
             "toolchains//:msan": MSAN_ENV_LINES,
             "toolchains//:tsan": TSAN_ENV_LINES,
@@ -616,7 +618,7 @@ def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibili
         exports = exports,
         page_size = _ANDROID_PAGE,
         target_compatible_with = _ANDROID_ONLY,
-        visibility = visibility,
+        visibility = visibility + grade_visibility(visibility),
     )
     c_android_facts(
         name = name + "_facts",
@@ -628,6 +630,7 @@ def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibili
         system_libs = system_libs,
         product_cell = native.get_cell_name(),
         target_compatible_with = _ANDROID_ONLY,
+        visibility = grade_visibility([]),
     )
     _sources(name, srcs)
 
@@ -866,7 +869,7 @@ def c_apk(
         name = name + "_check",
         apk = ":" + name,
         target_compatible_with = _ANDROID_ONLY,
-        visibility = [],
+        visibility = grade_visibility([]),
     )
 
 def c_sim(name, srcs = [], deps = [], seeds = None, run_ms = None, shards = None):

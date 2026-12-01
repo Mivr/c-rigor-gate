@@ -25,7 +25,11 @@ from rigor_lib.errors import InternalError
 
 SHOWN = ("gate-mutants", "gate-perf", "gate-oracle")
 STRUCTURE = "gate-structure"
-PACKAGES = SHOWN + (STRUCTURE,)
+# The graph engine's (#364): the evidence of stage E1 in the other modes (graph_evidence) and the judges of J1
+# (graph_judges). Their targets are never named in a result.
+EVIDENCE = "gate-evidence"
+JUDGES = "gate-judges"
+PACKAGES = SHOWN + (STRUCTURE, EVIDENCE, JUDGES)
 BUILD_FILE = "BUCK"
 _WRITTEN = re.compile(r"//(%s)(?=[:/]|$)" % "|".join(re.escape(name) for name in PACKAGES))
 
