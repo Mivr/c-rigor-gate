@@ -474,8 +474,9 @@ libraries of the gate cell's `third_party`, `rt`, `ctest` and `sim`, and `gate-p
 from E2, and their judgements from J2 actions (`grade_judge.run` records them). To keep the commands to six, E1's second
 build carries J1's judges of the gates whose evidence the first gave, and E2 rides with the judges of `structure`,
 `mode-divergence`, `applicability` and the sanitizer modes (built only when the head built and its tests can pass, as
-their steps decide from J1's judgements); J2 is one build at `fuzz`'s turn. `mutants-witness` takes the head's `mutants`
-judgement as an input of its action (`rigor_judge` `after`), without the driver's metadata, which it never reads. Action
+their steps decide from J1's judgements); J2 is one build at `fuzz`'s turn. `mutants-witness` reads the head's `mutants`
+judgement without the driver's metadata, which it never reads: in J2's batch as an input of its action (`rigor_judge`
+`after`), at its own turn as a file the driver writes after the baseline step (`Later.head_document`). Action
 counts come from each build's own JSON-lines event log (`graph_events`), not `log what-ran`. A warm grade that builds no
 witness tree runs 6 `buck2` commands (Q, four builds, `kill`) in one daemon. Left for later: a grade whose witness gates
 must build takes more: one build of the witness judges in the head's daemon when the witness is the head (eight commands

@@ -615,6 +615,7 @@ rigor_py(
 rigor_py(
     name = "graph_later",
     deps = [
+        ":baselines",
         ":build_judge",
         ":errors",
         ":grade_build",

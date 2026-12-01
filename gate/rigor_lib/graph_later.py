@@ -27,10 +27,10 @@ in-process grade has `gate-perf` at a moment, `perf_present` says so, and the la
 
 import os
 
-from rigor_lib import build_judge, grade_build, grade_context, grade_fuzz, grade_judge, grade_mutants, grade_oracle
-from rigor_lib import grade_packages, grade_pipeline, grade_policy, grade_sim, grade_tier, grade_toolchain, grade_witness
-from rigor_lib import graph_evidence, graph_judges, graph_layout, graph_plan, jsonio, judge_io, mutants_plan
-from rigor_lib import perf_package, perf_policy, role_judge, sim_policy
+from rigor_lib import baselines, build_judge, grade_build, grade_context, grade_fuzz, grade_judge, grade_mutants
+from rigor_lib import grade_oracle, grade_packages, grade_pipeline, grade_policy, grade_sim, grade_tier, grade_toolchain
+from rigor_lib import grade_witness, graph_evidence, graph_judges, graph_layout, graph_plan, jsonio, judge_io
+from rigor_lib import mutants_plan, perf_package, perf_policy, role_judge, sim_policy
 from rigor_lib.errors import InternalError
 
 LATER = ("fuzz", "sim", "oracle", "perf", "mutants")
@@ -334,7 +334,7 @@ class Later:
         if isinstance(outcome, Pending) and after:
             judging = self.recorded[mutants]
             judging.roles["head"] = None
-            judging.after = {"head": "mutants"}
+            judging.after = {"head": judge_io.AFTER[(mutants, "head")]}
 
     def _judge(self, judges, builds, gates):
         if not gates:
@@ -344,14 +344,15 @@ class Later:
         self.judged.update(judges.read(gates, stage))
 
     def head_document(self):
-        """The head's `mutants` result as `mutants-witness` reads it, without the driver's metadata (`HEAD_RESULT`):
-        that judge reads the findings and the judge's own `modules` and `approvals_used` alone, and the driver's keys
-        never meet the judge's (`judge_io.merged`). None when `mutants` has no result."""
+        """The head's `mutants` result as `mutants-witness` reads it in process (`grade_witness._head_result`, the file
+        `grade.run_gates` wrote after the baseline step), without the driver's metadata (`HEAD_RESULT`): that judge
+        reads the findings and the judge's own `modules` and `approvals_used` alone, and the driver's keys never meet
+        the judge's (`judge_io.merged`). None when `mutants` has no result."""
         result = self.judged.get("mutants", (None,))[0]
         if result is None or self.g.status.get("mutants") is None:
             return None
         path = grade_judge.work_path(self.g, HEAD_RESULT)
-        jsonio.write_atomic(path, result.to_json_bytes())
+        jsonio.write_atomic(path, baselines.apply(self.g, result).to_json_bytes())
         return path
 
     def plan_now(self, gate):

@@ -14,6 +14,7 @@ in-process engine by `tools/engine_compare.py` and `selftest/grade_engine.sh`. H
 import gzip
 import inspect
 import json
+import os
 import re
 from pathlib import Path
 from types import SimpleNamespace
@@ -347,6 +348,13 @@ class AfterRole(TempDirTestCase):
             self.assertIsNone(judge_io.after_role(manifest, str(self.sub("n")), "head", document).inputs["head"])
         with self.assertRaises(InternalError):
             judge_io.after_role(judge_io.Manifest("g", {"head": "/given"}), str(self.tmp), "head", b"{}")
+        # the gate is the one `AFTER` names for the role, never the one the document says
+        other = judge_io.judgement_bytes(GateResult("fuzz", [], {}))
+        for wrong, document in ((manifest, other), (judge_io.Manifest("perf", {"head": None}),
+                                                     judge_io.judgement_bytes(result))):
+            with self.assertRaises(InternalError):
+                judge_io.after_role(wrong, str(self.sub("w%d" % len(list(self.tmp.iterdir())))), "head", document)
+        self.assertEqual(judge_io.AFTER, {("mutants-witness", "head"): "mutants"})
         self.assertIn('cmd_args("--after"', RULE)
         self.assertIn('"after": attrs.dict(attrs.string(), attrs.dep(), default = {})', RULE)
 
@@ -357,6 +365,9 @@ class AfterRole(TempDirTestCase):
         package.add(judging)
         self.assertIn('    after = {"head": ":j_mutants"},\n', package.calls[-1])
         judging.roles["head"] = "/given"
+        with self.assertRaises(InternalError):
+            graph_judges.Package().add(judging)
+        judging.roles["head"], judging.after = None, {"head": "fuzz"}
         with self.assertRaises(InternalError):
             graph_judges.Package().add(judging)
 
@@ -381,10 +392,15 @@ class AfterRole(TempDirTestCase):
     def test_the_head_s_judgement_is_the_result_mutants_witness_reads(self):
         # It is handed over before `grade.run_gates` baselines it: no baseline may ever change it.
         self.assertNotIn("mutants", baselines.CHECKS)
-        later = graph_later.Later(SimpleNamespace(work=str(self.tmp), status={"mutants": "PASS"}), None)
+        later = graph_later.Later(SimpleNamespace(work=str(self.tmp), status={"mutants": "PASS"},
+                                                  args=SimpleNamespace(baselines=None)), None)
         result = GateResult("mutants", [], {"modules": {}, "approvals_used": []})
         later.judged["mutants"] = (result, None, {})
         self.assertEqual(Path(later.head_document()).read_bytes(), result.to_json_bytes())
+        # through the baseline step, as `grade.run_gates` writes the file the in-process step reads
+        baselined = GateResult("mutants", [finding("x")], {"modules": {}, "approvals_used": [], "baseline": {}})
+        with mock.patch.object(graph_later.baselines, "apply", lambda g, given: baselined if given is result else None):
+            self.assertEqual(Path(later.head_document()).read_bytes(), baselined.to_json_bytes())
         later.g.status = {}
         self.assertIsNone(later.head_document())
 
@@ -453,6 +469,71 @@ class Batch(TempDirTestCase):
             with self.assertRaises(graph_judges.Recorded) as raised:
                 later.step("sim")(g)
         self.assertEqual(raised.exception.recorded, "InternalError: judged")
+
+
+class WitnessBuild(TempDirTestCase):
+    """`Later.witness_build` is `grade_build.plan_tree` of the witness tree, its builds answered by one build."""
+    LABELS = ["root//a:a_results", "root//b:b_results"]
+
+    def outcomes(self, labels, out_dir, codes):
+        os.makedirs(out_dir)
+        failed = codes[os.path.basename(out_dir)] != 0
+        return [[label, "failed" if failed and label == labels[-1] else "built"] for label in labels]
+
+    def run_of(self, name):
+        name = "%s-%d" % (name, len(list(self.tmp.iterdir())))
+        return grade_build.TreeRun(str(self.sub(name + "-tree")), str(self.sub(name + "-work")),
+                                   test_results=str(self.tmp / (name + "-results")))
+
+    def inprocess(self, codes, query):
+        run = self.run_of("p")
+
+        def run_buck(tree, argv, compiles=True):
+            mode = argv[argv.index("--target-platforms") + 1].rpartition("_")[2]
+            return codes[mode], "", "stderr of " + mode
+        with mock.patch.object(grade_build, "result_targets", return_value=(query, [] if query else self.LABELS, "q")), \
+                mock.patch.object(grade_build, "run_buck", run_buck), \
+                mock.patch.object(grade_build, "action_counts", return_value=(2, 5)), \
+                mock.patch.object(grade_build, "collect_outcomes",
+                                  lambda tree, labels, report, out_dir: self.outcomes(labels, out_dir, codes)):
+            status, driver = grade_build.plan_tree(run, False)
+        return status, driver, sorted(run.built)
+
+    def graph(self, codes, query):
+        run = self.run_of("g")
+        g = SimpleNamespace(tree="/head", work=str(self.tmp), args=SimpleNamespace(uncached=False))
+        later = graph_later.Later(g, SimpleNamespace(flags_of=lambda tree: []))
+        built = []
+
+        def answer(builds, request):
+            mode = request.platform.rpartition("_")[2]
+            return graph_evidence.Answer({}, codes[mode], "stderr of " + mode, "", 2, 5)
+        with mock.patch.object(graph_later.grade_context, "kill_daemon", return_value=[]), \
+                mock.patch.object(graph_later.grade_context, "require_stopped"), \
+                mock.patch.object(graph_later.grade_build, "result_targets",
+                                  return_value=(query, [] if query else self.LABELS, "q")), \
+                mock.patch.object(graph_later.Later, "_witness_modules", return_value=[]), \
+                mock.patch.object(graph_evidence.Builds, "build", lambda builds, requests: built.append(requests)), \
+                mock.patch.object(graph_evidence.Builds, "answer", answer), \
+                mock.patch.object(graph_later.grade_build, "collect_outcomes_from",
+                                  lambda tree, labels, results, out_dir: self.outcomes(labels, out_dir, codes)):
+            status, driver = later.witness_build(run, False)
+        return status, driver, sorted(run.built), built
+
+    def test_the_witness_build_reports_and_marks_what_plan_tree_does(self):
+        cases = {"clean": ({"release": 0, "san": 0}, 0), "a failed mode": ({"release": 0, "san": 3}, 0),
+                 "a failed query": ({"release": 0, "san": 0}, 1)}
+        for name, (codes, query) in cases.items():
+            with self.subTest(case=name):
+                status, driver, built = self.inprocess(codes, query)
+                got, got_driver, got_built, builds = self.graph(codes, query)
+                self.assertEqual(got, status)
+                self.assertEqual(got_driver, driver)
+                self.assertEqual(got_built, built)
+                if not query:
+                    self.assertEqual(len(builds), 1)
+                    self.assertEqual(sorted(r.platform for r in builds[0]), ["linux_release", "linux_san"])
+        self.assertEqual(self.inprocess({"release": 0, "san": 3}, 0)[2], ["release"])
 
 
 class PerfPackage(TempDirTestCase):
