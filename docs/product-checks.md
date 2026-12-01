@@ -354,7 +354,8 @@ literals. Rules: `bad-load`, `extra-load` (a second `load`), `bad-call` (`native
 f-strings), `bad-statement` (assignment, `def`, `if`, `for`, import, bare expression), `parse-error`
 (also non-UTF-8 and NUL), `forbidden-file` (any file Buck2 could read as configuration: `*.bzl`, `*.bxl`,
 `BUCK.*` such as `BUCK.v2` which wins over `BUCK`, `TARGETS*`, `PACKAGE*`, `.buckconfig*`, `.buckroot`,
-`.buckignore`, `.buckjavaversion`, and `buck`/`Buck` spellings), `symlink` (any symlink anywhere).
+`.buckignore`, `.buckjavaversion`, `buck`/`Buck` spellings, and any file under a directory whose name starts with
+`.buckconfig`, such as `.buckconfig.d/x`, #407), `symlink` (any symlink anywhere).
 
 ## Builtins (T014)
 The symbol deny list and `-Wframe-larger-than` are keyed on symbols and static frames; a compiler builtin

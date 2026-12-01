@@ -89,6 +89,8 @@ FORBIDDEN_NAMES = ("TARGETS", "PACKAGE", ".buckconfig", ".buckconfig.local", ".b
                    ".buckjavaversion", ".buckignore")
 FORBIDDEN_PREFIXES = ("BUCK.", "TARGETS.", "PACKAGE.", ".buckconfig")
 FORBIDDEN_SUFFIXES = (".bzl", ".bxl")
+# #407: Buck2 reads every file of a `.buckconfig.d/` directory as configuration, whatever the file is called.
+FORBIDDEN_DIRECTORY_PREFIX = ".buckconfig"
 
 
 def forbidden_name(name):
@@ -96,6 +98,12 @@ def forbidden_name(name):
         return True   # `buck`, `Buck`: the same file on a case-insensitive file system
     return (name in FORBIDDEN_NAMES or name.startswith(FORBIDDEN_PREFIXES)
             or name.endswith(FORBIDDEN_SUFFIXES))
+
+
+def forbidden_path(shown):
+    """True if Buck2 would read the file at `shown` (a relative POSIX path) as build configuration."""
+    *directories, name = shown.split("/")
+    return forbidden_name(name) or any(part.startswith(FORBIDDEN_DIRECTORY_PREFIX) for part in directories)
 
 
 def _is_string(node):
@@ -394,7 +402,7 @@ def walk_findings(root, allowed=None, test_allowed=None):
             shown = os.path.relpath(full, root).replace(os.sep, "/")
             if os.path.islink(full):
                 found.append(finding("symlink", path=shown))
-            elif forbidden_name(name):
+            elif forbidden_path(shown):
                 found.append(finding("forbidden-file", path=shown))
             elif name == BUILD_FILE:
                 found.extend(build_file_findings(shown, jsonio.read_bytes(full), allowed, test_allowed, tests, calls, apks, sims))

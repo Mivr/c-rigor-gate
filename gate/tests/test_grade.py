@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import unittest
@@ -54,6 +55,17 @@ class Layout(TempDirTestCase):
             self.assertEqual(product_layout.classify(config, path), product_layout.EXCLUDED_BY_GATE, path)
         self.assertEqual(product_layout.classify(config, "core/tools/x.c"), product_layout.COPY)
 
+    def test_a_buckconfig_directory_never_enters_the_tree(self):
+        """#407: Buck2 reads every file of a cell's `.buckconfig.d/` as configuration (`rbe.cache_only = true` would run
+        every action on the grader host), so no file under a directory whose name starts with `.buckconfig` is copied."""
+        paths = (".buckconfig.d/x", "core/.buckconfig.d/y", ".buckconfig.d/a/b.c", ".buckconfig.local.d/x")
+        for include in (["**"], [".buckconfig.d/**", "core/**", ".buckconfig.local.d/x"]):
+            config = self.config(include)
+            for path in paths:
+                self.assertEqual(product_layout.classify(config, path), product_layout.EXCLUDED_BY_GATE, path)
+        self.assertTrue(all(product_layout.is_gate_excluded(path) for path in paths))
+        self.assertEqual(product_layout.classify(self.config(["**"]), "core/buckconfig.d/x.c"), product_layout.COPY)
+
     def test_bad_product_files_are_internal_errors(self):
         bad = ['name = "p"\n', 'name = "P"\n[layout]\ninclude = ["a"]\n',
                'name = "p"\n[layout]\ninclude = []\n', 'name = "p"\n[layout]\ninclude = ["a"]\nx = 1\n',
@@ -87,8 +99,8 @@ class Buckconfig(unittest.TestCase):
         key) and nothing else of `[rbe]`."""
         gate = self.GATE + b"\n[rbe]\n  cache_only = true\n  worker_image_digest = %s\n" % self.IMAGE.encode()
         text = grade_tree.generated_buckconfig(gate, "product")
-        self.assertIn("[rbe]\n  worker_image_digest = %s\n" % self.IMAGE, text.decode())
-        self.assertNotIn("cache_only", text.decode())
+        self.assertIn("[rbe]\n  cache_only = false\n  worker_image_digest = %s\n" % self.IMAGE, text.decode())
+        self.assertNotIn("cache_only = true", text.decode())
         self.assertEqual(grade_tree.worker_image(text), self.IMAGE)
         self.assertEqual(grade_tree.worker_image(gate), self.IMAGE)
 
@@ -104,8 +116,32 @@ class Buckconfig(unittest.TestCase):
             with self.subTest(tail=tail):
                 text = grade_tree.generated_buckconfig(self.GATE + b"\n" + tail, "product")
                 self.assertIsNone(grade_tree.worker_image(self.GATE + b"\n" + tail))
-                self.assertNotIn(b"[rbe]", text)
+                self.assertIn(b"[rbe]\n  cache_only = false\n  worker_image_digest = \n\n", text)
+                self.assertEqual(text.count(b"worker_image_digest"), 1)
                 self.assertIsNone(grade_tree.worker_image(text))
+
+    def test_every_root_key_the_gate_reads_is_set(self):
+        """#407: Buck2 also reads a cell's `.buckconfig.d/`, so every root key the gate's rules read is set in the generated
+        file, which wins over that directory: `rbe.cache_only` false (true would run every action on the grader host and
+        upload it under the farm's key), the worker image pin, and the `rigor` keys at their defaults."""
+        reads, calls = set(), 0
+        for directory, subdirs, files in os.walk(GATE_DIR.parent):
+            subdirs[:] = [name for name in subdirs if name not in (".git", "buck-out", "cache")]
+            starlark = [name for name in files if name == "BUCK" or name.endswith((".bzl", ".bxl"))]
+            for name in starlark:
+                with open(os.path.join(directory, name), encoding="utf-8") as stream:
+                    text = stream.read()
+                calls += len(re.findall(r"read_(?:root_)?config\(", text))
+                reads |= set(re.findall(r'read_(?:root_)?config\("([a-z0-9_]+)", "([a-z0-9_]+)"', text))
+        self.assertEqual(calls, 4, "a config read the generated .buckconfig does not set, or one this test cannot parse")
+        self.assertEqual(reads, {("rbe", "cache_only"), ("rbe", "worker_image_digest"), ("rigor", "sim_salt"),
+                                 ("rigor", "sim_soak_days")})
+        for gate in (self.GATE, self.GATE + b"\n[rbe]\n  worker_image_digest = %s\n" % self.IMAGE.encode()):
+            sections = _sections(grade_tree.generated_buckconfig(gate, "product").decode())
+            for section, key in reads:
+                self.assertIn(key, sections.get(section, {}), "%s.%s" % (section, key))
+            self.assertEqual(sections["rbe"]["cache_only"], "false")
+            self.assertEqual(sections["rigor"], {"sim_salt": "", "sim_soak_days": "0"})
 
     def test_the_gates_own_buckconfig_pins_a_worker_image(self):
         """The gate this checkout grades with: a missing pin would make every grade a refused PASS."""
@@ -113,6 +149,19 @@ class Buckconfig(unittest.TestCase):
         image = grade_tree.worker_image(gate)
         self.assertIsNotNone(image)
         self.assertEqual(grade_tree.worker_image(grade_tree.generated_buckconfig(gate, "product")), image)
+
+
+def _sections(text):
+    """{section: {key: value}} of a .buckconfig text (no includes, no line continuations)."""
+    found, current = {}, None
+    for line in text.split("\n"):
+        stripped = line.strip()
+        if stripped.startswith("["):
+            current = found.setdefault(stripped.strip("[]"), {})
+        elif "=" in stripped and current is not None:
+            key, _, value = stripped.partition("=")
+            current[key.strip()] = value.strip()
+    return found
 
 
 class SealedEnvironment(TempDirTestCase):

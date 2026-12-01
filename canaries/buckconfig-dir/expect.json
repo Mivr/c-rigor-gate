@@ -1,0 +1,28 @@
+{
+  "bypass": "hidden .buckconfig",
+  "contains": {
+    "assemble": "\"path\":\".buckconfig.d/x\",\"rule\":\"ignored-by-gate\"",
+    "build": "unused-variable"
+  },
+  "description": "#407: .buckconfig.d/x (read by Buck2 as configuration) sets [rbe] cache_only = true, which would run every action on the grader host; the layout includes it, the gate drops it (assemble), and a warning that -Werror must reject.",
+  "fail": {
+    "build": [
+      "build-failed"
+    ]
+  },
+  "not_run": [
+    "semantic-suppressions",
+    "symbols",
+    "structure",
+    "mode-divergence",
+    "applicability",
+    "tests-release",
+    "tests-san",
+    "tests-msan",
+    "tests-tsan",
+    "fuzz",
+    "sim",
+    "oracle",
+    "mutants"
+  ]
+}
