@@ -87,11 +87,11 @@ selftests = ["trajectory_real"]
 # ---- 3. The kernel library, by family ---------------------------------------------------------------------------------
 [[rule]]
 glob = "gate/rigor_lib/facts*"
-selftests = ["product_checks", "grade", "canaries", "require"]
+selftests = ["ctest", "product_checks", "grade", "canaries", "require"]
 [[rule]]
 glob = "gate/rigor_lib/buckfiles.py"
-selftests = ["product_checks", "grade", "canaries", "require"]
-# The byte-array generator of `c_embed` (T112): its selftest is selftest/embed.sh, run with the ctest group.
+selftests = ["ctest", "product_checks", "grade", "canaries", "require"]
+# The byte-array generator of `c_embed` (T112): its selftest is selftest/embed.sh, a step of the ctest selftest (#398).
 [[rule]]
 glob = "gate/rigor_lib/bin2c.py"
 selftests = ["ctest", "product_checks", "canaries"]
@@ -174,6 +174,19 @@ glob = "gate/rigor_lib/facts_inert.py"
 selftests = ["grade", "product_checks", "structure", "mutate", "canaries", "require", "third_party", "sim", "fuzz",
              "profiles", "android"]
 # Everything else in the library is shared plumbing (clone, contract, approvals, verdicts, scans, runner, ...).
+# #398: selftest/embed.sh runs `gate/rigor buckfiles`, which imports these (the ctest selftest runs it).
+[[rule]]
+glob = "gate/rigor_lib/errors.py"
+selftests = ["ctest", "grade", "product_checks", "structure", "mutate", "canaries"]
+[[rule]]
+glob = "gate/rigor_lib/findings.py"
+selftests = ["ctest", "grade", "product_checks", "structure", "mutate", "canaries"]
+[[rule]]
+glob = "gate/rigor_lib/jsonio.py"
+selftests = ["ctest", "grade", "product_checks", "structure", "mutate", "canaries"]
+[[rule]]
+glob = "gate/rigor_lib/runner.py"
+selftests = ["ctest", "grade", "product_checks", "structure", "mutate", "canaries"]
 [[rule]]
 glob = "gate/rigor_lib/**"
 selftests = ["grade", "product_checks", "structure", "mutate", "canaries"]
@@ -313,10 +326,10 @@ glob = "selftest/ctest.sh"
 selftests = ["ctest"]
 [[rule]]
 glob = "selftest/embed.sh"
-selftests = ["ctest", "product_checks"]
+selftests = ["ctest"]
 [[rule]]
 glob = "selftest/embed_product/**"
-selftests = ["ctest", "product_checks"]
+selftests = ["ctest"]
 [[rule]]
 glob = "selftest/perf.sh"
 selftests = ["perf"]

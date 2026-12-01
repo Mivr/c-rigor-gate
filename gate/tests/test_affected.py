@@ -153,8 +153,8 @@ class RealRulesTests(unittest.TestCase):
 
 # #387: a selftest script runs only if tools/validate.sh runs it (`selftest/<name>.sh` for a name of affected.ALL) or a
 # script that runs calls it. A script that is not run yet, each one a known gap with its own issue; an entry that
-# becomes run must leave this set.
-NOT_RUN_YET = {"selftest/embed.sh"}
+# becomes run must leave this set. Empty since #398: a new script that nothing runs has to be listed here on purpose.
+NOT_RUN_YET = set()
 CALL = re.compile(r'^\s*(?:bash\s+)?"?(?:\$root/)?(selftest/\w+\.sh)"?\s', re.M)
 
 
@@ -225,6 +225,17 @@ class SelftestScriptsTests(unittest.TestCase):
         paths += tracked("selftest/grade_product", "products/selftest", "canaries/new-module")
         for path in paths:
             self.assertLessEqual(runners, self.pick(path), path)
+
+    def test_the_embed_selftest_is_a_step_of_ctest(self):
+        self.assertEqual(self.runs.get("selftest/embed.sh"), {"ctest"})
+
+    def test_what_the_embed_selftest_runs_selects_it(self):
+        paths = ["gate/rigor_lib/%s" % name for name in library_closure("buckfiles.py") + library_closure("bin2c.py")]
+        self.assertIn("gate/rigor_lib/jsonio.py", paths)
+        paths += ["gate/rigor", "gate/rigor_lib/bin2c.py", "rules/embed.bzl", "rules/c.bzl", "ctest/ctest.h",
+                  "selftest/embed.sh", "selftest/ctest.sh"] + tracked("selftest/embed_product")
+        for path in paths:
+            self.assertLessEqual({"ctest"}, self.pick(path), path)
 
     def test_the_call_pattern(self):
         text = 'echo "selftest/a.sh"\nbash selftest/b.sh > x\n"$root/selftest/c.sh" > y\n# selftest/d.sh is old\n'
