@@ -278,7 +278,7 @@ Exit 0 = no error finding, 1 = some, 2 = internal error.
 
 **What is shared:** the `mutant_list`, baseline, `mutant_compile`, `mutant_compile_o0` and `mutant_run` actions have the
 same keys as the grade's, so the grade of the same sources executes none of them for that module
-(`selftest/mutants_lane.sh`: the grade runs zero `mutant_run` actions for the measured module, its report is byte-identical
+(`selftest/mutants_lane.sh`, a step of `selftest/grade.sh`: the grade runs zero `mutant_run` actions for the measured module, its report is byte-identical
 to the lane's). A change to the module, its tests, its deps or the gate commit makes new actions in both, as always.
 **Not shared:** modules with perf targets are measured without the perf bundle the grade may have (those actions differ);
 the whole-repo verdict (other modules, `module-not-in-policy` findings and the like) is still the grade's.
