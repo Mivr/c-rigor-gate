@@ -12,27 +12,34 @@ import sys
 import time
 
 from rigor_lib import approvals, baselines, cells, grade_context, grade_pipeline, grade_policy, grade_tier, jsonio, product_layout, runner, verdict
-from rigor_lib import verdict_inputs
+from rigor_lib import graph_engine, verdict_inputs
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
 
 SIGN_NAMESPACE = "c-rigor-gate-verdict"
+# #364: the in-process engine (each gate queries, builds and judges in turn) and the graph engine (graph_engine: the gates
+# up to `tests-stub` in stages over one daemon, their judges as cached Buck2 actions). In-process stays the default until
+# the graph engine covers every gate and the owner switches it.
+ENGINE_INPROCESS, ENGINE_GRAPH = "inprocess", "graph"
 SIGN_TIMEOUT_SECONDS = 60
 
 
-def run_gates(g):
-    """Run the pipeline. Returns the exception that stopped it, or None."""
+def run_gates(g, steps=None):
+    """Run the pipeline. Returns the exception that stopped it, or None. `steps` ({gate id: step}) replaces the steps of
+    those gates (the graph engine's, graph_engine.steps)."""
     chosen = getattr(g, "selected", None)
     for gate_id, step in grade_pipeline.GATES:
         if chosen is not None and gate_id not in chosen:
             continue   # `--only`: not part of this grade (nor of its order)
+        step = (steps or {}).get(gate_id, step)
         started = time.monotonic()
         try:
             # #35: every gate's result passes through the one baseline step; no gate reads a baseline itself.
             result = baselines.apply(g, step(g))
         except Exception as exc:  # fail closed: record the gate as failed and stop
+            # A judge action of the graph engine records the text the in-process judge's exception would give.
             result = GateResult(gate_id, [finding("internal-error")],
-                                {"error": "%s: %s" % (type(exc).__name__, exc)})
+                                {"error": getattr(exc, "recorded", None) or "%s: %s" % (type(exc).__name__, exc)})
             write_result(g, result, started)
             print("%-14s FAIL (internal error: %s)" % (gate_id, exc), file=sys.stderr)
             return exc
@@ -161,7 +168,8 @@ def run(args):
     g = start_grading(args)
     trees = (g.tree, os.path.join(g.work, grade_context.WITNESS_TREE))
     try:
-        failure = run_gates(g)
+        engine = getattr(args, "engine", ENGINE_INPROCESS)   # callers that build args by hand may omit it
+        failure = run_gates(g, graph_engine.steps(g) if engine == ENGINE_GRAPH else None)
     finally:
         left = {tree: grade_context.kill_daemon(tree) for tree in trees}
     code = write_verdict(g)
@@ -230,6 +238,9 @@ def add_parser(subparsers):
     parser.add_argument("--product-cell", type=_cell_name, default=cells.DEFAULT, metavar="NAME",
                         help="the name of the product's Buck2 cell in the grading tree (default %(default)s, #361). No "
                              "result depends on it; selftest/grade.sh grades canaries under several names and compares")
+    parser.add_argument("--engine", choices=(ENGINE_INPROCESS, ENGINE_GRAPH), default=ENGINE_INPROCESS,
+                        help="inprocess (default) or graph: the gates up to tests-stub as Buck2 stages, their judges cached "
+                             "actions (#364, docs/grade.md \"Engines\"); the results are the same")
     # Not `dest="out"`: cli.report_internal_error deletes args.out, but a failed grading must
     # leave the FAIL verdict it wrote.
     parser.add_argument("--out", dest="verdict_out", required=True)

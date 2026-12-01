@@ -24,7 +24,7 @@ targets into a generated package of the scaffold cell (rules/grade_packages.bzl)
 """
 
 load("@prelude//cxx:cxx_toolchain_types.bzl", "CxxToolchainInfo")
-load("@gate//rules:grade_packages.bzl", "product_label")
+load("@gate//rules:grade_packages.bzl", "generated_visibility", "product_label")
 
 # The source files and headers of one module, exactly as its macro was given them (#362): what `c_structure` scans.
 CSources = provider(fields = ["srcs", "headers"])
@@ -230,4 +230,6 @@ def c_android_structure(name, module, deps = [], facts_name = ""):
         kind = "c_android_so",
         facts_name = facts_name,
         target_compatible_with = ["toolchains//:android"],
+        # Stage E1 of the graph engine builds it from `gate-evidence` in the android mode (#364).
+        visibility = generated_visibility(),
     )

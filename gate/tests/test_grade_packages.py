@@ -252,7 +252,24 @@ class Rules(unittest.TestCase):
         self.assertIn("visibility = generated_visibility(),", self.c["c_perf"])
         rules = _functions((RULES / "grade_packages.bzl").read_text(encoding="utf-8"))["grade_visibility"]
         self.assertIn('    if visibility == None:\n        return [mount + "/..."]\n'
-                      '    added = [mount + "/" + _STRUCTURE + "/..."]\n', rules)
+                      '    added = [mount + "/" + _STRUCTURE + "/...", mount + "/" + _EVIDENCE + "/..."]\n', rules)
+
+    def test_what_stage_e1_builds_in_another_mode_is_visible_to_gate_evidence(self):
+        """#364: the graph engine builds a target in another mode than release through a `rigor_evidence` target of
+        `gate-evidence` (a transition), where the in-process engine names it on the command line. Every such target
+        (the facts twins, the results, a c_android_so's facts, `.so` and APK check, and its structure target) is
+        visible to that package, and to nothing more of the product's."""
+        self.assertIn("            target_compatible_with = mode,\n            visibility = grade_visibility([]),\n",
+                      self.c["_facts"])
+        self.assertIn("visibility = grade_visibility([]),", self.c["c_test"].split("ctest_results(", 1)[1])
+        android = self.c["c_android_so"]
+        self.assertIn("visibility = visibility + grade_visibility(visibility),", android.split("android_so(", 1)[1])
+        self.assertIn("visibility = grade_visibility([]),", android.split("c_android_facts(", 1)[1])
+        self.assertIn("visibility = grade_visibility([]),", self.c["c_apk"].split("apk_check(", 1)[1])
+        structure = (RULES / "structure.bzl").read_text(encoding="utf-8")
+        self.assertIn("        visibility = generated_visibility(),\n", structure.split("def c_android_structure", 1)[1])
+        self.assertIn('_EVIDENCE = "gate-evidence"', (RULES / "grade_packages.bzl").read_text(encoding="utf-8"))
+        self.assertEqual(grade_packages.EVIDENCE, "gate-evidence")
 
     def test_the_rules_and_the_driver_agree_on_the_directory(self):
         text = (RULES / "grade_packages.bzl").read_text(encoding="utf-8")

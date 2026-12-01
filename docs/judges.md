@@ -8,7 +8,8 @@ two:
 - the **judge**: a function of the files its manifest names. No Buck2, no git, no clock, no environment, no randomness,
   and it writes nothing. Its result is the gate's `GateResult` without the driver's metadata.
 
-`rigor grade` still calls the judges in process (graph step 9 turns each into a Buck2 action). Part (a): `contract`,
+`rigor grade` calls the judges in process; with `--engine graph` the judges up to `tests-stub` are Buck2 actions
+(#364, below, "As an action"). Part (a): `contract`,
 `suppressions`, `buckfiles`, `semantic-suppressions`, `symbols`, `layering`, `decoupling`, `build`, `structure`,
 `mode-divergence`, `applicability`, `tests-release`, `tests-san`, `tests-msan`, `tests-tsan`, `tests-stub`. Part (b):
 `fuzz`, `sim`, `oracle`, `perf`, `mutants`, `witness-tests`, `mutants-witness`. `clone`, `assemble` and `toolchain`
@@ -94,6 +95,17 @@ which is how graph step 9 runs it over the module's closure:
 python3 -I -S -B -c "import sys; sys.path[:0] = [sys.argv[1]]; ..." <closure>/gate structure_judge --inputs ... --out ...
 ```
 
+## As an action (`--engine graph`, #364)
+Stage J1 of the graph engine (docs/grade.md "Engines") judges each gate up to `tests-stub` with the rule `rigor_judge`
+(rules/grade_graph.bzl) over the judge's `rigor_py_closure` and its manifest's files, laid out at `<role>/<name>` in the
+action's input directory (`graph_judges`; the closures are `graph_judges.CLOSURES`). The action runs the module with
+`judge_io.action` instead of `main`: every outcome is a document (`{"outcome": "result", "result": ...}`, `not-run`, or
+`error` with the text the in-process grade records, `judge_io.error_text`), the exit is 0, and every declared output is
+written (empty when the judge made none), so the action is cached whatever the judgement. `judge_io.read_judgement`
+reads it back for the driver, which merges its metadata as `grade_judge.run` does. `gate/tests/test_graph_engine.py`
+runs every golden case of part (a) through the rule's own entry over the closure alone and a laid-out input directory,
+and requires the recorded bytes.
+
 ## How it is checked (`gate/tests/test_judges.py`)
 
 - **Golden.** `gate/tests/fixtures/judges/<canary>/` holds the evidence of a real grade of that canary, recorded with
@@ -165,6 +177,9 @@ python3 -I -S -B -c "import sys; sys.path[:0] = [sys.argv[1]]; ..." <closure>/ga
   through `mutants_gate`, `decoupling` and `structure`. Judges call the pure functions of `approvals` and `cscan`
   (`load_resolved`, `approval_lookalike_findings`, `source_refusals`, `lex`, `output_tree`), never the exempt ones
   (#373 item 2, #395); splitting those modules would take them out of the closures.
-- NOT_RUN on an earlier gate's status is still decided by the planner; step 9 passes the prerequisite's result to the
-  judge action instead.
-- The judges still run in process; nothing is cached yet (step 9).
+- NOT_RUN on an earlier gate's status is still decided by the driver, in both engines: the graph engine's step of each
+  gate applies the in-process step's conditions to the statuses before it (docs/grade.md "Engines"). Passing the
+  prerequisite's result to the judge action needs the baseline step as an action too (`rigor_baseline`, part (b) of
+  #364), since a status after the baseline step is what later gates read.
+- Under the default engine the judges still run in process; with `--engine graph` the judges of part (b) do too, until
+  part (b) of #364.

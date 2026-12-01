@@ -29,6 +29,8 @@ FACTS_RULE = "c_facts"
 # The runtime's own words when it cannot re-exec itself (the `startup_diag` of selftest/sanmodes.sh).
 STARTUP = re.compile(r"personality\(.*\) *!= *\(?\(?-1|memory layout is incompatible")
 PREREQUISITE = sanitizer_tests_judge.PREREQUISITE
+RESULTS_ATTRIBUTES = "^(test|threads)$"
+BLOCKER_ATTRIBUTES = "^(facts_deps|system_libs|facts_name)$"
 _ROOT = cells.DISPLAY + "//"
 
 
@@ -37,7 +39,11 @@ def _query(tree, expression, attributes):
                                                  "--output-attribute", attributes])
     if code != 0:
         raise InternalError("buck2 uquery failed: %s" % err.strip()[-500:])
-    document = jsonio.strict_loads(out.encode("utf-8"))
+    return checked(jsonio.strict_loads(out.encode("utf-8")))
+
+
+def checked(document):
+    """A query's JSON output ({label: {attribute: value}}); anything else is an internal error."""
     if not isinstance(document, dict) or not all(isinstance(v, dict) for v in document.values()):
         raise InternalError("odd query output from buck2")
     return document
@@ -60,8 +66,13 @@ def facts_module(label):
 
 def results_attributes(tree):
     """{`ctest_results` label: (the module of its test, whether the test declares `threads = True`)}."""
+    return results_attributes_from(_query(tree, "kind(%s, //...)" % grade_build.RESULT_KIND, RESULTS_ATTRIBUTES))
+
+
+def results_attributes_from(document):
+    """`results_attributes` of the query's output."""
     found = {}
-    for label, entry in _query(tree, "kind(%s, //...)" % grade_build.RESULT_KIND, "^(test|threads)$").items():
+    for label, entry in checked(document).items():
         threads = entry.get("threads", False)
         if type(threads) is not bool:
             raise InternalError("%s: odd threads from buck2: %r" % (label, threads))
@@ -74,13 +85,23 @@ def declared_threads(tree):
     return dict(results_attributes(tree).values())
 
 
+def declared_threads_from(document):
+    """`declared_threads` of the query's output."""
+    return dict(results_attributes_from(document).values())
+
+
 def msan_blockers(tree):
     """{module: the first sysroot library beyond pthread in its link closure, or None} for every module with facts.
 
     The closure follows `facts_deps` (a library's `exported_deps` are in them), iteratively; the msan mode has no
     target for such a module (rules/c.bzl `_NOT_IN_MSAN`) or for anything that depends on it."""
+    return msan_blockers_from(_query(tree, "kind(%s, //...)" % FACTS_RULE, BLOCKER_ATTRIBUTES))
+
+
+def msan_blockers_from(document):
+    """`msan_blockers` of the query's output."""
     own, edges = {}, {}
-    for label, entry in _query(tree, "kind(%s, //...)" % FACTS_RULE, "^(facts_deps|system_libs|facts_name)$").items():
+    for label, entry in checked(document).items():
         module = "//%s:%s" % (_module(label)[2:].partition(":")[0], entry.get("facts_name"))
         own[module] = {lib for lib in entry.get("system_libs", []) if lib != "pthread"}
         edges[module] = [_module(dep) for dep in entry.get("facts_deps", []) if dep.startswith(_ROOT)]

@@ -515,7 +515,8 @@ without a cell (`kind(c_facts, //...)`) is the product cell's.
 ### The generated packages (#362)
 The packages the driver generates for a grade lie in the scaffold cell, in `<work>/tree/grade/<cell>/`, never in the
 product's directory (`gate/rigor_lib/grade_packages.py`, `rules/grade_packages.bzl`): `gate-structure` (one `c_structure`
-per module with sources, written by `structure`), `gate-oracle`, `gate-perf` and `gate-mutants`. No file of the product
+per module with sources, written by `structure`), `gate-oracle`, `gate-perf` and `gate-mutants`, and with `--engine graph`
+`gate-evidence` and `gate-judges` (#364, "Engines" below). No file of the product
 is written during a grade: no BUCK file is extended (`structure` read the product's sources from a target appended to
 each module's BUCK file and put the bytes back before #362; `c_structure` now reads them from the module's `<name>_csrc`,
 `CSources`, which every module macro of `rules/c.bzl` defines), and no `PACKAGE` file is written. `rigor grade` checks it:
@@ -526,7 +527,9 @@ it, and nothing else may be there (`grade_context.require_unwritten`; else exit 
 The generated `.buckconfig` names the directory in the root key `rigor.grade_root` (`project//grade`). From it the gate's
 macros know three things. A product target is visible to the generated packages of its own cell's grade as it was before
 #362 (`grade_visibility`): a target that names no visibility to all of them (the gate's `PACKAGE` file made it public),
-one that names a visibility to the packages its own patterns named, and every module to `gate-structure`. In a generated
+one that names a visibility to the packages its own patterns named, and every module to `gate-structure`; every target
+the gate builds as evidence (the facts and their twins, the results, a `c_android_so`'s `.so`, facts and APK check, and
+its structure target) is also visible to `gate-evidence` (#364). In a generated
 package, `c_structure`, `c_mutants` and `c_perf` read `//pkg:name` as the product cell's and `//gate-perf:x_perf` as the
 grade's `gate-perf`, so the generated BUCK files read as before. And `c_mutants` names its own target and its perf targets
 as results did (`//gate-mutants:m_x`, `//gate-perf:x_perf`). The driver hands Buck2 a generated target by its real label
@@ -717,6 +720,74 @@ Uncached, one grade of `witness-survivor` (`--uncached witness-survivor`, both t
 across 8 daemons, 14 toolchain primings (a cached fetch and an uncached verify, plus `log what-ran`, before every
 uncached build), 115 s; with #357 66 commands across 2 daemons, 2 primings (the `toolchain` gate in the head
 tree, the first witness build in the witness tree), 93 s.
+
+## Engines: `--engine inprocess|graph` (#364)
+`rigor grade` has two engines that give the same results. `inprocess` (the default) runs the gates one after another,
+each with its own queries, builds and `log what-ran`, and judges in the grade's process. `graph`
+(`gate/rigor_lib/graph_*.py`, `rules/grade_graph.bzl`; step 9 of #349, docs/design/grade-graph.md 2.3) runs the gates
+up to `tests-stub` in stages over the head tree's one daemon, and their judges as cached Buck2 actions. The gates after
+`tests-stub` (`fuzz` to `mutants-witness`) still run in process in both engines; part (b) of #364 makes them stages E2
+and J2 and seals the verdict. The default stays `inprocess` until (b) lands and the owner switches it.
+
+The stages of `--engine graph`:
+1. **Driver steps** in pipeline order: `clone`, the witness checks of `contract` (`check_witness_inputs`), `assemble`,
+   `toolchain`, each through the baseline step. An exception stops here, as it stops the in-process pipeline, and the
+   pipeline then runs in process up to the gate that raised it.
+2. **Q** (`graph_layout`), only when `assemble` and `toolchain` passed: one `buck2 uquery` for the union of every
+   `kind()` pattern and attribute the planners of `facts`, `build`, `structure`, `mode-divergence` and the sanitizer
+   modes ask (`graph_layout.PATTERNS`, `ATTRIBUTES`), with `buck.type`. Each planner query is answered from it: the
+   targets whose rule type its pattern matches, with exactly the attributes its regex selects.
+3. **E1** (`graph_plan`, `graph_evidence`): two `buck2 build --keep-going --build-report`s of the union of the builds
+   the in-process planners run, split where the in-process grade writes `gate-structure`. The first builds the release
+   facts with `ctest_facts`, the trusted libraries' symbols and the libc list, the android facts, `.so`s and APK
+   checks, and the results in release and san, while no `gate-structure` exists, as in process (so a product target
+   that names one fails on the missing package: canary `scaffold-cell-dep`). Then `gate-structure` is written and the
+   second builds its targets, the facts and `[calls]` of release and of each twin mode, and the results each sanitizer
+   mode has. E1 runs with `--target-platforms toolchains//:linux_release` and names a release target directly; a
+   target of another mode is built through a `rigor_evidence` target of the generated package `gate-evidence`, whose
+   transition gives it the configuration `--target-platforms` gives (the same configuration hash, so the same action
+   keys and outputs). From the report of the build that built it each in-process build gets what it would have
+   reported: its targets' entries, exit code 0 when they all built and that build's otherwise (3 for a failed build),
+   the messages of its own failed targets (the sanitizer start-up check is looked for there), and the actions that
+   build ran or found in the cache whose owner is one of its targets in its mode. The evidence is then copied where
+   the in-process planners copy it (`facts/`, `libc.symbols`, `test-results/<mode>/`, `structure-facts/`, `modes-*/`),
+   and `facts` and `built` are set on the grading for the gates after `tests-stub`.
+4. **J1** (`graph_judges`): every judgement in one `buck2 build`, one `rigor_judge` action per gate in the generated
+   package `gate-judges`. Its inputs are the judge's `rigor_py_closure`, every file of its manifest (copied into the
+   package as `in/<sha256>` and laid out at `<role>/<name>`; a directory role keeps its tree, empty directories
+   included) and, for `third_party`, the lists the closure declares as resources. A file a loader reads next to a
+   role's file is laid out next to it too (`graph_judges.SIBLINGS`: the `ram-budget.toml` next to the policy). The
+   action writes a judgement document (`judge_io.action`: the result, NOT_RUN, or the text of the internal error the
+   in-process grade would record) and exits 0, so FAIL and errors are cached like a PASS. J1 compiles nothing, so an
+   uncached J1 does not prime the daemon with the verified toolchain (`grade_build.run_buck(compiles=False)`): the
+   judges of `contract` and `suppressions` run after a failed `toolchain`, as they do in process. `<work>/judges/<gate>.json` still records the
+   manifest with the grading's paths, and `<work>/judges/j1.events.pb.zst` is J1's event log
+   (`buck2 log what-ran` on it lists the judge actions).
+5. **The pipeline** (`grade.run_gates`), with a step per staged gate that decides from the statuses of the gates before
+   it, exactly as the in-process step does, whether the gate runs (`needs_toolchain`, `assemble`, `build`,
+   `structure`, the clean builds), and then returns J1's judgement with the driver's metadata, or raises what the
+   in-process planner raised there. Everything before is speculative: E1 builds, and J1 judges, every selected gate whose
+   evidence can exist, and a gate that does not run discards its judgement. Baselines are applied here, as before.
+
+What differs, by design: in the graph engine a gate's `executed_actions` and `cached_actions` count E1's actions whose
+owner is one of the gate's own targets in its mode (a compile of a library both modes share counts for neither), so
+the counts are lower than the in-process ones, which count every action of the gate's own builds. Neither is in `core`.
+`seconds` of a staged gate is the time its step took after the stages. The order of the work changes (E1 builds
+`structure`'s and the sanitizer modes' evidence even when `build` will fail), never what is judged. Two texts can
+differ, never a status or a finding: `gate-evidence` exists in both of E1's builds, so a product target that names a
+target in it fails with Buck2's words for a missing or invisible target where in process it fails on a missing
+package; and an internal error whose text names a role's file names it as the action sees it (`policy/policy.toml`).
+
+`tools/engine_compare.py [runner arguments]` grades the canary pack with both engines under one scratch directory and
+compares every result file and verdict with `tools/pack_compare.py`; `selftest/grade_engine.sh` (a step of
+`selftest/grade.sh`) compares both engines on the selftest product (the same `core_sha256`), shows that a repeat graph
+grade runs no judge action and no evidence action, and that an uncached one finds none in the cache, and runs the
+comparison on a dozen canaries.
+
+Measured on the farm (2026-12-01): the whole pack graded by both engines gives the same result files and verdicts (221
+canaries, 0 live misses each), in 728 s in process and 462 s graph (`--jobs 10`); a warm grade runs 52 `buck2`
+commands in process and 24 graph (Q, E1's two builds and their `log what-ran`, J1, then the in-process gates after
+`tests-stub`), in one daemon either way.
 
 ## Known limits
 - The environment of Buck2 is the orchestrator's (including `HOME` and `BUCK2_BIN`); the binary is

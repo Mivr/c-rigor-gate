@@ -49,6 +49,7 @@ GRADER_INTEGRITY_GATES = frozenset({"toolchain"})
 
 HIST_REPOS = {}   # `--hist-repo NAME=PATH`: the product (and fix) repositories of the historical canaries
 PRODUCT_CELL = []  # `--product-cell NAME` (#361): the name of the product's cell every grade uses; empty: rigor's default
+ENGINE = []  # `--engine NAME` (#364): the engine every grade uses (`rigor grade --engine`); empty: rigor's default
 OUT_NAMES = {"grade": "verdict.json", "control": "control.json"}
 HIST_TOOL = os.path.join(ROOT, "tools", "hist_canary.py")
 # What a missed canary prints about itself (#379): the `error` of each internal-error result and the end of its
@@ -363,7 +364,7 @@ def grade_command(canary_id, repo, base, head, task, work, name, only=()):
         command += ["--approvals", approvals]
     if only:
         command += ["--only", ",".join(only)]
-    return command + ["--product-cell=" + name for name in PRODUCT_CELL]
+    return command + ["--product-cell=" + name for name in PRODUCT_CELL] + ["--engine=" + name for name in ENGINE]
 
 
 def grade_one(canary_id, scratch, uncached, keep=True, tier=None):
@@ -648,10 +649,13 @@ def main():
     parser.add_argument("--root", default="canaries", help="the pack directory (default %(default)s; tripwires)")
     parser.add_argument("--product-cell", metavar="NAME", default=None,
                         help="grade with this name for the product's cell (#361; selftest/grade.sh compares names)")
+    parser.add_argument("--engine", choices=("inprocess", "graph"), default=None,
+                        help="grade with this engine (#364; tools/engine_compare.py compares the two over the pack)")
     args = parser.parse_args()
     global CANARIES
     CANARIES = os.path.abspath(os.path.join(ROOT, args.root))
     PRODUCT_CELL[:] = [args.product_cell] if args.product_cell else []
+    ENGINE[:] = [args.engine] if args.engine else []
     for item in args.hist_repo:
         name, sep, path = item.partition("=")
         if not sep or not name or not path:

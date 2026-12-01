@@ -279,6 +279,14 @@ selftests = ["grade"]
 [[rule]]
 glob = "selftest/mutants_cache.sh"
 selftests = ["grade", "canaries"]
+# #364: the graph engine against the in-process one, a step of selftest/grade.sh; it runs tools/engine_compare.py, which
+# runs the canary runner and tools/pack_compare.py.
+[[rule]]
+glob = "selftest/grade_engine.sh"
+selftests = ["grade"]
+[[rule]]
+glob = "tools/engine_compare.py"
+selftests = ["grade"]
 # #387: the lane entry point and its selftest, a step of selftest/grade.sh. The library it runs
 # (`lane_mutants.py`, `grade_mutants.py`, `mutants_gate.py`, `approval_args.py`, ...) selects `grade` above.
 [[rule]]
@@ -416,10 +424,10 @@ selftests = []
 [[rule]]
 glob = "tools/judge_cases.py"
 selftests = []
-# #359: compares the results of two runs of the canary pack (docs/judges.md); no grade runs it.
+# #359: compares the results of two runs of the canary pack (docs/judges.md); selftest/grade_engine.sh runs it (#364).
 [[rule]]
 glob = "tools/pack_compare.py"
-selftests = []
+selftests = ["grade"]
 [[rule]]
 glob = "selftest/sanmodes.sh"
 selftests = ["sanmodes"]
