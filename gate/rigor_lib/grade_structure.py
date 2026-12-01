@@ -2,11 +2,11 @@
 
 Both read facts that Buck2 makes on RE from the product's own targets; the product declares nothing:
 
-  * `structure`: for every module that has sources, one `c_structure` target. A source file can only be
-    named from its own package, so the targets are appended to the BUCK file of the module's package in
-    the grading tree (after `buckfiles` has read the product's own files; the original bytes are put
-    back when the step ends). The modules, sources, headers and dependencies come from `buck2 uquery`
-    over the `c_facts` and `mutsrc` targets of the tree, never from the product's words. Header-only
+  * `structure`: for every module that has sources, one `c_structure` target, in the generated package
+    `gate-structure` of the scaffold cell (#362, `grade_packages`); no file of the product is written. The target
+    reads the module's sources and headers from its `<name>_csrc` (`CSources`, rules/structure.bzl). The modules
+    and dependencies come from `buck2 uquery` over the `c_facts` and `mutsrc` targets of the tree, never from the
+    product's words. Header-only
     modules have no compile, so no target and no dependency edge (their text is read in every unit that
     includes it); the driver checks the real text of their headers itself (`refused-source`, #331). Tests and
     fuzz targets get facts and are not graded (T011). `rigor structure` decides, with a policy the gate writes:
@@ -19,14 +19,14 @@ Both are NOT_RUN unless the `build` gate passed (a product that does not compile
 are cached Buck2 builds like every other step (`--uncached` applies).
 """
 
+import hashlib
 import os
 import re
 
-from rigor_lib import cells, grade_build, grade_context, grade_judge, grade_policy, grade_sanmodes, jsonio, modes_compare
-from rigor_lib import modes_judge, structure, structure_judge
+from rigor_lib import cells, grade_build, grade_context, grade_judge, grade_packages, grade_policy, grade_sanmodes, jsonio
+from rigor_lib import modes_compare, modes_judge, structure, structure_judge
 from rigor_lib.errors import InternalError
 
-BUILD_FILE = "BUCK"
 LOAD_LINE = 'load("@gate//rules:structure.bzl", "c_structure")\n'
 RELEASE = "toolchains//:linux_release"
 ANDROID = "toolchains//:android_release"
@@ -150,11 +150,14 @@ def header_only_plan(modules):
 
 
 def target_name(module):
-    return module.label.rpartition(":")[2] + "__structure"
+    """The `c_structure` target of a module in `gate-structure`: from the module's label alone (as mutants_plan), so its
+    action keys do not move when another module comes or goes; the hash keeps two labels that sanitise alike apart."""
+    digest = hashlib.sha256(module.label.encode("utf-8")).hexdigest()[:8]
+    return "s_%s_%s" % (re.sub(r"[^A-Za-z0-9_]", "_", module.label.lstrip("/")), digest)
 
 
 def target_label(module):
-    return "//%s:%s" % (package_of(module), target_name(module))
+    return "//%s:%s" % (grade_packages.STRUCTURE, target_name(module))
 
 
 def _list(items):
@@ -166,57 +169,30 @@ def _quoted(text):
 
 
 def call_text(module):
-    """The `c_structure` call of one module, written in the BUCK file of its package."""
+    """The `c_structure` call of one module. `module` is its unit and `deps` its dependencies, as the product's BUCK files
+    write them (rules/grade_packages.bzl); the sources and headers are those of the module's `<name>_csrc`, which lies
+    beside its unit. A unit outside the module's own package would name another package's: refused."""
+    if module.unit.rpartition(":")[0] != "//" + package_of(module):
+        raise InternalError("%s: a unit outside its package: %s" % (module.label, module.unit))
     if module.kind == ANDROID_KIND:
-        return ("c_android_structure(\n    name = %s,\n    module = %s,\n    srcs = %s,\n    headers = %s,\n"
-                "    deps = %s,\n    facts_name = %s,\n)\n"
-                % (_quoted(target_name(module)), _quoted(":" + module.unit.rpartition(":")[2]), _list(module.srcs),
-                   _list(module.headers), _list(module.deps), _quoted(module.label.rpartition(":")[2])))
-    return ("c_structure(\n    name = %s,\n    module = %s,\n    srcs = %s,\n    headers = %s,\n"
-            "    deps = %s,\n    kind = %s,\n    facts_name = %s,\n)\n"
-            % (_quoted(target_name(module)), _quoted(":" + module.unit.rpartition(":")[2]), _list(module.srcs),
-               _list(module.headers), _list(module.deps), _quoted(module.kind),
+        return ("c_android_structure(\n    name = %s,\n    module = %s,\n    deps = %s,\n    facts_name = %s,\n)\n"
+                % (_quoted(target_name(module)), _quoted(module.unit), _list(module.deps),
+                   _quoted(module.label.rpartition(":")[2])))
+    return ("c_structure(\n    name = %s,\n    module = %s,\n    deps = %s,\n    kind = %s,\n    facts_name = %s,\n)\n"
+            % (_quoted(target_name(module)), _quoted(module.unit), _list(module.deps), _quoted(module.kind),
                _quoted(module.label.rpartition(":")[2])))
 
 
-def extended_text(original, modules):
-    """The BUCK file with the load first and the calls after it."""
+def build_file_text(modules):
+    """The BUCK file of `gate-structure`: the loads, then one call per module."""
     loads = LOAD_LINE + (ANDROID_LOAD_LINE if any(m.kind == ANDROID_KIND for m in modules) else "")
-    return loads.encode("utf-8") + original + b"\n" + "\n".join(call_text(m) for m in modules).encode("utf-8")
+    return loads + "\n" + "\n".join(call_text(m) for m in modules)
 
 
-def extend_build_files(tree, modules):
-    """Append the targets to the BUCK files of the product's directory `tree` (#402: `grade_context.product_dir`); returns
-    {path: (original bytes, mode)} for `restore_build_files`.
-
-    A module whose unit is not in its own package would need a file of another package: refused."""
-    originals = {}
-    try:
-        for package in sorted({package_of(m) for m in modules}):
-            path = os.path.join(tree, package, BUILD_FILE)
-            if not os.path.isfile(path) or os.path.islink(path):
-                raise InternalError("no %s in the package %r" % (BUILD_FILE, package))
-            data = jsonio.read_bytes(path)
-            mode = os.stat(path).st_mode & 0o777
-            originals[path] = (data, mode)
-            here = [m for m in modules if package_of(m) == package]
-            if any(m.unit.rpartition(":")[0] != "//" + package for m in here):
-                raise InternalError("a unit outside its package in %r" % (package,))
-            os.chmod(path, 0o644)
-            with open(path, "wb") as handle:
-                handle.write(extended_text(data, here))
-    except BaseException:
-        restore_build_files(originals)
-        raise
-    return originals
-
-
-def restore_build_files(originals):
-    for path, (data, mode) in originals.items():
-        os.chmod(path, 0o644)
-        with open(path, "wb") as handle:
-            handle.write(data)
-        os.chmod(path, mode)
+def write_package(tree, modules):
+    """Write `gate-structure` into the scaffold of `tree` (`grade_packages`)."""
+    grade_packages.write(tree, grade_packages.STRUCTURE,
+                         [(grade_packages.BUILD_FILE, build_file_text(modules).encode("utf-8"))])
 
 
 def query_json(tree, expression, attributes):
@@ -257,8 +233,8 @@ def run_build(g, platform, labels, tag):
 
 
 def output_of(g, results, label, key="DEFAULT"):
-    """The one artifact of a built target (or of its named sub-target output `key`); `label` is spelled
-    `root//...` as the build report does."""
+    """The one artifact of a built target (or of its named sub-target output `key`); `label` is spelled as the build
+    report keys it (`root//...` for the product's, the real label for a generated one)."""
     entry = results.get(label)
     if entry is None or entry.get("success") != "SUCCESS":
         return None
@@ -288,17 +264,13 @@ def structure_enabled(g):
 def structure_gate(g):
     if not structure_enabled(g):
         return None   # no tree that compiles: nothing to read
-    originals = {}
-    try:
-        plan, directory, driver = _plan_structure(g, originals)
-    finally:
-        restore_build_files(originals)
+    plan, directory, driver = _plan_structure(g)
     return grade_judge.run(g, structure_judge, {
         "policy": grade_policy.policy_path(g), "plan": grade_judge.write_plan(g, structure.GATE_ID, "plan", plan),
         "tree": grade_context.product_dir(g.tree), "structure": directory}, driver)
 
 
-def _plan_structure(g, originals):
+def _plan_structure(g):
     """The planner of `structure` (structure_judge): the modules from Buck2, and their `c_structure` targets built
     and copied. Returns (plan, the structure facts directory or None, the driver's metadata or None)."""
     modules, header_only, every = read_modules(g.tree)
@@ -307,11 +279,11 @@ def _plan_structure(g, originals):
             "header_only": header_only_plan(header_only)}
     if not modules:
         return plan, None, None
-    originals.update(extend_build_files(grade_context.product_dir(g.tree), modules))
-    labels = [target_label(m) for m in modules]
-    linux = [target_label(m) for m in modules if m.kind != ANDROID_KIND]
+    write_package(g.tree, modules)
+    labels = [grade_packages.label(target_label(m), g.tree) for m in modules]
+    linux = [label for m, label in zip(modules, labels) if m.kind != ANDROID_KIND]
     results, metadata = run_build(g, RELEASE, linux, "structure") if linux else ({}, {"executed_actions": 0, "cached_actions": 0, "exit_code": 0})
-    android = [target_label(m) for m in modules if m.kind == ANDROID_KIND]
+    android = [label for m, label in zip(modules, labels) if m.kind == ANDROID_KIND]
     if android:
         # A c_android_so has no Linux build: its structure facts come from the android mode (NDK clang, NDK headers).
         more, extra = run_build(g, ANDROID, android, "structure-android")
@@ -323,7 +295,7 @@ def _plan_structure(g, originals):
             metadata["stderr_tail"] = metadata.get("stderr_tail", "") + extra["stderr_tail"]
     directory = fresh_dir(g, "structure-facts")
     for index, label in enumerate(labels):
-        source = output_of(g, results, cells.DISPLAY + label)
+        source = output_of(g, results, label)
         if source is None:
             continue
         copy_file(source, os.path.join(directory, "%03d.json" % index))

@@ -151,6 +151,54 @@ def tree_cell(tree):
     return cell
 
 
+# #362: tree -> {product path: (sha256, inode, ctime in ns)} of the files `assemble` wrote into the product's directory
+# (`record_product_files`). A grade writes nothing there afterwards (`require_unwritten`).
+_PRODUCT_FILES = {}
+
+
+def _stamp(path):
+    """(inode, ctime in ns) of a file: any write, chmod or replacement after `assemble` changes one of them."""
+    info = os.lstat(path)
+    return info.st_ino, info.st_ctime_ns
+
+
+def record_product_files(tree, manifest):
+    """Remember the product files of an assembled tree: `manifest` is {product path: sha256}, as `assemble` wrote them."""
+    product = product_dir(tree)
+    _PRODUCT_FILES[os.path.realpath(tree)] = {
+        path: (sha256, _stamp(os.path.join(product, path))) for path, sha256 in manifest.items()}
+
+
+def product_writes(tree):
+    """The paths of the product's directory of `tree` that differ from what `assemble` wrote, sorted: a product file
+    whose bytes, inode or ctime changed or that is gone, and anything there that `assemble` did not write. [] for a tree
+    this process did not assemble."""
+    recorded = _PRODUCT_FILES.get(os.path.realpath(tree))
+    if recorded is None:
+        return []
+    product = product_dir(tree)
+    directories = {"/".join(path.split("/")[:end]) for path in recorded for end in range(1, path.count("/") + 1)}
+    found = set()
+    for directory, subdirs, files in os.walk(product):
+        for name in subdirs + files:
+            relative = os.path.relpath(os.path.join(directory, name), product).replace(os.sep, "/")
+            if relative not in recorded and relative not in directories:
+                found.add(relative)
+    for path, (sha256, stamp) in recorded.items():
+        full = os.path.join(product, path)
+        if not os.path.isfile(full) or os.path.islink(full) or _stamp(full) != stamp \
+                or jsonio.sha256_hex(jsonio.read_bytes(full)) != sha256:
+            found.add(path)
+    return sorted(found)
+
+
+def require_unwritten(tree):
+    """Fail closed (#362) if anything was written into the product's directory of `tree` after `assemble`."""
+    written = product_writes(tree)
+    if written:
+        raise InternalError("the grade wrote into the product's directory of %s: %s" % (tree, ", ".join(written[:20])))
+
+
 def product_dir(tree):
     """Where the product's files are in an assembled tree (#402): the directory of its cell, `<tree>/<cell>`, beside the
     gate-owned scaffold at the tree's root. Every Buck2 command of the tree runs there, so `//...` is the product's cell

@@ -111,9 +111,9 @@ def measure(g, wanted):
     if any(item.get("severity") != SEVERITY_INFO for item in found):
         raise InternalError("assembling the tree: %s" % [item for item in found if item.get("severity") != SEVERITY_INFO])
     run = grade_build.TreeRun(g.tree, g.work, mutants_reports=os.path.join(g.work, "mutants-reports"))
-    chosen, shared = grade_mutants.build_plan(g, run)
+    chosen = grade_mutants.build_plan(g, run)
     modules = select(chosen.modules, wanted)
-    grade_mutants.write_package(run, modules, shared)
+    grade_mutants.write_package(run, modules)
     build_found, metadata, built = grade_mutants.build_reports(run, g.args.uncached, modules)
     judged, summaries, _ = grade_mutants.judge(g, run, modules, built) if built else ([], {}, [])
     return run, build_found + judged, summaries, metadata, modules, built

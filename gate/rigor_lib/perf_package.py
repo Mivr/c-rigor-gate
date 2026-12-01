@@ -1,15 +1,12 @@
 """The generated package `gate-perf/` (T090): one `c_perf` per perf target, with the gate-held driver sources.
 
-Written into the grading tree after the product was copied (so `buckfiles` never sees it), next to the root `PACKAGE`
-file that makes the product's targets visible to it (the same file `gate-mutants/` needs). `perf_gate` builds the
-`<name>_perf` targets; `c_mutants` of a module lists them in `perf` (grade_mutants).
+Written after `assemble` into the scaffold cell (#362, `grade_packages`: `grade/<cell>/gate-perf/`), never into the
+product's directory. `perf_gate` builds the `<name>_perf` targets; `c_mutants` of a module lists them in `perf`
+(grade_mutants).
 """
 
-import os
-import shutil
-
+from rigor_lib import grade_packages
 from rigor_lib.errors import InternalError
-from rigor_lib.grade_tree import write_file
 from rigor_lib.perf_policy import PACKAGE
 
 
@@ -24,20 +21,15 @@ def build_file_text(targets):
 
 
 def write(tree, targets):
-    """Write the package (BUCK and the sources). The root `PACKAGE` file is the caller's."""
-    if os.path.lexists(os.path.join(tree, PACKAGE)):
-        raise InternalError("%s exists in the grading tree before the gate package was written" % PACKAGE)
-    write_file(tree, PACKAGE + "/BUCK", build_file_text(targets).encode("utf-8"), 0o644)
-    written = {}
+    """Write the package of the grading tree `tree` (BUCK and the sources)."""
+    files = {grade_packages.BUILD_FILE: build_file_text(targets).encode("utf-8")}
     for target in targets:
         for path, data in target.files:
-            if path in written and written[path] != data:
+            if path in files and files[path] != data:
                 raise InternalError("perf sources: %s is two different files (target %s)" % (path, target.name))
-            if path not in written:
-                write_file(tree, PACKAGE + "/" + path, data, 0o644)
-                written[path] = data
+            files[path] = data
+    grade_packages.write(tree, PACKAGE, list(files.items()))
 
 
 def remove(tree):
-    shutil.rmtree(os.path.join(tree, PACKAGE), ignore_errors=True)
-
+    grade_packages.remove(tree, PACKAGE)

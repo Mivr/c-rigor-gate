@@ -97,7 +97,9 @@ class DeclaredFiles(TempDirTestCase):
 
     def test_the_rule_hands_the_join_every_source_and_header(self):
         text = RULE.read_text(encoding="utf-8")
-        self.assertIn('    for declared in srcs + ctx.attrs.headers:\n        join.add("--declared", declared)\n', text)
+        # #362: the sources and headers are the module's own, from its `<name>_csrc` (CSources), never the driver's lists
+        self.assertIn('    sources = ctx.attrs.sources[CSources]\n    srcs = sorted(sources.srcs, key = lambda s: s.short_path)\n', text)
+        self.assertIn('    for declared in srcs + sources.headers:\n        join.add("--declared", declared)\n', text)
 
     @unittest.skipIf(CLANG is None, "no clang installed")
     def test_only_the_msan_text_holds_the_forged_marker(self):

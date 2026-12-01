@@ -28,6 +28,7 @@ Pipeline (all on RE, release mode):
 load("@prelude//cxx:cxx_toolchain_types.bzl", "CxxToolchainInfo")
 load("@prelude//cxx:preprocessor.bzl", "CPreprocessorInfo")
 load("@prelude//linking:link_info.bzl", "LinkStrategy", "MergedLinkInfo")
+load("@gate//rules:grade_packages.bzl", "label_text")
 load("@gate//rules:perf.bzl", "PERF_WRAPS", "PerfInfo")
 
 MutSources = provider(fields = ["srcs", "headers"])
@@ -43,10 +44,10 @@ mutsrc = rule(
     },
 )
 
-def _label_text(label: Label, product_cell: str) -> str:
-    """The label as the report writes it: without a cell when it is in the product's cell (#361), the module's."""
-    cell = "" if label.cell == product_cell else label.cell
-    return "{}//{}:{}".format(cell, label.package, label.name)
+def _label_text(ctx: AnalysisContext, label: Label) -> str:
+    """The label as the report writes it: without a cell when it is in the product's cell (#361), the module's; a target of
+    the grade's generated packages as one of the product's (`//gate-mutants:x`, `//gate-perf:x_perf`; #362)."""
+    return label_text(label, ctx.attrs.module.label.cell, ctx.attrs.grade_root)
 
 _TEST_KEY_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789_"
 
@@ -548,7 +549,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
     perf_out = ctx.actions.declare_output("perf.json") if len(ctx.attrs.perf) > 0 else None
     perf = [
         struct(
-            label = _label_text(p.label, ctx.attrs.module.label.cell),
+            label = _label_text(ctx, p.label),
             name = p[PerfInfo].name,
             seed = p[PerfInfo].seed,
             sizes = p[PerfInfo].sizes,
@@ -566,7 +567,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
         "base_obj": {},
         "batch": ctx.attrs.batch,
         "gens": {},
-        "label": _label_text(ctx.label, ctx.attrs.module.label.cell),
+        "label": _label_text(ctx, ctx.label),
         "libs": _link_inputs(ctx.label, ctx.attrs.deps + [ctx.attrs._ctest]) + _system_lib_flags(ctx.label, [ctx.attrs.module] + ctx.attrs.deps),
         "link_flags": ctx.attrs.link_flags,
         "linker": toolchain.linker_info.linker,
@@ -666,6 +667,8 @@ c_mutants_rule = rule(
     attrs = {
         "batch": attrs.int(default = _DEFAULT_BATCH),
         "deps": attrs.list(attrs.dep(), default = []),
+        # `rigor.grade_root` as the macro read it (rules/grade_packages.bzl): how the report names a generated target.
+        "grade_root": attrs.string(default = ""),
         "link_flags": attrs.list(attrs.string(), default = []),
         "module": attrs.dep(),
         "module_src": attrs.dep(providers = [MutSources]),

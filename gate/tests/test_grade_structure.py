@@ -7,7 +7,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import grade_pipeline, grade_structure, modes_judge, structure, structure_judge
+from rigor_lib import grade_context, grade_packages, grade_pipeline, grade_structure, modes_judge, structure, structure_judge
 from rigor_lib.findings import GateResult
 from rigor_lib.errors import InternalError
 from tests.helpers import TempDirTestCase
@@ -43,7 +43,7 @@ class Parsing(unittest.TestCase):
         facts = {"root//p:f_facts": facts_entry(kind="c_fuzz", name="f", unit="root//p:f__facts_unit")}
         modules, _ = grade_structure.parse_modules(facts, {})
         self.assertEqual((modules[0].label, modules[0].unit), ("//p:f", "//p:f__facts_unit"))
-        self.assertIn('module = ":f__facts_unit"', grade_structure.call_text(modules[0]))
+        self.assertIn('module = "//p:f__facts_unit"', grade_structure.call_text(modules[0]))
         self.assertIn('facts_name = "f"', grade_structure.call_text(modules[0]))
 
     def test_odd_query_output_is_an_internal_error(self):
@@ -89,47 +89,63 @@ class Policy(unittest.TestCase):
 
 
 class Targets(TempDirTestCase):
+    """#362: the `c_structure` targets are written into the generated package `gate-structure` of the scaffold cell
+    (`grade/<cell>/`), never into the product's BUCK files."""
+
     def module(self, **kwargs):
         facts = {"root//p:a_facts": facts_entry(**kwargs)}
         return grade_structure.parse_modules(facts, {"root//p:a_mutsrc": {"headers": ["root//p/a.h"]}})[0]
 
-    def buck(self):
-        return str(self.tmp / "p" / "BUCK")
+    def tree(self):
+        tree = self.sub("tree")
+        grade_context.set_tree_cell(str(tree), "product")
+        (self.sub("tree/product/p") / "BUCK").write_bytes(b"c_library(name = 'a')\n")
+        return tree
 
-    def package(self, text=b"c_library(name = 'a')\n"):
-        os.makedirs(str(self.tmp / "p"))
-        with open(self.buck(), "wb") as handle:
-            handle.write(text)
-        os.chmod(self.buck(), 0o444)
+    def test_the_target_reads_the_module_as_the_product_writes_it_and_no_file_list(self):
+        modules = self.module(deps=["root//q:b", "gate//rt:require"])
+        text = grade_structure.build_file_text(modules)
+        self.assertTrue(text.startswith('load("@gate//rules:structure.bzl", "c_structure")\n\nc_structure(\n'))
+        self.assertIn('    module = "//p:a",\n', text)
+        self.assertIn('    deps = ["//q:b", "gate//rt:require"],\n', text)
+        self.assertIn('    facts_name = "a",\n', text)
+        self.assertNotIn("srcs", text)      # the rule reads the module's own `<name>_csrc`
+        self.assertNotIn("headers", text)
 
-    def test_the_target_is_appended_beside_the_module_and_the_file_comes_back_byte_for_byte(self):
-        self.package()
-        modules = self.module(deps=["root//q:b"])
-        originals = grade_structure.extend_build_files(str(self.tmp), modules)
-        with open(self.buck(), "rb") as handle:
-            text = handle.read().decode("utf-8")
-        self.assertTrue(text.startswith('load("@gate//rules:structure.bzl", "c_structure")\n'))
-        self.assertIn("c_library(name = 'a')\n", text)
-        self.assertIn('name = "a__structure"', text)
-        self.assertIn('srcs = ["a.c"]', text)
-        self.assertIn('headers = ["a.h"]', text)
-        self.assertIn('deps = ["//q:b"]', text)
-        self.assertEqual(grade_structure.target_label(modules[0]), "//p:a__structure")
-        grade_structure.restore_build_files(originals)
-        with open(self.buck(), "rb") as handle:
-            self.assertEqual(handle.read(), b"c_library(name = 'a')\n")
-        self.assertEqual(os.stat(self.buck()).st_mode & 0o777, 0o444)
+    def test_the_package_is_in_the_scaffold_and_the_product_is_not_written(self):
+        tree = self.tree()
+        modules = self.module()
+        grade_structure.write_package(str(tree), modules)
+        package = tree / "grade" / "product" / "gate-structure"
+        self.assertEqual((package / "BUCK").read_text(encoding="utf-8"), grade_structure.build_file_text(modules))
+        self.assertEqual(sorted(os.listdir(str(tree / "product"))), ["p"])
+        self.assertEqual(os.listdir(str(tree / "product" / "p")), ["BUCK"])
+        self.assertEqual((tree / "product" / "p" / "BUCK").read_bytes(), b"c_library(name = 'a')\n")
+        label = grade_structure.target_label(modules[0])
+        self.assertEqual(label, "//gate-structure:" + grade_structure.target_name(modules[0]))
+        self.assertEqual(grade_packages.label(label, str(tree)),
+                         "project//grade/product/gate-structure:" + grade_structure.target_name(modules[0]))
+        with self.assertRaises(InternalError):   # once per tree
+            grade_structure.write_package(str(tree), modules)
 
-    def test_a_package_without_a_build_file_is_refused(self):
+    def test_a_product_directory_named_like_the_package_is_left_alone(self):
+        tree = self.tree()
+        (self.sub("tree/product/gate-structure") / "BUCK").write_bytes(b"")
+        grade_structure.write_package(str(tree), self.module())   # its labels are never named in a result
+        self.assertEqual((tree / "product" / "gate-structure" / "BUCK").read_bytes(), b"")
+
+    def test_target_names_come_from_the_label_alone(self):
+        (a,) = self.module()
+        (b,) = self.module(name="b")
+        self.assertEqual(grade_structure.target_name(a), grade_structure.target_name(self.module()[0]))
+        self.assertNotEqual(grade_structure.target_name(a), grade_structure.target_name(b))
+        self.assertRegex(grade_structure.target_name(a), r"^s_p_a_[0-9a-f]{8}$")
+
+    def test_a_unit_outside_the_package_is_refused_and_nothing_is_written(self):
+        tree = self.tree()
         with self.assertRaises(InternalError):
-            grade_structure.extend_build_files(str(self.tmp), self.module())
-
-    def test_a_unit_outside_the_package_is_refused_and_nothing_is_left_changed(self):
-        self.package()
-        with self.assertRaises(InternalError):
-            grade_structure.extend_build_files(str(self.tmp), self.module(unit="root//q:a"))
-        with open(self.buck(), "rb") as handle:
-            self.assertEqual(handle.read(), b"c_library(name = 'a')\n")
+            grade_structure.write_package(str(tree), self.module(unit="root//q:a"))
+        self.assertFalse((tree / "grade").exists())
 
 
 class Gating(unittest.TestCase):

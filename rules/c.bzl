@@ -15,9 +15,11 @@ load("@gate//rules:enum.bzl", "c_enum_gen")
 load("@gate//rules:ctest.bzl", "MSAN_ENV_LINES", "TSAN_ENV_LINES", "ctest_results")
 load("@gate//rules:facts.bzl", "c_android_facts", "c_facts", "c_msan_facts", "c_san_facts", "c_tsan_facts")
 load("@gate//rules:fuzz.bzl", "fuzz_corpus", "fuzz_run", "fuzz_runs")
+load("@gate//rules:grade_packages.bzl", "generated_label", "generated_visibility", "grade_root", "grade_visibility", "product_label")
 load("@gate//rules:mutate.bzl", "c_mutants_rule", "mutsrc")
 load("@gate//rules:perf.bzl", "PERF_WRAPS", "perf_results")
 load("@gate//rules:sim.bzl", "sim_merge", "sim_params", "sim_run", "sim_salt", "sim_soak", "sim_soak_days")
+load("@gate//rules:structure.bzl", "csrc")
 load("@gate//rules:wasm.bzl", "wasm_module")
 
 _SEALED_HEAD = [
@@ -199,6 +201,11 @@ _RESULTS_THREADED = select({
     "DEFAULT": ["toolchains//:never"],
 })
 
+def _sources(name, srcs, headers = []):
+    """`<name>_csrc` (#362): the module's own sources and headers, as given, for its `c_structure` in a generated package of
+    the grade (rules/structure.bzl), which alone may see it."""
+    csrc(name = name + "_csrc", srcs = srcs, headers = headers, visibility = grade_visibility([]))
+
 def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []):
     # A twin per mode the gate compares with release (T138): san, msan and tsan. A module with a sysroot library beyond
     # libc and pthread in its closure has no msan twin (its unit is incompatible with the msan mode).
@@ -279,13 +286,14 @@ def c_library(name, srcs = [], headers = [], deps = [], visibility = [], system_
         exported_headers = headers,
         deps = deps,
         exported_deps = exported_deps,
-        visibility = visibility,
+        visibility = visibility + grade_visibility(visibility),
         compiler_flags = _compile_flags(),
         exported_post_linker_flags = link_flags,
         link_style = "static",
         target_compatible_with = _NOT_IN_MSAN if [l for l in system_libs if l != "pthread"] else [],
     )
     _facts(name, "c_library", srcs, deps + exported_deps, system_libs = system_libs)
+    _sources(name, srcs, headers)
 
     # What `c_mutants` needs to know about this module: its source files.
     mutsrc(name = name + "_mutsrc", srcs = srcs, headers = headers, visibility = ["PUBLIC"])
@@ -342,11 +350,12 @@ def c_catalog(name, pots, po, langs, source_lang, symbol, runtime, deps = [], na
         # A dict keeps the key under the package: the header is `<package>/<name>.h`, as a list of files would be.
         exported_headers = {name + ".h": ":" + name + "__gen[h]"},
         deps = [runtime] + deps,
-        visibility = visibility,
+        visibility = visibility + grade_visibility(visibility),
         compiler_flags = _compile_flags(),
         link_style = "static",
     )
     _facts(name, "c_library", [], [runtime] + deps, generated = [name + ".c"])
+    _sources(name, [])
     mutsrc(name = name + "_mutsrc", srcs = [], headers = [], visibility = ["PUBLIC"])
 
 _EMBED_MAX = 16 * 1024 * 1024
@@ -391,11 +400,12 @@ def c_embed(name, src, symbol, max_bytes = 1048576, nul = False, visibility = []
         name = name,
         srcs = [":" + name + "__gen[c]"],
         exported_headers = {name + ".h": ":" + name + "__gen[h]"},
-        visibility = visibility,
+        visibility = visibility + grade_visibility(visibility),
         compiler_flags = _compile_flags(),
         link_style = "static",
     )
     _facts(name, "c_library", [], [], generated = [name + ".c"])
+    _sources(name, [])
     mutsrc(name = name + "_mutsrc", srcs = [], headers = [], visibility = ["PUBLIC"])
 
 def c_enum(name, symbol, values, visibility = []):
@@ -431,11 +441,12 @@ def c_enum(name, symbol, values, visibility = []):
         name = name,
         srcs = [":" + name + "__gen[c]"],
         exported_headers = {name + ".h": ":" + name + "__gen[h]"},
-        visibility = visibility,
+        visibility = visibility + grade_visibility(visibility),
         compiler_flags = _compile_flags(),
         link_style = "static",
     )
     _facts(name, "c_library", [], [], generated = [name + ".c"])
+    _sources(name, [])
     mutsrc(name = name + "_mutsrc", srcs = [], headers = [], visibility = ["PUBLIC"])
 
 def c_binary(name, srcs = [], deps = []):
@@ -447,8 +458,10 @@ def c_binary(name, srcs = [], deps = []):
         compiler_flags = _compile_flags(),
         linker_flags = _link_flags(),
         target_compatible_with = _HOST_ONLY,
+        visibility = grade_visibility(),
     )
     _facts(name, "c_binary", srcs, deps)
+    _sources(name, srcs)
 
 # `<name>_results` is built in release and san (cov and fuzz do not produce verdicts), and in msan unless the link
 # closure has a system library beyond libc and pthread, and in tsan only for `threads = True`.
@@ -465,9 +478,11 @@ def c_test(name, srcs = [], deps = [], threads = False):
         compiler_flags = _compile_flags(),
         linker_flags = _link_flags(),
         target_compatible_with = _HOST_ONLY,
+        visibility = grade_visibility(),
     )
 
     _facts(name, "c_test", srcs, deps + ["gate//ctest:ctest"])
+    _sources(name, srcs)
 
     # `<name>_results`: the ctest JSON Lines, produced on RE as a cacheable artifact.
     ctest_results(
@@ -493,7 +508,8 @@ def c_perf(name, module, srcs = [], deps = [], sizes = [1000, 4000], seed = 1):
     """Cost counts of `module` at the given input sizes (release mode only): `<name>_perf` -> perf.jsonl.
 
     `srcs` are the gate-held generator and driver (perf_gen, perf_run; see ctest/perf.h). The sizes
-    and the seed are attributes, never read from the environment.
+    and the seed are attributes, never read from the environment. In a generated package of a grade, `module` and `deps`
+    are written as the product's BUCK files write them (rules/grade_packages.bzl).
     """
     _check("c_perf", srcs, [])
     if type(module) != "string" or ":" not in module:
@@ -508,7 +524,7 @@ def c_perf(name, module, srcs = [], deps = [], sizes = [1000, 4000], seed = 1):
     native.cxx_binary(
         name = name,
         srcs = srcs,
-        deps = [module] + deps + ["gate//ctest:perf"],
+        deps = [product_label(module)] + [product_label(d) for d in deps] + ["gate//ctest:perf"],
         compiler_flags = _compile_flags(),
         linker_flags = _link_flags() + ["-Wl,--wrap=" + f for f in PERF_WRAPS],
         target_compatible_with = _RELEASE_ONLY,
@@ -520,6 +536,8 @@ def c_perf(name, module, srcs = [], deps = [], sizes = [1000, 4000], seed = 1):
         seed = seed,
         sizes = sizes,
         target_compatible_with = _RELEASE_ONLY,
+        # In the grade's `gate-perf` package (#362): the grade's `c_mutants` run it for their survivors.
+        visibility = generated_visibility(),
     )
 
 def c_fuzz(name, srcs = [], deps = [], corpus = [], runs = None):
@@ -556,8 +574,10 @@ def c_fuzz(name, srcs = [], deps = [], corpus = [], runs = None):
         compiler_flags = _compile_flags(),
         link_style = "static",
         target_compatible_with = _RELEASE_OR_SAN,
+        visibility = grade_visibility(),
     )
     _facts(name, "c_fuzz", srcs, deps, unit = ":" + name + "__facts_unit")
+    _sources(name, srcs)
 
 # Android shared objects are linked with 16 KB LOAD segments (Android 15+ devices map with 16 KB pages); the NDK
 # toolchain links with `-z max-page-size=16384` and rules/elf_check.py refuses an object that is not.
@@ -602,7 +622,9 @@ def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibili
         preferred_linkage = "shared",
         link_style = "static",
         target_compatible_with = _ANDROID_ONLY,
-        visibility = [],    # the unchecked object is the macro's own: only `<name>` (the checked one) is a product output
+        # The unchecked object is the macro's own: only `<name>` (the checked one) is a product output. The grade's
+        # `gate-structure` reads it (#362).
+        visibility = grade_visibility([]),
     )
     android_so(
         name = name,
@@ -624,6 +646,7 @@ def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibili
         product_cell = native.get_cell_name(),
         target_compatible_with = _ANDROID_ONLY,
     )
+    _sources(name, srcs)
 
 # A wasm32 page is 64 KiB; 65536 pages is the whole 4 GiB address space of wasm32.
 _WASM_PAGE = 65536
@@ -928,24 +951,30 @@ def c_sim(name, srcs = [], deps = [], seeds = None, run_ms = None, shards = None
         compiler_flags = _compile_flags(),
         link_style = "static",
         target_compatible_with = _RELEASE_OR_SAN,
+        visibility = grade_visibility(),
     )
     _facts(name, "c_sim", srcs, deps, unit = ":" + name + "__facts_unit")
+    _sources(name, srcs)
 
 def c_mutants(name, module, tests, deps = [], perf = []):
     """Mutation testing of a `c_library` through the given `c_test` targets (release mode only).
 
     `deps` lists the other libraries the tests link besides the module and ctest. `perf` lists the module's
     `c_perf` targets (`:x_perf`), run for the mutants that survive every test (docs/mutate.md, "Perf kills").
+    In a generated package of a grade (#362), `module`, `tests` and `deps` are written as the product's BUCK files write
+    them and `perf` as results name the grade's `gate-perf` targets (rules/grade_packages.bzl).
     """
     if type(module) != "string" or not module.startswith(":") and ":" not in module:
         fail("c_mutants: `module` must be a target label string, got {!r}".format(module))
+    module = product_label(module)
     c_mutants_rule(
         name = name,
         module = module,
         module_src = module + "_mutsrc",
-        test_targets = tests,
-        perf = perf,
-        deps = deps,
+        test_targets = [product_label(t) for t in tests],
+        perf = [generated_label(p) for p in perf],
+        deps = [product_label(d) for d in deps],
+        grade_root = grade_root(),
         link_flags = _link_flags(),
         target_compatible_with = _RELEASE_ONLY,
     )

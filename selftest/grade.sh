@@ -917,11 +917,12 @@ echo "  the gate checkout is unchanged and no daemon is left"
 # one mode, `missing-dep-facts`, `structure-build-failed`); `cell-named-dir` has a top-level directory `product/`, the
 # default cell's name, so its findings show that the cell's directory is taken off exactly once whatever the cell is
 # named (#402); `file-macro-cell` asserts at compile time that `__FILE__` is the product-relative path, as in the
-# product's own root-cell build (#410). Each run is the canary runner, which also judges the expectations. #410: every
-# result and verdict is compared whole (status, findings and metadata), after `tools/pack_compare.py`'s normalisation
-# (commit ids, the clock, the action cache, Buck2's stderr) and after making equal the two things that differ by
-# construction: the run's scratch directory (`$work/cells/<name>`) and the sha256 of the tree's generated `.buckconfig`,
-# the one input that names the cell.
+# product's own root-cell build (#410). Each run is the canary runner, which also judges the expectations. #362: no
+# generated package is in the product's directory, and `gate-mutants/BUCK` in the scaffold has the same bytes under
+# every name. #410: every result and verdict is compared whole (status, findings and metadata), after
+# `tools/pack_compare.py`'s normalisation (commit ids, the clock, the action cache, Buck2's stderr) and after making
+# equal the two things that differ by construction: the run's scratch directory (`$work/cells/<name>`) and the sha256 of
+# the tree's generated `.buckconfig`, the one input that names the cell.
 # ---------------------------------------------------------------------------------------
 step=$((step + 1))
 cell_canaries=(control rt-require-spoof unicode-directive-mode-header cell-named-dir file-macro-cell)
@@ -970,7 +971,18 @@ for canary in ids:
             assert config.startswith("[cells]\n  project = .\n  %s = %s\n" % (name, name)), (canary, name, config[:80])
             assert os.path.isfile(os.path.join(tree, name, "core", "core.c")), (canary, name, "no product file in its cell")
             assert not os.path.exists(os.path.join(tree, "core")), (canary, name, "a product file at the scaffold root")
+            # #362: the generated packages lie in the scaffold's grade/<cell>/, never in the product's directory, and the
+            # mutants package's text (its sha256 in the result) is the same under every name
+            for generated in ("gate-mutants", "gate-perf", "gate-oracle", "gate-structure", "PACKAGE"):
+                assert not os.path.lexists(os.path.join(tree, name, generated)), (canary, name, generated)
+            mutants = os.path.join(directory, "mutants.json")
+            package = json.load(open(mutants))["metadata"].get("package_sha256") if os.path.isfile(mutants) else None
+            if package is not None:
+                buck = open(os.path.join(tree, "grade", name, "gate-mutants", "BUCK"), "rb").read()
+                assert hashlib.sha256(buck).hexdigest() == package, (canary, name, "gate-mutants/BUCK")
+                seen.setdefault("package", set()).add(package)
             seen[name] = documents(name, canary, directory)
+        assert len(seen.pop("package", ())) <= 1, (canary, "the gate-mutants text depends on the cell name")
         for name in names[1:]:
             assert sorted(seen[name]) == sorted(seen["root"]), (canary, name, sorted(seen[name]), sorted(seen["root"]))
             for f in sorted(seen["root"]):

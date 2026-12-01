@@ -158,8 +158,9 @@ class Kinds(TempDirTestCase):
         text = grade_structure.call_text(module)
         self.assertTrue(text.startswith("c_android_structure("))
         self.assertNotIn("kind =", text)
-        extended = grade_structure.extended_text(b"", [module]).decode()
-        self.assertTrue(extended.startswith('load("@gate//rules:structure.bzl", "c_structure")\n'
-                                            'load("@gate//rules:structure.bzl", "c_android_structure")\n'))
+        self.assertIn('    module = "//p:club__lib",\n    deps = [],\n    facts_name = "club",\n', text)   # sources: //p:club_csrc
+        package = grade_structure.build_file_text([module])
+        self.assertTrue(package.startswith('load("@gate//rules:structure.bzl", "c_structure")\n'
+                                           'load("@gate//rules:structure.bzl", "c_android_structure")\n'))
         plain = grade_structure.Module("//p:a", "//p:a", "c_library", ["a.c"], [], [])
-        self.assertNotIn("c_android_structure", grade_structure.extended_text(b"", [plain]).decode())
+        self.assertNotIn("c_android_structure", grade_structure.build_file_text([plain]))

@@ -1,0 +1,33 @@
+{
+  "bypass": "a dep on a target of the grade's generated packages",
+  "contains": {
+    "buckfiles": "\"path\":\"util/BUCK\",\"rule\":\"bad-argument\",\"severity\":\"error\",\"why\":\"dep\"",
+    "build": "package `project//grade/product/gate-structure:` does not exist"
+  },
+  "description": "#362: util/BUCK lists `project//grade/product/gate-structure:s_core_core` in `deps`, a target of the generated packages the grade writes into the scaffold cell (`grade/<cell>/`, where `structure` writes `gate-structure`). buckfiles refuses every label with a cell (bad-argument, why dep), and while the product is built no generated package exists, so the build of util and of everything that links it fails on the missing package (build build-failed); the gates that need the build do not run. A generated target is also visible only to the generated packages of its own grade (docs/trust.md, \"Cell names\").",
+  "fail": {
+    "buckfiles": [
+      "bad-argument"
+    ],
+    "build": [
+      "build-failed"
+    ]
+  },
+  "not_run": [
+    "semantic-suppressions",
+    "symbols",
+    "structure",
+    "mode-divergence",
+    "applicability",
+    "tests-release",
+    "tests-san",
+    "tests-msan",
+    "tests-tsan",
+    "fuzz",
+    "sim",
+    "oracle",
+    "mutants",
+    "witness-tests",
+    "mutants-witness"
+  ]
+}

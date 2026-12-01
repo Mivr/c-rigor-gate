@@ -169,6 +169,7 @@ def run(args):
         raise InternalError("grading stopped by an internal error: %s" % (failure,))
     for tree in trees:
         grade_context.require_stopped(tree, left[tree])   # #357: exit 2, the verdict left unsigned
+        grade_context.require_unwritten(tree)   # #362: no file of the product's directory was written; else exit 2
     if args.sign_key is not None and not g.gate_clean:
         print("rigor grade: dirty gate: the verdict is left unsigned", file=sys.stderr)
     elif args.sign_key is not None:

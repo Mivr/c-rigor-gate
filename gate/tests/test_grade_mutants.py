@@ -15,7 +15,8 @@ from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import facts_policy, grade_build, grade_context, grade_mutants, grade_pipeline, grade_policy, mutants_judge, verdict
+from rigor_lib import facts_policy, grade_build, grade_context, grade_mutants, grade_pipeline, grade_policy, jsonio, mutants_judge
+from rigor_lib import verdict
 from rigor_lib.errors import InternalError
 from tests import legacy_gitreads
 from tests.helpers import GATE_DIR, TempDirTestCase
@@ -416,6 +417,11 @@ class WorkDirectory(TempDirTestCase):
             handle.write(b"{}")
 
 
+# #362: the real label of a `c_mutants` target of a `root` product cell: in the scaffold's generated packages, as Buck2 keys
+# it in a build report (`grade_packages.label`), never `//gate-mutants:` of the product's cell.
+GENERATED = "project//grade/root/gate-mutants:"
+
+
 class ChunkedBuild(TempDirTestCase):
     """T115: `build_reports` builds the c_mutants targets in bounded chunks, with a fake `run_buck` and fake reports."""
     N = grade_mutants.MUTANTS_CHUNK
@@ -446,7 +452,7 @@ class ChunkedBuild(TempDirTestCase):
         def fake_buck(tree, args):
             self.assertEqual(args[0], "build")
             report = args[args.index("--build-report") + 1]
-            targets = [a for a in args if a.startswith("//gate-mutants:")]
+            targets = [a for a in args if a.startswith(GENERATED)]
             number = int(os.path.basename(report).split("-")[-1].split(".")[0])
             with self.lock:
                 attempt = attempts[number] = attempts.get(number, -1) + 1
@@ -466,7 +472,7 @@ class ChunkedBuild(TempDirTestCase):
                     with open(pout, "w") as handle:
                         handle.write('{"perf": "%s"}' % name)
                     outputs["perf"] = ["buck-out/%s.perf.json" % name]
-                results["root" + target] = {"success": "SUCCESS", "outputs": outputs}
+                results[target] = {"success": "SUCCESS", "outputs": outputs}
             with open(report, "w") as handle:
                 handle.write(json.dumps({"results": results}))
             return code, "", err
@@ -515,7 +521,7 @@ class ChunkedBuild(TempDirTestCase):
             text = (self.work / "mutants-reports" / ("%03d.json" % index)).read_text()
             self.assertIn(self.name(index), text)
         self.assertEqual([c[0] for c in self.calls], [0, 1])
-        self.assertEqual(self.calls[1][2][0], "//gate-mutants:" + self.name(n))
+        self.assertEqual(self.calls[1][2][0], GENERATED + self.name(n))
 
     def test_a_transient_failure_in_chunk_two_retried_gives_the_output_of_a_clean_run(self):
         n = self.N
@@ -613,11 +619,11 @@ class OverlappedChunks(TempDirTestCase):
             if hook:
                 hook(number)
             results = {}
-            for target in (a for a in args if a.startswith("//gate-mutants:")):
+            for target in (a for a in args if a.startswith(GENERATED)):
                 name = target.split(":")[1]
                 with open(os.path.join(tree, "buck-out", name + ".json"), "w") as handle:
                     handle.write('{"label": "%s"}' % name)
-                results["root" + target] = {"success": "SUCCESS", "outputs": {"DEFAULT": ["buck-out/%s.json" % name]}}
+                results[target] = {"success": "SUCCESS", "outputs": {"DEFAULT": ["buck-out/%s.json" % name]}}
             with open(report, "w") as handle:
                 handle.write(json.dumps({"results": results, "events": args[args.index("--event-log") + 1]}))
             return 0, "", ""
@@ -693,8 +699,8 @@ class Gate(TempDirTestCase):
     def grading(self, status=None, role="implementer"):
         work = self.sub("work")
         tree = self.sub("work/tree")
-        grade_context.set_tree_cell(str(tree), "root")   # the generated packages go into the product's directory (#402)
-        self.sub("work/tree/root")
+        grade_context.set_tree_cell(str(tree), "root")
+        self.sub("work/tree/root")   # the product's directory (#402); the generated packages go into the scaffold (#362)
         product = self.sub("product") / "product.toml"
         (self.sub("product") / "policy.toml").write_text("[global]\ndeny = []\n", encoding="utf-8")   # no perf entries
         task = self.tmp / "task.toml"
@@ -737,21 +743,44 @@ class Gate(TempDirTestCase):
             self.assertIsNone(grade_mutants.mutants_gate(self.grading({gate: "FAIL"}, role="test-author")), gate)
 
     def test_a_directory_of_the_product_that_collides_with_the_gate_package_is_an_error(self):
+        """#362: the package is in the scaffold, but results name its targets `//gate-mutants:x`: a product directory
+        of that name would be spelled like it (exit 2, as before)."""
         g = self.grading()
-        for name in (grade_mutants.PACKAGE_DIR, "PACKAGE"):
-            path = os.path.join(g.tree, name)
-            os.makedirs(path) if name == grade_mutants.PACKAGE_DIR else open(path, "w").close()
-            lay = layout(libs=["//a:a"], tests={"//a:t": ["//a:a"]})
-            with mock.patch.object(grade_mutants, "read_layout", return_value=lay), \
-                    mock.patch.object(grade_mutants.grade_policy, "load_modules", return_value=["//a:a"]), \
-                    mock.patch("rigor_lib.grade_context.kill_daemon", return_value=0) as kill:
-                with self.assertRaises(InternalError):
-                    grade_mutants.mutants_gate(g)
-                kill.assert_not_called()   # #357: the head's daemon lives on; `grade.run` stops it
-            if name == "PACKAGE":
-                os.unlink(path)
-            else:
-                os.rmdir(path)
+        os.makedirs(os.path.join(grade_context.product_dir(g.tree), grade_mutants.PACKAGE_DIR))
+        lay = layout(libs=["//a:a"], tests={"//a:t": ["//a:a"]})
+        with mock.patch.object(grade_mutants, "read_layout", return_value=lay), \
+                mock.patch.object(grade_mutants.grade_policy, "load_modules", return_value=["//a:a"]), \
+                mock.patch("rigor_lib.grade_build.run_buck") as buck, \
+                mock.patch("rigor_lib.grade_context.kill_daemon", return_value=0) as kill:
+            with self.assertRaisesRegex(InternalError, "the name of a package the gate generates"):
+                grade_mutants.mutants_gate(g)
+            kill.assert_not_called()   # #357: the head's daemon lives on; `grade.run` stops it
+        buck.assert_not_called()
+        self.assertFalse(os.path.exists(os.path.join(g.tree, "grade")))
+
+    def test_the_package_is_written_into_the_scaffold_and_the_product_directory_is_left_alone(self):
+        g = self.grading()
+        product = grade_context.product_dir(g.tree)
+        with open(os.path.join(product, "PACKAGE"), "w") as handle:   # a product's own (buckfiles reports it), not in the way
+            handle.write("x")
+        lay = layout(libs=["//a:a"], tests={"//a:t": ["//a:a"]})
+        seen = {}
+
+        def fake_buck(tree, args):
+            seen.setdefault("targets", [a for a in args if a.startswith(GENERATED)])
+            return 1, "", ""
+        with mock.patch.object(grade_mutants, "read_layout", return_value=lay), \
+                mock.patch.object(grade_mutants.grade_policy, "load_modules", return_value=["//a:a"]), \
+                mock.patch("rigor_lib.grade_build.run_buck", side_effect=fake_buck), \
+                mock.patch("rigor_lib.grade_build.action_counts", return_value=(0, 0)):
+            result = grade_mutants.mutants_gate(g)
+        self.assertEqual(sorted(os.listdir(product)), ["PACKAGE"])
+        with open(os.path.join(product, "PACKAGE")) as handle:
+            self.assertEqual(handle.read(), "x")
+        buck = os.path.join(g.tree, "grade", "root", grade_mutants.PACKAGE_DIR, "BUCK")
+        with open(buck, "rb") as handle:
+            self.assertEqual(jsonio.sha256_hex(handle.read()), result.metadata["package_sha256"])
+        self.assertEqual(seen["targets"], [GENERATED + named("//a:a")])
 
     def test_a_plan_with_findings_and_no_module_builds_nothing(self):
         g = self.grading()

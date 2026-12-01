@@ -7,7 +7,7 @@ import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import applicability, grade_fuzz, grade_mutants, grade_pipeline, jsonio, verdict
+from rigor_lib import applicability, grade_context, grade_fuzz, grade_mutants, grade_pipeline, jsonio, verdict
 from rigor_lib.errors import InternalError
 from tests import test_fuzz_gate_helpers as h
 from tests.helpers import GATE_DIR, TempDirTestCase
@@ -153,6 +153,7 @@ class MutantsLayout(unittest.TestCase):
                 return 0, json.dumps({"root//p:s__shard0": {"binary": "root//p:s__bin"}}), ""
             raise AssertionError(args)
         run = SimpleNamespace(tree="t")
+        grade_context.set_tree_cell(run.tree, "root")   # #362: no `gate-perf` package in its scaffold, so `//...` alone
         with mock.patch.object(grade_mutants.grade_build, "run_buck", side_effect=fake_buck):
             return grade_mutants.read_layout(run)
 
