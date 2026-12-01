@@ -5,7 +5,7 @@ A binary's RAM is the sum of `size` over every data object in a `data`, `bss` or
 through `deps`, product code and trusted third-party code counted separately. Read-only data is not RAM.
 
 `products/<p>/ram-budget.toml` (gate-owned, next to `policy.toml`; no file means no check). The same
-file is snapshotted and hashed by the grade (`verdict_inputs.PRODUCT_FILES`); `rigor ratchet` flattens it
+file is snapshotted and hashed by the grade (`input_snapshot.PRODUCT_FILES`); `rigor ratchet` flattens it
 (`flat`) to the keys `binary."//x:y".max_bytes`, direction `down`:
 
     [binary."//apps/x:x"]

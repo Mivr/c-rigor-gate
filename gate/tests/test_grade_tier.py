@@ -3,7 +3,7 @@
 import unittest
 from types import SimpleNamespace
 
-from rigor_lib import grade_mutants, grade_tier
+from rigor_lib import grade_mutants, grade_tier, tiers
 
 
 def grading(tier):
@@ -24,8 +24,8 @@ class Tiers(unittest.TestCase):
 
 class Parser(unittest.TestCase):
     def test_the_tiers_and_the_default(self):
-        self.assertEqual(grade_tier.TIERS, ("merge", "nightly"))
-        self.assertEqual(grade_tier.DEFAULT, "nightly")
+        self.assertEqual(tiers.TIERS, ("merge", "nightly"))
+        self.assertEqual(tiers.DEFAULT, "nightly")
 
 
 if __name__ == "__main__":

@@ -98,6 +98,15 @@ class RealLibraryTests(unittest.TestCase):
                    if "gate/rigor_lib/layering_check.py" in pydeps.closure_files(self.library, name)]
         self.assertEqual(holders, ["judge_layering"])
 
+    def test_the_verdict_closure_holds_no_grade_driver(self):
+        """#371: the `rigor_verdict` action is keyed on the verdict's closure, so it holds no judge and no step of the
+        grade driver: a change to one of those never re-runs a verdict whose gate results did not change."""
+        files = pydeps.closure_files(self.library, "verdict")
+        self.assertIn("gate/rigor_lib/verdict.py", files)
+        self.assertIn("gate/rigor_lib/verdict_inputs.py", files)
+        self.assertNotIn("gate/rigor_lib/layering_check.py", files)
+        self.assertEqual([path for path in files if os.path.basename(path).startswith("grade_")], [])
+
     def test_every_third_party_list_is_a_resource_of_facts_third_party(self):
         lists = {str(path.relative_to(ROOT)) for path in (ROOT / "third_party").rglob("*") if path.name in LIST_NAMES}
         self.assertTrue(lists)

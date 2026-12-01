@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import grade_context, grade_oracle, grade_pipeline, jsonio, oracle_bundle, verdict, verdict_inputs
+from rigor_lib import grade_context, grade_oracle, grade_pipeline, input_snapshot, jsonio, oracle_bundle, verdict, verdict_inputs
 from rigor_lib.errors import InternalError
 from tests.helpers import GATE_DIR, TempDirTestCase, base_env, run_rigor
 from tests.test_oracle import gen
@@ -42,7 +42,7 @@ class Snapshot(TempDirTestCase):
     def snapshot(self, source, product="canary"):
         destination = self.tmp / ("w%d" % len(list(self.tmp.glob("w*")))) / "inputs" / "oracle"
         destination.parent.mkdir(parents=True)
-        return verdict_inputs.snapshot_oracle(None if source is None else str(source), str(destination), product), destination
+        return input_snapshot.snapshot_oracle(None if source is None else str(source), str(destination), product), destination
 
     def test_without_a_bundle_it_is_null_and_nothing_is_written(self):
         sha, destination = self.snapshot(None)
@@ -86,7 +86,7 @@ class Snapshot(TempDirTestCase):
 
     def test_the_gate_files_are_snapshotted_by_name(self):
         for name in ("oracle-policy.toml", "oracle-normalise.toml", "oracle-excluded.toml"):
-            self.assertIn(name, verdict_inputs.PRODUCT_FILES)
+            self.assertIn(name, input_snapshot.PRODUCT_FILES)
         for key in ("oracle_sha256", "oracle_policy_sha256", "oracle_normalise_sha256", "oracle_excluded_sha256"):
             self.assertIn(key, verdict_inputs.OPTIONAL_KEYS)
 

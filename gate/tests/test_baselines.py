@@ -11,7 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import baselines, grade, grade_pipeline, jsonio, verdict, verdict_inputs
+from rigor_lib import baselines, grade, grade_pipeline, input_snapshot, jsonio, verdict, verdict_inputs
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
 from tests import legacy_gitreads
@@ -269,7 +269,7 @@ class Snapshot(TempDirTestCase):
         task.write_text("id = 't'\n")
         args = SimpleNamespace(task=str(task), product=str(self.product.dir / "product.toml"), approvals=None)
         work = self.sub("work")
-        hashes = verdict_inputs.snapshot_inputs(args, str(work))
+        hashes = input_snapshot.snapshot_inputs(args, str(work))
         self.assertRegex(hashes["baselines_sha256"], "^[0-9a-f]{64}$")
         self.assertEqual(args.baselines, os.path.join(str(work), "inputs", "baselines"))
         self.assertEqual(baselines.load(args.baselines, "structure")[0], SEED)

@@ -5,7 +5,7 @@ import os
 
 import subprocess
 
-from rigor_lib import jsonio, sim_policy, verdict, verdict_inputs
+from rigor_lib import input_snapshot, jsonio, sim_policy, verdict
 from rigor_lib.errors import InternalError
 from tests.helpers import TempDirTestCase, base_env, run_rigor
 from tests.test_verdict_inputs import Fixture
@@ -24,7 +24,7 @@ class SaltSnapshot(TempDirTestCase):
         destination = self.tmp / "sim-salt"
         if destination.exists():
             destination.unlink()
-        sha = verdict_inputs.snapshot_sim_salt(None if hidden is None else str(self.tmp / "hidden"), str(public_copy),
+        sha = input_snapshot.snapshot_sim_salt(None if hidden is None else str(self.tmp / "hidden"), str(public_copy),
                                                str(destination))
         return sha, destination.read_text() if destination.exists() else None
 
@@ -53,10 +53,10 @@ class SaltSnapshot(TempDirTestCase):
     def test_a_hidden_salt_that_is_not_a_regular_file(self):
         (self.tmp / "dir").mkdir()
         with self.assertRaises(InternalError):
-            verdict_inputs.snapshot_sim_salt(str(self.tmp / "dir"), str(self.tmp / "none"), str(self.tmp / "out"))
+            input_snapshot.snapshot_sim_salt(str(self.tmp / "dir"), str(self.tmp / "none"), str(self.tmp / "out"))
         os.symlink(self.tmp / "dir", self.tmp / "link")
         with self.assertRaises(InternalError):
-            verdict_inputs.snapshot_sim_salt(str(self.tmp / "link"), str(self.tmp / "none"), str(self.tmp / "out"))
+            input_snapshot.snapshot_sim_salt(str(self.tmp / "link"), str(self.tmp / "none"), str(self.tmp / "out"))
 
     def test_a_salt_swap_changes_the_bound_id(self):
         self.assertNotEqual(self.snapshot(hidden=HIDDEN)[0], self.snapshot(hidden="ffee02\n")[0])

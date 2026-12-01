@@ -5,7 +5,7 @@ import os
 import shutil
 from types import SimpleNamespace
 
-from rigor_lib import grade, perf_bundle, verdict_inputs
+from rigor_lib import grade, input_snapshot, perf_bundle, verdict_inputs
 from rigor_lib.errors import InternalError
 from tests.helpers import GATE_DIR, TempDirTestCase, read_json, run_rigor
 from tests.test_verdict_inputs import Fixture
@@ -24,7 +24,7 @@ class Snapshot(TempDirTestCase):
     def snapshot(self, source, product="selftest", listed=None):
         destination = self.tmp / ("w%d" % len(list(self.tmp.glob("w*")))) / "inputs" / "perf"
         destination.parent.mkdir(parents=True)
-        result = verdict_inputs.snapshot_perf(None if source is None else str(source), str(destination), product,
+        result = input_snapshot.snapshot_perf(None if source is None else str(source), str(destination), product,
                                               LISTED if listed is None else listed)
         return result, destination
 

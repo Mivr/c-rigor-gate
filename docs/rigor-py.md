@@ -56,12 +56,15 @@ each closure of part (a) is its judge module (`layering_judge`, `structure_judge
 `mode-divergence` left `facts_modes` (which loads `cscan` through `importlib` inside its action) for `modes_compare`, so
 its judge has a closure (#372). Part (b) points `judge_fuzz`, `judge_sim` and `judge_oracle` at the modules that already
 judged (`fuzz_gate`, `sim_judge`, `oracle_judge`, which now also take a manifest), `judge_perf` at `perf_targets_judge`
-and `judge_mutants` at `mutants_judge` (also `mutants-witness`), and adds `judge_witness_tests` (`witness_judge`). One
-closure is not declared:
+and `judge_mutants` at `mutants_judge` (also `mutants-witness`), and adds `judge_witness_tests` (`witness_judge`).
 
-- the verdict: it is not a gate judge; step 9 declares the closure of its `rigor_verdict` action. Since #347,
-  `grade_tier` imports no library module, so the closure of `verdict` no longer holds the grade driver (30 targets, no
-  `grade_cycle`, no `layering_check.py`).
+The closure `verdict` (#371; main `verdict_module`, the target of `verdict.py`) is what the `rigor_verdict` action of
+step 9 imports. It holds no module of the grade driver: no `grade_*.py` and no judge (`test_pydeps`, 15 files: `verdict`,
+`verdict_inputs`, the leaf `tiers`, `baselines`, `approvals` and what they import). For that, the snapshot of a grade's
+inputs left `verdict_inputs` for `input_snapshot` (driver side, with `grade_context` and `grade_tier`), and the facts only
+the driver knows (the snapshot hashes, the gate checkout, the product, `--uncached`, the tier, the pinned toolchain
+files) reach `verdict_inputs.build_inputs` as data (`input_snapshot.bound`), as design 2.6 puts them in `inputs.json`.
+The tier names are in `tiers`; `grade_tier` says which tier a grading has.
 
 A change to `layering_check.py` changes only `judge_layering`. A change to `findings.py` or `jsonio.py` changes almost
 every judge, which is correct.

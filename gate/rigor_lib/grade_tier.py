@@ -6,12 +6,11 @@ verdict's `core.inputs`, so a merge PASS and a nightly PASS differ; docs/grade.m
 The merge tier used to defer the mutation of a module whose mutation could only report (a module of a rigor level
 whose survivors were info). There are no levels since #31: every finding of every mutated module is an error, so no
 mutation can only report and both tiers mutate every module. Deferring by measured cost is #33.
+
+The tier names are in the leaf module `tiers` (#371).
 """
 
-MERGE = "merge"
-NIGHTLY = "nightly"
-TIERS = (MERGE, NIGHTLY)
-DEFAULT = NIGHTLY
+from rigor_lib.tiers import DEFAULT, MERGE
 
 
 def tier_of(g):

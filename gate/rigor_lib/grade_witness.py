@@ -27,7 +27,7 @@ import os
 from dataclasses import dataclass
 
 from rigor_lib import build_judge, contract, globs, grade_build, grade_context, grade_judge, grade_mutants, grade_policy
-from rigor_lib import grade_steps, grade_tier, jsonio, mutants_judge, mutants_plan, verdict_inputs, witness_bundle
+from rigor_lib import grade_steps, grade_tier, input_snapshot, jsonio, mutants_judge, mutants_plan, witness_bundle
 from rigor_lib import witness_judge, witness_scope
 from rigor_lib import mutants_gate as rigor_mutants
 from rigor_lib.errors import InternalError
@@ -121,7 +121,7 @@ def _without_compiler_output(metadata):
 def _witness_snapshot(g):
     if g.witness is None:
         return None
-    return os.path.join(g.work, verdict_inputs.INPUTS_DIR, verdict_inputs.WITNESS_NAME)
+    return os.path.join(g.work, input_snapshot.INPUTS_DIR, input_snapshot.WITNESS_NAME)
 
 
 def _tests_inputs(g, plan, status=None, results=None):

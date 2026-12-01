@@ -148,7 +148,7 @@ rigor_py(
         ":suppressions",
         ":tests_gate",
         ":trajectory",
-        ":verdict",
+        ":verdict_module",
     ],
 )
 
@@ -336,12 +336,13 @@ rigor_py(
         ":grade_context",
         ":grade_pipeline",
         ":grade_policy",
-        ":grade_tier",
         ":graph_engine",
+        ":input_snapshot",
         ":jsonio",
         ":product_layout",
         ":runner",
-        ":verdict",
+        ":tiers",
+        ":verdict_module",
         ":verdict_inputs",
     ],
 )
@@ -455,7 +456,7 @@ rigor_py(
 
 rigor_py(name = "grade_packages", deps = [":cells", ":errors", ":grade_context", ":grade_tree"])
 
-rigor_py(name = "grade_judge", deps = [":grade_context", ":jsonio", ":judge_io", ":verdict_inputs"])
+rigor_py(name = "grade_judge", deps = [":grade_context", ":input_snapshot", ":jsonio", ":judge_io"])
 
 rigor_py(
     name = "grade_oracle",
@@ -531,7 +532,7 @@ rigor_py(
     ],
 )
 
-rigor_py(name = "grade_tier")
+rigor_py(name = "grade_tier", deps = [":tiers"])
 
 rigor_py(name = "grade_toolchain", deps = [":findings", ":grade_build", ":grade_context", ":jsonio", ":toolchain_verify"])
 
@@ -550,11 +551,11 @@ rigor_py(
         ":grade_judge",
         ":grade_policy",
         ":grade_tier",
+        ":input_snapshot",
         ":jsonio",
         ":mutants_gate",
         ":mutants_judge",
         ":mutants_plan",
-        ":verdict_inputs",
         ":witness_bundle",
         ":witness_judge",
         ":witness_scope",
@@ -695,6 +696,23 @@ rigor_py(
         ":grade_policy",
         ":runner",
         ":structure_data",
+    ],
+)
+
+rigor_py(
+    name = "input_snapshot",
+    deps = [
+        ":approval_args",
+        ":approvals",
+        ":baselines",
+        ":errors",
+        ":grade_context",
+        ":grade_tier",
+        ":jsonio",
+        ":oracle_bundle",
+        ":perf_bundle",
+        ":sim_policy",
+        ":witness_bundle",
     ],
 )
 
@@ -1123,6 +1141,8 @@ rigor_py(
     ],
 )
 
+rigor_py(name = "tiers")
+
 rigor_py(name = "toolchain_verify")
 
 rigor_py(
@@ -1190,26 +1210,13 @@ rigor_py(name = "trajectory_task", deps = [":errors", ":globs", ":jsonio", ":tra
 
 rigor_py(name = "trajectory_writers", deps = [":trajectory_cmds", ":trajectory_shell"])
 
-rigor_py(name = "verdict", deps = [":baselines", ":errors", ":findings", ":jsonio", ":runner", ":verdict_inputs"])
-
 rigor_py(
-    name = "verdict_inputs",
-    deps = [
-        ":approval_args",
-        ":approvals",
-        ":baselines",
-        ":errors",
-        ":grade_context",
-        ":grade_policy",
-        ":grade_tier",
-        ":jsonio",
-        ":oracle_bundle",
-        ":perf_bundle",
-        ":runner",
-        ":sim_policy",
-        ":witness_bundle",
-    ],
+    name = "verdict_module",
+    srcs = ["verdict.py"],
+    deps = [":baselines", ":errors", ":findings", ":jsonio", ":runner", ":verdict_inputs"],
 )
+
+rigor_py(name = "verdict_inputs", deps = [":approvals", ":baselines", ":errors", ":jsonio", ":runner", ":tiers"])
 
 rigor_py(name = "wasm_exports")
 
@@ -1283,3 +1290,6 @@ rigor_py_closure(name = "judge_tests_sanitizer", main = ":sanitizer_tests_judge"
 rigor_py_closure(name = "judge_tests_stub", main = ":tests_stub_judge")
 
 rigor_py_closure(name = "judge_witness_tests", main = ":witness_judge")
+
+# The verdict (#371): what the `rigor_verdict` action of the graph engine imports. It holds no module of the grade driver.
+rigor_py_closure(name = "verdict", main = ":verdict_module")

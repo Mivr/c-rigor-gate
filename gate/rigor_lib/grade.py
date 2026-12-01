@@ -11,8 +11,8 @@ import subprocess
 import sys
 import time
 
-from rigor_lib import approvals, baselines, cells, grade_context, grade_pipeline, grade_policy, grade_tier, jsonio, product_layout, runner, verdict
-from rigor_lib import graph_engine, verdict_inputs
+from rigor_lib import approvals, baselines, cells, grade_context, grade_pipeline, grade_policy, jsonio, product_layout, runner, tiers
+from rigor_lib import graph_engine, input_snapshot, verdict, verdict_inputs
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
 
@@ -94,11 +94,11 @@ def start_grading(args):
     grade_context.seal_process_environment(args.work)
     work = args.work
     # Read every input file once. The grade uses the copies; the verdict hashes the same bytes.
-    inputs = verdict_inputs.snapshot_inputs(args, work)
+    inputs = input_snapshot.snapshot_inputs(args, work)
     order_bytes = jsonio.read_bytes(args.order_file)  # the snapshot; its hash is in `inputs`
     # P002 Q1: a bad bundle is exit 2 here, before `clone`.
-    witness, inputs["witness_sha256"] = verdict_inputs.snapshot_witness(
-        args.witness, os.path.join(work, verdict_inputs.INPUTS_DIR, verdict_inputs.WITNESS_NAME))
+    witness, inputs["witness_sha256"] = input_snapshot.snapshot_witness(
+        args.witness, os.path.join(work, input_snapshot.INPUTS_DIR, input_snapshot.WITNESS_NAME))
     selected = None
     if getattr(args, "only", None) is not None:   # a partial grade: its order file lists only what runs (and is hashed so)
         if args.sign_key is not None:
@@ -114,15 +114,15 @@ def start_grading(args):
     # copy, which the `oracle` gate loads again. Only its hash enters the verdict.
     oracle_source = getattr(args, "oracle", None)
     if oracle_source is not None:
-        args.oracle = os.path.join(work, verdict_inputs.INPUTS_DIR, verdict_inputs.ORACLE_NAME)
-    inputs["oracle_sha256"] = verdict_inputs.snapshot_oracle(oracle_source, getattr(args, "oracle", None),
+        args.oracle = os.path.join(work, input_snapshot.INPUTS_DIR, input_snapshot.ORACLE_NAME)
+    inputs["oracle_sha256"] = input_snapshot.snapshot_oracle(oracle_source, getattr(args, "oracle", None),
                                                              product.name)
     perf_source = getattr(args, "perf", None)  # callers that build args by hand may omit it
     listed = []
     if perf_source is not None:  # the snapshot of the policy, like every other reader
         listed = grade_policy.load_modules(os.path.join(os.path.dirname(args.product), "policy.toml"))
-    perf, inputs["perf_sha256"] = verdict_inputs.snapshot_perf(
-        perf_source, os.path.join(work, verdict_inputs.INPUTS_DIR, verdict_inputs.PERF_NAME), product.name, listed)
+    perf, inputs["perf_sha256"] = input_snapshot.snapshot_perf(
+        perf_source, os.path.join(work, input_snapshot.INPUTS_DIR, input_snapshot.PERF_NAME), product.name, listed)
     return grade_context.Grading(
         args=args, product=product, gate_sha=gate_sha, work=work,
         src=os.path.join(work, "src"), tree=os.path.join(work, "tree"),
@@ -152,7 +152,7 @@ def write_verdict(g):
     core = verdict.build_core(order, documents)
     core["uncached"] = bool(g.args.uncached)
     core["unused_approvals"] = unused_approvals(g, documents)
-    core["inputs"] = verdict_inputs.build_inputs(g, documents)
+    core["inputs"] = verdict_inputs.build_inputs(input_snapshot.bound(g, documents), documents)
     if core["overall"] == verdict.STATUS_PASS and verdict_inputs.missing_inputs(core["inputs"]):
         raise InternalError("a PASS without every input bound: %s"
                             % verdict_inputs.missing_inputs(core["inputs"]))
@@ -230,7 +230,7 @@ def add_parser(subparsers):
     parser.add_argument("--allow-dirty-gate", action="store_true",
                         help="grade although tracked gate files differ from HEAD; the verdict records "
                              "gate_clean=false, is never signed and never verifies")
-    parser.add_argument("--tier", choices=grade_tier.TIERS, default=grade_tier.DEFAULT,
+    parser.add_argument("--tier", choices=tiers.TIERS, default=tiers.DEFAULT,
                         help="nightly (default): the whole grade; merge: fewer sim seeds and no soak "
                              "(docs/grade.md); bound into the verdict")
     parser.add_argument("--uncached", action="store_true",

@@ -47,7 +47,7 @@ class Grading:
     product_paths: list = field(default_factory=list)
     # the facts build, done once for both fact gates (set by grade_checks)
     facts: object = None
-    # T021: hashes of the snapshotted input files (verdict_inputs.snapshot_inputs), the bytes of the
+    # T021: hashes of the snapshotted input files (input_snapshot.snapshot_inputs), the bytes of the
     # order file the verdict is built from, and whether the gate checkout was clean.
     inputs: dict = field(default_factory=dict)
     order_bytes: bytes = b""

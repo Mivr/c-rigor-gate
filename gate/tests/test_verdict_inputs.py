@@ -10,7 +10,7 @@ import subprocess
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import grade_context, jsonio, verdict, verdict_inputs, witness_bundle
+from rigor_lib import grade_context, input_snapshot, jsonio, verdict, verdict_inputs, witness_bundle
 from rigor_lib.errors import InternalError
 from tests.helpers import GATE_DIR, TempDirTestCase, base_env
 
@@ -65,7 +65,7 @@ class Fixture:
 
     def inputs(self):
         g, documents = self.grading()
-        return verdict_inputs.build_inputs(g, documents)
+        return verdict_inputs.build_inputs(input_snapshot.bound(g, documents), documents)
 
     def core_sha256(self):
         order = ["clone"]
@@ -135,7 +135,7 @@ class EveryInputChangesTheHash(TempDirTestCase):
 
     def test_unknown_facts_are_null_and_reported_missing(self):
         g, documents = self.fixture.grading()
-        inputs = verdict_inputs.build_inputs(g, {})
+        inputs = verdict_inputs.build_inputs(input_snapshot.bound(g, {}), {})
         self.assertIsNone(inputs["head"])
         self.assertIsNone(inputs["llvm_sha256"])
         self.assertIn("head", verdict_inputs.missing_inputs(inputs))
@@ -162,7 +162,7 @@ class EveryInputChangesTheHash(TempDirTestCase):
         with open(os.path.join(g.tree, "gate", "toolchains", "BUCK"), "ab") as handle:
             handle.write(b"# edited\n")
         with self.assertRaises(InternalError):
-            verdict_inputs.build_inputs(g, documents)
+            input_snapshot.bound(g, documents)
 
     def test_a_missing_pin_is_an_error(self):
         g, documents = self.fixture.grading()
@@ -171,7 +171,7 @@ class EveryInputChangesTheHash(TempDirTestCase):
             handle.write(data)
         documents["assemble"]["metadata"]["manifest"][1][1] = jsonio.sha256_hex(data)
         with self.assertRaises(InternalError):
-            verdict_inputs.build_inputs(g, documents)
+            input_snapshot.bound(g, documents)
 
     def test_malformed_values_are_reported(self):
         inputs = self.fixture.inputs()
@@ -189,7 +189,7 @@ class Snapshot(TempDirTestCase):
         super().setUp()
         self.product_dir = self.sub("src/products/p")
         self.write("task.toml", "id = 't'\n", directory=self.tmp)
-        for name in verdict_inputs.PRODUCT_FILES:
+        for name in input_snapshot.PRODUCT_FILES:
             self.write(name, name + "\n")
         self.write("sim-salt.public", "0a0b\n")   # a salt file must be hex
         self.approvals = self.sub("approvals")
@@ -207,7 +207,7 @@ class Snapshot(TempDirTestCase):
         args = self.args(**kwargs)
         work = str(self.tmp / ("w%d" % len(list(self.tmp.glob("w*")))))
         os.makedirs(work)
-        return args, verdict_inputs.snapshot_inputs(args, work)
+        return args, input_snapshot.snapshot_inputs(args, work)
 
     def test_hashes_are_of_the_bytes_and_args_point_at_the_copies(self):
         args, hashes = self.snapshot()
@@ -272,7 +272,7 @@ class Snapshot(TempDirTestCase):
         args.approvals = str(self.tmp / "task.toml")
         work = str(self.tmp / "wx")
         os.makedirs(work)
-        self.assertIsNone(verdict_inputs.snapshot_inputs(args, work)["approvals_sha256"])
+        self.assertIsNone(input_snapshot.snapshot_inputs(args, work)["approvals_sha256"])
         self.assertFalse(os.path.exists(args.approvals))
 
     def test_symlinked_inputs_are_not_followed(self):
@@ -293,7 +293,7 @@ class WitnessSnapshot(TempDirTestCase):
     def snapshot(self, source):
         destination = self.tmp / ("w%d" % len(list(self.tmp.glob("w*")))) / "inputs" / "witness"
         destination.parent.mkdir(parents=True)
-        return verdict_inputs.snapshot_witness(None if source is None else str(source), str(destination)), \
+        return input_snapshot.snapshot_witness(None if source is None else str(source), str(destination)), \
             destination
 
     def core_sha256(self, witness_sha256):

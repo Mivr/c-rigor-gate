@@ -4,7 +4,7 @@ read the Grading; the files stay in `--work` as the record of what each gate jud
 
 import os
 
-from rigor_lib import jsonio, judge_io, verdict_inputs
+from rigor_lib import input_snapshot, jsonio, judge_io
 from rigor_lib.grade_context import JUDGES_DIR
 
 
@@ -45,7 +45,7 @@ def perf_snapshot(g):
     """The snapshot of the grade's `--perf` bundle under `<work>/inputs`, or None without one."""
     if getattr(g, "perf", None) is None:
         return None
-    return os.path.join(g.work, verdict_inputs.INPUTS_DIR, verdict_inputs.PERF_NAME)
+    return os.path.join(g.work, input_snapshot.INPUTS_DIR, input_snapshot.PERF_NAME)
 
 
 def only(module, **given):
