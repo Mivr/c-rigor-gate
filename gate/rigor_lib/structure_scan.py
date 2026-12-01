@@ -440,7 +440,7 @@ class Files:
         self.vendor = list(vendor_markers)
         self.gate = [marker for marker in gate_markers if marker]
         self.cscan = load_cscan() if cscan is None else cscan
-        self.output_root = self.cscan.OutputRoot() if output_root is None else output_root
+        self.output_root = self.cscan.OutputRoot.of_working_directory() if output_root is None else output_root
         self.cache = {}
 
     def vendor_tail(self, name):

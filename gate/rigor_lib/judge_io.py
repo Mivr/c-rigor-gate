@@ -59,9 +59,11 @@ def manifest_bytes(gate, inputs):
 
 
 def _resolved(root, value):
+    """`value` taken from `root`; the working directory is read only for a relative path without a root (`rigor judge`
+    from a shell): `rigor grade` writes absolute paths (#403)."""
     if value is None or os.path.isabs(value):
         return value
-    return os.path.join(root, value)
+    return os.path.join(os.getcwd() if root is None else root, value)
 
 
 def parse_manifest(data, root=None):
@@ -77,7 +79,6 @@ def parse_manifest(data, root=None):
     for role, value in inputs.items():
         if value is not None and (not isinstance(value, str) or not value):
             raise InternalError("%s: role %r must be a path or null" % (document["gate"], role))
-    root = os.getcwd() if root is None else root
     return Manifest(document["gate"], {role: _resolved(root, value) for role, value in inputs.items()})
 
 

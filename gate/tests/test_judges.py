@@ -22,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -59,14 +60,15 @@ EXEMPT = {
     # ssh-keygen verifies the approval signatures in `load_verified`, which only `clone` runs; a judge reads the
     # resolved file (`load_resolved`), which is pure.
     "approvals": {"_ssh_keygen"},
-    # `nm` and `readelf` run inside the fact action. `OutputRoot.__init__` reads the working directory only when no
-    # `base` is given; `mutants_gate` gives one.
-    "cscan": {"OutputRoot.__init__", "read_relro", "read_data", "read_symbols"},
+    # `nm` and `readelf` run inside the fact action, and `OutputRoot.of_working_directory` is the root of that action
+    # (#403): `OutputRoot` refuses to be built without a base anywhere else.
+    "cscan": {"OutputRoot.of_working_directory", "read_relro", "read_data", "read_symbols"},
     # git runs in `clone` and in `rigor approvals resolve`; a judge reads the git facts and the resolved approvals.
     "gitrun": {"git_environment", "_run"},
     "grade_tree": {"clone", "read_blobs"},
-    # The working directory is the default `--root` of `rigor judge`; `rigor grade` writes absolute paths.
-    "judge_io": {"parse_manifest"},
+    # The working directory is the default `--root` of `rigor judge`, read only for a relative path (#403); `rigor
+    # grade` writes absolute paths.
+    "judge_io": {"_resolved"},
 }
 
 
@@ -298,6 +300,22 @@ class Purity(unittest.TestCase):
         done = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", program, str(GATE_DIR)] + names,
                               capture_output=True, text=True, cwd=str(ROOT))
         self.assertEqual((done.returncode, done.stderr), (0, ""))
+
+    def test_no_output_root_is_built_from_the_working_directory_outside_the_action(self):
+        """#403: `cscan.OutputRoot` refuses to be built without a base; only `of_working_directory` (the fact action)
+        reads the working directory."""
+        from rigor_lib import cscan, mutants_gate
+        with self.assertRaisesRegex(ValueError, "needs its base"):
+            cscan.OutputRoot("v2")
+        with mock.patch("os.getcwd", side_effect=AssertionError("working directory read")):
+            self.assertEqual(cscan.OutputRoot.relative_only().prefixes, [("buck-out", "v2")])
+            self.assertEqual(mutants_gate.OUTPUT_ROOT.prefixes, [("buck-out", "v2")])
+
+    def test_a_manifest_of_absolute_paths_reads_no_working_directory(self):
+        """#403: `rigor grade` writes absolute paths, so an in-grade judgement never reads the working directory."""
+        data = judge_io.manifest_bytes("build", {"status": "/w/judges/build.status.json"})
+        with mock.patch("os.getcwd", side_effect=AssertionError("working directory read")):
+            self.assertEqual(judge_io.parse_manifest(data).inputs, {"status": "/w/judges/build.status.json"})
 
     def test_the_exemptions_name_functions_that_exist_and_are_impure(self):
         for name, functions in sorted(EXEMPT.items()):
