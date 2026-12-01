@@ -406,6 +406,22 @@ Acceptance:
 - Structure, mutants, perf and oracle results are byte-identical.
 - `extend_build_files` and `restore_build_files` are deleted.
 Deps: 6. Risk: medium.
+As built (#362): every module macro of `rules/c.bzl` (library, catalog, embed, enum, binary, test, fuzz, sim, android
+`.so`) defines `<name>_csrc`, a `CSources` provider of the files it was given, and `c_structure` takes only `module`
+(plus deps, kind, facts_name) and reads them from there. The four generated packages are `grade/<cell>/gate-structure`,
+`gate-oracle`, `gate-perf` and `gate-mutants` of the scaffold cell (`gate/rigor_lib/grade_packages.py`,
+`rules/grade_packages.bzl`): the generated `.buckconfig` names `project//grade` in the root key `rigor.grade_root`, a product
+target adds the generated packages of its own grade to its visibility exactly as the old `PACKAGE` file and its own
+patterns gave them, the gate macros read `//pkg:name` in a generated package as the product cell's, and results still
+name `//gate-mutants:x` and `//gate-perf:x_perf` (the driver translates both ways; a product directory of one of those
+names is still exit 2). `grade_context.require_unwritten` checks, at the end of every grade, that every product file
+has the `assemble` manifest's sha256, inode and ctime and that nothing was added (exit 2 otherwise), so a green pack is
+the no-write evidence. Over the 220 canaries main had, `tools/pack_compare.py` found 2234 result files byte-identical,
+2899 equal after its normalisation and 220 different, each only in the `.buckconfig` hash of the `assemble` manifest;
+220 of the 221 verdicts and controls differ only in that hash and `buckconfig_sha256` (the other is equal after
+normalising). Per gate, every `structure` (204), `mutants` (181), `mutants-witness` (175), `perf` (219) and `oracle`
+(181) result is byte-identical or equal after normalising. The new canary `scaffold-cell-dep` shows a product label of a
+generated package refused by `buckfiles` and unbuildable.
 
 **8. Worker image (or a pinned Python) in every grading action key**
 Scope: per the owner's answer to Q1. The generated `.buckconfig` sets `rbe.worker_image_digest`; `verdict_inputs`
