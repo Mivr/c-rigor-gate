@@ -111,6 +111,7 @@ class PackCompare(TempDirTestCase):
 
     def test_the_gate_files_are_dropped_only_from_the_assemble_manifest(self):
         old, new = self.pair()
+        self.edit(old, "grade/results/build.json", lambda d: d["metadata"].update(manifest=[["gate/y", "1"]]))
         self.edit(new, "grade/results/build.json", lambda d: d["metadata"].update(manifest=[["gate/y", "2"]]))
         self.assertEqual(self.compare(old, new)[1], [("c/grade/results/build.json", "content")])
 

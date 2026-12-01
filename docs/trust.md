@@ -38,10 +38,11 @@ listed in `docs/judges.md` (time, action counts, Buck2's stderr, exit codes, the
 wrote a file, the hash of a package it wrote), never over a key the judge set. A unit test runs every judge over evidence
 recorded from real grades, from a directory that holds only its closure, under a hostile working directory, time zone,
 hash seed and environment, and requires the recorded bytes. What this does not give yet: the judges still run in the
-grade's process, so their closure is not an action key until graph step 9, and some closures still hold modules that
-can start a process (`gitrun`, `approvals`, `grade_tree` through `contract` and `gitfacts`; `cscan`), which no judge
-calls (#373, #395). A unit test reads every module of every judge closure apart from those four for the clock,
-randomness, processes, the network and the environment.
+grade's process, so their closure is not an action key until graph step 9, and some closures still hold functions
+that can start a process (in `gitrun`, `approvals` and `grade_tree`, through `contract` and `gitfacts`; in `cscan`),
+which no judge runs (#373, #395). A unit test reads every function of every module of every judge closure for the clock,
+randomness, processes, the network and the environment, apart from those named functions (`docs/judges.md`,
+Purity).
 
 ### The ledger (`gate/rigor_lib/ledger.py`)
 A directory of `NNNNNN.jsonl` files (at most 1000 entries each) forming one hash chain. An entry is canonical JSON:

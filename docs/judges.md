@@ -113,10 +113,20 @@ python3 -I -S -B -c "import sys; sys.path[:0] = [sys.argv[1]]; ..." <closure>/ga
   working directory that holds a `json.py`, `os.py` and `rigor_lib/` that exit when imported, under another `TZ`,
   locale, `HOME`, `TMPDIR`, `PYTHONPATH` and stray `BUCK2_*` variables. The bytes must be the recorded ones every time.
 - **Purity.** No judge closure holds a module of the grade driver (`grade.py`, `grade_build`, `grade_checks`,
-  `grade_context`, `grade_judge`, `grade_pipeline`, the grade steps, `toolchain_verify`), and no module of any judge
-  closure imports `time`, `datetime`, `random`, `subprocess`, `socket` or reads `os.environ`, `getenv` or the working
-  directory (#395), apart from `judge_io`, which takes the working directory as the default `--root`, and the four
-  modules no judge calls (`approvals`, `cscan`, `gitrun`, `grade_tree`, see below).
+  `grade_context`, `grade_judge`, `grade_pipeline`, the grade steps, `toolchain_verify`), and no function of any module
+  of any judge closure, nor its module level, imports or uses `time`, `datetime`, `random`, `subprocess`, `socket` or
+  reads `os.environ`, `getenv` or the working directory (#395). The only exemptions are named functions
+  (`EXEMPT`), each with the reason no judgement runs it; a module that has them may import `subprocess` for them alone:
+  - `approvals._ssh_keygen`: signature verification, which only `clone` runs (judges read the resolved file);
+  - `cscan.read_relro`, `read_data`, `read_symbols`: `nm` and `readelf` inside the fact action;
+    `cscan.OutputRoot.__init__` reads the working directory only without a `base`, and `mutants_gate` gives one;
+  - `gitrun.git_environment`, `gitrun._run`, `grade_tree.clone`, `grade_tree.read_blobs`: git, in `clone` and
+    `rigor approvals resolve`;
+  - `judge_io.parse_manifest`: the working directory is the default `--root` of `rigor judge`.
+
+  Loading every judge module with `os.getcwd` and `subprocess` replaced by a refusal must succeed, so no exempt code
+  runs at import. A test shows that a read of `os.environ` added to `approvals.load_resolved` or
+  `cscan.source_refusals`, which judges do call, is refused.
 - **The interface.** Roles, malformed manifests, relative paths, merging, NOT_RUN, internal errors, and that a grade
   reads back the manifest it wrote.
 
@@ -130,22 +140,27 @@ python3 -I -S -B -c "import sys; sys.path[:0] = [sys.argv[1]]; ..." <closure>/ga
    `judge_cmd.JUDGES`.
 4. Record a green and a red case with `tools/judge_cases.py` from a kept grade on the farm image.
 5. Run the whole canary pack on the farm image at `main` and at the change (`selftest/canaries.sh --keep`), and compare
-   the two with `tools/pack_compare.py OLD NEW`: every result file and verdict must be equal. It makes equal only what
-   differs between any two runs of the same code, and nothing else:
-   - `seconds`, `executed_actions` and `cached_actions`;
-   - `stderr_tail`: Buck2's timestamps, build ids, and which of several parallel failures it printed first;
-   - the scratch directory's name;
-   - the commit ids each canary builds anew every run (`head`, `base`, `merge_base`) and the gate's `gate_sha`,
-     replaced by their names wherever they appear;
-   - the gate's own files in the `assemble` manifest (`gate/...`), which differ by construction, and the verdict's
-     `core_sha256`, a hash over those inputs.
+   the two with `tools/pack_compare.py OLD NEW`: every result file and verdict must be equal. Two runs that are empty or
+   hold different canaries or files are refused (exit 1). It makes equal only what differs between any two runs of the
+   same code, only where it lives:
+   - under a result's or a verdict's `metadata`, at any depth: `seconds`, `executed_actions`, `cached_actions`,
+     `stderr_tail` (Buck2's timestamps, build ids, and which of several parallel failures it printed first) and the
+     scratch directory's name in any string;
+   - the gate's own files (`gate/...`) in `metadata.manifest` of the `assemble` result and in
+     `metadata.gate_metadata.assemble.manifest` of a verdict, which differ by construction;
+   - the verdict's top-level `core_sha256`, a hash over `core`, whose inputs hold the commits;
+   - everywhere, the commit ids each canary builds anew every run (`head`, `base`, `merge_base`) and the gate's
+     `gate_sha`, replaced by their names.
+
+   `gate`, `status`, every finding and the verdict's `core` are compared exactly apart from the commit ids.
 
 ## Not covered
 
-- Some judge closures hold modules that can start a process: `gitrun`, `approvals` (`ssh-keygen`) and `grade_tree`
-  through `contract` (the role of the task) and `gitfacts`, and `cscan` (which runs `nm` inside the fact action)
-  through `mutants_gate`, `decoupling` and `structure`. The judges never call them (#373 item 2, #395); the purity
-  test names them (`NEVER_CALLED`) and reads every other module.
+- Some judge closures hold functions that can start a process: `gitrun`, `approvals` (`ssh-keygen`) and `grade_tree`
+  through `contract` (the role of the task) and `gitfacts`, and `cscan` (`nm`, `readelf` inside the fact action)
+  through `mutants_gate`, `decoupling` and `structure`. Judges call the pure functions of `approvals` and `cscan`
+  (`load_resolved`, `approval_lookalike_findings`, `source_refusals`, `lex`, `output_tree`), never the exempt ones
+  (#373 item 2, #395); splitting those modules would take them out of the closures.
 - NOT_RUN on an earlier gate's status is still decided by the planner; step 9 passes the prerequisite's result to the
   judge action instead.
 - The judges still run in process; nothing is cached yet (step 9).
