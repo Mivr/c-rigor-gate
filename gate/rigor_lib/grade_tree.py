@@ -96,7 +96,44 @@ def list_tree(repo, sha):
 
 
 def read_blob(repo, entry):
-    return gitrun.run_git(repo, ["cat-file", "blob", entry.blob])
+    return read_blobs(repo, [entry])[0]
+
+
+def read_blobs(repo, entries):
+    request = b"".join(entry.blob.encode("ascii") + b"\n" for entry in entries)
+    command = gitrun.git_command(repo, ["cat-file", "--batch"])
+    try:
+        done = subprocess.run(command, env=gitrun.git_environment(), input=request, capture_output=True,
+                              timeout=gitrun.GIT_TIMEOUT_SECONDS)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise InternalError("cannot run git cat-file: %s" % exc) from exc
+    if done.returncode != 0:
+        raise InternalError("git cat-file --batch failed (%d): %s" % (
+            done.returncode, done.stderr.decode("utf-8", "replace").strip()))
+    return _split_batch(done.stdout, [entry.blob for entry in entries])
+
+
+def _split_batch(raw, blobs):
+    contents = []
+    at = 0
+    for blob in blobs:
+        start, size = _batch_header(raw, at, blob)
+        end = start + size
+        if raw[end:end + 1] != b"\n":
+            raise InternalError("git cat-file --batch cut blob %s short" % blob)
+        contents.append(raw[start:end])
+        at = end + 1
+    if at != len(raw):
+        raise InternalError("git cat-file --batch returned more than was asked")
+    return contents
+
+
+def _batch_header(raw, at, blob):
+    end = raw.find(b"\n", at)
+    fields = raw[at:end].split(b" ") if end >= 0 else []
+    if len(fields) != 3 or fields[0] != blob.encode("ascii") or fields[1] != b"blob" or not fields[2].isdigit():
+        raise InternalError("git cat-file has no blob %s" % blob)
+    return end + 1, int(fields[2])
 
 
 def write_file(root, rel_path, data, mode):
@@ -123,9 +160,9 @@ def copy_gate(repo, sha, tree):
     """Put the gate commit's files under tree/gate. Returns ({tree path: sha256}, .buckconfig bytes)."""
     manifest = {}
     buckconfig = None
-    for entry in list_tree(repo, sha):
+    entries = list_tree(repo, sha)
+    for entry, data in zip(entries, read_blobs(repo, entries)):
         text = paths.match_text(entry.path)
-        data = read_blob(repo, entry)
         if text == ".buckconfig":
             buckconfig = data
         if text in _GATE_SKIPPED:
