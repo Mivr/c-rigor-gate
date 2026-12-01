@@ -1,6 +1,6 @@
 load("@gate//rules:rigor_py.bzl", "rigor_resource")
 
-export_file(name = "extract.py", visibility = ["PUBLIC"])
+export_file(name = "unpack.sh", visibility = ["PUBLIC"])
 
 export_file(name = "tp_facts.py", visibility = ["PUBLIC"])
 

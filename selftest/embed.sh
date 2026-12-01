@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Self-test of c_embed (T112): a checked-in binary file becomes a const byte array that a c_test reads back in the
 # release and san modes, the facts see one const object, and every bad input is refused with a clear message.
-# Needs only bash, python3 (stdlib) and tools/buck2.
+# Needs only bash, jq and tools/buck2.
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -130,15 +130,7 @@ for mode in release san; do
   must_pass build --target-platforms "${PLAT}$mode" "$pkg/ok:blob_test_results" --show-output
   res="$(awk '/blob_test_results/ && /buck-out/ {print $2}' "$out/$step.log" | tail -1)"
   [ -f "$res" ] || fail "$CUR: no results file" "$out/$step.log"
-  python3 -I -c '
-import json, sys
-rows = [json.loads(l) for l in open(sys.argv[1])]
-tests, summary = rows[:-1], rows[-1]["summary"]
-ids = sorted(r["id"] for r in tests)
-assert ids == ["embed/bytes", "embed/ends", "embed/exact_limit", "embed/length"], ids
-assert all(r["status"] == "pass" and r["asserts"] > 0 for r in tests), tests
-assert summary == {"total": 4, "passed": 4}, summary
-' "$res" || fail "$CUR: results are not four passing tests"
+  bash selftest/tool.sh passed "$res" embed/bytes embed/ends embed/exact_limit embed/length || fail "$CUR: results are not four passing tests"
   echo "  $mode: 4 tests pass"
 done
 
@@ -147,15 +139,7 @@ for mode in release san; do
   must_pass build --target-platforms "${PLAT}$mode" "$pkg/ok:nul_test_results" --show-output
   res="$(awk '/nul_test_results/ && /buck-out/ {print $2}' "$out/$step.log" | tail -1)"
   [ -f "$res" ] || fail "$CUR: no results file" "$out/$step.log"
-  python3 -I -c '
-import json, sys
-rows = [json.loads(l) for l in open(sys.argv[1])]
-tests, summary = rows[:-1], rows[-1]["summary"]
-ids = sorted(r["id"] for r in tests)
-assert ids == ["nul/binary_terminated", "nul/c_string", "nul/data_intact", "nul/default_len", "nul/len_excludes_nul", "nul/terminated"], ids
-assert all(r["status"] == "pass" and r["asserts"] > 0 for r in tests), tests
-assert summary == {"total": 6, "passed": 6}, summary
-' "$res" || fail "$CUR: results are not six passing tests"
+  bash selftest/tool.sh passed "$res" nul/binary_terminated nul/c_string nul/data_intact nul/default_len nul/len_excludes_nul nul/terminated || fail "$CUR: results are not six passing tests"
   echo "  $mode: 6 tests pass"
 done
 
@@ -178,12 +162,7 @@ begin "the facts of the embedded blob exist in both modes and name the library"
 must_pass build --target-platforms "${PLAT}release" "$pkg/ok:blob_facts" --show-output
 facts="$(awk '/blob_facts/ && /buck-out/ {print $2}' "$out/$step.log" | tail -1)"
 [ -f "$facts" ] || fail "$CUR: no facts file" "$out/$step.log"
-python3 -I -c '
-import json, sys
-d = json.load(open(sys.argv[1]))
-assert d["kind"] == "c_library" and d["label"].endswith(":blob"), d
-assert d["deps"] == [], d["deps"]
-' "$facts" || fail "$CUR: unexpected facts"
+bash selftest/tool.sh holds '[.kind, .deps] == ["c_library", []] and (.label | endswith(":blob"))' "$facts" || fail "$CUR: unexpected facts"
 must_pass build --target-platforms "${PLAT}san" "$pkg/ok:blob_facts_san"
 
 begin "every bad input is refused with a clear message"

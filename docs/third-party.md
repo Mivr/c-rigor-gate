@@ -15,7 +15,7 @@ The first library is mbedTLS 3.6 LTS (TLS for annas-c); the second is LVGL 9.6.0
 | size | 5473689 bytes |
 
 `rules/third_party.bzl` downloads it with `download_file` (sha256 and size checked by Buck2) and unpacks it on
-RE with `third_party/extract.py` (Python 3 stdlib `tarfile`, so no `bzip2` binary is needed). Only `include/` and
+RE with `third_party/unpack.sh` (`tar`, with the `bzip2` and `gzip` of the worker image). Only `include/` and
 `library/` are unpacked, only regular files are accepted, and the set of `*.c` / `*.h` files in the archive must
 equal `third_party/mbedtls/files.bzl` exactly (an extra or a missing file fails the build). Every file is a
 sub-target (`:mbedtls_src[library/aes.c]`), so a compile action has that file as input, never the whole release.
@@ -152,9 +152,9 @@ authors build and configure no crypto. The API, the time values and the PKI tabl
 
 How it is built (`third_party/tls_peer/BUCK`): the pinned mbedTLS tarball a second time with
 `srv_config.h` (the gate config plus `MBEDTLS_SSL_SRV_C`), every exported symbol renamed `srv_*` by
-`llvm-objcopy --redefine-syms` from the map that `rename.py` derives from that copy's own computed export list,
+`llvm-objcopy --redefine-syms` from the map that `rename.sh` writes of the symbols which `llvm-nm` finds in that copy,
 so both libraries live in one process; the glue `tls_peer.c` (in-memory BIOs, `tls_peer_*` API); and the PKI as
-a generated header (`embed_pki.py`, `pki.bzl`: the checked-in `pki/*.pem` files, nothing else, become
+a generated header (`embed_pki.sh`, `pki.bzl`: the checked-in `pki/*.pem` files, nothing else, become
 `static const char` arrays at build time). The private copy is not sanitizer-instrumented in `san` (two
 instrumented copies of one library in a process are an ASan odr-violation by construction); the client library
 is. `tls_peer_symbols` is its facts target (kind `c_third_party`, symbols of the glue computed by `llvm-nm`).
@@ -313,8 +313,8 @@ rm -rf "$W"
 ## How to bump mbedTLS (owner-approved task only)
 
 1. Download the new release tarball from `github.com/Mbed-TLS/mbedtls/releases`, compute its sha256 and size.
-2. `python3 -I -B third_party/extract.py --archive T.tar.bz2 --top mbedtls-X.Y.Z --dirs include,library --list`
-   and regenerate `third_party/mbedtls/files.bzl` from it; diff the old and new manifest (new files are code the
+2. `third_party/unpack.sh T.tar.bz2 mbedtls-X.Y.Z SCRATCH /dev/null include library` prints every file after a `>`.
+   Regenerate `third_party/mbedtls/files.bzl` from it; diff the old and new manifest (new files are code the
    gate now trusts).
 3. Change `url`, `sha256`, `size_bytes`, `top` in `third_party/mbedtls/BUCK` and in `third_party/tls_peer/BUCK`,
    and the version string in `third_party/tls_peer/selftest/tls_client_test.c` (`pinned_version`).
@@ -342,8 +342,7 @@ may include it. Software renderer, a pool the product owns, no OS, no libc alloc
 | size | 111467067 bytes |
 | top | `lvgl-9.6.0` |
 
-Unpacked like mbedTLS (`third_party/extract.py`, no change to it): `--dirs src,include,lvgl.h,lvgl_private.h,lv_version.h`
-(a directory entry matches by prefix, a file entry by equality). The `*.c` / `*.h` set of those must equal
+Unpacked like mbedTLS (`third_party/unpack.sh`): `src`, `include`, `lvgl.h`, `lvgl_private.h` and `lv_version.h`. The `*.c` / `*.h` set of those must equal
 `third_party/lvgl/files.bzl` (1291 files) exactly.
 
 ### Targets (`third_party/lvgl/BUCK`)
@@ -498,8 +497,8 @@ makes `indirect-cycle-possible` precise for gate-owned libraries.
 ### How to bump (owner-approved task only)
 
 1. Download the new release tarball, compute sha256 and size; read the release notes for removed or renamed options.
-2. `python3 -I -B third_party/extract.py --archive T.tar.gz --top lvgl-X.Y.Z --dirs src,include,lvgl.h,lvgl_private.h,lv_version.h --list`
-   and regenerate `third_party/lvgl/files.bzl`; diff the manifests (new files are code the gate now trusts).
+2. `third_party/unpack.sh T.tar.gz lvgl-X.Y.Z SCRATCH /dev/null src include lvgl.h lvgl_private.h lv_version.h` prints every file after a `>`.
+   Regenerate `third_party/lvgl/files.bzl`; diff the manifests (new files are code the gate now trusts).
 3. Change `url`, `sha256`, `size_bytes`, `top` in `third_party/lvgl/BUCK`; adjust the `srcs` lists for renamed files.
 4. Compare `lv_conf_template.h` of the new release with `gate_lv_conf.h`; a new option that defaults to on and
    pulls in files, drivers or libc calls must be set to 0 explicitly. `lv_conf_internal.h` shows the defaults.

@@ -49,9 +49,9 @@ Self-test: the last steps of `selftest/mutate.sh` (a real pthread in release and
 are incompatible with the android mode). `exports` is the exact list of dynamic symbols: a generated GNU version script
 makes them global and everything else local, `--no-undefined`, `relro`/`now` and `--gc-sections` are fixed, the flags are
 the release list itself (`_RELEASE_COMPILE`), and the link is 16 KB page aligned. The output is checked by
-`rules/elf_check.py` before it is published as the target's output: ELF64 AArch64 shared object with the standard header
-sizes, every `PT_LOAD` segment aligned to a power of two that is a multiple of 16384 with offset and vaddr congruent, a real
-string table, and a dynamic symbol table that defines exactly `exports` (no more, none missing, none twice). Nothing may
+`rules/elf_check.sh` (the NDK's `llvm-readelf`, whose every warning is a refusal, and its `llvm-nm`) before it is published as the target's output: ELF64
+AArch64 shared object, every `PT_LOAD` segment aligned to a power of two that is a multiple of 16384 with offset and vaddr congruent,
+no program interpreter, and a dynamic symbol table that defines exactly `exports` (no more, none missing, none twice). Nothing may
 `deps` on a `c_android_so` or on what it derives (`<name>_facts`, `<name>__lib`, `<name>__map`): `buckfiles` refuses it.
 
 **What `rigor grade` does with it** (`grade_checks._android_facts`): `<name>_facts` (kind `c_android_so`, rule
@@ -70,7 +70,7 @@ release and android compiles of a library (no android `mode-divergence`). T-A2 m
 library of that closure (a distinct facts label, selected by the closure of the `android_so` targets) and that comparison
 before a product ships a closure that contains such code; until then a product must keep platform-conditional code in
 the `c_android_so`'s own sources. Example: `examples/android`. Self-test: `selftest/android.sh`; unit tests:
-`gate/tests/test_elf_check.py`, `gate/tests/test_grade_android.py`.
+`gate/tests/test_grade_android.py`.
 
 ## `c_apk`: a signed APK of one `c_android_so` (T-G3)
 `c_apk(name, so, package, label, version_code, version_name, orientation, permissions, assets, java_srcs, java_classes, java_packages, res_xml, application_class, receivers, launch_mode, lock_task_mode, exclude_from_recents, soft_input_mode, categories, visibility)` packages the
@@ -82,11 +82,11 @@ The shared object must export exactly `ANativeActivity_onCreate`.
 
 | Step (all on RE, pinned SDK) | What |
 |---|---|
-| manifest | `rules/apk_manifest.py` renders AndroidManifest.xml from the declaration. Validated: `package` (dotted lower-case), `label`, `version_name` (patterns), `version_code` (1..2100000000), `orientation` (landscape, portrait, sensorLandscape, unspecified), `permissions` (from `INTERNET`, `RECEIVE_BOOT_COMPLETED`), and the Java declarations below. Fixed: minSdk 28, targetSdk 35, `hasCode="true"` exactly when `java_srcs` is given (else `"false"`), `extractNativeLibs="false"`, one NativeActivity whose `lib_name` is the soname. |
-| java (`java_srcs` only) | `rules/apk_java.py` runs the pinned JDK's javac (`java -m jdk.compiler/com.sun.tools.javac.Main`, `toolchains//:javac`) on the sources against platform-35 `android.jar` as boot class path: `-source 8 -target 8`, `-Xlint:all,-options`, `-Werror`, `-proc:none` (no annotation processor), `-implicit:none`, UTF-8. Then the pinned d8 (`--min-api 28 --lib android.jar`) into exactly one `classes.dex`. |
+| manifest | `rules/apk_manifest.bzl` writes AndroidManifest.xml from the declaration. Validated by `c_apk`: `package` (dotted lower-case), `label`, `version_name` (patterns), `version_code` (1..2100000000), `orientation` (landscape, portrait, sensorLandscape, unspecified), `permissions` (from `INTERNET`, `RECEIVE_BOOT_COMPLETED`), and the Java declarations below. Fixed: minSdk 28, targetSdk 35, `hasCode="true"` exactly when `java_srcs` is given (else `"false"`), `extractNativeLibs="false"`, one NativeActivity whose `lib_name` is the soname. |
+| java (`java_srcs` only) | `rules/apk_java.sh` runs the pinned JDK's javac (`java -m jdk.compiler/com.sun.tools.javac.Main`, `toolchains//:javac`) on the sources against platform-35 `android.jar` as boot class path: `-source 8 -target 8`, `-Xlint:all,-options`, `-Werror`, `-proc:none` (no annotation processor), `-implicit:none`, UTF-8. Then the pinned d8 (`--min-api 28 --lib android.jar`) into exactly one `classes.dex`. |
 | res (`res_xml` only) | `aapt2 compile` of the files placed under `res/xml/`, passed to the link with `-R` |
 | link | `aapt2 link` against platform-35 `android.jar` (and `assets`, plain file names under `assets/`, and the compiled `res_xml`) |
-| pack | `rules/apk_pack.py` adds `classes.dex` (when there is Java) and `lib/arm64-v8a/lib<name>.so`; every entry STORED, fixed time and mode |
+| pack | `rules/apk_pack.sh` (the JDK's own `jar`, `toolchains//:jar`) adds `classes.dex` (when there is Java) and `lib/arm64-v8a/lib<name>.so`; every entry STORED, fixed time |
 | align | `zipalign -f -P 16 4` (the stored object starts at a multiple of 16384) |
 | sign | `apksigner sign` with the **TEST-ONLY debug key** `toolchains/android_debug.keystore` (public password `android`, alias `androiddebugkey`; its certificate SHA-256 is `toolchains/android_debug.cert.sha256`). It protects nothing: every product signs with the same public key. |
 
@@ -97,7 +97,7 @@ The shared object must export exactly `ANativeActivity_onCreate`.
 - `java_packages`: the Java packages the dex may define classes in; explicit dotted lower-case names (at least two parts, no wildcard),
   default `[package]` (giving the list replaces the default, so list the app package too). Every `java_classes` entry, `application_class`
   and receiver name must lie directly in one listed package (a sub-package is a different package and must be listed), and
-  `apk_java.py` reads the `package` line of every `java_srcs` file and refuses one that is missing or not listed. Never allowed, as
+  `apk_java.sh` reads the `package` line of every `java_srcs` file and refuses one that is missing or not listed. Never allowed, as
   an entry or a prefix: `java`, `javax`, `android`, `androidx`, `dalvik`, `kotlin`, `com.android`. Use: a component whose name is fixed
   by an already provisioned device (the lockers' `org.simple.club.deviceowner.ClubDeviceAdminReceiver` in the app package
   `org.simple.club.lockers`) is listed as its own package, not by allowing "the parent package". The dex check still demands exactly
@@ -114,19 +114,19 @@ The shared object must export exactly `ANativeActivity_onCreate`.
   receiver of a dedicated device that must come back after a power cut). `BIND_DEVICE_ADMIN` is a receiver `permission`, never a
   `uses-permission`. Adding to any of these closed lists is a gate change with its own review and a unit and selftest case.
 - Without `java_srcs`, `res_xml` and the new keywords the rendered manifest and the APK are byte-for-byte what they were before T-G3b
-  (proved on `examples/android:app`, sha256 `186b1b6d...68ae` before and after).
+  (proved on `examples/android:app`).
 - Why not `--release 8`: it needs the JDK's `lib/ct.sym`, which the pinned tree does not hold (a member added to the tree means a new
   manifest and a new fetch). `-source 8 -target 8 -bootclasspath android.jar` is the same language level and checks against the real
   platform API; `-Xlint:all` stays on with `-Werror`, except the `options` category, whose only message is "source value 8 is obsolete".
 
 `<name>_check` (a build action; `buck2 build` of it fails when the APK is not acceptable, and the grader builds the
-`_check` of every `c_apk`, `grade_checks._android_facts`) runs `rules/apk_check.py`: **entries** (exactly the manifest,
-`resources.arsc`, the object, the declared assets, `res/xml/<name>.xml` for each `res_xml` and `classes.dex` exactly when there is Java; no other file, no META-INF, no repeated name), **dex**
-(`classes.dex` parses as a dex file by the small parser in `apk_check.py`: magic, header, adler32, bounds; its `class_defs` are exactly `java_classes`, none missing, none extra), **library** (STORED,
-data at a multiple of 16384, then `rules/elf_check.py`: AArch64 shared object, LOAD alignment 16384, dynamic exports exactly
-`ANativeActivity_onCreate`), **zipalign** (`-c -P 16 -v 4`), **signature** (`apksigner verify --min-sdk-version 28`: one
+`_check` of every `c_apk`, `grade_checks._android_facts`) runs `rules/apk_check.sh`: **entries** (exactly the manifest,
+`resources.arsc`, the object, the declared assets, `res/xml/<name>.xml` for each `res_xml` and `classes.dex` exactly when there is Java; no other file, no META-INF, no repeated name; all STORED, with the right CRC), **dex**
+(the pinned `dexdump` accepts `classes.dex`, checksum included, the file is as long and has as many classes as its header says, and the classes are exactly `java_classes`, none missing, none extra), **library**
+(`rules/elf_check.sh`: AArch64 shared object, LOAD alignment 16384, dynamic exports exactly
+`ANativeActivity_onCreate`), **zipalign** (`-c -P 16 -v 4`: the object's data starts at a multiple of 16384; it finds the same entries as `zipinfo`), **signature** (`apksigner verify --min-sdk-version 28`: one
 signer, v2 or v3 scheme (with minSdk 28 apksigner writes v3 only), and the signer certificate's SHA-256 equals the debug
-certificate's), **manifest** (`aapt2 dump xmltree` of the APK equals that of the manifest rendered again from the declaration, receivers, application class and activity attributes included; the expected one is linked with stand-in `res/xml` files of the same names, so the resource ids agree).
+certificate's), **manifest** (`aapt2 dump xmltree` of the APK equals that of the base APK, which `aapt2 link` made from the declared manifest).
 `<name>_check[run]` is the same command without the APK (`buck2 run --target-platforms toolchains//:android_release
 '//pkg:<name>_check[run]' -- OTHER.apk`).
 
@@ -137,17 +137,17 @@ separate, gate-owned step outside `c_apk` with its own check (open item). The lo
 **Pins** (the Rust kiosk's `toolchains/android.bzl`, owner-approved; same URLs, sha256 and sizes): build-tools r35
 (`build-tools_r35_linux.zip`, sha256 `bd3a4966...1d88`), platform-35 r02 (`platform-35_r02.zip`, `0988caca...c8e0`), Temurin
 JDK 21.0.6+7 (`OpenJDK21U-jdk_x64_linux_hotspot_21.0.6_7.tar.gz`, `a2650fba...dbae`). Members only (`toolchains/BUCK`):
-`aapt2`, `zipalign`, `lib64/libc++.so`, `apksigner.jar`, `d8.jar`; `android.jar`; `bin/java`, `bin/keytool`, `lib/modules`,
+`aapt2`, `dexdump`, `zipalign`, `lib64/libc++.so`, `apksigner.jar`, `d8.jar`; `android.jar`; `bin/java`, `bin/keytool`, `lib/modules`,
 the JVM and its libraries, `conf`, `lib/security`. Each tree has a manifest (`toolchains/{android_build_tools,android_platform,jdk}.manifest`)
 and is verified by the `toolchain` grade gate with the other three (`toolchain_verify.TREES`). The tools are `toolchains//:aapt2`,
-`:zipalign`, `:keytool`, `:apksigner`, `:d8`, `:javac` (RunInfo; javac is a module of the JDK's `lib/modules`, no `bin/javac` is fetched).
+`:dexdump`, `:zipalign`, `:keytool`, `:apksigner`, `:d8`, `:jar`, `:javac` (RunInfo; javac and jar are modules of the JDK's `lib/modules`, no `bin/javac` is fetched).
 
 Examples: `examples/android:app` (no Java), `examples/android:app_java` (a Runnable, a DeviceAdminReceiver with application and boot
 receiver, one `res/xml` file, the dedicated-device activity attributes). Self-test: `selftest/android.sh` (builds the APK and breaks
-it: a misaligned APK, an extra file, a wrong export, an APK signed by another key, another manifest; and the Java one: a dex with an
-extra class, a missing declared class, a corrupt dex, no dex, an undeclared res file, an undeclared receiver; a `java_srcs` file outside the
+it: a misaligned APK, a compressed object, an extra file, a wrong export, an APK signed by another key, another manifest; and the Java one: a dex with an
+extra class, a missing declared class, a corrupt dex, one with a byte appended, no dex, an undeclared res file, an undeclared receiver; a `java_srcs` file outside the
 package, an unknown attribute and a javac warning are refused at analysis or by `-Werror`; each must fail with its own check). Unit tests:
-`gate/tests/test_apk_rules.py`, `test_buckfiles.py`, `test_grade_android.py`, `test_toolchain_verify.py`.
+`gate/tests/test_buckfiles.py`, `test_grade_android.py`.
 
 ## G25: the allocation deny list (P002)
 `business-apps` adds, to annas-c's standard `[global]` deny list, every way to get memory outside a caller-supplied arena

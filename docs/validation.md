@@ -1,6 +1,6 @@
 # Validating a branch: the affected-selftest map (T044)
 
-The orchestrator used to pick selftests by hand. `tools/affected.py` and `tools/validate.sh` do it from a checked-in map.
+`tools/validate.sh` runs every selftest. `tools/affected.py` says from a checked-in map which ones a change could break.
 
 ## The map: `tools/affected.toml`
 
@@ -113,33 +113,11 @@ What a selected run gives up, until the nightly run:
 
 ## `tools/validate.sh [--dry-run] [--full] BRANCH`
 
-Run it in the val worktree (already merged with main). It takes the merge base of `main` and BRANCH, selects the
-selftests, runs them, and prints one table: selftest, exit, seconds, last line.
-
-The selftests are chosen by the **merge base's** `tools/affected.py` and `tools/affected.toml` (extracted with
-`git show` into `$TMPDIR/validate/base-tools/`, run with `GIT_DIR` set to the worktree's repository), never the head's,
-so a change cannot drop a selftest from its own run by editing the map. A change to any `tools/affected*` file,
-`tools/validate.sh`, `canaries/runner.py` or `selftest/canaries.sh` adds `canaries` and `tripwires` whatever that map
-says. If the base has no usable `tools/affected.py`, every selftest runs (fail closed; `--full` does this on purpose).
-The table is followed by `selftests chosen by: ...`, which says which of these applied. What the merge base cannot
-guard is `tools/validate.sh` itself: the farm runs the head's copy. Logs are
+Run it in the val worktree (already merged with main). It runs every selftest and the whole canary pack, whatever BRANCH
+changes, and prints one table: selftest, exit, seconds, last line. It does not read the maps above. Their tools are still
+here, with their unit tests, until the rest of the Python goes. `--full` is accepted and changes nothing. Logs are
 `$TMPDIR/validate/<selftest>.log`. `--dry-run` prints the plan and runs nothing. It never merges, pushes, fetches or
-reads agent output. Exit 0 only if every selected selftest exited 0.
-
-With `canaries` selected it writes `$TMPDIR/validate/canaries.plan` (every canary, `run` or `skip`, and why) and
-`canaries.select` (the ids), passes `--select canaries.select` to `selftest/canaries.sh`, and prints after the table
-(and in `--dry-run`) how many canaries it grades and skips, with a count per reason, for example:
-
-```
-canaries: grading 80 of 203, skipping 123; every canary and its reason: /var/tmp/validate/canaries.plan
-     38 gate/rigor_lib/baselines.py: gates structure
-     36 control
-      6 smoke
-```
-The runner's log has the same count in its `SELECTION:` line.
-
-`--full` validates as if every file changed (the base is the empty tree): every selftest and the whole canary pack.
-It is the nightly run on `main`.
+reads agent output. Exit 0 only if every selftest exited 0.
 
 Parallelism: `gate`, `grade`, `canaries` (with `--jobs 32`; `tripwires` with `--jobs 12`, #350) and `trajectory_real` each get a lane of their own, because
 they do not build in this project root. `grade` runs its steps `selftest/mutants_cache.sh` and `selftest/mutants_lane.sh`

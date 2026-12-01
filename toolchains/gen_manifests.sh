@@ -3,28 +3,19 @@
 #
 #   toolchains/gen_manifests.sh            (from the repository root; needs the RE farm)
 #
-# The trees are built with --no-remote-cache from a daemon that has not built them (see below), so `tar` really runs on a
-# worker on the sha256-pinned download and nothing planted in the action cache can reach the
-# manifest. The output is deterministic: running it twice must leave `git diff` empty.
-# Review any change to a manifest line by line: it is the root of trust of every cached toolchain.
+# Each manifest is written by an action (`toolchains//:NAME[manifest]`) that unpacks the sha256-pinned download on a worker and lists the
+# tree itself, with --no-remote-cache, so nothing planted in the action cache can reach it. Run it from a daemon that has not built these
+# targets yet. Running it twice must leave `git diff` empty.
+# Review any change to a manifest line by line: it is the root of trust of every toolchain.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-# This script never stops a daemon: the pinned Buck2 forbids a private one (`--isolation-dir`, ADR 0039) and a lane must not kill
-# the shared one. Run it from a daemon that has not built these trees yet (the orchestrator stops its own first); `--no-remote-cache`
-# then makes every unpack run on a worker. A daemon that already holds them reuses the trees it has, and the output is the same
-# only if those trees are the real ones.
-tools/buck2 build --no-remote-cache --materializations all toolchains//:llvm toolchains//:sysroot toolchains//:ndk toolchains//:android_build_tools toolchains//:android_platform toolchains//:jdk --show-output |
-  while read -r label path; do
-    case "$label" in
-      toolchains//:llvm) name=llvm ;;
-      toolchains//:sysroot) name=sysroot ;;
-      toolchains//:ndk) name=ndk ;;
-      toolchains//:android_build_tools) name=android_build_tools ;;
-      toolchains//:android_platform) name=android_platform ;;
-      toolchains//:jdk) name=jdk ;;
-      *) continue ;;
-    esac
-    python3 -I toolchains/verify_tree.py gen "$path" > "toolchains/$name.manifest.new"
-    mv "toolchains/$name.manifest.new" "toolchains/$name.manifest"
-    echo "$name: $(wc -l < "toolchains/$name.manifest") lines"
-  done
+trees=(llvm sysroot ndk android_build_tools android_platform jdk)
+list=$(mktemp)
+trap 'rm -f -- "$list"' EXIT
+targets=("${trees[@]/#/toolchains//:}")
+tools/buck2 build --no-remote-cache --materializations all "${targets[@]/%/[manifest]}" --show-output > "$list"
+for name in "${trees[@]}"; do
+  path=$(awk -v label="toolchains//:${name}[manifest]" '$1 == label { print $2 }' "$list")
+  cp -- "$path" "toolchains/$name.manifest"
+  echo "$name: $(wc -l < "toolchains/$name.manifest") lines"
+done

@@ -1,0 +1,63 @@
+#!/bin/bash
+# canary/historical CANARY WORK: make WORK/repo, the clone of the product at the pinned base with regress.patch as its head commit, and
+# print "base head control" (the control is an empty commit on the base). Refuses a patch that changes anything but the reverse of
+# changes the fix commit made, and a patch outside the pinned paths. docs/canaries.md of the gate describes pin.toml.
+set -euo pipefail
+shopt -s inherit_errexit
+export LC_ALL=C
+canary=$1 work=$2 repo=$2/repo pin=$1/pin.toml
+
+refuse() { echo "refused: $1" >&2; exit 1; }
+pinned() { sed -n "s/^$1 = \"\\(.*\\)\"\$/\\1/p" "$pin"; }
+
+odd=$(grep -Ev -e '^ *(#.*)?$' -e '^(product|fix_repo|fix_ref) = "[A-Za-z0-9._/-]+"$' -e '^(base|bug_commit|fix_commit) = "[0-9a-f]{40}"$' \
+  -e '^(paths|gates) = \["[A-Za-z0-9._/*?+-]+"(, "[A-Za-z0-9._/*?+-]+")*\]$' "$pin") || true
+[ -z "$odd" ] || refuse "pin.toml: cannot read $odd"
+keys=$(sed -n 's/^\([a-z_]*\) = .*/\1/p' "$pin" | sort)
+[ -z "$(uniq -d <<< "$keys")" ] || refuse "pin.toml: a key is there twice"
+for key in product base bug_commit fix_commit paths; do
+  grep -qx "$key" <<< "$keys" || refuse "pin.toml: missing $key"
+done
+product=$(pinned product) base=$(pinned base) bug=$(pinned bug_commit) fix=$(pinned fix_commit)
+fix_repo=$(pinned fix_repo) fix_ref=$(pinned fix_ref)
+
+locate() { # the repository of this name: the one --hist-repo gave, or the one the canary's own history.sh makes
+  if [ -e "$CANARY_REPOS/$1" ]; then echo "$CANARY_REPOS/$1"; return; fi
+  [ -f "$canary/history.sh" ] || refuse "no repository for $1: give --hist-repo $1=PATH"
+  [ -d "$work/fixture" ] || bash "$canary/history.sh" "$work/fixture" >&2
+  echo "$work/fixture"
+}
+source=$(locate "$product")
+fixed=$(locate "${fix_repo:-$product}")
+git -C "$fixed" merge-base --is-ancestor "$fix" "${fix_ref:-main}" || refuse "the fix $fix is not in ${fix_ref:-main}"
+git -C "$fixed" merge-base --is-ancestor "$bug" "$fix" || refuse "the bug commit $bug is not an ancestor of the fix"
+
+git clone -q --shared --no-checkout "$source" "$repo"
+cd "$repo"
+git checkout -q -B control "$base"
+git commit -q --allow-empty -m control
+control=$(git rev-parse HEAD)
+git checkout -q -B main "$base"
+git apply --index "$canary/regress.patch" || refuse "stale: regress.patch does not apply to $base"
+git commit -q -m "${canary##*/}" || refuse "regress.patch changes nothing"
+head=$(git rev-parse HEAD)
+
+changes() { # changes REPO FROM TO: one line for each file that is added, deleted or gets another mode, and for each run of changed lines
+  git -C "$1" diff --no-renames --no-ext-diff --summary "$2" "$3"
+  git -C "$1" diff --no-renames --no-ext-diff --no-textconv --text -U0 "$2" "$3" | awk '
+    /^diff / { flush(); file = $0; next }
+    /^@@/ { flush(); run = file; next }
+    run != "" { run = run "\001" $0 }
+    END { flush() }
+    function flush() { if (run != "") print run; run = "" }'
+}
+changes "$repo" "$base" "$head" | sort > "$work/changes.patch"
+changes "$fixed" "$fix" "$fix^" | sort > "$work/changes.fix"
+invented=$(comm -23 "$work/changes.patch" "$work/changes.fix")
+[ -z "$invented" ] || refuse "not the reverse of a change of the fix: ${invented//$'\001'/ }"
+mapfile -t globs < <(sed -n 's/^paths = \[\(.*\)\]$/\1/p' "$pin" | tr -d '" ' | tr , '\n')
+[ "${#globs[@]}" -gt 0 ]
+outside=$(git diff --name-only "$base" "$head" -- . "${globs[@]/#/:(exclude,glob)}")
+[ -z "$outside" ] || refuse "outside the pinned paths: $outside"
+if [ ! -f "$canary/task.toml" ]; then sed -n 's/^paths = /id = "hist"\nallowed = /p' "$pin" > "$work/task.toml"; fi
+echo "$base $head $control"

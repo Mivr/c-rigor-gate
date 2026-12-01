@@ -144,11 +144,7 @@ def _sim_merge_impl(ctx: AnalysisContext) -> list[Provider]:
     verdict = ctx.actions.declare_output("verdict")
     report = ctx.actions.declare_output("report.txt")
     cmd = cmd_args(
-        "/usr/bin/env",
-        "python3",
-        "-I",
-        "-B",
-        ctx.attrs._merge,
+        ctx.attrs._merge[RunInfo],
         "--expect",
         str(ctx.attrs.seeds),
         "--out-stats",
@@ -209,7 +205,7 @@ sim_merge = rule(
         "seeds": attrs.int(),
         "shards": attrs.list(attrs.dep()),
         "soak": attrs.dep(),
-        "_merge": attrs.source(default = "gate//gate/rigor_lib:sim_merge.py"),
+        "_merge": attrs.exec_dep(default = "gate//native:sim_merge", providers = [RunInfo]),
     },
 )
 

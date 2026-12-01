@@ -1,50 +1,62 @@
-"""Fetch an archive by sha256 and extract only the listed members, remotely.
+"""Fetch an archive by sha256 and unpack only the listed members, remotely.
 
-`http_archive` extracts the whole archive; the LLVM release is 2 GB compressed and 7 GB
-unpacked. Every action that consumed it would be tied to that tree. This rule downloads
-the archive (checked against `sha256`, so a changed upstream file fails the build) and
-runs `tar` on the RE farm to unpack only `members`, so the artifact is the small subset
-the toolchain actually uses. A pattern that matches nothing fails the build.
+`http_archive` extracts the whole archive; the LLVM release is 2 GB compressed and 7 GB unpacked. Every action that consumed
+it would be tied to that tree. These rules download the archive (checked against `sha256`, so a changed upstream file fails the
+build) and unpack only `members` on the RE farm, so the artifact is the small subset the toolchain actually uses. The same action
+(`unpack.sh`) then compares the tree with its checked-in `manifest`: every name, directory, link, mode and byte. `unzip` and `tar`
+accept names and links that a hostile archive could hold, and no other action ever sees a tree that was not compared.
+
+`[manifest]` is what the manifest should be. `gen_manifests.sh` builds it.
 """
 
-def _fetched_tree_impl(ctx: AnalysisContext) -> list[Provider]:
-    archive = ctx.actions.declare_output("archive.tar.gz" if ctx.attrs.gzip else "archive.tar.xz")
-    ctx.actions.download_file(
-        archive.as_output(),
-        ctx.attrs.url,
-        sha256 = ctx.attrs.sha256,
-        size_bytes = ctx.attrs.size_bytes,
-    )
+def _unpack(ctx: AnalysisContext, archive: Artifact, kind: str, strip: int) -> list[Provider]:
+    def command(tree, manifest):
+        return cmd_args("bash", ctx.attrs.unpack, ctx.attrs.tree_manifest, archive, tree, manifest, kind, str(strip), members)
 
-    members, _ = ctx.actions.write("members.txt", ctx.attrs.members, allow_args = True)
+    if len(ctx.attrs.members) == 0:
+        fail("{}: `members` must be a non-empty list".format(ctx.label))
+    members = ctx.actions.write("members.txt", "".join([member + "\n" for member in ctx.attrs.members]))
     out = ctx.actions.declare_output("tree", dir = True)
-    strip = ["--strip-components=" + str(ctx.attrs.strip_components)] if ctx.attrs.strip_components else []
-    script = cmd_args(
-        "set -eu",
-        cmd_args(out.as_output(), format = "mkdir -p {}"),
-        cmd_args(
-            ["tar", "-xzf" if ctx.attrs.gzip else "-xJf", archive, "-C", out.as_output(), "--wildcards", "--no-wildcards-match-slash", "-T", members] + strip,
-            delimiter = " ",
-        ),
-        delimiter = "\n",
-    )
-    ctx.actions.run(
-        cmd_args(["/bin/sh", "-c", script], hidden = [archive, members, out.as_output()]),
-        category = "fetched_tree",
-        identifier = ctx.label.name,
-    )
-    return [DefaultInfo(default_output = out)]
+    ctx.actions.run(command(out.as_output(), ctx.attrs.manifest), category = "fetched_tree", identifier = ctx.label.name)
+    written = ctx.actions.declare_output("manifest")
+    ctx.actions.run(command("-", written.as_output()), category = "tree_manifest", identifier = ctx.label.name)
+    return [DefaultInfo(default_output = out, sub_targets = {"manifest": [DefaultInfo(default_output = written)]})]
 
+def _download(ctx: AnalysisContext, name: str) -> Artifact:
+    archive = ctx.actions.declare_output(name)
+    ctx.actions.download_file(archive.as_output(), ctx.attrs.url, sha256 = ctx.attrs.sha256, size_bytes = ctx.attrs.size_bytes)
+    return archive
+
+_ATTRS = {
+    "manifest": attrs.source(),
+    "members": attrs.list(attrs.string()),
+    "sha256": attrs.string(),
+    "size_bytes": attrs.int(),
+    "url": attrs.string(),
+    "tree_manifest": attrs.source(),
+    "unpack": attrs.source(),
+}
+
+def _fetched_tree_impl(ctx: AnalysisContext) -> list[Provider]:
+    archive = _download(ctx, "archive.tar.gz" if ctx.attrs.gzip else "archive.tar.xz")
+    return _unpack(ctx, archive, "tar", ctx.attrs.strip_components)
+
+# A member that names a directory means all it holds. `*` stays inside one directory.
 fetched_tree = rule(
     impl = _fetched_tree_impl,
-    attrs = {
+    attrs = _ATTRS | {
         "gzip": attrs.bool(default = False),    # a .tar.gz (the JDK); the default is the .tar.xz of LLVM and the sysroot
-        "members": attrs.list(attrs.string()),
-        "sha256": attrs.string(),
-        "size_bytes": attrs.int(),
         "strip_components": attrs.int(default = 0),
-        "url": attrs.string(),
     },
+)
+
+def _fetched_zip_tree_impl(ctx: AnalysisContext) -> list[Provider]:
+    return _unpack(ctx, _download(ctx, "archive.zip"), "zip", 0)
+
+# A zip archive (the Android NDK ships as one). A directory with all it holds is `dir/**`. `*` stays inside one directory.
+fetched_zip_tree = rule(
+    impl = _fetched_zip_tree_impl,
+    attrs = _ATTRS,
 )
 
 # ---------------------------------------------------------------------------
@@ -67,7 +79,7 @@ def _verified_tree_impl(ctx: AnalysisContext) -> list[Provider]:
     tree = ctx.attrs.tree[DefaultInfo].default_outputs[0]
     out = ctx.actions.declare_output("verified.txt")
     ctx.actions.run(
-        cmd_args(["python3", "-I", ctx.attrs.script, "verify", tree, ctx.attrs.manifest, out.as_output()]),
+        cmd_args("bash", ctx.attrs.tree_manifest, tree, ctx.attrs.manifest, out.as_output()),
         category = "verify_tree",
         identifier = ctx.label.name,
     )
@@ -77,57 +89,7 @@ verified_tree = rule(
     impl = _verified_tree_impl,
     attrs = {
         "manifest": attrs.source(),
-        "script": attrs.source(),
         "tree": attrs.exec_dep(),
-    },
-)
-
-# ---------------------------------------------------------------------------
-# A zip archive (the Android NDK ships as one). Same contract as `fetched_tree`: download by sha256,
-# unpack only `members` on the RE farm (`unzip_members.py`, python3 stdlib), a pattern that matches
-# nothing fails. `list_only = True` (no `members`) writes the archive's member list instead (used to author the
-# members, never in a product graph); otherwise `members` is mandatory and non-empty, and `*` in a member matches
-# inside one path component only (unzip_members.py).
-# ---------------------------------------------------------------------------
-
-def _fetched_zip_tree_impl(ctx: AnalysisContext) -> list[Provider]:
-    archive = ctx.actions.declare_output("archive.zip")
-    ctx.actions.download_file(
-        archive.as_output(),
-        ctx.attrs.url,
-        sha256 = ctx.attrs.sha256,
-        size_bytes = ctx.attrs.size_bytes,
-    )
-    if not ctx.attrs.list_only and len(ctx.attrs.members) == 0:
-        fail("{}: `members` must be a non-empty list (or `list_only = True`)".format(ctx.label))
-    if ctx.attrs.list_only:
-        out = ctx.actions.declare_output("members.txt")
-        ctx.actions.run(
-            cmd_args(["python3", "-I", ctx.attrs.script, "list", archive, out.as_output()], hidden = [archive, out.as_output()]),
-            category = "zip_list",
-            identifier = ctx.label.name,
-        )
-        return [DefaultInfo(default_output = out)]
-    members, _ = ctx.actions.write("members.txt", ctx.attrs.members, allow_args = True)
-    out = ctx.actions.declare_output("tree", dir = True)
-    ctx.actions.run(
-        cmd_args(
-            ["python3", "-I", ctx.attrs.script, "extract", archive, out.as_output(), members],
-            hidden = [archive, members, out.as_output()],
-        ),
-        category = "fetched_zip_tree",
-        identifier = ctx.label.name,
-    )
-    return [DefaultInfo(default_output = out)]
-
-fetched_zip_tree = rule(
-    impl = _fetched_zip_tree_impl,
-    attrs = {
-        "list_only": attrs.bool(default = False),
-        "members": attrs.list(attrs.string(), default = []),
-        "sha256": attrs.string(),
-        "size_bytes": attrs.int(),
-        "url": attrs.string(),
-        "script": attrs.source(),
+        "tree_manifest": attrs.source(),
     },
 )

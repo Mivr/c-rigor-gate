@@ -1,0 +1,17 @@
+load("//native:c.bzl", "rigor_c_binary", "rigor_c_library")
+
+rigor_c_library(
+    name = "mutate_lib",
+    srcs = glob(["*.c"], exclude = ["*_main.c"]),
+    headers = glob(["*.h"]),
+    deps = ["//native/generate:generate_lib", "//native/scan:scan_lib", "//native/src:rigor_lib"],
+)
+
+[
+    rigor_c_binary(
+        name = name,
+        srcs = [name + "_main.c"],
+        deps = [":mutate_lib", "//native/generate:generate_lib", "//native/scan:scan_lib", "//native/src:rigor_lib"],
+    )
+    for name in ["mutate_gen", "mutate_tool"]
+]

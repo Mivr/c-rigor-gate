@@ -15,13 +15,10 @@ android_version_script = rule(
 AndroidSoInfo = provider(fields = {"exports": list[str], "so": Artifact})
 
 def _so_impl(ctx: AnalysisContext) -> list[Provider]:
-    """`lib<name>.so`: the linked shared object, copied out only if elf_check.py accepts it."""
+    """`lib<name>.so`: the linked shared object, copied out only if elf_check.sh accepts it."""
     lib = ctx.attrs.lib[DefaultInfo].sub_targets["shared"][DefaultInfo].default_outputs[0]
     out = ctx.actions.declare_output("lib{}.so".format(ctx.attrs.soname))
-    cmd = cmd_args("/usr/bin/env", "python3", "-I", "-B", ctx.attrs._check, "--page-size", str(ctx.attrs.page_size))
-    for symbol in ctx.attrs.exports:
-        cmd.add("--export", symbol)
-    cmd.add(lib, out.as_output())
+    cmd = cmd_args("bash", ctx.attrs._check, ctx.attrs._readelf[RunInfo], ctx.attrs._nm[RunInfo], str(ctx.attrs.page_size), lib, out.as_output(), ctx.attrs.exports)
     ctx.actions.run(cmd, category = "android_so_check", identifier = ctx.attrs.soname)
     return [DefaultInfo(default_output = out), AndroidSoInfo(exports = ctx.attrs.exports, so = out)]
 
@@ -32,6 +29,8 @@ android_so = rule(
         "lib": attrs.dep(),
         "page_size": attrs.int(),
         "soname": attrs.string(),
-        "_check": attrs.source(default = "gate//rules:elf_check.py"),
+        "_check": attrs.source(default = "gate//rules:elf_check.sh"),
+        "_nm": attrs.exec_dep(default = "toolchains//:ndk-llvm-nm", providers = [RunInfo]),
+        "_readelf": attrs.exec_dep(default = "toolchains//:ndk-llvm-readelf", providers = [RunInfo]),
     },
 )

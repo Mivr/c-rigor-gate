@@ -1,0 +1,186 @@
+#!/bin/bash
+# selftest/tool.sh COMMAND...: what the selftests do with the files of a build and of a gate. A command exits 0 only when everything is as it
+# should be, and prints what is not. A file that is missing, empty or not JSON is an error, and so is a FILTER that stops or gives nothing.
+#   holds [JQ OPTION]... FILTER FILE...    FILTER gives `true` for the one document of FILE, or for the array of them when there are several
+#   say [JQ OPTION]... FILTER FILE...      print the one thing that FILTER gives, which is not null
+#   errors RENDER RESULT [TEXT]...         a gate's result has exactly these errors, each in the form RENDER gives it, and the status that goes with them
+#   findings RENDER RESULT [TEXT]...       the same for all its findings, without the status
+#   tests [JQ OPTION]... FILTER FILE       FILTER gives `true` for the tests of a results file, by their id. The file has the form the runtime writes
+#   passed FILE ID...                      the same: the tests are exactly these, and each passed with a check
+#   collect LOG DIR SUFFIX [EXTENSION]     copy what `--show-output` names for each :NAME_SUFFIX (a regular expression) to DIR/NAME.json
+#   modes LOG DIR SUFFIX                   the same for :NAME_factsSUFFIX and its [calls], the two files of each target that has [calls]
+#   take FROM DIR FILE...                  copy these files of the directory FROM, which must all be there
+#   pin FILE                               print the image of the workers that the `[rbe]` section of a .buckconfig pins
+#   made TREE PLATFORM TARGET...           print the file of each TARGET in the grading tree TREE. Every action must be one of that grade, from the cache
+#   ran TREE                               {identity: [executor, digest]} of each mutant_run action of the grading tree TREE
+# A null is less than any number and has the length 0, so a FILTER says `number`, `list`, `text` or `need("key")` where a missing key could look right.
+# shellcheck disable=SC2016 # the filters in single quotes have their own $
+set -euo pipefail
+shopt -s inherit_errexit
+
+defs='def number: if type == "number" then . else error("not a number: " + tojson) end;
+def list: if type == "array" then . else error("not a list: " + tojson) end;
+def text: if type == "string" then . else error("not a string: " + tojson) end;
+def need($key): if type == "object" and has($key) then .[$key] else error("no key " + $key) end;
+def one_of(options): first(options | select(. != null and . != "")) // "";
+def functions: [.units | list[] | .functions | list[]] | INDEX(.name);
+'
+
+die() { echo "  $*" >&2; exit 1; }
+documents() { # every FILE holds one JSON document
+  local file
+  [ "$#" -gt 0 ] || die "no file"
+  for file; do [ "$(jq -s length "$file")" = 1 ] || die "$file is not one JSON document"; done
+}
+split() { # split WORD...: the options of jq go to `options`, then comes the filter, the rest to `files`
+  options=()
+  while [[ "$1" = --* ]]; do
+    case $1 in
+      --arg | --argjson | --slurpfile) options+=("$1" "$2" "$3"); shift 3 ;;
+      *) die "what is $1?" ;;
+    esac
+  done
+  filter=$1
+  shift
+  files=("$@")
+}
+is_true() { # what the filter gave is in `said`. It is set by a command of its own, because a failing jq ends this program only there
+  [ "$said" = true ] || die "does not hold: $filter"$'\n'"  it gives: ${said:0:2000}"$'\n'"  for: ${files[*]}"
+}
+
+holds() {
+  local said
+  split "$@"
+  documents "${files[@]}"
+  said=$(jq -s -c "${options[@]}" "$defs if length == 1 then .[0] else . end | $filter" "${files[@]}")
+  is_true
+}
+say() {
+  local said
+  split "$@"
+  documents "${files[@]}"
+  said=$(jq -s -r -c "${options[@]}" "$defs if length == 1 then .[0] else . end | [$filter] | if length == 1 and .[0] != null then .[0] else error(\"nothing to say\") end" "${files[@]}")
+  printf '%s\n' "$said"
+}
+found() { # found WHICH RENDER RESULT [TEXT]...
+  local which=$1 render=$2 result=$3 said
+  shift 3
+  documents "$result"
+  filter="these findings: $*" files=("$result")
+  said=$(jq -c "$defs"' ($ARGS.positional | sort) as $want | ([need("findings") | list[] | select('"$which) | $render] | sort) as \$got
+    | if \$got == \$want then true else {wanted: \$want, got: \$got} end" "$result" --args "$@")
+  is_true
+}
+errors() {
+  found 'need("severity") == "error"' "$@"
+  holds --argjson want "$#" '(need("status") == "PASS") == ($want == 2)' "$2"
+}
+tests() {
+  local said
+  split "$@"
+  [ "${#files[@]}" = 1 ] || die "tests wants one file"
+  [ -s "${files[0]}" ] || die "${files[0]} is missing or empty"
+  jq -c -a . "${files[0]}" | cmp - "${files[0]}" >&2 || die "${files[0]} is not what the runtime writes"
+  said=$(jq -s -c "${options[@]}" "$defs"'.[:-1] as $rows | .[-1] as $last
+    | if ($rows | all(keys_unsorted == ["id", "status", "asserts", "reason"] and (.id | type) == "string" and (.asserts | number | tostring | test("^[0-9]+$"))
+            and (.reason | type) == "string" and (.status == "pass" or .status == "fail") and (.status == "pass") == (.reason == ""))) | not
+      then error("a row has another form") else . end
+    | if $last != {summary: {total: ($rows | length), passed: ([$rows[] | select(.status == "pass")] | length)}} or ($last.summary | keys_unsorted) != ["total", "passed"]
+      then error("the summary is another one: " + ($last | tojson)) else . end
+    | ($rows | INDEX(.id)) as $tests | if ($tests | length) == ($rows | length) then $tests else error("an id comes twice") end
+    | '"$filter" "${files[0]}")
+  is_true
+}
+passed() {
+  local file=$1 want
+  shift
+  want=$(jq -n -c '$ARGS.positional | sort' --args "$@")
+  tests --argjson want "$want" 'if keys == $want then all(.status == "pass" and .asserts >= 1) else {wanted: $want, got: keys} end' "$file"
+}
+collect() {
+  local label path suffix=$3 found=0
+  mkdir -p "$2"
+  while read -r label path; do
+    [[ "$label" =~ ^root//[^\ ]*:([A-Za-z0-9_]+)_($suffix)$ ]] || continue
+    cp -- "$path" "$2/${BASH_REMATCH[1]}${4-.json}"
+    found=$((found + 1))
+  done < "$1"
+  [ "$found" -gt 0 ] || die "$1 names no target with _$suffix"
+}
+modes() {
+  local all calls
+  all=$(mktemp -d)
+  collect "$1" "$all" "facts$3"
+  collect "$1" "$2" "facts$3\[calls\]" .calls.json
+  for calls in "$2"/*.calls.json; do
+    calls=${calls##*/}
+    take "$all" "$2" "${calls%.calls.json}.json"
+  done
+  rm -rf -- "${all:?}"
+}
+take() {
+  local from=$1 dir=$2 file
+  shift 2
+  [ "$#" -gt 0 ] || die "take what?"
+  mkdir -p "$dir"
+  for file; do cp -- "$from/$file" "$dir/$file"; done
+}
+pin() {
+  local image
+  image=$(awk '{ gsub(/^[ \t]+|[ \t]+$/, "") } /^\[/ { section = $0 } section == "[rbe]" && sub(/^worker_image_digest[ \t]*(=[ \t]*|$)/, "") { print "=" $0 }' "$1")
+  [[ "$image" =~ ^=(sha256:[0-9a-f]{64})$ ]] || die "$1 does not pin one image"
+  echo "${BASH_REMATCH[1]}"
+}
+acted() { # acted [OPTION OF what-ran]... [LOG]: {identity: [executor, digest]} of the actions in LOG, or of the last command
+  local actions
+  actions=$(bash gate/tools/buck2 log what-ran --format json "$@")
+  jq -n -c "$defs"'reduce inputs as $action ({}; .[$action.identity | text] = ($action.reproducer | [(.executor | text), (.details.digest | text)]))' <<< "$actions"
+}
+graded() { # graded [OPTION OF what-ran]...: the same for the grade whose tree is the working directory. Buck2 reads a log without its end as if nothing
+  # were missing. So the driver's own logs must have an end, and what they say must be in Buck2's logs, which also have a command that was started again
+  local name log logs actions=()
+  for name in first later; do
+    log=../commands/$name.json-lines
+    tail -n 1 "$log" | jq -s -e 'length == 1 and .[0].Result.result.bxl_response.errors == []' > /dev/null || die "$PWD/$log has no end"
+    log=$(acted "$@" "$log")
+    actions+=("$log")
+  done
+  logs=$(find buck-out/v2/log -name '*_bxl_*_events.pb.zst' | sort)
+  for log in $logs; do
+    log=$(acted "$@" "$log")
+    actions+=("$log")
+  done
+  jq -s -c '(.[2:] | add) as $all | if (.[:2] | add | to_entries | all(.value == $all[.key])) then $all // {} else error("a log of the grade is not whole") end' <<< "${actions[*]}"
+}
+ran() {
+  cd "$1"
+  graded --filter-category mutant_run
+}
+made() {
+  local tree=$1 platform=$2 said file files known now
+  [ "$#" -gt 2 ] || die 'made what?'
+  shift 2
+  cd "$tree"
+  known=$(graded)
+  if ! said=$(bash gate/tools/buck2 build --target-platforms "toolchains//:$platform" --show-simple-output "$@" 2>&1); then
+    bash gate/tools/buck2 kill > /dev/null 2>&1 || true
+    die "$tree cannot build $*: $(tail -n 20 <<< "$said")"
+  fi
+  bash gate/tools/buck2 kill > /dev/null 2>&1
+  now=$(acted)
+  jq -s -e '.[0] as $known | .[1] | . != {} and (to_entries | all(.value == ["Cache", $known[.key][1]]))' <<< "$known $now" > /dev/null || die "$tree: $* are not from the actions of its grade"
+  mapfile -t files < <(grep -E '^buck-out/[^ ]+$' <<< "$said")
+  [ "${#files[@]}" = "$#" ] || die "$# targets of $tree made ${#files[@]} files: ${files[*]}"
+  for file in "${files[@]}"; do
+    [ -f "$file" ] || die "$tree has no $file"
+    echo "$PWD/$file"
+  done
+}
+
+command=${1-}
+shift || true
+case $command in
+  holds | say | errors | tests | passed | collect | modes | take | pin | made | ran) "$command" "$@" ;;
+  findings) found true "$@" ;;
+  *) die "what is ${command:-nothing}?" ;;
+esac

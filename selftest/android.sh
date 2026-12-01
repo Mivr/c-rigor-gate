@@ -3,7 +3,7 @@
 # And of `c_apk` (T-G3): the signed, 16 KB aligned APK, its check, and five ways to break an APK that the check must refuse.
 # And of `c_apk` with Java and res/xml (T-G3b): classes.dex from java_srcs, the receiver/application declarations, and the ways
 # to break that APK (an extra or missing class, a corrupt or missing dex, an undeclared res file or receiver).
-# Needs bash, python3 (stdlib) and tools/buck2. Builds on the RE farm; `buck2 run` executes the pinned NDK llvm-readelf.
+# Needs bash, jq and tools/buck2. Builds on the RE farm; `buck2 run` executes the pinned NDK llvm-readelf.
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -41,49 +41,34 @@ echo "  the android mode refuses c_binary and c_test (they run on the Linux work
 begin "llvm-readelf from the pinned NDK: the dynamic symbol table defines the entry symbol and nothing else"
 log="$out/readelf.log"
 run "$log" run toolchains//:ndk-llvm-readelf -- --dyn-syms --wide "$so" || fail "$CUR: llvm-readelf failed" "$log"
-python3 -I - "$log" <<'PY' || fail "$CUR: wrong dynamic symbols" "$log"
-import re, sys
-defined, undefined = [], []
-for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
-    f = line.split()
-    if len(f) >= 8 and re.fullmatch(r"\d+:", f[0]):
-        (undefined if f[6] == "UND" else defined).append(f[7].split("@")[0])
-print("  defined:", defined, " undefined:", sorted(undefined))
-assert defined == ["ANativeActivity_onCreate"], defined
-assert "__android_log_write" in undefined and "ANativeActivity_finish" in undefined, undefined
-PY
+# defined or undefined symbols, one a line (the null symbol has no name)
+symbols() { awk -v want="$1" 'NF >= 8 && $1 ~ /^[0-9]+:$/ && (($7 == "UND") == (want == "undefined")) { sub(/@.*/, "", $8); print $8 }' "$log"; }
+undefined="$(symbols undefined)"
+echo "  defined: $(symbols defined | paste -s -d ' ')  undefined: $(sort <<< "$undefined" | paste -s -d ' ')"
+[ "$(symbols defined)" = ANativeActivity_onCreate ] && grep -qx __android_log_write <<< "$undefined" && grep -qx ANativeActivity_finish <<< "$undefined" ||
+  fail "$CUR: wrong dynamic symbols" "$log"
 
 begin "every LOAD segment is 16 KB aligned (llvm-readelf -l, independent of the build's own check)"
 run "$log" run toolchains//:ndk-llvm-readelf -- -l --wide "$so" || fail "$CUR: llvm-readelf -l failed" "$log"
-python3 -I - "$log" <<'PY' || fail "$CUR: LOAD alignment" "$log"
-import sys
-aligns = [int(l.split()[-1], 16) for l in open(sys.argv[1], encoding="utf-8", errors="replace") if l.split()[:1] == ["LOAD"]]
-print("  LOAD align:", [hex(a) for a in aligns])
-assert aligns and all(a >= 16384 for a in aligns), aligns
-PY
+aligns="$(awk '$1 == "LOAD" { print $NF }' "$log")"
+echo "  LOAD align: $(paste -s -d ' ' <<< "$aligns")"
+[ -n "$aligns" ] || fail "$CUR: no LOAD segment" "$log"
+for align in $aligns; do
+  [[ "$align" =~ ^0x[0-9a-f]+$ ]] && [ $((align)) -ge 16384 ] || fail "$CUR: LOAD alignment $align" "$log"
+done
 
-begin "the build's own check (rules/elf_check.py) refuses a 4 KB-aligned copy and an object with an extra export"
-python3 -I - "$so" "$out" <<'PY' || fail "$CUR"
-import struct, sys
-data = bytearray(open(sys.argv[1], "rb").read())
-phoff, = struct.unpack_from("<Q", data, 32)
-phentsize, phnum = struct.unpack_from("<HH", data, 54)
-patched = 0
-for i in range(phnum):
-    at = phoff + i * phentsize
-    if struct.unpack_from("<I", data, at)[0] == 1:   # PT_LOAD
-        struct.pack_into("<Q", data, at + 48, 4096)
-        patched += 1
-assert patched, "no LOAD segment"
-open(sys.argv[2] + "/four_kb.so", "wb").write(data)
-PY
-if python3 -I rules/elf_check.py --page-size 16384 --export ANativeActivity_onCreate "$out/four_kb.so" "$out/never.so" 2> "$out/e1.log"; then fail "$CUR: a 4 KB-aligned object was accepted"; fi
-grep -q "aligned to 4096, not 16384" "$out/e1.log" || fail "$CUR: refused for the wrong reason" "$out/e1.log"
-python3 -I rules/elf_check.py --page-size 16384 --export ANativeActivity_onCreate "$so" "$out/ok.so" || fail "$CUR: the real object was refused"
-if python3 -I rules/elf_check.py --page-size 16384 --export other_entry "$so" "$out/never.so" 2> "$out/e2.log"; then fail "$CUR: a wrong export list was accepted"; fi
-grep -q "exports ANativeActivity_onCreate" "$out/e2.log" && grep -q "does not define the export other_entry" "$out/e2.log" || fail "$CUR: refused for the wrong reason" "$out/e2.log"
+begin "the build's own check (rules/elf_check.sh) refuses an object with a smaller alignment, and one with other exports"
+readelf="$("${B[@]}" run --target-platforms $AND toolchains//:ndk-llvm-readelf --emit-shell 2> "$log")" || fail "$CUR: no llvm-readelf" "$log"
+nm="$("${B[@]}" run --target-platforms $AND toolchains//:ndk-llvm-nm --emit-shell 2> "$log")" || fail "$CUR: no llvm-nm" "$log"
+check() { bash rules/elf_check.sh "$readelf" "$nm" "$1" "$so" "$out/$2.so" "${@:3}" > "$out/$2.log" 2>&1; }
+check 65536 never ANativeActivity_onCreate && fail "$CUR: an object with 16 KB alignment was accepted for 64 KB pages"
+grep -q "is aligned to 16384, not 65536" "$out/never.log" || fail "$CUR: refused for the wrong reason" "$out/never.log"
+check 16384 never other_entry && fail "$CUR: a wrong export list was accepted"
+grep -qF "exports [ANativeActivity_onCreate], expected [other_entry]" "$out/never.log" || fail "$CUR: refused for the wrong reason" "$out/never.log"
 [ ! -e "$out/never.so" ] || fail "$CUR: a refused object was written"
-echo "  4 KB refused, wrong exports refused, the real libclub.so accepted"
+check 16384 ok ANativeActivity_onCreate || fail "$CUR: the real object was refused" "$out/ok.log"
+cmp "$so" "$out/ok.so" || fail "$CUR: the accepted object was changed"
+echo "  a smaller alignment refused, wrong exports refused, the real libclub.so accepted"
 
 begin "the symbols gate (NDK libc list, android-mode facts) accepts the example"
 mkdir -p "$out/facts" "$out/res"
@@ -110,18 +95,12 @@ allow = ["__android_log_write", "ANativeActivity_finish"]
 TOML
 gate_case() { # <name> <want-exit> <facts dir> <policy> <expected rule[:detail]>...
   local name="$1" want="$2" fd="$3" pol="$4"; shift 4
-  python3 -I -B gate/rigor facts --gate symbols --facts "$fd" --policy "$pol" --libc "$out/libc_android.symbols" --out "$out/res/$name.json" > "$out/res/$name.txt" 2>&1
+  gate/rigor facts --gate symbols --facts "$fd" --policy "$pol" --libc "$out/libc_android.symbols" --out "$out/res/$name.json" > "$out/res/$name.txt" 2>&1
   local rc=$?
   [ "$rc" = "$want" ] || fail "$CUR: $name exited $rc, wanted $want" "$out/res/$name.txt"
-  python3 -I - "$out/res/$name.json" "$@" <<'PY' || fail "$CUR: $name findings differ" "$out/res/$name.txt"
-import json, sys
-doc = json.load(open(sys.argv[1]))
-got = sorted(f["rule"] + (":" + f["symbol"] if f.get("symbol") else "") for f in doc["findings"] if f["severity"] == "error")
-want = sorted(sys.argv[2:])
-if got != want:
-    sys.exit("  wanted %s\n  got    %s" % (want, got))
-print("  %s: %s" % (doc["status"], got or "no findings"))
-PY
+  bash selftest/tool.sh errors '.rule + (one_of(.symbol) | if . == "" then . else ":" + . end)' "$out/res/$name.json" "$@" ||
+    fail "$CUR: $name findings differ" "$out/res/$name.txt"
+  echo "  $name: ${*:-no findings}"
 }
 gate_case example 0 "$out/facts" "$out/policy.toml"
 
@@ -154,8 +133,8 @@ void ANativeActivity_onCreate(void *activity, void *saved, size_t saved_size) {
     (void)ANativeWindow_lock();
 }
 C
-python3 -I -B gate/rigor buckfiles --root "$scratch" > "$out/bf.txt" 2>&1 || fail "$CUR: buckfiles refuses a c_android_so" "$out/bf.txt"
-python3 -I -B gate/rigor buckfiles --root examples > "$out/bf2.txt" 2>&1 || fail "$CUR: buckfiles refuses examples/" "$out/bf2.txt"
+gate/rigor buckfiles --root "$scratch" > "$out/bf.txt" 2>&1 || fail "$CUR: buckfiles refuses a c_android_so" "$out/bf.txt"
+gate/rigor buckfiles --root examples > "$out/bf2.txt" 2>&1 || fail "$CUR: buckfiles refuses examples/" "$out/bf2.txt"
 must_pass build --target-platforms $AND //selftest/scratch_android:bad_facts //selftest/scratch_android:clash_facts --show-output
 for n in bad clash; do
   mkdir -p "$out/facts_$n"
@@ -201,14 +180,28 @@ must_fail_with "incompatible|Incompatible" build //examples/android:app
 echo "  linux_release refuses the APK (android mode only)"
 
 begin "the pinned SDK tools read the APK back, then break it (misaligned, extra file, other manifest, extra or wrong export, other key, tampered): each refused for its own reason"
-# Everything below runs inside ONE action on an RE worker (rules/apk_lab.py): the farm does not serve the build-tools files to a
+# Everything below runs inside ONE action on an RE worker (rules/apk_lab.sh): the farm does not serve the build-tools files to a
 # client reliably (docs/toolchain.md, "Known limitation"), so no SDK tool is ever run on this machine.
 mkdir -p "$scratch"
 cat > "$scratch/BUCK" <<'BUCK'
 load("@gate//rules:apk.bzl", "apk_lab")
 load("@gate//rules:c.bzl", "c_android_so")
 c_android_so(name = "wide", srcs = ["wide.c"], exports = ["ANativeActivity_onCreate", "extra_symbol"])
-apk_lab(name = "lab", apk = "//examples/android:app", wide = ":wide")
+apk_lab(
+    name = "lab",
+    apk = "//examples/android:app",
+    wide = ":wide",
+    # what `aapt2 dump badging` and `aapt2 dump xmltree` must say about the declaration in examples/android/BUCK
+    readback = [
+        "package: name='org.example.club' versionCode='1' versionName='0.1.0'",
+        "minSdkVersion:'28'",
+        "targetSdkVersion:'35'",
+        "application: label='Club example'",
+        "native-code: 'arm64-v8a'",
+        "launchable-activity: name='android.app.NativeActivity'",
+        "android:hasCode(0x0101000c)=false",
+    ],
+)
 BUCK
 cat > "$scratch/wide.c" <<'C'
 #include <stddef.h>
@@ -223,6 +216,8 @@ C
 must_pass build --target-platforms $AND //selftest/scratch_android:lab --show-output
 lab="$root/$(output "$out/$step.log" '//selftest/scratch_android:lab')"
 [ -f "$lab" ] && grep -q "^APK LAB PASSED$" "$lab" || fail "$CUR: the lab did not pass" "$out/$step.log"
+for want in misaligned compressed extra_file other_manifest extra_export wrong_export other_key tampered; do
+  grep -q "^  $want refused: " "$lab" || fail "$CUR: the lab did not report: $want" "$lab"; done
 cat "$lab"
 rm -rf "$scratch"
 
@@ -232,19 +227,33 @@ japk="$root/$(output "$out/$step.log" '//examples/android:app_java')"
 [ -f "$japk" ] && [ "$(basename "$japk")" = "app_java.apk" ] || fail "$CUR: no app_java.apk ($japk)" "$out/$step.log"
 echo "  $japk"
 
-begin "the Java APK is broken six ways inside one RE action (extra class, missing class, corrupt dex, no dex, undeclared res file, undeclared receiver): each refused for its own single reason"
+begin "the Java APK is also broken in the Java ways inside one RE action (extra class, missing class, corrupt dex, no dex, undeclared res file, undeclared receiver): each refused for its own single reason"
 mkdir -p "$scratch"
 cat > "$scratch/BUCK" <<'BUCK'
 load("@gate//rules:apk.bzl", "apk_lab")
 load("@gate//rules:c.bzl", "c_android_so")
 c_android_so(name = "wide", srcs = ["wide.c"], exports = ["ANativeActivity_onCreate", "extra_symbol"])
-apk_lab(name = "lab_java", apk = "//examples/android:app_java", wide = ":wide")
+apk_lab(
+    name = "lab_java",
+    apk = "//examples/android:app_java",
+    wide = ":wide",
+    readback = [
+        "package: name='org.example.club'",
+        "application: label='Club Java example'",
+        "native-code: 'arm64-v8a'",
+        "uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'",
+        "E: receiver",
+        "android:hasCode(0x0101000c)=true",
+        "android.intent.category.HOME",
+        "A: http://schemas.android.com/apk/res/android:lockTaskMode",
+    ],
+)
 BUCK
 printf '#include <stddef.h>\nint extra_symbol(void) { return 7; }\nvoid ANativeActivity_onCreate(void *a, void *b, size_t c) { (void)a; (void)b; (void)c; (void)extra_symbol(); }\n' > "$scratch/wide.c"
 must_pass build --target-platforms $AND //selftest/scratch_android:lab_java --show-output
 lab="$root/$(output "$out/$step.log" '//selftest/scratch_android:lab_java')"
 [ -f "$lab" ] && grep -q "^APK LAB PASSED$" "$lab" || fail "$CUR: the Java lab did not pass" "$out/$step.log"
-for want in "extra_class refused" "missing_class refused" "corrupt_dex refused" "no_dex refused" "extra_res refused" "undeclared_receiver refused"; do
+for want in "compressed refused" "longer_dex refused" "extra_class refused" "missing_class refused" "corrupt_dex refused" "no_dex refused" "extra_res refused" "undeclared_receiver refused"; do
   grep -q "$want" "$lab" || fail "$CUR: the lab did not report: $want" "$lab"; done
 cat "$lab"
 rm -rf "$scratch"
@@ -280,7 +289,7 @@ begin "c_apk takes no signing argument, validates every attribute, and refuses a
 for bad in 'signing = "release"' 'keystore = "k.jks"' 'min_sdk = 21' 'java_flags = ["-nowarn"]' 'processors = ["p.Proc"]' 'raw_manifest = "<x/>"' 'manifest_xml = "<receiver/>"'; do
   mkdir -p "$scratch"; : > "$scratch/a.c"
   printf 'load("@gate//rules:c.bzl", "c_android_so", "c_apk")\nc_android_so(name = "club", srcs = ["a.c"], exports = ["ANativeActivity_onCreate"])\nc_apk(name = "app", so = ":club", package = "org.example.club", label = "Club", version_code = 1, version_name = "1", %s)\n' "$bad" > "$scratch/BUCK"
-  python3 -I -B gate/rigor buckfiles --root "$scratch" > "$out/bf_bad.txt" 2>&1 && fail "$CUR: buckfiles accepted c_apk with $bad" "$out/bf_bad.txt"
+  gate/rigor buckfiles --root "$scratch" > "$out/bf_bad.txt" 2>&1 && fail "$CUR: buckfiles accepted c_apk with $bad" "$out/bf_bad.txt"
   grep -q "bad-argument" "$out/bf_bad.txt" || fail "$CUR: buckfiles refused $bad for another reason" "$out/bf_bad.txt"
   must_fail_with "extra named|Extra named|unexpected|Unexpected|Found .* named parameter|not a valid parameter" build --target-platforms $AND //selftest/scratch_android:app
   rm -rf "$scratch"
@@ -289,19 +298,29 @@ echo "  signing, keystore, SDK-level, javac-flag, processor and raw-manifest key
 i=0
 while IFS='|' read -r attr value re; do
   i=$((i + 1)); mkdir -p "$scratch"; : > "$scratch/a.c"
-  python3 -I - "$attr" "$value" > "$scratch/BUCK" <<'PY'
-import sys
-args = {"so": '":club"', "package": '"org.example.club"', "label": '"Club"', "version_code": "1", "version_name": '"1"',
-        "orientation": '"landscape"', "permissions": "[]", "assets": "[]"}
-args[sys.argv[1]] = sys.argv[2]
-print('load("@gate//rules:c.bzl", "c_android_so", "c_apk")')
-print('c_android_so(name = "club", srcs = ["a.c"], exports = ["ANativeActivity_onCreate"])')
-print('c_apk(name = "app", ' + ", ".join("%s = %s" % kv for kv in args.items()) + ")")
-PY
+  {
+    echo 'load("@gate//rules:c.bzl", "c_android_so", "c_apk")'
+    echo 'c_android_so(name = "club", srcs = ["a.c"], exports = ["ANativeActivity_onCreate"])'
+    echo 'c_apk(name = "app",'
+    sed "/^$attr = /d" <<'EOF'
+so = ":club",
+package = "org.example.club",
+label = "Club",
+version_code = 1,
+version_name = "1",
+orientation = "landscape",
+permissions = [],
+assets = [],
+EOF
+    echo "$attr = $value)"
+  } > "$scratch/BUCK"
   must_fail_with "$re" build --target-platforms $AND //selftest/scratch_android:app
   rm -rf "$scratch"
 done <<'CASES'
 package|"Bad Package"|c_apk app: `package`
+package|"club"|entry .club. must be a dotted
+package|"org.1x"|entry .org.1x. must be a dotted
+package|"android.app"|entry .android.app. is a platform or runtime package
 label|"a<b"|c_apk app: `label`
 version_name|"1 2"|c_apk app: `version_name`
 version_code|0|c_apk app: `version_code`
@@ -341,6 +360,14 @@ mkdir -p "$scratch"
 printf 'load("@gate//rules:c.bzl", "c_android_so", "c_apk")\nc_android_so(name = "club", srcs = ["a.c"], exports = ["ANativeActivity_onCreate", "other"])\nc_apk(name = "app", so = ":club", package = "org.example.club", label = "Club", version_code = 1, version_name = "1")\n' > "$scratch/BUCK"
 printf '#include <stddef.h>\nvoid ANativeActivity_onCreate(void *a, void *b, size_t c) { (void)a; (void)b; (void)c; }\nvoid other(void) {}\n' > "$scratch/a.c"
 must_fail_with "must export exactly ANativeActivity_onCreate" build --target-platforms $AND //selftest/scratch_android:app
+rm -rf "$scratch"
+
+mkdir -p "$scratch"
+printf 'load("@gate//rules:c.bzl", "c_android_so", "c_apk")\nc_android_so(name = "Club", srcs = ["a.c"], exports = ["ANativeActivity_onCreate"])\nc_apk(name = "app", so = ":Club", package = "org.example.club", label = "Club", version_code = 1, version_name = "1")\n' > "$scratch/BUCK"
+printf '#include <stddef.h>\nvoid ANativeActivity_onCreate(void *a, void *b, size_t c) { (void)a; (void)b; (void)c; }\n' > "$scratch/a.c"
+must_fail_with "must be named lib<name>.so with <name> matching" build --target-platforms $AND //selftest/scratch_android:app
+printf 'load("@gate//rules:c.bzl", "c_android_so", "c_apk")\nc_android_so(name = "club", srcs = ["a.c"], exports = ["ANativeActivity_onCreate"])\nc_apk(name = "app", so = ":club", package = "org.example.club", label = "Club", version_code = 1, version_name = "1", java_srcs = ["X.java"], java_classes = ["org.example.club.1X"])\n' > "$scratch/BUCK"
+must_fail_with "c_apk app: .java_classes. must be a class directly in one of" build --target-platforms $AND //selftest/scratch_android:app
 rm -rf "$scratch"
 
 mkdir -p "$scratch"; : > "$scratch/w.c"

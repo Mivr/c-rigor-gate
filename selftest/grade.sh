@@ -4,16 +4,16 @@
 # plus the witness (T039) and test-author (T041) steps;
 # the red changes are canaries now (T053), and
 # the pack checks that each fails in exactly the gates that should catch it.
-# Needs bash, git, python3 (stdlib), ssh-keygen and tools/buck2. Scratch lives under $TMPDIR
+# Needs bash, git, jq, ssh-keygen and tools/buck2. Scratch lives under $TMPDIR
 # (default /var/tmp) and is removed on exit (set RIGOR_GRADE_KEEP=1 to keep it).
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 export TMPDIR="${TMPDIR:-/var/tmp}"
-work="$(mktemp -d "$TMPDIR/rigor-grade.XXXXXX")"
+work="$(realpath "$(mktemp -d "$TMPDIR/rigor-grade.XXXXXX")")"
 repo="$work/repo"
-rigor=(python3 -I -B gate/rigor)
+rigor=(gate/rigor)
 product=products/selftest/product.toml
 
 kill_daemons() {
@@ -30,6 +30,7 @@ cleanup() {
 trap cleanup EXIT
 
 step=0
+tool() { bash selftest/tool.sh "$@"; }
 fail() { echo "FAIL [$step]: $1" >&2; exit 1; }
 now() { date +%s.%N; }
 elapsed() { awk -v a="$1" -v b="$(now)" 'BEGIN { printf "%.1f", b - a }'; }
@@ -65,50 +66,39 @@ edit_clean() { printf '\n/* clean change */\n' >> core/core.c; }
 # Each expected failing gate must carry the named finding rule; any other FAIL or NOT_RUN is wrong.
 # ---------------------------------------------------------------------------------------
 check_verdict() {
-  python3 -I - "$1" "$2" "$3" "${4:-}" <<'EOF'
-import json, sys
-path, code, work = sys.argv[1], int(sys.argv[3]), sys.argv[4]
-tokens = [t for t in sys.argv[2].split(",") if t]
-expected = {t.split(":")[0] for t in tokens}
-core = json.load(open(path))["core"]
-got = {g["id"]: g["status"] for g in core["gates"]}
-bad = {g for g, s in got.items() if s == "FAIL"}
-not_run = {g for g, s in got.items() if s == "NOT_RUN"}
-# A failed build means there are no results or facts to judge: those gates are NOT_RUN (still a failure).
-# Mutation testing and fuzzing need a clean tree and green tests: they are NOT_RUN after any of these failed.
-want_not_run = ({"tests-release", "tests-san", "tests-msan", "tests-tsan", "semantic-suppressions", "symbols", "structure",
-                 "mode-divergence", "applicability"}
-                if "build" in expected else set())
-if expected & {"assemble", "buckfiles", "build", "tests-release", "tests-san"}:
-    want_not_run.update(("mutants", "fuzz", "sim", "oracle"))
-want_code = 1 if expected else 0
-print("  " + " ".join("%s=%s" % (g, s) for g, s in got.items()) + "  overall=" + core["overall"])
-ok = bad == expected and not_run == want_not_run and code == want_code and (core["overall"] == "PASS") == (not expected)
-for token in tokens:
-    gate, rule = token.split(":")
-    rules = {f["rule"] for f in json.load(open("%s/results/%s.json" % (work, gate)))["findings"]}
-    if rule not in rules:
-        ok = False
-        print("  gate %s lacks finding rule %s (has %s)" % (gate, rule, sorted(rules)))
-if not ok:
-    print("  EXPECTED failing gates %s (exit %d), got FAIL %s NOT_RUN %s (exit %d)" % (sorted(expected), want_code, sorted(bad), sorted(not_run), code))
-    sys.exit(1)
-EOF
+  local path="$1" expected="$2" code="$3" results="${4:-}/results" token
+  say_gates "$path" || return 1
+  # A failed build means there are no results or facts to judge: those gates are NOT_RUN (still a failure).
+  # Mutation testing and fuzzing need a clean tree and green tests: they are NOT_RUN after any of these failed.
+  tool holds --arg expected "$expected" --argjson code "$code" '
+    ([$expected | splits(",") | select(. != "") | split(":")[0]] | unique) as $red
+    | ([if any($red[]; . == "build") then "tests-release", "tests-san", "tests-msan", "tests-tsan", "semantic-suppressions", "symbols", "structure",
+          "mode-divergence", "applicability" else empty end,
+        if any($red[]; IN("assemble", "buckfiles", "build", "tests-release", "tests-san")) then "mutants", "fuzz", "sim", "oracle" else empty end] | sort) as $not_run
+    | {code: (if $red == [] then 0 else 1 end), red: $red, not_run: $not_run, pass: ($red == [])} as $want
+    | .core | [.gates | list[]] as $gates
+    | {code: $code, red: ([$gates[] | select(.status == "FAIL") | .id] | sort), not_run: ([$gates[] | select(.status == "NOT_RUN") | .id] | sort),
+       pass: (need("overall") == "PASS")} as $got
+    | if $got == $want and $gates != [] then true else {wanted: $want, got: $got} end' "$path" || return 1
+  for token in ${expected//,/ }; do
+    tool holds --arg rule "${token#*:}" '[.findings | list[] | need("rule")] | if any(. == $rule) then true else {wanted: $rule, got: .} end' \
+      "$results/${token%%:*}.json" || return 1
+  done
+}
+say_gates() { # say_gates <verdict.json>: the status of each gate
+  tool say '.core | "  " + ([.gates | list[] | "\(.id | text)=\(.status | text)"] | join(" ")) + "  overall=" + need("overall")' "$1"
+}
+stopped() { # stopped <verdict.json>: an error before the build is a FAIL verdict of the contract
+  say_gates "$1" && tool holds '.core | need("overall") == "FAIL" and ([.gates | list[] | {(.id): .status}] | add | .contract == "FAIL" and .build == "NOT_RUN")' "$1"
 }
 
-# find_daemons <dir>: lists processes whose working directory is under <dir>
+# find_daemons <dir>: the processes whose working directory is <dir> or below. The search itself works in $work and must find itself there.
 find_daemons() {
-  python3 -I - "$1" <<'EOF'
-import os, sys
-root = os.path.realpath(sys.argv[1])
-for pid in filter(str.isdigit, os.listdir("/proc")):
-    try:
-        cwd = os.path.realpath(os.readlink("/proc/%s/cwd" % pid))
-    except OSError:
-        continue
-    if cwd == root or cwd.startswith(root + os.sep):
-        print(pid, cwd)
-EOF
+  local found own
+  found="$(cd "$work" && echo "/proc/$BASHPID/cwd $work" && exec find /proc/[0-9]*/cwd -maxdepth 0 \( -lname "$work" -o -lname "$1" -o -lname "$1/*" \) -printf '%p %l\n' 2> /dev/null)"
+  own="${found%%$'\n'*}"
+  [[ "${found#"$own"}"$'\n' = *$'\n'"$own"$'\n'* ]] || { echo "the search for processes does not work"; return; }
+  grep -v " $work\$" <<< "$found"
 }
 
 # run_case <name> <expected failing gates> [extra rigor args]; sets $verdict, $secs
@@ -169,72 +159,48 @@ this script keeps the property steps: cold, warm (+ signature), hostile environm
 the witness steps (T039) and the test-author steps (T041; the canaries stub-passes-test and stub-green also cover them)
 MAP
 
-jget() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); 
-for k in sys.argv[2:]: d=d[k]
-print(d)' "$@"; }
+jget() { local file="$1" path; shift; printf -v path '["%s"]' "$@"; tool say ".$path" "$file"; }
 
 # 1. clean change, cold (fresh nonce: everything executes). The other steps need its result (cache, core_sha256).
 run_case clean "" ; cold_secs="$secs"
 cold_verdict="$verdict"
 exec_cold="$(jget "$cold_verdict" metadata gate_metadata build executed_actions)"
 [ "$exec_cold" -gt 0 ] || fail "cold run executed no actions: the nonce did not reach the build"
-sha_cold="$(jget "$cold_verdict" core_sha256)"
+sha_cold="$(jget "$cold_verdict" core_sha256)" || fail "cold: no core_sha256"
 # #363: the verdict binds the worker image the gate pins, and the grading tree's .buckconfig pinned it for Buck2.
-python3 -I - "$cold_verdict" .buckconfig "$work/clean/tree/.buckconfig" <<'EOF4' || fail "cold: the worker image is not bound"
-import json, sys
-sys.path.insert(0, "gate")
-from rigor_lib import grade_tree
-pin = grade_tree.worker_image(open(sys.argv[2], "rb").read())
-assert pin is not None and grade_tree.worker_image(open(sys.argv[3], "rb").read()) == pin, pin
-bound = json.load(open(sys.argv[1]))["core"]["inputs"]["worker_image_sha256"]
-assert "sha256:" + bound == pin, (bound, pin)
-print("  worker_image_sha256 %s (the gate's pin, in the tree's .buckconfig)" % bound)
-EOF4
-python3 -I - "$cold_verdict" <<'EOF2' || fail "cold: the mutants gate did not mutate the modules it should"
-import json, sys
-m = json.load(open(sys.argv[1]))["metadata"]["gate_metadata"]["mutants"]
-mods = m["modules"]
-for label, s in sorted(mods.items()):
-    print("  mutants %s: total %d, %s" % (label, s["total"], {k: v for k, v in s["verdicts"].items() if v}))
-assert set(mods) == {"//core:core", "//util:util"}, sorted(mods)
-assert mods["//core:core"]["total"] > 0 and mods["//core:core"]["survivors"] == [], mods["//core:core"]
-assert m["targets"].keys() == mods.keys(), m["targets"]
-assert m["executed_actions"] > 0, m
-EOF2
+pin="$(tool pin .buckconfig)" && [ "$(tool pin "$work/clean/tree/.buckconfig")" = "$pin" ] && [ "sha256:$(jget "$cold_verdict" core inputs worker_image_sha256)" = "$pin" ] \
+  && [ "$(jget "$work/clean/results/assemble.json" metadata worker_image)" = "$pin" ] \
+  || fail "cold: the worker image is not bound"
+echo "  worker_image_sha256 ${pin#sha256:} (the gate's pin, in the tree's .buckconfig)"
+tool say '[.metadata.gate_metadata.mutants.modules | to_entries[] | "  mutants \(.key): total \(.value.total), \(.value.verdicts | with_entries(select(.value != 0)))"] | join("\n")' "$cold_verdict" \
+  && tool holds '.metadata.gate_metadata.mutants | (.modules | keys == ["//core:core", "//util:util"] and (.["//core:core"] | (.total | number) > 0 and need("survivors") == []))
+    and (.targets | keys) == (.modules | keys) and (.executed_actions | number) > 0' "$cold_verdict" || fail "cold: the mutants gate did not mutate the modules it should"
 for gate in structure mode-divergence tests-msan; do
   [ "$(jget "$cold_verdict" metadata gate_metadata "$gate" executed_actions)" -gt 0 ] \
     || fail "cold run executed no $gate actions: the nonce did not reach them"
 done
 # T138: tests-msan builds and judges every test of the selftest product; it has no threaded test, so tests-tsan builds nothing.
-python3 -I - "$work/clean/results" "$cold_secs" <<'EOF3' || fail "cold: tests-msan or tests-tsan"
-import json, sys
-msan, tsan = [json.load(open("%s/%s.json" % (sys.argv[1], g))) for g in ("tests-msan", "tests-tsan")]
-assert msan["status"] == "PASS" and tsan["status"] == "PASS", (msan["status"], tsan["status"])
-m, t = msan["metadata"], tsan["metadata"]
-assert m["mode"] == "msan" and m["expected_count"] == 5 and len(m["targets"]) == 3, m
-assert m["executed_actions"] > 0 and m["exit_code"] == 0, m
-assert [f["rule"] for f in tsan["findings"]] == ["no-threaded-tests"], tsan["findings"]
-assert "executed_actions" not in t, t
-md = json.load(open("%s/mode-divergence.json" % sys.argv[1]))["metadata"]
-print("  mode-divergence cold: %d executed + %d cached actions, %.1fs; of them the msan twins %d + %d, the tsan twins %d + %d"
-      % (md["executed_actions"], md["cached_actions"], md["seconds"], md["msan"]["executed_actions"], md["msan"]["cached_actions"],
-         md["tsan"]["executed_actions"], md["tsan"]["cached_actions"]))
-print("  cold cost of the two gates: tests-msan %d executed + %d cached actions, %.1fs; tests-tsan 0 actions, %.1fs (cold grade %ss)"
-      % (m["executed_actions"], m["cached_actions"], m["seconds"], t["seconds"], sys.argv[2]))
-EOF3
+cold="$work/clean/results"
+tool holds '. as [$msan, $tsan] | $msan.status == "PASS" and $tsan.status == "PASS"
+  and ($msan.metadata | .mode == "msan" and .expected_count == 5 and (.targets | length) == 3 and (.executed_actions | number) > 0 and .exit_code == 0)
+  and [$tsan.findings | list[] | .rule] == ["no-threaded-tests"] and ($tsan.metadata | type == "object" and (has("executed_actions") | not))' \
+  "$cold/tests-msan.json" "$cold/tests-tsan.json" \
+  && tool say --arg cold "$cold_secs" 'def ran: "\(.executed_actions | number) executed + \(.cached_actions | number) cached actions"; map(.metadata) as [$modes, $msan, $tsan]
+    | "  mode-divergence cold: \($modes | ran), \($modes.seconds | number)s; of them the msan twins: \($modes.msan | ran), the tsan twins: \($modes.tsan | ran)\n"
+    + "  cold cost of the two gates: tests-msan \($msan | ran), \($msan.seconds | number)s; tests-tsan 0 actions, \($tsan.seconds | number)s (cold grade \($cold)s)"' \
+    "$cold/mode-divergence.json" "$cold/tests-msan.json" "$cold/tests-tsan.json" || fail "cold: tests-msan or tests-tsan"
 
 # ---------------------------------------------------------------------------------------
 # Witness steps (T039). A test-surface change (a comment in core_test.c) puts //core:core in the witness
 # scope. The commits are made here, one after the other (they share $repo); the gradings run in parallel below.
-# Witness bundles are made with gate/tools/witness.py from the commits: `bundle-base` is core.c of $base,
+# Witness bundles are made from the commits: `bundle-base` is core.c of $base,
 # `bundle-strong` the same plus a comment (a different file with the same behaviour), `bundle-head` the
 # witness the head itself would give (identical to the head).
 # Red witness cases (a witness that fails a test, a witness survivor, no bundle entry) are canaries (T040).
 # ---------------------------------------------------------------------------------------
-witness_tool=(python3 -I gate/tools/witness.py)
-make_bundle() {  # make_bundle <commit> <out dir>
-  "${witness_tool[@]}" from-commit --repo "$repo" --commit "$1" --module //core:core --paths core/core.c \
-      --product selftest --out "$2" > "$2.log" 2>&1 || { cat "$2.log" >&2; fail "witness.py from-commit"; }
+make_bundle() {  # make_bundle <commit> <out dir>: the bundle of the commit's core/core.c
+  mkdir -p "$2/files/core" && git -C "$repo" show "$1:core/core.c" > "$2/files/core/core.c" && chmod 644 "$2/files/core/core.c" || fail "no core/core.c in $1"
+  printf '%s\n' 'product = "selftest"' '' '[module."//core:core"]' 'origin = "from-commit"' "written_against = \"$1\"" > "$2/witness.toml"
 }
 make_bundle "$base" "$work/bundle-base"
 cp -r "$work/bundle-base" "$work/bundle-strong"
@@ -353,29 +319,13 @@ grade_ta() {
   check_verdict "$work/$name.verdict.json" "$expected" "$code" "$work/$name" || { tail -n 30 "$work/$name.log" >&2; return 1; }
   [ -z "$(find_daemons "$work/$name")" ] || { echo "$name: a process is still running" >&2; return 1; }
 }
-# ta_check <name> <python body>: asserts over the verdict `v`, its gate metadata `m` and result files `r(gate)`
+# ta_check <name> <filter>: the filter holds for the metadata `m` and the result files `r(gate)`; `rules(gate; severity)` are [rule, id, mode] of the findings
 ta_check() {
-  python3 -I - "$work/$1.verdict.json" "$work/$1" <<EOF
-import glob, json, os, sys
-v = json.load(open(sys.argv[1]))
-m = v["metadata"]["gate_metadata"]
-def r(gate):
-    return json.load(open(os.path.join(sys.argv[2], "results", gate + ".json")))
-def rules(gate, severity="error"):
-    return sorted((f["rule"], f.get("id"), f.get("mode")) for f in r(gate)["findings"] if f["severity"] == severity)
-def statuses(mode, test_id):
-    found = []
-    for path in sorted(glob.glob(os.path.join(sys.argv[2], "test-results", mode, "*.jsonl"))):
-        for line in open(path):
-            item = json.loads(line) if line.strip() else {}
-            if item.get("id") == test_id:
-                found.append(item["status"])
-    return found
-s = m["tests-stub"]
-print("  tests-stub: new %s, fail kinds release %s, san %s" % (s["new_ids"],
-      {k: n for k, n in s["fail_kinds"]["release"].items() if n}, {k: n for k, n in s["fail_kinds"]["san"].items() if n}))
-$2
-EOF
+  jq -s '{m: (.[0].metadata.gate_metadata), r: (.[1:] | INDEX(.gate))}' "$work/$1.verdict.json" "$work/$1/results/"*.json > "$work/$1.all.json" || return 1
+  tool say '.m["tests-stub"] | "  tests-stub: new \(.new_ids), fail kinds release \(.fail_kinds.release | with_entries(select(.value != 0))), san \(.fail_kinds.san | with_entries(select(.value != 0)))"' "$work/$1.all.json" \
+    && tool holds 'def r($gate): .r | need($gate); def m($gate): .m | need($gate);
+    def rules($gate; $severity): [r($gate) | .findings | list[] | select(need("severity") == $severity) | [.rule, .id, .mode]] | sort;
+    '"$2" "$work/$1.all.json"
 }
 
 # grade_witness <name> <head> <bundle dir or "-" for none> [extra rigor args]: a grading that must pass
@@ -470,125 +420,81 @@ step_internal() {  # an internal error (unreadable contract) is exit 2 and a FAI
       --product "$product" --work "$work/internal" --out "$work/internal.verdict.json" > "$work/internal.log" 2>&1
   code=$?
   [ "$code" = 2 ] || fail "internal-error: exit $code instead of 2"
-  python3 -I - "$work/internal.verdict.json" <<'EOF3' || fail "internal-error: verdict"
-import json, sys
-core = json.load(open(sys.argv[1]))["core"]
-got = {g["id"]: g["status"] for g in core["gates"]}
-print("  " + " ".join("%s=%s" % kv for kv in got.items()))
-assert core["overall"] == "FAIL" and got["contract"] == "FAIL" and got["build"] == "NOT_RUN", got
-EOF3
+  stopped "$work/internal.verdict.json" || fail "internal-error: verdict"
   [ -z "$(find_daemons "$work/internal")" ] || fail "internal-error: a process is still running"
 }
 
 step_witness_na() {  # a pure impl change with a bundle: the witness gates are not applicable, nothing extra runs
   grade_witness witness-na "$last_head" "$work/bundle-base" || fail "witness-na"
-  python3 -I - "$work/witness-na.verdict.json" <<'EOF5' || fail "witness-na: wrong witness gates"
-import json, sys
-v = json.load(open(sys.argv[1]))
-m = v["metadata"]["gate_metadata"]
-assert v["core"]["inputs"]["witness_sha256"] is not None
-for gate in ("witness-tests", "mutants-witness"):
-    assert m[gate]["scope"] == [] if gate == "witness-tests" else m[gate]["modules"] == {}, m[gate]
-    assert "executed_actions" not in m[gate], m[gate]
-print("  witness scope is empty: the witness gates ran no action")
-EOF5
+  tool holds '(.core.inputs.witness_sha256 | text) != "" and (.metadata.gate_metadata | need("witness-tests").scope == [] and need("mutants-witness").modules == {}
+    and all(need("witness-tests"), need("mutants-witness"); has("executed_actions") | not))' "$work/witness-na.verdict.json" || fail "witness-na: wrong witness gates"
+  echo "  witness scope is empty: the witness gates ran no action"
 }
 
 step_witness_strong() {  # a test-surface change with a strong witness (another file, same behaviour)
   grade_witness witness-strong "$witness_head" "$work/bundle-strong" || fail "witness-strong"
-  python3 -I - "$work/witness-strong.verdict.json" <<'EOF6' || fail "witness-strong: wrong witness gates"
-import json, sys
-m = json.load(open(sys.argv[1]))["metadata"]["gate_metadata"]
-t, u = m["witness-tests"], m["mutants-witness"]
-print("  witness-tests: executed %d, cached %d; mutants-witness: executed %d, cached %d"
-      % (t["executed_actions"], t["cached_actions"], u["executed_actions"], u["cached_actions"]))
-assert t["judged"] == ["//core:core"] and t["equals_head"] is False, t
-assert t["executed_actions"] > 0 and u["executed_actions"] > 0, (t, u)
-s = u["modules"]["//core:core"]
-assert s["total"] > 0 and s["survivors"] == [], s
-EOF6
+  tool say '.metadata.gate_metadata | "  witness-tests: executed \(.["witness-tests"].executed_actions), cached \(.["witness-tests"].cached_actions); mutants-witness: executed \(.["mutants-witness"].executed_actions), cached \(.["mutants-witness"].cached_actions)"' "$work/witness-strong.verdict.json" \
+    && tool holds '.metadata.gate_metadata | .["witness-tests"] as $tests | .["mutants-witness"] as $mutants
+      | $tests.judged == ["//core:core"] and $tests.equals_head == false and ($tests.executed_actions | number) > 0 and ($mutants.executed_actions | number) > 0
+        and ($mutants.modules["//core:core"] | (.total | number) > 0 and need("survivors") == [])' "$work/witness-strong.verdict.json" || fail "witness-strong: wrong witness gates"
 }
 
 step_witness_equal() {  # a witness identical to the head: its results are the head's, with zero actions (cold, then warm)
   local pass
   for pass in cold warm; do
     grade_witness "witness-equal-$pass" "$witness_head" "$work/bundle-head" || fail "witness-equal-$pass"
-    python3 -I - "$work/witness-equal-$pass.verdict.json" "$pass" <<'EOF7' || fail "witness-equal-$pass: wrong witness gates"
-import json, sys
-v = json.load(open(sys.argv[1]))
-m = v["metadata"]["gate_metadata"]
-t, u = m["witness-tests"], m["mutants-witness"]
-print("  %s: head build executed %d cached %d; witness-tests executed %d cached %d; mutants-witness executed %d cached %d"
-      % (sys.argv[2], m["build"]["executed_actions"], m["build"]["cached_actions"], t["executed_actions"],
-         t["cached_actions"], u["executed_actions"], u["cached_actions"]))
-assert t["equals_head"] is True and u["equals_head"] is True, (t, u)
-assert (t["executed_actions"], t["cached_actions"], u["executed_actions"], u["cached_actions"]) == (0, 0, 0, 0)
-assert u["modules"]["//core:core"]["total"] > 0
-if sys.argv[2] == "warm":
-    assert m["build"]["executed_actions"] == 0 and m["mutants"]["executed_actions"] == 0
-EOF7
+    tool say --arg pass "$pass" 'def ran: "executed \(.executed_actions | number) cached \(.cached_actions | number)"; .metadata.gate_metadata
+        | "  \($pass): head build \(.build | ran); witness-tests \(.["witness-tests"] | ran); mutants-witness \(.["mutants-witness"] | ran)"' "$work/witness-equal-$pass.verdict.json" \
+      && tool holds --arg pass "$pass" '.metadata.gate_metadata | .["witness-tests"] as $tests | .["mutants-witness"] as $mutants
+        | all($tests, $mutants; .equals_head == true and .executed_actions == 0 and .cached_actions == 0) and ($mutants.modules["//core:core"].total | number) > 0
+          and ($pass == "cold" or (.build.executed_actions == 0 and .mutants.executed_actions == 0))' "$work/witness-equal-$pass.verdict.json" \
+      || fail "witness-equal-$pass: wrong witness gates"
   done
 }
 
 step_ta_green() {  # a stub head with a correct witness: the test-author grade passes
   grade_ta ta-green "$ta_green" "$work/ta-inputs" "" || fail "ta-green"
-  ta_check ta-green '
-assert s["new_ids"] == ["core/pos"], s
-assert s["fail_kinds"]["release"]["check"] == 1 and s["fail_kinds"]["san"]["check"] == 1, s
-assert [f["rule"] for f in r("mutants")["findings"]] == ["not-applicable"], r("mutants")
-assert m["witness-tests"]["judged"] == ["//core:core"] and m["witness-tests"]["equals_head"] is False, m["witness-tests"]
-assert m["tests-release"]["statuses_judged"] is False and m["tests-san"]["statuses_judged"] is False
-c = m["mutants-witness"]["modules"]["//core:core"]
-assert c["total"] > 0 and c["survivors"] == [], c
-print("  witness mutants of //core:core: total %d, no survivor" % c["total"])
-' || fail "ta-green: wrong gates"
+  ta_check ta-green 'm("tests-stub") as $stub | m("mutants-witness").modules["//core:core"] as $core
+    | $stub.new_ids == ["core/pos"] and $stub.fail_kinds.release.check == 1 and $stub.fail_kinds.san.check == 1
+      and [r("mutants").findings | list[] | .rule] == ["not-applicable"] and (m("witness-tests") | .judged == ["//core:core"] and .equals_head == false)
+      and m("tests-release").statuses_judged == false and m("tests-san").statuses_judged == false
+      and ($core.total | number) > 0 and ($core | need("survivors")) == []' \
+    && tool say '"  witness mutants of //core:core: total \(.metadata.gate_metadata["mutants-witness"].modules["//core:core"].total), no survivor"' "$work/ta-green.verdict.json" || fail "ta-green: wrong gates"
 }
 
 step_ta_release_pass() {  # the new test passes on the stub in release (the stub is wrong only at -1, a san input)
   grade_ta ta-release-pass "$ta_release_pass" "$work/ta-inputs" "tests-stub:test-passes-on-stub" || fail "ta-release-pass"
-  ta_check ta-release-pass '
-assert rules("tests-stub") == [("test-passes-on-stub", "core/pos", "release")], rules("tests-stub")
-assert s["fail_kinds"]["san"]["check"] == 1, s
-' || fail "ta-release-pass: wrong findings"
+  ta_check ta-release-pass 'rules("tests-stub"; "error") == [["test-passes-on-stub", "core/pos", "release"]] and m("tests-stub").fail_kinds.san.check == 1' || fail "ta-release-pass: wrong findings"
 }
 
 step_ta_san_pass() {  # the new test passes on the stub in san only (the stub is wrong only at -2, a release input)
   grade_ta ta-san-pass "$ta_san_pass" "$work/ta-inputs" "tests-stub:test-passes-on-stub" || fail "ta-san-pass"
-  ta_check ta-san-pass '
-assert rules("tests-stub") == [("test-passes-on-stub", "core/pos", "san")], rules("tests-stub")
-assert s["fail_kinds"]["release"]["check"] == 1, s
-' || fail "ta-san-pass: wrong findings"
+  ta_check ta-san-pass 'rules("tests-stub"; "error") == [["test-passes-on-stub", "core/pos", "san"]] and m("tests-stub").fail_kinds.release.check == 1' || fail "ta-san-pass: wrong findings"
 }
 
 step_ta_timeout() {  # a stub that never returns: the new test still fails on it (timeout), info stub-timeout
   grade_ta ta-timeout "$ta_timeout" "$work/ta-inputs" "" || fail "ta-timeout"
-  ta_check ta-timeout '
-assert rules("tests-stub", "info") == [("stub-timeout", "core/pos", "release"), ("stub-timeout", "core/pos", "san")], r("tests-stub")
-assert s["fail_kinds"]["release"]["timeout"] == 1 and s["fail_kinds"]["san"]["timeout"] == 1, s
-' || fail "ta-timeout: wrong findings"
+  ta_check ta-timeout 'rules("tests-stub"; "info") == [["stub-timeout", "core/pos", "release"], ["stub-timeout", "core/pos", "san"]]
+    and (m("tests-stub").fail_kinds | .release.timeout == 1 and .san.timeout == 1)' || fail "ta-timeout: wrong findings"
 }
 
 step_ta_no_new() {  # the same stub head, but the expected list gains no id: no-new-tests (core/pos is only unexpected)
   grade_ta ta-no-new "$ta_green" "$work/ta-inputs-old" "tests-stub:no-new-tests" || fail "ta-no-new"
-  ta_check ta-no-new '
-assert rules("tests-stub") == [("no-new-tests", None, None)], rules("tests-stub")
-for mode in ("release", "san"):
-    gate = "tests-" + mode
-    assert rules(gate) == [], (gate, rules(gate))
-    assert [(f["rule"], f["id"], f["status"]) for f in r(gate)["findings"]] == [("unexpected-test", "core/pos", "fail")], r(gate)
-' || fail "ta-no-new: wrong findings"
+  ta_check ta-no-new 'rules("tests-stub"; "error") == [["no-new-tests", null, null]]
+    and ([rules("tests-release"; "error"), rules("tests-san"; "error")] == [[], []])
+    and ([r("tests-release", "tests-san") | [.findings | list[] | [.rule, .id, .status]]] == [[["unexpected-test", "core/pos", "fail"]], [["unexpected-test", "core/pos", "fail"]]])' || fail "ta-no-new: wrong findings"
 }
 
 step_ta_a018() {  # A018 shape: core_sign is stubbed too, so the old core/sign fails on the head; the witness passes it
   grade_ta ta-a018 "$ta_a018" "$work/ta-inputs" "" || fail "ta-a018"
-  ta_check ta-a018 '
-for mode in ("release", "san"):
-    assert statuses(mode, "core/sign") == ["fail"], (mode, statuses(mode, "core/sign"))
-    assert rules("tests-" + mode) == [], rules("tests-" + mode)
-assert s["new_ids"] == ["core/pos"], s
-assert m["witness-tests"]["equals_head"] is False
-print("  core/sign fails on the head in both modes; tests-release, tests-san and witness-tests pass")
-' || fail "ta-a018: wrong findings"
+  local mode files
+  for mode in release san; do
+    files="$(tool made "$work/ta-a018/tree" "linux_$mode" product//core:core_test_results product//util:util_test_results product//util:core_test_results)" || fail "ta-a018: no results of $mode"
+    [ "$(xargs cat <<< "$files" | jq -s -c '[.[] | select(.id == "core/sign") | .status]')" = '["fail"]' ] || fail "ta-a018: core/sign does not fail once in $mode"
+  done
+  ta_check ta-a018 '([rules("tests-release"; "error"), rules("tests-san"; "error")] == [[], []]) and m("tests-stub").new_ids == ["core/pos"] and m("witness-tests").equals_head == false
+    and ([r("tests-release", "tests-san") | .metadata.result_files | list | length] == [3, 3])' \
+    && echo "  core/sign fails on the head in both modes; tests-release, tests-san and witness-tests pass" || fail "ta-a018: wrong findings"
 }
 
 step_ta_no_previous() {  # role test-author without expected-tests.previous.json: exit 2 before any build
@@ -599,13 +505,7 @@ step_ta_no_previous() {  # role test-author without expected-tests.previous.json
   code=$?
   [ "$code" = 2 ] || fail "ta-no-previous: exit $code instead of 2"
   grep -q 'expected-tests.previous.json' "$work/ta-no-previous.log" || fail "ta-no-previous: no reason in the log"
-  python3 -I - "$work/ta-no-previous.verdict.json" <<'EOF9' || fail "ta-no-previous: verdict"
-import json, sys
-core = json.load(open(sys.argv[1]))["core"]
-got = {g["id"]: g["status"] for g in core["gates"]}
-print("  " + " ".join("%s=%s" % kv for kv in got.items()))
-assert core["overall"] == "FAIL" and got["contract"] == "FAIL" and got["build"] == "NOT_RUN", got
-EOF9
+  stopped "$work/ta-no-previous.verdict.json" || fail "ta-no-previous: verdict"
   [ -z "$(find_daemons "$work/ta-no-previous")" ] || fail "ta-no-previous: a process is still running"
 }
 
@@ -618,12 +518,7 @@ step_extra_export() {  # the clean policy lists exactly the clean exports: an un
   code=$?
   check_verdict "$work/extra-export.verdict.json" "symbols:unexpected-export" "$code" "$work/extra-export" \
     || { tail -n 30 "$work/extra-export.log" >&2; fail "extra-export"; }
-  python3 -I - "$work/extra-export/results/symbols.json" <<'EOF10' || fail "extra-export: wrong findings"
-import json, sys
-errs = sorted((f["rule"], f.get("message", "")[:80]) for f in json.load(open(sys.argv[1]))["findings"] if f["severity"] == "error")
-print("  symbols errors:", errs)
-assert [e[0] for e in errs] == ["unexpected-export"], errs
-EOF10
+  tool errors .rule "$work/extra-export/results/symbols.json" unexpected-export || fail "extra-export: wrong findings"
   [ -z "$(find_daemons "$work/extra-export")" ] || fail "extra-export: a process is still running"
 }
 
@@ -720,51 +615,31 @@ grade_fuzz() {  # grade_fuzz <work name> [head [inputs dir [expected tokens]]]: 
 
 step_fuzz() {  # a clean fuzz target: the gate passes and runs it; the same head again executes no fuzz action
   grade_fuzz fuzz-cold || fail "fuzz (cold)"
-  python3 -I - "$work/fuzz-cold/results/fuzz.json" <<'EOF11' || fail "fuzz: wrong result of the cold grade"
-import json, sys
-r = json.load(open(sys.argv[1]))
-m = r["metadata"]
-t = m["targets"]["//fz:core_fuzz"]
-print("  fuzz: %s, executed %d, cached %d, runs_done %d, corpus %d" % (r["status"], m["executed_actions"], m["cached_actions"], t["runs_done"], t["corpus_files"]))
-assert r["status"] == "PASS" and m["required_modules"] == ["//core:core"], r
-assert sorted(m["targets"]) == ["//fz:core_fuzz"] and t["runs_done"] >= 5000 and t["phase"] == "budget", m
-assert m["executed_actions"] > 0, "the nonce did not reach the fuzz action"
-assert [f["rule"] for f in r["findings"]] == ["fuzz-empty-corpus"] and r["findings"][0]["severity"] == "info", r["findings"]
-EOF11
+  tool say '.metadata as $m | $m.targets["//fz:core_fuzz"] as $t | "  fuzz: \(.status), executed \($m.executed_actions), cached \($m.cached_actions), runs_done \($t.runs_done), corpus \($t.corpus_files)"' "$work/fuzz-cold/results/fuzz.json" \
+    && tool findings '[.rule, .severity] | join(" ")' "$work/fuzz-cold/results/fuzz.json" "fuzz-empty-corpus info" \
+    && tool holds '.status == "PASS" and (.metadata | .required_modules == ["//core:core"] and (.targets | keys) == ["//fz:core_fuzz"]
+      and (.targets["//fz:core_fuzz"] | (.runs_done | number) >= 5000 and .phase == "budget") and (.executed_actions | number) > 0)' "$work/fuzz-cold/results/fuzz.json" \
+    || fail "fuzz: wrong result of the cold grade"
   grade_fuzz fuzz-warm || fail "fuzz (warm)"
-  python3 -I - "$work/fuzz-cold.verdict.json" "$work/fuzz-warm.verdict.json" <<'EOF12' || fail "fuzz: the repeat grade ran fuzz actions"
-import json, sys
-c, w = (json.load(open(p)) for p in sys.argv[1:])
-m = w["metadata"]["gate_metadata"]["fuzz"]
-print("  fuzz repeat grade: executed %d, cached %d" % (m["executed_actions"], m["cached_actions"]))
-assert m["executed_actions"] == 0 and m["cached_actions"] > 0, m
-assert m["targets"] == c["metadata"]["gate_metadata"]["fuzz"]["targets"], m
-assert c["core_sha256"] == w["core_sha256"], "core_sha256 differs between two runs of the same inputs"
-EOF12
+  tool say '.metadata.gate_metadata.fuzz | "  fuzz repeat grade: executed \(.executed_actions), cached \(.cached_actions)"' "$work/fuzz-warm.verdict.json" \
+    && tool holds '. as [$cold, $warm] | $warm.metadata.gate_metadata.fuzz as $fuzz | $fuzz.executed_actions == 0 and ($fuzz.cached_actions | number) > 0
+      and ($fuzz | need("targets")) == $cold.metadata.gate_metadata.fuzz.targets and ($cold.core_sha256 | text) == $warm.core_sha256' \
+      "$work/fuzz-cold.verdict.json" "$work/fuzz-warm.verdict.json" || fail "fuzz: the repeat grade ran fuzz actions"
 }
 
 step_fuzz_corpus() {  # T135: corpus and `runs` of a graded c_fuzz target, end to end through `rigor grade`
   local r="$work/fuzz-reg-inputs"
   grade_fuzz fuzzc-replayed "$corpus_head" "$r" || fail "fuzz corpus (replayed)"
-  python3 -I - "$work/fuzzc-replayed/results/fuzz.json" "$work/fuzzc-replayed.verdict.json" <<'EOF13' || fail "fuzz corpus: the regression input was not replayed"
-import json, sys
-r = json.load(open(sys.argv[1]))
-t = r["metadata"]["targets"]["//fz:core_fuzz"]
-print("  fuzz corpus: %s, corpus %d, replayed %d, phase %s" % (r["status"], t["corpus_files"], t["replayed"], t["phase"]))
-assert r["status"] == "PASS" and r["findings"] == [], r
-assert t["corpus_files"] == 2 and t["replayed"] == 2 and t["phase"] == "budget" and t["runs_done"] >= 5000, t
-assert json.load(open(sys.argv[2]))["core"]["inputs"]["fuzz_regressions_sha256"], "the regression list is not bound into the verdict"
-EOF13
+  tool say '.metadata.targets["//fz:core_fuzz"] as $t | "  fuzz corpus: \(.status), corpus \($t.corpus_files), replayed \($t.replayed), phase \($t.phase)"' "$work/fuzzc-replayed/results/fuzz.json" \
+    && tool errors . "$work/fuzzc-replayed/results/fuzz.json" && tool findings . "$work/fuzzc-replayed/results/fuzz.json" \
+    && tool holds '.metadata.targets["//fz:core_fuzz"] | .corpus_files == 2 and .replayed == 2 and .phase == "budget" and (.runs_done | number) >= 5000' "$work/fuzzc-replayed/results/fuzz.json" \
+    && tool holds '(.core.inputs.fuzz_regressions_sha256 | text) != ""' "$work/fuzzc-replayed.verdict.json" || fail "fuzz corpus: the regression input was not replayed"
   grade_fuzz fuzzc-dropped "$dropped_head" "$r" "fuzz:fuzz-regression-missing" || fail "fuzz corpus (dropped)"
   grade_fuzz fuzzc-crash "$crash_head" "$r" "fuzz:fuzz-crash" || fail "fuzz corpus (crash)"
   grade_fuzz fuzzc-budget "$budget_head" "$fuzz_in" "fuzz:fuzz-short" || fail "fuzz corpus (budget)"
-  python3 -I - "$work/fuzzc-crash/results/fuzz.json" "$work/fuzzc-budget/results/fuzz.json" <<'EOF14' || fail "fuzz corpus: wrong findings"
-import json, sys
-c, b = (json.load(open(p)) for p in sys.argv[1:])
-assert [(f["rule"], f["phase"]) for f in c["findings"]] == [("fuzz-crash", "replay")], c["findings"]
-assert [f["rule"] for f in b["findings"]] == ["fuzz-empty-corpus", "fuzz-short"] or [f["rule"] for f in b["findings"]] == ["fuzz-short", "fuzz-empty-corpus"], b["findings"]
-print("  fuzz corpus: crash in phase replay, runs below the policy budget is fuzz-short")
-EOF14
+  tool findings '"\(.rule) \(.phase)"' "$work/fuzzc-crash/results/fuzz.json" "fuzz-crash replay" \
+    && tool findings .rule "$work/fuzzc-budget/results/fuzz.json" fuzz-empty-corpus fuzz-short || fail "fuzz corpus: wrong findings"
+  echo "  fuzz corpus: crash in phase replay, runs below the policy budget is fuzz-short"
 }
 
 names=(warm hostile uncached tier internal witness_na witness_strong witness_equal extra_export fuzz fuzz_corpus
@@ -795,115 +670,79 @@ parallel_secs="$(elapsed "$parallel_started")"
 [ -z "$bad" ] || fail "failed steps:$bad"
 echo "  parallel steps wall ${parallel_secs}s"
 
-python3 -I - "$work/uncached.verdict.json" "$work/warm.verdict.json" <<'EOF4' || fail "uncached: wrong counts or flag"
-import json, sys
-u, w = (json.load(open(p)) for p in sys.argv[1:])
-b = u["metadata"]["gate_metadata"]["build"]
-print("  uncached: executed %d, cached %d" % (b["executed_actions"], b["cached_actions"]))
-for gate in ("structure", "mode-divergence"):
-    n = u["metadata"]["gate_metadata"][gate]
-    print("  uncached %s: executed %d, cached %d" % (gate, n["executed_actions"], n["cached_actions"]))
-    assert n["executed_actions"] > 0 and n["cached_actions"] == 0, (gate, n)
-assert u["core"]["uncached"] is True and w["core"]["uncached"] is False
-assert b["executed_actions"] > 0 and b["cached_actions"] == 0, b
-mu = u["metadata"]["gate_metadata"]["mutants"]
-print("  uncached mutants: executed %d, cached %d" % (mu["executed_actions"], mu["cached_actions"]))
-assert mu["executed_actions"] > 0 and mu["cached_actions"] == 0, mu
-f = u["metadata"]["gate_metadata"]["symbols"]
-print("  uncached facts: executed %d, cached %d" % (f["executed_actions"], f["cached_actions"]))
-assert f["executed_actions"] > 0 and f["cached_actions"] == 0, f
 # T073: the toolchain gate verified the cached trees in the uncached grade, and only there.
-assert u["metadata"]["gate_metadata"]["toolchain"]["verified"] is True, u["metadata"]["gate_metadata"]["toolchain"]
-assert w["metadata"]["gate_metadata"]["toolchain"]["verified"] is False
-print("  toolchain: verified in the uncached grade, not verified (cached grade) in the warm one")
-assert u["core_sha256"] != w["core_sha256"]
-EOF4
+tool say '.metadata.gate_metadata | [(.build, .structure, .["mode-divergence"], .mutants, .symbols) | "\(.executed_actions) and \(.cached_actions)"]
+    | "  uncached, executed and cached: build \(.[0]), structure \(.[1]), mode-divergence \(.[2]), mutants \(.[3]), facts \(.[4])"' "$work/uncached.verdict.json" \
+  && tool holds '. as [$uncached, $warm] | $uncached.core.uncached == true and $warm.core.uncached == false
+    and ($uncached.metadata.gate_metadata | all(.build, .structure, .["mode-divergence"], .mutants, .symbols; (.executed_actions | number) > 0 and .cached_actions == 0))
+    and $uncached.metadata.gate_metadata.toolchain.verified == true and $warm.metadata.gate_metadata.toolchain.verified == false
+    and ($uncached.core_sha256 | text) != ($warm.core_sha256 | text)' "$work/uncached.verdict.json" "$work/warm.verdict.json" || fail "uncached: wrong counts or flag"
+echo "  toolchain: verified in the uncached grade, not verified (cached grade) in the warm one"
 
-python3 -I - "$work/warm.verdict.json" "$work/tier-merge.verdict.json" <<'EOF15' || fail "tier merge: wrong mutants gate or verdict"
-import json, sys
-n, m = (json.load(open(p)) for p in sys.argv[1:])
-gn, gm = n["metadata"]["gate_metadata"]["mutants"], m["metadata"]["gate_metadata"]["mutants"]
-fm = json.load(open(sys.argv[2].replace(".verdict.json", "/results/mutants.json")))["findings"]
-assert n["core"]["inputs"]["tier"] == "nightly" and m["core"]["inputs"]["tier"] == "merge"
-assert n["core_sha256"] != m["core_sha256"], "a merge PASS and a nightly PASS have the same core_sha256"
-assert set(gn["modules"]) == {"//core:core", "//util:util"} and "tier" not in gn and "deferred" not in gn, gn
-assert set(gm["modules"]) == {"//core:core", "//util:util"} and gm["tier"] == "merge" and "deferred" not in gm, gm
-for label in ("//core:core", "//util:util"):
-    assert gm["modules"][label]["total"] > 0 and gm["modules"][label]["survivors"] == [], gm
-assert set(gm["targets"]) == {"//core:core", "//util:util"}, gm["targets"]
-assert fm == [], fm
-an, am = gn["executed_actions"] + gn["cached_actions"], gm["executed_actions"] + gm["cached_actions"]
-print("  mutants actions (executed + cached): nightly %d, merge %d; nothing deferred (#31)" % (an, am))
-assert am > 0 and an > 0, (am, an)
-EOF15
+tool holds '. as [$nightly, $merge] | ["//core:core", "//util:util"] as $both | $nightly.metadata.gate_metadata.mutants as $n | $merge.metadata.gate_metadata.mutants as $m
+    | $nightly.core.inputs.tier == "nightly" and $merge.core.inputs.tier == "merge" and ($nightly.core_sha256 | text) != ($merge.core_sha256 | text)
+      and ($n.modules | keys) == $both and ($n | has("tier") or has("deferred") | not)
+      and ($m.modules | keys) == $both and $m.tier == "merge" and ($m | has("deferred") | not)
+      and all($m.modules[]; (.total | number) > 0 and need("survivors") == []) and ($m.targets | keys) == $both
+      and all($n, $m; (.executed_actions | number) + (.cached_actions | number) > 0)' "$work/warm.verdict.json" "$work/tier-merge.verdict.json" \
+  && tool findings . "$work/tier-merge/results/mutants.json" || fail "tier merge: wrong mutants gate or verdict"
+tool say 'map(.metadata.gate_metadata.mutants | .executed_actions + .cached_actions) | "  mutants actions (executed + cached): nightly \(.[0]), merge \(.[1]); nothing deferred (#31)"' "$work/warm.verdict.json" "$work/tier-merge.verdict.json"
 
-python3 -I - "$work/warm.verdict.json" "$work/witness-na.verdict.json" <<'EOF8' || fail "witness-na: the head gates differ from the grading without --witness"
-import json, sys
-a, b = (json.load(open(p))["metadata"]["gate_metadata"] for p in sys.argv[1:])
-for gate in ("build", "symbols", "mutants", "structure", "mode-divergence"):
-    ca = (a[gate]["executed_actions"], a[gate]["cached_actions"])
-    cb = (b[gate]["executed_actions"], b[gate]["cached_actions"])
-    print("  %-16s executed/cached without --witness %s, with %s" % (gate, ca, cb))
-    assert ca == cb, gate
-EOF8
+for gate in build symbols mutants structure mode-divergence; do
+  tool say --arg gate "$gate" 'map(.metadata.gate_metadata[$gate] | "\(.executed_actions | number)/\(.cached_actions | number)") | "  \($gate): executed/cached without --witness \(.[0]), with \(.[1])"' \
+    "$work/warm.verdict.json" "$work/witness-na.verdict.json" \
+    && tool holds --arg gate "$gate" 'map(.metadata.gate_metadata[$gate] | [.executed_actions, .cached_actions]) | .[0] == .[1]' "$work/warm.verdict.json" "$work/witness-na.verdict.json" \
+    || fail "witness-na: the head gates differ from the grading without --witness"
+done
 
 # ---------------------------------------------------------------------------------------
-# T073: the `toolchain` gate fails. No product can make it fail (canaries/runner.py
-# GRADER_INTEGRITY_GATES exempts it from canary coverage because of this step). A scratch clone of
-# the gate commit gets one sha256 of llvm.manifest flipped and grades the clean head --uncached: the
-# cached tree no longer matches the manifest. Nothing shared is written: the clone lives in $work, the
+# T073: the `toolchain` gate fails. No product can make it fail (selftest/canary/plan.jq exempts it
+# from canary coverage because of this step). A scratch clone of
+# the gate commit expects another llvm tree (`plant`) and grades the clean head --uncached. Nothing shared is written: the clone lives in $work, the
 # fetch step only reads the action cache and the verify step is --no-remote-cache.
 # ---------------------------------------------------------------------------------------
 step=$((step + 1))
-echo "[$step] toolchain mismatch: a scratch gate clone with one llvm.manifest sha256 flipped, --uncached"
+echo "[$step] toolchain mismatch: a scratch gate clone whose verifier expects another llvm tree, --uncached"
 mismatch_gate="$work/gate-mismatch"
 root_status_before="$(git -C "$root" status --porcelain=v1 --untracked-files=no)"
 # The exact commit this script runs from (also on a detached HEAD), copied (no hardlinks) into $work.
 { git init -q -b mismatch "$mismatch_gate" && git -C "$mismatch_gate" fetch -q --no-tags "$root" HEAD &&
   git -C "$mismatch_gate" reset -q --hard FETCH_HEAD; } || fail "toolchain mismatch: copy of the gate commit"
 [ "$(git -C "$mismatch_gate" rev-parse HEAD)" = "$(git -C "$root" rev-parse HEAD)" ] || fail "toolchain mismatch: wrong commit"
-flipped="$(python3 -I - "$mismatch_gate/toolchains/llvm.manifest" <<'EOF9'
-import sys
-path = sys.argv[1]
-lines = open(path, encoding="utf-8").read().split("\n")
-for i, line in enumerate(lines):
-    fields = line.split("\t")
-    if len(fields) == 5 and fields[0] == "f":
-        digest = fields[3]
-        fields[3] = digest[:-1] + ("1" if digest[-1] != "1" else "2")
-        lines[i] = "\t".join(fields)
-        break
-open(path, "w", encoding="utf-8").write("\n".join(lines))
-print(fields[4])
-EOF9
-)" || fail "toolchain mismatch: flip"
-git -C "$mismatch_gate" commit -q -am "selftest: one llvm.manifest sha256 flipped" || fail "toolchain mismatch: commit"
+# plant GATE TREE MEMBER: in this checkout the verifier expects another sha256 for the first file of TREE that ends in MEMBER, as if the action
+# cache had answered with a changed tree. (A changed TREE.manifest itself already fails the unpacking.) Prints the file's path.
+plant() {
+  local dir="$1/toolchains" path
+  path="$(sed -n "s|^[0-9a-f]\{64\}  \(.*$3\)\$|\1|p" "$dir/$2.manifest" | sed -n 1p)"
+  [ -n "$path" ] && mkdir "$dir/planted" || return 1
+  awk -v path="$path" '/^[0-9a-f]{64}  / && substr($0, 67) == path { $0 = (/^0/ ? "1" : "0") substr($0, 2) } { print }' "$dir/$2.manifest" > "$dir/planted/$2.manifest"
+  sed -i "s|manifest = t + \".manifest\"|manifest = (\"planted/\" if t == \"$2\" else \"\") + t + \".manifest\"|" "$dir/BUCK"
+  git -C "$1" add toolchains && git -C "$1" -c user.name=selftest -c user.email=selftest@invalid commit -q -m "selftest: another $2 tree" && echo "$path"
+}
+flipped="$(plant "$mismatch_gate" llvm "")" || fail "toolchain mismatch: plant"
 started="$(now)"
-python3 -I -B "$mismatch_gate/gate/rigor" grade --product-repo "$repo" --base "$base" --head "$last_head" \
-    --task "$work/task.toml" --product "$mismatch_gate/$product" --work "$work/toolchain-mismatch" \
-    --out "$work/toolchain-mismatch.verdict.json" --uncached > "$work/toolchain-mismatch.log" 2>&1
+mismatch=(grade --product-repo "$repo" --base "$base" --head "$last_head" --task "$work/task.toml" --product "$mismatch_gate/$product" --uncached)
+# The command itself compiles its programs without the cache for an uncached grade. It refuses the toolchain there, before there is a grade.
+"$mismatch_gate/gate/rigor" "${mismatch[@]}" --work "$work/toolchain-refused" --out "$work/toolchain-refused.verdict.json" > "$work/toolchain-refused.log" 2>&1
+code=$?
+[ "$code" = 2 ] && [ ! -e "$work/toolchain-refused.verdict.json" ] && grep -Fq "the tree is not the one of toolchains/planted/llvm.manifest:" "$work/toolchain-refused.log" \
+  && grep -Fxq "changed: $flipped" "$work/toolchain-refused.log" || { tail -n 30 "$work/toolchain-refused.log" >&2; fail "toolchain mismatch: gate/rigor did not refuse it, exit $code"; }
+# The driver has its own check. The programs come from the cache for this.
+"$mismatch_gate/gate/rigor" verify --help > "$work/toolchain-programs.log" 2>&1
+"$mismatch_gate/gate/programs/rigor" "${mismatch[@]}" --work "$work/toolchain-mismatch" --out "$work/toolchain-mismatch.verdict.json" > "$work/toolchain-mismatch.log" 2>&1
 code=$?
 echo "  exit $code, $(elapsed "$started")s, flipped: $flipped"
-python3 -I - "$work/toolchain-mismatch.verdict.json" "$work/toolchain-mismatch/results/toolchain.json" "$code" "$flipped" <<'EOF10' || { tail -n 30 "$work/toolchain-mismatch.log" >&2; fail "toolchain mismatch: wrong verdict"; }
-import json, sys
-core = json.load(open(sys.argv[1]))["core"]
-result = json.load(open(sys.argv[2]))
-code, flipped = int(sys.argv[3]), sys.argv[4]
-got = {g["id"]: g["status"] for g in core["gates"]}
-print("  " + " ".join("%s=%s" % kv for kv in got.items()) + "  overall=" + core["overall"])
-compiling = {"semantic-suppressions", "symbols", "build", "structure", "mode-divergence", "tests-msan", "tests-tsan",
-             "fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness",
-             "applicability"}   # #34: it compiles nothing, but it reads the structure facts
-assert code == 1 and core["overall"] == "FAIL" and core["uncached"] is True, (code, core["overall"])
-assert {g for g, s in got.items() if s == "FAIL"} == {"toolchain"}, got
-assert {g for g, s in got.items() if s == "NOT_RUN"} == compiling | {"tests-release", "tests-san"}, got
-[item] = [f for f in result["findings"] if f["severity"] == "error"]
-assert item["rule"] == "toolchain-mismatch" and item["step"] == "verify", item
-assert item["manifest"] == "toolchains/llvm.manifest" and item["first_difference"] == flipped, item
-assert item["verifier_exit_code"] == 1, item
-print("  toolchain-mismatch: manifest %s, first difference %s, buck2 exit %d" % (item["manifest"], flipped, item["exit_code"]))
-EOF10
-grep -Eq "^build +not run: gate toolchain is FAIL$" "$work/toolchain-mismatch.log" || fail "toolchain mismatch: no not-run reason in the log"
+say_gates "$work/toolchain-mismatch.verdict.json" \
+  && [ "$code" = 1 ] && tool holds '.core | (.gates | list | INDEX(.id) | map_values(.status)) as $gates | need("overall") == "FAIL" and .uncached == true
+    and ([$gates | to_entries[] | select(.value == "FAIL") | .key] == ["toolchain"])
+    and ([$gates | to_entries[] | select(.value == "NOT_RUN") | .key] | sort) == (["semantic-suppressions", "symbols", "build", "structure", "mode-divergence",
+      "tests-release", "tests-san", "tests-msan", "tests-tsan", "fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness", "applicability"] | sort)' \
+    "$work/toolchain-mismatch.verdict.json" \
+  && tool errors '[.rule, .step, .manifest, .first_difference, (.verifier_exit_code | tostring), (.exit_code | type)] | join(" ")' "$work/toolchain-mismatch/results/toolchain.json" \
+    "toolchain-mismatch verify toolchains/llvm.manifest $flipped 1 number" \
+  || { tail -n 30 "$work/toolchain-mismatch.log" >&2; fail "toolchain mismatch: wrong verdict"; }
+echo "  toolchain-mismatch: manifest toolchains/llvm.manifest, first difference $flipped"
+grep -Eq "^build +NOT_RUN$" "$work/toolchain-mismatch.log" || fail "toolchain mismatch: the log does not say that the build did not run"
 [ -z "$(find_daemons "$work/toolchain-mismatch")" ] || fail "toolchain mismatch: a process is still running"
 [ "$(git -C "$root" status --porcelain=v1 --untracked-files=no)" = "$root_status_before" ] || fail "toolchain mismatch: the gate checkout changed"
 echo "  the gate checkout is unchanged and no daemon is left"
@@ -917,82 +756,55 @@ echo "  the gate checkout is unchanged and no daemon is left"
 # one mode, `missing-dep-facts`, `structure-build-failed`); `cell-named-dir` has a top-level directory `product/`, the
 # default cell's name, so its findings show that the cell's directory is taken off exactly once whatever the cell is
 # named (#402); `file-macro-cell` asserts at compile time that `__FILE__` is the product-relative path, as in the
-# product's own root-cell build (#410). Each run is the canary runner, which also judges the expectations. #362: no
+# product's own root-cell build (#410). Each run is `selftest/canary/pack`, which also judges the expectations. #362: no
 # generated package is in the product's directory, and `gate-mutants/BUCK` in the scaffold has the same bytes under
-# every name. #410: every result and verdict is compared whole (status, findings and metadata), after
-# `tools/pack_compare.py`'s normalisation (commit ids, the clock, the action cache, Buck2's stderr) and after making
-# equal the two things that differ by construction: the run's scratch directory (`$work/cells/<name>`) and the sha256 of
-# the tree's generated `.buckconfig`, the one input that names the cell.
+# every name. #410: `selftest/canary/compare` compares every
+# result and verdict whole (status, findings and metadata), after it made equal what differs between any two runs, and after the sha256 of
+# the tree's generated `.buckconfig`, the one input that names the cell, became `<buckconfig>` here.
 # ---------------------------------------------------------------------------------------
 step=$((step + 1))
 cell_canaries=(control rt-require-spoof unicode-directive-mode-header cell-named-dir file-macro-cell)
 echo "[$step] product cell names: ${cell_canaries[*]} graded with the product cell named root, product and cn_x"
 started="$(now)"
+packages() { # packages <name of the cell> <tree> <results dir>: the tree has the cell's name, and the product's directory is as the product has it
+  local config generated sha
+  printf -v config '[cells]\n  project = .\n  %s = %s\n' "$1" "$1"
+  cmp -s -n "${#config}" <(printf '%s' "$config") "$2/.buckconfig" || { echo "$2/.buckconfig begins with other cells"; return 1; }
+  [ -f "$2/$1/core/core.c" ] || { echo "no product file in its cell: $2"; return 1; }
+  # #362: the generated packages lie in the scaffold's grade/<cell>/, never in the product's directory
+  for generated in "$2/core" "$2/$1"/{gate-mutants,gate-perf,gate-oracle,gate-structure,PACKAGE}; do
+    [ ! -e "$generated" ] && [ ! -L "$generated" ] || { echo "$generated exists"; return 1; }
+  done
+  # The mutants package's text has the sha256 that is in the result, which `selftest/canary/compare` compares.
+  [ -f "$3/mutants.json" ] || return 0
+  sha="$(tool say '.metadata.package_sha256 // ""' "$3/mutants.json")" || return 1
+  [ -z "$sha" ] || [ "$(sha256sum < "$2/grade/$1/gate-mutants/BUCK")" = "$sha  -" ] || { echo "$2: gate-mutants/BUCK is not what the result says"; return 1; }
+}
+mkdir -p "$work/cells"
+only=()
+for canary in "${cell_canaries[@]}"; do only+=(--only "$canary"); done
 for cell in root product cn_x; do
-  mkdir -p "$work/cells/$cell"
-  TMPDIR="$work/cells/$cell" python3 -I -B canaries/runner.py --jobs 3 --keep --product-cell "$cell" \
-      $(printf -- '--only %s ' "${cell_canaries[@]}") > "$work/cells/$cell.log" 2>&1 \
-    || { tail -n 30 "$work/cells/$cell.log" >&2; fail "product cell $cell: the canaries did not grade as expected"; }
+  TMPDIR="$work/cells" GATE="$root" selftest/canary/pack --jobs 3 --keep --product-cell "$cell" "${only[@]}" > "$work/cells-$cell.log" 2>&1 \
+    || { tail -n 30 "$work/cells-$cell.log" >&2; fail "product cell $cell: the canaries did not grade as expected"; }
+  mv "$work/cells"/rigor-canaries.* "$work/cells-$cell" || fail "product cell $cell: not one kept pack"
+  grades=0
+  for canary in "${cell_canaries[@]}"; do
+    for results in "$work/cells-$cell/$canary"/{grade,control}/results; do
+      [ -d "$results" ] || continue
+      tree="${results%/results}/tree"
+      packages "$cell" "$tree" "$results" || fail "product cell $cell: $canary"
+      config="$(sha256sum < "$tree/.buckconfig" | cut -c1-64)"
+      sed -i "s/$config/<buckconfig>/g" "$results"/*.json "$work/cells-$cell/$canary"/*.json || fail "product cell $cell: $canary"
+      grades=$((grades + 1))
+    done
+  done
+  [ "$grades" -ge "${#cell_canaries[@]}" ] || fail "product cell $cell: $grades grades"
 done
-python3 -I - "$work/cells" "${cell_canaries[@]}" <<'EOF16' || fail "product cell names: the results differ"
-import glob, hashlib, importlib.util, json, os, sys
-spec = importlib.util.spec_from_file_location("pack_compare", os.path.join("tools", "pack_compare.py"))
-pack_compare = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(pack_compare)
-base, ids, names = sys.argv[1], sys.argv[2:], ("root", "product", "cn_x")
-verdict_of = {grade: verdict for verdict, grade in pack_compare.GRADE_OF_VERDICT.items()}
-def grades(name, canary):
-    [scratch] = glob.glob(os.path.join(base, name, "rigor-canaries.*"))
-    return sorted(glob.glob(os.path.join(scratch, canary, "*", "results")))
-def documents(name, canary, directory):
-    grade = os.path.basename(os.path.dirname(directory))
-    files = {"%s/%s/results/%s" % (canary, grade, f): open(os.path.join(directory, f), encoding="utf-8").read()
-             for f in sorted(os.listdir(directory)) if f.endswith(".json")}
-    verdict = os.path.join(os.path.dirname(os.path.dirname(directory)), verdict_of[grade])
-    files["%s/%s" % (canary, verdict_of[grade])] = open(verdict, encoding="utf-8").read()
-    commits, conflicts = pack_compare.commits(files, (canary, grade))
-    assert not conflicts, (canary, name, conflicts)
-    config = os.path.join(os.path.dirname(directory), "tree", ".buckconfig")
-    config_sha = hashlib.sha256(open(config, "rb").read()).hexdigest()
-    scratch = os.path.join(base, name) + "/"
-    return {key: pack_compare.normalised(json.loads(text.replace(scratch, "<scratch>/").replace(config_sha, "<buckconfig>")),
-                                         commits, key.endswith(pack_compare.VERDICTS))
-            for key, text in files.items()}
-compared = 0
-for canary in ids:
-    runs = {name: grades(name, canary) for name in names}
-    assert all(len(r) == len(runs["root"]) > 0 for r in runs.values()), (canary, runs)
-    for index, results in enumerate(runs["root"]):
-        seen = {}
-        for name in names:
-            directory = runs[name][index]
-            tree = os.path.join(os.path.dirname(directory), "tree")
-            config = open(os.path.join(tree, ".buckconfig"), encoding="utf-8").read()
-            assert config.startswith("[cells]\n  project = .\n  %s = %s\n" % (name, name)), (canary, name, config[:80])
-            assert os.path.isfile(os.path.join(tree, name, "core", "core.c")), (canary, name, "no product file in its cell")
-            assert not os.path.exists(os.path.join(tree, "core")), (canary, name, "a product file at the scaffold root")
-            # #362: the generated packages lie in the scaffold's grade/<cell>/, never in the product's directory, and the
-            # mutants package's text (its sha256 in the result) is the same under every name
-            for generated in ("gate-mutants", "gate-perf", "gate-oracle", "gate-structure", "PACKAGE"):
-                assert not os.path.lexists(os.path.join(tree, name, generated)), (canary, name, generated)
-            mutants = os.path.join(directory, "mutants.json")
-            package = json.load(open(mutants))["metadata"].get("package_sha256") if os.path.isfile(mutants) else None
-            if package is not None:
-                buck = open(os.path.join(tree, "grade", name, "gate-mutants", "BUCK"), "rb").read()
-                assert hashlib.sha256(buck).hexdigest() == package, (canary, name, "gate-mutants/BUCK")
-                seen.setdefault("package", set()).add(package)
-            seen[name] = documents(name, canary, directory)
-        assert len(seen.pop("package", ())) <= 1, (canary, "the gate-mutants text depends on the cell name")
-        for name in names[1:]:
-            assert sorted(seen[name]) == sorted(seen["root"]), (canary, name, sorted(seen[name]), sorted(seen["root"]))
-            for f in sorted(seen["root"]):
-                assert seen[name][f] == seen["root"][f], (f, name, seen[name][f], seen["root"][f])
-        compared += len(seen["root"])
-        print("  %s/%s: %d result files and the verdict, identical with their metadata under %s"
-              % (canary, os.path.basename(os.path.dirname(results)), len(seen["root"]) - 1, ", ".join(names)))
-assert compared > 0
-EOF16
-[ -z "$(find_daemons "$work/cells")" ] || fail "product cell names: a process is still running"
+for cell in product cn_x; do
+  compared="$(selftest/canary/compare "$work/cells-root" "$work/cells-$cell")" || fail "product cell names: root and $cell differ: ${compared:0:2000}"
+  echo "  root and $cell: $compared"
+done
+[ -z "$(find_daemons "$work/cells-root")$(find_daemons "$work/cells-product")$(find_daemons "$work/cells-cn_x")" ] || fail "product cell names: a process is still running"
 echo "  $(elapsed "$started")s"
 
 # #364: the graph engine (`rigor grade --engine graph`) against the in-process one, its repeat grade (no judge action runs)

@@ -67,7 +67,7 @@ A pull request head commit needs, for the exact commit that will be merged:
 | Result | What it is | Where it comes from |
 |---|---|---|
 | `unit` | `selftest/gate.sh` and `tools/affected.py --check` | check run of `.github/workflows/unit.yml`, GitHub-hosted |
-| `farm` | every selftest that `tools/affected.py` selects for the change except the unit tests, run by `tools/validate.sh` on the head merged with `main` | commit status `farm`, posted by the farm validator |
+| `farm` | every selftest except the unit tests, run by `tools/validate.sh` on the head merged with `main` | commit status `farm`, posted by the farm validator |
 
 Read them for a commit with
 `gh api repos/Mivr/c-rigor-gate/commits/<sha>/check-runs --jq '.check_runs[]|"\(.name) \(.status) \(.conclusion)"'`

@@ -1,13 +1,161 @@
-#!/usr/bin/env -S python3 -I
-"""rigor: the c-rigor-gate decision kernel. Exit 0 = PASS, 1 = FAIL, 2 = internal error."""
+#!/bin/bash -p
+# gate/rigor COMMAND...: the commands of the gate, in C. The pinned Buck2 builds the programs from the commit of this checkout, in a clone of
+# its own: no untracked file gets in, and no other build's daemon is touched (the pinned Buck2 allows only the isolation directory v2, ADR 0039).
+# A build is kept in gate/programs and used again only when nothing can tell it from a new one: the checkout is clean and at the commit
+# the programs were built from, and each program has the sha256 that was recorded then. A command holds a lock on it until it ends, so nobody can put another
+# build in its place meanwhile. A checkout with changes and a grade with --uncached get a build of their own, which goes when the command ends.
+# With --uncached nothing of it comes from the cache but the toolchain trees, and these are compared with their manifests first, as in a grade. The program
+# learns the commit from RIGOR_GATE_COMMIT, and a grade refuses a gate that got another one meanwhile. (`bash -p` reads no BASH_ENV and takes no
+# functions from the environment.)
+set -Eeuo pipefail
+trap 'exit 2' ERR # 1 would say that the product failed
+shopt -s inherit_errexit
+callers_path=$PATH callers_umask=$(umask)
+PATH=/usr/local/bin:/usr/bin:/bin
+umask 022
+self=$(realpath "$0")
+here=${self%/*}
+root=${here%/*}
+kept=$here/programs record=$here/programs.sha256 scratch='' own=''
 
-import os
-import sys
+refuse() { echo "gate/rigor: $1" >&2; exit 2; }
 
-# Isolated mode (-I) leaves the script directory off sys.path, so add it on purpose.
-sys.dont_write_bytecode = True
-sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+git_here() { # git without the configuration of the user, the host and the environment
+  env -i PATH="$PATH" HOME=/nonexistent GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ATTR_NOSYSTEM=1 GIT_NO_REPLACE_OBJECTS=1 GIT_TERMINAL_PROMPT=0 GIT_OPTIONAL_LOCKS=0 \
+    git -c core.fsmonitor=false -c core.hooksPath=/dev/null "$@"
+}
 
-from rigor_lib.cli import main  # noqa: E402
+failed() { tail -n 40 "$scratch/log" >&2; refuse "$1"; }
 
-sys.exit(main(sys.argv[1:]))
+buck2() { # its standard output goes to $scratch/ran
+  (cd "$scratch/gate" && exec env -i HOME="$scratch/home" TMPDIR="$scratch/tmp" PATH="$PATH" ${BUCK2_BIN:+BUCK2_BIN="$BUCK2_BIN"} tools/buck2 "$@") >> "$scratch/ran" 2>> "$scratch/log" 9>&-
+}
+
+remove() { # Buck2 writes files and directories without the write permission
+  [ -z "$1" ] || [ -L "$1" ] || [ ! -e "$1" ] || chmod -R u+w "$1"
+  [ -z "$1" ] || rm -rf -- "$1"
+}
+
+finish() { # whatever cannot be removed is no result of the product: the exit code stays
+  local code=$?
+  trap - EXIT ERR
+  close || true
+  remove "$own" || true
+  exit "$code"
+}
+
+close() { # ends the build: its daemon and its clone
+  [ -z "$scratch" ] || [ ! -e "$scratch/gate/buck-out" ] || buck2 kill || true
+  remove "$scratch"
+  scratch=''
+}
+
+outside() { # the programs and their build are in no tree that a grade reads or clears: in no path that its command line names
+  local place word tree
+  [ "${words[0]-}" = grade ] || [ "${words[0]-}" = lane-mutants ] || return 0
+  place=$(realpath -- "$1")/
+  for word in "${words[@]:1}"; do
+    for tree in "$word" "${word#*=}"; do
+      [ -n "$tree" ] || continue
+      tree=$(realpath -m -- "$tree")
+      [[ "$place" != "${tree%/}"/* ]] || refuse "$1 is inside $tree, which the command names"
+    done
+  done
+}
+
+misfit() { # what Buck2 said of a tree that is not the one of its manifest: the manifest and the first path
+  awk '/the tree is not the one of / { sub(/.*the tree is not the one of /, ""); sub(/:.*/, ""); printf ": it is not what %s says", $0; if ((getline) > 0) printf " (%s)", $0; exit }' "$scratch/log"
+}
+
+verify() { # the toolchain trees may come from the cache, for this daemon, when workers compared every byte with the manifests, and did it now
+  local tree trees=(llvm sysroot ndk android_build_tools android_platform jdk) base=(build --target-platforms toolchains//:linux_release --materializations none) ran refs checks
+  refs=("${trees[@]/%/_ref}") checks=("${trees[@]/%/_verified}")
+  refs=("${refs[@]/#/toolchains//:}") checks=("${checks[@]/#/toolchains//:}")
+  buck2 "${base[@]}" "${refs[@]}" || failed "cannot fetch the toolchain$(misfit)"
+  buck2 "${base[@]}" --no-remote-cache "${checks[@]}" || failed "cannot verify the toolchain$(misfit)"
+  : > "$scratch/ran"
+  buck2 log what-ran || failed "cannot say what verified the toolchain"
+  for tree in "${trees[@]}"; do
+    ran=$(awk -F '\t' -v what="(verify_tree ${tree}_verified)" 'index($2, what) { print $3 == "" || $3 == "cache" ? "cache" : "ran" }' "$scratch/ran")
+    [ "$ran" = ran ] || refuse "the toolchain tree $tree was not verified by a worker"
+  done
+}
+
+compiled() { # the programs of an uncached grade were compiled for it, all of them
+  : > "$scratch/ran"
+  buck2 log what-ran || failed "cannot say what compiled the programs"
+  awk -F '\t' '$3 == "" || $3 == "cache" { cached = 1 } END { exit cached || NR == 0 }' "$scratch/ran" || refuse "the programs came from the cache"
+}
+
+build() { # build OUT [FLAG...]
+  local out=$1
+  shift
+  outside "${TMPDIR:-/var/tmp}"
+  scratch=$(mktemp -d "${TMPDIR:-/var/tmp}/rigor-programs.XXXXXXXX")
+  mkdir "$scratch/home" "$scratch/tmp"
+  git_here clone --quiet --template= --shared --no-checkout -- "$root" "$scratch/gate"
+  git_here -C "$scratch/gate" checkout --quiet --detach "$commit"
+  [ "$(git_here -C "$scratch/gate" rev-parse --verify HEAD)" = "$commit" ] || refuse "the clone is not at $commit"
+  [ "$#" = 0 ] || verify
+  buck2 build "$@" gate//native:programs --out "$out" || failed "cannot build the programs"
+  [ "$#" = 0 ] || compiled
+  [ -x "$out/rigor" ] || refuse "the build made no programs"
+  close
+}
+
+sums() { (shopt -s dotglob; LC_ALL=C; cd "$1" && sha256sum -- *); }
+
+is_current() {
+  local found
+  [ ! -L "$kept" ] && [ -x "$kept/rigor" ] && [ -f "$record" ] && found=$(sums "$kept" 2> /dev/null) && [ "$(cat "$record")" = "$commit"$'\n'"$found" ]
+}
+
+name_own() { own=$here/programs.$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n'); }
+
+renew() { # in a directory of its own first: the build of a command that was killed may still run, and it must not write into this one
+  local made
+  name_own
+  build "$own"
+  made=$(sums "$own")
+  rm -f -- "$record"
+  remove "$kept"
+  mv -T -- "$own" "$kept"
+  own=''
+  printf '%s\n%s\n' "$commit" "$made" > "$record.new"
+  mv -- "$record.new" "$record"
+}
+
+start() { # start PROGRAM WORD...: in this process
+  umask "$callers_umask"
+  PATH=$callers_path RIGOR_GATE_COMMIT=$commit exec "$@"
+}
+
+words=("$@") flags=() running='' stopped=''
+trap finish EXIT
+trap 'exit 2' HUP INT QUIT TERM
+for word in "$@"; do
+  [ "$word" != --uncached ] || flags=(--no-remote-cache)
+done
+outside "$here"
+changes=$(git_here -C "$root" status --porcelain=v1 --untracked-files=no --ignore-submodules=none)
+commit=$(git_here -C "$root" rev-parse --verify HEAD)
+
+if [ -n "$changes" ] || [ "${#flags[@]}" != 0 ]; then
+  [ -z "$changes" ] || echo "gate/rigor: the gate has changes that are not committed; the programs are those of $commit" >&2
+  name_own
+  build "$own" "${flags[@]}"
+  trap 'stopped=yes; [ -z "$running" ] || kill -TERM "$running" 2> /dev/null || true' HUP INT QUIT TERM # a grade stops its daemons first
+  start "$own/rigor" "$@" <&0 &
+  running=$!
+  [ -z "$stopped" ] || kill -TERM "$running" 2> /dev/null || true
+  while status=0; wait "$running" || status=$?; [ "$status" -gt 128 ] && kill -0 "$running" 2> /dev/null; do :; done
+  [ "$status" -le 128 ] || { status=0; wait "$running" || status=$?; } # the signal ended the wait, and then the program ended
+  exit "$status"
+fi
+
+exec 9>> "$here/programs.lock"
+until flock -s -w 3600 9 || refuse "another command holds $here/programs.lock"; is_current; do
+  flock -x -w 3600 9 || refuse "another command holds $here/programs.lock"
+  is_current || renew
+done
+start "$kept/rigor" "$@"

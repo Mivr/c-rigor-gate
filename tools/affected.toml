@@ -20,7 +20,7 @@ selftests = ["android"]
 glob = "rules/android.bzl"
 selftests = ["android", "product_checks"]
 [[rule]]
-glob = "rules/elf_check.py"
+glob = "rules/elf_check.sh"
 selftests = ["android"]
 [[rule]]
 glob = "rules/apk*"

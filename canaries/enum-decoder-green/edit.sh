@@ -1,6 +1,6 @@
 set -eu
 # The green control of the enum decoder (T069): a byte read from input becomes an `enum cmd` only through the decoder
-# `c_enum` generates (gate/rigor_lib/enum2c.py: one switch, unknown values rejected), never `(enum cmd)byte`; the test
+# `c_enum` generates (native/generate/enum2c.c: one switch, unknown values rejected), never `(enum cmd)byte`; the test
 # decodes every known value and rejects unknown ones. The generated code has no cast.
 mkdir -p cmd
 cat > cmd/BUCK <<'EOT'

@@ -1,0 +1,117 @@
+#!/bin/bash
+# canary/pack [--root DIR] [--jobs N] [--only ID]... [--select FILE] [--uncached ID] [--keep] [--tier merge|nightly] [--engine NAME]
+#             [--product-cell NAME] [--hist-repo NAME=PATH]...
+# Grade a canary pack: exit 0 when every canary is what its expect.json says, 1 when one is not, 2 on a wrong call.
+# GATE is the checkout of the gate (default: the directory above this one), RIGOR its command (default: GATE/gate/rigor).
+# A signal (SIGHUP, SIGINT, SIGQUIT, SIGTERM) goes on to every grade, and the pack ends with 2 when they have stopped their daemons and are gone.
+set -euo pipefail
+shopt -s inherit_errexit nullglob dotglob
+
+here=$(dirname "$(realpath "$0")")
+CANARY_GATE=$(realpath "${GATE:-$here/..}")
+CANARY_RIGOR=$(realpath "${RIGOR:-$CANARY_GATE/gate/rigor}")
+CANARY_TIER='' CANARY_ENGINE='' CANARY_CELL='' CANARY_KEEP='' CANARY_UNCACHED=''
+root=canaries jobs=8 only='' select='' selection=/dev/null uncached='' repos=()
+
+refuse() { echo "pack: $1" >&2; exit 2; }
+
+while [ "$#" -gt 0 ]; do
+  if [ "$1" = --keep ]; then CANARY_KEEP=yes; shift; continue; fi
+  [ -n "${2-}" ] || refuse "what is $1?"
+  case $1 in
+    --root) root=$2 ;;
+    --jobs) jobs=$2 ;;
+    --only) only+=$2$'\n' ;;
+    --select) select=$2 selection=$2 ;;
+    --uncached) uncached=$2 ;;
+    --tier) CANARY_TIER=$2 ;;
+    --engine) CANARY_ENGINE=$2 ;;
+    --product-cell) CANARY_CELL=$2 ;;
+    --hist-repo) repos+=("$2") ;;
+    *) refuse "what is $1?" ;;
+  esac
+  shift 2
+done
+[[ "$jobs" =~ ^[1-9][0-9]*$ ]] || refuse "--jobs wants a number"
+[[ "$CANARY_TIER" =~ ^(merge|nightly|)$ ]] || refuse "--tier wants merge or nightly"
+root=$(cd "$CANARY_GATE" && realpath -- "$root")
+[ -d "$root" ] || refuse "no such pack directory: $root"
+
+names='' expects=()
+for directory in "$root"/*/; do
+  directory=${directory%/}
+  if [[ "${directory##*/}" = _* ]]; then
+    [ ! -e "$directory/expect.json" ] || refuse "$directory is shared, and has an expect.json"
+    continue
+  fi
+  names+=${directory##*/}$'\n'
+  expects+=("$directory/expect.json")
+done
+tripwires=false
+[ "${root##*/}" != tripwires ] || tripwires=true
+started=$(date +%s)
+values=$(jq -n --stream '[inputs | select(length == 2)] | length' "${expects[@]}" < /dev/null 2> /dev/null) || values=0 # plan.jq then refuses the pack, and says why
+plan=$(jq -n -r -f "$here/plan.jq" --arg names "$names" --arg only "$only" --arg select "$select" --rawfile selection "$selection" \
+  --arg uncached "$uncached" --argjson tripwires "$tripwires" --argjson day "$((started / 86400))" --argjson values "$values" \
+  --rawfile order "$CANARY_GATE/gate/order.txt" "${expects[@]}" < /dev/null)
+ids=() files=() chosen=''
+while read -r kind text; do
+  case $kind in
+    selection) chosen=$text ;;
+    uncached) CANARY_UNCACHED=$text ;;
+    grade) ids+=("$text"); files+=("$root/$text/expect.json") ;;
+    *) refuse "plan.jq said: $kind $text" ;;
+  esac
+done <<< "$plan"
+[ "${#ids[@]}" -gt 0 ] || refuse "no canary is selected"
+echo "SELECTION: $chosen"
+
+scratch=$(realpath "${TMPDIR:-/var/tmp}")
+CANARY_RUN=$scratch/rigor-canaries.$(od -An -N4 -tx1 /dev/urandom | tr -d ' \n')
+[[ "$CANARY_RUN" =~ ^[A-Za-z0-9/._-]+$ ]] || refuse "TMPDIR may hold only letters, digits and /._-"
+CANARY_REPOS=$CANARY_RUN.repos
+remove() {
+  rm -rf -- "${CANARY_REPOS:?}"
+  if [ "$CANARY_KEEP" != yes ]; then chmod -R u+rwX "$CANARY_RUN"; rm -rf -- "${CANARY_RUN:?}"; fi
+}
+mkdir "$CANARY_RUN" "$CANARY_RUN/outcomes" "$CANARY_REPOS"
+trap remove EXIT
+for named in "${repos[@]}"; do
+  [[ "$named" =~ ^[A-Za-z0-9._-]+=.+$ ]] || refuse "--hist-repo wants NAME=PATH, got $named"
+  ln -s "$(realpath -- "${named#*=}")" "$CANARY_REPOS/${named%%=*}"
+done
+export CANARY_GATE CANARY_RIGOR CANARY_RUN CANARY_REPOS CANARY_TIER CANARY_ENGINE CANARY_CELL CANARY_KEEP CANARY_UNCACHED
+
+red=0 graders='' stopped=''
+stop() {
+  local tries=0
+  trap '' HUP INT QUIT TERM
+  kill -TERM -- "-$graders" 2> /dev/null || true
+  wait "$graders" || true
+  while kill -0 -- "-$graders" 2> /dev/null && [ "$((tries += 1))" -lt 3000 ]; do sleep 0.1; done
+  [ "$tries" -lt 3000 ] || echo "pack: grades are still running in the process group $graders" >&2
+  echo 'pack: stopped by a signal' >&2
+  exit 2
+}
+trap 'stopped=yes; [ -z "$graders" ] || stop' HUP INT QUIT TERM
+set -m # prove and the grades are a process group of their own
+(cd "$here" && exec prove --norc --nocolor --timer -j "$jobs" --exec ./one "${files[@]}" < /dev/null) &
+graders=$!
+set +m
+[ -z "$stopped" ] || stop
+wait "$graders" || red=1
+good=0 missed=0 waiting=0
+for id in "${ids[@]}"; do # what prove said is not enough: each canary that was chosen must have said `ok` itself
+  said='no outcome: it did not run to its end'
+  [ ! -f "$CANARY_RUN/outcomes/$id" ] || said=$(< "$CANARY_RUN/outcomes/$id")
+  case ${said%%$'\n'*} in
+    ok) good=$((good + 1)) ;;
+    pending) waiting=$((waiting + 1)); head -n 2 <<< "PENDING $id: ${said#*$'\n'}" ;;
+    *) missed=$((missed + 1)); head -n "$((missed > 3 ? 1 : 20))" <<< "MISS $id: ${said#miss$'\n'}" | cut -c1-600 ;;
+  esac
+done
+echo "SELECTION: $chosen"
+kept='(removed)'
+[ "$CANARY_KEEP" != yes ] || kept=$CANARY_RUN
+echo "SUMMARY: ${#ids[@]} canaries ($((${#ids[@]} - waiting)) live, $waiting pending), $missed live misses, wall $(($(date +%s) - started))s, jobs $jobs, scratch $kept"
+[ "$red" = 0 ] && [ "$missed" = 0 ] && [ "$((good + waiting))" = "${#ids[@]}" ]

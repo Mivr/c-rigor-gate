@@ -1,0 +1,13 @@
+#ifndef RIGOR_DECLARED_H
+#define RIGOR_DECLARED_H
+
+#include "ast.h"
+
+struct declared {
+    struct json_value *successors;
+    struct json_value *typedefs;
+};
+
+void declared_read(struct work work, const struct ast_node *root, struct declared *declared);
+
+#endif

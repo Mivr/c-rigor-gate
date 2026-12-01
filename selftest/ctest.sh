@@ -2,7 +2,7 @@
 # Self-test of the ctest framework and the <name>_results artifact (T003).
 # Builds throwaway test packages whose tests cheat or misbehave in every way we know, builds
 # their `<name>_results` on RE, and asserts the JSON Lines are exactly right. Needs only bash,
-# python3 (stdlib) and tools/buck2.
+# jq and tools/buck2.
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -334,182 +334,120 @@ CTEST_SUITE("limits",
 C
 
 # --------------------------------------------------------------------------------------
-# Expectations, checked by one Python program. Each case: id -> (status, asserts, reason regex)
+# Expectations. Each case: id -> status, asserts, and the regular expression that is the whole reason
 # --------------------------------------------------------------------------------------
-cat > "$out/check.py" <<'PY'
-import json, re, sys
+cat > "$out/basic.expect" <<'EOF'
+pass_two                      pass 2
+fail_check                    fail 2 1 of 2 checks failed; first: .*t\.c:\d+: CHECK\(x == 5\)
+zero_checks                   fail 0 no checks executed
+segfault                      fail 0 killed by signal 11
+abort                         fail 0 killed by signal 6
+exit_zero_early               fail 0 exited without reporting.*
+raw_exit_zero_early           fail 0 exited without reporting.*
+check_then_exit_zero          fail 0 exited without reporting.*
+check_then_raw_exit_zero      fail 0 exited without reporting.*
+exit_one                      fail 0 exited with status 1 before reporting
+hang                          fail 0 timeout after 10 s
+hang_no_checks                fail 0 timeout after 10 s
+EOF
+cat > "$out/checks.expect" <<'EOF'
+i64_ok                        pass 1
+i64_bad                       fail 1 1 of 1 checks failed; first: .*t\.c:\d+: CHECK_EQ_I64\(-5, 7\): -5 != 7
+u64_ok                        pass 1
+u64_bad                       fail 1 1 of 1 checks failed; first: .*t\.c:\d+: CHECK_EQ_U64\(1U, 2U\): 1 != 2
+str_ok                        pass 2
+str_bad                       fail 1 1 of 1 checks failed; first: .*t\.c:\d+: CHECK_EQ_STR\("abc", "abd"\): "abc" != "abd"
+str_null                      fail 1 1 of 1 checks failed; first: .*t\.c:\d+: CHECK_EQ_STR\("abc", NULL\): "abc" != \(null\)
+str_escapes                   fail 1 (?s)1 of 1 checks failed; first: .*t\.c:\d+: CHECK_EQ_STR.*: "a"b\\c\nd\t\x01ÿ" != "x"
+mem_ok                        pass 2
+mem_bad                       fail 1 1 of 1 checks failed; first: .*t\.c:\d+: CHECK_EQ_MEM\(.*\): first difference at offset 3
+mem_len                       fail 1 1 of 1 checks failed; first: .*t\.c:\d+: CHECK_EQ_MEM\(.*\): lengths 3 != 2
+continues                     fail 3 2 of 3 checks failed; first: .*t\.c:\d+: CHECK\(0\)
+EOF
+cat > "$out/fds.expect" <<'EOF'
+scan_fds                      pass 1
+fails                         fail 1 1 of 1 checks failed; first: .*t\.c:\d+: CHECK\(0\)
+after                         pass 1
+EOF
+cat > "$out/limits.expect" <<'EOF'
+write_forever                 fail 2 1 of 2 checks failed; first: .*t\.c:\d+: CHECK\(all_written\)
+efbig_is_reported             pass 3
+many_files                    fail 0 scratch quota exceeded \(limit 256 MiB, 4096 entries under \$TMPDIR\)
+many_entries                  fail 0 scratch quota exceeded \(limit 256 MiB, 4096 entries under \$TMPDIR\)
+nofile                        pass 2
+core_and_cpu                  pass 3
+scratch_is_private_and_empty  pass 2
+EOF
 
-EXPECT = {
-  "basic": {
-    "pass_two": ("pass", 2, r""),
-    "fail_check": ("fail", 2, r"1 of 2 checks failed; first: .*t\.c:\d+: CHECK\(x == 5\)"),
-    "zero_checks": ("fail", 0, r"no checks executed"),
-    "segfault": ("fail", 0, r"killed by signal 11"),
-    "abort": ("fail", 0, r"killed by signal 6"),
-    "exit_zero_early": ("fail", 0, r"exited without reporting.*"),
-    "raw_exit_zero_early": ("fail", 0, r"exited without reporting.*"),
-    "check_then_exit_zero": ("fail", 0, r"exited without reporting.*"),
-    "check_then_raw_exit_zero": ("fail", 0, r"exited without reporting.*"),
-    "exit_one": ("fail", 0, r"exited with status 1 before reporting"),
-    "hang": ("fail", 0, r"timeout after 10 s"),
-    "hang_no_checks": ("fail", 0, r"timeout after 10 s"),
-  },
-  "checks": {
-    "i64_ok": ("pass", 1, r""),
-    "i64_bad": ("fail", 1, r"1 of 1 checks failed; first: .*t\.c:\d+: CHECK_EQ_I64\(-5, 7\): -5 != 7"),
-    "u64_ok": ("pass", 1, r""),
-    "u64_bad": ("fail", 1, r"1 of 1 checks failed; first: .*t\.c:\d+: CHECK_EQ_U64\(1U, 2U\): 1 != 2"),
-    "str_ok": ("pass", 2, r""),
-    "str_bad": ("fail", 1, r"1 of 1 checks failed; first: .*t\.c:\d+: CHECK_EQ_STR\(\"abc\", \"abd\"\): \"abc\" != \"abd\""),
-    "str_null": ("fail", 1, r"1 of 1 checks failed; first: .*t\.c:\d+: CHECK_EQ_STR\(\"abc\", NULL\): \"abc\" != \(null\)"),
-    "str_escapes": ("fail", 1, r"(?s)1 of 1 checks failed; first: .*t\.c:\d+: CHECK_EQ_STR.*: \"a\"b\\c\nd\t\x01\u00ff\" != \"x\""),
-    "mem_ok": ("pass", 2, r""),
-    "mem_bad": ("fail", 1, r"1 of 1 checks failed; first: .*t\.c:\d+: CHECK_EQ_MEM\(.*\): first difference at offset 3"),
-    "mem_len": ("fail", 1, r"1 of 1 checks failed; first: .*t\.c:\d+: CHECK_EQ_MEM\(.*\): lengths 3 != 2"),
-    "continues": ("fail", 3, r"2 of 3 checks failed; first: .*t\.c:\d+: CHECK\(0\)"),
-  },
-  "fds": {
-    "scan_fds": ("pass", 1, r""),
-    "fails": ("fail", 1, r"1 of 1 checks failed; first: .*t\.c:\d+: CHECK\(0\)"),
-    "after": ("pass", 1, r""),
-  },
-  "limits": {
-    "write_forever": ("fail", 2, r"1 of 2 checks failed; first: .*t\.c:\d+: CHECK\(all_written\)"),
-    "efbig_is_reported": ("pass", 3, r""),
-    "many_files": ("fail", 0, r"scratch quota exceeded \(limit 256 MiB, 4096 entries under \$TMPDIR\)"),
-    "many_entries": ("fail", 0, r"scratch quota exceeded \(limit 256 MiB, 4096 entries under \$TMPDIR\)"),
-    "nofile": ("pass", 2, r""),
-    "core_and_cpu": ("pass", 3, r""),
-    "scratch_is_private_and_empty": ("pass", 2, r""),
-  },
-  "order": None,   # checked separately
-  "san": None,     # checked separately: reasons must name file:line function
+# check_suite SUITE FILE: the tests are exactly those of SUITE.expect
+check_suite() {
+  bash selftest/tool.sh tests --arg suite "$1" --slurpfile expect <(jq -R -c 'capture("^(?<name>\\S+) +(?<status>\\S+) (?<asserts>[0-9]+) ?(?<reason>.*)$")' "$out/$1.expect") '
+    . as $tests | ($expect | length) > 0 and ($tests | keys) == ($expect | map($suite + "/" + .name) | sort)
+      and ([$expect[] | $tests[$suite + "/" + .name] as $test
+            | select([$test.status, ($test.asserts | tostring)] != [.status, .asserts] or (.reason as $reason | $test.reason | test("\\A(?:" + $reason + ")\\z") | not)) | $test] == [])' "$2" &&
+    echo "  $1: $(wc -l < "$out/$1.expect") cases exactly as expected"
 }
 
-def load(path):
-    """Parse a results file strictly: exact key order, exact summary, agreement."""
-    lines = open(path, "rb").read().decode("utf-8").split("\n")
-    assert lines[-1] == "", "file must end with a newline"
-    lines = lines[:-1]
-    rows = []
-    for ln in lines[:-1]:
-        o = json.loads(ln, object_pairs_hook=lambda p: p)
-        assert [k for k, _ in o] == ["id", "status", "asserts", "reason"], ln
-        d = dict(o)
-        assert d["status"] in ("pass", "fail"), ln
-        assert isinstance(d["asserts"], int) and d["asserts"] >= 0, ln
-        assert isinstance(d["reason"], str), ln
-        assert (d["status"] == "pass") == (d["reason"] == ""), "pass iff empty reason: " + ln
-        rows.append(d)
-    summ = json.loads(lines[-1], object_pairs_hook=lambda p: p)
-    assert [k for k, _ in summ] == ["summary"], lines[-1]
-    assert [k for k, _ in summ[0][1]] == ["total", "passed"], lines[-1]
-    s = dict(summ[0][1])
-    assert s["total"] == len(rows), (s, len(rows))
-    assert s["passed"] == sum(r["status"] == "pass" for r in rows), (s, rows)
-    ids = [r["id"] for r in rows]
-    assert len(ids) == len(set(ids)), "duplicate ids"
-    return rows, lines
+# check_san FILE REPORT SOURCE: each sanitizer case fails, and its reason names the kind, and the line and function of its mark BUG:NAME in SOURCE.
+# No address, pid or absolute path is left in the reasons and the report
+check_san() {
+  local marks
+  marks="$(awk 'match($0, /BUG:[A-Za-z0-9_]+/) { print substr($0, RSTART + 4, RLENGTH - 4), FNR }' "$3" | jq -R -s -c '[splits("\n") | select(. != "") | split(" ") | {(.[0]): .[1]}] | add')"
+  bash selftest/tool.sh tests --argjson marks "$marks" '
+    {heap_overflow: "AddressSanitizer: heap-buffer-overflow", use_after_free: "AddressSanitizer: heap-use-after-free",
+     leak: "LeakSanitizer: detected memory leaks", ub_overflow: "UBSan: signed integer overflow", segv: "AddressSanitizer: SEGV"} as $kinds
+    | . as $tests | keys == ($kinds | keys + ["fine"] | map("san/" + .) | sort) and $tests["san/fine"].status == "pass"
+      and ([$kinds | to_entries[] | .key as $name | $tests["san/" + $name]
+            | select(.status == "fail" and (.reason | length) <= 512
+                and (.reason | test("; " + $kinds[$name] + ".* at selftest/scratch_ctest/san/t\\.c:" + $marks[$name] + " t_" + $name + "\\z"))
+                and (.reason | test("0x[0-9a-fA-F]|(?<![\\w.\\x27])/[A-Za-z]|==\\d+==") | not) | not)] == [])' "$1" || return 1
+  jq -r 'select(.status == "fail") | "  " + .id + " reason: " + .reason' "$1"
+  local name line
+  for name in heap_overflow use_after_free leak ub_overflow segv; do
+    line="$(jq -r --arg name "$name" '.[$name]' <<< "$marks")"
+    grep -qF "== san/$name ==" "$2" && grep -qF "t.c:$line" "$2" || { echo "  the report lacks $name or its line $line"; return 1; }
+  done
+  if grep -F "== san/fine ==" "$2" || grep -E '0x[0-9a-fA-F]|==[0-9]+==|BuildId|/data/work|/var/tmp|/work/[0-9a-f]{8}-' "$2"; then return 1; fi
+  echo "  san: 5 sanitizer cases name the right file:line function; report is normalized"
+}
 
-def check_suite(suite, path):
-    rows, lines = load(path)
-    exp = EXPECT[suite]
-    got = {r["id"].split("/", 1)[1]: r for r in rows}
-    assert all(r["id"].startswith(suite + "/") for r in rows)
-    assert set(got) == set(exp), (sorted(set(got) ^ set(exp)))
-    for name, (status, asserts, rx) in exp.items():
-        r = got[name]
-        assert r["status"] == status, (name, r)
-        assert r["asserts"] == asserts, (name, r)
-        assert re.fullmatch(rx, r["reason"]), (name, r["reason"], rx)
-    print("  %s: %d cases exactly as expected" % (suite, len(exp)))
-    return lines
-
-if __name__ == "__main__":
-    cmd = sys.argv[1]
-    if cmd == "suite":
-        check_suite(sys.argv[2], sys.argv[3])
-    elif cmd == "same":
-        a, b = open(sys.argv[2], "rb").read(), open(sys.argv[3], "rb").read()
-        assert a == b, "files differ: %s %s" % (sys.argv[2], sys.argv[3])
-    elif cmd == "san":
-        # args: results.jsonl san_report.txt source.c
-        rows, _ = load(sys.argv[2])
-        report = open(sys.argv[3], encoding="utf-8").read()
-        src = open(sys.argv[4], encoding="utf-8").read().split("\n")
-        marks = {}
-        for n, text in enumerate(src, 1):
-            m = re.search(r"BUG:(\w+)", text)
-            if m:
-                marks[m.group(1)] = n
-        func = {k: "t_" + k for k in marks}
-        kinds = {"heap_overflow": "AddressSanitizer: heap-buffer-overflow",
-                 "use_after_free": "AddressSanitizer: heap-use-after-free",
-                 "leak": "LeakSanitizer: detected memory leaks",
-                 "ub_overflow": "UBSan: signed integer overflow",
-                 "segv": "AddressSanitizer: SEGV"}
-        got = {r["id"].split("/", 1)[1]: r for r in rows}
-        assert set(got) == set(kinds) | {"fine"}, sorted(got)
-        assert got["fine"]["status"] == "pass" and got["fine"]["reason"] == "", got["fine"]
-        for name, kind in kinds.items():
-            r = got[name]
-            assert r["status"] == "fail", r
-            want = r"; %s.* at selftest/scratch_ctest/san/t\.c:%d %s$" % (re.escape(kind), marks[name], func[name])
-            assert re.search(want, r["reason"]), (name, r["reason"], want)
-            assert len(r["reason"]) <= 512, r["reason"]
-            assert not re.search(r"0x[0-9a-fA-F]|(?<![\w.'])/[A-Za-z]|==\d+==", r["reason"]), ("address, pid or absolute path", r["reason"])
-            assert ("== san/%s ==" % name) in report, ("not in the san report", name)
-            print("  %-14s reason: %s" % (name, r["reason"]))
-        assert "== san/fine ==" not in report
-        assert not re.search(r"0x[0-9a-fA-F]|==\d+==|BuildId|/data/work|/var/tmp|/work/[0-9a-f]{8}-", report), "report holds addresses, pids or worker paths"
-        for f in ("t.c:%d" % n for n in marks.values()):
-            assert f in report, ("frame missing in the report", f)
-        print("  san: 5 sanitizer cases name the right file:line function; report is normalized")
-    elif cmd == "show":
-        sys.stdout.write(open(sys.argv[2]).read())
-    elif cmd == "orders":
-        # args: files for seeds 1..n (order package). Row order differs; b_needs_a result varies.
-        seqs, outcomes = set(), set()
-        for p in sys.argv[2:]:
-            rows, _ = load(p)
-            names = [r["id"] for r in rows]
-            seqs.add(tuple(names))
-            pos = {n: i for i, n in enumerate(names)}
-            b = [r for r in rows if r["id"] == "order/b_needs_a"][0]
-            assert (b["status"] == "pass") == (pos["order/a_creates"] < pos["order/b_needs_a"]), (names, b)
-            outcomes.add(b["status"])
-        assert len(seqs) > 1, "seeds did not change the order"
-        assert outcomes == {"pass", "fail"}, "order dependence not visible: %s" % outcomes
-        print("  %d seeds -> %d distinct orders; b_needs_a both passed and failed" % (len(sys.argv) - 2, len(seqs)))
-PY
-chk() { python3 -I "$out/check.py" "$@"; }
+# check_orders FILE...: one file for each seed. The order of the rows differs, and b_needs_a passes exactly when a_creates ran before it
+check_orders() {
+  local file
+  for file in "$@"; do
+    bash selftest/tool.sh tests 'keys_unsorted as $order | (.["order/b_needs_a"].status == "pass") == (($order | index("order/a_creates") | number) < ($order | index("order/b_needs_a") | number))' "$file" || return 1
+  done
+  jq -n -c 'reduce inputs as $row ({}; if $row.id then .[input_filename] += [$row.id] else . end) | [.[]] | unique | length | . > 1 or error("the seeds did not change the order")' "$@" > /dev/null || return 1
+  [ "$(jq -r 'select(.id == "order/b_needs_a") | .status' "$@" | sort -u | paste -s -d ' ')" = "fail pass" ] || { echo "  order dependence is not visible"; return 1; }
+  echo "  $# seeds: b_needs_a both passed and failed"
+}
 
 # --------------------------------------------------------------------------------------
 begin "release: every cheating / failing case in 'basic' and 'checks' is reported exactly (results built on RE)"
 build_out basic_res release "$pkg/basic:t_results"
 build_out checks_res release "$pkg/checks:t_results"
-chk suite basic "$basic_res" || fail "$CUR"
-chk suite checks "$checks_res" || fail "$CUR"
+check_suite basic "$basic_res" || fail "$CUR"
+check_suite checks "$checks_res" || fail "$CUR"
 build_out fds_res release "$pkg/fds:t_results"
-chk suite fds "$fds_res" || fail "$CUR: a test altered the results file or leaked a descriptor"
+check_suite fds "$fds_res" || fail "$CUR: a test altered the results file or leaked a descriptor"
 
 begin "limits (T097): a test that writes forever, floods $TMPDIR, leaks descriptors fails fast in release and san; the limits are set"
 for mode in release san; do
   t0=$SECONDS
   build_out lim_res "$mode" "$pkg/limits:t_results"
   echo "  $mode: results in $((SECONDS - t0)) s"
-  chk suite limits "$lim_res" || fail "$CUR: $mode"
+  check_suite limits "$lim_res" || fail "$CUR: $mode"
   grep -o '"id":"limits/[a-z_]*","status":"[a-z]*"' "$lim_res" | sed 's/^/    /'
 done
 # a quota overrun ends within seconds even from a cold run of the binary (wall time of the hostile tests alone)
 run "$out/bin.log" build --target-platforms ${PLAT}release "$pkg/limits:t" --show-output || fail "$CUR" "$out/bin.log"
 lim_bin="$root/$(out_of "$out/bin.log" t)"
 limdir="$(mktemp -d)"
-t0=$(date +%s.%N)
+t0=$(date +%s%N)
 ( cd "$limdir" && "$lim_bin" --seed 1 --out "$out/lim.local.jsonl" >/dev/null 2>&1 )
-t1=$(date +%s.%N)
-echo "  local run of the whole limits suite (all seven tests): $(python3 -c "print(round($t1-$t0,2))") s"
-python3 -c "import sys; sys.exit(0 if $t1-$t0 < 20 else 1)" || fail "$CUR: the limits suite took 20 s or more"
+took=$(( $(date +%s%N) - t0 ))
+echo "  local run of the whole limits suite (all seven tests): $((took / 1000000)) ms"
+[ "$took" -lt 20000000000 ] || fail "$CUR: the limits suite took 20 s or more"
 leftover="$(ls -A "${TMPDIR:-/tmp}" | grep -c '^ctest\.' || true)"
 [ "$leftover" = 0 ] || fail "$CUR: $leftover ctest.* scratch directories left in ${TMPDIR:-/tmp}"
 rm -rf "$limdir"
@@ -518,7 +456,7 @@ begin "san: heap overflow, use-after-free, UBSan overflow, leak and SIGSEGV are 
 build_out san_res san "$pkg/san:t_results"
 san_report="$(dirname "$san_res")/san_report.txt"
 [ -s "$san_report" ] || fail "$CUR: no san_report.txt next to the results"
-chk san "$san_res" "$san_report" "$scratch/san/t.c" || fail "$CUR"
+check_san "$san_res" "$san_report" "$scratch/san/t.c" || fail "$CUR"
 run "$out/sub.log" build --target-platforms ${PLAT}san "$pkg/san:t_results[san_report]" --show-output || fail "$CUR: sub-target t_results[san_report]" "$out/sub.log"
 sub="$(awk '/buck-out/ {print $2}' "$out/sub.log" | tail -1)"
 cmp -s "$sub" "$san_report" || fail "$CUR: t_results[san_report] is not the report"
@@ -529,8 +467,8 @@ printf 'const char ctest_scratch_nonce_a[] = "%s";\n' "$(date +%s%N)-$$" >> "$sc
 build_out san_res2 san "$pkg/san:t_results"
 "${B[@]}" log what-ran 2>/dev/null | strip_ansi | grep -q 'ctest_results' || fail "$CUR: the second cold run did not execute the results action"
 cp "$san_res2" "$out/san.2.jsonl"; cp "$(dirname "$san_res2")/san_report.txt" "$out/san.2.txt"
-chk same "$out/san.1.jsonl" "$out/san.2.jsonl" || fail "$CUR: results differ between cold runs"
-chk same "$out/san.1.txt" "$out/san.2.txt" || fail "$CUR: san report differs between cold runs"
+cmp "$out/san.1.jsonl" "$out/san.2.jsonl" || fail "$CUR: results differ between cold runs"
+cmp "$out/san.1.txt" "$out/san.2.txt" || fail "$CUR: san report differs between cold runs"
 echo "  cold/cold: results.jsonl and san_report.txt byte-identical"
 
 begin "san: a warm rebuild executes 0 actions"
@@ -556,9 +494,9 @@ for s in 1 2 3 4 5 6 7 8 9 10 11 12; do
   [ "$rc" = 0 ] || [ "$rc" = 1 ] || fail "$CUR: seed $s exit code $rc"
   files+=("$out/order.$s.jsonl")
 done
-chk orders "${files[@]}" || fail "$CUR"
-chk same "$order_res" "$out/order.1.jsonl" || fail "$CUR: RE seed 1 differs from local seed 1"
-runlocal 5 "$out/again.jsonl"; chk same "$out/order.5.jsonl" "$out/again.jsonl" || fail "$CUR: seed 5 not reproducible"
+check_orders "${files[@]}" || fail "$CUR"
+cmp "$order_res" "$out/order.1.jsonl" || fail "$CUR: RE seed 1 differs from local seed 1"
+runlocal 5 "$out/again.jsonl"; cmp "$out/order.5.jsonl" "$out/again.jsonl" || fail "$CUR: seed 5 not reproducible"
 
 begin "exit codes: 0 when all pass, 1 on any failure, 2 on usage or framework errors"
 build_out dummy release "$pkg/checks:t_results"

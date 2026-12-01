@@ -1,0 +1,30 @@
+#!/bin/bash
+# change: apply the patch on stdin to the product in the current directory. The old lines of each hunk, with those around them, must be in their
+# file exactly once. `git apply` alone takes the nearest place when they are there twice, and leaves the other one.
+set -euo pipefail
+unset "${!GIT_@}"
+export LC_ALL=C GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+refuse() { echo "change: $1" >&2; exit 1; }
+file='' old=''
+once() {
+  local text=''
+  [ -n "$old" ] || return 0
+  [ -f "$file" ] || refuse "there is no file '$file'"
+  IFS= read -r -d '' text < "$file" || true
+  [[ "$text" = *"$old"* ]] || refuse "$file has no longer these lines:"$'\n'"$old"
+  [ "${text%%"$old"*}" = "${text%"$old"*}" ] || refuse "$file has these lines more than once:"$'\n'"$old"
+  old=''
+}
+IFS= read -r -d '' patch || true
+while IFS= read -r line; do
+  case $line in
+    '--- a/'*) once; file=${line#--- a/} ;;
+    '+++ b/'*) ;;
+    '@@ '*) once ;;
+    '+'*) ;;
+    '' | ' '* | '-'*) old+=${line:1}$'\n' ;;
+    *) refuse "what is '$line'?" ;;
+  esac
+done <<< "${patch%$'\n'}"
+once
+git apply --whitespace=nowarn <<< "${patch%$'\n'}"

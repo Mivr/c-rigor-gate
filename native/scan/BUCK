@@ -1,0 +1,14 @@
+load("//native:c.bzl", "rigor_c_binary", "rigor_c_library")
+
+rigor_c_library(
+    name = "scan_lib",
+    srcs = glob(["*.c"], exclude = ["main.c"]),
+    headers = glob(["*.h"]),
+    deps = ["//native/src:rigor_lib"],
+)
+
+rigor_c_binary(
+    name = "rigor-scan",
+    srcs = ["main.c"],
+    deps = [":scan_lib", "//native/src:rigor_lib"],
+)

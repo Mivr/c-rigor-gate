@@ -2,7 +2,7 @@
 # Self-test of `rigor structure` (T011): the `c_structure` facts on RE, and the recursion and size/complexity
 # gate. The throwaway product is selftest/structure_product (copied to a scratch package). Every red case is a
 # module of its own, so its finding is the only one; the green module sits at every limit and passes.
-# Needs bash, python3 (stdlib), tools/buck2. STRUCTURE_COLD=1 stamps the sources with a fresh nonce so that
+# Needs bash, jq, tools/buck2. STRUCTURE_COLD=1 stamps the sources with a fresh nonce so that
 # nothing can come from the RE cache (the cold action count of the report).
 set -uo pipefail
 
@@ -15,7 +15,6 @@ out="$(mktemp -d)"
 cleanup() { rm -rf "$scratch" "$out"; }
 trap cleanup EXIT
 RIGOR=(gate/rigor)
-PY=(python3 -I -B)
 
 step=0
 fail() { echo "FAIL [$step]: $1" >&2; [ -n "${2:-}" ] && { echo "---- output ----" >&2; tail -n 40 "$2" >&2; }; exit 1; }
@@ -69,9 +68,10 @@ gate() {
   "${RIGOR[@]}" structure --facts "$out/case" --policy "$out/policy.toml" --out "$out/result.json" > "$out/gate.log" 2>&1
   GATE_CODE=$?
 }
-json() { "${PY[@]}" -c 'import json,sys; r=json.load(open(sys.argv[1])); print(eval(sys.argv[2]))' "$out/result.json" "$1"; }
-rules() { json 'sorted({f["rule"] for f in r["findings"]})'; }
-nfind() { json 'len(r["findings"])'; }
+tool() { bash selftest/tool.sh "$@"; }
+json() { tool say "$1" "$out/result.json"; }
+rules() { json '[.findings | list[].rule] | unique'; }
+nfind() { json '.findings | list | length'; }
 
 # --------------------------------------------------------------------------------------
 begin "build the structure facts of 37 modules on RE (cold if STRUCTURE_COLD=1)"
@@ -84,28 +84,21 @@ begin "GREEN: the module that sits at every limit passes with no finding"
 gate clean
 [ "$GATE_CODE" = 0 ] || fail "$CUR: expected exit 0, got $GATE_CODE" "$out/gate.log"
 [ "$(nfind)" = 0 ] || fail "$CUR: findings on the clean module" "$out/gate.log"
-"${PY[@]}" - "$out/facts/clean.json" <<'PY' || fail "$CUR: the clean module is not at its limits"
-import json, sys
-funcs = {f["name"]: f for u in json.load(open(sys.argv[1]))["units"] for f in u["functions"]}
-assert funcs["exact20"]["body_lines"] == 20, funcs["exact20"]
-assert funcs["four_params"]["params"] == 4 and funcs["nest3"]["nesting"] == 3, funcs
-assert funcs["decisions10"]["cyclomatic"] == 10 and funcs["decisions10"]["statements"] == 20, funcs["decisions10"]
-assert funcs["statements20"]["statements"] == 20, funcs["statements20"]
-assert funcs["apply"]["indirect"] and not funcs["twice"]["indirect"], funcs["apply"]
-assert funcs["use_apply"]["refs"], "the address of twice() must be listed"
-print("    exact20 = 20 lines, four_params = 4, nest3 = 3, decisions10 = 10 decisions and 20 statements, apply() has an indirect call site, twice() is address-taken")
-PY
-echo "    $(json 'r["metadata"]["indirect_sites"]') / address taken: $(json 'r["metadata"]["address_taken"]')"
+tool holds 'functions | .exact20.body_lines == 20 and .four_params.params == 4 and .nest3.nesting == 3 and .decisions10.cyclomatic == 10
+  and .decisions10.statements == 20 and .statements20.statements == 20 and (.apply.indirect | length) > 0 and (.twice | need("indirect") | length) == 0
+  and (.use_apply.refs | length) > 0' "$out/facts/clean.json" || fail "$CUR: the clean module is not at its limits"
+echo "    exact20 = 20 lines, four_params = 4, nest3 = 3, decisions10 = 10 decisions and 20 statements, apply() has an indirect call site, twice() is address-taken"
+echo "    $(json '.metadata.indirect_sites') / address taken: $(json '.metadata.address_taken')"
 
 check_red() { # name rule value-or-empty
   local name="$1" rule="$2" value="${3:-}"
   gate "$name"
   [ "$GATE_CODE" = 1 ] || fail "$CUR: $name passed (exit $GATE_CODE)" "$out/gate.log"
-  [ "$(rules)" = "['$rule']" ] || fail "$CUR: $name gave $(rules), expected only $rule" "$out/gate.log"
+  [ "$(rules)" = "[\"$rule\"]" ] || fail "$CUR: $name gave $(rules), expected only $rule" "$out/gate.log"
   [ "$(nfind)" = 1 ] || fail "$CUR: $name gave $(nfind) findings" "$out/gate.log"
   if [ -n "$value" ]; then
-    [ "$(json 'r["findings"][0]["value"]')" = "$value" ] || fail "$CUR: $name measured $(json 'r["findings"][0]["value"]'), expected $value"
-    echo "    $name -> $rule: measured $value, limit $(json 'r["findings"][0]["limit"]')"
+    [ "$(json '.findings[0].value')" = "$value" ] || fail "$CUR: $name measured $(json '.findings[0].value'), expected $value"
+    echo "    $name -> $rule: measured $value, limit $(json '.findings[0].limit')"
   else
     echo "    $name -> $rule"
   fi
@@ -115,9 +108,9 @@ begin "RED (B1): recursion is found, alone, however it is spelled"
 check_red selfrec recursion
 check_red mutual recursion
 gate mutual
-[ "$(json 'sorted({c.split(" (")[1].split(":")[0] for c in r["findings"][0]["cycle"]})')" = "['selftest/scratch_st/ping.c', 'selftest/scratch_st/pong.c']" ] \
+[ "$(json '[.findings[0].cycle[] | split(" (")[1] | split(":")[0]] | unique')" = '["selftest/scratch_st/ping.c","selftest/scratch_st/pong.c"]' ] \
   || fail "$CUR: the cycle does not name both files"
-echo "    mutual: cycle across two files: $(json 'r["findings"][0]["cycle"]')"
+echo "    mutual: cycle across two files: $(json '.findings[0].cycle')"
 check_red macrorec recursion
 check_red cleanuprec recursion
 check_red asmrec recursion
@@ -125,8 +118,8 @@ check_red aliasrec recursion
 
 begin "RED (B1): a cycle across two modules"
 gate xa xb
-[ "$GATE_CODE" = 1 ] && [ "$(rules)" = "['recursion']" ] && [ "$(nfind)" = 1 ] || fail "$CUR: expected one recursion finding" "$out/gate.log"
-echo "    $(json 'r["findings"][0]["cycle"]')"
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["recursion"]' ] && [ "$(nfind)" = 1 ] || fail "$CUR: expected one recursion finding" "$out/gate.log"
+echo "    $(json '.findings[0].cycle')"
 gate xa
 [ "$GATE_CODE" = 0 ] || fail "$CUR: xa alone has no cycle, the callee is not in the product" "$out/gate.log"
 echo "    xa alone: no cycle (a callee the product does not define is a leaf)"
@@ -134,7 +127,7 @@ echo "    xa alone: no cycle (a callee the product does not define is a leaf)"
 begin "RED (B1): indirect calls: a pointer cycle, and a callback handed to code outside the product"
 check_red fpcycle indirect-cycle-possible
 CAST_MODULE=callbackcycle check_red callbackcycle indirect-cycle-possible
-echo "    callbackcycle sites: $(json 'r["findings"][0]["sites"]')"
+echo "    callbackcycle sites: $(json '.findings[0].sites')"
 
 begin "T063: calls through a value are resolved by function type; a conversion of a function pointer unties the types"
 gate ports
@@ -145,74 +138,62 @@ check_typed_red() {
   local name="$1"
   gate "$name"
   [ "$GATE_CODE" = 1 ] || fail "$CUR: $name passed (exit $GATE_CODE)" "$out/gate.log"
-  [ "$(json 'sorted({f["rule"] for f in r["findings"] if f["severity"] == "error"})')" = "['indirect-cycle-possible']" ] \
+  [ "$(json '[.findings[] | select(need("severity") == "error").rule] | unique')" = '["indirect-cycle-possible"]' ] \
     || fail "$CUR: $name gave $(rules), expected the cycle" "$out/gate.log"
-  [ "$(json 'sum(1 for f in r["findings"] if f["severity"] == "error")')" = 1 ] || fail "$CUR: $name gave several errors" "$out/gate.log"
-  [ "$(json 'sorted({f["rule"] for f in r["findings"] if f["severity"] == "info"})')" = "['indirect-untyped-fallback']" ] \
+  [ "$(json '[.findings[] | select(need("severity") == "error")] | length')" = 1 ] || fail "$CUR: $name gave several errors" "$out/gate.log"
+  [ "$(json '[.findings[] | select(need("severity") == "info").rule] | unique')" = '["indirect-untyped-fallback"]' ] \
     || fail "$CUR: $name: the untyped fallback must be reported as info" "$out/gate.log"
-  echo "    $name -> indirect-cycle-possible via $(json 'r["findings"][0]["path"]'); fallback: $(json '[f["reason"] for f in r["findings"] if f["rule"] == "indirect-untyped-fallback"]')"
+  echo "    $name -> indirect-cycle-possible via $(json '.findings[0].path'); fallback: $(json '[.findings[] | select(need("rule") == "indirect-untyped-fallback").reason]')"
 }
 CAST_MODULE=castcycle check_typed_red castcycle
 CAST_MODULE=voidcastcycle check_typed_red voidcastcycle
-"${PY[@]}" - "$out/facts/castcycle.json" <<'PY' || fail "$CUR: the cast facts are missing"
-import json, sys
-funcs = {f["name"]: f for u in json.load(open(sys.argv[1]))["units"] for f in u["functions"]}
-assert funcs["run"]["indirect"][0]["type"] == "int ( int )", funcs["run"]["indirect"]
-assert funcs["hidden"]["type"] == "long ( long )" and funcs["hidden"]["conversions"], funcs["hidden"]
-print("    castcycle facts: run() calls int(int), hidden() is long(long) and is cast to it")
-PY
+tool holds 'functions | .run.indirect[0].type == "int ( int )" and .hidden.type == "long ( long )" and (.hidden.conversions | length) > 0' "$out/facts/castcycle.json" ||
+  fail "$CUR: the cast facts are missing"
+echo "    castcycle facts: run() calls int(int), hidden() is long(long) and is cast to it"
 
 begin "T106: a callback handed to a gate-owned vendored library can only call into that library through what it was handed"
 gate tpgreen
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: tpgreen (mbedTLS shape: registered callbacks that do not call the library, registrar behind an ops table) must pass" "$out/gate.log"
-echo "    tpgreen: no finding; library callbacks $(json 'r["metadata"]["library_callbacks"]')"
+echo "    tpgreen: no finding; library callbacks $(json '.metadata.library_callbacks')"
 CAST_MODULE=tpcallback check_red tpcallback indirect-cycle-possible
-[ "$(json 'r["findings"][0]["sites"]')" = "['selftest/scratch_st/tpcallback.c:8 callback:mbedtls_ssl_write (library mbedtls)']" ] \
-  || fail "$CUR: tpcallback site is $(json 'r["findings"][0]["sites"]')" "$out/gate.log"
-echo "    tpcallback sites: $(json 'r["findings"][0]["sites"]')"
+[ "$(json '.findings[0].sites')" = '["selftest/scratch_st/tpcallback.c:8 callback:mbedtls_ssl_write (library mbedtls)"]' ] \
+  || fail "$CUR: tpcallback site is $(json '.findings[0].sites')" "$out/gate.log"
+echo "    tpcallback sites: $(json '.findings[0].sites')"
 
 begin "T040: pointer casts are red outside the one declared module, green inside it; implicit void * and casts to void * or bytes pass"
 check_red ptrcast pointer-cast
-[ "$(json 'r["findings"][0]["cast"]')" = "byte-to-object" ] || fail "$CUR: ptrcast is $(json 'r["findings"][0]["cast"]'), expected byte-to-object" "$out/gate.log"
-echo "    ptrcast -> pointer-cast byte-to-object: $(json 'r["findings"][0]["source"]') -> $(json 'r["findings"][0]["target"]')"
+[ "$(json '.findings[0].cast')" = "byte-to-object" ] || fail "$CUR: ptrcast is $(json '.findings[0].cast'), expected byte-to-object" "$out/gate.log"
+echo "    ptrcast -> pointer-cast byte-to-object: $(json '.findings[0].source') -> $(json '.findings[0].target')"
 CAST_MODULE=ptrcast gate ptrcast
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: the cast module may cast" "$out/gate.log"
 gate ptrcast_ok
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: ptrcast_ok (implicit void *, casts to void * and char *) must pass" "$out/gate.log"
 CAST_MODULE=ptrcast gate ptrcast ptrcast_ok
 [ "$GATE_CODE" = 0 ] || fail "$CUR: the cast module may cast next to another module" "$out/gate.log"
-"${PY[@]}" - "$out/facts/ptrcast_ok.json" "$out/facts/castcycle.json" <<'PY' || fail "$CUR: the pointer cast facts are not as documented"
-import json, sys
-ok, cyc = (json.load(open(p)) for p in sys.argv[1:])
-assert all(f["pointer_casts"] == [] for u in ok["units"] for f in u["functions"]), "ptrcast_ok records a cast"
-kinds = sorted(c["kind"] for u in cyc["units"] for f in u["functions"] for c in f["pointer_casts"])
-assert kinds == ["integer-to-pointer", "pointer-to-integer"], kinds
-print("    ptrcast_ok records no cast; castcycle records pointer-to-integer and integer-to-pointer")
-PY
+tool holds '(.[0] | [.units | list[].functions | list[].pointer_casts] | . != [] and all(. == []))
+  and ([.[1].units[].functions[].pointer_casts[].kind] | sort) == ["integer-to-pointer", "pointer-to-integer"]' "$out/facts/ptrcast_ok.json" "$out/facts/castcycle.json" ||
+  fail "$CUR: the pointer cast facts are not as documented"
+echo "    ptrcast_ok records no cast; castcycle records pointer-to-integer and integer-to-pointer"
 
 begin "T069: a narrowing or int-to-enum cast in product text is red; the gate's checked helper (rt/conv.h) and a fitting constant pass"
 check_red narrowcast unchecked-narrowing-cast
-[ "$(json 'r["findings"][0]["cast"]')" = "narrowing" ] || fail "$CUR: narrowcast is $(json 'r["findings"][0]["cast"]'), expected narrowing" "$out/gate.log"
+[ "$(json '.findings[0].cast')" = "narrowing" ] || fail "$CUR: narrowcast is $(json '.findings[0].cast'), expected narrowing" "$out/gate.log"
 check_red narrowenum unchecked-narrowing-cast
-[ "$(json 'r["findings"][0]["cast"]')" = "to-enum" ] || fail "$CUR: narrowenum is $(json 'r["findings"][0]["cast"]'), expected to-enum" "$out/gate.log"
+[ "$(json '.findings[0].cast')" = "to-enum" ] || fail "$CUR: narrowenum is $(json '.findings[0].cast'), expected to-enum" "$out/gate.log"
 gate narrowok
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: narrowok (fitting constant, widening casts) must pass" "$out/gate.log"
 gate narrowconv
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: narrowconv (conv_size_to_u16 of gate//rt:conv) must pass" "$out/gate.log"
-"${PY[@]}" - "$out/facts/narrowconv.json" <<'PY' || fail "$CUR: the facts of narrowconv are not what the rule needs"
-import json, sys
-funcs = {f["name"]: f for u in json.load(open(sys.argv[1]))["units"] for f in u["functions"]}
-assert "conv_size_to_u16" in funcs and funcs["conv_size_to_u16"]["file"].endswith("rt/conv.h"), sorted(funcs)
-assert not any(f["int_casts"] for f in funcs.values()), [(n, f["int_casts"]) for n, f in funcs.items() if f["int_casts"]]
-print("    narrowconv reads rt/conv.h from the gate's tree: its helpers are reported, their casts are the gate's")
-PY
+tool holds 'functions | (.conv_size_to_u16.file | endswith("rt/conv.h")) and all(.[]; .int_casts == [])' "$out/facts/narrowconv.json" ||
+  fail "$CUR: the facts of narrowconv are not what the rule needs"
+echo "    narrowconv reads rt/conv.h from the gate's tree: its helpers are reported, their casts are the gate's"
 echo "    narrowcast -> narrowing, narrowenum -> to-enum; narrowok and narrowconv pass"
 
 begin "T041: a union is red in a module the policy does not list, and only a tagged union is green in a listed one"
 check_red unionbad union-not-allowed
 check_red uniontag union-not-allowed
 ALLOW_UNIONS=unionloose gate unionloose
-[ "$GATE_CODE" != 0 ] && [ "$(rules)" = "['untagged-union']" ] || fail "$CUR: a bare union in a listed module must be untagged-union, got $(rules)" "$out/gate.log"
+[ "$GATE_CODE" != 0 ] && [ "$(rules)" = '["untagged-union"]' ] || fail "$CUR: a bare union in a listed module must be untagged-union, got $(rules)" "$out/gate.log"
 ALLOW_UNIONS=uniontag gate uniontag
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: uniontag (enum tag, then the union) must pass in a listed module" "$out/gate.log"
 echo "    unionbad, uniontag unlisted -> union-not-allowed; unionloose listed -> untagged-union; uniontag listed -> pass"
@@ -222,38 +203,27 @@ check_red sidemulti multiple-side-effects
 check_red sidecond side-effect-in-condition
 gate sideok
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: sideok (one side effect per statement, a for third clause, declarators) must pass" "$out/gate.log"
-"${PY[@]}" - "$out/facts/sideok.json" "$out/facts/sidemulti.json" <<'PY' || fail "$CUR: the side effect facts are not as documented"
-import json, sys
-ok, bad = (json.load(open(p)) for p in sys.argv[1:])
-assert all(f["side_effects"] == [] for u in ok["units"] for f in u["functions"]), "sideok records a side effect"
-kinds = [s["kind"] for u in bad["units"] for f in u["functions"] for s in f["side_effects"]]
-assert kinds == ["multiple"], kinds
-print("    sideok records none; sidemulti records one multiple")
-PY
+tool holds '(.[0] | [.units | list[].functions | list[].side_effects] | . != [] and all(. == [])) and [.[1].units[].functions[].side_effects[].kind] == ["multiple"]' \
+  "$out/facts/sideok.json" "$out/facts/sidemulti.json" || fail "$CUR: the side effect facts are not as documented"
+echo "    sideok records none; sidemulti records one multiple"
 echo "    sidemulti -> multiple-side-effects; sidecond -> side-effect-in-condition; sideok -> pass"
 
 begin "T044: reserved names and external names that collide are red; ordinary names, even with underscores inside, are green"
 check_red namebad reserved-identifier
 check_red namefuture reserved-identifier
 gate namecoll
-[ "$GATE_CODE" = 1 ] && [ "$(rules)" = "['identifier-collision']" ] && [ "$(nfind)" = 2 ] || fail "$CUR: namecoll must give two identifier-collision findings, got $(rules) x $(nfind)" "$out/gate.log"
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["identifier-collision"]' ] && [ "$(nfind)" = 2 ] || fail "$CUR: namecoll must give two identifier-collision findings, got $(rules) x $(nfind)" "$out/gate.log"
 gate nameok
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: nameok (underscore-lowercase locals and members, names that differ in more than case) must pass" "$out/gate.log"
-"${PY[@]}" - "$out/facts/nameok.json" "$out/facts/namebad.json" <<'PY' || fail "$CUR: the declared name facts are not as documented"
-import json, sys
-ok, bad = (json.load(open(p)) for p in sys.argv[1:])
-names = {(n["name"], n["kind"], n["scope"], n["linkage"]) for u in ok["units"] for n in u["names"]}
-assert all(isinstance(n["defined"], bool) for u in ok["units"] for n in u["names"])
-assert ("_first", "member", "member", "none") in names and ("_w", "object", "block", "none") in names, names
-assert ("name_twice", "function", "file", "internal") in names and ("name_sum_tags", "function", "file", "external") in names, names
-assert ("_Count", "object", "file", "internal") in {(n["name"], n["kind"], n["scope"], n["linkage"]) for u in bad["units"] for n in u["names"]}
-print("    nameok and namebad record their names with scope and linkage")
-PY
+tool holds 'map([.units | list[].names | list[]]) | (.[0] | all((.defined | type) == "boolean")) and (map(map([need("name", "kind", "scope", "linkage")] | join(" ")))
+  | (["_first member member none", "_w object block none", "name_twice function file internal", "name_sum_tags function file external"] - .[0]) == []
+    and (.[1] | index("_Count object file internal")) != null)' "$out/facts/nameok.json" "$out/facts/namebad.json" || fail "$CUR: the declared name facts are not as documented"
+echo "    nameok and namebad record their names with scope and linkage"
 echo "    namebad, namefuture -> reserved-identifier; namecoll -> identifier-collision (both names); nameok -> pass"
 
 begin "T047: plain int, long, short and unsigned in members, file-scope objects and exported signatures are red; fixed-width types are green"
 gate intbad
-[ "$GATE_CODE" = 1 ] && [ "$(rules)" = "['plain-integer-type']" ] && [ "$(nfind)" = 4 ] || fail "$CUR: intbad must give four plain-integer-type findings (the member, the object, the short parameter in the prototype and in the definition), got $(rules) x $(nfind)" "$out/gate.log"
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["plain-integer-type"]' ] && [ "$(nfind)" = 4 ] || fail "$CUR: intbad must give four plain-integer-type findings (the member, the object, the short parameter in the prototype and in the definition), got $(rules) x $(nfind)" "$out/gate.log"
 gate intok
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: intok (fixed-width types, size_t, bool, char, enum, pointers; plain int only in a local) must pass" "$out/gate.log"
 echo "    intbad -> plain-integer-type (long member, unsigned object, short parameter twice); intok -> pass"
@@ -261,14 +231,9 @@ begin "T048: plain char as an operand of arithmetic, comparison, shift or index,
 check_red charbad plain-char-arithmetic
 gate charok
 [ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: charok (unsigned bytes, char equality with ASCII, char as a call argument) must pass" "$out/gate.log"
-"${PY[@]}" - "$out/facts/charok.json" "$out/facts/charbad.json" <<'PY' || fail "$CUR: the plain char facts are not as documented"
-import json, sys
-ok, bad = (json.load(open(p)) for p in sys.argv[1:])
-assert all(f["plain_chars"] == [] for u in ok["units"] for f in u["functions"]), "charok records a plain char use"
-contexts = [c["context"] for u in bad["units"] for f in u["functions"] for c in f["plain_chars"]]
-assert contexts == ["comparison"], contexts
-print("    charok records none; charbad records one comparison")
-PY
+tool holds '(.[0] | [.units | list[].functions | list[].plain_chars] | . != [] and all(. == [])) and [.[1].units[].functions[].plain_chars[].context] == ["comparison"]' \
+  "$out/facts/charok.json" "$out/facts/charbad.json" || fail "$CUR: the plain char facts are not as documented"
+echo "    charok records none; charbad records one comparison"
 echo "    charbad -> plain-char-arithmetic; charok -> pass"
 
 begin "RED (B2): the limits of the one table (#31), one case each, the boundary exact (20 passes in the green module, 21 fails)"
@@ -285,34 +250,29 @@ check_red splitbody split-function-body
 
 begin "one table (#31): no module is exempt from a limit or gets a cycle as info"
 gate len21 file501 params5
-[ "$GATE_CODE" = 1 ] && [ "$(rules)" = "['file-length', 'function-length', 'parameter-count']" ] || fail "$CUR: every module is held to the limits" "$out/gate.log"
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["file-length","function-length","parameter-count"]' ] || fail "$CUR: every module is held to the limits" "$out/gate.log"
 gate fpcycle
-[ "$GATE_CODE" = 1 ] && [ "$(json 'r["findings"][0]["severity"]')" = error ] || fail "$CUR: a possible pointer cycle is an error" "$out/gate.log"
+[ "$GATE_CODE" = 1 ] && [ "$(json '.findings[0].severity')" = error ] || fail "$CUR: a possible pointer cycle is an error" "$out/gate.log"
 gate clean
-[ "$GATE_CODE" = 0 ] && [ "$(json 'r["metadata"]["limits"]["function_lines"]')" = 20 ] || fail "$CUR: the result names the one table" "$out/gate.log"
-echo "    ok (limits $(json 'r["metadata"]["limits"]'))"
+[ "$GATE_CODE" = 0 ] && [ "$(json '.metadata.limits.function_lines')" = 20 ] || fail "$CUR: the result names the one table" "$out/gate.log"
+echo "    ok (limits $(json '.metadata.limits'))"
 
 begin "fail closed: a module without facts, facts without a module, a dependency without facts, a partial file"
 cp "$out/facts/clean.json" "$out/case/clean.json"
 printf '[module."%s:clean"]\n[module."%s:ghost"]\n' "$pkg" "$pkg" > "$out/policy.toml"
 "${RIGOR[@]}" structure --facts "$out/case" --policy "$out/policy.toml" --out "$out/result.json" > "$out/gate.log" 2>&1
-[ $? = 1 ] && [ "$(rules)" = "['policy-module-without-facts']" ] || fail "$CUR: a policy module without facts must fail" "$out/gate.log"
+[ $? = 1 ] && [ "$(rules)" = '["policy-module-without-facts"]' ] || fail "$CUR: a policy module without facts must fail" "$out/gate.log"
 printf '[module."%s:other"]\n' "$pkg" > "$out/policy.toml"
 "${RIGOR[@]}" structure --facts "$out/case" --policy "$out/policy.toml" --out "$out/result.json" > "$out/gate.log" 2>&1
-[ $? = 1 ] && [ "$(rules)" = "['module-not-in-policy', 'policy-module-without-facts']" ] || fail "$CUR: facts without a policy module must fail" "$out/gate.log"
+[ $? = 1 ] && [ "$(rules)" = '["module-not-in-policy","policy-module-without-facts"]' ] || fail "$CUR: facts without a policy module must fail" "$out/gate.log"
 gate xb
-[ "$GATE_CODE" = 1 ] && [ "$(rules)" = "['missing-dep-facts']" ] || fail "$CUR: xb without the facts of its dependency xa must fail" "$out/gate.log"
-"${PY[@]}" - "$out/facts/selfrec.json" "$out/case/partial.json" <<'PY'
-import json, sys
-d = json.load(open(sys.argv[1]))
-d["units"] = []
-json.dump(d, open(sys.argv[2], "w"))
-PY
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["missing-dep-facts"]' ] || fail "$CUR: xb without the facts of its dependency xa must fail" "$out/gate.log"
+tool holds '.units | list | length > 0' "$out/facts/selfrec.json" && jq -c '.units = []' "$out/facts/selfrec.json" > "$out/case/partial.json" || fail "$CUR: cannot make a partial file"
 rm -f "$out/case/clean.json"
 printf '[module."%s:selfrec"]\n' "$pkg" > "$out/policy.toml"
 "${RIGOR[@]}" structure --facts "$out/case" --policy "$out/policy.toml" --out "$out/result.json" > "$out/gate.log" 2>&1
 [ $? = 2 ] || fail "$CUR: a facts file whose source has no unit must be exit 2" "$out/gate.log"
-[ ! -e "$out/result.json" ] || [ "$(json 'r["status"]')" = FAIL ] || fail "$CUR: a stale result reads as PASS"
+[ ! -e "$out/result.json" ] || [ "$(json '.status')" = FAIL ] || fail "$CUR: a stale result reads as PASS"
 echo "    ok: findings for the first three, exit 2 for the partial file"
 
 begin "IMPOSSIBLE: what the real build refuses never reaches the gate (#include of a .c, statement expressions, a macro renaming a type of rt/conv.h)"
@@ -336,16 +296,9 @@ begin "a wrapper unit (a source that only includes its implementation header) is
 run "$out/wrap.log" build "$pkg/wrapper:wrap_s" --show-full-output || fail "$CUR: buck2 build failed" "$out/wrap.log"
 wpath="$(awk -v t="$pkg/wrapper:wrap_s" 'index($1, t) {print $2}' "$out/wrap.log" | tail -1)"
 [ -f "$wpath" ] || fail "$CUR: no facts for the wrapper: '$wpath'" "$out/wrap.log"
-"${PY[@]}" - "$wpath" <<'PY' || fail "$CUR: the wrapper's functions are not reported under the header"
-import json, sys
-unit = json.load(open(sys.argv[1]))["units"][0]
-assert unit["src"].endswith("wrapper/wrap.c"), unit["src"]
-names = {f["name"]: f for f in unit["functions"]}
-assert sorted(names) == ["wrap_sum", "wrap_twice"], sorted(names)
-assert all(f["file"].endswith("wrapimpl.h") for f in names.values()), names
-assert any(x["path"].endswith("wrap.c") and x["lines"] == 2 for x in unit["files"]), unit["files"]
-print("    wrap.c (2 lines) is listed; wrap_sum and wrap_twice are reported under wrapimpl.h")
-PY
+tool holds '.units[0] | (.src | endswith("wrapper/wrap.c")) and (.functions | INDEX(.name) | keys == ["wrap_sum", "wrap_twice"] and all(.[]; .file | endswith("wrapimpl.h")))
+  and any(.files[]; .lines == 2 and (.path | endswith("wrap.c")))' "$wpath" || fail "$CUR: the wrapper's functions are not reported under the header"
+echo "    wrap.c (2 lines) is listed; wrap_sum and wrap_twice are reported under wrapimpl.h"
 
 begin "WARM: an unchanged tree executes no action"
 build_all "$out/build2.log" || fail "$CUR: buck2 build failed" "$out/build2.log"

@@ -28,15 +28,15 @@ archive, about two minutes, once per Buck2 daemon). The action cache is client-w
 cannot just be trusted from it. Design:
 
 - `toolchains/{llvm,sysroot,ndk}.manifest` list every member of the extracted trees (directory,
-  file with exec bit, size and sha256, symlink with target). They are gate files (`toolchains/**`), covered by the
+  symlink with target, file with sha256, and once more each file with the exec bit). They are gate files (`toolchains/**`), covered by the
   gate-clean check, and a change to one is a review item of its own.
 - The `toolchain` gate of `rigor grade` (`gate/rigor_lib/grade_toolchain.py`, T073; `docs/grade.md`) runs right after
   `assemble`, before any gate that compiles, and does this in the head tree's daemon (`toolchain_verify.prepare`):
   (1) `build toolchains//:{llvm,sysroot,ndk}_ref`, cache allowed, nothing materialised, so the tree comes from the action
   cache (the unpack runs only when the cache truly lacks it); (2) `build --no-remote-cache
   toolchains//:{llvm,sysroot,ndk}_verified`: the `verified_tree` rule (`toolchains/fetch.bzl`) runs
-  `toolchains/verify_tree.py` on a worker, uncached, over the very tree of step 1 and compares every name, type,
-  exec bit, size, link target and sha256 with the manifest. Buck2 keeps that tree in the daemon, so the compile and
+  `toolchains/tree_manifest.sh` (`find`, `sha256sum`, `cmp`) on a worker, uncached, over the very tree of step 1 and compares every
+  name, type, exec bit, link target and sha256 with the manifest. Buck2 keeps that tree in the daemon, so the compile and
   link actions of the builds that follow consume the digest that was verified. Warm cost: about 8 s.
 - Any difference (flipped byte, mode, extra or missing file or directory, retargeted link, special file) fails the
   verify action, and the grade reports it as the `toolchain` gate's FAIL `toolchain-mismatch` (manifest, first
@@ -53,24 +53,27 @@ cannot just be trusted from it. Design:
   restarted by itself (out of memory, a crash, an outside `buck2 kill`), or one that cannot be identified. So the
   verify action runs once per daemon, and an uncached grade without a restart has two. A re-check that fails after
   `toolchain` passed is an internal error (exit 2).
-- Not covered: cached builds (`--uncached` absent) still trust the cache, as before; the worker's `python3` runs the
+- Not covered: cached builds (`--uncached` absent) still trust the cache, as before; the worker's `bash`, `find` and `sha256sum` run the
   verifier (the worker image is in every action key since #363, [trust.md](trust.md), "Worker image"); the fetched
   archive itself is sha256-pinned by `download_file`.
+- The action that unpacks an archive (`toolchains/unpack.sh`, with `unzip -W` or `tar`) compares the tree with the manifest too, before
+  the tree is its output. `unzip` gives a harmless name to `../x`, `/x` and `a//b`, and it keeps a link that points anywhere; the
+  comparison is what refuses such an archive. So a manifest that does not fit the archive fails step (1), as `toolchain-mismatch` with the
+  step `fetch` and without the name of the manifest; buck2's message, in the gate's metadata, has both.
 - Regenerating the manifests: `toolchains/gen_manifests.sh` (a real, uncached unpack; deterministic, so a second
-  run leaves `git diff` empty). Bootstrapping a new pin needs empty `*.manifest` placeholder files first (the BUCK
-  file names them as sources).
+  run leaves `git diff` empty). It builds `toolchains//:NAME[manifest]`, an action that unpacks the archive and writes what the manifest should be.
+  Bootstrapping a new pin needs empty `*.manifest` placeholder files first (the BUCK file names them as sources).
 - The NDK tree is verified the same way (T-G1). `ndk.manifest` was regenerated from a fully uncached unpack (`build
   --no-remote-cache`, the `fetched_zip_tree` action executed on RE, not served from a cache). The first regeneration
   was byte-identical to the manifest generated from a cached tree; the committed one has one more member,
-  `bin/llvm-readobj` (the target of the `llvm-readelf` link, which dangled without it), and is otherwise unchanged. Later (S2) `unzip_members.py` matched `*` across `/` no longer: the 1930 libc++ headers, the
+  `bin/llvm-readobj` (the target of the `llvm-readelf` link, which dangled without it), and is otherwise unchanged. Later (S2) `*` in a member stayed inside one directory: the 1930 libc++ headers, the
   other ABIs' asm headers and the Vulkan headers dropped out of the tree (1792 manifest lines, nothing removed that a C product
   includes), regenerated uncached again (executed on RE).
-  `selftest/toolchain.sh` has a step in which a scratch clone with one `ndk.manifest` sha256 flipped makes the
-  grader's own verifier fail (`toolchain-mismatch`, `toolchains/ndk.manifest`, the flipped path), and the committed
-  manifests pass.
+  `selftest/toolchain.sh` has a step in which a scratch clone whose verifier expects another sha256 for one file of the ndk tree makes the
+  grader's own verifier fail (`toolchain-mismatch`, `toolchains/ndk.manifest`, the path), and the committed manifests pass.
 - Cost of the `ndk` entry in a Linux-only `--uncached` grade (S7, measured): the two verify commands over llvm and sysroot
   versus over llvm, sysroot and ndk, in a warm daemon, both 0.6 s (ref 0.3 s + verify 0.3 s; 0.4 + 1.8 s on the very first
-  run that verified the ndk tree); `verify_tree.py` over the 297 MB materialised ndk tree takes 0.2 s of CPU. A fresh daemon
+  run that verified the ndk tree); the verifier over the 297 MB materialised ndk tree takes 0.3 s of CPU. A fresh daemon
   also takes the ndk tree (114 MB) from the action cache once. Not measured: a cold daemon end to end (`--isolation-dir`
   is forbidden here and `buck2 kill` is not allowed to a lane), so that number is for the orchestrator's `validate.sh`.
 - NDK twins of the Linux facts (T-G1): `toolchains//:libc_symbols_android` (every symbol the API 28 stubs `libc.so`,
@@ -87,13 +90,14 @@ cannot just be trusted from it. Design:
   Regenerate with `toolchains/gen_manifests.sh`. It no longer stops any daemon (the pinned Buck2 forbids a private
   `--isolation-dir`, ADR 0039, and a lane must not kill the shared one); it needs a daemon that has not built the trees, which
   the orchestrator provides. Run in W35 after the merge with 301dc22 (llvm unpacked again on a worker, 1.6 GiB down), all six
-  manifests came out byte-identical to the committed ones, including the three SDK manifests first made by hand. `selftest/toolchain.sh` flips one sha256 in each of
-  `ndk.manifest`, `android_build_tools.manifest` and `jdk.manifest` and expects `toolchain-mismatch` for that manifest.
+  manifests came out byte-identical to the committed ones, including the three SDK manifests first made by hand. `selftest/toolchain.sh` does the same with the
+  `android_build_tools` and `jdk` trees. The manifests were written in their present form from a fully uncached unpack; apart from
+  the form, and the new member `dexdump`, every entry is the one of before.
 - javac for `c_apk` Java (T-G3b): `toolchains//:javac` is `java -m jdk.compiler/com.sun.tools.javac.Main` on the same pinned JDK tree
   (`java_jar` with `module`; the compiler lives in `lib/modules`, so no member was added and `jdk.manifest` is unchanged). There is
-  no `lib/ct.sym` in the tree, hence no `--release`: `rules/apk_java.py` uses `-source 8 -target 8 -bootclasspath android.jar` with
+  no `lib/ct.sym` in the tree, hence no `--release`: `rules/apk_java.sh` uses `-source 8 -target 8 -bootclasspath android.jar` with
   `-Xlint:all,-options -Werror` (docs/products.md, "`c_apk`"). d8 is `toolchains//:d8` (`--min-api 28`). Both run only inside RE
-  actions (the `apk_java` action and the Java part of `apk_lab`), like every SDK tool.
+  actions (the `apk_java` action), like every SDK tool.
 - Known limitation (T-G3, root cause found in round 4): the farm's CAS does not reliably serve the build-tools files to a Buck2
   CLIENT. Any `buck2 build --materializations all` (or `buck2 run`) of a tree that holds several of them (`aapt2`, `lib/apksigner.jar`,
   `lib/d8.jar`, `lib64/libc++.so`, `zipalign`, ...) fails with `Error downloading digest <sha256>:<size> ... Operation made no
@@ -102,15 +106,15 @@ cannot just be trusted from it. Design:
   (every RE action of `c_apk` passes), and the platform, jdk and ndk trees download from the same farm without error. Reproduced
   from scratch clones: a tree of `{aapt2, apksigner.jar}` or `{aapt2, d8.jar}` fails while each member alone, and the pairs
   `{aapt2, zipalign}`, `{aapt2, libc++.so}`, succeed (blobs already on the machine from an earlier success), so a machine that once
-  downloaded the blobs one by one is fine and a fresh one is not. It is not the rule: not a symlink, mode, or hardlink (the
-  extractor writes plain files, `unzip_members.py`), and the same files extracted by a different action fail identically.
+  downloaded the blobs one by one is fine and a fresh one is not. It is not the rule: not a symlink, mode, or hardlink (`unzip` writes plain
+  files), and the same files extracted by a different action fail identically.
   It looks like a farm-side (NativeLink) read problem for these blobs (candidate a); report to the orchestrator.
   What the gate does about it: **no SDK tool is ever materialized on a client.** `c_apk` and `<name>_check` run on RE only, and
-  `selftest/android.sh` reads the APK back and breaks it inside ONE RE action (`rules/apk_lab.py`, rule `apk_lab`), whose output is a
+  `selftest/android.sh` reads the APK back and breaks it inside ONE RE action (`rules/apk_lab.sh`, rule `apk_lab`), whose output is a
   small log. `buck2 run` of `<name>_check[run]`, `toolchains//:aapt2`, `:zipalign`, `:apksigner` on a client may fail the same way;
   `toolchains//:keytool` (the JDK tree) works.
-- Tests: `gate/tests/test_toolchain_verify.py`, `gate/tests/test_grade_toolchain.py`; the last step of
-  `selftest/grade.sh` grades with a scratch gate copy whose `llvm.manifest` has one sha256 flipped (`toolchain` FAIL).
+- Tests: `gate/tests/test_grade_toolchain.py`; the last step of `selftest/grade.sh` grades with a scratch gate copy whose verifier
+  expects another llvm tree (`toolchain` FAIL).
 
 ## Modes
 
@@ -314,18 +318,18 @@ to grade, and nothing about it enters a verdict. The module's native `c_test` (a
 the wasm32 build only proves that the same sources compile freestanding, link without libc, and export what the
 Worker calls.
 
-**Checking a module's exports.** `gate/rigor_lib/wasm_exports.py` (stdlib only) reads the export section (id 7) of a
-`.wasm` file and prints the exported function names, one per line; `--expect NAME` (repeated) exits 1 unless they are
-exactly those names; a malformed file exits 2:
+**Checking a module's exports.** The pinned LLVM parses the module and writes the bytes of its export section: the number of exports, then
+for each the length of its name, the name, its kind (0 a function, 2 the memory) and its index. `llvm-nm` is not the tool for it: it takes
+the names of the sections `linking` and `name` when there are any.
 
-    python3 -I -B gate/rigor_lib/wasm_exports.py <file>.wasm --expect tally_char
+    tools/buck2 run toolchains//:llvm-objcopy -- --dump-section=EXPORT=/some/scratch/exports <file>.wasm /dev/null
+    od -An -c /some/scratch/exports
 
 **Example.** `examples/wasm`: the freestanding module `tally` (`tally_char`, counts a byte in a string with `strchr`),
 its native `c_test` `tally_test`, and `c_wasm(name = "tally_wasm", deps = [":tally"], exports = ["tally_char"])`.
 `selftest/toolchain.sh` runs the native test, builds `tally_wasm.wasm` in both forms, checks its exports and the
 documented compile and link flags (aquery), and demands that `stdio.h`, `stdlib.h`, `errno.h` and `unistd.h` are not
 found, that an undefined symbol and a missing export fail the link, and that a dep with `system_libs` is refused.
-Unit tests of the reader: `gate/tests/test_wasm_exports.py`.
 
 ## Known limits (deviations)
 

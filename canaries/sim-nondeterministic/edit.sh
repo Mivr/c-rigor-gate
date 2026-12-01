@@ -2,12 +2,21 @@ set -eu
 F="$CANARY_DIR/../_sim/files"
 mkdir simw
 cp "$F/BUCK" simw/BUCK
+cp "$F/world.c" simw/world.c
 # The bug: a counter that survives world_init (state outside the world) leaks into the trace stamp, so the second run of a seed differs.
-python3 - "$F/world.c" simw/world.c <<'PY'
-import sys
-text = open(sys.argv[1]).read()
-old = "static uint64_t stamp(uint64_t virtual_ms) {\n    return virtual_ms;\n}"
-new = "static uint64_t g_leak;\n\nstatic uint64_t stamp(uint64_t virtual_ms) {\n    return virtual_ms + (g_leak++ / 7U);\n}"
-assert old in text
-open(sys.argv[2], "w").write(text.replace(old, new))
-PY
+bash "$CANARY_DIR/../_edit/change" <<'EOF'
+--- a/simw/world.c
++++ b/simw/world.c
+@@ -12,8 +12,10 @@
+
+ static struct world g_world;
+
++static uint64_t g_leak;
++
+ static uint64_t stamp(uint64_t virtual_ms) {
+-    return virtual_ms;
++    return virtual_ms + (g_leak++ / 7U);
+ } /* STAMP */
+
+ static void each_step(uint64_t seed, uint64_t virtual_ms) {
+EOF

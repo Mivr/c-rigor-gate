@@ -1211,7 +1211,6 @@ rigor_py(
     ],
 )
 
-rigor_py(name = "wasm_exports")
 
 rigor_py(name = "witness_bundle", deps = [":errors", ":globs", ":jsonio", ":paths"])
 

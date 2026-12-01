@@ -2,7 +2,7 @@
 # Self-test of the c_perf rule and the perf harness (T076).
 # Builds fixtures in a scratch package, twice (two copies that differ in a comment, so both are cold
 # builds with their own keys), and asserts the cost counts: ratios per fixture, identical counts across
-# the two copies, and the failure statuses. Needs bash, python3 (stdlib) and tools/buck2.
+# the two copies, and the failure statuses. Needs bash, jq and tools/buck2.
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -13,6 +13,7 @@ scratch="selftest/scratch_perf"
 out="$(mktemp -d)"
 trap 'rm -rf "$scratch" "$out"' EXIT
 nonce="$$-$(date +%s%N)"
+tool() { bash selftest/tool.sh "$@"; }
 
 fail() { echo "FAIL: $1" >&2; [ -n "${2:-}" ] && { echo "---- output ----" >&2; tail -n 40 "$2" >&2; }; exit 1; }
 
@@ -181,90 +182,67 @@ for c in a b; do
   done
 done
 
-python3 - "$out" $fixtures <<'PY' || exit 1
-import json, sys
-out = sys.argv[1]
-fixtures = [f.split(":")[0] for f in sys.argv[2:]]
-sys.path.insert(0, "gate")
-from rigor_lib import perf_judge
-# Exact between two cold runs, except `instructions` (perf_judge.run_differences: docs/perf.md "Determinism").
-DET = ("name", "seed", "n", "status", "counter", "errno", "input_len", "libc_bytes", "result")
+# Two cold runs agree (docs/perf.md, "Determinism"): everything but `instructions` is equal. On one CPU model a count may differ by 16 and by
+# 1/32768 of itself. Between two models only what the judge reads is compared: the smallest class that allows the last count, and the ratio
+# between the sizes within 1.10.
+AGREE='def bound($a; $b): 16 + ([$a, $b] | max / 32768 | floor);
+def counts_agree($a; $b): ($a | number) - ($b | number) | fabs <= bound($a; $b);
+def limit($class; $c; $k; $grown): ({"O(1)": 1.10, "O(log n)": (1 + ($k | log2) / 4), "O(n)": (1.10 * $k), "O(n log n)": (1.10 * $k * $grown)}[$class] * $c | floor) + 16
+  | if $class == "O(log n)" then [., $c + ([64, ($c / 10 | floor)] | max) + 16] | max else . end;
+def class_of($field): . as [$first, $last] | ($last.n / $first.n) as $k | (($last.n | log2) / ([$first.n, 2] | max | log2)) as $grown
+  | first(("O(1)", "O(log n)", "O(n)", "O(n log n)") | select(($last[$field] | number) <= limit(.; $first[$field] | number; $k; $grown)), "none");
+def ratios_agree($a; $b; $field): ([$a[1][$field] * $b[0][$field], $b[1][$field] * $a[0][$field]] | sort) as [$low, $high]
+  | if $a[0][$field] == 0 or $b[0][$field] == 0 then $a[0][$field] == $b[0][$field] and ($a[1][$field] == 0) == ($b[1][$field] == 0) else $high * 100 <= $low * 110 end;
+def runs_agree($a; $b): ($a + $b | all(.status == "ok" and .counter == "perf_event_open")) and ($a | map(.n)) == ($b | map(.n)) and ($a | length) == 2 and $a[0].n < $a[1].n
+  and if ($a[0].cpu // "") != "" and $a[0].cpu == $b[0].cpu
+    then all(0, 1; counts_agree($a[.].instructions; $b[.].instructions) and ($a[.].libc_bytes | number) == ($b[.].libc_bytes | number))
+    else all("instructions", "libc_bytes"; . as $field | ($a | class_of($field)) == ($b | class_of($field)) and ratios_agree($a; $b; $field)) end;
+'
+# The rule itself, on made-up counts: one instruction apart agrees, far apart and just past the bound does not, and so on.
+echo null > "$out/null.json"
+tool holds "$AGREE"'def run($cpu; $i1; $i2): [{n: 1000, instructions: $i1}, {n: 4000, instructions: $i2}] | map(. + {status: "ok", counter: "perf_event_open", libc_bytes: 0, cpu: $cpu});
+  counts_agree(342312029; 342312028) and (counts_agree(342312029; 342312029 * 2) | not) and counts_agree(115051; 115051 + bound(115051; 115051))
+  and (counts_agree(115051; 115051 + bound(115051; 115051) + 1) | not)
+  and runs_agree(run("X"; 100000; 400000); run("X"; 100000; 400010)) and (runs_agree(run("X"; 100000; 400000); run("X"; 100000; 401000)) | not)
+  and runs_agree(run("X"; 100000; 400000); run("Y"; 90000; 370000)) and (runs_agree(run("X"; 100000; 400000); run("Y"; 100000; 1600000)) | not)' "$out/null.json" ||
+  fail "the rule for two runs does not say what it should on made-up counts"
 
-def load(c, n):
-    with open("%s/%s.%s.jsonl" % (out, c, n)) as fh:
-        return [json.loads(line) for line in fh]
-
-bad = []
-def check(cond, msg):
-    if not cond:
-        bad.append(msg)
-
-recs = {}
-for n in fixtures:
-    a, b = load("a", n), load("b", n)
-    recs[n] = a
-    check(len(a) == 2 and len(b) == 2, "%s: expected 2 records" % n)
-    for ra, rb in zip(a, b):
-        da = {k: ra.get(k) for k in DET}
-        db = {k: rb.get(k) for k in DET}
-        check(da == db, "%s: counts differ between cold runs: %s vs %s" % (n, da, db))
-        check((ra.get("instructions") is None) == (rb.get("instructions") is None), "%s: counts present in one run only" % n)
-        check("wall_ns_median" in ra or ra["status"] != "ok", "%s: no wall field" % n)
-    # Raw instruction counts are compared only between runs on the same CPU model (within the bound); between models the
-    # class and the ratio between sizes are compared (perf_judge.run_differences, docs/perf.md "Determinism").
-    if all(r.get("instructions") is not None and r.get("counter") == "perf_event_open" for r in a + b):
-        diff = perf_judge.run_differences(a, b)
-        check(not diff, "%s: cold runs on %s and %s do not agree: %s" % (n, a[0].get("cpu"), b[0].get("cpu"), diff))
-
-# The agreement rule itself, on synthetic records: one instruction apart agrees, far apart differs.
-syn = lambda v: {"instructions": v}
-check(perf_judge.counts_agree(syn(342312029)["instructions"], syn(342312028)["instructions"]), "synthetic: one apart must agree")
-check(not perf_judge.counts_agree(342312029, 342312029 * 2), "synthetic: far apart must differ")
-check(not perf_judge.counts_agree(115051, 115051 + perf_judge.count_bound(115051, 115051) + 1), "synthetic: just past the bound must differ")
-
-def run(cpu, i1, i2):
-    return [{"n": 1000, "status": "ok", "counter": "perf_event_open", "instructions": i1, "libc_bytes": 0, "cpu": cpu},
-            {"n": 4000, "status": "ok", "counter": "perf_event_open", "instructions": i2, "libc_bytes": 0, "cpu": cpu}]
-check(not perf_judge.run_differences(run("X", 100000, 400000), run("X", 100000, 400010)), "synthetic: same model, inside the bound")
-check(perf_judge.run_differences(run("X", 100000, 400000), run("X", 100000, 401000)), "synthetic: same model, past the bound")
-check(not perf_judge.run_differences(run("X", 100000, 400000), run("Y", 90000, 370000)), "synthetic: two models, one class")
-check(perf_judge.run_differences(run("X", 100000, 400000), run("Y", 100000, 1600000)), "synthetic: two models, two classes")
-
-def ratio(n, field):
-    lo, hi = recs[n]
-    return hi[field] / lo[field]
-
-unavailable = any(r.get("counter") == "unavailable" for n in ("lin", "quad", "mmove") for r in recs[n])
-for n in ("lin", "quad", "mmove"):
-    check(all(r["status"] == "ok" for r in recs[n]), "%s: status %s" % (n, [r["status"] for r in recs[n]]))
-if unavailable:
-    print("perf: counter unavailable here (recorded, not a failure of the rule)")
-    check(all(r["counter"] == "unavailable" and (r["errno"] != 0 or r.get("why")) and r["instructions"] is None for r in recs["lin"]), "lin: unavailable without errno")
-else:
-    rl, rq, rm = ratio("lin", "instructions"), ratio("quad", "instructions"), ratio("mmove", "instructions")
-    bm = ratio("mmove", "libc_bytes")
-    print("ratios: lin instr %.3f; quad instr %.3f; mmove bytes %.3f, instr %.3f" % (rl, rq, bm, rm))
-    check(3.5 <= rl <= 5, "lin instruction ratio %.3f not in [3.5, 5]" % rl)
-    check(rq >= 12, "quad instruction ratio %.3f < 12" % rq)
-    check(bm >= 12, "mmove byte ratio %.3f < 12" % bm)
-    check(rm < 6, "mmove instruction ratio %.3f is not low" % rm)
-    check(all(r["libc_bytes"] == 0 for r in recs["quad"]), "quad: libc bytes should be 0")
-
-st = lambda n: [r["status"] for r in recs[n]]
-check(st("ovf") == ["gen-overflow"] * 2, "ovf: %s" % st("ovf"))
-check(st("rerr") == ["run-error"] * 2, "rerr: %s" % st("rerr"))
-check(st("segv") == ["crash"] * 2 and all(r.get("signal") == 11 for r in recs["segv"]), "segv: %s" % recs["segv"])
-for n in ("ovf", "rerr", "segv"):
-    check(all("instructions" not in r and "libc_bytes" not in r for r in recs[n]), "%s: has counts" % n)
-if bad:
-    print("FAIL:\n  " + "\n  ".join(bad), file=sys.stderr)
-    sys.exit(1)
-print("perf selftest: ok (%d fixtures, counts equal or within the stated bound across two cold builds)" % len(fixtures))
-PY
+# records NAME: both runs of a fixture as one JSON document, [[record, record], [record, record]]
+records() { jq -s -c . "$out/a.$1.jsonl" > "$out/a.json" && jq -s -c . "$out/b.$1.jsonl" > "$out/b.json" && jq -s -c . "$out/a.json" "$out/b.json" > "$out/$1.json"; }
+# of NAME FILTER: FILTER holds for the two records of the first run
+of() { tool holds ".[0] | $2" "$out/$1.json" || fail "$1 is not as it should be"; }
+unavailable=0
+for f in $fixtures; do
+  n="${f%%:*}"
+  records "$n" || fail "$n: records"
+  tool holds 'map(length) == [2, 2] and (map(map([.name, .seed, .n, .status, .counter, .errno, .input_len, .libc_bytes, .result, (.instructions == null)])) | .[0] == .[1])
+    and (flatten | all(has("status") and has("n") and has("name")) and all(has("wall_ns_median") or .status != "ok"))' "$out/$n.json" || fail "$n: the counts of two cold runs differ"
+  tool holds "$AGREE"'if flatten | all(.instructions != null and .counter == "perf_event_open") then runs_agree(.[0]; .[1]) else true end' "$out/$n.json" ||
+    fail "$n: two cold runs do not agree" "$out/$n.json"
+done
+for n in lin quad mmove; do
+  of "$n" 'all(.status == "ok")'
+  if ! tool holds '.[0] | all(.counter != "unavailable")' "$out/$n.json" > /dev/null 2>&1; then unavailable=1; fi
+done
+if [ "$unavailable" = 1 ]; then
+  echo "perf: counter unavailable here (recorded, not a failure of the rule)"
+  of lin 'all(.counter == "unavailable" and ((.errno | number) != 0 or one_of(.why) != "") and .instructions == null)'
+else
+  ratio='(.[1].instructions / .[0].instructions)' bytes='(.[1].libc_bytes / .[0].libc_bytes)'
+  of lin "$ratio >= 3.5 and $ratio <= 5"
+  of quad "$ratio >= 12 and all(.libc_bytes == 0)"
+  of mmove "$bytes >= 12 and $ratio < 6"
+  echo "ratios: $(for n in lin quad mmove; do echo "$n instr $(jq ".[0] | $ratio * 1000 | round / 1000" "$out/$n.json");"; done) mmove bytes $(jq ".[0] | $bytes * 1000 | round / 1000" "$out/mmove.json")"
+fi
+of ovf 'map(.status) == ["gen-overflow", "gen-overflow"]'
+of rerr 'map(.status) == ["run-error", "run-error"]'
+of segv 'map([.status, .signal]) == [["crash", 11], ["crash", 11]]'
+for n in ovf rerr segv; do of "$n" 'all((has("instructions") or has("libc_bytes")) | not)'; done
+echo "perf selftest: ok ($(wc -w <<< "$fixtures") fixtures, counts equal or within the stated bound across two cold builds)"
 
 # ==== T090: judging against complexity classes, and perf-killed mutants ============================
 # One package of five modules, each with a c_perf at its honest class (flat O(1), bsearch O(log n), lin O(n), nlogn
-# O(n log n), quad O(n^2)), judged by perf_judge against every class: the matrix of who is inside which class is
+# O(n log n), quad O(n^2)), judged by `rigor judge perf` against every class: the matrix of who is inside which class is
 # exact. `flat` is a hash set whose lookups are O(1); its `c_mutants` must turn the mutants that make the
 # lookup O(n) (the hash replaced by `return 0`) into killed-perf, while the same mutants survive when the report is judged
 # without the perf evidence.
@@ -536,54 +514,43 @@ p="$(awk 'index($1, "flat_mutants[perf]") && /buck-out/ {print $2}' "$jlog" | ta
 cp "$p" "$out/mut/p/flat.json"
 
 # -- 1. the class matrix --------------------------------------------------------------------------------
-python3 -I -B - "$out" "$root/gate" <<'PY' || exit 1
-import json, sys
-out, gate = sys.argv[1], sys.argv[2]
-sys.path.insert(0, gate)
-from rigor_lib import perf_judge
-
-def load(n):
-    with open("%s/judge/%s.jsonl" % (out, n), encoding="utf-8") as fh:
-        return [json.loads(line) for line in fh]
-
-CLASSES = perf_judge.CLASSES
-HONEST = {"flat": "O(1)", "bsearch": "O(log n)", "lin": "O(n)", "nlogn": "O(n log n)", "quad": None}
-bad = []
-rows = []
-for n, honest in HONEST.items():
-    recs = load(n)
-    if any(r.get("counter") == "unavailable" for r in recs):
-        print("perf judge: counter unavailable here (the matrix is not checked)")
-        sys.exit(0)
-    if any(r["status"] != "ok" for r in recs):
-        bad.append("%s: statuses %s" % (n, [r["status"] for r in recs]))
-        continue
-    for cls in CLASSES:
-        over = perf_judge.exceeded(cls, recs)
-        inside = not over
-        want = honest is not None and CLASSES.index(cls) >= CLASSES.index(honest)
-        if inside != want:
-            bad.append("%s vs %s: inside=%s, want %s (%s)" % (n, cls, inside, want, over))
-    first, last = recs[0], recs[-1]
-    if honest is not None:
-        for field in perf_judge.COUNTERS:
-            c1, c2 = first[field], last[field]
-            if c1:
-                bound = perf_judge.limit(honest, c1, first["n"], last["n"])
-                rows.append("  %-8s %-11s %-12s %9d -> %9d  ratio %7.3f  limit %9d  headroom %5.1f%%"
-                            % (n, honest, field, c1, c2, c2 / c1, bound, 100.0 * (bound - c2) / bound))
-            else:
-                rows.append("  %-8s %-11s %-12s %9d -> %9d" % (n, honest, field, c1, c2))
-    else:
-        rows.append("  %-8s %-11s instructions %9d -> %9d  ratio %7.3f (outside every class)"
-                    % (n, "-", first["instructions"], last["instructions"], last["instructions"] / first["instructions"]))
-print("perf judge: counts, limits and headroom of the honest class")
-print("\n".join(rows))
-if bad:
-    print("FAIL:\n  " + "\n  ".join(bad), file=sys.stderr)
-    sys.exit(1)
-print("perf judge: ok (5 fixtures x 4 classes: each is inside exactly the classes at or above its own)")
-PY
+# One policy with each fixture against each class. A target leaves exactly the classes below its own.
+matrix() {
+  mkdir "$out/matrix" "$out/matrix/records"
+  printf 'id = "selftest"\nallowed = ["**"]\n' > "$out/matrix/task.toml"
+  echo '[module."//selftest:matrix"]' > "$out/matrix/policy.toml"
+  classes=("O(1)" "O(log n)" "O(n)" "O(n log n)")
+  expected=() plan='{}'
+  for entry in flat:0 bsearch:1 lin:2 nlogn:3 quad:4; do
+    n="${entry%:*}"
+    cp "$out/judge/$n.jsonl" "$out/matrix/records/$n.jsonl"
+    jq -s -c . "$out/judge/$n.jsonl" > "$out/matrix/$n.json" && tool holds 'length == 2 and all(.status == "ok" and (.n | number) >= 1)' "$out/matrix/$n.json" ||
+      fail "judge fixtures: records of $n" "$out/judge/$n.jsonl"
+    for i in 0 1 2 3; do
+      printf '[module."//selftest:matrix".perf.%s_%s]\nclass = "%s"\nsizes = [%s]\nseed = 1\nsrcs = { "x.c" = "int x;" }\n' "$n" "$i" "${classes[$i]}" \
+        "$(jq -s -r 'map(.n) | join(", ")' "$out/judge/$n.jsonl")" >> "$out/matrix/policy.toml"
+      plan="$(jq -c --arg label "//gate-perf:${n}_${i}_perf" --arg file "$n.jsonl" '.[$label] = $file' <<< "$plan")"
+      [ "$i" -ge "${entry#*:}" ] || expected+=("perf-class-exceeded //gate-perf:${n}_${i}_perf ${classes[$i]}")
+    done
+  done
+  jq -c '{outputs: .}' <<< "$plan" > "$out/matrix/plan.json"
+  echo '{"gate": "perf", "inputs": {"perf": null, "plan": "plan.json", "policy": "policy.toml", "results": "records", "task": "task.toml"}, "schema": 1}' > "$out/matrix/manifest.json"
+  gate/rigor judge perf --inputs "$out/matrix/manifest.json" --root "$out/matrix" --out "$out/matrix/result.json" > "$out/matrix/log" 2>&1
+  code=$?
+  [ "$code" = 1 ] || fail "judge perf exited $code, not 1" "$out/matrix/log"
+  # a target may leave a class with both of its counters
+  jq -c '.findings |= unique_by([.rule, .severity, .target, .class])' "$out/matrix/result.json" > "$out/matrix/once.json"
+  tool errors '.rule + " " + .target + " " + .class' "$out/matrix/once.json" "${expected[@]}" || fail "the matrix of classes" "$out/matrix/log"
+  tool holds '.metadata.targets | length == 20 and all(.[]; (.records | length) == 2)' "$out/matrix/result.json" || fail "the judge did not read 20 targets"
+  echo "perf judge: counts of the two sizes"
+  jq -s -r '.[] | [.[0].name, (.[].instructions), "libc", (.[].libc_bytes)] | "  " + (map(tostring) | join(" "))' "$out"/matrix/{flat,bsearch,lin,nlogn,quad}.json
+  echo "perf judge: ok (5 fixtures x 4 classes: each is inside exactly the classes at or above its own)"
+}
+if jq -e -s 'any(.counter == "unavailable")' "$out"/judge/*.jsonl > /dev/null; then
+  echo "perf judge: counter unavailable here (the matrix is not checked)"
+else
+  matrix
+fi
 
 # -- 2. perf kills ----------------------------------------------------------------------------------------
 M="//selftest/scratch_perf_judge:flat_mutants"
@@ -592,44 +559,19 @@ printf '[module."%s"]\n' "$M" > "$out/mut/policy-noperf.toml"
 mkdir -p "$out/mut/nop"
 gate/rigor mutants --results "$out/mut/r" --policy "$out/mut/policy.toml" --perf-results "$out/mut/p" --out "$out/mut/with.json" > "$out/mut/with.log" 2>&1
 gate/rigor mutants --results "$out/mut/r" --policy "$out/mut/policy-noperf.toml" --out "$out/mut/without.json" > "$out/mut/without.log" 2>&1
-python3 -I -B - "$out/mut" "$M" <<'PY' || exit 1
-import json, sys
-d, label = sys.argv[1], sys.argv[2]
-with open(d + "/with.json", encoding="utf-8") as fh:
-    with_perf = json.load(fh)
-with open(d + "/without.json", encoding="utf-8") as fh:
-    without = json.load(fh)
-a, b = with_perf["metadata"]["modules"][label], without["metadata"]["modules"][label]
-bad = []
-if any(r["rule"].startswith("perf-") and r["severity"] == "error" for r in with_perf["findings"]):
-    bad.append("perf findings: %s" % [r for r in with_perf["findings"] if r["rule"].startswith("perf-")])
-if "perf" in b:
-    bad.append("a policy without perf grew a perf summary")
-v, w = a["verdicts"], b["verdicts"]
-if w["killed-perf"] != 0 or v["killed-perf"] < 1:
-    bad.append("killed-perf: with %d, without %d" % (v["killed-perf"], w["killed-perf"]))
-if v["survived"] + v["killed-perf"] != w["survived"]:
-    bad.append("survivors %d + killed-perf %d != survivors without perf %d" % (v["survived"], v["killed-perf"], w["survived"]))
-if v["killed-assert"] != w["killed-assert"] or v["killed-crash"] != w["killed-crash"]:
-    bad.append("functional verdicts changed by the perf evidence")
-killed = {k["id"]: k for k in a["perf"]["killed"]}
-ret0 = [s for s in b["survivors"] if s["replacement"] == "{ (void)key; (void)mask; return 0; }"]
-if len(ret0) != 1 or ret0[0]["id"] not in killed:
-    bad.append("the mutant that replaces the hash by `return 0` is not killed-perf: %s" % ret0)
-else:
-    k = killed[ret0[0]["id"]]
-    if k["counter"] != "instructions" or k["count2"] < 3 * k["count1"]:
-        bad.append("its counts are not linear: %s" % k)
-inside = [s["id"] for s in a["survivors"]]
-if len(inside) != v["survived"]:
-    bad.append("survivor list does not match the count")
-print("perf kills: %d survivors of the tests, %d killed-perf (counted as killed), %d still survive; %d perf candidates"
-      % (w["survived"], v["killed-perf"], v["survived"], a["perf"]["candidates"]))
-for k in a["perf"]["killed"]:
-    print("  killed-perf %s %s: %s %d -> %d (ratio %s, class %s allows %d)"
-          % (k["id"], k["at"], k["counter"], k["count1"], k["count2"], k["ratio"], k["class"], k["limit"]))
-if bad:
-    print("FAIL:\n  " + "\n  ".join(bad), file=sys.stderr)
-    sys.exit(1)
-print("perf kills selftest: ok")
-PY
+kills() { tool holds --arg label "$M" ". as [\$perf, \$plain] | \$perf.metadata.modules[\$label] as \$a | \$plain.metadata.modules[\$label] as \$b
+  | \$a.verdicts as \$with | \$b.verdicts as \$without | $2" "$out/mut/with.json" "$out/mut/without.json" || fail "perf kills: $1" "$out/mut/with.log"; }
+kills "perf findings" '[$perf.findings | list[] | select((.rule | startswith("perf-")) and need("severity") == "error")] == []'
+kills "a policy without perf grew a perf summary" '($b | type) == "object" and ($b | has("perf") | not)'
+kills "killed-perf counts" '$without["killed-perf"] == 0 and $with["killed-perf"] >= 1'
+kills "survivors and killed-perf are not the survivors without perf" '($with.survived | number) + ($with["killed-perf"] | number) == ($without.survived | number)'
+kills "functional verdicts changed by the perf evidence" '($with["killed-assert"] | number) == $without["killed-assert"] and ($with["killed-crash"] | number) == $without["killed-crash"]'
+# the mutant that replaces the hash by `return 0` is one of them, and its counts are linear
+kills "the mutant that replaces the hash by return 0" '[$b.survivors[] | select(need("replacement") == "{ (void)key; (void)mask; return 0; }").id] as $ids | ($ids | length) == 1
+    and ([$a.perf.killed[] | select(.id == $ids[0])] | length == 1 and .[0].counter == "instructions" and (.[0].count2 | number) >= 3 * (.[0].count1 | number))'
+kills "a killed mutant or a survivor without its data" '($a.perf.killed | list | all([need("id", "at", "counter", "count1", "count2", "ratio", "class", "limit")] | all(. != null)))
+    and ($a.survivors | all(need("id") | type == "string"))'
+kills "the survivor list does not match the count" '($a.survivors | list | length) == $with.survived'
+jq -r --arg label "$M" '.metadata.modules[$label] | "perf kills: \(.verdicts["killed-perf"]) killed-perf (counted as killed), \(.verdicts.survived) still survive; \(.perf.candidates) perf candidates",
+  (.perf.killed[] | "  killed-perf \(.id) \(.at): \(.counter) \(.count1) -> \(.count2) (ratio \(.ratio), class \(.class) allows \(.limit))")' "$out/mut/with.json"
+echo "perf kills selftest: ok"

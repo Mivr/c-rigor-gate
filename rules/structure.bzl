@@ -55,6 +55,9 @@ def _objects(dep: Dependency, pic: bool = False) -> dict[str, Artifact]:
         return {name[:-len(".pic.o")] + ".o": unit[DefaultInfo].default_outputs[0] for name, unit in every.items() if name.endswith(".pic.o")}
     return {name: unit[DefaultInfo].default_outputs[0] for name, unit in every.items() if not name.endswith(".pic.o")}
 
+def _without_sources(ctx) -> dict[str, bool]:
+    return {str(dep.label.raw_target()).removesuffix("_csrc"): True for dep in ctx.attrs.dep_sources if not dep[CSources].srcs}
+
 def _compile_prefix(ctx, headers, toolchain):
     info = ctx.attrs.module[DefaultInfo].sub_targets["argsfiles"][DefaultInfo]
     argsfile = None
@@ -69,9 +72,6 @@ def _compile_prefix(ctx, headers, toolchain):
         [cmd_args("-iquote", cmd_args(f, parent = 1)) for f in headers],
         hidden = info.other_outputs + headers,
     )
-
-def _python(script):
-    return cmd_args("/usr/bin/env", "python3", "-I", "-B", script)
 
 def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     sources = ctx.attrs.sources[CSources]
@@ -104,7 +104,8 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
         out = ctx.actions.declare_output("unit/{}.json".format(src.short_path))
         ctx.actions.run(
             cmd_args(
-                _python(ctx.attrs._scanner),
+                ctx.attrs._scan[RunInfo],
+                "structure_scan",
                 "unit",
                 "--label",
                 label,
@@ -122,7 +123,7 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
                 "--gate-marker",
                 gate_markers[2],
                 "--cscan",
-                ctx.attrs._cscan,
+                "unread",
                 "--product-cell",
                 product_cell,
                 # The module's cell directory as Buck2 renders it (#402): the scanner names its sources product-relative.
@@ -137,10 +138,11 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
         units.append(out)
     result = ctx.actions.declare_output("structure.json")
     join = cmd_args(
-        _python(ctx.attrs._scanner),
+        ctx.attrs._scan[RunInfo],
+        "structure_scan",
         "combine",
         "--cscan",
-        ctx.attrs._cscan,
+        "unread",
         # The cell Buck resolved the gate's own targets to (#317): `cscan.bind_label` writes `gate//rt:require` and
         # `gate//rt:conv` only for a dep in that cell, so a product package spelled `//rt:require` or `//rt:conv` stays the
         # product's.
@@ -157,7 +159,10 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
         "--out",
         result.as_output(),
     )
+    empty = _without_sources(ctx)
     for dep in ctx.attrs.deps:
+        if str(dep.label.raw_target()) in empty or dep.label.cell not in [product_cell, ctx.attrs._ctest.label.cell]:
+            continue
         join.add("--dep", _label_text(dep.label, product_cell))
     for src in srcs:
         join.add("--src", src)
@@ -168,6 +173,7 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     return [DefaultInfo(default_output = result)]
 
 _ATTRS = {
+    "dep_sources": attrs.list(attrs.dep(providers = [CSources]), default = []),
     "deps": attrs.list(attrs.dep(), default = []),
     "facts_name": attrs.string(default = ""),
     "kind": attrs.string(),
@@ -176,11 +182,9 @@ _ATTRS = {
     "sources": attrs.dep(providers = [CSources]),
     "_conv": attrs.dep(default = "gate//rt:conv"),
     "_ctest": attrs.dep(default = "gate//ctest:ctest"),
-    # The fact scanner holds the one output-layout walk and label binding the structure scanner uses (#317).
-    "_cscan": attrs.source(default = "gate//gate/rigor_lib:cscan.py"),
     "_require": attrs.dep(default = "gate//rt:require"),
     "_roots": attrs.exec_dep(default = "toolchains//:system-roots", providers = [RunInfo]),
-    "_scanner": attrs.source(default = "gate//gate/rigor_lib:structure_scan.py"),
+    "_scan": attrs.exec_dep(default = "gate//native:rigor-scan", providers = [RunInfo]),
     "_toolchain": attrs.toolchain_dep(default = "toolchains//:cxx", providers = [CxxToolchainInfo]),
 }
 
