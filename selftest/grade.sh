@@ -916,7 +916,8 @@ echo "  the gate checkout is unchanged and no daemon is left"
 # `//rt:require` stays the product's); `unicode-directive-mode-header` reports labels of the product (build failures of
 # one mode, `missing-dep-facts`, `structure-build-failed`); `cell-named-dir` has a top-level directory `product/`, the
 # default cell's name, so its findings show that the cell's directory is taken off exactly once whatever the cell is
-# named (#402). Each run is the canary runner, which also judges the expectations.
+# named (#402). Each run is the canary runner, which also judges the expectations. #362: no generated package is in
+# the product's directory, and `gate-mutants/BUCK` in the scaffold has the same bytes under every name.
 # ---------------------------------------------------------------------------------------
 step=$((step + 1))
 cell_canaries=(control rt-require-spoof unicode-directive-mode-header cell-named-dir)
@@ -929,7 +930,7 @@ for cell in root product cn_x; do
     || { tail -n 30 "$work/cells/$cell.log" >&2; fail "product cell $cell: the canaries did not grade as expected"; }
 done
 python3 -I - "$work/cells" "${cell_canaries[@]}" <<'EOF16' || fail "product cell names: the results differ"
-import glob, json, os, sys
+import glob, hashlib, json, os, sys
 base, ids, names = sys.argv[1], sys.argv[2:], ("root", "product", "cn_x")
 def grades(name, canary):
     [scratch] = glob.glob(os.path.join(base, name, "rigor-canaries.*"))
@@ -947,9 +948,20 @@ for canary in ids:
             assert config.startswith("[cells]\n  project = .\n  %s = %s\n" % (name, name)), (canary, name, config[:80])
             assert os.path.isfile(os.path.join(tree, name, "core", "core.c")), (canary, name, "no product file in its cell")
             assert not os.path.exists(os.path.join(tree, "core")), (canary, name, "a product file at the scaffold root")
+            # #362: the generated packages lie in the scaffold's grade/<cell>/, never in the product's directory, and the
+            # mutants package's text (its sha256 in the result) is the same under every name
+            for generated in ("gate-mutants", "gate-perf", "gate-oracle", "gate-structure", "PACKAGE"):
+                assert not os.path.lexists(os.path.join(tree, name, generated)), (canary, name, generated)
+            mutants = os.path.join(directory, "mutants.json")
+            package = json.load(open(mutants))["metadata"].get("package_sha256") if os.path.isfile(mutants) else None
+            if package is not None:
+                buck = open(os.path.join(tree, "grade", name, "gate-mutants", "BUCK"), "rb").read()
+                assert hashlib.sha256(buck).hexdigest() == package, (canary, name, "gate-mutants/BUCK")
+                seen.setdefault("package", set()).add(package)
             files = sorted(f for f in os.listdir(directory) if f.endswith(".json"))
             seen[name] = {f: (lambda d: (d["status"], d["findings"]))(json.load(open(os.path.join(directory, f))))
                           for f in files}
+        assert len(seen.pop("package", ())) <= 1, (canary, "the gate-mutants text depends on the cell name")
         for name in names[1:]:
             assert sorted(seen[name]) == sorted(seen["root"]), (canary, name, sorted(seen[name]), sorted(seen["root"]))
             for f in sorted(seen["root"]):

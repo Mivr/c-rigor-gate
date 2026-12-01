@@ -15,15 +15,30 @@ the gate's (T069, the checked conversions), which the scanner tells apart by whe
 Only the source being scanned and the module's headers are inputs of its action, as in the real compile, so an
 `#include` of another `.c` file fails here exactly as it fails in the real build.
 
-    c_structure(name = "core_structure", module = ":core", srcs = ["core.c"], headers = ["core.h"],
-                deps = [":json"], kind = "c_library")
+    c_structure(name = "core_structure", module = ":core", deps = [":json"], kind = "c_library")
 
-`srcs` and `headers` must be the module's own lists; `srcs` is checked against the objects the module
-compiles (a missing or extra source fails the build). The macros of rules/c.bzl do not define this target yet:
-the grading driver writes it in a gate-owned package, as it does for `c_mutants`.
+The sources and headers are the module's own (#362): every module macro of rules/c.bzl defines `<name>_csrc`, whose
+`CSources` holds the files it was given, and `c_structure` reads them from there (`sources`). The sources are checked
+against the objects the module compiles (a missing or extra source fails the build). The grading driver writes the
+targets into a generated package of the scaffold cell (rules/grade_packages.bzl), never into the product's packages.
 """
 
 load("@prelude//cxx:cxx_toolchain_types.bzl", "CxxToolchainInfo")
+load("@gate//rules:grade_packages.bzl", "product_label")
+
+# The source files and headers of one module, exactly as its macro was given them (#362): what `c_structure` scans.
+CSources = provider(fields = ["srcs", "headers"])
+
+def _csrc_impl(ctx: AnalysisContext) -> list[Provider]:
+    return [DefaultInfo(), CSources(srcs = ctx.attrs.srcs, headers = ctx.attrs.headers)]
+
+csrc = rule(
+    impl = _csrc_impl,
+    attrs = {
+        "headers": attrs.list(attrs.source(), default = []),
+        "srcs": attrs.list(attrs.source(), default = []),
+    },
+)
 
 def _label_text(label: Label, product_cell: str, name: str = "") -> str:
     """The label as the scanner takes it: without a cell when it is in the product's cell (#361, as rules/facts.bzl)."""
@@ -59,7 +74,8 @@ def _python(script):
     return cmd_args("/usr/bin/env", "python3", "-I", "-B", script)
 
 def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
-    srcs = sorted(ctx.attrs.srcs, key = lambda s: s.short_path)
+    sources = ctx.attrs.sources[CSources]
+    srcs = sorted(sources.srcs, key = lambda s: s.short_path)
     if len(srcs) == 0:
         fail("{}: the module has no sources".format(ctx.label))
     objects = _objects(ctx.attrs.module, ctx.attrs.pic)
@@ -67,7 +83,7 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     if sorted(objects.keys()) != wanted:
         fail("{}: srcs {} do not match the objects the module compiles {}".format(ctx.label, wanted, sorted(objects.keys())))
     toolchain = ctx.attrs._toolchain[CxxToolchainInfo]
-    prefix = _compile_prefix(ctx, ctx.attrs.headers, toolchain)
+    prefix = _compile_prefix(ctx, sources.headers, toolchain)
     # The product's cell (#361) is the module's: wherever this target is written (the grading driver writes it), what it
     # scans is the module's text, and a file of another cell of the output root is the gate's.
     product_cell = ctx.attrs.module.label.cell
@@ -145,7 +161,7 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
         join.add("--dep", _label_text(dep.label, product_cell))
     for src in srcs:
         join.add("--src", src)
-    for declared in srcs + ctx.attrs.headers:
+    for declared in srcs + sources.headers:
         join.add("--declared", declared)
     join.add(units)
     ctx.actions.run(join, category = "c_structure")
@@ -154,11 +170,10 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
 _ATTRS = {
     "deps": attrs.list(attrs.dep(), default = []),
     "facts_name": attrs.string(default = ""),
-    "headers": attrs.list(attrs.source(), default = []),
     "kind": attrs.string(),
     "module": attrs.dep(),
     "pic": attrs.bool(default = False),
-    "srcs": attrs.list(attrs.source()),
+    "sources": attrs.dep(providers = [CSources]),
     "_conv": attrs.dep(default = "gate//rt:conv"),
     "_ctest": attrs.dep(default = "gate//ctest:ctest"),
     # The fact scanner holds the one output-layout walk and label binding the structure scanner uses (#317).
@@ -179,33 +194,39 @@ _ANDROID_ATTRS["_roots"] = attrs.exec_dep(default = "toolchains//:ndk-system-roo
 
 c_android_structure_rule = rule(impl = _structure_impl, attrs = _ANDROID_ATTRS)
 
-def c_structure(name, module, srcs, headers = [], deps = [], kind = "c_library", facts_name = ""):
+def _sources(module, facts_name):
+    """The `<name>_csrc` target of a module: beside its unit, named after the module (`facts_name`, when the unit is a
+    `<name>__facts_unit` or `<name>__lib`)."""
+    package, _, unit = module.rpartition(":")
+    return "{}:{}_csrc".format(package, facts_name if facts_name else unit)
+
+def c_structure(name, module, deps = [], kind = "c_library", facts_name = ""):
     """Structure facts of `module` (a c_library, c_binary, c_test, c_fuzz or c_sim target); release mode only.
 
-    `module`, `srcs` and `headers` may live in another package than the target (the grading driver's
-    generated package); `facts_name` is the name the module is known by when it is not the target's
-    (a `c_fuzz` reads a `<name>__facts_unit` library but is `<name>`)."""
+    `module` is the unit that compiles the module's sources; `facts_name` is the name the module is known by when it is
+    not the unit's (a `c_fuzz` reads a `<name>__facts_unit` library but is `<name>`). In a generated package of a grade,
+    `module` and `deps` are written as the product's BUCK files write them (rules/grade_packages.bzl)."""
     if kind not in ["c_library", "c_binary", "c_test", "c_fuzz", "c_sim"]:
         fail("c_structure: bad kind {!r}".format(kind))
+    module = product_label(module)
     c_structure_rule(
         name = name,
         module = module,
-        srcs = srcs,
-        headers = headers,
-        deps = deps,
+        sources = _sources(module, facts_name),
+        deps = [product_label(d) for d in deps],
         kind = kind,
         facts_name = facts_name,
         target_compatible_with = ["toolchains//:release"],
     )
 
-def c_android_structure(name, module, srcs, headers = [], deps = [], facts_name = ""):
+def c_android_structure(name, module, deps = [], facts_name = ""):
     """Structure facts of a `c_android_so` (its `<name>__lib` unit); android mode only."""
+    module = product_label(module)
     c_android_structure_rule(
         name = name,
         module = module,
-        srcs = srcs,
-        headers = headers,
-        deps = deps,
+        sources = _sources(module, facts_name),
+        deps = [product_label(d) for d in deps],
         kind = "c_android_so",
         facts_name = facts_name,
         target_compatible_with = ["toolchains//:android"],

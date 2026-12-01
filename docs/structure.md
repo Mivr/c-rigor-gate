@@ -2,16 +2,20 @@
 
 "No recursion, functions <= 50 lines, files <= 500 lines" used to be prompt-only rules. They are findings now.
 `c_structure` (rules/structure.bzl) makes the facts on RE; `rigor structure` decides. Self-test:
-`selftest/structure.sh`. **Landed, not wired**: `rigor grade` does not run it yet, and `rules/c.bzl` does not define
-the `c_structure` targets (the grading driver writes them in a gate-owned package, as it does for `c_mutants`).
+`selftest/structure.sh`. `rigor grade` runs it (gate `structure`, docs/grade.md); `rules/c.bzl` does not define the
+`c_structure` targets: the grading driver writes them in a generated package of the scaffold cell
+(`grade/<cell>/gate-structure/`, #362), as it does for `c_mutants`.
 
 ## 1. `c_structure` (rules/structure.bzl, gate/rigor_lib/structure_scan.py)
 ```
-c_structure(name = "core_structure", module = ":core", srcs = ["a.c", ...], headers = ["a.h", ...],
-            deps = [...], kind = "c_library")          # c_library, c_binary, c_test or c_fuzz
+c_structure(name = "core_structure", module = ":core", deps = [...], kind = "c_library")   # also c_binary, c_test,
+                                                                                         # c_fuzz, c_sim
 ```
-`srcs` must be the module's own list: it is compared with the objects the module compiles, and a difference fails
-the build. A header-only module (no sources) has nothing to compile and gets no target. Release platform only.
+The sources and headers are the module's own (#362): every module macro of `rules/c.bzl` defines `<name>_csrc`, whose
+`CSources` provider holds the files the macro was given, and `c_structure` reads them from there (`facts_name` names
+the module when its unit is a `<name>__facts_unit` or `<name>__lib`). The sources are compared with the objects the
+module compiles, and a difference fails the build. A header-only module (no sources) has nothing to compile and gets
+no target. Release platform only.
 
 * **Per source, one action** (`c_structure_unit`): the pinned clang runs with the module's *exact compile command*
   (the argsfile Buck2 itself uses, same flags, same toolchain, as `c_mutants` does) plus

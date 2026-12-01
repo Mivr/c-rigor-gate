@@ -205,7 +205,9 @@ A tiny valid bundle for the selftest product is `gate/tests/fixtures/perf/selfte
 
 A product cannot declare `c_perf` (the `buckfiles` gate allows no such macro, and the driver must be gate-held). The
 gate generates the package `gate-perf/` (`gate/rigor_lib/perf_package.py`: one `c_perf` per target, the sources next to
-the BUCK file) from two gate-owned places, and judges each target's `<name>_perf` output.
+the BUCK file) from two gate-owned places, and judges each target's `<name>_perf` output. The package lies in the
+scaffold cell of the grading tree (`grade/<cell>/gate-perf/`, #362), not in the product's directory; results still name
+its targets `//gate-perf:<name>_perf`, and the macro reads the module (`//json:json`) as the product cell's.
 
 **The policy shape** (`products/<p>/policy.toml`, read by `gate/rigor_lib/perf_policy.py`; any defect is exit 2). Per module:
 ```toml
@@ -257,9 +259,9 @@ probe lengths do not depend on the load (or declare O(log n)).
 `perf-class-exceeded` (error: `module`, `target`, `class`, `counter`, `n1`, `n2`; the counts, `ratio` and `limit` are in the metadata, `targets.<label>.exceeded`, because a count can move by a few instructions between workers),
 `perf-counter-unavailable` (error: the counter could not be read on the worker, so there is no verdict without counts),
 `perf-record-bad` (error: `status` of the first record that is not `ok`, or fewer than two records),
-`perf-build-failed` (error). No perf targets: PASS with info `no-perf-targets`. The step writes `gate-perf/` and the root
-`PACKAGE` file into the grading tree, builds the targets in `toolchains//:linux_release` (`--no-remote-cache` with
-`--uncached`) and removes both again. Metadata: the summarised records of every target, the `exceeded` evidence and the `cpu` of the run.
+`perf-build-failed` (error). No perf targets: PASS with info `no-perf-targets`. The step writes `gate-perf/` into the
+scaffold of the grading tree (#362), builds the targets in `toolchains//:linux_release` (`--no-remote-cache` with
+`--uncached`) and removes it again. Metadata: the summarised records of every target, the `exceeded` evidence and the `cpu` of the run.
 
 **Perf kills.** The same targets run for the mutants that survive the tests: `docs/mutate.md`, "Perf kills".
 Canary `perf-class-exceeded`: an O(n^2) driver declared O(n) (`canaries/perf-class-exceeded/policy.toml`), red in

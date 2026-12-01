@@ -28,9 +28,10 @@ _WORKER_IMAGE_KEY = "worker_image_digest"
 # `toolchains//:platforms` runs every action locally when `rbe.cache_only` is true. `rules/sim.bzl` reads the `rigor`
 # keys with `read_root_config`, so these lines of the scaffold root cell hold for the product's cell in its own
 # directory too (#402), and nothing in that cell can supply them; a grade sets them with `-c` when it needs them (the
-# command line wins).
+# command line wins). `grade_root` (#362, rules/grade_packages.bzl) names the scaffold directory of the gate's generated
+# packages: a product target is visible to its own cell's, and the gate macros read a generated package's labels.
 _RBE = "[rbe]\n  cache_only = false\n  %s = %s\n\n"
-_RIGOR = "[rigor]\n  sim_salt =\n  sim_soak_days = 0\n\n"
+_RIGOR = "[rigor]\n  sim_salt =\n  sim_soak_days = 0\n  grade_root = %s\n\n" % cells.grade_root()
 
 # The tree's root is the gate-owned scaffold cell (`cells.SCAFFOLD`, #402); the product is the cell `{cell}` in the
 # directory of the same name, named by the gate (#361, `cells`).

@@ -130,6 +130,30 @@ default, `rigor grade --product-cell`, docs/grade.md "The product cell"), so the
   `product_layout.ALWAYS_EXCLUDED`). Unit tests: `test_product_root` (decoy segments earlier and later, substrings,
   `..`, absolute paths, a symlinked working directory, line markers and `#line` naming paths outside the cell);
   canaries `cell-named-dir`, `scaffold-named-dirs`, `line-outside-cell`.
+- **The gate's generated packages lie outside the product's cell, and nothing of the product's is written (#362).** The
+  packages a grade generates (`gate-structure`, `gate-oracle`, `gate-perf`, `gate-mutants`) are written into the
+  scaffold cell, `grade/<cell>/` (`grade_packages`), never into the product's directory: no BUCK file of the product is
+  extended (the `c_structure` targets read each module's files from its `<name>_csrc`) and no `PACKAGE` file is written.
+  So `buckfiles` judges exactly the bytes the build reads, and a product path can never collide with a generated one.
+  `rigor grade` checks it on both trees after the grade: every product file has the bytes, inode and ctime `assemble`
+  gave it, and nothing else is in the product's directory (`grade_context.require_unwritten`, exit 2 otherwise).
+  - *Reaching them.* A product cannot name a generated target: `buckfiles` refuses every label with a cell
+    (`project//grade/...` too; `grade//...` is no cell at all), and a generated target is visible only to the generated
+    packages of its own grade (a `c_perf` target's `_perf` to `//grade/<cell>/...`, everything else to its own package).
+    Canary `scaffold-cell-dep`.
+  - *Being reached.* A product target is visible to its own cell's generated packages exactly as it was before #362,
+    when they lay in the product's directory (`rules/grade_packages.bzl` `grade_visibility`, read from the root key
+    `rigor.grade_root` the product cannot set): one without a visibility to all of them, one with a visibility to those
+    its own patterns named, every module to `gate-structure`. Nothing of another cell's grade sees it.
+  - *Shadowing them.* Results name a target of `gate-mutants`, `gate-perf` and `gate-oracle` as one of the product's
+    packages (`//gate-perf:x_perf`), as before. The driver hands Buck2 the real label and writes back only labels of
+    the tree's own `grade/<cell>/` (`grade_packages.label`, `shown`), and the gate refuses (exit 2) to write such a package
+    while the product has a top-level directory of that name, so the spelling is never the product's. A product
+    directory `grade/` or `project/` is a package of the product's cell like any other (`<cell>/grade/...`, never the
+    scaffold's `grade/`): canary `scaffold-named-dirs`.
+  - *Reading them as the product's.* In a generated package the gate macros read `//pkg:name` as the product's cell
+    (`product_label`), so the generated text is what it was; the rules still take the product's cell from the module
+    (`ctx.attrs.module.label.cell`), never from where the target lies. Unit tests: `test_grade_packages`.
 
 ## Worker image (#363, wired)
 Like the cell names, this is about the grade itself. The judges' closures run `/usr/bin/env python3` on a worker,
@@ -142,7 +166,7 @@ not from a pinned archive. A cached result is only as good as the promise that i
   `cache_only = false`. The product cannot set either: no `.buckconfig*` file of the product, and no file under a
   `.buckconfig*` directory such as `.buckconfig.d/`, enters the tree (`product_layout.ALWAYS_EXCLUDED`, and `buckfiles`
   refuses them, #407). Buck2 does read a cell's `.buckconfig.d/`, but every key the gate's rules read
-  (`rbe.cache_only`, `rbe.worker_image_digest`, `rigor.sim_salt`, `rigor.sim_soak_days`) is read with
+  (`rbe.cache_only`, `rbe.worker_image_digest`, `rigor.sim_salt`, `rigor.sim_soak_days`, `rigor.grade_root`) is read with
   `read_root_config`, from the root cell: in a grade the gate's scaffold cell, whose generated `.buckconfig` sets them
   all and which holds no product file. The product's cell lies in its own directory (#402); its configuration, whatever
   Buck2 would find there, is read by no rule of the gate. Only a grade's `-c` overrides them.

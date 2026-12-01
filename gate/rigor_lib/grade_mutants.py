@@ -11,8 +11,8 @@ Everything that decides what is mutated and against which tests is gate-owned:
     A test of another package never runs against the module's mutants, so neither it nor a library only it
     links is an input of the module's mutant runs;
   * the `c_mutants` targets live in a generated package (`gate-mutants/BUCK`, one gate macro call per
-    module) that is written after the product was copied, so `buckfiles` never sees it. A root `PACKAGE`
-    file (the product may not carry one, `buckfiles` flags it) makes the product's targets visible to it.
+    module) of the scaffold cell (#362, `grade_packages`: `grade/<cell>/gate-mutants/`), never in the product's
+    directory. Every product target is visible to the generated packages of its own cell's grade.
 The reports are built in release mode (cached like any build; `--uncached` applies) and judged by
 `mutants_judge` (#359: the layout this step read is its plan; `rigor mutants`' own code judges the reports) in
 process. NOT_RUN unless the tree built and every test passed.
@@ -24,18 +24,15 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 
-from rigor_lib import approvals, cells, grade_build, grade_context, grade_decoupling, grade_judge, grade_policy, grade_tier
-from rigor_lib import jsonio, judge_io, mutants_judge, mutants_plan, role_judge
+from rigor_lib import approvals, cells, grade_build, grade_context, grade_decoupling, grade_judge, grade_packages, grade_policy
+from rigor_lib import grade_tier, jsonio, judge_io, mutants_judge, mutants_plan, role_judge
 from rigor_lib import mutants_gate as rigor_mutants
 from rigor_lib import perf_package, perf_policy
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import finding
-from rigor_lib.grade_tree import write_file
 from rigor_lib.mutants_plan import PACKAGE_DIR, PERF_KIT, Layout, Module, Plan, _link_deps, direct_tests, mutated  # noqa: F401
 from rigor_lib.mutants_plan import build_file_text, own_tests, perf_binary, plan, policy_text, target_label, target_name  # noqa: F401
 
-PACKAGE_FILE = "PACKAGE"
-PACKAGE_TEXT = 'package(visibility = ["PUBLIC"], inherit = True)\n'
 REQUIRED = ("assemble", "buckfiles", "build", "tests-release", "tests-san")
 PLATFORM = "toolchains//:linux_release"
 _ROOT = cells.DISPLAY + "//"
@@ -132,20 +129,25 @@ def add_external(attributes, query):
 
 
 def read_layout(run):
+    """The Layout of the product in `run.tree`, and of the `c_perf` binaries of the grade's `gate-perf` package while it
+    exists (`read_plan` writes it), named as results name them (`//gate-perf:x`, `grade_packages.shown`), as when the
+    package lay in the product's directory."""
     def query(args):
         code, out, err = grade_build.run_buck(run.tree, ["uquery"] + args)
         if code != 0:
             raise InternalError("buck2 uquery failed: %s" % err.strip()[-500:])
-        return out
+        return grade_packages.shown(out, run.tree)
     attribute = ["--output-format", "json", "--output-attribute"]
+    perf = grade_packages.exists(run.tree, perf_policy.PACKAGE)
+    product = "//..." + (" + " + grade_packages.label("//%s/..." % perf_policy.PACKAGE, run.tree) if perf else "")
 
     def libraries(labels):
         expression = "kind('%s', set(%s))" % (_EXTERNAL_KINDS, " ".join(labels))
         return jsonio.strict_loads(query([expression] + attribute + ["^(deps|exported_deps)$"]).encode("utf-8"))
     results = jsonio.strict_loads(query(["kind(ctest_results, //...)"] + attribute + ["^test$"]).encode("utf-8"))
     attributes = jsonio.strict_loads(query(
-        ["kind('^(cxx_library|cxx_binary|cxx_test|mutsrc)$', //...)"] + attribute + ["^(deps|exported_deps|srcs)$"]).encode("utf-8"))
-    binaries = [line.strip() for line in query(["kind(cxx_binary, //...)"]).splitlines() if line.strip()]
+        ["kind('^(cxx_library|cxx_binary|cxx_test|mutsrc)$', %s)" % product] + attribute + ["^(deps|exported_deps|srcs)$"]).encode("utf-8"))
+    binaries = [line.strip() for line in query(["kind(cxx_binary, %s)" % product]).splitlines() if line.strip()]
     # The libFuzzer binary behind a `c_fuzz` (`<name>__bin`) is the fuzz target's, not a module: no mutants.
     fuzz = jsonio.strict_loads(query(["kind(fuzz_run, //...)"] + attribute + ["^binary$"]).encode("utf-8"))
     if not isinstance(fuzz, dict) or not all(isinstance(entry, dict) for entry in fuzz.values()):
@@ -162,34 +164,10 @@ def read_layout(run):
     return parse_layout(results, add_external(attributes, libraries), binaries)
 
 
-def write_shared_package_file(tree):
-    """The root `PACKAGE` file that makes the product's targets visible to the gate's packages. Refuses to touch
-    anything the product put in its place."""
-    if os.path.lexists(os.path.join(tree, PACKAGE_FILE)):
-        raise InternalError("%s exists in the grading tree before the gate package was written" % PACKAGE_FILE)
-    write_file(tree, PACKAGE_FILE, PACKAGE_TEXT.encode("utf-8"), 0o644)
-
-
-def remove_shared_package_file(tree):
-    path = os.path.join(tree, PACKAGE_FILE)
-    if os.path.isfile(path) and not os.path.islink(path) and jsonio.read_bytes(path) == PACKAGE_TEXT.encode("utf-8"):
-        os.unlink(path)
-
-
-def write_gate_package(tree, package_dir, build_text, shared=False):
-    """Write a gate-owned package (`<package_dir>/BUCK`) and the root `PACKAGE` file that makes the product's
-    targets visible to it (`shared`: the file was written by `gate-perf/`'s writer and is left alone). Refuses to touch
-    anything the product put in their place. Returns the BUCK sha256. Shared with the hidden-test package of B7."""
-    if os.path.lexists(os.path.join(tree, package_dir)):
-        raise InternalError("%s exists in the grading tree before the gate package was written" % package_dir)
-    if not shared:
-        write_shared_package_file(tree)
-    return write_file(tree, package_dir + "/BUCK", build_text.encode("utf-8"), 0o644)
-
-
-def write_package(run, modules, shared=False):
-    """Write the `c_mutants` package of the tree."""
-    return write_gate_package(grade_context.product_dir(run.tree), PACKAGE_DIR, build_file_text(modules), shared)
+def write_package(run, modules):
+    """Write the `c_mutants` package of the tree (`grade_packages`). Returns the sha256 of its BUCK file."""
+    files = grade_packages.write(run.tree, PACKAGE_DIR, [(grade_packages.BUILD_FILE, build_file_text(modules).encode("utf-8"))])
+    return files[grade_packages.BUILD_FILE]
 
 
 def chunks_of(count):
@@ -204,8 +182,8 @@ def _build_chunk(run, flags, number, indexes, labels, perf_labels):
     own event log, not from "the last command"."""
     report = run.report_path("mutants-%03d" % number)
     events = run.report_path("mutants-%03d" % number).replace(".json", ".events.pb.zst")
-    wanted = [labels[i] for i in indexes]
-    extra = sorted(perf_labels[i] for i in indexes if i in perf_labels)
+    wanted = [grade_packages.label(labels[i], run.tree) for i in indexes]
+    extra = sorted(grade_packages.label(perf_labels[i], run.tree) for i in indexes if i in perf_labels)
     executed = cached = 0
     retried = False
     while True:
@@ -217,7 +195,7 @@ def _build_chunk(run, flags, number, indexes, labels, perf_labels):
         done_executed, done_cached = grade_build.action_counts(run.tree, events)
         executed, cached = executed + done_executed, cached + done_cached
         results = grade_build.read_report(report, run.tree) or {}
-        missing = any((results.get(cells.DISPLAY + label) or {}).get("success") != "SUCCESS" for label in wanted)
+        missing = any((results.get(label) or {}).get("success") != "SUCCESS" for label in wanted)
         if retried or not (code != 0 and missing and grade_build.transport_failure(err)):
             return results, code, err, executed, cached, retried
         retried = True   # the same daemon: its cache is warm, so the retry only redoes what was not finished
@@ -273,7 +251,7 @@ def build_reports(run, uncached, modules):
                 metadata["exit_code"] = code
             metadata["stderr_tail"] = err[-_TAIL_CHARS:]
         for index in indexes:
-            entry = results.get(cells.DISPLAY + labels[index])
+            entry = results.get(grade_packages.label(labels[index], run.tree))
             source = None
             if entry is not None and entry.get("success") == "SUCCESS":
                 source = grade_build.output_path(run.tree, labels[index], entry)
@@ -295,7 +273,7 @@ def _copy_perf(run, results, perf_labels, built, modules):
     os.makedirs(out_dir, exist_ok=True)
     found = []
     for index, label in sorted(perf_labels.items()):
-        entry = results.get(cells.DISPLAY + label.split("[")[0])   # the report lists the sub-target's output under the target
+        entry = results.get(grade_packages.label(label.split("[")[0], run.tree))   # the sub-target's output is under the target
         source = None
         if entry is not None and entry.get("success") == "SUCCESS":
             source = grade_build.output_path(run.tree, label, {"outputs": {"DEFAULT": entry.get("outputs", {}).get("perf", [])}})
@@ -366,28 +344,26 @@ def read_graded_layout(g, run):
 
 
 def read_plan(g, run):
-    """(layout, Plan, perf shared) of the product in `run.tree`: what the grade measures, and what the lane command
+    """(layout, Plan) of the product in `run.tree`: what the grade measures, and what the lane command
     (`lane_mutants`) measures for the modules it is asked about, comes from this one function."""
     listed = grade_policy.load_modules(grade_policy.policy_path(g))
     targets = perf_policy.load(grade_policy.policy_path(g), getattr(g, "perf", None))
     if targets:   # the perf binaries must be in the tree before the layout is read
-        write_shared_package_file(grade_context.product_dir(run.tree))
-        perf_package.write(grade_context.product_dir(run.tree), targets)
+        perf_package.write(run.tree, targets)
     layout = read_graded_layout(g, run)
-    return layout, plan(layout, listed, perf_policy.by_module(targets)), bool(targets)
+    return layout, plan(layout, listed, perf_policy.by_module(targets))
 
 
 def build_plan(g, run):
-    """(Plan, perf shared) of the product in `run.tree` (`read_plan`)."""
-    _, chosen, shared = read_plan(g, run)
-    return chosen, shared
+    """The Plan of the product in `run.tree` (`read_plan`)."""
+    return read_plan(g, run)[1]
 
 
 def _run(g, run):
-    layout, chosen, shared = read_plan(g, run)
+    layout, chosen = read_plan(g, run)
     modules, built, found, driver = chosen.modules, [], [], {}
     if modules:
-        driver["package_sha256"] = write_package(run, modules, shared)
+        driver["package_sha256"] = write_package(run, modules)
         found, build_metadata, built = build_reports(run, g.args.uncached, modules)
         driver.update(build_metadata)
     document = plan_document(g, run, layout, modules, built, found)

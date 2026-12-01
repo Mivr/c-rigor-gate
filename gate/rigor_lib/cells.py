@@ -25,11 +25,13 @@ DEFAULT = "product"
 DISPLAY = "root"
 # The scaffold root cell of a grading tree (#402): the tree's root, which holds only what the gate generates.
 SCAFFOLD = "project"
+# The scaffold's directory of the gate's generated packages (#362, `grade_packages`): `grade/<cell>/<package>/`.
+GRADE = "grade"
 # The cells and cell aliases of the generated `.buckconfig` (`grade_tree`): a product cell of one of these names would
 # make the product's targets the gate's, the toolchain's, the prelude's or the scaffold's. Also reserved (#402): the
-# scaffold's directory `grade` (the generated packages of later steps) and `cache`, a path Buck2 ignores at the root.
+# scaffold's directory `grade` (the generated packages) and `cache`, a path Buck2 ignores at the root.
 RESERVED = (SCAFFOLD, "gate", "toolchains", "prelude", "none", "config", "ovr_config", "fbcode", "fbsource",
-            "fbcode_macros", "buck", "grade", "cache")
+            "fbcode_macros", "buck", GRADE, "cache")
 NAME = re.compile(r"[a-z][a-z0-9_]{0,31}")
 
 
@@ -39,6 +41,12 @@ def checked(name):
         raise InternalError("not a product cell name: %r (a lower-case identifier, not one of %s)"
                             % (name, ", ".join(RESERVED)))
     return name
+
+
+def grade_root():
+    """The scaffold's directory of the generated packages as a label prefix (`project//grade`): the root key
+    `rigor.grade_root` of the generated `.buckconfig`, which rules/grade_packages.bzl reads (#362)."""
+    return "%s//%s" % (SCAFFOLD, GRADE)
 
 
 def cell_root(name):

@@ -3,9 +3,9 @@
 
 The replayer is a plain `c_binary` of the product that the gate-owned `oracle-policy.toml` names (`replayer`): it reads one
 `vm-trace/1` file on stdin and writes the replayed one on stdout (the `cfg` and `in` lines, and for each input the `fx` and `vw`
-lines of the C app). The gate writes the package `gate-oracle/` into the grading tree after the product was copied (so `buckfiles`
-never sees it): the bundle's traces (the excluded ones left out) and one `genrule` that runs the replayer, built in the san platform,
-over each of them on a worker. The outputs are copied into `<work>/oracle/` and the package is removed again; the verdict holds
+lines of the C app). The gate writes the package `gate-oracle/` into the scaffold cell of the grading tree (#362, `grade_packages`),
+never into the product's directory: the bundle's traces (the excluded ones left out) and one `genrule` that runs the replayer
+(named in the product's cell), built in the san platform, over each of them on a worker. The outputs are copied into `<work>/oracle/` and the package is removed again; the verdict holds
 hashes and positions only, never trace text (`inputs.oracle_sha256`, the gate files' hashes, findings of oracle_judge). Besides the
 judge's findings:
 
@@ -18,7 +18,7 @@ In role test-author the head is the stub commit: PASS with info `not-applicable`
 import os
 import shutil
 
-from rigor_lib import cells, grade_build, grade_context, grade_fuzz, grade_judge, grade_mutants, grade_tree, jsonio
+from rigor_lib import cells, grade_build, grade_context, grade_fuzz, grade_judge, grade_packages, jsonio
 from rigor_lib import oracle_bundle, oracle_judge, role_judge
 from rigor_lib.errors import InternalError
 
@@ -38,40 +38,48 @@ def _sibling(g, name):
 
 
 def build_file_text(replayer, trace_ids):
-    """The generated BUCK file: one genrule that replays every listed trace with the replayer (stdin to stdout)."""
+    """The generated BUCK file: one genrule that replays every listed trace with the replayer (stdin to stdout).
+    `replayer` is the replayer's real label (`<cell>//app:replay`, `replayer_label`): the package is not in its cell."""
     sources = ", ".join('"files/%s%s"' % (trace_id, oracle_bundle.SUFFIX) for trace_id in trace_ids)
     command = 'mkdir -p $OUT && for f in $SRCS; do $(location %s) < $f > $OUT/${f##*/} || exit 1; done' % replayer
     return 'native.genrule(\n    name = "replay",\n    srcs = [%s],\n    out = "traces",\n    cmd = %s,\n)\n' % (
         sources, jsonio.canonical_dumps(command).decode("ascii"))
 
 
+def replayer_label(replayer, tree):
+    """The policy's replayer by its real label: a target of the product (`//app:replay`) as `<cell>//app:replay`, since
+    the package is not in the product's cell; a label with a cell as it is."""
+    text = cells.DISPLAY + replayer if replayer.startswith("//") else replayer
+    return cells.buck_label(text, grade_context.tree_cell(tree))
+
+
 def write_package(tree, replayer, path, bundle, due):
-    """Write `gate-oracle/` (BUCK, the traces to replay) and the root PACKAGE file; refuses what the product put in the way."""
-    text = build_file_text(replayer, due)
-    grade_mutants.write_gate_package(tree, PACKAGE, text)
+    """Write `gate-oracle/` (BUCK, the traces to replay) into the scaffold of `tree`; refuses what the product put in the way."""
+    files = [(grade_packages.BUILD_FILE, build_file_text(replayer_label(replayer, tree), due).encode("utf-8"))]
     for trace_id in due:
         data = jsonio.read_bytes(os.path.join(path, oracle_bundle.FILES_DIR, trace_id + oracle_bundle.SUFFIX))
         if jsonio.sha256_hex(data) != bundle.file_sha256[trace_id]:
             raise InternalError("oracle bundle changed after it was snapshotted: %s" % trace_id)
-        grade_tree.write_file(tree, "%s/files/%s%s" % (PACKAGE, trace_id, oracle_bundle.SUFFIX), data, 0o644)
+        files.append(("files/%s%s" % (trace_id, oracle_bundle.SUFFIX), data))
+    grade_packages.write(tree, PACKAGE, files)
 
 
 def remove_package(tree):
-    shutil.rmtree(os.path.join(tree, PACKAGE), ignore_errors=True)
-    grade_mutants.remove_shared_package_file(tree)
+    grade_packages.remove(tree, PACKAGE)
 
 
 def _replay(g, replayer, path, bundle, due, directory):
     """Build the replay package, copy its outputs into `directory`. Returns (whether it replayed, driver metadata)."""
-    write_package(grade_context.product_dir(g.tree), replayer, path, bundle, due)
+    write_package(g.tree, replayer, path, bundle, due)
     report = os.path.join(g.work, "build-report-oracle.json")
     if os.path.lexists(report):
         os.unlink(report)
     flags = ["--no-remote-cache"] if g.args.uncached else []
-    code, _, err = grade_build.run_buck(g.tree, ["build", "--target-platforms", PLATFORM, "--build-report", report] + flags + [TARGET])
+    target = grade_packages.label(TARGET, g.tree)
+    code, _, err = grade_build.run_buck(g.tree, ["build", "--target-platforms", PLATFORM, "--build-report", report] + flags + [target])
     executed, cached = grade_build.action_counts(g.tree)
     metadata = {"executed_actions": executed, "cached_actions": cached, "exit_code": code}
-    entry = (grade_build.read_report(report, g.tree) or {}).get(cells.DISPLAY + TARGET)
+    entry = (grade_build.read_report(report, g.tree) or {}).get(target)
     produced = _output_directory(g.tree, entry) if entry and entry.get("success") == "SUCCESS" else None
     if produced is None:
         # The replayer's own diagnostics are not kept: they may quote the trace it was given.
@@ -119,7 +127,7 @@ def _step(g):
         try:
             replayed, driver = _replay(g, policy.replayer, path, bundle, due, directory)
         finally:
-            remove_package(grade_context.product_dir(g.tree))
+            remove_package(g.tree)
     if replayed:
         os.makedirs(directory, exist_ok=True)
     plan = {"replay": ("ok" if replayed else "failed") if due else "none"}
