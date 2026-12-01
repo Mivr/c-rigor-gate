@@ -52,7 +52,10 @@ TRIPWIRE_RULES = (("tripwires/**", frozenset({"tripwires"})), ("selftest/tripwir
 def load_rules(path=RULES_FILE):
     """Parse the rules file into [(glob, regex, frozenset(selftests))]; a bad entry is an error, never skipped."""
     with open(path, "rb") as handle:
-        data = tomllib.load(handle)
+        return rules_from_data(tomllib.load(handle))
+
+
+def rules_from_data(data):
     rules = []
     for entry in data.get("rule", []):
         if set(entry) != {"glob", "selftests"}:
