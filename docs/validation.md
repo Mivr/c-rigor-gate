@@ -93,7 +93,15 @@ What a selected run gives up, until the nightly run:
 ## `tools/validate.sh [--dry-run] [--full] BRANCH`
 
 Run it in the val worktree (already merged with main). It takes the merge base of `main` and BRANCH, selects the
-selftests, runs them, and prints one table: selftest, exit, seconds, last line. Logs are
+selftests, runs them, and prints one table: selftest, exit, seconds, last line.
+
+The selftests are chosen by the **merge base's** `tools/affected.py` and `tools/affected.toml` (extracted with
+`git show` into `$TMPDIR/validate/base-tools/`, run with `GIT_DIR` set to the worktree's repository), never the head's,
+so a change cannot drop a selftest from its own run by editing the map. A change to any `tools/affected*` file,
+`tools/validate.sh`, `canaries/runner.py` or `selftest/canaries.sh` adds `canaries` and `tripwires` whatever that map
+says. If the base has no usable `tools/affected.py`, every selftest runs (fail closed; `--full` does this on purpose).
+The table is followed by `selftests chosen by: ...`, which says which of these applied. What the merge base cannot
+guard is `tools/validate.sh` itself: the farm runs the head's copy. Logs are
 `$TMPDIR/validate/<selftest>.log`. `--dry-run` prints the plan and runs nothing. It never merges, pushes, fetches or
 reads agent output. Exit 0 only if every selected selftest exited 0.
 

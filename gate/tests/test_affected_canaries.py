@@ -354,25 +354,79 @@ class CliTests(unittest.TestCase):
             self.assertEqual(self.run_tool(*args).returncode, 2, args)
 
 
-class ValidateTests(unittest.TestCase):
-    def test_the_merge_base_tool_plans_not_the_working_tree_tool(self):
+VALIDATE_SELFTEST_MAP = BASE_SELFTEST_MAP + """
+[[rule]]
+glob = "gate/**"
+selftests = ["canaries", "grade"]
+"""
+NARROW_SELFTEST_MAP = VALIDATE_SELFTEST_MAP.replace('selftests = ["canaries", "grade"]', "selftests = []").replace(
+    'glob = "tools/**"\nselftests = ["canaries"]', 'glob = "tools/**"\nselftests = []')
+
+
+class ValidateRun:
+    def __init__(self, case):
         scratch = tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR", "/var/tmp"))
-        self.addCleanup(scratch.cleanup)
-        repo = ScratchRepo(os.path.join(scratch.name, "repo"))
-        os.makedirs(repo.dir)
-        repo.git("init", "-q", "-b", "main")
+        case.addCleanup(scratch.cleanup)
+        self.case, self.tmp = case, scratch.name
+        self.repo = ScratchRepo(os.path.join(scratch.name, "repo"))
+        os.makedirs(self.repo.dir)
+        self.repo.git("init", "-q", "-b", "main")
         real = {"tools/%s" % name: (ROOT / "tools" / name).read_text()
                 for name in ("affected.py", "affected_canaries.py", "validate.sh")}
-        repo.commit(dict(pack_files(), **real, **{"tools/affected.toml": BASE_SELFTEST_MAP,
-                                                  "tools/affected_canaries.toml": BASE_CANARY_MAP}))
-        repo.git("checkout", "-q", "-b", "pr")
-        repo.commit({"a/x": "1\n"})
-        repo.write("tools/affected_canaries.py", "print('run\\tctrl\\tforged')\n")
-        done = subprocess.run(["bash", os.path.join(repo.dir, "tools", "validate.sh"), "--dry-run", "HEAD"],
-                              capture_output=True, text=True, timeout=120, env=dict(os.environ, TMPDIR=scratch.name))
-        self.assertEqual(done.returncode, 0, done.stderr)
-        listed = Path(scratch.name, "validate", "canaries.select").read_text().split()
-        self.assertEqual(sorted(listed), ["ctrl", "one"])
+        self.repo.commit(dict(pack_files(), **real, **{"tools/affected.toml": VALIDATE_SELFTEST_MAP,
+                                                       "tools/affected_canaries.toml": BASE_CANARY_MAP}))
+        self.repo.git("checkout", "-q", "-b", "pr")
+
+    def dry_run(self):
+        done = subprocess.run(["bash", os.path.join(self.repo.dir, "tools", "validate.sh"), "--dry-run", "HEAD"],
+                              capture_output=True, text=True, timeout=120, env=dict(os.environ, TMPDIR=self.tmp))
+        self.case.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        line = [l for l in done.stdout.splitlines() if l.startswith("selected:")][0]
+        select_file = Path(self.tmp, "validate", "canaries.select")
+        canaries = sorted(select_file.read_text().split()) if "canaries" in line.split() else []
+        return set(line.split()[1:]), canaries
+
+
+class ValidateTests(unittest.TestCase):
+    def test_the_merge_base_tool_plans_not_the_working_tree_tool(self):
+        run = ValidateRun(self)
+        run.repo.commit({"a/x": "1\n"})
+        run.repo.write("tools/affected_canaries.py", "print('run\\tctrl\\tforged')\n")
+        self.assertEqual(run.dry_run()[1], ["ctrl", "one"])
+
+    def test_a_head_that_narrows_affected_toml_still_runs_canaries_tripwires_and_the_whole_pack(self):
+        run = ValidateRun(self)
+        run.repo.commit({"gate/rigor_lib/verdict.py": "#\n", "tools/affected.toml": NARROW_SELFTEST_MAP})
+        selftests, canaries = run.dry_run()
+        self.assertTrue({"gate", "grade", "canaries", "tripwires"} <= selftests, selftests)
+        self.assertEqual(canaries, ["ctrl", "one", "two"])
+
+    def test_the_selftests_come_from_the_merge_base_map_not_the_working_tree(self):
+        run = ValidateRun(self)
+        run.repo.commit({"gate/rigor_lib/verdict.py": "#\n"})
+        run.repo.write("tools/affected.toml", NARROW_SELFTEST_MAP)
+        run.repo.write("tools/affected.py", "print('gate')\n")
+        selftests, canaries = run.dry_run()
+        self.assertTrue({"gate", "grade", "canaries", "tripwires"} <= selftests, selftests)
+        self.assertEqual(canaries, ["ctrl", "one", "two"])
+
+    def test_a_guarded_change_forces_canaries_and_tripwires_whatever_the_base_map_says(self):
+        run = ValidateRun(self)
+        run.repo.commit({"tools/affected_canaries.toml": NARROW_CANARY_MAP})
+        base = run.repo.git("rev-parse", "main")
+        run.repo.git("checkout", "-q", "main")
+        run.repo.commit({"tools/affected.toml": NARROW_SELFTEST_MAP})
+        run.repo.git("checkout", "-q", "pr")
+        run.repo.git("merge", "-q", "--no-edit", "main")
+        self.assertNotEqual(base, run.repo.git("rev-parse", "main"))
+        selftests, canaries = run.dry_run()
+        self.assertTrue({"canaries", "tripwires"} <= selftests, selftests)
+        self.assertEqual(canaries, ["ctrl", "one", "two"])
+
+    def test_the_fallback_list_is_every_selftest_affected_knows(self):
+        text = VALIDATE.read_text()
+        listed = text.split("ALL_SELFTESTS=(", 1)[1].split(")", 1)[0].split()
+        self.assertEqual(listed, list(sel.affected.ALL))
 
     def test_full_dry_run_plans_every_canary_and_passes_the_selection_to_the_runner(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR", "/var/tmp")) as scratch:
