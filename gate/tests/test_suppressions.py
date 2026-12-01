@@ -1,10 +1,11 @@
 """Tests for `rigor suppressions`."""
 
+import json
 import os
 from pathlib import Path
 
-from rigor_lib import patterns
-from tests import secret_samples
+from rigor_lib import approvals, gitfacts, gitfacts_data, grade_tree, patterns, product_layout, suppressions
+from tests import legacy_gitreads, secret_samples
 from tests.helpers import HumanSigner, Repo, Signer, TempDirTestCase, read_json, run_rigor
 
 # One red sample per pattern id (text that must be flagged) and green near-misses.
@@ -75,7 +76,25 @@ class SuppressionCase(TempDirTestCase):
         out = self.tmp / "out.json"
         outcome = run_rigor(["suppressions", "--repo", self.repo.root, "--base", base or self.base,
                              "--head", head, "--out", out] + list(extra))
-        return outcome, (read_json(out) if out.exists() else None)
+        result = read_json(out) if out.exists() else None
+        if outcome.code in (0, 1) and not extra:   # #358: the git facts give what the gate read from git before
+            old = legacy_gitreads.suppressions_run(str(self.repo.root), base or self.base, head, approvals.EMPTY)
+            self.assertEqual(result, json.loads(old.to_json_bytes()))
+        return outcome, result
+
+    def run_scan(self, head, graded, base=None, approval_set=approvals.EMPTY):
+        """The gate as `rigor grade` runs it (git facts, graded files of the head), checked against the code before #358."""
+        repo = str(self.repo.root)
+        layout = self.tmp / "product.toml"
+        layout.write_text('name = "p"\n[layout]\ninclude = %s\n' % json.dumps(sorted(graded) or ["nothing/graded"]),
+                          encoding="utf-8")
+        product = product_layout.load_product(str(layout))
+        facts = gitfacts.read_range(repo, base or self.base, head, product)
+        result = suppressions.judge(facts, approval_set, gitfacts_data.copied(product, facts.tree))
+        old = legacy_gitreads.suppressions_run(repo, base or self.base, head, approval_set,
+                                               [e for e in grade_tree.list_tree(repo, head) if e.path.decode() in graded])
+        self.assertEqual(legacy_gitreads.result_bytes(result), legacy_gitreads.result_bytes(old))
+        return result
 
     def triples(self, result):
         return sorted((f["rule"], f.get("path"), f.get("line"), f.get("pattern"))
@@ -484,15 +503,6 @@ class SuppressionErrorTests(SuppressionCase):
 class TreeScanTests(SuppressionCase):
     """The grade-time scan of every graded file at head (T054, R001 R5)."""
 
-    def run_scan(self, head, graded, base=None):
-        from argparse import Namespace
-        from rigor_lib import grade_tree, suppressions
-        entries = [e for e in grade_tree.list_tree(str(self.repo.root), head)
-                   if e.path.decode() in graded]
-        args = Namespace(repo=str(self.repo.root), base=base or self.base, head=head,
-                         approvals=None, allowed_signers=None)
-        return suppressions.run(args, entries)
-
     def triples_of(self, result):
         return sorted((f["rule"], f["path"], f["line"], f["pattern"]) for f in result.findings)
 
@@ -532,12 +542,8 @@ class TreeScanTests(SuppressionCase):
         self.assertExit(outcome, 0)
         human = HumanSigner(self.tmp / "human")
         human.countersign(outcome.stdout.strip())
-        from argparse import Namespace
-        from rigor_lib import grade_tree, suppressions
-        entries = [e for e in grade_tree.list_tree(str(self.repo.root), head)
-                   if e.path == b"src/a.c"]
-        result = suppressions.run(Namespace(repo=str(self.repo.root), base=graded_base, head=head,
-                                            approvals=approvals_dir, allowed_signers=allowed,
-                                            human_signers=human.write_human_signers(self.tmp / "humans")), entries)
+        loaded = legacy_gitreads.both_load_approvals(approvals_dir, self.repo.root, head, allowed,
+                                                     human_signers=human.write_human_signers(self.tmp / "humans"))
+        result = self.run_scan(head, {"src/a.c"}, base=graded_base, approval_set=loaded)
         self.assertEqual(result.findings, [])
         self.assertEqual(len(result.metadata["approvals_used"]), 1)

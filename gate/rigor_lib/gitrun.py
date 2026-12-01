@@ -99,6 +99,8 @@ class ChangedEntry:
     new_mode: str
     status: str
     path: bytes  # raw bytes as stored in git
+    old_blob: str = ""
+    new_blob: str = ""
 
 
 def parse_raw_diff(raw):
@@ -125,34 +127,17 @@ def _parse_entry(meta, path):
     if status not in ("A", "D", "M", "T"):
         raise InternalError("unexpected diff status %r" % status)
     return ChangedEntry(fields[0].decode("ascii", "replace"), fields[1].decode("ascii", "replace"),
-                        status, path)
+                        status, path, fields[2].decode("ascii", "replace"), fields[3].decode("ascii", "replace"))
 
 
-def changed_entries(repo, base_sha, head_sha):
-    """Every path that differs between two commits, sorted by raw path bytes."""
-    raw = run_git(repo, ["diff", "--raw", "-z"] + DIFF_FLAGS + [base_sha, head_sha, "--"])
-    return sorted(parse_raw_diff(raw), key=lambda entry: entry.path)
+def raw_changes(repo, base_sha, head_sha):
+    """Every path that differs between two commits, with full blob ids, in git's own order."""
+    raw = run_git(repo, ["diff", "--raw", "-z", "--no-abbrev"] + DIFF_FLAGS + [base_sha, head_sha, "--"])
+    return parse_raw_diff(raw)
 
 
-def patch_for_path(repo, base_sha, head_sha, raw_path):
-    """Zero-context patch of one path, with every file forced to be treated as text."""
-    args = ["diff", "-U0", "--no-color", "--text"] + DIFF_FLAGS + [base_sha, head_sha, "--", raw_path]
-    return run_git(repo, args)
-
-
-def tree_paths(repo, sha):
-    """Every path in the commit's tree, as raw bytes."""
-    raw = run_git(repo, ["ls-tree", "-r", "-z", "--name-only", sha])
-    if raw == b"":
-        return []
-    tokens = raw.split(b"\0")
-    if tokens[-1] != b"":
-        raise InternalError("ls-tree output does not end with NUL")
-    return tokens[:-1]
-
-
-def resolve_range(repo, base_rev, head_rev):
-    """(merge base, head) as full commit ids; the graded change is merge base -> head."""
-    head = resolve_commit(repo, head_rev)
-    base = merge_base(repo, resolve_commit(repo, base_rev), head)
-    return base, head
+def full_patch(repo, base_sha, head_sha):
+    """The zero-context patch of every changed path, every file treated as text. Quoting and the `a/` `b/` prefixes
+    are fixed here, whatever the repository's config says, so each `diff --git` line can be predicted."""
+    return run_git(repo, ["-c", "core.quotePath=true", "diff", "-U0", "--no-color", "--text", "--src-prefix=a/",
+                          "--dst-prefix=b/"] + DIFF_FLAGS + [base_sha, head_sha, "--"])

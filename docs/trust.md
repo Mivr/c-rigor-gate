@@ -10,7 +10,7 @@ command-line surface**. No existing gate calls them: nothing changes in any grad
 
 ### Signer roles
 `gate/signer_roles.toml` (`[principal.<name>] kinds = [...]`), read by `approvals.load_roles`. With the roles file
-given to `load_approvals` (`--signer-roles`), an approval counts only if the signer's principal is listed with its
+given to `approvals_resolve.load_approvals` (`--signer-roles`), an approval counts only if the signer's principal is listed with its
 kind, else `forged-approval` / `kind-not-allowed-for-signer`. A principal not listed signs nothing. The shipped file
 gives `orchestrator` every kind that exists today. Details: `docs/gate.md`.
 
@@ -45,7 +45,7 @@ to its mutant ids; an approval's scope is a mutant id). `over_cap(count, mutants
 
 ### Tighten-only
 `tighten_only(ledger)` is true from a `tighten-only-on` entry to the next `tighten-only-off`. With `--ledger DIR`
-(`load_approvals(..., ledger=DIR)`) an approval whose claim entry comes after the `tighten-only-on` entry is a
+(`approvals_resolve.load_approvals(..., ledger=DIR)`) an approval whose claim entry comes after the `tighten-only-on` entry is a
 `forged-approval` with reason `tighten-only`. An approval with **no** claim entry is not affected by this rule: the
 rule is defined on claim order. Making every approval need a claim is part of the verdict binding below.
 

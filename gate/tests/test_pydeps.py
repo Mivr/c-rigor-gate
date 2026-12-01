@@ -65,8 +65,20 @@ def main_modules(library, closure):
     return ["%s.%s" % (library.python_package, src[:-3]) for src in target.srcs]
 
 
+# #358: in a grade, git is read by `clone` alone, through these modules; every other module of the grade reads files.
+GIT_READERS = ["approvals_resolve", "gitfacts", "grade_tree"]
+
+
+def grade_git_importers(library):
+    """The targets of the grade's closure (the `grade` driver and all it imports) that import gitrun themselves."""
+    return sorted(t.name for t in pydeps.transitive_targets(library, "grade") if "gitrun" in t.deps)
+
+
 class RealLibraryTests(unittest.TestCase):
     library = pydeps.load_library(str(ROOT))
+
+    def test_only_the_git_readers_of_a_grade_import_gitrun(self):
+        self.assertEqual(grade_git_importers(self.library), GIT_READERS)
 
     def test_buck_declares_exactly_the_imports(self):
         self.assertEqual(pydeps.check(self.library), [])
@@ -190,6 +202,13 @@ class MutationTests(unittest.TestCase):
         self.assertEqual(len(errors), 1, errors)
         self.assertTrue(errors[0].startswith("BUCK deps form a cycle: "), errors)
         self.assertIn("layering -> layering_os -> layering", errors[0])
+
+    def test_a_grade_module_that_imports_gitrun_again_is_seen(self):
+        self.append("contract.py", "\nfrom rigor_lib import gitrun\n")
+        self.replace_in_buck('        ":gitfacts",\n        ":globs",\n', '        ":gitfacts",\n        ":gitrun",\n        ":globs",\n')
+        library = pydeps.load_library(self.root)
+        self.assertEqual(pydeps.check(library), [])
+        self.assertEqual(grade_git_importers(library), sorted(GIT_READERS + ["contract"]))
 
     def test_a_statement_that_is_not_a_target_fails(self):
         self.append("BUCK", "\nX = 1\n")

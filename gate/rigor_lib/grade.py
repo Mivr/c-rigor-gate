@@ -130,13 +130,11 @@ def file_sha256(path):
 def unused_approvals(g, documents):
     """Verdict-level `unused-approval` info findings (docs/grade.md). Approvals that failed validation
     are reported by their gates already and are not in `valid`. Without a graded head (the clone gate
-    did not finish) validity cannot be judged and the list is empty; that grade is a FAIL anyway."""
+    did not finish) validity cannot be judged and the list is empty; that grade is a FAIL anyway. The
+    approvals are those `clone` resolved for the head (#358)."""
     if g.args.approvals is None or not g.head:
         return []
-    humans = getattr(g.args, "human_signers", None) or approvals.DEFAULT_HUMAN_SIGNERS  # the snapshot (#270)
-    loaded = approvals.load_approvals(g.args.approvals, g.src, g.head, g.args.allowed_signers,
-                                      human_signers=humans)
-    return verdict.unused_approval_findings(loaded.valid, documents)
+    return verdict.unused_approval_findings(approvals.load_resolved(g.approvals_resolved).valid, documents)
 
 
 def write_verdict(g):

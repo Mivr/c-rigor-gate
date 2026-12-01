@@ -5,7 +5,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass, field
 
-from rigor_lib import gitrun
+from rigor_lib import grade_tree
 from rigor_lib.errors import InternalError
 
 # gate/rigor_lib/grade_context.py -> the gate repository root
@@ -16,6 +16,9 @@ SEALED_PATH = "/usr/local/bin:/usr/bin:/bin"
 # P002: the witness tree (assembled with the witness bundle overlaid) and its work subdirectory.
 WITNESS_TREE = "tree-witness"
 WITNESS_WORK = "witness"
+# #358: what `clone` reads from git once, for every later gate (gitfacts_data, approvals.load_resolved).
+GITFACTS_DIR = "gitfacts"
+APPROVALS_RESOLVED = "approvals.resolved.json"
 
 
 @dataclass
@@ -55,6 +58,16 @@ class Grading:
     # #34: labels of the modules with product sources, whose structure facts `structure` builds (set by grade_structure)
     structure_modules: object = None
 
+    @property
+    def gitfacts(self):
+        """The git facts directory `clone` writes (gitfacts_data)."""
+        return os.path.join(self.work, GITFACTS_DIR)
+
+    @property
+    def approvals_resolved(self):
+        """The approvals `clone` verified once for the head (approvals.load_resolved)."""
+        return os.path.join(self.work, APPROVALS_RESOLVED)
+
 
 def gate_checkout_sha():
     """Commit of the gate checkout this code runs from; refuse if tracked files differ from it."""
@@ -68,13 +81,11 @@ def gate_checkout_state(allow_dirty, root=None):
     False, which goes into the verdict and makes it unverifiable as a PASS.
     """
     root = GATE_ROOT if root is None else root
-    dirty = gitrun.run_git(root, ["status", "--porcelain=v1", "-z", "--untracked-files=no",
-                                  "--ignore-submodules=none"])
-    if dirty != b"" and not allow_dirty:
+    clean = grade_tree.checkout_is_clean(root)
+    if not clean and not allow_dirty:
         raise InternalError("the gate checkout has uncommitted changes to tracked files "
                             "(--allow-dirty-gate grades anyway, but the verdict can never verify)")
-    sha = gitrun.run_git(root, ["rev-parse", "--verify", "HEAD"]).decode("ascii").strip()
-    return sha, dirty == b""
+    return grade_tree.checkout_head(root), clean
 
 
 def _make_writable(function, path, _info):
@@ -126,9 +137,12 @@ def prepare_work(work):
     kill_daemon(os.path.join(work, "tree"))
     kill_daemon(os.path.join(work, WITNESS_TREE))
     for name in ("src", "tree", "results", "test-results", "facts", "mutants-reports", "mutants-perf", "fuzz",
-                 "home", "tmp", "inputs", WITNESS_TREE, WITNESS_WORK):
+                 "home", "tmp", "inputs", WITNESS_TREE, WITNESS_WORK, GITFACTS_DIR):
         path = os.path.join(work, name)
         if os.path.lexists(path):
             remove_tree(path)
+    resolved = os.path.join(work, APPROVALS_RESOLVED)
+    if os.path.lexists(resolved):
+        os.unlink(resolved)
     os.makedirs(os.path.join(work, "results"))
     sealed_env(work)  # creates the empty HOME and TMPDIR

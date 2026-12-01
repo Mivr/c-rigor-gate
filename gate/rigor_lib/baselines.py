@@ -280,9 +280,7 @@ def signed_versions(g, check, versions):
     approvals_dir, head = getattr(g.args, "approvals", None), getattr(g, "head", "")
     if not versions or approvals_dir is None or not head:
         return []
-    loaded = approvals.load_approvals(
-        approvals_dir, g.src, head, g.args.allowed_signers,
-        human_signers=getattr(g.args, "human_signers", None) or approvals.DEFAULT_HUMAN_SIGNERS)
+    loaded = approvals.load_resolved(g.approvals_resolved)   # resolved once, in `clone` (#358)
     signed = []
     for sha, entries in sorted(versions.items()):
         approval = loaded.covering(APPROVAL_KIND, version_scope(g.product.name, check, sha))

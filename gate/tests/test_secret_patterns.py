@@ -1,9 +1,8 @@
 """The secret patterns of `rigor suppressions` (#215): the test-key marker, the entropy filter, real keys."""
 
 import unittest
-from argparse import Namespace
 
-from rigor_lib import grade_tree, patterns, suppressions
+from rigor_lib import grade_tree, patterns
 from tests import secret_samples
 from tests.helpers import HumanSigner, Signer, run_rigor
 from tests.test_suppressions import SuppressionCase, scope_of
@@ -207,9 +206,7 @@ class SecretDiffTests(SuppressionCase):
         self.repo.git("merge", "-q", "--ff-only", "main")
         self.repo.write("tests/peer.key.pem", text(["# no longer marked"] + pem_lines()))
         head = self.repo.commit("marker dropped")
-        graded = [e for e in grade_tree.list_tree(str(self.repo.root), head) if e.path == b"tests/peer.key.pem"]
-        result = suppressions.run(Namespace(repo=str(self.repo.root), base=new_base, head=head,
-                                            approvals=None, allowed_signers=None), graded)
+        result = self.run_scan(head, {"tests/peer.key.pem"}, base=new_base)
         self.assertEqual(sorted((f["rule"], f["line"], f["pattern"]) for f in result.findings),
                          [("forbidden-pattern-in-tree", 2, "private-key")])
 
@@ -219,9 +216,8 @@ class SecretDiffTests(SuppressionCase):
         graded_base = self.repo.commit("ungraded ancestor")
         self.repo.write("README.md", "changed\n")
         head = self.repo.commit("work")
-        graded = [e for e in grade_tree.list_tree(str(self.repo.root), head) if e.path.startswith(b"tests/")]
-        result = suppressions.run(Namespace(repo=str(self.repo.root), base=graded_base, head=head,
-                                            approvals=None, allowed_signers=None), graded)
+        graded = {e.path.decode() for e in grade_tree.list_tree(str(self.repo.root), head) if e.path.startswith(b"tests/")}
+        result = self.run_scan(head, graded, base=graded_base)
         self.assertEqual(sorted((f["rule"], f["path"], f["line"]) for f in result.findings),
                          [("forbidden-pattern-in-tree", "tests/bare.key.pem", 1)])
 
@@ -235,9 +231,8 @@ class SecretDiffTests(SuppressionCase):
         graded_base = self.repo.commit("ungraded ancestor")
         self.repo.write("README.md", "changed\n")
         head = self.repo.commit("work")
-        graded = [e for e in grade_tree.list_tree(str(self.repo.root), head) if e.path.startswith(b"tests/")]
-        result = suppressions.run(Namespace(repo=str(self.repo.root), base=graded_base, head=head,
-                                            approvals=None, allowed_signers=None), graded)
+        graded = {e.path.decode() for e in grade_tree.list_tree(str(self.repo.root), head) if e.path.startswith(b"tests/")}
+        result = self.run_scan(head, graded, base=graded_base)
         self.assertEqual(sorted((f["rule"], f["path"], f["line"]) for f in result.findings),
                          [("forbidden-pattern-in-tree", "tests/peer.key.pem", 1)])
 

@@ -27,7 +27,7 @@ import os
 from argparse import Namespace
 from dataclasses import dataclass
 
-from rigor_lib import approval_args, approvals, contract, gitrun, grade_build, grade_context, grade_mutants
+from rigor_lib import approvals, contract, gitfacts_data, grade_build, grade_context, grade_mutants
 from rigor_lib import globs, grade_policy, grade_steps, grade_tier, jsonio, tests_gate, witness_bundle, witness_scope
 from rigor_lib import mutants_gate as rigor_mutants
 from rigor_lib.errors import InternalError
@@ -53,10 +53,9 @@ class State:
 
 
 def _changed_paths(g):
-    """Paths that differ between the merge base and the head, as `git diff --name-only` lists them."""
-    base = gitrun.merge_base(g.src, g.base, g.head)
+    """Paths that differ between the merge base and the head, as `git diff --name-only` lists them (the git facts)."""
     found = []
-    for entry in gitrun.changed_entries(g.src, base, g.head):
+    for entry in gitfacts_data.load(g.gitfacts).changed:
         try:
             found.append(entry.path.decode("utf-8"))
         except UnicodeDecodeError:
@@ -116,8 +115,7 @@ def _judge_tests(g, directories):
     for mode in grade_context.MODES:
         result = tests_gate.run(Namespace(
             results=directories[mode], expected=_expected_path(g), previous=None,
-            approvals=g.args.approvals, repo=g.src, head=g.head,
-            allowed_signers=g.args.allowed_signers, human_signers=getattr(g.args, "human_signers", None)))
+            resolved_approvals=g.approvals_resolved))
         found.extend(dict(item, rule=TEST_RENAMES.get(item["rule"], item["rule"]), mode=mode)
                      for item in result.findings)
     return found

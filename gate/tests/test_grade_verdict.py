@@ -345,6 +345,10 @@ class GradeWitnessOption(TempDirTestCase):
         self.assertEqual(os.listdir(self.work / "results"), [])
 
 
+def g_resolved(tmp):
+    return str(tmp / "approvals.resolved.json")
+
+
 def approval(stem, kind="equivalent-mutant", scope="mutants/core#abc123"):
     return approvals.Approval(kind, scope, "why", "a" * 40, stem)
 
@@ -355,12 +359,13 @@ class UnusedApprovals(GradeVerdict):
     def graded(self, valid, used=(), drop=(), approvals_dir="/a"):
         g = self.grading()
         g.args.approvals, g.src, g.head = approvals_dir, "/src", "a" * 40
+        g.approvals_resolved = g_resolved(self.tmp)
         doc = {"gate": "mutants", "status": "PASS", "findings": [],
                "metadata": {"approvals_used": list(used)}}
         (self.results / "mutants.json").write_text(json.dumps(doc))
         for gate_id in drop:
             (self.results / (gate_id + ".json")).unlink()
-        with mock.patch.object(grade.approvals, "load_approvals",
+        with mock.patch.object(grade.approvals, "load_resolved",
                                return_value=approvals.ApprovalSet(valid, [])) as load:
             code = grade.write_verdict(g)
         return code, read_json(self.out)["core"], load
@@ -372,7 +377,7 @@ class UnusedApprovals(GradeVerdict):
         self.assertEqual(core["unused_approvals"], [{
             "rule": "unused-approval", "severity": "info", "kind": "equivalent-mutant", "stem": "s1",
             "scope": "mutants/core#abc123", "reason": "not_used"}])
-        self.assertEqual(load.call_args.args[:3], ("/a", "/src", "a" * 40))
+        self.assertEqual(load.call_args.args, (g_resolved(self.tmp),))
 
     def test_a_used_approval_is_not_reported_and_the_rest_are_sorted(self):
         _, core, _ = self.graded([approval("s2"), approval("s1"), approval("s3")], used=["s2"])
@@ -394,8 +399,9 @@ class UnusedApprovals(GradeVerdict):
     def test_invalid_approvals_are_not_double_reported(self):
         g = self.grading()
         g.args.approvals, g.src, g.head = "/a", "/src", "a" * 40
+        g.approvals_resolved = g_resolved(self.tmp)
         forged = approvals.ApprovalSet([], [{"rule": "forged-approval", "severity": "error"}])
-        with mock.patch.object(grade.approvals, "load_approvals", return_value=forged):
+        with mock.patch.object(grade.approvals, "load_resolved", return_value=forged):
             grade.write_verdict(g)
         self.assertEqual(read_json(self.out)["core"]["unused_approvals"], [])
 
@@ -404,7 +410,7 @@ class UnusedApprovals(GradeVerdict):
         self.assertEqual(read_json(self.out)["core"]["unused_approvals"], [])
         g = self.grading()
         g.args.approvals, g.head = "/a", ""
-        with mock.patch.object(grade.approvals, "load_approvals") as load:
+        with mock.patch.object(grade.approvals, "load_resolved") as load:
             grade.write_verdict(g)
         load.assert_not_called()
         self.assertEqual(read_json(self.out)["core"]["unused_approvals"], [])
@@ -447,13 +453,17 @@ class TrustFilesFromSnapshot(TempDirTestCase):
             self.live_signers.write_bytes(b"loosened signers\n")
             self.live_order.write_bytes(b"clone\n")
             self.live_humans.write_bytes(b"loosened human signers\n")
-            with mock.patch.object(grade_steps.suppressions, "run") as run, \
-                    mock.patch.object(grade_steps, "_graded_entries", return_value=[]):
-                run.return_value = SimpleNamespace(status="PASS")
-                grade_steps.suppressions_gate(g)
-            path = run.call_args[0][0].allowed_signers
-            seen["signers"] = pathlib.Path(path).read_bytes()
-            seen["humans"] = pathlib.Path(run.call_args[0][0].human_signers).read_bytes()
+            g.args.base = g.args.head = HEAD
+            with mock.patch.object(grade_steps.grade_tree, "clone"), \
+                    mock.patch.object(grade_steps.gitfacts, "commit", return_value=HEAD), \
+                    mock.patch.object(grade_steps.gitfacts, "read", return_value=SimpleNamespace(merge_base=HEAD)), \
+                    mock.patch.object(grade_steps.gitfacts_data, "write"), \
+                    mock.patch.object(grade_steps.grade_tree, "checkout_detached"), \
+                    mock.patch.object(grade_steps.approvals_resolve, "resolve", return_value={}) as resolve:
+                grade_steps.clone_gate(g)
+            _directory, _repo, _head, signers, humans = resolve.call_args.args
+            seen["signers"] = pathlib.Path(signers).read_bytes()
+            seen["humans"] = pathlib.Path(humans).read_bytes()
             return None
 
         g = self.start()
@@ -497,20 +507,24 @@ class TrustFilesFromSnapshot(TempDirTestCase):
         with self.assertRaisesRegex(InternalError, "human_signers"):
             self.start()
 
-    def test_the_unused_approval_report_reads_the_snapshotted_human_signers(self):
+    def test_the_unused_approval_report_reads_the_approvals_clone_resolved(self):
         g = self.start()
         self.live_humans.write_bytes(b"loosened human signers\n")
         g.args.approvals, g.head = "/a", HEAD
-        with mock.patch.object(grade.approvals, "load_approvals", return_value=approvals.EMPTY) as load:
+        with mock.patch.object(grade.approvals, "load_resolved", return_value=approvals.EMPTY) as load:
             grade.unused_approvals(g, {})
-        self.assertEqual(load.call_args.kwargs["human_signers"], str(self.work / "inputs" / "human_signers"))
+        self.assertEqual(load.call_args.args, (str(self.work / "approvals.resolved.json"),))
 
-    def test_every_approval_reader_of_a_grade_is_given_the_human_signers_snapshot(self):
-        """#270: each call that hands a gate the snapshotted allowed_signers also hands it the human signers."""
-        for name in ("grade_steps", "grade_mutants", "grade_witness", "grade_sanmodes"):
+    def test_clone_is_the_one_approval_reader_of_a_grade_and_is_given_both_snapshots(self):
+        """#270, #358: `clone` verifies the approvals once, with the snapshotted allowed_signers AND human signers; every
+        gate reads what it resolved, and no grade module verifies approvals or hands a gate the signers again."""
+        for name in ("grade", "grade_steps", "grade_mutants", "grade_witness", "grade_sanmodes", "grade_decoupling",
+                     "grade_checks", "baselines"):
             text = (GATE_DIR / "rigor_lib" / (name + ".py")).read_text(encoding="utf-8")
-            calls = text.split("allowed_signers=g.args.allowed_signers")[1:]
-            self.assertTrue(calls, name)
+            self.assertNotIn("load_approvals", text, name)
+            self.assertNotIn("load_from_args", text, name)
+            self.assertNotIn("approvals=g.args.approvals", text, name)
+            calls = text.split("g.args.allowed_signers")[1:]
+            self.assertEqual(len(calls), 1 if name == "grade_steps" else 0, name)
             for rest in calls:
-                self.assertTrue(rest.lstrip(", \n").startswith('human_signers=getattr(g.args, "human_signers", None)'),
-                                name)
+                self.assertTrue(rest.lstrip(", \n").startswith('getattr(g.args, "human_signers", None)'), name)

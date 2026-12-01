@@ -2,7 +2,7 @@
 
 import tomllib
 
-from rigor_lib import approvals, globs, gitrun, jsonio, paths
+from rigor_lib import approvals, gitfacts, globs, jsonio, paths
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import GateResult, finding
 from rigor_lib.runner import gate_handler
@@ -115,15 +115,18 @@ def check_entries(contract, entries):
     return found
 
 
+def judge(contract, facts):
+    """The contract gate over the git facts of the graded change (gitfacts_data.GitFacts)."""
+    found = check_entries(contract, facts.changed)
+    found.extend(approvals.approval_lookalike_findings(facts.tree_paths()))
+    metadata = {"contract_id": contract.contract_id, "merge_base": facts.merge_base, "head": facts.head,
+                "changed_paths": len(facts.changed)}
+    return GateResult(GATE_ID, found, metadata)
+
+
 def run(args):
     contract = load_contract(args.contract)
-    base, head = gitrun.resolve_range(args.repo, args.base, args.head)
-    entries = gitrun.changed_entries(args.repo, base, head)
-    found = check_entries(contract, entries)
-    found.extend(approvals.approval_lookalike_findings(args.repo, head))
-    metadata = {"contract_id": contract.contract_id, "merge_base": base, "head": head,
-                "changed_paths": len(entries)}
-    return GateResult(GATE_ID, found, metadata)
+    return judge(contract, gitfacts.read_range(args.repo, args.base, args.head))
 
 
 def add_parser(subparsers):

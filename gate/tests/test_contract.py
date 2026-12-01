@@ -1,7 +1,9 @@
 """Tests for `rigor contract`."""
 
+import json
 import os
 
+from tests import legacy_gitreads
 from tests.helpers import Repo, TempDirTestCase, read_json, run_rigor
 
 SHA_A = "a" * 40
@@ -33,10 +35,14 @@ class ContractCase(TempDirTestCase):
     def grade(self, allowed, protected=None, max_files=None, base=None, head=None):
         head = head or self.repo.commit("work")
         out = self.tmp / "out.json"
+        contract = self.contract_file(allowed, protected, max_files)
         outcome = run_rigor([
             "contract", "--repo", self.repo.root, "--base", base or self.base, "--head", head,
-            "--contract", self.contract_file(allowed, protected, max_files), "--out", out])
+            "--contract", contract, "--out", out])
         result = read_json(out) if out.exists() else None
+        if outcome.code in (0, 1):   # #358: what the git facts gave equals what the gate read from git before
+            old = legacy_gitreads.contract_run(contract, str(self.repo.root), base or self.base, head)
+            self.assertEqual(result, json.loads(old.to_json_bytes()))
         return outcome, result
 
     def rules(self, result):

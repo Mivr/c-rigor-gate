@@ -17,6 +17,7 @@ from unittest import mock
 
 from rigor_lib import facts_policy, grade_build, grade_context, grade_mutants, grade_pipeline, grade_policy, verdict
 from rigor_lib.errors import InternalError
+from tests import legacy_gitreads
 from tests.helpers import GATE_DIR, TempDirTestCase
 
 
@@ -686,7 +687,7 @@ class Gate(TempDirTestCase):
         done = {k: "PASS" for k in ("assemble", "buckfiles", "build", "tests-release", "tests-san")}
         done.update(status or {})
         return SimpleNamespace(args=args, work=str(work), tree=str(tree), src=str(work / "src"), head="",
-                               status=done)
+                               status=done, approvals_resolved=legacy_gitreads.resolved_file(self.tmp))
 
     def test_it_is_registered_after_the_tests_and_before_the_witness_gates_and_is_in_the_order_file(self):
         ids = [gate_id for gate_id, _ in grade_pipeline.GATES]
@@ -775,7 +776,8 @@ class Judging(TempDirTestCase):
 
     def judged(self, **more):
         modules = [grade_mutants.Module("//a:a", ("//a:t",), ()), grade_mutants.Module("//b:b", ("//b:t",), ())]
-        g = SimpleNamespace(src="repo", head="h", args=SimpleNamespace(approvals=None, allowed_signers="s"))
+        g = SimpleNamespace(src="repo", head="h", args=SimpleNamespace(approvals=None, allowed_signers="s"),
+                            approvals_resolved=legacy_gitreads.resolved_file(self.tmp))
         run = SimpleNamespace(work=str(self.sub("work")), mutants_reports=str(self.tmp / "reports"))
         result = SimpleNamespace(findings=[], metadata={"modules": {}, "approvals_used": ["x"],
                                                         "approvals_used_by_kind": {"equivalent-mutant": ["x"]}})

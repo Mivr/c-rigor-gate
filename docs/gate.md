@@ -145,6 +145,15 @@ one `<trace id>.trace` per replayed trace. It parses the output itself and finds
 `oracle-excluded-grew`. Findings carry ids and positions only, never trace text. A malformed bundle, trace, table or result is
 exit 2; keys, formats and the exact semantics are in [oracle.md](oracle.md).
 
+### `gitfacts --repo R --base B --head H [--product P/product.toml] --dir D`
+What a grade learns from the product's history, read once into the new directory D (`gitfacts.json` and `blobs/`;
+`docs/grade.md`, "Git facts and resolved approvals"). With `--product`, also the blobs of every file its layout copies
+and the merge-base files of its frozen interfaces. Exit 0, or 2 on any git error.
+
+### `approvals resolve --repo R --head H --approvals DIR [--allowed-signers F] [--human-signers F] [--signer-roles F] [--ledger DIR] --out F`
+Verifies the approvals for head H once and writes `approvals.resolved.json` (`valid`, the `forged-approval`
+`problems`, `error`). Exit 0; exit 2 when verifying raised an internal error, which the written document then holds.
+
 ### `approve --kind K --scope S --reason TEXT --repo-sha SHA --key KEYFILE --out DIR`
 Writes `DIR/<sha256>.json` (canonical JSON of kind, scope, reason, repo_sha; named by the hash of
 its bytes) and `DIR/<sha256>.json.sig` made with `ssh-keygen -Y sign -n c-rigor-gate`.
@@ -225,8 +234,8 @@ if its signer's principal is listed with the approval's kind; otherwise it is a 
 reason `kind-not-allowed-for-signer`. A principal in `allowed_signers` that the file does not list may sign nothing.
 The shipped file gives `orchestrator` the five kinds that exist (`suppression`, `test-removal`, `ratchet`,
 `equivalent-mutant`, `witness-equivalent-mutant`), so it reproduces today's rule. **The flag is off by default and no
-gate passes it yet** (a later task wires it); `approvals.load_approvals(..., roles_path=None, ledger=None)` is the
-library surface. `--ledger DIR` likewise switches on the tighten-only rule of `docs/trust.md`
+gate passes it yet** (a later task wires it); `approvals_resolve.load_approvals(..., roles_path=None, ledger=None)` is
+the library surface. `--ledger DIR` likewise switches on the tighten-only rule of `docs/trust.md`
 (reason `tighten-only`). Both are accepted wherever `--approvals` is.
 
 ### `ledger append|verify|claims`

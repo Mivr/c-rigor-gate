@@ -30,6 +30,8 @@ from rigor_lib import jsonio
 from rigor_lib.errors import InternalError
 from rigor_lib.facts_data import LABEL, SYMBOL
 
+FILE_NAME = "architecture.toml"
+
 KINDS = ("data", "pure", "port", "composition")
 _PACKAGE = r"//[A-Za-z0-9_./+-]*"
 PATTERN = re.compile(r"(%s:[A-Za-z0-9_.+-]+|%s:\*|%s/\*\*)" % (_PACKAGE, _PACKAGE, _PACKAGE))

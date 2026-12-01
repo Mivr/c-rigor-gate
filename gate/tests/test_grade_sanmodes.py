@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from rigor_lib import facts_data, facts_modes, facts_threads, grade_build, grade_context, grade_pipeline, grade_sanmodes
+from tests import legacy_gitreads
 from tests.helpers import TempDirTestCase
 
 CORE, UTIL, X, XT = "//core:core_test", "//util:util_test", "//x:x_test", "//x:xx_test"
@@ -41,7 +42,8 @@ class Fixture(TempDirTestCase):
                                allowed_signers="signers", uncached=False)
         self.g = SimpleNamespace(args=args, built={"release": str(self.release), "san": str(self.san)},
                                  src="", head="h", work=str(self.work), tree=str(self.tmp / "tree"),
-                                 test_results=str(self.work / "test-results"))
+                                 test_results=str(self.work / "test-results"),
+                                 approvals_resolved=legacy_gitreads.resolved_file(self.tmp))
         self.built = []
 
     def expected(self, ids):

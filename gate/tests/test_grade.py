@@ -9,6 +9,7 @@ from unittest import mock
 
 from rigor_lib import grade_checks, grade_context, grade_pipeline, grade_tree, product_layout, verdict
 from rigor_lib.errors import InternalError
+from tests import legacy_gitreads
 from tests.helpers import GATE_DIR, Repo, TempDirTestCase, base_env
 
 
@@ -247,7 +248,11 @@ class ProductChecksStep(TempDirTestCase):
         config = product_layout.load_product(str(write_product(self.tmp, 'name = "p"\n[layout]\ninclude = ["core/**", "gone/**"]\n')))
         g = self.grading("PASS", {"core/BUCK": (repo.root / "core/BUCK").read_text(), "core/a.c": ""})
         g.src, g.head, g.product = str(repo.root), head, config
+        g.work = str(self.tmp / "work")
+        legacy_gitreads.gitfacts_data.write(g.gitfacts, legacy_gitreads.gitfacts.read(g.src, head, head))
         found = sorted((f["rule"], f["path"]) for f in grade_checks.layout_findings(g))
+        self.assertEqual([(e.path.decode(), e.mode) for e in legacy_gitreads.gitfacts_data.load(g.gitfacts).tree],
+                         legacy_gitreads.layout_entries(g.src, head))
         self.assertEqual(found, [("stale-include", "gone/**"), ("ungraded-path", "app/BUCK"),
                                  ("ungraded-path", "docs/hidden.txt"), ("ungraded-path", "vendor")])
 

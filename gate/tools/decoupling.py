@@ -23,8 +23,9 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
 
-from rigor_lib import decoupling_baseline, decoupling_config, decoupling_rules, facts_data, facts_policy  # noqa: E402
-from rigor_lib import gitrun, grade_decoupling, layering, product_layout  # noqa: E402
+from rigor_lib import decoupling_baseline, decoupling_config, decoupling_model, decoupling_rules, facts_data  # noqa: E402
+from rigor_lib import facts_policy, gitfacts_data, gitrun, grade_decoupling, grade_tree, layering  # noqa: E402
+from rigor_lib import product_layout  # noqa: E402
 from rigor_lib.errors import InternalError  # noqa: E402
 
 ARCHITECTURE_FILE = "architecture.toml"
@@ -49,12 +50,18 @@ def uses(model, directory, facts_dir):
     return decoupling_rules.uses_from_text(model, policy_exports(directory))
 
 
+def commit_model(repo, commit, product):
+    """The model of the files of `commit` that the product's layout copies, read from the blobs."""
+    entries = {e.path.decode("utf-8"): e for e in gitfacts_data.copied(product, grade_tree.list_tree(repo, commit))}
+    return decoupling_model.load(entries, lambda path: grade_tree.read_blob(repo, entries[path]))
+
+
 def violations(repo, commit, directory, facts_dir):
     """{rule: {key: fields}} of the tree of `commit`, by the product files in `directory`."""
     if not os.path.isdir(repo):
         raise InternalError("product repo is not a local directory: %s" % repo)
     product = product_layout.load_product(os.path.join(directory, "product.toml"))
-    model = grade_decoupling.commit_model(repo, gitrun.resolve_commit(repo, commit), product)
+    model = commit_model(repo, gitrun.resolve_commit(repo, commit), product)
     return decoupling_rules.violations(model, load_config(directory), uses(model, directory, facts_dir))[0]
 
 
