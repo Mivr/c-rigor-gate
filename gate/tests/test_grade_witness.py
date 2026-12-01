@@ -106,7 +106,7 @@ class Setup(TempDirTestCase):
     def patches(self, changed=("core/core_test.c",)):
         return (mock.patch.object(grade_witness, "_head_layout", return_value=layout()),
                 mock.patch.object(grade_witness, "_changed_paths", return_value=list(changed)),
-                mock.patch("rigor_lib.grade_context.kill_daemon"))
+                mock.patch("rigor_lib.grade_context.kill_daemon", return_value=0))
 
 
 class WitnessTests(Setup):
@@ -327,7 +327,7 @@ class MutantsWitness(Setup):
                                               run, equals_head, tuple(same))
 
     def gate(self, g):
-        with mock.patch("rigor_lib.grade_context.kill_daemon") as killed:
+        with mock.patch("rigor_lib.grade_context.kill_daemon", return_value=0) as killed:
             result = grade_witness.mutants_witness_gate(g)
         return result, killed
 

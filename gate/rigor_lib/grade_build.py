@@ -2,7 +2,8 @@
 
 Buck2 runs through the pinned wrapper `tools/buck2` of the gate checkout inside the tree (so
 the same sha256 check applies), with the generated .buckconfig, on the RE farm. Whatever the
-product wrote anywhere is not consulted. The daemon stays up for the later gates (#357); `grade.run` stops it.
+product wrote anywhere is not consulted. The daemon stays up for the later gates (#357): the head tree's is stopped
+after its last command (`grade_witness._head_layout`), the witness tree's by `grade.run` at the end.
 """
 
 import os

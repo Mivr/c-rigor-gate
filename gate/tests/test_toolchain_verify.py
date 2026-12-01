@@ -256,9 +256,13 @@ class RunBuckTest(unittest.TestCase):
         self.original = grade_build._run_buck
         grade_build._run_buck = self.stub
         self.addCleanup(setattr, grade_build, "_run_buck", self.original)
-        patcher = mock.patch.object(grade_context, "_VERIFIED", set())
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        # The daemon serving each tree: (pid, daemon id), as `buckd.info` and the daemon's command line give it.
+        self.daemons = {}
+        for patcher in (mock.patch.object(grade_context, "_VERIFIED", {}),
+                        mock.patch.object(grade_context, "daemon_identity",
+                                          side_effect=lambda tree: self.daemons.setdefault(tree, (1, tree + "-1")))):
+            patcher.start()
+            self.addCleanup(patcher.stop)
         self.verify_code = 0
 
     def stub(self, tree, args):
@@ -303,6 +307,30 @@ class RunBuckTest(unittest.TestCase):
         args = ["build", "--no-remote-cache", "//p:results"]
         grade_build.run_buck("t", args)
         grade_context.kill_daemon("t")   # no tools/buck2 under "t": nothing runs, the daemon is forgotten
+        grade_build.run_buck("t", args)
+        self.assertEqual(self.verifications(), ["t", "t"])
+
+    def test_a_daemon_buck2_restarted_behind_the_gate_is_primed_again(self):
+        # #357 review: an OOM kill, a crash or an outside `buck2 kill`, and Buck2 starts a new daemon on the next
+        # command. The tree is the same; the daemon is not, so it must take the verified trees again.
+        args = ["build", "--no-remote-cache", "//p:results"]
+        grade_build.run_buck("t", args)
+        self.daemons["t"] = (2, "t-2")
+        grade_build.run_buck("t", args)
+        grade_build.run_buck("t", args)
+        self.assertEqual(self.verifications(), ["t", "t"])
+
+    def test_a_reused_pid_with_another_daemon_id_is_another_daemon(self):
+        args = ["build", "--no-remote-cache", "//p:results"]
+        grade_build.run_buck("t", args)
+        self.daemons["t"] = (1, "t-other")
+        grade_build.run_buck("t", args)
+        self.assertEqual(self.verifications(), ["t", "t"])
+
+    def test_a_daemon_that_cannot_be_identified_is_primed_every_time(self):
+        args = ["build", "--no-remote-cache", "//p:results"]
+        self.daemons["t"] = None
+        grade_build.run_buck("t", args)
         grade_build.run_buck("t", args)
         self.assertEqual(self.verifications(), ["t", "t"])
 

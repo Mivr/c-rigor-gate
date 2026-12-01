@@ -7,7 +7,7 @@ import subprocess
 import time
 from dataclasses import dataclass, field
 
-from rigor_lib import gitrun
+from rigor_lib import gitrun, jsonio
 from rigor_lib.errors import InternalError
 
 # gate/rigor_lib/grade_context.py -> the gate repository root
@@ -110,36 +110,75 @@ def seal_process_environment(work):
     os.environ.update(env)
 
 
-# #357: the grading trees whose current daemon verified the cached toolchain trees (toolchain_verify.prepare). A
-# tree keeps one daemon for the whole grade, so it is verified once; `kill_daemon` forgets it.
-_VERIFIED = set()
+# #357: tree -> the identity (daemon_identity) of the daemon that verified the cached toolchain trees
+# (toolchain_verify.prepare). A tree keeps one daemon for the whole grade, so it is verified once. A daemon Buck2
+# started anew by itself (out of memory, a crash, a `buck2 kill` from outside) has another identity and is primed
+# again; `kill_daemon` forgets the tree.
+_VERIFIED = {}
+
+
+def daemon_info_path(tree):
+    """Where the pinned Buck2 records the daemon of `tree` under the sealed HOME (`buckd.info`: pid, endpoint, ...)."""
+    root = os.path.realpath(tree)
+    return os.path.join(os.path.dirname(tree), "home", ".buck", "buckd", root.lstrip(os.sep), "v2", "buckd.info")
+
+
+def daemon_identity(tree):
+    """(pid, daemon id) of the Buck2 daemon serving `tree` now, or None if there is none or it cannot be read.
+
+    The pid is the one `buckd.info` records; the id is the `--daemon-id` (a fresh UUID per start) on that process's
+    command line, so a reused pid is never taken for the old daemon. Two file reads, no `buck2` command."""
+    try:
+        document = jsonio.strict_loads(jsonio.read_bytes(daemon_info_path(tree)))
+        pid = document["pid"] if isinstance(document, dict) else None
+        if not isinstance(pid, int) or isinstance(pid, bool):
+            return None
+        with open("/proc/%d/cmdline" % pid, "rb") as handle:
+            argv = handle.read().split(b"\0")
+    except (OSError, ValueError, KeyError, InternalError):
+        return None
+    if b"--daemon-id" not in argv[:-1]:
+        return None
+    return pid, argv[argv.index(b"--daemon-id") + 1].decode("utf-8", "replace")
 
 
 def daemon_verified(tree):
-    """Whether the daemon of `tree` already verified the toolchain trees in this process."""
-    return os.path.realpath(tree) in _VERIFIED
+    """Whether the daemon serving `tree` now is the one that verified the toolchain trees in this process."""
+    identity = daemon_identity(tree)
+    return identity is not None and _VERIFIED.get(os.path.realpath(tree)) == identity
 
 
 def mark_daemon_verified(tree):
-    _VERIFIED.add(os.path.realpath(tree))
+    """Remember the daemon serving `tree` now as verified; one that cannot be identified is never remembered."""
+    identity = daemon_identity(tree)
+    if identity is not None:
+        _VERIFIED[os.path.realpath(tree)] = identity
 
 
 def kill_daemon(tree):
-    """Stop the Buck2 daemon of a grading tree. Never raises: this runs on every exit path.
+    """Stop the Buck2 daemon of a grading tree and wait until no process is left in it. Never raises: this runs on
+    every exit path. Returns how many processes are still in the tree after `STOP_SECONDS`; a caller that needs the
+    tree empty turns a non-zero count into an internal error (`require_stopped`).
 
-    #357: a tree keeps one daemon from its first `buck2` command to the end of the grade (`grade.run`); no gate
-    stops it in between. The next daemon of the tree must verify the toolchain trees again."""
-    _VERIFIED.discard(os.path.realpath(tree))
+    #357: a tree keeps one daemon from its first `buck2` command to its last; no gate stops it in between. The next
+    daemon of the tree must verify the toolchain trees again."""
+    _VERIFIED.pop(os.path.realpath(tree), None)
     script = os.path.join(tree, "gate", "tools", "buck2")
     if not os.path.isfile(script):
-        return
+        return 0
     running = tree_processes(tree)
     try:
         subprocess.run(["bash", script, "kill"], cwd=tree, stdin=subprocess.DEVNULL,
                        env=sealed_env(os.path.dirname(tree)), capture_output=True, timeout=120)
     except (OSError, subprocess.SubprocessError):
         pass
-    wait_for_exit(running, STOP_SECONDS)
+    return wait_for_exit(running, STOP_SECONDS)
+
+
+def require_stopped(tree, left):
+    """Fail closed on what `kill_daemon` left: a process still in the tree after the wait is an internal error."""
+    if left:
+        raise InternalError("%d process(es) still running in %s %d s after `buck2 kill`" % (left, tree, STOP_SECONDS))
 
 
 # `buck2 kill` can return while the daemon (or its forkserver) is still exiting. A grade must not end with a process
@@ -156,7 +195,10 @@ def _inside(pid, root):
 
 
 def tree_processes(tree):
-    """pidfds of the processes whose working directory is inside `tree` (its Buck2 daemon and forkserver)."""
+    """pidfds of the processes whose working directory is inside `tree` (its Buck2 daemon and forkserver).
+
+    canaries/runner.py `find_daemons` scans /proc the same way on purpose: it is the leak check that watches
+    `rigor grade` from outside, so it shares no code with what it checks."""
     root = os.path.realpath(tree)
     found = []
     for name in os.listdir("/proc"):
@@ -175,16 +217,21 @@ def tree_processes(tree):
 
 def wait_for_exit(handles, seconds):
     """Wait until every process of `handles` (pidfds) exited, at most `seconds`; close them. Returns how many are still
-    running. A pidfd becomes readable when its process exits, so this waits on the kernel, never polls."""
+    running. A pidfd becomes readable when its process exits, so this waits on the kernel (`poll`, which has no
+    descriptor limit, unlike `select`), never on a clock loop."""
     deadline = time.monotonic() + seconds
-    left = list(handles)
+    poller = select.poll()
+    left = set(handles)
     try:
+        for handle in handles:
+            poller.register(handle, select.POLLIN)
         while left:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break
-            done, _, _ = select.select(left, [], [], remaining)
-            left = [handle for handle in left if handle not in done]
+            for handle, _ in poller.poll(remaining * 1000):
+                left.discard(handle)
+                poller.unregister(handle)
     finally:
         for handle in handles:
             os.close(handle)

@@ -45,9 +45,10 @@ class ToolchainPipeline(TempDirTestCase):
         original = grade_build._run_buck
         grade_build._run_buck = self.buck
         self.addCleanup(setattr, grade_build, "_run_buck", original)
-        patcher = mock.patch.object(grade_context, "_VERIFIED", set())
-        patcher.start()
-        self.addCleanup(patcher.stop)
+        for patcher in (mock.patch.object(grade_context, "_VERIFIED", {}),
+                        mock.patch.object(grade_context, "daemon_identity", return_value=(7, "head-daemon"))):
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def buck(self, tree, args):
         self.calls.append(args)
