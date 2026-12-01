@@ -2,8 +2,9 @@
 
 The planners (grade_mutants, grade_witness) read the layout of the tree from Buck2, write the `c_mutants` package,
 build it in chunks and copy the reports; their plan is {"layout": mutants_plan.layout_document, "tier": the tier's
-metadata, "product_cell": the cell the modules were built in, "modules": the labels built, in order, "built": the
-indexes whose report built, "perf_failed": the indexes whose perf evidence did not}. The judge decides again from the
+metadata, "product_cell": the cell the modules were built in, "modules": the labels built, in order, "chunks": the
+indexes of each build, in build order, "built": the indexes whose report built, "perf_failed": the indexes whose perf
+evidence did not}. The judge decides again from the
 layout and the policy which modules are mutated (`mutants_plan.plan`) and judges the reports with `rigor mutants`'
 own code (`mutants_gate.judge_reports`), with a policy it writes in memory.
 
@@ -33,10 +34,15 @@ REDACTED_FIELDS = ("original", "replacement")
 
 def build_findings(modules, plan):
     """`mutants-build-failed` for a module whose report did not build, `perf-build-failed` for one whose perf
-    evidence did not."""
-    built = set(plan["built"])
-    found = [finding("mutants-build-failed", module=m.label) for i, m in enumerate(modules) if i not in built]
-    found.extend(finding("perf-build-failed", module=modules[i].label) for i in plan["perf_failed"])
+    evidence did not; chunk by chunk, in the order the planner built them (`chunks`: the indexes of each build)."""
+    chunks = plan["chunks"]
+    if sorted(i for chunk in chunks for i in chunk) != list(range(len(modules))):
+        raise InternalError("mutants: the chunks %s are not the %d modules built" % (chunks, len(modules)))
+    built, perf_failed = set(plan["built"]), set(plan["perf_failed"])
+    found = []
+    for chunk in chunks:
+        found.extend(finding("mutants-build-failed", module=modules[i].label) for i in chunk if i not in built)
+        found.extend(finding("perf-build-failed", module=modules[i].label) for i in chunk if i in perf_failed)
     return found
 
 

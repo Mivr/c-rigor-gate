@@ -52,32 +52,87 @@ DRIVER = ("grade.py", "grade_build.py", "grade_checks.py", "grade_context.py", "
 # working directory (judge_io alone takes it as the default root of relative manifest paths, for `rigor judge`).
 FORBIDDEN_IMPORTS = {"datetime", "random", "secrets", "socket", "subprocess", "time", "uuid", "urllib", "http"}
 FORBIDDEN_CALLS = {"environ", "getenv", "putenv", "getcwd", "chdir", "Grading"}
-# Modules of some judge closures that hold a process or the environment, which no judge calls (#373 item 2, #395):
-# `contract` reaches them through `gitfacts` (the git reader of `clone`), and `mutants_gate`, `decoupling` and
-# `structure` through `cscan` (the fact scanner, which runs `nm` inside a Buck2 action). The judges read the
-# contract, the git facts and the scanner's constants and pure helpers only.
-NEVER_CALLED = {"approvals", "cscan", "gitrun", "grade_tree"}
-# `judge_io` takes the working directory as the default `--root` of `rigor judge`, never inside a judgement.
-ALLOWED = {"judge_io": {"getcwd"}}
+# The only functions of a judge closure that may start a process or read the working directory or the environment
+# (#373 item 2, #395), by module, and why no judgement runs them. Every other function and the module level of every
+# module of every judge closure are read; a module named here may import `subprocess` for these functions alone.
+EXEMPT = {
+    # ssh-keygen verifies the approval signatures in `load_verified`, which only `clone` runs; a judge reads the
+    # resolved file (`load_resolved`), which is pure.
+    "approvals": {"_ssh_keygen"},
+    # `nm` and `readelf` run inside the fact action. `OutputRoot.__init__` reads the working directory only when no
+    # `base` is given; `mutants_gate` gives one.
+    "cscan": {"OutputRoot.__init__", "read_relro", "read_data", "read_symbols"},
+    # git runs in `clone` and in `rigor approvals resolve`; a judge reads the git facts and the resolved approvals.
+    "gitrun": {"git_environment", "_run"},
+    "grade_tree": {"clone", "read_blobs"},
+    # The working directory is the default `--root` of `rigor judge`; `rigor grade` writes absolute paths.
+    "judge_io": {"parse_manifest"},
+}
 
 
 def path_text(path):
-    with open(path, encoding="utf-8") as handle:
+    with open(os.path.join(ROOT, path), encoding="utf-8") as handle:
         return handle.read()
 
 
-def impure(source):
-    """The forbidden modules a source imports and the forbidden names it uses."""
+def _names(node):
+    found = set()
+    for item in ast.walk(node):
+        if isinstance(item, ast.Import):
+            found |= {alias.name.split(".")[0] for alias in item.names} & FORBIDDEN_IMPORTS
+        elif isinstance(item, ast.ImportFrom) and item.module and item.module.split(".")[0] in FORBIDDEN_IMPORTS:
+            found.add(item.module.split(".")[0])
+        elif isinstance(item, ast.Attribute) and item.attr in FORBIDDEN_CALLS:
+            found.add(item.attr)
+        elif isinstance(item, ast.Name) and item.id in FORBIDDEN_CALLS | FORBIDDEN_IMPORTS:
+            found.add(item.id)
+    return found
+
+
+def impure_by_function(source):
+    """{function ("Class.method", or "<module>" for the module level): forbidden modules it imports or uses, and
+    forbidden names it reads}."""
+    found = {}
+
+    def visit(node, owner):
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                visit(child, owner + "." + child.name if owner else child.name)
+            else:
+                names = _names(child)
+                if names:
+                    found.setdefault(owner or "<module>", set()).update(names)
+    visit(ast.parse(source), "")
+    return found
+
+
+def violations(source, exempt=frozenset()):
+    """The (function, name) pairs of `source` the purity test refuses: anything impure outside the `exempt` functions;
+    at the module level, only the import of a forbidden module for those functions is allowed."""
+    refused = set()
+    for owner, names in impure_by_function(source).items():
+        if owner in exempt:
+            continue
+        if owner == "<module>" and exempt:
+            names = {name for name in names if name not in FORBIDDEN_IMPORTS or _uses_at_module_level(source, name)}
+        refused |= {(owner, name) for name in names}
+    return refused
+
+
+def _uses_at_module_level(source, name):
+    """Whether the module level of `source` uses `name` beyond importing it."""
     tree = ast.parse(source)
-    imported = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            imported |= {alias.name.split(".")[0] for alias in node.names}
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            imported.add(node.module.split(".")[0])
-    names = {node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute)}
-    names |= {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
-    return (imported & FORBIDDEN_IMPORTS) | (names & FORBIDDEN_CALLS)
+    for child in tree.body:
+        if isinstance(child, (ast.Import, ast.ImportFrom, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            continue
+        if name in _names(child):
+            return True
+    return False
+
+
+def impure(source):
+    """The forbidden names of `source` outside any exemption."""
+    return {name for _, name in violations(source)}
 
 
 class Case:
@@ -206,7 +261,7 @@ class Hostile(TempDirTestCase):
 
 class Purity(unittest.TestCase):
     """A judge is a function of its manifest: it never reaches the grade driver, and no module of its closure reads a
-    clock, randomness, process, network or the environment, apart from the few the judges never call (NEVER_CALLED)."""
+    clock, randomness, process, network or the environment, apart from the functions judges never run (EXEMPT)."""
 
     def setUp(self):
         self.library = pydeps.load_library(str(ROOT))
@@ -222,16 +277,56 @@ class Purity(unittest.TestCase):
         environment or the clock would change a judge's bytes only for the inputs that reach it."""
         for module in sorted({m.__name__.rpartition(".")[2] for m in judge_cmd.JUDGES}):
             for path in sorted(pydeps.closure_files(self.library, closure_of(self.library, module))):
-                name = os.path.basename(path)[:-3]
-                if not path.endswith(".py") or name in NEVER_CALLED:
+                if not path.endswith(".py"):
                     continue
+                name = os.path.basename(path)[:-3]
                 with self.subTest(module=module, file=name):
-                    self.assertEqual(impure(path_text(path)) - ALLOWED.get(name, set()), set())
+                    self.assertEqual(violations(path_text(path), EXEMPT.get(name, frozenset())), set())
+
+    def test_loading_a_judge_reads_no_working_directory_and_starts_no_process(self):
+        """An exempt function run at import (`cscan.OutputRoot` with no base, #395) would run on every judgement."""
+        program = "\n".join([
+            "import os, subprocess, sys",
+            "def refused(*args, **kwargs):",
+            "    raise SystemExit('impure at import')",
+            "os.getcwd = subprocess.run = subprocess.Popen = refused",
+            "sys.path[:0] = [sys.argv[1]]",
+            "for name in sys.argv[2:]:",
+            "    __import__('rigor_lib.' + name)",
+        ])
+        names = sorted({m.__name__.rpartition(".")[2] for m in judge_cmd.JUDGES})
+        done = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", program, str(GATE_DIR)] + names,
+                              capture_output=True, text=True, cwd=str(ROOT))
+        self.assertEqual((done.returncode, done.stderr), (0, ""))
+
+    def test_the_exemptions_name_functions_that_exist_and_are_impure(self):
+        for name, functions in sorted(EXEMPT.items()):
+            found = impure_by_function(path_text(os.path.join("gate", "rigor_lib", name + ".py")))
+            with self.subTest(module=name):
+                self.assertEqual(sorted(functions - set(found)), [])
 
     def test_the_check_sees_a_library_module_that_reads_the_environment(self):
         self.assertEqual(impure("import os\n\ndef rules():\n    return os.environ.get('X')\n"), {"environ"})
         self.assertEqual(impure("from time import monotonic\n"), {"time"})
         self.assertEqual(impure("import json\n\ndef f(data):\n    return json.loads(data)\n"), set())
+
+    def test_an_exempt_module_is_still_read_outside_its_exempt_functions(self):
+        """`approvals.load_resolved` and `cscan.source_refusals` are what judges call: a read of the environment added to
+        either is refused, although each module has exempt functions."""
+        for name, function in (("approvals", "load_resolved"), ("cscan", "source_refusals")):
+            source = path_text(os.path.join("gate", "rigor_lib", name + ".py"))
+            head = "def %s(" % function
+            start = source.index(head)
+            body = source.index(":\n", start) + 2
+            changed = source[:body] + "    os.environ.get('RIGOR_X')\n" + source[body:]
+            with self.subTest(module=name):
+                self.assertEqual(violations(source, EXEMPT[name]), set())
+                self.assertIn((function, "environ"), violations(changed, EXEMPT[name]))
+
+    def test_the_module_level_may_not_use_what_it_imports_for_an_exempt_function(self):
+        source = "import subprocess\n\ndef run():\n    return subprocess.run(['x'])\n\nDONE = subprocess.run(['y'])\n"
+        self.assertEqual(violations(source, {"run"}), {("<module>", "subprocess")})
+        self.assertEqual(violations(source.rsplit("DONE", 1)[0], {"run"}), set())
 
     def test_every_judge_has_its_closure(self):
         for module in judge_cmd.JUDGES:
