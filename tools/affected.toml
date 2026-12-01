@@ -244,6 +244,11 @@ selftests = []
 [[rule]]
 glob = "products/business-apps/**"
 selftests = []
+# #387: the canary's edit and expected tests are also read by selftest/mutants_cache.sh and selftest/mutants_lane.sh,
+# steps of selftest/grade.sh.
+[[rule]]
+glob = "canaries/new-module/**"
+selftests = ["canaries", "grade"]
 [[rule]]
 glob = "canaries/**"
 selftests = ["canaries"]
@@ -261,6 +266,8 @@ selftests = ["grade"]
 [[rule]]
 glob = "selftest/mutants_cache.sh"
 selftests = ["grade", "canaries"]
+# #387: the lane entry point and its selftest, a step of selftest/grade.sh. The library it runs
+# (`lane_mutants.py`, `grade_mutants.py`, `mutants_gate.py`, `approval_args.py`, ...) selects `grade` above.
 [[rule]]
 glob = "tools/mutants"
 selftests = ["grade"]

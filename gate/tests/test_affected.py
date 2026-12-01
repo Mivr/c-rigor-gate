@@ -1,7 +1,9 @@
 """Tests for tools/affected.py (T044): the path to selftest map, fail-closed, and the real rules file."""
 
+import ast
 import importlib.util
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -147,6 +149,86 @@ class RealRulesTests(unittest.TestCase):
                     chosen = self.pick("products/%s/x.c" % product)
                     self.assertTrue(kinds <= chosen, "%s mentions products/%s, whose rule selects %s"
                                     % (path, product, sorted(chosen)))
+
+
+# #387: a selftest script runs only if tools/validate.sh runs it (`selftest/<name>.sh` for a name of affected.ALL) or a
+# script that runs calls it. A script that is not run yet, each one a known gap with its own issue; an entry that
+# becomes run must leave this set.
+NOT_RUN_YET = {"selftest/embed.sh"}
+CALL = re.compile(r'^\s*(?:bash\s+)?"?(?:\$root/)?(selftest/\w+\.sh)"?\s', re.M)
+
+
+def tracked(*pathspecs):
+    out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--"] + list(pathspecs), capture_output=True,
+                         check=True).stdout
+    return sorted(p.decode() for p in out.split(b"\0") if p)
+
+
+def run_by():
+    """{selftest script: the selftests of affected.ALL whose run executes it}, following script-to-script calls."""
+    scripts = set(tracked("selftest/*.sh"))
+    runs = {"selftest/%s.sh" % name: {name} for name in aff.ALL if "selftest/%s.sh" % name in scripts}
+    todo = list(runs)
+    while todo:
+        caller = todo.pop()
+        for callee in CALL.findall((ROOT / caller).read_text()):
+            if callee in scripts and not runs[caller] <= runs.setdefault(callee, set()):
+                runs[callee] |= runs[caller]
+                todo.append(callee)
+    return runs
+
+
+def library_closure(module):
+    """The gate library modules `module` (a file name in gate/rigor_lib) imports, directly or not, and itself."""
+    library = ROOT / "gate" / "rigor_lib"
+    seen, todo = set(), [module]
+    while todo:
+        name = todo.pop()
+        if name in seen or not (library / name).is_file():
+            continue
+        seen.add(name)
+        for node in ast.walk(ast.parse((library / name).read_text())):
+            if isinstance(node, ast.ImportFrom) and node.module == "rigor_lib":
+                todo += ["%s.py" % alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and (node.module or "").startswith("rigor_lib."):
+                todo.append("%s.py" % node.module.split(".")[1])
+    return sorted(seen)
+
+
+class SelftestScriptsTests(unittest.TestCase):
+    """#387: selftest/mutants_lane.sh was run by nothing, so a change that broke the lane was never caught."""
+
+    def setUp(self):
+        self.rules = aff.load_rules()
+        self.runs = run_by()
+
+    def pick(self, path):
+        return aff.select([path], self.rules)[0]
+
+    def test_every_selftest_script_is_run(self):
+        self.assertEqual(sorted(set(tracked("selftest/*.sh")) - set(self.runs)), sorted(NOT_RUN_YET))
+
+    def test_a_script_selects_every_selftest_that_runs_it(self):
+        for script, names in sorted(self.runs.items()):
+            self.assertLessEqual(names, self.pick(script), script)
+
+    def test_the_mutants_lane_is_a_step_of_grade(self):
+        self.assertEqual(self.runs.get("selftest/mutants_lane.sh"), {"grade"})
+
+    def test_what_the_mutants_lane_runs_selects_it(self):
+        runners = self.runs.get("selftest/mutants_lane.sh")
+        self.assertTrue(runners, "no selftest runs selftest/mutants_lane.sh")
+        paths = ["gate/rigor_lib/%s" % name for name in library_closure("lane_mutants.py")]
+        self.assertIn("gate/rigor_lib/approval_args.py", paths)
+        self.assertIn("gate/rigor_lib/mutants_gate.py", paths)
+        paths += ["tools/mutants", "selftest/mutants_lane.sh"]
+        paths += tracked("selftest/grade_product", "products/selftest", "canaries/new-module")
+        for path in paths:
+            self.assertLessEqual(runners, self.pick(path), path)
+
+    def test_the_call_pattern(self):
+        text = 'echo "selftest/a.sh"\nbash selftest/b.sh > x\n"$root/selftest/c.sh" > y\n# selftest/d.sh is old\n'
+        self.assertEqual(CALL.findall(text), ["selftest/b.sh", "selftest/c.sh"])
 
 
 class CliTests(unittest.TestCase):
