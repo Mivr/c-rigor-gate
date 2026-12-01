@@ -31,10 +31,14 @@ def git_environment():
     }
 
 
+def git_command(repo, args):
+    return ["git", "--literal-pathspecs", "-c", "core.fsmonitor=false",
+            "-c", "core.hooksPath=" + os.devnull, "-C", os.fsencode(repo)] + [os.fsencode(a) for a in args]
+
+
 def _run(repo, args):
     """Run git in `repo`; return (returncode, stdout bytes, stderr bytes)."""
-    command = ["git", "--literal-pathspecs", "-c", "core.fsmonitor=false",
-               "-c", "core.hooksPath=" + os.devnull, "-C", os.fsencode(repo)] + [os.fsencode(a) for a in args]
+    command = git_command(repo, args)
     try:
         done = subprocess.run(command, env=git_environment(), capture_output=True,
                               timeout=GIT_TIMEOUT_SECONDS, stdin=subprocess.DEVNULL)
