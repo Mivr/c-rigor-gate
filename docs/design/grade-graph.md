@@ -235,7 +235,7 @@ sees today. The design must make the action keys complete.
 | Judge code (`rigor_lib`) | the closure in the key (2.5). Undeclared imports fail on the worker. Plus `gate_sha` in the verdict. |
 | Planner, git facts, approval resolution, assemble (driver code) | never cached; rerun every grade; bound by `gate_sha` and `gate_clean` as today |
 | Rules, prelude, toolchain | already in every action key (rules are analysis; toolchains are `fetched_tree` inputs) plus `toolchain_buck_sha256`, `llvm_sha256`, `sysroot_sha256`, `buck2_sha256` |
-| Python interpreter on the worker | **not bound today** (`/usr/bin/env python3` from the worker image; `rbe.worker_image_digest` is empty in a grading tree, so the image is not in the key). See R2. |
+| Python interpreter on the worker | the worker image digest in every action key (`sb.worker_image`) and in the verdict (`worker_image_sha256`), since #363 (step 8, `docs/trust.md` "Worker image"). Before it, `rbe.worker_image_digest` was empty in a grading tree. See R2. |
 | Policy, expected tests, product files, task | source files of the grade: in the key of each judge that reads them, plus their `inputs.*` hashes |
 | Approvals, `allowed_signers`, `human_signers` | `approvals.resolved.json` is in the key. The raw bundle stays bound by `approvals_sha256` and `allowed_signers_sha256`; `human_signers` by `gate_sha`. |
 | Baselines | the baseline action takes the snapshot of `baselines/<check>.*` and the resolved approvals; `baselines_sha256` |

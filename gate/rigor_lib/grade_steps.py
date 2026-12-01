@@ -152,7 +152,8 @@ def assemble_gate(g):
     found, manifest, full = assemble_tree(g, g.tree)
     g.product_paths = sorted(manifest)
     metadata = {"gate_sha": g.gate_sha, "product_files": len(manifest),
-                "manifest": [[path, full[path]] for path in sorted(full)]}
+                "manifest": [[path, full[path]] for path in sorted(full)],
+                "worker_image": grade_tree.worker_image(jsonio.read_bytes(os.path.join(g.tree, ".buckconfig")))}
     return GateResult("assemble", found, metadata)
 
 

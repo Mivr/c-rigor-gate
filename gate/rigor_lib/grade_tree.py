@@ -5,6 +5,7 @@ Files are read as git blobs (`ls-tree` + `cat-file`), never from a working direc
 """
 
 import os
+import re
 import subprocess
 from dataclasses import dataclass
 
@@ -17,6 +18,11 @@ _FILE_MODES = {"100644": 0o644, "100755": 0o755}
 _GATE_SKIPPED = (".buckconfig", ".buckroot")
 # Sections copied verbatim from the gate's own .buckconfig, so RE settings stay in one place.
 _COPIED_SECTIONS = ("buck2_re_client", "http")
+# #363: the RE worker image the gate pins in its own .buckconfig (`[rbe] worker_image_digest`). toolchains/BUCK sends it
+# as the platform property `sb.worker_image`, so it is part of every action key, and the farm runs an action only on a
+# worker that advertises that image. Nothing else of `[rbe]` is copied (`cache_only` never reaches a grade).
+_WORKER_IMAGE = re.compile(r"sha256:[0-9a-f]{64}")
+_WORKER_IMAGE_KEY = "worker_image_digest"
 
 # The product is the cell at the tree's root, named by the gate (#361, `cells`): `{cell}` below.
 _BUCKCONFIG_HEAD = """\
@@ -202,10 +208,26 @@ def _section(text, name):
     raise InternalError("gate .buckconfig has no [%s] section" % name)
 
 
+def worker_image(buckconfig):
+    """The `[rbe] worker_image_digest` of a .buckconfig (bytes), `sha256:<64 hex>`; None if it is absent, set twice or
+    anything else (#363)."""
+    found, section = [], None
+    for line in buckconfig.decode("utf-8").split("\n"):
+        stripped = line.strip()
+        if stripped.startswith("["):
+            section = stripped
+        elif section == "[rbe]" and stripped.partition("=")[0].strip() == _WORKER_IMAGE_KEY:
+            found.append(stripped.partition("=")[2].strip())
+    return found[0] if len(found) == 1 and _WORKER_IMAGE.fullmatch(found[0]) else None
+
+
 def generated_buckconfig(gate_buckconfig, cell):
-    """The only Buck2 configuration of a grading tree, with the product as the cell `cell` (#361). Nothing of the
-    product's goes in."""
+    """The only Buck2 configuration of a grading tree, with the product as the cell `cell` (#361) and the gate's pinned
+    worker image (#363). Nothing of the product's goes in."""
     text = gate_buckconfig.decode("utf-8")
     copied = "".join(_section(text, name) for name in _COPIED_SECTIONS)
+    image = worker_image(gate_buckconfig)
+    if image is not None:
+        copied += "[rbe]\n  %s = %s\n\n" % (_WORKER_IMAGE_KEY, image)
     cell = cells.checked(cell)
     return (_BUCKCONFIG_HEAD.format(cell=cell) + copied + _BUCKCONFIG_TAIL.format(cell=cell)).encode("utf-8")

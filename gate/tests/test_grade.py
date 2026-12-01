@@ -80,6 +80,40 @@ class Buckconfig(unittest.TestCase):
         with self.assertRaises(InternalError):
             grade_tree.generated_buckconfig(b"[cells]\n", "product")
 
+    IMAGE = "sha256:" + "ab" * 32
+
+    def test_the_worker_image_pin_alone_is_copied(self):
+        """#363: the generated `.buckconfig` pins the gate's worker image (so toolchains/BUCK puts it into every action
+        key) and nothing else of `[rbe]`."""
+        gate = self.GATE + b"\n[rbe]\n  cache_only = true\n  worker_image_digest = %s\n" % self.IMAGE.encode()
+        text = grade_tree.generated_buckconfig(gate, "product")
+        self.assertIn("[rbe]\n  worker_image_digest = %s\n" % self.IMAGE, text.decode())
+        self.assertNotIn("cache_only", text.decode())
+        self.assertEqual(grade_tree.worker_image(text), self.IMAGE)
+        self.assertEqual(grade_tree.worker_image(gate), self.IMAGE)
+
+    def test_no_or_a_bad_pin_pins_nothing(self):
+        bad = [b"", b"[rbe]\n  cache_only = true\n", b"[rbe]\n  worker_image_digest =\n",
+               b"[rbe]\n  worker_image_digest = %s\n" % self.IMAGE.upper().encode(),
+               b"[rbe]\n  worker_image_digest = %s\n" % self.IMAGE[len("sha256:"):].encode(),
+               b"[rbe]\n  worker_image_digest = biz-worker:latest\n",
+               b"[rbe]\n  worker_image_digest = %s\n  worker_image_digest = %s\n" % (self.IMAGE.encode(), self.IMAGE.encode()),
+               b"[other]\n  worker_image_digest = %s\n" % self.IMAGE.encode(),
+               b"[rbe]\n#  worker_image_digest = %s\n" % self.IMAGE.encode()]
+        for tail in bad:
+            with self.subTest(tail=tail):
+                text = grade_tree.generated_buckconfig(self.GATE + b"\n" + tail, "product")
+                self.assertIsNone(grade_tree.worker_image(self.GATE + b"\n" + tail))
+                self.assertNotIn(b"[rbe]", text)
+                self.assertIsNone(grade_tree.worker_image(text))
+
+    def test_the_gates_own_buckconfig_pins_a_worker_image(self):
+        """The gate this checkout grades with: a missing pin would make every grade a refused PASS."""
+        gate = (GATE_DIR.parent / ".buckconfig").read_bytes()
+        image = grade_tree.worker_image(gate)
+        self.assertIsNotNone(image)
+        self.assertEqual(grade_tree.worker_image(grade_tree.generated_buckconfig(gate, "product")), image)
+
 
 class SealedEnvironment(TempDirTestCase):
     HOSTILE = {"HOME": "/tmp/evil", "BUCK2_BIN": "/bin/false", "BUCK_LOG": "x", "XDG_CONFIG_HOME": "/e",
