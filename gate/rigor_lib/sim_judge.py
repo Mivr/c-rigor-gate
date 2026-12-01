@@ -28,12 +28,18 @@ import os
 import re
 from dataclasses import dataclass
 
-from rigor_lib import applicability, facts_data, jsonio, sim_policy
+from rigor_lib import applicability, facts_data, fuzz_gate, jsonio, role_judge, sim_policy
 from rigor_lib.errors import InternalError
-from rigor_lib.findings import GateResult, finding
+from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
+from rigor_lib.judge_io import OPTIONAL, REQUIRED
 from rigor_lib.runner import gate_handler
 
 GATE_ID = "sim"
+GATES = (GATE_ID,)
+# The judge of `rigor grade` (#359, docs/judges.md); `plan` is what grade_sim learned from Buck2: {"query": "ok" |
+# "failed", "targets": [c_sim labels as results write them], "failed": [those that did not build], "tier": the tier}.
+ROLES = {"task": REQUIRED, "plan": OPTIONAL, "policy": OPTIONAL, "facts": OPTIONAL, "results": OPTIONAL,
+         "spec": OPTIONAL, "regressions": OPTIONAL, "salt": OPTIONAL, "applicability": OPTIONAL}
 INDEX = "index.json"
 SCHEMA = "sim-stats/1"
 IDENTITY_SEEDS = 10     # seeds 0..9 of every build are compared between release and san (sim_merge.IDENTITY_SEEDS)
@@ -415,7 +421,7 @@ def sim_targets(facts_by_label):
     return sorted(label for label, facts in facts_by_label.items() if facts.kind == "c_sim")
 
 
-def judge(facts_by_label, policy, modules, spec, results, regressions, salt, salt_id, tier):
+def judge_results(facts_by_label, policy, modules, spec, results, regressions, salt, salt_id, tier):
     targets = sim_targets(facts_by_label)
     for label in sorted(set(results) - set(targets)):
         _fail(label, "a sim result for something that is not a c_sim target of the facts")
@@ -472,11 +478,44 @@ def run(args):
     results = load_results(args.results)
     regressions = sim_policy.load_regressions(args.regressions)
     tier = args.tier
-    found = judge(facts_by_label, policy, modules, spec, results, regressions, salt, salt_id, tier)
+    found = judge_results(facts_by_label, policy, modules, spec, results, regressions, salt, salt_id, tier)
     metadata = {"tier": tier, "required_seeds": policy.seeds[tier], "salt_id": salt_id, "spec_sha256": spec_sha,
                 "seed_digest": seed_digest(results) if results else None,
                 "targets": {label: _target_metadata(r) for label, r in sorted(results.items())}}
     return GateResult(GATE_ID, found, metadata)
+
+
+def judge(manifest):
+    """The `sim` gate of a grade: not-applicable for a test author, query-failed, no-sim-targets, or the verdict over
+    the collected runs without `sim-not-run` for a target that did not build (that is `sim-build-failed`)."""
+    answer = role_judge.not_applicable(manifest, {"targets": {}})
+    if answer is not None:
+        return answer
+    plan = manifest.data("plan")
+    if plan["query"] != "ok":
+        return GateResult(GATE_ID, [finding("query-failed")], {})
+    if not plan["targets"] and not sim_policy.load_policy(manifest.path("policy")).required:
+        return GateResult(GATE_ID, [finding("no-sim-targets", SEVERITY_INFO)], {"targets": {}})
+    result = run(_Args(manifest.path("policy"), manifest.path("facts"), manifest.path("results"),
+                       manifest.optional("spec"), manifest.optional("regressions"), manifest.optional("salt"), None,
+                       plan["tier"], manifest.optional("applicability")))
+    skipped = {fuzz_gate.facts_label(label) for label in plan["failed"]}
+    found = [item for item in result.findings if not (item["rule"] == "sim-not-run" and item.get("target") in skipped)]
+    found.extend(finding("sim-build-failed", target=fuzz_gate.facts_label(label)) for label in plan["failed"])
+    return GateResult(GATE_ID, found, result.metadata)
+
+
+@dataclass(frozen=True)
+class _Args:
+    policy: str
+    facts: str
+    results: str
+    spec: str
+    regressions: str
+    salt: str
+    salt_id: str
+    tier: str
+    applicability: str
 
 
 def add_parser(subparsers):

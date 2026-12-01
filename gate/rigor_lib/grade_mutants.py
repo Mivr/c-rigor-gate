@@ -18,22 +18,21 @@ The reports are built in release mode (cached like any build; `--uncached` appli
 In role test-author it is PASS with info `not-applicable`: the head is the stub commit (P002 Q2).
 """
 
-import hashlib
 import os
 import re
-from argparse import Namespace
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, replace
+from dataclasses import replace
 
-from rigor_lib import approval_args, approvals, cells, contract, grade_build, grade_context, grade_decoupling, grade_policy
-from rigor_lib import grade_tier, jsonio
+from rigor_lib import approvals, cells, grade_build, grade_context, grade_decoupling, grade_judge, grade_policy, grade_tier
+from rigor_lib import jsonio, judge_io, mutants_judge, mutants_plan, role_judge
 from rigor_lib import mutants_gate as rigor_mutants
 from rigor_lib import perf_package, perf_policy
 from rigor_lib.errors import InternalError
-from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
+from rigor_lib.findings import finding
 from rigor_lib.grade_tree import write_file
+from rigor_lib.mutants_plan import PACKAGE_DIR, PERF_KIT, Layout, Module, Plan, _link_deps, direct_tests, mutated  # noqa: F401
+from rigor_lib.mutants_plan import build_file_text, own_tests, perf_binary, plan, policy_text, target_label, target_name  # noqa: F401
 
-PACKAGE_DIR = "gate-mutants"
 PACKAGE_FILE = "PACKAGE"
 PACKAGE_TEXT = 'package(visibility = ["PUBLIC"], inherit = True)\n'
 REQUIRED = ("assemble", "buckfiles", "build", "tests-release", "tests-san")
@@ -51,33 +50,6 @@ MUTANTS_CHUNK = 12
 # grows with the graph in flight, so this is the knob to lower if a grade dies of a dropped stream again.
 MUTANTS_INFLIGHT = 3
 PERF_DIR = "mutants-perf"
-PERF_KIT = "gate//ctest:perf"   # the harness has a main of its own: never linked into a test
-
-
-@dataclass(frozen=True)
-class Layout:
-    libs: frozenset      # c_library labels ("//pkg:name")
-    binaries: frozenset  # c_binary labels
-    tests: frozenset     # c_test labels
-    deps: dict           # label -> tuple of direct dependency labels of the product's own cell
-    external: frozenset = frozenset()  # libraries of other cells ("gate//third_party/..:x"), linkable like libs
-    links: dict = None   # label -> direct `deps` + `exported_deps` of every cell: what the tests link (T070)
-    apart: frozenset = frozenset()  # the tests of declared integration and simulation packages: no module's own tests
-    sourceless: frozenset = frozenset()  # libraries whose `mutsrc` lists no source: generated or header-only code
-
-
-@dataclass(frozen=True)
-class Module:
-    label: str
-    tests: tuple   # c_tests of the module's own package that depend on the module directly (`own_tests`)
-    deps: tuple    # libraries linked into those tests besides the module (any cell), dependents first
-    perf: tuple = ()   # ((`//x:y_perf` target, class), ...) the policy declares for the module (T090), sorted
-
-
-@dataclass(frozen=True)
-class Plan:
-    modules: list
-    findings: list
 
 
 def _short(label):
@@ -187,142 +159,6 @@ def read_layout(run):
     if not isinstance(attributes, dict):
         raise InternalError("odd query output from buck2")
     return parse_layout(results, add_external(attributes, libraries), binaries)
-
-
-def _link_deps(layout, module, tests, extra=(), skip=()):
-    """What the module's tests link besides the module, as `(deps, unresolved)`. `deps` is the closure of their
-    deps and of the module's over every library of the layout, first-party or from another cell (third-party
-    ones included), without the module; a library comes before the ones it depends on (static archives, one
-    pass). `unresolved` lists the labels reached that are no library of the layout: never dropped silently."""
-    linkable = layout.libs | layout.external
-    wanted = set()
-    unresolved = set()
-    links = layout.deps if layout.links is None else layout.links
-    stack = [d for t in tests for d in links[t]] + list(links[module]) + [d for b in extra for d in links[b]]
-    while stack:
-        label = stack.pop()
-        if label == module or label in wanted or label in unresolved or label in skip:
-            continue
-        if label in linkable:
-            wanted.add(label)
-            stack.extend(links[label])
-        else:
-            unresolved.add(label)
-    order = []
-
-    def visit(label):  # post-order over the library graph: dependencies are emitted first
-        if label in order:
-            return
-        for dep in sorted(links[label]):
-            if dep in wanted:
-                visit(dep)
-        order.append(label)
-    for label in sorted(wanted):
-        visit(label)
-    return tuple(reversed(order)), tuple(sorted(unresolved))
-
-
-def _package(label):
-    """`//pkg:name` -> `//pkg` (the cell and the package of a label)."""
-    return label[:label.index(":")]
-
-
-def direct_tests(layout, module):
-    """Every `c_test` of the product that lists MODULE directly in its `deps`, sorted."""
-    return tuple(sorted(t for t in layout.tests if module in layout.deps[t]))
-
-
-def own_tests(layout, module):
-    """The tests MODULE's mutants run against: the `c_test`s of the module's own package (same cell, same
-    package: what `rules/mutate.bzl` `_own_package` calls the module's own tests) that list it directly in
-    `deps`, sorted. A test of another package is not one of them, however directly it lists the module: the
-    module's mutant runs would then be keyed on everything that test links. A test of a package the product
-    declares an integration or simulation package (`layout.apart`, docs/decoupling.md) is never one of them."""
-    return tuple(t for t in direct_tests(layout, module)
-                 if _package(t) == _package(module) and t not in layout.apart)
-
-
-def perf_binary(target):
-    """The `c_perf` binary behind a `<name>_perf` target label."""
-    return target[:-len(perf_policy.SUFFIX)]
-
-
-def _perf_package(label):
-    return label.startswith("//%s:" % perf_policy.PACKAGE)   # the gate's own perf binaries (perf_package)
-
-
-def mutated(layout, listed):
-    """The sorted modules mutation applies to, by the facts of LAYOUT: the product libraries the policy lists
-    (LISTED, its module labels) that have a source to mutate."""
-    return sorted(label for label in layout.libs
-                  if label in listed and label not in layout.sourceless and not _perf_package(label))
-
-
-def _module(layout, label, perf, found):
-    """The Module of LABEL, or None when it cannot be mutated; FOUND gets the findings that say why.
-    `module-without-tests`: no test of the module's own package lists it, so nothing may kill its mutants
-    (`foreign_tests` counts the tests of other packages that list it; they do not count)."""
-    tests = own_tests(layout, label)
-    if not tests:
-        found.append(finding("module-without-tests", module=label, foreign_tests=len(direct_tests(layout, label))))
-        return None
-    classes = perf.get(label, {})
-    found.extend(finding("perf-target-unknown", module=label, target=target)
-                 for target in sorted(classes) if perf_binary(target) not in layout.binaries)
-    classes = {t: c for t, c in classes.items() if perf_binary(t) in layout.binaries}
-    linked, unresolved = _link_deps(layout, label, tests, [perf_binary(t) for t in classes], (PERF_KIT,))
-    found.extend(finding("unresolved-link-dep", module=label, dep=dep) for dep in unresolved)
-    return None if unresolved else Module(label, tests, linked, tuple(sorted(classes.items())))
-
-
-def plan(layout, listed, perf=None):
-    """Which modules get mutants, with which tests; and the findings about modules that cannot.
-    LISTED is the policy's module labels. `perf` is the policy's {module: {perf target: class}} (T090): the
-    modules that have entries also run those perf targets for their survivors, so what the perf binaries link is
-    linked into the mutants too."""
-    found = [finding("module-not-in-policy", module=label) for label in sorted(layout.libs | layout.binaries)
-             if label not in listed and not _perf_package(label)]
-    wanted = mutated(layout, listed)
-    modules = [m for m in (_module(layout, label, perf or {}, found) for label in wanted) if m is not None]
-    if not wanted:
-        found.append(finding("no-mutated-modules"))
-    return Plan(modules, found)
-
-
-def target_name(module):
-    """The `c_mutants` target of a module. Derived from the module's label alone, never from its position in the
-    grading: the name is part of every output path of the target's actions, so a position in it would change the
-    action keys (and miss the cache) whenever a module is added or removed before it (T121). The hash keeps two
-    labels that sanitise to the same text apart."""
-    digest = hashlib.sha256(module.label.encode("utf-8")).hexdigest()[:8]
-    return "m_%s_%s" % (re.sub(r"[^A-Za-z0-9_]", "_", module.label.lstrip("/")), digest)
-
-
-def target_label(module):
-    return "//%s:%s" % (PACKAGE_DIR, target_name(module))
-
-
-def _list(items):
-    return "[\n%s    ]" % "".join('        "%s",\n' % item for item in items)
-
-
-def build_file_text(modules):
-    calls = []
-    for i, m in enumerate(modules):
-        if m.perf:  # T090: the module's perf targets run for the survivors
-            calls.append('c_mutants(\n    name = "%s",\n    module = "%s",\n    tests = %s,\n    perf = %s,\n    deps = %s,\n)\n'
-                         % (target_name(m), m.label, _list(m.tests), _list([t for t, _ in m.perf]), _list(m.deps)))
-        else:
-            calls.append('c_mutants(\n    name = "%s",\n    module = "%s",\n    tests = %s,\n    deps = %s,\n)\n'
-                         % (target_name(m), m.label, _list(m.tests), _list(m.deps)))
-    return 'load("@gate//rules:c.bzl", "c_mutants")\n\n' + "\n".join(calls)
-
-
-def policy_text(modules):
-    """The `rigor mutants` policy of MODULES."""
-    return "\n".join('[module."%s"]\n' % target_label(m)
-                     + "".join('[module."%s".perf."%s"]\nclass = "%s"\n' % (target_label(m), t, c) for t, c in m.perf)
-                     for m in modules)
 
 
 def write_shared_package_file(tree):
@@ -470,47 +306,53 @@ def _copy_perf(run, results, perf_labels, built, modules):
     return found
 
 
-def _relabel(found, names):
-    return [dict(item, module=names.get(item["module"], item["module"])) if "module" in item else item
-            for item in found]
-
-
 def judge(g, run, modules, built, approval_kind=approvals.KIND_EQUIVALENT_MUTANT, renames=None, extra_kinds=None,
           used_by_kind=None):
-    """`rigor mutants` over the reports of the modules that built, with a policy the gate writes.
-
-    Returns (findings, per-module summaries, approvals used), all in terms of the product's labels.
-    `approval_kind` is the approval that covers a survivor; `renames` maps a finding rule to the rule
-    it is reported as (empty for the head). `extra_kinds` maps a module (product label) to further approval
-    kinds accepted for it alone; `used_by_kind`, a dict, receives {kind: [approvals used]}.
-    """
-    policy = os.path.join(run.work, "tmp", "mutants-policy.toml")
-    os.makedirs(os.path.dirname(policy), exist_ok=True)
-    with open(policy, "xb") as handle:
-        handle.write(policy_text([modules[i] for i in built]).encode("utf-8"))
-    perf_dir = os.path.join(os.path.dirname(run.mutants_reports), PERF_DIR)
-    result = rigor_mutants.run(Namespace(
-        results=run.mutants_reports, policy=policy, perf_results=perf_dir,
-        resolved_approvals=g.approvals_resolved, product_cell=grade_context.tree_cell(run.tree)), approval_kind,
-        {target_label(modules[i]): kinds for i in built for kinds in [(extra_kinds or {}).get(modules[i].label)] if kinds})
+    """`rigor mutants` over the reports of the modules that built (mutants_judge.judge_modules), for a caller outside
+    the grade's gates (`lane_mutants`). Returns (findings, per-module summaries, approvals used), all in terms of the
+    product's labels; `used_by_kind`, a dict, receives {kind: [approvals used]}."""
+    manifest = judge_io.Manifest(rigor_mutants.GATE_ID, {
+        "reports": run.mutants_reports, "approvals": g.approvals_resolved, "perf_results": perf_results(run)})
+    plan = {"built": built, "product_cell": grade_context.tree_cell(run.tree)}
+    found, summaries, used, by_kind = mutants_judge.judge_modules(manifest, plan, modules, approval_kind, renames,
+                                                                  extra_kinds)
     if used_by_kind is not None:
-        used_by_kind.update(result.metadata["approvals_used_by_kind"])
-    names = {target_label(modules[i]): modules[i].label for i in built}
-    summaries = {names.get(label, label): summary for label, summary in result.metadata["modules"].items()}
-    found = [dict(item, rule=renames.get(item["rule"], item["rule"])) for item in
-             _relabel(result.findings, names)] if renames else _relabel(result.findings, names)
-    return found, summaries, result.metadata["approvals_used"]
+        used_by_kind.update(by_kind)
+    return found, summaries, used
+
+
+def perf_results(run):
+    """Where `build_reports` copies the perf evidence of a tree (beside the reports)."""
+    return os.path.join(os.path.dirname(run.mutants_reports), PERF_DIR)
+
+
+def perf_failed(found, modules):
+    """The indexes of `modules` whose perf evidence did not build, from the findings of `build_reports`."""
+    failed = {item["module"] for item in found if item["rule"] == "perf-build-failed"}
+    return [index for index, module in enumerate(modules) if module.label in failed]
+
+
+def plan_document(g, run, layout, modules, built, found):
+    """The plan mutants_judge reads: the layout, the tier, the modules built and what became of them."""
+    return {"layout": mutants_plan.layout_document(layout), "tier": grade_tier.metadata(g),
+            "product_cell": grade_context.tree_cell(run.tree) if built else None,
+            "modules": [m.label for m in modules], "built": list(built), "perf_failed": perf_failed(found, modules)}
+
+
+def judge_inputs(g, run, gate, document, head=None):
+    """The roles of mutants_judge for `gate`."""
+    return {"task": g.args.task, "policy": grade_policy.policy_path(g), "perf": grade_judge.perf_snapshot(g),
+            "plan": grade_judge.write_plan(g, gate, "plan", document), "reports": run.mutants_reports,
+            "perf_results": perf_results(run), "approvals": g.approvals_resolved, "head": head}
 
 
 def mutants_gate(g):
     if any(g.status.get(gate) != "PASS" for gate in REQUIRED):
         return None  # no clean build and green tests: nothing to judge
-    role = contract.load_contract(g.args.task).role
-    if role == contract.ROLE_TEST_AUTHOR:
-        # The head is the stub commit: its mutants could only be `baseline-red`. The witness is mutated
-        # instead (`mutants-witness`), and modules outside W kept their code and tests (P002 Q2).
-        return GateResult(rigor_mutants.GATE_ID, [finding("not-applicable", SEVERITY_INFO, role=role)],
-                          {"role": role, "modules": {}})
+    if role_judge.is_test_author(g.args.task):
+        # The head is the stub commit (mutants_judge): not applicable.
+        return grade_judge.run(g, mutants_judge, grade_judge.only(
+            mutants_judge, task=g.args.task, policy=grade_policy.policy_path(g)), gate=rigor_mutants.GATE_ID)
     return _run(g, grade_build.TreeRun(g.tree, g.work, mutants_reports=os.path.join(g.work, "mutants-reports")))
 
 
@@ -521,33 +363,31 @@ def read_graded_layout(g, run):
     return replace(layout, apart=grade_decoupling.apart_tests(g, layout.tests))
 
 
-def build_plan(g, run):
-    """(Plan, perf shared) of the product in `run.tree`: what the grade measures, and what the lane command
+def read_plan(g, run):
+    """(layout, Plan, perf shared) of the product in `run.tree`: what the grade measures, and what the lane command
     (`lane_mutants`) measures for the modules it is asked about, comes from this one function."""
     listed = grade_policy.load_modules(grade_policy.policy_path(g))
     targets = perf_policy.load(grade_policy.policy_path(g), getattr(g, "perf", None))
     if targets:   # the perf binaries must be in the tree before the layout is read
         write_shared_package_file(run.tree)
         perf_package.write(run.tree, targets)
-    return plan(read_graded_layout(g, run), listed, perf_policy.by_module(targets)), bool(targets)
+    layout = read_graded_layout(g, run)
+    return layout, plan(layout, listed, perf_policy.by_module(targets)), bool(targets)
+
+
+def build_plan(g, run):
+    """(Plan, perf shared) of the product in `run.tree` (`read_plan`)."""
+    _, chosen, shared = read_plan(g, run)
+    return chosen, shared
 
 
 def _run(g, run):
-    chosen, shared = build_plan(g, run)
-    found = list(chosen.findings)
-    modules = chosen.modules
-    if not modules:
-        return GateResult(rigor_mutants.GATE_ID, found, dict(grade_tier.metadata(g), modules={}))
-    package_sha = write_package(run, modules, shared)
-    build_found, metadata, built = build_reports(run, g.args.uncached, modules)
-    found.extend(build_found)
-    metadata.update(grade_tier.metadata(g))
-    metadata["package_sha256"] = package_sha
-    metadata["targets"] = {m.label: target_label(m) for m in modules}
-    metadata["modules"], metadata["approvals_used"] = {}, []
-    if built:
-        # The policy names only the modules that built: a missing one already has its own finding.
-        judged, summaries, used = judge(g, run, modules, built)
-        found.extend(judged)
-        metadata["modules"], metadata["approvals_used"] = summaries, used
-    return GateResult(rigor_mutants.GATE_ID, found, metadata)
+    layout, chosen, shared = read_plan(g, run)
+    modules, built, found, driver = chosen.modules, [], [], {}
+    if modules:
+        driver["package_sha256"] = write_package(run, modules, shared)
+        found, build_metadata, built = build_reports(run, g.args.uncached, modules)
+        driver.update(build_metadata)
+    document = plan_document(g, run, layout, modules, built, found)
+    return grade_judge.run(g, mutants_judge, judge_inputs(g, run, rigor_mutants.GATE_ID, document), driver,
+                           gate=rigor_mutants.GATE_ID)

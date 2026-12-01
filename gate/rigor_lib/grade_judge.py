@@ -4,7 +4,7 @@ read the Grading; the files stay in `--work` as the record of what each gate jud
 
 import os
 
-from rigor_lib import jsonio, judge_io
+from rigor_lib import jsonio, judge_io, verdict_inputs
 from rigor_lib.grade_context import JUDGES_DIR
 
 
@@ -27,6 +27,21 @@ def judgement(g, module, inputs, gate=None):
     path = _path(g, gate + ".json")
     jsonio.write_atomic(path, judge_io.manifest_bytes(gate, inputs))
     return judge_io.judge(module, judge_io.parse_manifest(jsonio.read_bytes(path)))
+
+
+def perf_snapshot(g):
+    """The snapshot of the grade's `--perf` bundle under `<work>/inputs`, or None without one."""
+    if getattr(g, "perf", None) is None:
+        return None
+    return os.path.join(g.work, verdict_inputs.INPUTS_DIR, verdict_inputs.PERF_NAME)
+
+
+def only(module, **given):
+    """The roles of `module`, every one null but those `given` (a gate a planner decides before it learns anything)."""
+    unknown = set(given) - set(module.ROLES)
+    if unknown:
+        raise ValueError("%s has no role %s" % (module.__name__, sorted(unknown)))
+    return {role: given.get(role) for role in module.ROLES}
 
 
 def run(g, module, inputs, driver=None, gate=None):

@@ -24,21 +24,20 @@ the metadata.
 """
 
 import os
-from argparse import Namespace
 from dataclasses import dataclass
 
-from rigor_lib import approvals, contract, gitfacts_data, grade_build, grade_context, grade_mutants
-from rigor_lib import globs, grade_policy, grade_steps, grade_tier, jsonio, tests_gate, witness_bundle, witness_scope
+from rigor_lib import build_judge, contract, globs, grade_build, grade_context, grade_judge, grade_mutants, grade_policy
+from rigor_lib import grade_steps, grade_tier, jsonio, mutants_judge, mutants_plan, verdict_inputs, witness_bundle
+from rigor_lib import witness_judge, witness_scope
 from rigor_lib import mutants_gate as rigor_mutants
 from rigor_lib.errors import InternalError
-from rigor_lib.findings import SEVERITY_ERROR, SEVERITY_INFO, GateResult, finding
 
 TESTS_ID = "witness-tests"
 MUTANTS_ID = "mutants-witness"
 STATE_ATTR = "witness_state"   # set on the Grading by `witness-tests` for `mutants-witness`
-MUTANT_RENAMES = {"survived-mutant": "witness-survived-mutant"}
-TEST_RENAMES = {"test-not-pass": "witness-test-not-pass"}
-REDACTED_FIELDS = ("original", "replacement")
+MUTANT_RENAMES = mutants_judge.MUTANT_RENAMES
+TEST_RENAMES = witness_judge.TEST_RENAMES
+REDACTED_FIELDS = mutants_judge.REDACTED_FIELDS
 
 
 @dataclass
@@ -53,14 +52,8 @@ class State:
 
 
 def _changed_paths(g):
-    """Paths that differ between the merge base and the head, as `git diff --name-only` lists them (the git facts)."""
-    found = []
-    for entry in gitfacts_data.load(g.gitfacts).changed:
-        try:
-            found.append(entry.path.decode("utf-8"))
-        except UnicodeDecodeError:
-            continue  # never copied into a tree; the contract gate reports it
-    return sorted(set(found))
+    """Paths that differ between the merge base and the head (witness_judge.changed_paths of the git facts)."""
+    return witness_judge.changed_paths(g.gitfacts)
 
 
 def _head_layout(g):
@@ -112,24 +105,6 @@ def _expected_path(g):
     return path
 
 
-def _judge_tests(g, directories):
-    """`rigor tests` over the results of each mode, with the witness rule names and the mode added."""
-    found = []
-    for mode in grade_context.MODES:
-        result = tests_gate.run(Namespace(
-            results=directories[mode], expected=_expected_path(g), previous=None,
-            resolved_approvals=g.approvals_resolved))
-        found.extend(dict(item, rule=TEST_RENAMES.get(item["rule"], item["rule"]), mode=mode)
-                     for item in result.findings)
-    return found
-
-
-def _build_findings(result):
-    """Findings of the build step, as `witness-build-failed` (the original rule is `kind`)."""
-    return [finding("witness-build-failed", **{k: v for k, v in item.items() if k not in ("rule", "severity")},
-                    kind=item["rule"]) for item in result.findings]
-
-
 def _without_compiler_output(metadata):
     """Build metadata without `stderr_tail`: diagnostics quote the lines of the witness."""
     clean = {}
@@ -140,6 +115,24 @@ def _without_compiler_output(metadata):
     return clean
 
 
+def _witness_snapshot(g):
+    if g.witness is None:
+        return None
+    return os.path.join(g.work, verdict_inputs.INPUTS_DIR, verdict_inputs.WITNESS_NAME)
+
+
+def _tests_inputs(g, plan, status=None, results=None):
+    """The roles of witness_judge."""
+    inputs = {"task": g.args.task, "policy": grade_policy.policy_path(g), "gitfacts": g.gitfacts,
+              "witness": _witness_snapshot(g), "plan": grade_judge.write_plan(g, TESTS_ID, "plan", plan),
+              "status": None if status is None else grade_judge.write_plan(g, TESTS_ID, "status", status),
+              "expected": None, "approvals": None, "release": None, "san": None}
+    if results is not None:
+        inputs.update(expected=_expected_path(g), approvals=g.approvals_resolved,
+                      release=results.get("release"), san=results.get("san"))
+    return inputs
+
+
 def witness_tests_gate(g):
     if g.status.get("assemble") != "PASS" or g.status.get("buckfiles") != "PASS":
         return None  # no trustworthy layout
@@ -148,30 +141,20 @@ def witness_tests_gate(g):
     listed = grade_policy.load_modules(path)
     mapping = witness_scope.impl_map(grade_policy.load_document(path))
     layout = _head_layout(g)
-    mutated = grade_mutants.mutated(layout, listed)
-    found = witness_scope.impl_missing(mapping, mutated)
-    scope = witness_scope.scope(role, _changed_paths(g), layout, mapping, mutated)
     bundled = g.witness.modules if g.witness is not None else {}
-    judged = [label for label in scope if label in bundled]
-    found.append(finding("witness-scope", severity=SEVERITY_INFO, role=role, modules=scope, judged=judged))
-    test_author = role == contract.ROLE_TEST_AUTHOR
-    if test_author and not scope:
-        # A test-author grade must judge its tests against a witness: nothing in scope is never a PASS.
-        found.append(finding("no-new-tests", role=role, modules=scope))
-    found.extend(finding("witness-missing", module=label) for label in scope if label not in bundled)
-    metadata = {"role": role, "scope": scope, "judged": judged}
+    found, _, judged = witness_judge.scope_findings(role, _changed_paths(g), layout, mapping, listed, bundled)
     setattr(g, STATE_ATTR, State(judged, layout, listed, None, False))
-    if not judged or any(item["severity"] == SEVERITY_ERROR for item in found):
-        return GateResult(TESTS_ID, found, metadata)  # nothing to build, or already failed
-    return _build_and_judge(g, mapping, judged, found, metadata)
+    plan = {"layout": mutants_plan.layout_document(layout), "manifest_sha256": None, "equals_head": False}
+    if not witness_judge.must_build(found, judged):
+        return grade_judge.run(g, witness_judge, _tests_inputs(g, plan))  # nothing to build, or already failed
+    return _build_and_judge(g, mapping, judged, plan)
 
 
-def _build_and_judge(g, mapping, judged, found, metadata):
+def _build_and_judge(g, mapping, judged, plan):
     state = getattr(g, STATE_ATTR)
     tree = os.path.join(g.work, grade_context.WITNESS_TREE)
     _, manifest, _ = grade_steps.assemble_tree(g, tree, (g.witness, {label: mapping[label] for label in judged}))
     manifest_sha = jsonio.sha256_hex(jsonio.canonical_dumps(manifest))
-    found.append(finding("witness-manifest", severity=SEVERITY_INFO, sha256=manifest_sha))
     work = os.path.join(g.work, grade_context.WITNESS_WORK)
     os.makedirs(work)
     run = grade_build.TreeRun(tree, work, test_results=os.path.join(work, "test-results"),
@@ -179,67 +162,28 @@ def _build_and_judge(g, mapping, judged, found, metadata):
     state.run = run
     state.equals_head = manifest_sha == _head_manifest_sha(g) and set(g.built) == set(grade_context.MODES)
     state.same = modules_equal_to_head(_head_files(g), manifest, {label: mapping[label] for label in judged})
-    metadata["manifest_sha256"] = manifest_sha
+    plan.update(manifest_sha256=manifest_sha, equals_head=state.equals_head)
     if state.equals_head:
         # The witness is the head: its results are the head's (zero actions).
-        found.append(finding("witness-equals-head", severity=SEVERITY_INFO))
-        found.extend(_judge_tests(g, g.built))
-        metadata.update(executed_actions=0, cached_actions=0, equals_head=True)
-        return GateResult(TESTS_ID, found, metadata)
-    built = grade_build.build_tree(run, g.args.uncached)
-    metadata["build"] = _without_compiler_output(built.metadata)
-    metadata["equals_head"] = False
-    for counter in ("executed_actions", "cached_actions"):
-        metadata[counter] = built.metadata.get(counter, 0)
-    found.extend(_build_findings(built))
-    if not built.findings:
-        found.extend(_judge_tests(g, run.built))
-    return GateResult(TESTS_ID, found, metadata)
+        return grade_judge.run(g, witness_judge, _tests_inputs(g, plan, results=g.built))
+    status, driver = grade_build.plan_tree(run, g.args.uncached)
+    built = build_judge.judge_status(status)
+    results = run.built if not built.findings else None
+    driver = {"build": _without_compiler_output(driver), "executed_actions": driver.get("executed_actions", 0),
+              "cached_actions": driver.get("cached_actions", 0)}
+    return grade_judge.run(g, witness_judge, _tests_inputs(g, plan, status, results), driver)
 
 
-def redact_finding(item):
-    """A mutant finding without the text of the mutation (Q1, point 4)."""
-    return {key: value for key, value in item.items() if key not in REDACTED_FIELDS}
+redact_finding = mutants_judge.redact_finding
+redact_summary = mutants_judge.redact_summary
 
 
-def redact_summary(summary):
-    """A per-module mutants summary without the replacement text of its survivors."""
-    survivors = [{k: v for k, v in item.items() if k != "replacement"} for item in summary["survivors"]]
-    return dict(summary, survivors=survivors)
-
-
-def _renamed(item):
-    return redact_finding(dict(item, rule=MUTANT_RENAMES.get(item["rule"], item["rule"])))
-
-
-def _head_mutants(g, labels):
-    """(findings, summaries) of the head's `mutants` result for `labels`, or None when it cannot stand in:
-    it did not run to a judgement, did not cover every label, or used an approval (whose kind is the
-    implementer's, not the witness's)."""
-    path = os.path.join(g.results, "mutants.json")
-    if not os.path.isfile(path):
-        return None
-    document = jsonio.strict_loads(jsonio.read_bytes(path))
-    metadata = document["metadata"]
-    summaries = metadata.get("modules")
-    if not isinstance(summaries, dict) or metadata.get("approvals_used") != [] \
-            or not set(labels) <= set(summaries):
-        return None
-    found = [_renamed(item) for item in document["findings"] if item.get("module") in labels]
-    return found, {label: redact_summary(summaries[label]) for label in labels}
-
-
-def _judged_by_head(g, labels):
-    """Those of `labels` that the head's `mutants` gate judged in this grade: the gate ran and its result has
-    a summary for the module. In role test-author it is not applicable and has none (`grade_mutants`), and a
-    module whose head mutants did not build has none either: such a module is never skipped here."""
+def _head_result(g):
+    """The head's `mutants` result, when that gate ran in this grade."""
     path = os.path.join(g.results, rigor_mutants.GATE_ID + ".json")
     if g.status.get(rigor_mutants.GATE_ID) is None or not os.path.isfile(path):
-        return []
-    summaries = jsonio.strict_loads(jsonio.read_bytes(path))["metadata"].get("modules")
-    if not isinstance(summaries, dict):
-        return []
-    return [label for label in labels if label in summaries]
+        return None
+    return path
 
 
 def mutants_witness_gate(g):
@@ -250,49 +194,18 @@ def mutants_witness_gate(g):
 
 
 def _mutants(g, state):
-    found = [finding("witness-scope", severity=SEVERITY_INFO, modules=state.judged)]
-    if not state.judged:
-        return GateResult(MUTANTS_ID, found, {"modules": {}, "approvals_used": []})
-    chosen = grade_mutants.plan(state.layout, state.listed)
-    modules = [m for m in chosen.modules if m.label in state.judged]
-    found.extend(_renamed(item) for item in chosen.findings if item.get("module") in state.judged)
-    metadata = dict(grade_tier.metadata(g), scope=state.judged, modules={}, approvals_used=[])
-    if not modules:
-        return GateResult(MUTANTS_ID, found, metadata)
-    reused = _head_mutants(g, [m.label for m in modules]) if state.equals_head else None
-    if reused is not None:
-        found.append(finding("witness-equals-head", severity=SEVERITY_INFO))
-        found.extend(reused[0])
-        metadata.update(modules=reused[1], executed_actions=0, cached_actions=0, equals_head=True)
-        return GateResult(MUTANTS_ID, found, metadata)
-    metadata["equals_head"] = False
-    # A module whose witness is byte for byte the head's code was judged by the head's `mutants` gate in this
-    # grade, against the same tests: it is not mutated a second time (and needs no second, witness-kind approval).
-    skipped = _judged_by_head(g, [m.label for m in modules if m.label in state.same])
-    found.extend(finding("witness-module-equals-head", severity=SEVERITY_INFO, module=label,
-                         judged_by=rigor_mutants.GATE_ID) for label in skipped)
-    metadata["equal_to_head"] = skipped
-    modules = [m for m in modules if m.label not in skipped]
-    if not modules:
-        return GateResult(MUTANTS_ID, found, metadata)
-    metadata["package_sha256"] = grade_mutants.write_package(state.run, modules)
-    build_found, build_metadata, built = grade_mutants.build_reports(state.run, g.args.uncached, modules)
-    found.extend(build_found)
-    metadata.update(_without_compiler_output(build_metadata))
-    metadata["targets"] = {m.label: grade_mutants.target_label(m) for m in modules}
-    # A module that is the head's code but was not skipped (role test-author, where the head gate judges nothing)
-    # is mutated and judged here like any other, and its survivors may also be covered by the head's approval
-    # kind: a mutant id is bound to the function's body (mutate/gen.py), so an `equivalent-mutant` approval that
-    # matches is the approval of this very mutant of this very code. A survivor that weakened tests let through has
-    # no approval of either kind. Every other module: the witness kind alone.
-    head_kind = [m.label for m in modules if m.label in state.same]
-    metadata["head_approvals_accepted"] = head_kind
-    metadata["approvals_used_by_kind"] = {}
-    if built:
-        judged, summaries, used = grade_mutants.judge(
-            g, state.run, modules, built, approvals.KIND_WITNESS_EQUIVALENT_MUTANT, MUTANT_RENAMES,
-            {label: (approvals.KIND_EQUIVALENT_MUTANT,) for label in head_kind}, metadata["approvals_used_by_kind"])
-        found.extend(redact_finding(item) for item in judged)
-        metadata["modules"] = {label: redact_summary(s) for label, s in summaries.items()}
-        metadata["approvals_used"] = used
-    return GateResult(MUTANTS_ID, found, metadata)
+    head = _head_result(g)
+    plan = {"judged": state.judged, "same": list(state.same), "equals_head": state.equals_head,
+            "layout": mutants_plan.layout_document(state.layout), "tier": grade_tier.metadata(g)}
+    document = jsonio.strict_loads(jsonio.read_bytes(head)) if head is not None else None
+    _, _, modules, _ = mutants_judge.witness_modules(plan, state.listed, document)
+    run = state.run or grade_build.TreeRun(g.tree, g.work, mutants_reports=os.path.join(
+        g.work, grade_context.WITNESS_WORK, "mutants-reports"))   # nothing was judged: nothing is read there
+    driver, built, found = {}, [], []
+    if modules:
+        driver["package_sha256"] = grade_mutants.write_package(state.run, modules)
+        found, build_metadata, built = grade_mutants.build_reports(state.run, g.args.uncached, modules)
+        driver.update(_without_compiler_output(build_metadata))
+    plan.update(grade_mutants.plan_document(g, run, state.layout, modules, built, found))
+    inputs = grade_mutants.judge_inputs(g, run, MUTANTS_ID, plan, head)
+    return grade_judge.run(g, mutants_judge, inputs, driver, gate=MUTANTS_ID)
