@@ -18,6 +18,8 @@ from rigor_lib import cells, cscan, structure_scan
 from rigor_lib.errors import InternalError
 from tests.helpers import GATE_DIR, TempDirTestCase
 from tests.test_cscan import buck_out, mark
+from tests.test_mutate_gen import function
+from tests.test_structure_asts import CASES
 
 SCANNER = str(GATE_DIR / "rigor_lib" / "cscan.py")
 RULES = GATE_DIR.parent / "rules"
@@ -198,6 +200,27 @@ class StructureScanner(TempDirTestCase):
             structure_scan.file_facts([str(base / "gate" / "a.c")], files)
 
 
+    def test_static_function_keys_do_not_depend_on_the_cells_directory(self):
+        """`static:FILE:NAME` (`definition_file`), the key policies and baselines use, names the file in the cell."""
+        case = CASES["calls"]
+
+        def facts(directory, rendered, cell):
+            base = self.tmp / directory / "calls"
+            base.mkdir(parents=True)
+            for name, text in case["files"].items():
+                (base / name).write_text(text, encoding="utf-8")
+            files = structure_scan.Files([], output_root=cscan.OutputRoot(base=str(self.tmp)), product_cell=cell,
+                                         product_root=rendered)
+            ast = json.loads(case["ast"].replace("@D@", str(base)))
+            return structure_scan.unit_facts("//calls:t", str(base / "SRC.c"), ast,
+                                             case["includes"].replace("@D@", str(base)), files)
+
+        at_root, in_cell = facts(".", ".", "root"), facts("product", "./product", "product")
+        self.assertEqual(at_root, in_cell)
+        keys = {call["to"] for f in in_cell["functions"] for call in f["calls"] if call["to"].startswith("static:")}
+        self.assertEqual(keys, {"static:calls/SRC.c:sq"})
+
+
 class Generator(unittest.TestCase):
     def names(self):
         return gen.file_names(cscan, root(), cscan.OutputRoot(base=BASE), [SYSTEM])
@@ -225,6 +248,36 @@ class Generator(unittest.TestCase):
         in_cell = report("product/core/a.c", self.names())
         self.assertEqual(at_root, in_cell)
         self.assertEqual(in_cell["file"], "core/a.c")
+
+    def at_root_and_in_cell(self, report):
+        at_root = report("", gen.file_names(cscan, root(".", "root"), cscan.OutputRoot(base=BASE), ["sysinc"]))
+        in_cell = report("product/", gen.file_names(cscan, root(), cscan.OutputRoot(base=BASE), ["sysinc"]))
+        self.assertEqual(at_root, in_cell)
+        return in_cell
+
+    def test_a_function_skipped_from_a_product_header_names_the_header_in_the_cell(self):
+        """`skipped[].file`: `mutants_gate.outside_product` decides by it whether `unmutated-function` applies."""
+        data = b"int a(void) { return 1; }\n" + b" " * 200
+
+        def report(prefix, shown):
+            nodes = [function("h", 0, 30, prefix + "inc/p.h"), function("a", 0, 24, prefix + "a.c")]
+            return gen.generate(prefix + "a.c", data, {"inner": nodes}, ["sysinc"], shown=shown)
+
+        self.assertEqual(self.at_root_and_in_cell(report)["skipped"],
+                         [{"name": "h", "file": "inc/p.h", "reason": "header"}])
+
+    def test_a_macro_hidden_in_a_product_header_names_the_header_in_the_cell(self):
+        """`hidden[].defined_in`, which `macro-hidden-code` findings carry (the real AST of fixtures/mutate/macros.c)."""
+        fixtures = GATE_DIR / "tests" / "fixtures" / "mutate"
+        data, text = (fixtures / "macros.c").read_bytes(), (fixtures / "macros.ast.json").read_text(encoding="utf-8")
+
+        def report(prefix, shown):
+            ast = json.loads(text.replace('"file": "macros.c"', '"file": "%smacros.c"' % prefix)
+                             .replace('"file": "./inc/prod.h"', '"file": "%s./inc/prod.h"' % prefix))
+            return gen.generate(prefix + "macros.c", data, ast, ["sysinc"], shown=shown)
+
+        hidden = {h["function"]: h["defined_in"] for h in self.at_root_and_in_cell(report)["hidden"]}
+        self.assertEqual((hidden["header_macro"], hidden["backdoor"]), ("./inc/prod.h", "macros.c"))
 
 
 class Layout(TempDirTestCase):

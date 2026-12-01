@@ -251,7 +251,7 @@ class PathRefused(ValueError):
 class ProductRoot:
     """The directory of the scanned target's cell (#402), relative to the action's real project root (the action's
     working directory), as Buck2 renders `ctx.label.cell_root` for the action: `.` for a cell at the project root (the
-    gate's own selftests), `./<cell>` for the product of a grading tree, which lies at `<cell>/` beside the gate-owned
+    gate's own selftests), `./<cell>` (or the bare `<cell>`) for the product of a grading tree, which lies at `<cell>/` beside the gate-owned
     scaffold root cell (`grade_tree.generated_buckconfig`). Any other directory, a cell named otherwise among them, is
     refused when the scanner starts.
 

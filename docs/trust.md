@@ -107,7 +107,8 @@ default, `rigor grade --product-cell`, docs/grade.md "The product cell"), so the
   (`product/core/core.c`). One gate-owned helper, `cscan.ProductRoot.relative`, turns such a path into the
   product-relative path every fact, finding, mutant id, policy and baseline uses (`core/core.c`). It is told the cell and
   the cell's directory as Buck2 itself renders `ctx.label.cell_root` for the action (`--product-cell`, `--product-root`;
-  `.` or `./<cell>`, anything else refused at start), never a default. It takes off the leading segment `<cell>` of a path
+  `.` for a cell at the project root, `./<cell>` or the bare `<cell>` for the cell's directory, anything else refused
+  at start), never a default. It takes off the leading segment `<cell>` of a path
   relative to the action's real working directory (an absolute path only below that directory, as given or as it
   resolves), by an exact match: never a substring, never a segment found later in the path, and only once, so a product
   directory `product/` of the cell `product` stays `product/x.c`. Anything else is refused, never passed through: a path
@@ -139,9 +140,11 @@ not from a pinned archive. A cached result is only as good as the promise that i
   `[rbe]` (`grade_tree.worker_image`: exactly one value of that form; otherwise the pin is empty), and sets
   `cache_only = false`. The product cannot set either: no `.buckconfig*` file of the product, and no file under a
   `.buckconfig*` directory such as `.buckconfig.d/`, enters the tree (`product_layout.ALWAYS_EXCLUDED`, and `buckfiles`
-  refuses them, #407). Buck2 does read a cell's `.buckconfig.d/`, but the generated `.buckconfig` sets every root key
-  the gate's rules read (`rbe.cache_only`, `rbe.worker_image_digest`, `rigor.sim_salt`, `rigor.sim_soak_days`), and a
-  key the root `.buckconfig` sets wins over that directory.
+  refuses them, #407). Buck2 does read a cell's `.buckconfig.d/`, but every key the gate's rules read
+  (`rbe.cache_only`, `rbe.worker_image_digest`, `rigor.sim_salt`, `rigor.sim_soak_days`) is read with
+  `read_root_config`, from the root cell: in a grade the gate's scaffold cell, whose generated `.buckconfig` sets them
+  all and which holds no product file. The product's cell lies in its own directory (#402); its configuration, whatever
+  Buck2 would find there, is read by no rule of the gate. Only a grade's `-c` overrides them.
 - **The image is in every action key.** `toolchains/BUCK` reads the key and `toolchains//:platforms` sends it as the
   platform property `sb.worker_image` of every remote action (compiles, facts, test runs, judge closures, toolchain
   unpacks). The platform properties are part of the action digest, so another image is another key, and nothing

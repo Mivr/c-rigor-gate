@@ -132,6 +132,8 @@ class Buckconfig(unittest.TestCase):
                 with open(os.path.join(directory, name), encoding="utf-8") as stream:
                     text = stream.read()
                 calls += len(re.findall(r"read_(?:root_)?config\(", text))
+                # #402: the product cell is not the root, so only the root cell's (generated) file binds a key
+                self.assertNotIn("read_config(", text, "%s reads a key from its own cell's configuration" % name)
                 reads |= set(re.findall(r'read_(?:root_)?config\("([a-z0-9_]+)", "([a-z0-9_]+)"', text))
         self.assertEqual(calls, 4, "a config read the generated .buckconfig does not set, or one this test cannot parse")
         self.assertEqual(reads, {("rbe", "cache_only"), ("rbe", "worker_image_digest"), ("rigor", "sim_salt"),
@@ -142,6 +144,19 @@ class Buckconfig(unittest.TestCase):
                 self.assertIn(key, sections.get(section, {}), "%s.%s" % (section, key))
             self.assertEqual(sections["rbe"]["cache_only"], "false")
             self.assertEqual(sections["rigor"], {"sim_salt": "", "sim_soak_days": "0"})
+
+    def test_no_config_of_the_product_cell_supplies_a_sim_key(self):
+        """#402 with #407: the product is a cell in its own directory, not the root, and Buck2 reads a cell's own
+        `.buckconfig` and `.buckconfig.d/` for `read_config` in that cell. So the sim keys are read with
+        `read_root_config`, which only the generated file of the scaffold root binds."""
+        sim = (GATE_DIR.parent / "rules" / "sim.bzl").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'read_root_config\("rigor", "([a-z_]+)"', sim), ["sim_salt", "sim_soak_days"])
+        self.assertNotIn("read_config(", sim)
+        text = grade_tree.generated_buckconfig(self.GATE, "product").decode()
+        cells_section = _sections(text)["cells"]
+        self.assertEqual(cells_section["project"], ".")
+        self.assertEqual(cells_section["product"], "product")   # the product's cell is not the root
+        self.assertEqual(_sections(text)["rigor"], {"sim_salt": "", "sim_soak_days": "0"})
 
     def test_the_gates_own_buckconfig_pins_a_worker_image(self):
         """The gate this checkout grades with: a missing pin would make every grade a refused PASS."""
