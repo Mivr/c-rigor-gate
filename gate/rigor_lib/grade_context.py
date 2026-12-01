@@ -169,6 +169,13 @@ def record_product_files(tree, manifest):
         path: (sha256, _stamp(os.path.join(product, path))) for path, sha256 in manifest.items()}
 
 
+def product_files(tree):
+    """{product path: sha256} of what `assemble` wrote into the product's directory of `tree`; None for a tree this
+    process did not assemble."""
+    recorded = _PRODUCT_FILES.get(os.path.realpath(tree))
+    return None if recorded is None else {path: sha256 for path, (sha256, _) in recorded.items()}
+
+
 def product_writes(tree):
     """The paths of the product's directory of `tree` that differ from what `assemble` wrote, sorted: a product file
     whose bytes, inode or ctime changed or that is gone, and anything there that `assemble` did not write. [] for a tree

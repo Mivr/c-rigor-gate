@@ -325,9 +325,12 @@ class Judgement(TempDirTestCase):
         module = SimpleNamespace(__name__="rigor_lib.fake", GATES=("fake",), ROLES={"tree": judge_io.REQUIRED},
                                  judge=judge)
         out = str(self.tmp / "j.json")
-        judge_io.action(module, self.args("fake", names, {"tree": "tree"}, out, empty=["tree/e"]))
+        args = self.args("fake", names, {"tree": "tree"}, out, empty=["tree/e"])
+        judge_io.action(module, args)
         self.assertEqual(judge_io.read_judgement(Path(out).read_bytes(), "fake")[0].status, "PASS")
         self.assertEqual(seen, {**{k[len("tree/"):]: v for k, v in names.items()}, "empty": []})
+        root = Path(args[args.index("--root") + 1])
+        self.assertEqual(list(root.iterdir()), [])   # a declared output: no product name is left in it
 
     def test_a_layout_that_cannot_be_made_fails_the_action(self):
         module = SimpleNamespace(__name__="rigor_lib.fake", GATES=("fake",), ROLES={}, judge=lambda m: None)
@@ -497,6 +500,7 @@ class StageJ1(TempDirTestCase):
                 mock.patch.object(grade_build.grade_context, "daemon_verified", return_value=False), \
                 mock.patch.object(grade_packages, "write"), mock.patch.object(grade_build, "read_report", return_value={}), \
                 mock.patch.object(graph_judges.grade_judge, "manifest_record"), \
+                mock.patch.object(graph_judges.grade_context, "product_dir", return_value="/tree/product"), \
                 mock.patch.object(graph_evidence, "read_report", return_value=({}, {})), \
                 mock.patch.object(grade_packages, "label", lambda label, tree: "project//grade/x" + label[1:]):
             graph_judges.run(g, {"contract": judging}, True)
@@ -565,6 +569,35 @@ class StageJ1(TempDirTestCase):
             judge_io.action(fake, ["--layout", str(work / "layout.json"), "--blobs", str(blobs), "--root",
                                    str(work / "in"), "--out", str(work / "j.json")])
             self.assertEqual(files, {"core/" + name: name.encode("utf-8") for name in odd})
+
+    def test_the_product_directory_is_laid_out_from_the_clone_not_read_in_the_tree(self):
+        product = self.tmp / "tree" / "product"
+        (product / "core").mkdir(parents=True)
+        (product / "core" / "a.c").write_bytes(b"in the tree")
+        read = []
+        package = graph_judges.Package((str(product), lambda: read.append(1) or {"core/a.c": b"from git", "b\\c.txt": b"x"}))
+        with mock.patch.object(graph_judges, "_tree", side_effect=AssertionError("the tree was walked")), \
+                mock.patch.object(jsonio, "read_bytes", side_effect=AssertionError("a file of the tree was read")):
+            package.add(graph_plan.Judging("structure", judge_cmd.BY_GATE["structure"], {
+                "policy": None, "plan": None, "tree": str(product), "structure": None}))
+            package.add(graph_plan.Judging("decoupling", judge_cmd.BY_GATE["decoupling"], {"tree": str(product)}))
+        self.assertEqual(read, [1])
+        self.assertEqual(self.layout(package)["files"], {"tree/b\\c.txt": jsonio.sha256_hex(b"x"),
+                                                        "tree/core/a.c": jsonio.sha256_hex(b"from git")})
+
+    def test_the_product_files_are_the_clone_s_and_assemble_s(self):
+        entries = [SimpleNamespace(path=b"core/a.c"), SimpleNamespace(path=b"other.c")]
+        g = SimpleNamespace(tree="/t", src="/src", head="h")
+        with mock.patch.object(graph_judges.grade_tree, "list_tree", return_value=entries), \
+                mock.patch.object(graph_judges.grade_tree, "read_blobs", lambda src, wanted: [b"a"] * len(wanted)):
+            with mock.patch.object(graph_judges.grade_context, "product_files",
+                                   return_value={"core/a.c": jsonio.sha256_hex(b"a")}):
+                self.assertEqual(graph_judges.product_files(g), {"core/a.c": b"a"})
+            for recorded in ({"core/a.c": jsonio.sha256_hex(b"b")}, {"core/a.c": jsonio.sha256_hex(b"a"), "gone.c": "0"},
+                             None):
+                with self.subTest(recorded=recorded), self.assertRaises(InternalError), \
+                        mock.patch.object(graph_judges.grade_context, "product_files", return_value=recorded):
+                    graph_judges.product_files(g)
 
     def test_a_starlark_string_reads_back_as_written(self):
         for text, spelled in (("a", '"a"'), ('q"b\\s', '"q\\"b\\\\s"'), ("\u00fc", '"\\u00fc"'),

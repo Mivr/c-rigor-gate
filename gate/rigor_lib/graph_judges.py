@@ -10,7 +10,9 @@ a manifest relative to it. So the action key holds the judge's closure, the name
 the grading's own paths, and the same judgement of the same evidence is the same action in every grade. The names of
 the product's files are only in the document: the BUCK file holds digests and the gate's own names (`_text` writes
 Starlark strings), and Buck2 never handles a path made of them (a name Starlark or Buck2 cannot hold, an emoji or a
-backslash, is judged as in process: canary `odd-file-names`). The third-party lists are the closure's own resources
+backslash, is judged as in process: canary `odd-file-names`). The action empties its input directory when done, and
+the product's directory is laid out from the clone (`product_files`), never read in the tree, whose every open Buck2's
+file watcher sees. The third-party lists are the closure's own resources
 (`third_party`), never a copy of the grader's checkout. A role's path that does not exist is named all the same and
 laid out as nothing, as the in-process judge would find nothing there. A file a loader reads next to a role's file
 (`SIBLINGS`: `facts_policy.load_policy` reads the `ram-budget.toml` next to the policy) is laid out next to it, so it is
@@ -22,7 +24,8 @@ an input of the action like the role's file.
 import hashlib
 import os
 
-from rigor_lib import facts_third_party, grade_build, grade_judge, grade_packages, jsonio, judge_io, ram_budget
+from rigor_lib import facts_third_party, grade_build, grade_context, grade_judge, grade_packages, grade_tree, jsonio
+from rigor_lib import judge_io, ram_budget
 from rigor_lib.errors import InternalError
 
 LOAD_LINE = 'load("@gate//rules:grade_graph.bzl", "rigor_judge")\n'
@@ -64,12 +67,28 @@ def _tree(directory):
     return files, empty
 
 
-class Package:
-    """The text of `gate-judges` and the files it holds (module docstring)."""
+def product_files(g):
+    """{product path: bytes} of the head tree's product directory, read from the clone (`g.src`) and checked against
+    the digests `assemble` recorded, never from the tree: Buck2's file watcher sees every file opened there and fails
+    its next command on a name it cannot hold (canary `odd-file-names`)."""
+    recorded = grade_context.product_files(g.tree)
+    if recorded is None:
+        raise InternalError("the product files of %s were not recorded" % g.tree)
+    entries = [entry for entry in grade_tree.list_tree(g.src, g.head) if entry.path.decode("utf-8", "replace") in recorded]
+    found = dict(zip((entry.path.decode("utf-8") for entry in entries), grade_tree.read_blobs(g.src, entries)))
+    if sorted(found) != sorted(recorded) or any(jsonio.sha256_hex(found[path]) != recorded[path] for path in recorded):
+        raise InternalError("the product files of the clone are not those assemble wrote")
+    return found
 
-    def __init__(self):
+
+class Package:
+    """The text of `gate-judges` and the files it holds (module docstring). `product` is (the product's directory,
+    {path: bytes} of its files, or a function that returns them): a role that is that directory is laid out from it."""
+
+    def __init__(self, product=None):
         self.blobs = {}    # sha256 -> bytes
         self.calls = []
+        self.product = product
 
     def _source(self, path):
         return self._stored(jsonio.read_bytes(path))
@@ -91,6 +110,15 @@ class Package:
             found[role + "/" + name] = self._source(path)
         return found
 
+    def _is_product(self, value):
+        return self.product is not None and os.path.realpath(value) == os.path.realpath(self.product[0])
+
+    def _product(self):
+        directory, files = self.product
+        if callable(files):
+            self.product = directory, files()
+        return self.product[1]
+
     def add(self, judging):
         """One `rigor_judge` for `judging`; returns its roles as the action's manifest names them."""
         roles, files, empty, third_party = {}, {}, [], None
@@ -101,6 +129,11 @@ class Package:
                 if os.path.realpath(value) != os.path.realpath(facts_third_party.DEFAULT_DIR):
                     raise InternalError("%s: the third-party lists are the gate's, not %s" % (judging.gate, value))
                 roles[role] = third_party = THIRD_PARTY
+            elif self._is_product(value):
+                roles[role] = role
+                files.update((role + "/" + path, self._stored(data)) for path, data in sorted(self._product().items()))
+                if not self._product():
+                    empty.append(role)
             elif os.path.isdir(value) and not os.path.islink(value):
                 roles[role] = role
                 found, hollow = _tree(value)
@@ -152,7 +185,7 @@ def run(g, judgings, uncached):
     whose action did not succeed gets an error text that says so (the grade fails closed on it at that gate's turn)."""
     if not judgings:
         return {}
-    package = Package()
+    package = Package((grade_context.product_dir(g.tree), lambda: product_files(g)))
     for gate, judging in sorted(judgings.items()):
         grade_judge.manifest_record(g, gate, judging.roles)
         package.add(judging)
