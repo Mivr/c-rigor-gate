@@ -154,10 +154,11 @@ in_proj kill > /dev/null 2>&1
 begin "the copy pinned to an image no worker runs ($OTHER): the judge's action gets a third digest and never runs"
 set_pin "$proj/.buckconfig" "$OTHER"
 [ "$(pin_of "$proj/.buckconfig")" = "$OTHER" ] || fail "$CUR: the copy does not pin $OTHER"
-(cd "$proj" && timeout 45 "${B[@]}" build "$lib:judge_layering") 2>&1 | strip_ansi > "$out/other.log"
+# 15 s: from the command's start the action reaches the RE queue in under 1 s with a cold daemon (measured), so the
+# wait is about 20 times that; the build must still be running when the time limit stops it (exit 124).
+(cd "$proj" && timeout 15 "${B[@]}" build "$lib:judge_layering") 2>&1 | strip_ansi > "$out/other.log"
 code="${PIPESTATUS[0]}"
-[ "$code" != 0 ] || fail "$CUR: an action ran on an image no worker advertises" "$out/other.log"
-grep -q "re_queued" "$out/other.log" || fail "$CUR: the action was not queued on RE" "$out/other.log"
+[ "$code" = 124 ] || fail "$CUR: the build ended by itself (exit $code), it did not wait on the queue" "$out/other.log"
 # A queued action has no command in `what-ran`; its digest is in the event log, on the RE queue stage. judge_layering's
 # import action is the only remote action of this build (its closure manifest and links are local writes).
 (cd "$proj" && "${B[@]}" log show > "$out/other.events" 2> "$out/ran.err") || fail "$CUR: log show" "$out/ran.err"
@@ -180,10 +181,10 @@ def queued(node, path=()):
             yield from queued(value, path)
 pinned, unpinned = layering(sys.argv[1]), layering(sys.argv[2])
 other = {digest for line in open(sys.argv[3]) if line.strip() for digest in queued(json.loads(line))}
-assert len(other) == 1, ("queued remote actions", other)
+assert len(other) == 1, ("remote actions on the RE queue (none: it never reached the queue)", other)
 other = other.pop()
 assert len({pinned, unpinned, other}) == 3, (pinned, unpinned, other)
-print("  judge_layering: %s (pinned), %s (no pin), %s (%s: queued, never run; the build stopped at the time limit)" % (
+print("  judge_layering: %s (pinned), %s (no pin), %s (%s: queued, never run in the 15 s the build waited)" % (
     pinned, unpinned, other, sys.argv[4]))
 PY
 
