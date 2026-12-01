@@ -45,10 +45,12 @@ cannot just be trusted from it. Design:
   compiles is NOT_RUN, the verdict is FAIL, exit 1. It never falls back to a re-fetch. The verify action being
   answered from a cache is also refused (`log what-ran`). A cached grade verifies nothing (`toolchain` PASS with
   info `toolchain-not-verified`).
-- Later daemons: gates that kill their daemon (`build`, `structure`, `mode-divergence`, `mutants`, the witness tree)
-  make the next uncached `buck2 build` start a fresh one, which `grade_build.run_buck` re-primes with the same two
-  steps first. So the verify action runs once per daemon, as before T073; in the daemon the gate primed nothing
-  re-executes. A re-check that fails after `toolchain` passed is an internal error (exit 2).
+- Other daemons: a grading tree keeps one daemon for the whole grade (#357), so every later gate of the head tree
+  builds in the daemon the gate verified and primes nothing again. The witness tree has a daemon of its own;
+  `grade_build.run_buck` primes it with the same two steps before its first uncached `buck2 build`, and only then
+  (`grade_context.daemon_verified`; `kill_daemon` forgets a tree, so a daemon started after a stop is primed again).
+  So the verify action runs once per daemon, and an uncached grade has at most two. A re-check that fails after
+  `toolchain` passed is an internal error (exit 2).
 - Not covered: cached builds (`--uncached` absent) still trust the cache, as before; the worker's `python3` runs the
   verifier; the fetched archive itself is sha256-pinned by `download_file`.
 - Regenerating the manifests: `toolchains/gen_manifests.sh` (a real, uncached unpack; deterministic, so a second

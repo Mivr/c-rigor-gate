@@ -324,7 +324,6 @@ def structure_gate(g):
         return _structure(g, originals)
     finally:
         restore_build_files(originals)
-        grade_context.kill_daemon(g.tree)
 
 
 def _structure(g, originals):
@@ -393,10 +392,7 @@ def twin(label, mode):
 def modes_gate(g):
     if not structure_enabled(g):
         return None
-    try:
-        return _modes(g)
-    finally:
-        grade_context.kill_daemon(g.tree)
+    return _modes(g)
 
 
 def _build_mode(g, platform, labels, tag, directory):
