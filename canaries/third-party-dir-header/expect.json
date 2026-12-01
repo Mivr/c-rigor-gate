@@ -1,0 +1,20 @@
+{
+  "bypass": "product header under a top-level directory named third_party/",
+  "contains": {
+    "buckfiles": "\"path\":\"third_party/lib/lib_sum.h\""
+  },
+  "description": "#412: the package of external-dir-header under a top-level directory third_party/, listed in the layout and allowed by the task. third_party/** never enters a grading tree (product_layout.ALWAYS_EXCLUDED), so buckfiles reports ignored-code at third_party/lib/lib_sum.h and the gates that need the layout to pass do not run: no header of the product is read as the gate's third-party code by its directory name.",
+  "fail": {
+    "buckfiles": [
+      "ignored-code"
+    ]
+  },
+  "not_run": [
+    "fuzz",
+    "sim",
+    "oracle",
+    "mutants",
+    "witness-tests",
+    "mutants-witness"
+  ]
+}

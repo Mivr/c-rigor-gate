@@ -13,8 +13,9 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
-from rigor_lib import cells, cscan, structure_scan
+from rigor_lib import cells, cscan, mutants_gate, structure_scan
 from rigor_lib.errors import InternalError
 from tests.helpers import GATE_DIR, TempDirTestCase
 from tests.test_cscan import buck_out, mark
@@ -278,6 +279,46 @@ class Generator(unittest.TestCase):
 
         hidden = {h["function"]: h["defined_in"] for h in self.at_root_and_in_cell(report)["hidden"]}
         self.assertEqual((hidden["header_macro"], hidden["backdoor"]), ("./inc/prod.h", "macros.c"))
+
+
+class DirectoryNames(unittest.TestCase):
+    """#412: whether a header is the product's is decided by where the build put it, never by a directory name. The
+    generator names a header of the module's cell by its product-relative path, and `rigor mutants` reports a function
+    defined there as `unmutated-function` whatever the product's top-level directory is called; a header of the gate's
+    third-party tree (the gate cell of the output root) stays skipped."""
+
+    VENDOR = "buck-out/v2/art/gate/third_party/mbedtls/__mbedtls_headers__/65eb23d4c25a5c9c/buck-headers/psa/crypto_struct.h"
+
+    def skipped(self, top):
+        data = b"int a(void) { return 1; }\n" + b" " * 200
+        lib = "product/%s/lib/" % top
+        nodes = [function("own", 0, 30, lib + "inline.h"), function("vendor", 0, 30, self.VENDOR),
+                 function("a", 0, 24, lib + "a.c")]
+        shown = gen.file_names(cscan, root(), cscan.OutputRoot(base=BASE), [SYSTEM])
+        return gen.generate(lib + "a.c", data, {"inner": nodes}, [SYSTEM], shown=shown)["skipped"]
+
+    def test_a_product_header_is_reported_under_any_directory_and_the_gates_is_not(self):
+        for top in ("lib", "external", "third_party"):
+            with self.subTest(top=top):
+                skipped = self.skipped(top)
+                self.assertEqual(skipped, [{"name": "own", "file": top + "/lib/inline.h", "reason": "header"},
+                                           {"name": "vendor", "file": self.VENDOR, "reason": "header"}])
+                source = SimpleNamespace(file=top + "/lib/a.c",
+                                         skipped=[(s["name"], s["file"], s["reason"]) for s in skipped])
+                report = SimpleNamespace(label="//%s/lib:lib" % top, sources=[source])
+                found = mutants_gate.skipped_findings(report, "product")
+                self.assertEqual([(f["rule"], f["function"], f["file"]) for f in found],
+                                 [("unmutated-function", "own", top + "/lib/inline.h")])
+
+    def test_no_directory_name_decides(self):
+        packages = mutants_gate.product_packages(["//core:core"])
+        for top in ("external", "third_party", "prelude", "toolchains", "gate", "buck-headers"):
+            with self.subTest(top=top):
+                self.assertFalse(mutants_gate.outside_product(top + "/x/y.h", packages, "product"))
+                tree = "buck-out/v2/art/product/%s/x/__x__/0123abcd/buck-headers/%s/x/y.h" % (top, top)
+                self.assertFalse(mutants_gate.outside_product(tree, mutants_gate.product_packages(["//%s/x:x" % top]),
+                                                              "product"))
+        self.assertTrue(mutants_gate.outside_product(self.VENDOR, packages, "product"))
 
 
 class Layout(TempDirTestCase):

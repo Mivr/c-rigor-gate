@@ -153,7 +153,6 @@ def product_path(file, packages=frozenset()):
 # `rigor mutants` on its own judges reports of a project whose root cell holds the modules (the gate's own selftests);
 # `rigor grade` names the product's cell of its tree (#361, `grade_mutants.judge`).
 DEFAULT_PRODUCT_CELL = "root"
-OTHER_TREES = ("third_party/", "external/")
 SYSTEM_ROOTS = ("/usr/",)  # the system's headers; the toolchain's own live in `toolchains//` of buck-out
 
 
@@ -171,25 +170,25 @@ def in_packages(path, packages):
 
 
 def outside_product(file, packages, product_cell):
-    """True when a header is certainly not product code: of a cell other than `product_cell` (the cell the module was built
-    in, #361) in the action's output root (`gate//third_party/**`,
-    the toolchain's: `buck-out/v2/{gen,art}/<cell>/...`, `cscan.output_tree`, #324), of a Buck2 header tree there whose
-    product-relative path is under no package of the product (`psa/crypto_struct.h`), under `third_party/` or
-    `external/`, or an absolute path under the system's `/usr/`. An absolute path is never in the output root (the
-    grading host does not know the action's working directory; Buck2 hands the compiler relative paths), whatever
-    `buck-out` segments it has. Any other path stays reported (fail closed)."""
+    """True when a header is certainly not product code, by where the build put it: a cell other than `product_cell` (the
+    cell the module was built in, #361) in the action's output root (`buck-out/v2/{gen,art}/<cell>/...`,
+    `cscan.output_tree`, #324: `gate//third_party/**`, the toolchain's, the prelude's), a Buck2 header tree there whose
+    product-relative path is under no package of the product (`psa/crypto_struct.h`), or an absolute path under the
+    system's `/usr/`. An absolute path is never in the output root (the grading host does not know the action's working
+    directory; Buck2 hands the compiler relative paths), whatever `buck-out` segments it has. A relative path outside the
+    output root is a source of the module's cell by its product-relative path (`mutate/gen.py` names any other path through
+    `cscan.ProductRoot.relative`, which refuses what is not the cell's, #402), so it is the product's whatever its
+    directories are called: `external/`, `third_party/` (#412). Any other path stays reported (fail closed)."""
     if file.startswith("/"):
         return file.startswith(SYSTEM_ROOTS)
     tree = cscan.output_tree(file, OUTPUT_ROOT)
-    if tree is not None:
-        _, cell, _ = tree
-        if cell != product_cell:
-            return True
-        paths = header_paths(file)
-        return bool(paths) and not any(in_packages(path, packages) for path in paths)
-    if file.split("/")[0] == cscan.OUTPUT_DIR:
-        return False   # a layout the root does not know (another version, `tmp`): the product's
-    return file.startswith(OTHER_TREES)
+    if tree is None:
+        return False
+    _, cell, _ = tree
+    if cell != product_cell:
+        return True
+    paths = header_paths(file)
+    return bool(paths) and not any(in_packages(path, packages) for path in paths)
 
 
 def skipped_findings(report, product_cell, packages=None):

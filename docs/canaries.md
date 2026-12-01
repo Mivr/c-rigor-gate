@@ -374,6 +374,16 @@ spelling `//rt:require` as the gate's in every cell: `semantic-suppressions` pas
 `selftest/grade.sh` also grades `cell-named-dir` with the product cell named `root`, `product` and `cn_x` and requires the
 same findings: the directory taken off is the cell's, whatever its name.
 
+## Canaries added by #412 (no directory name makes a product header another tree's)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `external-dir-header` | a product package `external/lib` whose source includes its own header `lib_sum.h` (a `static inline` function) by a relative path: the report names `external/lib/lib_sum.h`, the product's code (`contains`) | `mutants`: unmutated-function | none |
+| `third-party-dir-header` | the same package under `third_party/`, listed in the layout and allowed by the task: `third_party/**` never enters the tree (`contains`: `third_party/lib/lib_sum.h` in `buckfiles`) | `buckfiles`: ignored-code | fuzz, sim, oracle, mutants, witness-tests, mutants-witness |
+| `external-dir-vendor-green` (control) | a product package `external/keys` that uses the gate's mbedTLS; the `static inline` functions of `mbedtls/cipher.h` are read from the gate cell's header tree and are not the product's | none: PASS | none |
+
+Before #412 `rigor mutants` read any relative path under `external/` or `third_party/` as code outside the product
+(`mutants_gate.OTHER_TREES`) and passed `external-dir-header`.
+
 ## Canaries added by T129 (the `fuzz` gate)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
