@@ -765,10 +765,14 @@ The stages of `--engine graph`, its `buck2` commands in a grade whose witness ga
    are the in-process steps themselves, run with the graph engine on the grading (`g.graph`): where a step would ask
    Buck2 it asks Q, where it would build it takes E2's answer (`Later.answer`, `mutants_outcomes`), and where it would
    judge in process the judgement is recorded for J2 (`grade_judge.run` while recording). So each gate decides, copies
-   and judges with the in-process code over the same evidence. `mutants-witness` reads the head's `mutants` result:
-   in J2 its action takes the judgement of `mutants`' action as an input (`rigor_judge`'s `after`, laid out by
-   `judge_io.after_role`), without the driver's metadata, which that judge never reads (`gate/tests/test_graph_later.py`
-   judges every recorded case both ways); its gating (`witness-tests` passed) is applied at its turn.
+   and judges with the in-process code over the same evidence. `mutants-witness` reads the head's `mutants` result,
+   without the driver's metadata, which that judge never reads (`gate/tests/test_graph_later.py` judges every recorded
+   case both ways). In B4, where it has no module to mutate, its action takes the judgement document of `mutants`'
+   action in the same build as an input (`rigor_judge`'s `after`, laid out by `judge_io.after_role`, which takes only
+   the gate `judge_io.AFTER` names; `mutants` has no baseline check, which a unit test holds). Planned at its turn
+   (item 7), its `head` is a file the driver writes from J2's judgement through the baseline step
+   (`Later.head_document`), as `grade.run_gates` writes the file the in-process step reads, laid out like any role's
+   file. Its gating (`witness-tests` passed) is applied at its turn.
 7. **The witness gates**, when `witness-tests` must build the witness tree (a witness bundle with modules to judge): its
    step is planned at its own turn (`Later.building` keeps it out of B4), and so is `mutants-witness`, which then needs
    the head's `mutants` judgement to know what it mutates. A witness equal to the head builds nothing in a second tree:
@@ -799,7 +803,7 @@ evidence is then copied where the in-process planners copy it (`facts/`, `libc.s
 Each judge is one `rigor_judge` action in the generated package `gate-judges`. Its inputs are the judge's
 `rigor_py_closure`, every file of its manifest (copied into the package as `in/<sha256>`), a layout document that places
 each at `<role>/<name>` (a directory role keeps its tree, empty directories included), for `third_party` the lists the
-closure declares as resources, and, for `mutants-witness`, the judgement document of `mutants`' action (`after`). The
+closure declares as resources, and, for `mutants-witness` in B4, the judgement document of `mutants`' action (`after`). The
 action makes its input directory from the document (`judge_io.lay_out`), so the BUCK file holds only digests and the
 gate's own names, and a product file name Starlark or Buck2 cannot hold (an emoji, a backslash) is judged as in
 process (canary `odd-file-names`); the action empties the directory, a declared output, when done, and the product's
@@ -831,10 +835,12 @@ whose text names a role's file names it as the action sees it (`policy/policy.to
 
 `tools/engine_compare.py [runner arguments]` grades the canary pack with both engines under one scratch directory and
 compares every result file and verdict with `tools/pack_compare.py`; `selftest/grade_engine.sh` (a step of
-`selftest/grade.sh`) compares both engines on the selftest product (the same `core_sha256`), shows that the graph
-engine reads each event log as `buck2 log what-ran` does, that a graph grade runs at most six `buck2` commands in one
-daemon, that a repeat graph grade executes no action at all, judges included, and that an uncached one finds none in
-the cache, and runs the comparison on a dozen canaries.
+`selftest/grade.sh`) compares both engines on the selftest product (the same `core_sha256`), shows that the graph engine
+reads each event log as `buck2 log what-ran` does, that a graph grade runs at most six `buck2` commands in one daemon,
+that each transition of E2 gives the keys the in-process build gives (a fuzz, a sim and an oracle canary with a fresh
+nonce in a source that mode compiles: no evidence action executed, that compile found in the cache), that a repeat graph
+grade executes no action at all, judges included, and that an uncached one finds none in the cache, and runs the
+comparison on a dozen canaries.
 
 Measured on the farm (2026-12-01): the whole pack graded by both engines gives the same result files and verdicts (223
 canaries, 0 live misses each; 2160 result files byte-identical, 3256 equal after `pack_compare`'s normalising, 224

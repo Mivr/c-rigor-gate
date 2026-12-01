@@ -166,6 +166,8 @@ class Package:
         after = dict(judging.after or {})
         if any(roles.get(role, "") is not None for role in after):
             raise InternalError("%s: a role laid out from another judge must be null: %s" % (judging.gate, sorted(after)))
+        if any(judge_io.AFTER.get((judging.gate, role)) != gate for role, gate in after.items()):
+            raise InternalError("%s: no role of it is laid out from %s" % (judging.gate, after))
         layout = self._stored(judge_io.layout_bytes(judging.gate, roles, files, empty, third_party))
         self.calls.append("rigor_judge(\n    name = %s,\n    gate = %s,\n    closure = %s,\n    layout = %s,\n"
                           "    blobs = %s,\n    third_party = %s,\n    outputs = %s,\n%s)\n" % (

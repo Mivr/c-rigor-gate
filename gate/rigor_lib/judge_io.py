@@ -282,17 +282,21 @@ def action_parser(prog):
     return parsed
 
 
+# (judge's gate, role) -> the gate whose judgement document that role may be laid out from (`after_role`).
+AFTER = {("mutants-witness", "head"): "mutants"}
+
+
 def after_role(manifest, root, role, data):
     """`manifest` with `role` (null in the layout) given the result of another judge action from its judgement document
     `data` (`judgement_bytes`): the GateResult file, as the grade writes it before the driver's metadata, at
     `<role>/<gate>.json` under `root`; null when that judge did not judge (NOT_RUN or an internal error), as the grade
-    names no result of a gate that has none. `mutants-witness` reads the head's `mutants` result this way (graph step 9
-    (b), rules/grade_graph.bzl `after`)."""
-    if role not in manifest.inputs or manifest.inputs[role] is not None:
+    names no result of a gate that has none. Only the pairs of `AFTER`, and only a document of the gate it names: the
+    J2 batch gives `mutants-witness` the head's `mutants` result this way when both are judged in one build (graph
+    step 9 (b), rules/grade_graph.bzl `after`)."""
+    gate = AFTER.get((manifest.gate, role))
+    if gate is None or role not in manifest.inputs or manifest.inputs[role] is not None:
         raise InternalError("%s: the layout leaves no role %r for another judge's result" % (manifest.gate, role))
-    document = jsonio.strict_loads(data)
-    gate = (document.get("result") or {}).get("gate") if isinstance(document, dict) else None
-    result, error = read_judgement(data, gate if isinstance(gate, str) else "")
+    result, error = read_judgement(data, gate)
     if result is None or error is not None:
         return manifest
     path = os.path.join(_inside(root, role), gate + ".json")

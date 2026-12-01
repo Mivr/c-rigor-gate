@@ -11,7 +11,12 @@
 #      per gate that has a judge, 23), and no staged gate's `executed_actions` is above 0;
 #   3. graded --uncached by the graph engine, every judge action runs and none is a cache hit, nor is any evidence
 #      action;
-#   4. a few canaries graded by both engines (tools/engine_compare.py) give the same result files and verdicts; the
+#   4. the transitions of E2: a fuzz, a sim and an oracle canary, each with a fresh nonce in a source that mode
+#      compiles (the fuzz harness, the sim world, the oracle replayer), graded in process and then by graph: the graph
+#      grade executes no evidence action, holds actions of the fuzz mode (`linux_fuzz`) and of the san mode of the
+#      sim world and the replayer, and finds the compile of the nonce's file in that mode in the cache, so the
+#      `rigor_evidence` transition gave it the key the in-process build gave it; both give the same `core`;
+#   5. a few canaries graded by both engines (tools/engine_compare.py) give the same result files and verdicts; the
 #      whole pack is the same comparison (docs/grade.md "Engines").
 # Its own product repo and work dirs; scratch under $TMPDIR, removed on exit (RIGOR_GRADE_KEEP=1 keeps it).
 set -uo pipefail
@@ -26,7 +31,7 @@ product=products/selftest/product.toml
 
 cleanup() {
   local t
-  for t in "$work"/*/tree "$work"/*/tree-witness; do
+  for t in "$work"/*/tree "$work"/*/tree-witness "$work"/e2-*/*/grade/tree "$work"/e2-*/*/grade/tree-witness; do
     [ -f "$t/gate/tools/buck2" ] && (cd "$t" && bash gate/tools/buck2 kill >/dev/null 2>&1)
   done
   if [ "${RIGOR_GRADE_KEEP:-}" = 1 ]; then echo "kept $work"; else rm -rf "$work" 2>/dev/null || { chmod -R u+w "$work"; rm -rf "$work"; }; fi
@@ -154,7 +159,7 @@ modes = {m for action in after for m in ("linux_san", "linux_msan", "linux_tsan"
 print("  evidence after the in-process grade: %d actions, %d executed; other modes built: %s" % (
     len(after), len(ran), ", ".join(sorted(modes))))
 assert after and not ran, ran[:5]
-assert {"linux_san", "linux_msan"} <= modes, modes
+assert {"linux_san", "linux_msan", "linux_tsan"} <= modes, modes
 commands = [line for line in open(os.path.join(work, "graph.commands.txt")) if line.strip().endswith("_events.pb.zst")]
 print("  the graph grade's buck2 commands in its daemon: %d (%s) and its kill" % (
     len(commands), ", ".join(line.split("_")[1] for line in commands)))
@@ -193,6 +198,58 @@ assert again["tests-msan"]["cached_actions"] > 0, again["tests-msan"]
 assert verdict("graph-uncached")["core"]["uncached"] is True
 print("  repeat: %d actions, none executed; uncached: %d actions, none found in the cache" % (
     len(every("graph-repeat")), len(every("graph-uncached"))))
+EOF
+
+echo "  E2's transitions: fresh-nonce fuzz, sim and oracle canaries, in process then by graph"
+python3 -I -B - "$work" "$root" <<'EOF' || fail "a transition of E2 gave its evidence other keys than the in-process build"
+import json, os, subprocess, sys, time
+work, root = sys.argv[1], sys.argv[2]
+sys.path[:0] = [os.path.join(root, "gate"), os.path.join(root, "canaries")]
+import runner
+from rigor_lib import graph_events
+
+# canary: (the file the nonce goes into, the mode that compiles it, the target that compiles it there)
+CASES = {"fuzz-green": ("parse/fz_fuzz.c", "linux_fuzz", "root//parse:fz__bin"),
+         "sim-green": ("simw/world.c", "linux_san", "root//simw:sim__bin"),
+         "oracle-green": ("oraclew/replay.c", "linux_san", "root//oraclew:replay")}
+
+
+def grade(canary, repo, base, head, directory, engine):
+    command = runner.grade_command(canary, repo, base, head, os.path.join(runner.CANARIES, canary, "task.toml"),
+                                   directory, "grade") + ["--engine=" + engine]
+    os.makedirs(directory)
+    done = subprocess.run(command, cwd=root, env=dict(os.environ, TMPDIR=directory), capture_output=True, text=True)
+    for tree in ("tree", "tree-witness"):
+        if os.path.isfile(os.path.join(directory, "grade", tree, "gate", "tools", "buck2")):
+            subprocess.run(["bash", "gate/tools/buck2", "kill"], cwd=os.path.join(directory, "grade", tree),
+                           capture_output=True)
+    assert done.returncode == 0, (canary, engine, done.returncode, (done.stdout + done.stderr)[-3000:])
+    return json.load(open(os.path.join(directory, runner.OUT_NAMES["grade"])))
+
+
+for canary, (path, mode, owner) in sorted(CASES.items()):
+    scratch = os.path.join(work, "e2-" + canary)
+    os.makedirs(scratch)
+    repo, base, _ = runner.build_repo(canary, scratch)
+    with open(os.path.join(repo, path), "a", encoding="utf-8") as handle:
+        handle.write("\n/* engine selftest nonce %d-%d */\n" % (time.time_ns(), os.getpid()))
+    runner.git(repo, "commit", "-q", "-am", "nonce")
+    head = runner.git(repo, "rev-parse", "HEAD")
+    first = grade(canary, repo, base, head, os.path.join(scratch, "inprocess"), "inprocess")
+    second = grade(canary, repo, base, head, os.path.join(scratch, "graph"), "graph")
+    assert first["core"] == second["core"], (canary, "core")
+    graded = os.path.join(scratch, "graph", "grade")
+    lines = [line for name in sorted(os.listdir(graded)) if name.startswith("b") and name.endswith(graph_events.SUFFIX)
+             for line in graph_events.what_ran(os.path.join(graded, name), "product")]
+    evidence = [(action, executor) for action, executor in lines if "(rigor_judge " not in action]
+    ran = [action for action, executor in evidence if executor != "cache"]
+    in_mode = [action for action, _ in evidence if "(toolchains//:%s#" % mode in action]
+    nonce = [action for action, executor in evidence if action.startswith(owner + " (toolchains//:%s#" % mode)
+             and "_compile %s)" % os.path.basename(path) in action and executor == "cache"]
+    print("    %-13s %d evidence actions, %d executed; %d in %s; the nonce's compile there: %s" % (
+        canary, len(evidence), len(ran), len(in_mode), mode, "cache" if nonce else "MISSING"))
+    assert evidence and not ran, (canary, ran[:5])
+    assert in_mode and nonce, (canary, mode, sorted(a for a, _ in evidence if owner in a)[:8])
 EOF
 
 echo "  canaries under both engines (tools/engine_compare.py)"
