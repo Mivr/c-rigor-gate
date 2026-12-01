@@ -24,16 +24,18 @@ script that runs calls it, as a step of that selftest (#387):
 |---|---|---|
 | `selftest/mutants_cache.sh` | `grade` | its own scratch product repo and grading trees |
 | `selftest/mutants_lane.sh` (`tools/mutants`, `rigor lane-mutants`) | `grade` | its own scratch product repo, lane and grading trees |
+| `selftest/embed.sh` (`c_embed`, #398) | `ctest` | the project root, in its own `selftest/scratch_embed` package; last step, after the cache steps that read `what-ran` |
 | `selftest/rigor_py.sh` | `product_checks` | the project root |
 
 The rule of such a script, and of every file it reads, selects the selftest it is a step of: `selftest/mutants_lane.sh`,
 `tools/mutants`, `canaries/new-module/**` (its edit and expected tests), `selftest/grade_product/**`,
-`products/selftest/**` and every library module `lane_mutants.py` imports select `grade`. A new script needs a selftest
+`products/selftest/**` and every library module `lane_mutants.py` imports select `grade`; `selftest/embed.sh`,
+`selftest/embed_product/**`, `gate/rigor_lib/bin2c.py` and every module `buckfiles.py` imports select `ctest`. A new script needs a selftest
 name of its own or a call from a selftest that already runs in the right lane (see "Parallelism" below).
 `gate/tests/test_affected.py` (`SelftestScriptsTests`) follows the calls and fails for a tracked `selftest/*.sh` that
 nothing runs, for a script whose rule does not select its caller, and for a module of the lane's import closure that
-does not select `grade`. `selftest/embed.sh` is the one script nothing runs yet; the test names it, and fails once it is
-run until the name is dropped.
+does not select `grade`. `NOT_RUN_YET` in that test is empty: a script that nothing runs yet has to be named there,
+and the test fails once it is run until the name is dropped.
 
 When you add a file, add or extend a rule. `python3 -I tools/affected.py --check` (also a unit test) exits 1 and lists
 every tracked file that is matched by no rule or only by a catch-all rule (glob `**`), so the map cannot rot silently.
