@@ -952,5 +952,11 @@ echo "[mutants-cache] repeat grade, one-module change, survivor on a cache hit (
 bash selftest/mutants_cache.sh > "$work/mutants_cache.log" 2>&1 || { tail -n 30 "$work/mutants_cache.log" >&2; fail "mutants cache"; }
 cat "$work/mutants_cache.log"
 
+# The lane entry point (T123, #387): `tools/mutants` builds the grade's own mutant actions, so the grade of the same head
+# executes none for the measured module. Its own script, product repo and work dirs, like the step above.
+echo "[mutants-lane] tools/mutants on one module, then the grade of the same head (selftest/mutants_lane.sh)"
+bash selftest/mutants_lane.sh > "$work/mutants_lane.log" 2>&1 || { tail -n 30 "$work/mutants_lane.log" >&2; fail "mutants lane"; }
+cat "$work/mutants_lane.log"
+
 echo "SUMMARY: cold ${cold_secs}s (executed $exec_cold build actions); parallel steps (warm, hostile, uncached, internal, 3 witness, extra-export, fuzz, fuzz corpus, 7 test-author) ${parallel_secs}s"
 echo "selftest/grade.sh: all $step steps passed"

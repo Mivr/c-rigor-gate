@@ -615,5 +615,9 @@ if grep -v '^Showing' "$out/whatran.txt" | awk -F'\t' 'NF>=3 && $3 !~ /^(re\(|ca
 fi
 grep 'ctest_results' "$out/whatran.txt" | head -3
 
+begin "c_embed (T112, #398): selftest/embed.sh, its own scratch package and work dirs"
+bash selftest/embed.sh > "$out/embed.log" 2>&1 || fail "$CUR: selftest/embed.sh failed" "$out/embed.log"
+tail -n 2 "$out/embed.log"
+
 echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"

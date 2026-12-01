@@ -17,6 +17,26 @@ Fail closed:
 
 Globs match the whole repo-relative path: `*` and `?` stay inside one path segment, `**` crosses segments.
 
+A selftest script runs only when `tools/validate.sh` runs it (`selftest/<name>.sh` for a selftest name above) or a
+script that runs calls it, as a step of that selftest (#387):
+
+| script | a step of | builds in |
+|---|---|---|
+| `selftest/mutants_cache.sh` | `grade` | its own scratch product repo and grading trees |
+| `selftest/mutants_lane.sh` (`tools/mutants`, `rigor lane-mutants`) | `grade` | its own scratch product repo, lane and grading trees |
+| `selftest/embed.sh` (`c_embed`, #398) | `ctest` | the project root, in its own `selftest/scratch_embed` package; last step, after the cache steps that read `what-ran` |
+| `selftest/rigor_py.sh` | `product_checks` | the project root |
+
+The rule of such a script, and of every file it reads, selects the selftest it is a step of: `selftest/mutants_lane.sh`,
+`tools/mutants`, `canaries/new-module/**` (its edit and expected tests), `selftest/grade_product/**`,
+`products/selftest/**` and every library module `lane_mutants.py` imports select `grade`; `selftest/embed.sh`,
+`selftest/embed_product/**`, `gate/rigor_lib/bin2c.py` and every module `buckfiles.py` imports select `ctest`. A new script needs a selftest
+name of its own or a call from a selftest that already runs in the right lane (see "Parallelism" below).
+`gate/tests/test_affected.py` (`SelftestScriptsTests`) follows the calls and fails for a tracked `selftest/*.sh` that
+nothing runs, for a script whose rule does not select its caller, and for a module of the lane's import closure that
+does not select `grade`. `NOT_RUN_YET` in that test is empty: a script that nothing runs yet has to be named there,
+and the test fails once it is run until the name is dropped.
+
 When you add a file, add or extend a rule. `python3 -I tools/affected.py --check` (also a unit test) exits 1 and lists
 every tracked file that is matched by no rule or only by a catch-all rule (glob `**`), so the map cannot rot silently.
 A rule that is too narrow is the dangerous direction: when unsure, list more selftests.
@@ -121,7 +141,8 @@ The runner's log has the same count in its `SELECTION:` line.
 It is the nightly run on `main`.
 
 Parallelism: `gate`, `grade`, `canaries` (with `--jobs 32`; `tripwires` with `--jobs 12`, #350) and `trajectory_real` each get a lane of their own, because
-they do not build in this project root. The selftests that do (`product_checks profiles require ctest toolchain fuzz sim sanmodes structure mutate
+they do not build in this project root. `grade` runs its steps `selftest/mutants_cache.sh` and `selftest/mutants_lane.sh`
+last, one after the other, in its own lane: both build only in their own scratch trees. The selftests that do (`product_checks profiles require ctest toolchain fuzz sim sanmodes structure mutate
 third_party`) share one Buck2 daemon and read `buck2 log what-ran`, which names the last command of the root, so they
 run one after another in a single lane. `trajectory_real` needs `TRAJECTORY_REAL_DIR`; unset, it skips (exit 0) and the
 table's last line says so.

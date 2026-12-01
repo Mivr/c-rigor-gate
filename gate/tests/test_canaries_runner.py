@@ -1,7 +1,10 @@
 """Tests for canaries/runner.py scheduling and the miss check (T025). The verdict logic is unchanged."""
 
+import contextlib
 import hashlib
 import importlib.util
+import io
+import json
 import os
 import subprocess
 import tempfile
@@ -115,6 +118,87 @@ class MissCase(unittest.TestCase):
 
     def test_all_ok_is_clean(self):
         self.assertEqual(runner.misses([outcome("a"), outcome("b")], ["a", "b"]), [])
+
+
+class DetailCase(unittest.TestCase):
+    """#379: a missed canary prints its internal errors and the end of its grade log, bounded, before its scratch goes."""
+
+    def work(self, log="", results=None):
+        work = tempfile.mkdtemp(dir=os.environ.get("TMPDIR", "/var/tmp"))
+        self.addCleanup(runner.remove_tree, work)
+        os.makedirs(os.path.join(work, "grade", "results"))
+        with open(os.path.join(work, "grade.log"), "w", encoding="utf-8") as handle:
+            handle.write(log)
+        for gate, document in (results or {}).items():
+            with open(os.path.join(work, "grade", "results", gate + ".json"), "w", encoding="utf-8") as handle:
+                handle.write(document if isinstance(document, str) else json.dumps(document))
+        return work
+
+    def test_internal_error_metadata_and_log_tail(self):
+        log = "".join("gate-%d PASS\n" % i for i in range(40)) + "tests-tsan     FAIL (internal error: boom)\n"
+        work = self.work(log, {
+            "symbols": {"gate": "symbols", "findings": [{"rule": "unexpected-export", "severity": "error"}]},
+            "tests-tsan": {"gate": "tests-tsan", "findings": [{"rule": "internal-error", "severity": "error"}],
+                           "metadata": {"error": "InternalError: buck2 uquery failed:\nline two"}}})
+        detail = runner.miss_detail(work)
+        self.assertEqual(detail[0], "internal-error grade tests-tsan: InternalError: buck2 uquery failed: line two")
+        self.assertEqual(detail[1], "grade.log:")
+        self.assertEqual(detail[-1], "  tests-tsan     FAIL (internal error: boom)")
+        self.assertNotIn("  gate-0 PASS", detail)
+        self.assertLessEqual(len(detail), runner.DETAIL_MAX_LINES)
+
+    def test_bounded_in_lines_and_characters(self):
+        log = "".join("%s\n" % ("x" * 1000) for _ in range(100))
+        errors = {"g%d" % i: {"findings": [{"rule": "internal-error"}], "metadata": {"error": "e" * 5000}}
+                  for i in range(5)}
+        detail = runner.miss_detail(self.work(log, errors))
+        self.assertLessEqual(len(detail), runner.DETAIL_MAX_LINES)
+        self.assertLessEqual(sum(len(line) for line in detail), runner.DETAIL_CHARS)
+        self.assertEqual(len([line for line in detail if line.startswith("internal-error")]), runner.DETAIL_ERRORS)
+
+    def test_an_unreadable_result_is_named_not_raised(self):
+        detail = runner.miss_detail(self.work("", {"build": "{not json"}))
+        self.assertEqual(len(detail), 1)
+        self.assertTrue(detail[0].startswith("internal-error grade build.json: unreadable"), detail)
+
+    def test_nothing_to_show_is_empty(self):
+        work = tempfile.mkdtemp(dir=os.environ.get("TMPDIR", "/var/tmp"))
+        self.addCleanup(runner.remove_tree, work)
+        self.assertEqual(runner.miss_detail(work), [])
+
+    def test_grade_one_keeps_the_detail_of_a_miss_after_removing_its_scratch(self):
+        scratch = tempfile.mkdtemp(dir=os.environ.get("TMPDIR", "/var/tmp"))
+        self.addCleanup(runner.remove_tree, scratch)
+        work = os.path.join(scratch, "extra-hook")
+
+        def fake_run(command, cwd, env_extra=None, check=True):
+            os.makedirs(os.path.join(work, "grade", "results"))
+            with open(os.path.join(work, "grade", "results", "tests-tsan.json"), "w", encoding="utf-8") as handle:
+                json.dump({"findings": [{"rule": "internal-error"}], "metadata": {"error": "OSError: busy"}}, handle)
+            return subprocess.CompletedProcess(command, 2, "symbols FAIL\n", "tests-tsan FAIL (internal error: busy)\n")
+        patched = {"build_repo": lambda canary_id, where: ("repo", "base", "head"), "run": fake_run}
+        saved = {name: getattr(runner, name) for name in patched}
+        for name, value in patched.items():
+            setattr(runner, name, value)
+        try:
+            done = runner.grade_one("extra-hook", scratch, False, keep=False)
+        finally:
+            for name, value in saved.items():
+                setattr(runner, name, value)
+        self.assertFalse(done["ok"])
+        self.assertEqual(done["detail"], ["internal-error grade tests-tsan: OSError: busy", "grade.log:",
+                                          "  symbols FAIL", "  tests-tsan FAIL (internal error: busy)"])
+        self.assertFalse(os.path.exists(work))
+
+    def test_first_misses_are_printed_pending_and_ok_are_not(self):
+        outcomes = [dict(outcome("a"), detail=["no"]), dict(outcome("p", ok=False, pending="T1"), detail=["no"])]
+        outcomes += [dict(outcome("m%d" % i, ok=False), detail=["line %d" % i]) for i in range(5)]
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            runner.print_details(outcomes)
+        self.assertEqual(printed.getvalue().splitlines(), [
+            "why m0:", "  line 0", "why m1:", "  line 1", "why m2:", "  line 2",
+            "(2 more misses: run them with --only ID --keep to read their grade.log)"])
 
 
 class CoverageCase(unittest.TestCase):
