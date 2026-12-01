@@ -445,7 +445,7 @@ class Files:
         self.vendor = list(vendor_markers)
         self.gate = [marker for marker in gate_markers if marker]
         self.cscan = load_cscan() if cscan is None else cscan
-        self.output_root = self.cscan.OutputRoot() if output_root is None else output_root
+        self.output_root = self.cscan.OutputRoot.of_working_directory() if output_root is None else output_root
         # The module's cell directory as Buck2 renders it for the action (`--product-root`, #402): `cscan.ProductRoot`,
         # the one helper that turns a path the compiler was handed into a product-relative one.
         self.product_root = self.cscan.ProductRoot(product_root, product_cell, self.output_root.base)

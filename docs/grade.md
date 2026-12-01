@@ -6,7 +6,7 @@ gate/rigor grade --product-repo R --base B --head H --task TASK.toml --product p
 ```
 Exit 0 = overall PASS, 1 = FAIL, 2 = internal error (the verdict, if written, is FAIL). `--work` is
 emptied (`src`, `tree`, `results`, `test-results`, `facts`, `mutants-reports`, `mutants-perf`, `gitfacts`,
-`judges`, `approvals.resolved.json`) at the start, so re-grading into the same `--work` never reads or collides with a previous run's files; `R` must be a local directory.
+`judges`, `perf-records`, `approvals.resolved.json`) at the start, so re-grading into the same `--work` never reads or collides with a previous run's files; `R` must be a local directory.
 A stale `verdict.json` and `.sig` are removed first, so a crash can never leave an old PASS.
 
 ## The gate list
@@ -233,7 +233,8 @@ exactly the gates it runs without the flag. `rigor verify --expect-perf-sha SHA`
 accepts only a grade without `--perf`.
 
 ## The witness gates (`witness-tests`, `mutants-witness`, T039)
-`gate/rigor_lib/grade_witness.py`. They judge the tests against the gate-held witness (`--witness DIR`, bound as
+`gate/rigor_lib/grade_witness.py` plans them; `witness_judge.py` and `mutants_judge.py` judge them (#359).
+They judge the tests against the gate-held witness (`--witness DIR`, bound as
 `witness_sha256`; format, roles and procedure in `docs/witness.md`) for the modules W, computed from the head's layout
 (`uquery`) and the paths changed in `merge_base..head` (`witness_scope.scope`, by the contract's `role`). They come
 after `mutants`, so the head's mutants result exists for the identical-tree reuse. A bundle for another product or

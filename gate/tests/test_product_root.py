@@ -254,8 +254,11 @@ class Rules(unittest.TestCase):
         self.assertIn('"_cscan": attrs.source(default = "gate//gate/rigor_lib:cscan.py")', catalog)
 
     def test_the_fuzz_judge_is_told_the_grading_trees_cell_root(self):
-        text = (GATE_DIR / "rigor_lib" / "grade_fuzz.py").read_text(encoding="utf-8")
-        self.assertIn("product_cell=g.product_cell, product_root=cells.cell_root(g.product_cell)", text)
+        planner = (GATE_DIR / "rigor_lib" / "grade_fuzz.py").read_text(encoding="utf-8")
+        self.assertEqual(planner.count('"product_cell": g.product_cell'), 2)   # both plans the judge can be given
+        judge = (GATE_DIR / "rigor_lib" / "fuzz_gate.py").read_text(encoding="utf-8")
+        self.assertIn('cell = plan["product_cell"]', judge)
+        self.assertIn("cell, cells.cell_root(cell)))", judge)
         self.assertEqual(cells.cell_root("product"), "./product")
 
     def test_no_reader_keeps_a_copy_of_the_helper(self):

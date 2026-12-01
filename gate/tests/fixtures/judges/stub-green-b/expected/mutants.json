@@ -1,0 +1,1 @@
+{"findings":[{"role":"test-author","rule":"not-applicable","severity":"info"}],"gate":"mutants","metadata":{"modules":{},"role":"test-author"},"status":"PASS"}

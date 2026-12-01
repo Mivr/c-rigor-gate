@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from unittest import mock
 
-from rigor_lib import facts_policy, grade_build, grade_context, grade_mutants, grade_pipeline, grade_policy, verdict
+from rigor_lib import facts_policy, grade_build, grade_context, grade_mutants, grade_pipeline, grade_policy, mutants_judge, verdict
 from rigor_lib.errors import InternalError
 from tests import legacy_gitreads
 from tests.helpers import GATE_DIR, TempDirTestCase
@@ -479,6 +479,19 @@ class ChunkedBuild(TempDirTestCase):
     def reports(self):
         return sorted(os.listdir(str(self.work / "mutants-reports")))
 
+    def test_the_judge_gives_the_build_findings_in_the_order_the_chunks_were_built(self):
+        """#359: `mutants_judge` makes the build findings again from the plan, in the planner's order: chunk by chunk,
+        a chunk's failed reports before its failed perf evidence (13 modules: two chunks)."""
+        self.script[(0, 0)] = (1, "", {self.name(0)})
+        self.script[(1, 0)] = (1, "", {self.name(self.N)})
+        modules, (found, _, built) = self.run_build(self.N + 1, perf=(0, self.N))
+        plan = {"chunks": [list(chunk) for chunk in grade_mutants.chunks_of(len(modules))], "built": built,
+                "perf_failed": grade_mutants.perf_failed(found, modules)}
+        self.assertEqual([(f["rule"], f["module"]) for f in found], [
+            ("mutants-build-failed", "//m0:m"), ("perf-build-failed", "//m0:m"),
+            ("mutants-build-failed", "//m%d:m" % self.N), ("perf-build-failed", "//m%d:m" % self.N)])
+        self.assertEqual(mutants_judge.build_findings(modules, plan), found)
+
     def test_chunk_boundaries(self):
         n = self.N
         for count, sizes in ((1, [1]), (n, [n]), (n + 1, [n, 1]), (2 * n + 1, [n, n, 1])):
@@ -776,7 +789,8 @@ class Gate(TempDirTestCase):
 
 
 class Judging(TempDirTestCase):
-    """`judge` hands `rigor mutants` the gate's own target labels: the extra approval kinds of a module too."""
+    """`judge` hands `rigor mutants` (`mutants_gate.judge_reports`, #359) the gate's own target labels: the extra
+    approval kinds of a module too."""
 
     def judged(self, **more):
         modules = [grade_mutants.Module("//a:a", ("//a:t",), ()), grade_mutants.Module("//b:b", ("//b:t",), ())]
@@ -787,25 +801,26 @@ class Judging(TempDirTestCase):
         run = SimpleNamespace(work=str(self.sub("work")), tree=tree, mutants_reports=str(self.tmp / "reports"))
         result = SimpleNamespace(findings=[], metadata={"modules": {}, "approvals_used": ["x"],
                                                         "approvals_used_by_kind": {"equivalent-mutant": ["x"]}})
-        with mock.patch.object(grade_mutants.rigor_mutants, "run", return_value=result) as ran:
+        with mock.patch.object(mutants_judge.mutants_gate, "judge_reports", return_value=result) as ran, \
+                mock.patch.object(mutants_judge.mutants_report, "load_reports_dir", return_value={}):
             out = grade_mutants.judge(g, run, modules, [0, 1], **more)
         return out, ran.call_args.args, [grade_mutants.target_label(m) for m in modules]
 
     def test_the_head_gate_passes_one_kind_and_no_extra(self):
         out, args, _ = self.judged()
-        self.assertEqual(args[1:], ("equivalent-mutant", {}))
+        self.assertEqual(args[6:], ("equivalent-mutant", {}))
         self.assertEqual(out[2], ["x"])
 
     def test_the_judge_is_told_the_cell_the_tree_built_the_modules_in(self):
         # #361: `rigor mutants` places a header of the reports by the real cell of the output tree (`outside_product`)
         _, args, _ = self.judged()
-        self.assertEqual(args[0].product_cell, "cn_x")
+        self.assertEqual(args[5], "cn_x")
 
     def test_extra_kinds_are_keyed_by_the_module_s_target_and_only_for_the_modules_named(self):
         used = {}
         _, args, targets = self.judged(approval_kind="witness-equivalent-mutant",
                                        extra_kinds={"//b:b": ("equivalent-mutant",)}, used_by_kind=used)
-        self.assertEqual(args[1:], ("witness-equivalent-mutant", {targets[1]: ("equivalent-mutant",)}))
+        self.assertEqual(args[6:], ("witness-equivalent-mutant", {targets[1]: ("equivalent-mutant",)}))
         self.assertEqual(used, {"equivalent-mutant": ["x"]})
 
 

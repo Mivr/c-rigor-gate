@@ -1,14 +1,16 @@
 """`rigor judge GATE --inputs MANIFEST --out RESULT`: one gate's judge over a manifest of files (judge_io,
-docs/judges.md). The judges of part (a) of #359; part (b) adds those of fuzz, sim, oracle, perf, mutants and witness."""
+docs/judges.md): every gate of `rigor grade` that judges evidence (#359)."""
 
-from rigor_lib import applicability_judge, build_judge, buckfiles_judge, contract_judge, decoupling_judge, jsonio, judge_io
-from rigor_lib import layering_judge, modes_judge, sanitizer_tests_judge, semantic_judge, structure_judge
-from rigor_lib import suppressions_judge, symbols_judge, tests_judge, tests_stub_judge
+from rigor_lib import applicability_judge, build_judge, buckfiles_judge, contract_judge, decoupling_judge, fuzz_gate
+from rigor_lib import jsonio, judge_io, layering_judge, modes_judge, mutants_judge, oracle_judge, perf_targets_judge
+from rigor_lib import sanitizer_tests_judge, semantic_judge, sim_judge, structure_judge, suppressions_judge
+from rigor_lib import symbols_judge, tests_judge, tests_stub_judge, witness_judge
 from rigor_lib.errors import InternalError
 
 JUDGES = (contract_judge, suppressions_judge, buckfiles_judge, semantic_judge, symbols_judge, layering_judge,
           decoupling_judge, build_judge, structure_judge, modes_judge, applicability_judge, tests_judge,
-          sanitizer_tests_judge, tests_stub_judge)
+          sanitizer_tests_judge, tests_stub_judge, fuzz_gate, sim_judge, oracle_judge, perf_targets_judge, mutants_judge,
+          witness_judge)
 BY_GATE = {gate: module for module in JUDGES for gate in module.GATES}
 
 

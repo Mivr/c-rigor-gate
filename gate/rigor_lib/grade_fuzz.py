@@ -18,12 +18,10 @@ and every test passed.
 import os
 import re
 import shutil
-from argparse import Namespace
 
-from rigor_lib import applicability, cells, contract, fuzz_gate, grade_applicability, grade_build, grade_checks
-from rigor_lib import grade_policy, jsonio
+from rigor_lib import applicability, cells, fuzz_gate, grade_applicability, grade_build, grade_checks, grade_judge
+from rigor_lib import grade_policy, jsonio, role_judge
 from rigor_lib.errors import InternalError
-from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 
 GATE_ID = fuzz_gate.GATE_ID
 REQUIRED = ("assemble", "buckfiles", "build", "tests-release", "tests-san")
@@ -107,10 +105,7 @@ def collect(tree, labels, results, directory):
     return failed, index
 
 
-def facts_label(label):
-    """`root//pkg:name` (a label of the product as results write it, `cells`) as the facts and the policy write it:
-    `//pkg:name`."""
-    return label[len(cells.DISPLAY):] if label.startswith(cells.DISPLAY + "//") else label
+facts_label = fuzz_gate.facts_label
 
 
 def regressions_path(g):
@@ -118,14 +113,11 @@ def regressions_path(g):
     return path if os.path.isfile(path) else None
 
 
-def judge(g, facts_dir, directory, failed):
-    """The judge's result over the collected directory, without `fuzz-not-run` for what failed to build."""
-    result = fuzz_gate.run(Namespace(policy=grade_policy.policy_path(g), facts=facts_dir, results=directory,
-                                     applicability=grade_applicability.table_path(g), regressions=regressions_path(g),
-                                     product_cell=g.product_cell, product_root=cells.cell_root(g.product_cell)))
-    skipped = {facts_label(label) for label in failed}
-    kept = [item for item in result.findings if not (item["rule"] == "fuzz-not-run" and item.get("target") in skipped)]
-    return kept, result.metadata
+def _inputs(g, plan, facts=None, results=None):
+    """The judge's manifest roles (fuzz_gate.ROLES)."""
+    return {"task": g.args.task, "plan": None if plan is None else grade_judge.write_plan(g, GATE_ID, "plan", plan),
+            "policy": grade_policy.policy_path(g), "applicability": grade_applicability.table_path(g),
+            "facts": facts, "results": results, "regressions": regressions_path(g)}
 
 
 def _step(g):
@@ -134,10 +126,13 @@ def _step(g):
         return None   # no applicability table: what must be fuzzed is unknown
     code, labels, err = fuzz_targets(g.tree)
     if code != 0:
-        return GateResult(GATE_ID, [finding("query-failed")], {"stderr_tail": err[-_TAIL_CHARS:]})
+        return grade_judge.run(g, fuzz_gate, _inputs(g, {"query": "failed", "targets": [], "failed": [],
+                                                          "product_cell": g.product_cell}),
+                               {"stderr_tail": err[-_TAIL_CHARS:]})
+    plan = {"query": "ok", "targets": labels, "failed": [], "product_cell": g.product_cell}
     required = fuzz_gate.load_policy(grade_policy.policy_path(g), applicability.load_table(table))
     if not labels and not required:
-        return GateResult(GATE_ID, [finding("no-fuzz-targets", SEVERITY_INFO)], {"targets": {}})
+        return grade_judge.run(g, fuzz_gate, _inputs(g, plan))   # nothing to fuzz: no facts needed
     facts = grade_checks.build_facts(g)
     if isinstance(facts, str):
         return None  # the facts did not build: nothing to judge against
@@ -145,19 +140,16 @@ def _step(g):
     results, code, err, executed, cached = {}, 0, "", 0, 0
     if labels:
         results, code, err, executed, cached = build_targets(g, labels)
-    failed, _ = collect(g.tree, labels, results, directory)
-    found, metadata = judge(g, facts.directory, directory, failed)
-    found.extend(finding("fuzz-build-failed", target=facts_label(label)) for label in failed)
-    metadata.update({"executed_actions": executed, "cached_actions": cached, "exit_code": code})
+    plan["failed"], _ = collect(g.tree, labels, results, directory)
+    driver = {"executed_actions": executed, "cached_actions": cached, "exit_code": code}
     if code != 0:
-        metadata["stderr_tail"] = err[-_TAIL_CHARS:]
-    return GateResult(GATE_ID, found, metadata)
+        driver["stderr_tail"] = err[-_TAIL_CHARS:]
+    return grade_judge.run(g, fuzz_gate, _inputs(g, plan, facts.directory, directory), driver)
 
 
 def fuzz_gate_step(g):
     if any(g.status.get(gate) != "PASS" for gate in REQUIRED):
         return None  # no clean build and green tests: nothing to judge
-    role = contract.load_contract(g.args.task).role
-    if role == contract.ROLE_TEST_AUTHOR:
-        return GateResult(GATE_ID, [finding("not-applicable", SEVERITY_INFO, role=role)], {"role": role, "targets": {}})
+    if role_judge.is_test_author(g.args.task):
+        return grade_judge.run(g, fuzz_gate, grade_judge.only(fuzz_gate, task=g.args.task))
     return _step(g)

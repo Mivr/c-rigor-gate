@@ -412,6 +412,10 @@ selftests = []
 [[rule]]
 glob = "tools/judge_cases.py"
 selftests = []
+# #359: compares the results of two runs of the canary pack (docs/judges.md); no grade runs it.
+[[rule]]
+glob = "tools/pack_compare.py"
+selftests = []
 [[rule]]
 glob = "selftest/sanmodes.sh"
 selftests = ["sanmodes"]

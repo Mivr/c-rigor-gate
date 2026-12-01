@@ -13,6 +13,11 @@ selftest/canaries.sh --select FILE      # the ids listed in FILE (tools/affected
 Exit 0 only if every non-pending canary behaved as declared. The output is a table
 `canary | expected | got | ok`, the list of pending canaries, and the wall time.
 
+A missed canary explains itself (#379): after the `MISS` lines, the first three misses each print `why <id>:` with the
+`error` of each `internal-error` result of the grade (at most two, 500 characters each) and the last non-blank lines of
+its `grade.log` (at most 14 lines and 1,500 characters in all), read before the canary's scratch is removed. It is
+printed just before the pending list and `SUMMARY:`, inside the tail of `canaries.log` that a `farm:` comment quotes.
+
 ## Which canaries a farm run grades (#351)
 A pull request's farm run grades only the canaries its change can affect, plus every `control` and the smoke set of
 `tools/affected_canaries.toml`; the whole pack runs nightly on `main` (`tools/validate.sh --full`). A canary is

@@ -46,19 +46,27 @@ CRASH_RATIO_NUM = 1
 CRASH_RATIO_DEN = 2
 
 
-def load_policy(path):
-    """The sorted module labels. Gate-owned, so any defect is exit 2."""
+def _policy_document(text, where):
     try:
-        document = tomllib.loads(jsonio.read_bytes(path).decode("utf-8"))
-    except (ValueError, UnicodeDecodeError) as exc:
-        raise InternalError("%s is not valid TOML: %s" % (path, exc)) from exc
+        document = tomllib.loads(text)
+    except ValueError as exc:
+        raise InternalError("%s is not valid TOML: %s" % (where, exc)) from exc
     if set(document) != {"module"} or not isinstance(document["module"], dict):
         raise InternalError("policy: the only top-level table is [module.\"label\"]")
     for label, table in document["module"].items():
         if not LABEL.fullmatch(label) or not isinstance(table, dict) or set(table) - {"perf"}:
             raise InternalError("policy: module %r may only carry perf" % label)
         perf_classes(label, table)
-    return sorted(document["module"])
+    return document
+
+
+def load_policy(path):
+    """The sorted module labels. Gate-owned, so any defect is exit 2."""
+    try:
+        text = jsonio.read_bytes(path).decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise InternalError("%s is not valid TOML: %s" % (path, exc)) from exc
+    return sorted(_policy_document(text, path)["module"])
 
 
 def perf_classes(label, table):
@@ -120,6 +128,8 @@ HEADERS_DIR = "buck-headers"
 
 # The action's output root as the grading host sees it (#324): the host does not know the working directory the mutant
 # generator ran in, so only a path relative to it is in the output tree (`cscan.OutputRoot.relative_only`, the one walk).
+# Only a path relative to the action is in the output tree here; loading this module never reads the working directory
+# (#395, #403): a judge imports it.
 OUTPUT_ROOT = cscan.OutputRoot.relative_only()
 
 
@@ -304,16 +314,23 @@ def run(args, approval_kind=approvals.KIND_EQUIVALENT_MUTANT, extra_kinds=None):
     """`extra_kinds` maps a report label to further approval kinds accepted for that module's survivors, after
     `approval_kind` (`mutants-witness`: a witness module that is the head's code, docs/witness.md). Every other
     module is covered by `approval_kind` alone."""
-    extra_kinds = extra_kinds or {}
     reports = mutants_report.load_reports_dir(args.results)
     listed = load_policy(args.policy)
     approval_set = approval_args.load_from_args(args)
+    classes = load_perf_classes(args.policy)
+    evidence = mutants_perf.load_dir(getattr(args, "perf_results", None))
+    return judge_reports(reports, listed, classes, approval_set, evidence, args.product_cell, approval_kind, extra_kinds)
+
+
+def judge_reports(reports, listed, classes, approval_set, evidence, product_cell,
+                  approval_kind=approvals.KIND_EQUIVALENT_MUTANT, extra_kinds=None):
+    """The verdict over loaded reports: `listed` and `classes` are the policy's modules and perf classes, `evidence`
+    the perf evidence (mutants_perf.load_dir)."""
+    extra_kinds = extra_kinds or {}
     used = set()
     found = list(approval_set.problems)
     summaries = {}
     packages = product_packages(listed)
-    classes = load_perf_classes(args.policy)
-    evidence = mutants_perf.load_dir(getattr(args, "perf_results", None))
     for label in sorted(reports):
         if label not in listed:
             found.append(finding("module-not-in-policy", module=label))
@@ -321,7 +338,7 @@ def run(args, approval_kind=approvals.KIND_EQUIVALENT_MUTANT, extra_kinds=None):
         perf = (classes[label], evidence.get(label, {})) if label in classes else None
         kinds = (approval_kind,) + tuple(extra_kinds.get(label, ()))
         module, summaries[label] = module_findings(reports[label], approval_set, used, kinds, packages, perf,
-                                                   product_cell=args.product_cell)
+                                                   product_cell=product_cell)
         found.extend(module)
     for label in sorted(set(listed) - set(reports)):
         found.append(finding("policy-module-without-report", module=label))
@@ -331,6 +348,13 @@ def run(args, approval_kind=approvals.KIND_EQUIVALENT_MUTANT, extra_kinds=None):
             by_kind.setdefault(approval.kind, []).append(approval.stem)
     return GateResult(GATE_ID, found, {"modules": summaries, "approvals_used": sorted(used),
                                        "approvals_used_by_kind": {kind: sorted(by_kind[kind]) for kind in sorted(by_kind)}})
+
+
+def policy_of_text(text, where="policy"):
+    """(module labels, {module: perf classes}) of a policy's text (`load_policy`, `load_perf_classes`)."""
+    document = _policy_document(text, where)
+    return sorted(document["module"]), {label: classes for label, table in document["module"].items()
+                                        for classes in [perf_classes(label, table)] if classes}
 
 
 def add_parser(subparsers):

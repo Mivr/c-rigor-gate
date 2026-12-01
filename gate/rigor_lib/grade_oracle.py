@@ -18,10 +18,9 @@ In role test-author the head is the stub commit: PASS with info `not-applicable`
 import os
 import shutil
 
-from rigor_lib import cells, contract, grade_build, grade_context, grade_fuzz, grade_mutants, grade_tree, jsonio, oracle_bundle
-from rigor_lib import oracle_judge
+from rigor_lib import cells, grade_build, grade_context, grade_fuzz, grade_judge, grade_mutants, grade_tree, jsonio
+from rigor_lib import oracle_bundle, oracle_judge, role_judge
 from rigor_lib.errors import InternalError
-from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
 
 GATE_ID = oracle_judge.GATE_ID
 REQUIRED = grade_fuzz.REQUIRED
@@ -63,7 +62,7 @@ def remove_package(tree):
 
 
 def _replay(g, replayer, path, bundle, due, directory):
-    """Build the replay package, copy its outputs into `directory`. Returns (findings, metadata)."""
+    """Build the replay package, copy its outputs into `directory`. Returns (whether it replayed, driver metadata)."""
     write_package(grade_context.product_dir(g.tree), replayer, path, bundle, due)
     report = os.path.join(g.work, "build-report-oracle.json")
     if os.path.lexists(report):
@@ -76,11 +75,11 @@ def _replay(g, replayer, path, bundle, due, directory):
     produced = _output_directory(g.tree, entry) if entry and entry.get("success") == "SUCCESS" else None
     if produced is None:
         # The replayer's own diagnostics are not kept: they may quote the trace it was given.
-        return [finding("oracle-replay-failed", replayer=replayer)], metadata
+        return False, metadata
     os.makedirs(directory)
     for name in sorted(os.listdir(produced)):
         shutil.copyfile(os.path.join(produced, name), os.path.join(directory, name))
-    return [], metadata
+    return True, metadata
 
 
 def _output_directory(tree, entry):
@@ -93,14 +92,21 @@ def _output_directory(tree, entry):
     return path if os.path.isdir(path) else None
 
 
+def _inputs(g, plan, results=None):
+    """The judge's manifest roles (oracle_judge.ROLES)."""
+    return {"task": g.args.task, "plan": None if plan is None else grade_judge.write_plan(g, GATE_ID, "plan", plan),
+            "policy": _sibling(g, POLICY_NAME), "bundle": getattr(g.args, "oracle", None),
+            "normalise": _sibling(g, NORMALISE_NAME), "excluded": _sibling(g, EXCLUDED_NAME), "results": results}
+
+
 def _step(g):
     policy = oracle_judge.load_policy(_sibling(g, POLICY_NAME))
     path = getattr(g.args, "oracle", None)
     bundle = oracle_bundle.load(path) if path is not None else None
-    table = oracle_judge.load_table(_sibling(g, NORMALISE_NAME))
     excluded = oracle_judge.load_excluded(_sibling(g, EXCLUDED_NAME))
+    oracle_judge.load_table(_sibling(g, NORMALISE_NAME))   # a bad table is exit 2 before anything is built
     if bundle is None and not policy.required:
-        return GateResult(GATE_ID, [finding("no-oracle", SEVERITY_INFO)], {"traces": 0})
+        return grade_judge.run(g, oracle_judge, _inputs(g, None))
     if bundle is not None:
         oracle_bundle.check(bundle, g.product.name)
         if oracle_bundle.digest(bundle) != g.inputs.get("oracle_sha256"):
@@ -108,26 +114,21 @@ def _step(g):
         if policy.replayer == "":
             raise InternalError("an oracle bundle needs `replayer` in %s" % POLICY_NAME)
     due = [trace_id for trace_id in (bundle.ids if bundle else ()) if trace_id not in excluded.entries]
-    found, metadata, directory = [], {}, os.path.join(g.work, RESULTS_DIR)
+    replayed, driver, directory = True, {}, os.path.join(g.work, RESULTS_DIR)
     if due:
         try:
-            found, metadata = _replay(g, policy.replayer, path, bundle, due, directory)
+            replayed, driver = _replay(g, policy.replayer, path, bundle, due, directory)
         finally:
             remove_package(grade_context.product_dir(g.tree))
-    if found:   # the replay failed: nothing to compare (a count-short finding would only repeat it)
-        metadata.update(oracle_judge.metadata_of(bundle, {}, table, excluded))
-        return GateResult(GATE_ID, found + oracle_judge.policy_findings(policy, bundle, excluded), metadata)
-    os.makedirs(directory, exist_ok=True)
-    results = oracle_judge.load_results(directory, bundle, excluded) if bundle is not None else {}
-    metadata.update(oracle_judge.metadata_of(bundle, results, table, excluded))
-    return GateResult(GATE_ID, oracle_judge.judge(policy, bundle, table, excluded, results), metadata)
+    if replayed:
+        os.makedirs(directory, exist_ok=True)
+    plan = {"replay": ("ok" if replayed else "failed") if due else "none"}
+    return grade_judge.run(g, oracle_judge, _inputs(g, plan, directory if replayed else None), driver)
 
 
 def oracle_gate_step(g):
     if any(g.status.get(gate) != "PASS" for gate in REQUIRED):
         return None  # no clean build and green tests: nothing to judge
-    role = contract.load_contract(g.args.task).role
-    if role == contract.ROLE_TEST_AUTHOR:
-        return GateResult(GATE_ID, [finding("not-applicable", SEVERITY_INFO, role=role)], {"role": role, "traces": 0})
+    if role_judge.is_test_author(g.args.task):
+        return grade_judge.run(g, oracle_judge, grade_judge.only(oracle_judge, task=g.args.task))
     return _step(g)
-

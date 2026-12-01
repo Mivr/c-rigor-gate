@@ -27,12 +27,19 @@ import os
 import re
 from dataclasses import dataclass
 
-from rigor_lib import applicability, cells, cscan, facts_data, grade_policy, jsonio, policy_check
+from rigor_lib import applicability, cells, cscan, facts_data, grade_policy, jsonio, policy_check, role_judge
 from rigor_lib.errors import InternalError
 from rigor_lib.findings import SEVERITY_INFO, GateResult, finding
+from rigor_lib.judge_io import OPTIONAL, REQUIRED
 from rigor_lib.runner import gate_handler
 
 GATE_ID = "fuzz"
+GATES = (GATE_ID,)
+# The judge of `rigor grade` (#359, docs/judges.md); `plan` is what grade_fuzz learned from Buck2: {"query": "ok" |
+# "failed", "targets": [c_fuzz run labels as results write them], "failed": [those that did not build], "product_cell":
+# the cell they were built in, whose directory `./<cell>` a crash's frame names files under (#402)}.
+ROLES = {"task": REQUIRED, "plan": OPTIONAL, "policy": OPTIONAL, "applicability": OPTIONAL, "facts": OPTIONAL,
+         "results": OPTIONAL, "regressions": OPTIONAL}
 PARSER = "parser"   # a module with this profile must be fuzzed (T127, P003 §4)
 DEFAULT_RUNS = 200000   # the same as FUZZ_DEFAULT_RUNS / FUZZ_MAX_RUNS in rules/fuzz.bzl (a unit test compares them)
 MAX_RUNS = 2000000
@@ -282,7 +289,7 @@ def target_budget(deps, required):
     return max([required[m] for m in deps], default=DEFAULT_RUNS)
 
 
-def judge(facts_by_label, required, results, regressions):
+def judge_results(facts_by_label, required, results, regressions):
     targets = load_targets(facts_by_label, required)
     for label in sorted(set(results) - set(targets)):
         _fail(label, "a fuzz result for something that is not a c_fuzz target of the facts")
@@ -311,12 +318,51 @@ def run(args):
         _fail("--product-root", str(error))
     results = load_results(args.results, root)
     regressions = load_regressions(args.regressions)
-    found = judge(facts_by_label, required, results, regressions)
+    found = judge_results(facts_by_label, required, results, regressions)
     metadata = {"required_modules": sorted(required),
                 "targets": {label: {"runs_done": r.runs_done, "corpus_files": r.corpus_files,
                                     "replayed": len(r.replayed), "phase": r.phase}
                             for label, r in sorted(results.items())}}
     return GateResult(GATE_ID, found, metadata)
+
+
+def facts_label(label):
+    """`root//pkg:name` (a label of the product as results write it, `cells`) as the facts and the policy write it:
+    `//pkg:name`."""
+    return label[len(cells.DISPLAY):] if label.startswith(cells.DISPLAY + "//") else label
+
+
+def judge(manifest):
+    """The `fuzz` gate of a grade: not-applicable for a test author, query-failed, no-fuzz-targets, or the verdict over
+    the collected runs without `fuzz-not-run` for a target that did not build (that is `fuzz-build-failed`)."""
+    answer = role_judge.not_applicable(manifest, {"targets": {}})
+    if answer is not None:
+        return answer
+    plan = manifest.data("plan")
+    if plan["query"] != "ok":
+        return GateResult(GATE_ID, [finding("query-failed")], {})
+    table = manifest.optional("applicability")
+    required = load_policy(manifest.path("policy"), applicability.load_table(table) if table else None)
+    if not plan["targets"] and not required:
+        return GateResult(GATE_ID, [finding("no-fuzz-targets", SEVERITY_INFO)], {"targets": {}})
+    cell = plan["product_cell"]
+    result = run(_Args(manifest.path("policy"), manifest.path("facts"), manifest.path("results"), table,
+                       manifest.optional("regressions"), cell, cells.cell_root(cell)))
+    skipped = {facts_label(label) for label in plan["failed"]}
+    found = [item for item in result.findings if not (item["rule"] == "fuzz-not-run" and item.get("target") in skipped)]
+    found.extend(finding("fuzz-build-failed", target=facts_label(label)) for label in plan["failed"])
+    return GateResult(GATE_ID, found, result.metadata)
+
+
+@dataclass(frozen=True)
+class _Args:
+    policy: str
+    facts: str
+    results: str
+    applicability: str
+    regressions: str
+    product_cell: str
+    product_root: str
 
 
 def add_parser(subparsers):

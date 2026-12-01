@@ -8,11 +8,11 @@ two:
 - the **judge**: a function of the files its manifest names. No Buck2, no git, no clock, no environment, no randomness,
   and it writes nothing. Its result is the gate's `GateResult` without the driver's metadata.
 
-`rigor grade` still calls the judges in process (graph step 9 turns each into a Buck2 action). Part (a), this page:
-`contract`, `suppressions`, `buckfiles`, `semantic-suppressions`, `symbols`, `layering`, `decoupling`, `build`,
-`structure`, `mode-divergence`, `applicability`, `tests-release`, `tests-san`, `tests-msan`, `tests-tsan`, `tests-stub`.
-Part (b), a later PR: `fuzz`, `sim`, `oracle`, `perf`, `mutants`, `witness-tests`, `mutants-witness`. `clone`,
-`assemble` and `toolchain` are what the driver did, not a judgement of evidence; they stay driver steps.
+`rigor grade` still calls the judges in process (graph step 9 turns each into a Buck2 action). Part (a): `contract`,
+`suppressions`, `buckfiles`, `semantic-suppressions`, `symbols`, `layering`, `decoupling`, `build`, `structure`,
+`mode-divergence`, `applicability`, `tests-release`, `tests-san`, `tests-msan`, `tests-tsan`, `tests-stub`. Part (b):
+`fuzz`, `sim`, `oracle`, `perf`, `mutants`, `witness-tests`, `mutants-witness`. `clone`, `assemble` and `toolchain`
+are what the driver did, not a judgement of evidence; they stay driver steps.
 
 ## The interface (`gate/rigor_lib/judge_io.py`)
 
@@ -62,6 +62,18 @@ each gate judged. Result files are byte-identical to the ones before #359.
 | `tests-release`, `tests-san` | `tests_judge` (`judge_tests`) | task, results, expected, previous?, approvals | | |
 | `tests-msan`, `tests-tsan` | `sanitizer_tests_judge` (`judge_tests_sanitizer`) | task, plan, release, results, expected, approvals | attributes, msan blockers, build (exit code, start-up CHECK, outcomes) | action counts |
 | `tests-stub` | `tests_stub_judge` | task, release?, san?, expected, previous | | |
+| `fuzz` | `fuzz_gate` (`judge_fuzz`) | task, plan?, policy?, applicability?, facts?, results?, regressions? | query, targets, those that did not build | action counts, exit code, stderr tail |
+| `sim` | `sim_judge` (`judge_sim`) | task, plan?, policy?, facts?, results?, spec?, regressions?, salt?, applicability? | query, targets, those that did not build, tier | as above |
+| `oracle` | `oracle_judge` (`judge_oracle`) | task, plan?, policy?, bundle?, normalise?, excluded?, results? | replay: ok, failed or none | action counts, exit code |
+| `perf` | `perf_targets_judge` (`judge_perf`) | task, policy, perf?, plan?, results? | the copied `perf.jsonl` of each target, or null | action counts, exit code, stderr tail |
+| `mutants` | `mutants_judge` (`judge_mutants`) | task, policy, perf?, plan?, reports?, perf_results?, approvals?, head? | the layout (`mutants_plan`), tier, product cell, modules built and what became of them | action counts, chunks, retries, exit code, stderr tail, package hash |
+| `witness-tests` | `witness_judge` (`judge_witness_tests`) | task, policy, gitfacts, witness?, plan, status?, expected?, approvals?, release?, san? | the head's layout, the witness manifest's hash, equal to the head; the witness build's status | the build's action counts (no stderr: it quotes the witness) |
+| `mutants-witness` | `mutants_judge` (`judge_mutants`) | as `mutants`; `head` is the head's `mutants` result | as `mutants`, and from `witness-tests`: judged, same, equal to the head | as `mutants`, without stderr |
+
+In role test-author `fuzz`, `sim`, `oracle`, `perf` and `mutants` are not applicable: the judge reads the role from the
+`task` (`role_judge`), and the planner, which reads it too, builds nothing. The planner may call a judge's pure
+functions to decide what to build (`fuzz_gate.load_policy`, `mutants_plan.plan`, `witness_judge.scope_findings`,
+`mutants_judge.witness_modules`); the judge decides again from its files, so the findings are always the judge's.
 
 The third-party lists reach a judge as the `third_party` role (in a grade, the gate checkout's `third_party/`), never
 through a path derived from `__file__` (#373). The `mode-divergence` comparison moved from `facts_modes.py` (the scan,
@@ -91,19 +103,36 @@ python3 -I -S -B -c "import sys; sys.path[:0] = [sys.argv[1]]; ..." <closure>/ga
   findings differ from the grade's `results/<gate>.json`, or whose metadata is not part of it. `control` covers every
   judge green; 16 other canaries add a red case for every judge (`build-failed`, `recursion`, `inline-asm`,
   `mode-divergent-code`, `interface-changed`, `undeclared-edge`, `threads-undeclared`, `level-key-obsolete`,
-  `test-passes-on-stub`, ...) and the paths `header-only-kit` and `stub-green` take. Every judge must have a green and a
-  red case.
+  `test-passes-on-stub`, ...) and the paths `header-only-kit` and `stub-green` take. Part (b) adds `control-b` and
+  `stub-green-b` (every judge of part (b) green, and not applicable), `fuzz-green`, `fuzz-crash`, `sim-green`,
+  `sim-crash`, `oracle-green`, `oracle-divergence`, `perf-class-exceeded`, `weak-test`, `witness-test-fails`,
+  `witness-survivor` and `witness-copy-skipped` (the witness built, equal to the head, and one module equal to the
+  head's). Every judge must have a green and a red case.
 - **R3, a hostile process.** Each case runs three more times as step 9 will run it: `python3 -I -S -B` (once
   `-P -S -B` with an explicit `PYTHONHASHSEED`) over a directory that holds only the judge's `rigor_py_closure`, in a
   working directory that holds a `json.py`, `os.py` and `rigor_lib/` that exit when imported, under another `TZ`,
   locale, `HOME`, `TMPDIR`, `PYTHONPATH` and stray `BUCK2_*` variables. The bytes must be the recorded ones every time.
-- **Purity.** No judge closure holds a module of the grade driver (`grade*.py`, `toolchain_verify`), and no judge module
-  imports `time`, `datetime`, `random`, `subprocess`, `socket` or reads `os.environ`, `getenv` or the working directory
-  (`judge_io` alone takes the working directory as the default `--root`).
+- **Purity.** No judge closure holds a module of the grade driver (`grade.py`, `grade_build`, `grade_checks`,
+  `grade_context`, `grade_judge`, `grade_pipeline`, the grade steps, `toolchain_verify`), and no function of any module
+  of any judge closure, nor its module level, imports or uses `time`, `datetime`, `random`, `subprocess`, `socket` or
+  reads `os.environ`, `getenv` or the working directory (#395). The only exemptions are named functions
+  (`EXEMPT`), each with the reason no judgement runs it; a module that has them may import `subprocess` for them alone:
+  - `approvals._ssh_keygen`: signature verification, which only `clone` runs (judges read the resolved file);
+  - `cscan.read_relro`, `read_data`, `read_symbols`: `nm` and `readelf` inside the fact action;
+    `cscan.OutputRoot.of_working_directory`: the root of that action; `OutputRoot` refuses to be built without a base
+    anywhere else (#403);
+  - `gitrun.git_environment`, `gitrun._run`, `grade_tree.clone`, `grade_tree.read_blobs`: git, in `clone` and
+    `rigor approvals resolve`;
+  - `judge_io._resolved`: the working directory is the default `--root` of `rigor judge`, read only for a relative
+    path; `rigor grade` writes absolute paths, so an in-grade judgement never reads it (#403).
+
+  Loading every judge module with `os.getcwd` and `subprocess` replaced by a refusal must succeed, so no exempt code
+  runs at import. A test shows that a read of `os.environ` added to `approvals.load_resolved` or
+  `cscan.source_refusals`, which judges do call, is refused.
 - **The interface.** Roles, malformed manifests, relative paths, merging, NOT_RUN, internal errors, and that a grade
   reads back the manifest it wrote.
 
-## Adding a judge (part (b), and every new gate: Q7)
+## Adding a judge (every new gate: Q7)
 
 1. Move the judgement of the step into `<gate>_judge.py`: `GATES`, `ROLES`, `judge(manifest)`. Every input is a role;
    whatever the planner learned from Buck2 goes into a plan file.
@@ -112,13 +141,30 @@ python3 -I -S -B -c "import sys; sys.path[:0] = [sys.argv[1]]; ..." <closure>/ga
 3. Add the `rigor_py` target and point (or add) its `rigor_py_closure` in `gate/rigor_lib/BUCK`; add the module to
    `judge_cmd.JUDGES`.
 4. Record a green and a red case with `tools/judge_cases.py` from a kept grade on the farm image.
-5. Show that the result files of the canary pack are byte-identical to `main`'s (apart from `seconds` and action counts).
+5. Run the whole canary pack on the farm image at `main` and at the change (`selftest/canaries.sh --keep`), and compare
+   the two with `tools/pack_compare.py OLD NEW`: every result file and verdict must be equal. Two runs that are empty or
+   hold different canaries or files are refused (exit 1). It makes equal only what differs between any two runs of the
+   same code, only where it lives:
+   - under a result's or a verdict's `metadata`, at any depth: `seconds`, `executed_actions`, `cached_actions`,
+     `stderr_tail` (Buck2's timestamps, build ids, and which of several parallel failures it printed first) and the
+     scratch directory's name in any string;
+   - the gate's own files (`gate/...`) in `metadata.manifest` of the `assemble` result and in
+     `metadata.gate_metadata.assemble.manifest` of a verdict, which differ by construction;
+   - the verdict's top-level `core_sha256`, a hash over `core`, whose inputs hold the commits;
+   - everywhere, the commit ids each canary builds anew every run (`head`, `base`, `merge_base`) and the gate's
+     `gate_sha`, replaced by their names. They are read per grade (`<canary>/grade/` with `verdict.json`,
+     `<canary>/control/` with `control.json`), and a grade must hold one id per name: a verdict that binds another
+     head than its grade cloned is a difference (#403).
+
+   `gate`, `status`, every finding and the verdict's `core` are compared exactly apart from the commit ids.
 
 ## Not covered
 
-- The closures of `judge_contract`, `judge_suppressions` and the tests judges still hold `gitrun` and `approvals`
-  (`ssh-keygen`), through `contract` and `tests_gate`, which carry their own command-line front ends; the judges never
-  call them (#373 item 2).
+- Some judge closures hold functions that can start a process: `gitrun`, `approvals` (`ssh-keygen`) and `grade_tree`
+  through `contract` (the role of the task) and `gitfacts`, and `cscan` (`nm`, `readelf` inside the fact action)
+  through `mutants_gate`, `decoupling` and `structure`. Judges call the pure functions of `approvals` and `cscan`
+  (`load_resolved`, `approval_lookalike_findings`, `source_refusals`, `lex`, `output_tree`), never the exempt ones
+  (#373 item 2, #395); splitting those modules would take them out of the closures.
 - NOT_RUN on an earlier gate's status is still decided by the planner; step 9 passes the prerequisite's result to the
   judge action instead.
 - The judges still run in process; nothing is cached yet (step 9).

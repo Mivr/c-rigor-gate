@@ -23,6 +23,8 @@ GITFACTS_DIR = "gitfacts"
 APPROVALS_RESOLVED = "approvals.resolved.json"
 # #359: the manifest and plan files of every judge (grade_judge).
 JUDGES_DIR = "judges"
+# #359: the `perf.jsonl` of every perf target, copied out of buck-out for the judge (perf_gate)
+PERF_RECORDS_DIR = "perf-records"
 
 
 @dataclass
@@ -283,7 +285,7 @@ def prepare_work(work):
     kill_daemon(os.path.join(work, "tree"))
     kill_daemon(os.path.join(work, WITNESS_TREE))
     for name in ("src", "tree", "results", "test-results", "facts", "mutants-reports", "mutants-perf", "fuzz",
-                 "home", "tmp", "inputs", WITNESS_TREE, WITNESS_WORK, GITFACTS_DIR, JUDGES_DIR):
+                 "home", "tmp", "inputs", WITNESS_TREE, WITNESS_WORK, GITFACTS_DIR, JUDGES_DIR, PERF_RECORDS_DIR):
         path = os.path.join(work, name)
         if os.path.lexists(path):
             remove_tree(path)
