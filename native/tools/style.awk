@@ -19,7 +19,7 @@ function short(word) { return word ~ /^[A-Za-z_][A-Za-z0-9_]?$/ && word !~ /^(i|
 function directive() {
   if (/^#(ifndef|define) / && short($2)) problem("a short name: " $2)
   if (/^#include [<"]/ || /^#ifndef / && FNR == 1 || /^#endif$/ || $0 == "#define _POSIX_C_SOURCE 200809L") return
-  if ($0 == "#define " guard || /^#if defined\(__x86_64__\)$|^#else$/ && FILENAME ~ /(^|\/)sha256_blocks\.c$/) return
+  if ($0 == "#define " guard) return
   problem("a directive that is no #include and no include guard")
 }
 { sub(/\r$/, "") }

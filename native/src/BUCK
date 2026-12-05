@@ -4,6 +4,7 @@ rigor_c_library(
     name = "rigor_lib",
     srcs = glob(["*.c"], exclude = ["main.c"]),
     headers = glob(["*.h"]),
+    deps = ["//third_party/mbedtls:mbedtls_sha256"],
 )
 
 rigor_c_binary(

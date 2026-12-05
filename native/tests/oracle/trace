@@ -16,7 +16,7 @@ refuse() { echo "trace: $1" >&2; exit 1; }
 # The functions that take a path: covered by opens.so, or those that write or start something, which no judge needs but for its result.
 covered='access fopen fork lstat open openat opendir readlink stat'
 writers='chmod fchmodat mkdir mkdtemp mkstemp posix_spawnp execve rename rmdir symlink unlink unlinkat'
-harmless='abort bcmp ceil clock_gettime close closedir ctype_b_loc cxa_finalize dirfd dup2 environ errno_location _exit exit fchmod fclose fcntl fdopendir flock
+harmless='abort bcmp ceil clock_gettime close closedir ctype_b_loc cxa_finalize dirfd dup2 environ errno_location _exit exit explicit_bzero fchmod fclose fcntl fdopendir flock
   ferror fflush floor fprintf fputc fputs free frexp fstat fwrite getcwd getenv getline gmon_start ioctl _ITM_deregisterTMCloneTable _ITM_registerTMCloneTable
   kill ldexp libc_start_main log2 malloc memchr memcmp memcpy memmove memset nanosleep pipe poll posix_spawn_file_actions_adddup2
   posix_spawn_file_actions_destroy posix_spawn_file_actions_init printf qsort read readdir setenv sigaction snprintf stack_chk_fail stack_fail stderr stdout strchr strcmp

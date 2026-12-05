@@ -93,7 +93,10 @@ _TSAN = "-fsanitize=thread"
 
 # The vendored code's own flags. No warning is an error here; nothing of the sealed product
 # profile applies. The sanitizer modes instrument it, cov does not (vendor lines are not ours).
+# DEFAULT is the execution platform, which has no mode: the gate's own programs are built there as tools, with the release
+# flags (native/c.bzl). Every target platform sets a mode, so a product never takes it.
 _MODE_FLAGS = {
+    "DEFAULT": ["-O2"],
     "toolchains//:release": ["-O2"],
     "toolchains//:san": ["-O1", "-g", _SAN, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
     "toolchains//:cov": ["-O2"],
