@@ -26,12 +26,10 @@ struct decoupling_config {
 struct decoupling_files {
     const char *config;
     const char *architecture;
-    size_t extra_frames;
 };
 
 struct decoupling_product {
     const char *product_toml;
-    size_t extra_frames;
 };
 
 bool decoupling_config_load(struct arena *arena, const struct decoupling_files *files, struct decoupling_config *config,

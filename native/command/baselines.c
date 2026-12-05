@@ -242,11 +242,9 @@ static bool take_rule(const struct parsing *parsing, const struct json_member *r
 
 bool baselines_parse(struct pyaccess access, const struct baseline_source *source, struct baseline *baseline)
 {
-    enum { PARSE_FRAMES = 1 };
     struct parsing parsing = {access, source, baseline};
-    struct toml_input input = {source->bytes, PARSE_FRAMES};
     struct json_value *document = NULL;
-    if (!baselines_require_check(access, source->check) || !toml_document_parse(access, input, source->where, &document)) {
+    if (!baselines_require_check(access, source->check) || !toml_document_parse(access, source->bytes, source->where, &document)) {
         return false;
     }
     baseline->items = arena_allocate(access.arena, (symbol_count(document) + 1) * sizeof *baseline->items);

@@ -18,7 +18,7 @@ struct label_filter {
 
 bool mutants_open_plan(struct judge_context *context, struct module_plan *plan);
 bool mutants_plan_layout(struct module_plan *plan, struct layout *layout);
-bool mutants_listed(struct judge_context *context, size_t extra_frames, struct text_set *listed);
+bool mutants_listed(struct judge_context *context, struct text_set *listed);
 bool mutants_put_tier(struct module_plan *plan);
 bool mutants_check_built(struct module_plan *plan);
 bool mutants_finish(struct module_plan *plan);

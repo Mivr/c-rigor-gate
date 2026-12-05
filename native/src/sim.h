@@ -103,9 +103,9 @@ bool sim_natural(struct judge_context *context, struct sim_words where, const st
 bool sim_is_hex(const struct json_value *value, size_t length);
 bool sim_hex_digits(struct text value, size_t length);
 
-bool sim_load_policy(struct sim_run *run, const char *path, size_t extra_frames);
+bool sim_load_policy(struct sim_run *run, const char *path);
 bool sim_profile_modules(struct sim_run *run, const struct json_value *table);
-bool sim_load_spec(struct sim_run *run, const char *path, size_t extra_frames);
+bool sim_load_spec(struct sim_run *run, const char *path);
 bool sim_load_salt(struct sim_run *run, const char *path);
 void sim_hex_bytes(struct text digits, unsigned char *bytes);
 struct text sim_seed(struct arena *arena, const struct sim_salt *salt, const unsigned char *world, unsigned long long index);

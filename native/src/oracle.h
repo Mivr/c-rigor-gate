@@ -99,10 +99,10 @@ bool oracle_digest(struct oracle_run *run, struct text *digest);
 bool oracle_fail(struct judge_context *context, struct text where, struct text why);
 const struct oracle_trace *oracle_find(const struct oracle_traces *traces, struct text ident);
 
-bool oracle_load_policy(struct oracle_run *run, const char *path, size_t extra_frames);
-bool oracle_load_table(struct oracle_run *run, const char *path, size_t extra_frames);
-bool oracle_load_excluded(struct oracle_run *run, const char *path, size_t extra_frames);
-bool oracle_load_bundle(struct oracle_run *run, const char *path, size_t extra_frames);
+bool oracle_load_policy(struct oracle_run *run, const char *path);
+bool oracle_load_table(struct oracle_run *run, const char *path);
+bool oracle_load_excluded(struct oracle_run *run, const char *path);
+bool oracle_load_bundle(struct oracle_run *run, const char *path);
 bool oracle_load_results(struct oracle_run *run, const char *directory);
 bool oracle_parse_trace(struct judge_context *context, const struct oracle_source *source, struct oracle_trace *trace);
 

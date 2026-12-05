@@ -83,9 +83,9 @@ static bool read_entries(struct judge_context *context, const struct regex *key,
     return true;
 }
 
-static bool load(struct judge_context *context, const char *path, size_t extra_frames, struct tolerated *tolerated)
+static bool load(struct judge_context *context, const char *path, struct tolerated *tolerated)
 {
-    struct toml_file file = {path, "decoupling baseline", extra_frames};
+    struct toml_file file = {path, "decoupling baseline"};
     struct json_value *document = json_new(context->arena, JSON_OBJECT);
     struct regex key;
     if (path != NULL && !toml_file_load(context->arena, &file, &document, context->failure)) {
@@ -181,12 +181,12 @@ static struct json_value *counts_of(struct arena *arena, const struct ratchet *r
     return counts;
 }
 
-bool decoupling_judge_baseline(struct decoupling_run *run, const char *path, size_t extra_frames)
+bool decoupling_judge_baseline(struct decoupling_run *run, const char *path)
 {
     struct arena *arena = run->context->arena;
     struct tolerated tolerated;
     struct json_value *rules = json_new(arena, JSON_OBJECT);
-    if (!load(run->context, path, extra_frames, &tolerated)) {
+    if (!load(run->context, path, &tolerated)) {
         return false;
     }
     for (size_t i = 0; i < DECOUPLING_RULE_COUNT; i++) {

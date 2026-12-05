@@ -1,28 +1,14 @@
 #include "toml_value.h"
 
 #include "buffer.h"
+#include "document_limits.h"
 #include "pyrepr.h"
 #include "toml_flags.h"
 #include "toml_nest.h"
 #include "toml_number.h"
 #include "toml_string.h"
 
-enum { KEY_FIRST_CAPACITY = 4, MAX_KEY_PARTS = 1000 };
-
-enum python_frames {
-    SCALAR_FRAMES = 1,
-    EMPTY_TABLE_FRAMES = 2,
-    KEY_FRAMES = 2,
-    QUOTED_KEY_FRAMES = 1,
-    ARRAY_FRAMES = 3,
-    ITEM_FRAMES = 2,
-    PAIR_FRAMES = 3,
-};
-
-static bool refuse_long_key(struct toml_reader *reader)
-{
-    return failure_raise(reader->failure, "RecursionError", text_of("TOML key has more than the allowed 1000 parts"));
-}
+enum { KEY_FIRST_CAPACITY = 4 };
 
 static bool is_bare_key_character(int character)
 {
@@ -32,16 +18,11 @@ static bool is_bare_key_character(int character)
 
 static bool read_quoted_key(struct toml_reader *reader, bool literal, struct text *part)
 {
-    reader->python_frames += QUOTED_KEY_FRAMES;
-    bool read = toml_frames_fit(reader, TOML_STRING_FRAMES);
-    if (read && literal) {
-        read = toml_read_literal_string(reader, part);
-    } else if (read) {
-        reader->offset++;
-        read = toml_read_basic_string(reader, false, part);
+    if (literal) {
+        return toml_read_literal_string(reader, part);
     }
-    reader->python_frames -= QUOTED_KEY_FRAMES;
-    return read;
+    reader->offset++;
+    return toml_read_basic_string(reader, false, part);
 }
 
 static bool read_key_part(struct toml_reader *reader, struct text *part)
@@ -86,8 +67,8 @@ bool toml_read_key(struct toml_reader *reader, struct toml_key *key)
             return false;
         }
         add_part(reader->arena, key, &capacity, part);
-        if (key->count > MAX_KEY_PARTS) {
-            return refuse_long_key(reader);
+        if (key->count > TOML_DEPTH_LIMIT) {
+            return toml_refuse_depth(reader->failure);
         }
         toml_skip_spaces(reader);
         if (toml_peek(reader, 0) != '.') {
@@ -151,14 +132,13 @@ static bool read_array_items(struct toml_reader *reader, struct json_value *arra
 
 static bool read_array(struct toml_reader *reader, struct json_value **value)
 {
-    if (!toml_frames_fit(reader, ARRAY_FRAMES)) {
+    if (!toml_nest_deeper(reader)) {
         return false;
     }
     *value = json_new(reader->arena, JSON_ARRAY);
     reader->offset++;
-    reader->python_frames += ITEM_FRAMES;
     bool read = read_array_items(reader, *value);
-    reader->python_frames -= ITEM_FRAMES;
+    reader->depth--;
     return read;
 }
 
@@ -187,10 +167,7 @@ struct inline_pair {
 
 static bool read_inline_key_value(struct toml_reader *reader, struct inline_pair *pair)
 {
-    reader->python_frames += PAIR_FRAMES;
-    bool read = toml_frames_fit(reader, KEY_FRAMES) && toml_read_key_value(reader, &pair->key, &pair->value);
-    reader->python_frames -= PAIR_FRAMES;
-    return read;
+    return toml_read_key_value(reader, &pair->key, &pair->value);
 }
 
 static bool store_inline_pair(struct toml_reader *reader, struct json_value *table, struct toml_flags *flags,
@@ -238,31 +215,35 @@ static bool read_inline_member(struct toml_reader *reader, struct json_value *ta
     return true;
 }
 
-static bool read_inline_table(struct toml_reader *reader, struct json_value **table)
+static bool read_inline_members(struct toml_reader *reader, struct json_value *table)
 {
     struct toml_flags flags;
     toml_flags_start(&flags, reader->arena);
-    *table = json_new(reader->arena, JSON_OBJECT);
-    reader->offset++;
     toml_skip_spaces(reader);
     bool closed = toml_peek(reader, 0) == '}';
     reader->offset += closed ? 1 : 0;
-    if (!toml_frames_fit(reader, EMPTY_TABLE_FRAMES)) {
-        return false;
-    }
     while (!closed) {
-        if (!read_inline_member(reader, *table, &flags, &closed)) {
+        if (!read_inline_member(reader, table, &flags, &closed)) {
             return false;
         }
     }
     return true;
 }
 
-static bool read_string_value(struct toml_reader *reader, struct json_value **value)
+static bool read_inline_table(struct toml_reader *reader, struct json_value **table)
 {
-    if (!toml_frames_fit(reader, TOML_STRING_FRAMES)) {
+    if (!toml_nest_deeper(reader)) {
         return false;
     }
+    *table = json_new(reader->arena, JSON_OBJECT);
+    reader->offset++;
+    bool read = read_inline_members(reader, *table);
+    reader->depth--;
+    return read;
+}
+
+static bool read_string_value(struct toml_reader *reader, struct json_value **value)
+{
     struct text string;
     bool literal = toml_peek(reader, 0) == '\'';
     bool done = false;
@@ -291,7 +272,7 @@ static bool read_boolean(struct toml_reader *reader, struct json_value **value, 
 
 static bool read_scalar_value(struct toml_reader *reader, struct json_value **value)
 {
-    return toml_frames_fit(reader, SCALAR_FRAMES) && toml_read_scalar(reader, value);
+    return toml_read_scalar(reader, value);
 }
 
 bool toml_read_value(struct toml_reader *reader, struct json_value **value)

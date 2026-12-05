@@ -132,7 +132,7 @@ bool contract_judge(struct judge_context *context)
     struct json_value *table = NULL;
     struct contract_task task;
     struct gitfacts facts;
-    if (!judge_path(context, "task", &task_path) || !judge_read_toml(context, task_path, 0, &table) ||
+    if (!judge_path(context, "task", &task_path) || !judge_read_toml(context, task_path, &table) ||
         !contract_task_load(context->arena, table, &task, context->failure) ||
         !judge_path(context, "gitfacts", &facts_path) || !gitfacts_load(context->arena, facts_path, &facts, context->failure)) {
         return false;

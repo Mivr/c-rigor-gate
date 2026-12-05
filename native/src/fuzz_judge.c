@@ -12,8 +12,6 @@
 
 #include <string.h>
 
-enum fuzz_frames { TASK_FRAMES = 1, POLICY_FRAMES = 2, REPORT_FRAMES = 0 };
-
 static bool compile_patterns(struct arena *arena, struct fuzz_patterns *patterns)
 {
     return regex_compile(arena, "[A-Za-z0-9_.-]*//[A-Za-z0-9_./+-]*:[A-Za-z0-9_.+-]+", &patterns->label) &&
@@ -66,10 +64,10 @@ static bool read_root(struct fuzz_run *run, const struct fuzz_inputs *inputs)
     return run->cell_is_root || named || refuse_root(run, inputs);
 }
 
-static bool run_gate(struct fuzz_run *run, const struct fuzz_inputs *inputs, size_t policy_frames)
+static bool run_gate(struct fuzz_run *run, const struct fuzz_inputs *inputs)
 {
     run->required.count = 0;
-    if (!fuzz_load_policy(run, inputs->policy, policy_frames) ||
+    if (!fuzz_load_policy(run, inputs->policy) ||
         !facts_load_directory(run->context->arena, inputs->facts, &run->facts, run->context->failure) || !read_root(run, inputs) ||
         !fuzz_load_results(run, inputs->results) || !fuzz_load_regressions(run, inputs->regressions) ||
         !fuzz_judge_results(run)) {
@@ -96,7 +94,7 @@ static bool first_policy(struct fuzz_run *run)
     if (table != NULL && !applicability_table_load(run->context, table, &run->table)) {
         return false;
     }
-    return fuzz_load_policy(run, policy, POLICY_FRAMES);
+    return fuzz_load_policy(run, policy);
 }
 
 static bool judge_runs(struct fuzz_run *run, const struct json_value *plan)
@@ -111,7 +109,7 @@ static bool judge_runs(struct fuzz_run *run, const struct json_value *plan)
     inputs.product_cell = arena_copy(context->arena, run->cell.bytes, run->cell.length);
     inputs.product_root = inputs.product_cell;
     struct plan_rules rules = {"fuzz-not-run", "fuzz-build-failed"};
-    return run_gate(run, &inputs, POLICY_FRAMES + 1) && plan_failed_findings(context, plan, &rules);
+    return run_gate(run, &inputs) && plan_failed_findings(context, plan, &rules);
 }
 
 static bool judge_plan(struct fuzz_run *run, const struct json_value *plan)
@@ -136,7 +134,7 @@ bool fuzz_report(struct judge_context *context, const struct fuzz_inputs *inputs
     run.context = context;
     return compile_patterns(context->arena, &run.patterns) &&
            (inputs->applicability == NULL || applicability_table_load(context, inputs->applicability, &run.table)) &&
-           run_gate(&run, inputs, REPORT_FRAMES);
+           run_gate(&run, inputs);
 }
 
 bool fuzz_judge(struct judge_context *context)
@@ -145,7 +143,7 @@ bool fuzz_judge(struct judge_context *context)
     const char *path = NULL;
     struct json_value *plan = NULL;
     const struct json_value *query = NULL;
-    if (!role_judge_not_applicable(context, TASK_FRAMES, &not_applicable) || not_applicable) {
+    if (!role_judge_not_applicable(context, &not_applicable) || not_applicable) {
         json_put_literal(context->arena, context->result->metadata, "targets", json_new(context->arena, JSON_OBJECT));
         return not_applicable;
     }

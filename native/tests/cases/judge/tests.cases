@@ -1215,6 +1215,10 @@ data 44
 M 100644 inline tests-msan-task-nested-494/case/expected-tests.json
 data 23
 {"ids": ["a/x", "b/y"]}
+M 100644 inline tests-msan-task-nested-494/note
+data 487
+#422: the gate's own TOML limit. A TOML document nests at most 256 levels: the root table, and each table, dotted-key part, array and inline table under it. Every judge and command refuses a deeper one with the same text, `Nesting deeper than 256 levels`. This file nests deeper. Before, the limit was counted in the reader's call frames: it moved with the judge that read the file, and the answer was `maximum recursion depth exceeded` or, under that count, whatever the contents gave.
+
 M 100644 inline tests-msan-task-nested-495/case/TASK.toml
 data 1022
 id = "t"
@@ -2212,6 +2216,7 @@ C "tests-msan-all-blocked/case/manifest.json" tests-msan-task-nested-495/case/ma
 C "tests-msan-approvals-bad/case/plan.json" tests-msan-task-nested-495/case/plan.json
 C "tests-msan-all-blocked/case/release" tests-msan-task-nested-495/case/release
 C "tests-msan-all-blocked/case/results" tests-msan-task-nested-495/case/results
+C "tests-msan-task-nested-494/note" tests-msan-task-nested-495/note
 C "tests-msan-all-blocked/run" tests-msan-task-nested-495/run
 C "tests-after-summary/work" tests-msan-task-nested-495/work
 C "tests-after-summary/case/manifest.json" tests-no-final-newline/case/manifest.json
@@ -2321,11 +2326,13 @@ C "tests-after-summary/run" tests-task-bad/run
 C "tests-after-summary/work" tests-task-bad/work
 C "tests-after-summary/case/manifest.json" tests-task-nested-493/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-task-nested-493/case/results
+C "tests-msan-task-nested-494/note" tests-task-nested-493/note
 C "tests-after-summary/run" tests-task-nested-493/run
 C "tests-after-summary/work" tests-task-nested-493/work
 C "tests-msan-task-nested-494/case/TASK.toml" tests-task-nested-494/case/TASK.toml
 C "tests-after-summary/case/manifest.json" tests-task-nested-494/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-task-nested-494/case/results
+C "tests-msan-task-nested-494/note" tests-task-nested-494/note
 C "tests-after-summary/run" tests-task-nested-494/run
 C "tests-after-summary/work" tests-task-nested-494/work
 C "tests-after-summary/case/manifest.json" tests-task-not-utf8/case/manifest.json
@@ -2334,10 +2341,12 @@ C "tests-after-summary/run" tests-task-not-utf8/run
 C "tests-after-summary/work" tests-task-not-utf8/work
 C "tests-after-summary/case/manifest.json" tests-task-tables-328/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-task-tables-328/case/results
+C "tests-msan-task-nested-494/note" tests-task-tables-328/note
 C "tests-after-summary/run" tests-task-tables-328/run
 C "tests-after-summary/work" tests-task-tables-328/work
 C "tests-after-summary/case/manifest.json" tests-task-tables-329/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-task-tables-329/case/results
+C "tests-msan-task-nested-494/note" tests-task-tables-329/note
 C "tests-after-summary/run" tests-task-tables-329/run
 C "tests-after-summary/work" tests-task-tables-329/work
 C "tests-after-summary/case/manifest.json" tests-task-toml-error/case/manifest.json
@@ -3359,24 +3368,24 @@ data 2
 2
 
 M 100644 inline tests-msan-task-nested-494/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline tests-msan-task-nested-494/work/out.json
-data 159
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-msan","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 167
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-msan","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline tests-msan-task-nested-495/exit
 data 2
 2
 
 M 100644 inline tests-msan-task-nested-495/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline tests-msan-task-nested-495/work/out.json
-data 168
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-msan","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 167
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-msan","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline tests-no-final-newline/exit
 data 2
@@ -3747,24 +3756,24 @@ data 2
 2
 
 M 100644 inline tests-task-nested-493/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline tests-task-nested-493/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline tests-task-nested-494/exit
 data 2
 2
 
 M 100644 inline tests-task-nested-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline tests-task-nested-494/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline tests-task-not-utf8/exit
 data 2
@@ -3783,24 +3792,24 @@ data 2
 2
 
 M 100644 inline tests-task-tables-328/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline tests-task-tables-328/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline tests-task-tables-329/exit
 data 2
 2
 
 M 100644 inline tests-task-tables-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline tests-task-tables-329/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline tests-task-toml-error/exit
 data 2

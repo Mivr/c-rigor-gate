@@ -13,12 +13,11 @@ static bool caught(const struct toml_wrap *wrap, const struct failure *inner)
     return strcmp(inner->kind, "TOMLDecodeError") == 0 || strcmp(inner->kind, "UnicodeDecodeError") == 0;
 }
 
-bool grade_policy_toml(struct judge_context *context, const struct toml_wrap *wrap, struct toml_input input,
-                       struct json_value **document)
+bool grade_policy_toml(struct judge_context *context, const struct toml_wrap *wrap, struct text input, struct json_value **document)
 {
     struct failure inner;
     failure_clear(&inner);
-    if (toml_parse_deeper(context->arena, input, document, &inner)) {
+    if (toml_parse(context->arena, input, document, &inner)) {
         return true;
     }
     if (!caught(wrap, &inner)) {
@@ -27,14 +26,14 @@ bool grade_policy_toml(struct judge_context *context, const struct toml_wrap *wr
     return judge_error_joined(context, wrap->name, wrap->what, inner.message);
 }
 
-bool grade_policy_load(struct judge_context *context, struct grade_policy_source source, struct json_value **document)
+bool grade_policy_load(struct judge_context *context, const char *path, struct json_value **document)
 {
-    struct toml_input input = {{"", 0}, source.extra_frames};
-    struct toml_wrap wrap = {source.path, " is not valid TOML: ", false};
-    if (!file_is_regular(source.path)) {
-        return judge_error_joined(context, "missing ", source.path, text_of(""));
+    struct text input;
+    struct toml_wrap wrap = {path, " is not valid TOML: ", false};
+    if (!file_is_regular(path)) {
+        return judge_error_joined(context, "missing ", path, text_of(""));
     }
-    return file_read(context->arena, source.path, &input.bytes, context->failure) &&
+    return file_read(context->arena, path, &input, context->failure) &&
            grade_policy_toml(context, &wrap, input, document);
 }
 

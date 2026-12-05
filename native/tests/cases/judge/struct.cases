@@ -1032,6 +1032,10 @@ M 100644 inline struct-policy-arrays-494/case/policy.toml
 data 994
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline struct-policy-arrays-494/note
+data 487
+#422: the gate's own TOML limit. A TOML document nests at most 256 levels: the root table, and each table, dotted-key part, array and inline table under it. Every judge and command refuses a deeper one with the same text, `Nesting deeper than 256 levels`. This file nests deeper. Before, the limit was counted in the reader's call frames: it moved with the judge that read the file, and the answer was `maximum recursion depth exceeded` or, under that count, whatever the contents gave.
+
 M 100644 inline struct-policy-arrays-495/case/policy.toml
 data 996
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
@@ -2504,6 +2508,7 @@ C "struct-binary-same-main/work" struct-policy-arrays-494/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-policy-arrays-495/case/manifest.json
 C "struct-atomic-nested-deep/case/plan.json" struct-policy-arrays-495/case/plan.json
 C "struct-built-missing/case/structure" struct-policy-arrays-495/case/structure
+C "struct-policy-arrays-494/note" struct-policy-arrays-495/note
 C "struct-binary-same-main/run" struct-policy-arrays-495/run
 C "struct-binary-same-main/work" struct-policy-arrays-495/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-policy-before-plan/case/manifest.json
@@ -2582,11 +2587,13 @@ C "struct-binary-same-main/work" struct-policy-other-modules/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-policy-tables-329/case/manifest.json
 C "struct-atomic-nested-deep/case/plan.json" struct-policy-tables-329/case/plan.json
 C "struct-built-missing/case/structure" struct-policy-tables-329/case/structure
+C "struct-policy-arrays-494/note" struct-policy-tables-329/note
 C "struct-binary-same-main/run" struct-policy-tables-329/run
 C "struct-binary-same-main/work" struct-policy-tables-329/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-policy-tables-330/case/manifest.json
 C "struct-atomic-nested-deep/case/plan.json" struct-policy-tables-330/case/plan.json
 C "struct-built-missing/case/structure" struct-policy-tables-330/case/structure
+C "struct-policy-arrays-494/note" struct-policy-tables-330/note
 C "struct-binary-same-main/run" struct-policy-tables-330/run
 C "struct-binary-same-main/work" struct-policy-tables-330/work
 C "struct-atomic-nested-deep/case/manifest.json" struct-policy-unions-before-every/case/manifest.json
@@ -4641,32 +4648,32 @@ data 2
 2
 
 M 100644 inline struct-policy-arrays-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline struct-policy-arrays-494/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-policy-arrays-494/work/out.json
-data 167
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 202
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline struct-policy-arrays-495/exit
 data 2
 2
 
 M 100644 inline struct-policy-arrays-495/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline struct-policy-arrays-495/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-policy-arrays-495/work/out.json
-data 167
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 202
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline struct-policy-before-plan/exit
 data 2
@@ -4913,32 +4920,32 @@ data 2
 2
 
 M 100644 inline struct-policy-tables-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline struct-policy-tables-329/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-policy-tables-329/work/out.json
-data 167
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 202
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline struct-policy-tables-330/exit
 data 2
 2
 
 M 100644 inline struct-policy-tables-330/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline struct-policy-tables-330/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-policy-tables-330/work/out.json
-data 167
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 202
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline struct-policy-unions-before-every/exit
 data 2

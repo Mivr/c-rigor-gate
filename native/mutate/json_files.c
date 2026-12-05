@@ -55,7 +55,7 @@ bool json_file_write(struct work work, const char *path, const struct json_value
 {
     struct text contents;
     if (!json_canonical_bytes(work.arena, value, &contents, NULL)) {
-        return work_fail_literal(work, "RecursionError", "maximum recursion depth exceeded");
+        return work_fail_literal(work, "ValueError", "Nesting deeper than 20000 levels");
     }
     return output_file_write(work.arena, path, contents, work.failure);
 }

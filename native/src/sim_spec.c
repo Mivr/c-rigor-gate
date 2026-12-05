@@ -12,15 +12,15 @@ enum { SPEC_TABLE_COUNT = 4, SEED_INPUT_BYTES = 128, INDEX_BYTES = 8 };
 static const char *const spec_keys[] = {"invariants", "faults", "screens", "zero_counters", "coverage", "workload", "fault", "constants"};
 static const char *const spec_tables[] = {"spec [coverage]", "spec [workload]", "spec [fault]", "spec [constants]"};
 
-static bool spec_document(struct sim_run *run, const char *path, size_t extra_frames, struct json_value **document)
+static bool spec_document(struct sim_run *run, const char *path, struct json_value **document)
 {
-    struct toml_input input = {{"", 0}, extra_frames};
+    struct text input = {"", 0};
     struct toml_wrap wrap = {path, " is not valid TOML: ", false};
-    if (!file_read(run->context->arena, path, &input.bytes, run->context->failure) ||
+    if (!file_read(run->context->arena, path, &input, run->context->failure) ||
         !grade_policy_toml(run->context, &wrap, input, document)) {
         return false;
     }
-    run->spec.sha = json_string(run->context->arena, sha256_text(run->context->arena, input.bytes));
+    run->spec.sha = json_string(run->context->arena, sha256_text(run->context->arena, input));
     return true;
 }
 
@@ -79,7 +79,7 @@ static bool spec_values(struct sim_run *run, const struct json_value *document)
            spec_minimum(run, json_get_literal(coverage, "min_fired"), "spec min_fired", &run->spec.min_fired);
 }
 
-bool sim_load_spec(struct sim_run *run, const char *path, size_t extra_frames)
+bool sim_load_spec(struct sim_run *run, const char *path)
 {
     struct json_value *document = NULL;
     memset(&run->spec, 0, sizeof run->spec);
@@ -87,7 +87,7 @@ bool sim_load_spec(struct sim_run *run, const char *path, size_t extra_frames)
     run->spec.sha = json_new(run->context->arena, JSON_NULL);
     run->spec.min_checked = 1;
     run->spec.min_fired = 1;
-    return path == NULL || (spec_document(run, path, extra_frames, &document) && spec_shape(run, document) && spec_values(run, document));
+    return path == NULL || (spec_document(run, path, &document) && spec_shape(run, document) && spec_values(run, document));
 }
 
 static bool require_ascii(struct judge_context *context, const char *path, struct text data)

@@ -4,7 +4,8 @@
 #include "failure.h"
 #include "json.h"
 
-enum { JSON_MAX_DEPTH = 9997 };
+#include "document_limits.h"
+
 enum read_outcome { READ_DONE, READ_NOTHING, READ_FAILED };
 
 struct json_reader {
@@ -15,7 +16,6 @@ struct json_reader {
     struct failure *failure;
     bool loose;
     struct json_value **recent;
-    size_t hook_depth;
 };
 
 bool json_reader_at_end(const struct json_reader *reader);

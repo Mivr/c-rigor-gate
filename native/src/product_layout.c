@@ -63,10 +63,10 @@ static bool name_ok(struct judge_context *context, const struct json_value *name
     return judge_error_value(context, "product.toml: bad name ", name);
 }
 
-bool product_load_deeper(struct judge_context *context, const char *path, size_t extra_frames, struct product_config *config)
+bool product_load(struct judge_context *context, const char *path, struct product_config *config)
 {
     struct json_value *table = NULL;
-    if (!judge_read_toml(context, path, extra_frames, &table) || !top_keys(context, table) ||
+    if (!judge_read_toml(context, path, &table) || !top_keys(context, table) ||
         !name_ok(context, json_get_literal(table, "name"))) {
         return false;
     }
@@ -83,11 +83,6 @@ bool product_load_deeper(struct judge_context *context, const char *path, size_t
         return refuse(context, "product.toml: layout.include is empty");
     }
     return glob_list(context, layout, "exclude", &config->exclude);
-}
-
-bool product_load(struct judge_context *context, const char *path, struct product_config *config)
-{
-    return product_load_deeper(context, path, 0, config);
 }
 
 bool layout_globs_match(const struct layout_globs *globs, struct path_parts parts)

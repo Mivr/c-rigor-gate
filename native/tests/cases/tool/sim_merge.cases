@@ -4324,6 +4324,10 @@ M 100644 inline nested-9997/case/1.verdict
 data 5
 pass
 
+M 100644 inline nested-9997/note
+data 321
+#422: the gate's own JSON limit is 10000 arrays and objects, and nothing else limits the depth of a document. This one nests less deeply, so it is now read and judged like any other. Before, a limit counted in call frames, of the reader or of a walk over the document, refused it with `maximum recursion depth exceeded`.
+
 M 100644 inline not-utf-8-0/case/0.hashes
 data 7
 pass
@@ -12532,13 +12536,24 @@ M 100644 inline nested-9996/unseen
 data 11
 d work/tmp
 
+M 100644 inline nested-9997/case/o.json
+data 142
+{"count":4,"distinct_hashes":4,"failures":[],"run_ms":5,"salt_sha256":"s","schema":"sim-stats/1","seeds_run":4,"shards":2,"world_sha256":"w"}
+
+M 100644 inline nested-9997/case/o.txt
+data 44
+0 s0 t0 e0
+1 s1 t1 e1
+2 s2 t2 e2
+3 s3 t3 e3
+
+M 100644 inline nested-9997/case/o.verdict
+data 5
+pass
+
 M 100644 inline nested-9997/exit
 data 2
-1
-
-M 100644 inline nested-9997/stderr
-data 99
-RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string
+0
 
 M 100644 inline nested-9997/unseen
 data 11

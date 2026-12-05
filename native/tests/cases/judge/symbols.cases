@@ -2482,6 +2482,10 @@ x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
 M 100644 inline symbols-ram-budget-strings-493/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
+M 100644 inline symbols-ram-budget-strings-493/note
+data 487
+#422: the gate's own TOML limit. A TOML document nests at most 256 levels: the root table, and each table, dotted-key part, array and inline table under it. Every judge and command refuses a deeper one with the same text, `Nesting deeper than 256 levels`. This file nests deeper. Before, the limit was counted in the reader's call frames: it moved with the judge that read the file, and the answer was `maximum recursion depth exceeded` or, under that count, whatever the contents gave.
+
 M 100644 inline symbols-ram-budget-unnamed/case/libc.symbols
 data 51
 memcpy
@@ -3489,7 +3493,6 @@ C "symbols-android-missing/case/facts" symbols-ram-budget-strings-493/case/facts
 C "symbols-ram-budget-named-missing/case/manifest.json" symbols-ram-budget-strings-493/case/manifest.json
 C "symbols-android-missing/case/policy/policy.toml" symbols-ram-budget-strings-493/case/policy/policy.toml
 C "symbols-android-missing/case/third_party" symbols-ram-budget-strings-493/case/third_party
-C "symbols-android-missing/note" symbols-ram-budget-strings-493/note
 C "symbols-android-missing/run" symbols-ram-budget-strings-493/run
 C "symbols-android-missing/work" symbols-ram-budget-strings-493/work
 C "symbols-ram-budget-elsewhere/case/facts" symbols-ram-budget-unnamed/case/facts
@@ -4486,12 +4489,12 @@ data 2
 2
 
 M 100644 inline symbols-ram-budget-strings-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 118
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline symbols-ram-budget-strings-493/work/out.json
-data 165
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 211
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline symbols-ram-budget-unnamed/exit
 data 2
