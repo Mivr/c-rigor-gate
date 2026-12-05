@@ -22,6 +22,9 @@ static const char *const refused_inputs[] = {
     "typedef struct { uint8_t caf\xc3\xa9; } bad;",
     "typedef struct { uint8_t value; } nul\x01;",
     "typedef struct { uint8_t items<:2:>; } digraph;",
+    "#define HIDDEN 1\nstatic const struct catalog_entry catalog[] = {};",
+    "typedef struct { uint8_t value; } plain;\n # define SPACED 2\n",
+    "#line 4\n",
     "static const struct catalog_entry catalog[] = <% {.name = \"d\", .layout = \"x\", .external = 0} %>;",
 };
 
