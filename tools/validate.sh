@@ -34,13 +34,14 @@ mkdir -p "$logdir" || exit 2
 # `buck2 log what-ran` (the last command of the root), so they run one after another in lane "root". grade and
 # canaries and tripwires work in their own clones; files does not use Buck2.
 root_lane=(product_checks profiles require ctest perf toolchain android fuzz sim sanmodes structure mutate third_party)
-other_lanes=(files grade canaries tripwires)
+other_lanes=(files grade canaries tripwires no_py_image)
 selected=("${root_lane[@]}" "${other_lanes[@]}")
 
 command_of() {
   case "$1" in
     canaries) echo "selftest/canaries.sh --jobs 32" ;;
     tripwires) echo "selftest/tripwires.sh --jobs 12" ;;
+    no_py_image) echo "selftest/no_py_image.sh --or-skip" ;;
     *) echo "selftest/$1.sh" ;;
   esac
 }
