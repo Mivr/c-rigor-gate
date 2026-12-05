@@ -201,6 +201,10 @@ trusted = ["gate//ctest:ctest"]
 allow = ["memcpy"]
 zeta = 1
 
+M 100644 inline policy-module-extra-key/note
+data 234
+#263: structure facts may now carry `source` on an indirect call and `callback_slots` on a unit, and a policy module may hold `callbacks`, so the refusal lists the new key among the allowed ones. The gate at 64b6e93 had none of them.
+
 M 100644 inline policy-module-flag/case/policy/policy.toml
 data 132
 [global]
@@ -981,6 +985,7 @@ C "policy-allow-duplicate/work" policy-module-flag/work
 C "policy-allow-duplicate/case/facts" policy-module-not-dict/case/facts
 C "policy-allow-duplicate/case/manifest.json" policy-module-not-dict/case/manifest.json
 C "policy-allow-duplicate/case/third_party" policy-module-not-dict/case/third_party
+C "policy-module-extra-key/note" policy-module-not-dict/note
 C "policy-allow-duplicate/run" policy-module-not-dict/run
 C "policy-allow-duplicate/work" policy-module-not-dict/work
 C "policy-allow-duplicate/case/facts" policy-module-not-table/case/facts
@@ -1522,12 +1527,12 @@ data 2
 2
 
 M 100644 inline policy-module-extra-key/stderr
-data 294
-rigor: internal error: InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
+data 307
+rigor: internal error: InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
 
 M 100644 inline policy-module-extra-key/work/out.json
-data 401
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
+data 414
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
 
 M 100644 inline policy-module-flag/exit
 data 2
@@ -1546,12 +1551,12 @@ data 2
 2
 
 M 100644 inline policy-module-not-dict/stderr
-data 288
-rigor: internal error: InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
+data 301
+rigor: internal error: InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
 
 M 100644 inline policy-module-not-dict/work/out.json
-data 395
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
+data 408
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
 
 M 100644 inline policy-module-not-table/exit
 data 2

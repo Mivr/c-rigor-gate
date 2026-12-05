@@ -1,0 +1,1 @@
+{"control": true, "description": "#263 green control: util_sum adds through a const dispatch table with static storage, which needs no callback declaration"}

@@ -43,6 +43,7 @@ enum node_kind {
     KIND_VARIABLE,
     KIND_ENUM,
     KIND_ENUMERATOR,
+    KIND_MEMBER,
     NODE_KIND_COUNT
 };
 
