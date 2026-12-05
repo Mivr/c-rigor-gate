@@ -27,7 +27,7 @@ static bool call_ssh_keygen(struct signing signing, const struct ssh_words *word
         count++;
     }
     const char *const environment[] = {"LC_ALL=C", NULL};
-    struct child_call call = {arguments, count, 1, environment, &input, SSH_TIMEOUT_SECONDS};
+    struct child_call call = {arguments, count, 1, environment, &input, SSH_TIMEOUT_SECONDS, NULL, 0};
     return child_run_or_refuse(signing.arena, &call, result, signing.failure);
 }
 

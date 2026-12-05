@@ -127,6 +127,19 @@ write_log() { # write_log TRIES: the event log of a command of grade.bxl
   if twisted cut-log; then truncate -s -9 "$log"; fi
 }
 
+dribble() { # dribble COUNT: COUNT more events written into the event log, one each half second, before its result: a command that makes progress,
+  # slowly
+  local last count=0
+  last=$(tail -n 1 "$log")
+  sed -i '$d' "$log"
+  while [ "$count" -lt "$1" ]; do
+    sleep 0.5
+    echo '{"Event":{"span_id":null,"parent_id":1,"data":{"Instant":{"data":{"TagEvent":{"tags":[]}}}}}}' >> "$log"
+    count=$((count + 1))
+  done
+  printf '%s\n' "$last" >> "$log"
+}
+
 touch_product() { # what a command may do to the product's files
   local core=$tree/product/core
   if twisted product-changed; then echo 'int changed;' > "$core/core.c"; fi
@@ -316,6 +329,9 @@ if [ -e "$tree/tries-$stage" ]; then read -r marks < "$tree/tries-$stage" || tru
 marks+=x
 printf '%s' "$marks" > "$tree/tries-$stage"
 write_log "${#marks}"
+if twisted "slow-$stage"; then dribble 12; fi
+if twisted "long-$stage"; then dribble 40; fi
+if twisted "quiet-$stage"; then exec sleep 60; fi
 if [ "$stage" = first ] || [ "$stage" = lane_layout ]; then
   touch_product
   if twisted archive-changed && [ "$stage" = first ]; then change_archive; fi

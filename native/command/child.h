@@ -11,6 +11,8 @@ struct child_call {
     const char *const *environment;
     const struct text *input;
     int timeout_seconds;
+    const char *watched;
+    int quiet_seconds;
 };
 
 struct child_result {

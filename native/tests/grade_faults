@@ -132,6 +132,28 @@ case_retried_once() {
   [ "$(tries first)" = 1 ] || fail "the first command was repeated"
 }
 
+case_quiet_first() { # a command whose event log stops growing is stopped at the quiet limit, here 3 seconds: long before its hard limit
+  local rigor=$out/rigor-quick
+  world quiet-first
+  grade
+  expect STOP 'made no progress for 3 seconds: its event log did not grow'
+  [ "$(tries first)" = 1 ] || fail "the first command was repeated"
+}
+
+case_slow_first() { # a command slower than the quiet limit that writes its event log all along is not stopped
+  local rigor=$out/rigor-quick
+  world slow-first
+  grade
+  expect PASS
+}
+
+case_long_first() { # a command that makes progress for longer than the hard limit, here 12 seconds, is stopped there
+  local rigor=$out/rigor-quick
+  world long-first
+  grade
+  expect STOP 'timed out after 12 seconds'
+}
+
 case_later_is_retried() { # the farm failed once in the second command: one more try, which says why
   world farm-failed-once:later
   grade

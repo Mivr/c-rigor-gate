@@ -47,6 +47,9 @@ ended with exit 0, the id is that of the plan it just wrote, and Buck2's event l
 **When the farm fails.** A failure of the farm is never a finding about the product. `first` is not repeated. `later` and `witness` are repeated once. After that the grade is exit 2.
 A worker that kills a program (out of memory) reports an exit code, so that counts as the program's failure.
 
+**Limits of a command.** A Buck2 command is stopped when its event log has not grown for 15 minutes, and in any case after 4 hours. Either ends the grade
+with exit 2 and says which limit it hit. A large product may take long, but a command that makes progress writes its log all along.
+
 **Signals.** SIGHUP, SIGINT, SIGQUIT and SIGTERM stop the running command and the daemons, then the grade ends with exit 2. After a SIGKILL the next grade in the
 same work directory stops the daemon that was left.
 
