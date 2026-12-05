@@ -31,9 +31,18 @@ stricter). The sanitizer reads `ASAN_OPTIONS` after the harness's defaults, so t
    (independent of file names). A crash here is a regression, and the replay stops at it. The replay runs with
    `-rss_limit_mb=0`: libFuzzer's memory watch thread can report a leak that does not exist when the process ends at the same
    moment (15 of 4,000 runs in the fuzz trial of 2026-12-02, none without the thread).
-2. **budget**: `-seed=1 -runs=N`, seeded with the corpus. libFuzzer only *fuzzes* when it is given a corpus directory
-   (files alone are executed once and nothing is fuzzed), so the action copies the corpus into a private directory of the
-   scratch space, which is thrown away: new units are never kept (a nightly campaign will store them, later).
+2. **budget**: `-seed=1 -runs=N`, seeded with the corpus. The action copies the corpus files into the scratch space
+   under their sha256 and passes them as `-seed_inputs=@<list>`, not as a corpus directory: libFuzzer reads a corpus
+   directory again every second (`-reload=1`), so what it fuzzes would depend on the clock. New units are never kept
+   (a nightly campaign will store them, later).
+
+Both phases run under `setarch -R` (`personality(ADDR_NO_RANDOMIZE)`): libFuzzer puts pointer values and code addresses
+into its compare tables, so with address randomisation the same command finds other inputs, or another crash, from one
+run to the next. With both, the same binary, corpus and budget gave the same verdict, report and reproducer in every
+repeat measured (on one kind of worker; between kernels or machines with other memory limits it is not measured). The worker
+must allow the call (docs/toolchain.md, "The farm prerequisite"); when `setarch -R` fails the action fails, with no
+verdict. Self-test: `selftest/fuzz.sh` fuzzes a target whose crash input holds two bytes of the C library's load
+address; two cold runs must give the same reproducer.
 
 The budget is a number of runs, never a time, so the action is deterministic and cacheable; a wall-clock limit is only the
 timeout that fails it. Without a corpus the action behaves as before (same command line, same report).

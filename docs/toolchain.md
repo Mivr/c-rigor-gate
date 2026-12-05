@@ -235,6 +235,8 @@ log to stderr, so a runtime that died at start-up names its reason.
   `selftest/sanmodes.sh` prints one line naming this when a results run ends that way; it is still a failure.
   `rigor grade` (T138) turns it into the one error `sanitizer-startup` of `tests-msan` / `tests-tsan`, which names this
   prerequisite and lists no missing test; the build is not retried, so a farm without the rule fails every grade clearly.
+  The fuzz run needs the same call: it runs the fuzzer under `setarch -R` so that a run repeats (`docs/fuzz.md`), and
+  without the rule, or without `setarch` in the worker image, the fuzz action fails.
 - **Stable reports.** TSan prints `(pid=N)` and `(tid=N)`; the normalizer of `ctest/sanlog.c` rewrites them to `pid=N` / `tid=N`
   (with the pids, hex numbers and BuildIds it already scrubbed), so a report is byte-identical across runs.
 - Self-test: `selftest/sanmodes.sh`.
@@ -344,7 +346,7 @@ fatal settings `halt_on_error=1`, `abort_on_error=0`, `detect_leaks=1` (the comp
 
 `c_fuzz(name = "fz")` defines `fz__bin` (the libFuzzer binary) and `fz` (rule `fuzz_run`, rules/fuzz_rule.bzl). `fz` is a
 build action on RE with the same hermetic symbolizer and the same fatal sanitizer options as `<name>_results`
-(`sanitizer_env_lines`, no `log_path`; reports stay on stderr), running `fz__bin -seed=1 -runs=N
+(`sanitizer_env_lines`, no `log_path`; reports stay on stderr), running `setarch -R fz__bin -seed=1 -runs=N
 -artifact_prefix=<scratch>/` (N: the `runs` of the target, default 200000 at merge and 2000000 at nightly; first it replays the corpus, see `docs/fuzz.md`). It always produces its outputs; `buck2 test` of `fz` only reads the verdict.
 
 | Output | Command | Content |
