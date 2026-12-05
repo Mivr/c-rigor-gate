@@ -1,0 +1,4 @@
+load("@gate//rules:c.bzl", "c_test")
+
+# Must fail under the san mode: an index past a one-element array at the end of a struct (-fstrict-flex-arrays=3).
+c_test(name = "flex", srcs = ["flex.c"])
