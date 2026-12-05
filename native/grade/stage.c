@@ -8,22 +8,15 @@
 #include "layout_text.h"
 #include "repo_path.h"
 #include "sha256.h"
+#include "stage_attempt.h"
 #include "third_party.h"
 #include "tree_daemon.h"
 
 #include <string.h>
 
-enum { FIXED_WORDS = 7, TAIL_BYTES = 2000, EXIT_INFRASTRUCTURE = 2 };
+enum { FIXED_WORDS = 10, TAIL_BYTES = 2000, EXIT_INFRASTRUCTURE = 2 };
 
 static const char plan_name[] = "plan.bzl";
-
-struct attempt {
-    const struct grading *grading;
-    const struct stage *stage;
-    struct text ident;
-    const char *log;
-    struct text why;
-};
 
 static bool list_if_there(const struct grading *grading, const char *directory, struct directory_listing *listing)
 {
@@ -117,7 +110,7 @@ static bool identify(struct attempt *attempt)
     return true;
 }
 
-static bool write_plan(struct attempt *attempt)
+bool stage_attempt_plan(struct attempt *attempt)
 {
     const struct grading *grading = attempt->grading;
     const struct stage *stage = attempt->stage;
@@ -138,11 +131,22 @@ static bool write_plan(struct attempt *attempt)
     return inputs_replace(grading, stage->tree, &input);
 }
 
-static const char *record_path(const struct attempt *attempt, const char *suffix)
+const char *stage_attempt_path(const struct attempt *attempt, const char *suffix)
 {
     struct arena *arena = attempt->grading->arena;
-    struct text name = buffer_wrapped(arena, "commands/", text_of(attempt->stage->name), suffix);
+    struct text name = buffer_wrapped(arena, "commands/", text_of(attempt->record), suffix);
     return grading_path(attempt->grading, name.bytes);
+}
+
+static size_t add_entry(const struct attempt *attempt, struct text *words, size_t count)
+{
+    words[count++] = buffer_wrapped(attempt->grading->arena, "gate//rules:grade.bxl:", text_of(attempt->stage->name), "");
+    if (attempt->part != NULL) {
+        words[count++] = text_of("--");
+        words[count++] = text_of("--part");
+        words[count++] = text_of(attempt->part);
+    }
+    return count;
 }
 
 static bool call_buck(const struct attempt *attempt, struct child_result *result)
@@ -161,7 +165,7 @@ static bool call_buck(const struct attempt *attempt, struct child_result *result
     if (grading->options.uncached) {
         words[count++] = text_of("--no-remote-cache");
     }
-    words[count++] = buffer_wrapped(grading->arena, "gate//rules:grade.bxl:", text_of(stage->name), "");
+    count = add_entry(attempt, words, count);
     const struct buck_call buck = {stage->tree, words, count};
     return tree_buck_run(grading, &buck, result);
 }
@@ -177,7 +181,7 @@ static bool refuse_command(const struct attempt *attempt, const char *what, stru
     struct buffer message;
     buffer_start(&message, attempt->grading->arena);
     buffer_add_string(&message, "the Buck2 command `");
-    buffer_add_string(&message, attempt->stage->name);
+    buffer_add_string(&message, attempt->record);
     buffer_add_string(&message, "` ");
     buffer_add_string(&message, what);
     buffer_add_text(&message, detail);
@@ -221,30 +225,47 @@ static bool accept_events(struct attempt *attempt, const struct event_summary *e
            refuse_command(attempt, "of an uncached grade took actions from the cache", text_of(""));
 }
 
-static bool try_once(struct attempt *attempt, struct stage_answer *answer)
+bool stage_attempt_launch(const struct attempt *attempt, struct child_result *result)
 {
     const struct grading *grading = attempt->grading;
-    struct child_result result;
-    attempt->why = text_of("");
-    if (!file_remove_if_present(grading->arena, attempt->log, grading->failure) || !call_buck(attempt, &result) ||
-        !file_write_atomic(grading->arena, record_path(attempt, ".out"), result.output, grading->failure) ||
-        !file_write_atomic(grading->arena, record_path(attempt, ".err"), result.errors, grading->failure)) {
-        return false;
-    }
-    if (result.code != 0) {
-        attempt->why = result.code == EXIT_INFRASTRUCTURE ? text_of("exit 2") : attempt->why;
-        return refuse_code(attempt, &result);
+    return file_remove_if_present(grading->arena, attempt->log, grading->failure) && call_buck(attempt, result) &&
+           file_write_atomic(grading->arena, stage_attempt_path(attempt, ".out"), result->output, grading->failure) &&
+           file_write_atomic(grading->arena, stage_attempt_path(attempt, ".err"), result->errors, grading->failure);
+}
+
+bool stage_attempt_finish(struct attempt *attempt, const struct child_result *result, struct stage_answer *answer)
+{
+    const struct grading *grading = attempt->grading;
+    if (result->code != 0) {
+        attempt->why = result->code == EXIT_INFRASTRUCTURE ? text_of("exit 2") : attempt->why;
+        return refuse_code(attempt, result);
     }
     const struct event_log log = {attempt->log, EVENT_BXL};
     return event_log_read(grading->arena, &log, &answer->events, grading->failure) && accept_events(attempt, &answer->events) &&
-           read_answer(attempt, result.output, answer);
+           read_answer(attempt, result->output, answer);
 }
 
-static bool print_retry(const struct attempt *attempt)
+static bool try_once(struct attempt *attempt, struct stage_answer *answer)
+{
+    struct child_result result;
+    attempt->why = text_of("");
+    return stage_attempt_launch(attempt, &result) && stage_attempt_finish(attempt, &result, answer);
+}
+
+void stage_attempt_open(const struct grading *grading, const struct stage *stage, const char *part, struct attempt *attempt)
+{
+    *attempt = (struct attempt){.grading = grading, .stage = stage, .record = stage->name, .part = part, .why = text_of("")};
+    if (part != NULL) {
+        attempt->record = buffer_wrapped(grading->arena, stage->name, text_of("-"), part).bytes;
+    }
+    attempt->log = stage_attempt_path(attempt, ".json-lines");
+}
+
+bool stage_attempt_print_retry(const struct attempt *attempt)
 {
     struct buffer line;
     buffer_start(&line, attempt->grading->arena);
-    buffer_add_string(&line, attempt->stage->name);
+    buffer_add_string(&line, attempt->record);
     buffer_add_string(&line, ": the farm failed, one more try: ");
     buffer_add_text(&line, attempt->why);
     return command_print(attempt->grading->command, &line);
@@ -252,11 +273,11 @@ static bool print_retry(const struct attempt *attempt)
 
 bool stage_run(const struct grading *grading, const struct stage *stage, struct stage_answer *answer)
 {
-    struct attempt attempt = {.grading = grading, .stage = stage, .why = text_of("")};
+    struct attempt attempt;
     bool is_first = text_is(text_of(stage->name), "first");
-    attempt.log = record_path(&attempt, ".json-lines");
+    stage_attempt_open(grading, stage, NULL, &attempt);
     answer->tree = stage->tree;
-    if (!write_plan(&attempt)) {
+    if (!stage_attempt_plan(&attempt)) {
         return false;
     }
     if (try_once(&attempt, answer)) {
@@ -266,7 +287,7 @@ bool stage_run(const struct grading *grading, const struct stage *stage, struct 
         return false;
     }
     failure_clear(grading->failure);
-    return print_retry(&attempt) && try_once(&attempt, answer);
+    return stage_attempt_print_retry(&attempt) && try_once(&attempt, answer);
 }
 
 const struct json_value *stage_answer_about(const struct stage_answer *answer, const char *what, const char *gate)

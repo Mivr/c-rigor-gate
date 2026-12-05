@@ -154,6 +154,66 @@ case_long_first() { # a command that makes progress for longer than the hard lim
   expect STOP 'timed out after 12 seconds'
 }
 
+many_modules() { # many_modules TWIST: a world whose product has 40 modules, so 4 parts of mutants of at most 12 modules
+  local text=$policy number
+  world "many-modules $1"
+  for number in $(seq 40); do
+    text+=$'\n[module."//m'"$number:m$number"$'"]\nimpl = ["m'"$number"$'/*.c"]\nallow = []\nexports = []\n'
+  done
+  put given/policy.toml "$text"
+}
+
+at_once() { sort -n "$w/work/tree/at-once" | tail -n 1; } # the most parts of the mutants that ran at once
+
+case_mutants_in_parts() { # the mutants are built in parts of 12 modules, three at a time, before `later` judges them
+  many_modules ''
+  grade
+  expect PASS
+  local number
+  for number in 1 2 3 4; do [ "$(tries "mutants-$number")" = 1 ] || fail "part $number ran $(tries "mutants-$number") times"; done
+  [ "$(tries mutants-5)" = 0 ] || fail "a fifth part ran"
+  [ "$(at_once)" = 3 ] || fail "$(at_once) parts ran at once, not 3"
+  [ "$(jq .modules_per_part "$w/work/tree/plan-mutants-4.json")" = 12 ] || fail "the parts are not of 12 modules"
+}
+
+case_mutants_one_at_a_time_uncached() { # an uncached grade builds one part at a time
+  many_modules ''
+  grade --uncached
+  expect PASS
+  [ "$(at_once)" = 1 ] || fail "$(at_once) parts ran at once"
+  [ "$(tries mutants-4)" = 1 ] || fail "the fourth part did not run"
+}
+
+case_mutants_part_is_retried() { # the farm failed once in a part: one more try of that part only
+  many_modules farm-failed-once:mutants-2
+  grade
+  expect PASS 'mutants-2: the farm failed, one more try'
+  [ "$(tries mutants-2)" = 2 ] || fail "the second part is not repeated once"
+  [ "$(tries mutants-3)" = 1 ] || fail "another part was repeated"
+}
+
+case_mutants_part_fails_twice() { # a part that fails twice stops the grade, and `later` does not run
+  many_modules exit-mutants-2:2
+  grade
+  expect STOP '`mutants-2` ended with exit 2'
+  [ "$(tries mutants-2)" = 2 ] || fail "the second part is not repeated once"
+  [ "$(tries later)" = 0 ] || fail "later ran after a part lost the farm"
+}
+
+case_mutants_part_answers_for_another() {
+  many_modules other-part:mutants-3
+  grade
+  expect STOP 'answered for another part: mutants-3'
+}
+
+case_quiet_part() { # a part whose event log stops growing is stopped, and so are the parts beside it
+  local rigor=$out/rigor-quick
+  many_modules quiet-mutants-1
+  grade
+  expect STOP 'made no progress for 3 seconds'
+  no_process_left
+}
+
 case_later_is_retried() { # the farm failed once in the second command: one more try, which says why
   world farm-failed-once:later
   grade

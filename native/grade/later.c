@@ -9,6 +9,7 @@
 #include "perf_targets_judge.h"
 #include "planner.h"
 #include "product_files.h"
+#include "stage_parts.h"
 #include "tree_daemon.h"
 #include "toolchain.h"
 #include "witness_choice.h"
@@ -19,6 +20,7 @@ static const char *const built[] = {"toolchain", "assemble", "buckfiles", "build
 static const char *const laid_out[] = {"toolchain", "assemble", "buckfiles"};
 
 enum { BUILT_COUNT = sizeof built / sizeof built[0], LAID_OUT_COUNT = sizeof laid_out / sizeof laid_out[0] };
+enum { MODULES_PER_PART = 12, PARTS_AT_ONCE = 3 };
 
 bool later_write_perf(struct grade *grade)
 {
@@ -50,6 +52,7 @@ static bool write_mutants(struct grade *grade)
         left_to_judge_note(grading, "mutants", &planner.problem);
         return true;
     }
+    grade->mutant_modules = modules.count;
     return modules.count == 0 || packages_write_mutants(grading, "tree", &modules, &grade->mutants_package);
 }
 
@@ -161,6 +164,40 @@ static bool prepare(struct grade *grade, bool is_built)
            (!is_built || grading->is_test_author || write_packages(grade));
 }
 
+static bool is_asked(const struct json_value *gates, const char *gate)
+{
+    bool is_asked = false;
+    for (size_t i = 0; i < gates->count; i++) {
+        is_asked = is_asked || json_is_string(gates->items[i], gate);
+    }
+    return is_asked;
+}
+
+static bool build_mutants(struct grade *grade, struct event_summary *counts)
+{
+    const struct grading *grading = grade->grading;
+    struct json_value *plan = json_new(grading->arena, JSON_OBJECT);
+    json_put_literal(grading->arena, plan, "modules_per_part", json_integer(grading->arena, MODULES_PER_PART));
+    const struct stage stage = {"mutants", "tree", plan, grade->sim.words, grade->sim.count};
+    const struct stage_parts parts = {grade->mutant_modules, MODULES_PER_PART, grading->options.uncached ? 1 : PARTS_AT_ONCE};
+    return stage_run_parts(grading, &stage, parts, counts);
+}
+
+static bool run_later(struct grade *grade, const struct json_value *gates, struct json_value *plan)
+{
+    const struct grading *grading = grade->grading;
+    const struct stage stage = {"later", "tree", plan, grade->sim.words, grade->sim.count};
+    struct event_summary counts = {.platforms = NULL};
+    if (is_asked(gates, "mutants") && !build_mutants(grade, &counts)) {
+        return false;
+    }
+    if (!stage_run(grading, &stage, &grade->answers[STAGE_LATER])) {
+        return false;
+    }
+    stage_parts_add(grading->arena, &grade->answers[STAGE_LATER].events, &counts);
+    return true;
+}
+
 bool later_run(struct grade *grade)
 {
     const struct grading *grading = grade->grading;
@@ -174,8 +211,7 @@ bool later_run(struct grade *grade)
     struct json_value *witness = witness_choice_plan(grade);
     json_put_literal(grading->arena, witness, "head", json_boolean(grading->arena, is_built));
     json_put_literal(grading->arena, plan, "witness", witness);
-    const struct stage stage = {"later", "tree", plan, grade->sim.words, grade->sim.count};
-    return gates->count == 0 || stage_run(grading, &stage, &grade->answers[STAGE_LATER]);
+    return gates->count == 0 || run_later(grade, gates, plan);
 }
 
 static bool write_witness_tree(struct grade *grade, const struct planned_modules *modules)

@@ -4,7 +4,7 @@ packages `gate-perf`, `gate-oracle` and `gate-mutants` beside the product."""
 load("@gate//rules:grade_evidence.bzl", "build_evidence", "build_status", "index_text", "is_built", "is_clean", "results_files", "stderr_tail")
 load("@gate//rules:grade_first.bzl", "RELEASE", "build_counts", "judge_build")
 load("@gate//rules:grade_open.bzl", "directory", "document", "given", "required", "unpacked")
-load("@gate//rules:grade_product.bzl", "labels_of", "module_label", "read_layout", "shown_label")
+load("@gate//rules:grade_product.bzl", "labels_of", "load_product", "module_label", "read_layout", "shown_label")
 
 FUZZ = "linux_fuzz"
 SAN = "linux_san"
@@ -123,6 +123,18 @@ def mutated(product):
     """[(module, its `c_mutants` target, whether it has perf targets)] of the package the driver wrote, by module."""
     nodes = product.generated.get("gate-mutants", {}).get("c_mutants_rule", {})
     return sorted([(module_label(product, str(node.get_attr("module"))), label, bool(node.get_attr("perf"))) for label, node in nodes.items()])
+
+def mutants_part(ctx, plan, part):
+    """One part of the mutants of the head, `modules_per_part` modules from the start of part `part` (from 1) on, built so that `later`, which judges
+    every module, finds them built. Nothing is judged here. A part that fails to build is data for `later`, as in one command."""
+    modules = mutated(load_product(ctx, plan["cell"], plan["packages"]))
+    size = plan["modules_per_part"]
+    chosen = modules[(part - 1) * size:part * size] if part > 0 else []
+    if not chosen:
+        fail("no part {} of {} modules, {} in each".format(part, len(modules), size))
+    found = build_evidence(ctx, [(RELEASE, label, sub) for _, label, perf in chosen for sub in [""] + (["perf"] if perf else [])])
+    built = [module for module, label, perf in chosen if all([is_built(found, RELEASE, label, sub) for sub in [""] + (["perf"] if perf else [])])]
+    ctx.output.print_json({"built": len(built), "modules": len(chosen), "part": part, "plan": plan["id"]})
 
 def mutants_evidence(grade, name):
     """(what to build, a function from the evidence to the plan's part about the builds and the two result directories)."""

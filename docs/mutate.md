@@ -5,7 +5,7 @@ one small, deliberate defect; if every test still passes, the tests do not const
 for every mutated module is **zero surviving mutants** (no rigor levels, #31); the only way past one is a signed
 `equivalent-mutant` approval that a human has countersigned (#270, docs/gate.md "Human signatures").
 
-Everything runs on RE in the `release` mode (a grading builds the `c_mutants` targets in chunks of 12, three at a time, T115/T121; the target name derives from the module label, so action keys do not depend on the module's position; `docs/grade.md`): `buck2 build //pkg:<name>` of a `c_mutants` target yields
+Everything runs on RE in the `release` mode (a grading builds the `c_mutants` targets in Buck2 commands of 12 modules each, three at a time and one at a time when uncached, T115/T121; the target name derives from the module label, so action keys do not depend on the module's position; `docs/grade.md`): `buck2 build //pkg:<name>` of a `c_mutants` target yields
 `report.json`, `rigor mutants` decides. Self-test: `selftest/mutate.sh`.
 
 ```
