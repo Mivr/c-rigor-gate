@@ -28,6 +28,7 @@ docs/decoupling.md	products/shop/decoupling\.toml	the product of the example
 docs/products.md	gate/\.git	the directory of the submodule in a product
 native/tests/changed	#!/usr/bin/perl	the random changes of recorded cases, in perl, which also runs the tests (prove); no other program of the gate needs it
 native/tests/replay	perl -e "[$]runner"	the replay of each recorded case under its limit of processor time, in perl like prove
+native/tests/scale/make	#!/usr/bin/perl	the hostile inputs of native/tests/judge_scale (#426), in perl like the replay
 native/tests/unicode_check	exec perl -CS	the recorded Unicode tables against perl's own
 native/tests/oracle/run	PYTHONHASHSEED=1	a variable of the hostile environment that each judgement must ignore
 native/tests/cases/	the old tests/command_cases\.py|the Python gate|Python's argparse|what Python does|Python also prints	the same

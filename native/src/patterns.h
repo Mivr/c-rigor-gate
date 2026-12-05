@@ -5,6 +5,7 @@
 
 struct pattern_set {
     struct regex *regexes;
+    struct regex *rests;
     size_t count;
 };
 

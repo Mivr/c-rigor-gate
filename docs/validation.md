@@ -55,6 +55,10 @@ native/tools/test.sh out/release                 # everything below
 - The grade driver with a stand-in for Buck2 (`native/tests/grade_faults`, `grade_runs`, `grade_choices`, `grade_looks`, `lane_faults`) and a judge whose looks at files fail (`native/tests/judge_looks`).
 - The replay itself (`native/tests/replay_test`). Its 9 checks of the sandbox of a case run only where bubblewrap can make one; elsewhere they are one skip. The CI job installs bubblewrap and runs `test.sh` with `REPLAY_SANDBOX=bwrap`, so a sandbox that cannot be made fails the job instead of skipping.
 - The generator of the glue of an event module, on a module of its own (`native/generate/event_glue_tests/run`, [events.md](events.md)).
+- Every judge on hostile inputs under a limit of processor time (`native/tests/judge_scale`, inputs made by `native/tests/scale/make`, #426): for each
+  input file of each gate a line of 1,000,000 characters, 100,000 entries and 100,000 levels of nesting, and the inputs of #426 (typedef names with
+  several spellings each, 20,000 colliding names, 80,000 nested `_Atomic(`, lines of 1,000,000 characters that start many matches, 50,000 approved
+  suppressions, 25,000 tests with 25,000 deps on them). Each judgement must end within 5 seconds of the processor with exit 0, 1 or 2.
 
 What was right comes from the gate at `64b6e93`, recorded once; a new or changed case is written by a person. The replay and the random changes are perl, like `prove`, and `selftest/files.txt` names them. The same job runs the red tests of the canary pack (`selftest/canary/test`), of `selftest/tool.sh` (`selftest/tool_test`) and of `gate/rigor` (`selftest/rigor_test`). `native/tests/BUCK` has the vector tests, the recorded cases and the checks over them (`command_real_signer`, `command_same_steps`, `changed`) as Buck2 targets, not the others above, and `tools/validate.sh` runs none of them: the CI job is where they run. `selftest/driver/` has the tests of the grade driver that need the farm, by hand.
 

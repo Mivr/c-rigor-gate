@@ -34,5 +34,5 @@ cat "$tools"
 [ "$code" = 0 ]
 if [ -e "$out/opens.so" ]; then # a release build: the sanitizers do not go with it
   "$here/tests/oracle/trace_test" "$out"
-  prove "$here/tests/grade_looks" "$here/tests/judge_looks" :: "$out"
+  prove "$here/tests/grade_looks" "$here/tests/judge_looks" "$here/tests/judge_scale" :: "$out"
 fi
