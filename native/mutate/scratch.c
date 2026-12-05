@@ -47,7 +47,7 @@ bool scratch_open(struct work work, struct text *directory)
     struct text pattern = path_join(work.arena, root, text_of(name_pattern));
     char *made = arena_copy(work.arena, pattern.bytes, pattern.length);
     if (mkdtemp(made) == NULL) {
-        return file_os_error(work.arena, errno, made, work.failure);
+        return file_os_error(work.arena, errno, arena_copy(work.arena, root.bytes, root.length), work.failure);
     }
     *directory = text_of(made);
     return true;

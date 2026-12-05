@@ -695,6 +695,10 @@ M 100644 inline appl-policy-arrays-492/case/policy/policy.toml
 data 989
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline appl-policy-arrays-492/note
+data 487
+#422: the gate's own TOML limit. A TOML document nests at most 256 levels: the root table, and each table, dotted-key part, array and inline table under it. Every judge and command refuses a deeper one with the same text, `Nesting deeper than 256 levels`. This file nests deeper. Before, the limit was counted in the reader's call frames: it moved with the judge that read the file, and the answer was `maximum recursion depth exceeded` or, under that count, whatever the contents gave.
+
 M 100644 inline appl-policy-arrays-493/case/plan.json
 data 48
 {"sourced": ["//core:core", "//core:core_test"]}
@@ -2204,18 +2208,21 @@ C "appl-facts-before-structure/case/facts" appl-policy-arrays-493/case/facts
 C "appl-adapter-dep/case/manifest.json" appl-policy-arrays-493/case/manifest.json
 C "appl-adapter-dep/case/structure" appl-policy-arrays-493/case/structure
 C "appl-adapter-dep/case/third_party" appl-policy-arrays-493/case/third_party
+C "appl-policy-arrays-492/note" appl-policy-arrays-493/note
 C "appl-adapter-dep/run" appl-policy-arrays-493/run
 C "appl-adapter-dep/work" appl-policy-arrays-493/work
 C "appl-facts-before-structure/case/facts" appl-policy-arrays-494/case/facts
 C "appl-adapter-dep/case/manifest.json" appl-policy-arrays-494/case/manifest.json
 C "appl-adapter-dep/case/structure" appl-policy-arrays-494/case/structure
 C "appl-adapter-dep/case/third_party" appl-policy-arrays-494/case/third_party
+C "appl-policy-arrays-492/note" appl-policy-arrays-494/note
 C "appl-adapter-dep/run" appl-policy-arrays-494/run
 C "appl-adapter-dep/work" appl-policy-arrays-494/work
 C "appl-facts-before-structure/case/facts" appl-policy-arrays-495/case/facts
 C "appl-adapter-dep/case/manifest.json" appl-policy-arrays-495/case/manifest.json
 C "appl-adapter-dep/case/structure" appl-policy-arrays-495/case/structure
 C "appl-adapter-dep/case/third_party" appl-policy-arrays-495/case/third_party
+C "appl-policy-arrays-492/note" appl-policy-arrays-495/note
 C "appl-adapter-dep/run" appl-policy-arrays-495/run
 C "appl-adapter-dep/work" appl-policy-arrays-495/work
 C "appl-facts-before-structure/case/facts" appl-policy-before-third/case/facts
@@ -2255,18 +2262,21 @@ C "appl-facts-before-structure/case/facts" appl-policy-tables-327/case/facts
 C "appl-adapter-dep/case/manifest.json" appl-policy-tables-327/case/manifest.json
 C "appl-adapter-dep/case/structure" appl-policy-tables-327/case/structure
 C "appl-adapter-dep/case/third_party" appl-policy-tables-327/case/third_party
+C "appl-policy-arrays-492/note" appl-policy-tables-327/note
 C "appl-adapter-dep/run" appl-policy-tables-327/run
 C "appl-adapter-dep/work" appl-policy-tables-327/work
 C "appl-facts-before-structure/case/facts" appl-policy-tables-328/case/facts
 C "appl-adapter-dep/case/manifest.json" appl-policy-tables-328/case/manifest.json
 C "appl-adapter-dep/case/structure" appl-policy-tables-328/case/structure
 C "appl-adapter-dep/case/third_party" appl-policy-tables-328/case/third_party
+C "appl-policy-arrays-492/note" appl-policy-tables-328/note
 C "appl-adapter-dep/run" appl-policy-tables-328/run
 C "appl-adapter-dep/work" appl-policy-tables-328/work
 C "appl-facts-before-structure/case/facts" appl-policy-tables-329/case/facts
 C "appl-adapter-dep/case/manifest.json" appl-policy-tables-329/case/manifest.json
 C "appl-adapter-dep/case/structure" appl-policy-tables-329/case/structure
 C "appl-adapter-dep/case/third_party" appl-policy-tables-329/case/third_party
+C "appl-policy-arrays-492/note" appl-policy-tables-329/note
 C "appl-adapter-dep/run" appl-policy-tables-329/run
 C "appl-adapter-dep/work" appl-policy-tables-329/work
 C "appl-facts-before-structure/case/facts" appl-profile-dup-and-mixed/case/facts
@@ -3997,59 +4007,51 @@ data 176
 
 M 100644 inline appl-policy-arrays-492/exit
 data 2
-0
+2
 
-M 100644 inline appl-policy-arrays-492/stdout
-data 32
-applicability PASS (2 findings)
+M 100644 inline appl-policy-arrays-492/stderr
+data 114
+rigor: internal error: InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline appl-policy-arrays-492/work/out.json
-data 479
-{"findings":[{"declared":[],"facts":[],"kind":"c_library","module":"//core:core","profiles":["pure"],"rule":"applies","severity":"info","techniques":["model_or_property","msan","mutation_zero_survivors","perf_class","pseudo_tested_zero","structure_caps","tests_release_san"]},{"modules":1,"rule":"applicability-table","severity":"info","sha256":"8fb837c49d79ea8e4eab9ca9af1becc07a472f01ecadcabbc2ba7358228584fc"}],"gate":"applicability","metadata":{"modules":1},"status":"PASS"}
-
-M 100644 inline appl-policy-arrays-492/work/table.json
-data 260
-{"modules":{"//core:core":{"declared":[],"facts":[],"kind":"c_library","profiles":["pure"],"techniques":["model_or_property","msan","mutation_zero_survivors","perf_class","pseudo_tested_zero","structure_caps","tests_release_san"]}},"schema":"applicability/1"}
+data 213
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline appl-policy-arrays-493/exit
 data 2
-0
+2
 
-M 100644 inline appl-policy-arrays-493/stdout
-data 32
-applicability PASS (2 findings)
+M 100644 inline appl-policy-arrays-493/stderr
+data 114
+rigor: internal error: InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline appl-policy-arrays-493/work/out.json
-data 479
-{"findings":[{"declared":[],"facts":[],"kind":"c_library","module":"//core:core","profiles":["pure"],"rule":"applies","severity":"info","techniques":["model_or_property","msan","mutation_zero_survivors","perf_class","pseudo_tested_zero","structure_caps","tests_release_san"]},{"modules":1,"rule":"applicability-table","severity":"info","sha256":"8fb837c49d79ea8e4eab9ca9af1becc07a472f01ecadcabbc2ba7358228584fc"}],"gate":"applicability","metadata":{"modules":1},"status":"PASS"}
-
-M 100644 inline appl-policy-arrays-493/work/table.json
-data 260
-{"modules":{"//core:core":{"declared":[],"facts":[],"kind":"c_library","profiles":["pure"],"techniques":["model_or_property","msan","mutation_zero_survivors","perf_class","pseudo_tested_zero","structure_caps","tests_release_san"]}},"schema":"applicability/1"}
+data 213
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline appl-policy-arrays-494/exit
 data 2
 2
 
 M 100644 inline appl-policy-arrays-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 114
+rigor: internal error: InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline appl-policy-arrays-494/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 213
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline appl-policy-arrays-495/exit
 data 2
 2
 
 M 100644 inline appl-policy-arrays-495/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 114
+rigor: internal error: InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline appl-policy-arrays-495/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 213
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline appl-policy-before-third/exit
 data 2
@@ -4129,47 +4131,39 @@ data 253
 
 M 100644 inline appl-policy-tables-327/exit
 data 2
-0
+2
 
-M 100644 inline appl-policy-tables-327/stdout
-data 32
-applicability PASS (2 findings)
+M 100644 inline appl-policy-tables-327/stderr
+data 114
+rigor: internal error: InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline appl-policy-tables-327/work/out.json
-data 479
-{"findings":[{"declared":[],"facts":[],"kind":"c_library","module":"//core:core","profiles":["pure"],"rule":"applies","severity":"info","techniques":["model_or_property","msan","mutation_zero_survivors","perf_class","pseudo_tested_zero","structure_caps","tests_release_san"]},{"modules":1,"rule":"applicability-table","severity":"info","sha256":"8fb837c49d79ea8e4eab9ca9af1becc07a472f01ecadcabbc2ba7358228584fc"}],"gate":"applicability","metadata":{"modules":1},"status":"PASS"}
-
-M 100644 inline appl-policy-tables-327/work/table.json
-data 260
-{"modules":{"//core:core":{"declared":[],"facts":[],"kind":"c_library","profiles":["pure"],"techniques":["model_or_property","msan","mutation_zero_survivors","perf_class","pseudo_tested_zero","structure_caps","tests_release_san"]}},"schema":"applicability/1"}
+data 213
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline appl-policy-tables-328/exit
 data 2
-0
+2
 
-M 100644 inline appl-policy-tables-328/stdout
-data 32
-applicability PASS (2 findings)
+M 100644 inline appl-policy-tables-328/stderr
+data 114
+rigor: internal error: InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline appl-policy-tables-328/work/out.json
-data 479
-{"findings":[{"declared":[],"facts":[],"kind":"c_library","module":"//core:core","profiles":["pure"],"rule":"applies","severity":"info","techniques":["model_or_property","msan","mutation_zero_survivors","perf_class","pseudo_tested_zero","structure_caps","tests_release_san"]},{"modules":1,"rule":"applicability-table","severity":"info","sha256":"8fb837c49d79ea8e4eab9ca9af1becc07a472f01ecadcabbc2ba7358228584fc"}],"gate":"applicability","metadata":{"modules":1},"status":"PASS"}
-
-M 100644 inline appl-policy-tables-328/work/table.json
-data 260
-{"modules":{"//core:core":{"declared":[],"facts":[],"kind":"c_library","profiles":["pure"],"techniques":["model_or_property","msan","mutation_zero_survivors","perf_class","pseudo_tested_zero","structure_caps","tests_release_san"]}},"schema":"applicability/1"}
+data 213
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline appl-policy-tables-329/exit
 data 2
 2
 
 M 100644 inline appl-policy-tables-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 114
+rigor: internal error: InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline appl-policy-tables-329/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 213
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline appl-profile-dup-and-mixed/exit
 data 2

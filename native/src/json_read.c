@@ -11,8 +11,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { PAIRS_HOOK_DEPTH = 2 };
-
 struct keyed_index {
     struct text key;
     size_t index;
@@ -116,11 +114,8 @@ static bool next_separator(struct json_reader *reader, char closing, bool *close
     return true;
 }
 
-static bool call_pairs_hook(struct json_reader *reader, struct json_value *object)
+static bool members_allowed(struct json_reader *reader, struct json_value *object)
 {
-    if (reader->depth + reader->hook_depth > JSON_MAX_DEPTH) {
-        return failure_raise(reader->failure, "RecursionError", text_of("maximum recursion depth exceeded"));
-    }
     return reader->loose || check_duplicates(reader, object);
 }
 
@@ -135,7 +130,7 @@ static bool read_object_members(struct json_reader *reader, struct json_value *o
             return false;
         }
     }
-    return call_pairs_hook(reader, object);
+    return members_allowed(reader, object);
 }
 
 static bool read_array_items(struct json_reader *reader, struct json_value *array)
@@ -159,13 +154,11 @@ static bool read_array_items(struct json_reader *reader, struct json_value *arra
 
 static enum read_outcome read_container(struct json_reader *reader, struct json_value **value)
 {
-    bool is_object = json_reader_looking_at(reader, '{');
-    if (reader->depth >= JSON_MAX_DEPTH) {
-        const char *message = is_object ? "maximum recursion depth exceeded while decoding a JSON object from a unicode string"
-                                        : "maximum recursion depth exceeded while decoding a JSON array from a unicode string";
-        failure_raise(reader->failure, "RecursionError", text_of(message));
+    if (reader->depth >= JSON_DEPTH_LIMIT) {
+        json_reader_error(reader, "Nesting deeper than 10000 levels", reader->offset);
         return READ_FAILED;
     }
+    bool is_object = json_reader_looking_at(reader, '{');
     reader->depth++;
     reader->offset++;
     json_reader_skip_space(reader);
@@ -237,19 +230,13 @@ static bool parse_document(struct json_reader *reader, struct json_value **resul
 
 bool json_parse(struct arena *arena, struct text input, struct json_value **result, struct failure *failure)
 {
-    struct json_reader reader = {arena, input, 0, 0, failure, false, NULL, PAIRS_HOOK_DEPTH};
+    struct json_reader reader = {arena, input, 0, 0, failure, false, NULL};
     return parse_document(&reader, result);
 }
 
 bool json_parse_loose(struct arena *arena, struct text input, struct json_value **result, struct failure *failure)
 {
-    struct json_reader reader = {arena, input, 0, 0, failure, true, NULL, 0};
-    return parse_document(&reader, result);
-}
-
-bool json_parse_hooked(struct arena *arena, struct text input, struct json_value **result, struct failure *failure)
-{
-    struct json_reader reader = {arena, input, 0, 0, failure, true, NULL, PAIRS_HOOK_DEPTH};
+    struct json_reader reader = {arena, input, 0, 0, failure, true, NULL};
     return parse_document(&reader, result);
 }
 
@@ -262,13 +249,13 @@ static bool parse_bytes(struct json_reader *reader, struct json_value **result)
 
 bool json_parse_loose_bytes(struct arena *arena, struct text input, struct json_value **result, struct failure *failure)
 {
-    struct json_reader reader = {arena, input, 0, 0, failure, true, NULL, 0};
+    struct json_reader reader = {arena, input, 0, 0, failure, true, NULL};
     return parse_bytes(&reader, result);
 }
 
 bool json_parse_shared_bytes(struct arena *arena, struct text input, const struct json_value **result, struct failure *failure)
 {
-    struct json_reader reader = {arena, input, 0, 0, failure, true, json_recent_open(arena), 0};
+    struct json_reader reader = {arena, input, 0, 0, failure, true, json_recent_open(arena)};
     struct json_value *value = NULL;
     bool parsed = parse_bytes(&reader, &value);
     *result = value;

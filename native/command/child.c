@@ -7,7 +7,6 @@
 #include "file_io.h"
 #include "interrupts.h"
 #include "native_text.h"
-#include "pyrepr.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -172,19 +171,15 @@ static bool refuse_late(struct arena *arena, const struct child_call *call, stru
 {
     struct buffer message;
     buffer_start(&message, arena);
-    buffer_add_string(&message, "Command '[");
+    buffer_add_string(&message, "the command");
     for (size_t i = 0; i < call->count; i++) {
-        buffer_add_string(&message, i > 0 ? ", " : "");
-        if (i < call->native_from) {
-            pyrepr_text(&message, call->arguments[i]);
-        } else {
-            pyrepr_bytes(&message, call->arguments[i]);
-        }
+        buffer_add_byte(&message, ' ');
+        buffer_add_text(&message, call->arguments[i]);
     }
-    buffer_add_string(&message, "]' timed out after ");
+    buffer_add_string(&message, " ran longer than ");
     buffer_add_signed(&message, call->timeout_seconds);
     buffer_add_string(&message, " seconds");
-    return failure_raise(failure, "TimeoutExpired", buffer_text(&message));
+    return failure_raise(failure, "InternalError", buffer_text(&message));
 }
 
 static void prepare(struct exchange *exchange, struct arena *arena, const struct child_call *call)

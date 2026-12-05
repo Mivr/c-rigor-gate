@@ -38,8 +38,8 @@ static bool load_structures(struct judge_context *context, struct structure_set 
 
 static bool load_policy(struct judge_context *context, struct json_value **document)
 {
-    struct grade_policy_source source = {NULL, 1};
-    return judge_path(context, "policy", &source.path) && grade_policy_load(context, source, document);
+    const char *path = NULL;
+    return judge_path(context, "policy", &path) && grade_policy_load(context, path, document);
 }
 
 static void string_set(struct arena *arena, const struct json_value *items, struct text_set *set)

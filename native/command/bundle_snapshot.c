@@ -45,7 +45,7 @@ static bool digest_bundle(struct judge_context *context, const struct digested *
 
 bool bundle_snapshot_witness(struct judge_context *context, struct copied_file place, struct witness_bundle *bundle, struct json_value **digest)
 {
-    struct bundle_source copy = {place.destination, 0};
+    struct bundle_source copy = {place.destination};
     *digest = json_new(context->arena, JSON_NULL);
     if (place.source == NULL) {
         return true;
@@ -91,7 +91,7 @@ static bool check_perf(struct judge_context *context, const struct perf_bundle *
 
 bool bundle_snapshot_perf(struct judge_context *context, struct copied_file place, const struct perf_expected *expected, struct json_value **digest)
 {
-    struct bundle_source copy = {place.destination, 0};
+    struct bundle_source copy = {place.destination};
     struct perf_bundle bundle;
     *digest = json_new(context->arena, JSON_NULL);
     if (place.source == NULL) {
@@ -113,7 +113,7 @@ bool bundle_snapshot_oracle(struct judge_context *context, struct copied_file pl
     if (place.source == NULL) {
         return true;
     }
-    if (run == NULL || !bundle_copy_tree(judge_access(context), place, "oracle bundle") || !oracle_load_bundle(run, place.destination, 0)) {
+    if (run == NULL || !bundle_copy_tree(judge_access(context), place, "oracle bundle") || !oracle_load_bundle(run, place.destination)) {
         return false;
     }
     if (!text_equal(run->product, product)) {

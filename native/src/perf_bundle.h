@@ -25,11 +25,10 @@ struct perf_bundle {
 
 struct bundle_source {
     const char *directory;
-    size_t extra_frames;
 };
 
 bool perf_bundle_load(struct judge_context *context, struct bundle_source source, struct perf_bundle *bundle);
-bool bundle_parse_toml(struct judge_context *context, const char *name, struct toml_input input, struct json_value **document);
+bool bundle_parse_toml(struct judge_context *context, const char *name, struct text input, struct json_value **document);
 bool bundle_label_pattern(struct arena *arena, struct regex *label);
 
 #endif

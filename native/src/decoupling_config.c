@@ -219,7 +219,7 @@ static bool read_document(const struct config_reader *reader)
 
 static bool read_architecture(struct config_reader *reader, const struct decoupling_files *files)
 {
-    struct layering_file file = {files->architecture, files->extra_frames};
+    struct layering_file file = {files->architecture};
     struct architecture *architecture = arena_allocate(reader->arena, sizeof *architecture);
     if (file.path == NULL) {
         return true;
@@ -236,7 +236,7 @@ bool decoupling_config_load(struct arena *arena, const struct decoupling_files *
 {
     struct config_reader reader;
     struct json_value *document = NULL;
-    struct toml_file file = {files->config, "decoupling", files->extra_frames};
+    struct toml_file file = {files->config, "decoupling"};
     memset(&reader, 0, sizeof reader);
     memset(config, 0, sizeof *config);
     reader.arena = arena;
@@ -257,7 +257,7 @@ bool decoupling_config_for_product(struct arena *arena, struct decoupling_produc
     struct text parent = layout_dirname(text_of(product.product_toml));
     const char *directory = arena_copy(arena, parent.bytes, parent.length);
     struct decoupling_files files = {directory_join(arena, directory, text_of("decoupling.toml")),
-                                     directory_join(arena, directory, text_of("architecture.toml")), product.extra_frames};
+                                     directory_join(arena, directory, text_of("architecture.toml"))};
     memset(config, 0, sizeof *config);
     if (!file_is_regular(files.config)) {
         return true;

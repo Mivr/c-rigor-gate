@@ -162,7 +162,7 @@ static bool compile(struct layering_reader *reader)
 bool layering_load(struct arena *arena, struct layering_file file, struct architecture *architecture, struct failure *failure)
 {
     struct layering_reader reader;
-    struct toml_file source = {file.path, "architecture", file.extra_frames};
+    struct toml_file source = {file.path, "architecture"};
     struct json_value *document = NULL;
     memset(&reader, 0, sizeof reader);
     memset(architecture, 0, sizeof *architecture);

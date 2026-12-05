@@ -193,10 +193,10 @@ bool tests_gate_load_approvals(struct judge_context *context, struct approval_se
     return judge_path(context, "approvals", &path) && approvals_load_resolved(context, path, approvals);
 }
 
-bool tests_gate_presence_only(struct judge_context *context, size_t extra_frames, bool *presence_only)
+bool tests_gate_presence_only(struct judge_context *context, bool *presence_only)
 {
     struct text role = {"", 0};
-    bool known = role_judge_role(context, extra_frames, &role);
+    bool known = role_judge_role(context, &role);
     *presence_only = text_is(role, "test-author");
     return known;
 }

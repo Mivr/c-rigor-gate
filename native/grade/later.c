@@ -23,14 +23,13 @@ enum { BUILT_COUNT = sizeof built / sizeof built[0], LAID_OUT_COUNT = sizeof lai
 bool later_write_perf(struct grade *grade)
 {
     const struct grading *grading = grade->grading;
-    const struct perf_frames frames = {0, 0};
     struct planner planner;
     struct perf_bundle bundle;
     struct perf_targets targets;
     memset(&bundle, 0, sizeof bundle);
     planner_open(grading, "perf", &planner);
     planner_give_common(grading, &planner);
-    if (!perf_targets_of(&planner.context, frames, &bundle, &targets)) {
+    if (!perf_targets_of(&planner.context, &bundle, &targets)) {
         left_to_judge_note(grading, "perf", &planner.problem);
         return true;
     }
@@ -68,7 +67,7 @@ static bool write_oracle(const struct grade *grade)
 {
     const struct grading *grading = grade->grading;
     const struct oracle_inputs inputs = {product_files_find(grading, "oracle-policy.toml"), grading->options.oracle,
-                                         product_files_find(grading, "oracle-normalise.toml"), product_files_find(grading, "oracle-excluded.toml"), NULL, 0};
+                                         product_files_find(grading, "oracle-normalise.toml"), product_files_find(grading, "oracle-excluded.toml"), NULL};
     struct planner planner;
     if (grading->options.oracle == NULL) {
         return true;

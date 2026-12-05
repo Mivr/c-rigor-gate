@@ -57,12 +57,11 @@ static bool modules_targets(struct judge_context *context, const struct policy_r
 static bool policy_targets(struct judge_context *context, const struct perf_policy_source *source, struct target_list *list)
 {
     struct json_value *document = NULL;
-    struct grade_policy_source where = {source->policy, source->policy_frames};
     struct policy_reader reader;
     memset(&reader, 0, sizeof reader);
     reader.arena = context->arena;
     reader.failure = context->failure;
-    if (!grade_policy_load(context, where, &document) || !regex_compile(context->arena, "[a-z][a-z0-9_]*", &reader.perf_name)) {
+    if (!grade_policy_load(context, source->policy, &document) || !regex_compile(context->arena, "[a-z][a-z0-9_]*", &reader.perf_name)) {
         return false;
     }
     return modules_targets(context, &reader, json_get_literal(document, "module"), list);

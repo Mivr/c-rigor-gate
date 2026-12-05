@@ -87,9 +87,9 @@ static int compare_labels(const void *left, const void *right)
 
 static bool read_document(struct judge_context *context, const char *path, struct json_value **document)
 {
-    struct toml_input input = {{"", 0}, 0};
+    struct text input = {"", 0};
     struct toml_wrap wrap = {path, " is not valid TOML: ", false};
-    return file_read(context->arena, path, &input.bytes, context->failure) && grade_policy_toml(context, &wrap, input, document);
+    return file_read(context->arena, path, &input, context->failure) && grade_policy_toml(context, &wrap, input, document);
 }
 
 bool mutants_table_read(struct judge_context *context, const char *path, struct planned_modules *modules)

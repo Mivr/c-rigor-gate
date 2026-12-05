@@ -38,7 +38,7 @@ static struct copied_file place_of(const struct grading *grading, const char *so
 static bool listed_modules(const struct grading *grading, struct perf_expected *expected)
 {
     struct judge_context *context = &grading->command->context;
-    const struct grade_policy_source policy = {grading_beside_product(grading, "policy.toml"), 0};
+    const char *policy = grading_beside_product(grading, "policy.toml");
     struct json_value *document = NULL;
     expected->listed = (struct text_set){NULL, 0};
     return grading->options.perf == NULL ||

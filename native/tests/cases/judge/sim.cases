@@ -262,6 +262,10 @@ M 100644 inline sim-detail-nested-9993/case/results/t0.verdict
 data 15
 fail sim-crash
 
+M 100644 inline sim-detail-nested-9993/note
+data 321
+#422: the gate's own JSON limit is 10000 arrays and objects, and nothing else limits the depth of a document. This one nests less deeply, so it is now read and judged like any other. Before, a limit counted in call frames, of the reader or of a walk over the document, refused it with `maximum recursion depth exceeded`.
+
 M 100644 inline sim-facts-missing/case/TASK.toml
 data 26
 id = "t"
@@ -2747,6 +2751,10 @@ allowed = ["**"]
 M 100644 inline sim-policy-depth-first-a1-493/case/policy.toml
 data 992
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline sim-policy-depth-first-a1-493/note
+data 487
+#422: the gate's own TOML limit. A TOML document nests at most 256 levels: the root table, and each table, dotted-key part, array and inline table under it. Every judge and command refuses a deeper one with the same text, `Nesting deeper than 256 levels`. This file nests deeper. Before, the limit was counted in the reader's call frames: it moved with the judge that read the file, and the answer was `maximum recursion depth exceeded` or, under that count, whatever the contents gave.
 
 M 100644 inline sim-policy-depth-first-a1-494/case/TASK.toml
 data 26
@@ -5816,6 +5824,10 @@ M 100644 inline sim-stats-deep/case/results/t0.verdict
 data 5
 pass
 
+M 100644 inline sim-stats-deep/note
+data 308
+#422: the gate's own JSON limit. A JSON document nests at most 10000 arrays and objects; a deeper one is not valid JSON, `Nesting deeper than 10000 levels` with its line and column. This document nests deeper. Before, the limit was counted in call frames and the text was `maximum recursion depth exceeded`.
+
 M 100644 inline sim-stats-distinct-float/case/TASK.toml
 data 26
 id = "t"
@@ -7974,66 +7986,77 @@ C "sim-counters-absent/case/facts" sim-policy-depth-first-a1-494/case/facts
 C "sim-closure-chain/case/manifest.json" sim-policy-depth-first-a1-494/case/manifest.json
 C "sim-no-targets-policy-null/case/plan.json" sim-policy-depth-first-a1-494/case/plan.json
 C "sim-closure-chain/case/results" sim-policy-depth-first-a1-494/case/results
+C "sim-policy-depth-first-a1-493/note" sim-policy-depth-first-a1-494/note
 C "sim-closure-chain/run" sim-policy-depth-first-a1-494/run
 C "sim-closure-chain/work" sim-policy-depth-first-a1-494/work
 C "sim-counters-absent/case/facts" sim-policy-depth-first-as-492/case/facts
 C "sim-closure-chain/case/manifest.json" sim-policy-depth-first-as-492/case/manifest.json
 C "sim-no-targets-policy-null/case/plan.json" sim-policy-depth-first-as-492/case/plan.json
 C "sim-closure-chain/case/results" sim-policy-depth-first-as-492/case/results
+C "sim-policy-depth-first-a1-493/note" sim-policy-depth-first-as-492/note
 C "sim-closure-chain/run" sim-policy-depth-first-as-492/run
 C "sim-closure-chain/work" sim-policy-depth-first-as-492/work
 C "sim-counters-absent/case/facts" sim-policy-depth-first-as-493/case/facts
 C "sim-closure-chain/case/manifest.json" sim-policy-depth-first-as-493/case/manifest.json
 C "sim-no-targets-policy-null/case/plan.json" sim-policy-depth-first-as-493/case/plan.json
 C "sim-closure-chain/case/results" sim-policy-depth-first-as-493/case/results
+C "sim-policy-depth-first-a1-493/note" sim-policy-depth-first-as-493/note
 C "sim-closure-chain/run" sim-policy-depth-first-as-493/run
 C "sim-closure-chain/work" sim-policy-depth-first-as-493/work
 C "sim-counters-absent/case/facts" sim-policy-depth-first-t-328/case/facts
 C "sim-closure-chain/case/manifest.json" sim-policy-depth-first-t-328/case/manifest.json
 C "sim-no-targets-policy-null/case/plan.json" sim-policy-depth-first-t-328/case/plan.json
 C "sim-closure-chain/case/results" sim-policy-depth-first-t-328/case/results
+C "sim-policy-depth-first-a1-493/note" sim-policy-depth-first-t-328/note
 C "sim-closure-chain/run" sim-policy-depth-first-t-328/run
 C "sim-closure-chain/work" sim-policy-depth-first-t-328/work
 C "sim-counters-absent/case/facts" sim-policy-depth-first-t-329/case/facts
 C "sim-closure-chain/case/manifest.json" sim-policy-depth-first-t-329/case/manifest.json
 C "sim-no-targets-policy-null/case/plan.json" sim-policy-depth-first-t-329/case/plan.json
 C "sim-closure-chain/case/results" sim-policy-depth-first-t-329/case/results
+C "sim-policy-depth-first-a1-493/note" sim-policy-depth-first-t-329/note
 C "sim-closure-chain/run" sim-policy-depth-first-t-329/run
 C "sim-closure-chain/work" sim-policy-depth-first-t-329/work
 C "sim-counters-absent/case/facts" sim-policy-depth-second-a1-492/case/facts
 C "sim-closure-chain/case/manifest.json" sim-policy-depth-second-a1-492/case/manifest.json
 C "sim-closure-chain/case/plan.json" sim-policy-depth-second-a1-492/case/plan.json
 C "sim-closure-chain/case/results" sim-policy-depth-second-a1-492/case/results
+C "sim-policy-depth-first-a1-493/note" sim-policy-depth-second-a1-492/note
 C "sim-closure-chain/run" sim-policy-depth-second-a1-492/run
 C "sim-closure-chain/work" sim-policy-depth-second-a1-492/work
 C "sim-counters-absent/case/facts" sim-policy-depth-second-a1-493/case/facts
 C "sim-closure-chain/case/manifest.json" sim-policy-depth-second-a1-493/case/manifest.json
 C "sim-closure-chain/case/plan.json" sim-policy-depth-second-a1-493/case/plan.json
 C "sim-closure-chain/case/results" sim-policy-depth-second-a1-493/case/results
+C "sim-policy-depth-first-a1-493/note" sim-policy-depth-second-a1-493/note
 C "sim-closure-chain/run" sim-policy-depth-second-a1-493/run
 C "sim-closure-chain/work" sim-policy-depth-second-a1-493/work
 C "sim-counters-absent/case/facts" sim-policy-depth-second-as-492/case/facts
 C "sim-closure-chain/case/manifest.json" sim-policy-depth-second-as-492/case/manifest.json
 C "sim-closure-chain/case/plan.json" sim-policy-depth-second-as-492/case/plan.json
 C "sim-closure-chain/case/results" sim-policy-depth-second-as-492/case/results
+C "sim-policy-depth-first-a1-493/note" sim-policy-depth-second-as-492/note
 C "sim-closure-chain/run" sim-policy-depth-second-as-492/run
 C "sim-closure-chain/work" sim-policy-depth-second-as-492/work
 C "sim-counters-absent/case/facts" sim-policy-depth-second-as-493/case/facts
 C "sim-closure-chain/case/manifest.json" sim-policy-depth-second-as-493/case/manifest.json
 C "sim-closure-chain/case/plan.json" sim-policy-depth-second-as-493/case/plan.json
 C "sim-closure-chain/case/results" sim-policy-depth-second-as-493/case/results
+C "sim-policy-depth-first-a1-493/note" sim-policy-depth-second-as-493/note
 C "sim-closure-chain/run" sim-policy-depth-second-as-493/run
 C "sim-closure-chain/work" sim-policy-depth-second-as-493/work
 C "sim-counters-absent/case/facts" sim-policy-depth-second-t-328/case/facts
 C "sim-closure-chain/case/manifest.json" sim-policy-depth-second-t-328/case/manifest.json
 C "sim-closure-chain/case/plan.json" sim-policy-depth-second-t-328/case/plan.json
 C "sim-closure-chain/case/results" sim-policy-depth-second-t-328/case/results
+C "sim-policy-depth-first-a1-493/note" sim-policy-depth-second-t-328/note
 C "sim-closure-chain/run" sim-policy-depth-second-t-328/run
 C "sim-closure-chain/work" sim-policy-depth-second-t-328/work
 C "sim-counters-absent/case/facts" sim-policy-depth-second-t-329/case/facts
 C "sim-closure-chain/case/manifest.json" sim-policy-depth-second-t-329/case/manifest.json
 C "sim-closure-chain/case/plan.json" sim-policy-depth-second-t-329/case/plan.json
 C "sim-closure-chain/case/results" sim-policy-depth-second-t-329/case/results
+C "sim-policy-depth-first-a1-493/note" sim-policy-depth-second-t-329/note
 C "sim-closure-chain/run" sim-policy-depth-second-t-329/run
 C "sim-closure-chain/work" sim-policy-depth-second-t-329/work
 C "sim-counters-absent/case/facts" sim-policy-missing/case/facts
@@ -9279,6 +9302,7 @@ C "sim-closure-chain/case/plan.json" sim-spec-depth-a1-493/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-spec-depth-a1-493/case/policy.toml
 C "sim-closure-chain/case/results" sim-spec-depth-a1-493/case/results
 C "sim-policy-depth-first-a1-493/case/policy.toml" sim-spec-depth-a1-493/case/sim.toml
+C "sim-policy-depth-first-a1-493/note" sim-spec-depth-a1-493/note
 C "sim-closure-chain/run" sim-spec-depth-a1-493/run
 C "sim-closure-chain/work" sim-spec-depth-a1-493/work
 C "sim-counters-absent/case/facts" sim-spec-depth-a1-494/case/facts
@@ -9287,6 +9311,7 @@ C "sim-closure-chain/case/plan.json" sim-spec-depth-a1-494/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-spec-depth-a1-494/case/policy.toml
 C "sim-closure-chain/case/results" sim-spec-depth-a1-494/case/results
 C "sim-policy-depth-first-a1-494/case/policy.toml" sim-spec-depth-a1-494/case/sim.toml
+C "sim-policy-depth-first-a1-493/note" sim-spec-depth-a1-494/note
 C "sim-closure-chain/run" sim-spec-depth-a1-494/run
 C "sim-closure-chain/work" sim-spec-depth-a1-494/work
 C "sim-counters-absent/case/facts" sim-spec-depth-as-493/case/facts
@@ -9295,6 +9320,7 @@ C "sim-closure-chain/case/plan.json" sim-spec-depth-as-493/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-spec-depth-as-493/case/policy.toml
 C "sim-closure-chain/case/results" sim-spec-depth-as-493/case/results
 C "sim-policy-depth-first-as-493/case/policy.toml" sim-spec-depth-as-493/case/sim.toml
+C "sim-policy-depth-first-a1-493/note" sim-spec-depth-as-493/note
 C "sim-closure-chain/run" sim-spec-depth-as-493/run
 C "sim-closure-chain/work" sim-spec-depth-as-493/work
 C "sim-counters-absent/case/facts" sim-spec-depth-as-494/case/facts
@@ -9302,6 +9328,7 @@ C "sim-counters-absent/case/manifest.json" sim-spec-depth-as-494/case/manifest.j
 C "sim-closure-chain/case/plan.json" sim-spec-depth-as-494/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-spec-depth-as-494/case/policy.toml
 C "sim-closure-chain/case/results" sim-spec-depth-as-494/case/results
+C "sim-policy-depth-first-a1-493/note" sim-spec-depth-as-494/note
 C "sim-closure-chain/run" sim-spec-depth-as-494/run
 C "sim-closure-chain/work" sim-spec-depth-as-494/work
 C "sim-counters-absent/case/facts" sim-spec-depth-t-328/case/facts
@@ -9310,6 +9337,7 @@ C "sim-closure-chain/case/plan.json" sim-spec-depth-t-328/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-spec-depth-t-328/case/policy.toml
 C "sim-closure-chain/case/results" sim-spec-depth-t-328/case/results
 C "sim-policy-depth-first-t-328/case/policy.toml" sim-spec-depth-t-328/case/sim.toml
+C "sim-policy-depth-first-a1-493/note" sim-spec-depth-t-328/note
 C "sim-closure-chain/run" sim-spec-depth-t-328/run
 C "sim-closure-chain/work" sim-spec-depth-t-328/work
 C "sim-counters-absent/case/facts" sim-spec-depth-t-329/case/facts
@@ -9318,6 +9346,7 @@ C "sim-closure-chain/case/plan.json" sim-spec-depth-t-329/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-spec-depth-t-329/case/policy.toml
 C "sim-closure-chain/case/results" sim-spec-depth-t-329/case/results
 C "sim-policy-depth-first-t-329/case/policy.toml" sim-spec-depth-t-329/case/sim.toml
+C "sim-policy-depth-first-a1-493/note" sim-spec-depth-t-329/note
 C "sim-closure-chain/run" sim-spec-depth-t-329/run
 C "sim-closure-chain/work" sim-spec-depth-t-329/work
 C "sim-counters-absent/case/facts" sim-spec-empty/case/facts
@@ -9691,6 +9720,7 @@ C "sim-closure-chain/case/manifest.json" sim-task-depth-a1-493/case/manifest.jso
 C "sim-closure-chain/case/plan.json" sim-task-depth-a1-493/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-task-depth-a1-493/case/policy.toml
 C "sim-closure-chain/case/results" sim-task-depth-a1-493/case/results
+C "sim-policy-depth-first-a1-493/note" sim-task-depth-a1-493/note
 C "sim-closure-chain/run" sim-task-depth-a1-493/run
 C "sim-closure-chain/work" sim-task-depth-a1-493/work
 C "sim-counters-absent/case/facts" sim-task-depth-a1-494/case/facts
@@ -9698,6 +9728,7 @@ C "sim-closure-chain/case/manifest.json" sim-task-depth-a1-494/case/manifest.jso
 C "sim-closure-chain/case/plan.json" sim-task-depth-a1-494/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-task-depth-a1-494/case/policy.toml
 C "sim-closure-chain/case/results" sim-task-depth-a1-494/case/results
+C "sim-policy-depth-first-a1-493/note" sim-task-depth-a1-494/note
 C "sim-closure-chain/run" sim-task-depth-a1-494/run
 C "sim-closure-chain/work" sim-task-depth-a1-494/work
 C "sim-counters-absent/case/facts" sim-task-depth-as-493/case/facts
@@ -9705,6 +9736,7 @@ C "sim-closure-chain/case/manifest.json" sim-task-depth-as-493/case/manifest.jso
 C "sim-closure-chain/case/plan.json" sim-task-depth-as-493/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-task-depth-as-493/case/policy.toml
 C "sim-closure-chain/case/results" sim-task-depth-as-493/case/results
+C "sim-policy-depth-first-a1-493/note" sim-task-depth-as-493/note
 C "sim-closure-chain/run" sim-task-depth-as-493/run
 C "sim-closure-chain/work" sim-task-depth-as-493/work
 C "sim-counters-absent/case/facts" sim-task-depth-as-494/case/facts
@@ -9712,6 +9744,7 @@ C "sim-closure-chain/case/manifest.json" sim-task-depth-as-494/case/manifest.jso
 C "sim-closure-chain/case/plan.json" sim-task-depth-as-494/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-task-depth-as-494/case/policy.toml
 C "sim-closure-chain/case/results" sim-task-depth-as-494/case/results
+C "sim-policy-depth-first-a1-493/note" sim-task-depth-as-494/note
 C "sim-closure-chain/run" sim-task-depth-as-494/run
 C "sim-closure-chain/work" sim-task-depth-as-494/work
 C "sim-counters-absent/case/facts" sim-task-depth-t-328/case/facts
@@ -9719,6 +9752,7 @@ C "sim-closure-chain/case/manifest.json" sim-task-depth-t-328/case/manifest.json
 C "sim-closure-chain/case/plan.json" sim-task-depth-t-328/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-task-depth-t-328/case/policy.toml
 C "sim-closure-chain/case/results" sim-task-depth-t-328/case/results
+C "sim-policy-depth-first-a1-493/note" sim-task-depth-t-328/note
 C "sim-closure-chain/run" sim-task-depth-t-328/run
 C "sim-closure-chain/work" sim-task-depth-t-328/work
 C "sim-counters-absent/case/facts" sim-task-depth-t-329/case/facts
@@ -9726,6 +9760,7 @@ C "sim-closure-chain/case/manifest.json" sim-task-depth-t-329/case/manifest.json
 C "sim-closure-chain/case/plan.json" sim-task-depth-t-329/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-task-depth-t-329/case/policy.toml
 C "sim-closure-chain/case/results" sim-task-depth-t-329/case/results
+C "sim-policy-depth-first-a1-493/note" sim-task-depth-t-329/note
 C "sim-closure-chain/run" sim-task-depth-t-329/run
 C "sim-closure-chain/work" sim-task-depth-t-329/work
 C "sim-counters-absent/case/facts" sim-task-missing/case/facts
@@ -10110,15 +10145,15 @@ data 20444
 
 M 100644 inline sim-detail-nested-9993/exit
 data 2
-2
+1
 
-M 100644 inline sim-detail-nested-9993/stderr
-data 101
-rigor: internal error: RecursionError: maximum recursion depth exceeded while encoding a JSON object
+M 100644 inline sim-detail-nested-9993/stdout
+data 22
+sim FAIL (1 findings)
 
 M 100644 inline sim-detail-nested-9993/work/out.json
-data 190
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"RecursionError: maximum recursion depth exceeded while encoding a JSON object"},"status":"FAIL"}
+data 20446
+{"findings":[{"detail":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],"index":3,"rule":"sim-crash","seed":"7b201fa107828495","severity":"error","target":"//p:sim"}],"gate":"sim","metadata":{"required_seeds":12,"salt_id":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","seed_digest":"b288cd16ceaa30b370dee7ee7d7c482ef923865602ba569cc046ecdcadffc710","spec_sha256":null,"targets":{"//p:sim":{"count":12,"distinct_hashes":11,"failures":1,"seeds_run":12}},"tier":"nightly"},"status":"FAIL"}
 
 M 100644 inline sim-facts-missing/exit
 data 2
@@ -11718,147 +11753,147 @@ data 557
 
 M 100644 inline sim-policy-depth-first-a1-493/exit
 data 2
-0
+2
 
-M 100644 inline sim-policy-depth-first-a1-493/stdout
-data 22
-sim PASS (1 findings)
+M 100644 inline sim-policy-depth-first-a1-493/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-policy-depth-first-a1-493/work/out.json
-data 114
-{"findings":[{"rule":"no-sim-targets","severity":"info"}],"gate":"sim","metadata":{"targets":{}},"status":"PASS"}
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-policy-depth-first-a1-494/exit
 data 2
 2
 
 M 100644 inline sim-policy-depth-first-a1-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-policy-depth-first-a1-494/work/out.json
-data 161
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-policy-depth-first-as-492/exit
 data 2
-0
+2
 
-M 100644 inline sim-policy-depth-first-as-492/stdout
-data 22
-sim PASS (1 findings)
+M 100644 inline sim-policy-depth-first-as-492/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-policy-depth-first-as-492/work/out.json
-data 114
-{"findings":[{"rule":"no-sim-targets","severity":"info"}],"gate":"sim","metadata":{"targets":{}},"status":"PASS"}
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-policy-depth-first-as-493/exit
 data 2
 2
 
 M 100644 inline sim-policy-depth-first-as-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-policy-depth-first-as-493/work/out.json
-data 161
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-policy-depth-first-t-328/exit
 data 2
-0
+2
 
-M 100644 inline sim-policy-depth-first-t-328/stdout
-data 22
-sim PASS (1 findings)
+M 100644 inline sim-policy-depth-first-t-328/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-policy-depth-first-t-328/work/out.json
-data 114
-{"findings":[{"rule":"no-sim-targets","severity":"info"}],"gate":"sim","metadata":{"targets":{}},"status":"PASS"}
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-policy-depth-first-t-329/exit
 data 2
 2
 
 M 100644 inline sim-policy-depth-first-t-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-policy-depth-first-t-329/work/out.json
-data 161
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-policy-depth-second-a1-492/exit
 data 2
-0
+2
 
-M 100644 inline sim-policy-depth-second-a1-492/stdout
-data 22
-sim PASS (0 findings)
+M 100644 inline sim-policy-depth-second-a1-492/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-policy-depth-second-a1-492/work/out.json
-data 356
-{"findings":[],"gate":"sim","metadata":{"required_seeds":12,"salt_id":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","seed_digest":"061276f438023f51534909f8b52e386a2b7fdc182581f8ba9b58d7e59ac2294c","spec_sha256":null,"targets":{"//p:sim":{"count":12,"distinct_hashes":12,"failures":0,"seeds_run":12}},"tier":"nightly"},"status":"PASS"}
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-policy-depth-second-a1-493/exit
 data 2
 2
 
 M 100644 inline sim-policy-depth-second-a1-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-policy-depth-second-a1-493/work/out.json
-data 161
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-policy-depth-second-as-492/exit
 data 2
-0
+2
 
-M 100644 inline sim-policy-depth-second-as-492/stdout
-data 22
-sim PASS (0 findings)
+M 100644 inline sim-policy-depth-second-as-492/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-policy-depth-second-as-492/work/out.json
-data 356
-{"findings":[],"gate":"sim","metadata":{"required_seeds":12,"salt_id":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","seed_digest":"061276f438023f51534909f8b52e386a2b7fdc182581f8ba9b58d7e59ac2294c","spec_sha256":null,"targets":{"//p:sim":{"count":12,"distinct_hashes":12,"failures":0,"seeds_run":12}},"tier":"nightly"},"status":"PASS"}
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-policy-depth-second-as-493/exit
 data 2
 2
 
 M 100644 inline sim-policy-depth-second-as-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-policy-depth-second-as-493/work/out.json
-data 161
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-policy-depth-second-t-328/exit
 data 2
-0
+2
 
-M 100644 inline sim-policy-depth-second-t-328/stdout
-data 22
-sim PASS (0 findings)
+M 100644 inline sim-policy-depth-second-t-328/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-policy-depth-second-t-328/work/out.json
-data 356
-{"findings":[],"gate":"sim","metadata":{"required_seeds":12,"salt_id":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","seed_digest":"061276f438023f51534909f8b52e386a2b7fdc182581f8ba9b58d7e59ac2294c","spec_sha256":null,"targets":{"//p:sim":{"count":12,"distinct_hashes":12,"failures":0,"seeds_run":12}},"tier":"nightly"},"status":"PASS"}
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-policy-depth-second-t-329/exit
 data 2
 2
 
 M 100644 inline sim-policy-depth-second-t-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-policy-depth-second-t-329/work/out.json
-data 161
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-policy-missing/exit
 data 2
@@ -13869,72 +13904,72 @@ data 2
 2
 
 M 100644 inline sim-spec-depth-a1-493/stderr
-data 165
-rigor: internal error: InternalError: sim: spec: may only contain ['constants', 'coverage', 'fault', 'faults', 'invariants', 'screens', 'workload', 'zero_counters']
+data 104
+rigor: internal error: InternalError: @CASE@/sim.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-spec-depth-a1-493/work/out.json
-data 254
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: spec: may only contain ['constants', 'coverage', 'fault', 'faults', 'invariants', 'screens', 'workload', 'zero_counters']"},"status":"FAIL"}
+data 193
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/sim.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-spec-depth-a1-494/exit
 data 2
 2
 
 M 100644 inline sim-spec-depth-a1-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 104
+rigor: internal error: InternalError: @CASE@/sim.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-spec-depth-a1-494/work/out.json
-data 161
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 193
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/sim.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-spec-depth-as-493/exit
 data 2
 2
 
 M 100644 inline sim-spec-depth-as-493/stderr
-data 165
-rigor: internal error: InternalError: sim: spec: may only contain ['constants', 'coverage', 'fault', 'faults', 'invariants', 'screens', 'workload', 'zero_counters']
+data 104
+rigor: internal error: InternalError: @CASE@/sim.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-spec-depth-as-493/work/out.json
-data 254
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: spec: may only contain ['constants', 'coverage', 'fault', 'faults', 'invariants', 'screens', 'workload', 'zero_counters']"},"status":"FAIL"}
+data 193
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/sim.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-spec-depth-as-494/exit
 data 2
 2
 
 M 100644 inline sim-spec-depth-as-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 104
+rigor: internal error: InternalError: @CASE@/sim.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-spec-depth-as-494/work/out.json
-data 161
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 193
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/sim.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-spec-depth-t-328/exit
 data 2
 2
 
 M 100644 inline sim-spec-depth-t-328/stderr
-data 165
-rigor: internal error: InternalError: sim: spec: may only contain ['constants', 'coverage', 'fault', 'faults', 'invariants', 'screens', 'workload', 'zero_counters']
+data 104
+rigor: internal error: InternalError: @CASE@/sim.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-spec-depth-t-328/work/out.json
-data 254
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: spec: may only contain ['constants', 'coverage', 'fault', 'faults', 'invariants', 'screens', 'workload', 'zero_counters']"},"status":"FAIL"}
+data 193
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/sim.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-spec-depth-t-329/exit
 data 2
 2
 
 M 100644 inline sim-spec-depth-t-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 104
+rigor: internal error: InternalError: @CASE@/sim.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline sim-spec-depth-t-329/work/out.json
-data 161
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 193
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/sim.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-spec-empty/exit
 data 2
@@ -14121,12 +14156,12 @@ data 2
 2
 
 M 100644 inline sim-stats-deep/stderr
-data 122
-rigor: internal error: RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string
+data 153
+rigor: internal error: InternalError: @CASE@/results/t0.stats.json is not valid JSON: Nesting deeper than 10000 levels: line 1 column 10001 (char 10000)
 
 M 100644 inline sim-stats-deep/work/out.json
-data 211
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string"},"status":"FAIL"}
+data 242
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: @CASE@/results/t0.stats.json is not valid JSON: Nesting deeper than 10000 levels: line 1 column 10001 (char 10000)"},"status":"FAIL"}
 
 M 100644 inline sim-stats-distinct-float/exit
 data 2
@@ -14517,72 +14552,72 @@ data 2
 2
 
 M 100644 inline sim-task-depth-a1-493/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline sim-task-depth-a1-493/work/out.json
-data 152
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 160
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-task-depth-a1-494/exit
 data 2
 2
 
 M 100644 inline sim-task-depth-a1-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline sim-task-depth-a1-494/work/out.json
-data 161
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 160
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-task-depth-as-493/exit
 data 2
 2
 
 M 100644 inline sim-task-depth-as-493/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline sim-task-depth-as-493/work/out.json
-data 152
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 160
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-task-depth-as-494/exit
 data 2
 2
 
 M 100644 inline sim-task-depth-as-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline sim-task-depth-as-494/work/out.json
-data 161
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 160
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-task-depth-t-328/exit
 data 2
 2
 
 M 100644 inline sim-task-depth-t-328/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline sim-task-depth-t-328/work/out.json
-data 152
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 160
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-task-depth-t-329/exit
 data 2
 2
 
 M 100644 inline sim-task-depth-t-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline sim-task-depth-t-329/work/out.json
-data 161
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 160
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline sim-task-missing/exit
 data 2

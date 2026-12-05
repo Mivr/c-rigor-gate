@@ -8,8 +8,6 @@
 #include "product_layout.h"
 #include "third_party.h"
 
-enum buck_frames { PRODUCT_FRAMES = 1 };
-
 struct buck_roles {
     const char *view;
     const char *third;
@@ -77,7 +75,7 @@ static bool layout_findings(struct judge_context *context, const struct buck_rol
     }
     struct layout_bucks bucks;
     struct product_config config;
-    if (!read_bucks(context, roles, &bucks) || !product_load_deeper(context, roles->product, PRODUCT_FRAMES, &config)) {
+    if (!read_bucks(context, roles, &bucks) || !product_load(context, roles->product, &config)) {
         return false;
     }
     layout_coverage(context, &config, &entries, &bucks);

@@ -265,7 +265,7 @@ bool tests_stub_judge(struct judge_context *context)
     struct stub_inputs *inputs = arena_allocate(context->arena, sizeof *inputs);
     struct json_value *table = NULL;
     struct contract_task task;
-    if (!judge_path(context, "task", &inputs->paths[TASK_PATH]) || !judge_read_toml(context, inputs->paths[TASK_PATH], 0, &table) ||
+    if (!judge_path(context, "task", &inputs->paths[TASK_PATH]) || !judge_read_toml(context, inputs->paths[TASK_PATH], &table) ||
         !contract_task_load(context->arena, table, &task, context->failure)) {
         return false;
     }

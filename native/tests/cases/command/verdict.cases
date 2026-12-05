@@ -609,6 +609,10 @@ M 100644 inline result-deep/case/order.txt
 data 2
 a
 
+M 100644 inline result-deep/note
+data 308
+#422: the gate's own JSON limit. A JSON document nests at most 10000 arrays and objects; a deeper one is not valid JSON, `Nesting deeper than 10000 levels` with its line and column. This document nests deeper. Before, the limit was counted in call frames and the text was `maximum recursion depth exceeded`.
+
 M 100644 inline result-deep/run
 data 200
 . ../steps
@@ -4498,8 +4502,8 @@ data 12
 d case/keys
 
 M 100644 inline result-deep/work/1.err
-data 122
-rigor: internal error: RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string
+data 146
+rigor: internal error: InternalError: @CASE@/results/a.json is not valid JSON: Nesting deeper than 10000 levels: line 1 column 10001 (char 10000)
 
 M 100644 inline result-deep/work/1.exit
 data 2

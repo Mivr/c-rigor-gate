@@ -42,7 +42,6 @@ struct layout_bucks {
 };
 
 bool product_load(struct judge_context *context, const char *path, struct product_config *config);
-bool product_load_deeper(struct judge_context *context, const char *path, size_t extra_frames, struct product_config *config);
 bool layout_globs_match(const struct layout_globs *globs, struct path_parts parts);
 struct layout_globs layout_always(struct arena *arena);
 bool layout_copies(struct arena *arena, const struct product_config *config, const struct layout_globs *always, struct text path);

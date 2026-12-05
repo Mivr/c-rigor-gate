@@ -132,10 +132,6 @@ static enum read_outcome read_number(struct json_reader *reader, struct json_val
 
 static enum read_outcome read_constant(struct json_reader *reader, const char *name, struct json_value **value)
 {
-    if (reader->depth == JSON_MAX_DEPTH) {
-        failure_raise(reader->failure, "RecursionError", text_of("maximum recursion depth exceeded while calling a Python object"));
-        return READ_FAILED;
-    }
     reader->offset += strlen(name);
     *value = json_float(reader->arena, strtod(name, NULL));
     return READ_DONE;

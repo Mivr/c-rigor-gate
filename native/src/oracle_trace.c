@@ -77,7 +77,7 @@ static bool parse_json(struct trace_reader *reader, const char *part, struct tex
 {
     struct failure inner;
     failure_clear(&inner);
-    if (json_parse_hooked(&reader->scratch, text, value, &inner)) {
+    if (json_parse_loose(&reader->scratch, text, value, &inner)) {
         return true;
     }
     return fail_line(reader, part, buffer_wrapped(reader->context->arena, "not valid JSON: ", inner.message, ""));

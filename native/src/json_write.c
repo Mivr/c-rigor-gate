@@ -1,12 +1,13 @@
 #include "json_write.h"
 
+#include "document_limits.h"
 #include "float_format.h"
 #include "utf8.h"
 
 #include <math.h>
 #include <stdlib.h>
 
-enum { ENCODER_DEPTH = 9997, SORT_KEY_DEPTH = 4, ESCAPED_RUN = 1024, LONGEST_ESCAPE = 12 };
+enum { ENCODER_DEPTH = 2 * JSON_DEPTH_LIMIT, SORT_KEY_DEPTH = 4, ESCAPED_RUN = 1024, LONGEST_ESCAPE = 12 };
 
 static bool write_value(struct buffer *out, const struct json_value *value, size_t depth, struct failure *failure);
 
@@ -171,7 +172,7 @@ void json_add_integer(struct buffer *out, const struct json_value *value)
 static bool add_container(struct buffer *out, const struct json_value *container, size_t depth, struct failure *failure)
 {
     if (depth >= ENCODER_DEPTH) {
-        return failure != NULL && failure_raise(failure, "RecursionError", text_of("maximum recursion depth exceeded while encoding a JSON object"));
+        return failure != NULL && failure_raise(failure, "ValueError", text_of("Nesting deeper than 20000 levels"));
     }
     return container->kind == JSON_ARRAY ? add_items(out, container, depth + 1, failure) : add_members(out, container, depth + 1, failure);
 }
