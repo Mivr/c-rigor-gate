@@ -13,7 +13,8 @@ static const char *const names[] = {"product.toml",         "policy.toml",      
                                     "expected-tests.json",  "expected-tests.previous.json", "architecture.toml",
                                     "decoupling.toml",      "decoupling-baseline.toml", "fuzz-regressions.json",
                                     "sim.toml",             "sim-regressions.json",  "sim-salt.public",
-                                    "oracle-policy.toml",   "oracle-normalise.toml", "oracle-excluded.toml", "scopes.toml"};
+                                    "oracle-policy.toml",   "oracle-normalise.toml", "oracle-excluded.toml", "scopes.toml",
+                                    "catalogs.toml"};
 
 enum { NAME_COUNT = sizeof names / sizeof names[0] };
 

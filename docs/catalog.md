@@ -5,7 +5,7 @@ added, and a catalog only grows. `rigor-scan catalog_scan` reads the C definitio
 the compiler, every entry's layout, its hash, its ranges and the chain head, and writes a check file that lets the
 compiler confirm each value it read. The judge `catalog` checks the scan against the compiler, the product's lock file
 and the merge base. The judge is registered but not part of a grade yet: `gate/order.txt` and `rules/grade.bxl` do not
-name it, and the actions that give it its inputs come with the wiring.
+name it. Its inputs are wired ("The wiring" below).
 
 The form (#507) is the small common one: the catalog is the product's own runtime data, `ev_field`, `ev_entry` and
 `ev_catalog` objects, and the gate reads them under spelling rules of its own. The entry hash (version 3) and the lock
@@ -198,6 +198,26 @@ Findings, for each catalog in the order of the names; all are errors but `catalo
 
 Appending entries, and widening ranges, are the only changes of a catalog that pass. No `catalog` finding can be baselined.
 
+## The wiring
+The parts below are in place; the judge joins a grade with the `modes` stage of #461, which declares it with these
+inputs in every graded mode and adds `catalog` to `gate/order.txt` after `mode-divergence`.
+
+- **`catalogs.toml`** lies beside `product.toml`, in the gate, like `architecture.toml`. The driver copies it into the
+  grade's inputs, and a grade without it reads nothing of git for catalogs.
+- **The merge-base locks:** right after it reads the history, the driver writes `base_locks.json` into the grade's inputs:
+  for each `lock` of `catalogs.toml`, the text of that path at the merge base when it is a regular file there, else null
+  (absent, a link, a directory or a submodule). A lock above 1 MiB, or any git command that fails, stops the grade.
+- **The units:** the driver writes the generated package `gate-catalogs` with one target per catalog,
+  `c_catalog_unit(name, catalog, source, target)` (`rules/catalog_lock.bzl`). The rule preprocesses every `.c` unit of
+  `target` and of each C library of the product that it depends on, with each unit's own compile command of the mode
+  (its compilation database). The product never lists units, and a unit that the target does not depend on is never
+  read. A `source` that `target` does not compile fails the analysis.
+- **Per mode** the rule runs `rigor-scan catalog_scan --confirm` on those units, then `rules/catalog_compile.sh`, which
+  writes `confirm.json`. The wrapper compiles `rules/catalog_endian.c` as plain C, then each check file as preprocessed C
+  (`-x cpp-output`, where a directive is inert), with `-std=c17 -fsyntax-only` and only the flags of its own list: the
+  mode's target (`toolchains//:check-cc`, or `ndk-check-cc` for android) and flags that change a layout. Nothing of a unit's
+  command line reaches it. The first failure ends it, and its message is the compiler's first error from `catalog: ` on.
+
 ## Tests
 - `native/scan/catalog_tests/catalog_test.c` (`catalog_cases`, run by `native/tools/test.sh`) reads
   `vectors/cases.txt`, tab-separated. `case NAME CATALOG UNITS` scans the units (each after `vectors/prelude.i`) and
@@ -208,3 +228,7 @@ Appending entries, and widening ranges, are the only changes of a catalog that p
   one must fail with the assertion of its kind. It needs a compiler (`CC`, else `cc`) and fails without one.
 - `native/tests/cases/judge/catalog.cases`: the judge, a case per finding, the green cases and the defects of its inputs.
 - `native/tests/cases/scan/catalog.cases`: `rigor-scan catalog_lock`.
+- `native/tests/catalog_compile`: the wrapper, with a stand-in compiler and, where `clang` is on the PATH, the real one.
+- `native/tests/grade_faults` (`base locks`, `base lock too large`, `base locks of odd catalogs`): `base_locks.json` and
+  the generated package.
+- `selftest/catalog.sh`: `c_catalog_unit` in the release and san modes on `selftest/catalog_product`.
