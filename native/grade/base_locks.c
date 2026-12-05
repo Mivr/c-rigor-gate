@@ -1,131 +1,91 @@
 #include "base_locks.h"
 
 #include "buffer.h"
-#include "catalog_run.h"
 #include "file_io.h"
+#include "git_objects.h"
 #include "json_write.h"
 #include "product_files.h"
 
 #include <string.h>
 
-enum { LOCK_LIMIT = 1048576, SIZE_DIGITS = 8, DECIMAL = 10 };
-
 static const char locks_name[] = "base_locks.json";
+static const char lock_start[] = "lock 1 ";
+static const char tests_name[] = "tests";
 
-struct base_reader {
-    const struct grading *grading;
-    const struct git *git;
-    struct text merge_base;
-};
-
-struct base_entry {
-    struct text mode;
-    struct text type;
-    struct text object;
-    struct text size;
-    struct text path;
-};
-
-static bool refuse_lock(const struct grading *grading, const char *why, struct text lock)
+static bool is_in_tests(struct text path)
 {
-    struct buffer message;
-    buffer_start(&message, grading->arena);
-    buffer_add_string(&message, "the merge-base lock ");
-    buffer_add_text(&message, lock);
-    buffer_add_string(&message, why);
-    return failure_raise(grading->failure, "InternalError", buffer_text(&message));
-}
-
-static bool next_field(struct text *rest, char end, struct text *field)
-{
-    const char *found = rest->length == 0 ? NULL : memchr(rest->bytes, end, rest->length);
-    if (found == NULL) {
-        return false;
+    struct text rest = path;
+    const char *slash = memchr(rest.bytes, '/', rest.length);
+    while (slash != NULL) {
+        size_t length = (size_t)(slash - rest.bytes);
+        if (length == strlen(tests_name) && memcmp(rest.bytes, tests_name, length) == 0) {
+            return true;
+        }
+        rest = (struct text){slash + 1, rest.length - length - 1};
+        slash = memchr(rest.bytes, '/', rest.length);
     }
-    *field = (struct text){rest->bytes, (size_t)(found - rest->bytes)};
-    rest->bytes = found + 1;
-    rest->length -= field->length + 1;
-    return true;
+    return false;
 }
 
-static bool read_entry(struct text listing, struct base_entry *entry)
-{
-    struct text rest = listing;
-    struct text size;
-    bool read = next_field(&rest, ' ', &entry->mode) && next_field(&rest, ' ', &entry->type) && next_field(&rest, ' ', &entry->object) &&
-                next_field(&rest, '\t', &size) && next_field(&rest, '\0', &entry->path);
-    while (size.length > 0 && size.bytes[0] == ' ') {
-        size.bytes++;
-        size.length--;
-    }
-    entry->size = size;
-    return read && rest.length == 0;
-}
-
-static bool is_size_within(struct text size)
-{
-    unsigned long long value = 0;
-    bool digits = size.length > 0 && size.length <= SIZE_DIGITS;
-    for (size_t i = 0; digits && i < size.length; i++) {
-        digits = size.bytes[i] >= '0' && size.bytes[i] <= '9';
-        value = value * DECIMAL + (unsigned long long)(size.bytes[i] - '0');
-    }
-    return digits && value <= LOCK_LIMIT;
-}
-
-static bool is_file(const struct base_entry *entry)
+static bool is_lock_file(const struct git_entry *entry)
 {
     bool regular = text_is(entry->mode, "100644") || text_is(entry->mode, "100755");
-    return regular && text_is(entry->type, "blob");
+    return regular && text_is(entry->kind, "blob") && text_ends_with(entry->path, text_of(".lock")) && !is_in_tests(entry->path);
 }
 
-static bool lock_entry(const struct base_reader *reader, struct text lock, struct base_entry *entry)
+static struct text lock_name(struct text text)
 {
-    const struct grading *grading = reader->grading;
-    struct text words[] = {text_of("ls-tree"), text_of("-z"), text_of("-l"), text_of("--full-tree"), reader->merge_base, text_of("--"), lock};
-    struct text listing;
-    entry->path = (struct text){NULL, 0};
-    if (!git_output(reader->git, (struct git_words){words, sizeof words / sizeof words[0]}, &listing)) {
-        return false;
+    size_t start = strlen(lock_start);
+    size_t end = start;
+    if (!text_starts_with(text, text_of(lock_start))) {
+        return (struct text){NULL, 0};
     }
-    return listing.length == 0 || (read_entry(listing, entry) && text_equal(entry->path, lock)) ||
-           refuse_lock(grading, " has an odd listing at the merge base", lock);
+    while (end < text.length && text.bytes[end] != ' ' && text.bytes[end] != '\n') {
+        end++;
+    }
+    return (struct text){text.bytes + start, end - start};
 }
 
-static bool lock_value(const struct grading *grading, const struct git *git, const struct base_entry *entry, struct json_value **value)
+static void add_lock(const struct grading *grading, struct json_value *locks, struct text path, struct text text)
 {
-    struct text words[] = {text_of("cat-file"), text_of("blob"), entry->object};
-    struct text data;
-    *value = json_new(grading->arena, JSON_NULL);
-    if (entry->path.bytes == NULL || !is_file(entry)) {
-        return true;
-    }
-    if (!is_size_within(entry->size)) {
-        return refuse_lock(grading, " is larger than 1 MiB at the merge base", entry->path);
-    }
-    if (!git_output(git, (struct git_words){words, sizeof words / sizeof words[0]}, &data)) {
-        return false;
-    }
-    *value = json_string(grading->arena, data);
-    return true;
+    struct json_value *lock = json_new(grading->arena, JSON_OBJECT);
+    json_put_literal(grading->arena, lock, "name", json_string(grading->arena, lock_name(text)));
+    json_put_literal(grading->arena, lock, "path", json_string(grading->arena, path));
+    json_put_literal(grading->arena, lock, "text", json_string(grading->arena, text));
+    json_append(grading->arena, locks, lock);
 }
 
-static bool read_locks(const struct base_reader *reader, struct json_value *locks)
+static size_t lock_files(const struct grading *grading, const struct git_entries *entries, struct text **blobs, struct text **paths)
 {
-    const struct grading *grading = reader->grading;
-    struct judge_context *context = arena_allocate(grading->arena, sizeof *context);
-    struct catalog_list list;
-    *context = (struct judge_context){.arena = grading->arena, .failure = grading->failure};
-    if (!catalog_list_read(context, product_files_find(grading, "catalogs.toml"), &list)) {
-        return false;
-    }
-    for (size_t i = 0; i < list.count; i++) {
-        struct base_entry entry;
-        struct json_value *value = NULL;
-        if (!lock_entry(reader, list.items[i].lock, &entry) || !lock_value(grading, reader->git, &entry, &value)) {
-            return false;
+    size_t count = 0;
+    *blobs = arena_allocate(grading->arena, (entries->count + 1) * sizeof **blobs);
+    *paths = arena_allocate(grading->arena, (entries->count + 1) * sizeof **paths);
+    for (size_t i = 0; i < entries->count; i++) {
+        if (is_lock_file(&entries->items[i])) {
+            (*blobs)[count] = entries->items[i].blob;
+            (*paths)[count++] = entries->items[i].path;
         }
-        json_set(grading->arena, locks, list.items[i].lock, value);
+    }
+    return count;
+}
+
+static bool read_locks(const struct grading *grading, const struct git *git, struct text merge_base, struct json_value *locks)
+{
+    struct git_entries entries;
+    struct text *blobs = NULL;
+    struct text *paths = NULL;
+    if (!git_list_tree(git, merge_base, &entries)) {
+        return false;
+    }
+    size_t count = lock_files(grading, &entries, &blobs, &paths);
+    struct text *texts = arena_allocate(grading->arena, (count + 1) * sizeof *texts);
+    if (count > 0 && !git_read_blobs(git, blobs, count, texts)) {
+        return false;
+    }
+    for (size_t i = 0; i < count; i++) {
+        if (lock_name(texts[i]).length > 0) {
+            add_lock(grading, locks, paths[i], texts[i]);
+        }
     }
     return true;
 }
@@ -138,15 +98,14 @@ const char *base_locks_path(const struct grading *grading)
 bool base_locks_write(const struct grading *grading, const struct git *git, struct text merge_base)
 {
     struct json_value *document = json_new(grading->arena, JSON_OBJECT);
-    struct json_value *locks = json_new(grading->arena, JSON_OBJECT);
-    const struct base_reader reader = {grading, git, merge_base};
+    struct json_value *locks = json_new(grading->arena, JSON_ARRAY);
     struct buffer out;
     if (base_locks_path(grading) == NULL) {
         return true;
     }
-    json_put_literal(grading->arena, document, "schema", json_integer(grading->arena, 1));
+    json_put_literal(grading->arena, document, "schema", json_integer(grading->arena, 2));
     json_put_literal(grading->arena, document, "locks", locks);
     buffer_start(&out, grading->arena);
-    return read_locks(&reader, locks) && json_write_canonical(&out, document, grading->failure) &&
+    return read_locks(grading, git, merge_base, locks) && json_write_canonical(&out, document, grading->failure) &&
            file_write_atomic(grading->arena, base_locks_path(grading), buffer_text(&out), grading->failure);
 }

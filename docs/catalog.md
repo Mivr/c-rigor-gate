@@ -171,7 +171,8 @@ lock = "shop/orders/catalog.lock"
 ```
 
 A key other than these four, two catalogs with one name, source or lock, a name outside the form, a source that is not a
-`.c` file, or a path outside the product is an internal error (exit 2).
+`.c` file, a lock that is not a `.lock` file, a source or lock in a directory named `tests`, or a path outside the product is
+an internal error (exit 2).
 
 Its roles are all optional; without `catalogs` the result is PASS with the info finding `not-applicable`.
 
@@ -181,9 +182,10 @@ Its roles are all optional; without `catalogs` the result is PASS with the info 
 | `scans` | for each catalog name, a directory per graded build mode (`release`, required, `san`, `msan`, `tsan`, `android`): `NAME/MODE/scan.json`, and for a scan without findings `NAME/MODE/confirm.json` (`{"schema": 1, "compiled": BOOL, "message": TEXT or null}`). The judge reads the release scan and compares the others with it byte for byte |
 | `tree` | the head checkout of the product |
 | `gitfacts` | the git facts of the grade; the judge reads the listing of the head tree |
-| `base_locks` | `{"schema": 1, "locks": {LOCK: TEXT or null}}`: each lock at the merge base, or null |
+| `base_locks` | `{"schema": 2, "locks": [{"name": NAME, "path": PATH, "text": TEXT}]}`: every lock at the merge base, by its catalog name |
+| `approvals` | the resolved approvals of the grade; a `catalog-removal` approval names a catalog |
 
-Findings, for each catalog in the order of the names; all are errors but `catalog-removed`:
+Findings, for each catalog in the order of the names; all are errors but an approved `catalog-removed`:
 
 | Rule | When |
 |---|---|
@@ -194,7 +196,8 @@ Findings, for each catalog in the order of the names; all are errors but `catalo
 | `lock-stale` | the lock is not the lock of the scan byte for byte, is missing, or is not in the form |
 | `lock-not-extending-base` | the lock does not start with the base's lock: another first line, fewer entries, or another entry line. The head of a lock is the chain of its entries, so the same entries give the base's chain. Range lines are judged by `range-tightened` |
 | `catalog-unlisted` | a `.h` or `.c` file of the head tree defines an `ev_catalog` and is not a listed source (`path`) |
-| `catalog-removed` (info) | a lock of the base whose path no catalog names |
+| `lock-moved` | a lock of the base has the catalog's name and another path (`lock`, `base_lock`). The base is matched by catalog name |
+| `catalog-removed` | a lock of the base whose catalog name no catalog has (`lock`). Removing a catalog needs an approval of kind `catalog-removal` whose scope is its name; with one the finding is info |
 
 Appending entries, and widening ranges, are the only changes of a catalog that pass. No `catalog` finding can be baselined.
 
@@ -205,8 +208,8 @@ inputs in every graded mode and adds `catalog` to `gate/order.txt` after `mode-d
 - **`catalogs.toml`** lies beside `product.toml`, in the gate, like `architecture.toml`. The driver copies it into the
   grade's inputs, and a grade without it reads nothing of git for catalogs.
 - **The merge-base locks:** right after it reads the history, the driver writes `base_locks.json` into the grade's inputs:
-  for each `lock` of `catalogs.toml`, the text of that path at the merge base when it is a regular file there, else null
-  (absent, a link, a directory or a submodule). A lock above 1 MiB, or any git command that fails, stops the grade.
+  every regular `.lock` file of the merge base outside a directory named `tests` whose text starts with `lock 1 `, with
+  the catalog name of that line, its path and its text. A git command that fails stops the grade.
 - **The units:** the driver writes the generated package `gate-catalogs` with one target per catalog,
   `c_catalog_unit(name, catalog, source, target)` (`rules/catalog_lock.bzl`). The rule preprocesses every `.c` unit of
   `target` and of each C library of the product that it depends on, with each unit's own compile command of the mode
@@ -229,6 +232,6 @@ inputs in every graded mode and adds `catalog` to `gate/order.txt` after `mode-d
 - `native/tests/cases/judge/catalog.cases`: the judge, a case per finding, the green cases and the defects of its inputs.
 - `native/tests/cases/scan/catalog.cases`: `rigor-scan catalog_lock`.
 - `native/tests/catalog_compile`: the wrapper, with a stand-in compiler and, where `clang` is on the PATH, the real one.
-- `native/tests/grade_faults` (`base locks`, `base lock too large`, `base locks of odd catalogs`): `base_locks.json` and
+- `native/tests/grade_faults` (`base locks`, `base locks of odd catalogs`): `base_locks.json` and
   the generated package.
 - `selftest/catalog.sh`: `c_catalog_unit` in the release and san modes on `selftest/catalog_product`.
