@@ -1,6 +1,7 @@
 #include "callee_source.h"
 
 #include "expressions.h"
+#include "pytext.h"
 #include "text_set.h"
 
 struct slot_walk {
@@ -23,17 +24,57 @@ static bool is_own(const struct node *node)
     return node != NULL && !node_is(node, NODE_IMPLICIT) && !is_system_spot(&node->location) && node->name.length > 0;
 }
 
-static void record_slots(struct slot_walk *walk, const struct node *record)
+static bool is_product_record(const struct node *record)
 {
+    const struct unit_file *file = record->location.spelling.file;
+    bool product = file != NULL && !file->gate && !file->system && file->vendor_library.length == 0;
+    return product && !node_is(record, NODE_IMPLICIT) && !is_system_spot(&record->location);
+}
+
+static void record_slots(struct slot_walk *walk, const struct node *record, struct text owner)
+{
+    bool owned = owner.length > 0 && is_product_record(record);
     for (size_t i = 0; i < record->inner_count; i++) {
         const struct node *child = record->inner[i];
         if (child != NULL && child->kind == KIND_RECORD) {
-            record_slots(walk, child);
+            record_slots(walk, child, child->name);
         }
-        if (child != NULL && child->kind == KIND_FIELD && is_pointer_typed(child) && is_own(record) && child->name.length > 0) {
-            add_slot(walk, record->name, '.', child->name);
+        if (child != NULL && child->kind == KIND_FIELD && is_pointer_typed(child) && owned && child->name.length > 0) {
+            add_slot(walk, owner, '.', child->name);
         }
     }
+}
+
+static struct text record_word(struct text type)
+{
+    const char *const words[] = {"struct ", "union "};
+    for (size_t i = 0; i < sizeof words / sizeof words[0]; i++) {
+        if (text_starts_with(type, text_of(words[i]))) {
+            return text_from(type, text_of(words[i]).length);
+        }
+    }
+    return text_of("");
+}
+
+static const struct node *named_record(const struct node *root, struct text tag)
+{
+    for (size_t i = 0; tag.length > 0 && i < root->inner_count; i++) {
+        const struct node *child = root->inner[i];
+        if (child != NULL && child->kind == KIND_RECORD && text_equal(child->name, tag) && child->inner_count > 0) {
+            return child;
+        }
+    }
+    return NULL;
+}
+
+static const struct node *typedef_record(const struct node *root, const struct node *typedef_node, const struct node *previous)
+{
+    struct text tag = record_word(typedef_node->type);
+    const struct node *record = named_record(root, tag);
+    bool unnamed = previous != NULL && previous->name.length == 0;
+    bool spelled = text_equal(tag, typedef_node->name) || text_starts_with(tag, text_of("(unnamed "));
+    spelled = spelled || text_starts_with(tag, text_of("(anonymous "));
+    return record != NULL ? record : unnamed && spelled ? previous : NULL;
 }
 
 static void function_slots(struct slot_walk *walk, const struct node *function)
@@ -61,18 +102,31 @@ static struct json_value *slots_json(struct slot_walk *walk)
     return list;
 }
 
+static void child_slots(struct slot_walk *walk, const struct node *root, const struct node *child, const struct node *previous)
+{
+    const struct node *aliased = child->kind == KIND_TYPEDEF ? typedef_record(root, child, previous) : NULL;
+    if (child->kind == KIND_RECORD) {
+        record_slots(walk, child, child->name);
+    }
+    if (aliased != NULL) {
+        record_slots(walk, aliased, child->name);
+    }
+    if (is_own(child) && child->kind == KIND_FUNCTION) {
+        function_slots(walk, child);
+    }
+}
+
 struct json_value *callback_slots(struct unit_scan *scan)
 {
     struct slot_walk walk = {scan, {NULL, 0, 0}};
     const struct node *root = scan->ast.root;
+    const struct node *previous = NULL;
     for (size_t i = 0; root != NULL && i < root->inner_count; i++) {
         const struct node *child = root->inner[i];
-        if (child != NULL && child->kind == KIND_RECORD) {
-            record_slots(&walk, child);
+        if (child != NULL) {
+            child_slots(&walk, root, child, previous);
         }
-        if (is_own(child) && child->kind == KIND_FUNCTION) {
-            function_slots(&walk, child);
-        }
+        previous = child != NULL && child->kind == KIND_RECORD ? child : NULL;
     }
     return slots_json(&walk);
 }
