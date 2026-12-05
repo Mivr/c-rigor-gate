@@ -11,18 +11,19 @@ c_fuzz(
     srcs = ["fz_fuzz.c"],
     deps = ["//parser:parse"],          # the module(s) the harness calls, by their public header
     corpus = ["corpus/seed", "corpus/crash-1"],   # files of the product; default: none
-    runs = 50000,                       # optional budget in runs; default 200000, maximum 2000000 (rules/fuzz.bzl)
+    runs = 500000,                      # optional budget in runs; default and maximum 2000000 (rules/fuzz.bzl)
 )
 ```
 
 `corpus` is a list of plain relative file paths of the package (never a label, never `..`). In a graded product the build file
 is checked by `rigor buckfiles` (T135): `corpus` takes exactly the form `srcs` takes on a `c_fuzz`, a list of string literals (no
 `glob`: list every file), and `runs` is an integer literal; anything else is `bad-argument`. `runs` above the sealed
-maximum, or not an integer, is a loading error. The rule lives in `rules/fuzz.bzl` (`fuzz_run`, the defaults and the
-argument checks); `c_fuzz` in `rules/c.bzl` only forwards.
+maximum, or not an integer, is a loading error. A seed directory of the package that `corpus` does not name in full fails
+the run (below). The macro `fuzz_run` with the defaults and the argument checks lives in `rules/fuzz.bzl`, the rule (the
+action) in `rules/fuzz_rule.bzl`; `c_fuzz` in `rules/c.bzl` only forwards.
 
 The run action does, in this order, under the same hermetic symbolizer and fatal sanitizer options as `<name>_results`, plus
-the ASan options a harness could weaken with its own `__asan_default_options` (`_FUZZ_ASAN` in `rules/fuzz.bzl`: heap poisoning,
+the ASan options a harness could weaken with its own `__asan_default_options` (`_FUZZ_ASAN` in `rules/fuzz_rule.bzl`: heap poisoning,
 the string and memory interceptors, the signal handlers, the quarantine, the exit code and others, each at its default or
 stricter). The sanitizer reads `ASAN_OPTIONS` after the harness's defaults, so these values always win:
 
@@ -114,25 +115,51 @@ deletion, so the entry is part of the fix.
 - **Where it lives.** In the product, in a directory of the `c_fuzz` package (`parse/corpus/<file>`), every file listed in `corpus`.
   The layout (`product.toml`) must cover the files: a copied `BUCK` that names a file makes it a product file, so a corpus file
   outside `layout.include` is `ungraded-path` (the rule that covers `srcs`). A file that no
-  `BUCK` lists is not read by anything.
+  `BUCK` lists is not read by anything, except a seed directory (next point).
+- **Seed directories must be named** (#440). A directory of the `c_fuzz`'s package whose name contains `corpus`, or is `seed`
+  or `seeds`, at any depth, is a seed directory: every file in it must be listed in `corpus`. Otherwise the run replays the
+  named corpus, does not fuzz, and fails (`fail rc=0`; the report says `seeds: N file(s) of a seed directory of this package
+  are not in corpus` and names one), which the judge reports as `fuzz-crash` without a reproducer. (A loading error would stop
+  the grade in an internal error of a later gate.) Seed files that the target does not pass are lost reach: in the fuzz trial
+  of 2026-12-02 a product's 15 targets had 12 such directories and passed none; on 85 runs with planted bugs, 200,000 runs
+  found 23 without the seed files and 42 with them. Every `c_fuzz` of a package must list them all, so keep one target per
+  package when the seeds differ (canary `fuzz-seeds-unnamed`).
 - **A corpus file is data.** It reaches the grading tree like any product file and is replayed by the `fuzz` gate. The other
   checks: `suppressions` scans the added lines of every file as text (so a corpus input that contains `NOLINT`, `-Wno-`, `#line`
   and so on is `forbidden-pattern`, coverable by an approval; no exemption was added) and a file name ending in `.o`, `.a`, `.so`,
   `.profdata` or `.profraw` is `binary-artifact` (name corpus files by hash or by purpose); `structure`, the symbol and
   semantic facts and the mutation generator only read the `srcs` and `headers` of targets, so a corpus file is invisible to them.
-- **The budget.** `runs` is the product's request; the policy's budget still decides. A target with `runs` below it passes the
-  run and is `fuzz-short` (canary `fuzz-budget-lowered`).
+- **The budget** (#440). A run does 2,000,000 runs unless the target says fewer with `runs`, which is meant for a slow target
+  (table below). The policy's budget still decides: what the judge demands is `fuzz_runs` of the module, 200,000 when the policy
+  sets none (`FUZZ_POLICY_RUNS` in `rules/fuzz.bzl`, `FUZZ_DEFAULT_RUNS` in `native/src/fuzz.h`). A target with `runs` below
+  it passes the run and is `fuzz-short` (canary `fuzz-budget-lowered`).
 - **The regression list.** The gate owner appends the sha256 of a crashing input to `fuzz-regressions.json` (beside `policy.toml`)
   and the product commits the input into the corpus of the target. As long as the file is listed in `corpus`, it is replayed
   (`replayed` in the gate's metadata); if it is crashing code, the replay stops at it (`fuzz-crash`, phase `replay`, canary
   `fuzz-regression-crashes`); if it is removed, `fuzz-regression-missing` (canary `fuzz-regression-dropped`). Nothing writes the
   list automatically yet.
 
+## Cost of the budget (measured 2026-12-05)
+
+On the farm, one core per run, the gate's fuzz flags; CPU s of the fuzzer (user + system), two passes (the second under heavy
+load on the host), the 15 `c_fuzz` targets of one graded product with the seed directories they have:
+
+| Setting | CPU s, all 15 targets | dearest target |
+|---|---|---|
+| 200,000 runs, no corpus (before #440) | 101-102 | 30-33 |
+| 200,000 runs, the seed files | 135-143 | 25-27 |
+| 2,000,000 runs, the seed files (the default since #440) | 2,087-2,158 | 699-742 |
+
+2,000,000 runs cost about ten times 200,000. The other targets need 16-283 CPU s for them; with seed files a run is dearer per
+execution (longer inputs, more coverage). One target needed 699-742 CPU s, which made it the critical path of the fuzz gate
+(about 12 minutes of one core): such a target declares fewer `runs`, down to the policy's budget. A run is a cached action, so
+the cost is paid again only when the target's sources, dependencies or seeds change. Peak memory was 199-510 MB.
+
 ## Limits
 
-- A fixed seed and a fixed budget (200000 runs by default, a few seconds to a minute) find **shallow bugs only**: what a
-  coverage-guided fuzzer reaches in that many executions. Gating on a time or on coverage would be noise (the cost per new
-  bug grows exponentially); the gate looks at crashes only.
+- A fixed seed and a fixed budget (2,000,000 runs by default; seconds to minutes of one core, table below) find **shallow
+  bugs only**: what a coverage-guided fuzzer reaches in that many executions. Gating on a time or on coverage would be noise
+  (the cost per new bug grows exponentially); the gate looks at crashes only.
 - The corpus is the only thing that grows the reach of the fixed budget. The judge does not check that a corpus is any good
   (`fuzz-empty-corpus` is info only).
 - `fuzz-harness-no-call` checks that the harness references an exported symbol of the module, not that the call is
