@@ -102,8 +102,8 @@ grep '^_SYSTEM_LIBS = \[' rules/c.bzl | strings > "$out/rule"
 grep '^const char \*const facts_system_libs\[\]' native/src/facts.c | strings > "$out/c"
 same "$out/rule" "$out/c"
 
-begin "the budgets of rules/fuzz.bzl are those of the C"
-numbers rules/fuzz.bzl FUZZ_DEFAULT_RUNS FUZZ_MAX_RUNS > "$out/rule"
+begin "the budgets of rules/fuzz.bzl are those of the C: what the policy demands by default, and the maximum"
+numbers rules/fuzz.bzl FUZZ_POLICY_RUNS FUZZ_MAX_RUNS | sed "s/^FUZZ_POLICY_RUNS /FUZZ_DEFAULT_RUNS /" > "$out/rule"
 numbers native/src/fuzz.h FUZZ_DEFAULT_RUNS FUZZ_MAX_RUNS > "$out/c"
 same "$out/rule" "$out/c"
 
