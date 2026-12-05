@@ -4,6 +4,7 @@
 #include "pyrepr.h"
 #include "text_set.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 enum { DEEPEST_LEVEL = 995, MESSAGE_LEVELS = 2 };
@@ -192,6 +193,51 @@ bool ratchet_keys_flatten(struct pyaccess access, const struct json_value *table
             add_leaf(&walk, place, RATCHET_DOWN);
         } else if (!walk_flat(&walk, place)) {
             return false;
+        }
+    }
+    return true;
+}
+
+struct key_text {
+    struct text text;
+    struct ratchet_path path;
+};
+
+static int compare_key_texts(const void *left, const void *right)
+{
+    const struct key_text *first = left;
+    const struct key_text *second = right;
+    int order = text_compare(first->text, second->text);
+    return order != 0 ? order : ratchet_path_compare(first->path, second->path);
+}
+
+static bool refuse_same_text(struct pyaccess access, struct text text)
+{
+    struct buffer message;
+    buffer_start(&message, access.arena);
+    buffer_add_string(&message, "two different keys are written ");
+    buffer_add_text(&message, text);
+    return pyaccess_raise(access, "InternalError", buffer_text(&message));
+}
+
+bool ratchet_keys_distinct(struct pyaccess access, const struct ratchet_leaves *sets, size_t set_count)
+{
+    size_t total = 0;
+    for (size_t i = 0; i < set_count; i++) {
+        total += sets[i].count;
+    }
+    struct key_text *keys = arena_allocate(access.arena, (total + 1) * sizeof *keys);
+    size_t count = 0;
+    for (size_t i = 0; i < set_count; i++) {
+        for (size_t j = 0; j < sets[i].count; j++) {
+            struct ratchet_path path = sets[i].items[j].path;
+            keys[count++] = (struct key_text){ratchet_path_text(access.arena, path), path};
+        }
+    }
+    qsort(keys, count, sizeof *keys, compare_key_texts);
+    for (size_t i = 1; i < count; i++) {
+        if (text_equal(keys[i - 1].text, keys[i].text) && ratchet_path_compare(keys[i - 1].path, keys[i].path) != 0) {
+            return refuse_same_text(access, keys[i].text);
         }
     }
     return true;
