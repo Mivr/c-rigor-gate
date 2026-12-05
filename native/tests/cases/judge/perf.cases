@@ -1808,6 +1808,10 @@ data 37
 [module."//core:core".perf]
 walk = 1
 
+M 100644 inline perf-policy-entry-number/note
+data 106
+The message names the optional key `deps` of a perf row (#492), which the gate at `64b6e93` did not have.
+
 M 100644 inline perf-policy-invalid/case/TASK.toml
 data 26
 id = "c"
@@ -3712,6 +3716,7 @@ C "perf-at-limit/run" perf-policy-invalid/run
 C "perf-at-limit/work" perf-policy-invalid/work
 C "perf-at-limit/case/manifest.json" perf-policy-keys/case/manifest.json
 C "perf-audit/case/results" perf-policy-keys/case/results
+C "perf-policy-entry-number/note" perf-policy-keys/note
 C "perf-at-limit/run" perf-policy-keys/run
 C "perf-at-limit/work" perf-policy-keys/work
 C "perf-at-limit/case/manifest.json" perf-policy-label-order/case/manifest.json
@@ -5564,12 +5569,12 @@ data 2
 2
 
 M 100644 inline perf-policy-entry-number/stderr
-data 124
-rigor: internal error: InternalError: policy: module //core:core perf walk: needs exactly the keys class, seed, sizes, srcs
+data 135
+rigor: internal error: InternalError: policy: module //core:core perf walk: needs the keys class, seed, sizes, srcs, and may have deps
 
 M 100644 inline perf-policy-entry-number/work/out.json
-data 214
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"perf","metadata":{"error":"InternalError: policy: module //core:core perf walk: needs exactly the keys class, seed, sizes, srcs"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"perf","metadata":{"error":"InternalError: policy: module //core:core perf walk: needs the keys class, seed, sizes, srcs, and may have deps"},"status":"FAIL"}
 
 M 100644 inline perf-policy-invalid/exit
 data 2
@@ -5588,12 +5593,12 @@ data 2
 2
 
 M 100644 inline perf-policy-keys/stderr
-data 124
-rigor: internal error: InternalError: policy: module //core:core perf walk: needs exactly the keys class, seed, sizes, srcs
+data 135
+rigor: internal error: InternalError: policy: module //core:core perf walk: needs the keys class, seed, sizes, srcs, and may have deps
 
 M 100644 inline perf-policy-keys/work/out.json
-data 214
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"perf","metadata":{"error":"InternalError: policy: module //core:core perf walk: needs exactly the keys class, seed, sizes, srcs"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"perf","metadata":{"error":"InternalError: policy: module //core:core perf walk: needs the keys class, seed, sizes, srcs, and may have deps"},"status":"FAIL"}
 
 M 100644 inline perf-policy-label-order/exit
 data 2

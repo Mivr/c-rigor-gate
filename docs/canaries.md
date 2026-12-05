@@ -660,3 +660,12 @@ Tests and fuzz targets are limited at 30 body lines and 30 statements, with the 
 |---|---|---|---|
 | `test-function-long` | adds `t_long` to `//core:core_test`: a body of 44 lines and 42 statements | `structure`: function-length, statement-count | none |
 | `test-function-limit-green` | control: the same test function with a body of exactly 30 lines and 28 statements | none (PASS) | none |
+
+## Canaries added by #492 (the `deps` of a perf row)
+Both copy the base product unchanged; only `policy.toml` differs. Its perf row `add_sums` of `//core:core` has a driver
+that also calls `util_sum`, and `//core:core` does not depend on `//util:util`.
+
+| canary | what the policy does | fails | NOT_RUN |
+|---|---|---|---|
+| `perf-deps-missing` | the row names no `deps`, so the generated `c_perf` cannot compile the driver | `perf`: perf-build-failed | none |
+| `perf-deps-given` (control) | the same row with `deps = ["//util:util"]` | none: PASS | none |

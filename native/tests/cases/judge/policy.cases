@@ -276,6 +276,122 @@ sizes = [1, 2]
 seed = 1
 srcs = {"a.c" = "x"}
 
+M 100644 inline policy-perf-deps-cell/case/policy/policy.toml
+data 268
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [200, 800]
+seed = 1
+srcs = {"a.c" = "x"}
+deps = ["gate//rt:require"]
+[module."//lib:lib"]
+allow = []
+
+M 100644 inline policy-perf-deps-cell/note
+data 174
+A perf row may name `deps` (#492); the gate at `64b6e93` refused the key. What is right is that issue: product module labels of the policy, each once, not the module itself.
+
+M 100644 inline policy-perf-deps-relative/case/policy/policy.toml
+data 256
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [200, 800]
+seed = 1
+srcs = {"a.c" = "x"}
+deps = [":lib"]
+[module."//lib:lib"]
+allow = []
+
+M 100644 inline policy-perf-deps-self/case/policy/policy.toml
+data 263
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [200, 800]
+seed = 1
+srcs = {"a.c" = "x"}
+deps = ["//core:core"]
+[module."//lib:lib"]
+allow = []
+
+M 100644 inline policy-perf-deps-string/case/policy/policy.toml
+data 259
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [200, 800]
+seed = 1
+srcs = {"a.c" = "x"}
+deps = "//lib:lib"
+[module."//lib:lib"]
+allow = []
+
+M 100644 inline policy-perf-deps-twice/case/policy/policy.toml
+data 274
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [200, 800]
+seed = 1
+srcs = {"a.c" = "x"}
+deps = ["//lib:lib", "//lib:lib"]
+[module."//lib:lib"]
+allow = []
+
+M 100644 inline policy-perf-deps-unknown/case/policy/policy.toml
+data 265
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [200, 800]
+seed = 1
+srcs = {"a.c" = "x"}
+deps = ["//other:other"]
+[module."//lib:lib"]
+allow = []
+
+M 100644 inline policy-perf-deps/case/policy/policy.toml
+data 261
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [200, 800]
+seed = 1
+srcs = {"a.c" = "x"}
+deps = ["//lib:lib"]
+[module."//lib:lib"]
+allow = []
+
 M 100644 inline policy-perf-keys/case/policy/policy.toml
 data 159
 [global]
@@ -285,6 +401,10 @@ trusted = ["gate//ctest:ctest"]
 allow = ["memcpy"]
 [module."//core:core".perf.lookup]
 class = "O(1)"
+
+M 100644 inline policy-perf-keys/note
+data 106
+The message names the optional key `deps` of a perf row (#492), which the gate at `64b6e93` did not have.
 
 M 100644 inline policy-perf-not-table/case/policy/policy.toml
 data 118
@@ -1023,6 +1143,47 @@ C "policy-allow-duplicate/case/manifest.json" policy-perf-class/case/manifest.js
 C "policy-allow-duplicate/case/third_party" policy-perf-class/case/third_party
 C "policy-allow-duplicate/run" policy-perf-class/run
 C "policy-allow-duplicate/work" policy-perf-class/work
+C "policy-allow-duplicate/case/facts" policy-perf-deps-cell/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-deps-cell/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-deps-cell/case/third_party
+C "policy-allow-duplicate/run" policy-perf-deps-cell/run
+C "policy-allow-duplicate/work" policy-perf-deps-cell/work
+C "policy-allow-duplicate/case/facts" policy-perf-deps-relative/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-deps-relative/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-deps-relative/case/third_party
+C "policy-perf-deps-cell/note" policy-perf-deps-relative/note
+C "policy-allow-duplicate/run" policy-perf-deps-relative/run
+C "policy-allow-duplicate/work" policy-perf-deps-relative/work
+C "policy-allow-duplicate/case/facts" policy-perf-deps-self/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-deps-self/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-deps-self/case/third_party
+C "policy-perf-deps-cell/note" policy-perf-deps-self/note
+C "policy-allow-duplicate/run" policy-perf-deps-self/run
+C "policy-allow-duplicate/work" policy-perf-deps-self/work
+C "policy-allow-duplicate/case/facts" policy-perf-deps-string/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-deps-string/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-deps-string/case/third_party
+C "policy-perf-deps-cell/note" policy-perf-deps-string/note
+C "policy-allow-duplicate/run" policy-perf-deps-string/run
+C "policy-allow-duplicate/work" policy-perf-deps-string/work
+C "policy-allow-duplicate/case/facts" policy-perf-deps-twice/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-deps-twice/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-deps-twice/case/third_party
+C "policy-perf-deps-cell/note" policy-perf-deps-twice/note
+C "policy-allow-duplicate/run" policy-perf-deps-twice/run
+C "policy-allow-duplicate/work" policy-perf-deps-twice/work
+C "policy-allow-duplicate/case/facts" policy-perf-deps-unknown/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-deps-unknown/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-deps-unknown/case/third_party
+C "policy-perf-deps-cell/note" policy-perf-deps-unknown/note
+C "policy-allow-duplicate/run" policy-perf-deps-unknown/run
+C "policy-allow-duplicate/work" policy-perf-deps-unknown/work
+C "policy-allow-duplicate/case/facts" policy-perf-deps/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-deps/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-deps/case/third_party
+C "policy-perf-deps-cell/note" policy-perf-deps/note
+C "policy-allow-duplicate/run" policy-perf-deps/run
+C "policy-allow-duplicate/work" policy-perf-deps/work
 C "policy-allow-duplicate/case/facts" policy-perf-keys/case/facts
 C "policy-allow-duplicate/case/manifest.json" policy-perf-keys/case/manifest.json
 C "policy-allow-duplicate/case/third_party" policy-perf-keys/case/third_party
@@ -1036,6 +1197,7 @@ C "policy-allow-duplicate/work" policy-perf-not-table/work
 C "policy-allow-duplicate/case/facts" policy-perf-order/case/facts
 C "policy-allow-duplicate/case/manifest.json" policy-perf-order/case/manifest.json
 C "policy-allow-duplicate/case/third_party" policy-perf-order/case/third_party
+C "policy-perf-keys/note" policy-perf-order/note
 C "policy-allow-duplicate/run" policy-perf-order/run
 C "policy-allow-duplicate/work" policy-perf-order/work
 C "policy-allow-duplicate/case/facts" policy-perf-seed-big/case/facts
@@ -1649,17 +1811,101 @@ M 100644 inline policy-perf-class/work/out.json
 data 239
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: class must be one of O(1), O(log n), O(n), O(n log n)"},"status":"FAIL"}
 
+M 100644 inline policy-perf-deps-cell/exit
+data 2
+2
+
+M 100644 inline policy-perf-deps-cell/stderr
+data 147
+rigor: internal error: InternalError: policy: module //core:core perf lookup: dep 'gate//rt:require' must be a label //package:name of the product
+
+M 100644 inline policy-perf-deps-cell/work/out.json
+data 254
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: dep 'gate//rt:require' must be a label //package:name of the product"},"status":"FAIL"}
+
+M 100644 inline policy-perf-deps-relative/exit
+data 2
+2
+
+M 100644 inline policy-perf-deps-relative/stderr
+data 135
+rigor: internal error: InternalError: policy: module //core:core perf lookup: dep ':lib' must be a label //package:name of the product
+
+M 100644 inline policy-perf-deps-relative/work/out.json
+data 242
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: dep ':lib' must be a label //package:name of the product"},"status":"FAIL"}
+
+M 100644 inline policy-perf-deps-self/exit
+data 2
+2
+
+M 100644 inline policy-perf-deps-self/stderr
+data 132
+rigor: internal error: InternalError: policy: module //core:core perf lookup: dep '//core:core' is the module itself or named twice
+
+M 100644 inline policy-perf-deps-self/work/out.json
+data 239
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: dep '//core:core' is the module itself or named twice"},"status":"FAIL"}
+
+M 100644 inline policy-perf-deps-string/exit
+data 2
+2
+
+M 100644 inline policy-perf-deps-string/stderr
+data 108
+rigor: internal error: InternalError: policy: module //core:core perf lookup: deps must be a list of labels
+
+M 100644 inline policy-perf-deps-string/work/out.json
+data 215
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: deps must be a list of labels"},"status":"FAIL"}
+
+M 100644 inline policy-perf-deps-twice/exit
+data 2
+2
+
+M 100644 inline policy-perf-deps-twice/stderr
+data 130
+rigor: internal error: InternalError: policy: module //core:core perf lookup: dep '//lib:lib' is the module itself or named twice
+
+M 100644 inline policy-perf-deps-twice/work/out.json
+data 237
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: dep '//lib:lib' is the module itself or named twice"},"status":"FAIL"}
+
+M 100644 inline policy-perf-deps-unknown/exit
+data 2
+2
+
+M 100644 inline policy-perf-deps-unknown/stderr
+data 128
+rigor: internal error: InternalError: policy: module //core:core perf lookup: dep '//other:other' is not a module of the policy
+
+M 100644 inline policy-perf-deps-unknown/work/out.json
+data 235
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: dep '//other:other' is not a module of the policy"},"status":"FAIL"}
+
+M 100644 inline policy-perf-deps/exit
+data 2
+0
+
+M 100644 inline policy-perf-deps/stdout
+data 40
+semantic-suppressions PASS (0 findings)
+
+M 100644 inline policy-perf-deps/work/out.json
+data 98
+{"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
+
 M 100644 inline policy-perf-keys/exit
 data 2
 2
 
 M 100644 inline policy-perf-keys/stderr
-data 126
-rigor: internal error: InternalError: policy: module //core:core perf lookup: needs exactly the keys class, seed, sizes, srcs
+data 137
+rigor: internal error: InternalError: policy: module //core:core perf lookup: needs the keys class, seed, sizes, srcs, and may have deps
 
 M 100644 inline policy-perf-keys/work/out.json
-data 233
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: needs exactly the keys class, seed, sizes, srcs"},"status":"FAIL"}
+data 244
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: needs the keys class, seed, sizes, srcs, and may have deps"},"status":"FAIL"}
 
 M 100644 inline policy-perf-not-table/exit
 data 2
@@ -1678,12 +1924,12 @@ data 2
 2
 
 M 100644 inline policy-perf-order/stderr
-data 122
-rigor: internal error: InternalError: policy: module //core:core perf aa: needs exactly the keys class, seed, sizes, srcs
+data 133
+rigor: internal error: InternalError: policy: module //core:core perf aa: needs the keys class, seed, sizes, srcs, and may have deps
 
 M 100644 inline policy-perf-order/work/out.json
-data 229
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf aa: needs exactly the keys class, seed, sizes, srcs"},"status":"FAIL"}
+data 240
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf aa: needs the keys class, seed, sizes, srcs, and may have deps"},"status":"FAIL"}
 
 M 100644 inline policy-perf-seed-big/exit
 data 2

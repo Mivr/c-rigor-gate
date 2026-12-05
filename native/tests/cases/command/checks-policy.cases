@@ -1234,6 +1234,10 @@ allow = ["memcpy"]
 [module."//core:core".perf.lookup]
 class = "O(1)"
 
+M 100644 inline judged-policy-perf-keys/note
+data 106
+The message names the optional key `deps` of a perf row (#492), which the gate at `64b6e93` did not have.
+
 M 100644 inline judged-policy-perf-not-table/case/policy/policy.toml
 data 118
 [global]
@@ -2828,6 +2832,7 @@ C "judged-appl-adapter-dep/steps" judged-policy-perf-not-table/steps
 C "judged-appl-adapter-dep/case/bin" judged-policy-perf-order/case/bin
 C "judged-appl-level-nan-negative/case/facts" judged-policy-perf-order/case/facts
 C "judged-appl-adapter-dep/case/third_party" judged-policy-perf-order/case/third_party
+C "judged-policy-perf-keys/note" judged-policy-perf-order/note
 C "judged-policy-allow-duplicate/run" judged-policy-perf-order/run
 C "judged-appl-adapter-dep/steps" judged-policy-perf-order/steps
 C "judged-appl-adapter-dep/case/bin" judged-policy-perf-seed-big/case/bin
@@ -9114,8 +9119,8 @@ data 2
 2
 
 M 100644 inline judged-policy-perf-keys/case/out.json
-data 233
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: needs exactly the keys class, seed, sizes, srcs"},"status":"FAIL"}
+data 244
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: needs the keys class, seed, sizes, srcs, and may have deps"},"status":"FAIL"}
 
 M 100644 inline judged-policy-perf-keys/exit
 data 2
@@ -9126,8 +9131,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-policy-perf-keys/work/1.err
-data 126
-rigor: internal error: InternalError: policy: module //core:core perf lookup: needs exactly the keys class, seed, sizes, srcs
+data 137
+rigor: internal error: InternalError: policy: module //core:core perf lookup: needs the keys class, seed, sizes, srcs, and may have deps
 
 M 100644 inline judged-policy-perf-keys/work/1.exit
 data 2
@@ -9154,8 +9159,8 @@ data 2
 2
 
 M 100644 inline judged-policy-perf-order/case/out.json
-data 229
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf aa: needs exactly the keys class, seed, sizes, srcs"},"status":"FAIL"}
+data 240
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf aa: needs the keys class, seed, sizes, srcs, and may have deps"},"status":"FAIL"}
 
 M 100644 inline judged-policy-perf-order/exit
 data 2
@@ -9166,8 +9171,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-policy-perf-order/work/1.err
-data 122
-rigor: internal error: InternalError: policy: module //core:core perf aa: needs exactly the keys class, seed, sizes, srcs
+data 133
+rigor: internal error: InternalError: policy: module //core:core perf aa: needs the keys class, seed, sizes, srcs, and may have deps
 
 M 100644 inline judged-policy-perf-order/work/1.exit
 data 2

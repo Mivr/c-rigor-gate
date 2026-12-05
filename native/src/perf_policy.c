@@ -65,6 +65,7 @@ static bool policy_targets(struct judge_context *context, const struct perf_poli
     if (!grade_policy_load(context, where, &document) || !regex_compile(context->arena, "[a-z][a-z0-9_]*", &reader.perf_name)) {
         return false;
     }
+    reader.modules = json_get_literal(document, "module");
     return modules_targets(context, &reader, json_get_literal(document, "module"), list);
 }
 
