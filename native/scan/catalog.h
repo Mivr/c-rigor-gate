@@ -1,6 +1,7 @@
 #ifndef RIGOR_SCAN_CATALOG_H
 #define RIGOR_SCAN_CATALOG_H
 
+#include "catalog_chain.h"
 #include "json.h"
 #include "text_set.h"
 #include "work.h"
@@ -127,8 +128,6 @@ void catalog_layout_measure(struct catalog_scan *scan, struct catalog_entry *ent
 void catalog_ranges_check(struct catalog_scan *scan, const struct catalog_entry *entry);
 void catalog_finding(struct catalog_scan *scan, const char *rule, struct text field, struct text detail);
 struct text catalog_entry_hash(struct arena *arena, const struct catalog_entry *entry);
-struct text catalog_chain_start(struct arena *arena, struct text scope);
-struct text catalog_chain_next(struct arena *arena, struct text previous, struct text entry_hash);
 struct json_value *catalog_entry_json(struct arena *arena, const struct catalog_entry *entry, size_t index);
 void catalog_types_check(struct catalog_scan *scan);
 void catalog_record_read(struct catalog_scan *scan, struct catalog_entry *entry);

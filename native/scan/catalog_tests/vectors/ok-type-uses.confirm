@@ -29,7 +29,6 @@ static const struct catalog_entry catalog[] = {
     {.name = "u.plain", .layout = "plain", .external = 0},
 };
 
-_Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "catalog: byte order");
 _Static_assert(sizeof(catalog) / sizeof((catalog)[0]) == 1, "catalog: rows catalog");
 _Static_assert(sizeof(plain) == 4, "catalog: size u.plain");
 _Static_assert(_Alignof(plain) == 2, "catalog: alignment u.plain");

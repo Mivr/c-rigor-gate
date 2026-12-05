@@ -69,7 +69,6 @@ static const struct catalog_entry catalog[] = {
     {.name = "s.text", .layout = "note", .external = 1, .tail_max = 500, .tail = "text", .tail_count = "length"},
 };
 
-_Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "catalog: byte order");
 _Static_assert(sizeof(catalog) / sizeof((catalog)[0]) == 5, "catalog: rows catalog");
 _Static_assert(sizeof(shape) == 32, "catalog: size s.by_typedef");
 _Static_assert(_Alignof(shape) == 8, "catalog: alignment s.by_typedef");
