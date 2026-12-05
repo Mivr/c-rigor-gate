@@ -28,8 +28,8 @@ judge/fuzz.cases 225 a41efaebeca6dceb531621870732ccf364fea0a8
 judge/layering.cases 65 94e91b8bd623e45f06355ae9ea6f734b746b2583
 judge/manifest.cases 21 744740870bc3844cd0ac351100d9a42c42f9d368
 judge/modes.cases 71 d7a18c85eb37a5a6e9932f53eb1bd1ada7fa71af
-judge/mutants.cases 467 970ccb8df631cae5bcb7134d558e1f55ec3ba1f4
-judge/mutantsw.cases 104 110a9ddcf6b30b66b81431c34a47eb3a690ce818
+judge/mutants.cases 467 3bd39a7b0eb3c6496c10397ba89da6eea4e61471
+judge/mutantsw.cases 104 981dd6d8fdd3e1905e33f2f973118f255f89fd89
 judge/oracle.cases 320 79daf06e6ede1dd7bdc1de4f7189c5937e9129fb
 judge/out.cases 5 5c3c29cf1d6e300b43d5b7b61330496532c2fb6d
 judge/outputs.cases 4 d7f7c3c5bd47e8a3cca0bce0559ae54306b9daaa
