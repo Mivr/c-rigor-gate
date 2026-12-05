@@ -35,7 +35,7 @@ judge/out.cases 5 5c3c29cf1d6e300b43d5b7b61330496532c2fb6d
 judge/outputs.cases 4 d7f7c3c5bd47e8a3cca0bce0559ae54306b9daaa
 judge/perf.cases 206 d49fc67c310e774474040cf62df3f32f61ff989f
 judge/policy.cases 74 74bb846cacb34cddb76527e99ff424a00de316b7
-judge/semantic.cases 25 183e05634489c62f2c44544764a303160411b1db
+judge/semantic.cases 26 655d4ecd975c0bd43f8db623240a5d304e1a36d2
 judge/sim.cases 416 3bcfa454e1165b14ae30b401ce2d847d8bb4eccf
 judge/struct.cases 178 e99da5a16756edf8e339204415ae486d9d230838
 judge/stub.cases 38 27084f9d7c762b88ed19f070f7be5d3a0d2375b9
@@ -57,7 +57,7 @@ scan/random-sources.cases 99 58f6c91453fc6eaddd34284e6e6fed4b156f4606
 scan/random-text.cases 117 fba011ad3bd86898c077bcab577578cb626c68bf
 scan/random-trees.cases 176 6006b3f02c52ad8a6ca14a7f51ac5a638ba50c16
 scan/refused-structure_scan.cases 3 5d5e0d6813026f8aee5ffd8491accaff37a60806
-scan/unit-cscan.cases 338 4041b739c8d28395c1efd7735d9455a9352cd572
+scan/unit-cscan.cases 339 1473da996427380553e9aa442b1ca19b7a100b6d
 scan/unit-facts_inert.cases 11 ef4b33f278044fb1b532542b2ad4715c12cddb17
 scan/unit-facts_modes.cases 2 c644146e9e8d5ef3c1d384e313c419e5f0a6b535
 scan/unit-structure_scan.cases 75 4dd66a8bb385caf7dbd9becf53208ebbe8ebab7b
