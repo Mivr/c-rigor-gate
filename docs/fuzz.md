@@ -11,7 +11,7 @@ c_fuzz(
     srcs = ["fz_fuzz.c"],
     deps = ["//parser:parse"],          # the module(s) the harness calls, by their public header
     corpus = ["corpus/seed", "corpus/crash-1"],   # files of the product; default: none
-    runs = 500000,                      # optional budget in runs; default and maximum 2000000 (rules/fuzz.bzl)
+    runs = 500000,                      # optional budget in runs; default 200000 at merge, 2000000 at nightly (rules/fuzz.bzl)
 )
 ```
 
@@ -101,7 +101,7 @@ These are the outputs of the run action; `rigor grade` collects them.
 | `fuzz-empty-corpus` (`target`) | info | the target has no corpus |
 
 Findings are sorted and byte-identical on rerun; counts (`runs_done`, `corpus_files`, `replayed`) go to `metadata` only.
-`FUZZ_DEFAULT_RUNS` and `FUZZ_MAX_RUNS` are in `native/src/fuzz.h` and in `rules/fuzz.bzl`; `selftest/files.sh` compares the
+`FUZZ_DEFAULT_RUNS` (`FUZZ_POLICY_RUNS` in the rules) and `FUZZ_MAX_RUNS` are in `native/src/fuzz.h` and in `rules/fuzz.bzl`; `selftest/files.sh` compares the
 two files.
 
 ## What stops a crashing input from being deleted
@@ -129,10 +129,21 @@ deletion, so the entry is part of the fix.
   and so on is `forbidden-pattern`, coverable by an approval; no exemption was added) and a file name ending in `.o`, `.a`, `.so`,
   `.profdata` or `.profraw` is `binary-artifact` (name corpus files by hash or by purpose); `structure`, the symbol and
   semantic facts and the mutation generator only read the `srcs` and `headers` of targets, so a corpus file is invisible to them.
-- **The budget** (#440). A run does 2,000,000 runs unless the target says fewer with `runs`, which is meant for a slow target
-  (table below). The policy's budget still decides: what the judge demands is `fuzz_runs` of the module, 200,000 when the policy
-  sets none (`FUZZ_POLICY_RUNS` in `rules/fuzz.bzl`, `FUZZ_DEFAULT_RUNS` in `native/src/fuzz.h`). A target with `runs` below
-  it passes the run and is `fuzz-short` (canary `fuzz-budget-lowered`).
+- **The budget, by tier** (#440). The budget follows the grade's tier, given to the rules as `-c rigor.fuzz_tier=merge|nightly`
+  (`merge` when it is not set):
+
+  | Tier | Target without `runs` | Target with `runs = N` |
+  |---|---|---|
+  | `merge` (and no tier) | 200,000 runs (`FUZZ_MERGE_RUNS`) | the smaller of N and 200,000 |
+  | `nightly` | 2,000,000 runs (`FUZZ_NIGHTLY_RUNS`, also the maximum) | N |
+
+  A merge grade stays cheap (table below); only a nightly verdict releases, and it fuzzes ten times longer. Any other value of
+  `rigor.fuzz_tier` is a loading error. `rigor grade --tier` does not set the key yet, so every grade fuzzes at the merge
+  budget until the grade passes it (a later change). `runs` is meant for a slow target (table below). The policy's budget still
+  decides: what the judge demands is `fuzz_runs` of the module, 200,000 when the policy sets none (`FUZZ_POLICY_RUNS` in
+  `rules/fuzz.bzl`, `FUZZ_DEFAULT_RUNS` in `native/src/fuzz.h`), so a policy that demands more than 200,000 fails merge grades
+  with `fuzz-short`. A target with `runs` below the demand passes the run and is `fuzz-short` (canary `fuzz-budget-lowered`).
+  `selftest/fuzz.sh` checks the budgets of both tiers.
 - **The regression list.** The gate owner appends the sha256 of a crashing input to `fuzz-regressions.json` (beside `policy.toml`)
   and the product commits the input into the corpus of the target. As long as the file is listed in `corpus`, it is replayed
   (`replayed` in the gate's metadata); if it is crashing code, the replay stops at it (`fuzz-crash`, phase `replay`, canary
@@ -147,17 +158,18 @@ load on the host), the 15 `c_fuzz` targets of one graded product with the seed d
 | Setting | CPU s, all 15 targets | dearest target |
 |---|---|---|
 | 200,000 runs, no corpus (before #440) | 101-102 | 30-33 |
-| 200,000 runs, the seed files | 135-143 | 25-27 |
-| 2,000,000 runs, the seed files (the default since #440) | 2,087-2,158 | 699-742 |
+| 200,000 runs, the seed files (the merge default since #440) | 135-143 | 25-27 |
+| 2,000,000 runs, the seed files (the nightly default since #440) | 2,087-2,158 | 699-742 |
 
 2,000,000 runs cost about ten times 200,000. The other targets need 16-283 CPU s for them; with seed files a run is dearer per
-execution (longer inputs, more coverage). One target needed 699-742 CPU s, which made it the critical path of the fuzz gate
-(about 12 minutes of one core): such a target declares fewer `runs`, down to the policy's budget. A run is a cached action, so
+execution (longer inputs, more coverage). One target needed 699-742 CPU s, which made it the critical path of a nightly fuzz
+gate (about 12 minutes of one core): such a target declares fewer `runs`, down to the policy's budget. A merge grade costs
+about 135-143 CPU s, a third more than before #440 because seed files make a run dearer. A run is a cached action, so
 the cost is paid again only when the target's sources, dependencies or seeds change. Peak memory was 199-510 MB.
 
 ## Limits
 
-- A fixed seed and a fixed budget (2,000,000 runs by default; seconds to minutes of one core, table below) find **shallow
+- A fixed seed and a fixed budget (200,000 runs at merge and 2,000,000 at nightly by default; seconds to minutes of one core, table below) find **shallow
   bugs only**: what a coverage-guided fuzzer reaches in that many executions. Gating on a time or on coverage would be noise
   (the cost per new bug grows exponentially); the gate looks at crashes only.
 - The corpus is the only thing that grows the reach of the fixed budget. The judge does not check that a corpus is any good
