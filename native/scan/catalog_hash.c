@@ -2,8 +2,6 @@
 
 #include "sha256.h"
 
-enum { DIGEST_BYTES = 32, HEX_LETTER_VALUE = 10, NIBBLE_BITS = 4 };
-
 static void add_field_line(struct buffer *canonical, const char *word, const struct catalog_field *field, size_t number)
 {
     buffer_add_string(canonical, word);
@@ -60,30 +58,4 @@ struct text catalog_entry_hash(struct arena *arena, const struct catalog_entry *
         add_tail_lines(&canonical, entry, tail);
     }
     return sha256_text(arena, buffer_text(&canonical));
-}
-
-static unsigned nibble(char symbol)
-{
-    return symbol <= '9' ? (unsigned)(symbol - '0') : (unsigned)(symbol - 'a' + HEX_LETTER_VALUE);
-}
-
-static void add_digest(struct buffer *joined, struct text hex)
-{
-    for (size_t i = 0; i + 1 < hex.length; i += 2) {
-        buffer_add_byte(joined, (char)(nibble(hex.bytes[i]) << NIBBLE_BITS | nibble(hex.bytes[i + 1])));
-    }
-}
-
-struct text catalog_chain_start(struct arena *arena, struct text scope)
-{
-    return sha256_text(arena, scope);
-}
-
-struct text catalog_chain_next(struct arena *arena, struct text previous, struct text entry_hash)
-{
-    struct buffer joined;
-    buffer_start(&joined, arena);
-    add_digest(&joined, previous);
-    add_digest(&joined, entry_hash);
-    return joined.length == 2 * DIGEST_BYTES ? sha256_text(arena, buffer_text(&joined)) : (struct text){NULL, 0};
 }
