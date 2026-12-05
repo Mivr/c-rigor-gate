@@ -7,6 +7,7 @@
 struct listed_state {
     const struct approval *cover;
     bool seen;
+    long long found;
 };
 
 struct judged_finding {
@@ -47,10 +48,14 @@ static struct json_value *same_measure(struct arena *arena, const struct json_va
 
 static void keep_grown(const struct baseline_judging *judging, const struct judged_finding *judged)
 {
-    static const char *const names[] = {"baseline_measure"};
+    static const char *const names[] = {"baseline_measure", "measure"};
     struct arena *arena = judging->context->arena;
-    struct json_value *copy = copy_without(arena, judged->finding, (struct name_list){names, 1});
+    bool counted = judged->entry->counted;
+    struct json_value *copy = copy_without(arena, judged->finding, (struct name_list){names, counted ? 2 : 1});
     json_put_literal(arena, copy, names[0], same_measure(arena, judged->entry->measure));
+    if (counted) {
+        json_put_literal(arena, copy, names[1], same_measure(arena, judged->measure));
+    }
     json_append(arena, judging->out, copy);
 }
 
@@ -81,10 +86,22 @@ static bool judge_listed(const struct baseline_judging *judging, struct judged_f
     return false;
 }
 
+static struct listed_state *state_of(const struct baseline_judging *judging, struct listed_state *states, struct judged_finding *judged)
+{
+    if (judged->entry == NULL) {
+        return NULL;
+    }
+    struct listed_state *state = &states[judged->entry - judging->listed->items];
+    if (judged->entry->counted) {
+        judged->measure = json_integer(judging->context->arena, state->found);
+    }
+    return state;
+}
+
 static bool judge_finding_at(const struct baseline_judging *judging, struct json_value *finding, struct listed_state *states)
 {
     struct pyaccess access = judge_access(judging->context);
-    struct baseline_entry known = {{text_of(""), text_of(""), text_of("")}, NULL};
+    struct baseline_entry known = {{text_of(""), text_of(""), text_of("")}, NULL, false};
     if (finding->kind != JSON_OBJECT) {
         return pyaccess_no_attribute(access, finding, "get");
     }
@@ -93,8 +110,8 @@ static bool judge_finding_at(const struct baseline_judging *judging, struct json
         return false;
     }
     struct judged_finding judged = {finding, known.measure, baselines_find(judging->listed, &known.key)};
-    struct listed_state *state = judged.entry == NULL ? NULL : &states[judged.entry - judging->listed->items];
-    if (state != NULL && !state->seen && judge_listed(judging, &judged, state)) {
+    struct listed_state *state = state_of(judging, states, &judged);
+    if (state != NULL && (!state->seen || judged.entry->counted) && judge_listed(judging, &judged, state)) {
         return true;
     }
     if (judging->context->failure->raised) {
@@ -142,11 +159,42 @@ static bool count_baselined(const struct baseline_judging *judging, struct json_
     return true;
 }
 
+static bool any_counted(const struct baseline *listed)
+{
+    for (size_t i = 0; i < listed->count; i++) {
+        if (listed->items[i].counted) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool count_found(const struct baseline_judging *judging, const struct json_value *findings, struct listed_state *states)
+{
+    struct pyaccess access = judge_access(judging->context);
+    size_t total = any_counted(judging->listed) ? findings->count : 0;
+    for (size_t i = 0; i < total && findings->items[i]->kind == JSON_OBJECT; i++) {
+        struct baseline_entry known = {{text_of(""), text_of(""), text_of("")}, NULL, false};
+        if (json_is_string(json_get_literal(findings->items[i], "severity"), "error") &&
+            !baselines_finding_entry(access, judging->check, findings->items[i], &known)) {
+            return false;
+        }
+        const struct baseline_entry *entry = known.counted ? baselines_find(judging->listed, &known.key) : NULL;
+        if (entry != NULL) {
+            states[entry - judging->listed->items].found++;
+        }
+    }
+    return true;
+}
+
 bool baselines_judge(const struct baseline_judging *judging, const struct json_value *findings, struct json_value **counts)
 {
     struct arena *arena = judging->context->arena;
     struct listed_state *states = arena_allocate(arena, (judging->listed->count + 1) * sizeof *states);
     memset(states, 0, judging->listed->count * sizeof *states);
+    if (!count_found(judging, findings, states)) {
+        return false;
+    }
     for (size_t i = 0; i < findings->count; i++) {
         if (!judge_finding_at(judging, findings->items[i], states)) {
             return false;

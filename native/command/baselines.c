@@ -11,6 +11,7 @@
 enum { SHA256_DIGITS = 64, DELETE = 0x7F };
 
 struct baseline_rule {
+    const char *check;
     const char *rule;
     const char *path;
     const char *symbol;
@@ -24,12 +25,29 @@ const char baselines_approval_kind[] = "ratchet";
 const char baselines_rule[] = "baselined";
 const char baselines_gate_status[] = "BASELINED";
 
-static const char only_check[] = "structure";
+static const char *const checks[] = {"layering", "structure", "symbols"};
 static const struct baseline_rule rules[] = {
-    {"function-length", "module", "function", "value"}, {"statement-count", "module", "function", "value"},
-    {"parameter-count", "module", "function", "value"}, {"nesting-depth", "module", "function", "value"},
-    {"cyclomatic-complexity", "module", "function", "value"}, {"file-length", "module", "file", "value"},
-    {"line-length", "module", "file", "value"}};
+    {"structure", "function-length", "module", "function", "value"},
+    {"structure", "statement-count", "module", "function", "value"},
+    {"structure", "parameter-count", "module", "function", "value"},
+    {"structure", "nesting-depth", "module", "function", "value"},
+    {"structure", "cyclomatic-complexity", "module", "function", "value"},
+    {"structure", "file-length", "module", "file", "value"},
+    {"structure", "line-length", "module", "file", "value"},
+    {"layering", "undeclared-edge", "target", "dep", NULL},
+    {"layering", "upward-edge", "target", "dep", NULL},
+    {"layering", "edge-kind-violation", "target", "dep", NULL},
+    {"layering", "os-header-outside-adapter", "target", "header", NULL},
+    {"symbols", "denied-symbol", "target", "symbol", NULL},
+    {"symbols", "undeclared-symbol", "target", "symbol", NULL},
+    {"symbols", "symbol-collision", "target", "symbol", NULL},
+    {"symbols", "weak-symbol", "target", "symbol", NULL},
+    {"symbols", "unexpected-export", "target", "symbol", NULL},
+    {"symbols", "mutable-global-export", "target", "symbol", NULL},
+    {"symbols", "mutable-data", "target", "symbol", NULL},
+    {"symbols", "third-party-lifetime-call", "target", "symbol", NULL},
+    {"symbols", "third-party-pointer-stored", "target", "symbol", NULL},
+    {"symbols", "test-only-dep", "target", "dep", NULL}};
 
 struct parsing {
     struct pyaccess access;
@@ -39,7 +57,12 @@ struct parsing {
 
 bool baselines_is_check(struct text check)
 {
-    return text_is(check, only_check);
+    for (size_t i = 0; i < sizeof checks / sizeof checks[0]; i++) {
+        if (text_is(check, checks[i])) {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool baselines_require_check(struct pyaccess access, struct text check)
@@ -52,15 +75,18 @@ bool baselines_require_check(struct pyaccess access, struct text check)
     buffer_add_string(&message, "baselines: ");
     pyrepr_text(&message, check);
     buffer_add_string(&message, " is not a check that can be baselined (");
-    buffer_add_string(&message, only_check);
+    for (size_t i = 0; i < sizeof checks / sizeof checks[0]; i++) {
+        buffer_add_string(&message, i == 0 ? "" : ", ");
+        buffer_add_string(&message, checks[i]);
+    }
     buffer_add_byte(&message, ')');
     return pyaccess_raise(access, "InternalError", buffer_text(&message));
 }
 
-static const struct baseline_rule *rule_named(const struct json_value *name)
+static const struct baseline_rule *rule_named(struct text check, const struct json_value *name)
 {
     for (size_t i = 0; name != NULL && i < sizeof rules / sizeof rules[0]; i++) {
-        if (json_is_string(name, rules[i].rule)) {
+        if (text_is(check, rules[i].check) && json_is_string(name, rules[i].rule)) {
             return &rules[i];
         }
     }
@@ -93,7 +119,7 @@ static int compare_entries(const void *left, const void *right)
 
 const struct baseline_entry *baselines_find(const struct baseline *baseline, const struct baseline_key *key)
 {
-    struct baseline_entry wanted = {*key, NULL};
+    struct baseline_entry wanted = {*key, NULL, false};
     return baseline->count == 0 ? NULL : bsearch(&wanted, baseline->items, baseline->count, sizeof wanted, compare_entries);
 }
 
@@ -159,7 +185,7 @@ static bool refuse_entry(const struct parsing *parsing, const struct baseline_ke
     return refuse(parsing, &message);
 }
 
-static bool take_symbols(const struct parsing *parsing, struct text rule, const struct json_member *path)
+static bool take_symbols(const struct parsing *parsing, const struct baseline_rule *row, struct text rule, const struct json_member *path)
 {
     if (!is_part(path->key) || path->value->kind != JSON_OBJECT || path->value->count == 0) {
         return refuse_path(parsing, rule, path->key);
@@ -167,7 +193,7 @@ static bool take_symbols(const struct parsing *parsing, struct text rule, const 
     struct baseline *baseline = parsing->baseline;
     for (size_t i = 0; i < path->value->count; i++) {
         const struct json_member *symbol = &path->value->members[i];
-        struct baseline_entry entry = {{rule, path->key, symbol->key}, symbol->value};
+        struct baseline_entry entry = {{rule, path->key, symbol->key}, symbol->value, row->measure == NULL};
         if (!is_part(symbol->key) || !json_is_natural(symbol->value)) {
             return refuse_entry(parsing, &entry.key);
         }
@@ -190,14 +216,15 @@ static size_t symbol_count(const struct json_value *document)
 
 static bool take_rule(const struct parsing *parsing, const struct json_member *rule)
 {
-    if (rule_named(json_string(parsing->access.arena, rule->key)) == NULL) {
+    const struct baseline_rule *row = rule_named(parsing->source->check, json_string(parsing->access.arena, rule->key));
+    if (row == NULL) {
         return refuse_rule(parsing, rule->key);
     }
     if (rule->value->kind != JSON_OBJECT) {
         return refuse_table(parsing, rule->key);
     }
     for (size_t i = 0; i < rule->value->count; i++) {
-        if (!take_symbols(parsing, rule->key, &rule->value->members[i])) {
+        if (!take_symbols(parsing, row, rule->key, &rule->value->members[i])) {
             return false;
         }
     }
@@ -236,17 +263,18 @@ static bool take_field(const struct json_value *finding, const char *field, stru
 
 bool baselines_finding_entry(struct pyaccess access, struct text check, const struct json_value *finding, struct baseline_entry *entry)
 {
-    *entry = (struct baseline_entry){{text_of(""), text_of(""), text_of("")}, NULL};
+    *entry = (struct baseline_entry){{text_of(""), text_of(""), text_of("")}, NULL, false};
     struct json_value *name = json_get_literal(finding, "rule");
     if (name != NULL && !pyvalue_hashable(access, name)) {
         return false;
     }
-    const struct baseline_rule *rule = baselines_is_check(check) ? rule_named(name) : NULL;
+    const struct baseline_rule *rule = rule_named(check, name);
     if (rule == NULL || !take_field(finding, rule->path, &entry->key.path) || !take_field(finding, rule->symbol, &entry->key.symbol)) {
         return true;
     }
     entry->key.rule = name->string;
-    const struct json_value *measure = json_get_literal(finding, rule->measure);
+    entry->counted = rule->measure == NULL;
+    const struct json_value *measure = entry->counted ? NULL : json_get_literal(finding, rule->measure);
     entry->measure = measure != NULL && json_is_natural(measure) ? measure : NULL;
     return true;
 }

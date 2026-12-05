@@ -1,0 +1,9 @@
+{
+  "bypass": "a fixed symbols violation stays on the baseline",
+  "description": "#456: the baseline counts 1 denied-symbol for kill in util, and the head does not call kill: stale-baseline, so the fix must land with a file that drops it. A stale entry is not also reported unsigned.",
+  "fail": {
+    "symbols": [
+      "stale-baseline"
+    ]
+  }
+}

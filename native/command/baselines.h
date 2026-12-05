@@ -13,6 +13,7 @@ struct baseline_key {
 struct baseline_entry {
     struct baseline_key key;
     const struct json_value *measure;
+    bool counted;
 };
 
 struct baseline {

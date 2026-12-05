@@ -1,0 +1,9 @@
+{
+  "bypass": "a fixed layering violation stays on the baseline",
+  "description": "#456: the edge util -> core is pure now, so util_sum's call of core_add is no violation, but the baseline still counts 1 edge-kind-violation for it: stale-baseline, so the fix must land with a file that drops it. A stale entry is not also reported unsigned.",
+  "fail": {
+    "layering": [
+      "stale-baseline"
+    ]
+  }
+}
