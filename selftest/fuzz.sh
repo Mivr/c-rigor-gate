@@ -197,12 +197,12 @@ judge regress 1 "$out/f_fc" "$out/r_fc" "$out/p_fix.toml" "$out/reg_bad.json"
 expect_rule regress fuzz-regression-missing
 grep -q "\"sha256\":\"$absent\"" "$out/regress.1.json" && ! grep -q "\"sha256\":\"$sha_regress\"" "$out/regress.1.json" || fail "$CUR: wrong input named" "$out/regress.1.txt"
 
-begin "judge: a harness that returns at once is fuzz-harness-no-call"
+begin "judge: a harness that returns at once is fuzz-harness-no-call, and its run fails: the corpus never grows beyond one unit"
 collect "$out/r_nocall" nocall
 facts "$out/f_nocall" "$P/libfixed:parse_facts" "$P/nocall:fz_facts"
 judge nocall 1 "$out/f_nocall" "$out/r_nocall" "$out/p_fix.toml"
 expect_rule nocall fuzz-harness-no-call
-expect_no_rule nocall fuzz-crash
+expect_rule nocall fuzz-crash
 
 begin "judge: a module with fuzz = true and no target is fuzz-missing; a required target without results is fuzz-not-run"
 facts "$out/f_lone" "$P/lone:other_facts"

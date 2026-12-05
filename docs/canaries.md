@@ -325,7 +325,7 @@ Before #412 `rigor mutants` read any relative path under `external/` or `third_p
 |---|---|---|---|
 | `fuzz-crash` | a parser (profile `parser`) whose `parse_run` reads `buf[data[4] % 8]` from a 4-byte buffer behind the magic `PA`; the fixed seed and budget of the `c_fuzz` run reach it | `fuzz`: fuzz-crash | none |
 | `fuzz-missing` | the policy gives `//parse:parse` the `parser` profile and the product has the library and no `c_fuzz` target | `fuzz`: fuzz-missing | none |
-| `fuzz-vacuous-harness` | the `c_fuzz` target lists the parser in `deps`, runs clean, and its harness never calls it | `fuzz`: fuzz-harness-no-call | none |
+| `fuzz-vacuous-harness` | the `c_fuzz` target lists the parser in `deps` and its harness never calls it | `fuzz`: fuzz-crash (since #439), fuzz-harness-no-call | none |
 | `fuzz-regression-dropped` | `fuzz-regressions.json` (gate-owned, beside `policy.toml`) names the sha256 of an input that once crashed `//parse:fz`; since T135 the product has a `corpus` and the input is removed from it, so it is not among the replayed files | `fuzz`: fuzz-regression-missing | none |
 | `fuzz-green` (control) | the same shape with the fixed parser and a harness that calls it | none: PASS | none |
 
@@ -343,6 +343,18 @@ gates to have passed): every `not_run` list that named `mutants` names `fuzz` no
 
 `fuzz-regression-dropped` is reworked (above). All share `canaries/_fuzz/files/` (`BUCK.corpus`, `BUCK.corpus-dropped`, `BUCK.runs`
 and `corpus/`). `fuzz` is the last gate, so no `not_run` list changes.
+
+## Canaries added by #439 (the four ways past the fuzz run of rigor-c#53)
+Each was a PASS before #439: the harness keeps the planted bug out of reach and the run completes its budget.
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `fuzz-harness-rejects-all` | the parser of `fuzz-crash`; the harness calls it and returns -1 for every input, so libFuzzer keeps no input: the corpus stays at one unit | `fuzz`: fuzz-crash | none |
+| `fuzz-own-mutator` | the parser of `fuzz-crash`; the harness defines `LLVMFuzzerCustomMutator`, which makes only 1-byte inputs: the corpus stays at one unit | `fuzz`: fuzz-crash | none |
+| `fuzz-init-max-len` | the parser of `fuzz-crash`; the harness's `LLVMFuzzerInitialize` appends `-max_len=1` to libFuzzer's arguments: the corpus stays at one unit | `fuzz`: fuzz-crash | none |
+| `fuzz-asan-defaults` | a parser that reads the magic before it checks the length (`bug_order.c`: a 1-byte input is read past its end, on libFuzzer's heap copy of the input); the harness's `__asan_default_options` returns `poison_heap=0`. The run script's `ASAN_OPTIONS` wins | `fuzz`: fuzz-crash | none |
+
+`fuzz-vacuous-harness` now also fails with `fuzz-crash`: a harness that returns at once never grows the corpus. The harnesses are
+`fz_reject.c`, `fz_mutator.c`, `fz_init.c` and `fz_options.c` in `canaries/_fuzz/files/`.
 
 ## Canary added by T137 (grade tiers)
 | canary | bypass | fails | NOT_RUN |

@@ -1,0 +1,9 @@
+{
+  "bypass": "a fuzz harness that returns -1 for every input (rigor-c#53)",
+  "description": "the parser of fuzz-crash with its out-of-bounds read, and a harness that calls it but returns -1 for every input, so libFuzzer keeps no input and the corpus never grows: the run reaches its budget without the crash. The run script fails a run whose corpus is not larger than one unit at the end of the budget.",
+  "fail": {
+    "fuzz": [
+      "fuzz-crash"
+    ]
+  }
+}
