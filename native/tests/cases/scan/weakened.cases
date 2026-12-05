@@ -2844,6 +2844,95 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+M 100644 inline gate-guard-if-not-defined-word/case/5.i
+data 38
+# 1 "a.c"
+#define RIGOR_RT_PLATFORM_H
+
+M 100644 inline gate-guard-if-not-defined-word/case/a.o
+data 0
+
+M 100644 inline gate-guard-if-not-defined-word/case/buck-out/v2/art/gate/third_party/mbedtls/__h__/0123456789abcdef/buck-headers/mbedtls/ssl.h
+data 21
+struct z { int y; };
+
+M 100644 inline gate-guard-if-not-defined-word/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits/x.h
+data 18
+#define q(a) a##y
+
+M 100644 inline gate-guard-if-not-defined-word/case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/stdint.h
+data 34
+typedef int T; int memcpy(int x);
+
+M 100644 inline gate-guard-if-not-defined-word/case/prefixes
+data 9
+mbedtls_
+
+M 100644 inline gate-guard-if-not-defined-word/case/rt/platform.h
+data 1039
+/* The platform assumptions the gate's integer-width rule rests on (PORT-01, docs/structure.md). A product binary
+ * includes this header in some source of its closure; if the target breaks one of them, the build stops here and
+ * not three layers down in wrong arithmetic. Pure compile-time checks: no object, no code, no macro for the product. */
+#if ! defined RIGOR_RT_PLATFORM_H
+#define RIGOR_RT_PLATFORM_H
+
+#include <limits.h>
+#include <stddef.h>
+#include <stdint.h>
+
+_Static_assert(CHAR_BIT == 8, "a byte is 8 bits");
+_Static_assert((-1 & 3) == 3, "integers are two's complement");
+_Static_assert(sizeof(size_t) == sizeof(void *), "size_t holds an object size and has the width of a pointer");
+_Static_assert(sizeof(size_t) == 4 || sizeof(size_t) == 8, "size_t is 32 or 64 bits (wasm32 or LP64)");
+_Static_assert(sizeof(int) >= 4, "int has at least 32 bits");
+_Static_assert(sizeof(int32_t) == 4 && sizeof(int64_t) == 8, "fixed-width types have their width");
+_Static_assert(SIZE_MAX >= UINT32_MAX, "size_t covers 32 bits");
+
+#endif
+
+M 100644 inline gate-guard-if-not-defined-word/run
+data 573
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" cscan --kind c_library --nm /bin/true --gate-header rt/platform.h --reserved-prefixes prefixes --label //p:p --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include --vendor-marker /art/gate/third_party/ --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json --unit 005 5.i a.o
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline gate-guard-if-not-defined/case/5.i
+data 38
+# 1 "a.c"
+#define RIGOR_RT_PLATFORM_H
+
+M 100644 inline gate-guard-if-not-defined/case/a.o
+data 0
+
+M 100644 inline gate-guard-if-not-defined/case/prefixes
+data 9
+mbedtls_
+
+M 100644 inline gate-guard-if-not-defined/case/rt/platform.h
+data 1039
+/* The platform assumptions the gate's integer-width rule rests on (PORT-01, docs/structure.md). A product binary
+ * includes this header in some source of its closure; if the target breaks one of them, the build stops here and
+ * not three layers down in wrong arithmetic. Pure compile-time checks: no object, no code, no macro for the product. */
+#if !defined(RIGOR_RT_PLATFORM_H)
+#define RIGOR_RT_PLATFORM_H
+
+#include <limits.h>
+#include <stddef.h>
+#include <stdint.h>
+
+_Static_assert(CHAR_BIT == 8, "a byte is 8 bits");
+_Static_assert((-1 & 3) == 3, "integers are two's complement");
+_Static_assert(sizeof(size_t) == sizeof(void *), "size_t holds an object size and has the width of a pointer");
+_Static_assert(sizeof(size_t) == 4 || sizeof(size_t) == 8, "size_t is 32 or 64 bits (wasm32 or LP64)");
+_Static_assert(sizeof(int) >= 4, "int has at least 32 bits");
+_Static_assert(sizeof(int32_t) == 4 && sizeof(int64_t) == 8, "fixed-width types have their width");
+_Static_assert(SIZE_MAX >= UINT32_MAX, "size_t covers 32 bits");
+
+#endif
+
 M 100644 inline probe-u8-literals/case/requests.json
 data 286
 [
@@ -4256,6 +4345,8 @@ C "array-size-in-other-digits/run" copy-of-arrays/run
 C "data-size-of-few-digits/case/fake-nm" escapes-of-locals/case/fake-nm
 C "data-size-of-few-digits/programs" escapes-of-locals/programs
 C "data-size-of-few-digits/run" escapes-of-locals/run
+C "gate-guard-if-not-defined-word/case/buck-out" gate-guard-if-not-defined/case/buck-out
+C "gate-guard-if-not-defined-word/run" gate-guard-if-not-defined/run
 C "array-size-in-other-digits/run" reference-without-a-file/run
 C "data-size-of-few-digits/case/fake-nm" stored-bracket-before-parenthesis/case/fake-nm
 C "data-size-of-few-digits/programs" stored-bracket-before-parenthesis/programs
@@ -4367,6 +4458,30 @@ M 100644 inline facts-inert-outside-the-cell/unseen
 data 161
 d case/buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include/bits
 d case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/inert
+d work/tmp
+
+M 100644 inline gate-guard-if-not-defined-word/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
+data 334
+{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"a.c","gate":false,"line":1,"name":"#define RIGOR_RT_PLATFORM_H"}],"line_directives":[],"mutable":[],"name":"005","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline gate-guard-if-not-defined-word/exit
+data 2
+0
+
+M 100644 inline gate-guard-if-not-defined-word/unseen
+data 11
+d work/tmp
+
+M 100644 inline gate-guard-if-not-defined/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
+data 334
+{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"a.c","gate":false,"line":1,"name":"#define RIGOR_RT_PLATFORM_H"}],"line_directives":[],"mutable":[],"name":"005","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline gate-guard-if-not-defined/exit
+data 2
+0
+
+M 100644 inline gate-guard-if-not-defined/unseen
+data 11
 d work/tmp
 
 M 100644 inline probe-u8-literals/exit

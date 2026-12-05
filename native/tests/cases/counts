@@ -62,7 +62,7 @@ scan/unit-facts_inert.cases 11 ef4b33f278044fb1b532542b2ad4715c12cddb17
 scan/unit-facts_modes.cases 2 c644146e9e8d5ef3c1d384e313c419e5f0a6b535
 scan/unit-structure_scan.cases 75 4dd66a8bb385caf7dbd9becf53208ebbe8ebab7b
 scan/unit-tp_facts.cases 5 1bb21b10549ec16abe6d48223b6d93e52643772a
-scan/weakened.cases 15 f09acea375037e62a6aed6b411109ebc9c659ac6
+scan/weakened.cases 17 192f1ce2781ce4d01cb0f914865326a755f0969f
 scan/written-cscan.cases 10 a4e453654bed8770469311d8b5ff188cfb34f020
 scan/written-facts_inert.cases 12 952b85b0598d5f0b251890aa74d3046933c4b4d1
 scan/written-facts_modes.cases 24 80aaba3c19d84e4906743c4876e9f81ee32edf7b
