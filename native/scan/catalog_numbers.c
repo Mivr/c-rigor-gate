@@ -36,9 +36,9 @@ bool catalog_element_size(struct text name, size_t *size)
 void catalog_element_bounds(struct text name, struct catalog_number *low, struct catalog_number *high)
 {
     const struct element_type *type = element_named(name);
-    unsigned bits = (unsigned)(type->size * BITS_PER_BYTE);
+    unsigned bits = type == NULL ? 0 : (unsigned)(type->size * BITS_PER_BYTE);
     unsigned long long top = bits == sizeof(unsigned long long) * BITS_PER_BYTE ? ULLONG_MAX : (1ULL << bits) - 1;
-    if (type->is_signed) {
+    if (type != NULL && type->is_signed) {
         *low = (struct catalog_number){true, (top >> 1) + 1};
         *high = (struct catalog_number){false, top >> 1};
         return;
