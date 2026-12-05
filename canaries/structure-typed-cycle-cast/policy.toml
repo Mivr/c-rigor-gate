@@ -17,6 +17,7 @@ trusted = ["gate//ctest:ctest"]
 impl = ["core/core.c"]
 allow = []
 exports = ["core_add", "core_hidden", "core_register", "core_run_step", "core_sign"]
+callbacks = ["core_run_step:fn"]
 
 [module."//core:core_test"]
 allow = []

@@ -165,6 +165,53 @@ data 562
 M 100644 inline struct-file-shared-header/case/structure/001.json
 data 562
 {"schema": 1, "label": "//util:util", "kind": "c_library", "deps": [], "srcs": ["util/util.c"], "units": [{"src": "util/util.c", "files": [{"path": "util/util.c", "lines": 10, "bytes": 100, "longest_line": 40}, {"path": "z/big.h", "lines": 900, "bytes": 1, "longest_line": 999}], "functions": [{"name": "f_util", "key": "f_util", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline struct-fnptr-callback-bad-form/case/policy.toml
+data 50
+[module."//core:core"]
+callbacks = ["clock_port"]
+
+M 100644 inline struct-fnptr-callback-bad-form/case/structure/000.json
+data 1230
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"sort_items","key":"sort_items","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[{"file":"core/core.c","line":4,"type":"int ( int )","source":{"kind":"const-table"}},{"file":"core/core.c","line":5,"type":"int ( int )","source":{"kind":"mutable"}},{"file":"core/core.c","line":6,"type":"int ( int )","source":{"kind":"other"}},{"file":"core/core.c","line":7,"type":"int ( int )","source":{"kind":"parameter","name":"compare"}},{"file":"core/core.c","line":8,"type":"int ( int )","source":{"kind":"port","tag":"clock_port","field":"now"}},{"file":"core/core.c","line":9,"type":"int ( int )"}],"refs":[],"type":"void ( int )","conversions":[]}],"refs":[{"to":"cb_a","file":"core/core.c","line":5,"type":"int ( char * , int )"},{"to":"cb_b","file":"core/core.c","line":5},{"to":"cb_c","file":"core/core.c","line":5,"type":"void ( int )"}],"conversions":[],"callback_slots":["clock_port.now"]}]}
+
+M 100644 inline struct-fnptr-callback-bad-form/note
+data 139
+#263: a callbacks entry that is neither tag.field nor function:parameter is a policy error (exit 2). The gate at 64b6e93 had no callbacks.
+
+M 100644 inline struct-fnptr-callback-undefined/case/policy.toml
+data 74
+[module."//core:core"]
+callbacks = ["clock_port.now", "clock_port.never"]
+
+M 100644 inline struct-fnptr-callback-undefined/note
+data 125
+#263: a callbacks entry that no unit of the module defines is a policy error (exit 2). The gate at 64b6e93 had no callbacks.
+
+M 100644 inline struct-fnptr-declared/case/policy.toml
+data 96
+[module."//core:core"]
+callbacks = ["clock_port.now", "sort_items:compare", "clock_port.later"]
+
+M 100644 inline struct-fnptr-declared/case/structure/000.json
+data 1270
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"sort_items","key":"sort_items","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[{"file":"core/core.c","line":4,"type":"int ( int )","source":{"kind":"const-table"}},{"file":"core/core.c","line":5,"type":"int ( int )","source":{"kind":"mutable"}},{"file":"core/core.c","line":6,"type":"int ( int )","source":{"kind":"other"}},{"file":"core/core.c","line":7,"type":"int ( int )","source":{"kind":"parameter","name":"compare"}},{"file":"core/core.c","line":8,"type":"int ( int )","source":{"kind":"port","tag":"clock_port","field":"now"}},{"file":"core/core.c","line":9,"type":"int ( int )"}],"refs":[],"type":"void ( int )","conversions":[]}],"refs":[{"to":"cb_a","file":"core/core.c","line":5,"type":"int ( char * , int )"},{"to":"cb_b","file":"core/core.c","line":5},{"to":"cb_c","file":"core/core.c","line":5,"type":"void ( int )"}],"conversions":[],"callback_slots":["clock_port.later","clock_port.now","sort_items:compare"]}]}
+
+M 100644 inline struct-fnptr-declared/note
+data 144
+#263: a declared port and parameter are not reported; a declared callback no call uses is stale-callback. The gate at 64b6e93 had no such rule.
+
+M 100644 inline struct-fnptr-sources/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-fnptr-sources/case/structure/000.json
+data 1194
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"sort_items","key":"sort_items","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[{"file":"core/core.c","line":4,"type":"int ( int )","source":{"kind":"const-table"}},{"file":"core/core.c","line":5,"type":"int ( int )","source":{"kind":"mutable"}},{"file":"core/core.c","line":6,"type":"int ( int )","source":{"kind":"other"}},{"file":"core/core.c","line":7,"type":"int ( int )","source":{"kind":"parameter","name":"compare"}},{"file":"core/core.c","line":8,"type":"int ( int )","source":{"kind":"port","tag":"clock_port","field":"now"}},{"file":"core/core.c","line":9,"type":"int ( int )"}],"refs":[],"type":"void ( int )","conversions":[]}],"refs":[{"to":"cb_a","file":"core/core.c","line":5,"type":"int ( char * , int )"},{"to":"cb_b","file":"core/core.c","line":5},{"to":"cb_c","file":"core/core.c","line":5,"type":"void ( int )"}],"conversions":[]}]}
+
+M 100644 inline struct-fnptr-sources/note
+data 187
+#263: fnptr-not-constant for every source but a const table: mutable, other, an undeclared parameter, an undeclared port, and a call with no source. The gate at 64b6e93 had no such rule.
+
 M 100644 inline struct-header-directory/case/plan.json
 data 146
 {"every": ["//core:core"], "header_only": [{"label": "//k:k", "headers": [["a.h", "kit"]]}], "modules": ["//core:core"], "built": ["//core:core"]}
@@ -411,6 +458,10 @@ data 921
 M 100644 inline struct-indirect-across-modules/case/structure/001.json
 data 936
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "run", "key": "run", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "step", "fp_args": false, "line": 4}], "indirect": [{"file": "core/core.c", "line": 9}], "refs": []}, {"name": "step", "key": "step", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [{"file": "core/core.c", "line": 3}, {"file": "core/core.c", "line": 2}], "refs": []}], "refs": [{"to": "on_tick", "file": "core/core.c", "line": 5}]}]}
+M 100644 inline struct-indirect-across-modules/note
+data 271
+#263: a call through a function pointer that is not read from a const table with static storage, nor a declared callback, is fnptr-not-constant. These facts carry no `source`, so each such call is reported with the source `unknown`. The gate at 64b6e93 had no such rule.
+
 M 100644 inline struct-indirect-bad-conversion-type/case/policy.toml
 data 23
 [module."//core:core"]
@@ -2012,6 +2063,19 @@ C "struct-binary-same-main/case/manifest.json" struct-file-shared-header/case/ma
 C "struct-duplicate-across-modules/case/plan.json" struct-file-shared-header/case/plan.json
 C "struct-binary-same-main/run" struct-file-shared-header/run
 C "struct-binary-same-main/work" struct-file-shared-header/work
+C "struct-binary-same-main/case/manifest.json" struct-fnptr-callback-bad-form/case/manifest.json
+C "struct-consistency/case/plan.json" struct-fnptr-callback-bad-form/case/plan.json
+C "struct-binary-same-main/run" struct-fnptr-callback-bad-form/run
+C "struct-binary-same-main/case/manifest.json" struct-fnptr-callback-undefined/case/manifest.json
+C "struct-consistency/case/plan.json" struct-fnptr-callback-undefined/case/plan.json
+C "struct-fnptr-callback-bad-form/case/structure" struct-fnptr-callback-undefined/case/structure
+C "struct-binary-same-main/run" struct-fnptr-callback-undefined/run
+C "struct-binary-same-main/case/manifest.json" struct-fnptr-declared/case/manifest.json
+C "struct-consistency/case/plan.json" struct-fnptr-declared/case/plan.json
+C "struct-binary-same-main/run" struct-fnptr-declared/run
+C "struct-binary-same-main/case/manifest.json" struct-fnptr-sources/case/manifest.json
+C "struct-consistency/case/plan.json" struct-fnptr-sources/case/plan.json
+C "struct-binary-same-main/run" struct-fnptr-sources/run
 C "struct-binary-same-main/case/manifest.json" struct-header-directory/case/manifest.json
 C "struct-built-missing/case/structure" struct-header-directory/case/structure
 C "struct-binary-same-main/work" struct-header-directory/work
@@ -2134,6 +2198,7 @@ C "struct-binary-same-main/run" struct-indirect-bad-conversion-type/run
 C "struct-binary-same-main/work" struct-indirect-bad-conversion-type/work
 C "struct-binary-same-main/case/manifest.json" struct-indirect-bad-ref-type-unknown/case/manifest.json
 C "struct-consistency/case/plan.json" struct-indirect-bad-ref-type-unknown/case/plan.json
+C "struct-indirect-across-modules/note" struct-indirect-bad-ref-type-unknown/note
 C "struct-binary-same-main/run" struct-indirect-bad-ref-type-unknown/run
 C "struct-binary-same-main/work" struct-indirect-bad-ref-type-unknown/work
 C "struct-binary-same-main/case/manifest.json" struct-indirect-bad-ref-type/case/manifest.json
@@ -2142,6 +2207,7 @@ C "struct-binary-same-main/run" struct-indirect-bad-ref-type/run
 C "struct-binary-same-main/work" struct-indirect-bad-ref-type/work
 C "struct-binary-same-main/case/manifest.json" struct-indirect-bad-site-type-untyped/case/manifest.json
 C "struct-consistency/case/plan.json" struct-indirect-bad-site-type-untyped/case/plan.json
+C "struct-indirect-across-modules/note" struct-indirect-bad-site-type-untyped/note
 C "struct-binary-same-main/run" struct-indirect-bad-site-type-untyped/run
 C "struct-binary-same-main/work" struct-indirect-bad-site-type-untyped/work
 C "struct-binary-same-main/case/manifest.json" struct-indirect-bad-site-type/case/manifest.json
@@ -2158,34 +2224,42 @@ C "struct-binary-same-main/run" struct-indirect-callbacks/run
 C "struct-binary-same-main/work" struct-indirect-callbacks/work
 C "struct-binary-same-main/case/manifest.json" struct-indirect-converted/case/manifest.json
 C "struct-consistency/case/plan.json" struct-indirect-converted/case/plan.json
+C "struct-indirect-across-modules/note" struct-indirect-converted/note
 C "struct-binary-same-main/run" struct-indirect-converted/run
 C "struct-binary-same-main/work" struct-indirect-converted/work
 C "struct-binary-same-main/case/manifest.json" struct-indirect-many/case/manifest.json
 C "struct-consistency/case/plan.json" struct-indirect-many/case/plan.json
+C "struct-indirect-across-modules/note" struct-indirect-many/note
 C "struct-binary-same-main/run" struct-indirect-many/run
 C "struct-binary-same-main/work" struct-indirect-many/work
 C "struct-binary-same-main/case/manifest.json" struct-indirect-no-conversion-list/case/manifest.json
 C "struct-consistency/case/plan.json" struct-indirect-no-conversion-list/case/plan.json
+C "struct-indirect-across-modules/note" struct-indirect-no-conversion-list/note
 C "struct-binary-same-main/run" struct-indirect-no-conversion-list/run
 C "struct-binary-same-main/work" struct-indirect-no-conversion-list/work
 C "struct-binary-same-main/case/manifest.json" struct-indirect-typed-function-refs/case/manifest.json
 C "struct-consistency/case/plan.json" struct-indirect-typed-function-refs/case/plan.json
+C "struct-indirect-across-modules/note" struct-indirect-typed-function-refs/note
 C "struct-binary-same-main/run" struct-indirect-typed-function-refs/run
 C "struct-binary-same-main/work" struct-indirect-typed-function-refs/work
 C "struct-binary-same-main/case/manifest.json" struct-indirect-typed/case/manifest.json
 C "struct-consistency/case/plan.json" struct-indirect-typed/case/plan.json
+C "struct-indirect-across-modules/note" struct-indirect-typed/note
 C "struct-binary-same-main/run" struct-indirect-typed/run
 C "struct-binary-same-main/work" struct-indirect-typed/work
 C "struct-binary-same-main/case/manifest.json" struct-indirect-untypable-conversion/case/manifest.json
 C "struct-consistency/case/plan.json" struct-indirect-untypable-conversion/case/plan.json
+C "struct-indirect-across-modules/note" struct-indirect-untypable-conversion/note
 C "struct-binary-same-main/run" struct-indirect-untypable-conversion/run
 C "struct-binary-same-main/work" struct-indirect-untypable-conversion/work
 C "struct-binary-same-main/case/manifest.json" struct-indirect-untyped/case/manifest.json
 C "struct-consistency/case/plan.json" struct-indirect-untyped/case/plan.json
+C "struct-indirect-across-modules/note" struct-indirect-untyped/note
 C "struct-binary-same-main/run" struct-indirect-untyped/run
 C "struct-binary-same-main/work" struct-indirect-untyped/work
 C "struct-binary-same-main/case/manifest.json" struct-indirect-wild-and-unknown/case/manifest.json
 C "struct-consistency/case/plan.json" struct-indirect-wild-and-unknown/case/plan.json
+C "struct-indirect-across-modules/note" struct-indirect-wild-and-unknown/note
 C "struct-binary-same-main/run" struct-indirect-wild-and-unknown/run
 C "struct-binary-same-main/work" struct-indirect-wild-and-unknown/work
 C "struct-binary-same-main/case/manifest.json" struct-int-casts/case/manifest.json
@@ -2957,6 +3031,70 @@ M 100644 inline struct-file-shared-header/work/out.json
 data 611
 {"findings":[{"file":"z/big.h","limit":160,"module":"//core:core","rule":"line-length","severity":"error","value":300},{"file":"z/big.h","limit":500,"module":"//core:core","rule":"file-length","severity":"error","value":700}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
+M 100644 inline struct-fnptr-callback-bad-form/exit
+data 2
+2
+
+M 100644 inline struct-fnptr-callback-bad-form/stderr
+data 121
+rigor: internal error: InternalError: policy: a module's callbacks must be a list of "tag.field" or "function:parameter"
+
+M 100644 inline struct-fnptr-callback-bad-form/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-fnptr-callback-bad-form/work/out.json
+data 220
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: policy: a module's callbacks must be a list of \"tag.field\" or \"function:parameter\""},"status":"FAIL"}
+
+M 100644 inline struct-fnptr-callback-undefined/exit
+data 2
+2
+
+M 100644 inline struct-fnptr-callback-undefined/stderr
+data 185
+rigor: internal error: InternalError: policy: module //core:core callbacks names clock_port.never, which none of its units defines (a struct tag and field, or a function and parameter)
+
+M 100644 inline struct-fnptr-callback-undefined/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-fnptr-callback-undefined/work/out.json
+data 280
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: policy: module //core:core callbacks names clock_port.never, which none of its units defines (a struct tag and field, or a function and parameter)"},"status":"FAIL"}
+
+M 100644 inline struct-fnptr-declared/exit
+data 2
+1
+
+M 100644 inline struct-fnptr-declared/stdout
+data 28
+structure FAIL (4 findings)
+
+M 100644 inline struct-fnptr-declared/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-fnptr-declared/work/out.json
+data 1057
+{"findings":[{"callback":"clock_port.later","module":"//core:core","rule":"stale-callback","severity":"error"},{"file":"core/core.c","function":"sort_items","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"mutable"},{"file":"core/core.c","function":"sort_items","line":6,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"other"},{"file":"core/core.c","function":"sort_items","line":9,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{"sort_items":["core/core.c:4 pointer","core/core.c:5 pointer","core/core.c:6 pointer","core/core.c:7 pointer","core/core.c:8 pointer","core/core.c:9 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-fnptr-sources/exit
+data 2
+1
+
+M 100644 inline struct-fnptr-sources/stdout
+data 28
+structure FAIL (5 findings)
+
+M 100644 inline struct-fnptr-sources/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-fnptr-sources/work/out.json
+data 1308
+{"findings":[{"callback":"clock_port.now","file":"core/core.c","function":"sort_items","line":8,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"port"},{"callback":"sort_items:compare","file":"core/core.c","function":"sort_items","line":7,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"parameter"},{"file":"core/core.c","function":"sort_items","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"mutable"},{"file":"core/core.c","function":"sort_items","line":6,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"other"},{"file":"core/core.c","function":"sort_items","line":9,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{"sort_items":["core/core.c:4 pointer","core/core.c:5 pointer","core/core.c:6 pointer","core/core.c:7 pointer","core/core.c:8 pointer","core/core.c:9 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
+
 M 100644 inline struct-header-directory/exit
 data 2
 2
@@ -3383,15 +3521,15 @@ data 2
 
 M 100644 inline struct-indirect-across-modules/stdout
 data 28
-structure FAIL (2 findings)
+structure FAIL (5 findings)
 
 M 100644 inline struct-indirect-across-modules/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-indirect-across-modules/work/out.json
-data 1007
-{"findings":[{"caller":"run","caller_file":"core/core.c","file":"core/core.c","function":"on_tick","line":3,"module":"//app:main","path":["on_tick","run"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:9 pointer"]},{"caller":"step","caller_file":"core/core.c","file":"core/core.c","function":"on_tick","line":3,"module":"//app:main","path":["on_tick","run","step"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:2 pointer","core/core.c:3 pointer"]}],"gate":"structure","metadata":{"address_taken":["//app:main on_tick@//app:main"],"calls":3,"functions":4,"indirect_sites":{"run":["core/core.c:9 pointer"],"step":["core/core.c:2 pointer","core/core.c:3 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:main":{"functions":2},"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+data 1423
+{"findings":[{"caller":"run","caller_file":"core/core.c","file":"core/core.c","function":"on_tick","line":3,"module":"//app:main","path":["on_tick","run"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:9 pointer"]},{"caller":"step","caller_file":"core/core.c","file":"core/core.c","function":"on_tick","line":3,"module":"//app:main","path":["on_tick","run","step"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:2 pointer","core/core.c:3 pointer"]},{"file":"core/core.c","function":"run","line":9,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"step","line":2,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"step","line":3,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":["//app:main on_tick@//app:main"],"calls":3,"functions":4,"indirect_sites":{"run":["core/core.c:9 pointer"],"step":["core/core.c:2 pointer","core/core.c:3 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:main":{"functions":2},"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-indirect-bad-conversion-type/exit
 data 2
@@ -3415,15 +3553,15 @@ data 2
 
 M 100644 inline struct-indirect-bad-ref-type-unknown/stdout
 data 28
-structure FAIL (1 findings)
+structure FAIL (2 findings)
 
 M 100644 inline struct-indirect-bad-ref-type-unknown/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-indirect-bad-ref-type-unknown/work/out.json
-data 638
-{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb","line":3,"module":"//core:core","path":["cb","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]}],"gate":"structure","metadata":{"address_taken":["//core:core cb"],"calls":1,"functions":2,"indirect_sites":{"disp":["core/core.c:4 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
+data 777
+{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb","line":3,"module":"//core:core","path":["cb","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":["//core:core cb"],"calls":1,"functions":2,"indirect_sites":{"disp":["core/core.c:4 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-indirect-bad-ref-type/exit
 data 2
@@ -3443,19 +3581,19 @@ data 149
 
 M 100644 inline struct-indirect-bad-site-type-untyped/exit
 data 2
-0
+1
 
 M 100644 inline struct-indirect-bad-site-type-untyped/stdout
 data 28
-structure PASS (0 findings)
+structure FAIL (1 findings)
 
 M 100644 inline struct-indirect-bad-site-type-untyped/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-indirect-bad-site-type-untyped/work/out.json
-data 402
-{"findings":[],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{"disp":["core/core.c:4 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"PASS"}
+data 540
+{"findings":[{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{"disp":["core/core.c:4 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-indirect-bad-site-type/exit
 data 2
@@ -3511,15 +3649,15 @@ data 2
 
 M 100644 inline struct-indirect-converted/stdout
 data 28
-structure FAIL (5 findings)
+structure FAIL (7 findings)
 
 M 100644 inline struct-indirect-converted/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-indirect-converted/work/out.json
-data 1677
-{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_b","line":3,"module":"//core:core","path":["cb_b","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"},{"file":"core/core.c","function":"disp","line":4,"reason":"a function pointer of this type is converted at core/core.c:12","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":5,"reason":"a function pointer of this type is converted at core/core.c:1","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a","//core:core cb_b"],"calls":4,"functions":4,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":4}},"typing":{"converted":["int ( ) (core/core.c:1)","int ( char * , enum ) (core/core.c:12)","int ( char * , int ) (core/core.c:13)","void ( long ) (core/core.c:12)"],"enabled":true,"untyped":null}},"status":"FAIL"}
+data 1955
+{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_b","line":3,"module":"//core:core","path":["cb_b","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":4,"reason":"a function pointer of this type is converted at core/core.c:12","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":5,"reason":"a function pointer of this type is converted at core/core.c:1","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a","//core:core cb_b"],"calls":4,"functions":4,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":4}},"typing":{"converted":["int ( ) (core/core.c:1)","int ( char * , enum ) (core/core.c:12)","int ( char * , int ) (core/core.c:13)","void ( long ) (core/core.c:12)"],"enabled":true,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-indirect-many/exit
 data 2
@@ -3527,15 +3665,15 @@ data 2
 
 M 100644 inline struct-indirect-many/stdout
 data 29
-structure FAIL (54 findings)
+structure FAIL (56 findings)
 
 M 100644 inline struct-indirect-many/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-indirect-many/work/out.json
-data 14075
-{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_b","line":3,"module":"//core:core","path":["cb_b","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_c","line":3,"module":"//core:core","path":["cb_c","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:5 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_00","line":3,"module":"//core:core","path":["many_00","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_01","line":3,"module":"//core:core","path":["many_01","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_02","line":3,"module":"//core:core","path":["many_02","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_03","line":3,"module":"//core:core","path":["many_03","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_04","line":3,"module":"//core:core","path":["many_04","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_05","line":3,"module":"//core:core","path":["many_05","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_06","line":3,"module":"//core:core","path":["many_06","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_07","line":3,"module":"//core:core","path":["many_07","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_08","line":3,"module":"//core:core","path":["many_08","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_09","line":3,"module":"//core:core","path":["many_09","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_10","line":3,"module":"//core:core","path":["many_10","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_11","line":3,"module":"//core:core","path":["many_11","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_12","line":3,"module":"//core:core","path":["many_12","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_13","line":3,"module":"//core:core","path":["many_13","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_14","line":3,"module":"//core:core","path":["many_14","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_15","line":3,"module":"//core:core","path":["many_15","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_16","line":3,"module":"//core:core","path":["many_16","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_17","line":3,"module":"//core:core","path":["many_17","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_18","line":3,"module":"//core:core","path":["many_18","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_19","line":3,"module":"//core:core","path":["many_19","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_20","line":3,"module":"//core:core","path":["many_20","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_21","line":3,"module":"//core:core","path":["many_21","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_22","line":3,"module":"//core:core","path":["many_22","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_23","line":3,"module":"//core:core","path":["many_23","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_24","line":3,"module":"//core:core","path":["many_24","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_25","line":3,"module":"//core:core","path":["many_25","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_26","line":3,"module":"//core:core","path":["many_26","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_27","line":3,"module":"//core:core","path":["many_27","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_28","line":3,"module":"//core:core","path":["many_28","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_29","line":3,"module":"//core:core","path":["many_29","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_30","line":3,"module":"//core:core","path":["many_30","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_31","line":3,"module":"//core:core","path":["many_31","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_32","line":3,"module":"//core:core","path":["many_32","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_33","line":3,"module":"//core:core","path":["many_33","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_34","line":3,"module":"//core:core","path":["many_34","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_35","line":3,"module":"//core:core","path":["many_35","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_36","line":3,"module":"//core:core","path":["many_36","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_37","line":3,"module":"//core:core","path":["many_37","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_38","line":3,"module":"//core:core","path":["many_38","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_39","line":3,"module":"//core:core","path":["many_39","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_40","line":3,"module":"//core:core","path":["many_40","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_41","line":3,"module":"//core:core","path":["many_41","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_42","line":3,"module":"//core:core","path":["many_42","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_43","line":3,"module":"//core:core","path":["many_43","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_44","line":3,"module":"//core:core","path":["many_44","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_45","line":3,"module":"//core:core","path":["many_45","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_46","line":3,"module":"//core:core","path":["many_46","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_47","line":3,"module":"//core:core","path":["many_47","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_48","line":3,"module":"//core:core","path":["many_48","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_49","line":3,"module":"//core:core","path":["many_49","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a","//core:core cb_b","//core:core cb_c","//core:core many_00","//core:core many_01","//core:core many_02","//core:core many_03","//core:core many_04","//core:core many_05","//core:core many_06","//core:core many_07","//core:core many_08","//core:core many_09","//core:core many_10","//core:core many_11","//core:core many_12","//core:core many_13","//core:core many_14","//core:core many_15","//core:core many_16","//core:core many_17","//core:core many_18","//core:core many_19","//core:core many_20","//core:core many_21","//core:core many_22","//core:core many_23","//core:core many_24","//core:core many_25","//core:core many_26","//core:core many_27","//core:core many_28","//core:core many_29","//core:core many_30","//core:core many_31","//core:core many_32","//core:core many_33","//core:core many_34","//core:core many_35","//core:core many_36","//core:core many_37","//core:core many_38","//core:core many_39","//core:core many_40","//core:core many_41","//core:core many_42","//core:core many_43","//core:core many_44","//core:core many_45","//core:core many_46","//core:core many_47","//core:core many_48","//core:core many_49"],"calls":54,"functions":54,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":54}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
+data 14353
+{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_b","line":3,"module":"//core:core","path":["cb_b","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_c","line":3,"module":"//core:core","path":["cb_c","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:5 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_00","line":3,"module":"//core:core","path":["many_00","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_01","line":3,"module":"//core:core","path":["many_01","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_02","line":3,"module":"//core:core","path":["many_02","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_03","line":3,"module":"//core:core","path":["many_03","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_04","line":3,"module":"//core:core","path":["many_04","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_05","line":3,"module":"//core:core","path":["many_05","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_06","line":3,"module":"//core:core","path":["many_06","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_07","line":3,"module":"//core:core","path":["many_07","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_08","line":3,"module":"//core:core","path":["many_08","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_09","line":3,"module":"//core:core","path":["many_09","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_10","line":3,"module":"//core:core","path":["many_10","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_11","line":3,"module":"//core:core","path":["many_11","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_12","line":3,"module":"//core:core","path":["many_12","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_13","line":3,"module":"//core:core","path":["many_13","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_14","line":3,"module":"//core:core","path":["many_14","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_15","line":3,"module":"//core:core","path":["many_15","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_16","line":3,"module":"//core:core","path":["many_16","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_17","line":3,"module":"//core:core","path":["many_17","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_18","line":3,"module":"//core:core","path":["many_18","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_19","line":3,"module":"//core:core","path":["many_19","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_20","line":3,"module":"//core:core","path":["many_20","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_21","line":3,"module":"//core:core","path":["many_21","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_22","line":3,"module":"//core:core","path":["many_22","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_23","line":3,"module":"//core:core","path":["many_23","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_24","line":3,"module":"//core:core","path":["many_24","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_25","line":3,"module":"//core:core","path":["many_25","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_26","line":3,"module":"//core:core","path":["many_26","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_27","line":3,"module":"//core:core","path":["many_27","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_28","line":3,"module":"//core:core","path":["many_28","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_29","line":3,"module":"//core:core","path":["many_29","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_30","line":3,"module":"//core:core","path":["many_30","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_31","line":3,"module":"//core:core","path":["many_31","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_32","line":3,"module":"//core:core","path":["many_32","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_33","line":3,"module":"//core:core","path":["many_33","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_34","line":3,"module":"//core:core","path":["many_34","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_35","line":3,"module":"//core:core","path":["many_35","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_36","line":3,"module":"//core:core","path":["many_36","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_37","line":3,"module":"//core:core","path":["many_37","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_38","line":3,"module":"//core:core","path":["many_38","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_39","line":3,"module":"//core:core","path":["many_39","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_40","line":3,"module":"//core:core","path":["many_40","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_41","line":3,"module":"//core:core","path":["many_41","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_42","line":3,"module":"//core:core","path":["many_42","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_43","line":3,"module":"//core:core","path":["many_43","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_44","line":3,"module":"//core:core","path":["many_44","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_45","line":3,"module":"//core:core","path":["many_45","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_46","line":3,"module":"//core:core","path":["many_46","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_47","line":3,"module":"//core:core","path":["many_47","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_48","line":3,"module":"//core:core","path":["many_48","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"many_49","line":3,"module":"//core:core","path":["many_49","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a","//core:core cb_b","//core:core cb_c","//core:core many_00","//core:core many_01","//core:core many_02","//core:core many_03","//core:core many_04","//core:core many_05","//core:core many_06","//core:core many_07","//core:core many_08","//core:core many_09","//core:core many_10","//core:core many_11","//core:core many_12","//core:core many_13","//core:core many_14","//core:core many_15","//core:core many_16","//core:core many_17","//core:core many_18","//core:core many_19","//core:core many_20","//core:core many_21","//core:core many_22","//core:core many_23","//core:core many_24","//core:core many_25","//core:core many_26","//core:core many_27","//core:core many_28","//core:core many_29","//core:core many_30","//core:core many_31","//core:core many_32","//core:core many_33","//core:core many_34","//core:core many_35","//core:core many_36","//core:core many_37","//core:core many_38","//core:core many_39","//core:core many_40","//core:core many_41","//core:core many_42","//core:core many_43","//core:core many_44","//core:core many_45","//core:core many_46","//core:core many_47","//core:core many_48","//core:core many_49"],"calls":54,"functions":54,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":54}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-indirect-no-conversion-list/exit
 data 2
@@ -3543,15 +3681,15 @@ data 2
 
 M 100644 inline struct-indirect-no-conversion-list/stdout
 data 28
-structure FAIL (4 findings)
+structure FAIL (6 findings)
 
 M 100644 inline struct-indirect-no-conversion-list/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-indirect-no-conversion-list/work/out.json
-data 1249
-{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"},{"file":"core/core.c","function":"disp","line":4,"reason":"some facts carry no conversion list","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":5,"reason":"some facts carry no conversion list","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a"],"calls":2,"functions":2,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":true,"untyped":"some facts carry no conversion list"}},"status":"FAIL"}
+data 1527
+{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":4,"reason":"some facts carry no conversion list","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":5,"reason":"some facts carry no conversion list","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a"],"calls":2,"functions":2,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":true,"untyped":"some facts carry no conversion list"}},"status":"FAIL"}
 
 M 100644 inline struct-indirect-typed-function-refs/exit
 data 2
@@ -3559,15 +3697,15 @@ data 2
 
 M 100644 inline struct-indirect-typed-function-refs/stdout
 data 28
-structure FAIL (2 findings)
+structure FAIL (3 findings)
 
 M 100644 inline struct-indirect-typed-function-refs/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-indirect-typed-function-refs/work/out.json
-data 886
-{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb","line":3,"module":"//core:core","path":["cb","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"other","line":3,"module":"//core:core","path":["other","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]}],"gate":"structure","metadata":{"address_taken":["//core:core cb","//core:core other"],"calls":2,"functions":3,"indirect_sites":{"disp":["core/core.c:4 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":3}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
+data 1025
+{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb","line":3,"module":"//core:core","path":["cb","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"other","line":3,"module":"//core:core","path":["other","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":["//core:core cb","//core:core other"],"calls":2,"functions":3,"indirect_sites":{"disp":["core/core.c:4 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":3}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-indirect-typed/exit
 data 2
@@ -3575,15 +3713,15 @@ data 2
 
 M 100644 inline struct-indirect-typed/stdout
 data 28
-structure FAIL (4 findings)
+structure FAIL (6 findings)
 
 M 100644 inline struct-indirect-typed/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-indirect-typed/work/out.json
-data 1372
-{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_b","line":3,"module":"//core:core","path":["cb_b","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_c","line":3,"module":"//core:core","path":["cb_c","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:5 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a","//core:core cb_b","//core:core cb_c"],"calls":4,"functions":4,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":4}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
+data 1650
+{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_b","line":3,"module":"//core:core","path":["cb_b","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_c","line":3,"module":"//core:core","path":["cb_c","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:5 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a","//core:core cb_b","//core:core cb_c"],"calls":4,"functions":4,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":4}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-indirect-untypable-conversion/exit
 data 2
@@ -3591,15 +3729,15 @@ data 2
 
 M 100644 inline struct-indirect-untypable-conversion/stdout
 data 28
-structure FAIL (4 findings)
+structure FAIL (6 findings)
 
 M 100644 inline struct-indirect-untypable-conversion/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-indirect-untypable-conversion/work/out.json
-data 1322
-{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"},{"file":"core/core.c","function":"disp","line":4,"reason":"core/core.c:7: a union the scanner could not type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":5,"reason":"core/core.c:7: a union the scanner could not type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a"],"calls":4,"functions":4,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":4}},"typing":{"converted":["void ( char ) (core/core.c:2)"],"enabled":true,"untyped":"core/core.c:7: a union the scanner could not type"}},"status":"FAIL"}
+data 1600
+{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":4,"reason":"core/core.c:7: a union the scanner could not type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":5,"reason":"core/core.c:7: a union the scanner could not type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a"],"calls":4,"functions":4,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":4}},"typing":{"converted":["void ( char ) (core/core.c:2)"],"enabled":true,"untyped":"core/core.c:7: a union the scanner could not type"}},"status":"FAIL"}
 
 M 100644 inline struct-indirect-untyped/exit
 data 2
@@ -3607,15 +3745,15 @@ data 2
 
 M 100644 inline struct-indirect-untyped/stdout
 data 28
-structure FAIL (1 findings)
+structure FAIL (4 findings)
 
 M 100644 inline struct-indirect-untyped/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-indirect-untyped/work/out.json
-data 687
-{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb","line":3,"module":"//core:core","path":["cb","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 pointer","core/core.c:4 pointer"]}],"gate":"structure","metadata":{"address_taken":["//core:core cb"],"calls":1,"functions":2,"indirect_sites":{"disp":["core/core.c:3 pointer","core/core.c:4 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+data 1104
+{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb","line":3,"module":"//core:core","path":["cb","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 pointer","core/core.c:4 pointer"]},{"file":"core/core.c","function":"disp","line":3,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":["//core:core cb"],"calls":1,"functions":2,"indirect_sites":{"disp":["core/core.c:3 pointer","core/core.c:4 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-indirect-wild-and-unknown/exit
 data 2
@@ -3623,15 +3761,15 @@ data 2
 
 M 100644 inline struct-indirect-wild-and-unknown/stdout
 data 28
-structure FAIL (4 findings)
+structure FAIL (8 findings)
 
 M 100644 inline struct-indirect-wild-and-unknown/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-indirect-wild-and-unknown/work/out.json
-data 1310
-{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb","line":3,"module":"//core:core","path":["cb","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer","core/core.c:6 pointer","core/core.c:7 pointer"]},{"file":"core/core.c","function":"disp","line":4,"reason":"an unprototyped or variadic function pointer type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":5,"reason":"an unprototyped or variadic function pointer type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":6,"reason":"the type of the pointer is unknown","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}],"gate":"structure","metadata":{"address_taken":["//core:core cb"],"calls":1,"functions":2,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer","core/core.c:6 pointer","core/core.c:7 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
+data 1866
+{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb","line":3,"module":"//core:core","path":["cb","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer","core/core.c:6 pointer","core/core.c:7 pointer"]},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":4,"reason":"an unprototyped or variadic function pointer type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":5,"reason":"an unprototyped or variadic function pointer type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":6,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":6,"reason":"the type of the pointer is unknown","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":7,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":["//core:core cb"],"calls":1,"functions":2,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer","core/core.c:6 pointer","core/core.c:7 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-int-casts/exit
 data 2

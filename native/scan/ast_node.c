@@ -71,6 +71,7 @@ static const struct flag_field flag_fields[] = {
     {"completeDefinition", NODE_COMPLETE},
     {"hasElse", NODE_HAS_ELSE},
     {"isImplicit", NODE_IMPLICIT},
+    {"isArrow", NODE_ARROW},
 };
 
 static bool read_plain_member(struct work work, struct node *node, const struct json_member *member)

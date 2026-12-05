@@ -26,6 +26,8 @@ struct structure_site {
     struct text file;
     struct json_value *line;
     const struct text *type;
+    struct text source_kind;
+    struct text source_name;
 };
 
 struct structure_sites {
@@ -111,6 +113,8 @@ struct structure_unit {
     struct structure_facts declared_types;
     struct text *gate_files;
     size_t gate_file_count;
+    struct text *callback_slots;
+    size_t callback_slot_count;
     struct structure_facts int_casts;
 };
 
