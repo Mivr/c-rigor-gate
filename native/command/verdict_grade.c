@@ -47,8 +47,8 @@ bool verdict_grade_core(struct pyaccess access, const struct verdict_grade *grad
 {
     struct gate_order *order = arena_allocate(access.arena, sizeof *order);
     struct check_table table;
-    return verdict_parse_order(access, grade->order, order) && check_classes_parse(access, grade->check_classes, order, &table) &&
-           verdict_load_results(access, grade->place.results, order, documents) && verdict_core(access, documents, &table, core);
+    return verdict_parse_order(access, grade->order, order) && verdict_load_results(access, grade->place.results, order, documents) &&
+           check_classes_parse(access, grade->check_classes, order, &table) && verdict_core(access, documents, &table, core);
 }
 
 bool verdict_grade_write(struct command *command, const struct verdict_grade *grade, int *exit_code)
