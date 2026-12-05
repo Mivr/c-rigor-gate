@@ -84,6 +84,7 @@ static bool run_grade(struct command *command, int *exit_code)
         .facts = {json_get_literal(request, "inputs"), path_of(command, request, "tree"), text_member(request, "gate_sha"),
                   text_member(request, "product"), text_member(request, "tier"), is_set(request, "gate_clean"), is_set(request, "uncached")},
         .order = text_member(request, "order"),
+        .check_classes = text_member(request, "check_classes"),
         .head = text_member(request, "head"),
         .approvals = path_of(command, request, "approvals"),
         .resolved = path_of(command, request, "resolved")};
@@ -115,6 +116,7 @@ static bool print_snapshot(struct command *command, const struct verdict_sources
     put_path(command, answer, "human_signers", sources->human_signers);
     put_path(command, answer, "sim_salt", sources->sim_salt);
     put_path(command, answer, "order_file", sources->order_file);
+    put_path(command, answer, "check_classes", sources->check_classes);
     put_path(command, answer, "baselines", sources->baselines);
     json_put_literal(command_arena(command), answer, "hashes", hashes);
     return json_canonical_bytes(command_arena(command), answer, &bytes, command_failure(command)) && print_bytes(command, bytes);
@@ -131,7 +133,7 @@ static bool run_inputs(struct command *command, int *exit_code)
     struct verdict_sources sources = {path_of(command, request, "task"), path_of(command, request, "product"),
                                       path_of(command, request, "approvals"), path_of(command, request, "allowed_signers"),
                                       path_of(command, request, "human_signers"), path_of(command, request, "sim_salt"),
-                                      path_of(command, request, "order_file"), NULL};
+                                      path_of(command, request, "order_file"), path_of(command, request, "check_classes"), NULL};
     return verdict_snapshot(judge_access(&command->context), path_of(command, request, "work"), &sources, &hashes) &&
            print_snapshot(command, &sources, hashes);
 }

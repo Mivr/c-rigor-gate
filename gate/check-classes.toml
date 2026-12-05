@@ -1,0 +1,157 @@
+schema = 1
+
+[check.clone]
+kind = "rule"
+applies = "every grade"
+nothing = []
+classes = { "VER-04" = "removed" }
+
+[check.contract]
+kind = "rule"
+applies = "every grade: the diff against the task contract"
+nothing = []
+classes = { "VER-05" = "removed" }
+
+[check.suppressions]
+kind = "rule"
+applies = "every grade: the added lines and the graded tree"
+nothing = []
+classes = { "BLD-04" = "removed" }
+
+[check.assemble]
+kind = "rule"
+applies = "every grade: the product's files in the layout"
+nothing = []
+classes = { "BLD-06" = "removed" }
+
+[check.toolchain]
+kind = "rule"
+applies = "an uncached grade"
+nothing = ["toolchain-not-verified"]
+classes = { "VER-13" = "removed", "PORT-10" = "removed" }
+
+[check.buckfiles]
+kind = "rule"
+applies = "every grade: the BUCK files and the layout"
+nothing = []
+classes = { "BLD-05" = "removed", "BLD-10" = "removed" }
+
+[check.semantic-suppressions]
+kind = "rule"
+applies = "the release facts of every module"
+nothing = []
+classes = { "BLD-04" = "removed" }
+
+[check.symbols]
+kind = "rule"
+applies = "the release facts of every module"
+nothing = []
+classes = { "UB-23" = "removed", "UB-24" = "removed", "UB-27" = "removed", "UB-28" = "removed", "UB-29" = "removed", "UB-31" = "removed", "UB-32" = "removed", "UB-33" = "removed", "CON-11" = "removed", "CON-12" = "removed", "ERR-17" = "removed", "INP-05" = "removed", "TXT-06" = "removed", "TXT-07" = "removed", "TIM-13" = "removed", "PORT-08" = "removed", "BLD-07" = "removed", "MEM-04" = "removed", "MEM-15" = "removed", "HW-12" = "removed" }
+
+[check.layering]
+kind = "rule"
+applies = "a product with architecture.toml"
+nothing = ["no-architecture"]
+classes = { "MNT-02" = "removed" }
+
+[check.decoupling]
+kind = "rule"
+applies = "a product with decoupling.toml"
+nothing = ["not-applicable"]
+classes = { "MNT-02" = "removed" }
+
+[check.build]
+kind = "rule"
+applies = "every test of the product, in release and san"
+nothing = []
+classes = { "BLD-03" = "removed" }
+
+[check.structure]
+kind = "rule"
+applies = "every module after a clean build"
+nothing = []
+classes = { "MEM-18" = "removed", "MNT-01" = "removed" }
+
+[check.mode-divergence]
+kind = "rule"
+applies = "every module after a clean build"
+nothing = []
+classes = { "BLD-02" = "removed" }
+
+[check.applicability]
+kind = "rule"
+applies = "every module after a clean build"
+nothing = []
+classes = { "VER-16" = "removed" }
+
+[check.tests-release]
+kind = "test"
+applies = "every id of expected-tests.json"
+nothing = []
+classes = { "VER-03" = "tested", "VER-19" = "tested" }
+
+[check.tests-san]
+kind = "test"
+applies = "every id of expected-tests.json"
+nothing = []
+classes = { "MEM-01" = "tested", "MEM-02" = "tested", "MEM-06" = "tested", "NUM-01" = "tested" }
+
+[check.tests-msan]
+kind = "test"
+applies = "every test that links only libc and pthread"
+nothing = ["no-msan-targets"]
+classes = { "MEM-09" = "tested" }
+
+[check.tests-tsan]
+kind = "test"
+applies = "every test with threads = True"
+nothing = ["no-threaded-tests"]
+classes = { "CON-01" = "tested", "UB-02" = "tested" }
+
+[check.tests-stub]
+kind = "rule"
+applies = "role test-author"
+nothing = ["not-applicable"]
+classes = { "VER-01" = "removed" }
+
+[check.fuzz]
+kind = "test"
+applies = "the c_fuzz targets, after a clean build"
+nothing = ["no-fuzz-targets", "not-applicable"]
+classes = { "MEM-01" = "tested", "MEM-02" = "tested", "VER-10" = "tested" }
+
+[check.sim]
+kind = "test"
+applies = "the c_sim targets, after a clean build"
+nothing = ["no-sim-targets", "not-applicable"]
+classes = { "LIF-01" = "tested" }
+
+[check.oracle]
+kind = "test"
+applies = "an oracle bundle, after a clean build"
+nothing = ["no-oracle", "not-applicable"]
+classes = { "VER-02" = "tested" }
+
+[check.perf]
+kind = "measure"
+applies = "the perf targets, after a clean build"
+nothing = ["no-perf-targets", "not-applicable"]
+classes = { "PERF-01" = "measured", "INP-07" = "measured" }
+
+[check.mutants]
+kind = "test"
+applies = "every library of the product, after a clean build"
+nothing = ["not-applicable"]
+classes = { "VER-06" = "tested", "VER-12" = "tested" }
+
+[check.witness-tests]
+kind = "test"
+applies = "a witness other than the head"
+nothing = ["witness-equals-head"]
+classes = { "VER-01" = "tested" }
+
+[check.mutants-witness]
+kind = "test"
+applies = "a witness other than the head"
+nothing = []
+classes = { "VER-06" = "tested" }

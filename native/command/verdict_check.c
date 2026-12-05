@@ -8,6 +8,7 @@
 #include "pyvalue.h"
 #include "sha256.h"
 #include "verdict_inputs.h"
+#include "verdict_recheck.h"
 
 struct checking {
     struct signing signing;
@@ -213,6 +214,7 @@ static bool check_document(const struct checking *checking, const struct json_va
     if (right) {
         check_overall(checking, core);
         check_inputs(checking, core);
+        verdict_recheck(checking->signing.arena, core, checking->problems);
     }
     return true;
 }

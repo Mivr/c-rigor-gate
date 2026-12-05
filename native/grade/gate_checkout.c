@@ -5,7 +5,7 @@
 #include "gate_files.h"
 #include "git_run.h"
 
-static const char *const taken_from_disk[] = {"order.txt", "allowed_signers", "human_signers"};
+static const char *const taken_from_disk[] = {"order.txt", "check-classes.toml", "allowed_signers", "human_signers"};
 
 static bool note_changed(struct grading *grading, const char *why, struct text what)
 {
@@ -55,7 +55,8 @@ static bool check_copy(struct grading *grading, const char *name, const char *co
 
 bool gate_checkout_check_copies(struct grading *grading)
 {
-    const char *const copies[] = {grading->sources.order_file, grading->sources.allowed_signers, grading->sources.human_signers};
+    const char *const copies[] = {grading->sources.order_file, grading->sources.check_classes, grading->sources.allowed_signers,
+                                  grading->sources.human_signers};
     bool good = true;
     for (size_t i = 0; good && grading->gate.clean && i < sizeof copies / sizeof copies[0]; i++) {
         good = check_copy(grading, taken_from_disk[i], copies[i]);
@@ -71,6 +72,7 @@ bool gate_checkout_find(struct grading *grading)
         return false;
     }
     grading->sources.order_file = order;
+    grading->sources.check_classes = directory_join(grading->arena, path_parent(grading->arena, order), text_of("check-classes.toml"));
     grading->gate.root = path_parent(grading->arena, path_parent(grading->arena, order));
     return read_state(grading);
 }

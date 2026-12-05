@@ -28,6 +28,7 @@ static bool take_sources(struct grading *grading)
     return verdict_snapshot(access, grading->work, &grading->sources, &grading->hashes) && gate_checkout_check_copies(grading) &&
            product_files_take(grading, product_directory) &&
            file_read(grading->arena, grading->sources.order_file, &grading->order, grading->failure) &&
+           file_read(grading->arena, grading->sources.check_classes, &grading->check_classes, grading->failure) &&
            product_load(&grading->command->context, grading->sources.product, &grading->product);
 }
 
