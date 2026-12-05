@@ -125,11 +125,54 @@ static bool is_bare(struct text key)
     return key.length > 0;
 }
 
+static long escaped_unit(struct text quoted, size_t offset)
+{
+    long unit = 0;
+    if (offset + 6 > quoted.length || quoted.bytes[offset] != '\\' || quoted.bytes[offset + 1] != 'u') {
+        return -1;
+    }
+    for (size_t i = offset + 2; i < offset + 6; i++) {
+        char digit = quoted.bytes[i];
+        bool decimal = digit >= '0' && digit <= '9';
+        bool letter = digit >= 'a' && digit <= 'f';
+        if (!decimal && !letter) {
+            return -1;
+        }
+        unit = unit * 16 + (decimal ? digit - '0' : digit - 'a' + 10);
+    }
+    return unit;
+}
+
+static unsigned long surrogate_pair(struct text quoted, size_t offset)
+{
+    long high = escaped_unit(quoted, offset);
+    long low = escaped_unit(quoted, offset + 6);
+    if (high < 0xD800 || high > 0xDBFF || low < 0xDC00 || low > 0xDFFF) {
+        return 0;
+    }
+    return 0x10000ul + ((unsigned long)(high - 0xD800) << 10) + (unsigned long)(low - 0xDC00);
+}
+
 static void add_quoted(struct buffer *out, struct text key)
 {
     struct failure ignored;
+    struct buffer json;
     failure_clear(&ignored);
-    json_write_canonical(out, json_string(out->arena, key), &ignored);
+    buffer_start(&json, out->arena);
+    json_write_canonical(&json, json_string(out->arena, key), &ignored);
+    struct text quoted = buffer_text(&json);
+    size_t offset = 0;
+    while (offset < quoted.length) {
+        unsigned long code_point = quoted.bytes[offset] == '\\' ? surrogate_pair(quoted, offset) : 0;
+        size_t step = code_point != 0 ? 12 : quoted.bytes[offset] == '\\' ? 2 : 1;
+        if (code_point != 0) {
+            buffer_add_string(out, "\\U");
+            buffer_add_hex(out, code_point, 8);
+        } else {
+            buffer_add(out, quoted.bytes + offset, step);
+        }
+        offset += step;
+    }
 }
 
 static void add_table(struct buffer *out, const struct baseline_key *key)
