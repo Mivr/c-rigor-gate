@@ -1,0 +1,1 @@
+{"findings":[{"package":"misc/gen","rule":"target-without-scope","severity":"error","target":"//misc/gen:gen"},{"package":"misc/gen","rule":"target-without-scope","severity":"error","target":"//misc/gen:gen_lib"}],"gate":"scopes","metadata":{"application":"shop","modules":7,"scopes":6,"unscoped":1},"status":"FAIL"}

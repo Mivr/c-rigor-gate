@@ -1,0 +1,1 @@
+{"findings":[{"cap":1,"modules":2,"rule":"subsystem-too-many-modules","scope":"store.cart","scope_kind":"subsystem","severity":"error"}],"gate":"scopes","metadata":{"application":"shop","modules":7,"scopes":6,"unscoped":0},"status":"FAIL"}
