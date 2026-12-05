@@ -27,7 +27,7 @@ headers of its own is an analysis error (`provides neither a library nor headers
 |---|---|---|
 | 1 `mutant_list` | per source: the pinned clang with the module's **exact compile command** (the argsfile Buck2 itself uses) runs `-Xclang -ast-dump=json -fsyntax-only`; `mutate_gen` (`native/mutate`) reads the JSON and writes the sorted mutant list. Every file the list names, the main file inside every mutant id too, is product-relative: in a grade the module's cell lies at `<cell>/` of the tree and Buck2 hands the source as `<cell>/core/core.c`, and the gate's one path helper (`--product-root`, #402, docs/trust.md "Cell names") takes the cell's directory off, so ids do not depend on where the cell lies | RE, cached |
 | 2 baseline | each source is recompiled *unmodified* through the mutant path, each test is relinked from those objects and run; the harness objects are compared with Buck2's own objects | RE, cached |
-| 3 `mutant_compile` | `dynamic_output` over the lists: one action per **batch** of at most 16 mutants (T064) writes the mutated copy of the source and compiles it with the same command, once per mutant; result = sha256 of the object, or `unviable` | RE, cached |
+| 3 `mutant_compile` | `dynamic_output` over the lists: one action per **batch** of at most 16 mutants (T064) writes the mutated copy of the source and compiles it with the same command and `-w`, once per mutant; result = sha256 of the object, or `unviable` | RE, cached |
 | 3b `mutant_compile_o0` | the same, in batches, for every mutant whose `-O2` object equals the baseline's or an earlier mutant's (the candidates for `equivalent` and `duplicate`), and for each source's unmodified baseline: the same command with `-O0` appended (T051, B15) | RE, cached |
 | 4 `mutant_run` | `dynamic_output` over the compile results: for every mutant that is live (see below) and every test, one action per batch and test relinks, for each mutant of the batch in its own process, the test with the mutated object (the `-O0` one for a mutant the optimiser folded) and runs it with ctest (`--seed 1`) | RE, cached |
 | 4c `mutant_perf` | only with `perf = [...]` (T090, "Perf kills" below): for every mutant that passed all its tests, one action per perf target relinks the perf binary with the mutated object and runs it; one more action per target measures the unmutated module the same way | RE, cached |
@@ -90,6 +90,13 @@ afterwards. The mutant's test then fails on `EFBIG` (a failed check: `killed-ass
 (`killed-crash`); it never becomes `unrun` or an action error, and the action finishes in seconds instead of at the 180 s kill.
 `selftest/mutate.sh` module `runaway` proves it with the incident's mutant.
 
+The tool ends the whole tree of a test binary, not only its process group (#431). ctest puts each test in a process group
+of its own, so a test that hung outlived the binary's kill until its own 20 s of CPU ran out. `mutate_tool` starts the binary
+in a session of its own and is the subreaper of everything the binary starts: at the limit, and also when the binary ends,
+it kills every process of that session and every process that came back to it, and reaps them all before it writes the
+record. A process that left the session and has a parent still in it comes back to the tool when that parent is killed,
+and is killed then.
+
 ### Deterministic results (T034, B34)
 What `mutant_run` stores is a function of the verdict, not of the execution: a mutant that reads uninitialised memory
 or past an array must give the same stored text every time. `mutate_tool linkrun` therefore normalises before it writes:
@@ -103,8 +110,17 @@ or past an array must give the same stored text every time. `mutate_tool linkrun
 | a results line that is not a JSON object | the line `!`, which still does not parse |
 
 Normalising never turns a crash into a check failure or back, and keeps `status` and test ids, so no verdict changes.
+
+The address layout of a test binary is fixed (#427): `mutate_tool` runs it with `ADDR_NO_RANDOMIZE` in its personality,
+as `setarch -R` does, and what it starts inherits that. Memory a mutant reads without writing it holds what was there
+before, and that often follows the layout: glibc keeps in a freed chunk a pointer derived from the chunk's address. With
+the layout chosen at random, such a mutant could fail a check in one run and pass or crash in the next, and the run that
+filled the cache decided `crash-kill-ratio` for every later grade. A data race can still give another class from run to run;
+that is not fixed.
 `selftest/mutate.sh` builds the `uninit`
-module twice with different nonces in the test source (every mutant is run again) and requires byte-identical reports; T064's batch-size comparison is byte for byte for `uninit` as well.
+and `layout` modules twice with different nonces in the test source (every mutant is run again) and requires byte-identical
+reports (each `layout` mutant that deletes the fill reads the heap address's bits; with a random layout two builds agree only
+by chance); T064's batch-size comparison is byte for byte for `uninit` as well.
 
 An action is keyed on its inputs: the mutant spec and source for step 3, the objects for step 4. An
 unchanged tree executes **zero** actions; a changed test re-links and re-runs the live mutants of that
@@ -220,8 +236,11 @@ literals a macro spells (a product macro's text is a finding; a toolchain's is n
 compile (a shadowed enumerator, a format check on `""`) is `unviable`, as for any operator, never a survivor; one whose
 object is identical (two enumerators of equal value) is `equivalent`.
 
-If two operators propose the same text change, one mutant is kept. Compile failure (including a warning
-that is an error under the sealed flags) = `unviable`.
+If two operators propose the same text change, one mutant is kept. Mutants are compiled with the module's command and
+`-w` (#430): a deleted statement that leaves a variable unused would otherwise be an error under the sealed `-Werror`, and
+the mutant `unviable` and never run. A mutant that still does not compile = `unviable`. The baseline is compiled without
+`-w`, so its object is still checked against Buck2's own; in release `-w` changes no byte of an object
+(`selftest/mutate.sh` module `quiet`).
 
 ### Ids (B18, T058)
 `id` = first 16 hex digits of sha256 over `file`, `function`, `operator`, `original` (the mutated token's text),
@@ -371,7 +390,8 @@ Approvals never cover anything but a survivor.
   macro writes is a finding (`macro-hidden-code`), not a silent skip. `rigor mutants` reads `hidden` in the report; a report without it is exit 2.
 - Pointer arithmetic is not mutated. Complex-valued and function-pointer-valued returns get no `function-body` mutant. File-scope initializers (constant tables)
   are not mutated; only function bodies are.
-- The 10 s per-test limit (ctest, unchanged) and the per-binary limit (adaptive, at most 180 s, see "Adaptive run limit") are wall-clock.
+- The 10 s per-test limit (ctest, unchanged) is on the clock. The per-binary limit (adaptive, at most 180 s, see "Adaptive run limit")
+  does not count the time the binary waited for a processor.
 - Mull cross-check: not done. A Mull release for LLVM 19 would have to be fetched by a sha256 that is not
   known in advance, and the sandbox has no network apart from Buck2's pinned archives.
 - Report integrity rests on the build: `rigor mutants` re-derives every verdict from the raw facts, but a
@@ -411,6 +431,14 @@ binary and derived from that binary's own unmutated run:
   of the mutant (a livelock or a runaway loop), which is what `killed-crash` already says for a timeout; it cannot make a
   failed-check kill out of anything, and a survivor can only become `killed-crash` (never `killed-assert`), and only when
   a run was slower than 20x its baseline. A mutant that fails a check still is `killed-assert`, whatever else timed out.
+- A busy worker does not make a timeout (#406). A timeout is a record and is cached, so the limit counts only the time the
+  binary ran or did not want to run: at the limit the tool reads how long each thread of the binary's session waited
+  for a processor (`/proc/<pid>/task/<tid>/schedstat`, the most of them) and moves the limit on by that much. A binary
+  that is still not past its own limit after 10 times the limit on the clock fails the action
+  (`the worker is too busy for a result, and none is written`): an action that fails is not cached, and the next build
+  runs it again. The baseline's wall time still sets the limit, so a busy worker can only make a limit larger.
+  `native/tests/cases/tool/mutate_tool.cases` `group-a-starved-test-is-not-cut-at-the-limit` runs a test that needs 2 s of
+  processor on a processor that three busy loops share: it is not cut at the 5 s limit.
 - Not done (optional step): giving later runs of a mutant the limit MIN after one of its runs timed out. Verdicts are
   not the same: a later test that needs 6 s but fails a check would be cut at 5 s and `killed-assert` would become
   `killed-crash`, so a hang in one binary is not allowed to shorten the others.
