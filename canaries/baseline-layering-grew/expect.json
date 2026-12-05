@@ -1,10 +1,13 @@
 {
   "bypass": "a baselined edge that grew past its recorded count",
-  "description": "#456: architecture.toml allows util -> core as a data edge; the baseline counts 1 edge-kind-violation for it (util_sum calls core_add). The head also calls core_sign, so the edge has 2 findings: both stay errors and carry baseline_measure 1 (contains). The file is unsigned too (canaries carry no human key), so the entry is also baseline-unsigned; the signed paths are the command cases apply-layering-covered and apply-counted-grown.",
+  "description": "#456: architecture.toml allows util -> core as a data edge; the baseline counts 1 edge-kind-violation for it (util_sum calls core_add). The head also calls core_sign, so the edge has 2 findings: both stay errors and carry baseline_measure 1 (contains). The file is unsigned too (canaries carry no human key), so the entry is also baseline-unsigned; the signed paths are the command cases apply-layering-covered and apply-counted-grown. No test checks util_sign, so mutants reports survived-mutant.",
   "fail": {
     "layering": [
       "baseline-unsigned",
       "edge-kind-violation"
+    ],
+    "mutants": [
+      "survived-mutant"
     ]
   },
   "contains": {

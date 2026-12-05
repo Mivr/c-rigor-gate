@@ -587,3 +587,17 @@ anyway, before any signature check.
 | canary | what the head or the baseline does | fails | NOT_RUN |
 |---|---|---|---|
 | `baseline-two-versions` | adds `util_long`; the file lists both entries, two versions each hold one, an approval names each | `structure`: baseline-unsigned, baseline-version-conflict, function-length, statement-count; `suppressions`, `tests-release`, `tests-san`, `tests-msan`: forged-approval | fuzz, sim, oracle, mutants |
+
+## Canaries added by #456 (baselines for `layering` and `symbols`)
+Each has `baselines/layering.toml` or `baselines/symbols.toml` beside `product.toml` ([baselines.md](baselines.md)).
+These rules are counted: an entry records how many findings of its key are tolerated. Canaries carry no human key, so
+the signed paths (covered, shrunk, grown against a signed count, seeding) are the command cases of
+`native/tests/cases/command/baselines.cases`. Before #456 each canary was exit 2 at the snapshot, since neither
+check could be baselined.
+
+| canary | what the head or the baseline does | fails | NOT_RUN |
+|---|---|---|---|
+| `baseline-layering-grew` | util -> core is a `data` edge; the file counts 1 `edge-kind-violation` for it (`util_sum` calls `core_add`); the head adds `util_sign`, which calls `core_sign` (`contains` `"baseline_measure":1`) | `layering`: baseline-unsigned, edge-kind-violation; `mutants`: survived-mutant | none |
+| `baseline-layering-stale` | the edge is `pure`; the file still counts 1 `edge-kind-violation` for it | `layering`: stale-baseline | none |
+| `baseline-symbols-grew` | util's policy does not allow `calloc`; the file counts 1 `undeclared-symbol` (`util.c`); the head adds `util/util_more.c`, a second unit that calls it (`contains` `"baseline_measure":1`); its `witness/` adds that file too | `symbols`: baseline-unsigned, undeclared-symbol; `mutants`: survived-mutant | none |
+| `baseline-symbols-stale` | the file counts 1 `denied-symbol` `kill` in util, which the tree does not call | `symbols`: stale-baseline | none |
