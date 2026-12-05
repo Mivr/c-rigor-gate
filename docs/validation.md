@@ -16,7 +16,8 @@ Nothing is left out for a small change. A whole run is mostly cache hits, and a 
 With `--root-lanes 2`, the selftests of `second_root` (`toolchain android fuzz sim sanmodes structure mutate`) leave the root lane and run, in the same
 order, from a second worktree of the branch at `$TMPDIR/validate/root2`. That is another project root, so another Buck2 daemon and another
 `buck2 log what-ran`. The two lists take about the same time on the farm, and together they were the whole wall time of a run (#504). The default is one
-root lane; the farm chooses. The worktree and its daemon are removed at the end.
+root lane; the farm chooses. The worktree and its daemon are removed at the end, and also when the script gets TERM or INT: it then stops its
+lanes and their selftests by PID first, and exits with 143 or 130. `selftest/validate_test` shows this with stand-in selftests (CI runs it).
 
 `selftest/<name>.sh` can be run alone. A script that is a step of another one:
 
