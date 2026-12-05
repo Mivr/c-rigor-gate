@@ -2,6 +2,7 @@
 
 #include "buffer.h"
 #include "pycheck.h"
+#include "symbols_fuzz.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -55,8 +56,9 @@ static struct text_set referenced(struct arena *arena, const struct facts_unit *
 static void reference_finding(const struct symbols_target *target, const struct facts_unit *unit, struct text symbol)
 {
     const struct policy_module *module = target->module;
-    bool exempt = text_set_has(&module->deny_exempt, symbol);
-    if (text_set_has(&target->policy->deny, symbol) && !exempt) {
+    bool fixed = symbols_fuzz_target(target->facts->kind) && symbols_fuzz_denied(symbol);
+    bool exempt = text_set_has(&module->deny_exempt, symbol) && !fixed;
+    if ((text_set_has(&target->policy->deny, symbol) || fixed) && !exempt) {
         unit_finding(target, "denied-symbol", unit, symbol);
     } else if (symbol_owner_find(&target->allowed, symbol) == NULL && !text_set_has(&module->allow, symbol) && !exempt) {
         unit_finding(target, "undeclared-symbol", unit, symbol);
@@ -123,21 +125,38 @@ static void unused_allow_findings(const struct symbols_target *target)
     unused_entries(target, "deny_exempt", &target->module->deny_exempt, &used);
 }
 
+static void defined_findings(const struct symbols_target *target, const struct facts_unit *unit, const struct text_set *exports)
+{
+    bool fuzz = symbols_fuzz_target(target->facts->kind);
+    struct text_set unexpected = text_set_minus(target->context->arena, &unit->defined, exports);
+    for (size_t j = 0; j < unit->defined.count; j++) {
+        if (fuzz && symbols_fuzz_hook(unit->defined.items[j])) {
+            unit_finding(target, "fuzz-hook-defined", unit, unit->defined.items[j]);
+        }
+    }
+    for (size_t j = 0; j < unexpected.count; j++) {
+        if (!fuzz || !symbols_fuzz_hook(unexpected.items[j])) {
+            unit_finding(target, "unexpected-export", unit, unexpected.items[j]);
+        }
+    }
+}
+
 static void export_findings(const struct symbols_target *target)
 {
     const struct policy_module *module = target->module;
-    if (!module->has_exports) {
+    bool fuzz = symbols_fuzz_target(target->facts->kind);
+    struct text entry = text_of("LLVMFuzzerTestOneInput");
+    struct text_set fuzz_exports = {&entry, 1};
+    if (!module->has_exports && !fuzz) {
         if (!is_test_kind(target->facts->kind)) {
             symbols_finding(target->context, "exports-missing", target->facts->label);
         }
         return;
     }
+    const struct text_set *exports = module->has_exports ? &module->exports : &fuzz_exports;
     for (size_t i = 0; i < target->facts->unit_count; i++) {
         const struct facts_unit *unit = &target->facts->units[i];
-        struct text_set unexpected = text_set_minus(target->context->arena, &unit->defined, &module->exports);
-        for (size_t j = 0; j < unexpected.count; j++) {
-            unit_finding(target, "unexpected-export", unit, unexpected.items[j]);
-        }
+        defined_findings(target, unit, exports);
         for (size_t j = 0; j < unit->mutable_symbols.count; j++) {
             unit_finding(target, "mutable-global-export", unit, unit->mutable_symbols.items[j]);
         }
