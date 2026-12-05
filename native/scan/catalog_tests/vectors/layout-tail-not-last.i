@@ -19,5 +19,5 @@ typedef struct {
 } lt;
 
 static const struct catalog_entry catalog[] = {
-    {.name = "t.middle", .layout = "lt", .external = 0, .tail_max = 8},
+    {.name = "t.middle", .layout = "lt", .external = 0, .tail_max = 8, .tail = "text", .tail_count = "count"},
 };

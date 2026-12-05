@@ -2,6 +2,7 @@
 
 #include "arguments.h"
 #include "file_io.h"
+#include "sha256.h"
 #include "tool.h"
 
 #include <stdint.h>
@@ -67,10 +68,13 @@ static void read_layout(struct catalog_scan *scan, struct catalog_entry *entry)
     if (layout == NULL) {
         return;
     }
+    entry->layout_type = catalog_layout_type(scan->work.arena, layout);
+    catalog_record_read(scan, entry);
     size_t before = scan->findings->count;
     catalog_fields_read(scan, layout, entry);
     if (scan->findings->count == before) {
         catalog_layout_measure(scan, entry);
+        catalog_tail_check(scan, entry);
     }
 }
 
@@ -93,24 +97,35 @@ static void read_entry(struct catalog_scan *scan, struct catalog_span span, size
     }
 }
 
+static size_t descriptor_open(const struct catalog_source *source, size_t index)
+{
+    bool array = catalog_token_is(source, index, "catalog_entry") && catalog_token_kind_is(source, index + 1, CATALOG_NAME) &&
+                 catalog_token_is(source, index + 2, "[");
+    size_t close = array ? catalog_matching(source, index + 2) : 0;
+    return array && catalog_token_is(source, close + 1, "=") && catalog_token_is(source, close + 2, "{") ? close + 2 : 0;
+}
+
 static size_t find_descriptor(struct catalog_scan *scan)
 {
     const struct catalog_source *source = &scan->source;
     size_t found = 0;
     size_t count = 0;
+    size_t place = 0;
     for (size_t i = 0; i + 2 < source->count; i++) {
-        bool array = catalog_token_is(source, i, "catalog_entry") && catalog_token_kind_is(source, i + 1, CATALOG_NAME) &&
-                     catalog_token_is(source, i + 2, "[");
-        size_t close = array ? catalog_matching(source, i + 2) : 0;
-        if (array && catalog_token_is(source, close + 1, "=") && catalog_token_is(source, close + 2, "{")) {
-            found = close + 2;
-            count++;
-        }
+        size_t open = descriptor_open(source, i);
+        found = open > 0 ? open : found;
+        place = open > 0 ? i : place;
+        count += open > 0 ? 1 : 0;
     }
     if (count != 1) {
         catalog_finding(scan, count == 0 ? "descriptor-missing" : "descriptor-twice", text_of(""), text_of(""));
         return 0;
     }
+    if (catalog_depth_at(source, place) != 0) {
+        catalog_finding(scan, "descriptor-form", text_of(""), text_of("the descriptor is not at file scope"));
+        return 0;
+    }
+    scan->descriptor = source->tokens[place + 1].text;
     return found;
 }
 
@@ -152,6 +167,28 @@ static struct json_value *chain_entries(struct catalog_scan *scan, struct text s
     return array;
 }
 
+static struct json_value *text_or_null(struct arena *arena, struct text value)
+{
+    return value.length > 0 ? json_string(arena, value) : json_new(arena, JSON_NULL);
+}
+
+static struct json_value *scan_document(struct catalog_scan *scan, struct text scope, struct text bytes, bool whole)
+{
+    struct arena *arena = scan->work.arena;
+    struct text head = {"", 0};
+    struct json_value *entries = chain_entries(scan, scope, whole, &head);
+    struct json_value *document = json_new(arena, JSON_OBJECT);
+    json_put_literal(arena, document, "schema", json_integer(arena, 2));
+    json_put_literal(arena, document, "scope", json_string(arena, scope));
+    json_put_literal(arena, document, "source_sha256", json_string(arena, sha256_text(arena, bytes)));
+    json_put_literal(arena, document, "descriptor", text_or_null(arena, scan->descriptor));
+    json_put_literal(arena, document, "length", json_integer(arena, (long long)scan->entries.count));
+    json_put_literal(arena, document, "head", text_or_null(arena, head));
+    json_put_literal(arena, document, "entries", entries);
+    json_put_literal(arena, document, "findings", scan->findings);
+    return document;
+}
+
 bool catalog_scan_text(struct work work, struct text scope, struct text bytes, struct json_value **document)
 {
     struct catalog_scan scan;
@@ -163,16 +200,10 @@ bool catalog_scan_text(struct work work, struct text scope, struct text bytes, s
         return false;
     }
     catalog_layouts_find(&scan);
-    bool whole = read_rows(&scan);
-    struct text head = {"", 0};
-    struct json_value *entries = chain_entries(&scan, scope, whole, &head);
-    *document = json_new(work.arena, JSON_OBJECT);
-    json_put_literal(work.arena, *document, "schema", json_integer(work.arena, 1));
-    json_put_literal(work.arena, *document, "scope", json_string(work.arena, scope));
-    json_put_literal(work.arena, *document, "length", json_integer(work.arena, (long long)scan.entries.count));
-    json_put_literal(work.arena, *document, "head", head.length > 0 ? json_string(work.arena, head) : json_new(work.arena, JSON_NULL));
-    json_put_literal(work.arena, *document, "entries", entries);
-    json_put_literal(work.arena, *document, "findings", scan.findings);
+    catalog_types_check(&scan);
+    bool clean = scan.findings->count == 0;
+    bool whole = read_rows(&scan) && clean;
+    *document = scan_document(&scan, scope, bytes, whole);
     return true;
 }
 

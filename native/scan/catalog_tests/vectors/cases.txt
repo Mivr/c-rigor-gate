@@ -18,6 +18,7 @@ case layout-nested-type
 case layout-not-fixed-width
 case layout-pointer
 case layout-qualifier
+case layout-tail-keys
 case layout-tail-maximum
 case layout-tail-not-last
 case layout-too-large
@@ -26,4 +27,7 @@ case ok-empty
 case ok-reformat-a
 case ok-reformat-b
 case ok-shapes
-same ok-reformat-a ok-reformat-b
+case ok-type-uses
+case scope-descriptor-inner
+case scope-layout-inner
+case scope-type-redefined

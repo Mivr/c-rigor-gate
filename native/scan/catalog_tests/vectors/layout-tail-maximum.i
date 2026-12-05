@@ -22,7 +22,7 @@ typedef struct {
 } lf;
 
 static const struct catalog_entry catalog[] = {
-    {.name = "m.none", .layout = "lt", .external = 0},
-    {.name = "m.zero", .layout = "lt", .external = 0, .tail_max = 0},
+    {.name = "m.none", .layout = "lt", .external = 0, .tail = "text", .tail_count = "count"},
+    {.name = "m.zero", .layout = "lt", .external = 0, .tail_max = 0, .tail = "text", .tail_count = "count"},
     {.name = "m.fixed", .layout = "lf", .external = 0, .tail_max = 4},
 };
