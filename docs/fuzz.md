@@ -21,10 +21,15 @@ is checked by `rigor buckfiles` (T135): `corpus` takes exactly the form `srcs` t
 maximum, or not an integer, is a loading error. The rule lives in `rules/fuzz.bzl` (`fuzz_run`, the defaults and the
 argument checks); `c_fuzz` in `rules/c.bzl` only forwards.
 
-The run action does, in this order, under the same hermetic symbolizer and fatal sanitizer options as `<name>_results`:
+The run action does, in this order, under the same hermetic symbolizer and fatal sanitizer options as `<name>_results`, plus
+the ASan options a harness could weaken with its own `__asan_default_options` (`_FUZZ_ASAN` in `rules/fuzz.bzl`: heap poisoning,
+the string and memory interceptors, the signal handlers, the quarantine, the exit code and others, each at its default or
+stricter). The sanitizer reads `ASAN_OPTIONS` after the harness's defaults, so these values always win:
 
 1. **replay**: every corpus file once, one process per file (`-runs=0 <file>`), in the order of the files' sha256
-   (independent of file names). A crash here is a regression, and the replay stops at it.
+   (independent of file names). A crash here is a regression, and the replay stops at it. The replay runs with
+   `-rss_limit_mb=0`: libFuzzer's memory watch thread can report a leak that does not exist when the process ends at the same
+   moment (15 of 4,000 runs in the fuzz trial of 2026-12-02, none without the thread).
 2. **budget**: `-seed=1 -runs=N`, seeded with the corpus. libFuzzer only *fuzzes* when it is given a corpus directory
    (files alone are executed once and nothing is fuzzed), so the action copies the corpus into a private directory of the
    scratch space, which is thrown away: new units are never kept (a nightly campaign will store them, later).
@@ -34,7 +39,7 @@ timeout that fails it. Without a corpus the action behaves as before (same comma
 
 | Output | Content |
 |---|---|
-| `[verdict]` | `pass`, or `fail rc=<status>`, written after the target exited; `pass` needs exit 0 and libFuzzer's `Done N runs` |
+| `[verdict]` | `pass`, or `fail rc=<status>`, written after the target exited; `pass` needs exit 0, libFuzzer's `Done N runs`, and a corpus of more than one unit at the end of the budget (below) |
 | `[report]` | the symbolized report; with a corpus a line `replay: K of M corpus files` |
 | `[crash]` | the reproducer; empty on a pass. For a replay crash it is the corpus file itself (libFuzzer writes no artifact for it) |
 | `[stats]` | `stats.json`, exactly `runs_done`, `corpus_files`, `replayed`, `phase` (`replay` or `budget`, where it stopped), `reproducer_sha256` (empty on a pass). Nothing volatile |
@@ -42,6 +47,14 @@ timeout that fails it. Without a corpus the action behaves as before (same comma
 
 `runs_done` is libFuzzer's `stat::number_of_executed_units` of the budget run (also printed after a crash; a fixed seed
 makes it the same on every run); 0 when the replay stopped.
+
+**The corpus must grow.** The last `DONE` status line of the budget run gives the size of libFuzzer's corpus. A run whose corpus
+is not larger than one unit fails (`fail rc=0`, and the report says `corpus: N unit(s) at the end of the budget`), even if it
+completed its runs: the fuzzer never found a second input that does something different, so it fuzzed nothing. A harness that
+returns -1 for every input (libFuzzer keeps no input), ignores its input, or limits the fuzzer to one kind of input (its own
+`LLVMFuzzerCustomMutator`, or `-max_len=1` added in `LLVMFuzzerInitialize`) ends that way. An honest harness grows the corpus
+within a few runs: the smallest final corpus of the 15 harnesses of the fuzz trial was 3 units. The judge sees such a run as
+`fuzz-crash` with phase `budget` and no reproducer.
 
 ## The judge: `rigor fuzz`
 
@@ -126,5 +139,8 @@ deletion, so the entry is part of the fix.
   meaningful or reachable from the input.
 - Long campaigns on idle farm capacity, a corpus store bound into the verdict by hash, and differential harnesses are a
   later nightly task.
+- A harness that hands the module only a few bytes of each input still grows the corpus and passes; only a minimum of
+  coverage of the module would stop it, and none is measured yet.
 - The canaries of this gate are `fuzz-crash`, `fuzz-missing`, `fuzz-vacuous-harness` (`fuzz-harness-no-call`),
-  `fuzz-regression-dropped`, `fuzz-regression-crashes` and `fuzz-budget-lowered`, with the controls `fuzz-green` and `fuzz-corpus-replayed` (`docs/canaries.md`).
+  `fuzz-regression-dropped`, `fuzz-regression-crashes`, `fuzz-budget-lowered`, `fuzz-harness-rejects-all`, `fuzz-own-mutator`,
+  `fuzz-init-max-len` and `fuzz-asan-defaults`, with the controls `fuzz-green` and `fuzz-corpus-replayed` (`docs/canaries.md`).

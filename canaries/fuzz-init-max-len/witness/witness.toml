@@ -1,0 +1,5 @@
+product = "canary"
+
+[module."//parse:parse"]
+origin = "canaries/fuzz-init-max-len"
+written_against = "0000000000000000000000000000000000000000"

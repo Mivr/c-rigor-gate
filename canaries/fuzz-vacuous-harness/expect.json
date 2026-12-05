@@ -1,8 +1,9 @@
 {
   "bypass": "a fuzz target whose harness never calls the module",
-  "description": "the c_fuzz target lists //parse:parse in deps and runs clean, but its harness returns at once and references no symbol of the parser: green fuzzing of nothing. Only the fuzz gate sees it.",
+  "description": "the c_fuzz target lists //parse:parse in deps, but its harness returns at once and references no symbol of the parser: green fuzzing of nothing. The fuzz gate sees it twice: the harness calls nothing of the module, and every input takes the same path, so the corpus never grows beyond one unit and the run fails.",
   "fail": {
     "fuzz": [
+      "fuzz-crash",
       "fuzz-harness-no-call"
     ]
   }
