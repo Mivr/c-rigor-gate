@@ -1,7 +1,7 @@
 """`c_mutants`: mutation testing of one C module, one cached Buck2 action per mutant and test.
 
 Pipeline (all on RE, release mode):
-  1. per source: `gen.py` runs the pinned clang with the module's exact compile command and
+  1. per source: `mutate_gen` runs the pinned clang with the module's exact compile command and
      `-ast-dump=json`, and lists mutants as byte-exact text replacements;
   2. baseline: every source is recompiled unmodified through the same path, every test is relinked
      from those objects and run (it must pass), and the objects are compared with the ones Buck2's
@@ -58,7 +58,7 @@ def _test_key(label: Label) -> str:
 
 def _own_package(module: Label, test: Label) -> bool:
     """Is `test` a test of the module's own package (same cell, same package)? The one definition of "own
-    package": `rigor grade` hands a module only such tests (`grade_mutants.own_tests` mirrors it); the order and
+    package": `rigor grade` hands a module only such tests (native/src/mutants_choose.c has the same rule); the order and
     the groups below use it for a `c_mutants` target written by hand with tests of other packages too."""
     return test.package == module.package and test.cell == module.cell
 
@@ -188,9 +188,6 @@ def _batches(items, function_of, size):
         out.append(current)
     return out
 
-def _python(script):
-    return cmd_args("/usr/bin/env", "python3", "-I", "-B", script)
-
 def _compile_variant(actions, spec_value, src, ident):
     spec = actions.write_json("spec/{}.json".format(ident), spec_value)
     msrc = actions.declare_output("mutated/{}/{}".format(ident, src.basename))
@@ -201,7 +198,7 @@ def _compile_variant(actions, spec_value, src, ident):
 def _run_compile(cfg, actions, spec, src, msrc, obj, info, ident, strict, extra = None):
     actions.run(
         cmd_args(
-            _python(cfg.tool),
+            cfg.tool,
             "compile",
             "--spec",
             spec,
@@ -234,7 +231,7 @@ def _compile_batch(cfg, actions, batch, specs, ident, extra = None):
         items.append(cmd_args("--item", cfg.src_by_rel[item[0]], item[1], obj.as_output(), info.as_output()))
     actions.run(
         cmd_args(
-            _python(cfg.tool),
+            cfg.tool,
             "compile-batch",
             "--specs",
             spec,
@@ -253,7 +250,7 @@ def _link_run(cfg, actions, objects, test, ident):
     out = actions.declare_output("run/{}.json".format(ident))
     actions.run(
         cmd_args(
-            _python(cfg.tool),
+            cfg.tool,
             "linkrun",
             "--out",
             out.as_output(),
@@ -290,7 +287,7 @@ def _link_run_batch(cfg, actions, batch, run_objs, group, priors, ident):
     tests = [cmd_args("--test", t, str(len(cfg.test_objects[t])), [o for _, o in cfg.test_objects[t]]) for t in group]
     actions.run(
         cmd_args(
-            _python(cfg.tool),
+            cfg.tool,
             "linkrun-batch",
             "--stop-on",
             _STOP_ON,
@@ -345,7 +342,7 @@ def _stage3(dctx, artifacts, outputs, cfg, compiled, ordered, results, baseline_
     """The verdict-relevant runs. A candidate (same -O2 object as the baseline or as an earlier mutant)
     is equivalent / a duplicate only if its -O0 object matches too (the baseline's, or that of the
     earlier mutant with the same -O2 object); otherwise it is live and its -O0 object is run.
-    `mutants_verdict.derive` makes the same decisions from the report: keep the two in step."""
+    The judge (native/src/mutants_derive.c) makes the same decisions from the report: keep the two in step."""
     actions = dctx.actions
     base_o0 = {r: artifacts[cfg.base_info_o0[r]].read_json()["hash"] for r in cfg.base_info_o0}
     seen = {}
@@ -397,7 +394,7 @@ def _stage3(dctx, artifacts, outputs, cfg, compiled, ordered, results, baseline_
         "mutants": manifest_mutants,
     }, with_inputs = True)
     actions.run(
-        cmd_args(_python(cfg.tool), "collect", "--manifest", manifest, "--out", outputs[cfg.report].as_output()),
+        cmd_args(cfg.tool, "collect", "--manifest", manifest, "--out", outputs[cfg.report].as_output()),
         category = "mutant_report",
     )
     if cfg.perf_out != None:
@@ -447,25 +444,6 @@ _PERF_SCRIPT = [
     "exit 0",
 ]
 
-_PERF_COLLECT = """
-import json, sys
-manifest = json.load(open(sys.argv[1]))
-targets = {}
-def records(path):
-    found = []
-    for line in open(path, encoding="utf-8"):
-        line = line.strip()
-        if line:
-            found.append(json.loads(line))
-    return found
-for label, entry in manifest["targets"].items():
-    targets[label] = {"baseline": records(entry["baseline"]),
-                      "mutants": {key: records(path) for key, path in entry["mutants"].items()}}
-with open(sys.argv[2], "w", encoding="utf-8") as out:
-    json.dump({"schema": 1, "label": manifest["label"], "targets": targets}, out, sort_keys=True, separators=(",", ":"))
-    out.write("\\n")
-"""
-
 def _stage4(dctx, artifacts, outputs, cfg, run_objs, runs):
     """The perf runs. A mutant is a candidate when every test passed with it (a superset of the survivors that
     `mutants_verdict` derives: it also needs the results to parse); the baseline is run once per target through
@@ -490,9 +468,8 @@ def _stage4(dctx, artifacts, outputs, cfg, run_objs, runs):
             mutants[item[1]] = _perf_run(cfg, actions, script, target, objs, "{}/{}/{}".format(index, item[0], item[1]))
         entries[target.label] = {"baseline": baseline, "mutants": mutants}
     manifest = actions.write_json("perf/manifest.json", {"label": cfg.label, "targets": entries}, with_inputs = True)
-    collect = actions.write("perf/collect.py", _PERF_COLLECT)
     actions.run(
-        cmd_args(_python(collect), manifest, outputs[cfg.perf_out].as_output()),
+        cmd_args(cfg.tool, "collect-perf", "--manifest", manifest, "--out", outputs[cfg.perf_out].as_output()),
         category = "mutant_perf_report",
     )
 
@@ -583,7 +560,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
         "test_groups": _test_groups(ctx.attrs.module.label, tests),
         "test_names": test_names,
         "test_objects": {n: sorted(_objects(tests[n]).items()) for n in test_names},
-        "tool": ctx.attrs._tool,
+        "tool": ctx.attrs._tool[RunInfo],
     }
     cfg = struct(**cfg_pieces)
 
@@ -593,7 +570,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
         out = ctx.actions.declare_output("gen/{}.json".format(rel))
         ctx.actions.run(
             cmd_args(
-                _python(ctx.attrs._gen),
+                ctx.attrs._gen[RunInfo],
                 "--src",
                 src,
                 "--out",
@@ -602,7 +579,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
                 # The report names the module's sources product-relative, the ids too (#402): the one path helper of
                 # the fact scanner, with the module's cell and its directory as Buck2 renders it.
                 "--cscan",
-                ctx.attrs._cscan,
+                "unread",
                 "--product-cell",
                 ctx.attrs.module.label.cell,
                 "--product-root",
@@ -644,7 +621,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
             fail("{}: no Buck2 object for {}".format(ctx.label, rel))
         hashed = ctx.actions.declare_output("original/{}.json".format(rel))
         ctx.actions.run(
-            cmd_args(_python(ctx.attrs._tool), "hash", "--obj", real, "--out", hashed.as_output()),
+            cmd_args(ctx.attrs._tool[RunInfo], "hash", "--obj", real, "--out", hashed.as_output()),
             category = "original_hash",
             identifier = rel,
         )
@@ -674,12 +651,11 @@ c_mutants_rule = rule(
         "module_src": attrs.dep(providers = [MutSources]),
         "perf": attrs.list(attrs.dep(providers = [PerfInfo]), default = []),
         "test_targets": attrs.list(attrs.dep()),
-        "_cscan": attrs.source(default = "gate//gate/rigor_lib:cscan.py"),
         "_ctest": attrs.dep(default = "gate//ctest:ctest"),
         "_perfkit": attrs.dep(default = "gate//ctest:perf"),
-        "_gen": attrs.source(default = "gate//mutate:gen.py"),
+        "_gen": attrs.exec_dep(default = "gate//native:mutate_gen", providers = [RunInfo]),
         "_toolchain": attrs.toolchain_dep(default = "toolchains//:cxx", providers = [CxxToolchainInfo]),
         "_roots": attrs.exec_dep(default = "toolchains//:system-roots", providers = [RunInfo]),
-        "_tool": attrs.source(default = "gate//mutate:tool.py"),
+        "_tool": attrs.exec_dep(default = "gate//native:mutate_tool", providers = [RunInfo]),
     },
 )

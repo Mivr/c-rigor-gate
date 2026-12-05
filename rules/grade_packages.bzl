@@ -1,5 +1,5 @@
 """The gate's generated packages of a grade (#362): `grade/<cell>/<package>/` of the gate-owned scaffold root cell, beside
-the product's cell and never in its directory. `rigor grade` writes them (gate/rigor_lib/grade_packages.py).
+the product's cell and never in its directory. `rigor grade` writes them (native/grade/packages.c).
 
 The generated `.buckconfig` names that directory, as a label prefix, in the root key `rigor.grade_root` (`project//grade`).
 Outside a grade the key is unset and nothing here changes anything. Nothing of the product's can set it: only the
@@ -20,37 +20,27 @@ def grade_root() -> str:
     """`rigor.grade_root` of the root cell: `<scaffold>//grade` in a grade, "" anywhere else."""
     return read_root_config("rigor", "grade_root", "")
 
-# The generated packages results name as the product's own packages (gate/rigor_lib/grade_packages.py `SHOWN`), and the
-# one that holds the `c_structure` targets.
-_SHOWN = ["gate-mutants", "gate-perf", "gate-oracle"]
-_STRUCTURE = "gate-structure"
-# The package of the graph engine's stage E1 (#364, rules/grade_graph.bzl): it builds a product target in another mode
-# than release, so it sees every target the gate builds as evidence.
-_EVIDENCE = "gate-evidence"
+# The generated packages. Results name them as the product's own packages.
+_GENERATED = ["gate-mutants", "gate-perf", "gate-oracle"]
 
 def grade_visibility(visibility = None) -> list[str]:
     """What a product target adds to its visibility for the generated packages of its own cell's grade
-    (`project//grade/<cell>/...`); [] outside a grade. Each generated package sees exactly what it saw before #362:
+    (`project//grade/<cell>/...`); [] outside a grade:
 
-      * a target that names no visibility (`visibility = None`) was public through the `PACKAGE` file the gate wrote into
-        the product's directory: it is visible to every generated package of its grade;
-      * a target that names one (even `[]`, which Buck2 takes as given) kept it then: it is visible to the generated
-        packages its own patterns named (`//...`, `//gate-mutants...`), and to `gate-structure`, whose targets were
-        appended to the module's own package;
-      * every target is visible to `gate-evidence` (#364), whose targets only pass a target's outputs on in another
-        mode (rules/grade_graph.bzl `rigor_evidence`): the graph engine builds there what the in-process engine names
-        on the command line, where Buck2 checks no visibility."""
+      * a target that names no visibility (`visibility = None`) is visible to every generated package of its grade;
+      * a target that names one (even `[]`, which Buck2 takes as given) is visible to the generated packages its own
+        patterns name (`//...`, `//gate-mutants...`)."""
     root = grade_root()
     if not root:
         return []
     mount = "{}/{}".format(root, native.get_cell_name())
     if visibility == None:
         return [mount + "/..."]
-    added = [mount + "/" + _STRUCTURE + "/...", mount + "/" + _EVIDENCE + "/..."]
+    added = []
     for pattern in visibility:
         if pattern == "//...":
             added.append(mount + "/...")
-        elif pattern.startswith("//") and pattern[2:].split(":")[0].split("/")[0] in _SHOWN:
+        elif pattern.startswith("//") and pattern[2:].split(":")[0].split("/")[0] in _GENERATED:
             added.append(mount + "/" + pattern[2:])
     return added
 

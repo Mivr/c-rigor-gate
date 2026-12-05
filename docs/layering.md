@@ -41,7 +41,7 @@ symbols = ["ds_init"]                               # port only, and required: t
 ```
 Module entries: an exact label `//pkg:name`, a package glob `//pkg:*`, or a tree glob `//pkg/**` (the package and every
 package below). Layers must not overlap (two layers listing one module is exit 2). Edge endpoints with `//` are
-module labels, anything else must be a layer name. A fixture: `gate/tests/fixtures/layering/good.toml`.
+module labels, anything else must be a layer name. An example: `canaries/layering-os-adapter/architecture.toml`.
 
 Edge kinds:
 * `data`: the target's header only (types and constants). The source may reference **no symbol the target defines**.
@@ -76,25 +76,24 @@ interfaces, so a per-OS conformance suite has to pin the adapters alone (PORT-09
 `port` edge names as its provider: the edge's `to` is the module's label, or the layer that lists it. A contract with
 no `port` edge has no adapter, so no governed module may include an OS header.
 
-The scanner (`cscan.py`) records, per unit, the unit key `system_includes`: every toolchain header that a product file
+The scanner records, per unit, the unit key `system_includes`: every toolchain header that a product file
 (a source or a product header) includes, named relative to the most specific include root (`sys/mman.h`), taken from the
 line markers of `clang -E -dD` (a user `#line` is never believed). Headers that the toolchain itself includes are not
-recorded, and neither are gate-owned or vendored headers. A header is an OS header when it is on the list in
-`layering_os.py` (`unistd.h`, `fcntl.h`, `poll.h`, `pthread.h`, `dirent.h`, `termios.h`, ...) or sits under `sys/`,
+recorded, and neither are gate-owned or vendored headers. A header is an OS header when it is on the gate's list
+(`unistd.h`, `fcntl.h`, `poll.h`, `pthread.h`, `dirent.h`, `termios.h`, ...) or sits under `sys/`,
 `X11/`, `linux/`, `asm/`, `netinet/`, `arpa/`, `net/` or `android/`. C17 headers (`stdio.h`, `signal.h`, `setjmp.h`, ...)
 are not. Test targets (`c_test`), `[testkit]` modules, trusted modules and ungoverned modules are not judged.
 
 Canaries: `layering-os-header` (core includes `<unistd.h>`, no adapter: fails) and the control `layering-os-adapter`
-(core is the port provider and includes `<fcntl.h>`: passes). Unit tests: `gate/tests/test_layering_os.py`.
+(core is the port provider and includes `<fcntl.h>`: passes).
 
 Not shown: confinement only. Whether each adapter behaves the same on another OS needs a conformance suite run on that
 OS, and the gate grades one OS today. The list is a list: an OS header it does not name is not caught.
 
 ## Canaries
 `layering-undeclared-edge`, `layering-data-edge-calls`, `layering-ungoverned-module` (each its own `architecture.toml`
-over the base product; `control` has none and stays green). Unit tests: `gate/tests/test_layering.py`.
+over the base product; `control` has none and stays green).
 
 ## Known limits
-* The verdict's `inputs` do not yet bind a hash of `architecture.toml` (that needs a new key in
-  `verdict_inputs.SHA_KEYS`, outside T087's paths); the file is snapshotted and read from the copy.
+* The verdict's `inputs` do not yet bind a hash of `architecture.toml`; the file is snapshotted and read from the copy.
 * `data` cannot tell a function from const data (see above).

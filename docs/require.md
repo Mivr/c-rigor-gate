@@ -7,7 +7,7 @@ assert that it fires.
 
 T128 landed the two primitives, `rigor_require` and `CHECK_TRAPS` (docs/ctest.md). T131 (the static part) binds the trap
 allowance to the gate's own file, reserves the name, records where the guards are and judges the declared budget (below).
-`dead-guard`, the mutation engine's special treatment of declared guards and the check that a guard was executed come
+`dead-guard`, a special treatment of declared guards in the mutation check and the check that a guard was executed come
 later (P003 §6).
 
 ## The rule
@@ -45,43 +45,33 @@ not name it yet.
 **Which target is the gate's (#317).** Every gate above matches the label `gate//rt:require` exactly; no other spelling
 counts. The scanners write it so only for the gate's own target: `rules/facts.bzl` and `rules/structure.bzl` pass the
 cell Buck resolved `gate//rt:require` to (`--gate-cell`: `root` when the gate is the root cell, in its own selftests;
-`gate` in a product grade), and `cscan.bind_label` writes a label of that target as `gate//rt:require` only when its cell
-is that cell. A label the rules print without a cell is in the product's cell (`--product-cell`, #361), whatever the
+`gate` in a product grade), and a label of that target is written `gate//rt:require` only when its cell is that cell. A label the rules print without a cell is in the product's cell (`--product-cell`, #361), whatever the
 gate named it. A product package `//rt:require` in a product grade keeps its spelling and is a product module like any
 other: its facts are judged (`semantic-suppressions`, `symbols`, `layering`, `guards`), a dependency on it needs facts,
-and it needs a policy entry (canary `rt-require-spoof`; the control `rt-require-green` uses the real one). Before #317 the
-spelling `//rt:require` was read as the gate's in every cell.
+and it needs a policy entry (canary `rt-require-spoof`; the control `rt-require-green` uses the real one).
 
-Likewise the `gate` flag of an identifier fact is decided only under the action's real output root (`cscan.OutputRoot`,
-`buck-out/<version>` of the action's working directory, the version read from its own `--out`), never from the first
+Likewise the `gate` flag of an identifier fact is decided only under the action's real output root
+(`buck-out/<version>` of the action's working directory, the version read from its own `--out`), never from the first
 `buck-out` anywhere in a path; and a product path with a `buck-out` segment never enters the grading tree
-(`product_layout.ALWAYS_EXCLUDED`, `ignored-code`; canary `buck-out-path-spoof`). So a product file at
+(`ignored-code`; canary `buck-out-path-spoof`). So a product file at
 `core/buck-out/v2/gen/gate/.../rt/require.h` cannot carry the trap allowance.
 
 **The other gate-owned labels and paths (#324).** The same binding covers every gate-owned target a product's facts
-name: `cscan.GATE_LIBRARIES` (`ctest:ctest`, `ctest:perf` and the vendored libraries of `third_party/ALLOWED_LABELS` and
-`ALLOWED_TEST_LABELS`; a unit test pins the list to those files). `cscan.bind_label` writes them `gate//...` only in the
-gate's cell, in the fact scanner, the structure scanner and the third-party facts (`third_party/tp_facts.py`,
-`rules/third_party.bzl` passes `--gate-cell`), so the gate's own selftests write `gate//ctest:ctest` and
-`gate//third_party/mbedtls:mbedtls` like a product grade (`policy/hello.toml` trusts `gate//ctest:ctest`). The one
-label rule of the decisions is `cscan.is_gate_label` (`gate//...`): `structure` exempts only such a dependency from
-`missing-dep-facts`, and `facts_third_party`, `facts_symbols` and `profiles` compare labels exactly. A product package
-`//ctest:x`, `//ctest:ctest` (in a product grade) or `//third_party/...` is the product's, in either cell: a dependency
-on it needs facts. Before #324 `structure` exempted the spellings `//ctest:` and `//third_party/`, and
-`facts_third_party.canonical` read `//third_party/...` as the gate's library. The mutation gate places a header with the
-same walk (`mutants_gate.OUTPUT_ROOT`, `cscan.OutputRoot.relative_only`): it runs on the grading host, which does not
-know the action's working directory, so an absolute path is never in the output tree (before, it split the path at the
-first `/buck-out/`). And a GNU line marker (`# 1 "<path>" 1`) in a file the compiler read is refused by the structure
-scanner (`cscan.source_line_markers`, docs/product-checks.md "Line markers"), so no warning flag is all that stands
-between a product and a gate path. Unit tests: `gate/tests/test_gate_origin.py`. That refusal, the include guards and
-names the scanner reads from the gate's own headers (#320, #325) and the structure scanner's wrapper test read source text
-with one lexer, `cscan.lex` (#330; `gate/tests/test_directive_lexer.py` compares it with clang).
+name: `ctest:ctest`, `ctest:perf` and the vendored libraries of `third_party/ALLOWED_LABELS` and `ALLOWED_TEST_LABELS`
+(`gate_targets` in `native/scan/labels.c`; `selftest/files.sh` compares it with those files). The fact scanner, the
+structure scanner and the third-party facts write them `gate//...` only in the gate's cell, so the gate's own selftests
+write `gate//ctest:ctest` and `gate//third_party/mbedtls:mbedtls` like a product grade (`policy/hello.toml` trusts
+`gate//ctest:ctest`). Every decision compares that label exactly: `structure` exempts only a `gate//...` dependency from
+`missing-dep-facts`. A product package `//ctest:x`, `//ctest:ctest` (in a product grade) or `//third_party/...` is the
+product's, in either cell: a dependency on it needs facts. The mutation gate places a header with the same walk; it runs
+apart from the action, whose working directory it does not know, so an absolute path is never in the output tree. And a
+GNU line marker (`# 1 "<path>" 1`) in a file the compiler read is refused by the structure scanner
+(docs/product-checks.md "Line markers"), so no warning flag is all that stands between a product and a gate path. That
+refusal, the include guards and names the scanner reads from the gate's own headers (#320, #325) and the structure
+scanner's wrapper test read source text with one lexer (`native/scan/lexer.c`, #330).
 
-Code: `gate/rigor_lib/facts_rt.py` (the label, the header path, the predicates), used by `buckfiles.py`,
-`facts_third_party.split`, `facts_symbols.py`, `facts_semantic.py` and `structure.py`; the scanner (`cscan.py`) reports
-the `gate` flag, the reserved-name uses and the guard sites; `guards_gate.py` is `rigor guards`. Selftest:
-`selftest/require.sh` (release and san, everything twice); unit tests: `gate/tests/test_require.py`,
-`gate/tests/test_guards.py`, `gate/tests/test_gate_origin.py` (#317).
+Code: the scanner (`native/scan/cscan.c`) reports the `gate` flag, the reserved-name uses and the guard sites;
+`native/command/guards.c` is `rigor guards`. Selftest: `selftest/require.sh` (release and san, everything twice).
 
 ## Where the guards are: facts and `rigor guards` (T131)
 
@@ -94,7 +84,7 @@ read it from the output tree of a cell other than the product's, or from the gat
 gate's own selftests, where the gate is the root cell, work too). Both keys are optional for the reader; facts made before
 T131 are still read, and a `__builtin_trap` in them is judged as a product's (no flag, no allowance).
 
-**`rigor guards --facts DIR --structure DIR --policy P.toml [--out F]`** (`gate/rigor_lib/guards_gate.py`, exit 0 / 1 / 2 like
+**`rigor guards --facts DIR --structure DIR --policy P.toml [--out F]`** (exit 0 / 1 / 2 like
 the other judges). The policy key `[module."//pkg:name"] guards = N` declares how many of the module's guards no
 public call can make false (P003 §6); absent means 0 (a non-negative integer, else exit 2; every policy reader accepts it).
 A module's guards are the distinct call sites in its own source files (the `srcs` of its structure facts; a guard in a
@@ -103,7 +93,7 @@ header does not count, as code in a header is not mutated, `unmutated-function`)
 | Rule | Meaning |
 |---|---|
 | `guard-budget-over-sites` (error) | `N` is larger than the number of guard call sites of the module (also for a policy module with no facts: 0 sites) |
-| `guard-budget-over-cap` (error) | `N` is larger than the density cap: `lines // DENSITY_LINES` (`guards_gate.DENSITY_LINES = 40`), one declared guard per 40 lines of the module's own source files (line counts from the structure facts) |
+| `guard-budget-over-cap` (error) | `N` is larger than the density cap: one declared guard per 40 lines of the module's own source files (line counts from the structure facts) |
 | `structure-missing` (error) | the module has guard sites or a declaration and no structure facts: the cap cannot be decided |
 | `guards` (info) | per module: `sites`, `declared`, `cap` |
 

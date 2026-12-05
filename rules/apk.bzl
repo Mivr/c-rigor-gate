@@ -1,67 +1,64 @@
 """`c_apk` support: the signed APK and its check (see `c_apk` in rules/c.bzl).
 
 Actions, all on RE with the pinned SDK (toolchains//:android_build_tools, :android_platform, :jdk):
-  1. manifest   rules/apk_manifest.py renders AndroidManifest.xml from the validated declaration;
+  1. manifest   rules/apk_manifest.bzl writes AndroidManifest.xml from the declaration (no action);
   2. link       `aapt2 link` against the platform android.jar (and the assets, if any) -> the base APK;
-  2b. java      (java_srcs only) rules/apk_java.py: javac of the pinned JDK against android.jar (-Werror, no processors), then the pinned d8
+  2b. java      (java_srcs only) rules/apk_java.sh: javac of the pinned JDK against android.jar (-Werror, no processors), then the pinned d8
                 (--min-api 28) -> classes.dex; (res_xml only) `aapt2 compile` of res/xml/*.xml, linked with -R;
-  3. pack       rules/apk_pack.py adds classes.dex (java_srcs only) and `lib/arm64-v8a/lib<name>.so`, every entry STORED;
+  3. pack       rules/apk_pack.sh: the JDK's own `jar` adds classes.dex (java_srcs only) and `lib/arm64-v8a/lib<name>.so`, every entry STORED;
   4. align      `zipalign -f -P 16 4` page-aligns the stored object;
   5. sign       `apksigner sign --alignment-preserved` (it must not move what zipalign placed) with the checked-in TEST-ONLY debug key (toolchains/android_debug.keystore, public password
                 `android`, its certificate digest in toolchains/android_debug.cert.sha256). Release signing does not exist
                 here: the macro has no signing argument, nothing reads an environment variable, and the check refuses any
                 APK whose signer is not the debug key.
-`<name>_check` runs rules/apk_check.py on the result (a build action that fails when the APK is not acceptable) and is
+`<name>_check` runs rules/apk_check.sh on the result (a build action that fails when the APK is not acceptable) and is
 also a runnable command: `buck2 run //pkg:<name>_check -- OTHER.apk`.
 """
 
 load("@gate//rules:android.bzl", "AndroidSoInfo")
+load("@gate//rules:apk_manifest.bzl", "apk_manifest")
 
-ApkInfo = provider(fields = {"apk": Artifact, "assets": list[str], "exports": list[str], "java_srcs": list[Artifact], "lib": str, "spec": Artifact})
+# `base`: the APK that `aapt2 link` wrote, whose manifest is the declared one. `link`: that command without its manifest and its output.
+# `entries`, `classes`, `exports`: what the APK must hold, one sorted name a line.
+ApkInfo = provider(fields = {
+    "apk": Artifact,
+    "base": Artifact,
+    "classes": Artifact,
+    "entries": Artifact,
+    "exports": Artifact,
+    "lib": str,
+    "link": cmd_args,
+    "manifest": Artifact,
+})
 
 _ENTRY = "ANativeActivity_onCreate"
-_PY = ["/usr/bin/env", "python3", "-I", "-B"]
+_LIB_FIRST = "abcdefghijklmnopqrstuvwxyz"
+_LIB_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789_"
 
 def _as_command(run_info):
-    """One argument holding a whole command line (the check script splits it), for a tool given as RunInfo."""
+    """One argument holding a whole command line (the scripts split it), for a tool given as RunInfo."""
     return cmd_args(run_info, delimiter = " ")
+
+def _lib_name(ctx: AnalysisContext, file: str) -> str:
+    """The name of the NativeActivity's object, which the manifest holds and Android loads."""
+    name = file.removeprefix("lib").removesuffix(".so")
+    if file != "lib{}.so".format(name) or name == "" or name[0] not in _LIB_FIRST or [c for c in name.elems() if c not in _LIB_CHARS]:
+        fail("{}: the packaged object {!r} must be named lib<name>.so with <name> matching [a-z][a-z0-9_]*".format(ctx.label, file))
+    return name
+
+def _lines(ctx: AnalysisContext, name: str, lines: list[str]) -> Artifact:
+    return ctx.actions.write(name, "".join([line + "\n" for line in sorted(lines)]))
 
 def _apk_impl(ctx: AnalysisContext) -> list[Provider]:
     so = ctx.attrs.so[DefaultInfo].default_outputs[0]
     exports = ctx.attrs.so[AndroidSoInfo].exports
     if exports != [_ENTRY]:
         fail("{}: the shared object must export exactly {} (a NativeActivity), it exports {}".format(ctx.label, _ENTRY, exports))
-    spec = ctx.actions.write_json("spec.json", {
-        "activity": {
-            "categories": ctx.attrs.categories,
-            "exclude_from_recents": ctx.attrs.exclude_from_recents,
-            "launch_mode": ctx.attrs.launch_mode,
-            "lock_task_mode": ctx.attrs.lock_task_mode,
-            "soft_input_mode": ctx.attrs.soft_input_mode,
-        },
-        "application_class": ctx.attrs.application_class,
-        "java_classes": ctx.attrs.java_classes,
-        "java_packages": ctx.attrs.java_packages,
-        "label": ctx.attrs.label,
-        "orientation": ctx.attrs.orientation,
-        "package": ctx.attrs.package,
-        "permissions": ctx.attrs.permissions,
-        "receivers": ctx.attrs.receivers,
-        "res_xml": ctx.attrs.res_xml_names,
-        "version_code": ctx.attrs.version_code,
-        "version_name": ctx.attrs.version_name,
-    })
     android_jar = ctx.attrs._platform[DefaultInfo].default_outputs[0].project("android-35/android.jar")
-
-    manifest = ctx.actions.declare_output("AndroidManifest.xml")
-    ctx.actions.run(
-        cmd_args(_PY, ctx.attrs._manifest, spec, so.basename, manifest.as_output()),
-        category = "apk_manifest",
-        identifier = ctx.label.name,
-    )
+    manifest = ctx.actions.write("AndroidManifest.xml", apk_manifest(ctx.attrs, _lib_name(ctx, so.basename)))
 
     base = ctx.actions.declare_output("base.apk")
-    link = cmd_args(ctx.attrs._aapt2[RunInfo], "link", "-I", android_jar, "--manifest", manifest, "-o", base.as_output())
+    link = cmd_args(ctx.attrs._aapt2[RunInfo], "link", "-I", android_jar)
     if ctx.attrs.assets:
         assets = ctx.actions.copied_dir("assets", {name: src for name, src in zip(ctx.attrs.asset_names, ctx.attrs.assets)})
         link.add("-A", assets)
@@ -74,25 +71,21 @@ def _apk_impl(ctx: AnalysisContext) -> list[Provider]:
             identifier = ctx.label.name,
         )
         link.add("-R", compiled)
-    ctx.actions.run(link, category = "apk_link", identifier = ctx.label.name)
+    ctx.actions.run(cmd_args(link, "--manifest", manifest, "-o", base.as_output()), category = "apk_link", identifier = ctx.label.name)
 
-    pack = cmd_args(_PY, ctx.attrs._pack)
     dex = None
     if ctx.attrs.java_srcs:
         dex = ctx.actions.declare_output("classes.dex")
-        packages = cmd_args()
-        for package in ctx.attrs.java_packages:
-            packages.add("--package", package)
         ctx.actions.run(
             cmd_args(
-                _PY,
+                "bash",
                 ctx.attrs._java,
-                packages,
-                "--javac", _as_command(ctx.attrs._javac[RunInfo]),
-                "--d8", _as_command(ctx.attrs._d8[RunInfo]),
-                "--android-jar", android_jar,
-                "--min-api", "28",
-                "--out", dex.as_output(),
+                _as_command(ctx.attrs._javac[RunInfo]),
+                _as_command(ctx.attrs._d8[RunInfo]),
+                android_jar,
+                "28",
+                " ".join(ctx.attrs.java_packages),
+                dex.as_output(),
                 ctx.attrs.java_srcs,
             ),
             category = "apk_java",
@@ -100,11 +93,8 @@ def _apk_impl(ctx: AnalysisContext) -> list[Provider]:
         )
 
     packed = ctx.actions.declare_output("packed.apk")
-    pack.add(base, so, packed.as_output())
-    if dex:
-        pack.add(dex)
     ctx.actions.run(
-        pack,
+        cmd_args("bash", ctx.attrs._pack, _as_command(ctx.attrs._jar[RunInfo]), base, so, packed.as_output(), [dex] if dex else []),
         category = "apk_pack",
         identifier = ctx.label.name,
     )
@@ -137,7 +127,21 @@ def _apk_impl(ctx: AnalysisContext) -> list[Provider]:
         category = "apk_sign",
         identifier = ctx.label.name,
     )
-    return [DefaultInfo(default_output = out), ApkInfo(apk = out, exports = exports, java_srcs = ctx.attrs.java_srcs, spec = spec, lib = so.basename, assets = ctx.attrs.asset_names)]
+    entries = ["AndroidManifest.xml", "resources.arsc", "lib/arm64-v8a/" + so.basename] + ["assets/" + name for name in ctx.attrs.asset_names] + \
+              ["res/xml/" + name for name in ctx.attrs.res_xml_names] + (["classes.dex"] if dex else [])
+    return [
+        DefaultInfo(default_output = out),
+        ApkInfo(
+            apk = out,
+            base = base,
+            classes = _lines(ctx, "classes.txt", ctx.attrs.java_classes),
+            entries = _lines(ctx, "entries.txt", entries),
+            exports = _lines(ctx, "exports.txt", exports),
+            lib = so.basename,
+            link = link,
+            manifest = manifest,
+        ),
+    ]
 
 apk = rule(
     impl = _apk_impl,
@@ -167,85 +171,73 @@ apk = rule(
         "_aapt2": attrs.exec_dep(default = "toolchains//:aapt2", providers = [RunInfo]),
         "_apksigner": attrs.exec_dep(default = "toolchains//:apksigner", providers = [RunInfo]),
         "_d8": attrs.exec_dep(default = "toolchains//:d8", providers = [RunInfo]),
-        "_java": attrs.source(default = "gate//rules:apk_java.py"),
+        "_jar": attrs.exec_dep(default = "toolchains//:jar", providers = [RunInfo]),
+        "_java": attrs.source(default = "gate//rules:apk_java.sh"),
         "_javac": attrs.exec_dep(default = "toolchains//:javac", providers = [RunInfo]),
         "_keystore": attrs.source(default = "toolchains//:android_debug.keystore"),
-        "_manifest": attrs.source(default = "gate//rules:apk_manifest.py"),
-        "_pack": attrs.source(default = "gate//rules:apk_pack.py"),
+        "_pack": attrs.source(default = "gate//rules:apk_pack.sh"),
         "_platform": attrs.exec_dep(default = "toolchains//:android_platform"),
         "_zipalign": attrs.exec_dep(default = "toolchains//:zipalign"),
     },
 )
 
-def _check_impl(ctx: AnalysisContext) -> list[Provider]:
+def _check_command(ctx: AnalysisContext) -> cmd_args:
+    """rules/apk_check.sh with the declaration of `apk` and the pinned tools; what is left to add is the APK (and the output)."""
     info = ctx.attrs.apk[ApkInfo]
-    android_jar = ctx.attrs._platform[DefaultInfo].default_outputs[0].project("android-35/android.jar")
-    command = cmd_args(
-        _PY,
-        ctx.attrs._check,
-        "--spec", info.spec,
-        "--lib", info.lib,
-        "--aapt2", _as_command(ctx.attrs._aapt2[RunInfo]),
-        "--zipalign", _as_command(ctx.attrs._zipalign[RunInfo]),
-        "--apksigner", _as_command(ctx.attrs._apksigner[RunInfo]),
-        "--android-jar", android_jar,
-        "--cert-sha256", ctx.attrs._cert,
-        "--elf-check-py", ctx.attrs._elf_check,
-        "--apk-manifest-py", ctx.attrs._manifest,
-    )
-    for symbol in info.exports:
-        command.add("--export", symbol)
-    for name in info.assets:
-        command.add("--asset", name)
+    command = cmd_args("bash", ctx.attrs._check, "--lib", info.lib, "--declared", info.base, "--entries", info.entries, "--classes", info.classes)
+    command.add("--exports", info.exports, "--cert", ctx.attrs._cert, "--elf-check", ctx.attrs._elf_check)
+    for name, tool in [("readelf", ctx.attrs._readelf), ("nm", ctx.attrs._nm), ("dexdump", ctx.attrs._dexdump), ("zipalign", ctx.attrs._zipalign), ("apksigner", ctx.attrs._apksigner), ("aapt2", ctx.attrs._aapt2)]:
+        command.add("--" + name, _as_command(tool[RunInfo]))
+    return command
+
+def _check_impl(ctx: AnalysisContext) -> list[Provider]:
+    command = _check_command(ctx)
     out = ctx.actions.declare_output("check.txt")
-    run = cmd_args(command)
-    run.add(info.apk, "--out", out.as_output())
-    ctx.actions.run(run, category = "apk_check", identifier = ctx.label.name)
+    ctx.actions.run(cmd_args(command, ctx.attrs.apk[ApkInfo].apk, out.as_output()), category = "apk_check", identifier = ctx.label.name)
     return [DefaultInfo(default_output = out, sub_targets = {"run": [DefaultInfo(), RunInfo(args = command)]})]
+
+_CHECK_ATTRS = {
+    "apk": attrs.dep(providers = [ApkInfo]),
+    "_aapt2": attrs.exec_dep(default = "toolchains//:aapt2", providers = [RunInfo]),
+    "_apksigner": attrs.exec_dep(default = "toolchains//:apksigner", providers = [RunInfo]),
+    "_cert": attrs.source(default = "toolchains//:android_debug.cert.sha256"),
+    "_check": attrs.source(default = "gate//rules:apk_check.sh"),
+    "_dexdump": attrs.exec_dep(default = "toolchains//:dexdump", providers = [RunInfo]),
+    "_elf_check": attrs.source(default = "gate//rules:elf_check.sh"),
+    "_nm": attrs.exec_dep(default = "toolchains//:ndk-llvm-nm", providers = [RunInfo]),
+    "_readelf": attrs.exec_dep(default = "toolchains//:ndk-llvm-readelf", providers = [RunInfo]),
+    "_zipalign": attrs.exec_dep(default = "toolchains//:zipalign", providers = [RunInfo]),
+}
 
 apk_check = rule(
     impl = _check_impl,
-    attrs = {
-        "apk": attrs.dep(providers = [ApkInfo]),
-        "_aapt2": attrs.exec_dep(default = "toolchains//:aapt2", providers = [RunInfo]),
-        "_apksigner": attrs.exec_dep(default = "toolchains//:apksigner", providers = [RunInfo]),
-        "_cert": attrs.source(default = "toolchains//:android_debug.cert.sha256"),
-        "_check": attrs.source(default = "gate//rules:apk_check.py"),
-        "_elf_check": attrs.source(default = "gate//rules:elf_check.py"),
-        "_manifest": attrs.source(default = "gate//rules:apk_manifest.py"),
-        "_platform": attrs.exec_dep(default = "toolchains//:android_platform"),
-        "_zipalign": attrs.exec_dep(default = "toolchains//:zipalign"),
-    },
+    attrs = _CHECK_ATTRS,
 )
 
 def _lab_impl(ctx: AnalysisContext) -> list[Provider]:
-    """Test tooling (selftest/android.sh): breaks the APK of `apk` (ways of apk_lab.py; the Java ones when `apk` has java_srcs) inside one RE action and demands that apk_check refuses each."""
+    """Test tooling (selftest/android.sh): reads the APK of `apk` back (`readback`: lines that aapt2 must print), breaks it in each way of
+    apk_lab.sh inside one RE action, and demands that apk_check.sh refuses each."""
     info = ctx.attrs.apk[ApkInfo]
-    android_jar = ctx.attrs._platform[DefaultInfo].default_outputs[0].project("android-35/android.jar")
     out = ctx.actions.declare_output("lab.txt")
     ctx.actions.run(
         cmd_args(
-            _PY,
+            "bash",
             ctx.attrs._lab,
             "--apk", info.apk,
-            "--spec", info.spec,
             "--lib", info.lib,
+            "--manifest", info.manifest,
+            "--classes", info.classes,
             "--wide", ctx.attrs.wide[DefaultInfo].default_outputs[0],
-            "--android-jar", android_jar,
-            "--cert-sha256", ctx.attrs._cert,
+            "--readback", ctx.actions.write("readback.txt", ctx.attrs.readback),
             "--keystore", ctx.attrs._keystore,
-            "--aapt2", _as_command(ctx.attrs._aapt2[RunInfo]),
-            "--zipalign", _as_command(ctx.attrs._zipalign[RunInfo]),
-            "--apksigner", _as_command(ctx.attrs._apksigner[RunInfo]),
+            "--link", cmd_args(info.link, delimiter = " "),
+            "--jar", _as_command(ctx.attrs._jar[RunInfo]),
             "--keytool", _as_command(ctx.attrs._keytool[RunInfo]),
-            "--apk-check-py", ctx.attrs._check,
-            "--elf-check-py", ctx.attrs._elf_check,
-            "--apk-manifest-py", ctx.attrs._manifest,
-            "--apk-java-py", ctx.attrs._java,
-            "--javac", _as_command(ctx.attrs._javac[RunInfo]),
-            "--d8", _as_command(ctx.attrs._d8[RunInfo]),
-            "--out", out.as_output(),
-            info.java_srcs,
+            "--aapt2", _as_command(ctx.attrs._aapt2[RunInfo]),
+            "--apksigner", _as_command(ctx.attrs._apksigner[RunInfo]),
+            "--zipalign", _as_command(ctx.attrs._zipalign[RunInfo]),
+            out.as_output(),
+            _check_command(ctx),
         ),
         category = "apk_lab",
         identifier = ctx.label.name,
@@ -254,22 +246,12 @@ def _lab_impl(ctx: AnalysisContext) -> list[Provider]:
 
 apk_lab = rule(
     impl = _lab_impl,
-    attrs = {
-        "apk": attrs.dep(providers = [ApkInfo]),
+    attrs = _CHECK_ATTRS | {
+        "readback": attrs.list(attrs.string()),
         "wide": attrs.dep(providers = [AndroidSoInfo]),
-        "_aapt2": attrs.exec_dep(default = "toolchains//:aapt2", providers = [RunInfo]),
-        "_apksigner": attrs.exec_dep(default = "toolchains//:apksigner", providers = [RunInfo]),
-        "_cert": attrs.source(default = "toolchains//:android_debug.cert.sha256"),
-        "_check": attrs.source(default = "gate//rules:apk_check.py"),
-        "_d8": attrs.exec_dep(default = "toolchains//:d8", providers = [RunInfo]),
-        "_elf_check": attrs.source(default = "gate//rules:elf_check.py"),
-        "_java": attrs.source(default = "gate//rules:apk_java.py"),
-        "_javac": attrs.exec_dep(default = "toolchains//:javac", providers = [RunInfo]),
+        "_jar": attrs.exec_dep(default = "toolchains//:jar", providers = [RunInfo]),
         "_keystore": attrs.source(default = "toolchains//:android_debug.keystore"),
         "_keytool": attrs.exec_dep(default = "toolchains//:keytool", providers = [RunInfo]),
-        "_lab": attrs.source(default = "gate//rules:apk_lab.py"),
-        "_manifest": attrs.source(default = "gate//rules:apk_manifest.py"),
-        "_platform": attrs.exec_dep(default = "toolchains//:android_platform"),
-        "_zipalign": attrs.exec_dep(default = "toolchains//:zipalign"),
+        "_lab": attrs.source(default = "gate//rules:apk_lab.sh"),
     },
 )

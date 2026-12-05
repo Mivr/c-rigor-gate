@@ -62,7 +62,7 @@ buffer (overflow is a framework error, exit 2) and written once with `O_CLOEXEC`
 {"summary":{"total":N,"passed":M}}
 ```
 `reason` is empty exactly when `status` is `pass`. Strings are JSON-escaped; bytes < 0x20 and >= 0x7f
-become `\u00XX`. This is the format `gate/rigor tests` parses.
+become `\u00XX`. This is the format the gates `tests-*` parse.
 
 ## Sanitizer reports
 With `--san-log PREFIX` the parent expects sanitizer logs in `PREFIX.<pid>` (the sanitizers' `log_path`). After each

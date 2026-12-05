@@ -1,3 +1,0 @@
-{"id":"core/add","status":"fail","asserts":2,"reason":"2 of 2 checks failed; first: core/core_test.c:5: CHECK_EQ_I64(core_add(2, 3), 5): 6 != 5"}
-{"id":"core/sign","status":"pass","asserts":5,"reason":""}
-{"summary":{"total":2,"passed":1}}

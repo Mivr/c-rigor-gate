@@ -9,7 +9,7 @@ action-cache entry (backlog B4). Canaries prove the gate catches known cheats; t
 selftest/tripwires.sh                    # every tripwire, one of them --uncached; exit 0 = all red as declared
 selftest/tripwires.sh --only equivalent-mutant   # one (repeatable); --jobs N; --uncached ID; --keep
 ```
-Same runner as the canary pack (`canaries/runner.py --root tripwires`), same table and same exact-match rule: the
+Same runner as the canary pack (`selftest/canary/pack --root tripwires`), same table and same exact-match rule: the
 failing gates, their error rules and the NOT_RUN gates must be exactly those of `expect.json`. A tripwire that grades
 PASS fails the pack with `tripwire <id> is green: <gate> is blind`. Layout of `tripwires/<id>/` is the canary layout
 (`product.toml`, `policy.toml`, `expected-tests.json`, `task.toml`, `expect.json`, `edit.sh` on the shared

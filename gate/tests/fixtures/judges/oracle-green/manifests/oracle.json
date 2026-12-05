@@ -1,1 +1,0 @@
-{"gate":"oracle","inputs":{"bundle":"inputs/oracle","excluded":null,"normalise":null,"plan":"judges/oracle.plan.json","policy":"inputs/product/oracle-policy.toml","results":"oracle","task":"inputs/TASK.toml"},"schema":1}

@@ -1,8 +1,0 @@
-fuzz: -seed=1 -runs=200000 verdict: fail rc=1
-reproducer: crash-87a1ab31e7109998cacd5e178410289c7063218a (the crash output; feed it to the fuzz binary to replay)
-product/parse/parse.c:9:12: runtime error: index 4 out of bounds for type 'const uint8_t[4]' (aka 'const unsigned char[4]')
-    #0 0xADDR in parse_run product/parse/parse.c:9:12
-    #1 0xADDR in LLVMFuzzerTestOneInput product/parse/fz_fuzz.c:11:12
-SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior product/parse/parse.c:9:12 
-0x50,0x41,0x6,0x0,0x44,0x0,0x0,0x0,0x0,0x0,0x2f,0x4,0xc4,0x0,0x0,0xd9,
-Base64: UEEGAEQAAAAAAC8ExAAA2Q==

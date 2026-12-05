@@ -1,5 +1,5 @@
-/* The positive control: the recordings of the real board and of the club-apps simulator, converted by
- * tools/sim/fixture_to_fr.py, must pass I3 to I6b; each is also broken in ways that must be seen. */
+/* The positive control: the recordings of the real board and of the club-apps simulator, as C data,
+ * must pass I3 to I6b; each is also broken in ways that must be seen. */
 #include "ctest/ctest.h"
 #include "sim/inv/frame.h"
 #include "sim/inv/tests/fixtures_data.h"

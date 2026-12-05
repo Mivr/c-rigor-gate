@@ -7,7 +7,7 @@
 #   (b) `rigor grade` of the same head: every mutant_run action of //core:extra is answered by the cache, and its
 #       report and verdict counts equal the lane's;
 #   (c) a module that is not mutated is refused (exit 2).
-# Needs bash, git, python3 (stdlib) and tools/buck2. Scratch lives under $TMPDIR (default /var/tmp), removed on exit
+# Needs bash, git, jq and tools/buck2. Scratch lives under $TMPDIR (default /var/tmp), removed on exit
 # (RIGOR_GRADE_KEEP=1 keeps it).
 set -uo pipefail
 
@@ -68,31 +68,14 @@ head_of() {  # head_of <name> <edit command run in the repo>: a commit on top of
 }
 
 grade() {  # grade <name> <head>: its own work dir; the exit code is not judged here (c fails the mutants gate on purpose)
-  python3 -I -B gate/rigor grade --product-repo "$repo" --base "$base" --head "$2" --task "$work/task.toml" \
+  gate/rigor grade --product-repo "$repo" --base "$base" --head "$2" --task "$work/task.toml" \
       --product "$product" --work "$work/$1" --out "$work/$1.verdict.json" > "$work/$1.log" 2>&1
   echo "  graded $1 (exit $?)"
 }
 
-# ran <name>: JSON {"<mutant_run identity>": [executor, digest]} of every mutant_run action of that grading
-ran() {
-  python3 -I - "$work/$1/tree" <<'PY'
-import glob, json, subprocess, sys
-tree = sys.argv[1]
-out = {}
-for log in sorted(glob.glob(tree + "/buck-out/v2/log/*_build_*_events.pb.zst")):
-    done = subprocess.run(["bash", "gate/tools/buck2", "log", "what-ran", "--filter-category", "mutant_run", "--format", "json", log],
-                          cwd=tree, capture_output=True, check=True)
-    for line in done.stdout.decode().splitlines():
-        item = json.loads(line)
-        out[item["identity"]] = [item["reproducer"]["executor"], item["reproducer"]["details"]["digest"]]
-print(json.dumps(out))
-PY
-}
-
-mutants_findings() {  # the mutants gate's findings, canonical
-  python3 -I -c 'import json,sys; print(json.dumps(sorted(json.dumps(f, sort_keys=True) for f in json.load(open(sys.argv[1]))["findings"])))' "$work/$1/results/mutants.json"
-}
-
+tool() { bash selftest/tool.sh "$@"; }
+# ran <name>: every mutant_run action of that grading, to $work/<name>.ran
+ran() { tool ran "$work/$1/tree" > "$work/$1.ran" || fail "what ran in the grading $1?"; }
 
 salt=$((RANDOM * 32768 + RANDOM))
 h_extra="$(head_of extra "sed -i 's/CHECK_EQ_I64(t, extra_twice(4), 8);/&\\n    CHECK_EQ_I64(t, extra_twice($salt), 2 * $salt);/' core/extra_test.c")"
@@ -105,43 +88,28 @@ bash tools/mutants //core:extra --product "$product" --repo "$repo" --work "$wor
 code=$?
 [ "$code" = 0 ] || { cat "$work/lane.out" "$work/lane.err" >&2; fail "(a) the lane command exited $code"; }
 [ "$status_before" = "$(git -C "$repo" status --porcelain --ignored)" ] || fail "(a) the lane command changed the product checkout"
-python3 -I - "$work/lane.out" <<'PY' || fail "(a) no mutant table or no executed actions"
-import re, sys
-text = open(sys.argv[1]).read()
-rows = [l for l in text.splitlines() if re.match(r"(killed-\w+|survived|unviable|unrun|equivalent|duplicate)\s", l)]
-m = re.search(r"mutant actions: (\d+) executed", text)
-assert rows and m and int(m.group(1)) > 0, text
-assert "verdict of //core:extra: PASS" in text, text
-print("  %d mutants listed, %s mutant actions executed" % (len(rows), m.group(1)))
-PY
+rows='^(killed-[a-z]+|survived|unviable|unrun|equivalent|duplicate)[[:space:]]'
+grep -Eq "$rows" "$work/lane.out" && grep -Eq 'mutant actions: [1-9][0-9]* executed' "$work/lane.out" && grep -qF "verdict of //core:extra: PASS" "$work/lane.out" ||
+  { cat "$work/lane.out" >&2; fail "(a) no mutant table, no executed actions or no PASS"; }
+echo "  $(grep -Ec "$rows" "$work/lane.out") mutants listed, $(grep -Eo 'mutant actions: [0-9]+ executed' "$work/lane.out")"
 
 echo "[b] the grade of the same head"
 grade g "$h_extra"
-ran g > "$work/g.ran"
-python3 -I - "$work/g.ran" <<'PY' || fail "(b) the grade executed a mutant_run action of //core:extra"
-import json, sys
-g = json.load(open(sys.argv[1]))
-own = {k: v for k, v in g.items() if "_core_extra_" in k}
-assert own, sorted(g)
-assert all(v[0] == "Cache" for v in own.values()), {k: v[0] for k, v in own.items() if v[0] != "Cache"}
-print("  %d mutant_run actions of //core:extra, 0 executed by the grade" % len(own))
-PY
-python3 -I - "$work/lane/mutants-reports" "$work/g/mutants-reports" "$work/g/results/mutants.json" "$work/lane.out" <<'PY' || fail "(b) the lane's verdicts differ from the grade's"
-import glob, json, sys
-def label_of(path):
-    return json.load(open(path))["label"]
-def reports(d):
-    return {json.load(open(p))["label"].split(":")[-1]: open(p, "rb").read() for p in sorted(glob.glob(d + "/*.json"))}
-lane, grade = reports(sys.argv[1]), reports(sys.argv[2])
-key = [k for k in lane if "core_extra" in k]
-assert len(key) == 1 and key[0] in grade, (sorted(lane), sorted(grade))
-assert lane[key[0]] == grade[key[0]], "the reports differ"
-summary = json.load(open(sys.argv[3]))["metadata"]["modules"]["//core:extra"]["verdicts"]
-rows = [l.split()[0] for l in open(sys.argv[4]).read().splitlines() if l.split() and l.split()[0] in summary]
-counted = {k: rows.count(k) for k in summary if rows.count(k)}
-assert counted == {k: v for k, v in summary.items() if v}, (counted, summary)
-print("  the report is byte-identical and the verdict counts are the grade's: %s" % counted)
-PY
+ran g
+tool holds '[to_entries[] | select(.key | contains("_core_extra_")) | .value[0]] | . != [] and all(. == "Cache")' "$work/g.ran" ||
+  fail "(b) the grade executed a mutant_run action of //core:extra"
+echo "  $(jq '[keys[] | select(contains("_core_extra_"))] | length' "$work/g.ran") mutant_run actions of //core:extra, 0 executed by the grade"
+lane="$(echo "$work"/lane/mutants-reports/*.json)"
+label="$(tool say '.label | select(contains("m_core_extra_"))' "$lane")" || fail "(b) not one report of //core:extra"
+# a grade keeps no report. Its tree has it in the action cache
+graded="$(tool made "$work/g/tree" linux_release "//grade/product${label#/}")" || fail "(b) the grade has no report of //core:extra"
+tool holds '(.[0] | need("label")) == (.[1] | need("label"))' "$lane" "$graded" && cmp "$lane" "$graded" || fail "(b) the lane's report differs from the grade's"
+# the rows of the table, counted by their first word, are the verdicts of the grade that are not 0
+counted="$(awk '{ print $1 }' "$work/lane.out" | jq -R -s -c 'split("\n") | group_by(.) | map({(.[0]): length}) | add')"
+tool holds --argjson counted "$counted" '.metadata.modules["//core:extra"].verdicts as $verdicts | ($verdicts | length) > 0
+  and ($counted | with_entries(select(.key as $key | $verdicts | has($key)))) == ($verdicts | with_entries(select((.value | number) > 0)))' "$work/g/results/mutants.json" ||
+  fail "(b) the lane's verdicts differ from the grade's"
+echo "  the report is byte-identical and the verdict counts are the grade's"
 
 echo "[c] a module that is not mutated"
 bash tools/mutants //core:nothing --product "$product" --repo "$repo" --work "$work/lane2" > "$work/c.out" 2> "$work/c.err"

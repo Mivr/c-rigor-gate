@@ -1,7 +1,6 @@
 """`c_enum_gen`: an enum's names and values -> the C header and source of the enum and its decoder (T069).
 
-One Buck2 action runs the gate-owned, stdlib-only `gate/rigor_lib/enum2c.py` (`python3 -I -B`, like the catalog
-generator `po2c.py`). Its output is a pure function of the inputs. The generated files live in buck-out only; the macro
+One Buck2 action runs the gate-owned `enum2c` (native/generate, like the catalog generator `po2c`). Its output is a pure function of the inputs. The generated files live in buck-out only; the macro
 `c_enum` (rules/c.bzl) compiles them as a `c_library`. Every bad input is a build error of this action.
 """
 
@@ -9,11 +8,7 @@ def _enum_impl(ctx: AnalysisContext) -> list[Provider]:
     header = ctx.actions.declare_output(ctx.attrs.stem + ".h")
     source = ctx.actions.declare_output(ctx.attrs.stem + ".c")
     cmd = cmd_args(
-        "/usr/bin/env",
-        "python3",
-        "-I",
-        "-B",
-        ctx.attrs._enum2c,
+        ctx.attrs._enum2c[RunInfo],
         "--symbol",
         ctx.attrs.symbol,
         "--header",
@@ -39,6 +34,6 @@ c_enum_gen = rule(
         "symbol": attrs.string(),
         # `NAME=VALUE`, in declaration order (a list keeps the order the product wrote).
         "values": attrs.list(attrs.string()),
-        "_enum2c": attrs.source(default = "gate//gate/rigor_lib:enum2c.py"),
+        "_enum2c": attrs.exec_dep(default = "gate//native:enum2c", providers = [RunInfo]),
     },
 )

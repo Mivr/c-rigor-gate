@@ -1,0 +1,75 @@
+#!/bin/bash
+# canary/gate_hashes GATE [CELL]: what a verdict must say about the gate's own files, as `{"commit", "buckconfig", "toolchain_buck", "manifests",
+# "toolchain_findings"}`, from the commit of the checkout GATE. `toolchain_findings` is the digest of what the gate `toolchain` finds when all six manifests fit. A grading tree has one .buckconfig, which the gate generates. It is written here once more, from what the gate's commit says,
+# and not read from a grade. CELL is the product's cell.
+set -euo pipefail
+shopt -s inherit_errexit
+gate=$1 cell=${2:-product}
+show() { git -C "$gate" show "HEAD:$1"; }
+section() { awk -v name="[$1]" '$0 == name { on = 1; print; next } /^[ \t]*\[/ { on = 0 } on && NF { print }' "$scratch/config"; }
+image() { awk -F= '/^\[/ { on = $0 == "[rbe]" } on && $1 ~ /^[ \t]*worker_image_digest[ \t]*$/ { gsub(/[ \t]/, "", $2); print $2 }' "$scratch/config"; }
+
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+show .buckconfig > "$scratch/config"
+digest=$(image)
+[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "gate_hashes: no worker image in the .buckconfig of $gate" >&2; exit 2; }
+tools='' watcher=''
+if git -C "$gate" cat-file -e HEAD:rules/grade.bxl 2> /dev/null; then # the graph engine is a BXL script, and the tools are files of the tree
+  tools=$'  tools = project//grade/tools\n' watcher=$'[buck2]\n  file_watcher = fs_hash_crawler\n\n'
+fi
+cat > "$scratch/tree" <<END
+[cells]
+  project = .
+  $cell = $cell
+  gate = gate
+  toolchains = gate/toolchains
+  prelude = prelude
+  none = none
+
+[cell_aliases]
+  config = prelude
+  ovr_config = prelude
+  fbcode = none
+  fbsource = none
+  fbcode_macros = none
+  buck = none
+
+[external_cells]
+  prelude = bundled
+
+[project]
+  ignore = .git, buck-out, cache
+
+[build]
+  execution_platforms = toolchains//:platforms
+
+$(section buck2_re_client)
+
+$(section http)
+
+[rbe]
+  cache_only = false
+  worker_image_digest = $digest
+
+[rigor]
+  sim_salt =
+  sim_soak_days = 0
+  grade_root = project//grade
+$tools
+${watcher}[parser]
+  target_platform_detector_spec = target:$cell//...->toolchains//:linux_release
+END
+show toolchains/BUCK > "$scratch/toolchain"
+read -r config _ < <(sha256sum < "$scratch/tree")
+read -r toolchain _ < <(sha256sum < "$scratch/toolchain")
+manifests='[]'
+for tree in llvm sysroot ndk android_build_tools android_platform jdk; do # in the order of the gate `toolchain`
+  path=toolchains/$tree.manifest
+  show "$path" > "$scratch/manifest"
+  read -r sum _ < <(sha256sum < "$scratch/manifest")
+  manifests=$(jq -c --arg path "$path" --arg sum "$sum" '. + [{path: $path, sha256: $sum}]' <<< "$manifests")
+done
+read -r findings _ < <(jq -cSa '[{manifests: ., rule: "toolchain-verified", severity: "info"}]' <<< "$manifests" | sha256sum)
+jq -cn --arg config "$config" --arg toolchain "$toolchain" --arg commit "$(git -C "$gate" rev-parse HEAD)" --argjson manifests "$manifests" --arg findings "$findings" \
+  '{commit: $commit, buckconfig: $config, toolchain_buck: $toolchain, manifests: ($manifests | map({key: .path, value: .sha256}) | from_entries), toolchain_findings: $findings}'

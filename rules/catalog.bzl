@@ -1,7 +1,6 @@
 """`c_catalog_gen`: gettext `.pot`/`.po` files -> the C source and header of a const message catalog (T105).
 
-One Buck2 action runs the gate-owned, stdlib-only `gate/rigor_lib/po2c.py` (`python3 -I -B`, like the fact
-scanner). Its output is a pure function of the inputs. The generated files live in buck-out only; the macro
+One Buck2 action runs the gate-owned `po2c` (native/generate, like the fact scanner). Its output is a pure function of the inputs. The generated files live in buck-out only; the macro
 `c_catalog` (rules/c.bzl) compiles them as a `c_library`. Every bad translation is a build error of this action.
 """
 
@@ -9,13 +8,9 @@ def _catalog_impl(ctx: AnalysisContext) -> list[Provider]:
     header = ctx.actions.declare_output(ctx.attrs.stem + ".h")
     source = ctx.actions.declare_output(ctx.attrs.stem + ".c")
     cmd = cmd_args(
-        "/usr/bin/env",
-        "python3",
-        "-I",
-        "-B",
-        ctx.attrs._po2c,
+        ctx.attrs._po2c[RunInfo],
         "--cscan",
-        ctx.attrs._cscan,
+        "unread",
         "--product-cell",
         ctx.label.cell,
         "--product-root",
@@ -60,7 +55,6 @@ c_catalog_gen = rule(
         "source_lang": attrs.string(),
         "stem": attrs.string(),
         "symbol": attrs.string(),
-        "_cscan": attrs.source(default = "gate//gate/rigor_lib:cscan.py"),
-        "_po2c": attrs.source(default = "gate//gate/rigor_lib:po2c.py"),
+        "_po2c": attrs.exec_dep(default = "gate//native:po2c", providers = [RunInfo]),
     },
 )

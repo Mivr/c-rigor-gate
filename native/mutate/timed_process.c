@@ -1,0 +1,121 @@
+#define _POSIX_C_SOURCE 200809L
+
+#include "timed_process.h"
+
+#include "file_io.h"
+#include "process.h"
+
+#include <errno.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <stdlib.h>
+#include <sys/wait.h>
+#include <time.h>
+#include <unistd.h>
+
+extern char **environ;
+
+static const double nanoseconds = 1e9;
+
+static double now(void)
+{
+    struct timespec time;
+    clock_gettime(CLOCK_MONOTONIC, &time);
+    return (double)time.tv_sec + (double)time.tv_nsec / nanoseconds;
+}
+
+static struct timespec duration(double seconds)
+{
+    double positive = seconds > 0 ? seconds : 0;
+    time_t whole = (time_t)positive;
+    return (struct timespec){whole, (long)((positive - (double)whole) * nanoseconds)};
+}
+
+static bool redirect(void)
+{
+    int null = open("/dev/null", O_RDWR);
+    bool redirected = dup2(null, STDIN_FILENO) >= 0 && dup2(null, STDOUT_FILENO) >= 0 && dup2(null, STDERR_FILENO) >= 0;
+    if (null > STDERR_FILENO) {
+        close(null);
+    }
+    return redirected;
+}
+
+static void become(const char *const *arguments, const sigset_t *mask, int pipe_end)
+{
+    union {
+        const char *const *read_only;
+        char *const *writable;
+    } words = {arguments};
+    int report = fcntl(pipe_end, F_DUPFD_CLOEXEC, STDERR_FILENO + 1);
+    setsid();
+    if (redirect() && sigprocmask(SIG_SETMASK, mask, NULL) == 0) {
+        execve(arguments[0], words.writable, environ);
+    }
+    int problem = errno;
+    bool told = write(report, &problem, sizeof problem) == (ssize_t)sizeof problem;
+    _exit(told ? EXIT_FAILURE : EXIT_FAILURE + 1);
+}
+
+static int start(const char *const *arguments, const sigset_t *mask, pid_t *process)
+{
+    int report[2];
+    process_prepare_spawn();
+    if (pipe(report) != 0) {
+        return errno;
+    }
+    fcntl(report[1], F_SETFD, FD_CLOEXEC);
+    *process = fork();
+    if (*process == 0) {
+        close(report[0]);
+        become(arguments, mask, report[1]);
+    }
+    int problem = *process < 0 ? errno : 0;
+    close(report[1]);
+    if (*process > 0 && read(report[0], &problem, sizeof problem) > 0) {
+        waitpid(*process, NULL, 0);
+    }
+    close(report[0]);
+    return problem;
+}
+
+static bool has_ended(pid_t process, int *status)
+{
+    pid_t ended = waitpid(process, status, WNOHANG);
+    return ended == process || (ended < 0 && errno == ECHILD);
+}
+
+static void wait_until(pid_t process, const sigset_t *child, struct timed_process *timed)
+{
+    double started = now();
+    int status = 0;
+    while (!has_ended(process, &status)) {
+        double left = timed->limit - (now() - started);
+        if (left <= 0) {
+            timed->timed_out = true;
+            kill(-process, SIGKILL);
+            waitpid(process, &status, 0);
+            break;
+        }
+        struct timespec longest = duration(left);
+        sigtimedwait(child, NULL, &longest);
+    }
+    timed->wall = now() - started;
+    timed->status = WIFSIGNALED(status) ? -WTERMSIG(status) : WEXITSTATUS(status);
+}
+
+bool timed_process_run(struct work work, const char *const *arguments, struct timed_process *process)
+{
+    sigset_t ended;
+    sigset_t before;
+    sigemptyset(&ended);
+    sigaddset(&ended, SIGCHLD);
+    sigprocmask(SIG_BLOCK, &ended, &before);
+    pid_t child = 0;
+    int problem = start(arguments, &before, &child);
+    if (problem == 0) {
+        wait_until(child, &ended, process);
+    }
+    sigprocmask(SIG_SETMASK, &before, NULL);
+    return problem == 0 || file_os_error(work.arena, problem, arguments[0], work.failure);
+}

@@ -4,14 +4,13 @@
 # their tests in both modes and their mutants), and the coverage and soak of T2G6: what the seeds show, the soak of the fixture
 # whose pool retires slots after 3 uses (red on I12, I13 and I11 on the days the arithmetic gives) and the judge over both, and the oracle
 # replay of T2G7 (the fixture replayer over the fixture bundle: zero divergence, a changed byte and a buggy replayer caught).
-# Needs bash, python3 (stdlib) and tools/buck2. Scratch lives under selftest/scratch_sim and $TMPDIR.
+# Needs bash, jq and tools/buck2. Scratch lives under selftest/scratch_sim and $TMPDIR.
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 B=(tools/buck2)
-RIGOR=(python3 -I -B gate/rigor)
-MERGE=(python3 -I -B gate/rigor_lib/sim_merge.py)
+RIGOR=(gate/rigor)
 REL=toolchains//:linux_release
 SAN=toolchains//:linux_san
 scratch="selftest/scratch_sim"
@@ -23,6 +22,7 @@ trap cleanup EXIT
 step=0
 fail() { echo "FAIL [$step]: $1" >&2; [ -n "${2:-}" ] && { echo "---- output ----" >&2; tail -n 40 "$2" >&2; }; exit 1; }
 begin() { step=$((step + 1)); echo "[$step] $1"; CUR="$1"; }
+tool() { bash selftest/tool.sh "$@"; }
 strip_ansi() { sed 's/\x1b\[[0-9;]*m//g'; }
 run() { local log="$1"; shift; "${B[@]}" "$@" 2>&1 | strip_ansi > "$log"; return "${PIPESTATUS[0]}"; }
 # build_out <var> <platform> <target> [config...]: builds [sub]target, sets $var to its output file
@@ -34,9 +34,9 @@ build_out() {
   printf -v "$var" '%s' "$p"
 }
 # stat_of <file> <key>: a top-level key of the canonical stats JSON
-stat_of() { python3 -I -c 'import json,sys; v=json.load(open(sys.argv[1]))[sys.argv[2]]; print(json.dumps(v,sort_keys=True,separators=(",",":")) if isinstance(v,(list,dict)) else v)' "$1" "$2"; }
+stat_of() { tool say --arg key "$2" 'need($key)' "$1"; }
 # rules_of <stats>: the sorted set of failure rules
-rules_of() { python3 -I -c 'import json,sys; print(" ".join(sorted({f["rule"] for f in json.load(open(sys.argv[1]))["failures"]})))' "$1"; }
+rules_of() { tool say '[need("failures") | list[] | need("rule")] | unique | join(" ")' "$1"; }
 # world_sha <file>...: sha256 over the sorted content hashes of the files (as the run action computes it)
 world_sha() { for f in "$@"; do sha256sum < "$f" | cut -d' ' -f1; done | LC_ALL=C sort | sha256sum | cut -d' ' -f1; }
 
@@ -66,27 +66,15 @@ for m in frame wire audit events ui; do
   printf '[module."//sim/inv:%s_mutants"]\n' "$m" >> "$out/mut.toml"
 done
 "${RIGOR[@]}" mutants --results "$out/mut" --policy "$out/mut.toml" --out "$out/mut_result.json" > "$out/mut.txt" 2>&1 || fail "$CUR: rigor mutants rejects the sim/inv modules" "$out/mut.txt"
-python3 -I - "$out/mut_result.json" <<'PY' || fail "$CUR: the mutant verdict is not a clean PASS: $(cat "$out/mut_result.json" | head -c 400)"
-import json, sys
-r = json.load(open(sys.argv[1]))
-mods = r["metadata"]["modules"]
-assert r["status"] == "PASS" and r["findings"] == [], r["findings"][:3]
-assert sorted(mods) == ["//sim/inv:audit_mutants", "//sim/inv:events_mutants", "//sim/inv:frame_mutants", "//sim/inv:ui_mutants", "//sim/inv:wire_mutants"], sorted(mods)
-assert r["metadata"]["approvals_used"] == [], "an approval was used"
-for name, m in mods.items():
-    assert m["survivors"] == [] and m["verdicts"]["survived"] == 0 and m["verdicts"]["unrun"] == 0 and m["total"] > 50, (name, m["verdicts"])
-PY
-echo "  $(python3 -I -c 'import json,sys; m=json.load(open(sys.argv[1]))["metadata"]["modules"]; print(", ".join("%s: %d mutants" % (k.split(":")[1], v["total"]) for k, v in sorted(m.items())))' "$out/mut_result.json")"
+tool findings . "$out/mut_result.json" && tool holds 'need("status") == "PASS" and (need("metadata") | need("approvals_used") == [] and (.modules
+  | keys == ["//sim/inv:audit_mutants", "//sim/inv:events_mutants", "//sim/inv:frame_mutants", "//sim/inv:ui_mutants", "//sim/inv:wire_mutants"]
+    and all(need("survivors") == [] and (.verdicts | need("survived") == 0 and need("unrun") == 0) and (.total | number) > 50)))' "$out/mut_result.json" \
+  || fail "$CUR: the mutant verdict is not a clean PASS: $(head -c 400 "$out/mut_result.json")"
+tool say '"  " + ([.metadata.modules | to_entries[] | "\(.key | split(":")[1]): \(.value.total) mutants"] | join(", "))' "$out/mut_result.json"
 
 begin "the lockers view schema file is the text its test parses (the engine knows no product: the schema is the product's data)"
-python3 -I - <<'PY' || fail "$CUR: selftest/sim/lockers-view.schema differs from LOCKERS_SCHEMA of sim/inv/tests/ui_lockers_test.c"
-import re
-src = open("sim/inv/tests/ui_lockers_test.c").read()
-m = re.search(r"LOCKERS_SCHEMA\[\] =\n(.*?);\n", src, re.S)
-lines = re.findall(r'^\s*"((?:[^"\\]|\\.)*)"\s*$', m.group(1), re.M)
-text = "".join(l.replace('\\n', "\n").replace('\\"', '"').replace("\\\\", "\\") for l in lines)
-assert text == open("selftest/sim/lockers-view.schema").read(), "differs"
-PY
+sed -n '/LOCKERS_SCHEMA\[\] =$/,/;$/p' sim/inv/tests/ui_lockers_test.c | sed '1d; s/^ *"\(.*\)\\n";\{0,1\}$/\1/; s/\\"/"/g; s/\\\\/\\/g' > "$out/lockers.schema"
+cmp "$out/lockers.schema" selftest/sim/lockers-view.schema || fail "$CUR: selftest/sim/lockers-view.schema differs from LOCKERS_SCHEMA of sim/inv/tests/ui_lockers_test.c"
 
 begin "clean world: 200 seeds PASS in release and san (2 shards), every seed run twice, 200 distinct trace hashes"
 for plat in "$REL" "$SAN"; do
@@ -101,77 +89,61 @@ done
 echo "  $(cat "$out/clean.rel.stats")" | cut -c1-200
 
 begin "seeds are the derivation of P330 1.3: SHA-256(\"rigor-sim-v1\" || salt || world || le64(i)); release and san hashes are equal"
-python3 -I - "$out/clean.rel.hashes" "$(world_sha "$scratch/clean/world.c")" <<'PY' || fail "$CUR: seed column differs from the reference derivation"
-import hashlib, struct, sys
-world = bytes.fromhex(sys.argv[2])
-for line in open(sys.argv[1]).read().splitlines():
-    index, seed = line.split(" ")[:2]
-    want = int.from_bytes(hashlib.sha256(b"rigor-sim-v1" + world + struct.pack("<Q", int(index))).digest()[:8], "big")
-    assert int(seed, 16) == want, (index, seed, hex(want))
-PY
+world="$(world_sha "$scratch/clean/world.c")"
+while read -r index seed _; do
+  printf -v count '%016x' "$index"
+  bytes="$world$(fold -w 2 <<< "$count" | tac | tr -d '\n')"
+  want="$({ printf 'rigor-sim-v1'; printf '%b' "$(sed 's/../\\x&/g' <<< "$bytes")"; } | sha256sum | cut -c1-16)"
+  [ "$seed" = "$want" ] || fail "$CUR: the seed $index is '$seed', the reference derivation gives $want"
+done < "$out/clean.rel.hashes"
+[ "$(cut -d' ' -f1 "$out/clean.rel.hashes")" = "$(seq 0 199)" ] || fail "$CUR: the index column is not 0 to 199"
 cmp -s "$out/clean.rel.hashes" "$out/clean.san.hashes" || fail "$CUR: release and san hashes differ: $(diff "$out/clean.rel.hashes" "$out/clean.san.hashes" | head -3)"
-"${MERGE[@]}" compare "$out/clean.rel.hashes" "$out/clean.san.hashes" || fail "$CUR: the mode comparison reports a finding for the clean world"
+build_out merge "$REL" //native:sim_merge
+"$merge" compare "$out/clean.rel.hashes" "$out/clean.san.hashes" || fail "$CUR: the mode comparison reports a finding for the clean world"
 
 begin "a salt (-c rigor.sim_salt) changes every seed and the salt hash, not the verdict"
 build_out hs_salt "$REL" "$P/clean:sim[hashes]" -c rigor.sim_salt=0102
 build_out st_salt "$REL" "$P/clean:sim[stats]" -c rigor.sim_salt=0102
 [ "$(cut -d' ' -f2 "$hs_salt" | sort | comm -12 - <(cut -d' ' -f2 "$out/clean.rel.hashes" | sort) | wc -l)" = 0 ] || fail "$CUR: a seed survived the salt"
-[ "$(stat_of "$st_salt" salt_sha256)" != "$(stat_of "$out/clean.rel.stats" salt_sha256)" ] || fail "$CUR: salt hash unchanged"
+tool holds '(.[0].salt_sha256 | text) != (.[1].salt_sha256 | text)' "$st_salt" "$out/clean.rel.stats" || fail "$CUR: salt hash unchanged"
 [ "$(stat_of "$st_salt" distinct_hashes)" = 200 ] || fail "$CUR: salted run is not 200 distinct"
 
 begin "what the seeds showed (I11 to I14 checked, every fault fired and observed, the screens, the counters) is in the stats of the clean world, release and san"
 for plat in "$REL" "$SAN"; do
   build_out st "$plat" "$P/clean:sim[stats]"
-  python3 -I - "$st" <<'PY' || fail "$CUR: coverage of the clean world in $plat: $(head -c 600 "$st")"
-import json, sys
-s = json.load(open(sys.argv[1]))
-inv = s["invariants"]
-assert sorted(inv) == ["I11", "I12", "I13", "I14"], sorted(inv)
-assert inv["I14"] == {"checked": 200, "violated": 0}, inv["I14"]
-assert inv["I12"] == {"checked": 200, "violated": 0} and inv["I13"] == {"checked": 200, "violated": 0}, inv
-assert inv["I11"] == {"checked": 0, "violated": 0}, "a 10 minute day has no sync upload: %s" % inv["I11"]
-assert sorted(s["faults"]) == ["clock_jump", "disk_full", "relay_silent"], sorted(s["faults"])
-for name, row in s["faults"].items():
-    assert row["fired"] > 0 and row["observed"] > 0, (name, row)
-assert s["screens"] == ["choose", "opened", "welcome"], s["screens"]
-assert s["counters"]["no_free_blob"] == 0 and s["counters"]["save_failed"] > 0, s["counters"]
-PY
+  # I11 is never checked: a day of 10 minutes has no sync upload.
+  tool holds 'need("invariants") == {I11: {checked: 0, violated: 0}, I12: {checked: 200, violated: 0}, I13: {checked: 200, violated: 0}, I14: {checked: 200, violated: 0}}
+    and (need("faults") | keys == ["clock_jump", "disk_full", "relay_silent"] and all((.fired | number) > 0 and (.observed | number) > 0))
+    and need("screens") == ["choose", "opened", "welcome"]
+    and (need("counters") | need("no_free_blob") == 0 and (.save_failed | number) > 0)' "$st" || fail "$CUR: coverage of the clean world in $plat: $(head -c 600 "$st")"
 done
 
 begin "soak: the pool-retires-at-3 fixture goes red on I12, I13 and I11 on the days the arithmetic gives; the clean fixture stays green; release and san"
-python3 -I - "selftest/sim/toy/toy.h" "selftest/sim/poolbug/world.c" > "$out/soak.expect" <<'PY' || fail "$CUR: cannot derive the expected days"
-import math, re, sys
-from fractions import Fraction
-toy, world = open(sys.argv[1]).read(), open(sys.argv[2]).read()
-slots = int(re.search(r"#define TOY_POOL_SLOTS (\d+)U", toy).group(1))
-interval_ms = int(re.search(r"#define TOY_SYNC_INTERVAL_MS (\d+)ULL", toy).group(1))
-retire = int(re.search(r"static const toy_hooks_t hooks = \{virtual_clock, no_bug, (\d+)\}", world).group(1))
-interval = Fraction(interval_ms, 86400000)           # a sync interval, in days
-usable = slots * retire                              # uploads the pool can serve: each slot retires at its `retire`-th use
-last_good = usable * interval                        # the day the last snapshot is taken
+constant() { # constant <file> <sed expression that prints the one number>
+  local value; value="$(sed -nE "$2" "$1")"
+  [[ "$value" =~ ^[0-9]+$ ]] || fail "$CUR: $1 does not have one number for $2"
+  echo "$value"
+}
+slots="$(constant selftest/sim/toy/toy.h 's/^#define TOY_POOL_SLOTS ([0-9]+)U.*/\1/p')" || exit 1
+interval="$(constant selftest/sim/toy/toy.h 's/^#define TOY_SYNC_INTERVAL_MS ([0-9]+)ULL.*/\1/p')" || exit 1
+retire="$(constant selftest/sim/poolbug/world.c 's/.*static const toy_hooks_t hooks = \{virtual_clock, no_bug, ([0-9]+)\}.*/\1/p')" || exit 1
+day=86400000
+last_good=$((slots * retire * interval))              # when the last snapshot is taken: each slot retires at its `retire`-th use
 # Day d is the checkpoint at the END of day d (virtual time d days), after every upload at or before it.
-i12 = math.ceil(last_good)                           # the last slot is retired when that upload gives its blob back
-i13 = math.ceil((usable + 1) * interval)             # the first upload that finds no blob
-i11 = math.floor(last_good + 2 * interval) + 1       # snapshot age > 2 intervals (the book changes every few minutes)
-print(i11, i12, i13)
-PY
-read -r exp11 exp12 exp13 < "$out/soak.expect"
+exp12=$(((last_good + day - 1) / day))                # the last slot is retired when that upload gives its blob back
+exp13=$(((last_good + interval + day - 1) / day))     # the first upload that finds no blob
+exp11=$(((last_good + 2 * interval) / day + 1))       # snapshot age > 2 intervals (the book changes every few minutes)
 [ "$exp12" = 3 ] && [ "$exp13" = 4 ] && [ "$exp11" = 5 ] || fail "$CUR: the arithmetic gives I11=$exp11 I12=$exp12 I13=$exp13, not the 5 3 4 of docs/sim.md: the fixture constants changed"
 for plat in "$REL" "$SAN"; do
   build_out sk_bug "$plat" "$P/poolbug:sim[soak]" -c rigor.sim_soak_days=50
   build_out sk_ok "$plat" "$P/clean:sim[soak]" -c rigor.sim_soak_days=50
-  python3 -I - "$sk_bug" "$sk_ok" "$exp11" "$exp12" "$exp13" <<'PY' || fail "$CUR: soak results in $plat: $(head -c 700 "$sk_bug")"
-import json, sys
-bug, ok = (json.load(open(p)) for p in sys.argv[1:3])
-d11, d12, d13 = map(int, sys.argv[3:6])
-assert bug["schema"] == "sim-soak/1" and bug["days"] == 50 and bug["uploads"] == 100, bug
-got = {f["assertion"]: f["day"] for f in bug["failures"]}
-assert got == {"I11": d11, "I12": d12, "I13": d13}, (got, d11, d12, d13)
-assert [f["day"] for f in bug["failures"]] == sorted(f["day"] for f in bug["failures"]), "failures are in day order"
-assert bug["checked"] == {"I11": 50, "I12": 50, "I13": 50}, bug["checked"]
-assert ok["failures"] == [] and ok["days"] == 50 and ok["uploads"] == 100 and ok["checked"] == bug["checked"], ok
-assert ok["seed"] != bug["seed"] and len(bug["seed"]) == 16
-PY
+  tool holds --argjson d11 "$exp11" --argjson d12 "$exp12" --argjson d13 "$exp13" '. as [$bug, $ok]
+    | $bug.schema == "sim-soak/1" and $bug.days == 50 and $bug.uploads == 100
+      and ([$bug.failures | list[] | {assertion, day}] | sort_by(.assertion) == [{assertion: "I11", day: $d11}, {assertion: "I12", day: $d12}, {assertion: "I13", day: $d13}])
+      and ([$bug.failures[].day] | . == sort)
+      and $bug.checked == {I11: 50, I12: 50, I13: 50}
+      and $ok.failures == [] and $ok.days == 50 and $ok.uploads == 100 and $ok.checked == $bug.checked
+      and ($ok.seed | text) != ($bug.seed | text) and ($bug.seed | length) == 16' "$sk_bug" "$sk_ok" || fail "$CUR: soak results in $plat: $(head -c 700 "$sk_bug")"
   if [ "$plat" = "$REL" ]; then cp "$sk_bug" "$out/soak.bug.rel.json"; else cmp -s "$sk_bug" "$out/soak.bug.rel.json" || fail "$CUR: the soak differs between release and san"; fi
 done
 
@@ -196,14 +168,9 @@ for n in 0 1 2 3 4 5 6 7 8 9; do
 done
 build_out run_bin "$REL" "$P/runaway:sim__bin"
 "$run_bin" --world-sha256 "$(printf '%064d' 0)" --soak-days 30 --step-limit 5000000 --real-limit-s 20 --soak-out "$out/run.soak" > "$out/run.txt" 2>&1 || fail "$CUR: runner exit $?" "$out/run.txt"
-python3 -I - "$out/crash.soak" "$out/run.soak" <<'PY' || fail "$CUR: soak of a dying world"
-import json, sys
-crash, runaway = (json.load(open(p)) for p in sys.argv[1:3])
-for doc in (crash, runaway):
-    assert doc["days"] < 30 and doc["failures"], doc
-assert crash["failures"][-1]["assertion"] == "sim-crash" and crash["failures"][-1]["day"] == 0, crash["failures"]
-assert runaway["failures"][-1]["assertion"] == "sim-timeout" and runaway["failures"][-1]["day"] == runaway["days"] + 1, runaway
-PY
+tool holds 'all((.days | number) < 30 and (.failures | list | length) > 0)
+  and (.[0].failures[-1] | .assertion == "sim-crash" and .day == 0)
+  and (.[1] as $runaway | $runaway.failures[-1] | .assertion == "sim-timeout" and .day == $runaway.days + 1)' "$out/crash.soak" "$out/run.soak" || fail "$CUR: soak of a dying world"
 
 begin "the judge over the real outputs: the buggy pool is red with the soak assertions and their days, the clean world is green, a short soak is soak-too-short, the merge tier wants none"
 build_out s_clean "$REL" "$P/clean:sim[stats]"; build_out h_clean_rel "$REL" "$P/clean:sim[hashes]"; build_out h_clean_san "$SAN" "$P/clean:sim[hashes]"
@@ -214,71 +181,54 @@ build_out soak_clean "$SAN" "$P/clean:sim[soak]" -c rigor.sim_soak_days=50; cp "
 build_out soak_bug "$SAN" "$P/poolbug:sim[soak]" -c rigor.sim_soak_days=50; cp "$soak_bug" "$out/soak.bug.50.json"; soak_bug="$out/soak.bug.50.json"
 build_out soak_bug3 "$SAN" "$P/poolbug:sim[soak]" -c rigor.sim_soak_days=3; cp "$soak_bug3" "$out/soak.bug.3.json"; soak_bug3="$out/soak.bug.3.json"
 build_out jf_c "$REL" "$P/clean:sim_facts"; build_out jf_b "$REL" "$P/poolbug:sim_facts"
-mkdir -p "$out/jf_clean" "$out/jf_bug"; cp "$jf_c" "$out/jf_clean/clean.json"; cp "$jf_b" "$out/jf_bug/poolbug.json"
-python3 -I - "$out" "$s_clean" "$h_clean_rel" "$h_clean_san" "$v_clean" "$soak_clean" "$s_bug" "$h_bug_rel" "$h_bug_san" "$v_bug" "$soak_bug" "$soak_bug3" "$exp11" "$exp12" "$exp13" <<'PY' || fail "$CUR: judging the soak outputs"
-import json, os, shutil, subprocess, sys
-out, rest = sys.argv[1], sys.argv[2:]
-(s_clean, hr_clean, hs_clean, v_clean, k_clean, s_bug, hr_bug, hs_bug, v_bug, k_bug, k_bug3), expect = rest[:11], tuple(map(int, rest[11:]))
-SPEC = 'invariants = ["I12", "I13", "I14"]\nfaults = ["clock_jump", "disk_full", "relay_silent"]\nscreens = ["welcome", "choose", "opened"]\nzero_counters = ["no_free_blob"]\n'
-BUGSPEC = 'invariants = ["I12", "I13", "I14"]\nzero_counters = ["no_free_blob"]\n'   # 20 second days: no screen or fault effect to ask for
-CAP = '[soak.capacity.snapshot_pool]\nevent = "snapshot upload"\nbound = 6\nrate_per_day = 2\n'
-
-def policy(seeds, nightly_days):
-    return "[sim]\n[sim.seeds]\nmerge = %d\nnightly = %d\n[sim.soak_days]\nmerge = 0\nnightly = %d\n%s" % (seeds, seeds, nightly_days, CAP)
-
-def judge(name, label, facts, files, pol, tier="nightly", spec=SPEC):
-    d = os.path.join(out, "res_" + name); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
-    stats, hr, hs, verdict, soak = files
-    for suffix, src in ((".stats.json", stats), (".release.hashes", hr), (".hashes", hs), (".verdict", verdict)):
-        shutil.copy(src, os.path.join(d, "t000" + suffix))
-    open(os.path.join(d, "t000.report"), "w").write("sim: report\n")
-    if soak:
-        shutil.copy(soak, os.path.join(d, "t000.soak.json"))
-    json.dump({label: "t000"}, open(os.path.join(d, "index.json"), "w"))
-    pf, sf, of = (os.path.join(out, name + e) for e in (".policy.toml", ".sim.toml", ".verdict.json"))
-    open(pf, "w").write(pol); open(sf, "w").write(spec)
-    code = subprocess.run([sys.executable, "-I", "-B", "gate/rigor", "sim", "--results", d, "--policy", pf, "--facts", facts,
-                           "--spec", sf, "--tier", tier, "--out", of], capture_output=True, text=True).returncode
-    return code, json.load(open(of))["findings"] if os.path.exists(of) else None
-
-def rules(findings):
-    return sorted({f["rule"] for f in findings})
-
-CLEAN, BUG = "//selftest/scratch_sim/clean:sim", "//selftest/scratch_sim/poolbug:sim"
-fc, fb = os.path.join(out, "jf_clean"), os.path.join(out, "jf_bug")
-clean = (s_clean, hr_clean, hs_clean, v_clean, k_clean)
-bug = (s_bug, hr_bug, hs_bug, v_bug, k_bug)
-
-code, found = judge("clean", CLEAN, fc, clean, policy(200, 50))
-assert code == 0 and found == [], (code, found)
-code, found = judge("clean_merge", CLEAN, fc, clean[:4] + (None,), policy(200, 50), tier="merge")
-assert code == 0 and found == [], ("the merge tier asks for no soak", code, found)
-code, found = judge("clean_nosoak", CLEAN, fc, clean[:4] + (None,), policy(200, 50))
-assert code == 1 and rules(found) == ["soak-too-short"], (code, found)
-
-code, found = judge("bug", BUG, fb, bug, policy(20, 50), spec=BUGSPEC)
-assert code == 1 and rules(found) == ["soak-assertion"], (code, found)
-days = {f["assertion"]: f["day"] for f in found}
-assert days == {"I11": expect[0], "I12": expect[1], "I13": expect[2]}, (days, expect)
-
+mkdir -p "$out/jf_clean" "$out/jf_poolbug"; cp "$jf_c" "$out/jf_clean/clean.json"; cp "$jf_b" "$out/jf_poolbug/poolbug.json"
+spec='invariants = ["I12", "I13", "I14"]
+faults = ["clock_jump", "disk_full", "relay_silent"]
+screens = ["welcome", "choose", "opened"]
+zero_counters = ["no_free_blob"]
+'
+bugspec='invariants = ["I12", "I13", "I14"]
+zero_counters = ["no_free_blob"]
+'   # 20 second days: no screen or fault effect to ask for
+# judge <name> <exit code> <world> <merge seeds> <nightly soak days> <tier> <spec> <soak or ->: `rigor sim` of the world's outputs exits with the code
+judge() {
+  local name="$1" want="$2" world="$3" seeds="$4" days="$5" tier="$6" spec="$7" soak="$8" dir="$out/res_$1" code
+  mkdir "$dir" || fail "$CUR: $name is judged twice"
+  case "$world" in
+    clean) cp "$s_clean" "$dir/t000.stats.json" && cp "$h_clean_rel" "$dir/t000.release.hashes" && cp "$h_clean_san" "$dir/t000.hashes" && cp "$v_clean" "$dir/t000.verdict" ;;
+    poolbug) cp "$s_bug" "$dir/t000.stats.json" && cp "$h_bug_rel" "$dir/t000.release.hashes" && cp "$h_bug_san" "$dir/t000.hashes" && cp "$v_bug" "$dir/t000.verdict" ;;
+    *) false ;;
+  esac || fail "$CUR: no outputs of $world"
+  echo "sim: report" > "$dir/t000.report"
+  [ "$soak" = - ] || cp "$soak" "$dir/t000.soak.json" || fail "$CUR: no soak $soak"
+  jq -n --arg label "$P/$world:sim" '{($label): "t000"}' > "$dir/index.json"
+  printf '%s' "$spec" > "$out/$name.sim.toml"
+  printf '%s\n' '[sim]' '[sim.seeds]' "merge = $seeds" "nightly = $seeds" '[sim.soak_days]' 'merge = 0' "nightly = $days" \
+    '[soak.capacity.snapshot_pool]' 'event = "snapshot upload"' 'bound = 6' 'rate_per_day = 2' > "$out/$name.policy.toml"
+  "${RIGOR[@]}" sim --results "$dir" --policy "$out/$name.policy.toml" --facts "$out/jf_$world" --spec "$out/$name.sim.toml" --tier "$tier" \
+    --out "$out/$name.verdict.json" > "$out/$name.txt" 2>&1; code=$?
+  [ "$code" = "$want" ] || fail "$CUR: $name: rigor sim exits with $code, not $want" "$out/$name.txt"
+}
+judged() { # judged <name> <finding>...: the findings of `judge`, each as its rule and what it names
+  tool errors '[.rule, .assertion // .invariant // empty, .day // empty] | map(tostring) | join(" ")' "$out/$1.verdict.json" "${@:2}" || fail "$CUR: the findings of $1"
+}
+judge clean 0 clean 200 50 nightly "$spec" "$soak_clean"; judged clean
+judge clean_merge 0 clean 200 50 merge "$spec" -; judged clean_merge   # the merge tier asks for no soak
+judge clean_nosoak 1 clean 200 50 nightly "$spec" -; judged clean_nosoak soak-too-short
+judge bug 1 poolbug 20 50 nightly "$bugspec" "$soak_bug"; judged bug "soak-assertion I11 $exp11" "soak-assertion I12 $exp12" "soak-assertion I13 $exp13"
 # the sizing rule: 2 * 6 uploads at 2 per day need 6 days, whatever the tier asks; 3 days are too short
-code, found = judge("short", BUG, fb, bug[:4] + (k_bug3,), policy(20, 2), spec=BUGSPEC)
-(item,) = [f for f in found if f["rule"] == "soak-too-short"]
-assert code == 1 and (item["required_days"], item["days"]) == (6, 3), (code, found)
+judge short 1 poolbug 20 2 nightly "$bugspec" "$soak_bug3"
+tool holds '[.findings | list[] | select(need("rule") == "soak-too-short") | [.required_days, .days]] == [[6, 3]]' "$out/short.verdict.json" || fail "$CUR: the findings of short"
 # a spec that lists I11 (a 10 minute day never uploads): the seeds never reached it
-code, found = judge("i11", CLEAN, fc, clean, policy(200, 50), spec=SPEC.replace('"I12"', '"I11", "I12"'))
-assert code == 1 and [(f["rule"], f["invariant"]) for f in found] == [("sim-vacuous", "I11")], (code, found)
-# a soak of another world is refused as malformed input
-code, found = judge("mixed", CLEAN, fc, clean[:4] + (k_bug,), policy(200, 50))
-assert code == 2, code
-PY
+judge i11 1 clean 200 50 nightly "${spec/'"I12"'/'"I11", "I12"'}" "$soak_clean"; judged i11 "sim-vacuous I11"
+judge mixed 2 clean 200 50 nightly "$spec" "$soak_bug"   # a soak of another world is refused as malformed input
 
 begin "release-vs-san identity: a world whose behaviour depends on the build mode is sim-nondeterministic on seeds 0 to 9"
 run "$out/mode.log" test --target-platforms "$REL" "$P/modediff:sim" || fail "$CUR: modediff must pass inside one mode" "$out/mode.log"
 run "$out/mode.log" test --target-platforms "$SAN" "$P/modediff:sim" || fail "$CUR: modediff must pass inside one mode (san)" "$out/mode.log"
 build_out mr "$REL" "$P/modediff:sim[hashes]"; cp "$mr" "$out/mode.rel"
 build_out ms "$SAN" "$P/modediff:sim[hashes]"
-found="$("${MERGE[@]}" compare "$out/mode.rel" "$ms")"; rc=$?
+found="$("$merge" compare "$out/mode.rel" "$ms")"; rc=$?
 [ "$rc" = 1 ] && [ "$(printf '%s\n' "$found" | wc -l)" = 10 ] && printf '%s\n' "$found" | grep -q '"rule":"sim-nondeterministic"' || fail "$CUR: rc=$rc findings: $found"
 
 begin "a nondeterministic world (a real clock behind a port) is sim-nondeterministic, with the first differing record"
@@ -293,7 +243,7 @@ for plat in "$REL" "$SAN"; do
   build_out cr_st "$plat" "$P/crash:sim[stats]"; build_out cr_vd "$plat" "$P/crash:sim[verdict]"
   [ "$(cat "$cr_vd")" = "fail sim-crash" ] && [ "$(rules_of "$cr_st")" = sim-crash ] || fail "$CUR: $plat verdict '$(cat "$cr_vd")' rules '$(rules_of "$cr_st")'"
   [ "$(stat_of "$cr_st" seeds_run)" = 20 ] || fail "$CUR: a crash stopped the run: seeds_run $(stat_of "$cr_st" seeds_run)"
-  n="$(python3 -I -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["failures"]))' "$cr_st")"
+  n="$(tool say '.failures | list | length' "$cr_st")" || fail "$CUR: no failures in the stats"
   [ "$n" -ge 1 ] && [ "$n" -lt 20 ] || fail "$CUR: $n of 20 seeds failed"
 done
 build_out cr_rep "$SAN" "$P/crash:sim[report]"
@@ -326,16 +276,13 @@ begin "kind matching: a c_sim world is a PRODUCT module for the other gates (kin
 facts_of() { build_out "$1" "$REL" "$2"; }
 facts_of f_clean "$P/clean:sim_facts"; facts_of f_den "$P/denied:sim_facts"; facts_of f_toy "$P/toy:toy_facts"; facts_of f_world //sim:world_facts
 build_out libc "$REL" toolchains//:libc_symbols
-grep -q '"kind":"c_sim"' "$f_clean" || python3 -I -c 'import json,sys; assert json.load(open(sys.argv[1]))["kind"]=="c_sim"' "$f_clean" || fail "$CUR: the facts kind is not c_sim"
+tool holds 'need("kind") == "c_sim"' "$f_clean" || fail "$CUR: the facts kind is not c_sim"
 mkdir -p "$out/fa" "$out/fb"
 cp "$f_clean" "$out/fa/clean.json"; cp "$f_den" "$out/fb/denied.json"
 for d in fa fb; do cp "$f_toy" "$out/$d/toy.json"; cp "$f_world" "$out/$d/world.json"; done
 policy() { # policy <file> <world module>
-  python3 -I - "$1" "$2" <<'PY'
-import sys
-src = open("products/selftest/policy.toml").read()
-head = src.split("[module.")[0].replace('trusted = ["gate//ctest:ctest"]', "trusted = []")
-mods = '''
+  { sed '/\[module\./,$d; s|trusted = \["gate//ctest:ctest"\]|trusted = []|' products/selftest/policy.toml; cat <<EOF; } > "$1"
+
 [module."//selftest/scratch_sim/toy:toy"]
 impl = ["selftest/sim/toy/toy.c"]
 allow = ["toy_variant"]
@@ -346,13 +293,11 @@ exports = ["world_init", "world_run_until", "world_now_ms", "world_apply", "worl
 allow = []
 exports = []
 
-[module."%s"]
+[module."$2"]
 allow = []
 allow_mutable_data = true
 exports = ["toy_variant"]
-''' % sys.argv[2]
-open(sys.argv[1], "w").write(head + mods)
-PY
+EOF
 }
 policy "$out/pa.toml" "$P/clean:sim"; policy "$out/pb.toml" "$P/denied:sim"
 "${RIGOR[@]}" facts --gate symbols --facts "$out/fa" --policy "$out/pa.toml" --libc "$libc" --out "$out/sym_a.json" > "$out/sym_a.txt" 2>&1 || fail "$CUR: the clean world fails the symbols gate" "$out/sym_a.txt"
@@ -377,15 +322,11 @@ done
 begin "oracle (T2G7): the fixture replayer replays the fixture bundle with zero divergence; one changed byte, a buggy replayer and a tampered bundle are caught"
 mkdir -p "$scratch/oracle_bug"
 cp "$scratch/oracle/BUCK" "$scratch/oracle_bug/BUCK"
-python3 -I - "$scratch/oracle/replay.c" "$scratch/oracle_bug/replay.c" <<'PY' || fail "$CUR: cannot make the buggy replayer"
-import sys
-text = open(sys.argv[1]).read()
-old = "        pad->entered = 0;\n    } else if (has_op(line, \"submit\"))"
-assert old in text
-open(sys.argv[2], "w").write(text.replace(old, "        pad->entered = pad->entered > 1 ? 0 : pad->entered;\n    } else if (has_op(line, \"submit\"))"))
-PY
-python3 -I -B "$scratch/oracle/gen_traces.py" "$out/ob" || fail "$CUR: the trace generator failed"
-diff -r "$out/ob" "$scratch/oracle/bundle" > "$out/ob.diff" || fail "$CUR: the committed bundle is not what gen_traces.py writes" "$out/ob.diff"
+sed '$!N; s/^\(        pad->entered = \)0;\n\(    } else if (has_op(line, "submit")\)/\1pad->entered > 1 ? 0 : pad->entered;\n\2/; P; D' \
+  "$scratch/oracle/replay.c" > "$scratch/oracle_bug/replay.c"
+[ "$(diff "$scratch/oracle/replay.c" "$scratch/oracle_bug/replay.c" | grep -c '^>')" = 1 ] || fail "$CUR: cannot make the buggy replayer"
+bash "$scratch/oracle/gen_traces.sh" "$out/ob" || fail "$CUR: the trace generator failed"
+diff -r "$out/ob" "$scratch/oracle/bundle" > "$out/ob.diff" || fail "$CUR: the committed bundle is not what gen_traces.sh writes" "$out/ob.diff"
 replay_all() { # replay_all <binary> <results dir>
   mkdir -p "$2"
   for f in "$out/ob/files/"*.trace; do "$1" < "$f" > "$2/$(basename "$f")" || fail "$CUR: the replayer failed on $f"; done
@@ -393,37 +334,19 @@ replay_all() { # replay_all <binary> <results dir>
 build_out rp "$SAN" "$P/oracle:replay"
 replay_all "$rp" "$out/or_ok"
 "${RIGOR[@]}" oracle --bundle "$out/ob" --results "$out/or_ok" --out "$out/oracle_ok.json" > "$out/oracle_ok.txt" 2>&1 || fail "$CUR: the fixture does not replay clean" "$out/oracle_ok.txt"
-python3 -I - "$out/oracle_ok.json" <<'PY' || fail "$CUR: the clean oracle result is not an empty PASS over 4 traces"
-import json, sys
-r = json.load(open(sys.argv[1]))
-assert r["status"] == "PASS" and r["findings"] == [] and r["metadata"]["traces"] == 4 and r["metadata"]["replayed"] == 4, r
-PY
+tool errors . "$out/oracle_ok.json" && tool holds '.metadata | .traces == 4 and .replayed == 4' "$out/oracle_ok.json" || fail "$CUR: the clean oracle result is not an empty PASS over 4 traces"
 # One byte of one view: `2000` -> `3000` on line 15 of scripted-01, so the finding is (step 5, line 15, byte of that digit).
 cp -R "$out/or_ok" "$out/or_flip"
-python3 -I - "$out/or_flip/scripted-01.trace" "$out/flip.want" <<'PY' || fail "$CUR: cannot flip a byte"
-import sys
-lines = open(sys.argv[1], "rb").read().split(b"\n")
-offset = lines[14].index(b"2000")
-lines[14] = lines[14][:offset] + b"3" + lines[14][offset + 1:]
-open(sys.argv[1], "wb").write(b"\n".join(lines))
-open(sys.argv[2], "w").write("%d" % offset)
-PY
+offset="$(awk 'NR == 15 { print index($0, "2000") - 1 }' "$out/or_flip/scripted-01.trace")"
+sed -i '15s/2000/3000/' "$out/or_flip/scripted-01.trace"
+[ "$offset" -ge 0 ] && [ "$(cmp -l "$out/or_ok/scripted-01.trace" "$out/or_flip/scripted-01.trace" | wc -l)" = 1 ] || fail "$CUR: cannot flip a byte"
 "${RIGOR[@]}" oracle --bundle "$out/ob" --results "$out/or_flip" --out "$out/oracle_flip.json" > "$out/oracle_flip.txt" 2>&1 && fail "$CUR: a changed byte was not caught" "$out/oracle_flip.txt"
-python3 -I - "$out/oracle_flip.json" "$(cat "$out/flip.want")" <<'PY' || fail "$CUR: wrong finding for the changed byte"
-import json, sys
-f = json.load(open(sys.argv[1]))["findings"]
-want = {"rule": "oracle-divergence", "severity": "error", "trace": "scripted-01", "step": 5, "line": 15, "byte": int(sys.argv[2]), "what": "vw"}
-assert f == [want], f
-PY
+tool holds --argjson byte "$offset" 'need("findings") == [{rule: "oracle-divergence", severity: "error", trace: "scripted-01", step: 5, line: 15, byte: $byte, what: "vw"}]' \
+  "$out/oracle_flip.json" || fail "$CUR: wrong finding for the changed byte"
 build_out rpb "$SAN" "$P/oracle_bug:replay"
 replay_all "$rpb" "$out/or_bug"
 "${RIGOR[@]}" oracle --bundle "$out/ob" --results "$out/or_bug" --out "$out/oracle_bug.json" > "$out/oracle_bug.txt" 2>&1 && fail "$CUR: the buggy replayer was not caught" "$out/oracle_bug.txt"
-python3 -I - "$out/oracle_bug.json" <<'PY' || fail "$CUR: wrong findings for the buggy replayer"
-import json, sys
-f = json.load(open(sys.argv[1]))["findings"]
-
-assert {x["rule"] for x in f} == {"oracle-divergence"} and any(x["trace"] == "scripted-02" and x["line"] == 9 for x in f), f
-PY
+tool holds 'need("findings") | list | all(.rule == "oracle-divergence") and any(.trace == "scripted-02" and .line == 9)' "$out/oracle_bug.json" || fail "$CUR: wrong findings for the buggy replayer"
 cp -R "$out/ob" "$out/ob_bad"
 printf 'x' >> "$out/ob_bad/files/scripted-01.trace"
 "${RIGOR[@]}" oracle --bundle "$out/ob_bad" --results "$out/or_ok" --out "$out/oracle_bad.json" > "$out/oracle_bad.txt" 2>&1; code=$?

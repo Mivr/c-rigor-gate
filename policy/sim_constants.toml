@@ -1,6 +1,6 @@
 # Constants of the wire invariants I3 to I6b (P330 section 2.1, T2G3). Gate-owned.
 #
-# `sim/inv/wire_consts.h` carries the same values for the C engine; `gate/tests/test_sim_wire_consts.py` fails if the two
+# `sim/inv/wire_consts.h` carries the same values for the C engine; `selftest/files.sh` fails if the two
 # files disagree. A change to a value here is a loosening or tightening of a hardware-safety check: it needs the owner.
 #
 # Sources: "HW" is docs/lockers/hardware-safety.md of business-apps (the same text is docs/hardware-safety.md of

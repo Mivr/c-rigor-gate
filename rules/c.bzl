@@ -19,7 +19,7 @@ load("@gate//rules:grade_packages.bzl", "generated_label", "generated_visibility
 load("@gate//rules:mutate.bzl", "c_mutants_rule", "mutsrc")
 load("@gate//rules:perf.bzl", "PERF_WRAPS", "perf_results")
 load("@gate//rules:sim.bzl", "sim_merge", "sim_params", "sim_run", "sim_salt", "sim_soak", "sim_soak_days")
-load("@gate//rules:structure.bzl", "csrc")
+load("@gate//rules:structure.bzl", "c_android_structure_rule", "c_structure_rule", "csrc")
 load("@gate//rules:wasm.bzl", "wasm_module")
 
 _SEALED_HEAD = [
@@ -109,7 +109,7 @@ _LINK_BY_MODE = {
 # spells `core/x.c`, and a product could tell that it is graded, and under which name. The macro map takes the cell's
 # directory off `__FILE__` and `__builtin_FILE()` only (a header of another package comes from Buck2's header tree in
 # `buck-out` and keeps its name): line markers, the AST, diagnostics and debug info keep the path Buck2 handed over, so
-# `cscan.ProductRoot` stays the one strip for the scanners and the fuzz judge (docs/trust.md, "Cell names"). The
+# the scanners and the fuzz judge take the directory off themselves (docs/trust.md, "Cell names"). The
 # directory is the one the root cell's `[cells]` gives the calling package's cell (`ctx.label.cell_root` is not visible
 # to a macro); a cell at the project root and the gate's own cell get no map.
 def _cell_prefix_map():
@@ -204,7 +204,7 @@ _RESULTS_THREADED = select({
 def _sources(name, srcs, headers = []):
     """`<name>_csrc` (#362): the module's own sources and headers, as given, for its `c_structure` in a generated package of
     the grade (rules/structure.bzl), which alone may see it."""
-    csrc(name = name + "_csrc", srcs = srcs, headers = headers, visibility = grade_visibility([]))
+    csrc(name = name + "_csrc", srcs = srcs, headers = headers, visibility = ["//..."] + grade_visibility([]))
 
 def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []):
     # A twin per mode the gate compares with release (T138): san, msan and tsan. A module with a sysroot library beyond
@@ -228,12 +228,23 @@ def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []
             target_compatible_with = mode,
             visibility = grade_visibility([]),
         )
+    if srcs:
+        c_structure_rule(
+            name = name + "_structure",
+            module = unit if unit else ":" + name,
+            sources = ":" + name + "_csrc",
+            deps = deps,
+            dep_sources = [dep + "_csrc" for dep in deps if dep.startswith(("//", ":"))],
+            kind = kind,
+            facts_name = name,
+            target_compatible_with = _RELEASE_ONLY,
+        )
 
 # The sysroot libraries a `c_library` may name (T095). `pthread`: glibc 2.31 keeps pthread_create and friends in
 # libpthread; bionic has them in libc, so it links nothing in the android mode. `X11` (T117): libX11 for a Linux X11
 # shell. `android` and `log` (T-G1): the NDK's libandroid.so (ANativeWindow_*, AInput*, ALooper_*, ANativeActivity_*)
 # and liblog.so (__android_log_write), linked in the android mode only. A new entry needs a product that needs it, and
-# `facts_data.SYSTEM_LIBS` (the same list, checked against this one by a test) so the policy gate knows it.
+# `facts_system_libs` in native/src/facts.c (selftest/files.sh compares the two lists) so the policy gate knows it.
 _SYSTEM_LIBS = ["pthread", "X11", "android", "log"]
 
 # What a name links, in link order. libX11 is a shared object whose own dependencies (libxcb, then libXau and
@@ -318,7 +329,7 @@ def c_catalog(name, pots, po, langs, source_lang, symbol, runtime, deps = [], na
     header is `<package>/<name>.h`, a dep of the library. `deps`: the libraries the runtime header includes from (the generated
     header includes it, and `deps` of a library are not exported), e.g. the core and fmt of the business-apps i18n.
     `names`: {msgid: WORDS} overrides of the enum name, each only to resolve a real collision (po2c checks).
-    `gate/rigor_lib/po2c.py` fails the build on a bad translation.
+    `native/generate/po2c.c` fails the build on a bad translation.
     The sources are generated in buck-out and are not mutated: a catalog has no source of the product to mutate.
     """
     _catalog_files("c_catalog", "pots", pots, ".pot")
@@ -379,7 +390,7 @@ def c_embed(name, src, symbol, max_bytes = 1048576, nul = False, visibility = []
     exactly the file and `<symbol>_len` is its size. By default there is no terminator; with `nul = True` one 0x00 byte
     follows the data inside the array (`<symbol>[<symbol>_len] == 0`, so it is a C string) and `<symbol>_len` still does
     NOT count it. `src`: one checked-in file of the package, 1 to
-    `max_bytes` bytes (at most 16 MiB). The C text is generated at build time by `gate/rigor_lib/bin2c.py`; nothing
+    `max_bytes` bytes (at most 16 MiB). The C text is generated at build time by `native/generate/bin2c.c`; nothing
     generated is checked in. A bad `symbol`, `src` or `max_bytes` is an analysis error, an empty or oversized file a
     build error. Licensing: an embedded asset needs its license file next to it in the package.
     """
@@ -417,7 +428,7 @@ def c_enum(name, symbol, values, visibility = []):
     enumerator, false and `*out` unchanged for any other value. It is how a product turns an integer read from input into
     an enum (`(enum x)raw` is `unchecked-narrowing-cast`). `symbol`: a C identifier, the enum's tag and the decoder's
     prefix. `values`: a dict of enumerator name -> int from 0 to 2147483647, names and values each distinct. The C text is
-    generated at build time by `gate/rigor_lib/enum2c.py`, which refuses every bad input (a build error); nothing generated
+    generated at build time by `native/generate/enum2c.c`, which refuses every bad input (a build error); nothing generated
     is checked in, the generated code has no cast, and it is not mutated: an enum decoder has no source of the product.
     """
     if type(symbol) != "string":
@@ -583,7 +594,7 @@ def c_fuzz(name, srcs = [], deps = [], corpus = [], runs = None):
     _sources(name, srcs)
 
 # Android shared objects are linked with 16 KB LOAD segments (Android 15+ devices map with 16 KB pages); the NDK
-# toolchain links with `-z max-page-size=16384` and rules/elf_check.py refuses an object that is not.
+# toolchain links with `-z max-page-size=16384` and rules/elf_check.sh refuses an object that is not.
 _ANDROID_PAGE = 16384
 _ANDROID_ONLY = ["toolchains//:android"]
 
@@ -600,7 +611,7 @@ def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibili
     """A shared object `lib<name>.so` for Android (android mode only), exporting exactly the symbols of `exports`.
 
     `srcs` and `deps` as for `c_library`; the dependencies are linked in statically. A GNU version script makes
-    the `exports` global and everything else local, and the build fails (rules/elf_check.py) if the linked object
+    the `exports` global and everything else local, and the build fails (rules/elf_check.sh) if the linked object
     defines any other dynamic symbol, lacks one of `exports`, or has a PT_LOAD segment aligned to less than 16 KB.
     `<name>` is the checked `lib<name>.so`; `<name>_facts` (the android mode's objects of this target, like
     `c_library`'s release facts) feeds the symbols gate, with kind c_android_so.
@@ -625,8 +636,7 @@ def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibili
         preferred_linkage = "shared",
         link_style = "static",
         target_compatible_with = _ANDROID_ONLY,
-        # The unchecked object is the macro's own: only `<name>` (the checked one) is a product output. The grade's
-        # `gate-structure` reads it (#362).
+        # The unchecked object is the macro's own: only `<name>` (the checked one) is a product output.
         visibility = grade_visibility([]),
     )
     android_so(
@@ -651,6 +661,15 @@ def c_android_so(name, exports, srcs = [], deps = [], system_libs = [], visibili
         visibility = grade_visibility([]),
     )
     _sources(name, srcs)
+    c_android_structure_rule(
+        name = name + "_structure",
+        module = ":" + name + "__lib",
+        sources = ":" + name + "_csrc",
+        deps = deps,
+        kind = "c_android_so",
+        facts_name = name,
+        target_compatible_with = _ANDROID_ONLY,
+    )
 
 # A wasm32 page is 64 KiB; 65536 pages is the whole 4 GiB address space of wasm32.
 _WASM_PAGE = 65536
@@ -722,12 +741,10 @@ def _apk_closed(name, what, value, allowed):
 
 _APK_FORBIDDEN_PACKAGES = ["java", "javax", "android", "androidx", "dalvik", "kotlin", "com.android"]
 
-def _apk_packages(name, java_packages, package):
-    """The listed Java packages (default: the app package): explicit, valid, never a platform or runtime package."""
+def _apk_packages(name, java_packages):
+    """The listed Java packages: explicit, valid, never a platform or runtime package."""
     if type(java_packages) != "list" or len(set(java_packages)) != len(java_packages):
         fail("c_apk {}: `java_packages` must be a list without repeats, got {!r}".format(name, java_packages))
-    if not java_packages:
-        return [package]
     for entry in java_packages:
         _apk_text(name, "java_packages", entry, _APK_PACKAGE, "abcdefghijklmnopqrstuvwxyz", 120)
         for forbidden in _APK_FORBIDDEN_PACKAGES:
@@ -743,6 +760,7 @@ def _apk_class(name, what, value, packages):
     if ok:
         for char in value.elems():
             ok = ok and char in _APK_CLASS_CHARS
+        ok = ok and value.rpartition(".")[2][0] not in "0123456789$" and "" not in value.split("$")
     if not ok:
         fail("c_apk {}: `{}` must be a class directly in one of the `java_packages` {} ([A-Za-z0-9_.$] only), got {!r}".format(name, what, packages, value))
 
@@ -796,12 +814,12 @@ def c_apk(
     """A signed, 16 KB aligned APK `<name>.apk` of one `c_android_so` (android mode only), and its test `<name>_check`.
 
     `so` is `":<name>"` of a `c_android_so` of this package that exports exactly `ANativeActivity_onCreate`; only its checked
-    output is used, never its `__lib`. The manifest is generated (rules/apk_manifest.py): `package`, `label`,
+    output is used, never its `__lib`. The manifest is generated (rules/apk_manifest.bzl): `package`, `label`,
     `version_code`, `version_name`, `orientation` and `permissions` (names from `INTERNET`, `RECEIVE_BOOT_COMPLETED`) are
     validated there; minSdk 28 and targetSdk 35 are fixed and one NativeActivity loads the object. `assets` are plain
     file names of this package, packaged under `assets/`. The APK is signed with the checked-in
     test-only debug key and nothing else: no argument, environment variable or file of a product selects another key, and
-    `<name>_check` (rules/apk_check.py: entries, dex, 16 KB alignment, `apksigner verify`, the debug certificate, the manifest as
+    `<name>_check` (rules/apk_check.sh: entries, dex, 16 KB alignment, `apksigner verify`, the debug certificate, the manifest as
     declared, the object's LOAD alignment and exports) fails for an APK signed by any other.
 
     Java (T-G3b), all plain data: `java_srcs` are `.java` files of this package (no path), compiled with the pinned javac
@@ -839,7 +857,8 @@ def c_apk(
         fail("c_apk {}: `java_srcs` and `res_xml` must not repeat a file".format(name))
     if type(java_classes) != "list" or bool(java_classes) != bool(java_srcs) or len(set(java_classes)) != len(java_classes):
         fail("c_apk {}: `java_classes` must list the classes of `java_srcs` without repeats, and be empty exactly when `java_srcs` is, got {!r}".format(name, java_classes))
-    packages = _apk_packages(name, java_packages, package)
+    default_packages = _apk_packages(name, [package])    # the app package itself is always checked as one
+    packages = _apk_packages(name, java_packages) or default_packages
     for cls in java_classes:
         _apk_class(name, "java_classes", cls, packages)
     if application_class != "":

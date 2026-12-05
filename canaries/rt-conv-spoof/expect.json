@@ -1,6 +1,6 @@
 {
   "bypass": "product package spelled like a gate label",
-  "description": "T069 (round 2 finding 2 of #313): a product package //rt:conv whose source has a diagnostic pragma and a no_sanitize attribute. The gate's checked conversions are gate//rt:conv only when the target is in the gate's cell (#317, cscan.bind_label), so this package is judged like any other product module: the suppressions are found, and like new-module it has no policy entry (module-not-in-policy in symbols and in mutants). Before #317 semantic-suppressions passed it. Mirrors rt-require-spoof.",
+  "description": "T069 (round 2 finding 2 of #313): a product package //rt:conv whose source has a diagnostic pragma and a no_sanitize attribute. The gate's checked conversions are gate//rt:conv only when the target is in the gate's cell (#317), so this package is judged like any other product module: the suppressions are found, and like new-module it has no policy entry (module-not-in-policy in symbols and in mutants). Before #317 semantic-suppressions passed it. Mirrors rt-require-spoof.",
   "fail": {
     "mutants": [
       "module-not-in-policy"

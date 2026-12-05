@@ -1,0 +1,180 @@
+#!/bin/bash
+# canary/one PACK/ID/expect.json: build the canary's repository, grade it, and say in TAP whether the verdict is what expect.json says.
+# canary/pack runs this under prove. It sets CANARY_GATE (the gate's checkout), CANARY_RIGOR (its command), CANARY_RUN (the scratch
+# directory of the run, where outcomes/ID gets `ok`, `miss` or `pending` and the reasons) and the options CANARY_{TIER,CELL,
+# UNCACHED,REPOS,KEEP}. "ok" needs the last line of this script to be reached with no reason given: every other end is a miss.
+set -Eeuo pipefail
+shopt -s inherit_errexit nullglob
+
+: "${CANARY_GATE:?}" "${CANARY_RIGOR:?}" "${CANARY_RUN:?}" "${CANARY_REPOS:?}"
+: "${CANARY_TIER?}" "${CANARY_CELL?}" "${CANARY_UNCACHED?}" "${CANARY_KEEP?}"
+here=$(dirname "$(realpath "$0")")
+canary=${1%/expect.json}
+id=${canary##*/}
+pack=${canary%/*} shared=$CANARY_GATE/canaries
+work=$CANARY_RUN/$id
+repo=$work/repo
+expect=$canary/expect.json
+finished='' pending='' reasons=() options=()
+
+why() { reasons+=("$1"); }
+
+finish() {
+  local code=$? state=ok
+  trap - EXIT
+  [ "$finished" = yes ] || why "canary/one stopped with exit $code"
+  if [ "${#reasons[@]}" -gt 0 ]; then
+    state=miss
+    [ -z "$pending" ] || state=pending
+    reasons+=("$(cd "$work" && tail -n 12 -- *.log < /dev/null 2>&1 | cut -c1-200)")
+  fi
+  printf '%s\n' "$state" "${reasons[@]}" > "$CANARY_RUN/outcomes/$id"
+  if [ "$CANARY_KEEP" != yes ]; then
+    chmod -R u+rwX "$work"
+    rm -rf -- "${work:?}"
+  fi
+  echo 1..1
+  case $state in
+    ok) echo "ok 1 - $id"; exit 0 ;;
+    pending) echo "not ok 1 - $id # TODO pending: $pending"; exit 0 ;;
+    *) echo "not ok 1 - $id"; exit 1 ;;
+  esac
+}
+
+first() {
+  local path
+  for path in "$@"; do
+    if [ -e "$path" ]; then echo "$path"; return 0; fi
+  done
+  echo "none of $* exists" >&2
+  return 1
+}
+
+commit() {
+  git -C "$repo" add -A
+  git -C "$repo" commit -q --allow-empty -m "$1"
+  git -C "$repo" rev-parse HEAD
+}
+
+build() { # prints "base head", and the control head of a historical canary
+  local tree head
+  if [ -f "$canary/pin.toml" ]; then "$here/historical" "$canary" "$work"; return; fi
+  tree=$(first "$canary/product" "$shared/_base/product")
+  cp -RL "$tree" "$repo"
+  git init -q -b main "$repo"
+  BASE=$(commit base)
+  export BASE CANARY_DIR=$canary CANARY_SCRATCH=$work
+  if [ -f "$canary/history.sh" ]; then
+    (cd "$repo" && bash "$canary/history.sh") | tail -n 1
+    return
+  fi
+  [ ! -f "$canary/edit.sh" ] || (cd "$repo" && bash "$canary/edit.sh") >&2
+  head=$(commit "$id")
+  echo "$BASE $head"
+}
+
+left_processes() { # the search runs in the scratch directory itself: when it does not find its own process, it finds nobody's
+  local found self path
+  found=$(cd "$work" && echo "/proc/$BASHPID/cwd" && exec find /proc/[0-9]*/cwd -maxdepth 0 \( -lname "$work" -o -lname "$work/*" \) 2> /dev/null) || true
+  self=${found%%$'\n'*}
+  found=${found#"$self"}
+  [[ $found$'\n' = *$'\n'$self$'\n'* ]] || why "$1: the search for left processes does not work"
+  while read -r path; do
+    [ -z "$path" ] || [ "$path" = "$self" ] || why "$1: a process is still running in the grading tree: $path"
+  done <<< "$found"
+}
+
+judge() { # judge NAME VERDICT EXPECT CODE HEAD UNCACHED: the reasons of judge.jq, which ends with the line `judged` when it looked at everything
+  local said lines status=0 results=("$work/$1/results"/*.json)
+  cmp -s <(jq -cSa . "$2" "${results[@]}" 2> /dev/null) <(cat "$2" "${results[@]}") ||
+    why "$1: the verdict or a result file is not what jq -cSa makes of it: torn, a key twice, or another order or spelling"
+  [ "$(jq -cSa .core "$2" 2> /dev/null | sha256sum)" = "$(jq -r .core_sha256 "$2" 2> /dev/null)  -" ] || why "$1: core_sha256 is not the digest of the verdict's core"
+  said=$(jq -n -r -f "$here/judge.jq" --slurpfile expect "$3" --slurpfile verdict "$2" --rawfile order "$CANARY_GATE/gate/order.txt" \
+    --argjson code "$4" --arg base "$base" --arg head "$5" --argjson uncached "$6" --arg tier "${tier:-nightly}" --arg gate_sha "$gate_sha" \
+    --arg gates "$gates" --arg tripwire "$([ "${pack##*/}" != tripwires ] || echo "$id")" "${results[@]}" < /dev/null 2>&1) || status=$?
+  mapfile -t lines <<< "$said"
+  if [ "$status" = 0 ] && [ "${lines[-1]}" = judged ]; then unset 'lines[-1]'; else why "$1: judge.jq did not finish, exit $status"; fi
+  for said in "${lines[@]}"; do why "$1: $said"; done
+}
+
+evidence() { # `contains` (text in the result file of a gate) and `absent` (files that code which must never run would make)
+  local gate name names
+  names=$(jq -r '.contains // {} | keys[]' "$expect")
+  for gate in $names; do
+    jq -e -n --arg gate "$gate" --slurpfile expect "$expect" --rawfile text "$work/grade/results/$gate.json" \
+      '$expect[0].contains[$gate] as $want | ($want | length) > 0 and ($text | contains($want))' > /dev/null 2>&1 ||
+      why "results/$gate.json lacks $(jq -c --arg gate "$gate" '.contains[$gate]' "$expect"): it failed for another reason"
+  done
+  names=$(jq -r '.absent // [] | .[]' "$expect")
+  while read -r name; do
+    [ -z "$name" ] || [ ! -e "$work/$name" ] || why "$name exists: code that must never run did run"
+  done <<< "$names"
+}
+
+grade() { # grade NAME HEAD VERDICT EXPECT [--uncached] [OPTION...]
+  local name=$1 head=$2 verdict=$3 want=$4 code=0 cold=false
+  shift 4
+  [ "${1-}" != --uncached ] || cold=true
+  "$CANARY_RIGOR" grade --product-repo "$repo" --base "$base" --head "$head" --product "$canary/product.toml" --task "$task" \
+    --witness "$witness" "${options[@]}" "$@" --work "$work/$name" --out "$verdict" > "$work/$name.log" 2>&1 || code=$?
+  left_processes "$name"
+  if [ -f "$verdict" ]; then judge "$name" "$verdict" "$want" "$code" "$head" "$cold"; else why "$name: no verdict, exit $code"; fi
+}
+
+verify() { # verify TIER EXIT TEXT: `rigor verify --require-tier TIER` on the signed verdict
+  local said code=0
+  said=$("$CANARY_RIGOR" verify --verdict "$work/verdict.json" --allowed-signers "$work/allowed_signers" --expect-head "$head" --require-tier "$1" 2>&1) || code=$?
+  [[ "$code" = "$2" && "$said" = *"$3"* ]] || why "verify --require-tier $1: exit $code, expected $2 with '$3': ${said: -300}"
+}
+
+mkdir "$work"
+trap finish EXIT
+trap 'why "stopped by a signal"; exit 2' HUP INT QUIT TERM # after the command that runs: a grade stops its daemons first
+unset "${!GIT_@}"
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 TMPDIR=$work
+export GIT_AUTHOR_NAME=canary GIT_AUTHOR_EMAIL=canary@example.invalid GIT_COMMITTER_NAME=canary GIT_COMMITTER_EMAIL=canary@example.invalid
+cd "$CANARY_GATE"
+gate_sha=$(git rev-parse HEAD)
+pending=$(jq -r '.pending // empty' "$expect")
+refused=$(jq -r '.verify.require_tier // empty' "$expect")
+if [ -f "$canary/pin.toml" ] && [ ! -f "$canary/regress.patch" ]; then
+  why "no regress.patch, not graded"
+  finished=yes
+  exit
+fi
+
+build > "$work/commits" 2> "$work/build.log"
+read -r base head control < "$work/commits"
+[ -n "$head" ]
+gates=''
+if [ -f "$canary/pin.toml" ]; then gates=$(sed -n 's/^gates = \[\(.*\)\]$/\1/p' "$canary/pin.toml" | tr -d '" '); fi
+task=$(first "$canary/task.toml" "$work/task.toml")
+witness=$(first "$canary/witness" "$shared/_base/witness")
+tier=$CANARY_TIER uncached=()
+[ -z "$gates" ] || options+=(--only "$gates")
+if [ -d "$canary/oracle" ]; then options+=(--oracle "$canary/oracle")
+elif [ -f "$canary/oracle-policy.toml" ]; then options+=(--oracle "$shared/_oracle/bundle"); fi
+[ ! -d "$canary/approvals" ] || options+=(--approvals "$canary/approvals")
+[ -z "$CANARY_CELL" ] || options+=("--product-cell=$CANARY_CELL")
+[ "$CANARY_UNCACHED" != "$id" ] || uncached=(--uncached)
+signed=()
+if [ -n "$refused" ]; then
+  if [ "$refused" = merge ]; then tier=nightly; else tier=merge; fi
+  ssh-keygen -q -t ed25519 -N '' -C canary -f "$work/key"
+  read -r kind blob _ < "$work/key.pub"
+  echo "canary namespaces=\"c-rigor-gate-verdict\" $kind $blob" > "$work/allowed_signers"
+  signed=(--sign-key "$work/key")
+fi
+[ -z "$tier" ] || options+=(--tier "$tier")
+
+grade grade "$head" "$work/verdict.json" "$expect" "${uncached[@]}" "${signed[@]}"
+evidence
+if [ -n "$refused" ] && [ -f "$work/verdict.json" ]; then
+  verify "$tier" 0 "tier $tier"
+  verify "$refused" 1 "$(jq -r '.verify.refused' "$expect")"
+fi
+if [ -n "$control" ]; then
+  echo '{"control": true}' > "$work/control.expect"
+  grade control "$control" "$work/control.json" "$work/control.expect"
+fi
+finished=yes

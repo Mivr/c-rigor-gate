@@ -7,7 +7,7 @@ first and the last size with the complexity class the policy declares.
 
 ## The rule
 
-```python
+```starlark
 load("@gate//rules:c.bzl", "c_perf")
 c_perf(name = "parse_perf", module = ":parse", srcs = ["gen.c", "drv.c"], deps = [], sizes = [1000, 4000], seed = 1)
 ```
@@ -60,7 +60,7 @@ When `status` is not `ok` the record carries `input_len` (and `signal`/`exit_cod
 first page touches add about 1.5e3 instructions) and is never the median; the warm runs differ by a few
 instructions at most (counter skid, see below), so the median is stable. `selftest/perf.sh` builds each fixture twice (two copies whose
 sources differ in a comment, so compile, link and run all re-execute) and requires identical `n`, `input_len`,
-`libc_bytes` and `result`, and `instructions` by `run_differences` (below) (the nonce is a string constant in each `.c` file, so the
+`libc_bytes` and `result`, and `instructions` by the rule below (the nonce is a string constant in each `.c` file, so the
 binary differs and the perf run really executes again). R011 measured identical ratios across 10 actions on two farm workers.
 Counts are from the same binary; a different CPU model or libc build may shift absolute counts by a small
 constant, never the ratio.
@@ -111,24 +111,20 @@ Between models (not measured; the rule below does not need the numbers): none.
 The spread is a few instructions per timer tick that lands in the window (2 to 3 per wall millisecond at the maximum,
 a heavy tail: for `mmove` 40000 the median deviation is 1, the 99th percentile 46), so it grows with the time of the
 window, not with the count; a window with few instructions and a long time (a libc `memmove` loop) has the largest
-relative spread (1.1e-5). The old bound, 16 + 2^-20 of the count, was 2.6 times too small there. **New bound:
-`COUNT_ABS + max(a, b) >> COUNT_REL_SHIFT` with `COUNT_ABS = 16`, `COUNT_REL_SHIFT = 15`** (`perf_judge.count_bound`:
-16 plus 3.05e-5 of the count). Margin: at least 3 times the largest measured spread in every fixture (`mmove` 40000:
+relative spread (1.1e-5). **The bound is
+`16 + max(a, b) / 32768`** (16 plus 3.05e-5 of the count). Margin: at least 3 times the largest measured spread in every fixture (`mmove` 40000:
 166 against 52; `lin` 20000: 19 against 3, 6 times), and still 3000 times smaller than the 10 % margin of the complexity
 classes, so it cannot hide a class change. `libc_bytes`, `result` and `input_len` stay exactly equal.
 
-**The rule.** `perf_judge.run_differences(run_a, run_b)` compares two runs of the same measurement:
-- **same `cpu` string**: every `instructions` within `count_bound`, `libc_bytes` equal;
+**The rule** for two runs of the same measurement:
+- **same `cpu` string**: every `instructions` within that bound, `libc_bytes` equal;
 - **different `cpu` strings** (or a record without `cpu`, which is never the same model): raw counts are not compared.
   Per counter, the complexity class (the smallest class that allows the count at the last size) must be the same, and
-  the ratio between the first and last size must agree within 1.10, the judge's own margin (`CROSS_MODEL_MARGIN`).
+  the ratio between the first and last size must agree within 1.10, the judge's own margin.
 
-`counts_agree`/`run_differences` are used only by the selftest identity check. A verdict never compares two runs:
-`perf-class-exceeded` and `killed-perf` read the records of one `perf.jsonl` (one action, so one CPU model; `judge_target`,
-`mutants_perf`), one count per size, and judge the ratio. `tests/test_perf_judge.py` (`VerdictPath`) checks that the
-verdict does not depend on the `cpu` field, that targets are judged on their own records, and that no verdict module
-mentions the comparison functions. Nothing in the gate compares raw counts across actions, so no other place needed the
-rule. The findings carry no counts (see "Findings of the `perf` gate"), so they are byte-identical whichever worker ran the action.
+Only the identity check of `selftest/perf.sh` compares two runs. A verdict never does: `perf-class-exceeded` and
+`killed-perf` read the records of one `perf.jsonl` (one action, so one CPU model), one count per size, and judge the
+ratio. The findings carry no counts (see "Findings of the `perf` gate"), so they are byte-identical whichever worker ran the action.
 
 ## libc bulk bytes: the wrap list and its limits
 
@@ -149,7 +145,7 @@ Limits, by construction:
 
 ## Selftest
 
-`selftest/perf.sh` (registered as the `perf` selftest in `tools/affected.toml` and `tools/validate.sh`): an O(n)
+`selftest/perf.sh`: an O(n)
 loop (instruction ratio at k=4 in [3.5, 5]), an O(n^2) loop (ratio at least 12), an O(n^2) `memmove` compaction
 (byte ratio at least 12, instruction ratio below 6), plus the failure statuses `gen-overflow`, `run-error` and
 `crash`, and the cold-run identity check. If the worker has no counter the selftest checks the `unavailable`
@@ -157,8 +153,8 @@ record instead of the ratios.
 
 ## The perf bundle (`--perf DIR`, T080)
 
-The hidden input of the later `perf` gate: the generators and drivers an implementation is judged against.
-`gate/rigor_lib/perf_bundle.py` loads and validates it; `rigor grade --perf DIR` binds it; the `perf` gate judges its
+The hidden input of the `perf` gate: the generators and drivers an implementation is judged against.
+`rigor grade --perf DIR` validates and binds it; the `perf` gate judges its
 targets as `bundle_<id>` (class `linear` is O(n), `nlogn` is O(n log n); T090, "Judging").
 
 ```
@@ -177,39 +173,33 @@ seed = 1                         # 0 <= seed < 2^64
 class = "linear"                 # linear | nlogn
 ```
 
-Every defect is exit 2 (`InternalError`), like a bad witness bundle: unknown or missing keys, a wrong type, a bad
+Every defect is exit 2, like a bad witness bundle: unknown or missing keys, a wrong type, a bad
 `version` (only 1), a bad or duplicate `id`, a `module` that is not `//pkg:name` or not in the policy,
 bad `sizes` or `class` or `seed`, a `srcs` entry that is absolute, has `.`/`..`/empty segments or is `perf.toml`,
 a named file that is missing, a file the manifest does not name, a symlink (also the bundle directory itself), a
 special file, an empty directory, a non-UTF-8 name. Targets may share sources. Files are read once, without
 following symlinks, and kept in memory.
 
-**Digest.** `perf_sha256` is the witness bundle's scheme (`witness_bundle.entries_digest`): the sha256 of
-`canonical_dumps(entries)`, `entries = [["perf.toml", sha256 of perf.toml], ["<path>", sha256 of the file], ...]`:
+**Digest.** `perf_sha256` is the witness bundle's scheme: the sha256 of
+the canonical JSON ([gate.md](gate.md), "Exit codes and result files") of `[["perf.toml", sha256 of perf.toml], ["<path>", sha256 of the file], ...]`:
 the manifest first, then every named file by its bundle path, sorted. It does not depend on where the bundle is stored.
 
 **Binding.** Like the witness bundle: `--perf DIR` is copied once into `<work>/inputs/perf` (symlinks and special
-files refused), loaded once from the copy and checked against the product (`perf_bundle.check`); that one load is
-what the grade holds (`Grading.perf`) and what is hashed. `core.inputs.perf_sha256` is the digest or `null`.
+files refused), loaded once from the copy and checked against the product; that one load is
+what the grade uses and what is hashed. `core.inputs.perf_sha256` is the digest or `null`.
 `rigor verify --expect-perf-sha SHA` rejects any other value and a grade without a bundle (`null`); `none` rejects a
 grade that has one. Without the option any well-formed value, or `null`, is accepted.
 
-**`gate/tools/perf.py`**
-```sh
-gate/tools/perf.py check DIR --product products/<p>/product.toml    # prints: ok <perf_sha256>
-gate/tools/perf.py digest DIR                                       # format checks only
-```
-A tiny valid bundle for the selftest product is `gate/tests/fixtures/perf/selftest`.
 
 ## Judging: complexity classes and the `perf` gate (T090, G30)
 
 A product cannot declare `c_perf` (the `buckfiles` gate allows no such macro, and the driver must be gate-held). The
-gate generates the package `gate-perf/` (`gate/rigor_lib/perf_package.py`: one `c_perf` per target, the sources next to
+gate generates the package `gate-perf/` (one `c_perf` per target, the sources next to
 the BUCK file) from two gate-owned places, and judges each target's `<name>_perf` output. The package lies in the
 scaffold cell of the grading tree (`grade/<cell>/gate-perf/`, #362), not in the product's directory; results still name
 its targets `//gate-perf:<name>_perf`, and the macro reads the module (`//json:json`) as the product cell's.
 
-**The policy shape** (`products/<p>/policy.toml`, read by `gate/rigor_lib/perf_policy.py`; any defect is exit 2). Per module:
+**The policy shape** (`products/<p>/policy.toml`; any defect is exit 2). Per module:
 ```toml
 [module."//json:json".perf.lookup]       # name [a-z][a-z0-9_]*; the target is //gate-perf:lookup_perf
 class = "O(log n)"                       # O(1) | O(log n) | O(n) | O(n log n)
@@ -227,7 +217,7 @@ perf bundle (`--perf DIR`) adds its targets under the name `bundle_<id>` (ids us
 as O(n) and `nlogn` as O(n log n); a name used twice is exit 2. The driver includes its module's public header by
 its package path (`#include "core/core.h"`).
 
-**The thresholds** (`gate/rigor_lib/perf_judge.py`). `c1` and `c2` are the counts at the first and the last size
+**The thresholds.** `c1` and `c2` are the counts at the first and the last size
 (`n1`, `n2`, `k = n2 / n1`, normally 4), for `instructions` and for `libc_bytes`; either counter above its limit fails:
 
 | class | allowed `c2` |
@@ -255,7 +245,7 @@ The class matrix is exact on these: each fixture is inside the classes at or abo
 the honest 64 lookups grow 6.8 % from 2000 to 8000 keys; a driver for an O(1) class should do a fixed work whose
 probe lengths do not depend on the load (or declare O(log n)).
 
-**Findings of the `perf` gate** (`gate/rigor_lib/perf_gate.py`, after the test gates, before `mutants`):
+**Findings of the `perf` gate** (after the test gates, before `mutants`):
 `perf-class-exceeded` (error: `module`, `target`, `class`, `counter`, `n1`, `n2`; the counts, `ratio` and `limit` are in the metadata, `targets.<label>.exceeded`, because a count can move by a few instructions between workers),
 `perf-counter-unavailable` (error: the counter could not be read on the worker, so there is no verdict without counts),
 `perf-record-bad` (error: `status` of the first record that is not `ok`, or fewer than two records),

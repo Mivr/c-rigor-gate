@@ -2,7 +2,7 @@
 # Self-test of the semantic product checks (T004): the <name>_facts actions on RE, `rigor facts`
 # (gates semantic-suppressions and symbols) and `rigor buckfiles`.
 # Every red case is something a line regex cannot see (the T002 suppression scan is run on it and
-# must pass it), and every one has a green sibling. Needs bash, python3 (stdlib), git, tools/buck2.
+# must pass it), and every one has a green sibling. Needs bash, jq, git, tools/buck2.
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -399,139 +399,58 @@ EOF
 cd "$root"
 
 # --------------------------------------------------------------------------------------
-# Helper program (one Python file): policies, fact collection, result checks.
+# Helpers: policies, fact collection, result checks.
 # --------------------------------------------------------------------------------------
-cat > "$out/tool.py" <<'PY'
-import json, os, re, shutil, subprocess, sys
-
-PKG = "//selftest/scratch_pc/p:"
+tool() { bash selftest/tool.sh "$@"; }
 
 # What each fixture module defines: the `exports` its table gets unless the spec names its own (#31: every listed
 # module that is not a test or a fuzz target is held to an exports list).
-EXPORTS = {"clean": "clean_len", "clean_bin": "main", "weak": "weak_f", "kill": "ping", "rename": "rename_f",
-           "fopen": "open_it", "puts": "say", "write": "write", "ctestsym": "ctest_check", "dep_a": "a_value",
-           "dep_b": "b_value", "dep_c": "c_value", "ex_a": "ex_a_fn", "ex_b": "ex_b_fn", "ex_c": "ex_c_fn",
-           "ex_d": "ex_d_fn", "b_alloca": "b_alloca_f", "b_paste": "b_paste_f", "b_frame": "b_frame_f",
-           "b_longjmp": "b_longjmp_f", "b_hidden": "b_hidden_f", "b_sync": "b_sync_f", "b_ovf": "b_ovf_mul,b_ovf_off",
-           "sl_ok": "sl_run", "paste": "paste_f", "splice": "splice_f", "digraph": "digraph_f",
-           "attr": "attr_f,attr_v", "asm": "asm_f", "unreach": "unreach_f", "mac_bad": "mac_bad_f",
-           "mac_undef": "mac_undef_f", "mac_ok": "mac_ok_f", "mac_defined": "mac_defined_f", "ext_kw": "ext_kw_f",
-           "ext_arr": "ext_arr_f", "ext_attr": "ext_attr_f", "ext_noret": "ext_noret_f",
-           "at_ok": "at_ok_get,at_ok_set", "at_fetch": "at_fetch_add,at_fetch_get", "b_io": "b_io_f",
-           "b_va": "b_va_sum", "b_hdrs": "b_hdrs_f", "b_direct": "b_direct_f"}
+declare -A EXPORTS=(
+  [clean]=clean_len [clean_bin]=main [weak]=weak_f [kill]=ping [rename]=rename_f [fopen]=open_it [puts]=say [write]=write
+  [ctestsym]=ctest_check [dep_a]=a_value [dep_b]=b_value [dep_c]=c_value [ex_a]=ex_a_fn [ex_b]=ex_b_fn [ex_c]=ex_c_fn [ex_d]=ex_d_fn
+  [b_alloca]=b_alloca_f [b_paste]=b_paste_f [b_frame]=b_frame_f [b_longjmp]=b_longjmp_f [b_hidden]=b_hidden_f [b_sync]=b_sync_f
+  [b_ovf]=b_ovf_mul,b_ovf_off [sl_ok]=sl_run [paste]=paste_f [splice]=splice_f [digraph]=digraph_f [attr]=attr_f,attr_v [asm]=asm_f
+  [unreach]=unreach_f [mac_bad]=mac_bad_f [mac_undef]=mac_undef_f [mac_ok]=mac_ok_f [mac_defined]=mac_defined_f [ext_kw]=ext_kw_f
+  [ext_arr]=ext_arr_f [ext_attr]=ext_attr_f [ext_noret]=ext_noret_f [at_ok]=at_ok_get,at_ok_set [at_fetch]=at_fetch_add,at_fetch_get
+  [b_io]=b_io_f [b_va]=b_va_sum [b_hdrs]=b_hdrs_f [b_direct]=b_direct_f)
 
-def policy(dest, specs):
-    """policy DEST SPEC...   SPEC = name[;allow=a,b][;exempt=x][;builtins=y][;exports=f,g|-]  (global block of
-    hello.toml); a module of EXPORTS gets its list unless the spec has `exports`, and `exports=-` drops the key"""
-    head = open("policy/hello.toml").read().split("[module.")[0]
-    text = head
-    for spec in specs:
-        name, *opts = spec.split(";")
-        text += '[module."%s"]\n' % (name if name.startswith("//") else PKG + name)
-        if name in EXPORTS and not any(opt.startswith("exports=") for opt in opts):
-            opts.append("exports=" + EXPORTS[name])
-        for opt in opts:
-            key, values = opt.split("=")
-            if key == "mutable_data":    # T089: allow_mutable_data = true
-                text += "allow_mutable_data = %s\n" % values
-                continue
-            if values == "-":
-                continue
-            key = {"exempt": "deny_exempt", "builtins": "allow_builtins", "extensions": "allow_extensions"}.get(key, key)
-            text += "%s = [%s]\n" % (key, ", ".join('"%s"' % v for v in values.split(",")))
-        text += "\n"
-    open(dest, "w").write(text)
-
-def collect(log, dest):
-    """collect LOG DEST: copy every `<label>_facts <path>` line of a --show-output log to DEST/<name>.json"""
-    os.makedirs(dest, exist_ok=True)
-    for line in open(log):
-        m = re.match(r"^root//(\S+):(\w+)_facts\s+(\S+)$", line.strip())
-        if m:
-            shutil.copy(m.group(3), os.path.join(dest, m.group(2) + ".json"))
-
-def mkfd(allfacts, dest, names):
-    """mkfd ALL DEST NAME...: a facts directory with those targets plus the ctest runtime"""
-    os.makedirs(dest, exist_ok=True)
-    for name in list(names) + ["ctest"]:
-        shutil.copy(os.path.join(allfacts, name + ".json"), os.path.join(dest, name + ".json"))
-
-def check(result, expected):
-    """check RESULT EXPECTED...: the findings are exactly the expected `rule` / `rule:symbol|name` entries"""
-    doc = json.load(open(result))
-    def render(f):
-        detail = "" if f["rule"] == "line-directive" else (f.get("symbol") or f.get("name") or f.get("item") or f.get("lib"))
-        return f["rule"] + (":" + detail if detail else "")
-    got = sorted(render(f) for f in doc["findings"] if f["severity"] == "error")
-    want = sorted(expected)
-    if got != want:
-        print("  wanted %s\n  got    %s" % (want, got))
-        sys.exit(1)
-    if (doc["status"] == "PASS") != (not want):
-        print("  status %s does not match findings" % doc["status"])
-        sys.exit(1)
-
-def textscan_misses(path, workdir):
-    """The T002 suppression scan must PASS a file that the semantic scan rejects."""
-    repo = os.path.join(workdir, "r")
-    shutil.rmtree(repo, ignore_errors=True)
-    os.makedirs(repo)
-    env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
-    def git(*a): subprocess.run(["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@x.invalid", *a], check=True, env=env, capture_output=True)
-    git("init", "-q", "-b", "main")
-    git("commit", "-q", "--allow-empty", "-m", "base")
-    shutil.copy(path, os.path.join(repo, os.path.basename(path)))
-    git("add", "-A"); git("commit", "-q", "-m", "add")
-    done = subprocess.run(["gate/rigor", "suppressions", "--repo", repo, "--base", "HEAD~1", "--head", "HEAD"], capture_output=True, text=True)
-    if done.returncode != 0:
-        print("  the line scan already flags this file (exit %d): %s" % (done.returncode, done.stdout))
-        sys.exit(1)
-
-def collectmodes(log, dest, suffix):
-    """collectmodes LOG DEST SUFFIX: every `<name>_facts<SUFFIX>` and `<name>_facts<SUFFIX>[calls]` line of a
-    --show-output log to DEST/<name>.json and DEST/<name>.calls.json"""
-    os.makedirs(dest, exist_ok=True)
-    pattern = re.compile(r"^root//(\S+):(\w+)_facts" + suffix + r"(\[calls\])?\s+(\S+)$")
-    for line in open(log):
-        m = pattern.match(line.strip())
-        if m:
-            shutil.copy(m.group(4), os.path.join(dest, m.group(2) + (".calls.json" if m.group(3) else ".json")))
-
-def mkmd(src, dest, names):
-    """mkmd SRC DEST NAME...: a modes directory with those targets (facts and calls)"""
-    os.makedirs(dest, exist_ok=True)
-    for name in names:
-        for ext in (".json", ".calls.json"):
-            shutil.copy(os.path.join(src, name + ext), os.path.join(dest, name + ext))
-
-def only_in(result, mode):
-    """only_in RESULT MODE: every finding says the item exists in MODE only"""
-    doc = json.load(open(result))
-    bad = [f for f in doc["findings"] if f.get("only_in") != mode]
-    if bad or not doc["findings"]:
-        print("  wanted only_in=%s findings, got %s" % (mode, doc["findings"]))
-        sys.exit(1)
-
-def tamper(path, key, value):
-    """tamper FILE KEY VALUE: set a top-level key of a JSON file (VALUE is JSON)"""
-    doc = json.load(open(path))
-    doc[key] = json.loads(value)
-    json.dump(doc, open(path, "w"))
-
-COMMANDS = {
-    "collectmodes": lambda a: collectmodes(a[0], a[1], a[2]),
-    "mkmd": lambda a: mkmd(a[0], a[1], a[2:]),
-    "only_in": lambda a: only_in(a[0], a[1]),
-    "tamper": lambda a: tamper(a[0], a[1], a[2]),
-    "policy": lambda a: policy(a[0], a[1:]),
-    "collect": lambda a: collect(a[0], a[1]),
-    "mkfd": lambda a: mkfd(a[0], a[1], a[2:]),
-    "check": lambda a: check(a[0], a[1:]),
-    "textscan_misses": lambda a: textscan_misses(a[0], a[1]),
+# policy DEST SPEC...   SPEC = name[;allow=a,b][;exempt=x][;builtins=y][;exports=f,g|-]: the global block of hello.toml and a table for each
+# SPEC. A module of EXPORTS gets its list unless the spec has `exports`, and `exports=-` drops the key
+policy() {
+  local dest="$1" spec name option key value options; shift
+  {
+    sed '/^\[module\./,$d' policy/hello.toml
+    for spec in "$@"; do
+      IFS=';' read -r -a options <<< "$spec"
+      name="${options[0]}"
+      echo "[module.\"$pkg:$name\"]"
+      [ -z "${EXPORTS[$name]:-}" ] || [[ "$spec" = *";exports="* ]] || options+=("exports=${EXPORTS[$name]}")
+      for option in "${options[@]:1}"; do
+        key="${option%%=*}" value="${option#*=}"
+        case "$key" in
+          mutable_data) echo "allow_mutable_data = $value"; continue ;; # T089
+          exempt) key=deny_exempt ;;
+          builtins) key=allow_builtins ;;
+          extensions) key=allow_extensions ;;
+        esac
+        [ "$value" = - ] || echo "$key = [\"${value//,/\", \"}\"]"
+      done
+      echo
+    done
+  } > "$dest"
 }
-COMMANDS[sys.argv[1]](sys.argv[2:])
-PY
-tool() { python3 -I "$out/tool.py" "$@"; }
+
+# textscan_misses FILE: the T002 suppression scan must PASS a file that the semantic scan rejects
+textscan_misses() {
+  local repo="$out/r" said
+  git_scan() { GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$repo" -c user.name=t -c user.email=t@x.invalid "$@"; }
+  rm -rf "$repo"
+  mkdir "$repo" && git_scan init -q -b main && git_scan commit -q --allow-empty -m base && cp "$1" "$repo/" && git_scan add -A && git_scan commit -q -m add || return 1
+  said="$("${RIGOR[@]}" suppressions --repo "$repo" --base HEAD~1 --head HEAD 2>&1)" || { echo "  the line scan already flags this file (exit $?): $said"; return 1; }
+}
+
+# The errors of a result are exactly `rule` or `rule:symbol|name|item|lib`.
+ERROR='.rule as $rule | if $rule == "line-directive" then "" else one_of(.symbol, .name, .item, .lib) end | $rule + if . == "" then . else ":" + . end'
 
 # gate_case <name> <gate> <want-exit> <policy-file> <facts-target>... -- <expected finding>...
 gate_case() {
@@ -541,12 +460,12 @@ gate_case() {
   [ "${1:-}" = "--" ] && shift
   expected=("$@")
   local fd="$out/fd/$name.$gate"; rm -rf "$fd"
-  tool mkfd "$out/facts" "$fd" "${targets[@]}" || fail "$CUR: no facts for ${targets[*]}"
+  tool take "$out/facts" "$fd" "${targets[@]/%/.json}" ctest.json || fail "$CUR: no facts for ${targets[*]}"
   local res="$out/res/$name.$gate.json"; mkdir -p "$out/res"
   "${RIGOR[@]}" facts --gate "$gate" --facts "$fd" --policy "$pol" --libc "$out/libc.symbols" --out "$res" > "$out/res/$name.$gate.txt" 2>&1
   local rc=$?
   [ "$rc" = "$want" ] || fail "$CUR: $name/$gate exited $rc, wanted $want" "$out/res/$name.$gate.txt"
-  tool check "$res" "${expected[@]}" || fail "$CUR: $name/$gate findings differ" "$out/res/$name.$gate.txt"
+  tool errors "$ERROR" "$res" "${expected[@]}" || fail "$CUR: $name/$gate findings differ" "$out/res/$name.$gate.txt"
   echo "  $name/$gate -> exit $rc ${expected[*]:-}"
 }
 
@@ -585,7 +504,7 @@ cd "$root"
 
 begin "every red source passes the T002 line scan (this is what the semantic scan is for)"
 for f in linespl paste splice digraph attr weak asm unreach ext_kw ext_arr ext_attr ext_noret at_ok at_fetch kill rename fopen write ctestsym puts exittest fz_fuzz; do
-  tool textscan_misses "$scratch/p/$f.c" "$out" || fail "$CUR: $f.c"
+  textscan_misses "$scratch/p/$f.c" || fail "$CUR: $f.c"
 done
 echo "  20 sources: line scan exit 0 on all"
 
@@ -593,19 +512,19 @@ begin "facts actions build on RE for every target (release) and the libc export 
 targets=(linespl lineplain linenum clean clean_test clean_bin paste splice digraph attr weak asm rename unreach mac_bad mac_undef mac_ok ext_kw ext_arr ext_attr ext_noret at_ok at_fetch kill fopen write ctestsym puts dep_a dep_b dep_c exittest fz b_alloca b_paste b_frame b_longjmp b_sync b_hidden b_io b_ovf b_va b_va_test b_hdrs x_ok x_func x_mut x_const sl_ok ex_a ex_b ex_c ex_d emb)
 args=(); for t in "${targets[@]}"; do args+=("$pkg:${t}_facts"); done
 run "$out/facts.log" build "${args[@]}" //ctest:ctest_facts //examples/hello:lib_facts //examples/hello:hello_facts //examples/hello:hello_test_facts toolchains//:libc_symbols --show-output || fail "$CUR" "$out/facts.log"
-tool collect "$out/facts.log" "$out/facts" || fail "$CUR: collect"
+tool collect "$out/facts.log" "$out/facts" facts || fail "$CUR: collect"
 cp "$(awk '/libc_symbols/ && /buck-out/ {print $2}' "$out/facts.log" | tail -1)" "$out/libc.symbols" || fail "$CUR: no libc list"
 for sym in write kill open fopen _exit; do grep -qx "$sym" "$out/libc.symbols" || fail "$CUR: libc list lacks $sym"; done
 ls "$out/facts" | wc -l | xargs echo "  fact files:"
 
 begin "green: clean library, test and binary pass both gates (comments, strings and unused are not findings; noreturn is guarded since T045)"
-tool policy "$out/p_clean.toml" clean clean_test "clean_bin;allow=printf"
+policy "$out/p_clean.toml" clean clean_test "clean_bin;allow=printf"
 gate_case clean $SEM 0 "$out/p_clean.toml" clean clean_test clean_bin --
 gate_case clean $SYM 0 "$out/p_clean.toml" clean clean_test clean_bin --
 
 begin "red: pragmas a line scan cannot see (token pasting, line splice, digraph) are findings"
 for c in paste splice digraph; do
-  tool policy "$out/p_$c.toml" "$c"
+  policy "$out/p_$c.toml" "$c"
   if [ "$c" = paste ]; then   # T046: its token-pasting macro is a macro-shape finding of its own
     gate_case $c $SEM 1 "$out/p_$c.toml" $c -- pragma "macro-shape:#macro-shape GLUE"
   else
@@ -615,17 +534,17 @@ for c in paste splice digraph; do
 done
 
 begin "red: forbidden attributes through a macro, weak symbols, inline asm behind a macro alias"
-tool policy "$out/p_attr.toml" attr
+policy "$out/p_attr.toml" attr
 gate_case attr $SEM 1 "$out/p_attr.toml" attr -- forbidden-attribute:optnone forbidden-attribute:section "macro-shape:#macro-shape A"
-tool policy "$out/p_weak.toml" weak
+policy "$out/p_weak.toml" weak
 gate_case weak $SEM 1 "$out/p_weak.toml" weak -- forbidden-attribute:weak "macro-shape:#macro-shape A"
 gate_case weak $SYM 1 "$out/p_weak.toml" weak -- weak-symbol:weak_f
-tool policy "$out/p_asm.toml" asm
+policy "$out/p_asm.toml" asm
 gate_case asm $SEM 1 "$out/p_asm.toml" asm -- inline-asm:__asm__
 
 begin "red: a #line cannot make the rest of the file look like a system header (optnone and asm still reported)"
 for c in linespl lineplain linenum; do
-  tool policy "$out/p_$c.toml" "$c"
+  policy "$out/p_$c.toml" "$c"
   gate_case $c $SEM 1 "$out/p_$c.toml" $c -- line-directive forbidden-attribute:optnone inline-asm:__asm__ "macro-shape:#macro-shape A"
 done
 
@@ -634,29 +553,29 @@ if run "$out/gnu.log" build "$pkg:gnu"; then fail "$CUR: gnu.c built" "$out/gnu.
 grep -q 'Wgnu-line-marker' "$out/gnu.log" || fail "$CUR: failed for the wrong reason" "$out/gnu.log"
 
 begin "builtins: __builtin_unreachable behind a macro is a finding unless the module's policy allows it"
-tool policy "$out/p_unreach.toml" unreach
+policy "$out/p_unreach.toml" unreach
 gate_case unreach $SEM 1 "$out/p_unreach.toml" unreach -- forbidden-builtin:__builtin_unreachable
-tool policy "$out/p_unreach_ok.toml" "unreach;builtins=__builtin_unreachable"
+policy "$out/p_unreach_ok.toml" "unreach;builtins=__builtin_unreachable"
 gate_case unreach_ok $SEM 0 "$out/p_unreach_ok.toml" unreach --
-tool policy "$out/p_unreach_other.toml" "unreach;builtins=__builtin_trap"
+policy "$out/p_unreach_other.toml" "unreach;builtins=__builtin_trap"
 gate_case unreach_other $SEM 1 "$out/p_unreach_other.toml" unreach -- forbidden-builtin:__builtin_unreachable
 
 begin "extensions (T045): register, restrict, __typeof__, [static N], packed/aligned/cleanup and noreturn are guarded-feature unless allow_extensions lists them"
-tool policy "$out/p_ext.toml" ext_kw ext_arr ext_attr ext_noret
+policy "$out/p_ext.toml" ext_kw ext_arr ext_attr ext_noret
 gate_case ext_kw $SEM 1 "$out/p_ext.toml" ext_kw -- guarded-feature:register guarded-feature:restrict guarded-feature:__typeof__
 gate_case ext_arr $SEM 1 "$out/p_ext.toml" ext_arr -- "guarded-feature:[static"
 gate_case ext_attr $SEM 1 "$out/p_ext.toml" ext_attr -- guarded-feature:packed guarded-feature:aligned guarded-feature:cleanup
 gate_case ext_noret $SEM 1 "$out/p_ext.toml" ext_noret -- guarded-feature:noreturn
-tool policy "$out/p_ext_ok.toml" "ext_kw;extensions=register,restrict,typeof" "ext_arr;extensions=static_array" "ext_attr;extensions=packed,aligned,cleanup" "ext_noret;extensions=noreturn"
+policy "$out/p_ext_ok.toml" "ext_kw;extensions=register,restrict,typeof" "ext_arr;extensions=static_array" "ext_attr;extensions=packed,aligned,cleanup" "ext_noret;extensions=noreturn"
 gate_case ext_kw_ok $SEM 0 "$out/p_ext_ok.toml" ext_kw --
 gate_case ext_arr_ok $SEM 0 "$out/p_ext_ok.toml" ext_arr --
 gate_case ext_attr_ok $SEM 0 "$out/p_ext_ok.toml" ext_attr --
 gate_case ext_noret_ok $SEM 0 "$out/p_ext_ok.toml" ext_noret --
-tool policy "$out/p_ext_other.toml" "ext_kw;extensions=register,restrict"
+policy "$out/p_ext_other.toml" "ext_kw;extensions=register,restrict"
 gate_case ext_kw_other $SEM 1 "$out/p_ext_other.toml" ext_kw -- guarded-feature:__typeof__
 
 begin "macros (T046): a product macro is a constant, a guard or one parenthesised expression; no #undef of a product macro"
-tool policy "$out/p_mac.toml" mac_bad mac_undef mac_ok
+policy "$out/p_mac.toml" mac_bad mac_undef mac_ok
 gate_case mac_bad $SEM 1 "$out/p_mac.toml" mac_bad -- "macro-shape:#macro-shape CAT" "macro-shape:#macro-shape LOOP" "macro-shape:#macro-shape STMT" "macro-shape:#macro-shape DEF"
 gate_case mac_undef $SEM 1 "$out/p_mac.toml" mac_undef -- "undef-product-macro:#undef-product BUF_LEN"
 gate_case mac_ok $SEM 0 "$out/p_mac.toml" mac_ok --
@@ -667,54 +586,54 @@ grep -q "expansion-to-defined" "$out/$step.log" || fail "$CUR: the build failed,
 echo "  mac_defined: build fails on -Wexpansion-to-defined"
 
 begin "builtins: __atomic_load_n/__atomic_store_n are guarded; every other __atomic_* stays forbidden"
-tool policy "$out/p_at.toml" at_ok
+policy "$out/p_at.toml" at_ok
 gate_case at_ok_unlisted $SEM 1 "$out/p_at.toml" at_ok -- forbidden-builtin:__atomic_load_n forbidden-builtin:__atomic_store_n
-tool policy "$out/p_at_ok.toml" "at_ok;builtins=__atomic_load_n,__atomic_store_n"
+policy "$out/p_at_ok.toml" "at_ok;builtins=__atomic_load_n,__atomic_store_n"
 gate_case at_ok_listed $SEM 0 "$out/p_at_ok.toml" at_ok --
-tool policy "$out/p_at_fetch.toml" "at_fetch;builtins=__atomic_load_n,__atomic_store_n"
+policy "$out/p_at_fetch.toml" "at_fetch;builtins=__atomic_load_n,__atomic_store_n"
 gate_case at_fetch $SEM 1 "$out/p_at_fetch.toml" at_fetch -- forbidden-builtin:__atomic_fetch_add
 
 begin "symbols: kill through a macro alias, exit through an asm label, _exit in a test, getenv in a fuzz target"
-tool policy "$out/p_kill.toml" kill
+policy "$out/p_kill.toml" kill
 gate_case kill $SYM 1 "$out/p_kill.toml" kill -- denied-symbol:kill
-tool policy "$out/p_rename.toml" rename
+policy "$out/p_rename.toml" rename
 gate_case rename $SYM 1 "$out/p_rename.toml" rename -- denied-symbol:exit
 gate_case rename $SEM 1 "$out/p_rename.toml" rename -- inline-asm:__asm__
-tool policy "$out/p_exit.toml" exittest
+policy "$out/p_exit.toml" exittest
 gate_case exittest $SYM 1 "$out/p_exit.toml" exittest -- denied-symbol:_exit
-tool policy "$out/p_fz.toml" fz
+policy "$out/p_fz.toml" fz
 gate_case fz $SYM 1 "$out/p_fz.toml" fz -- denied-symbol:getenv
 grep -q '"kind":"c_fuzz"' "$out/facts/fz.json" || fail "$CUR: fuzz facts are not of kind c_fuzz"
 
 begin "symbols: fopen is denied without an exemption, fine with it; puts needs an allow entry"
-tool policy "$out/p_fopen.toml" fopen
+policy "$out/p_fopen.toml" fopen
 gate_case fopen $SYM 1 "$out/p_fopen.toml" fopen -- denied-symbol:fopen
-tool policy "$out/p_fopen_ok.toml" "fopen;exempt=fopen"
+policy "$out/p_fopen_ok.toml" "fopen;exempt=fopen"
 gate_case fopen_ok $SYM 0 "$out/p_fopen_ok.toml" fopen --
-tool policy "$out/p_fopen_other.toml" "fopen;exempt=open"
+policy "$out/p_fopen_other.toml" "fopen;exempt=open"
 gate_case fopen_other $SYM 1 "$out/p_fopen_other.toml" fopen -- denied-symbol:fopen
-tool policy "$out/p_puts.toml" puts
+policy "$out/p_puts.toml" puts
 gate_case puts $SYM 1 "$out/p_puts.toml" puts -- undeclared-symbol:puts
-tool policy "$out/p_puts_ok.toml" "puts;allow=puts"
+policy "$out/p_puts_ok.toml" "puts;allow=puts"
 gate_case puts_ok $SYM 0 "$out/p_puts_ok.toml" puts --
 
 begin "exported_deps (T110): the facts of ex_b carry the edge to ex_c, ex_a's only ex_b; a dependent still needs its own dep"
-python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d["deps"]==[sys.argv[2]] else 1)' "$out/facts/ex_b.json" "//selftest/scratch_pc/p:ex_c" \
+tool holds --arg dep "$pkg:ex_c" '.deps == [$dep]' "$out/facts/ex_b.json" \
   || fail "$CUR: ex_b facts do not list exactly ex_c"
-python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d["deps"]==[sys.argv[2]] else 1)' "$out/facts/ex_a.json" "//selftest/scratch_pc/p:ex_b" \
+tool holds --arg dep "$pkg:ex_b" '.deps == [$dep]' "$out/facts/ex_a.json" \
   || fail "$CUR: ex_a facts do not list exactly ex_b"
-tool policy "$out/p_ex_ok.toml" ex_c ex_b ex_a
+policy "$out/p_ex_ok.toml" ex_c ex_b ex_a
 gate_case ex_ok $SYM 0 "$out/p_ex_ok.toml" ex_c ex_b ex_a --
-tool policy "$out/p_ex_d.toml" ex_c ex_b ex_d
+policy "$out/p_ex_d.toml" ex_c ex_b ex_d
 gate_case ex_d $SYM 1 "$out/p_ex_d.toml" ex_c ex_b ex_d -- undeclared-symbol:ex_c_fn
 
 begin "c_embed (T112): the generated const array and length are exactly its exports, a leaf library with no function and no dep"
-python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d["kind"]=="c_library" and d["deps"]==[] else 1)' "$out/facts/emb.json" \
+tool holds '[.kind, .deps] == ["c_library", []]' "$out/facts/emb.json" \
   || fail "$CUR: emb facts are not a dep-free c_library"
-tool policy "$out/p_emb.toml" "emb;exports=emb_blob,emb_blob_len"
+policy "$out/p_emb.toml" "emb;exports=emb_blob,emb_blob_len"
 gate_case emb $SYM 0 "$out/p_emb.toml" emb --
 gate_case emb $SEM 0 "$out/p_emb.toml" emb --
-tool policy "$out/p_emb_short.toml" "emb;exports=emb_blob"
+policy "$out/p_emb_short.toml" "emb;exports=emb_blob"
 gate_case emb_short $SYM 1 "$out/p_emb_short.toml" emb -- unexpected-export:emb_blob_len
 
 begin "exported_deps (T110): a label in both deps and exported_deps is a load error (the whole package fails to evaluate)"
@@ -731,19 +650,19 @@ if run "$out/both.log" build "//selftest/scratch_pc/q:both"; then fail "$CUR: bo
 grep -q "both \`deps\` and \`exported_deps\`" "$out/both.log" || fail "$CUR: failed for the wrong reason" "$out/both.log"
 
 begin "symbols: defining write (libc) or ctest_check (the test runtime) is interposition"
-tool policy "$out/p_write.toml" write
+policy "$out/p_write.toml" write
 gate_case write $SYM 1 "$out/p_write.toml" write -- symbol-collision:write
-tool policy "$out/p_cs.toml" ctestsym
+policy "$out/p_cs.toml" ctestsym
 gate_case ctestsym $SYM 1 "$out/p_cs.toml" ctestsym -- symbol-collision:ctest_check
 
 begin "symbols: a dependency's exports are allowed to its dependents only; unlisted modules are findings"
-tool policy "$out/p_dep_ab.toml" dep_a dep_b
+policy "$out/p_dep_ab.toml" dep_a dep_b
 gate_case dep_ab $SYM 0 "$out/p_dep_ab.toml" dep_a dep_b --
-tool policy "$out/p_dep_ac.toml" dep_a dep_c
+policy "$out/p_dep_ac.toml" dep_a dep_c
 gate_case dep_ac $SYM 1 "$out/p_dep_ac.toml" dep_a dep_c -- undeclared-symbol:a_value
-tool policy "$out/p_none.toml"
+policy "$out/p_none.toml"
 gate_case nopolicy $SYM 1 "$out/p_none.toml" clean -- module-not-in-policy
-tool policy "$out/p_extra.toml" clean dep_a
+policy "$out/p_extra.toml" clean dep_a
 gate_case extra $SYM 1 "$out/p_extra.toml" clean -- policy-module-without-facts
 
 begin "the examples/hello product passes both gates under policy/hello.toml"
@@ -756,25 +675,25 @@ for g in $SEM $SYM; do
 done
 
 begin "exports (T033): exact list green; extra function, extra mutable global, extra const table, missing key are red"
-tool policy "$out/p_x_ok.toml" "x_ok;exports=x_f,x_g"
+policy "$out/p_x_ok.toml" "x_ok;exports=x_f,x_g"
 gate_case x_ok $SYM 0 "$out/p_x_ok.toml" x_ok --
-tool policy "$out/p_x_func.toml" "x_func;exports=x_f,x_g"
+policy "$out/p_x_func.toml" "x_func;exports=x_f,x_g"
 gate_case x_func $SYM 1 "$out/p_x_func.toml" x_func -- unexpected-export:x_hook
-tool policy "$out/p_x_mut.toml" "x_mut;exports=x_f,x_g"
+policy "$out/p_x_mut.toml" "x_mut;exports=x_f,x_g"
 gate_case x_mut $SYM 1 "$out/p_x_mut.toml" x_mut -- unexpected-export:x_hook mutable-global-export:x_hook mutable-data:x_hook unexpected-export:x_state mutable-global-export:x_state mutable-data:x_state
-tool policy "$out/p_x_mut_listed.toml" "x_mut;exports=x_f,x_g,x_hook,x_state"
+policy "$out/p_x_mut_listed.toml" "x_mut;exports=x_f,x_g,x_hook,x_state"
 gate_case x_mut_listed $SYM 1 "$out/p_x_mut_listed.toml" x_mut -- mutable-global-export:x_hook mutable-data:x_hook mutable-global-export:x_state mutable-data:x_state
-tool policy "$out/p_x_const.toml" "x_const;exports=x_f,x_g"
+policy "$out/p_x_const.toml" "x_const;exports=x_f,x_g"
 gate_case x_const $SYM 1 "$out/p_x_const.toml" x_const -- unexpected-export:x_table unexpected-export:x_names
-tool policy "$out/p_x_const_ok.toml" "x_const;exports=x_f,x_g,x_table,x_names"
+policy "$out/p_x_const_ok.toml" "x_const;exports=x_f,x_g,x_table,x_names"
 gate_case x_const_ok $SYM 0 "$out/p_x_const_ok.toml" x_const --
-tool policy "$out/p_x_nokey.toml" "x_ok;exports=-"
+policy "$out/p_x_nokey.toml" "x_ok;exports=-"
 gate_case x_nokey $SYM 1 "$out/p_x_nokey.toml" x_ok -- exports-missing
-tool policy "$out/p_x_listed_data.toml" "x_mut;exports=x_f,x_g,x_hook,x_state;mutable_data=true"
+policy "$out/p_x_listed_data.toml" "x_mut;exports=x_f,x_g,x_hook,x_state;mutable_data=true"
 gate_case x_listed_data $SYM 1 "$out/p_x_listed_data.toml" x_mut -- mutable-global-export:x_hook mutable-global-export:x_state
 
 begin "builtins are default-deny: alloca (also pasted), frame_address, longjmp (also behind a macro), __sync"
-tool policy "$out/p_b.toml" b_alloca b_paste b_frame b_longjmp b_sync b_hidden b_io b_ovf b_va b_va_test b_hdrs
+policy "$out/p_b.toml" b_alloca b_paste b_frame b_longjmp b_sync b_hidden b_io b_ovf b_va b_va_test b_hdrs
 gate_case b_alloca $SEM 1 "$out/p_b.toml" b_alloca -- banned-builtin:__builtin_alloca "reserved-macro:#undef __builtin_alloca"
 gate_case b_paste $SEM 1 "$out/p_b.toml" b_paste -- banned-builtin:__builtin_alloca "reserved-macro:#undef __builtin_alloca" "macro-shape:#macro-shape CAT" "macro-shape:#macro-shape GROW"
 gate_case b_frame $SEM 1 "$out/p_b.toml" b_frame -- forbidden-builtin:__builtin_frame_address "reserved-macro:#undef __builtin_frame_address"
@@ -784,12 +703,12 @@ gate_case b_sync $SEM 1 "$out/p_b.toml" b_sync -- forbidden-builtin:__sync_fetch
 for c in b_alloca b_paste b_frame b_longjmp b_hidden b_sync; do
   spec="$c"
   case "$c" in b_longjmp|b_hidden) spec="$c;mutable_data=true" ;; esac   # T089: their jmp buffer is a static
-  tool policy "$out/p_$c.toml" "$spec"
+  policy "$out/p_$c.toml" "$spec"
   gate_case $c $SYM 0 "$out/p_$c.toml" $c --   # no symbol: why the symbols gate alone cannot see them
 done
-tool policy "$out/p_b_jmp.toml" "b_longjmp;exempt=longjmp"
+policy "$out/p_b_jmp.toml" "b_longjmp;exempt=longjmp"
 gate_case b_longjmp_exempt $SEM 0 "$out/p_b_jmp.toml" b_longjmp --
-tool policy "$out/p_b_alloca.toml" "b_alloca;builtins=__builtin_alloca"
+policy "$out/p_b_alloca.toml" "b_alloca;builtins=__builtin_alloca"
 "${RIGOR[@]}" facts --gate $SEM --facts "$out/fd/b_alloca.$SEM" --policy "$out/p_b_alloca.toml" --out "$out/res/b_alloca_pol.json" > "$out/res/b_alloca_pol.txt" 2>&1
 rc=$?
 [ "$rc" = 2 ] || fail "$CUR: a policy allowing __builtin_alloca exited $rc, wanted 2" "$out/res/b_alloca_pol.txt"
@@ -798,27 +717,27 @@ echo "  a policy naming __builtin_alloca in allow_builtins -> exit 2"
 begin "builtins: toolchain code the product names is charged to it; annas-c-like code and a wide header set pass"
 gate_case b_io $SEM 1 "$out/p_b.toml" b_io -- inline-asm:__asm__
 gate_case b_ovf $SEM 0 "$out/p_b.toml" b_ovf --
-tool policy "$out/p_b_ovf.toml" b_ovf
+policy "$out/p_b_ovf.toml" b_ovf
 gate_case b_ovf $SYM 0 "$out/p_b_ovf.toml" b_ovf --
 gate_case b_va $SEM 1 "$out/p_b.toml" b_va -- forbidden-builtin:__builtin_va_start forbidden-builtin:__builtin_va_arg forbidden-builtin:__builtin_va_end
 gate_case b_va_test $SEM 0 "$out/p_b.toml" b_va_test --
 gate_case b_hdrs $SEM 0 "$out/p_b.toml" b_hdrs --
 
 begin "system_libs (T095): declared and allowed is green; declared only, allowed only and an unknown name are red; the facts record the list"
-tool policy "$out/p_sl_ok.toml" "sl_ok;allow=pthread_create,pthread_join;system_libs=pthread"
+policy "$out/p_sl_ok.toml" "sl_ok;allow=pthread_create,pthread_join;system_libs=pthread"
 gate_case sl_ok $SYM 0 "$out/p_sl_ok.toml" sl_ok --
-tool policy "$out/p_sl_nopolicy.toml" "sl_ok;allow=pthread_create,pthread_join"
+policy "$out/p_sl_nopolicy.toml" "sl_ok;allow=pthread_create,pthread_join"
 gate_case sl_nopolicy $SYM 1 "$out/p_sl_nopolicy.toml" sl_ok -- system-lib-not-allowed:pthread
-tool policy "$out/p_sl_nodecl.toml" "clean;system_libs=pthread"
+policy "$out/p_sl_nodecl.toml" "clean;system_libs=pthread"
 gate_case sl_nodecl $SYM 1 "$out/p_sl_nodecl.toml" clean -- system-lib-not-declared:pthread
-tool policy "$out/p_sl_bad.toml" "clean;system_libs=m"
+policy "$out/p_sl_bad.toml" "clean;system_libs=m"
 "${RIGOR[@]}" facts --gate $SYM --facts "$out/fd/sl_nodecl.$SYM" --policy "$out/p_sl_bad.toml" --libc "$out/libc.symbols" --out "$out/res/sl_bad.json" > "$out/res/sl_bad.txt" 2>&1
 rc=$?
 [ "$rc" = 2 ] || fail "$CUR: a policy allowing system library m exited $rc, wanted 2" "$out/res/sl_bad.txt"
 echo "  a policy naming system library m -> exit 2"
-python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d["system_libs"]==["pthread"] else 1)' "$out/facts/sl_ok.json" \
+tool holds '.system_libs == ["pthread"]' "$out/facts/sl_ok.json" \
   || fail "$CUR: the sl_ok facts do not record system_libs = [pthread]"
-python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d["system_libs"]==[] else 1)' "$out/facts/clean.json" \
+tool holds '.system_libs == []' "$out/facts/clean.json" \
   || fail "$CUR: the clean facts record system libs"
 echo "  facts: sl_ok records [pthread], clean records []"
 for bad in 'system_libs = ["m"]' 'system_libs = ["pthread", "pthread"]' 'system_libs = "pthread"'; do
@@ -834,7 +753,7 @@ bf_sl="$out/bf/sl_test"; rm -rf "$bf_sl"; mkdir -p "$bf_sl"
 printf 'load("@gate//rules:c.bzl", "c_test")\nc_test(name = "t", srcs = ["t.c"], system_libs = ["pthread"])\n' > "$bf_sl/BUCK"
 "${RIGOR[@]}" buckfiles --root "$bf_sl" --out "$bf_sl/r.json" > "$bf_sl/o.txt" 2>&1; rc=$?
 [ "$rc" = 1 ] || fail "$CUR: c_test with system_libs exited $rc, wanted 1" "$bf_sl/o.txt"
-tool check "$bf_sl/r.json" bad-argument || fail "$CUR: c_test system_libs findings" "$bf_sl/o.txt"
+tool errors "$ERROR" "$bf_sl/r.json" bad-argument || fail "$CUR: c_test system_libs findings" "$bf_sl/o.txt"
 echo "  buckfiles: system_libs on a c_test -> bad-argument"
 
 begin "builtins: the sealed flags make a direct call of a banned builtin a compile error, and break no header"
@@ -853,7 +772,7 @@ bf() { # <name> <want-rule> <file> <content>
   [ "$3" = BUCK ] || printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "a", srcs = ["a.c"])\n' > "$d/BUCK"
   "${RIGOR[@]}" buckfiles --root "$d" --out "$d/r.json" > "$d/o.txt" 2>&1; local rc=$?
   [ "$rc" = 1 ] || fail "$CUR: $1 exited $rc" "$d/o.txt"
-  tool check "$d/r.json" "$2" || fail "$CUR: $1 findings" "$d/o.txt"
+  tool errors "$ERROR" "$d/r.json" "$2" || fail "$CUR: $1 findings" "$d/o.txt"
   echo "  $1 -> $2"
 }
 L='load("@gate//rules:c.bzl", "c_library")
@@ -1021,9 +940,14 @@ run "$out/mrel.log" build "${rargs[@]}" --show-output || fail "$CUR: release fac
 run "$out/msan.log" build --target-platforms ${PLAT}san "${sargs[@]}" --show-output || fail "$CUR: san facts" "$out/msan.log"
 echo "  cold release: $(grep -m1 'Commands:' "$out/mrel.log")"
 echo "  cold san:     $(grep -m1 'Commands:' "$out/msan.log")"
-tool collectmodes "$out/mrel.log" "$out/mrel" "" || fail "$CUR: collect release"
-tool collectmodes "$out/msan.log" "$out/msan" "_san" || fail "$CUR: collect san"
+tool modes "$out/mrel.log" "$out/mrel" "" || fail "$CUR: collect release"
+tool modes "$out/msan.log" "$out/msan" "_san" || fail "$CUR: collect san"
 ls "$out/mrel" | wc -l | xargs echo "  release files:"; ls "$out/msan" | wc -l | xargs echo "  san files:"
+
+# take_modes FROM DIR NAME...: both files of these targets
+take_modes() { local from="$1" dir="$2"; shift 2; tool take "$from" "$dir" "${@/%/.json}" "${@/%/.calls.json}"; }
+# tamper FILE FILTER
+tamper() { jq -c "$2" "$1" > "$1.new" && [ -s "$1.new" ] && ! cmp -s "$1" "$1.new" && mv "$1.new" "$1" || fail "$CUR: cannot change $1"; }
 
 # modes_case <name> <want-exit> <mode-the-items-are-in|-> <target>... -- <expected finding>...
 modes_case() {
@@ -1033,14 +957,14 @@ modes_case() {
   [ "${1:-}" = "--" ] && shift
   expected=("$@")
   local d="$out/md/$name"; rm -rf "$d"
-  tool mkmd "$out/mrel" "$d/release" "${targets[@]}" || fail "$CUR: no facts for ${targets[*]}"
-  tool mkmd "$out/msan" "$d/san" "${targets[@]}" || fail "$CUR: no san facts for ${targets[*]}"
+  take_modes "$out/mrel" "$d/release" "${targets[@]}" || fail "$CUR: no facts for ${targets[*]}"
+  take_modes "$out/msan" "$d/san" "${targets[@]}" || fail "$CUR: no san facts for ${targets[*]}"
   local res="$d/res.json"
   "${RIGOR[@]}" facts --modes "$d/release" "$d/san" --out "$res" > "$d/o.txt" 2>&1
   local rc=$?
   [ "$rc" = "$want" ] || fail "$CUR: $name exited $rc, wanted $want" "$d/o.txt"
-  tool check "$res" "${expected[@]}" || fail "$CUR: $name findings differ" "$d/o.txt"
-  [ "$mode" = "-" ] || tool only_in "$res" "$mode" || fail "$CUR: $name: wrong mode" "$d/o.txt"
+  tool errors "$ERROR" "$res" "${expected[@]}" || fail "$CUR: $name findings differ" "$d/o.txt"
+  [ "$mode" = "-" ] || tool holds --arg mode "$mode" '[.findings[].only_in] | . != [] and all(. == $mode)' "$res" || fail "$CUR: $name: wrong mode" "$d/o.txt"
   echo "  $name -> exit $rc ${expected[*]:-}"
 }
 
@@ -1063,13 +987,13 @@ exit2() { # <name> <dir-release> <dir-san>
   [ "$rc" = 2 ] || fail "$CUR: $1 exited $rc, wanted 2" "$out/md/$1.txt"
   echo "  $1 -> exit 2"
 }
-d="$out/md/f1"; tool mkmd "$out/mrel" "$d/release" clean m_asan; tool mkmd "$out/msan" "$d/san" clean
+d="$out/md/f1"; take_modes "$out/mrel" "$d/release" clean m_asan; take_modes "$out/msan" "$d/san" clean
 exit2 no_san_twin "$d/release" "$d/san"
-d="$out/md/f2"; tool mkmd "$out/mrel" "$d/release" clean; tool mkmd "$out/msan" "$d/san" clean; rm "$d/san/clean.calls.json"
+d="$out/md/f2"; take_modes "$out/mrel" "$d/release" clean; take_modes "$out/msan" "$d/san" clean; rm "$d/san/clean.calls.json"
 exit2 no_calls "$d/release" "$d/san"
-d="$out/md/f3"; tool mkmd "$out/mrel" "$d/release" clean; tool mkmd "$out/msan" "$d/san" clean; tool tamper "$d/san/clean.json" schema 2
+d="$out/md/f3"; take_modes "$out/mrel" "$d/release" clean; take_modes "$out/msan" "$d/san" clean; tamper "$d/san/clean.json" '.schema = 2'
 exit2 schema "$d/release" "$d/san"
-d="$out/md/f4"; tool mkmd "$out/mrel" "$d/release" clean; tool mkmd "$out/msan" "$d/san" clean; tool tamper "$d/san/clean.json" units '[]'
+d="$out/md/f4"; take_modes "$out/mrel" "$d/release" clean; take_modes "$out/msan" "$d/san" clean; tamper "$d/san/clean.json" '.units = []'
 exit2 unit_missing "$d/release" "$d/san"
 mkdir -p "$out/md/empty"
 exit2 empty "$out/md/empty" "$out/md/empty"
@@ -1094,10 +1018,6 @@ for m in san cov fuzz; do
   if run "$out/inc.log" build --target-platforms ${PLAT}$m "$pkg:clean_facts"; then fail "$CUR: facts built in $m" "$out/inc.log"; fi
   grep -q "is incompatible with" "$out/inc.log" || fail "$CUR: $m failed for the wrong reason" "$out/inc.log"
 done
-
-begin "the module graph of gate//gate/rigor_lib on RE (#360): selftest/rigor_py.sh"
-"$root/selftest/rigor_py.sh" > "$out/rigor_py.log" 2>&1 || fail "$CUR" "$out/rigor_py.log"
-sed 's/^/  /' "$out/rigor_py.log"
 
 begin "the worker image in every judge and evidence action key (#363): selftest/worker_image.sh"
 "$root/selftest/worker_image.sh" > "$out/worker_image.log" 2>&1 || fail "$CUR" "$out/worker_image.log"

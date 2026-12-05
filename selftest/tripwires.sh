@@ -8,7 +8,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 export TMPDIR="${TMPDIR:-/var/tmp}"
 started="$(date +%s)"
-python3 -I -B canaries/runner.py --root tripwires "$@"
+GATE="$root" selftest/canary/pack --root tripwires "$@"
 code=$?
 echo "selftest/tripwires.sh: exit $code after $(( $(date +%s) - started ))s"
 exit "$code"

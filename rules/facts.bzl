@@ -2,9 +2,9 @@
 
 `<name>_facts` is built in the release mode, `<name>_facts_san` (same rule, same scanner) in the `san`
 mode (T023). Each also carries the called-function set of the preprocessed text as `[calls]`
-(`gate/rigor_lib/facts_modes.py`); `rigor facts --modes` compares the two modes. For every source of the target the prelude already produces, with
+(`rigor-scan facts_modes`); `rigor facts --modes` compares the two modes. For every source of the target the prelude already produces, with
 the very same compile command, the `clang -E` output (`[objects][<unit>][preprocessed]`) and the
-release object. A gate-owned Python script (`gate/rigor_lib/cscan.py`) scans the former and lists
+release object. A gate-owned program (`rigor-scan cscan`) scans the former and lists
 the symbols of the latter with the pinned `llvm-nm`. The file is data; `rigor facts` decides.
 """
 
@@ -53,16 +53,13 @@ def _compile_commands(ctx: AnalysisContext) -> dict[str, cmd_args]:
     return found
 
 def _inert_run(ctx: AnalysisContext, name: str, preprocessed: Artifact, command: cmd_args, markers: cmd_args) -> Artifact:
-    """#340: the unit preprocessed again with the same command, where no product macro expands (`facts_inert.py`)."""
+    """#340: the unit preprocessed again with the same command, where no product macro expands (`rigor-scan facts_inert`)."""
     out = ctx.actions.declare_output("inert/{}.i".format(name))
     cmd = cmd_args(
-        "/usr/bin/env",
-        "python3",
-        "-I",
-        "-B",
-        ctx.attrs._inert,
+        ctx.attrs._scan[RunInfo],
+        "facts_inert",
         "--cscan",
-        ctx.attrs._scanner,
+        "unread",
         ctx.attrs._roots[RunInfo],
         "--preprocessed",
         preprocessed,
@@ -102,7 +99,7 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
     conv_marker = "/{}/{}/__{}__/".format(conv.cell, conv.package, conv.name)
     # The cell Buck resolved the gate's own `gate//rt:require` to (`root` when the gate is the root cell, `gate` in a
     # product grade): the scanners write that target's label as `gate//rt:require` (and `gate//rt:conv`, its sibling in the
-    # same package, T069) only when it is in this cell (#317, `cscan.bind_label`), so a product package spelled
+    # same package, T069) only when it is in this cell (#317), so a product package spelled
     # `//rt:require` or `//rt:conv` stays the product's.
     gate_cell = require.cell
     subs = ctx.attrs.unit[DefaultInfo].sub_targets
@@ -123,11 +120,8 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         ))
     facts = ctx.actions.declare_output("facts.json")
     cmd = cmd_args(
-        "/usr/bin/env",
-        "python3",
-        "-I",
-        "-B",
-        ctx.attrs._scanner,
+        ctx.attrs._scan[RunInfo],
+        "cscan",
         "--label",
         _label_text(ctx.label, product_cell, ctx.attrs.facts_name),
         "--kind",
@@ -149,7 +143,7 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
         product_cell,
         # The directory of that cell as Buck2 renders it for the action (#402): `.`, or `./<cell>` for the product beside a
         # grading tree's scaffold root cell. Buck2 hands the compiler the cell's sources by their path from the project
-        # root, and the scanners name them product-relative through the one helper (`cscan.ProductRoot`).
+        # root, and the scanners name them product-relative through the one helper.
         "--product-root",
         ctx.label.cell_root,
         "--out",
@@ -193,16 +187,13 @@ def _facts_impl(ctx: AnalysisContext) -> list[Provider]:
     # The called-function set per unit, from the same preprocessed text (for the mode comparison).
     calls = ctx.actions.declare_output("calls.json")
     calls_cmd = cmd_args(
-        "/usr/bin/env",
-        "python3",
-        "-I",
-        "-B",
-        ctx.attrs._modes_scanner,
+        ctx.attrs._scan[RunInfo],
+        "facts_modes",
         "scan",
+        "--cscan",
+        "unread",
         "--label",
         _label_text(ctx.label, product_cell, ctx.attrs.facts_name),
-        "--cscan",
-        ctx.attrs._scanner,
         ctx.attrs._roots[RunInfo],
         "--vendor-marker",
         vendor,
@@ -235,13 +226,12 @@ _ATTRS = {
     "unit": attrs.dep(),
     "_conv": attrs.dep(default = "gate//rt:conv"),
     "_ctest": attrs.dep(default = "gate//ctest:ctest"),
-    "_inert": attrs.source(default = "gate//gate/rigor_lib:facts_inert.py"),
-    "_modes_scanner": attrs.source(default = "gate//gate/rigor_lib:facts_modes.py"),
     "_require": attrs.dep(default = "gate//rt:require"),
     "_reserved_prefixes": attrs.source(default = "gate//third_party:RESERVED_PREFIXES"),
     "_nm": attrs.exec_dep(default = "toolchains//:llvm-nm", providers = [RunInfo]),
     "_roots": attrs.exec_dep(default = "toolchains//:system-roots", providers = [RunInfo]),
-    "_scanner": attrs.source(default = "gate//gate/rigor_lib:cscan.py"),
+    # `rigor-scan` holds the five scanners. They take `--cscan PATH` and do not read it.
+    "_scan": attrs.exec_dep(default = "gate//native:rigor-scan", providers = [RunInfo]),
 }
 
 c_facts = rule(impl = _facts_impl, attrs = _ATTRS)

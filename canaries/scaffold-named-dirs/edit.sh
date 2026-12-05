@@ -1,7 +1,7 @@
 set -eu
 # #402: product directories named like the gate's cell (`gate/`) and like the grading tree's scaffold (`project/`, the
 # scaffold root cell's name, and `grade/`, its directory for generated packages). The product's own `gate/` never enters
-# the tree (refused: `buckfiles` ignored-code, as every path of `product_layout.ALWAYS_EXCLUDED`). `grade/` and
+# the tree (refused: `buckfiles` ignored-code, as every path that is always excluded, docs/grade.md "The grading tree"). `grade/` and
 # `project/` lie in the product's cell directory like any product package, so their text is the product's: a pragma in
 # `grade/g.c` and a `no_sanitize` attribute in `project/p.c` are reported at those paths, never dropped as the gate's,
 # and so is their plain `int` (the structure scanner's facts name `grade/g.c`).

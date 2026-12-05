@@ -1,1 +1,0 @@
-{"findings":[{"rule":"no-sim-targets","severity":"info"}],"gate":"sim","metadata":{"targets":{}},"status":"PASS"}

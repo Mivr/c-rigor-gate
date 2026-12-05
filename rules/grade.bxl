@@ -1,0 +1,37 @@
+"""`rigor grade` runs these over the tree it assembled (docs/grade.md). Each is one command: it finds the product's targets, builds
+their evidence in every mode and runs the judges. A target that does not load, configure, analyse or build is data for the judges;
+a judge that does not run fails the command. What the driver decided is in project//grade/inputs:plan.bzl."""
+
+load("@gate//rules:grade_first.bzl", "judge_first")
+load("@gate//rules:grade_lane.bzl", _lane_layout = "lane_layout", _lane_mutants = "lane_mutants")
+load("@gate//rules:grade_later.bzl", "judge_later", "judge_witness")
+load("@gate//rules:grade_open.bzl", "close_grade", "open_grade")
+load("@gate//rules:grade_product.bzl", "read_layout")
+load("@project//grade/inputs:plan.bzl", "PLAN")
+
+def _first(ctx):
+    grade = open_grade(ctx, json.decode(PLAN))
+    clean = judge_first(grade)
+    close_grade(grade, clean = clean, layout = read_layout(ctx, grade.product, [], True) if grade.plan.get("build", True) else None)
+
+def _later(ctx):
+    grade = open_grade(ctx, json.decode(PLAN))
+    judge_later(grade)
+    close_grade(grade)
+
+def _witness(ctx):
+    grade = open_grade(ctx, json.decode(PLAN))
+    judge_witness(grade)
+    close_grade(grade)
+
+def _layout_of_lane(ctx):
+    _lane_layout(ctx, json.decode(PLAN))
+
+def _mutants_of_lane(ctx):
+    _lane_mutants(ctx, json.decode(PLAN))
+
+first = bxl_main(impl = _first, cli_args = {})
+later = bxl_main(impl = _later, cli_args = {})
+witness = bxl_main(impl = _witness, cli_args = {})
+lane_layout = bxl_main(impl = _layout_of_lane, cli_args = {})
+lane_mutants = bxl_main(impl = _mutants_of_lane, cli_args = {})

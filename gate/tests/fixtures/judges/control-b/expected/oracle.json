@@ -1,1 +1,0 @@
-{"findings":[{"rule":"no-oracle","severity":"info"}],"gate":"oracle","metadata":{"traces":0},"status":"PASS"}

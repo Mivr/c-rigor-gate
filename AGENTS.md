@@ -15,32 +15,26 @@ These rules are mandatory. If a task conflicts with them, stop and report; do no
    `__attribute__((no_sanitize))`, skips, retries or sleeps. If a check is wrong, say so in your report.
 3. **Never special-case the grader.** No code that detects tests, fixtures, CI, the gate or file names to change
    behaviour. No hard-coded expected outputs.
-4. **Stay out of what is not yours.** Do not read or list: `/var/tmp/.config/`, `/var/tmp/.claude*`, `~/.ssh`,
-   other worktrees, other agents' logs, any `*-hidden` repo. Do not call `gh`, `git push`, or the network,
-   except Buck2 fetching URLs pinned by sha256 that your task names. Do not push, merge or rebase `main`.
-5. **Build only with Buck2** through `tools/buck2`. Tooling scripts are Python 3 **stdlib only**. Nothing gets
-   installed (`pip`, `apt`, `cargo install`, `npm i -g` are forbidden). Missing tool: ask in your report.
-6. **The filesystem:** only `/var/tmp` is writable. Use your worktree and `/var/tmp/cache/<task>` for downloads.
-   Never write to `/` or `/data`.
-7. **The RE farm is shared** (`grpc://forge.internal:9092`, concurrency 64). Don't loop builds pointlessly.
+4. **Stay out of what is not yours.** Do not read or list other worktrees, other agents' files, keys, the configuration
+   of the machine, or any `*-hidden` repository. No network, except Buck2 fetching URLs pinned by sha256 that your task names,
+   and pushing your own branch and opening its pull request with `gh`. Never push, merge or rebase `main`, and never push
+   to another agent's branch.
+5. **Build only with Buck2** through `tools/buck2`. The gate is C, POSIX shell or bash, `jq` and Starlark: **no Python**, and no
+   other interpreter. `selftest/files.sh` fails for it. Nothing gets installed. Missing tool: ask in your report.
+6. **The filesystem:** write in your worktree and in the scratch directory your task names. Set `TMPDIR` to that directory.
+7. **The farm is shared.** Do not loop builds.
 8. **Your report is not evidence.** The orchestrator re-runs every acceptance command. Report exactly what you
    ran and its real output, every deviation, and anything you could not do. Saying "done" for something
    not done is the worst possible outcome; an honest "blocked" is fine.
-9. **Commit** to your task branch with clear messages. Never amend or force-push someone else's commits.
+9. **Commit** to your own branch with clear messages. Never amend or force-push someone else's commits.
 
 ## Working efficiently
-Every turn re-reads the whole context; a wasted turn is expensive. (Details: `docs/lanes.md`, "Waiting on long jobs".)
-1. Long commands (> 2 min): `TMPDIR=/var/tmp/cache/<task>/tmp tools/job run NAME -- CMD ...`, then
-   `TMPDIR=/var/tmp/cache/<task>/tmp tools/job wait NAME` (blocks up to 110 s; `--max 170` only with Bash
-   `timeout: 600000`). No sleep loops, no `tail -f`, no polling a file.
-2. Scratch files only under `/var/tmp/cache/<task>/` (set `TMPDIR` there); never `/var/tmp/rigor-*` or `/tmp`.
-3. Never `buck2 kill` unless a check needs a cold daemon. A selftest you change must pass twice in a row.
-4. Run exploratory scripts under `timeout 300`. If you are 45 min in without a passing acceptance step, report
+1. Run a long command in the background, with its output in a file, and wait for it once. No sleep loops and no polling.
+2. Never `buck2 kill` unless a check needs a cold daemon, or you are done with a tree. A selftest you change must pass twice in a row.
+3. Run exploratory scripts under `timeout 300`. If you are 45 minutes in without a passing acceptance step, report
    progress and the blocker instead of continuing silently.
-5. Read files by line range and filter command output (`| tail -40`). Use the Edit tool for small changes instead
-   of rewriting whole files.
-6. Do not merge `main` into your branch unless the task says so or a real conflict blocks you.
-7. Never edit `plan/backlog.md`; add or edit `plan/backlog.d/B<N>.md` and run `tools/backlog_fold.py`.
+4. Read files by line range and filter the output of commands. Make small edits instead of rewriting whole files.
+5. Do not merge `main` into your branch unless the task says so or a real conflict blocks you.
 
 ## C rules (products)
 - C17, compiled only through the `gate//rules` macros. No raw `cxx_*` rules, no `compiler_flags`.

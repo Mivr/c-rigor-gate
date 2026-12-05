@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Self-test of mutation testing (T006): `c_mutants` on RE, the mutant generator, and `rigor mutants`.
 # Red cases come first: a known survivor must be reported as a survivor, and a generator that goes
-# blind must fail the gate. Needs bash, python3 (stdlib), git, ssh-keygen, tools/buck2.
+# blind must fail the gate. Needs bash, jq, git, ssh-keygen, tools/buck2.
 # MUTATE_COLD=1 stamps the sources with a fresh nonce so that nothing can come from the RE cache.
 set -uo pipefail
 
@@ -15,7 +15,6 @@ cleanup() { rm -rf "$scratch" "$out"; }
 trap cleanup EXIT
 RIGOR=(gate/rigor)
 RES="$out/res"
-PY=(python3 -I -B)
 
 step=0
 fail() { echo "FAIL [$step]: $1" >&2; [ -n "${2:-}" ] && { echo "---- output ----" >&2; tail -n 40 "$2" >&2; }; exit 1; }
@@ -566,9 +565,11 @@ gate() {
   "${RIGOR[@]}" mutants --results "$dir" --policy "$out/policy.toml" --out "$out/result.json" "$@" > "$out/gate.log" 2>&1
   GATE_CODE=$?
 }
-# json <expr>: evaluate a Python expression over `r` (the last gate result)
-json() { "${PY[@]}" -c 'import json,sys; r=json.load(open(sys.argv[1])); print(eval(sys.argv[2]))' "$out/result.json" "$1"; }
-rules() { json 'sorted({f["rule"] for f in r["findings"]})'; }
+tool() { bash selftest/tool.sh "$@"; }
+# json FILTER: say what FILTER gives for the last gate result
+json() { tool say "$1" "$out/result.json"; }
+verdicts() { json '[.metadata.modules[].verdicts] | if length == 1 then .[0] else error("not one module") end'; }
+rules() { json '[.findings | list[].rule] | unique'; }
 
 # --------------------------------------------------------------------------------------
 begin "build the throwaway module's mutants on RE (cold if MUTATE_COLD=1)"
@@ -577,26 +578,12 @@ build_all "$out/build1.log" || fail "$CUR: buck2 build failed" "$out/build1.log"
 echo "    built in $((SECONDS - t0)) s, executed $(executed "$out/build1.log") actions"
 # MUTATE_SAVE_RES=<dir>: keep the raw reports, to compare two versions of the rules byte for byte (T064)
 if [ -n "${MUTATE_SAVE_RES:-}" ]; then mkdir -p "$MUTATE_SAVE_RES"; cp "$RES"/*.json "$MUTATE_SAVE_RES/"; fi
-"${PY[@]}" - "$RES" <<'PY'
-import glob, json, os, sys
-operators, verdicts = {}, {}
-for path in sorted(glob.glob(os.path.join(sys.argv[1], "*.json"))):
-    d = json.load(open(path))
-    here = {}
-    for m in d["mutants"]:
-        operators[m["operator"]] = operators.get(m["operator"], 0) + 1
-        if m["compile"]["status"] == "unviable":
-            v = "unviable"
-        elif m["compile"]["hash"] == d["sources"][[s["file"] for s in d["sources"]].index(m["file"])]["baseline"]["hash"]:
-            v = "equivalent"
-        else:
-            v = "run" if m["runs"] else "duplicate"
-        here[v] = here.get(v, 0) + 1
-        verdicts[v] = verdicts.get(v, 0) + 1
-    print("    %-8s %3d mutants  %s" % (os.path.basename(path)[:-5], len(d["mutants"]), dict(sorted(here.items()))))
-print("    all      %3d mutants  %s" % (sum(operators.values()), dict(sorted(verdicts.items()))))
-print("    per operator:", dict(sorted(operators.items())))
-PY
+for p in "$RES"/*.json; do
+  tool say --arg name "$(basename "$p" .json)" '(.sources | map({(.file): .baseline.hash}) | add) as $baseline
+    | [.mutants[] | if .compile.status == "unviable" then "unviable" elif .compile.hash == $baseline[.file] then "equivalent" elif .runs != {} then "run" else "duplicate" end]
+    | "    " + $name + " " + (length | tostring) + " mutants  " + (group_by(.) | map(.[0] + " " + (length | tostring)) | join(", "))' "$p" || fail "$CUR: the report $p"
+done
+echo "    per operator: $(jq -r '.mutants[].operator' "$RES"/*.json | sort | uniq -c | awk '{ printf "%s %s  ", $2, $1 }')"
 
 begin "batches change nothing: batch sizes 1 and 3 give byte-identical reports to the default 16 (T064)"
 run "$out/build_b.log" build "$pkg:pinned_b1" "$pkg:pinned_b3" "$pkg:weak_b1" "$pkg:weak_b3" "$pkg:multi_b1" "$pkg:multi_b3" "$pkg:uninit_b1" "$pkg:uninit_b3" --show-full-output || fail "$CUR: buck2 build failed" "$out/build_b.log"
@@ -606,7 +593,7 @@ for name in pinned weak multi uninit; do
     p="$(awk -v t="$pkg:${name}_b${n}" 'index($1, t) {print $2}' "$out/build_b.log" | tail -1)"
     [ -f "$p" ] || fail "$CUR: no report for ${name}_b${n}"
     # the report names its target; everything else must be the same (uninit too: T067)
-    cmp -s <(sed 's/_mutants//g; s/_b'"$n"'//g' "$p") <(sed 's/_mutants//g' "$RES/$name.json") || fail "$CUR: ${name} with batch $n differs from the default build" <(diff <("${PY[@]}" -m json.tool "$p") <("${PY[@]}" -m json.tool "$RES/$name.json") | head -40)
+    cmp -s <(sed 's/_mutants//g; s/_b'"$n"'//g' "$p") <(sed 's/_mutants//g' "$RES/$name.json") || fail "$CUR: ${name} with batch $n differs from the default build" <(diff <(jq -S . "$p") <(jq -S . "$RES/$name.json") | head -40)
     echo "    ${name}_b${n}: $(wc -c < "$p") bytes, identical to the default"
   done
 done
@@ -616,7 +603,7 @@ mkdir -p "$out/only_weak"; cp "$RES/weak.json" "$out/only_weak/"
 printf '[module."%s:weak_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_weak"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: expected exit 1, got $GATE_CODE" "$out/gate.log"
-got="$(json '"\n".join(sorted("%s|%s|%s" % (f["function"], f["operator"], f["replacement"]) for f in r["findings"] if f["rule"] == "survived-mutant"))')"
+got="$(json '[.findings[] | select(need("rule") == "survived-mutant") | .function + "|" + .operator + "|" + .replacement] | sort | join("\n")')"
 # T051: `x + x` -> `x - x` has the object of the function-body mutant at -O2 (a duplicate), but not at -O0, so it runs (and survives)
 want='double_it|arithmetic|-
 double_it|function-body|{ (void)x; return 0; }
@@ -626,25 +613,19 @@ find|relational|<=
 find|return-value|((void)(0), (int *)1)
 store|function-body|{ (void)slot; (void)v; }'
 [ "$got" = "$want" ] || fail "$CUR: survivors differ from the expected list" <(printf 'got:\n%s\nwant:\n%s\n' "$got" "$want")
-[ "$(json '[f["rule"] for f in r["findings"]].count("survived-mutant")')" = 7 ] || fail "$CUR: not exactly 7 findings"
+[ "$(json '[.findings[] | select(need("rule") == "survived-mutant")] | length')" = 7 ] || fail "$CUR: not exactly 7 findings"
 # T097: `find` with `i++` -> `i--` reads below the array; it used to survive by stack luck (the dead stack held a 5), and the
 # ctest runner now zeroes the dead stack before every test (determinism), so it walks off the stack and is killed.
 echo "    7 survivors, exit 1, as expected"
-echo "    $(json 'r["metadata"]["modules"].popitem()[1]["verdicts"]')"
+echo "    $(verdicts)"
 
 begin "RED: a generator gone blind (no mutants although there are functions) fails the gate"
 mkdir -p "$out/blind"
-"${PY[@]}" - "$RES/pinned.json" "$out/blind/pinned.json" <<'PY'
-import json, sys
-d = json.load(open(sys.argv[1]))
-assert d["sources"][0]["functions"], "the module has functions"
-d["mutants"] = []
-json.dump(d, open(sys.argv[2], "w"))
-PY
+tool holds '.sources[0].functions | list | length > 0' "$RES/pinned.json" && jq -c '.mutants = []' "$RES/pinned.json" > "$out/blind/pinned.json" || fail "$CUR: the module has functions"
 printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/blind"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: a blind generator passed (exit $GATE_CODE)" "$out/gate.log"
-[ "$(rules)" = "['no-mutants', 'unaccounted-function']" ] || fail "$CUR: unexpected rules $(rules)" "$out/gate.log"
+[ "$(rules)" = '["no-mutants","unaccounted-function"]' ] || fail "$CUR: unexpected rules $(rules)" "$out/gate.log"
 echo "    exit 1, rules $(rules): the same blindness found twice, independently"
 
 begin "GREEN: functions whose only attribute follows the body are mutated, killed or surviving as their tests dictate (B19)"
@@ -652,131 +633,76 @@ mkdir -p "$out/only_attr"; cp "$RES/attr.json" "$out/only_attr/"
 printf '[module."%s:attr_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_attr"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: expected the weak attributed function to leave survivors (exit $GATE_CODE)" "$out/gate.log"
-[ "$(rules)" = "['survived-mutant']" ] || fail "$CUR: unexpected rules $(rules)" "$out/gate.log"
-[ "$(json 'sorted({f["function"] for f in r["findings"]})')" = "['attr_weak']" ] || fail "$CUR: survivors outside attr_weak" "$out/gate.log"
-"${PY[@]}" - "$RES/attr.json" <<'PY' || fail "$CUR: bad attr report"
-import json, sys
-d = json.load(open(sys.argv[1]))
-s = d["sources"][0]
-assert s["definitions"] == 3 and [f["name"] for f in s["functions"]] == ["attr_strong", "attr_weak", "attr_macro"], s
-assert not any("reason" in f for f in s["functions"]) and s["skipped"] == [], s
-by = {}
-for m in d["mutants"]:
-    by[m["function"]] = by.get(m["function"], 0) + 1
-assert by.get("attr_strong", 0) >= 3 and by.get("attr_weak", 0) >= 3 and by.get("attr_macro", 0) >= 3, by
-print("    definitions 3, functions", [f["name"] for f in s["functions"]], "mutants per function", by)
-PY
-echo "    attr_strong: no survivor; attr_weak: $(json 'len(r["findings"])') survivors"
+[ "$(rules)" = '["survived-mutant"]' ] || fail "$CUR: unexpected rules $(rules)" "$out/gate.log"
+[ "$(json '[.findings[].function] | unique')" = '["attr_weak"]' ] || fail "$CUR: survivors outside attr_weak" "$out/gate.log"
+tool holds '.sources[0] as $source | $source.definitions == 3 and [$source.functions[].name] == ["attr_strong", "attr_weak", "attr_macro"]
+  and all($source.functions[]; has("reason") | not) and $source.skipped == []
+  and ([.mutants[].function] | group_by(.) | map({(.[0]): length}) | add | .attr_strong >= 3 and .attr_weak >= 3 and .attr_macro >= 3)' "$RES/attr.json" || fail "$CUR: bad attr report"
+echo "    attr_strong: no survivor; attr_weak: $(json '.findings | list | length') survivors"
 
 begin "RED: a generator that loses a function fails closed, in the generator (exit 2) and again in the gate"
-"${PY[@]}" - "$root" "$out" <<'PY' || fail "$CUR: the broken generator was not refused"
-import importlib.util, json, os, subprocess, sys
-root, out = sys.argv[1], sys.argv[2]
-fix = os.path.join(root, "gate/tests/fixtures/mutate")
-runner = os.path.join(out, "broken_gen.py")
-with open(runner, "w") as handle:
-    handle.write("""
-import importlib.util, sys
-spec = importlib.util.spec_from_file_location("gen", sys.argv[1])
-gen = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(gen)
-def broken(self, node, ctx):  # gen.py as it was before B19: the body is the last child
-    body = node["inner"][-1] if node.get("inner") else None
-    if not body or body.get("kind") != "CompoundStmt" or node.get("isImplicit"):
-        return ctx
-    return gen.Walker.fixed_enter_function(self, node, ctx)
-gen.Walker.fixed_enter_function = gen.Walker.enter_function
-gen.Walker.enter_function = broken
-gen.main(sys.argv[2:])
-""")
+# The generator is built once more, from its own sources with one fault: it takes only the last child of a function for its body, as it did before B19.
+mkdir "$scratch/broken" "$out/gen"
+cp native/mutate/*.[ch] native/mutate/BUCK "$scratch/broken/"
+sed -i '/^static const struct ast_node \*body_of(/,/^}/ s/for (size_t i = 0; i < node->child_count; i++)/for (size_t i = node->child_count - 1; i < node->child_count; i++)/' "$scratch/broken/walker.c"
+[ "$(diff native/mutate/walker.c "$scratch/broken/walker.c" | grep -c '^>')" = 1 ] || fail "$CUR: the fault is not in the generator"
+run "$out/gen.log" build //native/mutate:mutate_gen //selftest/scratch_mut/broken:mutate_gen --show-full-output || fail "$CUR: buck2 build failed" "$out/gen.log"
 # run as the c_mutants action runs it (#402): in the project root, the module in the root cell, `--out` in buck-out
-work = os.path.join(out, "gen-work")
-os.makedirs(os.path.join(work, "buck-out/v2/gen/root/t"), exist_ok=True)
-with open(os.path.join(fix, "attributes.c"), "rb") as source, open(os.path.join(work, "attributes.c"), "wb") as copy:
-    copy.write(source.read())
-common = ["--src", "attributes.c", "--ast", os.path.join(fix, "attributes.ast.json"),
-          "--cscan", os.path.join(root, "gate/rigor_lib/cscan.py"), "--product-cell", "root", "--product-root", "."]
-gen_py = os.path.join(root, "mutate/gen.py")
-good_json, bad_json = "buck-out/v2/gen/root/t/good.json", "buck-out/v2/gen/root/t/bad.json"
-good = subprocess.run([sys.executable, "-I", "-B", gen_py] + common + ["--out", good_json],
-                      cwd=work, capture_output=True, text=True)
-assert good.returncode == 0, good.stderr
-bad = subprocess.run([sys.executable, "-I", "-B", runner, gen_py] + common + ["--out", bad_json],
-                     cwd=work, capture_output=True, text=True)
-assert bad.returncode == 2, (bad.returncode, bad.stderr)
-assert not os.path.exists(os.path.join(work, bad_json))
-assert "after_noinline" in bad.stderr and "accounting failed" in bad.stderr, bad.stderr
-print("    fixed generator: exit 0 with %d definitions; broken generator: exit 2, writes nothing" %
-      json.load(open(os.path.join(work, good_json)))["definitions"])
-print("   ", bad.stderr.strip()[:200])
-PY
+gen() { # gen TARGET OUT: the exit code goes to GEN_CODE
+  local program
+  program="$(awk -v t="root$1" '$1 == t { print $2 }' "$out/gen.log" | tail -1)"
+  [ -x "$program" ] || fail "$CUR: no $1" "$out/gen.log"
+  mkdir -p "$out/gen/buck-out/v2/gen/root/t"
+  cp selftest/mutate/attributes.c selftest/mutate/attributes.ast.json "$out/gen/"
+  (cd "$out/gen" && "$program" --src attributes.c --ast attributes.ast.json --cscan unread --product-cell root --product-root . --out "buck-out/v2/gen/root/t/$2") > "$out/gen.said" 2>&1
+  GEN_CODE=$?
+}
+gen //native/mutate:mutate_gen good.json
+[ "$GEN_CODE" = 0 ] || fail "$CUR: the generator exited $GEN_CODE" "$out/gen.said"
+tool say '"    the generator: exit 0 with \(.definitions | number) definitions"' "$out/gen/buck-out/v2/gen/root/t/good.json" || fail "$CUR: no report"
+gen //selftest/scratch_mut/broken:mutate_gen bad.json
+[ "$GEN_CODE" = 2 ] && [ ! -e "$out/gen/buck-out/v2/gen/root/t/bad.json" ] && grep -q after_noinline "$out/gen.said" && grep -q "accounting failed" "$out/gen.said" ||
+  fail "$CUR: the broken generator was not refused (exit $GEN_CODE)" "$out/gen.said"
+echo "    the broken generator: exit 2, writes nothing: $(head -c 200 "$out/gen.said")"
+rm -rf "$scratch/broken"
 # the gate's own cross-check: a report whose generator dropped a function (and lied about nothing else)
 mkdir -p "$out/lost"
-"${PY[@]}" - "$RES/attr.json" "$out/lost/attr.json" <<'PY'
-import json, sys
-d = json.load(open(sys.argv[1]))
-s = d["sources"][0]
-s["functions"] = [f for f in s["functions"] if f["name"] != "attr_weak"]
-d["mutants"] = [m for m in d["mutants"] if m["function"] != "attr_weak"]
-json.dump(d, open(sys.argv[2], "w"))
-PY
+jq -c '.sources[0].functions |= map(select(.name != "attr_weak")) | .mutants |= map(select(.function != "attr_weak"))' "$RES/attr.json" > "$out/lost/attr.json" ||
+  fail "$CUR: the report of attr"
 printf '[module."%s:attr_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/lost"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: a report that lost a function passed (exit $GATE_CODE)" "$out/gate.log"
-[ "$(rules)" = "['unaccounted-function']" ] || fail "$CUR: unexpected rules $(rules)" "$out/gate.log"
-echo "    gate: exit 1, $(json 'r["findings"][0]["definitions"]') definitions but $(json 'r["findings"][0]["listed"]') listed -> $(rules)"
+[ "$(rules)" = '["unaccounted-function"]' ] || fail "$CUR: unexpected rules $(rules)" "$out/gate.log"
+echo "    gate: exit 1, $(json '.findings[0].definitions') definitions but $(json '.findings[0].listed') listed -> $(rules)"
 printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"
 
 begin "GREEN: the strongly pinned module has no survivor and has equivalents (TCE)"
 mkdir -p "$out/only_pinned"; cp "$RES/pinned.json" "$out/only_pinned/"
 gate "$out/only_pinned"
 [ "$GATE_CODE" = 0 ] || fail "$CUR: expected exit 0, got $GATE_CODE" "$out/gate.log"
-v="$(json 'r["metadata"]["modules"].popitem()[1]["verdicts"]')"
+v="$(verdicts)"
 echo "    $v"
-"${PY[@]}" - "$RES/pinned.json" <<'PY' || fail "$CUR: bad pinned report"
-import json, sys
-d = json.load(open(sys.argv[1]))
-ops = {m["operator"] for m in d["mutants"]}
-assert {"relational", "arithmetic", "logical", "condition", "integer-literal", "return-value",
-        "increment", "function-body"} <= ops, ops
-kinds = {}
-for m in d["mutants"]:
-    s = m["compile"]["status"]
-    kinds[s] = kinds.get(s, 0) + 1
-print("    compile statuses:", kinds)
-PY
-"${PY[@]}" - "$out/result.json" <<'PY' || fail "$CUR: counts"
-import json, sys
-m = json.load(open(sys.argv[1]))["metadata"]["modules"].popitem()[1]
-assert m["verdicts"]["survived"] == 0 and m["verdicts"]["equivalent"] >= 1 and m["verdicts"]["killed-assert"] >= 10, m
-PY
+tool holds '["relational", "arithmetic", "logical", "condition", "integer-literal", "return-value", "increment", "function-body"] - [.mutants[].operator] == []' "$RES/pinned.json" ||
+  fail "$CUR: bad pinned report"
+echo "    compile statuses: $(tool say '[.mutants[].compile.status] | group_by(.) | map({(.[0]): length}) | add' "$RES/pinned.json")"
+tool holds '[.metadata.modules[].verdicts] | length == 1 and (.[0] | .survived == 0 and .equivalent >= 1 and .["killed-assert"] >= 10)' "$out/result.json" || fail "$CUR: counts"
 
 begin "RED: code a macro of the product writes is an error; the constant macro next to an operator is not"
 mkdir -p "$out/only_macro"; cp "$RES/macro.json" "$out/only_macro/"
 printf '[module."%s:macro_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_macro"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: macro-hidden code passed (exit $GATE_CODE)" "$out/gate.log"
-[ "$(rules)" = "['macro-hidden-code']" ] || fail "$CUR: unexpected rules $(rules)" "$out/gate.log"
-"${PY[@]}" - "$out/result.json" "$RES/macro.json" "$scratch/m/macro.c" <<'PY' || fail "$CUR: bad macro findings"
-import json, sys
-r = json.load(open(sys.argv[1]))
-d = json.load(open(sys.argv[2]))
-src = open(sys.argv[3]).read().split("\n")
-use = next(i + 1 for i, l in enumerate(src) if "if (IS_NEG(x))" in l)
-define = next(i + 1 for i, l in enumerate(src) if l.startswith("#define IS_NEG"))
-limit = next(i + 1 for i, l in enumerate(src) if "if (x > LIMIT)" in l)
-found = [(f["function"], f["macro"], f["line"], f["file"].rsplit("/", 1)[-1]) for f in r["findings"]]
-assert found == [("macro_sign", "IS_NEG", use, "macro.c")], found
-bad = [m for m in d["mutants"] if m["line"] in (use, define)]
-assert not bad, "mutants inside the macro expansion: %r" % bad
-assert [m["replacement"] for m in d["mutants"] if m["line"] == limit and m["operator"] == "relational"] == ["<=", ">="], \
-    "the operator next to the constant macro was not mutated"
-hidden = d["sources"][0]["hidden"]
-assert [(h["function"], h["macro"], h["line"]) for h in hidden] == [("macro_sign", "IS_NEG", use)], hidden
-print("    macro-hidden-code at line", use, "(IS_NEG); no mutant on lines", define, use, "; x > LIMIT (line", limit, ") mutated")
-PY
-[ "$(json 'sorted({(f["rule"], f["severity"]) for f in r["findings"]})')" = "[('macro-hidden-code', 'error')]" ] \
-  || fail "$CUR: findings: $(json 'r["findings"]')" "$out/gate.log"
+[ "$(rules)" = '["macro-hidden-code"]' ] || fail "$CUR: unexpected rules $(rules)" "$out/gate.log"
+line_of() { awk -v text="$1" 'index($0, text) { print NR; exit }' "$scratch/m/macro.c"; }
+use="$(line_of 'if (IS_NEG(x))')" define="$(line_of '#define IS_NEG')" limit="$(line_of 'if (x > LIMIT)')"
+tool holds --argjson use "$use" --argjson define "$define" --argjson limit "$limit" '.[0] as $result | .[1] as $report
+  | [$result.findings[] | [.function, .macro, .line, (.file | sub(".*/"; ""))]] == [["macro_sign", "IS_NEG", $use, "macro.c"]]
+    and ([$report.mutants[] | select(need("line") == $use or need("line") == $define)] == [])
+    and [$report.mutants[] | select(need("line") == $limit and need("operator") == "relational").replacement] == ["<=", ">="]
+    and [$report.sources[0].hidden[] | [.function, .macro, .line]] == [["macro_sign", "IS_NEG", $use]]' "$out/result.json" "$RES/macro.json" || fail "$CUR: bad macro findings"
+echo "    macro-hidden-code at line $use (IS_NEG); no mutant on lines $define, $use; x > LIMIT (line $limit) mutated"
+[ "$(json '[.findings[] | [.rule, .severity]] | unique')" = '[["macro-hidden-code","error"]]' ] \
+  || fail "$CUR: findings: $(json '.findings')" "$out/gate.log"
 printf '[module."%s:macro_mutants"]\nlevel = "L2"\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_macro"
 [ "$GATE_CODE" = 2 ] || fail "$CUR: a policy with the obsolete level key was not refused (exit $GATE_CODE)" "$out/gate.log"
@@ -857,7 +783,7 @@ mkdir -p "$out/only_lit"; cp "$p" "$out/only_lit/lit.json"
 printf '[module."%s:lit_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_lit"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: expected exit 1, got $GATE_CODE" "$out/gate.log"
-got="$(json '"\n".join(sorted("%s|%s|%s|%s" % (f["function"], f["operator"], f["line"], f["replacement"]) for f in r["findings"] if f["rule"] == "survived-mutant"))')"
+got="$(json '[.findings[] | select(need("rule") == "survived-mutant") | .function + "|" + .operator + "|" + (.line | tostring) + "|" + .replacement] | sort | join("\n")')"
 want="$(cat <<'EOF'
 lit_check|enum-constant|17|LIT_ERR_HIGH
 lit_get|condition|8|!(p != NULL)
@@ -870,17 +796,9 @@ lit_name|string-literal|25|m
 EOF
 )"
 [ "$got" = "$want" ] || fail "$CUR: survivors differ from the expected list" <(printf 'got:\n%s\nwant:\n%s\n' "$got" "$want")
-"${PY[@]}" - "$out/only_lit/lit.json" <<'PY' || fail "$CUR: bad lit report"
-import json, sys
-d = json.load(open(sys.argv[1]))
-ops = {}
-for m in d["mutants"]:
-    ops.setdefault(m["operator"], set()).add(m["function"])
-assert ops["condition"] >= {"lit_get"}, "the condition with NULL has no condition mutant"
-assert ops["enum-constant"] == {"lit_check"} and ops["string-literal"] == {"lit_name"} and ops["char-literal"] == {"lit_letter"}, ops
-assert not d["sources"][0]["hidden"], "a toolchain macro was reported as hidden code"
-print("    new operators:", {k: sorted(v) for k, v in sorted(ops.items()) if k in ("condition", "enum-constant", "string-literal", "char-literal")})
-PY
+tool holds '(.mutants | group_by(.operator) | map({(.[0].operator): (map(.function) | unique)}) | add) as $by
+  | ($by.condition | index("lit_get") != null) and $by["enum-constant"] == ["lit_check"] and $by["string-literal"] == ["lit_name"] and $by["char-literal"] == ["lit_letter"]
+    and .sources[0].hidden == []' "$out/only_lit/lit.json" || fail "$CUR: bad lit report"
 # (the condition and return-value mutants of `p != NULL` compile to the function-body mutant's object at -O2 but not at -O0)
 echo "    survivors exactly as expected: $(printf '%s\n' "$got" | wc -l)"
 printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"
@@ -969,17 +887,9 @@ mkdir -p "$out/only_rec"; cp "$p" "$out/only_rec/rec.json"
 printf '[module."%s:rec_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_rec"
 [ "$GATE_CODE" = 0 ] || fail "$CUR: expected exit 0, got $GATE_CODE" "$out/gate.log"
-"${PY[@]}" - "$out/only_rec/rec.json" <<'PY' || fail "$CUR: bad rec report"
-import json, sys
-d = json.load(open(sys.argv[1]))
-assert all(f.get("reason") is None for f in d["sources"][0]["functions"]), "a struct-returning function has no mutants"
-for fn in ("rec_box", "rec_span", "rec_span2", "rec_pair"):
-    ops = {m["operator"] for m in d["mutants"] if m["function"] == fn}
-    assert ops >= {"function-body", "return-value"}, (fn, ops)
-bad = [m["id"] for m in d["mutants"] if m["compile"]["status"] == "unviable"]
-assert not bad, "mutants that do not compile: %s" % bad
-print("    %d mutants, none unviable" % len(d["mutants"]))
-PY
+tool holds '(.sources[0].functions | list | length > 0 and all(.reason == null)) and (.mutants | length) > 0 and all(.mutants[]; .compile | need("status") != "unviable")
+  and (.mutants as $mutants | all("rec_box", "rec_span", "rec_span2", "rec_pair"; . as $name | ["function-body", "return-value"] - [$mutants[] | select(need("function") == $name).operator] == []))' \
+  "$out/only_rec/rec.json" || fail "$CUR: bad rec report"
 echo "    gate green: no unviable mutant, no no-assert-kill-function, no survivor"
 
 begin "GREEN: a module of two sources in two directories (the right object is swapped on relink)"
@@ -987,53 +897,35 @@ mkdir -p "$out/only_multi"; cp "$RES/multi.json" "$out/only_multi/"
 printf '[module."%s:multi_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_multi"
 [ "$GATE_CODE" = 0 ] || fail "$CUR: expected exit 0, got $GATE_CODE" "$out/gate.log"
-"${PY[@]}" - "$RES/multi.json" <<'PY' || fail "$CUR: bad multi report"
-import json, sys
-d = json.load(open(sys.argv[1]))
-files = sorted({m["file"] for m in d["mutants"]})
-assert files == ["selftest/scratch_mut/m/multi_a.c", "selftest/scratch_mut/m/sub/multi_b.c"], files
-assert len(d["sources"]) == 2 and all(s["baseline"]["hash"] == s["original"]["hash"] for s in d["sources"])
-live = {}
-for m in d["mutants"]:
-    if m["runs"]:
-        live[m["file"]] = live.get(m["file"], 0) + 1
-assert len(live) == 2, live
-print("    mutants per file with a run:", live)
-PY
-echo "    $(json 'r["metadata"]["modules"].popitem()[1]["verdicts"]')"
+tool holds '([.mutants[].file] | unique) as $files | $files == ["selftest/scratch_mut/m/multi_a.c", "selftest/scratch_mut/m/sub/multi_b.c"]
+  and (.sources | length == 2 and all(.baseline.hash == (.original.hash | text))) and ([.mutants[] | select((need("runs") | length) > 0).file] | unique) == $files' "$RES/multi.json" ||
+  fail "$CUR: bad multi report"
+echo "    $(verdicts)"
 
 begin "RED: code no mutant can reach (a function made by a macro, an inline function in a header) fails"
 mkdir -p "$out/only_hidden"; cp "$RES/hidden.json" "$out/only_hidden/"
 printf '[module."%s:hidden_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_hidden"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: unreachable functions passed (exit $GATE_CODE)" "$out/gate.log"
-[ "$(rules)" = "['unmutated-function']" ] || fail "$CUR: unexpected rules $(rules)" "$out/gate.log"
-got="$(json '"\n".join(sorted("%s:%s" % (f["function"], f["reason"]) for f in r["findings"]))')"
+[ "$(rules)" = '["unmutated-function"]' ] || fail "$CUR: unexpected rules $(rules)" "$out/gate.log"
+got="$(json '[.findings[] | .function + ":" + .reason] | sort | join("\n")')"
 [ "$got" = "inl:header
 twice:macro" ] || fail "$CUR: unexpected functions: $got"
-echo "    $(echo $got | tr '\n' ' ')- and plain() was mutated: $(json 'r["metadata"]["modules"].popitem()[1]["verdicts"]')"
+echo "    $(echo $got | tr '\n' ' ')- and plain() was mutated: $(verdicts)"
 
 begin "RED: tampered reports fail closed (a live mutant without a run, a red baseline, a harness that is not the real build)"
 printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"
 for case in missing-run baseline-red harness-mismatch; do
   rm -rf "$out/tamper"; mkdir -p "$out/tamper"
-  "${PY[@]}" - "$RES/pinned.json" "$out/tamper/pinned.json" "$case" <<'PY'
-import json, sys
-d = json.load(open(sys.argv[1]))
-case = sys.argv[3]
-if case == "missing-run":
-    live = next(m for m in d["mutants"] if m["runs"])
-    live["runs"] = {}
-elif case == "baseline-red":
-    run = d["baseline_runs"]["selftest_scratch_mut_m__pinned_test"]
-    run["results"] = run["results"].replace('"status":"pass"', '"status":"fail"', 1)
-else:
-    d["sources"][0]["original"]["hash"] = "0" * 64
-json.dump(d, open(sys.argv[2], "w"))
-PY
+  case "$case" in
+    missing-run) change='(first(.mutants[] | select(.runs != {})) | .runs) = {}' ;;
+    baseline-red) change='.baseline_runs["selftest_scratch_mut_m__pinned_test"].results |= sub("\"status\":\"pass\""; "\"status\":\"fail\"")' ;;
+    *) change='.sources[0].original.hash = "0" * 64' ;;
+  esac
+  jq -c "$change" "$RES/pinned.json" > "$out/tamper/pinned.json" && ! tool holds '.[0] == .[1]' "$RES/pinned.json" "$out/tamper/pinned.json" > /dev/null 2>&1 || fail "$CUR: cannot make $case"
   gate "$out/tamper"
   [ "$GATE_CODE" = 1 ] || fail "$CUR: $case passed (exit $GATE_CODE)" "$out/gate.log"
-  [ "$(rules)" = "['$case']" ] || fail "$CUR: $case gave $(rules)" "$out/gate.log"
+  [ "$(rules)" = "[\"$case\"]" ] || fail "$CUR: $case gave $(rules)" "$out/gate.log"
   echo "    $case -> $(rules)"
 done
 
@@ -1044,9 +936,9 @@ mkdir -p "$out/only_equiv"; cp "$RES/equiv.json" "$out/only_equiv/"
 printf '[module."%s:equiv_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_equiv"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: the equivalent survivor passed without approval" "$out/gate.log"
-id="$(json '[f["id"] for f in r["findings"] if f["rule"] == "survived-mutant"][0]')"
-old_line="$(json '[f["line"] for f in r["findings"] if f["rule"] == "survived-mutant"][0]')"
-[ "$(json 'len([f for f in r["findings"] if f["rule"] == "survived-mutant"])')" = 1 ] || fail "$CUR: expected one survivor" "$out/gate.log"
+id="$(json '[.findings[] | select(need("rule") == "survived-mutant").id][0]')"
+old_line="$(json '[.findings[] | select(need("rule") == "survived-mutant").line][0]')"
+[ "$(json '[.findings[] | select(need("rule") == "survived-mutant")] | length')" = 1 ] || fail "$CUR: expected one survivor" "$out/gate.log"
 ssh-keygen -q -t ed25519 -N "" -C orchestrator -f "$out/key" >/dev/null || fail "$CUR: ssh-keygen"
 ssh-keygen -q -t ed25519 -N "" -C owner -f "$out/human_key" >/dev/null || fail "$CUR: ssh-keygen"
 printf 'orchestrator namespaces="c-rigor-gate" %s\n' "$(cat "$out/key.pub")" > "$out/allowed_signers"
@@ -1060,7 +952,7 @@ wrong="$("${RIGOR[@]}" approve --kind equivalent-mutant --scope "000000000000000
 AP=(--allowed-signers "$out/allowed_signers" --human-signers "$out/human_signers" --repo . --head "$head_sha")
 gate "$out/only_equiv" --approvals "$out/approvals" "${AP[@]}"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: an approval signed only by the agent role passed (exit $GATE_CODE)" "$out/gate.log"
-[ "$(json 'sorted(f["reason"] for f in r["findings"] if f["rule"] == "forged-approval")')" = "['human-signature-missing']" ] ||
+[ "$(json '[.findings[] | select(need("rule") == "forged-approval").reason] | sort')" = '["human-signature-missing"]' ] ||
   fail "$CUR: the agent-only approval did not fail human-signature-missing" "$out/gate.log"
 "${RIGOR[@]}" countersign --approval "$approval" --key "$out/human_key" >/dev/null || fail "$CUR: countersign"
 "${RIGOR[@]}" countersign --approval "$wrong" --key "$out/human_key" >/dev/null || fail "$CUR: countersign"
@@ -1076,8 +968,8 @@ run "$out/build_ids.log" build "$pkg:equiv_mutants" "$pkg:multi_mutants" "$pkg:h
 p="$(awk -v t="$pkg:equiv_mutants" 'index($1, t) {print $2}' "$out/build_ids.log" | tail -1)"
 mkdir -p "$out/shifted"; cp "$p" "$out/shifted/equiv.json"
 gate "$out/shifted"
-[ "$(json '[f["id"] for f in r["findings"] if f["rule"] == "survived-mutant"][0]')" = "$id" ] || fail "$CUR: the survivor id changed"
-[ "$(json '[f["line"] for f in r["findings"] if f["rule"] == "survived-mutant"][0]')" = $((old_line + 1)) ] || fail "$CUR: the line did not move"
+[ "$(json '[.findings[] | select(need("rule") == "survived-mutant").id][0]')" = "$id" ] || fail "$CUR: the survivor id changed"
+[ "$(json '[.findings[] | select(need("rule") == "survived-mutant").line][0]')" = $((old_line + 1)) ] || fail "$CUR: the line did not move"
 echo "    same id $id, line moved $old_line -> $((old_line + 1))"
 sed -i '1d' "$scratch/m/equiv.c"
 
@@ -1103,9 +995,9 @@ p="$(awk -v t="$pkg:equiv_mutants" 'index($1, t) {print $2}' "$out/build_drift.l
 mkdir -p "$out/drift"; cp "$p" "$out/drift/equiv.json"
 gate "$out/drift" --approvals "$out/approvals" "${AP[@]}"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: the old approval covered the drifted function (exit $GATE_CODE)" "$out/gate.log"
-[ "$(json '[f["id"] for f in r["findings"] if f["rule"] == "survived-mutant" and f["original"] == "<=" and f["replacement"] == "<"] != []')" = True ] || fail "$CUR: the untested <= -> < mutant is not a survivor" "$out/gate.log"
-[ "$(json '[f for f in r["findings"] if f.get("id") == "'"$id"'"]')" = "[]" ] || fail "$CUR: the old id still names a mutant of the edited function" "$out/gate.log"
-[ "$(json 'r["metadata"]["approvals_used"]')" = "[]" ] || fail "$CUR: the old approval was used" "$out/gate.log"
+[ "$(json '[.findings[] | select(need("rule") == "survived-mutant" and need("original") == "<=" and need("replacement") == "<") | need("id")] != []')" = true ] || fail "$CUR: the untested <= -> < mutant is not a survivor" "$out/gate.log"
+[ "$(json '[.findings[] | select(type != "object" or .id == "'"$id"'")]')" = "[]" ] || fail "$CUR: the old id still names a mutant of the edited function" "$out/gate.log"
+[ "$(json '.metadata.approvals_used')" = "[]" ] || fail "$CUR: the old approval was used" "$out/gate.log"
 echo "    old id $id names nothing now; no approval used; the same-ordinal <= -> < survives"
 cp "$out/equiv.c.orig" "$scratch/m/equiv.c"
 
@@ -1116,7 +1008,7 @@ n="$(executed "$out/build2.log")"
 echo "    0 actions executed"
 
 begin "a one-line test strengthening kills a survivor and re-runs only the weak module's mutants"
-live="$("${PY[@]}" -c 'import json,sys; d=json.load(open(sys.argv[1])); print(sum(1 for m in d["mutants"] if m["runs"]))' "$RES/weak.json")"
+live="$(tool say '[.mutants[] | select((need("runs") | length) > 0)] | length' "$RES/weak.json")"
 # (the constant is random, so that the same edit made in an earlier run cannot come from the RE cache)
 k=$((RANDOM + 1))
 sed -i "s|    CHECK_EQ_I64(t, double_it(0), 0);|    CHECK_EQ_I64(t, double_it(0), 0);\n    CHECK_EQ_I64(t, double_it($k), $((2 * k)));|" "$scratch/m/weak_test.c"
@@ -1131,9 +1023,9 @@ printf '[module."%s:weak_mutants"]\n' "$pkg" > "$out/policy.toml"
 mkdir -p "$out/weak_after"; cp "$RES/weak.json" "$out/weak_after/"
 gate "$out/weak_after"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: expected survivors to remain" "$out/gate.log"
-survivors="$(json '[f["function"] for f in r["findings"] if f["rule"] == "survived-mutant"].count("double_it")')"
+survivors="$(json '[.findings[] | select(need("rule") == "survived-mutant") | select(need("function") == "double_it")] | length')"
 [ "$survivors" = 0 ] || fail "$CUR: the double_it survivor is still there"
-[ "$(json 'len([f for f in r["findings"] if f["rule"] == "survived-mutant"])')" = 5 ] || fail "$CUR: expected 5 survivors left"
+[ "$(json '[.findings[] | select(need("rule") == "survived-mutant")] | length')" = 5 ] || fail "$CUR: expected 5 survivors left"
 echo "    double_it body survivor killed; 5 survivors left"
 
 begin "WARM again"
@@ -1143,34 +1035,15 @@ echo "    0 actions executed"
 
 begin "GREEN: tests that use a header-only kit are mutated (no archive of the kit is linked), failures carry normalised reasons only (T034, T067)"
 mkdir -p "$out/only_uninit"; cp "$RES/uninit.json" "$out/only_uninit/"
-"${PY[@]}" - "$RES/uninit.json" <<'PY' || fail "$CUR: bad uninit report"
-import json, re, sys
-d = json.load(open(sys.argv[1]))
-runs = [(m["id"], t, r) for m in d["mutants"] for t, r in m["runs"].items()]
-assert runs, "no mutant of the kit's module ran"
-normal = "0 of 0 checks failed; first: (not stored)"
-asserted = 0
-for mid, test, run in runs:
-    assert run["rc"] in (0, 1, -1, -9), (mid, run["rc"])
-    for raw in (run["results"] or "").splitlines():
-        line = json.loads(raw)
-        if "id" not in line:
-            continue
-        assert line["asserts"] in (0, 1), (mid, line)
-        if line["status"] != "fail":
-            continue
-        if line["reason"].startswith("0 of 0"):
-            assert line["reason"] == normal, (mid, line["reason"])  # no place, no observed value
-            asserted += 1
-        else:
-            assert not re.search(r"[0-9]", line["reason"]), (mid, line["reason"])
-assert asserted, "no mutant was killed by a failed check"
-print("    %d runs of %d live mutants, %d killed by a normalised failed check" % (len(runs), len({r[0] for r in runs}), asserted))
-PY
+tool holds '[.mutants[] | .runs[]] as $runs | $runs != [] and all($runs[]; IN(.rc; 0, 1, -1, -9))
+  and ([$runs[] | .results // "" | split("\n")[] | select(. != "") | fromjson | select(has("id"))] as $rows
+    | all($rows[]; .asserts == 0 or .asserts == 1)
+      and ([$rows[] | select(.status == "fail").reason] as $reasons | any($reasons[]; startswith("0 of 0"))
+        and all($reasons[]; . == "0 of 0 checks failed; first: (not stored)" or (startswith("0 of 0") or test("[0-9]") | not))))' "$RES/uninit.json" || fail "$CUR: bad uninit report"
 printf '[module."%s:uninit_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_uninit"
 [ "$GATE_CODE" = 0 ] || [ "$GATE_CODE" = 1 ] || fail "$CUR: the gate did not grade the module (exit $GATE_CODE)" "$out/gate.log"
-echo "    graded: $(json 'r["metadata"]["modules"].popitem()[1]["verdicts"]')"
+echo "    graded: $(verdicts)"
 
 begin "RED: a dependency that provides neither a library nor a header is a build error, not silently dropped (T034)"
 if run "$out/bare.log" build "$pkg:bare_mutants"; then fail "$CUR: the build with a bare dependency succeeded" "$out/bare.log"; fi
@@ -1194,7 +1067,7 @@ det_build() {
 n1="$(date +%s%N)-a"; n2="$(date +%s%N)-b"
 det_build "$n1" "$out/det_a.json"
 det_build "$n2" "$out/det_b.json"
-cmp -s "$out/det_a.json" "$out/det_b.json" || fail "$CUR: the two reports differ" <(diff <("${PY[@]}" -m json.tool "$out/det_a.json") <("${PY[@]}" -m json.tool "$out/det_b.json"))
+cmp -s "$out/det_a.json" "$out/det_b.json" || fail "$CUR: the two reports differ" <(diff <(jq -S . "$out/det_a.json") <(jq -S . "$out/det_b.json"))
 echo "    reports identical: $(wc -c < "$out/det_a.json") bytes, sha256 $(sha256sum "$out/det_a.json" | cut -c1-16)"
 
 begin "RED/GREEN: a mutation the optimiser folds to the baseline object at -O2 is not equivalent unless it is at -O0 too (T051, B15)"
@@ -1240,33 +1113,20 @@ p="$(awk -v t="$pkg:fold_mutants" 'index($1, t) {print $2}' "$out/build_fold.log
 echo "    built, executed $(executed "$out/build_fold.log") actions"
 mkdir -p "$out/only_fold"; cp "$p" "$out/only_fold/fold.json"
 if [ -n "${MUTATE_SAVE_RES:-}" ]; then cp "$p" "$MUTATE_SAVE_RES/fold.json"; cp "$out/det_a.json" "$MUTATE_SAVE_RES/det_a.json"; fi
-"${PY[@]}" - "$out/only_fold/fold.json" <<'PY' || fail "$CUR: bad fold report"
-import json, sys
-d = json.load(open(sys.argv[1]))
-base, base0 = d["sources"][0]["baseline"]["hash"], d["sources"][0]["baseline_o0"]["hash"]
-folded = [m for m in d["mutants"] if m["function"] == "fold_flag" and m["original"] == "7" and m["replacement"] == "8"][0]
-assert folded["compile"]["hash"] == base, "the -O2 optimiser no longer folds the mutation to the baseline object"
-assert folded["compile"]["o0"]["hash"] != base0 and folded["runs"], "the folded mutation was not compiled and run at -O0"
-unit = [m for m in d["mutants"] if m["function"] == "fold_unit" and m["operator"] == "arithmetic"][0]
-assert unit["compile"]["hash"] == base and unit["compile"]["o0"]["hash"] == base0 and not unit["runs"], unit["compile"]
-print("    fold_flag 7 -> 8: -O2 object == baseline, -O0 object differs, ran;  fold_unit 1 * 1 -> 1 / 1: identical at both, no run")
-count = sum(1 for m in d["mutants"] if "o0" in m["compile"])
-print("    -O0 compiles in this report: %d of %d mutants, plus %d baseline" % (count, len(d["mutants"]), len(d["sources"])))
-PY
+tool holds '.sources[0].baseline.hash as $o2 | .sources[0].baseline_o0.hash as $o0 | ($o2 | text) != ($o0 | text)
+  and (first(.mutants[] | select(need("function") == "fold_flag" and need("original") == "7" and need("replacement") == "8")) | .compile.hash == $o2 and (.compile.o0.hash | text) != $o0 and (.runs | length) > 0)
+  and (first(.mutants[] | select(need("function") == "fold_unit" and need("operator") == "arithmetic")) | .compile.hash == $o2 and .compile.o0.hash == $o0 and .runs == {})' "$out/only_fold/fold.json" ||
+  fail "$CUR: bad fold report"
+echo "    fold_flag 7 -> 8: -O2 object == baseline, -O0 object differs, ran;  fold_unit 1 * 1 -> 1 / 1: identical at both, no run"
+tool say '"    -O0 compiles in this report: \([.mutants[] | select(.compile | has("o0"))] | length) of \(.mutants | length) mutants, plus \(.sources | length) baseline"' "$out/only_fold/fold.json"
 printf '[module."%s:fold_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_fold"
 [ "$GATE_CODE" = 1 ] || fail "$CUR: expected exit 1, got $GATE_CODE" "$out/gate.log"
-got="$(json '"\n".join(sorted("%s|%s|%s" % (f["function"], f["operator"], f["replacement"]) for f in r["findings"]))')"
+got="$(json '[.findings[] | .function + "|" + .operator + "|" + .replacement] | sort | join("\n")')"
 want='fold_flag|integer-literal|0'
 [ "$got" = "$want" ] || fail "$CUR: findings differ from the expected list" <(printf 'got:\n%s\nwant:\n%s\n' "$got" "$want")
-"${PY[@]}" - "$out/result.json" <<'PY' || fail "$CUR: tce metadata"
-import json, sys
-m = json.load(open(sys.argv[1]))["metadata"]["modules"].popitem()[1]
-t = m["tce"]
-assert 0 < t["equivalent_o0"] < t["equivalent_o2"] and m["verdicts"]["equivalent"] == t["equivalent_o0"], m
-assert m["verdicts"]["killed-assert"] >= 2 and m["verdicts"]["survived"] == 1, m
-print("    tce:", t, " verdicts:", {k: v for k, v in m["verdicts"].items() if v})
-PY
+tool holds '[.metadata.modules[]] | length == 1 and (.[0] | (.tce.equivalent_o0 | number) > 0 and .tce.equivalent_o0 < (.tce.equivalent_o2 | number)
+  and .verdicts.equivalent == .tce.equivalent_o0 and .verdicts["killed-assert"] >= 2 and .verdicts.survived == 1)' "$out/result.json" || fail "$CUR: tce metadata"
 echo "    the folded mutants ran at -O0: the INT_MAX check kills the ones that change the result, 1 -> 0 survives (it returns 3 like the optimised build); fold_unit stays equivalent"
 
 begin "RED/GREEN: a mutant that makes a real-directory test write forever is stopped by the resource limits and is killed (T097)"
@@ -1346,25 +1206,17 @@ echo "    built in $((SECONDS - t0)) s, executed $(executed "$out/build_runaway.
 p="$(awk -v t="$pkg:runaway_mutants" 'index($1, t) {print $2}' "$out/build_runaway.log" | tail -1)"
 [ -f "$p" ] || fail "$CUR: no report for runaway"
 mkdir -p "$out/only_runaway"; cp "$p" "$out/only_runaway/runaway.json"
-"${PY[@]}" - "$out/only_runaway/runaway.json" <<'PY' || fail "$CUR: bad runaway report"
-import json, sys
-d = json.load(open(sys.argv[1]))
-m = [m for m in d["mutants"] if m["function"] == "runaway_store" and m["operator"] == "compound-assignment" and m["replacement"] == "+="]
-assert len(m) == 1, "the left -= w -> left += w mutant is missing"
-run = list(m[0]["runs"].values())[0]
-assert not run["timed_out"], "the runaway mutant hit the 180 s kill instead of a limit: %r" % run
-assert run["rc"] == 1, run
-lines = [json.loads(x) for x in run["results"].splitlines() if x]
-fails = [x for x in lines if x.get("status") == "fail"]
-assert fails and fails[0]["reason"].startswith("0 of 0 checks failed"), lines
-print("    runaway mutant: rc 1, not timed out, test failed by its own check (the write returned EFBIG at 64 MiB)")
-PY
+tool holds '[.mutants[] | select(need("function") == "runaway_store" and need("operator") == "compound-assignment" and need("replacement") == "+=")] | length == 1
+  and ([.[0].runs[]][0] | .timed_out == false and .rc == 1
+    and ([.results | split("\n")[] | select(. != "") | fromjson | select(.status == "fail").reason][0] | text | startswith("0 of 0 checks failed")))' "$out/only_runaway/runaway.json" ||
+  fail "$CUR: bad runaway report"
+echo "    runaway mutant: rc 1, not timed out, test failed by its own check (the write returned EFBIG at 64 MiB)"
 printf '[module."%s:runaway_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_runaway"
 [ "$GATE_CODE" = 0 ] || [ "$GATE_CODE" = 1 ] || fail "$CUR: the gate did not grade the module (exit $GATE_CODE)" "$out/gate.log"
-[ "$(json '[f["function"] for f in r["findings"] if f["rule"] == "survived-mutant" and f["function"] == "runaway_store" and f["replacement"] == "+="]')" = "[]" ] \
+[ "$(json '[.findings[] | select(need("rule") == "survived-mutant") | select(need("function") == "runaway_store" and need("replacement") == "+=")]')" = "[]" ] \
     || fail "$CUR: the runaway mutant survived"
-echo "    graded: $(json 'r["metadata"]["modules"].popitem()[1]["verdicts"]')"
+echo "    graded: $(verdicts)"
 
 begin "RED/GREEN: a mutant that hangs in a test is killed at the adaptive limit (20 x the baseline run, at least 5 s), not at 180 s (T122)"
 cat >> "$scratch/m/BUCK" <<'EOF'
@@ -1409,24 +1261,17 @@ echo "    built in $((SECONDS - t0)) s, executed $(executed "$out/build_hang.log
 p="$(awk -v t="$pkg:hang_mutants" 'index($1, t) {print $2}' "$out/build_hang.log" | tail -1)"
 [ -f "$p" ] || fail "$CUR: no report for hang"
 mkdir -p "$out/only_hang"; cp "$p" "$out/only_hang/hang.json"
-"${PY[@]}" - "$out/only_hang/hang.json" "$((SECONDS - t0))" <<'PY' || fail "$CUR: bad hang report"
-import json, sys
-d = json.load(open(sys.argv[1]))
-m = [m for m in d["mutants"] if m["function"] == "hang_count_down" and m["operator"] == "compound-assignment" and m["replacement"] == "+="]
-assert len(m) == 1, "the left -= 1 -> left += 1 mutant is missing"
-run = list(m[0]["runs"].values())[0]
-assert run["timed_out"] and run["rc"] == -9, "the hanging mutant must be a timeout record: %r" % run
-base = list(d["baseline_runs"].values())[0]
-assert base["rc"] == 0 and not base["timed_out"], base
-assert int(sys.argv[2]) < 150, "the build took %s s: the hang was not stopped by the adaptive limit (180 s)" % sys.argv[2]
-print("    hanging mutant: timed out (rc -9), whole build in %s s (the fixed limit was 180 s per run)" % sys.argv[2])
-PY
+took=$((SECONDS - t0))
+tool holds '([.mutants[] | select(need("function") == "hang_count_down" and need("operator") == "compound-assignment" and need("replacement") == "+=")] | length == 1 and ([.[0].runs[]][0] | .timed_out == true and .rc == -9))
+  and ([.baseline_runs[]][0] | .rc == 0 and .timed_out == false)' "$out/only_hang/hang.json" || fail "$CUR: bad hang report"
+[ "$took" -lt 150 ] || fail "$CUR: the build took $took s: the hang was not stopped by the adaptive limit (180 s)"
+echo "    hanging mutant: timed out (rc -9), whole build in $took s (the fixed limit was 180 s per run)"
 printf '[module."%s:hang_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_hang"
 [ "$GATE_CODE" = 0 ] || [ "$GATE_CODE" = 1 ] || fail "$CUR: the gate did not grade the module (exit $GATE_CODE)" "$out/gate.log"
-[ "$(json '[f["function"] for f in r["findings"] if f["rule"] == "survived-mutant" and f["function"] == "hang_count_down" and f["replacement"] == "+="]')" = "[]" ] \
+[ "$(json '[.findings[] | select(need("rule") == "survived-mutant") | select(need("function") == "hang_count_down" and need("replacement") == "+=")]')" = "[]" ] \
     || fail "$CUR: the hanging mutant survived"
-echo "    graded: $(json 'r["metadata"]["modules"].popitem()[1]["verdicts"]')"
+echo "    graded: $(verdicts)"
 
 # --------------------------------------------------------------------------------------
 # T095: `system_libs = ["pthread"]`. A module that starts a real pthread links into its c_test (release and san), a
@@ -1592,18 +1437,9 @@ run "$out/sl_mut.log" build "$slpkg:thread_mutants" "$slpkg:outer_mutants" --sho
 for name in thread outer; do
   report="$(awk -v t="$slpkg:${name}_mutants" 'index($1, t) {print $2}' "$out/sl_mut.log" | tail -1)"
   [ -f "$report" ] || fail "$CUR: no report for $name '$report'" "$out/sl_mut.log"
-  python3 -I -B - "$report" "$name" <<'PY' || fail "$CUR: report of $name"
-import json, sys
-d = json.load(open(sys.argv[1]))
-base = d["baseline_runs"]
-assert base and all(r["rc"] == 0 and not r["timed_out"] and r["results"] for r in base.values()), "baseline run did not pass: %r" % base
-runs = [r for m in d["mutants"] for r in m["runs"].values()]
-assert runs, "no mutant was run"
-assert all(r["results"] is not None for r in runs), "a mutant binary did not link or crashed before results"
-killed = sum(1 for r in runs if r["rc"] != 0)
-assert killed > 0, "no mutant was killed"
-print("    %s: baseline passes, %d mutant runs, %d killed, every one linked" % (sys.argv[2], len(runs), killed))
-PY
+  tool holds '(.baseline_runs | length > 0 and all(.[]; .rc == 0 and .timed_out == false and (.results | text | length) > 0))
+    and ([.mutants[].runs[]] | length > 0 and all(.results != null) and any(.rc | number != 0))' "$report" || fail "$CUR: report of $name"
+  tool say --arg name "$name" '[.mutants[].runs[]] | "    \($name): baseline passes, \(length) mutant runs, \(map(select(.rc != 0)) | length) killed, every one linked"' "$report"
 done
 
 echo "elapsed ${SECONDS}s"

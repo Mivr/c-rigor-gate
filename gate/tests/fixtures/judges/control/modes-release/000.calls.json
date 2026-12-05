@@ -1,1 +1,0 @@
-{"label":"//core:core","schema":1,"units":[{"calls":[{"file":"core/core.c","line":3,"name":"core_add"},{"file":"core/core.h","line":6,"name":"core_add"},{"file":"core/core.c","line":5,"name":"core_sign"},{"file":"core/core.h","line":7,"name":"core_sign"}],"name":"core.c.o"}]}

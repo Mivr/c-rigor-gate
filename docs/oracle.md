@@ -21,7 +21,7 @@ sha256 = "<64-hex>"
 steps = 12                             # the number of `in` lines
 ```
 
-Every defect is exit 2 (`oracle_bundle.load`): a bundle that is a symlink or not a directory, an entry besides `oracle.toml` and
+Every defect is exit 2: a bundle that is a symlink or not a directory, an entry besides `oracle.toml` and
 `files/`, a symlink, special file or sub-directory in `files/`, a file that `[trace]` does not list or the reverse, a wrong `sha256` or
 `steps`, an unknown or missing key, a bad `produced_from`, a trace id outside `[A-Za-z0-9_][A-Za-z0-9_.-]{0,95}`, and any trace that is
 not valid `vm-trace/1`. `rigor grade --oracle DIR` copies the bundle once (symlinks and special files refused while copying), loads
@@ -31,7 +31,7 @@ that hash, the ids and positions of findings, and nothing of any trace.
 
 ## `vm-trace/1`
 
-JSON lines, one file per scenario, LF only, no empty line, compact (no spaces), keys in the order shown. The reader (`parse_trace`)
+JSON lines, one file per scenario, LF only, no empty line, compact (no spaces), keys in the order shown. The reader
 refuses everything else.
 
 | Record | Keys, in order | Notes |
@@ -81,7 +81,7 @@ excluded_max = 0                        # the ratchet's ceiling (below); default
 `oracle-normalise.toml`: **empty by default.** Rows (`[[row]]`) need `id`, `kind`, `decision` (a decision id) and `reason`, and the keys of
 their kind: `drop-field` (`field`: removed at any depth of `vw.s` and of the `fx` lines; e.g. the audit `at`), `round-field` (`field`, `to`:
 an integer is rounded up to a multiple of `to`; e.g. the 250 ms tick quantisation), `drop-fx` (`port`: the `fx` lines of that port). A row
-is never added to make a trace pass without an entry in the product's `docs/decisions.md` (D8: Rust wins unless the decision says
+is never added to make a trace pass without an entry in the product's list of decisions (D8: Rust wins unless the decision says
 otherwise); rows may be removed without sign-off, never added. The product's words about it are never read.
 
 `oracle-excluded.toml`: Rust outcomes with no honest C injection, `[[exclude]]` tables of `trace_id`, `reason`, `decision`. A ratchet: the
@@ -105,7 +105,7 @@ a symlink), table, exclusion list or policy; an excluded trace that was replayed
 
 ## Fixture and canaries
 
-`selftest/sim/oracle/` has `gen_traces.py` (the Rust side of a toy pad kiosk: writes the fixture bundle), `replay.c` (its C replayer,
+`selftest/sim/oracle/` has `gen_traces.sh` (the Rust side of a toy pad kiosk: writes the fixture bundle), `replay.c` (its C replayer,
 stdin to stdout) and `BUCK`. `selftest/sim.sh` builds the replayer, replays the fixture bundle with zero divergence, flips one byte of a
 trace and checks `oracle-divergence` at that line and byte, and runs a replayer with a deliberate bug. The canaries `oracle-green`
 (control), `oracle-divergence` (a replayer that forgets to clear the pad on `cancel`) and `oracle-bundle-missing` (the policy lists a

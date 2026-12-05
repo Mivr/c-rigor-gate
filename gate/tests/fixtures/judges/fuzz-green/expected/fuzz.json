@@ -1,1 +1,0 @@
-{"findings":[{"rule":"fuzz-empty-corpus","severity":"info","target":"//parse:fz"}],"gate":"fuzz","metadata":{"required_modules":["//parse:parse"],"targets":{"//parse:fz":{"corpus_files":0,"phase":"budget","replayed":0,"runs_done":200000}}},"status":"PASS"}

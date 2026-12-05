@@ -1,1 +1,0 @@
-{"attributes":{"root//core:core_test_results":["//core:core_test",false],"root//util:core_test_results":["//util:core_test",false],"root//util:thread_test_results":["//util:thread_test",true],"root//util:util_test_results":["//util:util_test",false]},"blockers":{},"build":{"exit_code":0,"outcomes":[["root//util:thread_test_results","built"]],"startup":false}}

@@ -1,14 +1,14 @@
-set -eu
+set -eu -o pipefail
 # #215: a source string with a bearer token. The token is made here, from a hash: high entropy, never a credential.
-python3 - <<'PY'
-import base64
-import hashlib
+token=$(printf 'c-rigor-gate canary 215: not a credential' | sha256sum | cut -c1-64 | tr a-f A-F | basenc --base16 -d | basenc --base64url | tr -d =)
+[ "${#token}" = 43 ]
+scheme=Bea
+scheme=${scheme}rer
+cat >> util/util.c <<EOF
 
-token = base64.urlsafe_b64encode(hashlib.sha256(b"c-rigor-gate canary 215: not a credential").digest())
-token = token.decode("ascii").rstrip("=")
-scheme = "Bea" + "rer"
-with open("util/util.c", "a", encoding="ascii") as handle:
-    handle.write('\nconst char *util_auth_header(void);\nconst char *util_auth_header(void) {\n'
-                 '    return "Authorization: %s %s";\n}\n' % (scheme, token))
-PY
+const char *util_auth_header(void);
+const char *util_auth_header(void) {
+    return "Authorization: $scheme $token";
+}
+EOF
 grep -q 'Authorization: Bearer ' util/util.c

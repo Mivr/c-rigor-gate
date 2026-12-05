@@ -21,7 +21,7 @@ def _exec_platform_impl(ctx: AnalysisContext) -> list[Provider]:
     constraints.update(ctx.attrs.os_configuration[ConfigurationInfo].constraints)
     cfg = ConfigurationInfo(constraints = constraints, values = {})
     # Read here, not in toolchains/BUCK: that file's sha256 is a verdict input
-    # (gate/rigor_lib/verdict_inputs.py), and this switch must not move verdict keys.
+    # (native/command/verdict_inputs.c), and this switch must not move verdict keys.
     if read_root_config("rbe", "cache_only", "false") == "true":
         # Cache-only mode (.buckconfig.cache-only): hosts with a remote cache but no
         # Execution service (Claude cloud sessions). Every action runs locally, is

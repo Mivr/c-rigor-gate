@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Self-test of c_fuzz (T024): the fuzz run is an RE action with a symbolized report and the crash
-# input as a declared output. Needs only bash, python3 (stdlib) and tools/buck2.
+# input as a declared output. Needs only bash and tools/buck2.
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

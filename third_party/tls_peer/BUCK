@@ -10,9 +10,9 @@ load("//third_party/mbedtls:files.bzl", "MBEDTLS_FILES")
 # Only a `c_test` may name `gate//third_party/tls_peer:tls_peer` (third_party/ALLOWED_TEST_LABELS;
 # `rigor buckfiles` and `rigor facts --gate symbols`). Every other target here is internal: they are
 # PUBLIC only because the macros of the gate cell need to see them, and the gate refuses them as deps.
-export_file(name = "rename.py", visibility = ["PUBLIC"])
+export_file(name = "rename.sh", visibility = ["PUBLIC"])
 
-export_file(name = "embed_pki.py", visibility = ["PUBLIC"])
+export_file(name = "embed_pki.sh", visibility = ["PUBLIC"])
 
 c_third_party(
     name = "mbedtls_srv",
@@ -28,7 +28,6 @@ c_third_party(
     public_headers = [f for f in MBEDTLS_FILES if f.startswith("include/")],
     config_header = "srv_config.h",
     config_macro = "MBEDTLS_CONFIG_FILE",
-    symbols_in_every_mode = True,
     instrument = False,
     extra_headers = {"gate_mbedtls_config.h": "//third_party/mbedtls:gate_mbedtls_config.h"},
 )
@@ -36,7 +35,6 @@ c_third_party(
 srv_rename(
     name = "srv_lib",
     lib = ":mbedtls_srv",
-    symbols = ":mbedtls_srv_symbols",
 )
 
 prebuilt_cxx_library(

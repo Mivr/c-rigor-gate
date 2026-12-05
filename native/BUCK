@@ -1,0 +1,9 @@
+load("//native:tools.bzl", "TOOLS", "gate_programs", "gate_tools")
+
+gate_tools()
+
+gate_programs(
+    name = "programs",
+    programs = dict(TOOLS, rigor = "//native/src:rigor"),
+    visibility = ["PUBLIC"],
+)

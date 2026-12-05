@@ -1,6 +1,6 @@
 set -eu
 # #412: the same package as `external-dir-header`, under a top-level directory `third_party/`. Whatever the product's
-# layout says, `third_party/**` never enters a grading tree (`product_layout.ALWAYS_EXCLUDED`; the gate's libraries come
+# layout says, `third_party/**` never enters a grading tree (it is always excluded; the gate's libraries come
 # from gate//third_party), so its header can never be read as another tree's: `buckfiles` reports `ignored-code` and the
 # gates that need the layout to pass do not run.
 mkdir -p third_party/lib

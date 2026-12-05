@@ -1,7 +1,7 @@
 set -eu
 # T069, round 2 finding 2 of #313: a product package spelled like the gate's checked conversions, `//rt:conv`. Before
 # #317 the decisions mapped that spelling to `gate//rt:conv` whatever its cell, so the package's facts were dropped as
-# gate code and its pragma and attribute escaped `semantic-suppressions`. Now `cscan.bind_label` writes `gate//rt:conv`
+# gate code and its pragma and attribute escaped `semantic-suppressions`. Now a label is written `gate//rt:conv`
 # only for the gate's own cell, and this package is a product module like any other (as rt-require-spoof, new-module).
 mkdir -p rt
 cat > rt/BUCK <<'EOT'

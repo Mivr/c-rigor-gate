@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Self-test of the msan and tsan build modes (T125). Fixtures: selftest/sanmodes/**, copied into a scratch package per
-# case. Needs only bash, python3 (stdlib) and tools/buck2. Every case runs twice (the second time with a fresh nonce in
+# case. Needs only bash, jq and tools/buck2. Every case runs twice (the second time with a fresh nonce in
 # the test source, so the results action really executes again) and the verdicts and reports must be identical.
 set -uo pipefail
 
@@ -56,15 +56,7 @@ build_res() {
 
 # verdict <results.jsonl>: "pass" or "fail: <reason>" of the single test, after a check of the summary line
 verdict() {
-  python3 -I -c '
-import json, sys
-rows = [json.loads(l) for l in open(sys.argv[1])]
-tests, summary = rows[:-1], rows[-1]["summary"]
-assert len(tests) == 1, tests
-t = tests[0]
-assert summary == {"total": 1, "passed": 1 if t["status"] == "pass" else 0}, summary
-print("pass" if t["status"] == "pass" else "fail: " + t["reason"])
-' "$1"
+  bash selftest/tool.sh tests 'length == 1' "$1" && jq -r 'select(.id) | if .status == "pass" then "pass" else "fail: " + .reason end' "$1"
 }
 
 # nonce <package> <test file>: a fresh constant at the end of the test source: the test binary, hence its results

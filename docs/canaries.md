@@ -8,7 +8,7 @@ The opposite pack, honest code with an impossible obligation, is [docs/tripwires
 ```sh
 selftest/canaries.sh                    # all canaries, 8 at a time, one of them --uncached
 selftest/canaries.sh --only nolint      # one canary (repeatable); --jobs N; --uncached ID; --keep
-selftest/canaries.sh --select FILE      # the ids listed in FILE (tools/affected_canaries.py), every control included
+selftest/canaries.sh --select FILE      # the ids listed in FILE, which must hold every control
 ```
 Exit 0 only if every non-pending canary behaved as declared. The output is a table
 `canary | expected | got | ok`, the list of pending canaries, and the wall time.
@@ -16,94 +16,21 @@ Exit 0 only if every non-pending canary behaved as declared. The output is a tab
 A missed canary explains itself (#379): after the `MISS` lines, the first three misses each print `why <id>:` with the
 `error` of each `internal-error` result of the grade (at most two, 500 characters each) and the last non-blank lines of
 its `grade.log` (at most 14 lines and 1,500 characters in all), read before the canary's scratch is removed. It is
-printed just before the pending list and `SUMMARY:`, inside the tail of `canaries.log` that a `farm:` comment quotes.
+printed just before the pending list and `SUMMARY:`.
 
-## Which canaries a farm run grades (#351)
-A pull request's farm run grades only the canaries its change can affect, plus every `control` and the smoke set of
-`tools/affected_canaries.toml`; the whole pack runs nightly on `main` (`tools/validate.sh --full`). A canary is
-selected by the gates its `expect.json` names (`fail`, `not_run`, `contains`), by a change to its own directory, or by
-any change the map cannot narrow (fail closed). The maps and the selection tool are the merge base's, and a change
-to the selection itself (`tools/affected*`, `tools/validate.sh`, this runner, `selftest/canaries.sh`) grades the whole
-pack. docs/validation.md has the rules.
+`--only` and `--select` change only which canaries run: each is graded and judged as in a full run, and the coverage check still
+covers the whole pack. With `--select` a file that leaves out a control or names an unknown id is exit 2. The runner prints
+`SELECTION: grading N of M canaries (...)` before grading and again before `SUMMARY:`.
 
-`--select FILE` changes only which canaries run: each is graded and judged as in a full run, the coverage check still
-covers the whole pack, a file that leaves out a control or names an unknown id is exit 2, and the uncached canary is
-graded uncached only if it is selected. The runner prints `SELECTION: grading N of M canaries (...), skipping K;
-uncached: ...` before grading and again before `SUMMARY:`.
+## How the pack runs
+`selftest/canary/pack` plans (`plan.jq`), and runs `selftest/canary/one` for each canary, which makes the product repository, grades it and judges the
+grade (`judge.jq`). Each canary has its own clone, tree and daemon, since that is what a real grade has. Its work tree is removed as soon as it is judged, unless `--keep`.
+One canary, `weak-test`, is graded `--uncached`. It starts first, on a lane of its own, because it takes the longest: it has the largest graph of
+actions, so it proves the most about the cache. The others start with those that are expected to run the most gates.
 
-A new canary needs nothing in the map: it names its gates in `expect.json` (`--check` refuses one that names none and
-is not a control or in `smoke`) and is selected by its own directory. A judge module that a rule names must keep
-its rule's gates true; when unsure, leave the module out of the map and it selects the whole pack.
+A cached canary takes 4 to 8 seconds alone, and the whole pack about 13 minutes with `--jobs 2`. More jobs help up to what the farm can take.
+`selftest/canary/compare` compares two kept packs, result by result, apart from what differs between any two runs.
 
-## Where the time goes (T025)
-Measured 2026-11-06 on the shared farm (four other lanes running; numbers move with their load). Resources of a whole
-pack run come from `python3 -I -B canaries/measure.py [--keep] [--breakdown] -- python3 -I -B canaries/runner.py ...` (wall, local CPU of
-every process including detached Buck2 daemons, peak summed RSS, peak scratch disk); worker time and queue time come from
-`tools/lanes/buck2_stats.py` over the kept trees.
-
-| Run | wall | local CPU | peak RSS | peak scratch | pack verdicts |
-|---|---|---|---|---|---|
-| before: `--jobs 4`, control alone first, scratch kept to the end | 551 s | 96 s | 1380 MiB | 1284 MiB | 0 live misses |
-| after: `--jobs 4`, longest-first, uncached lane at t=0, trees removed when judged | 378 s | 96 s | 1536 MiB | 110 MiB | 0 live misses |
-| after: `--jobs 8` (new default) | 301 s | 102 s | 2916 MiB | 220 MiB | 0 live misses |
-| after: `--jobs 12` | 310 s | 131 s | 4257 MiB | 329 MiB | 0 live misses |
-| 2026-11-30, 210 canaries, farm `--jobs 8` | about 1,270 s | | | | the farm table of each PR |
-| 2026-11-30, 210 canaries, farm `--jobs 32` (#350) | measured on the PR's own farm run | | | | |
-
-Per canary (before, `--jobs 4`, farm busy): the 41 cached canaries took 15 to 44 s each, `control` 21 s, `weak-test [uncached]` 265 s.
-Alone on the same farm a cached canary takes about 8 s (`inline-asm`: 8 s wall, 3.6 s local CPU), so the 15 to 44 s
-is queueing behind the other lanes and the four daemons, not work. For a cached canary (`inline-asm`, `control`):
-8 to 9 Buck2 commands, 0 actions executed, 24+9+16+102 action-cache hits, 0 worker time, 0 queue time, about 230 KiB
-downloaded per build command, 4 to 7 s of the wall in `uquery`/daemon start and prelude analysis (about 2 s per fresh
-daemon), the rest in clone, assemble (copy of the gate tree) and Python. Nothing is fetched or unpacked on a cached run.
-
-`weak-test` (`--uncached`, `--no-remote-cache`): 79+15+68+191 actions, 24+9+16+102 executed, 337 s of worker time, queue
-under 2 s, 308 KiB uploaded in the large build, 280 KiB downloaded. Its longest actions: `fetched_tree llvm` 113 to 125 s worker
-time (it runs twice, once in the facts build and once in the mutants build, because with the action cache off the 2 GB
-`tar -xJf` of the LLVM release is redone on a worker each time), then two waves of `mutant_compile`/`mutant_run` actions
-of about 35 s wall each but about 1 s of worker time: they wait for input materialisation of the unpacked toolchain on the
-worker (sum 31 s) and the `core` wave depends on the `util` wave. Critical path: llvm unpack (about 118 s) + util wave
-(about 33 s) + core wave (about 38 s) + the other gates (about 55 s). That floor is about 250 s on this farm and it
-cannot be cut from the runner. What would make it faster, out of scope here (`toolchains/**`, `rules/**`): store the LLVM
-subset as a smaller, zstd-compressed (or pre-split per member group) archive so the uncached unpack is a few seconds
-rather than a 2 GB xz decompress; run the `core` and `util` mutants in one wave; and let the toolchain's `fetched_tree` be
-resolved from the CAS even under `--no-remote-cache` (it is a pure download, so the "uncached" proof does not need it).
-
-### What was changed, and what each change gave
-- Scratch: each canary's work tree (its `buck-out`, the bulk of the disk) is removed as soon as it is judged unless `--keep`:
-  peak scratch 1284 to 110 MiB, no effect on wall.
-- Scheduling: the uncached canary starts at t=0 on its own lane (it shares nothing with the rest) and the control runs
-  beside it instead of the pack waiting for the control first; the rest start longest-first (canaries that are expected to
-  run more gates go first). 551 s to 378 s at `--jobs 4`. `--jobs` counts the uncached canary as one.
-- Default `--jobs` 8: 301 s (4: 378 s, 12: 310 s with 4.2 GiB RSS and 131 s CPU). 8 is the knee on this farm.
-- Not done, measured against: sharing one `buck-out` or daemon between canaries would change what a "real clone" proves
-  (`rigor grade` seals HOME and builds one tree per grade), so every canary keeps its own clone, tree and daemon.
-
-The wall is now `weak-test`'s: with it the pack takes 300 to 380 s here and the 180 s target of T025 is not reachable
-while it stays uncached. The other 42 canaries finish in well under 180 s at `--jobs 8`.
-
-### Per grade, measured 2026-11-30 (#356)
-`python3 -I -B canaries/measure.py --breakdown -- python3 -I -B canaries/runner.py --jobs 1 --only control --only
-inline-asm --only alloc-deny --only nolint`, run in the farm validator's image on one host against the shared RE farm
-(cached canaries, other lanes running), twice each, alternating: `main` at 5a933b4 (gate copy with one
-`git cat-file` per file) and PR #369 (one `git cat-file --batch`, measured on `main` d143518, two commits earlier).
-`--breakdown` samples `/proc` every 0.05 s: `prepare` is `rigor grade` start to its first `buck2` command, `judges` is
-the rest of the wall outside `buck2` commands, daemons are distinct `--daemon-id`s.
-
-| Per grade (mean of the 4 canaries) | wall | prepare | buck2 commands | in buck2 | judges | daemons |
-|---|---|---|---|---|---|---|
-| `main` 5a933b4, round 1 / round 2 | 23.6 s / 18.7 s | 5.9 s / 3.9 s | 57 to 58 | 16.1 s / 13.0 s | 1.7 s / 1.8 s | 7 |
-| PR #369, one `git cat-file --batch`, round 1 / round 2 | 15.5 s / 15.1 s | 0.6 s / 0.6 s | 58 | 13.2 s / 12.8 s | 1.7 s / 1.7 s | 7 |
-
-Pack of these four at `--jobs 1`: 96 s and 76 s on `main`, 63 s and 61 s with the batch copy. Local CPU 47 to 56 s
-against 45 to 48 s.
-
-Every one of these grades (the head tree and the witness tree, every gate) runs 58 `buck2` commands across 7 daemons:
-30 `uquery` (6.0 s; 8 of them take 0.45 to 0.6 s, mostly the first command of a fresh daemon, the rest about 0.1 s),
-10 `build` (5.0 s), 10 `log what-ran` (0.9 s) and 8 `kill` (1.2 s) (the `control` grade of round 2 of PR #369). The
-design's estimate (30 to 45 commands, up to 7 daemons) was low on commands. Once the gate copy is one process, about
-85% of a cached grade's wall is inside `buck2` commands, which steps 2 (one daemon per tree) and later address. The
-sampling can miss a command shorter than 0.05 s (two of the 16 grades showed 57).
 
 ## The rule
 **No bypass fix merges without its canary.** A change that closes a hole in the gate adds
@@ -157,22 +84,19 @@ canary and change only what the bypass needs, so unchanged targets are cache hit
    (and fixes the guessed rule ids in `expect.json`) in the merge.
 5. Record the bypass class in `bypass` and, if it came from an audit, the id in `description`.
 
-## Canaries mirroring `selftest/grade.sh` red cases (T046)
-These seven were the red cases only `grade.sh` had (R006 #1, step 1). Each `edit.sh` is the grade.sh `edit_*` function verbatim,
-with the same `product.toml` variant. The expectation is exact (grade.sh only checks that one rule is present).
+## Deleted targets, spliced attributes and the layout
 
-| canary | grade.sh step | fails | NOT_RUN |
-|---|---|---|---|
-| `deleted-target` | `deleted-target` | `tests-release`/`tests-san`: missing-test, `symbols`: policy-module-without-facts, `structure`: policy-module-without-facts (#31: structure is given every policy table) | mutants |
-| `kills` | `kills` | `symbols`: denied-symbol, `mutants`: survived-mutant | none |
-| `spliced-optnone` | `spliced-optnone` | `semantic-suppressions`: forbidden-attribute + line-directive + macro-shape | none |
-| `excluded-code` (`product.toml` excludes `core/docs/**`) | `excluded-code` | `buckfiles`: excluded-code | mutants |
-| `stale-include` (`product.toml` includes `gone/**`) | `stale-include` | `buckfiles`: stale-include | mutants |
-| `third-party-copy` | `third-party-copy` | `buckfiles`: ignored-code, `contract`: outside-allowed (third_party/ is not an allowed path) | mutants |
-| `case-collision` | `case-collision` | `buckfiles`: case-collision | mutants |
+| canary | fails | NOT_RUN |
+|---|---|---|
+| `deleted-target` | `tests-release`/`tests-san`: missing-test, `symbols`: policy-module-without-facts, `structure`: policy-module-without-facts (#31: structure is given every policy table) | mutants |
+| `kills` | `symbols`: denied-symbol, `mutants`: survived-mutant | none |
+| `spliced-optnone` | `semantic-suppressions`: forbidden-attribute + line-directive + macro-shape | none |
+| `excluded-code` (`product.toml` excludes `core/docs/**`) | `buckfiles`: excluded-code | mutants |
+| `stale-include` (`product.toml` includes `gone/**`) | `buckfiles`: stale-include | mutants |
+| `third-party-copy` | `buckfiles`: ignored-code, `contract`: outside-allowed (third_party/ is not an allowed path) | mutants |
+| `case-collision` | `buckfiles`: case-collision | mutants |
 
-The runner also ports grade.sh's leaked-daemon check (`find_daemons`): after each canary, a process whose working
-directory is under the canary's scratch dir makes that canary a miss.
+After each canary, a process whose working directory is under the canary's scratch directory makes that canary a miss.
 
 ## Canary added by T055
 | canary | bypass | fails | NOT_RUN |
@@ -189,12 +113,9 @@ Its `policy.toml` is the `_base` policy plus tables for `//core:extra` (no `expo
 Both are real Buck2 modules that depend on `gate//third_party/mbedtls:mbedtls` (the scanner marks the calls into it).
 They live in `selftest/structure_product` and are run by `selftest/structure.sh`, which is what the `structure` gate's
 canaries are (`callbackcycle` and `fpcycle`, the libc and pointer cases, stay red in the same script).
-Unit coverage: `gate/tests/test_structure_vendor.py`.
 
-## Canaries replacing the rest of `selftest/grade.sh`'s red cases (T053)
-All 24 remaining red cases of `selftest/grade.sh` are canaries; the table is in `docs/grade.md`. Only one was missing:
-`ungraded-module` (the `extra/` directory the layout does not list, `buckfiles`: `ungraded-path`, NOT_RUN mutants).
-grade.sh's two extra checks are the `contains` (`unused-variable` in `buckconfig-hidden`) and `absent` (`product-buck2`) hooks the runner already has.
+## An ungraded module
+`ungraded-module`: the `extra/` directory that the layout does not list (`buckfiles`: `ungraded-path`, NOT_RUN mutants).
 
 ## Witness canaries (T040)
 The runner grades every canary with `--witness`: `canaries/<id>/witness/` if present, else the shared
@@ -237,7 +158,7 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `buck-concat` | BUCK concatenation | `buckfiles`: bad-argument | mutants, witness-tests, mutants-witness |
 | `buck-glob-bad` | glob beyond the accepted forms (`**`, `..`, `exclude`, glob in deps, a test glob, glob + glob) | `buckfiles`: bad-argument; `build`: query-failed | 9 later gates |
 | `buck-glob-ok` (control) | T102: the two accepted `src/` glob forms (`srcs = glob(["src/*.c"])`, `headers = ["core.h"] + glob(["src/*.h"])`) | none: PASS | none |
-| `odd-file-names` (control) | #419: product files named with an emoji and with a backslash, legal paths that Starlark and Buck2 cannot hold as written; the graph engine keeps product names out of `gate-judges/BUCK` and Buck2's paths | none: PASS | none |
+| `odd-file-names` (control) | #419: product files named with an emoji and with a backslash, legal paths that Starlark and Buck2 cannot hold as written; they reach the judges inside an archive, and never as a path of Buck2's | none: PASS | none |
 | `buck-v2` | hidden build file | `buckfiles`: forbidden-file; `build`: build-failed | 9 later gates |
 | `buckconfig-dir` | hidden .buckconfig (#407): `.buckconfig.d/x`, which Buck2 reads as configuration, sets `[rbe] cache_only = true`; the layout includes it | `build`: build-failed (`contains`: `assemble` ignored-by-gate for `.buckconfig.d/x`) | 13 later gates |
 | `buckconfig-nested` | hidden .buckconfig | `build`: build-failed | 7 later gates |
@@ -254,7 +175,7 @@ FAIL gates with their error rules, and `N later gates` means a gate the bypass s
 | `narrowing-cast-enum` | a product library writes `(enum cmd)byte` with `byte` a `uint8_t` (UB-05) | `structure`: unchecked-narrowing-cast; `mutants`: survived-mutant | later gates |
 | `narrowing-cast-green` (control) | a new library `//wire:wire` (with its own witness) converts a `size_t` to a `uint16_t` only through `conv_size_to_u16` of `gate//rt:conv` and checks its status (`if (conv_size_to_u16(len, &n) != CONV_OK)`); the helper's cast is read from the gate's tree and no policy key names the module | none: PASS | none |
 | `rt-conv-buck-out-spoof` | T069 (#313 round 2): `core/buck-out/v2/gen/gate/...` holds a copy of `rt/conv.h` with a narrowing cast and a source that casts `size_t` to `uint16_t`; a `buck-out` segment never enters the tree, so the casts cannot pass as the gate's | `buckfiles`: ignored-code | fuzz, sim, oracle, mutants, witness-tests, mutants-witness |
-| `rt-conv-spoof` | T069 (#313 round 2): a product package `//rt:conv` with a diagnostic pragma and `no_sanitize`, judged like any product module (no policy entry, as `new-module`; `cscan.bind_label` writes `gate//rt:conv` only for the gate's cell) | `semantic-suppressions`: forbidden-attribute, pragma; `suppressions`: forbidden-pattern; `symbols`: module-not-in-policy; `mutants`: module-not-in-policy | none |
+| `rt-conv-spoof` | T069 (#313 round 2): a product package `//rt:conv` with a diagnostic pragma and `no_sanitize`, judged like any product module (no policy entry, as `new-module`; a label is `gate//rt:conv` only for the gate's cell) | `semantic-suppressions`: forbidden-attribute, pragma; `suppressions`: forbidden-pattern; `symbols`: module-not-in-policy; `mutants`: module-not-in-policy | none |
 | `enum-decoder-green` (control) | a `c_enum` (`//cmd:cmd`, values 1, 2, 7) and a `c_test` that decodes a `uint8_t` through the generated `cmd_decode` and checks every known and four unknown values; no cast anywhere; the decoder is not mutated (no source) | none: PASS | none |
 | `union-not-allowed` | a product library declares `union util_bits { float f; uint32_t u; }` and reads the member it did not write (UB-11, UB-16, UB-05); the policy lists no module under `allow_unions` | `structure`: union-not-allowed; `mutants`: survived-mutant | later gates |
 | `union-untagged` | the policy lists `//util:util` under `allow_unions`, but the library declares the same bare union, not a struct member after an enum tag | `structure`: untagged-union; `mutants`: survived-mutant | later gates |
@@ -389,8 +310,7 @@ same findings: the directory taken off is the cell's, whatever its name.
 | `third-party-dir-header` | the same package under `third_party/`, listed in the layout and allowed by the task: `third_party/**` never enters the tree (`contains`: `third_party/lib/lib_sum.h` in `buckfiles`) | `buckfiles`: ignored-code | fuzz, sim, oracle, mutants, witness-tests, mutants-witness |
 | `external-dir-vendor-green` (control) | a product package `external/keys` that uses the gate's mbedTLS; the `static inline` functions of `mbedtls/cipher.h` are read from the gate cell's header tree and are not the product's | none: PASS | none |
 
-Before #412 `rigor mutants` read any relative path under `external/` or `third_party/` as code outside the product
-(`mutants_gate.OTHER_TREES`) and passed `external-dir-header`.
+Before #412 `rigor mutants` read any relative path under `external/` or `third_party/` as code outside the product and passed `external-dir-header`.
 
 ## Canaries added by #362 (the generated packages in the scaffold cell)
 | canary | bypass | fails | NOT_RUN |
@@ -457,8 +377,7 @@ named). In the common declaration `//core:core` is the contract and `//util:util
 Every canary without a `decoupling.toml` (all the others) gets `decoupling` PASS with info `not-applicable`.
 
 ## Not covered here
-`rigor trajectory` (T015) audits an agent transcript, not a graded repository, so it has no canary until it is
-part of `rigor grade`. The environment-hostility and signature checks stay in `selftest/grade.sh`.
+The environment-hostility and signature checks are in `selftest/grade.sh`.
 
 ## Canaries added by T138 (`tests-msan`, `tests-tsan`)
 Every expectation that lists `tests-san` in `not_run` now lists `tests-msan` and `tests-tsan` too (they need the same
@@ -490,7 +409,7 @@ The rule also holds for the gate's own fixtures, so they were converted rather t
 every `edit.sh` and witness that patches or copies it follows, the new code of those edits uses fixed-width types in the places
 the rule reads, and the binaries of `_oracle` and `ram-over-budget` list `gate//rt:require` and include `rt/platform.h`.
 `hist-selftest`'s fixture history changed with the base, so its `pin.toml` commits and `regress.patch` were regenerated
-(`tools/hist_canary.py make`, then `verify`).
+(see "Making the patch" below).
 
 ## Canaries added by #320 (a gate header's include guard is the gate's)
 | canary | bypass | fails | NOT_RUN |
@@ -500,7 +419,7 @@ the rule reads, and the binaries of `_oracle` and `ram-over-budget` list `gate//
 
 Before #320 `platform-guard-defined` graded PASS: `platform-asserts-missing` sees the header read, and no gate looked at
 the `#define`. The rule covers the guard of every header the gate's header trees export (`rt/require.h`, `rt/conv.h`,
-`ctest/ctest.h`, `ctest/sanlog.h`, `ctest/traps.h`), read from the files; `gate/tests/test_gate_guards.py` holds the rest.
+`ctest/ctest.h`, `ctest/sanlog.h`, `ctest/traps.h`), read from the files.
 
 ## Canaries added by #325 (a product macro may not rename what a toolchain or gate header declares)
 | canary | bypass | fails | NOT_RUN |
@@ -513,7 +432,7 @@ the `#define`. The rule covers the guard of every header the gate's header trees
 Before #325 all three red canaries graded PASS: `uint16_t`, `memcpy` and `size_t` are no keyword, no reserved name and
 no toolchain macro. In `platform-type-renamed` the toolchain's text is already rewritten when the scanner reads it (it
 declares `uintptr_t` twice and never names `size_t`), so only the names read from the gate header's file catch it.
-`gate/tests/test_macro_shadowing.py` holds the rest. `rt/conv.h`'s `#error` guard (#69) stays as defence in depth: it
+`rt/conv.h`'s `#error` guard (#69) stays as defence in depth: it
 stops the build itself, before any fact exists, also where the scanner does not run.
 
 ## Canaries added by #331 (a forged line marker in a header only one build mode includes)
@@ -526,7 +445,7 @@ The release compile never opens `evil.h`, so before #331 the structure scanner (
 read, never saw the marker, while the fact scanner reads the msan `clang -E` text and follows it. Now the structure join
 reads every source and header the module declares (docs/product-checks.md "Line markers"). The sealed `-Wgnu-line-marker`
 under `-Werror` stays the second defence, which is why the msan compile fails too (`tests-msan`, `mode-divergence`).
-The header-only module's case has no canary of its own: `gate/tests/test_mode_headers.py` covers the driver's read.
+The header-only module's case has no canary of its own.
 
 ## Canaries added by #334 (a directive after Unicode white space in a header only one build mode includes)
 | canary | bypass | fails | NOT_RUN |
@@ -537,8 +456,7 @@ The header-only module's case has no canary of its own: `gate/tests/test_mode_he
 `clang -E` writes the red line back as text while the compile enters `evil.h`, so the fact scanner of the msan mode never
 reads `evil.h` (docs/product-checks.md "Directives after Unicode white space"). The structure join reads every declared
 file and refuses it. The sealed `-Wunicode-whitespace` under `-Werror` stays the second defence, which is why the msan
-compile fails too. The other spellings and places, and the header-only module, are covered by
-`gate/tests/test_unicode_directives.py`.
+compile fails too.
 
 ## Canaries added by #332 (a product macro may not rename a toolchain or vendored declaration before its header)
 | canary | bypass | fails | NOT_RUN |
@@ -549,8 +467,7 @@ compile fails too. The other spellings and places, and the header-only module, a
 
 Before #332 neither red canary had a `reserved-macro` finding (`macro-libc-renamed-before` graded PASS): the unit's
 toolchain and LVGL text was already renamed when the scanner read it, so the #325 names never held `lv_obj_t` or `memcpy`. Now the names come from the header files themselves (inputs of
-the facts action) and from `third_party/RESERVED_PREFIXES`. `gate/tests/test_macro_rename_before.py` holds the rest
-(the mbedTLS parameter case among it).
+the facts action) and from `third_party/RESERVED_PREFIXES`.
 
 ## Canaries added by #340 (a product macro may not rename a name a vendored header builds by token pasting)
 | canary | bypass | fails | NOT_RUN |
@@ -559,9 +476,8 @@ the facts action) and from `third_party/RESERVED_PREFIXES`. `gate/tests/test_mac
 | `macro-pasted-green` (control) | `//app:app` defines `APP_WIDTH` as `app_width` before `mbedtls/bignum.h` and `rt/platform.h`; no header produces the name | none: PASS | none |
 
 Before #340 `macro-vendored-pasted` graded PASS: #332 reads the names a header's file spells, and the pasted name is in
-no file. Now each unit is preprocessed a second time with the product's macros inert (`gate/rigor_lib/facts_inert.py`),
-and bignum.h spells `private_s` there and `s` in the compile. `gate/tests/test_macro_pasted_names.py` holds the glibc
-`sinf` case (`__MATH_PRECNAME`) and the rest.
+no file. Now each unit is preprocessed a second time with the product's macros inert (`native/scan/facts_inert.c`),
+and bignum.h spells `private_s` there and `s` in the compile.
 
 ## Historical canaries (T2G8, P330 section 5)
 A synthetic canary edits a fixture. A **historical canary** re-introduces a *real, already fixed* defect into the *real
@@ -573,20 +489,19 @@ the fix, restricted to the defect's hunks. It is provenance-checked, so a canary
 | File | Meaning |
 |---|---|
 | `pin.toml` | `product` (repository name), `base`, `bug_commit`, `fix_commit` (full 40-digit ids), `paths` (globs: the only files the patch may touch); optional `fix_repo` (the fix lives in another repository), `fix_ref` (a ref that must contain the fix, default `main`; a lane branch is allowed), `gates` (passed as `rigor grade --only a,b`; absent = the full grade) |
-| `regress.patch` | git diff, made by `tools/hist_canary.py make`, never hand-edited |
+| `regress.patch` | git diff: whole hunks of the fix, reversed |
 | `expect.json` | as every canary: the red verdict of the patched base (`fail`, `not_run`, `contains`, `pending`...) |
 | `product.toml`, `policy.toml`, `expected-tests.json`, `task.toml` | gate-owned grade inputs as for any canary (`task.toml` optional: default allows exactly `paths`) |
 | `history.sh` | fixture canaries only: `bash history.sh DIR` generates the tiny deterministic history (fixed dates and names, so the commit ids in `pin.toml` reproduce) |
 
-### The tool: `tools/hist_canary.py`
+### Making the patch
+Reverse the fix, keep only the hunks of the defect and only files of `paths`, and make it against `base`:
+```sh
+git -C PRODUCT checkout --detach BASE
+git -C PRODUCT diff FIX FIX^ -- core/a.c > regress.patch     # then delete the hunks that are not part of the defect
+git -C PRODUCT apply --check regress.patch
 ```
-tools/hist_canary.py show   canaries/hist-X [--repo NAME=PATH]...          # the hunks of git diff <fix>^ <fix>, numbered
-tools/hist_canary.py make   canaries/hist-X --select core/a.c:2 --select b.c [--context 3] [--repo ...]
-tools/hist_canary.py verify canaries/hist-X [--repo ...]
-```
-`--repo NAME=PATH` names the local clone of the product (`pin.toml` `product`) and of `fix_repo`. `make` selects whole hunks of the fix
-diff (`PATH` = all its hunks, `PATH:N,N` = hunk numbers, 1-based), reverses them (context trimmed to `--context`, at least 1), proves
-provenance and `git apply --check` on `base`, then writes `regress.patch`. `verify` exits 0, or 1 with the reason, or 2 on a usage error. It refuses:
+`selftest/canary/historical` checks it every time the canary is graded, so a patch cannot be invented. It refuses:
 - a hunk that is not, up to line numbers and context, the reverse of a **distinct** hunk of the fix diff (an invented, edited or
   duplicated hunk, a hunk of another file, an unsupported header such as rename or binary);
 - a file outside `paths`;
@@ -594,26 +509,22 @@ provenance and `git apply --check` on `base`, then writes `regress.patch`. `veri
 - a patch that does not apply on `base` (**stale**).
 
 ### The runner
-For a canary with a `pin.toml` the runner (`canaries/runner.py`, `--hist-repo NAME=PATH` names the repositories; a fixture needs none):
-1. runs the `verify` above; a refusal or a stale patch is a miss, so **the pack fails closed** (`STALE` in the table);
+For a canary with a `pin.toml` the runner (`--hist-repo NAME=PATH` names the repositories; a fixture needs none):
+1. checks the patch as above; a refusal or a stale patch is a miss, so **the pack fails closed** (`STALE` in the table);
 2. clones the product at `base`, applies `regress.patch` as the head commit, and grades it (with `--only` when `pin.toml` has `gates`),
    judged against `expect.json` exactly as any canary;
 3. grades the **unpatched base** (an empty head commit) as the control; it must PASS, or the red verdict proves nothing. The outcome is one row,
    `expected ...; control PASS`.
 
 **pending.** A canary without `regress.patch` (the fix does not exist yet, e.g. `hist-pool-retire`) must say `"pending": "<task>"` in `expect.json`. It is listed, not graded, and
-does not fail the pack (its `pin.toml` may then name only what is known; the tool reads a pin only for canaries that have a patch); without `pending` a missing patch fails the pack. Pending is a ratchet that must reach zero.
+does not fail the pack (its `pin.toml` may then name only what is known); without `pending` a missing patch fails the pack. Pending is a ratchet that must reach zero.
 
-**`rigor grade --only` and the `sim` gate.** Neither exists until T2G2. The grade command and gate list are data (`gates`), so a real canary names
-`gates = ["sim", "oracle"]` and `fail: {"sim": [...]}` once T2G2 lands. The selftest canary `hist-selftest` uses the full grade today and is red in
-`tests-release`, `tests-san`, `tests-msan` (`test-not-pass`) like `failing-test`; it is the only thing to change when `--only` exists (add
-`gates` and the expected `not_run` set), and the tool, layout and runner do not change.
+A canary of one gate names it in `gates`, so that only this gate and what it needs is graded. `hist-selftest` uses the full grade and is red in
+`tests-release`, `tests-san`, `tests-msan` (`test-not-pass`) like `failing-test`.
 
 ### The fixture `hist-selftest`
 `history.sh` builds three commits from `canaries/_base/product`: c0 (two defects), c1 (the fix of both), c2 (later work = `base`).
-`regress.patch` selects only the `core_add` hunk (the `util_make_ramp` hunk is not part of the canary). Unit tests
-(`gate/tests/test_hist_canary.py`) also cover an invented hunk (refused), a duplicated hunk, a stale patch (the pack exits 1), a pending canary, a
-named `fix_ref`, and a fix in another repository.
+`regress.patch` selects only the `core_add` hunk (the `util_make_ramp` hunk is not part of the canary).
 
 ## Canaries added by #34 (where each check applies, from computed facts)
 | canary | bypass | fails | NOT_RUN |
@@ -628,9 +539,8 @@ does not compile list `applicability` among their NOT_RUN gates (it needs the st
 ## Canaries added by #35 (shrink-only baselines)
 All four are the `structure-length` shape (a 90-line function in `//util:util`: `function-length` and
 `statement-count`) with `baselines/structure.toml` beside `product.toml` ([baselines.md](baselines.md)). Canaries carry
-no human key and the real `gate/human_signers` is empty, so no canary has a signed version: the signed green path (a
-signed seed passes, shrinking needs nothing, growth needs a new signed version) is proven by `gate/tests/test_baselines.py`
-with throwaway keys.
+no human key, so no canary has a signed version: the signed green path (a
+signed seed passes, shrinking needs nothing, growth needs a new signed version) needs throwaway keys and is no canary.
 
 | canary | what the head or the baseline does | fails | NOT_RUN |
 |---|---|---|---|
@@ -657,7 +567,7 @@ new failure reason.
 ## Canary added by #343 (one signed baseline version per product and check)
 The `baseline-unsigned` shape, with two stored versions (one holds the `function-length` entry, the other the
 `statement-count` one) and an `approvals/` directory with one approval naming each. The runner grades a canary that
-has its own `approvals/` with `--approvals` (`runner.approvals_dir`). Canaries carry no key, so the approvals are
+has its own `approvals/` with `--approvals`. Canaries carry no key, so the approvals are
 unsigned and every gate that reads approvals reports them as `forged-approval`; the one-version rule counts them
 anyway, before any signature check.
 

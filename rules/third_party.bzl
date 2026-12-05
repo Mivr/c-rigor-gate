@@ -3,7 +3,7 @@
 Only `third_party/*/BUCK` files (gate-owned) load this; product build files may only load
 `@gate//rules:c.bzl` (checked by `rigor buckfiles`). A library is
   * unpacked from a release tarball pinned by sha256, whose C/H file set must equal a committed
-    manifest exactly (`<name>_src`, third_party/extract.py);
+    manifest exactly (`<name>_src`, third_party/unpack.sh);
   * compiled with its own flag set (mode flags + C17, vendored warnings are not errors), with the
     gate-owned configuration header forced on every user through exported preprocessor flags;
   * described by `<name>_symbols`: the facts file (kind `c_third_party`) whose symbol lists are
@@ -11,8 +11,8 @@ Only `third_party/*/BUCK` files (gate-owned) load this; product build files may 
 """
 
 def _label_text(label: Label, name: str | None = None) -> str:
-    """The library's label with its cell, always (#361): a gate library is in no product's cell, and `tp_facts.py` binds
-    it to `gate//` by that cell (`cscan.bind_label`)."""
+    """The library's label with its cell, always (#361): a gate library is in no product's cell, and `tp_facts` binds
+    it to `gate//` by that cell."""
     return "{}//{}:{}".format(label.cell, label.package, name if name else label.name)
 
 def _tree_impl(ctx: AnalysisContext) -> list[Provider]:
@@ -21,23 +21,7 @@ def _tree_impl(ctx: AnalysisContext) -> list[Provider]:
     manifest = ctx.actions.write("manifest.txt", "\n".join(sorted(ctx.attrs.files)) + "\n")
     out = ctx.actions.declare_output("tree", dir = True)
     ctx.actions.run(
-        cmd_args(
-            "/usr/bin/env",
-            "python3",
-            "-I",
-            "-B",
-            ctx.attrs._extract,
-            "--archive",
-            archive,
-            "--top",
-            ctx.attrs.top,
-            "--dirs",
-            ",".join(ctx.attrs.dirs),
-            "--manifest",
-            manifest,
-            "--out",
-            out.as_output(),
-        ),
+        cmd_args("bash", ctx.attrs._unpack, archive, ctx.attrs.top, out.as_output(), manifest, ctx.attrs.dirs),
         category = "third_party_tree",
         identifier = ctx.label.name,
     )
@@ -56,7 +40,7 @@ third_party_tree = rule(
         "size_bytes": attrs.int(),
         "top": attrs.string(),
         "url": attrs.string(),
-        "_extract": attrs.source(default = "gate//third_party:extract.py"),
+        "_unpack": attrs.source(default = "gate//third_party:unpack.sh"),
     },
 )
 
@@ -70,18 +54,15 @@ def _symbols_impl(ctx: AnalysisContext) -> list[Provider]:
         ))
     facts = ctx.actions.declare_output("symbols.json")
     cmd = cmd_args(
-        "/usr/bin/env",
-        "python3",
-        "-I",
-        "-B",
-        ctx.attrs._script,
+        ctx.attrs._scan[RunInfo],
+        "tp_facts",
+        "--cscan",
+        "unread",
         "--label",
         _label_text(ctx.label, ctx.attrs.lib_name),
         "--nm",
         ctx.attrs._nm[RunInfo],
-        "--cscan",
-        ctx.attrs._cscan,
-        # The cell Buck resolved the gate's own targets to (#324, as rules/facts.bzl): `cscan.bind_label` writes the
+        # The cell Buck resolved the gate's own targets to (#324, as rules/facts.bzl): the scanner writes the
         # library's label as `gate//third_party/...` only for that cell, also when the gate is the root cell.
         "--gate-cell",
         ctx.attrs._require.label.cell,
@@ -100,9 +81,8 @@ third_party_symbols = rule(
         "lib_name": attrs.string(),
         "unit": attrs.dep(),
         "_nm": attrs.exec_dep(default = "toolchains//:llvm-nm", providers = [RunInfo]),
-        "_cscan": attrs.source(default = "gate//gate/rigor_lib:cscan.py"),
         "_require": attrs.dep(default = "gate//rt:require"),
-        "_script": attrs.source(default = "gate//third_party:tp_facts.py"),
+        "_scan": attrs.exec_dep(default = "gate//native:rigor-scan", providers = [RunInfo]),
     },
 )
 
@@ -153,7 +133,6 @@ def c_third_party(
         config_macro,
         extra_headers = {},
         defines = [],
-        symbols_in_every_mode = False,
         instrument = True,
         public_header_map = None,
         tree_input = False,
@@ -163,8 +142,6 @@ def c_third_party(
     `files`: the manifest (every `.c`/`.h` below `dirs`). `srcs`, `private_headers`, `public_headers`:
     paths in the manifest (public headers are exported with their `include/` prefix removed).
     `own_srcs`: gate-owned sources in this package (platform glue), compiled with the library.
-    `symbols_in_every_mode`: `<name>_symbols` normally exists in release only (like every facts target);
-    the self-test's private copy needs it in each mode.
     `instrument`: False builds the sanitizer modes without instrumentation (self-test copy only).
     `extra_headers`: further gate-owned exported headers (name -> source).
     `public_header_map`: exported header name -> path in the manifest, instead of the `include/` prefix
@@ -226,6 +203,6 @@ def c_third_party(
         lib_name = name,
         unit = ":" + name,
         expected_units = len(srcs) + len(own_srcs),
-        target_compatible_with = [] if symbols_in_every_mode else ["toolchains//:release"],
+        target_compatible_with = ["toolchains//:release"],
         visibility = ["PUBLIC"],
     )

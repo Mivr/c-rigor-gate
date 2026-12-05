@@ -1,17 +1,43 @@
 set -eu
 # R003 G4 (T050), S1s: `core_pair` returns a struct and is only called, never checked. Before T050 a struct
 # return got no mutant at all (info `no-mutable-token`), so the module passed with the function untested.
-python3 - <<'PY'
-def edit(path, old, new):
-    text = open(path, encoding="utf-8").read()
-    assert old in text, (path, old)
-    open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
+bash "$CANARY_DIR/../_edit/change" <<'EOF'
+--- a/core/core.c
++++ b/core/core.c
+@@ -11,3 +11,11 @@
+     }
+     return 0;
+ }
++
++struct core_pair core_pair(int32_t a, int32_t b)
++{
++    struct core_pair p;
++    p.lo = a;
++    p.hi = b;
++    return p;
++}
+--- a/core/core.h
++++ b/core/core.h
+@@ -5,5 +5,7 @@
 
-edit("core/core.h", "int32_t core_sign(int32_t value);\n",
-     "int32_t core_sign(int32_t value);\nstruct core_pair { int32_t lo; int32_t hi; };\nstruct core_pair core_pair(int32_t a, int32_t b);\n")
-open("core/core.c", "a", encoding="utf-8").write(
-    "\nstruct core_pair core_pair(int32_t a, int32_t b)\n{\n    struct core_pair p;\n    p.lo = a;\n    p.hi = b;\n    return p;\n}\n")
-edit("core/core_test.c", "CTEST_SUITE(\"core\", { \"add\", t_add }, { \"sign\", t_sign })",
-     "static void t_pair(ctest_t *t) {\n    struct core_pair p = core_pair(1, 2);\n    (void)p;\n    CHECK(t, 1);\n}\n\n"
-     "CTEST_SUITE(\"core\", { \"add\", t_add }, { \"sign\", t_sign }, { \"pair\", t_pair })")
-PY
+ int32_t core_add(int32_t a, int32_t b);
+ int32_t core_sign(int32_t value);
++struct core_pair { int32_t lo; int32_t hi; };
++struct core_pair core_pair(int32_t a, int32_t b);
+
+ #endif
+--- a/core/core_test.c
++++ b/core/core_test.c
+@@ -14,4 +14,10 @@
+     CHECK_EQ_I64(t, core_sign(9), 1);
+ }
+
+-CTEST_SUITE("core", { "add", t_add }, { "sign", t_sign })
++static void t_pair(ctest_t *t) {
++    struct core_pair p = core_pair(1, 2);
++    (void)p;
++    CHECK(t, 1);
++}
++
++CTEST_SUITE("core", { "add", t_add }, { "sign", t_sign }, { "pair", t_pair })
+EOF

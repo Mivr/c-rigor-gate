@@ -1,30 +1,25 @@
 # The checker of `c_android_so` (rules/android.bzl) and the scripts of `c_apk` (rules/apk.bzl) run inside Buck2 actions; this exposes them as inputs.
 export_file(
-    name = "elf_check.py",
+    name = "elf_check.sh",
     visibility = ["PUBLIC"],
 )
 
 export_file(
-    name = "apk_manifest.py",
+    name = "apk_pack.sh",
     visibility = ["PUBLIC"],
 )
 
 export_file(
-    name = "apk_pack.py",
+    name = "apk_check.sh",
     visibility = ["PUBLIC"],
 )
 
 export_file(
-    name = "apk_check.py",
+    name = "apk_lab.sh",
     visibility = ["PUBLIC"],
 )
 
 export_file(
-    name = "apk_lab.py",
-    visibility = ["PUBLIC"],
-)
-
-export_file(
-    name = "apk_java.py",
+    name = "apk_java.sh",
     visibility = ["PUBLIC"],
 )
