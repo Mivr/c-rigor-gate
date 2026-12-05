@@ -143,6 +143,10 @@ from = "high"
 to = "low"
 kind = "pure"
 
+M 100644 inline layering-composition-not-table/note
+data 350
+The architecture reader names what is wrong (#421): a missing table or key "is missing", a value that is not a table "must be a table", and a bad endpoint is shown as JSON. The gate at 64b6e93 said "may only contain" or "must be a list of valid names" for these, and showed an endpoint with the old language's quoting ("got None" for a missing one).
+
 M 100644 inline layering-data-edge/case/architecture.toml
 data 155
 [layers]
@@ -767,12 +771,14 @@ C "layering-architecture-missing/case/facts" layering-edge-from-list/case/facts
 C "layering-bad-toml/case/manifest.json" layering-edge-from-list/case/manifest.json
 C "layering-architecture-missing/case/policy" layering-edge-from-list/case/policy
 C "layering-architecture-missing/case/third_party" layering-edge-from-list/case/third_party
+C "layering-composition-not-table/note" layering-edge-from-list/note
 C "layering-architecture-missing/run" layering-edge-from-list/run
 C "layering-architecture-missing/work" layering-edge-from-list/work
 C "layering-architecture-missing/case/facts" layering-edge-from-missing/case/facts
 C "layering-bad-toml/case/manifest.json" layering-edge-from-missing/case/manifest.json
 C "layering-architecture-missing/case/policy" layering-edge-from-missing/case/policy
 C "layering-architecture-missing/case/third_party" layering-edge-from-missing/case/third_party
+C "layering-composition-not-table/note" layering-edge-from-missing/note
 C "layering-architecture-missing/run" layering-edge-from-missing/run
 C "layering-architecture-missing/work" layering-edge-from-missing/work
 C "layering-architecture-missing/case/facts" layering-edge-from-number/case/facts
@@ -803,6 +809,7 @@ C "layering-architecture-missing/case/facts" layering-edge-not-table/case/facts
 C "layering-bad-toml/case/manifest.json" layering-edge-not-table/case/manifest.json
 C "layering-architecture-missing/case/policy" layering-edge-not-table/case/policy
 C "layering-architecture-missing/case/third_party" layering-edge-not-table/case/third_party
+C "layering-composition-not-table/note" layering-edge-not-table/note
 C "layering-architecture-missing/run" layering-edge-not-table/run
 C "layering-architecture-missing/work" layering-edge-not-table/work
 C "layering-architecture-missing/case/facts" layering-edge-port-empty/case/facts
@@ -821,6 +828,7 @@ C "layering-architecture-missing/case/facts" layering-edge-second-bad/case/facts
 C "layering-bad-toml/case/manifest.json" layering-edge-second-bad/case/manifest.json
 C "layering-architecture-missing/case/policy" layering-edge-second-bad/case/policy
 C "layering-architecture-missing/case/third_party" layering-edge-second-bad/case/third_party
+C "layering-composition-not-table/note" layering-edge-second-bad/note
 C "layering-architecture-missing/run" layering-edge-second-bad/run
 C "layering-architecture-missing/work" layering-edge-second-bad/work
 C "layering-architecture-missing/case/facts" layering-edge-symbols-bad/case/facts
@@ -839,6 +847,7 @@ C "layering-architecture-missing/case/facts" layering-edge-to-unknown/case/facts
 C "layering-bad-toml/case/manifest.json" layering-edge-to-unknown/case/manifest.json
 C "layering-architecture-missing/case/policy" layering-edge-to-unknown/case/policy
 C "layering-architecture-missing/case/third_party" layering-edge-to-unknown/case/third_party
+C "layering-composition-not-table/note" layering-edge-to-unknown/note
 C "layering-architecture-missing/run" layering-edge-to-unknown/run
 C "layering-architecture-missing/work" layering-edge-to-unknown/work
 C "layering-architecture-missing/case/facts" layering-edge-upward/case/facts
@@ -863,6 +872,7 @@ C "layering-architecture-missing/case/facts" layering-layer-not-table/case/facts
 C "layering-bad-toml/case/manifest.json" layering-layer-not-table/case/manifest.json
 C "layering-architecture-missing/case/policy" layering-layer-not-table/case/policy
 C "layering-architecture-missing/case/third_party" layering-layer-not-table/case/third_party
+C "layering-composition-not-table/note" layering-layer-not-table/note
 C "layering-architecture-missing/run" layering-layer-not-table/run
 C "layering-architecture-missing/work" layering-layer-not-table/work
 C "layering-architecture-missing/case/facts" layering-layers-extra/case/facts
@@ -887,6 +897,7 @@ C "layering-architecture-missing/case/facts" layering-modules-missing/case/facts
 C "layering-bad-toml/case/manifest.json" layering-modules-missing/case/manifest.json
 C "layering-architecture-missing/case/policy" layering-modules-missing/case/policy
 C "layering-architecture-missing/case/third_party" layering-modules-missing/case/third_party
+C "layering-composition-not-table/note" layering-modules-missing/note
 C "layering-architecture-missing/run" layering-modules-missing/run
 C "layering-architecture-missing/work" layering-modules-missing/work
 C "layering-architecture-missing/case/facts" layering-modules-patterns/case/facts
@@ -923,6 +934,7 @@ C "layering-architecture-missing/case/facts" layering-no-layers/case/facts
 C "layering-bad-toml/case/manifest.json" layering-no-layers/case/manifest.json
 C "layering-architecture-missing/case/policy" layering-no-layers/case/policy
 C "layering-architecture-missing/case/third_party" layering-no-layers/case/third_party
+C "layering-composition-not-table/note" layering-no-layers/note
 C "layering-architecture-missing/run" layering-no-layers/run
 C "layering-architecture-missing/work" layering-no-layers/work
 C "layering-architecture-missing/case/facts" layering-not-utf8/case/facts
@@ -960,6 +972,7 @@ C "layering-architecture-missing/case/facts" layering-order-missing/case/facts
 C "layering-bad-toml/case/manifest.json" layering-order-missing/case/manifest.json
 C "layering-architecture-missing/case/policy" layering-order-missing/case/policy
 C "layering-architecture-missing/case/third_party" layering-order-missing/case/third_party
+C "layering-composition-not-table/note" layering-order-missing/note
 C "layering-architecture-missing/run" layering-order-missing/run
 C "layering-architecture-missing/work" layering-order-missing/work
 C "layering-architecture-missing/case/facts/002.json" layering-os-headers-adapter-label/case/facts/002.json
@@ -1194,12 +1207,12 @@ data 2
 2
 
 M 100644 inline layering-composition-not-table/stderr
-data 95
-rigor: internal error: InternalError: architecture: [composition] may only contain ['modules']
+data 82
+rigor: internal error: InternalError: architecture: [composition] must be a table
 
 M 100644 inline layering-composition-not-table/work/out.json
-data 189
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [composition] may only contain ['modules']"},"status":"FAIL"}
+data 176
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [composition] must be a table"},"status":"FAIL"}
 
 M 100644 inline layering-data-edge/exit
 data 2
@@ -1243,23 +1256,23 @@ data 2
 
 M 100644 inline layering-edge-from-list/stderr
 data 118
-rigor: internal error: InternalError: architecture: edge #1 from must be a layer name or a module label, got ['high']
+rigor: internal error: InternalError: architecture: edge #1 from must be a layer name or a module label, got ["high"]
 
 M 100644 inline layering-edge-from-list/work/out.json
-data 212
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 from must be a layer name or a module label, got ['high']"},"status":"FAIL"}
+data 214
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 from must be a layer name or a module label, got [\"high\"]"},"status":"FAIL"}
 
 M 100644 inline layering-edge-from-missing/exit
 data 2
 2
 
 M 100644 inline layering-edge-from-missing/stderr
-data 114
-rigor: internal error: InternalError: architecture: edge #1 from must be a layer name or a module label, got None
+data 76
+rigor: internal error: InternalError: architecture: edge #1 from is missing
 
 M 100644 inline layering-edge-from-missing/work/out.json
-data 208
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 from must be a layer name or a module label, got None"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 from is missing"},"status":"FAIL"}
 
 M 100644 inline layering-edge-from-number/exit
 data 2
@@ -1314,12 +1327,12 @@ data 2
 2
 
 M 100644 inline layering-edge-not-table/stderr
-data 111
-rigor: internal error: InternalError: architecture: edge #1 may only contain ['from', 'kind', 'symbols', 'to']
+data 76
+rigor: internal error: InternalError: architecture: edge #1 must be a table
 
 M 100644 inline layering-edge-not-table/work/out.json
-data 205
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 may only contain ['from', 'kind', 'symbols', 'to']"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 must be a table"},"status":"FAIL"}
 
 M 100644 inline layering-edge-port-empty/exit
 data 2
@@ -1351,11 +1364,11 @@ data 2
 
 M 100644 inline layering-edge-second-bad/stderr
 data 113
-rigor: internal error: InternalError: architecture: edge #2 from must be a layer name or a module label, got 'x'
+rigor: internal error: InternalError: architecture: edge #2 from must be a layer name or a module label, got "x"
 
 M 100644 inline layering-edge-second-bad/work/out.json
-data 207
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #2 from must be a layer name or a module label, got 'x'"},"status":"FAIL"}
+data 209
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #2 from must be a layer name or a module label, got \"x\""},"status":"FAIL"}
 
 M 100644 inline layering-edge-symbols-bad/exit
 data 2
@@ -1387,11 +1400,11 @@ data 2
 
 M 100644 inline layering-edge-to-unknown/stderr
 data 116
-rigor: internal error: InternalError: architecture: edge #1 to must be a layer name or a module label, got 'middle'
+rigor: internal error: InternalError: architecture: edge #1 to must be a layer name or a module label, got "middle"
 
 M 100644 inline layering-edge-to-unknown/work/out.json
-data 210
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 to must be a layer name or a module label, got 'middle'"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 to must be a layer name or a module label, got \"middle\""},"status":"FAIL"}
 
 M 100644 inline layering-edge-upward/exit
 data 2
@@ -1434,12 +1447,12 @@ data 2
 2
 
 M 100644 inline layering-layer-not-table/stderr
-data 91
-rigor: internal error: InternalError: architecture: [layer.a] may only contain ['modules']
+data 78
+rigor: internal error: InternalError: architecture: [layer.a] must be a table
 
 M 100644 inline layering-layer-not-table/work/out.json
-data 185
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layer.a] may only contain ['modules']"},"status":"FAIL"}
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layer.a] must be a table"},"status":"FAIL"}
 
 M 100644 inline layering-layers-extra/exit
 data 2
@@ -1482,12 +1495,12 @@ data 2
 2
 
 M 100644 inline layering-modules-missing/stderr
-data 100
-rigor: internal error: InternalError: architecture: [layer.a] modules must be a list of valid names
+data 81
+rigor: internal error: InternalError: architecture: [layer.a] modules is missing
 
 M 100644 inline layering-modules-missing/work/out.json
-data 194
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layer.a] modules must be a list of valid names"},"status":"FAIL"}
+data 175
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layer.a] modules is missing"},"status":"FAIL"}
 
 M 100644 inline layering-modules-patterns/exit
 data 2
@@ -1554,12 +1567,12 @@ data 2
 2
 
 M 100644 inline layering-no-layers/stderr
-data 88
-rigor: internal error: InternalError: architecture: [layers] may only contain ['order']
+data 72
+rigor: internal error: InternalError: architecture: [layers] is missing
 
 M 100644 inline layering-no-layers/work/out.json
-data 182
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layers] may only contain ['order']"},"status":"FAIL"}
+data 166
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layers] is missing"},"status":"FAIL"}
 
 M 100644 inline layering-not-utf8/exit
 data 2
@@ -1626,12 +1639,12 @@ data 2
 2
 
 M 100644 inline layering-order-missing/stderr
-data 97
-rigor: internal error: InternalError: architecture: [layers] order must be a list of valid names
+data 78
+rigor: internal error: InternalError: architecture: [layers] order is missing
 
 M 100644 inline layering-order-missing/work/out.json
-data 191
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layers] order must be a list of valid names"},"status":"FAIL"}
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layers] order is missing"},"status":"FAIL"}
 
 M 100644 inline layering-os-headers-adapter-label/exit
 data 2
