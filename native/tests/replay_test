@@ -136,6 +136,8 @@ if [ "$sandbox" = bwrap ]; then
   check 'a file in the shared memory of the sandbox' 0 '1..3' in_sandbox with_tool "$right; echo x > $shared; exit 3"
   check 'which is gone then' 0 '' test ! -e "$shared"
   rm -f "$shared"
+  outside='code=0; timeout 3 bash -c "exec 3<>/dev/tcp/192.0.2.1/9" 2> /dev/null || code=$?; [ "$code" = 1 ] || echo "connect $code" > x'
+  check 'a connection out of the sandbox, which has no route' 0 '1..3' in_sandbox with_tool "$right; $outside; exit 3"
   check 'what the cases expect cannot be changed' 1 'Read-only file system' in_sandbox with_tool "$right; GIT_DIR=../../../git git update-ref -d refs/heads/after; exit 3"
   check 'a program that deletes everything it can' 1 'deleted file' in_sandbox with_tool "$right; cd /; rm -rf \"\${OLDPWD%/case}\"; exit 3"
 else
