@@ -69,17 +69,38 @@ if [ "$dry" = 1 ]; then
   exit 0
 fi
 
-rm -f "$logdir"/*.log "$logdir"/*.result
+rm -f "$logdir"/*.log "$logdir"/*.result "$logdir"/*.pid
 
-run_one() { # run_one NAME [DIR]: the selftest NAME, from the project root DIR (this one by default)
+run_one() { # run_one NAME [DIR]: the selftest NAME, from the project root DIR (this one by default); its PID is in NAME.pid while it runs
   local name="$1" start=$SECONDS code command
   read -ra command <<< "$(command_of "$name")"
-  (cd "${2:-$root}" && "${command[@]}") > "$logdir/$name.log" 2>&1
+  (cd "${2:-$root}" && exec "${command[@]}") > "$logdir/$name.log" 2>&1 &
+  echo "$!" > "$logdir/$name.pid"
+  wait "$!"
   code=$?
+  rm -f "$logdir/$name.pid"
   echo "$code $((SECONDS - start))" > "$logdir/$name.result"
 }
 
+drop_root2() { # the second worktree and its Buck2 daemon go, however this script ends
+  [ "$root_lanes" = 2 ] && [ -d "$root2" ] || return 0
+  (cd "$root2" && tools/buck2 kill) > /dev/null 2>&1
+  git worktree remove --force "$root2" > /dev/null 2>&1
+  rm -rf "$root2"
+  git worktree prune
+}
+# shellcheck disable=SC2317 # stop runs from the traps below
+stop() { # stop SIGNAL_NUMBER: end the lanes and then their selftests, by PID, and exit as killed by that signal
+  local p
+  trap - INT TERM
+  for p in "${pids[@]}"; do kill "$p" 2> /dev/null; done
+  for p in "$logdir"/*.pid; do [ ! -r "$p" ] || kill "$(< "$p")" 2> /dev/null; done
+  exit $((128 + $1))
+}
 pids=()
+trap drop_root2 EXIT
+trap "stop 2" INT
+trap "stop 15" TERM
 for n in "${other_lanes[@]}"; do run_one "$n" & pids+=($!); done
 ( for n in "${first_root[@]}"; do run_one "$n"; done ) &
 pids+=($!)
@@ -93,10 +114,7 @@ if [ "$root_lanes" = 2 ]; then
   fi
 fi
 for p in "${pids[@]}"; do wait "$p"; done
-if [ "$root_lanes" = 2 ] && [ -d "$root2" ]; then
-  (cd "$root2" && tools/buck2 kill) > /dev/null 2>&1
-  git worktree remove --force "$root2" > /dev/null 2>&1
-fi
+drop_root2
 
 status=0
 printf '%-16s %5s %7s  %s\n' selftest exit seconds "last line"
