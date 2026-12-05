@@ -1,0 +1,11 @@
+ok-basic.0.confirm	type	    uint64_t order;	    int64_t order;
+ok-basic.0.confirm	offset	    uint16_t slot;	    uint16_t spare; uint16_t slot;
+ok-basic.0.confirm	size	    uint32_t reserved;	    uint32_t reserved; uint64_t spare;
+ok-basic.0.confirm	alignment	    uint32_t shelf;	    _Alignas(16) uint32_t shelf;
+ok-basic.0.confirm	value	ORDERS_KIND_LAST = ORDERS_KIND_SECOND + 2	ORDERS_KIND_LAST = ORDERS_KIND_SECOND + 3
+ok-basic.0.confirm	value	ORDERS_MEMO_MAX = 040	ORDERS_MEMO_MAX = 40
+ok-basic.0.confirm	object	orders_entries[] = {	orders_entries[3] = {
+ok-basic.0.confirm	member	    ev_role role;	    ev_role role; uint32_t spare;
+ok-timer.0.confirm	type	    int16_t shift;	    uint16_t shift;
+ok-runtime.0.confirm	size	    char words[4];	    char words[5];
+ok-desk.0.confirm	object	desk_entries[] = {	desk_entries[3] = {
