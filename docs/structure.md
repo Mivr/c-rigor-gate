@@ -87,8 +87,11 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
   `static handler *const holder = &slot; (*holder)()` reads the mutable `slot`, so it is `other`, not `const-table`.
   `callback_slots`, present when a unit has any: the names a module may declare as callbacks,
   `tag.field` for each function-pointer field of a tagged struct or union the product defines, `function:parameter` for each
-  function-pointer parameter of a function it defines. An untagged struct has no slots, also behind a typedef
-  (`typedef struct { ... } clock_port;`): its fields can never be declared, so a port struct needs a tag.
+  function-pointer parameter of a function it defines. A record named by a typedef has slots under the typedef's name too
+  (`typedef struct { ... } clock_port;` gives `clock_port.now`), as a port reached through `const clock_port *` is
+  named. A record with neither a tag nor a typedef has no slots, nor has a parameter declared as a pointer to a function
+  typedef (`step_fn *step`): calls through them cannot be declared. Records of the gate, of the system and of vendored
+  libraries have no slots.
   Const is read from the object's own qualifier: for a function pointer, the qualifiers after the innermost `(*` of its
   declarator (`int (*const)(char *const)` is const, `int (*)(char *const)` is not: the second `const` is the parameter's).
   A type the scanner cannot read this way is not const.
