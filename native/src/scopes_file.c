@@ -6,8 +6,8 @@
 
 static const char *const kind_names[] = {"library", "driver", "host_core", "subsystem", "system_part", "system"};
 static const char *const cap_names[] = {"system_subsystems", "subsystem_modules", "module_code_lines", "driver_code_lines",
-                                        "host_core_code_lines"};
-static const long long cap_ceilings[] = {5, 20, 2000, 1000, 2500};
+                                        "host_core_code_lines", "system_part_modules"};
+static const long long cap_ceilings[] = {5, 20, 2000, 1000, 2500, 5};
 static const char *const top_keys[] = {"application", "caps", "library", "driver", "host_core", "subsystem", "system_part",
                                        "system"};
 static const char *const application_keys[] = {"name", "binary"};
@@ -64,6 +64,11 @@ static bool read_binary(struct judge_context *context, const struct json_value *
                  memchr(binary->string.bytes, ':', binary->string.length) != NULL;
     if (!label) {
         return scopes_refuse(context, "an application names its c_binary as binary = \"//package:name\": ", name);
+    }
+    for (size_t index = 0; index < file->application_count; index++) {
+        if (text_equal(file->binaries[index], binary->string)) {
+            return scopes_refuse(context, "two applications name the binary ", binary->string);
+        }
     }
     file->binaries[file->application_count] = binary->string;
     return true;

@@ -101,10 +101,14 @@ static void scope_findings(struct judge_context *context, const struct scope_fil
                                    file->caps[SCOPE_CAP_SYSTEM_SUBSYSTEMS]};
         struct cap_check subsystem = {"subsystem-too-many-modules", "modules", tally->modules[index],
                                       file->caps[SCOPE_CAP_SUBSYSTEM_MODULES]};
+        struct cap_check part = {"system-part-too-many-modules", "modules", tally->modules[index],
+                                 file->caps[SCOPE_CAP_SYSTEM_PART_MODULES]};
         if (scope->kind == SCOPE_SYSTEM) {
             over_cap(context, scope->name, scopes_kind_name(scope->kind), system);
         } else if (scope->kind == SCOPE_SUBSYSTEM) {
             over_cap(context, scope->name, scopes_kind_name(scope->kind), subsystem);
+        } else if (scope->kind == SCOPE_SYSTEM_PART) {
+            over_cap(context, scope->name, scopes_kind_name(scope->kind), part);
         }
     }
     core_findings(context, file, tally);
