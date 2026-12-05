@@ -278,7 +278,7 @@ packed() { # packed CELL: each NAME.tar of the inputs unpacks, without a word of
   for archive in "$inputs"/*.tar; do
     name=${archive##*/} && name=${name%.tar} && source=
     case $name in
-      product) source=$tree/$1 && if [ "$stage" = later ] || [ "$stage" = lane_mutants ] || [[ $stage = mutants-* ]]; then source=$box/$name; fi ;;
+      product) source=$tree/$1 && if [ "$stage" = later ] || [ "$stage" = modes ] || [ "$stage" = lane_mutants ] || [[ $stage = mutants-* ]]; then source=$box/$name; fi ;;
       gitfacts) source=$tree/../gitfacts ;;
       *) for ((i = 1; i < ${#caller[@]}; i++)); do if [ "${caller[i - 1]}" = "--$name" ]; then source=${caller[i]}; fi; done ;;
     esac
@@ -377,8 +377,9 @@ if [[ $stage = mutants-* ]]; then
   exit 0
 fi
 if [ "$stage" = first ]; then
-  answer contract suppressions buckfiles semantic-suppressions symbols layering decoupling build structure mode-divergence applicability \
-    tests-release tests-san tests-msan tests-tsan tests-stub
+  answer contract suppressions buckfiles semantic-suppressions symbols layering decoupling build tests-release tests-san tests-stub
+elif [ "$stage" = modes ]; then
+  answer structure mode-divergence applicability tests-msan tests-tsan
 else
   mapfile -t gates < <(jq -r '.gates[]' <<< "$plan")
   answer "${gates[@]}"

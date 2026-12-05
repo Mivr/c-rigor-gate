@@ -2,7 +2,7 @@
 their evidence in every mode and runs the judges. A target that does not load, configure, analyse or build is data for the judges;
 a judge that does not run fails the command. What the driver decided is in project//grade/inputs:plan.bzl."""
 
-load("@gate//rules:grade_first.bzl", "judge_first")
+load("@gate//rules:grade_first.bzl", "judge_first", "judge_modes")
 load("@gate//rules:grade_lane.bzl", _lane_layout = "lane_layout", _lane_mutants = "lane_mutants")
 load("@gate//rules:grade_later.bzl", "judge_later", "judge_witness", "mutants_part")
 load("@gate//rules:grade_open.bzl", "close_grade", "open_grade")
@@ -13,6 +13,11 @@ def _first(ctx):
     grade = open_grade(ctx, json.decode(PLAN))
     clean = judge_first(grade)
     close_grade(grade, clean = clean, layout = read_layout(ctx, grade.product, [], True) if grade.plan.get("build", True) else None)
+
+def _modes(ctx):
+    grade = open_grade(ctx, json.decode(PLAN))
+    judge_modes(grade)
+    close_grade(grade)
 
 def _later(ctx):
     grade = open_grade(ctx, json.decode(PLAN))
@@ -34,6 +39,7 @@ def _mutants_of_lane(ctx):
     _lane_mutants(ctx, json.decode(PLAN))
 
 first = bxl_main(impl = _first, cli_args = {})
+modes = bxl_main(impl = _modes, cli_args = {})
 later = bxl_main(impl = _later, cli_args = {})
 mutants = bxl_main(impl = _mutants, cli_args = {"part": cli_args.int()})
 witness = bxl_main(impl = _witness, cli_args = {})

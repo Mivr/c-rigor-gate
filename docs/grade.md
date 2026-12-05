@@ -28,16 +28,19 @@ Only Linux tools are needed on the host: a POSIX userland, `bash`, `git`, `jq` (
 The driver (`native/grade/`) is one C program. It calls git, and Buck2 commands, which are the entries of one BXL script, `rules/grade.bxl`:
 
 1. The driver copies the inputs, clones the product, reads the git facts, verifies the approvals and assembles the grading tree (below).
-2. `first` queries the product, builds the evidence of every gate up to the sanitizer modes, and judges it: 16 gates.
-3. The driver reads the judgements, applies the baselines, decides which of the remaining gates run, and writes the generated packages for them.
-4. When `mutants` is due, the commands `mutants` build its evidence first, 12 modules each (`mutants-1`, `mutants-2`, ...), three at a time in
+2. `first` queries the product, builds the tests in release and san and the facts, and judges 11 gates, up to `tests-stub`.
+3. `modes` runs when `build` passed: it builds the tests in msan and tsan, the facts of the sanitizer twins and the structure, and judges
+   `structure`, `mode-divergence`, `applicability`, `tests-msan` and `tests-tsan` once the tests built clean in release and san. What `first`
+   built is read again, not built. So a product that does not build never builds its sanitizer modes, and no command holds every mode at once.
+4. The driver reads the judgements, applies the baselines, decides which of the remaining gates run, and writes the generated packages for them.
+5. When `mutants` is due, the commands `mutants` build its evidence first, 12 modules each (`mutants-1`, `mutants-2`, ...), three at a time in
    the head's daemon and one at a time when the grade is uncached. They judge nothing: a mutant that does not build is data for `later`.
    So no command holds every module's mutants in flight.
-5. `later` builds the evidence of `fuzz`, `sim`, `oracle`, `perf` and `mutants`, and judges it; the mutants are built already, so it only
+6. `later` builds the evidence of `fuzz`, `sim`, `oracle`, `perf` and `mutants`, and judges it; the mutants are built already, so it only
    reads them. The witness gates are judged here too when nothing has to be built for them.
-6. `witness` runs only when the witness needs a tree of its own: the daemon of the head's tree is stopped, the witness tree is assembled, and one command in its
+7. `witness` runs only when the witness needs a tree of its own: the daemon of the head's tree is stopped, the witness tree is assembled, and one command in its
    own daemon builds and judges it.
-7. The driver writes the results and the verdict, stops the daemons, checks the trees, and signs.
+8. The driver writes the results and the verdict, stops the daemons, checks the trees, and signs.
 
 **A judge is an action.** `rigor judge GATE` reads a manifest that names its input files and writes one result ([judges.md](judges.md)). In a grade it
 runs on a worker, over declared inputs, so the action cache answers for a judge whose inputs are the same. A FAIL is a successful action with a failing
@@ -47,8 +50,8 @@ result, and is cached like a PASS. A judge that stops, or whose exit code, resul
 fails when the directory holds another one or lacks one. The script answers with one JSON document that carries the plan's id. The driver reads it only when the command
 ended with exit 0, the id is that of the plan it just wrote, and Buck2's event log is whole and shows no action that failed for a reason other than its own program.
 
-**When the farm fails.** A failure of the farm is never a finding about the product. `first` is not repeated. `later`, `witness` and each part of
-`mutants` are repeated once. After that the grade is exit 2, and a part that fails stops the parts beside it.
+**When the farm fails.** A failure of the farm is never a finding about the product. `first` is not repeated. `modes`, `later`, `witness` and each part
+of `mutants` are repeated once. After that the grade is exit 2, and a part that fails stops the parts beside it.
 A worker that kills a program (out of memory) reports an exit code, so that counts as the program's failure.
 
 **Limits of a command.** A Buck2 command is stopped when its event log has not grown for 15 minutes, and in any case after 4 hours. Either ends the grade
