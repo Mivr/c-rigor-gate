@@ -3419,6 +3419,10 @@ M 100644 inline seed-bad-key/case/repo/a.txt
 data 2
 2
 
+M 100644 inline seed-bad-key/note
+data 232
+`approve` gives ssh-keygen the bytes of the approval on standard input and writes the signature itself (#450), so `calls.log` has the sha256 of those bytes and no path. The gate at 64b6e93 named the file and let ssh-keygen read it.
+
 M 100644 inline seed-bad-key/run
 data 1169
 . ../steps
@@ -6031,6 +6035,7 @@ C "apply-agent-as-human/case/repo/.git-saved/logs" seed-signed/case/repo/.git-sa
 C "apply-agent-as-human/case/repo/.git-saved/objects" seed-signed/case/repo/.git-saved/objects
 C "apply-agent-as-human/case/repo/.git-saved/refs" seed-signed/case/repo/.git-saved/refs
 C "baseline-relative-paths/case/result.json" seed-signed/case/smaller.json
+C "seed-bad-key/note" seed-signed/note
 C "apply-agent-as-human/steps" seed-signed/steps
 C "apply-agent-as-human/case/allowed_signers" seed-sorted/case/allowed_signers
 C "apply-agent-as-human/case/bin" seed-sorted/case/bin

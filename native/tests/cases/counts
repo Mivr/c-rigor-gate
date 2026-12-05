@@ -1,5 +1,5 @@
-command/approvals.cases 114 5cd1b87c179b14c0d71f67e63d93c93844c05dc3
-command/baselines.cases 149 19b1541ea3e477ddf11ac65860cc1ecaaa4df78b
+command/approvals.cases 114 6519866b880028fa3351d8853781df892fbdb036
+command/baselines.cases 149 11f183b70ac6ebde511d56c21e4ab887e57b6787
 command/bundles.cases 145 784e450a7653887f39f2b0db4aa5e33f37328e81
 command/checks-facts.cases 186 95adcf8829c8bff125a7060bd2e1a76e5d9f4446
 command/checks-oracle.cases 134 160c759df25ada4d451211cf62dbcc8c4d07b459
@@ -10,13 +10,13 @@ command/differences.cases 10 28befea199d15838604729d761c93ba94df26123
 command/frozen.cases 92 4a2b3765b1693ad130833a86c5873dc17578baba
 command/gitfacts.cases 101 1dc622aa877e4687ec5ea5abb59ad46dda787265
 command/mutants.cases 164 3ac26f0d35e06ac124e7500108590e5e00050107
-command/random-approvals.cases 130 eea829247fb00104f2fb8078c4e0df3ae85d5032
+command/random-approvals.cases 130 33a850cf51e8e68fcf15091ced63c5332150c45c
 command/random-bundles.cases 69 e938a42752f03abf3fd29cd94c74af837c98b0d5
 command/random-checks.cases 223 1c4d4b123f031d18df54fc1d512d8517b6693976
 command/random-gitfacts.cases 73 3b9ffbf8a5138665781d03d4c871bbc29f3d7412
 command/ratchet.cases 74 91102075e6a7a39b3765a798d4354c4930e765f8
-command/verdict.cases 164 ef1d88fc8714e5bba064d894d1b7ec60c1169dc4
-command/verify.cases 68 652bc747f5ad529ce4dcfd16e5bcf16b103e0ca2
+command/verdict.cases 164 7dac688833795b2e580d32f3ea62b64d3a1a20b7
+command/verify.cases 68 e30027728892c6693b465191a6376532b56d9115
 judge/appl.cases 245 dab9b45d4eb62befc29a102afdf221a75d43c246
 judge/args.cases 10 c99e7c198096e96cf4b450cf082ee9b65a8ebd90
 judge/buckfiles.cases 154 4b214d27c03be20587774ca80b34903f67e93810
