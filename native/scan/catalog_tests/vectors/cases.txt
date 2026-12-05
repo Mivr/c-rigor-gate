@@ -4,6 +4,7 @@ case descriptor-layouts
 case descriptor-missing
 case descriptor-names
 case descriptor-ranges
+case descriptor-ranges-form
 case descriptor-twice
 case descriptor-values
 case layout-array-size
