@@ -20,7 +20,8 @@ enum node_flag {
     NODE_HAS_ALIAS = 1 << 11,
     NODE_CALLED = 1 << 12,
     NODE_TAGGED = 1 << 13,
-    NODE_TEXT_VALUE = 1 << 14
+    NODE_TEXT_VALUE = 1 << 14,
+    NODE_ATTRIBUTE = 1 << 15
 };
 
 struct point {

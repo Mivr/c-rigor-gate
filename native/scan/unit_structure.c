@@ -2,6 +2,7 @@
 
 #include "declarations.h"
 #include "layout_text.h"
+#include "magic_literals.h"
 #include "paths.h"
 #include "text_set.h"
 #include "unit_checks.h"
@@ -87,6 +88,10 @@ static void put_names(struct unit_scan *scan, const struct text_set *paths, stru
     json_put_literal(arena, facts, "names", declared_names(scan->files, scan->ast.root));
     json_put_literal(arena, facts, "declared_types", declared_types(scan->files, scan->ast.root));
     json_put_literal(arena, facts, "gate_files", gate_file_names(scan->files, paths));
+    struct json_value *literals = magic_literal_facts(scan->files, scan->ast.root);
+    if (literals->count > 0) {
+        json_put_literal(arena, facts, "magic_literals", literals);
+    }
 }
 
 static struct text_set read_names(struct arena *arena, struct text main_path, const struct list *included)

@@ -8,9 +8,9 @@
 
 #include "rt/platform.h"
 
-#define LINE_MAX_BYTES 320U   /* the fixture's longest line (cfg) is 258 bytes; a longer one is an error, never truncated */
-#define PAD_DIGITS 4
-#define OPEN_MS 3000L
+enum { LINE_MAX_BYTES = 320 }; /* the fixture's longest line (cfg) is 258 bytes; a longer one is an error, never truncated */
+enum { PAD_DIGITS = 4, DECIMAL_BASE = 10 };
+enum { OPEN_MS = 3000 };
 
 typedef struct {
     int32_t entered;
@@ -58,7 +58,7 @@ static int has_op(const char *line, const char *op) {
 
 static long number_after(const char *line, const char *key) {
     const char *at = strstr(line, key);
-    return at == NULL ? 0L : strtol(at + strlen(key), NULL, 10);
+    return at == NULL ? 0L : strtol(at + strlen(key), NULL, DECIMAL_BASE);
 }
 
 static void edit_digits(const char *line, pad_t *pad) {
@@ -90,15 +90,17 @@ static void step(const char *line, pad_t *pad) {
 }
 
 int main(void) {
+    static const char cfg_head[] = "{\"k\":\"cfg\"";
+    static const char in_head[] = "{\"k\":\"in\"";
     char line[LINE_MAX_BYTES];
     pad_t pad = {0, 0, 0L};
     while (fgets(line, LINE_MAX_BYTES, stdin) != NULL) {
         if (strchr(line, '\n') == NULL) {
             return 1;
         }
-        if (strncmp(line, "{\"k\":\"cfg\"", 10) == 0) {
+        if (strncmp(line, cfg_head, sizeof cfg_head - 1) == 0) {
             (void)fputs(line, stdout);
-        } else if (strncmp(line, "{\"k\":\"in\"", 9) == 0) {
+        } else if (strncmp(line, in_head, sizeof in_head - 1) == 0) {
             (void)fputs(line, stdout);
             step(line, &pad);
         }

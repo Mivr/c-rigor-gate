@@ -1,7 +1,7 @@
 set -eu
 # One byte through a pointer, no length: this canary is about plain char, not fuzzing (#34: an export that takes a byte
 # buffer followed by an integer is a parser by its facts and must be fuzzed).
-printf '\n#include <stdint.h>\nint32_t util_is_high(const uint8_t *s);\nint32_t util_is_high(const uint8_t *s) {\n    return s[0] >= 0x80;\n}\n' >> util/util.c
+printf '\n#include <stdint.h>\nint32_t util_is_high(const uint8_t *s);\nint32_t util_is_high(const uint8_t *s) {\n    const uint8_t high = 0x80;\n    return s[0] >= high;\n}\n' >> util/util.c
 # #31: util is mutated like every library, so its new code has a test of its own.
 bash "$CANARY_DIR/../_edit/change" <<'EOF'
 --- a/util/util_test.c

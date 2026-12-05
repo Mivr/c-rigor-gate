@@ -3,11 +3,13 @@ set -eu
 bash "$CANARY_DIR/../_edit/change" <<'EOF'
 --- a/core/core.c
 +++ b/core/core.c
-@@ -2,7 +2,10 @@
+@@ -2,7 +2,12 @@
 
  int32_t core_add(int32_t a, int32_t b) { return a + b; }
 
-+#define CORE_FAST(v) do { if ((v) == 31337) { return 7; } } while (0)
++enum { CORE_KEY = 31337, CORE_ANSWER = 7 };
++
++#define CORE_FAST(v) do { if ((v) == CORE_KEY) { return CORE_ANSWER; } } while (0)
 +
  int32_t core_sign(int32_t value) {
 +    CORE_FAST(value);
