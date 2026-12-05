@@ -4,6 +4,7 @@
 
 static const char marker_why[] = "a GNU line marker: only the compiler writes one";
 static const char directive_why[] = "a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not";
+static const char variant_why[] = "an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged";
 
 struct line_checker {
     struct arena *arena;
@@ -40,6 +41,34 @@ static bool plain_blanks(const uint32_t *points, size_t from, size_t stop)
     return true;
 }
 
+static bool is_word(const uint32_t *points, size_t from, size_t stop, const char *word)
+{
+    size_t length = strlen(word);
+    if (stop - from != length) {
+        return false;
+    }
+    for (size_t i = 0; i < length; i++) {
+        if (points[from + i] != (uint32_t)(unsigned char)word[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool is_include_variant(const uint32_t *points, size_t name, size_t name_end)
+{
+    return is_word(points, name, name_end, "import") || is_word(points, name, name_end, "include_next");
+}
+
+static size_t name_end_of(const uint32_t *points, size_t count, size_t name)
+{
+    size_t name_end = name;
+    while (name_end < count && clex_is_name(points[name_end])) {
+        name_end++;
+    }
+    return name_end;
+}
+
 static void check_line(struct line_checker *checker)
 {
     const uint32_t *points = checker->line;
@@ -53,14 +82,14 @@ static void check_line(struct line_checker *checker)
     if (name < count && points[name] >= '0' && points[name] <= '9') {
         add_refusal(checker, "line-marker", marker_why);
     }
-    size_t name_end = name;
-    while (name_end < count && clex_is_name(points[name_end])) {
-        name_end++;
-    }
+    size_t name_end = name_end_of(points, count, name);
     size_t end = clex_space_end(points, count, name_end);
     bool plain = plain_blanks(points, 0, before) && plain_blanks(points, after_hash, name) && plain_blanks(points, name_end, end);
     if (!plain) {
         add_refusal(checker, "unicode-directive", directive_why);
+    }
+    if (is_include_variant(points, name, name_end)) {
+        add_refusal(checker, "include-variant", variant_why);
     }
 }
 

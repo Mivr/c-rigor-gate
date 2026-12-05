@@ -1373,6 +1373,65 @@ data 33
 
 # 99
 
+M 100644 inline struct-refused-header-names/note
+data 123
+h02.h and h03.h hold #include_next and #import, which are now refused too (#353, rule include-variant): two more findings.
+
+M 100644 inline struct-refused-include-variant/case/plan.json
+data 387
+{"every": ["//core:core", "//kit:kit"], "header_only": [{"label": "//kit:kit", "headers": [["h00.h", "kit/h00.h"], ["h01.h", "kit/h01.h"], ["h02.h", "kit/h02.h"], ["h03.h", "kit/h03.h"], ["h04.h", "kit/h04.h"], ["h05.h", "kit/h05.h"], ["h06.h", "kit/h06.h"], ["h07.h", "kit/h07.h"], ["h08.h", "kit/h08.h"], ["h09.h", "kit/h09.h"]]}], "modules": ["//core:core"], "built": ["//core:core"]}
+M 100644 inline struct-refused-include-variant/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-refused-include-variant/case/tree/kit/h00.h
+data 14
+#import "x.h"
+
+M 100644 inline struct-refused-include-variant/case/tree/kit/h01.h
+data 20
+#include_next "x.h"
+
+M 100644 inline struct-refused-include-variant/case/tree/kit/h02.h
+data 15
+%:import <x.h>
+
+M 100644 inline struct-refused-include-variant/case/tree/kit/h03.h
+data 16
+#\
+import "x.h"
+
+M 100644 inline struct-refused-include-variant/case/tree/kit/h04.h
+data 27
+#/* c */include_next "x.h"
+
+M 100644 inline struct-refused-include-variant/case/tree/kit/h05.h
+data 16
+??=import "x.h"
+
+M 100644 inline struct-refused-include-variant/case/tree/kit/h06.h
+data 27
+  %:  inc\
+lude_next <x.h>
+
+M 100644 inline struct-refused-include-variant/case/tree/kit/h07.h
+data 15
+#include "x.h"
+
+M 100644 inline struct-refused-include-variant/case/tree/kit/h08.h
+data 51
+/* #import "x.h" */
+#define IMPORT "#include_next"
+
+M 100644 inline struct-refused-include-variant/case/tree/kit/h09.h
+data 36
+#importx "x.h"
+#include_nextx "x.h"
+
+M 100644 inline struct-refused-include-variant/note
+data 266
+A header of a header-only module that holds #import or #include_next is refused (#353, rule include-variant): the compile enters the header, but the decoupling scan reads only #include. h07.h to h09.h are the green controls. The gate at 64b6e93 did not refuse them.
+
 M 100644 inline struct-refused-line-endings/case/plan.json
 data 243
 {"every": ["//core:core", "//kit:kit"], "header_only": [{"label": "//kit:kit", "headers": [["h00.h", "kit/h00.h"], ["h01.h", "kit/h01.h"], ["h02.h", "kit/h02.h"], ["h03.h", "kit/h03.h"]]}], "modules": ["//core:core"], "built": ["//core:core"]}
@@ -2487,6 +2546,10 @@ C "struct-binary-same-main/case/manifest.json" struct-refused-header-names/case/
 C "struct-built-missing/case/structure" struct-refused-header-names/case/structure
 C "struct-header-directory/run" struct-refused-header-names/run
 C "struct-binary-same-main/work" struct-refused-header-names/work
+C "struct-binary-same-main/case/manifest.json" struct-refused-include-variant/case/manifest.json
+C "struct-built-missing/case/structure" struct-refused-include-variant/case/structure
+C "struct-header-directory/run" struct-refused-include-variant/run
+C "struct-binary-same-main/work" struct-refused-include-variant/work
 C "struct-binary-same-main/case/manifest.json" struct-refused-line-endings/case/manifest.json
 C "struct-built-missing/case/structure" struct-refused-line-endings/case/structure
 C "struct-header-directory/run" struct-refused-line-endings/run
@@ -4931,11 +4994,23 @@ data 2
 
 M 100644 inline struct-refused-header-names/stdout
 data 29
-structure FAIL (15 findings)
+structure FAIL (17 findings)
 
 M 100644 inline struct-refused-header-names/work/out.json
-data 2994
-{"findings":[{"check":"line-marker","file":"kit/h00.h","line":2,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h00.h","line":4,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h01.h","line":2,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h01.h","line":4,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h02.h","line":3,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h03.h","line":2,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h03.h","line":4,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h04.h","line":3,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h05.h","line":3,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h06.h","line":3,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h07.h","line":3,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h08.h","line":3,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h09.h","line":4,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h10.h","line":4,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h11.h","line":3,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+data 3478
+{"findings":[{"check":"include-variant","file":"kit/h02.h","line":1,"module":"//kit:kit","reason":"an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged","rule":"refused-source","severity":"error"},{"check":"include-variant","file":"kit/h03.h","line":1,"module":"//kit:kit","reason":"an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h00.h","line":2,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h00.h","line":4,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h01.h","line":2,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h01.h","line":4,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h02.h","line":3,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h03.h","line":2,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h03.h","line":4,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h04.h","line":3,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h05.h","line":3,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h06.h","line":3,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h07.h","line":3,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h08.h","line":3,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h09.h","line":4,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h10.h","line":4,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"},{"check":"line-marker","file":"kit/h11.h","line":3,"module":"//kit:kit","reason":"a GNU line marker: only the compiler writes one","rule":"refused-source","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-refused-include-variant/exit
+data 2
+1
+
+M 100644 inline struct-refused-include-variant/stdout
+data 28
+structure FAIL (7 findings)
+
+M 100644 inline struct-refused-include-variant/work/out.json
+data 2063
+{"findings":[{"check":"include-variant","file":"kit/h00.h","line":1,"module":"//kit:kit","reason":"an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged","rule":"refused-source","severity":"error"},{"check":"include-variant","file":"kit/h01.h","line":1,"module":"//kit:kit","reason":"an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged","rule":"refused-source","severity":"error"},{"check":"include-variant","file":"kit/h02.h","line":1,"module":"//kit:kit","reason":"an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged","rule":"refused-source","severity":"error"},{"check":"include-variant","file":"kit/h03.h","line":1,"module":"//kit:kit","reason":"an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged","rule":"refused-source","severity":"error"},{"check":"include-variant","file":"kit/h04.h","line":1,"module":"//kit:kit","reason":"an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged","rule":"refused-source","severity":"error"},{"check":"include-variant","file":"kit/h05.h","line":1,"module":"//kit:kit","reason":"an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged","rule":"refused-source","severity":"error"},{"check":"include-variant","file":"kit/h06.h","line":1,"module":"//kit:kit","reason":"an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged","rule":"refused-source","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-refused-line-endings/exit
 data 2

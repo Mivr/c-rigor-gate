@@ -77,7 +77,10 @@ the toolchain's, of the output root nor of the cell stops the scan.
   is in its text. The header's own definition of such a name (gate text, or the file of a header whose text uses the
   name) is not a finding.
 * **Symbols:** `llvm-nm -g --format=posix` of the object: defined, weak/indirect defined (`W V i I u`) and
-  undefined (`U w v`) external symbols.
+  undefined (`U w v`) external symbols. A listing line is the name, the letter and at most two hexadecimal numbers, one space
+  apart, and a line of a `--format=sysv` listing after its heading has the seven columns and a name without a blank
+  (#429): a name with a blank, a tab or a line break would be split into other names, so the scanner refuses the object
+  (`unreadable nm line` or `unreadable nm symbol name`).
 
 The facts action fails the build if the compiler produced a different number of units than `srcs`.
 It is a plain cacheable action: unchanged inputs are a cache hit; a source edit that does not change the
@@ -489,7 +492,7 @@ does not depend on the mode: the structure scanner's join action (the `--declare
 structure target (`structure-build-failed`). A header-only module has no compile and no structure target: the grading
 driver reads each header it declares from the grading tree, and a hit is the
 error `refused-source` of the `structure` gate (`module`, `file`, `line`, `check`: the rule's name). The rules both apply
-are the rules over real product text: `line-marker`, and `unicode-directive` of #334 (`native/scan/directives.c`). Cost: one more lex of each declared file per module.
+are the rules over real product text: `line-marker`, `unicode-directive` of #334 and `include-variant` of #353 (`native/scan/directives.c`). Cost: one more lex of each declared file per module.
 Canaries: `line-marker-mode-header` (red: `structure`; the sealed flag is the second defence, so the msan compile fails
 too) and `line-marker-mode-header-green`. Not shown: that a generated
 source, whose generator runs in a mode the gate does not scan, is free of markers (a generator is product code and is
@@ -539,7 +542,14 @@ A refusal is `<file>:<line>: a directive after Unicode white space or a universa
 line. Canaries: `unicode-directive-mode-header` (red: `structure`; the sealed flag is the second defence, so the msan
 compile fails too) and `unicode-directive-mode-header-green` (a form feed, a tab and a vertical tab: PASS).
 Not shown: that clang has no other spelling on which `-E` and the compile disagree; check the table above with
-a new clang. `#import` and `#include_next` (`-Wpedantic`) are still stopped only by the sealed flags.
+a new clang.
+
+**`#import` and `#include_next` (#353).** Both enter the named header in `clang -E` and in the compile alike, but the
+decoupling scan reads only `#include`, so the edge would not be judged. The scanner refuses a directive named `import` or
+`include_next` in a product file (rule `include-variant`, `native/scan/directives.c`, and the same rule in the reading of a
+header-only module's headers), wherever `unicode-directive` reaches, also spelled `%:`, spliced or after a comment. The
+sealed `-Wpedantic` is the second defence. Canaries: `include-variant-mode-header` (red) and
+`include-variant-mode-header-green`.
 
 ## Known limits
 * A product directory named like the gate's third-party tree (`x/art/gate/third_party/`) is not exempt: the vendor marker

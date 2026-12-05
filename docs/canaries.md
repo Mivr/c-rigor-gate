@@ -471,6 +471,16 @@ reads `evil.h` (docs/product-checks.md "Directives after Unicode white space"). 
 file and refuses it. The sealed `-Wunicode-whitespace` under `-Werror` stays the second defence, which is why the msan
 compile fails too.
 
+## Canaries added by #353 (an #import in a header only one build mode includes)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `include-variant-mode-header` | `core/msan.h`, a declared header of `//core:core` that `core.c` includes only under `__has_feature(memory_sanitizer)` (through a product macro), holds `#import "evil.h"` | `structure`: structure-build-failed (contains `msan.h:1: an #import or #include_next`), missing-dep-facts; `applicability`: structure-missing; `tests-msan`: build-failed; `mode-divergence`: modes-build-failed | none |
+| `include-variant-mode-header-green` (control) | the same declared msan-only header with `#import "evil.h"` in a comment and then `#include "evil.h"`; `evil.h` holds a comment only | none: PASS | none |
+
+The compile enters `evil.h`, but the decoupling scan reads only `#include`, so the edge would not be judged
+(docs/product-checks.md "`#import` and `#include_next`"). The structure join reads every declared file and refuses the
+directive. The sealed `-Wpedantic` under `-Werror` stays the second defence, which is why the msan compile fails too.
+
 ## Canaries added by #332 (a product macro may not rename a toolchain or vendored declaration before its header)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|

@@ -45,6 +45,9 @@ no target. Release platform only.
   after its name, holds anything but a space, a tab, a form feed or a vertical tab: a Unicode space or a universal
   character name (rule `unicode-directive`). `clang -E` writes such a directive back as text,
   or fails, while the compile honours it (docs/product-checks.md "Directives after Unicode white space").
+* **`#import` and `#include_next` (#353).** The same reads refuse a directive named `import` or `include_next` (rule
+  `include-variant`): the compile enters the header, but the decoupling scan reads only `#include`
+  (docs/product-checks.md "`#import` and `#include_next`").
 * Not product code, so not reported: files under the toolchain's `--system-root`s, and the gate's own third-party
   libraries (path contains `/art/<gate cell>/third_party/`; a directory of that name in a product is not exempt).
 

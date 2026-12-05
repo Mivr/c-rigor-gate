@@ -109,6 +109,41 @@ static struct text_set set_of(struct arena *arena, const struct list *texts)
     return set;
 }
 
+static bool is_hex_word(struct text word)
+{
+    for (size_t i = 0; i < word.length; i++) {
+        char lower = (char)(word.bytes[i] | 0x20);
+        if (!((word.bytes[i] >= '0' && word.bytes[i] <= '9') || (lower >= 'a' && lower <= 'f'))) {
+            return false;
+        }
+    }
+    return word.length > 0;
+}
+
+static bool is_spaced_once(struct arena *arena, struct text line, const struct list *words)
+{
+    struct buffer joined;
+    buffer_start(&joined, arena);
+    for (size_t i = 0; i < words->count; i++) {
+        buffer_add_string(&joined, i == 0 ? "" : " ");
+        buffer_add_text(&joined, list_text(words, i));
+    }
+    return text_equal(buffer_text(&joined), line);
+}
+
+static bool is_posix_line(struct arena *arena, struct text line, const struct list *words)
+{
+    if (words->count < 2 || words->count > 4 || list_text(words, 1).length != 1 || !is_spaced_once(arena, line, words)) {
+        return false;
+    }
+    for (size_t i = 2; i < words->count; i++) {
+        if (!is_hex_word(list_text(words, i))) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool object_symbols_read(struct work work, const struct object_file *object, struct object_symbols *symbols)
 {
     struct list lines;
@@ -118,7 +153,7 @@ bool object_symbols_read(struct work work, const struct object_file *object, str
     }
     for (size_t i = 0; i < lines.count; i++) {
         struct list words = pytext_split_words(work.arena, list_text(&lines, i));
-        if (words.count < 2) {
+        if (!is_posix_line(work.arena, list_text(&lines, i), &words)) {
             return fail_unreadable(work, object, "line ", list_text(&lines, i));
         }
         sort_symbol(work.arena, &lists, list_text(&words, 0), list_text(&words, 1));
@@ -149,20 +184,68 @@ static bool is_read_only_after_relocation(struct text section)
     return text_starts_with(section, text_of(".data.rel.ro")) || text_starts_with(section, text_of(".tdata.rel.ro"));
 }
 
+struct sysv_reading {
+    const struct object_file *object;
+    struct list items;
+    bool headed;
+};
+
+enum sysv_line { SYSV_OTHER, SYSV_SYMBOL, SYSV_REFUSED };
+
+static bool has_blank(struct text name)
+{
+    for (size_t i = 0; i < name.length; i++) {
+        if (name.bytes[i] == ' ' || name.bytes[i] == '\t' || name.bytes[i] == '\v' || name.bytes[i] == '\f') {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool is_sysv_heading(struct arena *arena, struct text line)
+{
+    static const char *const columns[] = {"Name", "Value", "Class", "Type", "Size", "Line", "Section"};
+    struct list words = pytext_split_words(arena, line);
+    bool heading = words.count == sizeof columns / sizeof columns[0];
+    for (size_t i = 0; heading && i < words.count; i++) {
+        heading = text_is(list_text(&words, i), columns[i]);
+    }
+    return heading;
+}
+
+static enum sysv_line screen_line(struct work work, struct sysv_reading *reading, struct text line, struct text *cells)
+{
+    bool symbol = read_cells(line, cells);
+    if (!symbol && reading->headed && line.length > 0) {
+        fail_unreadable(work, reading->object, "line ", line);
+        return SYSV_REFUSED;
+    }
+    reading->headed = reading->headed || is_sysv_heading(work.arena, line);
+    if (symbol && has_blank(cells[CELL_NAME])) {
+        fail_unreadable(work, reading->object, "symbol name ", cells[CELL_NAME]);
+        return SYSV_REFUSED;
+    }
+    return symbol ? SYSV_SYMBOL : SYSV_OTHER;
+}
+
 bool object_mutable_read(struct work work, const struct object_file *object, struct object_symbols *symbols)
 {
     struct list lines;
-    struct list sealed = {NULL, 0, 0};
+    struct sysv_reading reading = {object, {NULL, 0, 0}, false};
     if (!list_symbols(work, object, "-g --defined-only --format=sysv", &lines)) {
         return false;
     }
     for (size_t i = 0; i < lines.count; i++) {
         struct text cells[SYSV_CELLS];
-        if (read_cells(list_text(&lines, i), cells) && is_read_only_after_relocation(cells[CELL_SECTION])) {
-            list_add_text(work.arena, &sealed, cells[CELL_NAME]);
+        enum sysv_line kind = screen_line(work, &reading, list_text(&lines, i), cells);
+        if (kind == SYSV_REFUSED) {
+            return false;
+        }
+        if (kind == SYSV_SYMBOL && is_read_only_after_relocation(cells[CELL_SECTION])) {
+            list_add_text(work.arena, &reading.items, cells[CELL_NAME]);
         }
     }
-    struct text_set sealed_names = set_of(work.arena, &sealed);
+    struct text_set sealed_names = set_of(work.arena, &reading.items);
     symbols->mutable = text_set_minus(work.arena, &symbols->mutable, &sealed_names);
     return true;
 }
@@ -211,11 +294,12 @@ static bool read_size(struct work work, const struct object_file *object, struct
                                                  "use sys.set_int_max_str_digits() to increase the limit");
 }
 
-static bool read_data_line(struct work work, const struct object_file *object, struct text line, struct list *found)
+static bool read_data_line(struct work work, struct sysv_reading *reading, struct text line)
 {
     struct text cells[SYSV_CELLS];
-    if (!read_cells(line, cells)) {
-        return true;
+    enum sysv_line kind = screen_line(work, reading, line, cells);
+    if (kind != SYSV_SYMBOL) {
+        return kind == SYSV_OTHER;
     }
     bool thread_local_object = text_is(cells[CELL_KIND], "TLS");
     const char *section = class_of_section(cells[CELL_SECTION], thread_local_object);
@@ -223,10 +307,10 @@ static bool read_data_line(struct work work, const struct object_file *object, s
         return true;
     }
     struct data_object data = {cells[CELL_NAME], {NULL, 0}, section, pytext_is_lowercase(cells[CELL_LETTER])};
-    if (!read_size(work, object, cells[CELL_SIZE], &data.size)) {
+    if (!read_size(work, reading->object, cells[CELL_SIZE], &data.size)) {
         return false;
     }
-    struct data_object *item = list_add(work.arena, found, sizeof *item);
+    struct data_object *item = list_add(work.arena, &reading->items, sizeof *item);
     *item = data;
     return true;
 }
@@ -249,18 +333,18 @@ static struct json_value *data_json(struct arena *arena, const struct list *foun
 struct json_value *object_data_read(struct work work, const struct object_file *object)
 {
     struct list lines;
-    struct list found = {NULL, 0, 0};
     struct object_file scanner = {"cscan", object->symbol_lister, object->path};
+    struct sysv_reading reading = {object, {NULL, 0, 0}, false};
     if (!list_symbols(work, &scanner, "--defined-only --format=sysv", &lines)) {
         return NULL;
     }
     for (size_t i = 0; i < lines.count; i++) {
-        if (!read_data_line(work, object, list_text(&lines, i), &found)) {
+        if (!read_data_line(work, &reading, list_text(&lines, i))) {
             return NULL;
         }
     }
-    if (found.count > 1) {
-        qsort(found.items, found.count, sizeof(struct data_object), compare_data);
+    if (reading.items.count > 1) {
+        qsort(reading.items.items, reading.items.count, sizeof(struct data_object), compare_data);
     }
-    return data_json(work.arena, &found);
+    return data_json(work.arena, &reading.items);
 }

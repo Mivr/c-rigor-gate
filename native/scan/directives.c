@@ -9,6 +9,8 @@
 static const char line_marker_reason[] = "a GNU line marker: only the compiler writes one";
 static const char unicode_directive_reason[] =
     "a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not";
+static const char include_variant_reason[] =
+    "an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged";
 
 static char byte_at(struct text value, size_t offset)
 {
@@ -230,18 +232,29 @@ static void refuse(struct arena *arena, struct list *refusals, struct refusal re
     *item = refusal;
 }
 
+static bool is_include_variant(struct text body)
+{
+    struct text rest;
+    return directive_word(body, "import", &rest) || directive_word(body, "include_next", &rest);
+}
+
 void directive_refusals(struct arena *arena, const struct list *lines, struct list *refusals)
 {
     const struct logical_line *items = lines->items;
     for (size_t i = 0; i < lines->count; i++) {
         struct text body;
-        if (directive_body(items[i].text, &body) && is_digit(byte_at(body, 0))) {
+        bool directive = directive_body(items[i].text, &body);
+        if (directive && is_digit(byte_at(body, 0))) {
             struct refusal marker = {items[i].line, "line-marker", line_marker_reason};
             refuse(arena, refusals, marker);
         }
         if (has_foreign_blank(items[i].text)) {
             struct refusal foreign = {items[i].line, "unicode-directive", unicode_directive_reason};
             refuse(arena, refusals, foreign);
+        }
+        if (directive && is_include_variant(body)) {
+            struct refusal variant = {items[i].line, "include-variant", include_variant_reason};
+            refuse(arena, refusals, variant);
         }
     }
 }

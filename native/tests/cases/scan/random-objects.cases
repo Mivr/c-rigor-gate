@@ -4540,6 +4540,10 @@ data 64
  V c 4
  T 0 1e
 
+M 100644 inline 95-14-tp_facts/note
+data 306
+The C refuses a line of the `llvm-nm -g --format=posix` listing that is not a name, a letter and at most two hexadecimal numbers, one space apart (#429): a name with a blank would be read as other names. The gate at 64b6e93 said: tp_facts: unreadable nm line '\x01\x11\x1b\x12\x06@\x18z\x19\x03%:' in 14.o
+
 M 100644 inline 95-14-tp_facts/programs/bb24fb457bb35539/exit
 data 2
 0
@@ -9620,8 +9624,8 @@ data 2
 1
 
 M 100644 inline 95-14-tp_facts/stderr
-data 76
-tp_facts: unreadable nm line '\x01\x11\x1b\x12\x06@\x18z\x19\x03%:' in 14.o
+data 46
+tp_facts: unreadable nm line ' U 0 0' in 14.o
 
 M 100644 inline 95-14-tp_facts/unseen
 data 68
