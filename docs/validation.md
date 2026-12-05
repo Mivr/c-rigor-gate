@@ -35,3 +35,8 @@ The one selftest without Buck2 and without the farm: it needs `bash`, `git` and 
 
 ## The nightly run
 The farm validator runs `tools/validate.sh --full HEAD` once a night on `main`, and posts the result as the commit status `nightly`. It takes the same lock as the validator of the pull requests, so the farm stays serial.
+
+## Which `tools/validate.sh` the farm runs
+For a pull request, the farm validator merges the head with the current `main` and then puts `main`'s `tools/validate.sh` over
+the branch's copy (#381). So the branch's own copy never runs: a change to this script, or to its lists, judges the pull
+requests after it merges, not itself. The nightly run uses the copy on `main` too.

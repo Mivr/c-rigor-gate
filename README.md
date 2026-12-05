@@ -32,7 +32,8 @@ Lessons from decoupling a real C codebase, and the rules they became: [docs/less
 The problem classes the gate is meant to remove or detect: [docs/problem-classes/](docs/problem-classes/README.md).
 `plan/`, `docs/design/` and `docs/problem-classes/` are records of how it came about. They name tools and files that are gone.
 
-Background and evidence: [Mivr/ai-code-rigor](https://github.com/Mivr/ai-code-rigor) (rigor levels L0-L5),
+Background and evidence: [Mivr/ai-code-rigor](https://github.com/Mivr/ai-code-rigor) (its rigor levels L0-L5 are history here: the gate
+has one verdict and no levels, #7),
 [Mivr/lang-bench](https://github.com/Mivr/lang-bench) (C for agentic dev loops).
 
 License: MIT OR Apache-2.0.
