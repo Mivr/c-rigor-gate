@@ -1,0 +1,1 @@
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"scopes","metadata":{"error":"InternalError: scopes: two tables of one kind have the name lib.base"},"status":"FAIL"}

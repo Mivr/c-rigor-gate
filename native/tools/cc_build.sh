@@ -98,4 +98,6 @@ for test_source in "$here"/tests/*_test.c; do
   # shellcheck disable=SC2086
   "$cc" $flags $sealed $link -I"$here/src" -I"$here/scan" -I"$here/grade" -I"$here/tests" -o "$out/$name" "$test_source" $helpers "$out/obj/grade-archive.o" $scan_library_objects $library_objects -lm
 done
+# shellcheck disable=SC2086
+"$cc" $flags $sealed $link -I"$here/src" -o "$out/scopes_cases" "$here/scopes_test/scopes_test.c" $library_objects -lm
 echo "$out/rigor"
