@@ -234,7 +234,8 @@ static bool is_callback_entry(struct text entry)
         if (entry.bytes[i] == '.' || entry.bytes[i] == ':') {
             struct text owner = {entry.bytes, i};
             struct text name = {entry.bytes + i + 1, entry.length - i - 1};
-            return is_word(owner) && is_word(name);
+            bool whole = entry.bytes[i] == '.' && name.length == 1 && name.bytes[0] == '*';
+            return is_word(owner) && (is_word(name) || whole);
         }
     }
     return false;

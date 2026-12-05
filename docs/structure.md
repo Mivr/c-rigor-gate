@@ -89,8 +89,7 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
   `tag.field` for each function-pointer field of a tagged struct or union the product defines, `function:parameter` for each
   function-pointer parameter of a function it defines. A record named by a typedef has slots under the typedef's name too
   (`typedef struct { ... } clock_port;` gives `clock_port.now`), as a port reached through `const clock_port *` is
-  named. A record with neither a tag nor a typedef has no slots, nor has a parameter declared as a pointer to a function
-  typedef (`step_fn *step`): calls through them cannot be declared. Records of the gate, of the system and of vendored
+  named. A record with neither a tag nor a typedef has no slots: calls through it cannot be declared. Records of the gate, of the system and of vendored
   libraries have no slots.
   Const is read from the object's own qualifier: for a function pointer, the qualifiers after the innermost `(*` of its
   declarator (`int (*const)(char *const)` is const, `int (*)(char *const)` is not: the second `const` is the parameter's).
@@ -185,6 +184,11 @@ field (`tag.field`), or a parameter, as the function and the parameter (`functio
 pointer read from a const table with static storage needs no entry; a call through a port (a field read through a pointer to
 const) or a parameter needs one; a call through anything else is `fnptr-not-constant` whatever the policy says. An entry of
 another form, or one that names a slot no unit of the module defines (`callback_slots` above), is a policy error (exit 2).
+A whole record, `clock_port.*`, declares every function-pointer field of the record at once. It is a slot only when each
+such field is const at the top (`int (*const now)(void)`), so a record with any field that code could reassign cannot be
+declared whole: naming it is a policy error (exit 2). `stale-callback` reports a `.*` entry when no call goes through any
+of its fields. A parameter or field declared as a pointer to a function typedef (`class_fn *in_class`, with
+`typedef int class_fn(int);` in the unit) is a slot like any other function pointer.
 
 ### Rules (`native/src/structure_judge.c`; the limits are gate-owned)
 One table for every graded module (#31, owner decision 2026-11-29); there are no levels:
