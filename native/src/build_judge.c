@@ -23,6 +23,28 @@ static bool refuse_outcome(struct judge_context *context, const struct json_valu
     return judge_internal_error(context, buffer_text(&message));
 }
 
+static bool refuse_type(struct judge_context *context, const char *what, const char *mode, const struct json_value *value)
+{
+    struct buffer message;
+    buffer_start(&message, context->arena);
+    buffer_add_string(&message, "build status: ");
+    buffer_add_string(&message, what);
+    buffer_add_string(&message, " in ");
+    buffer_add_string(&message, mode);
+    buffer_add_string(&message, ", got ");
+    buffer_add_string(&message, json_kind_name(value));
+    if (value->kind == JSON_ARRAY) {
+        buffer_add_string(&message, " of ");
+        buffer_add_unsigned(&message, value->count);
+    }
+    return judge_internal_error(context, buffer_text(&message));
+}
+
+static bool is_pair(const struct json_value *item)
+{
+    return item->kind == JSON_ARRAY && item->count == 2;
+}
+
 static void add_target_finding(struct judge_context *context, const char *rule, const char *mode, struct json_value *target)
 {
     struct json_value *finding = judge_finding(context, rule, SEVERITY_ERROR);
@@ -32,10 +54,13 @@ static void add_target_finding(struct judge_context *context, const char *rule, 
 
 static bool judge_outcome(struct judge_context *context, const char *mode, const struct json_value *item, size_t *found)
 {
-    struct json_value *label = NULL;
-    struct json_value *outcome = NULL;
-    if (!pyaccess_pair(judge_access(context), item, &label, &outcome)) {
-        return false;
+    if (!is_pair(item)) {
+        return refuse_type(context, "each outcome must be a list of a label and an outcome", mode, item);
+    }
+    struct json_value *label = item->items[0];
+    struct json_value *outcome = item->items[1];
+    if (label->kind != JSON_STRING) {
+        return refuse_type(context, "each label must be a string", mode, label);
     }
     for (size_t i = 0; i < sizeof outcome_rules / sizeof outcome_rules[0]; i++) {
         if (json_is_string(outcome, outcome_rules[i].outcome) && outcome_rules[i].rule == NULL) {
@@ -50,22 +75,31 @@ static bool judge_outcome(struct judge_context *context, const char *mode, const
     return refuse_outcome(context, label, outcome);
 }
 
-bool build_mode_findings(struct judge_context *context, const char *mode, const struct json_value *entry, size_t *found)
+static bool judge_outcomes(struct judge_context *context, const char *mode, const struct json_value *entry, size_t *found)
 {
-    struct pyaccess access = judge_access(context);
     struct json_value *outcomes = NULL;
-    struct json_value *exit_code = NULL;
-    const struct json_value *items = NULL;
-    if (!pyaccess_key(access, entry, "outcomes", &outcomes) || !pyaccess_items(access, outcomes, &items)) {
+    if (!pyaccess_key(judge_access(context), entry, "outcomes", &outcomes)) {
         return false;
     }
-    for (size_t i = 0; i < items->count; i++) {
-        if (!judge_outcome(context, mode, items->items[i], found)) {
+    if (outcomes->kind != JSON_ARRAY) {
+        return refuse_type(context, "outcomes must be a list", mode, outcomes);
+    }
+    for (size_t i = 0; i < outcomes->count; i++) {
+        if (!judge_outcome(context, mode, outcomes->items[i], found)) {
             return false;
         }
     }
-    if (!pyaccess_key(access, entry, "exit_code", &exit_code)) {
+    return true;
+}
+
+bool build_mode_findings(struct judge_context *context, const char *mode, const struct json_value *entry, size_t *found)
+{
+    struct json_value *exit_code = NULL;
+    if (!judge_outcomes(context, mode, entry, found) || !pyaccess_key(judge_access(context), entry, "exit_code", &exit_code)) {
         return false;
+    }
+    if (!json_is_integer(exit_code)) {
+        return refuse_type(context, "exit_code must be an integer", mode, exit_code);
     }
     if (*found == 0 && !json_number_equals(exit_code, 0)) {
         add_target_finding(context, "build-failed", mode, json_literal(context->arena, "*"));
