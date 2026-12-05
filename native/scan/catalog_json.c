@@ -30,8 +30,27 @@ static struct json_value *field_json(struct arena *arena, const struct catalog_f
     return object;
 }
 
-static struct json_value *tail_json(struct arena *arena, const struct catalog_field *tail, const struct catalog_row *row)
+static struct json_value *record_json(struct arena *arena, const struct catalog_entry *record)
 {
+    if (record == NULL) {
+        return json_new(arena, JSON_NULL);
+    }
+    struct json_value *object = json_new(arena, JSON_OBJECT);
+    struct json_value *fields = json_new(arena, JSON_ARRAY);
+    const struct catalog_field *items = record->fields.items;
+    for (size_t i = 0; i < record->fields.count; i++) {
+        json_append(arena, fields, field_json(arena, &items[i]));
+    }
+    json_put_literal(arena, object, "type", json_string(arena, record->layout_type));
+    json_put_literal(arena, object, "size", json_integer(arena, (long long)record->fixed_size));
+    json_put_literal(arena, object, "alignment", json_integer(arena, (long long)record->alignment));
+    json_put_literal(arena, object, "fields", fields);
+    return object;
+}
+
+static struct json_value *tail_json(struct arena *arena, const struct catalog_field *tail, const struct catalog_entry *entry)
+{
+    const struct catalog_row *row = &entry->row;
     if (tail == NULL) {
         return json_new(arena, JSON_NULL);
     }
@@ -41,6 +60,9 @@ static struct json_value *tail_json(struct arena *arena, const struct catalog_fi
     json_put_literal(arena, object, "offset", json_integer(arena, (long long)tail->offset));
     json_put_literal(arena, object, "element_size", json_integer(arena, (long long)tail->size));
     json_put_literal(arena, object, "max", json_integer(arena, (long long)row->tail_max));
+    json_put_literal(arena, object, "kind", text_or_null(arena, row->tail_kind));
+    json_put_literal(arena, object, "count_field", text_or_null(arena, row->tail_count));
+    json_put_literal(arena, object, "record", record_json(arena, entry->record));
     return object;
 }
 
@@ -78,10 +100,12 @@ struct json_value *catalog_entry_json(struct arena *arena, const struct catalog_
     json_put_literal(arena, object, "index", json_integer(arena, (long long)index));
     json_put_literal(arena, object, "name", text_or_null(arena, entry->row.name));
     json_put_literal(arena, object, "layout", text_or_null(arena, entry->row.layout));
+    json_put_literal(arena, object, "layout_type", text_or_null(arena, entry->layout_type));
     json_put_literal(arena, object, "external", entry->row.has_external ? json_boolean(arena, entry->row.external) : json_new(arena, JSON_NULL));
     json_put_literal(arena, object, "fields", fields_json(arena, entry, &tail));
     json_put_literal(arena, object, "fixed_size", json_integer(arena, (long long)entry->fixed_size));
-    json_put_literal(arena, object, "tail", tail_json(arena, tail, &entry->row));
+    json_put_literal(arena, object, "alignment", json_integer(arena, (long long)entry->alignment));
+    json_put_literal(arena, object, "tail", tail_json(arena, tail, entry));
     json_put_literal(arena, object, "ranges", ranges_json(arena, &entry->row));
     json_put_literal(arena, object, "hash", text_or_null(arena, entry->hash));
     json_put_literal(arena, object, "chain", text_or_null(arena, entry->chain));

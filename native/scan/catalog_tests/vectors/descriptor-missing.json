@@ -1,1 +1,1 @@
-{"entries":[],"findings":[{"detail":null,"entry":null,"field":null,"index":null,"rule":"descriptor-missing"}],"head":null,"length":0,"schema":1,"scope":"test"}
+{"descriptor":null,"entries":[],"findings":[{"detail":null,"entry":null,"field":null,"index":null,"rule":"descriptor-missing"}],"head":null,"length":0,"schema":2,"scope":"test","source_sha256":"72f8d8c0d1755a0fda1fd97436d9ce929606f903a7700d2fdfd1fb499ba4b142"}

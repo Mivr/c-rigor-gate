@@ -50,7 +50,7 @@ static size_t add_typedef_names(struct catalog_scan *scan, size_t index, struct 
 static size_t struct_at(struct catalog_scan *scan, size_t index, bool typedef_seen)
 {
     const struct catalog_source *source = &scan->source;
-    struct catalog_layout shape = {{NULL, 0}, 0, 0, false, catalog_token_is(source, index, "union")};
+    struct catalog_layout shape = {{NULL, 0}, index, 0, 0, false, catalog_token_is(source, index, "union"), !scan->inner_walk, false};
     size_t place = skip_attributes(source, index + 1, &shape.has_attribute);
     struct text tag = {NULL, 0};
     if (catalog_token_kind_is(source, place, CATALOG_NAME)) {
@@ -64,32 +64,110 @@ static size_t struct_at(struct catalog_scan *scan, size_t index, bool typedef_se
     shape.end = catalog_matching(source, place);
     place = skip_attributes(source, shape.end + 1, &shape.has_attribute);
     if (tag.length > 0) {
-        add_layout(scan, tag, shape);
+        struct catalog_layout tagged = shape;
+        tagged.is_tag = true;
+        add_layout(scan, tag, tagged);
     }
     return typedef_seen ? add_typedef_names(scan, place, shape) : place;
 }
 
-static size_t top_level_step(struct catalog_scan *scan, size_t index, bool *typedef_seen)
+struct walk_state {
+    bool typedef_seen;
+    bool initializer;
+};
+
+static bool is_declarator_end(const struct catalog_source *source, size_t index)
+{
+    static const char *const words[] = {"__asm__", "__asm", "asm"};
+    if (!catalog_token_kind_is(source, index, CATALOG_NAME) || catalog_is_attribute(source, index)) {
+        return true;
+    }
+    for (size_t i = 0; i < sizeof words / sizeof words[0]; i++) {
+        if (catalog_token_is(source, index, words[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static size_t parameters_end(const struct catalog_source *source, size_t open, const struct walk_state *state)
+{
+    size_t close = catalog_matching(source, open);
+    bool function = open > 0 && catalog_token_kind_is(source, open - 1, CATALOG_NAME) && !state->initializer;
+    if (!function || is_declarator_end(source, close + 1)) {
+        return close + 1;
+    }
+    size_t index = close + 1;
+    while (index < source->count && !catalog_token_is(source, index, "{")) {
+        bool opens = catalog_token_is(source, index, "(") || catalog_token_is(source, index, "[");
+        index = opens ? catalog_matching(source, index) + 1 : index + 1;
+    }
+    return index < source->count ? catalog_matching(source, index) + 1 : index;
+}
+
+static size_t top_level_step(struct catalog_scan *scan, size_t index, struct walk_state *state)
 {
     const struct catalog_source *source = &scan->source;
     if (catalog_token_is(source, index, "typedef") || catalog_token_is(source, index, ";")) {
-        *typedef_seen = catalog_token_is(source, index, "typedef");
+        state->typedef_seen = catalog_token_is(source, index, "typedef");
+        state->initializer = false;
         return index + 1;
     }
+    state->initializer = state->initializer || catalog_token_is(source, index, "=");
     if (catalog_token_is(source, index, "struct") || catalog_token_is(source, index, "union")) {
-        return struct_at(scan, index, *typedef_seen);
+        return struct_at(scan, index, state->typedef_seen);
     }
-    bool opens = catalog_token_is(source, index, "{") || catalog_token_is(source, index, "(") || catalog_token_is(source, index, "[");
+    if (catalog_token_is(source, index, "(")) {
+        return parameters_end(source, index, state);
+    }
+    bool opens = catalog_token_is(source, index, "{") || catalog_token_is(source, index, "[");
     return opens ? catalog_matching(source, index) + 1 : index + 1;
+}
+
+static bool is_known_start(const struct catalog_scan *scan, size_t index)
+{
+    const struct catalog_layout *layouts = scan->layouts.items;
+    for (size_t i = 0; i < scan->layouts.count; i++) {
+        if (layouts[i].start == index) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool typedef_before(const struct catalog_source *source, size_t index)
+{
+    while (index > 0 && !catalog_token_is(source, index - 1, ";") && !catalog_token_is(source, index - 1, "{") &&
+           !catalog_token_is(source, index - 1, "}")) {
+        index--;
+        if (catalog_token_is(source, index, "typedef")) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void find_inner(struct catalog_scan *scan)
+{
+    const struct catalog_source *source = &scan->source;
+    scan->inner_walk = true;
+    for (size_t index = 0; index < source->count; index++) {
+        bool keyword = catalog_token_is(source, index, "struct") || catalog_token_is(source, index, "union");
+        if (keyword && !is_known_start(scan, index)) {
+            struct_at(scan, index, typedef_before(source, index));
+        }
+    }
+    scan->inner_walk = false;
 }
 
 void catalog_layouts_find(struct catalog_scan *scan)
 {
-    bool typedef_seen = false;
+    struct walk_state state = {false, false};
     size_t index = 0;
     while (index < scan->source.count) {
-        index = top_level_step(scan, index, &typedef_seen);
+        index = top_level_step(scan, index, &state);
     }
+    find_inner(scan);
 }
 
 const struct catalog_layout *catalog_layout_named(struct catalog_scan *scan, struct text name)
@@ -99,7 +177,7 @@ const struct catalog_layout *catalog_layout_named(struct catalog_scan *scan, str
     bool ambiguous = false;
     for (size_t i = 0; i < scan->layouts.count; i++) {
         if (text_equal(layouts[i].name, name)) {
-            ambiguous = ambiguous || (found != NULL && found->body != layouts[i].body);
+            ambiguous = ambiguous || !layouts[i].file_scope || (found != NULL && found->body != layouts[i].body);
             found = &layouts[i];
         }
     }

@@ -19,7 +19,7 @@ static struct text spelled_numbers(struct arena *arena, const char *first, size_
 
 static void place_field(struct catalog_scan *scan, struct catalog_field *field, struct measure *measure)
 {
-    size_t alignment = field->element_size;
+    size_t alignment = field->alignment;
     if (measure->offset % alignment != 0) {
         catalog_finding(scan, "implicit-padding", field->name, spelled_numbers(scan->work.arena, "offset ", measure->offset, alignment));
         measure->offset += alignment - measure->offset % alignment;
@@ -37,8 +37,8 @@ static void check_end(struct catalog_scan *scan, const struct measure *measure, 
     if (measure->offset % measure->alignment != 0) {
         catalog_finding(scan, "implicit-padding", text_of(""), spelled_numbers(scan->work.arena, "end ", measure->offset, measure->alignment));
     }
-    if (measure->tail != NULL && measure->offset % measure->tail->element_size != 0) {
-        struct text detail = spelled_numbers(scan->work.arena, "offset ", measure->offset, measure->tail->element_size);
+    if (measure->tail != NULL && measure->offset % measure->tail->alignment != 0) {
+        struct text detail = spelled_numbers(scan->work.arena, "offset ", measure->offset, measure->tail->alignment);
         catalog_finding(scan, "implicit-padding", measure->tail->name, detail);
     }
 }
@@ -82,26 +82,39 @@ static void check_size(struct catalog_scan *scan, const struct catalog_row *row,
     }
 }
 
-void catalog_layout_measure(struct catalog_scan *scan, struct catalog_entry *entry)
+static size_t place_fields(struct catalog_scan *scan, struct catalog_entry *entry, struct measure *measure)
 {
     struct catalog_field *fields = entry->fields.items;
-    struct measure measure = {0, 1, NULL};
     size_t fixed = 0;
     for (size_t i = 0; i < entry->fields.count; i++) {
         if (i > 0 && fields[i - 1].is_tail) {
             catalog_finding(scan, "tail-not-last", fields[i - 1].name, text_of(""));
         }
+        if (fields[i].is_tail && entry->is_record) {
+            catalog_finding(scan, "tail-record", fields[i].name, text_of("the record has a tail"));
+        }
         if (fields[i].is_tail) {
-            fields[i].offset = measure.offset;
-            measure.tail = &fields[i];
+            fields[i].offset = measure->offset;
+            measure->tail = &fields[i];
             continue;
         }
-        place_field(scan, &fields[i], &measure);
+        place_field(scan, &fields[i], measure);
         fixed++;
     }
+    return fixed;
+}
+
+void catalog_layout_measure(struct catalog_scan *scan, struct catalog_entry *entry)
+{
+    struct measure measure = {0, 1, NULL};
+    size_t fixed = place_fields(scan, entry, &measure);
     check_end(scan, &measure, fixed);
-    check_size(scan, &entry->row, &measure);
+    if (!entry->is_record) {
+        check_size(scan, &entry->row, &measure);
+    }
     entry->fixed_size = measure.offset;
+    bool wider = measure.tail != NULL && measure.tail->alignment > measure.alignment;
+    entry->alignment = wider ? measure.tail->alignment : measure.alignment;
 }
 
 static void check_range(struct catalog_scan *scan, const struct catalog_entry *entry, const struct catalog_range *range)
