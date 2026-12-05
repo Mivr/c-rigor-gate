@@ -1,4 +1,4 @@
 load("@gate//rules:c.bzl", "c_fuzz")
 
-# Planted read past a one-element array at the end of a struct, reachable from the input "FLEX" and one more byte.
+# Planted read past a one-element array at the end of a struct, reachable from any input of odd length that starts with "F".
 c_fuzz(name = "flexfuzz", srcs = ["flexfuzz.c"])
