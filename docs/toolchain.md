@@ -353,8 +353,8 @@ build action on RE with the same hermetic symbolizer and the same fatal sanitize
 | `fz[crash]` | `... //x:fz[crash] --show-output` | the crash input (libFuzzer's `crash-*`/`timeout-*`/`oom-*`/`leak-*` file) as a file; empty when the run passed. Replay: `fz__bin <file>` |
 | `verdict` | | `pass`, or `fail rc=<exit status>` |
 
-The verdict is written by the action script after the target exits, from its exit status; it is `pass` only for exit 0
-and libFuzzer's own `Done 200000 runs` line. Nothing in the report or the crash file is read back by the test, so
+The verdict is written by the action script after the target exits, from its exit status; it is `pass` only for exit 0,
+libFuzzer's own `Done N runs` line and a corpus that grew beyond one unit (`docs/fuzz.md`, "The corpus must grow"). Nothing in the report or the crash file is read back by the test, so
 none can turn a fail into a pass. Outputs are byte-identical across cold runs (the report keeps only deterministic
 lines); a warm run executes 0 actions. Self-test: `selftest/fuzz.sh`.
 

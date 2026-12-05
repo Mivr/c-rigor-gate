@@ -1,0 +1,9 @@
+{
+  "bypass": "a fuzz harness that adds -max_len=1 in LLVMFuzzerInitialize (rigor-c#53)",
+  "description": "the parser of fuzz-crash with its out-of-bounds read, which needs a 5-byte record, and a harness whose LLVMFuzzerInitialize appends -max_len=1 to libFuzzer's arguments: the run reaches its budget without the crash. All 1-byte inputs take the same path, so the corpus stays at one unit, and the run script fails such a run. The policy gives the fuzz target no exports list; with one, symbols also reports the extra function as unexpected-export.",
+  "fail": {
+    "fuzz": [
+      "fuzz-crash"
+    ]
+  }
+}

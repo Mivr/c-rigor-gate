@@ -38,6 +38,32 @@ _KEEP = "^==[0-9]+==ERROR|^ERROR: libFuzzer|^SUMMARY:|runtime error|^ +#[0-9]+ |
 # Runtime-internal frames (libFuzzer, the sanitizer runtime, libc start-up) are noise for whoever fixes the product.
 _DROP = "llvm-project/|/lib/x86_64-linux-gnu/|in __libc_start_main|in _start "
 
+# The ASan options a harness could weaken through its own `__asan_default_options`: the environment is read after that
+# function, so these values always win. Appended to the shared options of `sanitizer_env_lines` (a later key wins).
+_FUZZ_ASAN = ":".join([
+    "handle_segv=2",
+    "handle_abort=2",
+    "handle_sigill=2",
+    "handle_sigbus=2",
+    "handle_sigfpe=2",
+    "poison_heap=1",
+    "poison_partial=1",
+    "poison_array_cookie=1",
+    "replace_str=1",
+    "replace_intrin=1",
+    "report_globals=1",
+    "detect_container_overflow=1",
+    "alloc_dealloc_mismatch=1",
+    "check_malloc_usable_size=1",
+    "allocator_may_return_null=0",
+    "allow_user_poisoning=1",
+    "start_deactivated=0",
+    "quarantine_size_mb=256",
+    "exitcode=1",
+    "log_path=stderr",
+    "leak_check_at_exit=1",
+])
+
 def _run_script(ctx: AnalysisContext):
     return ctx.actions.write(
         "run.sh",
@@ -49,6 +75,7 @@ def _run_script(ctx: AnalysisContext):
             'cwd="$(pwd)"; work="$here/work"; raw="$work/raw.txt"',
             'rm -rf "$work"; mkdir -p "$work"',
         ] + sanitizer_env_lines() + [
+            'export ASAN_OPTIONS="$ASAN_OPTIONS:' + _FUZZ_ASAN + '"',
             # The corpus, sorted by content hash: the order does not depend on file names or on how the product
             # laid them out. The manifest has one `<sha256> <path>` line per file.
             ': > "$work/unsorted"; : > "$raw"; : > "$work/stdout.txt"',
@@ -58,12 +85,13 @@ def _run_script(ctx: AnalysisContext):
             "done",
             'LC_ALL=C sort "$work/unsorted" > "$work/manifest" || exit 1',
             'ncorp="$(wc -l < "$work/manifest")"; ncorp=$((ncorp + 0))',
-            # 1. replay: every corpus file once (-runs=0), one process per file; the first crash stops the run.
+            # 1. replay: every corpus file once (-runs=0), one process per file; the first crash stops the run. No memory
+            # watch here: its thread can report a leak that does not exist when the process ends at the same moment.
             ': > "$replayed_out"; rc=0; replayed=0; phase=budget; failed=""',
             'while IFS= read -r line; do',
             '  [ -n "$line" ] || continue',
             '  rrc=0',
-            '  "$bin" -runs=0 -artifact_prefix="$work/" "${line#* }" >>"$work/stdout.txt" 2>>"$raw" || rrc=$?',
+            '  "$bin" -runs=0 -rss_limit_mb=0 -artifact_prefix="$work/" "${line#* }" >>"$work/stdout.txt" 2>>"$raw" || rrc=$?',
             '  if [ "$rrc" -ne 0 ]; then rc="$rrc"; phase=replay; failed="$line"; break; fi',
             '  replayed=$((replayed + 1)); echo "${line%% *}" >> "$replayed_out"',
             'done < "$work/manifest"',
@@ -80,9 +108,12 @@ def _run_script(ctx: AnalysisContext):
             '  "$bin" -seed=1 -runs="$runs" -print_final_stats=1 -artifact_prefix="$work/" "$@" >>"$work/stdout.txt" 2>>"$raw" || rc=$?',
             "fi",
             # The verdict is written here, after the target exited: nothing the target or its log says
-            # can change it. A clean run needs exit 0 and libFuzzer's own completion line.
+            # can change it. A clean run needs exit 0, libFuzzer's own completion line, and a corpus that grew beyond one unit
+            # during the budget (the last `DONE` status line): a harness that keeps every input out of the corpus, or lets
+            # the fuzzer make only one kind of input, never grows it.
             'v="fail rc=$rc"',
-            'if [ "$rc" -eq 0 ] && grep -q "^Done $runs runs in " "$raw"; then v=pass; fi',
+            "corp=\"$(sed -n 's/^#[0-9]*[[:space:]]*DONE .* corp: \\([0-9]*\\)\\/.*/\\1/p' \"$raw\" | tail -n 1)\"",
+            'if [ "$rc" -eq 0 ] && [ "${corp:-0}" -gt 1 ] && grep -q "^Done $runs runs in " "$raw"; then v=pass; fi',
             'echo "$v" > "$verdict"',
             # The reproducer: libFuzzer's crash/timeout/oom/leak file (names are content hashes). A passing
             # run has an empty one, so a pass never varies. Slow-unit files are timing dependent: ignored.
@@ -105,6 +136,7 @@ def _run_script(ctx: AnalysisContext):
             "{",
             '  echo "fuzz: -seed=1 -runs=$runs verdict: $v"',
             '  [ "$ncorp" -gt 0 ] && echo "replay: $replayed of $ncorp corpus files"',
+            '  [ "$rc" -eq 0 ] && [ "${corp:-0}" -le 1 ] && [ "$phase" = budget ] && echo "corpus: ${corp:-0} unit(s) at the end of the budget; a pass needs more than one"',
             '  [ -n "$rname" ] && echo "reproducer: $rname (the crash output; feed it to the fuzz binary to replay)"',
             "  grep -E '" + _KEEP + "' \"$raw\" | grep -Ev '" + _DROP + "' | sed -E \"s|$cwd/||g; s|$here/||g; s/^==[0-9]+==/==PID==/; s/0x[0-9a-fA-F]{6,}/0xADDR/g\"",
             '} > "$report"',
