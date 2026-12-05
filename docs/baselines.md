@@ -45,8 +45,32 @@ are the path, the symbol and the measure:
 |---|---|---|---|---|
 | `structure` | `function-length`, `statement-count`, `parameter-count`, `nesting-depth`, `cyclomatic-complexity` | `module` (the module's label) | `function` | `value` |
 | `structure` | `file-length`, `line-length` | `module` | `file` | `value` |
+| `layering` | `undeclared-edge`, `upward-edge`, `edge-kind-violation` | `target` | `dep` | count |
+| `layering` | `os-header-outside-adapter` | `target` | `header` | count |
+| `symbols` | `denied-symbol`, `undeclared-symbol`, `symbol-collision`, `weak-symbol`, `unexpected-export`, `mutable-global-export`, `mutable-data`, `third-party-lifetime-call`, `third-party-pointer-stored` | `target` | `symbol` | count |
+| `symbols` | `test-only-dep` | `target` | `dep` | count |
 
 A check that lands with a baseline adds its row here and there; no gate reads a baseline by itself.
+
+**Count (#456).** A `layering` or `symbols` finding has no number of its own, and several findings share one key: an
+edge has one `edge-kind-violation` per unit and symbol it uses, a module one `undeclared-symbol` per unit that
+references the symbol. For these rules the measure is a **count**: the number of error findings of the gate's result
+with the entry's key. All findings of a counted key are judged together, so an entry tolerates up to its count of
+them, and the row stays put when files are split or renamed. In the file a counted entry looks like any other:
+```toml
+# products/<p>/baselines/layering.toml
+[edge-kind-violation."//systems/club/books/booktool:booktool"]
+"//systems/club/money/ledger:ledger" = 10
+```
+Not baselinable, on purpose:
+- findings that say a gate-owned file is wrong or incomplete, which get fixed in that file:
+  `ungoverned-module` and `contract-stale` of `layering`; `module-not-in-policy`, `policy-module-without-facts`,
+  `trusted-module-without-facts`, `policy-level-key`, `exports-missing`, `system-lib-not-allowed`,
+  `system-lib-not-declared`, `third-party-not-permitted`, `ram-over-budget`, `ram-unbudgeted`,
+  `threads-undeclared` and `threads-vacuous` of `symbols`;
+- a fact the gate could not read: `missing-dep-facts`;
+- a finding with no stable key: `stack-address-escape` has no symbol, and its `callee` is empty for `return` and
+  `store`.
 
 Any defect is exit 2, before `clone`:
 - a file for another check, or a rule that is not listed;
@@ -121,7 +145,7 @@ place every gate's result goes through. For a gate with a file:
 | Finding | Severity | When |
 |---|---|---|
 | `baselined` | info | An error finding whose entry is covered and whose measure is at most the recorded one. It keeps the original fields, plus `violation` (the original rule) and `entry`. |
-| the original rule | error | Any other error finding: one the file does not list; a second finding with a listed key (two static functions of one name in one module), since an entry tolerates one violation; one whose measure grew past the recorded one (it carries `baseline_measure`, the recorded value); one whose entry is not covered. |
+| the original rule | error | Any other error finding: one the file does not list; for a rule with a field measure, a second finding with a listed key (two static functions of one name in one module), since such an entry tolerates one violation; one whose measure grew past the recorded one (it carries `baseline_measure`, the recorded value); for a counted rule, every finding of a key whose count grew past the recorded one (each carries `baseline_measure` and `measure`, the count found); one whose entry is not covered. |
 | `stale-baseline` | error | An entry the gate did not find (fields `check`, `entry`, `measure`): the fix lands with a file that drops it. |
 | `baseline-unsigned` | error | A found entry that no signed version covers (fields `check`, `entry`, `measure`). A stale entry is only `stale-baseline`. |
 | `baseline-version-conflict` | error | The approvals name two or more versions for the product and the gate (fields `check`, `versions`, `approvals`). Nothing is then covered. |
@@ -152,7 +176,8 @@ gate/rigor countersign --approval <approvals dir>/<sha256>.json --key <the human
 `seed` does the following:
 1. It writes `baselines/structure.toml`. The file lists every error finding of the result whose rule can be baselined,
    and every finding that is already `baselined`, each with its measure. For two findings of one key it takes the
-   larger. The output is sorted, so every run gives the same bytes.
+   larger; for a counted rule (`layering`, `symbols`) the measure is the number of findings of the key. The output is
+   sorted, so every run gives the same bytes.
 2. It writes the copy `baselines/structure.versions/<sha256>.toml`.
 3. It prints the sha256 and the scope.
 4. With `--key` it also writes the approval, signed by the agent role, and prints the `countersign` command. Without
@@ -175,6 +200,10 @@ cases are canaries:
 | `baseline-measure-grew` | adds `util_long` (about 90) | records it at 81 | the same, and the findings carry `baseline_measure` 81 |
 | `baseline-stale` | no change | lists `util_long` | `structure`: stale-baseline |
 | `baseline-two-versions` | adds `util_long` | lists it; two versions each hold one of its entries, and `approvals/` holds an approval naming each | `structure`: baseline-unsigned, baseline-version-conflict, function-length, statement-count; the gates that read approvals: forged-approval |
+| `baseline-layering-grew` | `util` also calls `core_sign` across the `data` edge (2 findings) | counts 1 `edge-kind-violation` for `//util:util` -> `//core:core` | `layering`: baseline-unsigned, edge-kind-violation; the findings carry `baseline_measure` 1 |
+| `baseline-layering-stale` | no change; the edge is `pure` | the same entry | `layering`: stale-baseline |
+| `baseline-symbols-grew` | adds `util/util_more.c`, a second unit that calls `calloc`, which the policy does not allow | counts 1 `undeclared-symbol` `calloc` in `//util:util` | `symbols`: baseline-unsigned, undeclared-symbol; the findings carry `baseline_measure` 1 |
+| `baseline-symbols-stale` | no change | counts 1 `denied-symbol` `kill` in `//util:util` | `symbols`: stale-baseline |
 
 `baseline-two-versions` is graded with its own `approvals/` (the runner passes `--approvals` for a canary that has one).
 Its approvals carry no signature, so `suppressions`, `tests-release`, `tests-san`, `tests-msan`
@@ -192,15 +221,22 @@ What holds with signatures, and so has no canary:
 - a signed version of another product, check or kind does not cover;
 - tampered signed content (edited in place, or renamed to its new hash) fails;
 - the baseline applies to every gate, and the verdict shows BASELINED;
-- the seeding command, including the line that names the previous approval to remove.
+- the seeding command, including the line that names the previous approval to remove;
+- for counted rules (#456, command cases `apply-layering-covered`, `apply-symbols-covered`, `apply-counted-shrunk`,
+  `apply-counted-grown`, `apply-counted-stale`, `seed-counted`): a signed count covers that many findings of its key,
+  a lower count is covered, a higher one leaves every finding of the key an error, an entry without findings is
+  stale, and seeding counts the findings of a key.
 
 ## Not done, and what it still does not show
 * **The decoupling baseline is not migrated.** Its file is `products/<p>/decoupling-baseline.toml`, one list per rule
   of `<target> -> <dep>` keys, with no measure and no signature. Moving it here changes its behaviour (every
   product with one would need a signed version) and edits `products/**` and the decoupling canaries. That is left to a
   change that does it on purpose.
-* **No other check uses a baseline yet.** The `structure` limit rules are listed because they are what #31 and #262
-  make apply to all graded code. The checks of #53 and #65 add their rows when they land.
+* **Three checks use a baseline.** The `structure` limit rules are listed because they are what #31 and #262 make
+  apply to all graded code; `layering` and `symbols` (#456) so a product can adopt them with the violations it has
+  (gate-events step 0). The checks of #53 and #65 add their rows when they land.
+* **A count does not say which finding is new.** When a counted key grows, every finding of it stays an error, since
+  the file records how many and not which; the fix is to remove one, or to sign the larger count.
 * A baseline tolerates known violations indefinitely. It shows only that they do not grow. A debt deadline would need
   an owner policy.
 * The signature shows that a listed human key signed those bytes, not that the human reviewed the violations, nor that

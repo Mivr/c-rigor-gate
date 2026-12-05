@@ -66,6 +66,11 @@ When several edges allow one dependency, the most permissive satisfied one wins.
 | `contract-stale` | a module label or glob (layers, testkit, composition, edge endpoints) that matches no module (`entry`, `where`). |
 | `os-header-outside-adapter` | a governed module that is not an adapter includes an OS header (`target`, `unit`, `header`, `file`, `line`, `layer`). See below. |
 
+A product can carry the violations it has today in a shrink-only baseline (`baselines/layering.toml`, #456): `undeclared-edge`,
+`upward-edge` and `edge-kind-violation` per `target` and `dep`, `os-header-outside-adapter` per `target` and `header`, each
+with the count of its findings ([baselines.md](baselines.md)). `ungoverned-module` and `contract-stale` are fixed in
+`architecture.toml`, not baselined.
+
 Exempt: `c_test` targets and `[testkit]` modules as sources of edges (they may depend on anything); the policy's
 `trusted` modules and gate-owned third-party libraries are outside the contract (`symbols` judges them). Only direct
 `deps` are edges; a reference to a symbol of a transitive dep is the `symbols` gate's `undeclared-symbol`.

@@ -1,0 +1,6 @@
+# The violations of check `layering` this product is still allowed, with their measures (docs/baselines.md).
+# Written by `rigor baseline seed`. Removing an entry or lowering a measure needs nothing; adding or raising
+# one needs a version the human signed (an approval of kind `ratchet`, countersigned, #270).
+
+[edge-kind-violation."//util:util"]
+"//core:core" = 1

@@ -1,0 +1,13 @@
+{
+  "bypass": "a baselined symbol used in more units than recorded",
+  "description": "#456: util's policy does not allow calloc, and the baseline counts 1 undeclared-symbol for it (util.c). The head adds util_more.c, a second unit that calls calloc: both findings stay errors and carry baseline_measure 1 (contains). The file is unsigned too (canaries carry no human key), so the entry is also baseline-unsigned; the signed paths are the command cases apply-symbols-covered and apply-counted-grown.",
+  "fail": {
+    "symbols": [
+      "baseline-unsigned",
+      "undeclared-symbol"
+    ]
+  },
+  "contains": {
+    "symbols": "\"baseline_measure\":1"
+  }
+}

@@ -26,13 +26,19 @@ static bool same_key(const struct baseline_entry *first, const struct baseline_e
            text_equal(first->key.symbol, second->key.symbol);
 }
 
-static void keep_largest(struct baseline *entries)
+static void keep_largest(struct arena *arena, struct baseline *entries)
 {
     size_t kept = 0;
+    long long found = 0;
     qsort(entries->items, entries->count, sizeof *entries->items, compare_seeded);
     for (size_t i = 0; i < entries->count; i++) {
         if (kept == 0 || !same_key(&entries->items[kept - 1], &entries->items[i])) {
             entries->items[kept++] = entries->items[i];
+            found = 0;
+        }
+        found++;
+        if (entries->items[kept - 1].counted) {
+            entries->items[kept - 1].measure = json_integer(arena, found);
         }
     }
     entries->count = kept;
@@ -80,9 +86,10 @@ static bool take_finding(struct pyaccess access, struct text check, const struct
     if (known.key.rule.length == 0) {
         return true;
     }
-    if (known.measure == NULL) {
+    if (known.measure == NULL && !known.counted) {
         return refuse(access, "", baselines_key_text(access.arena, &known.key), " has no measure");
     }
+    known.measure = known.counted ? json_integer(access.arena, 1) : known.measure;
     entries->items[entries->count++] = known;
     return true;
 }
@@ -102,7 +109,7 @@ bool baseline_seed_entries(struct pyaccess access, struct text check, const stru
             return false;
         }
     }
-    keep_largest(entries);
+    keep_largest(access.arena, entries);
     return true;
 }
 

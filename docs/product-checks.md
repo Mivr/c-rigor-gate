@@ -150,6 +150,10 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 | `stack-address-escape` | a function returns, stores outside its own frame, or passes to a vendored library's registration function the address of an automatic object (check 64; fields `site` = `return`/`store`/`call`, `callee`, `file`, `line`; below) |
 | `ram-over-budget` / `ram-unbudgeted` | a binary links more writable bytes than its `ram-budget.toml` entry, or has no entry (T089; below) |
 
+A product can carry the violations it has today in a shrink-only baseline (`baselines/symbols.toml`, #456): the rules about
+its code, per `target` and `symbol` (`test-only-dep` per `target` and `dep`), each with the count of its findings
+([baselines.md](baselines.md), which lists the rules). Findings that say the policy is wrong are fixed in the policy.
+
 ### Who may end a library object's life (check 59)
 A vendored library that owns a heap (LVGL) lists, in its directory under `third_party/`, `LIFETIME_EXPORTS` (the
 functions that free or rebuild objects in it: for LVGL `lv_obj_delete`, `lv_obj_delete_async`, `lv_obj_delete_delayed`,
