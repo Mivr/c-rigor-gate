@@ -2402,7 +2402,7 @@ data 32
 "$BIN/scan-probe" requests.json
 
 M 100644 inline refusals/case/requests.json
-data 76096
+data 76818
 [
 {"probe":"refusals","text":""},
 {"probe":"refusals","text":"\ufeff#error a /* b\n"},
@@ -2816,8 +2816,24 @@ data 76096
 {"probe":"refusals","text":"&\\u0020ifndef \n#embed\"extern\\u{20}ifndef\u0000__attribute__\u0085u\u000b0\\\n[ static\\\n?\u00e9{\u0000dependency\u00e9;\u4e2ddefined\tdefined\rstatic\\u{a#bL\\u0020%:const\\N{SPACE}& sys/b.h\\U0000003dif\u2028"},
 {"probe":"refusals","text":";name\u000b%>\\u{a#benum "},
 {"probe":"refusals","text":"include\\u00pragma=\u4e2d__include_macroserrorint"},
-{"probe":"refusals","text":"rigor_require\u30000"}
+{"probe":"refusals","text":"rigor_require\u30000"},
+{"probe":"refusals","text":"#import \"x.h\"\n"},
+{"probe":"refusals","text":"#include_next \"x.h\"\n"},
+{"probe":"refusals","text":"%:import <x.h>\n"},
+{"probe":"refusals","text":"  %:  include_next <x.h>\n"},
+{"probe":"refusals","text":"#\\\nimport \"x.h\"\n"},
+{"probe":"refusals","text":"#inc\\\nlude_next \"x.h\"\n"},
+{"probe":"refusals","text":"#/* c */import \"x.h\"\n"},
+{"probe":"refusals","text":"??=include_next \"x.h\"\n"},
+{"probe":"refusals","text":"#if 0\n#import \"x.h\"\n#endif\n"},
+{"probe":"refusals","text":"#include \"x.h\"\n"},
+{"probe":"refusals","text":"/* #import \"x.h\" */\n#define IMPORT \"#include_next\"\n"},
+{"probe":"refusals","text":"#importx \"x.h\"\n#include_nextx \"x.h\"\n#importx\n"}
 ]
+
+M 100644 inline refusals/note
+data 158
+The C refuses #import and #include_next (#353): the compile enters the header, but the decoupling scan reads only #include. The last twelve requests are new.
 
 M 100644 inline refusals/run
 data 32
@@ -5605,7 +5621,7 @@ data 2
 0
 
 M 100644 inline refusals/stdout
-data 27701
+data 30965
 []
 []
 []
@@ -5614,7 +5630,7 @@ data 27701
 []
 []
 []
-[]
+[[1,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
 []
 []
 []
@@ -5673,7 +5689,7 @@ data 27701
 []
 []
 {"error":"LexError","message":"line 4: a block comment that never ends"}
-[]
+[[2,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
 []
 {"error":"LexError","message":"line 3: a block comment that never ends"}
 [[6,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
@@ -5739,11 +5755,11 @@ data 27701
 []
 [[7,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 [[3,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[10,"line-marker","a GNU line marker: only the compiler writes one"],[10,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
-[[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
+[[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[2,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
 {"error":"LexError","message":"line 3: a block comment that never ends"}
 [[3,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 {"error":"LexError","message":"line 5: a block comment that never ends"}
-[[3,"line-marker","a GNU line marker: only the compiler writes one"],[3,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
+[[3,"line-marker","a GNU line marker: only the compiler writes one"],[3,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[5,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
 {"error":"LexError","message":"line 6: a block comment that never ends"}
 []
 {"error":"LexError","message":"line 10: a block comment that never ends"}
@@ -5770,7 +5786,7 @@ data 27701
 {"error":"LexError","message":"line 4: a block comment that never ends"}
 []
 {"error":"LexError","message":"line 4: a block comment that never ends"}
-[[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
+[[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[2,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
 [[4,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 {"error":"LexError","message":"line 4: a block comment that never ends"}
 [[11,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
@@ -5819,7 +5835,7 @@ data 27701
 []
 [[3,"line-marker","a GNU line marker: only the compiler writes one"],[3,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 []
-[[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
+[[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[2,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
 [[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[4,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 []
 {"error":"LexError","message":"line 2: a block comment that never ends"}
@@ -5904,7 +5920,7 @@ data 27701
 [[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 {"error":"LexError","message":"line 1: a block comment that never ends"}
 []
-[[4,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
+[[3,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"],[4,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[4,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
 []
 {"error":"LexError","message":"line 5: a block comment that never ends"}
 {"error":"LexError","message":"line 1: a block comment that never ends"}
@@ -5924,7 +5940,7 @@ data 27701
 []
 [[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 [[3,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
-[[6,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
+[[6,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[6,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
 {"error":"LexError","message":"line 1: a block comment that never ends"}
 {"error":"LexError","message":"line 9: a block comment that never ends"}
 []
@@ -5968,18 +5984,18 @@ data 27701
 {"error":"LexError","message":"line 3: a block comment that never ends"}
 []
 {"error":"LexError","message":"line 9: a block comment that never ends"}
-[[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
+[[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[5,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
 []
 [[2,"line-marker","a GNU line marker: only the compiler writes one"],[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 []
 []
 []
-[[3,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
+[[3,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[3,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
 {"error":"LexError","message":"line 9: a block comment that never ends"}
 [[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[14,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 []
 {"error":"LexError","message":"line 3: a block comment that never ends"}
-[[3,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[5,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[6,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[14,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[18,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[21,"line-marker","a GNU line marker: only the compiler writes one"],[21,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
+[[3,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[3,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"],[5,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[6,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[14,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[18,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[21,"line-marker","a GNU line marker: only the compiler writes one"],[21,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 {"error":"LexError","message":"line 1: a block comment that never ends"}
 []
 {"error":"LexError","message":"line 2: a block comment that never ends"}
@@ -5988,14 +6004,14 @@ data 27701
 []
 [[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[8,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 []
-[[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
+[[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[2,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
 [[3,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 [[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 {"error":"LexError","message":"line 8: a block comment that never ends"}
 []
 [[4,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[9,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 []
-[]
+[[8,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
 []
 []
 [[3,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[5,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
@@ -6010,12 +6026,24 @@ data 27701
 []
 {"error":"LexError","message":"line 5: a block comment that never ends"}
 []
-[[3,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[7,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
+[[3,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[3,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"],[7,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 []
 [[3,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
 {"error":"LexError","message":"line 1: a block comment that never ends"}
 []
 []
+[]
+[]
+[]
+[[1,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
+[[1,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
+[[1,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
+[[1,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
+[[1,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
+[[1,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
+[[1,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
+[[1,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
+[[2,"include-variant","an #import or #include_next: the decoupling scan reads only #include, so the edge it makes would not be judged"]]
 []
 []
 []

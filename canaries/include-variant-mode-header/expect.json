@@ -1,0 +1,22 @@
+{
+  "bypass": "#import of a header in a header only one build mode includes",
+  "contains": {
+    "structure": "msan.h:1: an #import or #include_next"
+  },
+  "description": "#353: core/msan.h, a declared header of //core:core that core.c includes only under __has_feature(memory_sanitizer) (through a product macro), holds `#import \"evil.h\"`. The compile enters evil.h, but the decoupling scan reads only #include, so the edge would not be judged. The structure scanner reads every source and header the module declares and refuses the directive (rule include-variant): the module's structure target fails (structure-build-failed; the modules that depend on //core:core then have a dependency without facts: missing-dep-facts; and applicability has no structure facts for it: structure-missing). The sealed -Wpedantic under -Werror is the second defence: the msan compile fails (tests-msan build-failed, mode-divergence modes-build-failed).",
+  "fail": {
+    "applicability": [
+      "structure-missing"
+    ],
+    "mode-divergence": [
+      "modes-build-failed"
+    ],
+    "structure": [
+      "missing-dep-facts",
+      "structure-build-failed"
+    ],
+    "tests-msan": [
+      "build-failed"
+    ]
+  }
+}

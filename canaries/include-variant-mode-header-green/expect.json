@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "#353 green control: the shape of include-variant-mode-header (a declared product header that only the msan compile includes) whose `#import \"evil.h\"` is in a comment, followed by `#include \"evil.h\"`: the scan of every declared header does not refuse them, evil.h adds no code, and the product must PASS"
+}

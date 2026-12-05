@@ -37,7 +37,7 @@ judge/perf.cases 206 d49fc67c310e774474040cf62df3f32f61ff989f
 judge/policy.cases 74 74bb846cacb34cddb76527e99ff424a00de316b7
 judge/semantic.cases 25 183e05634489c62f2c44544764a303160411b1db
 judge/sim.cases 416 3bcfa454e1165b14ae30b401ce2d847d8bb4eccf
-judge/struct.cases 180 b44550caab8b6fc748892f92d5db5a11b882bcee
+judge/struct.cases 181 4fbc1915b78f9b92e5ea31065f96297e66827a76
 judge/stub.cases 38 27084f9d7c762b88ed19f070f7be5d3a0d2375b9
 judge/suppressions.cases 48 d90909030e78969b17837c2c3a12a5d6685cd2ba
 judge/symbols.cases 54 1d662aa5f84b69b6d6f954c6cbdd0a3e7d34bcba
@@ -49,9 +49,9 @@ scan/action-facts_inert.cases 3 27f26b838bd1ec69af28de87d3a979a1cf674815
 scan/action-facts_modes.cases 13 faab4f9f71174a1a8a7a6e857a6f9bf7b920fbaa
 scan/action-structure_scan.cases 30 ebcbfd9e868c76dd601a3effa9811d9be3cc32b8
 scan/action-tp_facts.cases 2 c01fe4fbd915c789b18a4c6a6355bc0edccecf48
-scan/probe.cases 7 9ab146e045cd86d782efbdd3a8bb3e528d85dfea
-scan/random-nm.cases 56 d2b71fe0a25a355e7de8526a884fdda5c5773747
-scan/random-objects.cases 117 f874e2f80625f952474ddabe2806d7e58a48b52b
+scan/probe.cases 7 2952529ed9824e3ecd58abee3326ac6b83ac4c52
+scan/random-nm.cases 56 afa0dc8044fb1a6f7d2cb164e994e51549851bf2
+scan/random-objects.cases 117 4df61312d3fc54d559f471575b54e30ce555db22
 scan/random-probe.cases 4 0104585d0b6ead5907ce64676f3576dc09f58eeb
 scan/random-sources.cases 99 58f6c91453fc6eaddd34284e6e6fed4b156f4606
 scan/random-text.cases 117 fba011ad3bd86898c077bcab577578cb626c68bf
@@ -63,7 +63,7 @@ scan/unit-facts_modes.cases 2 c644146e9e8d5ef3c1d384e313c419e5f0a6b535
 scan/unit-structure_scan.cases 75 4dd66a8bb385caf7dbd9becf53208ebbe8ebab7b
 scan/unit-tp_facts.cases 5 1bb21b10549ec16abe6d48223b6d93e52643772a
 scan/weakened.cases 11 d4f75b4f720dbc8b84dda239bb02cad1f75a568f
-scan/written-cscan.cases 6 1a5e3fe8f4575dd01d00b5060895dba63482f080
+scan/written-cscan.cases 10 a4e453654bed8770469311d8b5ff188cfb34f020
 scan/written-facts_inert.cases 12 952b85b0598d5f0b251890aa74d3046933c4b4d1
 scan/written-facts_modes.cases 24 80aaba3c19d84e4906743c4876e9f81ee32edf7b
 scan/written-structure_scan.cases 9 c2f872d74442c804848085821d390ea165b264f0
