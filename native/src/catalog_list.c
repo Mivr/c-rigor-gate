@@ -6,7 +6,7 @@
 
 enum { PATH_LIMIT = 256 };
 
-static const char *const item_keys[] = {"scope", "header", "target", "lock"};
+static const char *const item_keys[] = {"name", "source", "target", "lock"};
 
 bool catalog_refuse(struct judge_context *context, const char *why, struct text what)
 {
@@ -48,20 +48,13 @@ static bool is_relative_path(struct text path)
     return true;
 }
 
-static bool is_scope_byte(char byte, bool first)
+static bool is_target(struct text target)
 {
-    bool letter = (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') || byte == '_' || byte == '-';
-    return letter || (byte == '.' && !first);
-}
-
-static bool is_scope(struct text scope)
-{
-    for (size_t i = 0; i < scope.length; i++) {
-        if (!is_scope_byte(scope.bytes[i], i == 0)) {
-            return false;
-        }
+    bool good = target.length > 2 && target.length <= PATH_LIMIT && text_starts_with(target, text_of("//"));
+    for (size_t i = 0; good && i < target.length; i++) {
+        good = target.bytes[i] > ' ' && target.bytes[i] <= '~';
     }
-    return scope.length > 0 && catalog_is_word(scope);
+    return good;
 }
 
 static bool key_text(struct judge_context *context, const struct json_value *table, const char *key, struct text *value)
@@ -93,8 +86,8 @@ static bool read_keys(struct judge_context *context, const struct json_value *ta
     if (table->kind != JSON_OBJECT) {
         return catalog_refuse(context, "a catalog is not a table", text_of(""));
     }
-    return only_keys(context, table, item_keys, sizeof item_keys / sizeof item_keys[0]) && key_text(context, table, "scope", &item->scope) &&
-           key_text(context, table, "header", &item->header) && key_text(context, table, "target", &item->target) &&
+    return only_keys(context, table, item_keys, sizeof item_keys / sizeof item_keys[0]) && key_text(context, table, "name", &item->name) &&
+           key_text(context, table, "source", &item->source) && key_text(context, table, "target", &item->target) &&
            key_text(context, table, "lock", &item->lock);
 }
 
@@ -103,19 +96,19 @@ static bool read_item(struct judge_context *context, const struct json_value *ta
     if (!read_keys(context, table, item)) {
         return false;
     }
-    if (!is_scope(item->scope)) {
-        return catalog_refuse(context, "not a scope: ", item->scope);
+    if (!catalog_is_name(item->name)) {
+        return catalog_refuse(context, "not a catalog name: ", item->name);
     }
-    bool header = is_relative_path(item->header) && text_ends_with(item->header, text_of(".h"));
-    if (!header || !is_relative_path(item->lock) || !text_starts_with(item->target, text_of("//")) || !catalog_is_word(item->target)) {
-        return catalog_refuse(context, "a path or target outside the layout in ", item->scope);
+    bool source = is_relative_path(item->source) && text_ends_with(item->source, text_of(".c"));
+    if (!source || !is_relative_path(item->lock) || !is_target(item->target)) {
+        return catalog_refuse(context, "a path or target outside the layout in ", item->name);
     }
     return true;
 }
 
 static int compare_items(const void *left, const void *right)
 {
-    return text_compare(((const struct catalog_item *)left)->scope, ((const struct catalog_item *)right)->scope);
+    return text_compare(((const struct catalog_item *)left)->name, ((const struct catalog_item *)right)->name);
 }
 
 static bool is_twice(const struct catalog_list *list, size_t index)
@@ -123,12 +116,12 @@ static bool is_twice(const struct catalog_list *list, size_t index)
     const struct catalog_item *item = &list->items[index];
     for (size_t other = 0; other < index; other++) {
         const struct catalog_item *seen = &list->items[other];
-        bool same = text_equal(seen->scope, item->scope) || text_equal(seen->header, item->header) || text_equal(seen->lock, item->lock);
-        if (same || text_equal(seen->lock, item->header) || text_equal(seen->header, item->lock)) {
+        bool same = text_equal(seen->name, item->name) || text_equal(seen->source, item->source) || text_equal(seen->lock, item->lock);
+        if (same || text_equal(seen->lock, item->source) || text_equal(seen->source, item->lock)) {
             return true;
         }
     }
-    return text_equal(item->header, item->lock);
+    return text_equal(item->source, item->lock);
 }
 
 static bool read_items(struct judge_context *context, const struct json_value *items, struct catalog_list *list)
@@ -145,7 +138,7 @@ static bool read_items(struct judge_context *context, const struct json_value *i
     }
     for (size_t i = 0; i < list->count; i++) {
         if (is_twice(list, i)) {
-            return catalog_refuse(context, "two catalogs with one scope, header or lock: ", list->items[i].scope);
+            return catalog_refuse(context, "two catalogs with one name, source or lock: ", list->items[i].name);
         }
     }
     return true;

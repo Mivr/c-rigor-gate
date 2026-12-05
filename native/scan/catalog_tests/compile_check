@@ -1,16 +1,22 @@
 #!/bin/sh
-# Compile each check file of the vectors as preprocessed C, after the preprocessed <stdint.h>: it must compile, and must
-# not once an offset in it is wrong
+# Compile each check file of the vectors as preprocessed C: it must compile, and each fault planted in vectors/plants must
+# make it fail with the assertion that the plant names
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
 compiler="${CC:-cc}"
 command -v "$compiler" > /dev/null || { echo "compile_check: no $compiler, skipped"; exit 0; }
-types="$(printf '#include <stdint.h>\n' | "$compiler" -E -x c -)"
-compile() { { printf '%s\n' "$types"; cat; } | "$compiler" -std=c17 -w -fsyntax-only -x cpp-output -; }
+compile() { "$compiler" -std=c17 -w -fsyntax-only -x cpp-output - 2>&1; }
 for checked in "$here"/vectors/*.confirm; do
-  compile < "$checked" || { echo "compile_check: $checked does not compile"; exit 1; }
-  if sed 's/== 0, "catalog: offset/== 1, "catalog: offset/' "$checked" | compile 2> /dev/null; then
-    echo "compile_check: a wrong offset in $checked compiles"
-    exit 1
-  fi
+  compile < "$checked" > /dev/null || { echo "compile_check: $checked does not compile"; exit 1; }
 done
+tab="$(printf '\t')"
+while IFS="$tab" read -r file kind from into; do
+  said="$(perl -e 'my ($from, $into) = @ARGV; local $/; my $text = <STDIN>; my $at = index($text, $from);
+    die "compile_check: no $from\n" if $at < 0; substr($text, $at, length $from) = $into; print $text;' "$from" "$into" < "$here/vectors/$file" | compile)" &&
+    { echo "compile_check: $kind planted in $file compiles"; exit 1; }
+  case "$said" in
+    *"catalog: $kind "*) ;;
+    *) echo "compile_check: $kind planted in $file fails, but not as $kind: $said"; exit 1 ;;
+  esac
+done < "$here/vectors/plants"
+echo "compile_check: ok"
