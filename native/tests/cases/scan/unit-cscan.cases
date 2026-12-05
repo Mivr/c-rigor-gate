@@ -667,6 +667,20 @@ void f(void) { alloca(1); __alloca(1); _alloca(1); _mm_lfence(); __rdtsc(); }
 M 100644 inline test_cscan_builtins.FamilyCase.test_exact_names_without_a_prefix.45/case/a.o
 data 0
 
+M 100644 inline test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/case/a.i
+data 164
+# 1 "a.c"
+int f(int v) { if (v) goto done; return 1; done: return 0; }
+int g(void *p) { goto *p; }
+int gotox; const char *s = "goto"; int h(void) { return gotox; }
+
+M 100644 inline test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/case/a.o
+data 0
+
+M 100644 inline test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/note
+data 156
+goto is a watched name (#263): the scanner records each goto, direct or computed, for the forbidden-identifier rule. The gate at 64b6e93 did not record it.
+
 M 100644 inline test_cscan_builtins.FamilyCase.test_near_misses_are_not_builtins.46/case/a.i
 data 142
 # 1 "a.c"
@@ -14943,6 +14957,9 @@ C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/
 C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/case/nm" test_cscan_builtins.FamilyCase.test_exact_names_without_a_prefix.45/case/nm
 C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/programs" test_cscan_builtins.FamilyCase.test_exact_names_without_a_prefix.45/programs
 C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/run" test_cscan_builtins.FamilyCase.test_exact_names_without_a_prefix.45/run
+C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/case/nm" test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/case/nm
+C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/programs" test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/programs
+C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/run" test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/run
 C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/case/nm" test_cscan_builtins.FamilyCase.test_near_misses_are_not_builtins.46/case/nm
 C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/programs" test_cscan_builtins.FamilyCase.test_near_misses_are_not_builtins.46/programs
 C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/run" test_cscan_builtins.FamilyCase.test_near_misses_are_not_builtins.46/run
@@ -16450,6 +16467,18 @@ data 2
 0
 
 M 100644 inline test_cscan_builtins.FamilyCase.test_exact_names_without_a_prefix.45/unseen
+data 11
+d work/tmp
+
+M 100644 inline test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
+data 364
+{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"a.c","gate":false,"line":1,"name":"goto"},{"file":"a.c","gate":false,"line":2,"name":"goto"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/exit
+data 2
+0
+
+M 100644 inline test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/unseen
 data 11
 d work/tmp
 

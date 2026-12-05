@@ -36,7 +36,7 @@ root as Buck2 renders it, #402, docs/trust.md "Cell names") takes the cell's dir
 the toolchain's, of the output root nor of the cell stops the scan.
 * **Preprocessed text:** every `#pragma` line (so `_Pragma`, splices, pasting and digraphs all show up as
   pragma lines), every *watched* identifier outside strings (`asm`, `__asm`,
-  `__asm__`, `_Pragma`, `__pragma`, the alloca spellings and the measured prefix-less builtins below; and
+  `__asm__`, `goto`, `_Pragma`, `__pragma`, the alloca spellings and the measured prefix-less builtins below; and
   every identifier with one of the prefixes `__builtin_`, `__sync_`, `__atomic_`,
   `__c11_atomic_`, `__opencl_atomic_`, `__hip_atomic_`, `__scoped_atomic_`), and every identifier inside
   `__attribute__((...))` / `__attribute((...))` / `[[...]]` (any nesting, any line; digraphs are read as
@@ -99,6 +99,7 @@ latter), each with its own `--out` like every other gate.
 | `pragma` | any `#pragma` in product text after preprocessing |
 | `pragma-operator` | `_Pragma` / `__pragma` survives preprocessing |
 | `inline-asm` | `asm`, `__asm`, `__asm__` |
+| `goto` | the keyword `goto`, a plain `goto label` or a computed `goto *p`, in any graded target, tests and fuzz targets included (#263, MNT-06). Like `asm` it is found in the preprocessed text, so a macro that expands to `goto` is caught where it is used. A `goto` in a toolchain header's inline function is charged to the product unit that calls it. Fields: name, file, line |
 | `forbidden-attribute` | an attribute (`__x__` spelling normalised) of this list: `optnone`, `no_instrument_function`, `no_profile_instrument_function`, `disable_sanitizer_instrumentation`, `no_sanitize`, `no_sanitize_address/memory/thread`, `no_address_safety_analysis`, `no_stack_protector`, `weak`, `weakref`, `alias`, `ifunc`, `constructor`, `destructor`, `section`, `used`, `visibility`, `naked`. `packed`, `aligned`, `cleanup` and `noreturn` are `guarded-feature` instead. |
 | `line-directive` | a line marker the compiler did not write: a flag-less marker that names another file, or goes back in the same file (a user `#line`), or a return marker that does not name the file it returns to. Markers are never believed: the file stays the one the compiler is really reading, so a `#line` naming a system header cannot hide the text after it |
 | `banned-builtin` | `alloca`, `__alloca`, `_alloca`, and every `__builtin_alloca*` (`_with_align`, `_uninitialized`, ...). No policy can allow it (`allow_builtins` naming one is exit 2) |

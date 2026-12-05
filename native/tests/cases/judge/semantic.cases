@@ -112,6 +112,18 @@ data 384
 M 100644 inline semantic-gate-trap/case/facts/000.json
 data 398
 {"deps": ["gate//rt:require"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_trap", "file": "rt/require.h", "line": 3, "gate": true}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-goto/case/facts/000.json
+data 363
+{"deps":[],"kind":"c_library","label":"//core:core","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"name":"goto","file":"core/core.c","line":3},{"name":"goto","file":"core/core.c","line":7}],"line_directives":[],"mutable":[],"name":"core.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline semantic-goto/case/facts/001.json
+data 362
+{"deps":["//core:core","gate//ctest:ctest"],"kind":"c_test","label":"//core:core_test","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"name":"goto","file":"core/core_test.c","line":5}],"line_directives":[],"mutable":[],"name":"core_test.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline semantic-goto/note
+data 150
+goto is forbidden in every graded module and test (#263), like inline asm. The gate at 64b6e93 had no such rule; its scanner never reported the name.
+
 M 100644 inline semantic-keywords-allowed/case/facts/000.json
 data 524
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "register", "file": "core/core.c", "line": 3}, {"name": "restrict", "file": "core/core.c", "line": 3}, {"name": "[static", "file": "core/core.c", "line": 3}, {"name": "typeof", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -243,6 +255,11 @@ C "semantic-attributes-test/case/policy" semantic-gate-trap/case/policy
 C "semantic-attributes-allowed/case/third_party" semantic-gate-trap/case/third_party
 C "semantic-attributes-allowed/run" semantic-gate-trap/run
 C "semantic-attributes-allowed/work" semantic-gate-trap/work
+C "semantic-attributes-allowed/case/facts/002.json" semantic-goto/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-goto/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-goto/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-goto/case/third_party
+C "semantic-attributes-allowed/run" semantic-goto/run
 C "semantic-attributes-allowed/case/facts/001.json" semantic-keywords-allowed/case/facts/001.json
 C "semantic-attributes-allowed/case/facts/002.json" semantic-keywords-allowed/case/facts/002.json
 C "semantic-attributes-allowed/case/manifest.json" semantic-keywords-allowed/case/manifest.json
@@ -471,6 +488,18 @@ semantic-suppressions PASS (0 findings)
 M 100644 inline semantic-gate-trap/work/out.json
 data 98
 {"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
+
+M 100644 inline semantic-goto/exit
+data 2
+1
+
+M 100644 inline semantic-goto/stdout
+data 40
+semantic-suppressions FAIL (3 findings)
+
+M 100644 inline semantic-goto/work/out.json
+data 472
+{"findings":[{"file":"core/core.c","line":3,"name":"goto","rule":"goto","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":7,"name":"goto","rule":"goto","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core_test.c","line":5,"name":"goto","rule":"goto","severity":"error","target":"//core:core_test","unit":"core_test.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
 
 M 100644 inline semantic-keywords-allowed/exit
 data 2
