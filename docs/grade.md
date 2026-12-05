@@ -92,6 +92,8 @@ Every result passes through the baselines of its gate, if the product has any ([
 ## The grading tree
 `<work>/tree/` is built from nothing and contains only:
 - `gate/`: the gate at the commit that `rigor` runs from, read as git blobs. Its own `.buckconfig` and `.buckroot` are not copied, because it is a cell here and not the root.
+  Neither are `canaries/`, `docs/`, `plan/`, `products/`, `selftest/` and `tripwires/` (`native/grade/assemble.c`): no target of a grade reads them, Buck2's file
+  watcher would hash them in every grade, and `gate_sha` binds them with the rest of the commit.
 - `<product cell>/`: the product files, read as git blobs of the clone at H (so no attribute, filter or symlink plays a part), when `product.toml` `[layout] include` matches them, none of `exclude`
   does, and they are not always excluded (`.buckconfig*`, `.buckroot`, `*.bzl`, `tools/**`, `third_party/**`, `toolchains/**`, `prelude/**`, `gate/**`, `.git*`, `**/buck-out/**`).
 - `grade/`: the inputs of the plan, the tools of the rules (`grade/tools`, the programs that the gate built), and the generated packages.
