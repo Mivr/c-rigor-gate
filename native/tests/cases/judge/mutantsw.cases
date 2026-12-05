@@ -916,6 +916,10 @@ allowed = ["**"]
 M 100644 inline mutantsw-problem-list/case/approvals.resolved.json
 data 49
 {"error": null, "problems": [["x"]], "valid": []}
+M 100644 inline mutantsw-problem-list/note
+data 271
+Approval problems must be a list of findings, each an object with a string rule and severity (#421). The gate at 64b6e93 copied any JSON value into the result: a string became its characters, an object its keys, and items after the first error finding went in unchecked.
+
 M 100644 inline mutantsw-problem-no-rule/case/TASK.toml
 data 26
 id = "c"
@@ -1599,18 +1603,21 @@ C "mutantsw-approved-head-kind/case/manifest.json" mutantsw-problem-no-rule/case
 C "mutantsw-approved-head-kind/case/plan.json" mutantsw-problem-no-rule/case/plan.json
 C "mutantsw-approved-head-kind/case/policy.toml" mutantsw-problem-no-rule/case/policy.toml
 C "mutantsw-built-empty/case/reports" mutantsw-problem-no-rule/case/reports
+C "mutantsw-problem-list/note" mutantsw-problem-no-rule/note
 C "mutantsw-approved-head-kind/run" mutantsw-problem-no-rule/run
 C "mutantsw-approved-head-kind/work" mutantsw-problem-no-rule/work
 C "mutantsw-approved-head-kind/case/manifest.json" mutantsw-problem-relabelled-first/case/manifest.json
 C "mutantsw-approved-head-kind/case/plan.json" mutantsw-problem-relabelled-first/case/plan.json
 C "mutantsw-approved-head-kind/case/policy.toml" mutantsw-problem-relabelled-first/case/policy.toml
 C "mutantsw-built-empty/case/reports" mutantsw-problem-relabelled-first/case/reports
+C "mutantsw-problem-list/note" mutantsw-problem-relabelled-first/note
 C "mutantsw-approved-head-kind/run" mutantsw-problem-relabelled-first/run
 C "mutantsw-approved-head-kind/work" mutantsw-problem-relabelled-first/work
 C "mutantsw-approved-head-kind/case/manifest.json" mutantsw-problem-rule-dict/case/manifest.json
 C "mutantsw-approved-head-kind/case/plan.json" mutantsw-problem-rule-dict/case/plan.json
 C "mutantsw-approved-head-kind/case/policy.toml" mutantsw-problem-rule-dict/case/policy.toml
 C "mutantsw-built-empty/case/reports" mutantsw-problem-rule-dict/case/reports
+C "mutantsw-problem-list/note" mutantsw-problem-rule-dict/note
 C "mutantsw-approved-head-kind/run" mutantsw-problem-rule-dict/run
 C "mutantsw-approved-head-kind/work" mutantsw-problem-rule-dict/work
 C "mutantsw-approved-head-kind/case/manifest.json" mutantsw-problem-rule/case/manifest.json
@@ -1623,6 +1630,7 @@ C "mutantsw-approved-head-kind/case/manifest.json" mutantsw-problem-string/case/
 C "mutantsw-approved-head-kind/case/plan.json" mutantsw-problem-string/case/plan.json
 C "mutantsw-approved-head-kind/case/policy.toml" mutantsw-problem-string/case/policy.toml
 C "mutantsw-built-empty/case/reports" mutantsw-problem-string/case/reports
+C "mutantsw-problem-list/note" mutantsw-problem-string/note
 C "mutantsw-approved-head-kind/run" mutantsw-problem-string/run
 C "mutantsw-approved-head-kind/work" mutantsw-problem-string/work
 C "mutantsw-equals-overrides-tier/case/head.json" mutantsw-same-all-skipped/case/head.json
@@ -2669,48 +2677,48 @@ data 2
 2
 
 M 100644 inline mutantsw-problem-list/stderr
-data 83
-rigor: internal error: TypeError: list indices must be integers or slices, not str
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline mutantsw-problem-list/work/out.json
-data 184
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"TypeError: list indices must be integers or slices, not str"},"status":"FAIL"}
+data 227
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline mutantsw-problem-no-rule/exit
 data 2
 2
 
 M 100644 inline mutantsw-problem-no-rule/stderr
-data 40
-rigor: internal error: KeyError: 'rule'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline mutantsw-problem-no-rule/work/out.json
-data 141
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"KeyError: 'rule'"},"status":"FAIL"}
+data 227
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline mutantsw-problem-relabelled-first/exit
 data 2
 2
 
 M 100644 inline mutantsw-problem-relabelled-first/stderr
-data 73
-rigor: internal error: TypeError: argument of type 'int' is not iterable
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline mutantsw-problem-relabelled-first/work/out.json
-data 174
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"TypeError: argument of type 'int' is not iterable"},"status":"FAIL"}
+data 227
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline mutantsw-problem-rule-dict/exit
 data 2
 2
 
 M 100644 inline mutantsw-problem-rule-dict/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'dict'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline mutantsw-problem-rule-dict/work/out.json
-data 159
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"TypeError: unhashable type: 'dict'"},"status":"FAIL"}
+data 227
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline mutantsw-problem-rule/exit
 data 2
@@ -2729,12 +2737,12 @@ data 2
 2
 
 M 100644 inline mutantsw-problem-string/stderr
-data 77
-rigor: internal error: TypeError: string indices must be integers, not 'str'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline mutantsw-problem-string/work/out.json
-data 178
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"TypeError: string indices must be integers, not 'str'"},"status":"FAIL"}
+data 227
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants-witness","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline mutantsw-same-all-skipped/exit
 data 2

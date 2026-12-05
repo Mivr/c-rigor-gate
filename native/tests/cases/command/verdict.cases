@@ -9981,8 +9981,8 @@ data 12
 d case/keys
 
 M 100644 inline unused-list-stem/work/1.err
-data 58
-rigor: internal error: TypeError: unhashable type: 'list'
+data 106
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: scope must be a string
 
 M 100644 inline unused-list-stem/work/1.exit
 data 2
@@ -9997,8 +9997,8 @@ data 12
 d case/keys
 
 M 100644 inline unused-mixed-stems/work/1.err
-data 89
-rigor: internal error: TypeError: '<' not supported between instances of 'int' and 'str'
+data 106
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: scope must be a string
 
 M 100644 inline unused-mixed-stems/work/1.exit
 data 2
@@ -10163,16 +10163,13 @@ M 100644 inline unused-numbers/unseen
 data 12
 d case/keys
 
+M 100644 inline unused-numbers/work/1.err
+data 106
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: scope must be a string
+
 M 100644 inline unused-numbers/work/1.exit
 data 2
-0
-
-M 100644 inline unused-numbers/work/1.out
-data 80
-  clone          PASS
-  assemble       PASS
-  build          PASS
-verdict: PASS
+2
 
 M 100644 inline unused-one-null/case/verdict.json
 data 3762
@@ -10186,16 +10183,13 @@ M 100644 inline unused-one-null/unseen
 data 12
 d case/keys
 
+M 100644 inline unused-one-null/work/1.err
+data 106
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: scope must be a string
+
 M 100644 inline unused-one-null/work/1.exit
 data 2
-0
-
-M 100644 inline unused-one-null/work/1.out
-data 80
-  clone          PASS
-  assemble       PASS
-  build          PASS
-verdict: PASS
+2
 
 M 100644 inline unused-same-stems/case/verdict.json
 data 4048
@@ -10209,16 +10203,13 @@ M 100644 inline unused-same-stems/unseen
 data 12
 d case/keys
 
+M 100644 inline unused-same-stems/work/1.err
+data 106
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: scope must be a string
+
 M 100644 inline unused-same-stems/work/1.exit
 data 2
-0
-
-M 100644 inline unused-same-stems/work/1.out
-data 80
-  clone          PASS
-  assemble       PASS
-  build          PASS
-verdict: PASS
+2
 
 M 100644 inline unused-some/case/verdict.json
 data 4169
@@ -10252,8 +10243,8 @@ data 12
 d case/keys
 
 M 100644 inline unused-two-nulls/work/1.err
-data 99
-rigor: internal error: TypeError: '<' not supported between instances of 'NoneType' and 'NoneType'
+data 106
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: scope must be a string
 
 M 100644 inline unused-two-nulls/work/1.exit
 data 2
