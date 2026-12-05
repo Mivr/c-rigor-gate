@@ -24,9 +24,11 @@ kill_daemons() {
   return 0
 }
 cleanup() {
+  if [ "${#tail_pids[@]}" -gt 0 ]; then wait "${tail_pids[@]}" 2> /dev/null; fi # the steps after the parallel ones end before their work dirs go
   kill_daemons
   if [ "${RIGOR_GRADE_KEEP:-}" = 1 ]; then echo "kept $work"; else rm -rf "$work" 2>/dev/null || { chmod -R u+w "$work"; rm -rf "$work"; }; fi
 }
+tail_pids=()
 trap cleanup EXIT
 
 step=0
@@ -607,6 +609,137 @@ step_fuzz_corpus() {  # T135: corpus and `runs` of a graded c_fuzz target, end t
   echo "  fuzz corpus: crash in phase replay, runs below the policy budget is fuzz-short"
 }
 
+# The steps after the parallel ones need only the cold run as well: they start with the parallel steps, each writes its output to a file, and
+# that output is printed in its place after the checks of the parallel steps (#506). Each sets the number of its step, so a FAIL names it.
+# ---------------------------------------------------------------------------------------
+# T073: the `toolchain` gate fails. No product can make it fail (selftest/canary/plan.jq exempts it
+# from canary coverage because of this step). A scratch clone of
+# the gate commit expects another llvm tree (`plant`) and grades the clean head --uncached. Nothing shared is written: the clone lives in $work, the
+# fetch step only reads the action cache and the verify step is --no-remote-cache.
+# ---------------------------------------------------------------------------------------
+tail_mismatch() { # tail_mismatch STEP: the toolchain mismatch, as step STEP
+  step=$1
+mismatch_gate="$work/gate-mismatch"
+root_status_before="$(git -C "$root" status --porcelain=v1 --untracked-files=no)"
+# The exact commit this script runs from (also on a detached HEAD), copied (no hardlinks) into $work.
+{ git init -q -b mismatch "$mismatch_gate" && git -C "$mismatch_gate" fetch -q --no-tags "$root" HEAD &&
+  git -C "$mismatch_gate" reset -q --hard FETCH_HEAD; } || fail "toolchain mismatch: copy of the gate commit"
+[ "$(git -C "$mismatch_gate" rev-parse HEAD)" = "$(git -C "$root" rev-parse HEAD)" ] || fail "toolchain mismatch: wrong commit"
+# plant GATE TREE MEMBER: in this checkout the verifier expects another sha256 for the first file of TREE that ends in MEMBER, as if the action
+# cache had answered with a changed tree. (A changed TREE.manifest itself already fails the unpacking.) Prints the file's path.
+plant() {
+  local dir="$1/toolchains" path
+  path="$(sed -n "s|^[0-9a-f]\{64\}  \(.*$3\)\$|\1|p" "$dir/$2.manifest" | sed -n 1p)"
+  [ -n "$path" ] && mkdir "$dir/planted" || return 1
+  awk -v path="$path" '/^[0-9a-f]{64}  / && substr($0, 67) == path { $0 = (/^0/ ? "1" : "0") substr($0, 2) } { print }' "$dir/$2.manifest" > "$dir/planted/$2.manifest"
+  sed -i "s|manifest = t + \".manifest\"|manifest = (\"planted/\" if t == \"$2\" else \"\") + t + \".manifest\"|" "$dir/BUCK"
+  git -C "$1" add toolchains && git -C "$1" -c user.name=selftest -c user.email=selftest@invalid commit -q -m "selftest: another $2 tree" && echo "$path"
+}
+flipped="$(plant "$mismatch_gate" llvm "")" || fail "toolchain mismatch: plant"
+started="$(now)"
+mismatch=(grade --product-repo "$repo" --base "$base" --head "$last_head" --task "$work/task.toml" --product "$mismatch_gate/$product" --uncached)
+# The command itself compiles its programs without the cache for an uncached grade. It refuses the toolchain there, before there is a grade.
+"$mismatch_gate/gate/rigor" "${mismatch[@]}" --work "$work/toolchain-refused" --out "$work/toolchain-refused.verdict.json" > "$work/toolchain-refused.log" 2>&1
+code=$?
+[ "$code" = 2 ] && [ ! -e "$work/toolchain-refused.verdict.json" ] && grep -Fq "the tree is not the one of toolchains/planted/llvm.manifest:" "$work/toolchain-refused.log" \
+  && grep -Fxq "changed: $flipped" "$work/toolchain-refused.log" || { tail -n 30 "$work/toolchain-refused.log" >&2; fail "toolchain mismatch: gate/rigor did not refuse it, exit $code"; }
+# The driver has its own check. The programs come from the cache for this.
+"$mismatch_gate/gate/rigor" verify --help > "$work/toolchain-programs.log" 2>&1
+"$mismatch_gate/gate/programs/rigor" "${mismatch[@]}" --work "$work/toolchain-mismatch" --out "$work/toolchain-mismatch.verdict.json" > "$work/toolchain-mismatch.log" 2>&1
+code=$?
+echo "  exit $code, $(elapsed "$started")s, flipped: $flipped"
+say_gates "$work/toolchain-mismatch.verdict.json" \
+  && [ "$code" = 1 ] && tool holds '.core | (.gates | list | INDEX(.id) | map_values(.status)) as $gates | need("overall") == "FAIL" and .uncached == true
+    and ([$gates | to_entries[] | select(.value == "FAIL") | .key] == ["toolchain"])
+    and ([$gates | to_entries[] | select(.value == "NOT_RUN") | .key] | sort) == (["semantic-suppressions", "symbols", "build", "structure", "mode-divergence",
+      "tests-release", "tests-san", "tests-msan", "tests-tsan", "fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness", "applicability"] | sort)' \
+    "$work/toolchain-mismatch.verdict.json" \
+  && tool errors '[.rule, .step, .manifest, .first_difference, (.verifier_exit_code | tostring), (.exit_code | type)] | join(" ")' "$work/toolchain-mismatch/results/toolchain.json" \
+    "toolchain-mismatch verify toolchains/llvm.manifest $flipped 1 number" \
+  || { tail -n 30 "$work/toolchain-mismatch.log" >&2; fail "toolchain mismatch: wrong verdict"; }
+echo "  toolchain-mismatch: manifest toolchains/llvm.manifest, first difference $flipped"
+grep -Eq "^build +NOT_RUN$" "$work/toolchain-mismatch.log" || fail "toolchain mismatch: the log does not say that the build did not run"
+[ -z "$(find_daemons "$work/toolchain-mismatch")" ] || fail "toolchain mismatch: a process is still running"
+[ "$(git -C "$root" status --porcelain=v1 --untracked-files=no)" = "$root_status_before" ] || fail "toolchain mismatch: the gate checkout changed"
+echo "  the gate checkout is unchanged and no daemon is left"
+}
+
+# ---------------------------------------------------------------------------------------
+# #361: the product as a named cell. The same canaries, graded with the product's cell named `root`, `product` (the
+# default) and `cn_x`, give the same result files and verdicts, and each grade really used its name (its tree's
+# `.buckconfig`: the scaffold root cell `project` and the product cell in the directory of its name, #402, where the
+# product's files are). `control` runs every gate; `rt-require-spoof` is a #317 canary (a product package spelled
+# `//rt:require` stays the product's); `unicode-directive-mode-header` reports labels of the product (build failures of
+# one mode, `missing-dep-facts`, `structure-build-failed`); `cell-named-dir` has a top-level directory `product/`, the
+# default cell's name, so its findings show that the cell's directory is taken off exactly once whatever the cell is
+# named (#402); `file-macro-cell` asserts at compile time that `__FILE__` is the product-relative path, as in the
+# product's own root-cell build (#410). Each run is `selftest/canary/pack`, which also judges the expectations. #362: no
+# generated package is in the product's directory, and `gate-mutants/BUCK` in the scaffold has the same bytes under
+# every name. #410: `selftest/canary/compare` compares every
+# result and verdict whole (status, findings and metadata), after it made equal what differs between any two runs, and after the sha256 of
+# the tree's generated `.buckconfig`, the one input that names the cell, became `<buckconfig>` here.
+# ---------------------------------------------------------------------------------------
+cell_canaries=(control rt-require-spoof unicode-directive-mode-header cell-named-dir file-macro-cell)
+tail_cells() { # tail_cells STEP: the product cell names, as step STEP
+  step=$1
+started="$(now)"
+packages() { # packages <name of the cell> <tree> <results dir>: the tree has the cell's name, and the product's directory is as the product has it
+  local config generated sha
+  printf -v config '[cells]\n  project = .\n  %s = %s\n' "$1" "$1"
+  cmp -s -n "${#config}" <(printf '%s' "$config") "$2/.buckconfig" || { echo "$2/.buckconfig begins with other cells"; return 1; }
+  [ -f "$2/$1/core/core.c" ] || { echo "no product file in its cell: $2"; return 1; }
+  # #362: the generated packages lie in the scaffold's grade/<cell>/, never in the product's directory
+  for generated in "$2/core" "$2/$1"/{gate-mutants,gate-perf,gate-oracle,gate-structure,PACKAGE}; do
+    [ ! -e "$generated" ] && [ ! -L "$generated" ] || { echo "$generated exists"; return 1; }
+  done
+  # The mutants package's text has the sha256 that is in the result, which `selftest/canary/compare` compares.
+  [ -f "$3/mutants.json" ] || return 0
+  sha="$(tool say '.metadata.package_sha256 // ""' "$3/mutants.json")" || return 1
+  [ -z "$sha" ] || [ "$(sha256sum < "$2/grade/$1/gate-mutants/BUCK")" = "$sha  -" ] || { echo "$2: gate-mutants/BUCK is not what the result says"; return 1; }
+}
+mkdir -p "$work/cells"
+only=()
+for canary in "${cell_canaries[@]}"; do only+=(--only "$canary"); done
+for cell in root product cn_x; do
+  TMPDIR="$work/cells" GATE="$root" selftest/canary/pack --jobs 3 --keep --product-cell "$cell" "${only[@]}" > "$work/cells-$cell.log" 2>&1 \
+    || { tail -n 30 "$work/cells-$cell.log" >&2; fail "product cell $cell: the canaries did not grade as expected"; }
+  mv "$work/cells"/rigor-canaries.* "$work/cells-$cell" || fail "product cell $cell: not one kept pack"
+  grades=0
+  for canary in "${cell_canaries[@]}"; do
+    for results in "$work/cells-$cell/$canary"/{grade,control}/results; do
+      [ -d "$results" ] || continue
+      tree="${results%/results}/tree"
+      packages "$cell" "$tree" "$results" || fail "product cell $cell: $canary"
+      config="$(sha256sum < "$tree/.buckconfig" | cut -c1-64)"
+      sed -i "s/$config/<buckconfig>/g" "$results"/*.json "$work/cells-$cell/$canary"/*.json || fail "product cell $cell: $canary"
+      grades=$((grades + 1))
+    done
+  done
+  [ "$grades" -ge "${#cell_canaries[@]}" ] || fail "product cell $cell: $grades grades"
+done
+for cell in product cn_x; do
+  compared="$(selftest/canary/compare "$work/cells-root" "$work/cells-$cell")" || fail "product cell names: root and $cell differ: ${compared:0:2000}"
+  echo "  root and $cell: $compared"
+done
+[ -z "$(find_daemons "$work/cells-root")$(find_daemons "$work/cells-product")$(find_daemons "$work/cells-cn_x")" ] || fail "product cell names: a process is still running"
+echo "  $(elapsed "$started")s"
+}
+
+# The mutants gate's reuse of unchanged modules (T121): its own script, its own product repo and work dirs.
+tail_mutants_cache() { # tail_mutants_cache STEP: selftest/mutants_cache.sh; a failure is one of step STEP
+  step=$1
+  bash selftest/mutants_cache.sh > "$work/mutants_cache.log" 2>&1 || { tail -n 30 "$work/mutants_cache.log" >&2; fail "mutants cache"; }
+  cat "$work/mutants_cache.log"
+}
+
+# The lane entry point (T123, #387): `tools/mutants` builds the grade's own mutant actions, so the grade of the same head
+# executes none for the measured module. Its own script, product repo and work dirs, like the step above.
+tail_mutants_lane() { # tail_mutants_lane STEP: selftest/mutants_lane.sh; a failure is one of step STEP
+  step=$1
+  bash selftest/mutants_lane.sh > "$work/mutants_lane.log" 2>&1 || { tail -n 30 "$work/mutants_lane.log" >&2; fail "mutants lane"; }
+  cat "$work/mutants_lane.log"
+}
+
 names=(warm hostile uncached tier internal witness_na witness_strong witness_equal extra_export fuzz fuzz_corpus
        ta_green ta_release_pass ta_san_pass ta_timeout ta_no_new ta_a018 ta_no_previous)
 labels=("clean, same head again in a fresh work dir (warm), signed" "hostile inherited environment" "clean, --uncached" "clean, --tier merge (every module mutated)" "internal-error"
@@ -617,6 +750,13 @@ labels=("clean, same head again in a fresh work dir (warm), signed" "hostile inh
         "test-author: a stub head with a correct witness" "test-author: a new test passes on the stub in release" "test-author: a new test passes on the stub in san only"
         "test-author: a stub that times out (info stub-timeout)" "test-author: no new ids" "test-author: old tests fail on a stubbed function, the witness passes them (A018)"
         "test-author without expected-tests.previous.json (exit 2)")
+tails=(mismatch cells mutants_cache mutants_lane)
+tail_steps=($((step + ${#names[@]} + 1)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)) $((step + ${#names[@]} + 2)))
+tails_started="$(now)"
+for i in "${!tails[@]}"; do
+  ( "tail_${tails[$i]}" "${tail_steps[$i]}" ) > "$work/tail-${tails[$i]}.out" 2>&1 &
+  tail_pids+=($!)
+done
 pids=()
 parallel_started="$(now)"
 for n in "${names[@]}"; do
@@ -666,128 +806,26 @@ for gate in build symbols mutants structure mode-divergence; do
     || fail "witness-na: the head gates differ from the grading without --witness"
 done
 
-# ---------------------------------------------------------------------------------------
-# T073: the `toolchain` gate fails. No product can make it fail (selftest/canary/plan.jq exempts it
-# from canary coverage because of this step). A scratch clone of
-# the gate commit expects another llvm tree (`plant`) and grades the clean head --uncached. Nothing shared is written: the clone lives in $work, the
-# fetch step only reads the action cache and the verify step is --no-remote-cache.
-# ---------------------------------------------------------------------------------------
+
+show_tail() { # show_tail I: wait for the I-th step after the parallel ones and print its output; its failure ends this script
+  if wait "${tail_pids[$1]}"; then
+    cat "$work/tail-${tails[$1]}.out"
+  else
+    cat "$work/tail-${tails[$1]}.out" >&2
+    exit 1
+  fi
+}
 step=$((step + 1))
 echo "[$step] toolchain mismatch: a scratch gate clone whose verifier expects another llvm tree, --uncached"
-mismatch_gate="$work/gate-mismatch"
-root_status_before="$(git -C "$root" status --porcelain=v1 --untracked-files=no)"
-# The exact commit this script runs from (also on a detached HEAD), copied (no hardlinks) into $work.
-{ git init -q -b mismatch "$mismatch_gate" && git -C "$mismatch_gate" fetch -q --no-tags "$root" HEAD &&
-  git -C "$mismatch_gate" reset -q --hard FETCH_HEAD; } || fail "toolchain mismatch: copy of the gate commit"
-[ "$(git -C "$mismatch_gate" rev-parse HEAD)" = "$(git -C "$root" rev-parse HEAD)" ] || fail "toolchain mismatch: wrong commit"
-# plant GATE TREE MEMBER: in this checkout the verifier expects another sha256 for the first file of TREE that ends in MEMBER, as if the action
-# cache had answered with a changed tree. (A changed TREE.manifest itself already fails the unpacking.) Prints the file's path.
-plant() {
-  local dir="$1/toolchains" path
-  path="$(sed -n "s|^[0-9a-f]\{64\}  \(.*$3\)\$|\1|p" "$dir/$2.manifest" | sed -n 1p)"
-  [ -n "$path" ] && mkdir "$dir/planted" || return 1
-  awk -v path="$path" '/^[0-9a-f]{64}  / && substr($0, 67) == path { $0 = (/^0/ ? "1" : "0") substr($0, 2) } { print }' "$dir/$2.manifest" > "$dir/planted/$2.manifest"
-  sed -i "s|manifest = t + \".manifest\"|manifest = (\"planted/\" if t == \"$2\" else \"\") + t + \".manifest\"|" "$dir/BUCK"
-  git -C "$1" add toolchains && git -C "$1" -c user.name=selftest -c user.email=selftest@invalid commit -q -m "selftest: another $2 tree" && echo "$path"
-}
-flipped="$(plant "$mismatch_gate" llvm "")" || fail "toolchain mismatch: plant"
-started="$(now)"
-mismatch=(grade --product-repo "$repo" --base "$base" --head "$last_head" --task "$work/task.toml" --product "$mismatch_gate/$product" --uncached)
-# The command itself compiles its programs without the cache for an uncached grade. It refuses the toolchain there, before there is a grade.
-"$mismatch_gate/gate/rigor" "${mismatch[@]}" --work "$work/toolchain-refused" --out "$work/toolchain-refused.verdict.json" > "$work/toolchain-refused.log" 2>&1
-code=$?
-[ "$code" = 2 ] && [ ! -e "$work/toolchain-refused.verdict.json" ] && grep -Fq "the tree is not the one of toolchains/planted/llvm.manifest:" "$work/toolchain-refused.log" \
-  && grep -Fxq "changed: $flipped" "$work/toolchain-refused.log" || { tail -n 30 "$work/toolchain-refused.log" >&2; fail "toolchain mismatch: gate/rigor did not refuse it, exit $code"; }
-# The driver has its own check. The programs come from the cache for this.
-"$mismatch_gate/gate/rigor" verify --help > "$work/toolchain-programs.log" 2>&1
-"$mismatch_gate/gate/programs/rigor" "${mismatch[@]}" --work "$work/toolchain-mismatch" --out "$work/toolchain-mismatch.verdict.json" > "$work/toolchain-mismatch.log" 2>&1
-code=$?
-echo "  exit $code, $(elapsed "$started")s, flipped: $flipped"
-say_gates "$work/toolchain-mismatch.verdict.json" \
-  && [ "$code" = 1 ] && tool holds '.core | (.gates | list | INDEX(.id) | map_values(.status)) as $gates | need("overall") == "FAIL" and .uncached == true
-    and ([$gates | to_entries[] | select(.value == "FAIL") | .key] == ["toolchain"])
-    and ([$gates | to_entries[] | select(.value == "NOT_RUN") | .key] | sort) == (["semantic-suppressions", "symbols", "build", "structure", "mode-divergence",
-      "tests-release", "tests-san", "tests-msan", "tests-tsan", "fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness", "applicability"] | sort)' \
-    "$work/toolchain-mismatch.verdict.json" \
-  && tool errors '[.rule, .step, .manifest, .first_difference, (.verifier_exit_code | tostring), (.exit_code | type)] | join(" ")' "$work/toolchain-mismatch/results/toolchain.json" \
-    "toolchain-mismatch verify toolchains/llvm.manifest $flipped 1 number" \
-  || { tail -n 30 "$work/toolchain-mismatch.log" >&2; fail "toolchain mismatch: wrong verdict"; }
-echo "  toolchain-mismatch: manifest toolchains/llvm.manifest, first difference $flipped"
-grep -Eq "^build +NOT_RUN$" "$work/toolchain-mismatch.log" || fail "toolchain mismatch: the log does not say that the build did not run"
-[ -z "$(find_daemons "$work/toolchain-mismatch")" ] || fail "toolchain mismatch: a process is still running"
-[ "$(git -C "$root" status --porcelain=v1 --untracked-files=no)" = "$root_status_before" ] || fail "toolchain mismatch: the gate checkout changed"
-echo "  the gate checkout is unchanged and no daemon is left"
-
-# ---------------------------------------------------------------------------------------
-# #361: the product as a named cell. The same canaries, graded with the product's cell named `root`, `product` (the
-# default) and `cn_x`, give the same result files and verdicts, and each grade really used its name (its tree's
-# `.buckconfig`: the scaffold root cell `project` and the product cell in the directory of its name, #402, where the
-# product's files are). `control` runs every gate; `rt-require-spoof` is a #317 canary (a product package spelled
-# `//rt:require` stays the product's); `unicode-directive-mode-header` reports labels of the product (build failures of
-# one mode, `missing-dep-facts`, `structure-build-failed`); `cell-named-dir` has a top-level directory `product/`, the
-# default cell's name, so its findings show that the cell's directory is taken off exactly once whatever the cell is
-# named (#402); `file-macro-cell` asserts at compile time that `__FILE__` is the product-relative path, as in the
-# product's own root-cell build (#410). Each run is `selftest/canary/pack`, which also judges the expectations. #362: no
-# generated package is in the product's directory, and `gate-mutants/BUCK` in the scaffold has the same bytes under
-# every name. #410: `selftest/canary/compare` compares every
-# result and verdict whole (status, findings and metadata), after it made equal what differs between any two runs, and after the sha256 of
-# the tree's generated `.buckconfig`, the one input that names the cell, became `<buckconfig>` here.
-# ---------------------------------------------------------------------------------------
+show_tail 0
 step=$((step + 1))
-cell_canaries=(control rt-require-spoof unicode-directive-mode-header cell-named-dir file-macro-cell)
 echo "[$step] product cell names: ${cell_canaries[*]} graded with the product cell named root, product and cn_x"
-started="$(now)"
-packages() { # packages <name of the cell> <tree> <results dir>: the tree has the cell's name, and the product's directory is as the product has it
-  local config generated sha
-  printf -v config '[cells]\n  project = .\n  %s = %s\n' "$1" "$1"
-  cmp -s -n "${#config}" <(printf '%s' "$config") "$2/.buckconfig" || { echo "$2/.buckconfig begins with other cells"; return 1; }
-  [ -f "$2/$1/core/core.c" ] || { echo "no product file in its cell: $2"; return 1; }
-  # #362: the generated packages lie in the scaffold's grade/<cell>/, never in the product's directory
-  for generated in "$2/core" "$2/$1"/{gate-mutants,gate-perf,gate-oracle,gate-structure,PACKAGE}; do
-    [ ! -e "$generated" ] && [ ! -L "$generated" ] || { echo "$generated exists"; return 1; }
-  done
-  # The mutants package's text has the sha256 that is in the result, which `selftest/canary/compare` compares.
-  [ -f "$3/mutants.json" ] || return 0
-  sha="$(tool say '.metadata.package_sha256 // ""' "$3/mutants.json")" || return 1
-  [ -z "$sha" ] || [ "$(sha256sum < "$2/grade/$1/gate-mutants/BUCK")" = "$sha  -" ] || { echo "$2: gate-mutants/BUCK is not what the result says"; return 1; }
-}
-mkdir -p "$work/cells"
-only=()
-for canary in "${cell_canaries[@]}"; do only+=(--only "$canary"); done
-for cell in root product cn_x; do
-  TMPDIR="$work/cells" GATE="$root" selftest/canary/pack --jobs 3 --keep --product-cell "$cell" "${only[@]}" > "$work/cells-$cell.log" 2>&1 \
-    || { tail -n 30 "$work/cells-$cell.log" >&2; fail "product cell $cell: the canaries did not grade as expected"; }
-  mv "$work/cells"/rigor-canaries.* "$work/cells-$cell" || fail "product cell $cell: not one kept pack"
-  grades=0
-  for canary in "${cell_canaries[@]}"; do
-    for results in "$work/cells-$cell/$canary"/{grade,control}/results; do
-      [ -d "$results" ] || continue
-      tree="${results%/results}/tree"
-      packages "$cell" "$tree" "$results" || fail "product cell $cell: $canary"
-      config="$(sha256sum < "$tree/.buckconfig" | cut -c1-64)"
-      sed -i "s/$config/<buckconfig>/g" "$results"/*.json "$work/cells-$cell/$canary"/*.json || fail "product cell $cell: $canary"
-      grades=$((grades + 1))
-    done
-  done
-  [ "$grades" -ge "${#cell_canaries[@]}" ] || fail "product cell $cell: $grades grades"
-done
-for cell in product cn_x; do
-  compared="$(selftest/canary/compare "$work/cells-root" "$work/cells-$cell")" || fail "product cell names: root and $cell differ: ${compared:0:2000}"
-  echo "  root and $cell: $compared"
-done
-[ -z "$(find_daemons "$work/cells-root")$(find_daemons "$work/cells-product")$(find_daemons "$work/cells-cn_x")" ] || fail "product cell names: a process is still running"
-echo "  $(elapsed "$started")s"
-
-# The mutants gate's reuse of unchanged modules (T121): its own script, its own product repo and work dirs.
+show_tail 1
 echo "[mutants-cache] repeat grade, one-module change, survivor on a cache hit (selftest/mutants_cache.sh)"
-bash selftest/mutants_cache.sh > "$work/mutants_cache.log" 2>&1 || { tail -n 30 "$work/mutants_cache.log" >&2; fail "mutants cache"; }
-cat "$work/mutants_cache.log"
-
-# The lane entry point (T123, #387): `tools/mutants` builds the grade's own mutant actions, so the grade of the same head
-# executes none for the measured module. Its own script, product repo and work dirs, like the step above.
+show_tail 2
 echo "[mutants-lane] tools/mutants on one module, then the grade of the same head (selftest/mutants_lane.sh)"
-bash selftest/mutants_lane.sh > "$work/mutants_lane.log" 2>&1 || { tail -n 30 "$work/mutants_lane.log" >&2; fail "mutants lane"; }
-cat "$work/mutants_lane.log"
+show_tail 3
+tails_secs="$(elapsed "$tails_started")"
 
-echo "SUMMARY: cold ${cold_secs}s (executed $exec_cold build actions); parallel steps (warm, hostile, uncached, internal, 3 witness, extra-export, fuzz, fuzz corpus, 7 test-author) ${parallel_secs}s"
+echo "SUMMARY: cold ${cold_secs}s (executed $exec_cold build actions); parallel steps (warm, hostile, uncached, internal, 3 witness, extra-export, fuzz, fuzz corpus, 7 test-author) ${parallel_secs}s; with them, the toolchain mismatch, the cell names and the two mutants scripts ${tails_secs}s"
 echo "selftest/grade.sh: all $step steps passed"
