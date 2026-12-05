@@ -343,6 +343,127 @@ allow = []
 M 100644 inline symbols-exports/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-default-exports/case/facts/001.json
+data 364
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput", "fz_helper"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-default-exports/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-fuzz-default-exports/case/policy/policy.toml
+data 145
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+exports = ["core_add"]
+[module."//core:fz"]
+allow = []
+
+M 100644 inline symbols-fuzz-default-exports/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-default-exports/note
+data 175
+#449 change 1: a c_fuzz target without an exports list is held to ["LLVMFuzzerTestOneInput"]. The gate at 64b6e93 did not check the exports of a c_fuzz target without a list.
+
+M 100644 inline symbols-fuzz-entry-only/case/facts/001.json
+data 351
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-entry-only/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-fuzz-entry-only/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-entry-only/note
+data 145
+#449 change 1: a c_fuzz target that defines only its entry point passes, and static helpers are not exports. Unchanged from the gate at 64b6e93.
+
+M 100644 inline symbols-fuzz-fixed-deny/case/facts/000.json
+data 334
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["fwrite", "stderr"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-deny/case/facts/001.json
+data 407
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["_exit", "atexit", "core_add", "exit", "fopen", "fwrite", "stderr"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-deny/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-fuzz-fixed-deny/case/policy/policy.toml
+data 288
+[global]
+deny = ["exit", "kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["fwrite", "stderr"]
+exports = ["core_add"]
+[module."//core:fz"]
+allow = ["_exit", "atexit", "fopen", "fwrite", "stderr"]
+deny_exempt = ["exit"]
+exports = ["LLVMFuzzerTestOneInput"]
+
+M 100644 inline symbols-fuzz-fixed-deny/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-fixed-deny/note
+data 229
+#449 change 1: a c_fuzz target may not reference the gate's fixed list (ending the process, exit and signal handlers, output, opening files), whatever its policy allows. The gate at 64b6e93 let allow and deny_exempt permit them.
+
+M 100644 inline symbols-fuzz-hooks/case/facts/001.json
+data 449
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput", "LLVMFuzzerInitialize", "LLVMFuzzerCustomMutator", "__asan_default_options", "__xsan_unmet_hook"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-hooks/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-fuzz-hooks/case/policy/policy.toml
+data 248
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+exports = ["core_add"]
+[module."//core:fz"]
+exports = ["LLVMFuzzerTestOneInput", "LLVMFuzzerInitialize", "LLVMFuzzerCustomMutator", "__asan_default_options"]
+
+M 100644 inline symbols-fuzz-hooks/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-hooks/note
+data 226
+#449 change 1: a c_fuzz target defines no function whose name starts with LLVMFuzzer (but the entry point) or __, listed or not. The gate at 64b6e93 accepted any listed name, and reported an unlisted one as unexpected-export.
+
 M 100644 inline symbols-level-key/case/libc.symbols
 data 51
 memcpy
@@ -1239,6 +1360,26 @@ C "symbols-android-missing/case/third_party" symbols-exports/case/third_party
 C "symbols-android-missing/note" symbols-exports/note
 C "symbols-android-missing/run" symbols-exports/run
 C "symbols-android-missing/work" symbols-exports/work
+C "symbols-exports-test-listed/case/facts/000.json" symbols-fuzz-default-exports/case/facts/000.json
+C "symbols-android-missing/case/facts/002.json" symbols-fuzz-default-exports/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-default-exports/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-fuzz-default-exports/case/third_party
+C "symbols-android-missing/run" symbols-fuzz-default-exports/run
+C "symbols-exports-test-listed/case/facts/000.json" symbols-fuzz-entry-only/case/facts/000.json
+C "symbols-android-missing/case/facts/002.json" symbols-fuzz-entry-only/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-entry-only/case/manifest.json
+C "symbols-fuzz-default-exports/case/policy" symbols-fuzz-entry-only/case/policy
+C "symbols-android-missing/case/third_party" symbols-fuzz-entry-only/case/third_party
+C "symbols-android-missing/run" symbols-fuzz-entry-only/run
+C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-deny/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-deny/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-deny/case/third_party
+C "symbols-android-missing/run" symbols-fuzz-fixed-deny/run
+C "symbols-exports-test-listed/case/facts/000.json" symbols-fuzz-hooks/case/facts/000.json
+C "symbols-android-missing/case/facts/002.json" symbols-fuzz-hooks/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-hooks/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-fuzz-hooks/case/third_party
+C "symbols-android-missing/run" symbols-fuzz-hooks/run
 C "symbols-android-missing/case/facts" symbols-level-key/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-level-key/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-level-key/case/third_party
@@ -1706,6 +1847,54 @@ symbols FAIL (6 findings)
 M 100644 inline symbols-exports/work/out.json
 data 774
 {"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"exports-missing","severity":"error","target":"//core:bin"},{"rule":"mutable-global-export","severity":"error","symbol":"y","target":"//core:core","unit":"core.c.o"},{"rule":"symbol-collision","severity":"error","symbol":"main","target":"//core:bin","unit":"b.o"},{"rule":"unexpected-export","severity":"error","symbol":"x","target":"//core:core","unit":"core.c.o"},{"rule":"unexpected-export","severity":"error","symbol":"y","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//core:bin":{"product":0,"third_party":0,"total":0,"unmeasured":[]}},"targets":5,"units":4},"status":"FAIL"}
+
+M 100644 inline symbols-fuzz-default-exports/exit
+data 2
+1
+
+M 100644 inline symbols-fuzz-default-exports/stdout
+data 26
+symbols FAIL (1 findings)
+
+M 100644 inline symbols-fuzz-default-exports/work/out.json
+data 217
+{"findings":[{"rule":"unexpected-export","severity":"error","symbol":"fz_helper","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-fuzz-entry-only/exit
+data 2
+0
+
+M 100644 inline symbols-fuzz-entry-only/stdout
+data 26
+symbols PASS (0 findings)
+
+M 100644 inline symbols-fuzz-entry-only/work/out.json
+data 107
+{"findings":[],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"PASS"}
+
+M 100644 inline symbols-fuzz-fixed-deny/exit
+data 2
+1
+
+M 100644 inline symbols-fuzz-fixed-deny/stdout
+data 26
+symbols FAIL (6 findings)
+
+M 100644 inline symbols-fuzz-fixed-deny/work/out.json
+data 726
+{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"_exit","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"atexit","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"exit","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fopen","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fwrite","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"stderr","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-fuzz-hooks/exit
+data 2
+1
+
+M 100644 inline symbols-fuzz-hooks/stdout
+data 26
+symbols FAIL (4 findings)
+
+M 100644 inline symbols-fuzz-hooks/work/out.json
+data 596
+{"findings":[{"rule":"fuzz-hook-defined","severity":"error","symbol":"LLVMFuzzerCustomMutator","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"LLVMFuzzerInitialize","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"__asan_default_options","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"__xsan_unmet_hook","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
 
 M 100644 inline symbols-level-key/exit
 data 2

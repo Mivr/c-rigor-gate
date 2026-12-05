@@ -131,7 +131,7 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 
 | Rule | When |
 |---|---|
-| `denied-symbol` | references a `global.deny` symbol without `deny_exempt` (wins over `allow`) |
+| `denied-symbol` | references a `global.deny` symbol without `deny_exempt` (wins over `allow`); a `c_fuzz` target also any symbol of the gate's fixed list for fuzz targets, whatever `allow` and `deny_exempt` say (below) |
 | `undeclared-symbol` | references anything else not defined by a direct dep or allowed |
 | `symbol-collision` | defines a symbol the C library or a trusted module exports (interposition) |
 | `weak-symbol` | defines a weak, indirect or unique symbol |
@@ -139,6 +139,7 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 | `missing-dep-facts` | a declared dep has no facts file |
 | `unexpected-export` | defines an external symbol that is not in the module's `exports` list (T033) |
 | `exports-missing` | the module is not a test or fuzz target and has no `exports` key (T033) |
+| `fuzz-hook-defined` | a `c_fuzz` target defines a function whose name starts with `LLVMFuzzer` (other than `LLVMFuzzerTestOneInput`) or with `__`, listed in `exports` or not (#449 change 1; below) |
 | `unused-allow` | info only (T085): an `allow` or `deny_exempt` entry that no object of the module references (a module with no objects reports every entry; fields `list`, `symbol`, `reason = "not referenced"`), or an `allow` entry that a direct dep's exports already cover (`reason = "covered by <dep>"`). Never changes PASS/FAIL; such an entry only widens what a later change may use without review, so remove it |
 | `mutable-global-export` | defines an external object in a writable data/bss section, listed or not (T033) |
 | `system-lib-not-allowed` | a `c_library` declares `system_libs = [..]` and its policy entry does not list the library (T095; field `lib`) |
@@ -225,8 +226,8 @@ product code only, never to a sysroot library, so a product's code must not call
 ### Exports policy (T033, R003 G7, backlog B32)
 `exports` is the gate-owned allowed set of **defined external symbols** of a module, all units together (a test or
 binary lists `main`). Nothing in the product can change it: the policy file is gate-owned like `allow`.
-* **No levels** (#31). Every module the policy lists is held to its list, unless its kind is `c_test` or `c_fuzz` (a
-  test or fuzz target is held to a list it has). A defined symbol outside the list is an `unexpected-export`, a
+* **No levels** (#31). Every module the policy lists is held to its list, unless its kind is `c_test` (a
+  test is held to a list it has). A `c_fuzz` target without a list is held to `["LLVMFuzzerTestOneInput"]` (#449). A defined symbol outside the list is an `unexpected-export`, a
   missing list is `exports-missing`; both are errors, so no product module can pass without a list.
 * **Mutable objects.** The scanner reads the nm class of each defined external symbol and writes the unit key `mutable`:
   the objects in writable storage (classes `D B G S C`: data, bss, small data, common; thread-local data is among them).
