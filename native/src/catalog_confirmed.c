@@ -1,14 +1,18 @@
 #include "catalog_run.h"
 
-enum { SIDE_SCHEMA = 1 };
+#include "directory.h"
+#include "file_io.h"
+
+enum { SIDE_SCHEMA = 1, CONFIRM_KEYS = 3 };
 
 static const char *const mode_names[] = {"release", "san", "msan", "tsan", "android"};
-static const char *const check_names[] = {"size", "alignment", "offset", "type", "rows"};
+static const char *const check_names[] = {"size", "alignment", "offset", "type", "rows", "byte-order"};
 
 struct confirming {
     struct catalog_run *run;
     const struct catalog_sides *sides;
     bool trusted;
+    struct directory_listing modes;
 };
 
 static bool is_one_of(struct text word, const char *const *names, size_t count)
@@ -21,6 +25,31 @@ static bool is_one_of(struct text word, const char *const *names, size_t count)
     return false;
 }
 
+static const char *mode_path(struct confirming *confirming, struct text mode, const char *name)
+{
+    struct arena *arena = confirming->run->context->arena;
+    const char *scope = directory_join(arena, confirming->run->scans, confirming->sides->item->scope);
+    const char *place = directory_join(arena, scope, mode);
+    return name == NULL ? place : directory_join(arena, place, text_of(name));
+}
+
+static bool list_modes(struct confirming *confirming)
+{
+    struct judge_context *context = confirming->run->context;
+    const char *scope = directory_join(context->arena, confirming->run->scans, confirming->sides->item->scope);
+    if (!directory_list(context->arena, scope, &confirming->modes, context->failure)) {
+        return false;
+    }
+    for (size_t i = 0; i < confirming->modes.count; i++) {
+        struct text mode = confirming->modes.names[i];
+        const char *place = mode_path(confirming, mode, NULL);
+        if (!is_one_of(mode, mode_names, sizeof mode_names / sizeof mode_names[0]) || path_is_link(place) || !directory_exists(place)) {
+            return catalog_refuse(context, "not a build mode of the scans: ", mode);
+        }
+    }
+    return true;
+}
+
 static struct json_value *not_confirmed(struct confirming *confirming, const char *check, struct text mode)
 {
     struct arena *arena = confirming->run->context->arena;
@@ -31,35 +60,21 @@ static struct json_value *not_confirmed(struct confirming *confirming, const cha
     return finding;
 }
 
-static bool read_modes(struct confirming *confirming, const char *name, struct json_value **modes)
-{
-    struct catalog_run *run = confirming->run;
-    struct json_value *document = NULL;
-    if (!catalog_read_side(run, confirming->sides->item, name, &document)) {
-        return false;
-    }
-    *modes = json_get_literal(document, "modes");
-    bool shaped = document->kind == JSON_OBJECT && json_number_equals(json_get_literal(document, "schema"), SIDE_SCHEMA) && *modes != NULL &&
-                  (*modes)->kind == JSON_OBJECT && json_get_literal(*modes, "release") != NULL;
-    for (size_t i = 0; shaped && i < (*modes)->count; i++) {
-        shaped = is_one_of((*modes)->members[i].key, mode_names, sizeof mode_names / sizeof mode_names[0]);
-    }
-    return shaped || catalog_refuse(run->context, "not a list of the build modes: ", text_of(name));
-}
-
 static bool same_scans(struct confirming *confirming)
 {
-    struct json_value *modes = NULL;
-    if (!read_modes(confirming, "modes.json", &modes)) {
+    struct judge_context *context = confirming->run->context;
+    struct text release;
+    if (!file_read(context->arena, mode_path(confirming, text_of("release"), "scan.json"), &release, context->failure)) {
         return false;
     }
-    for (size_t i = 0; i < modes->count; i++) {
-        const struct json_value *same = modes->members[i].value;
-        if (same->kind != JSON_TRUE && same->kind != JSON_FALSE) {
-            return catalog_refuse(confirming->run->context, "a mode of modes.json is not true or false: ", modes->members[i].key);
+    for (size_t i = 0; i < confirming->modes.count; i++) {
+        struct text mode = confirming->modes.names[i];
+        struct text other;
+        if (!file_read(context->arena, mode_path(confirming, mode, "scan.json"), &other, context->failure)) {
+            return false;
         }
-        if (same->kind == JSON_FALSE) {
-            not_confirmed(confirming, "scan-mode", modes->members[i].key);
+        if (!text_equal(other, release)) {
+            not_confirmed(confirming, "scan-mode", mode);
         }
     }
     return true;
@@ -92,27 +107,29 @@ static void failed_check(struct confirming *confirming, struct text mode, const 
     json_put_literal(arena, finding, "subject", known ? json_string(arena, subject) : json_new(arena, JSON_NULL));
 }
 
-static bool is_compile_result(const struct json_value *done, const struct json_value *message)
+static bool is_compile_result(const struct json_value *result)
 {
+    const struct json_value *done = json_get_literal(result, "compiled");
+    const struct json_value *message = json_get_literal(result, "message");
+    bool shaped = result->kind == JSON_OBJECT && result->count == CONFIRM_KEYS && json_number_equals(json_get_literal(result, "schema"), SIDE_SCHEMA);
     bool flag = done != NULL && (done->kind == JSON_TRUE || done->kind == JSON_FALSE);
-    return flag && message != NULL && (message->kind == JSON_STRING || message->kind == JSON_NULL);
+    return shaped && flag && message != NULL && (message->kind == JSON_STRING || message->kind == JSON_NULL);
 }
 
 static bool compiled(struct confirming *confirming)
 {
-    struct json_value *modes = NULL;
-    if (!read_modes(confirming, "confirm.json", &modes)) {
-        return false;
-    }
-    for (size_t i = 0; i < modes->count; i++) {
-        const struct json_value *mode = modes->members[i].value;
-        const struct json_value *done = mode->kind == JSON_OBJECT ? json_get_literal(mode, "compiled") : NULL;
-        const struct json_value *message = mode->kind == JSON_OBJECT ? json_get_literal(mode, "message") : NULL;
-        if (!is_compile_result(done, message)) {
-            return catalog_refuse(confirming->run->context, "a mode of confirm.json is not {compiled, message}: ", modes->members[i].key);
+    struct judge_context *context = confirming->run->context;
+    for (size_t i = 0; i < confirming->modes.count; i++) {
+        struct text mode = confirming->modes.names[i];
+        struct json_value *result = NULL;
+        if (!judge_read_json(context, mode_path(confirming, mode, "confirm.json"), &result)) {
+            return false;
         }
-        if (done->kind == JSON_FALSE) {
-            failed_check(confirming, modes->members[i].key, message);
+        if (!is_compile_result(result)) {
+            return catalog_refuse(context, "not {schema, compiled, message}: the confirm.json of mode ", mode);
+        }
+        if (json_get_literal(result, "compiled")->kind == JSON_FALSE) {
+            failed_check(confirming, mode, json_get_literal(result, "message"));
         }
     }
     return true;
@@ -120,8 +137,8 @@ static bool compiled(struct confirming *confirming)
 
 bool catalog_confirmed(struct catalog_run *run, const struct catalog_sides *sides, bool *trusted)
 {
-    struct confirming confirming = {run, sides, true};
-    bool read = same_scans(&confirming) && (!sides->scan_clean || compiled(&confirming));
+    struct confirming confirming = {run, sides, true, {NULL, 0}};
+    bool read = list_modes(&confirming) && same_scans(&confirming) && (!sides->scan_clean || compiled(&confirming));
     *trusted = confirming.trusted;
     return read;
 }
