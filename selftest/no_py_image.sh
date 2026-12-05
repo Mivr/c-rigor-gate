@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The gate's actions without Python (#452). The workers keep python3 in their image, and selftest/files.sh reads only text, so a call
 # that a rule or a script builds at run time would work on the farm and go unseen. Here the actions run in the pinned worker image
-# itself, with every `python*` program of the image replaced by one that fails and writes down its caller:
-#   1. the image of `[rbe] worker_image_digest` is on this host, and in a container of it every such program is the stand-in;
+# itself, with every `python*` program and every `libpython*` library of the image replaced by one that fails and writes down its caller:
+#   1. the image of `[rbe] worker_image_digest` is on this host, and in a container of it every such program is the stand-in, and a
+#      program built there that loads such a library and runs Python with it runs only without the stand-in;
 #   2. a private scheduler, store and worker in that container (the image's own nativelink, nothing shared with the farm), and a copy
 #      of the gate whose `[buck2_re_client]` names it, so every action of a grade runs there and no result comes from the farm's cache;
 #   3. a planted call that the text check cannot see (in rules/grade_judge.sh, ignoring its failure) turns this selftest red (the control canary only);
@@ -67,18 +68,48 @@ exit 1
 EOF
 chmod 755 "$work/nopy/python"
 
-begin "every python program of the image $image is the stand-in"
+begin "every python program and library of the image $image is the stand-in"
 docker run --rm --network none --entrypoint /bin/sh "$image" -c \
   'find / -xdev \( -name "python*" -o -name "pypy*" \) -type f -perm -u+x -path "*/bin/*" 2>/dev/null' > "$work/programs" ||
   fail "cannot list the programs of the image"
 [ -s "$work/programs" ] || fail "the image has no python program: what does this selftest replace?"
+docker run --rm --network none --entrypoint /bin/sh "$image" -c \
+  'find / -xdev \( -name "libpython*.so*" -o -name "libpypy*.so*" \) 2>/dev/null' > "$work/libraries" ||
+  fail "cannot list the libraries of the image"
+[ -s "$work/libraries" ] || fail "the image has no python library: what does this selftest replace?"
 cp "$work/programs" "$work/nopy/programs"
+cp "$work/libraries" "$work/nopy/libraries"
+cat > "$work/nopy/load.c" <<'EOF'
+#include <dlfcn.h>
+typedef void start_function(void);
+typedef int run_function(const char *);
+int main(int count, char **arguments) {
+  if (count != 2) return 2;
+  void *library = dlopen(arguments[1], RTLD_NOW | RTLD_GLOBAL);
+  if (!library) return 1;
+  start_function *start = (start_function *)dlsym(library, "Py_Initialize");
+  run_function *run = (run_function *)dlsym(library, "PyRun_SimpleString");
+  if (!start || !run) return 1;
+  start();
+  return run("pass") == 0 ? 0 : 1;
+}
+EOF
+loads='for library in $(cat /nopy/libraries); do /nopy/load "$library" || exit 1; done'
+refused='for library in $(cat /nopy/libraries); do ! /nopy/load "$library" 2> /dev/null || exit 1; done'
+docker run --rm --network none --user "$(id -u):$(id -g)" -v "$work/nopy:/nopy" --entrypoint /bin/sh "$image" -c "cc -o /nopy/load /nopy/load.c && $loads" ||
+  fail "a program of the image that loads a python library cannot run Python even without the stand-in: the check of the libraries proves nothing"
 mounts=(-v "$work/nopy:/nopy")
 while IFS= read -r program; do mounts+=(-v "$work/nopy/python:$program:ro"); done < "$work/programs"
+docker run --rm --network none --entrypoint /bin/sh "$image" -c \
+  'find / -xdev \( -name "libpython*.so*" -o -name "libpypy*.so*" \) -type f 2>/dev/null' > "$work/library_files" ||
+  fail "cannot list the library files of the image"
+while IFS= read -r library; do mounts+=(-v "$work/nopy/python:$library:ro"); done < "$work/library_files"
 docker run --rm --network none --user "$(id -u):$(id -g)" "${mounts[@]}" --entrypoint /bin/sh "$image" -c \
   'for program in python3 $(cat /nopy/programs); do ! "$program" -c "print(1)" 2> /dev/null || exit 1; done' > /dev/null ||
   fail "a python program of the image still runs"
 [ "$(grep -c '^python called: ' "$calls")" = "$(($(wc -l < "$work/programs") + 1))" ] || fail "the stand-in did not write down every call" "$calls"
+docker run --rm --network none --user "$(id -u):$(id -g)" "${mounts[@]}" --entrypoint /bin/sh "$image" -c "$refused" ||
+  fail "a program of the image that loads a python library still runs Python"
 : > "$calls"
 
 begin "a private scheduler, store and worker in that image, and a copy of the gate that sends its actions there"
