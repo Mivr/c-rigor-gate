@@ -22,8 +22,8 @@ M 100644 inline build-big-numbers/case/status.json
 data 202
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 123456789012345678901234567890, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": -0.0, "outcomes": [["//a:t", "built"]]}}}
 M 100644 inline build-big-numbers/note
-data 156
-The C refuses an exit_code, a list of outcomes, an outcome or a label of the wrong JSON type by name (#421), where the gate at 64b6e93 took Python's types.
+data 155
+The C refuses an exit_code, a list of outcomes, an outcome or a label of the wrong JSON type by name (#421), where the gate at 64b6e93 took any JSON type.
 
 M 100644 inline build-duplicate-key/case/status.json
 data 34
