@@ -192,7 +192,8 @@ static void mutable_data_unit(const struct symbols_target *target, const struct 
         qsort(sorted, unit->data_count, sizeof *sorted, compare_data);
     }
     for (size_t i = 0; i < unit->data_count; i++) {
-        if (text_is(sorted[i].section, "ro")) {
+        bool repeated = i > 0 && compare_data(&sorted[i - 1], &sorted[i]) == 0;
+        if (repeated || text_is(sorted[i].section, "ro")) {
             continue;
         }
         struct json_value *finding = unit_finding(target, "mutable-data", unit, sorted[i].name);

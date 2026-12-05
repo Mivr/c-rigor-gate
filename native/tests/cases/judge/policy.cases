@@ -92,6 +92,10 @@ cast_module = ["//core:core"]
 [module."//core:core"]
 allow = ["memcpy"]
 
+M 100644 inline policy-cast-module-list/note
+data 169
+A cast_module that is not a string is refused as not naming a listed module (#421). The gate at 64b6e93 ended in an exception that named no input for a list or a table.
+
 M 100644 inline policy-cast-module-listed/case/policy/policy.toml
 data 89
 [global]
@@ -916,6 +920,7 @@ C "policy-allow-duplicate/work" policy-cast-module-number/work
 C "policy-allow-duplicate/case/facts" policy-cast-module-table/case/facts
 C "policy-allow-duplicate/case/manifest.json" policy-cast-module-table/case/manifest.json
 C "policy-allow-duplicate/case/third_party" policy-cast-module-table/case/third_party
+C "policy-cast-module-list/note" policy-cast-module-table/note
 C "policy-allow-duplicate/run" policy-cast-module-table/run
 C "policy-allow-duplicate/work" policy-cast-module-table/work
 C "policy-allow-duplicate/case/facts" policy-deny-bad/case/facts
@@ -1354,12 +1359,12 @@ data 2
 2
 
 M 100644 inline policy-cast-module-list/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'list'
+data 93
+rigor: internal error: InternalError: policy: [global] cast_module must name a listed module
 
 M 100644 inline policy-cast-module-list/work/out.json
-data 165
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"TypeError: unhashable type: 'list'"},"status":"FAIL"}
+data 200
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] cast_module must name a listed module"},"status":"FAIL"}
 
 M 100644 inline policy-cast-module-listed/exit
 data 2
@@ -1390,12 +1395,12 @@ data 2
 2
 
 M 100644 inline policy-cast-module-table/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'dict'
+data 93
+rigor: internal error: InternalError: policy: [global] cast_module must name a listed module
 
 M 100644 inline policy-cast-module-table/work/out.json
-data 165
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"TypeError: unhashable type: 'dict'"},"status":"FAIL"}
+data 200
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] cast_module must name a listed module"},"status":"FAIL"}
 
 M 100644 inline policy-deny-bad/exit
 data 2

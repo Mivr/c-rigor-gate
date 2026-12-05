@@ -77,9 +77,14 @@ bool facts_fail_with(const struct facts_reader *reader, const char *what, const 
     return facts_fail_text(reader, buffer_text(&message));
 }
 
+bool facts_is_number(const struct json_value *value)
+{
+    return json_is_natural(value) && value->digits.length == 0 && (value->flags & JSON_NEGATIVE_ZERO) == 0;
+}
+
 bool facts_natural(const struct facts_reader *reader, struct json_value *value, const char *what, struct json_value **number)
 {
-    if (!json_is_natural(value)) {
+    if (!facts_is_number(value)) {
         return facts_fail_with(reader, what, " must be a non-negative integer");
     }
     *number = value;
@@ -114,10 +119,7 @@ bool facts_parse_json(const struct facts_reader *reader, struct text bytes, stru
 
 static bool document_shape(const struct facts_reader *reader, const struct json_value *document, bool *has_libs)
 {
-    struct pyaccess access = {reader->arena, reader->failure};
-    if (!pycheck_contains(access, document, "system_libs", has_libs)) {
-        return false;
-    }
+    *has_libs = document->kind == JSON_OBJECT && json_get_literal(document, "system_libs") != NULL;
     struct name_list keys = {document_keys, *has_libs ? 6 : 5};
     if (pycheck_exact_keys(document, keys)) {
         return true;
