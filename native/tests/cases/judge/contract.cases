@@ -174,6 +174,18 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-gitfacts-version-float/case/gitfacts/gitfacts.json
 data 327
 {"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1.0}
+M 100644 inline contract-gitfacts-version-float/note
+data 157
+The C refuses a git-facts version that is not the integer 1, and a mode that is not a string, by name (#421), where the gate at 64b6e93 took Python's types.
+
+M 100644 inline contract-gitfacts-version-true/case/TASK.toml
+data 47
+id = "canary"
+allowed = ["core/**", "util/**"]
+
+M 100644 inline contract-gitfacts-version-true/case/gitfacts/gitfacts.json
+data 328
+{"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": true}
 M 100644 inline contract-gitfacts-version/case/TASK.toml
 data 47
 id = "canary"
@@ -252,6 +264,15 @@ allowed = ["core/**", "util/**"]
 M 100644 inline contract-mode-list/case/gitfacts/gitfacts.json
 data 558
 {"base": "1111111111111111111111111111111111111111", "changed": [{"added": [[1, "x"]], "new_blob": "cccccccccccccccccccccccccccccccccccccccc", "new_mode": ["100644"], "old_blob": "dddddddddddddddddddddddddddddddddddddddd", "old_mode": "100644", "patch_error": null, "path": "core/m", "status": "M"}], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1}
+M 100644 inline contract-modes-text/case/TASK.toml
+data 47
+id = "canary"
+allowed = ["core/**", "util/**"]
+
+M 100644 inline contract-modes-text/case/gitfacts/gitfacts.json
+data 1169
+{"base":"1111111111111111111111111111111111111111","changed":[{"added":[[1,"x"]],"new_blob":"cccccccccccccccccccccccccccccccccccccccc","new_mode":"120000","old_blob":"dddddddddddddddddddddddddddddddddddddddd","old_mode":"100644","patch_error":null,"path":"core/l","status":"M"},{"added":[[1,"x"]],"new_blob":"cccccccccccccccccccccccccccccccccccccccc","new_mode":"100644","old_blob":"dddddddddddddddddddddddddddddddddddddddd","old_mode":"160000","patch_error":null,"path":"core/s","status":"M"},{"added":[[1,"x"]],"new_blob":"cccccccccccccccccccccccccccccccccccccccc","new_mode":"100664","old_blob":"dddddddddddddddddddddddddddddddddddddddd","old_mode":"100644","patch_error":null,"path":"core/u","status":"M"},{"added":[[1,"x"]],"new_blob":"cccccccccccccccccccccccccccccccccccccccc","new_mode":"100755","old_blob":"dddddddddddddddddddddddddddddddddddddddd","old_mode":"000000","patch_error":null,"path":"core/n","status":"M"}],"frozen":null,"head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333","tree":[{"blob":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","kind":"blob","mode":"100644","path":"core/a.c"}],"version":1}
+
 M 100644 inline contract-modes/case/TASK.toml
 data 47
 id = "canary"
@@ -550,6 +571,10 @@ C "contract-absolute-glob/work" contract-gitfacts-missing/work
 C "contract-absolute-glob/case/manifest.json" contract-gitfacts-version-float/case/manifest.json
 C "contract-absolute-glob/run" contract-gitfacts-version-float/run
 C "contract-absolute-glob/work" contract-gitfacts-version-float/work
+C "contract-absolute-glob/case/manifest.json" contract-gitfacts-version-true/case/manifest.json
+C "contract-gitfacts-version-float/note" contract-gitfacts-version-true/note
+C "contract-absolute-glob/run" contract-gitfacts-version-true/run
+C "contract-absolute-glob/work" contract-gitfacts-version-true/work
 C "contract-absolute-glob/case/manifest.json" contract-gitfacts-version/case/manifest.json
 C "contract-absolute-glob/run" contract-gitfacts-version/run
 C "contract-absolute-glob/work" contract-gitfacts-version/work
@@ -583,12 +608,18 @@ C "contract-absolute-glob/case/manifest.json" contract-max-files/case/manifest.j
 C "contract-absolute-glob/run" contract-max-files/run
 C "contract-absolute-glob/work" contract-max-files/work
 C "contract-absolute-glob/case/manifest.json" contract-mode-dict-after-symlink/case/manifest.json
+C "contract-gitfacts-version-float/note" contract-mode-dict-after-symlink/note
 C "contract-absolute-glob/run" contract-mode-dict-after-symlink/run
 C "contract-absolute-glob/work" contract-mode-dict-after-symlink/work
 C "contract-absolute-glob/case/manifest.json" contract-mode-list/case/manifest.json
+C "contract-gitfacts-version-float/note" contract-mode-list/note
 C "contract-absolute-glob/run" contract-mode-list/run
 C "contract-absolute-glob/work" contract-mode-list/work
+C "contract-absolute-glob/case/manifest.json" contract-modes-text/case/manifest.json
+C "contract-absolute-glob/run" contract-modes-text/run
+C "contract-absolute-glob/work" contract-modes-text/work
 C "contract-absolute-glob/case/manifest.json" contract-modes/case/manifest.json
+C "contract-gitfacts-version-float/note" contract-modes/note
 C "contract-absolute-glob/run" contract-modes/run
 C "contract-absolute-glob/work" contract-modes/work
 C "contract-absolute-glob/case/gitfacts" contract-no-allowed/case/gitfacts
@@ -989,15 +1020,27 @@ data 204
 
 M 100644 inline contract-gitfacts-version-float/exit
 data 2
-0
+2
 
-M 100644 inline contract-gitfacts-version-float/stdout
-data 27
-contract PASS (0 findings)
+M 100644 inline contract-gitfacts-version-float/stderr
+data 78
+rigor: internal error: InternalError: gitfacts.json: not a version 1 document
 
 M 100644 inline contract-gitfacts-version-float/work/out.json
-data 210
-{"findings":[],"gate":"contract","metadata":{"changed_paths":0,"contract_id":"canary","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"PASS"}
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: not a version 1 document"},"status":"FAIL"}
+
+M 100644 inline contract-gitfacts-version-true/exit
+data 2
+2
+
+M 100644 inline contract-gitfacts-version-true/stderr
+data 78
+rigor: internal error: InternalError: gitfacts.json: not a version 1 document
+
+M 100644 inline contract-gitfacts-version-true/work/out.json
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: not a version 1 document"},"status":"FAIL"}
 
 M 100644 inline contract-gitfacts-version/exit
 data 2
@@ -1109,39 +1152,51 @@ data 267
 
 M 100644 inline contract-mode-dict-after-symlink/exit
 data 2
-1
+2
 
-M 100644 inline contract-mode-dict-after-symlink/stdout
-data 27
-contract FAIL (1 findings)
+M 100644 inline contract-mode-dict-after-symlink/stderr
+data 106
+rigor: internal error: InternalError: gitfacts.json: new_mode of a change must be a string, got an object
 
 M 100644 inline contract-mode-dict-after-symlink/work/out.json
-data 263
-{"findings":[{"path":"core/m","rule":"symlink","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"canary","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+data 200
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: new_mode of a change must be a string, got an object"},"status":"FAIL"}
 
 M 100644 inline contract-mode-list/exit
 data 2
 2
 
 M 100644 inline contract-mode-list/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'list'
+data 103
+rigor: internal error: InternalError: gitfacts.json: new_mode of a change must be a string, got a list
 
 M 100644 inline contract-mode-list/work/out.json
-data 152
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TypeError: unhashable type: 'list'"},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: new_mode of a change must be a string, got a list"},"status":"FAIL"}
 
-M 100644 inline contract-modes/exit
+M 100644 inline contract-modes-text/exit
 data 2
 1
 
-M 100644 inline contract-modes/stdout
+M 100644 inline contract-modes-text/stdout
 data 27
-contract FAIL (4 findings)
+contract FAIL (3 findings)
+
+M 100644 inline contract-modes-text/work/out.json
+data 398
+{"findings":[{"mode":"100664","path":"core/u","rule":"unsupported-mode","severity":"error"},{"path":"core/l","rule":"symlink","severity":"error"},{"path":"core/s","rule":"submodule","severity":"error"}],"gate":"contract","metadata":{"changed_paths":4,"contract_id":"canary","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+
+M 100644 inline contract-modes/exit
+data 2
+2
+
+M 100644 inline contract-modes/stderr
+data 107
+rigor: internal error: InternalError: gitfacts.json: old_mode of a change must be a string, got an integer
 
 M 100644 inline contract-modes/work/out.json
-data 475
-{"findings":[{"mode":"100664","path":"core/u","rule":"unsupported-mode","severity":"error"},{"mode":100644,"path":"core/i","rule":"unsupported-mode","severity":"error"},{"path":"core/l","rule":"symlink","severity":"error"},{"path":"core/s","rule":"submodule","severity":"error"}],"gate":"contract","metadata":{"changed_paths":5,"contract_id":"canary","head":"2222222222222222222222222222222222222222","merge_base":"3333333333333333333333333333333333333333"},"status":"FAIL"}
+data 201
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: gitfacts.json: old_mode of a change must be a string, got an integer"},"status":"FAIL"}
 
 M 100644 inline contract-no-allowed/exit
 data 2

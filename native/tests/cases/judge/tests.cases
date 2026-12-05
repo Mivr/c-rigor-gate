@@ -845,6 +845,10 @@ data 23
 M 100644 inline tests-msan-exit-float-zero/case/plan.json
 data 164
 {"attributes": {"root//a:a_results": ["//a:a_test", false], "root//b:b_results": ["//b:b_test", true]}, "blockers": {}, "build": {"exit_code": 0.0, "outcomes": []}}
+M 100644 inline tests-msan-exit-float-zero/note
+data 108
+The C refuses an exit_code that is not an integer by name (#421), where the gate at 64b6e93 took 0.0 for 0.
+
 M 100644 inline tests-msan-expected-bad/case/TASK.toml
 data 26
 id = "t"
@@ -3084,15 +3088,15 @@ data 165
 
 M 100644 inline tests-msan-exit-float-zero/exit
 data 2
-0
+2
 
-M 100644 inline tests-msan-exit-float-zero/stdout
-data 29
-tests-msan PASS (0 findings)
+M 100644 inline tests-msan-exit-float-zero/stderr
+data 103
+rigor: internal error: InternalError: build status: exit_code must be an integer in msan, got a number
 
 M 100644 inline tests-msan-exit-float-zero/work/out.json
-data 213
-{"findings":[],"gate":"tests-msan","metadata":{"approvals_used":[],"exit_code":0.0,"expected_count":2,"mode":"msan","result_files":["t.jsonl"],"targets":["root//a:a_results","root//b:b_results"]},"status":"PASS"}
+data 199
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-msan","metadata":{"error":"InternalError: build status: exit_code must be an integer in msan, got a number"},"status":"FAIL"}
 
 M 100644 inline tests-msan-expected-bad/exit
 data 2
