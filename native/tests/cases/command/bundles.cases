@@ -3,11 +3,12 @@ commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
 M 100755 inline bundle-deep/case/bin/ssh-keygen
-data 4922
+data 5556
 #!/bin/bash
 # A stand-in for `ssh-keygen -Y`, in the bin/ of each command case (tests/cases/command). It writes each call to calls.log beside that bin/:
 # the words, the environment and the sha256 of the standard input. Its keys are files `STAND-IN KEY NAME`, its public key the base64 of
-# their sha256, and a signature four lines: STAND-IN SIGNATURE, the public key, the namespace and the sha256 of the signed bytes.
+# their sha256, and a signature four lines: STAND-IN SIGNATURE, the public key, the namespace and the sha256 of the signed bytes. It signs
+# in the armour of ssh-keygen (the base64 of the four lines between BEGIN and END SSH SIGNATURE), and reads that or the bare four lines.
 # It reads allowed signers as ssh-keygen does: fields between spaces and tabs, principals and `namespaces="..."` as lists of patterns
 # (`*`, `?`, `!`), other options refused. Exit 255 for anything it cannot do, as ssh-keygen.
 set -u
@@ -45,6 +46,12 @@ public() { # the public key of the key file $1
   printf 'ssh-ed25519 %s' "$(printf "$bytes" | base64 -w 0)"
 }
 
+armoured() { # the signature of key $1 in namespace $2 over bytes of sha256 $3, as ssh-keygen writes one
+  printf -- "-----BEGIN SSH SIGNATURE-----\n"
+  printf "STAND-IN SIGNATURE\n%s\n%s\n%s\n" "$1" "$2" "$3" | base64 -w 70
+  printf -- "-----END SSH SIGNATURE-----\n"
+}
+
 if [ "$action" = sign ]; then
   need -f -n
   key=${named[-f]}
@@ -52,14 +59,14 @@ if [ "$action" = sign ]; then
   read -r -N 13 start < "$key"
   [ "$start" = 'STAND-IN KEY ' ] || exit 255
   if [ $((${#words[@]} % 2)) = 0 ]; then
-    printf 'STAND-IN SIGNATURE\n%s\n%s\n%s\n' "$(public "$key")" "${named[-n]}" "$digest"
+    armoured "$(public "$key")" "${named[-n]}" "$digest"
     exit 0
   fi
   rest=${words[-1]}
   readable "$rest"
   digest=$(sha256sum < "$rest")
   digest=${digest%% *}
-  { printf 'STAND-IN SIGNATURE\n%s\n%s\n%s\n' "$(public "$key")" "${named[-n]}" "$digest" > "$rest.sig"; } 2> /dev/null || exit 255
+  { armoured "$(public "$key")" "${named[-n]}" "$digest" > "$rest.sig"; } 2> /dev/null || exit 255
   exit 0
 fi
 
@@ -67,6 +74,11 @@ need -s
 signature=${named[-s]}
 readable "$signature"
 mapfile -d '' parts < "$signature"
+armour='^-----BEGIN SSH SIGNATURE-----'$'\n''([A-Za-z0-9+/='$'\n'']*)-----END SSH SIGNATURE-----'$'\n''$'
+if [ "${#parts[@]}" = 1 ] && [[ ${parts[0]} =~ $armour ]]; then
+  parts[0]=$(base64 -d <<< "${BASH_REMATCH[1]}" 2> /dev/null && echo .) || exit 255
+  parts[0]=${parts[0]%.}
+fi
 line='([^'$'\n'']*)'$'\n'
 [ "${#parts[@]}" = 1 ] && [[ ${parts[0]} =~ ^STAND-IN\ SIGNATURE$'\n'$line$line$line$ ]] || exit 255
 key=${BASH_REMATCH[1]} space=${BASH_REMATCH[2]} signed=${BASH_REMATCH[3]}

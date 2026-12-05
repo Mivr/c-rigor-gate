@@ -283,6 +283,8 @@ have the same `core_sha256`, whether the build was cold or cached, and any other
 
 Every one of these files is copied into `<work>/inputs/` before a gate runs, and the gates read the copies, so the hash is of the bytes that were used. A file that is there and cannot be copied is exit 2. A required input that is missing in a PASS is exit 2 too.
 
+**Verdicts from before #450.** `architecture_sha256`, `decoupling_sha256` and `decoupling_baseline_sha256` were added to `core.inputs` in #450, and `rigor verify` takes only the full set of keys. It rejects a verdict made before that change, which must be graded again.
+
 **Unused approvals.** `core.unused_approvals` lists every valid approval that no gate used, as `unused-approval` (info, with `kind`, `stem`, `scope`, `reason`). The usual cause is an edit that changed a mutant's id. It does not affect `overall`. `reason` is `not_used`, or
 `gate_not_run` when a gate that could have used it did not run.
 
