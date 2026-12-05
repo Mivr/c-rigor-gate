@@ -20,7 +20,7 @@ SIGKILL leaves `rigor-programs.*` in `TMPDIR` and `gate/programs.*`. No later co
 
 `--uncached` compiles the programs without the cache too, and refuses them when one came from it. The toolchain trees still come from it, so they are compared with their manifests first, uncached, on a
 worker (`docs/toolchain.md`). A tree that differs ends the command with exit 2 and names the manifest and the first path: without a toolchain to trust there
-is no program that could write a verdict.
+is no program that could write a verdict. The programs compile in few actions: `native/c.bzl` compiles each library in parts of 8 sources, one clang for each part, because on the farm an action spends more time setting up its inputs, the toolchain included, than compiling one file. The programs are byte for byte those of one action a file (#460).
 
 Only Linux tools are needed on the host: a POSIX userland, `bash`, `git`, `jq` (the selftests), `ssh-keygen`.
 
