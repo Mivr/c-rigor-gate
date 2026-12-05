@@ -17,6 +17,7 @@ static const struct tool tools[] = {
     {"tp_facts", tp_facts_main},
     {"structure_scan", structure_scan_main},
     {"catalog_scan", catalog_scan_main},
+    {"catalog_confirm", catalog_confirm_main},
 };
 
 static const struct tool *find_tool(const char *name)

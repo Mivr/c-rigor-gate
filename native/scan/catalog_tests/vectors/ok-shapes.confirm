@@ -1,0 +1,164 @@
+struct catalog_range {
+    const char *field;
+    long long low;
+    long long high;
+};
+
+struct catalog_entry {
+    const char *name;
+    const char *layout;
+    int external;
+    uint32_t tail_max;
+    struct catalog_range ranges[4];
+    const char *tail;
+    const char *tail_record;
+    const char *tail_count;
+};
+
+typedef struct shape {
+    int64_t low;
+    uint64_t high;
+    uint16_t grid[2][3];
+    uint8_t count;
+    uint8_t reserved[3];
+    _Static_assert(sizeof(uint16_t) == 2, "two bytes");
+    int32_t points[][2];
+} shape;
+
+struct flat {
+    uint8_t first, second;
+    int16_t third;
+};
+
+typedef struct {
+    uint32_t left;
+    uint16_t right;
+    uint16_t spare;
+} pair;
+
+struct listing {
+    uint64_t when;
+    uint16_t count;
+    uint16_t reserved[3];
+    pair pairs[];
+};
+
+struct pair_tag {
+    uint64_t value;
+};
+
+struct tagged_listing {
+    uint32_t count;
+    uint32_t reserved;
+    struct pair_tag items[];
+};
+
+struct note {
+    uint32_t person;
+    uint16_t length;
+    uint16_t reserved;
+    uint8_t text[];
+};
+
+static const struct catalog_entry catalog[] = {
+    {.name = "s.by_typedef", .layout = "shape", .external = 1, .tail_max = (0x10u), .tail = "records", .tail_count = "count",
+     .ranges = {{"low", -9223372036854775807, 9223372036854775807}}},
+    {.name = "s.by_tag", .layout = "flat", .external = 0, .ranges = {{"third", -32768, 32767}}},
+    {.name = "s.records", .layout = "listing", .external = 0, .tail_max = 100, .tail = "records", .tail_record = "pair", .tail_count = "count"},
+    {.name = "s.tagged_records", .layout = "tagged_listing", .external = 0, .tail_max = 8, .tail = "records", .tail_record = "pair_tag", .tail_count = "count"},
+    {.name = "s.text", .layout = "note", .external = 1, .tail_max = 500, .tail = "text", .tail_count = "length"},
+};
+
+_Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "catalog: byte order");
+_Static_assert(sizeof(catalog) / sizeof((catalog)[0]) == 5, "catalog: rows catalog");
+_Static_assert(sizeof(shape) == 32, "catalog: size s.by_typedef");
+_Static_assert(_Alignof(shape) == 8, "catalog: alignment s.by_typedef");
+_Static_assert(__builtin_offsetof(shape, low) == 0, "catalog: offset s.by_typedef.low");
+_Static_assert(sizeof(((shape *)0)->low) == 8, "catalog: size s.by_typedef.low");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((shape *)0)->low), long) || __builtin_types_compatible_p(__typeof__(((shape *)0)->low), long long), "catalog: type s.by_typedef.low");
+_Static_assert(__builtin_offsetof(shape, high) == 8, "catalog: offset s.by_typedef.high");
+_Static_assert(sizeof(((shape *)0)->high) == 8, "catalog: size s.by_typedef.high");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((shape *)0)->high), unsigned long) || __builtin_types_compatible_p(__typeof__(((shape *)0)->high), unsigned long long), "catalog: type s.by_typedef.high");
+_Static_assert(__builtin_offsetof(shape, grid) == 16, "catalog: offset s.by_typedef.grid");
+_Static_assert(sizeof(((shape *)0)->grid) == 12, "catalog: size s.by_typedef.grid");
+_Static_assert(sizeof(((shape *)0)->grid[0]) == 6, "catalog: size s.by_typedef.grid");
+_Static_assert(sizeof(((shape *)0)->grid[0][0]) == 2, "catalog: size s.by_typedef.grid");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((shape *)0)->grid[0][0]), unsigned short), "catalog: type s.by_typedef.grid");
+_Static_assert(__builtin_offsetof(shape, count) == 28, "catalog: offset s.by_typedef.count");
+_Static_assert(sizeof(((shape *)0)->count) == 1, "catalog: size s.by_typedef.count");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((shape *)0)->count), unsigned char), "catalog: type s.by_typedef.count");
+_Static_assert(__builtin_offsetof(shape, reserved) == 29, "catalog: offset s.by_typedef.reserved");
+_Static_assert(sizeof(((shape *)0)->reserved) == 3, "catalog: size s.by_typedef.reserved");
+_Static_assert(sizeof(((shape *)0)->reserved[0]) == 1, "catalog: size s.by_typedef.reserved");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((shape *)0)->reserved[0]), unsigned char), "catalog: type s.by_typedef.reserved");
+_Static_assert(__builtin_offsetof(shape, points) == 32, "catalog: offset s.by_typedef.points");
+_Static_assert(sizeof(((shape *)0)->points[0]) == 8, "catalog: size s.by_typedef.points");
+_Static_assert(sizeof(((shape *)0)->points[0][0]) == 4, "catalog: size s.by_typedef.points");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((shape *)0)->points[0][0]), int), "catalog: type s.by_typedef.points");
+_Static_assert(sizeof(struct flat) == 4, "catalog: size s.by_tag");
+_Static_assert(_Alignof(struct flat) == 2, "catalog: alignment s.by_tag");
+_Static_assert(__builtin_offsetof(struct flat, first) == 0, "catalog: offset s.by_tag.first");
+_Static_assert(sizeof(((struct flat *)0)->first) == 1, "catalog: size s.by_tag.first");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((struct flat *)0)->first), unsigned char), "catalog: type s.by_tag.first");
+_Static_assert(__builtin_offsetof(struct flat, second) == 1, "catalog: offset s.by_tag.second");
+_Static_assert(sizeof(((struct flat *)0)->second) == 1, "catalog: size s.by_tag.second");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((struct flat *)0)->second), unsigned char), "catalog: type s.by_tag.second");
+_Static_assert(__builtin_offsetof(struct flat, third) == 2, "catalog: offset s.by_tag.third");
+_Static_assert(sizeof(((struct flat *)0)->third) == 2, "catalog: size s.by_tag.third");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((struct flat *)0)->third), short), "catalog: type s.by_tag.third");
+_Static_assert(sizeof(struct listing) == 16, "catalog: size s.records");
+_Static_assert(_Alignof(struct listing) == 8, "catalog: alignment s.records");
+_Static_assert(__builtin_offsetof(struct listing, when) == 0, "catalog: offset s.records.when");
+_Static_assert(sizeof(((struct listing *)0)->when) == 8, "catalog: size s.records.when");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((struct listing *)0)->when), unsigned long) || __builtin_types_compatible_p(__typeof__(((struct listing *)0)->when), unsigned long long), "catalog: type s.records.when");
+_Static_assert(__builtin_offsetof(struct listing, count) == 8, "catalog: offset s.records.count");
+_Static_assert(sizeof(((struct listing *)0)->count) == 2, "catalog: size s.records.count");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((struct listing *)0)->count), unsigned short), "catalog: type s.records.count");
+_Static_assert(__builtin_offsetof(struct listing, reserved) == 10, "catalog: offset s.records.reserved");
+_Static_assert(sizeof(((struct listing *)0)->reserved) == 6, "catalog: size s.records.reserved");
+_Static_assert(sizeof(((struct listing *)0)->reserved[0]) == 2, "catalog: size s.records.reserved");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((struct listing *)0)->reserved[0]), unsigned short), "catalog: type s.records.reserved");
+_Static_assert(sizeof(pair) == 8, "catalog: size s.records record");
+_Static_assert(_Alignof(pair) == 4, "catalog: alignment s.records record");
+_Static_assert(__builtin_offsetof(pair, left) == 0, "catalog: offset s.records record.left");
+_Static_assert(sizeof(((pair *)0)->left) == 4, "catalog: size s.records record.left");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((pair *)0)->left), unsigned int), "catalog: type s.records record.left");
+_Static_assert(__builtin_offsetof(pair, right) == 4, "catalog: offset s.records record.right");
+_Static_assert(sizeof(((pair *)0)->right) == 2, "catalog: size s.records record.right");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((pair *)0)->right), unsigned short), "catalog: type s.records record.right");
+_Static_assert(__builtin_offsetof(pair, spare) == 6, "catalog: offset s.records record.spare");
+_Static_assert(sizeof(((pair *)0)->spare) == 2, "catalog: size s.records record.spare");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((pair *)0)->spare), unsigned short), "catalog: type s.records record.spare");
+_Static_assert(__builtin_offsetof(struct listing, pairs) == 16, "catalog: offset s.records.pairs");
+_Static_assert(sizeof(((struct listing *)0)->pairs[0]) == 8, "catalog: size s.records.pairs");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((struct listing *)0)->pairs[0]), pair), "catalog: type s.records.pairs");
+_Static_assert(sizeof(struct tagged_listing) == 8, "catalog: size s.tagged_records");
+_Static_assert(_Alignof(struct tagged_listing) == 8, "catalog: alignment s.tagged_records");
+_Static_assert(__builtin_offsetof(struct tagged_listing, count) == 0, "catalog: offset s.tagged_records.count");
+_Static_assert(sizeof(((struct tagged_listing *)0)->count) == 4, "catalog: size s.tagged_records.count");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((struct tagged_listing *)0)->count), unsigned int), "catalog: type s.tagged_records.count");
+_Static_assert(__builtin_offsetof(struct tagged_listing, reserved) == 4, "catalog: offset s.tagged_records.reserved");
+_Static_assert(sizeof(((struct tagged_listing *)0)->reserved) == 4, "catalog: size s.tagged_records.reserved");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((struct tagged_listing *)0)->reserved), unsigned int), "catalog: type s.tagged_records.reserved");
+_Static_assert(sizeof(struct pair_tag) == 8, "catalog: size s.tagged_records record");
+_Static_assert(_Alignof(struct pair_tag) == 8, "catalog: alignment s.tagged_records record");
+_Static_assert(__builtin_offsetof(struct pair_tag, value) == 0, "catalog: offset s.tagged_records record.value");
+_Static_assert(sizeof(((struct pair_tag *)0)->value) == 8, "catalog: size s.tagged_records record.value");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((struct pair_tag *)0)->value), unsigned long) || __builtin_types_compatible_p(__typeof__(((struct pair_tag *)0)->value), unsigned long long), "catalog: type s.tagged_records record.value");
+_Static_assert(__builtin_offsetof(struct tagged_listing, items) == 8, "catalog: offset s.tagged_records.items");
+_Static_assert(sizeof(((struct tagged_listing *)0)->items[0]) == 8, "catalog: size s.tagged_records.items");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((struct tagged_listing *)0)->items[0]), struct pair_tag), "catalog: type s.tagged_records.items");
+_Static_assert(sizeof(struct note) == 8, "catalog: size s.text");
+_Static_assert(_Alignof(struct note) == 4, "catalog: alignment s.text");
+_Static_assert(__builtin_offsetof(struct note, person) == 0, "catalog: offset s.text.person");
+_Static_assert(sizeof(((struct note *)0)->person) == 4, "catalog: size s.text.person");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((struct note *)0)->person), unsigned int), "catalog: type s.text.person");
+_Static_assert(__builtin_offsetof(struct note, length) == 4, "catalog: offset s.text.length");
+_Static_assert(sizeof(((struct note *)0)->length) == 2, "catalog: size s.text.length");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((struct note *)0)->length), unsigned short), "catalog: type s.text.length");
+_Static_assert(__builtin_offsetof(struct note, reserved) == 6, "catalog: offset s.text.reserved");
+_Static_assert(sizeof(((struct note *)0)->reserved) == 2, "catalog: size s.text.reserved");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((struct note *)0)->reserved), unsigned short), "catalog: type s.text.reserved");
+_Static_assert(__builtin_offsetof(struct note, text) == 8, "catalog: offset s.text.text");
+_Static_assert(sizeof(((struct note *)0)->text[0]) == 1, "catalog: size s.text.text");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((struct note *)0)->text[0]), unsigned char), "catalog: type s.text.text");

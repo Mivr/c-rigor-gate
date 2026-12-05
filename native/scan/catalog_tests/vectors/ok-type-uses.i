@@ -5,6 +5,11 @@ typedef unsigned short uint16_t;
 typedef unsigned int uint32_t;
 typedef unsigned long uint64_t;
 # 3 "events.h" 2
+struct catalog_entry {
+    const char *name;
+    const char *layout;
+    int external;
+};
 typedef uint8_t byte;
 typedef const uint16_t constant_half;
 void consume(uint8_t value, uint32_t *place);
