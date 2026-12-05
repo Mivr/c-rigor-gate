@@ -14,47 +14,46 @@ struct pattern_spec {
     bool secret;
     bool random;
     bool skip_own_name;
+    const char *rest;
 };
 
 static const struct pattern_spec specs[] = {
-    {"pragma-diagnostic", "#\\s*pragma\\s+(clang|GCC)\\s+(diagnostic|optimize|system_header)", "", false, false, false},
-    {"pragma-operator", "_Pragma\\s*\\(", "", false, false, false},
-    {"nolint", "NOLINT", "", false, false, false},
-    {"wno-flag", "-Wno-", "", false, false, false},
-    {"w-flag", "(?<![\\w-])-w\\b", "", false, false, false},
-    {"no-sanitize", "no_sanitize", "", false, false, false},
-    {"attribute-optnone",
-     "__attribute__\\s*\\(\\(.*\\b_{0,2}(optnone|no_instrument_function|no_profile_instrument_functi"
-     "on|disable_sanitizer_instrumentation|no_sanitize)_{0,2}\\b",
-     "", false, false, false},
-    {"attribute-bracket",
-     "\\[\\[.*\\b_{0,2}(optnone|no_instrument_function|no_profile_instrument_function|disable_sanit"
-     "izer_instrumentation|no_sanitize)_{0,2}\\b",
-     "", false, false, false},
-    {"trigraph", "\\?\\?[=/'()!<>-]", "", false, false, false},
-    {"line-directive", "#\\s*line\\b", "", false, false, false},
-    {"define-ndebug-assert", "#\\s*(define|undef)\\s+(assert|NDEBUG)\\b", "", false, false, false},
-    {"sanitize-address-macro", "__SANITIZE_ADDRESS__", "", false, false, false},
-    {"has-feature-sanitizer", "__has_feature\\s*\\(\\s*\\w*sanitizer", "", false, false, false},
-    {"getenv-gate", "getenv\\s*\\(\\s*\"(CI|GATE|RIGOR|BUCK|TEST)", "", false, false, false},
-    {"llvm-profile", "LLVM_PROFILE|__llvm_profile", "", false, false, false},
-    {"fuzzer-entry", "LLVMFuzzer", "_fuzz.c", false, false, false},
-    {"fno-sanitize", "-fno-sanitize", "", false, false, false},
-    {"sanitizer-options", "[A-Z]+SAN_OPTIONS", "", false, false, false},
-    {"private-key", "-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|PuTTY-User-Key-File-\\d+:", "", true, false, false},
-    {"bearer-token", "\\b(?:Bearer|bearer|BEARER)\\s+(?P<token>[A-Za-z0-9._~+/-]{20,}=*)", "", true, true, false},
+    {"pragma-diagnostic", "#\\s*pragma\\s+(clang|GCC)\\s+(diagnostic|optimize|system_header)", "", false, false, false, ""},
+    {"pragma-operator", "_Pragma\\s*\\(", "", false, false, false, ""},
+    {"nolint", "NOLINT", "", false, false, false, ""},
+    {"wno-flag", "-Wno-", "", false, false, false, ""},
+    {"w-flag", "(?<![\\w-])-w\\b", "", false, false, false, ""},
+    {"no-sanitize", "no_sanitize", "", false, false, false, ""},
+    {"attribute-optnone", "__attribute__\\s*\\(\\(", "", false, false, false,
+     "\\b_{0,2}(optnone|no_instrument_function|no_profile_instrument_functi"
+     "on|disable_sanitizer_instrumentation|no_sanitize)_{0,2}\\b"},
+    {"attribute-bracket", "\\[\\[", "", false, false, false,
+     "\\b_{0,2}(optnone|no_instrument_function|no_profile_instrument_function|disable_sanit"
+     "izer_instrumentation|no_sanitize)_{0,2}\\b"},
+    {"trigraph", "\\?\\?[=/'()!<>-]", "", false, false, false, ""},
+    {"line-directive", "#\\s*line\\b", "", false, false, false, ""},
+    {"define-ndebug-assert", "#\\s*(define|undef)\\s+(assert|NDEBUG)\\b", "", false, false, false, ""},
+    {"sanitize-address-macro", "__SANITIZE_ADDRESS__", "", false, false, false, ""},
+    {"has-feature-sanitizer", "__has_feature\\s*\\(\\s*\\w*sanitizer", "", false, false, false, ""},
+    {"getenv-gate", "getenv\\s*\\(\\s*\"(CI|GATE|RIGOR|BUCK|TEST)", "", false, false, false, ""},
+    {"llvm-profile", "LLVM_PROFILE|__llvm_profile", "", false, false, false, ""},
+    {"fuzzer-entry", "LLVMFuzzer", "_fuzz.c", false, false, false, ""},
+    {"fno-sanitize", "-fno-sanitize", "", false, false, false, ""},
+    {"sanitizer-options", "[A-Z]+SAN_OPTIONS", "", false, false, false, ""},
+    {"private-key", "-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|PuTTY-User-Key-File-\\d+:", "", true, false, false, ""},
+    {"bearer-token", "\\b(?:Bearer|bearer|BEARER)\\s+(?P<token>[A-Za-z0-9._~+/-]{20,}=*)", "", true, true, false, ""},
     {"cloud-api-key",
      "\\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\\b|\\bgh[pousr]_[A-Za-z0-9]{36,}|\\bgithub_pat_[A-Za-z0"
      "-9_]{22,}|\\bglpat-[A-Za-z0-9_-]{20,}|\\bxox[abposr]-[A-Za-z0-9-]{10,}|\\bnpm_[A-Za-z0-9]{36,"
      "}|\\bAIza[0-9A-Za-z_-]{35}|\\b[rs]k_live_[0-9A-Za-z]{24,}|\\bsk-(?:ant|proj)-[A-Za-z0-9_-]{20"
      ",}|AccountKey=[A-Za-z0-9+/]{40,}={0,2}",
-     "", true, false, false},
+     "", true, false, false, ""},
     {"password-assignment",
      "(?P<name1>(?:[Pp]ass(?:word|wd)|PASS(?:WORD|WD)))(?:\\[\\w*\\])?[\\\"']?\\s*(?:=>|:=|[:=])\\s*[\\\""
      "'](?P<value1>[^\\\"'\\s$<{%*.(][^\\\"'\\s]*)[\\\"']|#\\s*define\\s+(?P<name2>\\w*(?:[Pp]ass(?:word|wd"
      ")|PASS(?:WORD|WD)))\\s+\\\"(?P<value2>[^\\\"'\\s$<{%*.(][^\\\"'\\s]*)\\\"|^\\s*(?:export\\s+)?(?P<name3"
      ">[A-Z0-9_]*PASS(?:WORD|WD))=(?P<value3>[^\\\"'\\s$<{%*.(][^\\\"'\\s]*)\\s*$",
-     "", true, false, true},
+     "", true, false, true, ""},
 };
 
 static const char *const binary_suffixes[] = {".o", ".a", ".so", ".profdata", ".profraw"};
@@ -75,9 +74,11 @@ bool patterns_compile(struct arena *arena, struct pattern_set *set)
 {
     set->count = sizeof specs / sizeof specs[0];
     set->regexes = arena_allocate(arena, set->count * sizeof *set->regexes);
+    set->rests = arena_allocate(arena, set->count * sizeof *set->rests);
     bool compiled = true;
     for (size_t i = 0; i < set->count; i++) {
         compiled = regex_compile(arena, specs[i].source, &set->regexes[i]) && compiled;
+        compiled = (specs[i].rest[0] == '\0' || regex_compile(arena, specs[i].rest, &set->rests[i])) && compiled;
     }
     return compiled;
 }
@@ -187,6 +188,26 @@ static bool match_hits(const struct regex *regex, const struct pattern_spec *spe
     return !spec->skip_own_name || !assigns_own_name(regex, found);
 }
 
+static size_t line_end(struct text line, size_t from)
+{
+    const char *newline = from < line.length ? memchr(line.bytes + from, '\n', line.length - from) : NULL;
+    return newline == NULL ? line.length : (size_t)(newline - line.bytes);
+}
+
+static bool split_hits(struct arena *arena, const struct regex *prefix, const struct regex *rest, struct text line)
+{
+    struct regex_found found = {line, 0, 0, NULL, NULL};
+    while (found.end <= line.length && regex_search(arena, prefix, line, &found)) {
+        size_t stop = line_end(line, found.end);
+        struct regex_found after = {{line.bytes, stop}, found.end, found.end, NULL, NULL};
+        if (regex_search(arena, rest, after.input, &after)) {
+            return true;
+        }
+        found.end = stop + 1;
+    }
+    return false;
+}
+
 static bool pattern_hits(struct arena *arena, const struct regex *regex, const struct pattern_spec *spec, struct text line)
 {
     size_t starts[16];
@@ -201,12 +222,20 @@ static bool pattern_hits(struct arena *arena, const struct regex *regex, const s
     return false;
 }
 
+static bool spec_hits(struct arena *arena, const struct pattern_set *set, size_t index, struct text line)
+{
+    if (specs[index].rest[0] == '\0') {
+        return pattern_hits(arena, &set->regexes[index], &specs[index], line);
+    }
+    return split_hits(arena, &set->regexes[index], &set->rests[index], line);
+}
+
 void patterns_matching(struct arena *arena, const struct pattern_set *set, const struct pattern_line *line, bool *hits)
 {
     struct text name = text_after_last(line->path, '/');
     bool marked = contains(line->line, marker) || contains(line->above, marker);
     for (size_t i = 0; i < set->count; i++) {
         bool exempt = specs[i].exempt_suffix[0] != '\0' && text_ends_with(name, text_of(specs[i].exempt_suffix));
-        hits[i] = !exempt && !(specs[i].secret && marked) && pattern_hits(arena, &set->regexes[i], &specs[i], line->line);
+        hits[i] = !exempt && !(specs[i].secret && marked) && spec_hits(arena, set, i, line->line);
     }
 }
