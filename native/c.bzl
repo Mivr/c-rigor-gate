@@ -41,7 +41,7 @@ _LINK_BY_MODE = {
 def _compile_flags():
     return select(_COMPILE_BY_MODE) + SEALED_HEAD
 
-# The sources of a library compile in parts of SOURCES_PER_ACTION files, one action and one clang for each part, and one more
+# The sources of a library compile in parts of SOURCES_PER_ACTION files, one action for each part (its sources one after another), and one more
 # action archives the objects in the order of the sources, as the prelude does: the programs are the same, byte for byte. An
 # uncached grade compiles the programs on the farm, where an action spends more time setting up its inputs, the toolchain
 # included, than compiling one file.
@@ -50,14 +50,22 @@ SOURCES_PER_ACTION = 8
 def _object_of(source):
     return source.basename.removesuffix(".c") + ".o"
 
+# Each source compiles to `<out>/<name>.o`, named by `-o`: nothing is written to the working directory, which a local action
+# (the cache-only mode of toolchains/platforms.bzl) shares with every other one. Arguments: the output directory, the number of
+# sources, the sources, then the compiler and its flags.
+_PART_SCRIPT = 'out=$1; count=$2; shift 2; sources=("${@:1:count}"); shift "$count"; mkdir -p "$out" || exit 1; ' + \
+               'for source in "${sources[@]}"; do name=${source##*/}; "$@" -c "$source" -o "$out/${name%.c}.o" || exit 1; done'
+
 def _compile_part(ctx, toolchain, includes, number, sources):
     objects = ctx.actions.declare_output("objects/{}".format(number), dir = True)
     command = cmd_args(
-        "/bin/sh",
+        "/bin/bash",
         "-c",
-        'out=$1; shift; mkdir -p "$out" && "$@" && mv -- ./*.o "$out"/',
+        _PART_SCRIPT,
         "--",
         objects.as_output(),
+        str(len(sources)),
+        sources,
         toolchain.c_compiler_info.compiler,
         "-Xclang",
         "-fdebug-compilation-dir",
@@ -65,8 +73,6 @@ def _compile_part(ctx, toolchain, includes, number, sources):
         ".",
         ctx.attrs.flags,
         includes,
-        "-c",
-        sources,
     )
     ctx.actions.run(command, category = "c_compile_part", identifier = str(number))
     return [cmd_args(objects, format = "{}/" + _object_of(source)) for source in sources]
