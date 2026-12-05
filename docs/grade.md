@@ -248,8 +248,34 @@ inherited, apart from `BUCK2_BIN`, whose file the wrapper checks. Buck2 would ot
 `selftest/grade.sh` plants hostile configuration and requires the same `core_sha256`.
 
 ## The verdict and the inputs it binds
-`core` holds the gates (id, status, number and hash of the findings), `overall`, `uncached`, `unused_approvals` and `inputs`. `overall` is PASS when every gate is PASS or BASELINED. What varies (paths, seconds, action counts, messages) is in `metadata`. Two grades of the same inputs
+`core` holds the gates (id, status, number and hash of the findings), the checks and the classes they cover (below), `overall`, `uncached`, `unused_approvals` and `inputs`. `overall` is PASS when every gate is PASS or BASELINED. What varies (paths, seconds, action counts, messages) is in `metadata`. Two grades of the same inputs
 have the same `core_sha256`, whether the build was cold or cached, and any other input changes it.
+
+**The checks and the classes they cover.** `gate/check-classes.toml` (`schema = 1`) has one `[check.<gate>]` for each gate of `gate/order.txt`; a gate
+without one is exit 2. Each check has exactly these keys:
+
+| Key | Is |
+|---|---|
+| `kind` | `rule`, `analysis`, `measure` or `test`: what kind of evidence its PASS is |
+| `applies` | the fact that makes it apply when it ran and had something to do |
+| `nothing` | the info rules of its result that say it had nothing to do here (`no-fuzz-targets`, `not-applicable`, ...) |
+| `classes` | the catalog classes it covers ([problem-classes](problem-classes/README.md)), each with the one label that its kind allows |
+
+| Kind | Label | Means |
+|---|---|---|
+| `rule` | `removed` | the class cannot occur in code that passes |
+| `analysis` | `proved` | an analysis shows its absence |
+| `measure` | `measured` | a number was measured against a limit |
+| `test` | `tested` | a run (tests, sanitizers, fuzzing) did not show it |
+
+A label that the kind does not allow, such as `proved` for a `test`, is exit 2. The table is the gate's claim; it does not show that a check closes a class.
+
+`core.checks` has one record per gate, in the order of `core.gates`: `key` (the gate id), `status` (the gate's), `applies`, `fact`, and the `kind` and
+`classes` of the table. `applies` is `unknown` with the fact `not run` for a gate that did not run; `no` when its result has an info finding whose
+rule is in `nothing`, with that rule (and ` role <r>` when the finding names one) as the fact; and otherwise `yes`, with the table's `applies` as the fact.
+`core.classes` maps each class that some check claims to `{label, checks}`: `checks` lists those checks in the order of `core.checks`, and `label` is
+the strongest label of a check that applies and is PASS (`proved` and `removed` above `measured`, above `tested`), or `not-checked`. A BASELINED,
+failed, not-run or not-applicable check never raises a class.
 
 `core.inputs` (lower-case hex or booleans; `null` only where noted):
 
@@ -261,7 +287,7 @@ have the same `core_sha256`, whether the build was cold or cached, and any other
 | `task_sha256`, `product_toml_sha256`, `policy_sha256`, `expected_tests_sha256` | sha256 of `TASK.toml`, `product.toml`, `policy.toml`, `expected-tests.json` |
 | `expected_tests_previous_sha256`, `fuzz_regressions_sha256`, `ram_budget_sha256` | the same for the optional files of these names beside `product.toml`; `null` without the file |
 | `approvals_sha256` | digest of the approvals (name, kind and content hash of every entry); `null` without `--approvals` |
-| `allowed_signers_sha256`, `order_sha256` | `gate/allowed_signers` and `gate/order.txt`. `gate/human_signers` is bound by `gate_sha` and `gate_clean`. |
+| `allowed_signers_sha256`, `order_sha256`, `check_classes_sha256` | `gate/allowed_signers`, `gate/order.txt` and `gate/check-classes.toml`. `gate/human_signers` is bound by `gate_sha` and `gate_clean`. |
 | `buckconfig_sha256` | the generated `.buckconfig` |
 | `worker_image_sha256` | the worker image that the gate pins in its `.buckconfig`, sent as a property of every action ([trust.md](trust.md), "Worker image"). Without a pin no grade is a PASS. |
 | `toolchain_buck_sha256`, `llvm_sha256`, `sysroot_sha256`, `buck2_sha256` | `toolchains/BUCK`, the archive pins in it, and the pin of Buck2 |
@@ -277,7 +303,7 @@ Every one of these files is copied into `<work>/inputs/` before a gate runs, and
 **Unused approvals.** `core.unused_approvals` lists every valid approval that no gate used, as `unused-approval` (info, with `kind`, `stem`, `scope`, `reason`). The usual cause is an edit that changed a mutant's id. It does not affect `overall`. `reason` is `not_used`, or
 `gate_not_run` when a gate that could have used it did not run.
 
-**A dirty gate.** Tracked files of the gate checkout that differ from `HEAD` are exit 2, and so is an order or a list of signers that is not the one of the commit, whatever git says, and a gate that got another commit since the command started. With `--allow-dirty-gate` the grade runs, records `gate_clean = false`, and is never signed; `rigor verify` rejects it.
+**A dirty gate.** Tracked files of the gate checkout that differ from `HEAD` are exit 2, and so is an order, a table of checks or a list of signers that is not the one of the commit, whatever git says, and a gate that got another commit since the command started. With `--allow-dirty-gate` the grade runs, records `gate_clean = false`, and is never signed; `rigor verify` rejects it.
 
 **The signature.** With `--sign-key` and a clean gate, `verdict.json.sig` is an SSH signature over the exact bytes of the verdict, in the namespace `c-rigor-gate-verdict`. The key must not need a passphrase.
 
@@ -290,7 +316,9 @@ gate/rigor verify --verdict verdict.json --allowed-signers SIGNERS \
     [--expect-baselines-sha <output of rigor baseline digest, or none>] [--expect-worker-image <worker_image_sha256>]
 ```
 Exit 0 only for a PASS that can be trusted. Exit 1 prints every reason for the refusal (`REJECTED: ...`), exit 2 is an internal error. It checks the signature (`SIGNERS` must allow the verdict's namespace, which `gate/allowed_signers` does not), then `core_sha256`, computed again from
-`core`, `overall`, that every required input is there and well formed, `gate_clean`, and the expected values. The tier and every BASELINED gate are printed on each run. Trust a `core_sha256` only together with the expected values.
+`core`, `overall`, that every required input is there and well formed, `gate_clean`, and the expected values. From the verdict alone it also
+computes again what follows from the checks: one record for each gate, with its id and status; each label the one its kind allows; `overall`; and
+`core.classes`. So a PASS that hides a failed check, or a class raised by a check that does not apply, is rejected. The tier and every BASELINED gate are printed on each run. Trust a `core_sha256` only together with the expected values.
 
 ## `c_catalog`: translations as a const C catalog
 ```
