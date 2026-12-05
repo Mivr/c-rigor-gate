@@ -3,6 +3,7 @@
 #include "applicability_judge.h"
 #include "buckfiles_judge.h"
 #include "build_judge.h"
+#include "catalog_judge.h"
 #include "contract_judge.h"
 #include "decoupling_judge.h"
 #include "fuzz_judge.h"
@@ -35,6 +36,13 @@ static const struct gate_spec all_gates[] = {
       {"gitfacts", ROLE_REQUIRED},
       {"third_party", ROLE_REQUIRED}}},
     {"build", build_judge, {{"status", ROLE_REQUIRED}}},
+    {"catalog",
+     catalog_judge,
+     {{"catalogs", ROLE_OPTIONAL},
+      {"scans", ROLE_OPTIONAL},
+      {"tree", ROLE_OPTIONAL},
+      {"gitfacts", ROLE_OPTIONAL},
+      {"base_locks", ROLE_OPTIONAL}}},
     {"contract", contract_judge, {{"gitfacts", ROLE_REQUIRED}, {"task", ROLE_REQUIRED}}},
     {"decoupling",
      decoupling_judge,
