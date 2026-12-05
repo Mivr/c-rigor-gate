@@ -14,6 +14,7 @@ struct symbols_inputs {
     struct facts_split split;
     struct text_set reserved;
     struct text_set reserved_android;
+    struct kind_map kinds;
 };
 
 static bool policy_problem(struct judge_context *context, struct text label, const char *why, const struct text_set *outside)
@@ -218,7 +219,7 @@ static long long target_rules(struct judge_context *context, const struct symbol
     struct symbols_target *target = arena_allocate(context->arena, sizeof *target);
     struct symbols_target first = {context, item, module != NULL ? module : &unlisted, &inputs->given->policy, &inputs->given->third,
                                    {NULL, 0}, facts_exports(context->arena, item),
-                                   android ? &inputs->reserved_android : &inputs->reserved};
+                                   android ? &inputs->reserved_android : &inputs->reserved, &inputs->kinds};
     *target = first;
     dep_exports(context, inputs, target);
     symbols_target_findings(target);
@@ -276,6 +277,13 @@ static bool load_android(struct judge_context *context, struct symbol_lists *lis
                                    facts_load_symbol_list(context->arena, path, &lists->android, context->failure));
 }
 
+static bool load_scopes(struct judge_context *context, struct facts_inputs *inputs)
+{
+    const char *path = judge_optional_path(context, "scopes");
+    inputs->scopes = NULL;
+    return path == NULL ? !context->failure->raised : judge_read_toml(context, path, 0, &inputs->scopes);
+}
+
 static bool load_inputs(struct judge_context *context, struct facts_inputs *inputs, struct symbol_lists *lists)
 {
     struct arena *arena = context->arena;
@@ -297,12 +305,13 @@ bool symbols_decide(struct judge_context *context, const struct facts_inputs *gi
         return false;
     }
     third_party_split(context, &given->facts, &given->third, &inputs->split);
-    return judge_products(context, inputs);
+    return symbols_kinds_build(context, given->scopes, &inputs->split.products, &inputs->kinds) && judge_products(context, inputs);
 }
 
 bool symbols_judge(struct judge_context *context)
 {
     struct facts_inputs *inputs = arena_allocate(context->arena, sizeof *inputs);
     struct symbol_lists *lists = arena_allocate(context->arena, sizeof *lists);
-    return load_inputs(context, inputs, lists) && symbols_decide(context, inputs, lists) && thread_findings(context, &inputs->facts);
+    return load_inputs(context, inputs, lists) && load_scopes(context, inputs) && symbols_decide(context, inputs, lists) &&
+           thread_findings(context, &inputs->facts);
 }

@@ -4,7 +4,9 @@
 #include "globs.h"
 #include "judge.h"
 
-enum scope_kind { SCOPE_LIBRARY, SCOPE_DRIVER, SCOPE_HOST_CORE, SCOPE_SUBSYSTEM, SCOPE_SYSTEM, SCOPE_KIND_COUNT };
+enum scope_kind { SCOPE_LIBRARY, SCOPE_DRIVER, SCOPE_HOST_CORE, SCOPE_SUBSYSTEM, SCOPE_GENERIC, SCOPE_SYSTEM, SCOPE_KIND_COUNT };
+
+enum scope_list_kind { SCOPE_LIST_DATA, SCOPE_LIST_HOST_ONLY, SCOPE_LIST_SIM_ONLY, SCOPE_LIST_COUNT };
 
 enum scope_cap {
     SCOPE_CAP_SYSTEM_SUBSYSTEMS,
@@ -24,11 +26,22 @@ struct scope {
     size_t system_index;
 };
 
+struct scope_list {
+    struct glob *patterns;
+    size_t count;
+};
+
+struct scope_place {
+    struct text package;
+    struct path_parts parts[2];
+};
+
 struct scope_file {
     struct text application;
     long long caps[SCOPE_CAP_COUNT];
     struct scope *scopes;
     size_t count;
+    struct scope_list lists[SCOPE_LIST_COUNT];
 };
 
 struct scope_entry {
@@ -60,6 +73,10 @@ size_t scopes_find(const struct scope_file *file, struct text name, enum scope_k
 const char *scopes_kind_name(enum scope_kind kind);
 bool scopes_read_file(struct judge_context *context, const struct json_value *document, struct scope_file *file);
 bool scopes_read_modules(struct judge_context *context, const struct json_value *document, struct scope_modules *modules);
+const char *scopes_list_name(enum scope_list_kind kind);
+void scopes_place(struct arena *arena, struct text package, struct scope_place *place);
+bool scopes_patterns_match(const struct glob *patterns, size_t count, const struct path_parts parts[2]);
+bool scopes_match(struct judge_context *context, const struct scope_file *file, const struct scope_place *place, size_t *found);
 bool scopes_assign(struct judge_context *context, const struct scope_file *file, struct scope_modules *modules);
 void scopes_findings(struct judge_context *context, const struct scope_file *file, const struct scope_modules *modules);
 bool scopes_check(struct judge_context *context, const struct json_value *scope_document, const struct json_value *modules_document);

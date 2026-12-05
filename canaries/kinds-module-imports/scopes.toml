@@ -1,0 +1,15 @@
+[application]
+name = "canary"
+
+[[library]]
+name = "core"
+paths = ["core"]
+
+[[system]]
+name = "app"
+paths = ["util"]
+
+[[subsystem]]
+name = "app.util"
+system = "app"
+paths = ["util"]

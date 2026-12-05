@@ -1,0 +1,1 @@
+{"findings":[{"cap":2000,"code_lines":2100,"rule":"module-too-large","scope":"lib.mod","scope_kind":"generic","severity":"error","target":"//lib/mod/http"}],"gate":"scopes","metadata":{"application":"shop","modules":8,"scopes":7,"unscoped":0},"status":"FAIL"}

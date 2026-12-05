@@ -139,6 +139,7 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 | `missing-dep-facts` | a declared dep has no facts file |
 | `unexpected-export` | defines an external symbol that is not in the module's `exports` list (T033) |
 | `exports-missing` | the module is not a test or fuzz target and has no `exports` key (T033) |
+| `module-imports-outside-allowlist`, `module-has-state`, `library-has-state`, `module-called-directly`, `driver-reached-from-module`, `host-only-reached`, `sim-only-reached` | the module kinds of the scope file (#483; "Module kinds" below) |
 | `fuzz-hook-defined` | a `c_fuzz` target defines a function whose name starts with `LLVMFuzzer` (other than `LLVMFuzzerTestOneInput`) or with `__`, listed in `exports` or not (#449 change 1; below) |
 | `unused-allow` | info only (T085): an `allow` or `deny_exempt` entry that no object of the module references (a module with no objects reports every entry; fields `list`, `symbol`, `reason = "not referenced"`), or an `allow` entry that a direct dep's exports already cover (`reason = "covered by <dep>"`). Never changes PASS/FAIL; such an entry only widens what a later change may use without review, so remove it |
 | `mutable-global-export` | defines an external object in a writable data/bss section, listed or not (T033) |
@@ -222,6 +223,38 @@ The headers `X11/Xlib.h`, `X11/Xutil.h`, `X11/keysym.h`, `X11/keysymdef.h`, `X11
 libX11 allocates internally (it calls malloc): the product rules (S2, no `malloc` outside the arena module) apply to
 product code only, never to a sysroot library, so a product's code must not call `malloc` for X either, and X objects
 (`Display *`, `XImage`) are owned by the library.
+
+### Module kinds (#483, G2)
+With a scope file (role `scopes`, `products/<p>/scopes.toml`, docs/scopes.md), every target gets the kind of its package. The
+kind limits what the target may reference, whether it may hold writable data, and who may reach it. It adds findings to
+those of the policy and removes none; without the file (`null`) nothing below applies.
+
+| Kind | Packages | May reference from the C library | Writable data | May be reached by |
+|---|---|---|---|---|
+| `module` | a `[[subsystem]]` or `[[generic]]` table | the pure set only | none | the host core |
+| `library` | a `[[library]]` table | the pure set only | none | anyone; a `host_only` one only by the host core, drivers and other `host_only` libraries |
+| `data` | `[kinds] data` (catalogs, the contract header) | the pure set only | none | anyone |
+| `driver` | a `[[driver]]` table | what its policy table allows | as its policy says | the host core and other drivers |
+| `host_core` | a `[[host_core]]` table | what its policy table allows | as its policy says | nothing in the product |
+
+* **The pure set** is `pure_set` in `native/src/symbols_kinds.c`, one table of the gate: the `memcpy` family (`memcpy`,
+  `memmove`, `memset`, `memcmp` and `bcmp`, which clang emits for `memcmp(...) == 0`), `memchr`, and the read-only string
+  functions that scan to a NUL (`strlen`, `strnlen`, `strcmp`, `strncmp`, `strchr`, `strrchr`, `strstr`, `strspn`,
+  `strcspn`, `strpbrk`): no allocation, no stdio, no errno, no locale. A symbol that a direct product dep defines is no
+  import.
+* **Findings.** `module-imports-outside-allowlist` (`unit`, `symbol`, `scope_kind`): a `module`, `library` or `data` target
+  references anything else, whatever `allow` and `deny_exempt` say. `module-has-state` and `library-has-state` (`unit`,
+  `symbol`): a `module`, or a `library` or `data` target, defines a writable object (data, bss or thread-local), whatever
+  `allow_mutable_data` says. `module-called-directly` (`symbol`, `module`): a target that is not the host core references a
+  symbol a `module` target defines. `driver-reached-from-module` (`dep`): a `module`, `library` or `data` target has a direct
+  dep on a driver. `host-only-reached` (`dep`): a `module`, `data` or other `library` target has a direct dep on a
+  `host_only` library. `sim-only-reached` (`dep`): any target with a kind has a direct dep on a `sim_only` package.
+* **Exempt:** `c_test`, `c_fuzz` and `c_sim` targets; fixture libraries (a `c_library` whose sources all lie under a `tests/`
+  directory, such as a test kit or a bench); `sim_only` packages; trusted libraries; and targets whose package has no
+  scope (`scopes` reports those). An exempt target may reach any package: a module's test may use a `host_only` test kit.
+* **The file's defects** are internal errors (exit 2), as in `scopes`, plus those of `[kinds]`: a pattern that matches no
+  package, `data` on a driver or the host core, `host_only` on a package that is not a library, a package in two lists.
+* All seven are baselinable (docs/baselines.md). Cases: the `symbols-kinds-*` cases of the symbols stream.
 
 ### Exports policy (T033, R003 G7, backlog B32)
 `exports` is the gate-owned allowed set of **defined external symbols** of a module, all units together (a test or

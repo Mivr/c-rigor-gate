@@ -487,8 +487,8 @@ pthread_create
 open
 
 M 100644 inline policy-ram-budget-bad-toml/case/manifest.json
-data 238
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": "policy/ram-budget.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+data 254
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": "policy/ram-budget.toml", "scopes": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 
 M 100644 inline policy-ram-budget-bad-toml/case/policy/policy.toml
 data 182

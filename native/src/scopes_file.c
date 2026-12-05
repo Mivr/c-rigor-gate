@@ -2,11 +2,12 @@
 
 #include "buffer.h"
 
-static const char *const kind_names[] = {"library", "driver", "host_core", "subsystem", "system"};
+static const char *const kind_names[] = {"library", "driver", "host_core", "subsystem", "generic", "system"};
+static const char *const list_names[] = {"data", "host_only", "sim_only"};
 static const char *const cap_names[] = {"system_subsystems", "subsystem_modules", "module_code_lines", "driver_code_lines",
                                         "host_core_code_lines"};
 static const long long cap_ceilings[] = {5, 20, 2000, 1000, 2500};
-static const char *const top_keys[] = {"application", "caps", "library", "driver", "host_core", "subsystem", "system"};
+static const char *const top_keys[] = {"application", "caps", "kinds", "library", "driver", "host_core", "subsystem", "generic", "system"};
 static const char *const application_keys[] = {"name"};
 static const char *const scope_keys[] = {"name", "paths", "system"};
 
@@ -23,6 +24,11 @@ bool scopes_refuse(struct judge_context *context, const char *before, struct tex
 const char *scopes_kind_name(enum scope_kind kind)
 {
     return kind_names[kind];
+}
+
+const char *scopes_list_name(enum scope_list_kind kind)
+{
+    return list_names[kind];
 }
 
 size_t scopes_find(const struct scope_file *file, struct text name, enum scope_kind kind)
@@ -96,17 +102,51 @@ static bool read_caps(struct judge_context *context, const struct json_value *do
     return good;
 }
 
+static bool compile_patterns(struct judge_context *context, const struct json_value *list, struct scope_list *patterns)
+{
+    patterns->patterns = arena_allocate(context->arena, (list->count + 1) * sizeof *patterns->patterns);
+    patterns->count = list->count;
+    bool good = true;
+    for (size_t index = 0; good && index < list->count; index++) {
+        good = glob_compile(context->arena, list->items[index]->string, &patterns->patterns[index], context->failure);
+    }
+    return good;
+}
+
 static bool read_paths(struct judge_context *context, const struct json_value *table, struct scope *scope)
 {
     const struct json_value *paths = json_get_literal(table, "paths");
+    struct scope_list compiled = {NULL, 0};
     if (paths == NULL || !json_is_string_list(paths) || paths->count == 0) {
         return scopes_refuse(context, "paths must be a non-empty list of patterns in ", scope->name);
     }
-    scope->paths = arena_allocate(context->arena, paths->count * sizeof *scope->paths);
-    scope->path_count = paths->count;
-    bool good = true;
-    for (size_t index = 0; good && index < paths->count; index++) {
-        good = glob_compile(context->arena, paths->items[index]->string, &scope->paths[index], context->failure);
+    bool good = compile_patterns(context, paths, &compiled);
+    scope->paths = compiled.patterns;
+    scope->path_count = compiled.count;
+    return good;
+}
+
+static bool read_list(struct judge_context *context, const struct json_value *kinds, enum scope_list_kind kind, struct scope_file *file)
+{
+    const struct json_value *list = json_get_literal(kinds, list_names[kind]);
+    struct json_value *empty = json_new(context->arena, JSON_ARRAY);
+    if (list != NULL && !json_is_string_list(list)) {
+        return scopes_refuse(context, "[kinds] lists patterns of packages: ", text_of(list_names[kind]));
+    }
+    return compile_patterns(context, list != NULL ? list : empty, &file->lists[kind]);
+}
+
+static bool read_kinds(struct judge_context *context, const struct json_value *document, struct scope_file *file)
+{
+    const struct json_value *kinds = json_get_literal(document, "kinds");
+    struct json_value *empty = json_new(context->arena, JSON_OBJECT);
+    if (kinds != NULL && kinds->kind != JSON_OBJECT) {
+        return scopes_refuse(context, "[kinds] must be a table", text_of(""));
+    }
+    kinds = kinds != NULL ? kinds : empty;
+    bool good = only_keys(context, kinds, list_names, SCOPE_LIST_COUNT);
+    for (size_t index = 0; good && index < SCOPE_LIST_COUNT; index++) {
+        good = read_list(context, kinds, (enum scope_list_kind)index, file);
     }
     return good;
 }
@@ -190,7 +230,7 @@ bool scopes_read_file(struct judge_context *context, const struct json_value *do
     file->scopes = arena_allocate(context->arena, (table_count(document) + 1) * sizeof *file->scopes);
     file->count = 0;
     bool good = only_keys(context, document, top_keys, sizeof top_keys / sizeof top_keys[0]) &&
-                read_application(context, document, file) && read_caps(context, document, file);
+                read_application(context, document, file) && read_caps(context, document, file) && read_kinds(context, document, file);
     for (size_t kind = 0; good && kind < SCOPE_KIND_COUNT; kind++) {
         good = read_kind(context, document, (enum scope_kind)kind, file);
     }

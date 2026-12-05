@@ -1,0 +1,10 @@
+[application]
+name = "canary"
+
+[[library]]
+name = "core"
+paths = ["core"]
+
+[[driver]]
+name = "util"
+paths = ["util"]

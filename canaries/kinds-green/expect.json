@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "#483: the base product with a scope file: core is a library (pure: it calls nothing of the C library and holds no state), util a driver (calloc is allowed to a driver by its policy table) that calls the library. No kind rule fires: PASS."
+}

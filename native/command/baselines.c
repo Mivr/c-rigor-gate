@@ -47,7 +47,14 @@ static const struct baseline_rule rules[] = {
     {"symbols", "mutable-data", "target", "symbol", NULL},
     {"symbols", "third-party-lifetime-call", "target", "symbol", NULL},
     {"symbols", "third-party-pointer-stored", "target", "symbol", NULL},
-    {"symbols", "test-only-dep", "target", "dep", NULL}};
+    {"symbols", "test-only-dep", "target", "dep", NULL},
+    {"symbols", "module-imports-outside-allowlist", "target", "symbol", NULL},
+    {"symbols", "module-has-state", "target", "symbol", NULL},
+    {"symbols", "library-has-state", "target", "symbol", NULL},
+    {"symbols", "module-called-directly", "target", "symbol", NULL},
+    {"symbols", "driver-reached-from-module", "target", "dep", NULL},
+    {"symbols", "host-only-reached", "target", "dep", NULL},
+    {"symbols", "sim-only-reached", "target", "dep", NULL}};
 
 struct parsing {
     struct pyaccess access;

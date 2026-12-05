@@ -2,13 +2,24 @@
 
 #include "buffer.h"
 
-static bool matches_any(const struct scope *scope, struct path_parts package, struct path_parts build_file)
+bool scopes_patterns_match(const struct glob *patterns, size_t count, const struct path_parts parts[2])
 {
     bool found = false;
-    for (size_t index = 0; index < scope->path_count; index++) {
-        found = found || glob_matches(&scope->paths[index], package) || glob_matches(&scope->paths[index], build_file);
+    for (size_t index = 0; index < count; index++) {
+        found = found || glob_matches(&patterns[index], parts[0]) || glob_matches(&patterns[index], parts[1]);
     }
     return found;
+}
+
+void scopes_place(struct arena *arena, struct text package, struct scope_place *place)
+{
+    struct buffer build_file;
+    buffer_start(&build_file, arena);
+    buffer_add_text(&build_file, package);
+    buffer_add_string(&build_file, package.length > 0 ? "/BUCK" : "BUCK");
+    place->package = package;
+    place->parts[0] = glob_split_path(arena, package);
+    place->parts[1] = glob_split_path(arena, buffer_text(&build_file));
 }
 
 static bool refuse_pair(struct judge_context *context, struct text package, struct text first, struct text second)
@@ -25,10 +36,11 @@ static bool refuse_pair(struct judge_context *context, struct text package, stru
 }
 
 static bool inside_system(struct judge_context *context, const struct scope_file *file, const struct scope_module *module,
-                          struct path_parts parts[2])
+                          const struct path_parts parts[2])
 {
     const struct scope *scope = &file->scopes[module->scope];
-    if (scope->kind != SCOPE_SUBSYSTEM || matches_any(&file->scopes[scope->system_index], parts[0], parts[1])) {
+    const struct scope *system = &file->scopes[scope->system_index];
+    if (scope->kind != SCOPE_SUBSYSTEM || scopes_patterns_match(system->paths, system->path_count, parts)) {
         return true;
     }
     struct buffer message;
@@ -42,25 +54,28 @@ static bool inside_system(struct judge_context *context, const struct scope_file
     return judge_internal_error(context, buffer_text(&message));
 }
 
-static bool assign_module(struct judge_context *context, const struct scope_file *file, struct scope_module *module)
+bool scopes_match(struct judge_context *context, const struct scope_file *file, const struct scope_place *place, size_t *found)
 {
-    struct buffer build_file;
-    buffer_start(&build_file, context->arena);
-    buffer_add_text(&build_file, module->package);
-    buffer_add_string(&build_file, module->package.length > 0 ? "/BUCK" : "BUCK");
-    struct path_parts parts[2] = {glob_split_path(context->arena, module->package), glob_split_path(context->arena, buffer_text(&build_file))};
-    module->scope = file->count;
+    *found = file->count;
     for (size_t index = 0; index < file->count; index++) {
         const struct scope *scope = &file->scopes[index];
-        if (scope->kind == SCOPE_SYSTEM || !matches_any(scope, parts[0], parts[1])) {
+        if (scope->kind == SCOPE_SYSTEM || !scopes_patterns_match(scope->paths, scope->path_count, place->parts)) {
             continue;
         }
-        if (module->scope != file->count) {
-            return refuse_pair(context, module->package, file->scopes[module->scope].name, scope->name);
+        if (*found != file->count) {
+            return refuse_pair(context, place->package, file->scopes[*found].name, scope->name);
         }
-        module->scope = index;
+        *found = index;
     }
-    return module->scope == file->count || inside_system(context, file, module, parts);
+    return true;
+}
+
+static bool assign_module(struct judge_context *context, const struct scope_file *file, struct scope_module *module)
+{
+    struct scope_place place;
+    scopes_place(context->arena, module->package, &place);
+    return scopes_match(context, file, &place, &module->scope) &&
+           (module->scope == file->count || inside_system(context, file, module, place.parts));
 }
 
 bool scopes_assign(struct judge_context *context, const struct scope_file *file, struct scope_modules *modules)

@@ -40,6 +40,15 @@ paths = ["app/store/**"]
 name = "store.cart"
 system = "store"
 paths = ["app/store/cart/**"]
+
+[[generic]]                    # pure modules written once and used by every subsystem (HTTP, MCP, access); no system
+name = "lib.mod"
+paths = ["lib/mod/*"]
+
+[kinds]                        # optional; the module kinds of symbols (#483), docs/product-checks.md
+data = ["lib/mod/*/catalog"]   # layouts and constant tables: stateless, reached by anyone
+host_only = ["lib/rt/evhost"]  # libraries only the host core and drivers may reach
+sim_only = ["lib/sim/**"]      # simulation: only tests, fixtures and other sim_only packages may reach it
 ```
 
 - A **module** is one Buck package of the product. Its targets share its scope. Targets of kind `c_test` and `c_fuzz` are not
@@ -47,11 +56,15 @@ paths = ["app/store/cart/**"]
 - `paths` are globs over package paths (`*` within a segment, `**` across segments). A pattern matches a package if it matches
   the package's path or the path of its build file, so `lib/base/**` takes the package `lib/base` and every package below it,
   and `app/root` takes exactly that package.
-- Every module must match exactly one `library`, `driver`, `host_core` or `subsystem` table. A `system` only groups
+- Every module must match exactly one `library`, `driver`, `host_core`, `subsystem` or `generic` table. A `generic`
+  package is one module under `module_code_lines`, like a library package, and belongs to no system. A `system` only groups
   subsystems: each subsystem names its system, and its packages must lie inside the system's paths.
 - Names are unique within a kind. Unknown keys, a cap above the gate's, a subsystem naming an unknown system, a package matched
   by two tables, and a subsystem's package outside its system are defects of the gate's file: the judge stops with an internal
   error (exit 2), since the product cannot fix them.
+- `[kinds]` changes no count of `scopes`: it gives some packages another kind for `symbols`, which checks its
+  patterns against the packages (one that matches none, `data` on a driver or the host core, `host_only` on anything but a
+  library, or a package in two lists is an internal error there). `scopes` only reads the table, and refuses an unknown key.
 - The caps are the gate's, from the size proposal of the first trial on a product: a driver at most 1,000 code lines, the host
   core at most 2,500 over all its `host_core` tables together, every other module 2,000. They are open to the owner
   (gate-events open question 5); a scope file may only lower them.
@@ -88,8 +101,8 @@ Metadata: `application`, `modules`, `unscoped`, `scopes`.
 
 `native/scopes_test` runs every case directory of `native/scopes_test/cases` (`scopes.toml`, `modules.json`,
 `expected.json`) through the judge and compares the result bytes: one case per finding, the product without a file, the two
-host core tables counted together, and the defects of the file (two scopes, a raised cap, a package outside its system, an
-unknown key, two tables of one kind with one name, a subsystem of an unknown system, a file above 10,000,000 code lines).
+host core tables counted together, a `generic` module above the cap, a `[kinds]` table that changes no count, and the defects of the file (two scopes, a raised cap, a package outside its system, an
+unknown key, two tables of one kind with one name, a subsystem of an unknown system, a file above 10,000,000 code lines, an unknown key of `[kinds]`).
 `native/tools/cc_build.sh` builds the same program as `scopes_cases`, and `native/tools/test.sh` runs it, so CI runs it too.
 
 ```
