@@ -1,0 +1,11 @@
+load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:catalog_lock.bzl", "c_catalog_unit")
+
+c_library(name = "base", srcs = ["base.c"], headers = ["ev.h", "base.h"])
+c_library(name = "shop", srcs = ["shop.c"], deps = [":base"])
+c_library(name = "stray", srcs = ["stray.c"], deps = [":base"])
+c_library(name = "lonely", srcs = ["lonely.c"], deps = [":base"])
+
+c_catalog_unit(name = "shop.orders", catalog = "shop.orders", source = "selftest/scratch_catalog/shop.c", target = "//selftest/scratch_catalog:shop")
+c_catalog_unit(name = "shop.lonely", catalog = "shop.lonely", source = "selftest/scratch_catalog/lonely.c", target = "//selftest/scratch_catalog:lonely")
+c_catalog_unit(name = "shop.wrong", catalog = "shop.orders", source = "selftest/scratch_catalog/base.c", target = "//selftest/scratch_catalog:shop")

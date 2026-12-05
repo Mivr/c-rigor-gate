@@ -1,0 +1,108 @@
+#!/bin/bash
+# native/tests/catalog_compile: rules/catalog_compile.sh, the compile check of the catalog judge. A stand-in compiler answers by what the
+# file it is given holds, and logs its words; it checks the wrapper's flags, its order, its message and its refusals. With clang on the
+# PATH, the real compiler checks what the stand-in cannot: the byte order of two targets, a check file red on an assertion, and that a
+# directive in a check file is inert. Prints TAP.
+# shellcheck disable=SC2016 # the script of the stand-in has its own $
+set -euo pipefail
+shopt -s inherit_errexit
+export LC_ALL=C
+wrapper=$(dirname "$(realpath "$0")")/../../rules/catalog_compile.sh
+endian=$(dirname "$(realpath "$0")")/../../rules/catalog_endian.c
+box=$(mktemp -d)
+trap 'rm -rf -- "$box"' EXIT
+count=0 failed=0
+
+cat > "$box/cc" << 'EOF'
+#!/bin/sh
+for file; do :; done
+echo "$*" >> "${0%/*}/log"
+case $(cat "$file") in
+  *green*) exit 0 ;;
+  *assert*) printf '%s:3:1: error: static assertion failed due to requirement '"'"'x == "a\\\\b"'"'"': catalog: offset ev_t.when\n1 error generated.\n' "$file" >&2; exit 1 ;;
+  *other*) printf 'warning: odd\n%s:1:1: error: unknown \001type name "t"\n' "$file" >&2; exit 1 ;;
+  *silent*) exit 1 ;;
+  *crash*) echo 'PLEASE submit a bug report' >&2; exit 139 ;;
+esac
+exit 3
+EOF
+chmod +x "$box/cc"
+echo green > "$box/endian.c"
+mkdir -p "$box/two" "$box/empty" "$box/odd/0.c"
+echo green > "$box/two/0.c"
+echo green > "$box/two/1.c"
+for kind in assert other silent crash green; do echo "$kind" > "$box/$kind.c"; done
+
+case_of() { # case_of NAME EXPECTED WORD...: EXPECTED is the OUT the wrapper writes, or "refused: TEXT" when it must refuse with TEXT
+  local name=$1 expected=$2 out=$box/out-$count heard code
+  shift 2
+  count=$((count + 1))
+  rm -f "$box/log"
+  heard=$(BUCK_SCRATCH_PATH=$box/scratch-$count /bin/sh "$wrapper" "$out" "$@" 2>&1) && code=0 || code=$?
+  case $expected in
+    refused:*) [ "$code" = 1 ] && [ ! -e "$out" ] && [[ $heard == *"${expected#refused: }"* ]] ;;
+    *) [ "$code" = 0 ] && [ -z "$heard" ] && [ "$(cat "$out")" = "$expected" ] && jq -e . "$out" > /dev/null ;;
+  esac && echo "ok $count - $name" && return
+  failed=$((failed + 1))
+  echo "not ok $count - $name"
+  echo "# exit $code: $heard"
+  [ ! -e "$out" ] || echo "# wrote: $(cat "$out")"
+}
+logged() { # logged NAME EXPECTED: the stand-in's words of the last case
+  count=$((count + 1))
+  if [ "$(sed "s|$box/||g" "$box/log")" = "$2" ]; then echo "ok $count - $1"; return; fi
+  failed=$((failed + 1))
+  echo "not ok $count - $1"
+  sed 's/^/# /' "$box/log"
+}
+
+green='{"schema": 1, "compiled": true, "message": null}'
+red() { printf '{"schema": 1, "compiled": false, "message": "%s"}' "$1"; }
+fixed='-std=c17 -w -fsyntax-only -fno-caret-diagnostics -fno-color-diagnostics --'
+case_of 'green: the byte order, then each check file of a directory in name order' "$green" "$box/endian.c" "$box/cc" --target=x86_64-unknown-linux-gnu -- "$box/two" "$box/green.c"
+logged 'the flags of the list and the fixed words reach the compiler, and nothing else' "--target=x86_64-unknown-linux-gnu -x c $fixed endian.c
+--target=x86_64-unknown-linux-gnu -x cpp-output $fixed two/0.c
+--target=x86_64-unknown-linux-gnu -x cpp-output $fixed two/1.c
+--target=x86_64-unknown-linux-gnu -x cpp-output $fixed green.c"
+case_of 'every flag of the list' "$green" "$box/endian.c" "$box/cc" --target=aarch64-linux-android28 -m64 -m32 -funsigned-char -fsigned-char -fshort-enums -fno-short-enums -fshort-wchar -fno-short-wchar -- "$box/green.c"
+case_of 'an empty directory: the byte order alone' "$green" "$box/endian.c" "$box/cc" -- "$box/empty"
+case_of 'a failed assertion: its message from "catalog: " on, escaped' "$(red 'catalog: offset ev_t.when')" "$box/endian.c" "$box/cc" -- "$box/green.c" "$box/assert.c"
+case_of 'the first failure ends the run' "$(red 'catalog: offset ev_t.when')" "$box/endian.c" "$box/cc" -- "$box/assert.c" "$box/other.c"
+logged 'nothing is compiled after it' "-x c $fixed endian.c
+-x cpp-output $fixed assert.c"
+case_of 'another error: its first error line' "$(red "$box/other.c:1:1: error: unknown type name \\\"t\\\"")" "$box/endian.c" "$box/cc" -- "$box/other.c"
+case_of 'a failure without a word' "$(red 'the compiler failed and said nothing')" "$box/endian.c" "$box/cc" -- "$box/silent.c"
+case_of 'a red byte order' "$(red 'catalog: offset ev_t.when')" "$box/assert.c" "$box/cc" -- "$box/green.c"
+case_of 'the compiler crashes' 'refused: the compiler ended with 139' "$box/endian.c" "$box/cc" -- "$box/crash.c"
+for flag in -DX=1 -UX -I. -include -imacros --sysroot=/ -Werror -O2 -x --target= '--target=a;b' '--target=a b' ''; do
+  case_of "the flag '$flag' is not on the list" 'refused: ' "$box/endian.c" "$box/cc" "$flag" -- "$box/green.c"
+done
+case_of 'no compiler' 'refused: no compiler' "$box/endian.c" "$box/none" -- "$box/green.c"
+case_of 'a compiler that is a directory' 'refused: no compiler' "$box/endian.c" "$box/two" -- "$box/green.c"
+case_of 'no byte-order file' 'refused: no byte-order file' "$box/none.c" "$box/cc" -- "$box/green.c"
+case_of 'no check file' 'refused: no check file' "$box/endian.c" "$box/cc" -- "$box/none.c"
+case_of 'nothing after --' 'refused: no check file after --' "$box/endian.c" "$box/cc" --
+case_of 'no --' 'refused: ' "$box/endian.c" "$box/cc" --target=x
+case_of 'a directory where a check file is' 'refused: not a file' "$box/endian.c" "$box/cc" -- "$box/odd"
+count=$((count + 1))
+if (BUCK_SCRATCH_PATH='' /bin/sh "$wrapper" "$box/unset" "$box/endian.c" "$box/cc" -- "$box/green.c" 2> /dev/null) || [ -e "$box/unset" ]; then
+  failed=$((failed + 1))
+  echo "not ok $count - without BUCK_SCRATCH_PATH"
+else
+  echo "ok $count - without BUCK_SCRATCH_PATH"
+fi
+
+if clang=$(command -v clang); then
+  printf '_Static_assert(sizeof(long) == 8, "catalog: size long");\n' > "$box/real-green.c"
+  printf '_Static_assert(sizeof(long) == 4, "catalog: size ev_t");\n' > "$box/real-red.c"
+  printf '#define WIDE 8\n_Static_assert(WIDE == 8, "catalog: value ev_t.wide");\n' > "$box/real-directive.c"
+  case_of 'clang: little-endian x86_64' "$green" "$endian" "$clang" --target=x86_64-unknown-linux-gnu -- "$box/real-green.c"
+  case_of 'clang: little-endian aarch64 android' "$green" "$endian" "$clang" --target=aarch64-linux-android28 -- "$box/real-green.c"
+  case_of 'clang: big-endian powerpc64' "$(red 'catalog: byte-order little-endian')" "$endian" "$clang" --target=powerpc64-unknown-linux-gnu -- "$box/real-green.c"
+  case_of 'clang: a failed assertion' "$(red 'catalog: size ev_t')" "$endian" "$clang" --target=x86_64-unknown-linux-gnu -- "$box/real-red.c"
+  case_of 'clang: a #define in a check file is inert' "$(red "$box/real-directive.c:2:16: error: use of undeclared identifier 'WIDE'")" "$endian" "$clang" --target=x86_64-unknown-linux-gnu -- "$box/real-directive.c"
+else
+  echo "# no clang: the cases of the real compiler are skipped"
+fi
+echo "1..$count"
+[ "$failed" = 0 ]

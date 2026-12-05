@@ -31,6 +31,7 @@ static const struct product_file product_files[] = {
     {"oracle-policy.toml", "oracle_policy_sha256"},
     {"oracle-normalise.toml", "oracle_normalise_sha256"},
     {"oracle-excluded.toml", "oracle_excluded_sha256"},
+    {"catalogs.toml", NULL},
 };
 
 struct snapshot {

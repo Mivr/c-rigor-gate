@@ -7,7 +7,7 @@
 . "$(dirname "$0")/grade/world"
 
 names=(product.toml policy.toml ram-budget.toml expected-tests.json expected-tests.previous.json architecture.toml decoupling.toml
-  decoupling-baseline.toml fuzz-regressions.json sim.toml sim-regressions.json sim-salt.public oracle-policy.toml oracle-normalise.toml oracle-excluded.toml)
+  decoupling-baseline.toml fuzz-regressions.json sim.toml sim-regressions.json sim-salt.public oracle-policy.toml oracle-normalise.toml oracle-excluded.toml catalogs.toml)
 module_of() { printf '\n[module."%s"]\nimpl = ["%s"]\nallow = []\nexports = []\n' "$1" "$2"; } # module_of LABEL IMPL: its part of a policy
 cost=$(module_of //core:core 'core/*.c')$'\n[module."//core:core".perf.add]\nclass = "none"\n'
 trace='{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}

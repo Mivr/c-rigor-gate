@@ -24,7 +24,7 @@ bool packages_write_file(const struct package_files *package, const char *name, 
     return tree_write(&writer, &file);
 }
 
-static bool require_free(const struct package_files *package)
+bool packages_require_free(const struct package_files *package)
 {
     const struct grading *grading = package->grading;
     const char *product = directory_join(grading->arena, grading_path(grading, package->tree), grading->options.cell);
@@ -125,7 +125,7 @@ bool packages_write_perf(const struct grading *grading, const struct perf_target
             return false;
         }
     }
-    bool written = require_free(&package) && packages_write_file(&package, build_file, buffer_text(&out));
+    bool written = packages_require_free(&package) && packages_write_file(&package, build_file, buffer_text(&out));
     for (size_t i = 0; written && i < files->count; i++) {
         struct text path = files->members[i].key;
         written = packages_write_file(&package, arena_copy(grading->arena, path.bytes, path.length), files->members[i].value->string);
@@ -178,7 +178,7 @@ bool packages_write_mutants(const struct grading *grading, const char *tree, con
         add_mutants_call(&out, &modules->items[i]);
     }
     *digest = sha256_text(grading->arena, buffer_text(&out));
-    return require_free(&package) && packages_write_file(&package, build_file, buffer_text(&out));
+    return packages_require_free(&package) && packages_write_file(&package, build_file, buffer_text(&out));
 }
 
 static void add_replayer(struct buffer *out, const struct grading *grading, struct text replayer)

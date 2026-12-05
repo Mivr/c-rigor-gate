@@ -21,7 +21,7 @@ def grade_root() -> str:
     return read_root_config("rigor", "grade_root", "")
 
 # The generated packages. Results name them as the product's own packages.
-_GENERATED = ["gate-mutants", "gate-perf", "gate-oracle"]
+_GENERATED = ["gate-mutants", "gate-perf", "gate-oracle", "gate-catalogs"]
 
 def grade_visibility(visibility = None) -> list[str]:
     """What a product target adds to its visibility for the generated packages of its own cell's grade
