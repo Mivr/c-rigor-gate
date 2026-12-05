@@ -276,6 +276,10 @@ data 101
 M 100644 inline grade-clone-odd-fail/case/results/clone.json
 data 190
 {"gate": "clone", "status": "PASS", "findings": [], "metadata": {"head": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", "base": null, "merge_base": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}
+M 100644 inline grade-clone-odd-fail/note
+data 204
+The verdict inputs have `architecture_sha256`, `decoupling_sha256` and `decoupling_baseline_sha256` (#450), and `rigor verify` requires every key of the inputs. The gate at 64b6e93 had none of the three.
+
 M 100644 inline grade-clone-odd/case/results/clone.json
 data 148
 {"gate": "clone", "status": "PASS", "findings": [], "metadata": {"head": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", "base": null, "merge_base": 3}}
@@ -2361,16 +2365,19 @@ C "grade-buck-changed/case/request-1.json" grade-clone-odd/case/request-1.json
 C "grade-bad-order/case/results/assemble.json" grade-clone-odd/case/results/assemble.json
 C "grade-buck-changed/case/results/build.json" grade-clone-odd/case/results/build.json
 C "grade-bad-order/case/tree" grade-clone-odd/case/tree
+C "grade-clone-odd-fail/note" grade-clone-odd/note
 C "grade-bad-order/run" grade-clone-odd/run
 C "grade-bad-order/steps" grade-clone-odd/steps
 C "grade-bad-order/case/bin" grade-dirty/case/bin
 C "grade-buck-changed/case/results" grade-dirty/case/results
 C "grade-bad-order/case/tree" grade-dirty/case/tree
+C "grade-clone-odd-fail/note" grade-dirty/note
 C "grade-bad-order/run" grade-dirty/run
 C "grade-bad-order/steps" grade-dirty/steps
 C "grade-bad-order/case/bin" grade-empty-order/case/bin
 C "grade-bad-order/case/results" grade-empty-order/case/results
 C "grade-bad-order/case/tree" grade-empty-order/case/tree
+C "grade-clone-odd-fail/note" grade-empty-order/note
 C "grade-bad-order/run" grade-empty-order/run
 C "grade-bad-order/steps" grade-empty-order/steps
 C "grade-bad-order/case/bin" grade-fail/case/bin
@@ -2379,11 +2386,13 @@ C "grade-bad-order/case/results/assemble.json" grade-fail/case/results/assemble.
 C "grade-clone-odd-fail/case/results/build.json" grade-fail/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-fail/case/results/clone.json
 C "grade-bad-order/case/tree" grade-fail/case/tree
+C "grade-clone-odd-fail/note" grade-fail/note
 C "grade-bad-order/run" grade-fail/run
 C "grade-bad-order/steps" grade-fail/steps
 C "grade-bad-order/case/bin" grade-gate-sha/case/bin
 C "grade-buck-changed/case/results" grade-gate-sha/case/results
 C "grade-bad-order/case/tree" grade-gate-sha/case/tree
+C "grade-clone-odd-fail/note" grade-gate-sha/note
 C "grade-bad-order/run" grade-gate-sha/run
 C "grade-bad-order/steps" grade-gate-sha/steps
 C "grade-bad-order/case/bin" grade-image-empty/case/bin
@@ -2391,6 +2400,7 @@ C "grade-buck-changed/case/request-1.json" grade-image-empty/case/request-1.json
 C "grade-clone-odd-fail/case/results/build.json" grade-image-empty/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-image-empty/case/results/clone.json
 C "grade-bad-order/case/tree" grade-image-empty/case/tree
+C "grade-clone-odd-fail/note" grade-image-empty/note
 C "grade-bad-order/run" grade-image-empty/run
 C "grade-bad-order/steps" grade-image-empty/steps
 C "grade-bad-order/case/bin" grade-image-missing/case/bin
@@ -2398,6 +2408,7 @@ C "grade-buck-changed/case/request-1.json" grade-image-missing/case/request-1.js
 C "grade-buck-changed/case/results/build.json" grade-image-missing/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-image-missing/case/results/clone.json
 C "grade-bad-order/case/tree" grade-image-missing/case/tree
+C "grade-clone-odd-fail/note" grade-image-missing/note
 C "grade-bad-order/run" grade-image-missing/run
 C "grade-bad-order/steps" grade-image-missing/steps
 C "grade-bad-order/case/bin" grade-image-number/case/bin
@@ -2405,6 +2416,7 @@ C "grade-buck-changed/case/request-1.json" grade-image-number/case/request-1.jso
 C "grade-clone-odd-fail/case/results/build.json" grade-image-number/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-image-number/case/results/clone.json
 C "grade-bad-order/case/tree" grade-image-number/case/tree
+C "grade-clone-odd-fail/note" grade-image-number/note
 C "grade-bad-order/run" grade-image-number/run
 C "grade-bad-order/steps" grade-image-number/steps
 C "grade-bad-order/case/bin" grade-image-odd/case/bin
@@ -2412,6 +2424,7 @@ C "grade-buck-changed/case/request-1.json" grade-image-odd/case/request-1.json
 C "grade-clone-odd-fail/case/results/build.json" grade-image-odd/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-image-odd/case/results/clone.json
 C "grade-bad-order/case/tree" grade-image-odd/case/tree
+C "grade-clone-odd-fail/note" grade-image-odd/note
 C "grade-bad-order/run" grade-image-odd/run
 C "grade-bad-order/steps" grade-image-odd/steps
 C "grade-bad-order/case/bin" grade-manifest-buck-null/case/bin
@@ -2426,6 +2439,7 @@ C "grade-buck-changed/case/request-1.json" grade-manifest-buckconfig-odd/case/re
 C "grade-buck-changed/case/results/build.json" grade-manifest-buckconfig-odd/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-manifest-buckconfig-odd/case/results/clone.json
 C "grade-bad-order/case/tree" grade-manifest-buckconfig-odd/case/tree
+C "grade-clone-odd-fail/note" grade-manifest-buckconfig-odd/note
 C "grade-bad-order/run" grade-manifest-buckconfig-odd/run
 C "grade-bad-order/steps" grade-manifest-buckconfig-odd/steps
 C "grade-bad-order/case/bin" grade-manifest-empty-fail/case/bin
@@ -2433,6 +2447,7 @@ C "grade-buck-changed/case/request-1.json" grade-manifest-empty-fail/case/reques
 C "grade-clone-odd-fail/case/results/build.json" grade-manifest-empty-fail/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-manifest-empty-fail/case/results/clone.json
 C "grade-bad-order/case/tree" grade-manifest-empty-fail/case/tree
+C "grade-clone-odd-fail/note" grade-manifest-empty-fail/note
 C "grade-bad-order/run" grade-manifest-empty-fail/run
 C "grade-bad-order/steps" grade-manifest-empty-fail/steps
 C "grade-bad-order/case/bin" grade-manifest-empty/case/bin
@@ -2440,6 +2455,7 @@ C "grade-buck-changed/case/request-1.json" grade-manifest-empty/case/request-1.j
 C "grade-buck-changed/case/results/build.json" grade-manifest-empty/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-manifest-empty/case/results/clone.json
 C "grade-bad-order/case/tree" grade-manifest-empty/case/tree
+C "grade-clone-odd-fail/note" grade-manifest-empty/note
 C "grade-bad-order/run" grade-manifest-empty/run
 C "grade-bad-order/steps" grade-manifest-empty/steps
 C "grade-bad-order/case/bin" grade-manifest-last-wins/case/bin
@@ -2447,6 +2463,7 @@ C "grade-buck-changed/case/request-1.json" grade-manifest-last-wins/case/request
 C "grade-buck-changed/case/results/build.json" grade-manifest-last-wins/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-manifest-last-wins/case/results/clone.json
 C "grade-bad-order/case/tree" grade-manifest-last-wins/case/tree
+C "grade-clone-odd-fail/note" grade-manifest-last-wins/note
 C "grade-bad-order/run" grade-manifest-last-wins/run
 C "grade-bad-order/steps" grade-manifest-last-wins/steps
 C "grade-bad-order/case/bin" grade-manifest-long-pair/case/bin
@@ -2468,6 +2485,7 @@ C "grade-buck-changed/case/request-1.json" grade-manifest-no-buckconfig/case/req
 C "grade-buck-changed/case/results/build.json" grade-manifest-no-buckconfig/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-manifest-no-buckconfig/case/results/clone.json
 C "grade-bad-order/case/tree" grade-manifest-no-buckconfig/case/tree
+C "grade-clone-odd-fail/note" grade-manifest-no-buckconfig/note
 C "grade-bad-order/run" grade-manifest-no-buckconfig/run
 C "grade-bad-order/steps" grade-manifest-no-buckconfig/steps
 C "grade-bad-order/case/bin" grade-manifest-no-version/case/bin
@@ -2510,6 +2528,7 @@ C "grade-buck-changed/case/request-1.json" grade-manifest-object/case/request-1.
 C "grade-buck-changed/case/results/build.json" grade-manifest-object/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-manifest-object/case/results/clone.json
 C "grade-bad-order/case/tree" grade-manifest-object/case/tree
+C "grade-clone-odd-fail/note" grade-manifest-object/note
 C "grade-bad-order/run" grade-manifest-object/run
 C "grade-bad-order/steps" grade-manifest-object/steps
 C "grade-bad-order/case/bin" grade-manifest-short-pair/case/bin
@@ -2543,20 +2562,24 @@ C "grade-bad-order/steps" grade-manifest-unhashable/steps
 C "grade-bad-order/case/bin" grade-no-product/case/bin
 C "grade-buck-changed/case/results" grade-no-product/case/results
 C "grade-bad-order/case/tree" grade-no-product/case/tree
+C "grade-clone-odd-fail/note" grade-no-product/note
 C "grade-bad-order/run" grade-no-product/run
 C "grade-bad-order/steps" grade-no-product/steps
 C "grade-bad-order/case/bin" grade-no-results/case/bin
 C "grade-buck-changed/case/request-1.json" grade-no-results/case/request-1.json
+C "grade-clone-odd-fail/note" grade-no-results/note
 C "grade-bad-order/steps" grade-no-results/steps
 C "grade-bad-order/case/bin" grade-no-tier/case/bin
 C "grade-buck-changed/case/results" grade-no-tier/case/results
 C "grade-bad-order/case/tree" grade-no-tier/case/tree
+C "grade-clone-odd-fail/note" grade-no-tier/note
 C "grade-bad-order/run" grade-no-tier/run
 C "grade-bad-order/steps" grade-no-tier/steps
 C "grade-bad-order/case/bin" grade-pass/case/bin
 C "grade-buck-changed/case/request-1.json" grade-pass/case/request-1.json
 C "grade-buck-changed/case/results" grade-pass/case/results
 C "grade-bad-order/case/tree" grade-pass/case/tree
+C "grade-clone-odd-fail/note" grade-pass/note
 C "grade-bad-order/run" grade-pass/run
 C "grade-bad-order/steps" grade-pass/steps
 C "grade-bad-order/case/bin" grade-seed-digest-odd-pass/case/bin
@@ -2564,6 +2587,7 @@ C "grade-bad-order/case/results/assemble.json" grade-seed-digest-odd-pass/case/r
 C "grade-buck-changed/case/results/build.json" grade-seed-digest-odd-pass/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-seed-digest-odd-pass/case/results/clone.json
 C "grade-bad-order/case/tree" grade-seed-digest-odd-pass/case/tree
+C "grade-clone-odd-fail/note" grade-seed-digest-odd-pass/note
 C "grade-bad-order/run" grade-seed-digest-odd-pass/run
 C "grade-bad-order/steps" grade-seed-digest-odd-pass/steps
 C "grade-bad-order/case/bin" grade-seed-digest-odd/case/bin
@@ -2573,6 +2597,7 @@ C "grade-clone-odd-fail/case/results/build.json" grade-seed-digest-odd/case/resu
 C "grade-bad-order/case/results/clone.json" grade-seed-digest-odd/case/results/clone.json
 C "grade-seed-digest-odd-pass/case/results/sim.json" grade-seed-digest-odd/case/results/sim.json
 C "grade-bad-order/case/tree" grade-seed-digest-odd/case/tree
+C "grade-clone-odd-fail/note" grade-seed-digest-odd/note
 C "grade-bad-order/run" grade-seed-digest-odd/run
 C "grade-bad-order/steps" grade-seed-digest-odd/steps
 C "grade-bad-order/case/bin" grade-seed-digest/case/bin
@@ -2581,17 +2606,20 @@ C "grade-bad-order/case/results/assemble.json" grade-seed-digest/case/results/as
 C "grade-buck-changed/case/results/build.json" grade-seed-digest/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-seed-digest/case/results/clone.json
 C "grade-bad-order/case/tree" grade-seed-digest/case/tree
+C "grade-clone-odd-fail/note" grade-seed-digest/note
 C "grade-bad-order/run" grade-seed-digest/run
 C "grade-bad-order/steps" grade-seed-digest/steps
 C "grade-bad-order/case/bin" grade-sim-unlisted/case/bin
 C "grade-buck-changed/case/request-1.json" grade-sim-unlisted/case/request-1.json
 C "grade-seed-digest/case/results" grade-sim-unlisted/case/results
 C "grade-bad-order/case/tree" grade-sim-unlisted/case/tree
+C "grade-clone-odd-fail/note" grade-sim-unlisted/note
 C "grade-bad-order/run" grade-sim-unlisted/run
 C "grade-bad-order/steps" grade-sim-unlisted/steps
 C "grade-bad-order/case/bin" grade-uncached-merge/case/bin
 C "grade-buck-changed/case/results" grade-uncached-merge/case/results
 C "grade-bad-order/case/tree" grade-uncached-merge/case/tree
+C "grade-clone-odd-fail/note" grade-uncached-merge/note
 C "grade-bad-order/run" grade-uncached-merge/run
 C "grade-bad-order/steps" grade-uncached-merge/steps
 C "grade-bad-order/case/bin" grade-version-changed/case/bin
@@ -2619,6 +2647,7 @@ C "grade-buck-changed/case/request-1.json" grade-version-spaces/case/request-1.j
 C "grade-buck-changed/case/results/build.json" grade-version-spaces/case/results/build.json
 C "grade-bad-order/case/results/clone.json" grade-version-spaces/case/results/clone.json
 C "grade-bad-order/case/tree/gate/toolchains" grade-version-spaces/case/tree/gate/toolchains
+C "grade-clone-odd-fail/note" grade-version-spaces/note
 C "grade-bad-order/run" grade-version-spaces/run
 C "grade-bad-order/steps" grade-version-spaces/steps
 C "grade-bad-order/case/bin" grade-version-upper/case/bin
@@ -2631,26 +2660,31 @@ C "grade-bad-order/steps" grade-version-upper/steps
 C "grade-bad-order/case/bin" inputs-missing-key/case/bin
 C "grade-buck-changed/case/results" inputs-missing-key/case/results
 C "grade-bad-order/case/tree" inputs-missing-key/case/tree
+C "grade-clone-odd-fail/note" inputs-missing-key/note
 C "grade-bad-order/run" inputs-missing-key/run
 C "grade-bad-order/steps" inputs-missing-key/steps
 C "grade-bad-order/case/bin" inputs-null/case/bin
 C "grade-buck-changed/case/results" inputs-null/case/results
 C "grade-bad-order/case/tree" inputs-null/case/tree
+C "grade-clone-odd-fail/note" inputs-null/note
 C "grade-bad-order/run" inputs-null/run
 C "grade-bad-order/steps" inputs-null/steps
 C "grade-bad-order/case/bin" inputs-odd/case/bin
 C "grade-buck-changed/case/results" inputs-odd/case/results
 C "grade-bad-order/case/tree" inputs-odd/case/tree
+C "grade-clone-odd-fail/note" inputs-odd/note
 C "grade-bad-order/run" inputs-odd/run
 C "grade-bad-order/steps" inputs-odd/steps
 C "grade-bad-order/case/bin" inputs-replaced-key/case/bin
 C "grade-buck-changed/case/results" inputs-replaced-key/case/results
 C "grade-bad-order/case/tree" inputs-replaced-key/case/tree
+C "grade-clone-odd-fail/note" inputs-replaced-key/note
 C "grade-bad-order/run" inputs-replaced-key/run
 C "grade-bad-order/steps" inputs-replaced-key/steps
 C "grade-bad-order/case/bin" inputs-unknown-key/case/bin
 C "grade-buck-changed/case/results" inputs-unknown-key/case/results
 C "grade-bad-order/case/tree" inputs-unknown-key/case/tree
+C "grade-clone-odd-fail/note" inputs-unknown-key/note
 C "grade-bad-order/run" inputs-unknown-key/run
 C "grade-bad-order/steps" inputs-unknown-key/steps
 C "grade-bad-order/case/bin" order-blank-line/case/bin
@@ -2701,6 +2735,7 @@ C "grade-buck-changed/case/request-1.json" pin-bad-then-good/case/request-1.json
 C "grade-buck-changed/case/results/build.json" pin-bad-then-good/case/results/build.json
 C "grade-bad-order/case/results/clone.json" pin-bad-then-good/case/results/clone.json
 C "grade-bad-order/case/tree/gate/tools" pin-bad-then-good/case/tree/gate/tools
+C "grade-clone-odd-fail/note" pin-bad-then-good/note
 C "grade-bad-order/run" pin-bad-then-good/run
 C "grade-bad-order/steps" pin-bad-then-good/steps
 C "grade-bad-order/case/bin" pin-before-the-name/case/bin
@@ -2722,6 +2757,7 @@ C "grade-buck-changed/case/request-1.json" pin-in-a-comment/case/request-1.json
 C "grade-buck-changed/case/results/build.json" pin-in-a-comment/case/results/build.json
 C "grade-bad-order/case/results/clone.json" pin-in-a-comment/case/results/clone.json
 C "grade-bad-order/case/tree/gate/tools" pin-in-a-comment/case/tree/gate/tools
+C "grade-clone-odd-fail/note" pin-in-a-comment/note
 C "grade-bad-order/run" pin-in-a-comment/run
 C "grade-bad-order/steps" pin-in-a-comment/steps
 C "grade-bad-order/case/bin" pin-no-spaces/case/bin
@@ -2729,6 +2765,7 @@ C "grade-buck-changed/case/request-1.json" pin-no-spaces/case/request-1.json
 C "grade-buck-changed/case/results/build.json" pin-no-spaces/case/results/build.json
 C "grade-bad-order/case/results/clone.json" pin-no-spaces/case/results/clone.json
 C "grade-bad-order/case/tree/gate/tools" pin-no-spaces/case/tree/gate/tools
+C "grade-clone-odd-fail/note" pin-no-spaces/note
 C "grade-bad-order/run" pin-no-spaces/run
 C "grade-bad-order/steps" pin-no-spaces/steps
 C "grade-bad-order/case/bin" pin-no-sysroot/case/bin
@@ -2750,6 +2787,7 @@ C "grade-buck-changed/case/request-1.json" pin-second-call/case/request-1.json
 C "grade-buck-changed/case/results/build.json" pin-second-call/case/results/build.json
 C "grade-bad-order/case/results/clone.json" pin-second-call/case/results/clone.json
 C "grade-bad-order/case/tree/gate/tools" pin-second-call/case/tree/gate/tools
+C "grade-clone-odd-fail/note" pin-second-call/note
 C "grade-bad-order/run" pin-second-call/run
 C "grade-bad-order/steps" pin-second-call/steps
 C "grade-bad-order/case/bin" pin-single-quotes/case/bin
@@ -2764,6 +2802,7 @@ C "grade-buck-changed/case/request-1.json" pin-spaces/case/request-1.json
 C "grade-buck-changed/case/results/build.json" pin-spaces/case/results/build.json
 C "grade-bad-order/case/results/clone.json" pin-spaces/case/results/clone.json
 C "grade-bad-order/case/tree/gate/tools" pin-spaces/case/tree/gate/tools
+C "grade-clone-odd-fail/note" pin-spaces/note
 C "grade-bad-order/run" pin-spaces/run
 C "grade-bad-order/steps" pin-spaces/steps
 C "grade-bad-order/case/bin" pin-two-in-a-call/case/bin
@@ -2771,6 +2810,7 @@ C "grade-buck-changed/case/request-1.json" pin-two-in-a-call/case/request-1.json
 C "grade-buck-changed/case/results/build.json" pin-two-in-a-call/case/results/build.json
 C "grade-bad-order/case/results/clone.json" pin-two-in-a-call/case/results/clone.json
 C "grade-bad-order/case/tree/gate/tools" pin-two-in-a-call/case/tree/gate/tools
+C "grade-clone-odd-fail/note" pin-two-in-a-call/note
 C "grade-bad-order/run" pin-two-in-a-call/run
 C "grade-bad-order/steps" pin-two-in-a-call/steps
 C "grade-bad-order/case/bin" result-deep/case/bin
@@ -2872,10 +2912,12 @@ C "salt-hidden-bad/case/approvals" salt-hidden/case/approvals
 C "grade-bad-order/case/bin" salt-hidden/case/bin
 C "salt-hidden-bad/case/products" salt-hidden/case/products
 C "salt-hidden-bad/case/request-1.json" salt-hidden/case/request-1.json
+C "grade-clone-odd-fail/note" salt-hidden/note
 C "salt-hidden-bad/run" salt-hidden/run
 C "grade-bad-order/steps" salt-hidden/steps
 C "salt-hidden-bad/case/approvals" salt-public-empty/case/approvals
 C "grade-bad-order/case/bin" salt-public-empty/case/bin
+C "grade-clone-odd-fail/note" salt-public-empty/note
 C "salt-hidden-bad/run" salt-public-empty/run
 C "grade-bad-order/steps" salt-public-empty/steps
 C "salt-hidden-bad/case/approvals" salt-public-long/case/approvals
@@ -2886,11 +2928,13 @@ C "grade-bad-order/steps" salt-public-long/steps
 C "salt-hidden-bad/case/approvals" salt-public-longest/case/approvals
 C "grade-bad-order/case/bin" salt-public-longest/case/bin
 C "salt-public-empty/case/request-1.json" salt-public-longest/case/request-1.json
+C "grade-clone-odd-fail/note" salt-public-longest/note
 C "salt-hidden-bad/run" salt-public-longest/run
 C "grade-bad-order/steps" salt-public-longest/steps
 C "salt-hidden-bad/case/approvals" salt-public-newline/case/approvals
 C "grade-bad-order/case/bin" salt-public-newline/case/bin
 C "salt-public-empty/case/request-1.json" salt-public-newline/case/request-1.json
+C "grade-clone-odd-fail/note" salt-public-newline/note
 C "salt-hidden-bad/run" salt-public-newline/run
 C "grade-bad-order/steps" salt-public-newline/steps
 C "salt-hidden-bad/case/approvals" salt-public-not-ascii/case/approvals
@@ -2928,33 +2972,40 @@ C "grade-bad-order/steps" sign-verdict/steps
 C "salt-hidden-bad/case/approvals" snapshot-approvals-empty/case/approvals
 C "grade-bad-order/case/bin" snapshot-approvals-empty/case/bin
 C "salt-hidden-bad/case/products" snapshot-approvals-empty/case/products
+C "grade-clone-odd-fail/note" snapshot-approvals-empty/note
 C "grade-bad-order/steps" snapshot-approvals-empty/steps
 C "salt-hidden-bad/case/approvals" snapshot-baselines/case/approvals
 C "grade-bad-order/case/bin" snapshot-baselines/case/bin
 C "snapshot-baselines/case/products/demo/baselines/structure.toml" snapshot-baselines/case/products/demo/baselines/structure.versions/dad8c1cc32ce424eb635e8b0d966ab0189871ea2c7a690875caf07ee6f09ffc8.toml
 C "salt-public-empty/case/request-1.json" snapshot-baselines/case/request-1.json
+C "grade-clone-odd-fail/note" snapshot-baselines/note
 C "grade-bad-order/steps" snapshot-baselines/steps
 C "salt-hidden-bad/case/approvals" snapshot-linked-files/case/approvals
 C "grade-bad-order/case/bin" snapshot-linked-files/case/bin
 C "salt-public-empty/case/request-1.json" snapshot-linked-files/case/request-1.json
+C "grade-clone-odd-fail/note" snapshot-linked-files/note
 C "salt-hidden-bad/run" snapshot-linked-files/run
 C "grade-bad-order/steps" snapshot-linked-files/steps
 C "salt-hidden-bad/case/approvals" snapshot-missing-sources/case/approvals
 C "grade-bad-order/case/bin" snapshot-missing-sources/case/bin
 C "salt-hidden-bad/case/products" snapshot-missing-sources/case/products
+C "grade-clone-odd-fail/note" snapshot-missing-sources/note
 C "grade-bad-order/steps" snapshot-missing-sources/steps
 C "salt-hidden-bad/case/approvals" snapshot-no-product-files/case/approvals
 C "grade-bad-order/case/bin" snapshot-no-product-files/case/bin
 C "salt-public-empty/case/request-1.json" snapshot-no-product-files/case/request-1.json
+C "grade-clone-odd-fail/note" snapshot-no-product-files/note
 C "salt-hidden-bad/run" snapshot-no-product-files/run
 C "grade-bad-order/steps" snapshot-no-product-files/steps
 C "salt-hidden-bad/case/approvals" snapshot-nothing-optional/case/approvals
 C "grade-bad-order/case/bin" snapshot-nothing-optional/case/bin
+C "grade-clone-odd-fail/note" snapshot-nothing-optional/note
 C "salt-hidden-bad/run" snapshot-nothing-optional/run
 C "grade-bad-order/steps" snapshot-nothing-optional/steps
 C "grade-bad-order/case/bin" snapshot-odd-approvals/case/bin
 C "salt-hidden-bad/case/products" snapshot-odd-approvals/case/products
 C "salt-public-empty/case/request-1.json" snapshot-odd-approvals/case/request-1.json
+C "grade-clone-odd-fail/note" snapshot-odd-approvals/note
 C "grade-bad-order/steps" snapshot-odd-approvals/steps
 C "grade-bad-order/case/bin" snapshot-own-hashes/case/bin
 C "grade-bad-order/steps" snapshot-own-hashes/steps
@@ -2963,6 +3014,7 @@ C "grade-bad-order/case/bin" snapshot-twice/case/bin
 C "snapshot-no-product-files/case/products" snapshot-twice/case/products
 C "snapshot-nothing-optional/case/request-1.json" snapshot-twice/case/request-1.json
 C "salt-public-empty/case/request-1.json" snapshot-twice/case/request-2.json
+C "grade-clone-odd-fail/note" snapshot-twice/note
 C "snapshot-baselines/run" snapshot-twice/run
 C "grade-bad-order/steps" snapshot-twice/steps
 C "salt-hidden-bad/case/approvals" snapshot-unreadable-approvals/case/approvals
@@ -2974,6 +3026,7 @@ C "salt-hidden-bad/case/approvals" snapshot/case/approvals
 C "grade-bad-order/case/bin" snapshot/case/bin
 C "salt-hidden-bad/case/products" snapshot/case/products
 C "salt-public-empty/case/request-1.json" snapshot/case/request-1.json
+C "grade-clone-odd-fail/note" snapshot/note
 C "salt-hidden-bad/run" snapshot/run
 C "grade-bad-order/steps" snapshot/steps
 C "grade-bad-order/case/bin" unused-error/case/bin
@@ -2986,6 +3039,7 @@ C "grade-bad-order/case/bin" unused-gate-not-run/case/bin
 C "grade-bad-order/case/results/assemble.json" unused-gate-not-run/case/results/assemble.json
 C "grade-bad-order/case/results/clone.json" unused-gate-not-run/case/results/clone.json
 C "grade-bad-order/case/tree" unused-gate-not-run/case/tree
+C "grade-clone-odd-fail/note" unused-gate-not-run/note
 C "grade-bad-order/run" unused-gate-not-run/run
 C "grade-bad-order/steps" unused-gate-not-run/steps
 C "grade-bad-order/case/bin" unused-list-stem/case/bin
@@ -3003,6 +3057,7 @@ C "grade-bad-order/steps" unused-mixed-stems/steps
 C "grade-bad-order/case/bin" unused-no-approvals/case/bin
 C "grade-buck-changed/case/results" unused-no-approvals/case/results
 C "grade-bad-order/case/tree" unused-no-approvals/case/tree
+C "grade-clone-odd-fail/note" unused-no-approvals/note
 C "grade-bad-order/run" unused-no-approvals/run
 C "grade-bad-order/steps" unused-no-approvals/steps
 C "grade-bad-order/case/bin" unused-no-file/case/bin
@@ -3016,12 +3071,14 @@ C "unused-gate-not-run/case/resolved.json" unused-no-gate-lists/case/resolved.js
 C "grade-bad-order/case/results/assemble.json" unused-no-gate-lists/case/results/assemble.json
 C "grade-bad-order/case/results/clone.json" unused-no-gate-lists/case/results/clone.json
 C "grade-bad-order/case/tree" unused-no-gate-lists/case/tree
+C "grade-clone-odd-fail/note" unused-no-gate-lists/note
 C "grade-bad-order/run" unused-no-gate-lists/run
 C "grade-bad-order/steps" unused-no-gate-lists/steps
 C "grade-bad-order/case/bin" unused-no-head/case/bin
 C "unused-gate-not-run/case/resolved.json" unused-no-head/case/resolved.json
 C "unused-error/case/results" unused-no-head/case/results
 C "grade-bad-order/case/tree" unused-no-head/case/tree
+C "grade-clone-odd-fail/note" unused-no-head/note
 C "grade-bad-order/run" unused-no-head/run
 C "grade-bad-order/steps" unused-no-head/steps
 C "grade-bad-order/case/bin" unused-no-list/case/bin
@@ -3030,6 +3087,7 @@ C "unused-gate-not-run/case/resolved.json" unused-no-list/case/resolved.json
 C "grade-bad-order/case/results/assemble.json" unused-no-list/case/results/assemble.json
 C "grade-bad-order/case/results/clone.json" unused-no-list/case/results/clone.json
 C "grade-bad-order/case/tree" unused-no-list/case/tree
+C "grade-clone-odd-fail/note" unused-no-list/note
 C "grade-bad-order/run" unused-no-list/run
 C "grade-bad-order/steps" unused-no-list/steps
 C "grade-bad-order/case/bin" unused-none/case/bin
@@ -3038,6 +3096,7 @@ C "unused-gate-not-run/case/resolved.json" unused-none/case/resolved.json
 C "grade-bad-order/case/results/assemble.json" unused-none/case/results/assemble.json
 C "grade-bad-order/case/results/clone.json" unused-none/case/results/clone.json
 C "grade-bad-order/case/tree" unused-none/case/tree
+C "grade-clone-odd-fail/note" unused-none/note
 C "grade-bad-order/run" unused-none/run
 C "grade-bad-order/steps" unused-none/steps
 C "grade-bad-order/case/bin" unused-not-a-document/case/bin
@@ -3051,6 +3110,7 @@ C "unused-error/case/request-1.json" unused-numbers/case/request-1.json
 C "grade-bad-order/case/results/assemble.json" unused-numbers/case/results/assemble.json
 C "grade-bad-order/case/results/clone.json" unused-numbers/case/results/clone.json
 C "grade-bad-order/case/tree" unused-numbers/case/tree
+C "grade-clone-odd-fail/note" unused-numbers/note
 C "grade-bad-order/run" unused-numbers/run
 C "grade-bad-order/steps" unused-numbers/steps
 C "grade-bad-order/case/bin" unused-one-null/case/bin
@@ -3058,12 +3118,14 @@ C "unused-error/case/request-1.json" unused-one-null/case/request-1.json
 C "grade-bad-order/case/results/assemble.json" unused-one-null/case/results/assemble.json
 C "grade-bad-order/case/results/clone.json" unused-one-null/case/results/clone.json
 C "grade-bad-order/case/tree" unused-one-null/case/tree
+C "grade-clone-odd-fail/note" unused-one-null/note
 C "grade-bad-order/run" unused-one-null/run
 C "grade-bad-order/steps" unused-one-null/steps
 C "grade-bad-order/case/bin" unused-same-stems/case/bin
 C "unused-error/case/request-1.json" unused-same-stems/case/request-1.json
 C "unused-error/case/results" unused-same-stems/case/results
 C "grade-bad-order/case/tree" unused-same-stems/case/tree
+C "grade-clone-odd-fail/note" unused-same-stems/note
 C "grade-bad-order/run" unused-same-stems/run
 C "grade-bad-order/steps" unused-same-stems/steps
 C "grade-bad-order/case/bin" unused-some/case/bin
@@ -3071,6 +3133,7 @@ C "unused-error/case/request-1.json" unused-some/case/request-1.json
 C "unused-gate-not-run/case/resolved.json" unused-some/case/resolved.json
 C "unused-gate-not-run/case/results" unused-some/case/results
 C "grade-bad-order/case/tree" unused-some/case/tree
+C "grade-clone-odd-fail/note" unused-some/note
 C "grade-bad-order/run" unused-some/run
 C "grade-bad-order/steps" unused-some/steps
 C "grade-bad-order/case/bin" unused-two-nulls/case/bin
