@@ -16,7 +16,9 @@ fail() { echo "native/tools/third_party.sh: $package: $1" >&2; exit 1; }
 pin() {
   local values
   values=$(sed -n "s/^    $1 = \(.*\),\$/\1/p" "$build" | tr -d '"[]' | tr ',' ' ' | sort -u)
-  [ -n "$values" ] && [ "$(wc -l <<< "$values")" = 1 ] || fail "not one $1 in $build"
+  if [ -z "$values" ] || [ "$(wc -l <<< "$values")" != 1 ]; then
+    fail "not one $1 in $build"
+  fi
   echo "$values"
 }
 
