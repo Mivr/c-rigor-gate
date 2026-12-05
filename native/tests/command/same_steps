@@ -28,7 +28,7 @@ for cases in "$@"; do
   fi
   failed=$((failed + 1))
   echo "not ok $number - $(basename "$cases")"
-  sed 's/^/# another steps: /' <<< "$wrong"
+  while IFS= read -r name; do echo "# another steps: $name"; done <<< "$wrong"
 done
 echo "1..$number"
 [ "$failed" = 0 ]
