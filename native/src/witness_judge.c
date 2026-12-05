@@ -12,8 +12,6 @@
 #include "witness_bundle.h"
 #include "witness_scope.h"
 
-enum witness_frame_depth { TASK_FRAMES = 0, POLICY_FRAMES = 1, BUNDLE_FRAMES = 1 };
-
 struct witness_inputs {
     struct text role;
     const char *policy;
@@ -54,9 +52,8 @@ static bool load_layout(struct judge_context *context, struct witness_inputs *in
 
 static bool load_policy(struct judge_context *context, struct witness_inputs *inputs)
 {
-    struct grade_policy_source source = {inputs->policy, POLICY_FRAMES};
     struct json_value *document = NULL;
-    return grade_policy_load(context, source, &document) && witness_impl_map(context, document, &inputs->map) &&
+    return grade_policy_load(context, inputs->policy, &document) && witness_impl_map(context, document, &inputs->map) &&
            grade_policy_labels(context, document, &inputs->listed);
 }
 
@@ -67,8 +64,7 @@ static bool load_bundled(struct judge_context *context, struct witness_inputs *i
     if (inputs->witness == NULL || inputs->witness->kind != JSON_STRING) {
         return true;
     }
-    struct bundle_source source = {arena_copy(context->arena, inputs->witness->string.bytes, inputs->witness->string.length),
-                                   BUNDLE_FRAMES};
+    struct bundle_source source = {arena_copy(context->arena, inputs->witness->string.bytes, inputs->witness->string.length)};
     if (!witness_bundle_load(context, source, &bundle)) {
         return false;
     }
@@ -80,7 +76,7 @@ static bool load_inputs(struct judge_context *context, struct witness_inputs *in
 {
     const char *plan = NULL;
     inputs->witness = json_get_literal(context->manifest->inputs, "witness");
-    if (!role_judge_role(context, TASK_FRAMES, &inputs->role) || !judge_path(context, "policy", &inputs->policy) ||
+    if (!role_judge_role(context, &inputs->role) || !judge_path(context, "policy", &inputs->policy) ||
         !judge_path(context, "plan", &plan) || !judge_read_json(context, plan, &inputs->plan)) {
         return false;
     }

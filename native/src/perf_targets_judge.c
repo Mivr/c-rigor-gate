@@ -9,8 +9,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum perf_frame_depth { POLICY_FRAMES = 4, BUNDLE_FRAMES = 2, TASK_FRAMES = 1 };
-
 struct target_records {
     const struct perf_target *target;
     struct perf_records records;
@@ -18,15 +16,15 @@ struct target_records {
     struct json_value *exceeded;
 };
 
-bool perf_targets_of(struct judge_context *context, struct perf_frames frames, struct perf_bundle *bundle, struct perf_targets *targets)
+bool perf_targets_of(struct judge_context *context, struct perf_bundle *bundle, struct perf_targets *targets)
 {
-    struct perf_policy_source source = {NULL, frames.policy, NULL};
+    struct perf_policy_source source = {NULL, NULL};
     const struct json_value *given = json_get_literal(context->manifest->inputs, "perf");
     if (!judge_path(context, "policy", &source.policy)) {
         return false;
     }
     if (given != NULL && given->kind == JSON_STRING) {
-        struct bundle_source where = {arena_copy(context->arena, given->string.bytes, given->string.length), frames.bundle};
+        struct bundle_source where = {arena_copy(context->arena, given->string.bytes, given->string.length)};
         if (!perf_bundle_load(context, where, bundle)) {
             return false;
         }
@@ -183,11 +181,10 @@ static bool judge_targets(struct judge_context *context, struct perf_targets *ta
 
 bool perf_targets_judge(struct judge_context *context)
 {
-    struct perf_frames frames = {POLICY_FRAMES, BUNDLE_FRAMES};
     struct perf_bundle bundle;
     struct perf_targets targets;
     bool not_applicable = false;
-    if (!perf_targets_of(context, frames, &bundle, &targets)) {
+    if (!perf_targets_of(context, &bundle, &targets)) {
         return false;
     }
     json_put_literal(context->arena, context->result->metadata, "targets", json_new(context->arena, JSON_OBJECT));
@@ -195,7 +192,7 @@ bool perf_targets_judge(struct judge_context *context)
         judge_finding(context, "no-perf-targets", SEVERITY_INFO);
         return true;
     }
-    if (!role_judge_not_applicable(context, TASK_FRAMES, &not_applicable) || not_applicable) {
+    if (!role_judge_not_applicable(context, &not_applicable) || not_applicable) {
         return not_applicable;
     }
     return judge_targets(context, &targets);

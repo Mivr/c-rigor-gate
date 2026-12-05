@@ -315,6 +315,10 @@ id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-arrays-494/note
+data 487
+#422: the gate's own TOML limit. A TOML document nests at most 256 levels: the root table, and each table, dotted-key part, array and inline table under it. Every judge and command refuses a deeper one with the same text, `Nesting deeper than 256 levels`. This file nests deeper. Before, the limit was counted in the reader's call frames: it moved with the judge that read the file, and the answer was `maximum recursion depth exceeded` or, under that count, whatever the contents gave.
+
 M 100644 inline contract-toml-arrays-495/case/TASK.toml
 data 1022
 id = "c"
@@ -371,6 +375,46 @@ id = "c"
 allowed = ["**"]
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline contract-toml-depth-256/case/TASK.toml
+data 541
+id = "c"
+allowed = ["**"]
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline contract-toml-depth-256/note
+data 180
+#422: the TOML limit, at its edge. The root table and 255 nested arrays make 256 levels, which is allowed: the file is read, and the contract judge then refuses the unknown key x.
+
+M 100644 inline contract-toml-depth-257/case/TASK.toml
+data 543
+id = "c"
+allowed = ["**"]
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline contract-toml-depth-257/note
+data 142
+#422: the TOML limit, one past its edge. The root table and 256 nested arrays make 257 levels: refused with `Nesting deeper than 256 levels`.
+
+M 100644 inline contract-toml-dotted-inline-256/case/TASK.toml
+data 1049
+id = "c"
+allowed = ["**"]
+x = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+
+M 100644 inline contract-toml-dotted-inline-256/note
+data 210
+#422: the TOML limit counts every level of the document, not only arrays and inline tables. Each `{a.a = ` adds two levels (the table a, then the inline table), so 127 of them under x make 256 levels: allowed.
+
+M 100644 inline contract-toml-dotted-inline-258/case/TASK.toml
+data 1057
+id = "c"
+allowed = ["**"]
+x = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {a.a = {}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+
+M 100644 inline contract-toml-dotted-inline-258/note
+data 230
+#422: as contract-toml-dotted-inline-256 with 128 inline tables: 258 levels, refused. Only 129 of them are arrays or inline tables, so the reader's own count of open brackets does not see it; the check of the whole document does.
+
 M 100644 inline contract-toml-empty-table-330/case/TASK.toml
 data 2007
 id = "c"
@@ -411,6 +455,26 @@ data 2032
 id = "c"
 allowed = ["**"]
 x.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b.b = 1
+
+M 100644 inline contract-toml-key-256-parts/case/TASK.toml
+data 542
+id = "c"
+allowed = ["**"]
+x.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a = 1
+
+M 100644 inline contract-toml-key-256-parts/note
+data 79
+#422: a dotted key of 256 parts makes 256 levels with the root table: allowed.
+
+M 100644 inline contract-toml-key-257-parts/case/TASK.toml
+data 544
+id = "c"
+allowed = ["**"]
+x.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a = 1
+
+M 100644 inline contract-toml-key-257-parts/note
+data 80
+#422: a dotted key of 257 parts: refused with `Nesting deeper than 256 levels`.
 
 M 100644 inline contract-toml-mixed-198/case/TASK.toml
 data 1616
@@ -627,6 +691,7 @@ C "contract-absolute-glob/run" contract-toml-arrays-494/run
 C "contract-absolute-glob/work" contract-toml-arrays-494/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-arrays-495/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-arrays-495/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-arrays-495/note
 C "contract-absolute-glob/run" contract-toml-arrays-495/run
 C "contract-absolute-glob/work" contract-toml-arrays-495/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-bad-utf8/case/gitfacts
@@ -635,34 +700,58 @@ C "contract-absolute-glob/run" contract-toml-bad-utf8/run
 C "contract-absolute-glob/work" contract-toml-bad-utf8/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-character-492/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-character-492/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-character-492/note
 C "contract-absolute-glob/run" contract-toml-character-492/run
 C "contract-absolute-glob/work" contract-toml-character-492/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-character-493/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-character-493/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-character-493/note
 C "contract-absolute-glob/run" contract-toml-character-493/run
 C "contract-absolute-glob/work" contract-toml-character-493/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-comment-493/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-comment-493/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-comment-493/note
 C "contract-absolute-glob/run" contract-toml-comment-493/run
 C "contract-absolute-glob/work" contract-toml-comment-493/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-comment-494/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-comment-494/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-comment-494/note
 C "contract-absolute-glob/run" contract-toml-comment-494/run
 C "contract-absolute-glob/work" contract-toml-comment-494/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-continuation-492/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-continuation-492/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-continuation-492/note
 C "contract-absolute-glob/run" contract-toml-continuation-492/run
 C "contract-absolute-glob/work" contract-toml-continuation-492/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-continuation-493/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-continuation-493/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-continuation-493/note
 C "contract-absolute-glob/run" contract-toml-continuation-493/run
 C "contract-absolute-glob/work" contract-toml-continuation-493/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-deep-5000/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-deep-5000/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-deep-5000/note
 C "contract-absolute-glob/run" contract-toml-deep-5000/run
 C "contract-absolute-glob/work" contract-toml-deep-5000/work
+C "contract-absolute-glob/case/gitfacts" contract-toml-depth-256/case/gitfacts
+C "contract-absolute-glob/case/manifest.json" contract-toml-depth-256/case/manifest.json
+C "contract-absolute-glob/run" contract-toml-depth-256/run
+C "contract-absolute-glob/work" contract-toml-depth-256/work
+C "contract-absolute-glob/case/gitfacts" contract-toml-depth-257/case/gitfacts
+C "contract-absolute-glob/case/manifest.json" contract-toml-depth-257/case/manifest.json
+C "contract-absolute-glob/run" contract-toml-depth-257/run
+C "contract-absolute-glob/work" contract-toml-depth-257/work
+C "contract-absolute-glob/case/gitfacts" contract-toml-dotted-inline-256/case/gitfacts
+C "contract-absolute-glob/case/manifest.json" contract-toml-dotted-inline-256/case/manifest.json
+C "contract-absolute-glob/run" contract-toml-dotted-inline-256/run
+C "contract-absolute-glob/work" contract-toml-dotted-inline-256/work
+C "contract-absolute-glob/case/gitfacts" contract-toml-dotted-inline-258/case/gitfacts
+C "contract-absolute-glob/case/manifest.json" contract-toml-dotted-inline-258/case/manifest.json
+C "contract-absolute-glob/run" contract-toml-dotted-inline-258/run
+C "contract-absolute-glob/work" contract-toml-dotted-inline-258/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-empty-table-330/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-empty-table-330/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-empty-table-330/note
 C "contract-absolute-glob/run" contract-toml-empty-table-330/run
 C "contract-absolute-glob/work" contract-toml-empty-table-330/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-error/case/gitfacts
@@ -671,54 +760,75 @@ C "contract-absolute-glob/run" contract-toml-error/run
 C "contract-absolute-glob/work" contract-toml-error/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-escape-493/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-escape-493/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-escape-493/note
 C "contract-absolute-glob/run" contract-toml-escape-493/run
 C "contract-absolute-glob/work" contract-toml-escape-493/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-escape-494/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-escape-494/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-escape-494/note
 C "contract-absolute-glob/run" contract-toml-escape-494/run
 C "contract-absolute-glob/work" contract-toml-escape-494/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-escaped-key-491/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-escaped-key-491/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-escaped-key-491/note
 C "contract-absolute-glob/run" contract-toml-escaped-key-491/run
 C "contract-absolute-glob/work" contract-toml-escaped-key-491/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-escaped-key-492/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-escaped-key-492/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-escaped-key-492/note
 C "contract-absolute-glob/run" contract-toml-escaped-key-492/run
 C "contract-absolute-glob/work" contract-toml-escaped-key-492/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-key-1001-parts/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-key-1001-parts/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-key-1001-parts/note
 C "contract-absolute-glob/run" contract-toml-key-1001-parts/run
 C "contract-absolute-glob/work" contract-toml-key-1001-parts/work
+C "contract-absolute-glob/case/gitfacts" contract-toml-key-256-parts/case/gitfacts
+C "contract-absolute-glob/case/manifest.json" contract-toml-key-256-parts/case/manifest.json
+C "contract-absolute-glob/run" contract-toml-key-256-parts/run
+C "contract-absolute-glob/work" contract-toml-key-256-parts/work
+C "contract-absolute-glob/case/gitfacts" contract-toml-key-257-parts/case/gitfacts
+C "contract-absolute-glob/case/manifest.json" contract-toml-key-257-parts/case/manifest.json
+C "contract-absolute-glob/run" contract-toml-key-257-parts/run
+C "contract-absolute-glob/work" contract-toml-key-257-parts/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-mixed-198/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-mixed-198/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-mixed-198/note
 C "contract-absolute-glob/run" contract-toml-mixed-198/run
 C "contract-absolute-glob/work" contract-toml-mixed-198/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-multiline-escape-492/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-multiline-escape-492/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-multiline-escape-492/note
 C "contract-absolute-glob/run" contract-toml-multiline-escape-492/run
 C "contract-absolute-glob/work" contract-toml-multiline-escape-492/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-multiline-escape-493/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-multiline-escape-493/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-multiline-escape-493/note
 C "contract-absolute-glob/run" contract-toml-multiline-escape-493/run
 C "contract-absolute-glob/work" contract-toml-multiline-escape-493/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-quoted-key-491/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-quoted-key-491/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-quoted-key-491/note
 C "contract-absolute-glob/run" contract-toml-quoted-key-491/run
 C "contract-absolute-glob/work" contract-toml-quoted-key-491/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-quoted-key-492/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-quoted-key-492/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-quoted-key-492/note
 C "contract-absolute-glob/run" contract-toml-quoted-key-492/run
 C "contract-absolute-glob/work" contract-toml-quoted-key-492/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-strings-494/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-strings-494/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-strings-494/note
 C "contract-absolute-glob/run" contract-toml-strings-494/run
 C "contract-absolute-glob/work" contract-toml-strings-494/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-tables-329/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-tables-329/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-tables-329/note
 C "contract-absolute-glob/run" contract-toml-tables-329/run
 C "contract-absolute-glob/work" contract-toml-tables-329/work
 C "contract-absolute-glob/case/gitfacts" contract-toml-tables-330/case/gitfacts
 C "contract-absolute-glob/case/manifest.json" contract-toml-tables-330/case/manifest.json
+C "contract-toml-arrays-494/note" contract-toml-tables-330/note
 C "contract-absolute-glob/run" contract-toml-tables-330/run
 C "contract-absolute-glob/work" contract-toml-tables-330/work
 C "contract-absolute-glob/case/manifest.json" contract-tree-missing-mode/case/manifest.json
@@ -1244,24 +1354,24 @@ data 2
 2
 
 M 100644 inline contract-toml-arrays-494/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-arrays-494/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-arrays-495/exit
 data 2
 2
 
 M 100644 inline contract-toml-arrays-495/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-arrays-495/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-bad-utf8/exit
 data 2
@@ -1280,96 +1390,144 @@ data 2
 2
 
 M 100644 inline contract-toml-character-492/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-character-492/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-character-493/exit
 data 2
 2
 
 M 100644 inline contract-toml-character-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-character-493/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-comment-493/exit
 data 2
 2
 
 M 100644 inline contract-toml-comment-493/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-comment-493/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-comment-494/exit
 data 2
 2
 
 M 100644 inline contract-toml-comment-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-comment-494/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-continuation-492/exit
 data 2
 2
 
 M 100644 inline contract-toml-continuation-492/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-continuation-492/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-continuation-493/exit
 data 2
 2
 
 M 100644 inline contract-toml-continuation-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-continuation-493/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-deep-5000/exit
 data 2
 2
 
 M 100644 inline contract-toml-deep-5000/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-deep-5000/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
+
+M 100644 inline contract-toml-depth-256/exit
+data 2
+2
+
+M 100644 inline contract-toml-depth-256/stderr
+data 63
+rigor: internal error: InternalError: unknown contract keys: x
+
+M 100644 inline contract-toml-depth-256/work/out.json
+data 157
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+
+M 100644 inline contract-toml-depth-257/exit
+data 2
+2
+
+M 100644 inline contract-toml-depth-257/stderr
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
+
+M 100644 inline contract-toml-depth-257/work/out.json
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
+
+M 100644 inline contract-toml-dotted-inline-256/exit
+data 2
+2
+
+M 100644 inline contract-toml-dotted-inline-256/stderr
+data 63
+rigor: internal error: InternalError: unknown contract keys: x
+
+M 100644 inline contract-toml-dotted-inline-256/work/out.json
+data 157
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+
+M 100644 inline contract-toml-dotted-inline-258/exit
+data 2
+2
+
+M 100644 inline contract-toml-dotted-inline-258/stderr
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
+
+M 100644 inline contract-toml-dotted-inline-258/work/out.json
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-empty-table-330/exit
 data 2
 2
 
 M 100644 inline contract-toml-empty-table-330/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-empty-table-330/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-error/exit
 data 2
@@ -1388,156 +1546,180 @@ data 2
 2
 
 M 100644 inline contract-toml-escape-493/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-escape-493/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-escape-494/exit
 data 2
 2
 
 M 100644 inline contract-toml-escape-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-escape-494/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-escaped-key-491/exit
 data 2
 2
 
 M 100644 inline contract-toml-escaped-key-491/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-escaped-key-491/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-escaped-key-492/exit
 data 2
 2
 
 M 100644 inline contract-toml-escaped-key-492/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-escaped-key-492/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-key-1001-parts/exit
 data 2
 2
 
 M 100644 inline contract-toml-key-1001-parts/stderr
-data 85
-rigor: internal error: RecursionError: TOML key has more than the allowed 1000 parts
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-key-1001-parts/work/out.json
-data 179
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: TOML key has more than the allowed 1000 parts"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
+
+M 100644 inline contract-toml-key-256-parts/exit
+data 2
+2
+
+M 100644 inline contract-toml-key-256-parts/stderr
+data 63
+rigor: internal error: InternalError: unknown contract keys: x
+
+M 100644 inline contract-toml-key-256-parts/work/out.json
+data 157
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+
+M 100644 inline contract-toml-key-257-parts/exit
+data 2
+2
+
+M 100644 inline contract-toml-key-257-parts/stderr
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
+
+M 100644 inline contract-toml-key-257-parts/work/out.json
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-mixed-198/exit
 data 2
 2
 
 M 100644 inline contract-toml-mixed-198/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-mixed-198/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-multiline-escape-492/exit
 data 2
 2
 
 M 100644 inline contract-toml-multiline-escape-492/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-multiline-escape-492/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-multiline-escape-493/exit
 data 2
 2
 
 M 100644 inline contract-toml-multiline-escape-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-multiline-escape-493/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-quoted-key-491/exit
 data 2
 2
 
 M 100644 inline contract-toml-quoted-key-491/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-quoted-key-491/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-quoted-key-492/exit
 data 2
 2
 
 M 100644 inline contract-toml-quoted-key-492/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-quoted-key-492/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-strings-494/exit
 data 2
 2
 
 M 100644 inline contract-toml-strings-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-strings-494/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-tables-329/exit
 data 2
 2
 
 M 100644 inline contract-toml-tables-329/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-tables-329/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-toml-tables-330/exit
 data 2
 2
 
 M 100644 inline contract-toml-tables-330/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline contract-toml-tables-330/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"contract","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline contract-tree-missing-mode/exit
 data 2

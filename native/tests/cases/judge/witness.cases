@@ -365,6 +365,10 @@ origin = "o"
 written_against = "1111111111111111111111111111111111111111"
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline witness-bundle-arrays-491/note
+data 487
+#422: the gate's own TOML limit. A TOML document nests at most 256 levels: the root table, and each table, dotted-key part, array and inline table under it. Every judge and command refuses a deeper one with the same text, `Nesting deeper than 256 levels`. This file nests deeper. Before, the limit was counted in the reader's call frames: it moved with the judge that read the file, and the answer was `maximum recursion depth exceeded` or, under that count, whatever the contents gave.
+
 M 100644 inline witness-bundle-arrays-492/case/TASK.toml
 data 26
 id = "t"
@@ -3822,6 +3826,7 @@ C "witness-apart-dict/case/policy.toml" witness-bundle-arrays-492/case/policy.to
 C "witness-apart-dict/case/results" witness-bundle-arrays-492/case/results
 C "witness-apart-dict/case/status.json" witness-bundle-arrays-492/case/status.json
 C "witness-apart-dict/case/witness/files" witness-bundle-arrays-492/case/witness/files
+C "witness-bundle-arrays-491/note" witness-bundle-arrays-492/note
 C "witness-apart-dict/run" witness-bundle-arrays-492/run
 C "witness-apart-dict/work" witness-bundle-arrays-492/work
 C "witness-apart-dict/case/gitfacts" witness-bundle-arrays-493/case/gitfacts
@@ -3831,6 +3836,7 @@ C "witness-apart-dict/case/policy.toml" witness-bundle-arrays-493/case/policy.to
 C "witness-apart-dict/case/results" witness-bundle-arrays-493/case/results
 C "witness-apart-dict/case/status.json" witness-bundle-arrays-493/case/status.json
 C "witness-apart-dict/case/witness/files" witness-bundle-arrays-493/case/witness/files
+C "witness-bundle-arrays-491/note" witness-bundle-arrays-493/note
 C "witness-apart-dict/run" witness-bundle-arrays-493/run
 C "witness-apart-dict/work" witness-bundle-arrays-493/work
 C "witness-apart-dict/case/gitfacts" witness-bundle-arrays-494/case/gitfacts
@@ -3840,6 +3846,7 @@ C "witness-apart-dict/case/policy.toml" witness-bundle-arrays-494/case/policy.to
 C "witness-apart-dict/case/results" witness-bundle-arrays-494/case/results
 C "witness-apart-dict/case/status.json" witness-bundle-arrays-494/case/status.json
 C "witness-apart-dict/case/witness/files" witness-bundle-arrays-494/case/witness/files
+C "witness-bundle-arrays-491/note" witness-bundle-arrays-494/note
 C "witness-apart-dict/run" witness-bundle-arrays-494/run
 C "witness-apart-dict/work" witness-bundle-arrays-494/work
 C "witness-apart-dict/case/gitfacts" witness-bundle-arrays-495/case/gitfacts
@@ -3849,6 +3856,7 @@ C "witness-apart-dict/case/policy.toml" witness-bundle-arrays-495/case/policy.to
 C "witness-apart-dict/case/results" witness-bundle-arrays-495/case/results
 C "witness-apart-dict/case/status.json" witness-bundle-arrays-495/case/status.json
 C "witness-apart-dict/case/witness/files" witness-bundle-arrays-495/case/witness/files
+C "witness-bundle-arrays-491/note" witness-bundle-arrays-495/note
 C "witness-apart-dict/run" witness-bundle-arrays-495/run
 C "witness-apart-dict/work" witness-bundle-arrays-495/work
 C "witness-apart-dict/case/gitfacts" witness-bundle-bad-utf8/case/gitfacts
@@ -4103,6 +4111,7 @@ C "witness-apart-dict/case/policy.toml" witness-bundle-tables-326/case/policy.to
 C "witness-apart-dict/case/results" witness-bundle-tables-326/case/results
 C "witness-apart-dict/case/status.json" witness-bundle-tables-326/case/status.json
 C "witness-apart-dict/case/witness/files" witness-bundle-tables-326/case/witness/files
+C "witness-bundle-arrays-491/note" witness-bundle-tables-326/note
 C "witness-apart-dict/run" witness-bundle-tables-326/run
 C "witness-apart-dict/work" witness-bundle-tables-326/work
 C "witness-apart-dict/case/gitfacts" witness-bundle-tables-327/case/gitfacts
@@ -4112,6 +4121,7 @@ C "witness-apart-dict/case/policy.toml" witness-bundle-tables-327/case/policy.to
 C "witness-apart-dict/case/results" witness-bundle-tables-327/case/results
 C "witness-apart-dict/case/status.json" witness-bundle-tables-327/case/status.json
 C "witness-apart-dict/case/witness/files" witness-bundle-tables-327/case/witness/files
+C "witness-bundle-arrays-491/note" witness-bundle-tables-327/note
 C "witness-apart-dict/run" witness-bundle-tables-327/run
 C "witness-apart-dict/work" witness-bundle-tables-327/work
 C "witness-apart-dict/case/gitfacts" witness-bundle-tables-328/case/gitfacts
@@ -4121,6 +4131,7 @@ C "witness-apart-dict/case/policy.toml" witness-bundle-tables-328/case/policy.to
 C "witness-apart-dict/case/results" witness-bundle-tables-328/case/results
 C "witness-apart-dict/case/status.json" witness-bundle-tables-328/case/status.json
 C "witness-apart-dict/case/witness/files" witness-bundle-tables-328/case/witness/files
+C "witness-bundle-arrays-491/note" witness-bundle-tables-328/note
 C "witness-apart-dict/run" witness-bundle-tables-328/run
 C "witness-apart-dict/work" witness-bundle-tables-328/work
 C "witness-apart-dict/case/gitfacts" witness-bundle-tables-329/case/gitfacts
@@ -4130,6 +4141,7 @@ C "witness-apart-dict/case/policy.toml" witness-bundle-tables-329/case/policy.to
 C "witness-apart-dict/case/results" witness-bundle-tables-329/case/results
 C "witness-apart-dict/case/status.json" witness-bundle-tables-329/case/status.json
 C "witness-apart-dict/case/witness/files" witness-bundle-tables-329/case/witness/files
+C "witness-bundle-arrays-491/note" witness-bundle-tables-329/note
 C "witness-apart-dict/run" witness-bundle-tables-329/run
 C "witness-apart-dict/work" witness-bundle-tables-329/work
 C "witness-apart-dict/case/gitfacts" witness-bundle-tables-330/case/gitfacts
@@ -4139,6 +4151,7 @@ C "witness-apart-dict/case/policy.toml" witness-bundle-tables-330/case/policy.to
 C "witness-apart-dict/case/results" witness-bundle-tables-330/case/results
 C "witness-apart-dict/case/status.json" witness-bundle-tables-330/case/status.json
 C "witness-apart-dict/case/witness/files" witness-bundle-tables-330/case/witness/files
+C "witness-bundle-arrays-491/note" witness-bundle-tables-330/note
 C "witness-apart-dict/run" witness-bundle-tables-330/run
 C "witness-apart-dict/work" witness-bundle-tables-330/work
 C "witness-apart-dict/case/gitfacts" witness-bundle-texts-491/case/gitfacts
@@ -4148,6 +4161,7 @@ C "witness-apart-dict/case/policy.toml" witness-bundle-texts-491/case/policy.tom
 C "witness-apart-dict/case/results" witness-bundle-texts-491/case/results
 C "witness-apart-dict/case/status.json" witness-bundle-texts-491/case/status.json
 C "witness-apart-dict/case/witness/files" witness-bundle-texts-491/case/witness/files
+C "witness-bundle-arrays-491/note" witness-bundle-texts-491/note
 C "witness-apart-dict/run" witness-bundle-texts-491/run
 C "witness-apart-dict/work" witness-bundle-texts-491/work
 C "witness-apart-dict/case/gitfacts" witness-bundle-texts-492/case/gitfacts
@@ -4157,6 +4171,7 @@ C "witness-apart-dict/case/policy.toml" witness-bundle-texts-492/case/policy.tom
 C "witness-apart-dict/case/results" witness-bundle-texts-492/case/results
 C "witness-apart-dict/case/status.json" witness-bundle-texts-492/case/status.json
 C "witness-apart-dict/case/witness/files" witness-bundle-texts-492/case/witness/files
+C "witness-bundle-arrays-491/note" witness-bundle-texts-492/note
 C "witness-apart-dict/run" witness-bundle-texts-492/run
 C "witness-apart-dict/work" witness-bundle-texts-492/work
 C "witness-apart-dict/case/gitfacts" witness-bundle-texts-493/case/gitfacts
@@ -4166,6 +4181,7 @@ C "witness-apart-dict/case/policy.toml" witness-bundle-texts-493/case/policy.tom
 C "witness-apart-dict/case/results" witness-bundle-texts-493/case/results
 C "witness-apart-dict/case/status.json" witness-bundle-texts-493/case/status.json
 C "witness-apart-dict/case/witness/files" witness-bundle-texts-493/case/witness/files
+C "witness-bundle-arrays-491/note" witness-bundle-texts-493/note
 C "witness-apart-dict/run" witness-bundle-texts-493/run
 C "witness-apart-dict/work" witness-bundle-texts-493/work
 C "witness-apart-dict/case/gitfacts" witness-bundle-texts-494/case/gitfacts
@@ -4175,6 +4191,7 @@ C "witness-apart-dict/case/policy.toml" witness-bundle-texts-494/case/policy.tom
 C "witness-apart-dict/case/results" witness-bundle-texts-494/case/results
 C "witness-apart-dict/case/status.json" witness-bundle-texts-494/case/status.json
 C "witness-apart-dict/case/witness/files" witness-bundle-texts-494/case/witness/files
+C "witness-bundle-arrays-491/note" witness-bundle-texts-494/note
 C "witness-apart-dict/run" witness-bundle-texts-494/run
 C "witness-apart-dict/work" witness-bundle-texts-494/work
 C "witness-apart-dict/case/gitfacts" witness-bundle-texts-495/case/gitfacts
@@ -4184,6 +4201,7 @@ C "witness-apart-dict/case/policy.toml" witness-bundle-texts-495/case/policy.tom
 C "witness-apart-dict/case/results" witness-bundle-texts-495/case/results
 C "witness-apart-dict/case/status.json" witness-bundle-texts-495/case/status.json
 C "witness-apart-dict/case/witness/files" witness-bundle-texts-495/case/witness/files
+C "witness-bundle-arrays-491/note" witness-bundle-texts-495/note
 C "witness-apart-dict/run" witness-bundle-texts-495/run
 C "witness-apart-dict/work" witness-bundle-texts-495/work
 C "witness-apart-dict/case/manifest.json" witness-changed-dot/case/manifest.json
@@ -4817,6 +4835,7 @@ C "witness-approvals-null/case/plan.json" witness-policy-arrays-491/case/plan.js
 C "witness-apart-dict/case/results" witness-policy-arrays-491/case/results
 C "witness-apart-dict/case/status.json" witness-policy-arrays-491/case/status.json
 C "witness-apart-dict/case/witness" witness-policy-arrays-491/case/witness
+C "witness-bundle-arrays-491/note" witness-policy-arrays-491/note
 C "witness-apart-dict/run" witness-policy-arrays-491/run
 C "witness-apart-dict/work" witness-policy-arrays-491/work
 C "witness-apart-dict/case/gitfacts" witness-policy-arrays-492/case/gitfacts
@@ -4825,6 +4844,7 @@ C "witness-approvals-null/case/plan.json" witness-policy-arrays-492/case/plan.js
 C "witness-apart-dict/case/results" witness-policy-arrays-492/case/results
 C "witness-apart-dict/case/status.json" witness-policy-arrays-492/case/status.json
 C "witness-apart-dict/case/witness" witness-policy-arrays-492/case/witness
+C "witness-bundle-arrays-491/note" witness-policy-arrays-492/note
 C "witness-apart-dict/run" witness-policy-arrays-492/run
 C "witness-apart-dict/work" witness-policy-arrays-492/work
 C "witness-apart-dict/case/gitfacts" witness-policy-arrays-493/case/gitfacts
@@ -4833,6 +4853,7 @@ C "witness-approvals-null/case/plan.json" witness-policy-arrays-493/case/plan.js
 C "witness-apart-dict/case/results" witness-policy-arrays-493/case/results
 C "witness-apart-dict/case/status.json" witness-policy-arrays-493/case/status.json
 C "witness-apart-dict/case/witness" witness-policy-arrays-493/case/witness
+C "witness-bundle-arrays-491/note" witness-policy-arrays-493/note
 C "witness-apart-dict/run" witness-policy-arrays-493/run
 C "witness-apart-dict/work" witness-policy-arrays-493/work
 C "witness-apart-dict/case/gitfacts" witness-policy-arrays-494/case/gitfacts
@@ -4841,6 +4862,7 @@ C "witness-approvals-null/case/plan.json" witness-policy-arrays-494/case/plan.js
 C "witness-apart-dict/case/results" witness-policy-arrays-494/case/results
 C "witness-apart-dict/case/status.json" witness-policy-arrays-494/case/status.json
 C "witness-apart-dict/case/witness" witness-policy-arrays-494/case/witness
+C "witness-bundle-arrays-491/note" witness-policy-arrays-494/note
 C "witness-apart-dict/run" witness-policy-arrays-494/run
 C "witness-apart-dict/work" witness-policy-arrays-494/work
 C "witness-apart-dict/case/gitfacts" witness-policy-arrays-495/case/gitfacts
@@ -4849,6 +4871,7 @@ C "witness-approvals-null/case/plan.json" witness-policy-arrays-495/case/plan.js
 C "witness-apart-dict/case/results" witness-policy-arrays-495/case/results
 C "witness-apart-dict/case/status.json" witness-policy-arrays-495/case/status.json
 C "witness-apart-dict/case/witness" witness-policy-arrays-495/case/witness
+C "witness-bundle-arrays-491/note" witness-policy-arrays-495/note
 C "witness-apart-dict/run" witness-policy-arrays-495/run
 C "witness-apart-dict/work" witness-policy-arrays-495/work
 C "witness-apart-dict/case/gitfacts" witness-policy-bad-utf8/case/gitfacts
@@ -4977,6 +5000,7 @@ C "witness-approvals-null/case/plan.json" witness-policy-tables-326/case/plan.js
 C "witness-apart-dict/case/results" witness-policy-tables-326/case/results
 C "witness-apart-dict/case/status.json" witness-policy-tables-326/case/status.json
 C "witness-apart-dict/case/witness" witness-policy-tables-326/case/witness
+C "witness-bundle-arrays-491/note" witness-policy-tables-326/note
 C "witness-apart-dict/run" witness-policy-tables-326/run
 C "witness-apart-dict/work" witness-policy-tables-326/work
 C "witness-apart-dict/case/gitfacts" witness-policy-tables-327/case/gitfacts
@@ -4985,6 +5009,7 @@ C "witness-approvals-null/case/plan.json" witness-policy-tables-327/case/plan.js
 C "witness-apart-dict/case/results" witness-policy-tables-327/case/results
 C "witness-apart-dict/case/status.json" witness-policy-tables-327/case/status.json
 C "witness-apart-dict/case/witness" witness-policy-tables-327/case/witness
+C "witness-bundle-arrays-491/note" witness-policy-tables-327/note
 C "witness-apart-dict/run" witness-policy-tables-327/run
 C "witness-apart-dict/work" witness-policy-tables-327/work
 C "witness-apart-dict/case/gitfacts" witness-policy-tables-328/case/gitfacts
@@ -4993,6 +5018,7 @@ C "witness-approvals-null/case/plan.json" witness-policy-tables-328/case/plan.js
 C "witness-apart-dict/case/results" witness-policy-tables-328/case/results
 C "witness-apart-dict/case/status.json" witness-policy-tables-328/case/status.json
 C "witness-apart-dict/case/witness" witness-policy-tables-328/case/witness
+C "witness-bundle-arrays-491/note" witness-policy-tables-328/note
 C "witness-apart-dict/run" witness-policy-tables-328/run
 C "witness-apart-dict/work" witness-policy-tables-328/work
 C "witness-apart-dict/case/gitfacts" witness-policy-tables-329/case/gitfacts
@@ -5001,6 +5027,7 @@ C "witness-approvals-null/case/plan.json" witness-policy-tables-329/case/plan.js
 C "witness-apart-dict/case/results" witness-policy-tables-329/case/results
 C "witness-apart-dict/case/status.json" witness-policy-tables-329/case/status.json
 C "witness-apart-dict/case/witness" witness-policy-tables-329/case/witness
+C "witness-bundle-arrays-491/note" witness-policy-tables-329/note
 C "witness-apart-dict/run" witness-policy-tables-329/run
 C "witness-apart-dict/work" witness-policy-tables-329/work
 C "witness-apart-dict/case/gitfacts" witness-policy-tables-330/case/gitfacts
@@ -5009,6 +5036,7 @@ C "witness-approvals-null/case/plan.json" witness-policy-tables-330/case/plan.js
 C "witness-apart-dict/case/results" witness-policy-tables-330/case/results
 C "witness-apart-dict/case/status.json" witness-policy-tables-330/case/status.json
 C "witness-apart-dict/case/witness" witness-policy-tables-330/case/witness
+C "witness-bundle-arrays-491/note" witness-policy-tables-330/note
 C "witness-apart-dict/run" witness-policy-tables-330/run
 C "witness-apart-dict/work" witness-policy-tables-330/work
 C "witness-apart-dict/case/gitfacts" witness-policy-texts-491/case/gitfacts
@@ -5017,6 +5045,7 @@ C "witness-approvals-null/case/plan.json" witness-policy-texts-491/case/plan.jso
 C "witness-apart-dict/case/results" witness-policy-texts-491/case/results
 C "witness-apart-dict/case/status.json" witness-policy-texts-491/case/status.json
 C "witness-apart-dict/case/witness" witness-policy-texts-491/case/witness
+C "witness-bundle-arrays-491/note" witness-policy-texts-491/note
 C "witness-apart-dict/run" witness-policy-texts-491/run
 C "witness-apart-dict/work" witness-policy-texts-491/work
 C "witness-apart-dict/case/gitfacts" witness-policy-texts-492/case/gitfacts
@@ -5025,6 +5054,7 @@ C "witness-approvals-null/case/plan.json" witness-policy-texts-492/case/plan.jso
 C "witness-apart-dict/case/results" witness-policy-texts-492/case/results
 C "witness-apart-dict/case/status.json" witness-policy-texts-492/case/status.json
 C "witness-apart-dict/case/witness" witness-policy-texts-492/case/witness
+C "witness-bundle-arrays-491/note" witness-policy-texts-492/note
 C "witness-apart-dict/run" witness-policy-texts-492/run
 C "witness-apart-dict/work" witness-policy-texts-492/work
 C "witness-apart-dict/case/gitfacts" witness-policy-texts-493/case/gitfacts
@@ -5033,6 +5063,7 @@ C "witness-approvals-null/case/plan.json" witness-policy-texts-493/case/plan.jso
 C "witness-apart-dict/case/results" witness-policy-texts-493/case/results
 C "witness-apart-dict/case/status.json" witness-policy-texts-493/case/status.json
 C "witness-apart-dict/case/witness" witness-policy-texts-493/case/witness
+C "witness-bundle-arrays-491/note" witness-policy-texts-493/note
 C "witness-apart-dict/run" witness-policy-texts-493/run
 C "witness-apart-dict/work" witness-policy-texts-493/work
 C "witness-apart-dict/case/gitfacts" witness-policy-texts-494/case/gitfacts
@@ -5041,6 +5072,7 @@ C "witness-approvals-null/case/plan.json" witness-policy-texts-494/case/plan.jso
 C "witness-apart-dict/case/results" witness-policy-texts-494/case/results
 C "witness-apart-dict/case/status.json" witness-policy-texts-494/case/status.json
 C "witness-apart-dict/case/witness" witness-policy-texts-494/case/witness
+C "witness-bundle-arrays-491/note" witness-policy-texts-494/note
 C "witness-apart-dict/run" witness-policy-texts-494/run
 C "witness-apart-dict/work" witness-policy-texts-494/work
 C "witness-apart-dict/case/gitfacts" witness-policy-texts-495/case/gitfacts
@@ -5049,6 +5081,7 @@ C "witness-approvals-null/case/plan.json" witness-policy-texts-495/case/plan.jso
 C "witness-apart-dict/case/results" witness-policy-texts-495/case/results
 C "witness-apart-dict/case/status.json" witness-policy-texts-495/case/status.json
 C "witness-apart-dict/case/witness" witness-policy-texts-495/case/witness
+C "witness-bundle-arrays-491/note" witness-policy-texts-495/note
 C "witness-apart-dict/run" witness-policy-texts-495/run
 C "witness-apart-dict/work" witness-policy-texts-495/work
 C "witness-apart-dict/case/gitfacts" witness-release-null-failed-build/case/gitfacts
@@ -5227,6 +5260,7 @@ C "witness-apart-dict/case/policy.toml" witness-task-arrays-492/case/policy.toml
 C "witness-apart-dict/case/results" witness-task-arrays-492/case/results
 C "witness-apart-dict/case/status.json" witness-task-arrays-492/case/status.json
 C "witness-apart-dict/case/witness" witness-task-arrays-492/case/witness
+C "witness-bundle-arrays-491/note" witness-task-arrays-492/note
 C "witness-apart-dict/run" witness-task-arrays-492/run
 C "witness-apart-dict/work" witness-task-arrays-492/work
 C "witness-apart-dict/case/gitfacts" witness-task-arrays-493/case/gitfacts
@@ -5236,6 +5270,7 @@ C "witness-apart-dict/case/policy.toml" witness-task-arrays-493/case/policy.toml
 C "witness-apart-dict/case/results" witness-task-arrays-493/case/results
 C "witness-apart-dict/case/status.json" witness-task-arrays-493/case/status.json
 C "witness-apart-dict/case/witness" witness-task-arrays-493/case/witness
+C "witness-bundle-arrays-491/note" witness-task-arrays-493/note
 C "witness-apart-dict/run" witness-task-arrays-493/run
 C "witness-apart-dict/work" witness-task-arrays-493/work
 C "witness-apart-dict/case/gitfacts" witness-task-arrays-494/case/gitfacts
@@ -5245,6 +5280,7 @@ C "witness-apart-dict/case/policy.toml" witness-task-arrays-494/case/policy.toml
 C "witness-apart-dict/case/results" witness-task-arrays-494/case/results
 C "witness-apart-dict/case/status.json" witness-task-arrays-494/case/status.json
 C "witness-apart-dict/case/witness" witness-task-arrays-494/case/witness
+C "witness-bundle-arrays-491/note" witness-task-arrays-494/note
 C "witness-apart-dict/run" witness-task-arrays-494/run
 C "witness-apart-dict/work" witness-task-arrays-494/work
 C "witness-apart-dict/case/gitfacts" witness-task-arrays-495/case/gitfacts
@@ -5254,6 +5290,7 @@ C "witness-apart-dict/case/policy.toml" witness-task-arrays-495/case/policy.toml
 C "witness-apart-dict/case/results" witness-task-arrays-495/case/results
 C "witness-apart-dict/case/status.json" witness-task-arrays-495/case/status.json
 C "witness-apart-dict/case/witness" witness-task-arrays-495/case/witness
+C "witness-bundle-arrays-491/note" witness-task-arrays-495/note
 C "witness-apart-dict/run" witness-task-arrays-495/run
 C "witness-apart-dict/work" witness-task-arrays-495/work
 C "witness-apart-dict/case/gitfacts" witness-task-arrays-496/case/gitfacts
@@ -5263,6 +5300,7 @@ C "witness-apart-dict/case/policy.toml" witness-task-arrays-496/case/policy.toml
 C "witness-apart-dict/case/results" witness-task-arrays-496/case/results
 C "witness-apart-dict/case/status.json" witness-task-arrays-496/case/status.json
 C "witness-apart-dict/case/witness" witness-task-arrays-496/case/witness
+C "witness-bundle-arrays-491/note" witness-task-arrays-496/note
 C "witness-apart-dict/run" witness-task-arrays-496/run
 C "witness-apart-dict/work" witness-task-arrays-496/work
 C "witness-apart-dict/case/gitfacts" witness-task-invalid/case/gitfacts
@@ -5298,6 +5336,7 @@ C "witness-apart-dict/case/policy.toml" witness-task-tables-327/case/policy.toml
 C "witness-apart-dict/case/results" witness-task-tables-327/case/results
 C "witness-apart-dict/case/status.json" witness-task-tables-327/case/status.json
 C "witness-apart-dict/case/witness" witness-task-tables-327/case/witness
+C "witness-bundle-arrays-491/note" witness-task-tables-327/note
 C "witness-apart-dict/run" witness-task-tables-327/run
 C "witness-apart-dict/work" witness-task-tables-327/work
 C "witness-apart-dict/case/gitfacts" witness-task-tables-328/case/gitfacts
@@ -5307,6 +5346,7 @@ C "witness-apart-dict/case/policy.toml" witness-task-tables-328/case/policy.toml
 C "witness-apart-dict/case/results" witness-task-tables-328/case/results
 C "witness-apart-dict/case/status.json" witness-task-tables-328/case/status.json
 C "witness-apart-dict/case/witness" witness-task-tables-328/case/witness
+C "witness-bundle-arrays-491/note" witness-task-tables-328/note
 C "witness-apart-dict/run" witness-task-tables-328/run
 C "witness-apart-dict/work" witness-task-tables-328/work
 C "witness-apart-dict/case/gitfacts" witness-task-tables-329/case/gitfacts
@@ -5316,6 +5356,7 @@ C "witness-apart-dict/case/policy.toml" witness-task-tables-329/case/policy.toml
 C "witness-apart-dict/case/results" witness-task-tables-329/case/results
 C "witness-apart-dict/case/status.json" witness-task-tables-329/case/status.json
 C "witness-apart-dict/case/witness" witness-task-tables-329/case/witness
+C "witness-bundle-arrays-491/note" witness-task-tables-329/note
 C "witness-apart-dict/run" witness-task-tables-329/run
 C "witness-apart-dict/work" witness-task-tables-329/work
 C "witness-apart-dict/case/gitfacts" witness-task-tables-330/case/gitfacts
@@ -5325,6 +5366,7 @@ C "witness-apart-dict/case/policy.toml" witness-task-tables-330/case/policy.toml
 C "witness-apart-dict/case/results" witness-task-tables-330/case/results
 C "witness-apart-dict/case/status.json" witness-task-tables-330/case/status.json
 C "witness-apart-dict/case/witness" witness-task-tables-330/case/witness
+C "witness-bundle-arrays-491/note" witness-task-tables-330/note
 C "witness-apart-dict/run" witness-task-tables-330/run
 C "witness-apart-dict/work" witness-task-tables-330/work
 C "witness-apart-dict/case/gitfacts" witness-task-tables-331/case/gitfacts
@@ -5334,6 +5376,7 @@ C "witness-apart-dict/case/policy.toml" witness-task-tables-331/case/policy.toml
 C "witness-apart-dict/case/results" witness-task-tables-331/case/results
 C "witness-apart-dict/case/status.json" witness-task-tables-331/case/status.json
 C "witness-apart-dict/case/witness" witness-task-tables-331/case/witness
+C "witness-bundle-arrays-491/note" witness-task-tables-331/note
 C "witness-apart-dict/run" witness-task-tables-331/run
 C "witness-apart-dict/work" witness-task-tables-331/work
 C "witness-apart-dict/case/gitfacts" witness-task-texts-492/case/gitfacts
@@ -5343,6 +5386,7 @@ C "witness-apart-dict/case/policy.toml" witness-task-texts-492/case/policy.toml
 C "witness-apart-dict/case/results" witness-task-texts-492/case/results
 C "witness-apart-dict/case/status.json" witness-task-texts-492/case/status.json
 C "witness-apart-dict/case/witness" witness-task-texts-492/case/witness
+C "witness-bundle-arrays-491/note" witness-task-texts-492/note
 C "witness-apart-dict/run" witness-task-texts-492/run
 C "witness-apart-dict/work" witness-task-texts-492/work
 C "witness-apart-dict/case/gitfacts" witness-task-texts-493/case/gitfacts
@@ -5352,6 +5396,7 @@ C "witness-apart-dict/case/policy.toml" witness-task-texts-493/case/policy.toml
 C "witness-apart-dict/case/results" witness-task-texts-493/case/results
 C "witness-apart-dict/case/status.json" witness-task-texts-493/case/status.json
 C "witness-apart-dict/case/witness" witness-task-texts-493/case/witness
+C "witness-bundle-arrays-491/note" witness-task-texts-493/note
 C "witness-apart-dict/run" witness-task-texts-493/run
 C "witness-apart-dict/work" witness-task-texts-493/work
 C "witness-apart-dict/case/gitfacts" witness-task-texts-494/case/gitfacts
@@ -5361,6 +5406,7 @@ C "witness-apart-dict/case/policy.toml" witness-task-texts-494/case/policy.toml
 C "witness-apart-dict/case/results" witness-task-texts-494/case/results
 C "witness-apart-dict/case/status.json" witness-task-texts-494/case/status.json
 C "witness-apart-dict/case/witness" witness-task-texts-494/case/witness
+C "witness-bundle-arrays-491/note" witness-task-texts-494/note
 C "witness-apart-dict/run" witness-task-texts-494/run
 C "witness-apart-dict/work" witness-task-texts-494/work
 C "witness-apart-dict/case/gitfacts" witness-task-texts-495/case/gitfacts
@@ -5370,6 +5416,7 @@ C "witness-apart-dict/case/policy.toml" witness-task-texts-495/case/policy.toml
 C "witness-apart-dict/case/results" witness-task-texts-495/case/results
 C "witness-apart-dict/case/status.json" witness-task-texts-495/case/status.json
 C "witness-apart-dict/case/witness" witness-task-texts-495/case/witness
+C "witness-bundle-arrays-491/note" witness-task-texts-495/note
 C "witness-apart-dict/run" witness-task-texts-495/run
 C "witness-apart-dict/work" witness-task-texts-495/work
 C "witness-apart-dict/case/gitfacts" witness-task-texts-496/case/gitfacts
@@ -5379,6 +5426,7 @@ C "witness-apart-dict/case/policy.toml" witness-task-texts-496/case/policy.toml
 C "witness-apart-dict/case/results" witness-task-texts-496/case/results
 C "witness-apart-dict/case/status.json" witness-task-texts-496/case/status.json
 C "witness-apart-dict/case/witness" witness-task-texts-496/case/witness
+C "witness-bundle-arrays-491/note" witness-task-texts-496/note
 C "witness-apart-dict/run" witness-task-texts-496/run
 C "witness-apart-dict/work" witness-task-texts-496/work
 C "witness-apart-dict/case/gitfacts" witness-tests-approval-problems/case/gitfacts
@@ -5863,60 +5911,60 @@ data 2
 2
 
 M 100644 inline witness-bundle-arrays-491/stderr
-data 122
-rigor: internal error: InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against
+data 107
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-bundle-arrays-491/work/out.json
-data 221
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-bundle-arrays-492/exit
 data 2
 2
 
 M 100644 inline witness-bundle-arrays-492/stderr
-data 122
-rigor: internal error: InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against
+data 107
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-bundle-arrays-492/work/out.json
-data 221
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-bundle-arrays-493/exit
 data 2
 2
 
 M 100644 inline witness-bundle-arrays-493/stderr
-data 122
-rigor: internal error: InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against
+data 107
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-bundle-arrays-493/work/out.json
-data 221
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-bundle-arrays-494/exit
 data 2
 2
 
 M 100644 inline witness-bundle-arrays-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-bundle-arrays-494/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-bundle-arrays-495/exit
 data 2
 2
 
 M 100644 inline witness-bundle-arrays-495/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-bundle-arrays-495/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-bundle-bad-utf8/exit
 data 2
@@ -6283,120 +6331,120 @@ data 2
 2
 
 M 100644 inline witness-bundle-tables-326/stderr
-data 122
-rigor: internal error: InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against
+data 107
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-bundle-tables-326/work/out.json
-data 221
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-bundle-tables-327/exit
 data 2
 2
 
 M 100644 inline witness-bundle-tables-327/stderr
-data 122
-rigor: internal error: InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against
+data 107
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-bundle-tables-327/work/out.json
-data 221
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-bundle-tables-328/exit
 data 2
 2
 
 M 100644 inline witness-bundle-tables-328/stderr
-data 122
-rigor: internal error: InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against
+data 107
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-bundle-tables-328/work/out.json
-data 221
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-bundle-tables-329/exit
 data 2
 2
 
 M 100644 inline witness-bundle-tables-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-bundle-tables-329/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-bundle-tables-330/exit
 data 2
 2
 
 M 100644 inline witness-bundle-tables-330/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-bundle-tables-330/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-bundle-texts-491/exit
 data 2
 2
 
 M 100644 inline witness-bundle-texts-491/stderr
-data 122
-rigor: internal error: InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against
+data 107
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-bundle-texts-491/work/out.json
-data 221
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-bundle-texts-492/exit
 data 2
 2
 
 M 100644 inline witness-bundle-texts-492/stderr
-data 122
-rigor: internal error: InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against
+data 107
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-bundle-texts-492/work/out.json
-data 221
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-bundle-texts-493/exit
 data 2
 2
 
 M 100644 inline witness-bundle-texts-493/stderr
-data 122
-rigor: internal error: InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against
+data 107
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-bundle-texts-493/work/out.json
-data 221
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml: module //util:util must have exactly the keys origin, written_against"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-bundle-texts-494/exit
 data 2
 2
 
 M 100644 inline witness-bundle-texts-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-bundle-texts-494/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-bundle-texts-495/exit
 data 2
 2
 
 M 100644 inline witness-bundle-texts-495/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-bundle-texts-495/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: witness.toml is not valid UTF-8 TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-changed-dot/exit
 data 2
@@ -7348,63 +7396,63 @@ data 141
 
 M 100644 inline witness-policy-arrays-491/exit
 data 2
-0
+2
 
-M 100644 inline witness-policy-arrays-491/stdout
-data 32
-witness-tests PASS (2 findings)
+M 100644 inline witness-policy-arrays-491/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-policy-arrays-491/work/out.json
-data 611
-{"findings":[{"judged":["//core:core"],"modules":["//core:core"],"role":"implementer","rule":"witness-scope","severity":"info"},{"rule":"witness-manifest","severity":"info","sha256":"abababababababababababababababababababababababababababababababab"}],"gate":"witness-tests","metadata":{"build":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["root//core:core_test_results","root//util:util_test_results"]},"equals_head":false,"judged":["//core:core"],"manifest_sha256":"abababababababababababababababababababababababababababababababab","role":"implementer","scope":["//core:core"]},"status":"PASS"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-policy-arrays-492/exit
 data 2
-0
+2
 
-M 100644 inline witness-policy-arrays-492/stdout
-data 32
-witness-tests PASS (2 findings)
+M 100644 inline witness-policy-arrays-492/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-policy-arrays-492/work/out.json
-data 611
-{"findings":[{"judged":["//core:core"],"modules":["//core:core"],"role":"implementer","rule":"witness-scope","severity":"info"},{"rule":"witness-manifest","severity":"info","sha256":"abababababababababababababababababababababababababababababababab"}],"gate":"witness-tests","metadata":{"build":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["root//core:core_test_results","root//util:util_test_results"]},"equals_head":false,"judged":["//core:core"],"manifest_sha256":"abababababababababababababababababababababababababababababababab","role":"implementer","scope":["//core:core"]},"status":"PASS"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-policy-arrays-493/exit
 data 2
-0
+2
 
-M 100644 inline witness-policy-arrays-493/stdout
-data 32
-witness-tests PASS (2 findings)
+M 100644 inline witness-policy-arrays-493/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-policy-arrays-493/work/out.json
-data 611
-{"findings":[{"judged":["//core:core"],"modules":["//core:core"],"role":"implementer","rule":"witness-scope","severity":"info"},{"rule":"witness-manifest","severity":"info","sha256":"abababababababababababababababababababababababababababababababab"}],"gate":"witness-tests","metadata":{"build":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["root//core:core_test_results","root//util:util_test_results"]},"equals_head":false,"judged":["//core:core"],"manifest_sha256":"abababababababababababababababababababababababababababababababab","role":"implementer","scope":["//core:core"]},"status":"PASS"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-policy-arrays-494/exit
 data 2
 2
 
 M 100644 inline witness-policy-arrays-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-policy-arrays-494/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-policy-arrays-495/exit
 data 2
 2
 
 M 100644 inline witness-policy-arrays-495/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-policy-arrays-495/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-policy-bad-utf8/exit
 data 2
@@ -7588,123 +7636,123 @@ data 200
 
 M 100644 inline witness-policy-tables-326/exit
 data 2
-0
+2
 
-M 100644 inline witness-policy-tables-326/stdout
-data 32
-witness-tests PASS (2 findings)
+M 100644 inline witness-policy-tables-326/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-policy-tables-326/work/out.json
-data 611
-{"findings":[{"judged":["//core:core"],"modules":["//core:core"],"role":"implementer","rule":"witness-scope","severity":"info"},{"rule":"witness-manifest","severity":"info","sha256":"abababababababababababababababababababababababababababababababab"}],"gate":"witness-tests","metadata":{"build":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["root//core:core_test_results","root//util:util_test_results"]},"equals_head":false,"judged":["//core:core"],"manifest_sha256":"abababababababababababababababababababababababababababababababab","role":"implementer","scope":["//core:core"]},"status":"PASS"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-policy-tables-327/exit
 data 2
-0
+2
 
-M 100644 inline witness-policy-tables-327/stdout
-data 32
-witness-tests PASS (2 findings)
+M 100644 inline witness-policy-tables-327/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-policy-tables-327/work/out.json
-data 611
-{"findings":[{"judged":["//core:core"],"modules":["//core:core"],"role":"implementer","rule":"witness-scope","severity":"info"},{"rule":"witness-manifest","severity":"info","sha256":"abababababababababababababababababababababababababababababababab"}],"gate":"witness-tests","metadata":{"build":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["root//core:core_test_results","root//util:util_test_results"]},"equals_head":false,"judged":["//core:core"],"manifest_sha256":"abababababababababababababababababababababababababababababababab","role":"implementer","scope":["//core:core"]},"status":"PASS"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-policy-tables-328/exit
 data 2
-0
+2
 
-M 100644 inline witness-policy-tables-328/stdout
-data 32
-witness-tests PASS (2 findings)
+M 100644 inline witness-policy-tables-328/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-policy-tables-328/work/out.json
-data 611
-{"findings":[{"judged":["//core:core"],"modules":["//core:core"],"role":"implementer","rule":"witness-scope","severity":"info"},{"rule":"witness-manifest","severity":"info","sha256":"abababababababababababababababababababababababababababababababab"}],"gate":"witness-tests","metadata":{"build":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["root//core:core_test_results","root//util:util_test_results"]},"equals_head":false,"judged":["//core:core"],"manifest_sha256":"abababababababababababababababababababababababababababababababab","role":"implementer","scope":["//core:core"]},"status":"PASS"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-policy-tables-329/exit
 data 2
 2
 
 M 100644 inline witness-policy-tables-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-policy-tables-329/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-policy-tables-330/exit
 data 2
 2
 
 M 100644 inline witness-policy-tables-330/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-policy-tables-330/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-policy-texts-491/exit
 data 2
-0
+2
 
-M 100644 inline witness-policy-texts-491/stdout
-data 32
-witness-tests PASS (2 findings)
+M 100644 inline witness-policy-texts-491/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-policy-texts-491/work/out.json
-data 611
-{"findings":[{"judged":["//core:core"],"modules":["//core:core"],"role":"implementer","rule":"witness-scope","severity":"info"},{"rule":"witness-manifest","severity":"info","sha256":"abababababababababababababababababababababababababababababababab"}],"gate":"witness-tests","metadata":{"build":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["root//core:core_test_results","root//util:util_test_results"]},"equals_head":false,"judged":["//core:core"],"manifest_sha256":"abababababababababababababababababababababababababababababababab","role":"implementer","scope":["//core:core"]},"status":"PASS"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-policy-texts-492/exit
 data 2
-0
+2
 
-M 100644 inline witness-policy-texts-492/stdout
-data 32
-witness-tests PASS (2 findings)
+M 100644 inline witness-policy-texts-492/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-policy-texts-492/work/out.json
-data 611
-{"findings":[{"judged":["//core:core"],"modules":["//core:core"],"role":"implementer","rule":"witness-scope","severity":"info"},{"rule":"witness-manifest","severity":"info","sha256":"abababababababababababababababababababababababababababababababab"}],"gate":"witness-tests","metadata":{"build":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["root//core:core_test_results","root//util:util_test_results"]},"equals_head":false,"judged":["//core:core"],"manifest_sha256":"abababababababababababababababababababababababababababababababab","role":"implementer","scope":["//core:core"]},"status":"PASS"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-policy-texts-493/exit
 data 2
-0
+2
 
-M 100644 inline witness-policy-texts-493/stdout
-data 32
-witness-tests PASS (2 findings)
+M 100644 inline witness-policy-texts-493/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-policy-texts-493/work/out.json
-data 611
-{"findings":[{"judged":["//core:core"],"modules":["//core:core"],"role":"implementer","rule":"witness-scope","severity":"info"},{"rule":"witness-manifest","severity":"info","sha256":"abababababababababababababababababababababababababababababababab"}],"gate":"witness-tests","metadata":{"build":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["root//core:core_test_results","root//util:util_test_results"]},"equals_head":false,"judged":["//core:core"],"manifest_sha256":"abababababababababababababababababababababababababababababababab","role":"implementer","scope":["//core:core"]},"status":"PASS"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-policy-texts-494/exit
 data 2
 2
 
 M 100644 inline witness-policy-texts-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-policy-texts-494/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-policy-texts-495/exit
 data 2
 2
 
 M 100644 inline witness-policy-texts-495/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline witness-policy-texts-495/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-release-null-failed-build/exit
 data 2
@@ -7963,60 +8011,60 @@ data 2
 2
 
 M 100644 inline witness-task-arrays-492/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline witness-task-arrays-492/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-task-arrays-493/exit
 data 2
 2
 
 M 100644 inline witness-task-arrays-493/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline witness-task-arrays-493/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-task-arrays-494/exit
 data 2
 2
 
 M 100644 inline witness-task-arrays-494/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline witness-task-arrays-494/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-task-arrays-495/exit
 data 2
 2
 
 M 100644 inline witness-task-arrays-495/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline witness-task-arrays-495/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-task-arrays-496/exit
 data 2
 2
 
 M 100644 inline witness-task-arrays-496/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline witness-task-arrays-496/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-task-invalid/exit
 data 2
@@ -8059,120 +8107,120 @@ data 2
 2
 
 M 100644 inline witness-task-tables-327/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline witness-task-tables-327/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-task-tables-328/exit
 data 2
 2
 
 M 100644 inline witness-task-tables-328/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline witness-task-tables-328/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-task-tables-329/exit
 data 2
 2
 
 M 100644 inline witness-task-tables-329/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline witness-task-tables-329/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-task-tables-330/exit
 data 2
 2
 
 M 100644 inline witness-task-tables-330/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline witness-task-tables-330/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-task-tables-331/exit
 data 2
 2
 
 M 100644 inline witness-task-tables-331/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline witness-task-tables-331/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-task-texts-492/exit
 data 2
 2
 
 M 100644 inline witness-task-texts-492/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline witness-task-texts-492/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-task-texts-493/exit
 data 2
 2
 
 M 100644 inline witness-task-texts-493/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline witness-task-texts-493/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-task-texts-494/exit
 data 2
 2
 
 M 100644 inline witness-task-texts-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline witness-task-texts-494/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-task-texts-495/exit
 data 2
 2
 
 M 100644 inline witness-task-texts-495/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline witness-task-texts-495/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-task-texts-496/exit
 data 2
 2
 
 M 100644 inline witness-task-texts-496/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline witness-task-texts-496/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline witness-tests-approval-problems/exit
 data 2

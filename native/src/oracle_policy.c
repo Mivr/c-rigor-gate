@@ -20,11 +20,6 @@ static const char *const row_keys[ROW_KIND_COUNT][6] = {{"id", "kind", "decision
                                                         {"id", "kind", "decision", "reason", "field", "to"}};
 static const char *const excluded_keys[] = {"trace_id", "reason", "decision"};
 
-struct oracle_file {
-    const char *path;
-    size_t extra_frames;
-};
-
 struct row_reader {
     struct oracle_run *run;
     const struct json_value *row;
@@ -39,15 +34,15 @@ static bool fail(struct oracle_run *run, const char *where, const char *why)
     return oracle_fail(run->context, text_of(where), text_of(why));
 }
 
-static bool load_toml(struct oracle_run *run, struct oracle_file file, struct json_value **document, struct json_value **sha)
+static bool load_toml(struct oracle_run *run, const char *path, struct json_value **document, struct json_value **sha)
 {
-    struct toml_input input = {{"", 0}, file.extra_frames};
-    struct toml_wrap wrap = {file.path, " is not valid TOML: ", true};
-    if (!file_read(run->context->arena, file.path, &input.bytes, run->context->failure) ||
+    struct text input = {"", 0};
+    struct toml_wrap wrap = {path, " is not valid TOML: ", true};
+    if (!file_read(run->context->arena, path, &input, run->context->failure) ||
         !grade_policy_toml(run->context, &wrap, input, document)) {
         return false;
     }
-    *sha = json_string(run->context->arena, sha256_text(run->context->arena, input.bytes));
+    *sha = json_string(run->context->arena, sha256_text(run->context->arena, input));
     return true;
 }
 
@@ -95,13 +90,13 @@ static bool policy_values(struct oracle_run *run, const struct json_value *docum
     return true;
 }
 
-bool oracle_load_policy(struct oracle_run *run, const char *path, size_t extra_frames)
+bool oracle_load_policy(struct oracle_run *run, const char *path)
 {
     struct json_value *document = NULL;
     struct json_value *sha = NULL;
     run->policy.replayer = text_of("");
     run->policy.traces = json_new(run->context->arena, JSON_ARRAY);
-    return path == NULL || (load_toml(run, (struct oracle_file){path, extra_frames}, &document, &sha) && policy_values(run, document));
+    return path == NULL || (load_toml(run, path, &document, &sha) && policy_values(run, document));
 }
 
 static bool fail_at(const struct row_reader *reader, const char *key, const char *why)
@@ -248,7 +243,7 @@ static bool listed_rows(const struct json_value *document, const char *key, cons
     return pycheck_only_keys(document, (struct name_list){&key, 1}) && (*rows == NULL || (*rows)->kind == JSON_ARRAY);
 }
 
-bool oracle_load_table(struct oracle_run *run, const char *path, size_t extra_frames)
+bool oracle_load_table(struct oracle_run *run, const char *path)
 {
     struct json_value *document = NULL;
     const struct json_value *rows = NULL;
@@ -257,7 +252,7 @@ bool oracle_load_table(struct oracle_run *run, const char *path, size_t extra_fr
     if (path == NULL) {
         return true;
     }
-    if (!load_toml(run, (struct oracle_file){path, extra_frames}, &document, &run->table.sha)) {
+    if (!load_toml(run, path, &document, &run->table.sha)) {
         return false;
     }
     if (!listed_rows(document, "row", &rows)) {
@@ -315,7 +310,7 @@ static bool read_exclusions(struct oracle_run *run, const struct json_value *row
     return true;
 }
 
-bool oracle_load_excluded(struct oracle_run *run, const char *path, size_t extra_frames)
+bool oracle_load_excluded(struct oracle_run *run, const char *path)
 {
     struct json_value *document = NULL;
     const struct json_value *rows = NULL;
@@ -323,7 +318,7 @@ bool oracle_load_excluded(struct oracle_run *run, const char *path, size_t extra
     if (path == NULL) {
         return true;
     }
-    if (!load_toml(run, (struct oracle_file){path, extra_frames}, &document, &run->excluded.sha)) {
+    if (!load_toml(run, path, &document, &run->excluded.sha)) {
         return false;
     }
     if (!listed_rows(document, "exclude", &rows)) {

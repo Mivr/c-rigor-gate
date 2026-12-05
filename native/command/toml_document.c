@@ -2,11 +2,11 @@
 
 #include "buffer.h"
 
-bool toml_document_parse(struct pyaccess access, struct toml_input input, struct text where, struct json_value **document)
+bool toml_document_parse(struct pyaccess access, struct text input, struct text where, struct json_value **document)
 {
     struct failure inner;
     failure_clear(&inner);
-    if (toml_parse_command(access.arena, input, document, &inner)) {
+    if (toml_parse(access.arena, input, document, &inner)) {
         return true;
     }
     if (!failure_is_value_error(&inner)) {

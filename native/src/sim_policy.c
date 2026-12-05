@@ -126,11 +126,11 @@ static bool load_table(struct sim_run *run, const struct json_value *table)
            load_tiers(run, "[sim.soak_days]", json_get_literal(table, "soak_days"), run->policy.soak_days);
 }
 
-bool sim_load_policy(struct sim_run *run, const char *path, size_t extra_frames)
+bool sim_load_policy(struct sim_run *run, const char *path)
 {
     static const struct sim_policy with_table = {false, {"", 0}, {NULL, 0}, {200, 2000}, {0, 400}, false, 0};
     static const struct sim_policy without_table = {false, {"", 0}, {NULL, 0}, {1, 1}, {0, 0}, false, 0};
-    if (!grade_policy_load(run->context, (struct grade_policy_source){path, extra_frames}, &run->document)) {
+    if (!grade_policy_load(run->context, path, &run->document)) {
         return false;
     }
     const struct json_value *table = json_get_literal(run->document, "sim");

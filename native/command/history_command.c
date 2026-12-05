@@ -25,7 +25,7 @@ struct product_files {
 static bool read_product(struct command *command, struct product_files *files, struct history_scope *scope)
 {
     const char *path = command_option(command, PRODUCT);
-    struct decoupling_product place = {path, 0};
+    struct decoupling_product place = {path};
     *scope = (struct history_scope){NULL, NULL};
     if (path == NULL || path[0] == '\0') {
         return true;

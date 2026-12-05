@@ -23,11 +23,11 @@ static bool toml_problem(struct judge_context *context, struct text path, const 
     return judge_internal_error(context, buffer_text(&message));
 }
 
-static bool parse_policy(struct judge_context *context, struct text path, struct toml_input input, struct json_value **document)
+static bool parse_policy(struct judge_context *context, struct text path, struct text input, struct json_value **document)
 {
     struct failure inner;
     failure_clear(&inner);
-    return toml_parse_deeper(context->arena, input, document, &inner) || toml_problem(context, path, &inner);
+    return toml_parse(context->arena, input, document, &inner) || toml_problem(context, path, &inner);
 }
 
 static bool module_labels(struct judge_context *context, const struct json_value *document, struct text_set *listed)
@@ -65,9 +65,9 @@ static bool union_labels(struct judge_context *context, const struct json_value 
 
 bool structure_grade_policy(struct judge_context *context, struct text_set *listed, struct text_set *allow)
 {
-    struct grade_policy_source source = {NULL, 1};
+    const char *path = NULL;
     struct json_value *document = NULL;
-    return judge_path(context, "policy", &source.path) && grade_policy_load(context, source, &document) && module_labels(context, document, listed) &&
+    return judge_path(context, "policy", &path) && grade_policy_load(context, path, &document) && module_labels(context, document, listed) &&
            union_labels(context, document, allow);
 }
 
@@ -147,9 +147,9 @@ static bool check_modules(struct judge_context *context, const struct json_value
 bool structure_generated_policy(struct judge_context *context, const struct structure_labels *built, const struct text_set *allow,
                                 struct text_set *listed)
 {
-    struct toml_input input = {{"", 0}, 0};
+    struct text input = {"", 0};
     struct json_value *document = NULL;
-    return policy_text(context, built, allow, &input.bytes) && parse_policy(context, text_of("<structure policy>"), input, &document) &&
+    return policy_text(context, built, allow, &input) && parse_policy(context, text_of("<structure policy>"), input, &document) &&
            check_modules(context, document, listed);
 }
 
@@ -217,9 +217,9 @@ static bool read_global(struct judge_context *context, const struct json_value *
 
 bool structure_policy_read(struct judge_context *context, const char *path, struct structure_policy *policy)
 {
-    struct toml_input input = {{"", 0}, 0};
+    struct text input = {"", 0};
     struct json_value *document = NULL;
-    if (!file_read(context->arena, path, &input.bytes, context->failure) || !parse_policy(context, text_of(path), input, &document)) {
+    if (!file_read(context->arena, path, &input, context->failure) || !parse_policy(context, text_of(path), input, &document)) {
         return false;
     }
     const struct json_value *tables = json_get_literal(document, "module");

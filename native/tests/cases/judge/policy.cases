@@ -239,6 +239,10 @@ M 100644 inline policy-nested-494/case/policy/policy.toml
 data 994
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline policy-nested-494/note
+data 487
+#422: the gate's own TOML limit. A TOML document nests at most 256 levels: the root table, and each table, dotted-key part, array and inline table under it. Every judge and command refuses a deeper one with the same text, `Nesting deeper than 256 levels`. This file nests deeper. Before, the limit was counted in the reader's call frames: it moved with the judge that read the file, and the answer was `maximum recursion depth exceeded` or, under that count, whatever the contents gave.
+
 M 100644 inline policy-nested-495/case/policy/policy.toml
 data 996
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
@@ -755,6 +759,7 @@ C "policy-allow-duplicate/work" policy-nested-494/work
 C "policy-allow-duplicate/case/facts" policy-nested-495/case/facts
 C "policy-allow-duplicate/case/manifest.json" policy-nested-495/case/manifest.json
 C "policy-allow-duplicate/case/third_party" policy-nested-495/case/third_party
+C "policy-nested-494/note" policy-nested-495/note
 C "policy-allow-duplicate/run" policy-nested-495/run
 C "policy-allow-duplicate/work" policy-nested-495/work
 C "policy-allow-duplicate/case/facts" policy-no-deny/case/facts
@@ -897,12 +902,14 @@ C "policy-allow-duplicate/case/facts" policy-ram-budget-empty-tables-492/case/fa
 C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-empty-tables-492/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-empty-tables-492/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-empty-tables-492/case/third_party
+C "policy-nested-494/note" policy-ram-budget-empty-tables-492/note
 C "policy-allow-duplicate/run" policy-ram-budget-empty-tables-492/run
 C "policy-allow-duplicate/work" policy-ram-budget-empty-tables-492/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-empty-tables-493/case/facts
 C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-empty-tables-493/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-empty-tables-493/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-empty-tables-493/case/third_party
+C "policy-nested-494/note" policy-ram-budget-empty-tables-493/note
 C "policy-allow-duplicate/run" policy-ram-budget-empty-tables-493/run
 C "policy-allow-duplicate/work" policy-ram-budget-empty-tables-493/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-extra/case/facts
@@ -933,6 +940,7 @@ C "policy-allow-duplicate/case/facts" policy-ram-budget-nested-493/case/facts
 C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-nested-493/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-nested-493/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-nested-493/case/third_party
+C "policy-nested-494/note" policy-ram-budget-nested-493/note
 C "policy-allow-duplicate/run" policy-ram-budget-nested-493/run
 C "policy-allow-duplicate/work" policy-ram-budget-nested-493/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-nested-494/case/facts
@@ -940,30 +948,35 @@ C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-nested-494/case/
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-nested-494/case/policy/policy.toml
 C "policy-nested-494/case/policy/policy.toml" policy-ram-budget-nested-494/case/policy/ram-budget.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-nested-494/case/third_party
+C "policy-nested-494/note" policy-ram-budget-nested-494/note
 C "policy-allow-duplicate/run" policy-ram-budget-nested-494/run
 C "policy-allow-duplicate/work" policy-ram-budget-nested-494/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-strings-492/case/facts
 C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-strings-492/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-strings-492/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-strings-492/case/third_party
+C "policy-nested-494/note" policy-ram-budget-strings-492/note
 C "policy-allow-duplicate/run" policy-ram-budget-strings-492/run
 C "policy-allow-duplicate/work" policy-ram-budget-strings-492/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-strings-493/case/facts
 C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-strings-493/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-strings-493/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-strings-493/case/third_party
+C "policy-nested-494/note" policy-ram-budget-strings-493/note
 C "policy-allow-duplicate/run" policy-ram-budget-strings-493/run
 C "policy-allow-duplicate/work" policy-ram-budget-strings-493/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-tables-328/case/facts
 C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-tables-328/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-tables-328/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-tables-328/case/third_party
+C "policy-nested-494/note" policy-ram-budget-tables-328/note
 C "policy-allow-duplicate/run" policy-ram-budget-tables-328/run
 C "policy-allow-duplicate/work" policy-ram-budget-tables-328/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-tables-329/case/facts
 C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-tables-329/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-tables-329/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-tables-329/case/third_party
+C "policy-nested-494/note" policy-ram-budget-tables-329/note
 C "policy-allow-duplicate/run" policy-ram-budget-tables-329/run
 C "policy-allow-duplicate/work" policy-ram-budget-tables-329/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget/case/facts
@@ -1321,24 +1334,24 @@ data 2
 2
 
 M 100644 inline policy-nested-494/stderr
-data 109
-rigor: internal error: InternalError: policy: top level may only contain ['global', 'module', 'sim', 'soak']
+data 114
+rigor: internal error: InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline policy-nested-494/work/out.json
-data 216
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: top level may only contain ['global', 'module', 'sim', 'soak']"},"status":"FAIL"}
+data 221
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline policy-nested-495/exit
 data 2
 2
 
 M 100644 inline policy-nested-495/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 114
+rigor: internal error: InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline policy-nested-495/work/out.json
-data 179
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 221
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline policy-no-deny/exit
 data 2
@@ -1657,24 +1670,24 @@ data 2
 2
 
 M 100644 inline policy-ram-budget-empty-tables-492/stderr
-data 110
-rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: only a [binary."//x:y"] table is allowed
+data 118
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline policy-ram-budget-empty-tables-492/work/out.json
-data 219
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-empty-tables-493/exit
 data 2
 2
 
 M 100644 inline policy-ram-budget-empty-tables-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 118
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline policy-ram-budget-empty-tables-493/work/out.json
-data 179
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-extra/exit
 data 2
@@ -1729,72 +1742,72 @@ data 2
 2
 
 M 100644 inline policy-ram-budget-nested-493/stderr
-data 110
-rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: only a [binary."//x:y"] table is allowed
+data 118
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline policy-ram-budget-nested-493/work/out.json
-data 219
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-nested-494/exit
 data 2
 2
 
 M 100644 inline policy-ram-budget-nested-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 118
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline policy-ram-budget-nested-494/work/out.json
-data 179
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-strings-492/exit
 data 2
 2
 
 M 100644 inline policy-ram-budget-strings-492/stderr
-data 110
-rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: only a [binary."//x:y"] table is allowed
+data 118
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline policy-ram-budget-strings-492/work/out.json
-data 219
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-strings-493/exit
 data 2
 2
 
 M 100644 inline policy-ram-budget-strings-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 118
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline policy-ram-budget-strings-493/work/out.json
-data 179
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-tables-328/exit
 data 2
 2
 
 M 100644 inline policy-ram-budget-tables-328/stderr
-data 110
-rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: only a [binary."//x:y"] table is allowed
+data 118
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline policy-ram-budget-tables-328/work/out.json
-data 219
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-tables-329/exit
 data 2
 2
 
 M 100644 inline policy-ram-budget-tables-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 118
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline policy-ram-budget-tables-329/work/out.json
-data 179
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget/exit
 data 2

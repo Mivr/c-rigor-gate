@@ -63,7 +63,7 @@ struct fuzz_run {
 
 bool fuzz_fail(struct judge_context *context, struct text where, const char *why);
 const char *fuzz_why(struct arena *arena, const char *before, struct text label, const char *after);
-bool fuzz_load_policy(struct fuzz_run *run, const char *path, size_t extra_frames);
+bool fuzz_load_policy(struct fuzz_run *run, const char *path);
 bool fuzz_load_regressions(struct fuzz_run *run, const char *path);
 bool fuzz_load_results(struct fuzz_run *run, const char *directory);
 bool fuzz_top_frame(struct fuzz_run *run, struct text report, struct fuzz_result *result);

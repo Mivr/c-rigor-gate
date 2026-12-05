@@ -52,7 +52,7 @@ static int compare_modules(const void *left, const void *right)
 
 static bool parse_policy(struct judge_context *context, struct text policy)
 {
-    struct toml_input input = {policy, 0};
+    struct text input = policy;
     struct toml_wrap wrap = {"policy", " is not valid TOML: ", false};
     struct json_value *document = NULL;
     return grade_policy_toml(context, &wrap, input, &document);

@@ -12,7 +12,7 @@ bool scopes_judge(struct judge_context *context)
     if (scopes == NULL || scopes->kind != JSON_STRING) {
         return scopes_check(context, NULL, NULL);
     }
-    return judge_path(context, "scopes", &scopes_path) && judge_read_toml(context, scopes_path, 0, &scope_document) &&
+    return judge_path(context, "scopes", &scopes_path) && judge_read_toml(context, scopes_path, &scope_document) &&
            judge_path(context, "modules", &modules_path) && judge_read_json(context, modules_path, &modules_document) &&
            scopes_check(context, scope_document, modules_document);
 }

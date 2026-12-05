@@ -245,7 +245,7 @@ static bool judge_results(struct judge_context *context, const struct text_set *
     struct approval_set approvals;
     struct tests_inputs inputs = {wanted, NULL, &files, &approvals, false};
     const char *path = NULL;
-    if (!tests_gate_presence_only(context, 0, &inputs.presence_only) || !judge_path(context, "results", &path) ||
+    if (!tests_gate_presence_only(context, &inputs.presence_only) || !judge_path(context, "results", &path) ||
         !results_parse_directory(context->arena, path, &files, context->failure) ||
         !tests_gate_load_approvals(context, &approvals)) {
         return false;

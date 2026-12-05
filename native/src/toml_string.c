@@ -3,8 +3,6 @@
 #include "buffer.h"
 #include "pyrepr.h"
 
-enum escape_frames { ESCAPE_FRAMES = TOML_STRING_FRAMES + 1, CHARACTER_FRAMES = 2, CONTINUATION_FRAMES = 1 };
-
 static const char unescaped_backslash[] = "Unescaped '\\' in a string";
 
 static int hex_digit(int character)
@@ -84,15 +82,14 @@ static bool read_simple_escape(struct toml_reader *reader, int letter, struct bu
 static bool read_escape(struct toml_reader *reader, bool multiline, struct buffer *out)
 {
     int letter = toml_peek(reader, 1);
-    size_t frames = ESCAPE_FRAMES + (multiline ? 1 : 0);
     reader->offset += 2;
     if (multiline && is_continuation(letter)) {
-        return toml_frames_fit(reader, frames + CONTINUATION_FRAMES) && skip_line_continuation(reader, letter);
+        return skip_line_continuation(reader, letter);
     }
     if (letter == 'u' || letter == 'U') {
-        return toml_frames_fit(reader, frames + CHARACTER_FRAMES) && read_hex_character(reader, letter == 'u' ? 4 : 8, out);
+        return read_hex_character(reader, letter == 'u' ? 4 : 8, out);
     }
-    return toml_frames_fit(reader, frames) && read_simple_escape(reader, letter, out);
+    return read_simple_escape(reader, letter, out);
 }
 
 static bool refuse_illegal(struct toml_reader *reader)
