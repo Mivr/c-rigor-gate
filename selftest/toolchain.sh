@@ -369,7 +369,7 @@ bash selftest/tool.sh holds --arg compile "$compile" --arg link "$link" '[.[] | 
     and ([$links[0][] | select(startswith("--export"))] | length) == 1' "$out/wasm_aquery.json" || fail "$CUR" "$out/wasm_aquery.json"
 echo "wasm32 compile and link commands as documented"
 
-begin "wasm32: libc headers other than <string.h> do not exist, an undefined symbol and a missing export fail the link"
+begin "wasm32: libc headers other than <string.h> do not exist, an undefined symbol and a missing export fail the link; memchr links"
 mkdir -p "$scratch"
 for hdr in stdio.h stdlib.h errno.h unistd.h; do
   printf '#include <%s>\nint w(void) { return 1; }\n' "$hdr" > "$scratch/w.c"
@@ -378,6 +378,8 @@ for hdr in stdio.h stdlib.h errno.h unistd.h; do
 done
 printf 'unsigned long malloc_size(void);\nint w(void) { return (int)malloc_size(); }\n' > "$scratch/w.c"
 must_fail_with "undefined symbol: malloc_size" build //selftest/scratch:m
+printf '#include <stddef.h>\n#include <string.h>\nint w(void) { static const char text[] = "abc"; return memchr(text, 99, sizeof text) != NULL; }\n' > "$scratch/w.c"
+must_pass build //selftest/scratch:m
 printf 'int w(void) { return 1; }\n' > "$scratch/w.c"
 printf 'load("@gate//rules:c.bzl", "c_library", "c_wasm")\nc_library(name = "w", srcs = ["w.c"])\nc_wasm(name = "m", deps = [":w"], exports = ["w", "nope"])\n' > "$scratch/BUCK"
 must_fail_with "symbol exported via --export not found: nope" build //selftest/scratch:m
