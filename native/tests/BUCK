@@ -22,7 +22,7 @@ rigor_c_library(
             data = [kind + "_vectors.txt"] if kind else [],
         ),
     )
-    for kind, name in [("json", "json_test"), ("toml", "toml_test"), ("regex", "regex_test"), ("pyparse", "pyparse_test"), ("unicode", "unicode_test"), ("pyint", "pyint_test"), ("entropy", "entropy_test"), ("", "look_test"), ("", "sha256_test"), ("", "archive_test"), ("", "arena_test")]
+    for kind, name in [("json", "json_test"), ("toml", "toml_test"), ("regex", "regex_test"), ("pyparse", "pyparse_test"), ("unicode", "unicode_test"), ("pyint", "pyint_test"), ("entropy", "entropy_test"), ("code_lines", "code_lines_test"), ("", "look_test"), ("", "sha256_test"), ("", "archive_test"), ("", "arena_test")]
 ]
 
 TOOLS = {name: "//native/{}:{}".format(package, name) for package, names in {"generate": ["bin2c", "enum2c", "po2c", "sim_merge"], "mutate": ["mutate_gen", "mutate_tool"]}.items() for name in names}
