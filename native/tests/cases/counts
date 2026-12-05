@@ -15,7 +15,7 @@ command/random-bundles.cases 69 77cc8e1eeee9e824924118403731ad9e0e003abd
 command/random-checks.cases 223 b49ea016c58ceefd46959e1f7b754701a7c8b7a8
 command/random-gitfacts.cases 73 5d3535852c9239bf8408525c5eb5e622851edd32
 command/ratchet.cases 74 6fd69fb55e0daac46a0e3ae9f00139af398ab84f
-command/verdict.cases 163 5ef55a9b4f3f9080a1648bc1a4f46c1b1c2dcf45
+command/verdict.cases 164 9af49bcc03aba4c2baed6973e5f35e05b2f581bf
 command/verify.cases 68 866ebef451151f3df3ed7eafcca199241d9397a6
 judge/appl.cases 245 dab9b45d4eb62befc29a102afdf221a75d43c246
 judge/args.cases 10 c99e7c198096e96cf4b450cf082ee9b65a8ebd90
@@ -28,7 +28,7 @@ judge/fuzz.cases 225 a41efaebeca6dceb531621870732ccf364fea0a8
 judge/layering.cases 65 ba210d7b0abe22845c672032c7a771b297914d3a
 judge/manifest.cases 21 744740870bc3844cd0ac351100d9a42c42f9d368
 judge/modes.cases 69 ba7c8da6677eb843e94664992d2ae7bee40015ff
-judge/mutants.cases 465 58e84bc75fd4b57ebf39642f2e84ad977ebcfac0
+judge/mutants.cases 467 c379f56d1a187848bffd0dc927e671aee1a903f6
 judge/mutantsw.cases 104 606a8a30b4b50f5fd7814f4dca7d5162cb675bda
 judge/oracle.cases 320 79daf06e6ede1dd7bdc1de4f7189c5937e9129fb
 judge/out.cases 5 5c3c29cf1d6e300b43d5b7b61330496532c2fb6d
