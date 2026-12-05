@@ -1,5 +1,6 @@
 [application]
 name = "shop"
+binary = "//app/root:root"
 
 [caps]
 host_core_code_lines = 1400

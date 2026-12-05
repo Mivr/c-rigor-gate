@@ -3,6 +3,7 @@ system_subsystems = 2
 
 [application]
 name = "shop"
+binary = "//app/root:root"
 
 [[library]]
 name = "lib.base"

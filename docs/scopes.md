@@ -12,9 +12,11 @@ grade: `gate/order.txt`, `rules/grade.bxl`, the planner and the input that lists
 ```toml
 [[application]]                # one composition root; a product may have several
 name = "shop"
+binary = "//app/root:root"         # its c_binary; its host core must be in this target's dependency closure
 
 [[application]]
 name = "kiosk"
+binary = "//kiosk/root:root"
 
 [caps]                         # optional; each value may only lower the gate's
 system_subsystems = 5          # subsystems a system holds
@@ -50,7 +52,7 @@ name = "store.cart"
 system = "store"
 paths = ["app/store/cart/**"]
 
-[[system_part]]                # a package of the system that is not a subsystem: its declaration, shared code
+[[system_part]]                # system/, foreign/ or shared/ directly under the system: not a subsystem
 name = "store.shared"
 system = "store"
 paths = ["app/store/shared/**"]
@@ -64,15 +66,22 @@ paths = ["app/store/shared/**"]
 - Every module must match exactly one `library`, `driver`, `host_core`, `subsystem` or `system_part` table. A `system` only
   groups subsystems and system parts: each names its system, and its packages must lie inside the system's paths.
 - A **system part** is a package of a system that is not a subsystem: the system's declaration, its catalog of foreign
-  events, code its subsystems share. It does not count toward `system_subsystems`, and each of its packages is a module
-  under `module_code_lines`.
+  events, code its subsystems share. It has exactly one path, `<root>/system`, `<root>/foreign` or `<root>/shared` (or the
+  same with `/**`), where `<root>` is one of its system's paths without a trailing `/**`; a system has at most one part of
+  each of the three. It does not count toward `system_subsystems`, and each of its packages is a module under
+  `module_code_lines`.
 - An **application** is one composition root. A file holds one `[application]` table or several `[[application]]`
-  tables, with unique names. Each `host_core` table names its application (`application = "..."`); with one application
-  the key may be left out. Each application's host core is capped on its own: the applications do not add up.
+  tables, with unique names. Each names its `c_binary` target (`binary = "//package:name"`): the target must be in the
+  module list with kind `c_binary`, and every package of the application's host core must hold a target in that binary's
+  dependency closure (the `deps` of the module list, followed transitively). Each `host_core` table names its application
+  (`application = "..."`); with one application the key may be left out. Each application's host core is capped on its
+  own: the applications do not add up.
 - Names are unique within a kind. Unknown keys, a cap above the gate's, a subsystem or system part naming an unknown system
   or none, a package matched by two tables, a package of a subsystem or system part outside its system, two applications
-  with one name, and a `host_core` table naming an unknown application (or none, when there are several) are defects of the
-  gate's file: the judge stops with an internal error (exit 2), since the product cannot fix them.
+  with one name, an application without a `binary` label or whose binary is no `c_binary` of the list, a host-core package
+  outside its binary's closure, a `host_core` table naming an unknown application (or none, when there are several), and a
+  system part off the three directories or a second one of a directory are defects of the gate's file: the judge stops
+  with an internal error (exit 2), since the product cannot fix them.
 - The caps are the gate's, from the size proposal of the first trial on a product: a driver at most 1,000 code lines, an
   application's host core at most 2,500 over all its `host_core` tables together, every other module 2,000. They are open to the owner
   (gate-events open question 5); a scope file may only lower them.
@@ -83,7 +92,7 @@ The judge reads the modules as JSON, schema `scopes-modules/1`:
 
 ```json
 {"schema": "scopes-modules/1",
- "targets": [{"label": "//app/store/cart/basket:basket", "kind": "c_library",
+ "targets": [{"label": "//app/store/cart/basket:basket", "kind": "c_library", "deps": ["//lib/base:base"],
               "files": [{"path": "app/store/cart/basket/basket.c", "code_lines": 1500}]}]}
 ```
 
@@ -91,6 +100,8 @@ A module's size is the sum of `code_lines` over the distinct files of its counte
 once). How code lines are counted is the producer's (a line that holds code, not blank and not only a comment); the producer is
 part of the wiring.
 A file's `code_lines` is a whole number from 0 to 10,000,000; a larger one is an internal error, so a sum cannot wrap.
+`deps` (optional, a list of labels; none when left out) are the target's direct `deps` and `exported_deps`. The judge
+follows them from each application's binary; a label that is not in the list (a gate or third-party library) is not followed.
 
 ## Findings
 
@@ -113,7 +124,9 @@ host core tables counted together, two applications capped apart (and one over i
 as subsystems (and one over the module cap), and the defects of the file (two scopes, a raised cap, a package outside its
 system, an unknown key, two tables of one kind with one name, a subsystem of an unknown system, a file above 10,000,000
 code lines, two applications with one name, `application` on a library, a host core of an unknown application or of none
-among several, a system part of an unknown system, of none, or outside its system).
+among several, a system part of an unknown system, of none, off the three directories, with two paths, or a second one of
+a directory; an application without a binary, with a binary that is no label, unknown, or a library, or whose host core
+is outside the binary's closure; `deps` that are not a list).
 `native/tools/cc_build.sh` builds the same program as `scopes_cases`, and `native/tools/test.sh` runs it, so CI runs it too.
 
 ```

@@ -1,8 +1,10 @@
 [[application]]
 name = "shop"
+binary = "//app/root:root"
 
 [[application]]
 name = "kiosk"
+binary = "//kiosk/root:root"
 
 [caps]
 host_core_code_lines = 1400
