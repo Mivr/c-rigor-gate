@@ -1,0 +1,1 @@
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"scopes","metadata":{"error":"InternalError: scopes: a system part has one path, system/, foreign/ or shared/ directly under its system: store.shared"},"status":"FAIL"}

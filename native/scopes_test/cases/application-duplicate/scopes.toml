@@ -1,8 +1,10 @@
 [[application]]
 name = "shop"
+binary = "//app/root:root"
 
 [[application]]
 name = "shop"
+binary = "//app/root:root"
 
 [[library]]
 name = "lib.base"

@@ -1,5 +1,6 @@
 [application]
 name = "shop"
+binary = "//app/root:root"
 
 [caps]
 system_subsystems = 1

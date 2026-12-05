@@ -20,6 +20,8 @@ struct scope {
     enum scope_kind kind;
     struct glob *paths;
     size_t path_count;
+    struct text *patterns;
+    size_t part_directory;
     struct text system;
     size_t system_index;
     struct text application;
@@ -28,6 +30,7 @@ struct scope {
 
 struct scope_file {
     struct text *applications;
+    struct text *binaries;
     size_t application_count;
     long long caps[SCOPE_CAP_COUNT];
     struct scope *scopes;
@@ -65,6 +68,8 @@ bool scopes_has_system(enum scope_kind kind);
 bool scopes_read_file(struct judge_context *context, const struct json_value *document, struct scope_file *file);
 bool scopes_read_modules(struct judge_context *context, const struct json_value *document, struct scope_modules *modules);
 bool scopes_assign(struct judge_context *context, const struct scope_file *file, struct scope_modules *modules);
+bool scopes_check_binaries(struct judge_context *context, const struct scope_file *file, const struct json_value *document,
+                           const struct scope_modules *modules);
 void scopes_findings(struct judge_context *context, const struct scope_file *file, const struct scope_modules *modules);
 bool scopes_check(struct judge_context *context, const struct json_value *scope_document, const struct json_value *modules_document);
 

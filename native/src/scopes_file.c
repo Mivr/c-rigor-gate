@@ -2,13 +2,15 @@
 
 #include "buffer.h"
 
+#include <string.h>
+
 static const char *const kind_names[] = {"library", "driver", "host_core", "subsystem", "system_part", "system"};
 static const char *const cap_names[] = {"system_subsystems", "subsystem_modules", "module_code_lines", "driver_code_lines",
                                         "host_core_code_lines"};
 static const long long cap_ceilings[] = {5, 20, 2000, 1000, 2500};
 static const char *const top_keys[] = {"application", "caps", "library", "driver", "host_core", "subsystem", "system_part",
                                        "system"};
-static const char *const application_keys[] = {"name"};
+static const char *const application_keys[] = {"name", "binary"};
 static const char *const system_keys[] = {"name", "paths", "system"};
 static const char *const core_keys[] = {"name", "paths", "application"};
 
@@ -55,6 +57,18 @@ static bool only_keys(struct judge_context *context, const struct json_value *ta
     return true;
 }
 
+static bool read_binary(struct judge_context *context, const struct json_value *application, struct scope_file *file, struct text name)
+{
+    const struct json_value *binary = json_get_literal(application, "binary");
+    bool label = binary != NULL && binary->kind == JSON_STRING && text_starts_with(binary->string, text_of("//")) &&
+                 memchr(binary->string.bytes, ':', binary->string.length) != NULL;
+    if (!label) {
+        return scopes_refuse(context, "an application names its c_binary as binary = \"//package:name\": ", name);
+    }
+    file->binaries[file->application_count] = binary->string;
+    return true;
+}
+
 static bool read_one_application(struct judge_context *context, const struct json_value *application, struct scope_file *file)
 {
     const struct json_value *name = application->kind == JSON_OBJECT ? json_get_literal(application, "name") : NULL;
@@ -66,8 +80,11 @@ static bool read_one_application(struct judge_context *context, const struct jso
             return scopes_refuse(context, "two applications have the name ", name->string);
         }
     }
+    if (!only_keys(context, application, application_keys, 2) || !read_binary(context, application, file, name->string)) {
+        return false;
+    }
     file->applications[file->application_count++] = name->string;
-    return only_keys(context, application, application_keys, 1);
+    return true;
 }
 
 static bool read_application(struct judge_context *context, const struct json_value *document, struct scope_file *file)
@@ -79,6 +96,7 @@ static bool read_application(struct judge_context *context, const struct json_va
     }
     size_t count = listed ? application->count : 1;
     file->applications = arena_allocate(context->arena, count * sizeof *file->applications);
+    file->binaries = arena_allocate(context->arena, count * sizeof *file->binaries);
     file->application_count = 0;
     bool good = true;
     for (size_t index = 0; good && index < count; index++) {
@@ -123,9 +141,11 @@ static bool read_paths(struct judge_context *context, const struct json_value *t
         return scopes_refuse(context, "paths must be a non-empty list of patterns in ", scope->name);
     }
     scope->paths = arena_allocate(context->arena, paths->count * sizeof *scope->paths);
+    scope->patterns = arena_allocate(context->arena, paths->count * sizeof *scope->patterns);
     scope->path_count = paths->count;
     bool good = true;
     for (size_t index = 0; good && index < paths->count; index++) {
+        scope->patterns[index] = paths->items[index]->string;
         good = glob_compile(context->arena, paths->items[index]->string, &scope->paths[index], context->failure);
     }
     return good;
@@ -240,7 +260,71 @@ static bool link_scopes(struct judge_context *context, struct scope_file *file)
     return true;
 }
 
-bool scopes_read_file(struct judge_context *context, const struct json_value *document, struct scope_file *file)
+static const char *const part_directories[] = {"system", "foreign", "shared"};
+
+enum { PART_DIRECTORY_COUNT = sizeof part_directories / sizeof part_directories[0] };
+
+static struct text system_root(struct text pattern)
+{
+    struct text root = pattern;
+    if (text_ends_with(root, text_of("/**"))) {
+        root.length -= 3;
+    }
+    return root;
+}
+
+static bool is_part_path(struct arena *arena, struct text path, struct text root, size_t directory)
+{
+    struct buffer exact;
+    buffer_start(&exact, arena);
+    buffer_add_text(&exact, root);
+    buffer_add_byte(&exact, '/');
+    buffer_add_string(&exact, part_directories[directory]);
+    struct text below = buffer_wrapped(arena, "", buffer_text(&exact), "/**");
+    return text_equal(path, buffer_text(&exact)) || text_equal(path, below);
+}
+
+static size_t part_directory_of(struct arena *arena, const struct scope *part, const struct scope *system)
+{
+    for (size_t pattern = 0; part->path_count == 1 && pattern < system->path_count; pattern++) {
+        for (size_t directory = 0; directory < PART_DIRECTORY_COUNT; directory++) {
+            if (is_part_path(arena, part->patterns[0], system_root(system->patterns[pattern]), directory)) {
+                return directory;
+            }
+        }
+    }
+    return PART_DIRECTORY_COUNT;
+}
+
+static bool check_part(struct judge_context *context, struct scope_file *file, size_t index)
+{
+    struct scope *part = &file->scopes[index];
+    part->part_directory = part_directory_of(context->arena, part, &file->scopes[part->system_index]);
+    if (part->part_directory == PART_DIRECTORY_COUNT) {
+        return scopes_refuse(context, "a system part has one path, system/, foreign/ or shared/ directly under its system: ", part->name);
+    }
+    for (size_t earlier = 0; earlier < index; earlier++) {
+        const struct scope *other = &file->scopes[earlier];
+        bool same = other->kind == SCOPE_SYSTEM_PART && other->system_index == part->system_index &&
+                    other->part_directory == part->part_directory;
+        if (same) {
+            return scopes_refuse(context, "a system has one system part of each directory: ", part->name);
+        }
+    }
+    return true;
+}
+
+static bool check_parts(struct judge_context *context, struct scope_file *file)
+{
+    bool good = true;
+    for (size_t index = 0; good && index < file->count; index++) {
+        good = file->scopes[index].kind != SCOPE_SYSTEM_PART || check_part(context, file, index);
+    }
+    return good;
+}
+
+bool scopes_read_file(
+struct judge_context *context, const struct json_value *document, struct scope_file *file)
 {
     if (document->kind != JSON_OBJECT) {
         return scopes_refuse(context, "the file must be a table", text_of(""));
@@ -252,5 +336,5 @@ bool scopes_read_file(struct judge_context *context, const struct json_value *do
     for (size_t kind = 0; good && kind < SCOPE_KIND_COUNT; kind++) {
         good = read_kind(context, document, (enum scope_kind)kind, file);
     }
-    return good && link_scopes(context, file);
+    return good && link_scopes(context, file) && check_parts(context, file);
 }

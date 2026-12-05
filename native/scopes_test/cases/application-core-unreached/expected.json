@@ -1,0 +1,1 @@
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"scopes","metadata":{"error":"InternalError: scopes: the host core package lib/rt/seq of the application shop is not in the dependency closure of its binary //app/root:root"},"status":"FAIL"}

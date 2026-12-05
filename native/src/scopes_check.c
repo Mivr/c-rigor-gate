@@ -83,7 +83,7 @@ bool scopes_check(struct judge_context *context, const struct json_value *scope_
     struct scope_file *file = arena_allocate(context->arena, sizeof *file);
     struct scope_modules *modules = arena_allocate(context->arena, sizeof *modules);
     if (!scopes_read_file(context, scope_document, file) || !scopes_read_modules(context, modules_document, modules) ||
-        !scopes_assign(context, file, modules)) {
+        !scopes_assign(context, file, modules) || !scopes_check_binaries(context, file, modules_document, modules)) {
         return false;
     }
     scopes_findings(context, file, modules);

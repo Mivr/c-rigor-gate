@@ -1,5 +1,6 @@
 [application]
 name = "shop"
+binary = "//app/root:root"
 
 [caps]
 module_code_lines = 2001

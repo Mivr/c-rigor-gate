@@ -50,6 +50,13 @@ static bool add_files(struct judge_context *context, struct text package, const 
     return good;
 }
 
+static bool deps_listed(struct judge_context *context, const struct json_value *target)
+{
+    const struct json_value *deps = json_get_literal(target, "deps");
+    struct text label = json_get_literal(target, "label")->string;
+    return deps == NULL || json_is_string_list(deps) || scopes_refuse(context, "the deps of a target are a list of labels: ", label);
+}
+
 static bool read_target(struct judge_context *context, const struct json_value *target, struct scope_entries *targets,
                         struct scope_entries *files)
 {
@@ -128,7 +135,7 @@ static bool read_targets(struct judge_context *context, const struct json_value 
     files->count = 0;
     bool good = true;
     for (size_t index = 0; good && index < list->count; index++) {
-        good = read_target(context, list->items[index], targets, files);
+        good = read_target(context, list->items[index], targets, files) && deps_listed(context, list->items[index]);
     }
     return good;
 }

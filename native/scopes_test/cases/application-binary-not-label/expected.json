@@ -1,0 +1,1 @@
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"scopes","metadata":{"error":"InternalError: scopes: an application names its c_binary as binary = \"//package:name\": shop"},"status":"FAIL"}
