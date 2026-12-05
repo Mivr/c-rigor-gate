@@ -48,6 +48,18 @@ static bool is_relative_path(struct text path)
     return true;
 }
 
+static bool is_in_tests(struct text path)
+{
+    size_t start = 0;
+    for (size_t i = 0; i < path.length; i++) {
+        if (path.bytes[i] == '/' && text_is((struct text){path.bytes + start, i - start}, "tests")) {
+            return true;
+        }
+        start = path.bytes[i] == '/' ? i + 1 : start;
+    }
+    return false;
+}
+
 static bool is_target(struct text target)
 {
     bool good = target.length > 2 && target.length <= PATH_LIMIT && text_starts_with(target, text_of("//"));
@@ -99,8 +111,9 @@ static bool read_item(struct judge_context *context, const struct json_value *ta
     if (!catalog_is_name(item->name)) {
         return catalog_refuse(context, "not a catalog name: ", item->name);
     }
-    bool source = is_relative_path(item->source) && text_ends_with(item->source, text_of(".c"));
-    if (!source || !is_relative_path(item->lock) || !is_target(item->target)) {
+    bool source = is_relative_path(item->source) && text_ends_with(item->source, text_of(".c")) && !is_in_tests(item->source);
+    bool lock = is_relative_path(item->lock) && text_ends_with(item->lock, text_of(".lock")) && !is_in_tests(item->lock);
+    if (!source || !lock || !is_target(item->target)) {
         return catalog_refuse(context, "a path or target outside the layout in ", item->name);
     }
     return true;

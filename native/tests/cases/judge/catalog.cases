@@ -3,8 +3,8 @@ commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
 M 100644 inline catalog-append/case/base_locks.json
-data 311
-{"schema": 1, "locks": {"people/catalog.lock": "lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
+data 344
+{"schema":2,"locks":[{"name":"demo.people","path":"people/catalog.lock","text":"lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}]}
 
 M 100644 inline catalog-append/case/catalogs.toml
 data 118
@@ -19,8 +19,8 @@ data 415
 {"base": null, "changed": [], "frozen": null, "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merge_base": "dddddddddddddddddddddddddddddddddddddddd", "tree": [{"blob": "1111111111111111111111111111111111111111", "kind": "blob", "mode": "100644", "path": "people/catalog.c"}, {"blob": "2222222222222222222222222222222222222222", "kind": "blob", "mode": "100644", "path": "people/catalog.lock"}], "version": 1}
 
 M 100644 inline catalog-append/case/manifest.json
-data 165
-{"gate": "catalog", "inputs": {"catalogs": "catalogs.toml", "scans": "scans", "tree": "tree", "gitfacts": "gitfacts", "base_locks": "base_locks.json"}, "schema": 1}
+data 168
+{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":null},"schema":1}
 
 M 100644 inline catalog-append/case/scans/demo.people/release/confirm.json
 data 49
@@ -56,8 +56,8 @@ data 6
 stale
 
 M 100644 inline catalog-base-locks-missing/case/base_locks.json
-data 27
-{"schema": 1, "locks": {}}
+data 75
+{"schema":2,"locks":[{"name":"demo.people","path":"people/catalog.lock"}]}
 
 M 100644 inline catalog-base-locks-missing/case/scans/demo.people/release/confirm.json
 data 49
@@ -79,25 +79,37 @@ lock 1 demo.people 2
 1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
 head 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b
 
+M 100644 inline catalog-base-locks-missing/note
+data 163
+The gate at 64b6e93 had no catalog judge. What is right here is in docs/catalog.md: the base is matched by catalog name, and removing a catalog needs an approval.
+
 M 100644 inline catalog-base-locks-no-schema/case/base_locks.json
 data 298
 {"locks": {"people/catalog.lock": "lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
 
+M 100644 inline catalog-base-locks-no-schema/case/manifest.json
+data 165
+{"gate": "catalog", "inputs": {"catalogs": "catalogs.toml", "scans": "scans", "tree": "tree", "gitfacts": "gitfacts", "base_locks": "base_locks.json"}, "schema": 1}
+
 M 100644 inline catalog-byte-order/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-byte-order/case/scans/demo.people/san/confirm.json
 data 81
 {"schema": 1, "compiled": false, "message": "catalog: byte-order little-endian"}
 
 M 100644 inline catalog-confirm-malformed/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-confirm-malformed/case/scans/demo.people/san/confirm.json
 data 50
 {"schema": 1, "compiled": "yes", "message": null}
+
+M 100644 inline catalog-confirm-no-schema/case/base_locks.json
+data 311
+{"schema": 1, "locks": {"people/catalog.lock": "lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
 
 M 100644 inline catalog-confirm-no-schema/case/scans/demo.people/san/confirm.json
 data 36
@@ -124,8 +136,8 @@ lock 1 demo.people 2
 head 2 8f9d663df3b3b8c5b2fcf176d04f0427f3e183151945e81da8549aed969286ab
 
 M 100644 inline catalog-entry-removed-end/case/base_locks.json
-data 394
-{"schema": 1, "locks": {"people/catalog.lock": "lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\n2 people.renamed 0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f\nhead 3 05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562\n"}}
+data 427
+{"schema":2,"locks":[{"name":"demo.people","path":"people/catalog.lock","text":"lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\n2 people.renamed 0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f\nhead 3 05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562\n"}]}
 
 M 100644 inline catalog-entry-removed/case/scans/demo.people/release/confirm.json
 data 49
@@ -171,9 +183,21 @@ M 100644 inline catalog-layout-rule/case/scans/demo.people/release/scan.json
 data 644
 {"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]},{"chain":null,"hash":null,"index":2,"name":"people.odd","ranges":[]}],"findings":[{"detail":"missing","entry":"people.odd","field":null,"index":2,"rule":"layout-not-found"}],"head":null,"length":3,"name":"demo.people","schema":3,"scope":2}
 
+M 100644 inline catalog-list-not-lock/case/base_locks.json
+data 24
+{"schema":2,"locks":[]}
+
+M 100644 inline catalog-list-not-lock/case/catalogs.toml
+data 117
+[[catalog]]
+name = "demo.people"
+source = "people/catalog.c"
+target = "//people:catalog"
+lock = "people/catalog.txt"
+
 M 100644 inline catalog-list-outside/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-list-outside/case/catalogs.toml
 data 114
@@ -183,9 +207,21 @@ source = "people/catalog.c"
 target = "//people:catalog"
 lock = "../catalog.lock"
 
+M 100644 inline catalog-list-tests/case/base_locks.json
+data 24
+{"schema":2,"locks":[]}
+
+M 100644 inline catalog-list-tests/case/catalogs.toml
+data 124
+[[catalog]]
+name = "demo.people"
+source = "people/catalog.c"
+target = "//people:catalog"
+lock = "people/tests/catalog.lock"
+
 M 100644 inline catalog-list-two-scopes/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-list-two-scopes/case/catalogs.toml
 data 230
@@ -201,8 +237,8 @@ target = "//people:other"
 lock = "people/other.lock"
 
 M 100644 inline catalog-list-unknown-key/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-list-unknown-key/case/catalogs.toml
 data 130
@@ -214,8 +250,8 @@ lock = "people/catalog.lock"
 owner = "x"
 
 M 100644 inline catalog-lock-bad-chain/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-lock-bad-chain/case/tree/people/catalog.c
 data 39
@@ -230,8 +266,8 @@ lock 1 demo.people 2
 head 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf2370000
 
 M 100644 inline catalog-lock-malformed/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-lock-malformed/case/tree/people/catalog.c
 data 39
@@ -247,21 +283,25 @@ lock 1 demo.people 2
 head 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b
 
 M 100644 inline catalog-lock-missing/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-lock-missing/case/tree/people/catalog.c
 data 39
 const ev_catalog people_catalog = {
 };
 
+M 100644 inline catalog-lock-moved/case/base_locks.json
+data 342
+{"schema":2,"locks":[{"name":"demo.people","path":"gone/catalog.lock","text":"lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}]}
+
 M 100644 inline catalog-lock-other-first-line/case/base_locks.json
-data 311
-{"schema": 1, "locks": {"people/catalog.lock": "lock 1 demo.people 3\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
+data 344
+{"schema":2,"locks":[{"name":"demo.people","path":"people/catalog.lock","text":"lock 1 demo.people 3\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}]}
 
 M 100644 inline catalog-lock-unreadable/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-lock-unreadable/case/tree/people/catalog.c
 data 39
@@ -273,36 +313,36 @@ data 2
 x
 
 M 100644 inline catalog-mode-differs/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-new/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-none/case/manifest.json
-data 130
-{"gate": "catalog", "inputs": {"catalogs": null, "scans": null, "tree": null, "gitfacts": null, "base_locks": null}, "schema": 1}
+data 133
+{"gate":"catalog","inputs":{"catalogs":null,"scans":null,"tree":null,"gitfacts":null,"base_locks":null,"approvals":null},"schema":1}
 
 M 100644 inline catalog-not-confirmed-compile/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-not-confirmed-compile/case/scans/demo.people/san/confirm.json
 data 94
 {"schema": 1, "compiled": false, "message": "people/catalog.c:3:1: error: unknown type name"}
 
 M 100644 inline catalog-not-confirmed/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-not-confirmed/case/scans/demo.people/release/confirm.json
 data 85
 {"schema": 1, "compiled": false, "message": "catalog: offset people.added.reserved"}
 
 M 100644 inline catalog-range-loosened/case/base_locks.json
-data 336
-{"schema": 1, "locks": {"people/catalog.lock": "lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\nrange field person 1 10\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
+data 369
+{"schema":2,"locks":[{"name":"demo.people","path":"people/catalog.lock","text":"lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\nrange field person 1 10\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}]}
 
 M 100644 inline catalog-range-loosened/case/scans/demo.people/release/confirm.json
 data 49
@@ -348,8 +388,8 @@ range field kind 0 3
 head 3 05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562
 
 M 100644 inline catalog-range-tightened/case/base_locks.json
-data 336
-{"schema": 1, "locks": {"people/catalog.lock": "lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\nrange field person 0 10\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
+data 369
+{"schema":2,"locks":[{"name":"demo.people","path":"people/catalog.lock","text":"lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\nrange field person 0 10\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}]}
 
 M 100644 inline catalog-range-tightened/case/scans/demo.people/release/confirm.json
 data 49
@@ -372,9 +412,17 @@ range field person 1 10
 2 people.renamed 0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f
 head 3 05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562
 
-M 100644 inline catalog-removed/case/base_locks.json
+M 100644 inline catalog-removed-approved/case/approvals.resolved.json
+data 180
+{"error": null, "problems": [], "valid": [{"kind": "catalog-removal", "scope": "demo.gone", "reason": "r", "repo_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "stem": ["s"]}]}
+
+M 100644 inline catalog-removed-approved/case/base_locks.json
 data 338
-{"schema": 1, "locks": {"people/catalog.lock": null, "gone/catalog.lock": "lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
+{"schema":2,"locks":[{"name":"demo.gone","path":"gone/catalog.lock","text":"lock 1 demo.gone 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}]}
+
+M 100644 inline catalog-removed-approved/case/manifest.json
+data 189
+{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":"approvals.resolved.json"},"schema":1}
 
 M 100644 inline catalog-scan-entry-no-index/case/scans/demo.people/release/confirm.json
 data 49
@@ -393,8 +441,8 @@ data 733
 {"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]},{"chain":"05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562","hash":"0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f","index":2,"name":"people.renamed","ranges":[]}],"findings":[],"head":"05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562","length":3,"name":"demo.people","scope":2}
 
 M 100644 inline catalog-scan-other-scope/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-scan-other-scope/case/scans/demo.people/release/confirm.json
 data 49
@@ -405,16 +453,16 @@ data 546
 {"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]}],"findings":[],"head":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","length":2,"name":"demo.other","schema":3,"scope":2}
 
 M 100644 inline catalog-scans-no-release/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-scans-unknown-mode/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-unlisted/case/base_locks.json
-data 54
-{"schema": 1, "locks": {"people/catalog.lock": null}}
+data 24
+{"schema":2,"locks":[]}
 
 M 100644 inline catalog-unlisted/case/gitfacts/gitfacts.json
 data 639
@@ -437,12 +485,10 @@ C "catalog-append/case/catalogs.toml" catalog-base-locks-missing/case/catalogs.t
 C "catalog-append/case/gitfacts" catalog-base-locks-missing/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-base-locks-missing/case/manifest.json
 C "catalog-base-locks-missing/case/scans/demo.people/release" catalog-base-locks-missing/case/scans/demo.people/san
-C "catalog-append/note" catalog-base-locks-missing/note
 C "catalog-append/run" catalog-base-locks-missing/run
 C "catalog-append/work" catalog-base-locks-missing/work
 C "catalog-append/case/catalogs.toml" catalog-base-locks-no-schema/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-base-locks-no-schema/case/gitfacts
-C "catalog-append/case/manifest.json" catalog-base-locks-no-schema/case/manifest.json
 C "catalog-append/case/scans" catalog-base-locks-no-schema/case/scans
 C "catalog-append/case/tree" catalog-base-locks-no-schema/case/tree
 C "catalog-append/note" catalog-base-locks-no-schema/note
@@ -466,10 +512,9 @@ C "catalog-base-locks-missing/case/tree" catalog-confirm-malformed/case/tree
 C "catalog-append/note" catalog-confirm-malformed/note
 C "catalog-append/run" catalog-confirm-malformed/run
 C "catalog-append/work" catalog-confirm-malformed/work
-C "catalog-append/case/base_locks.json" catalog-confirm-no-schema/case/base_locks.json
 C "catalog-append/case/catalogs.toml" catalog-confirm-no-schema/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-confirm-no-schema/case/gitfacts
-C "catalog-append/case/manifest.json" catalog-confirm-no-schema/case/manifest.json
+C "catalog-base-locks-no-schema/case/manifest.json" catalog-confirm-no-schema/case/manifest.json
 C "catalog-append/case/scans/demo.people/release" catalog-confirm-no-schema/case/scans/demo.people/release
 C "catalog-append/case/scans/demo.people/release/scan.json" catalog-confirm-no-schema/case/scans/demo.people/san/scan.json
 C "catalog-append/case/tree" catalog-confirm-no-schema/case/tree
@@ -517,6 +562,13 @@ C "catalog-base-locks-missing/case/tree" catalog-layout-rule/case/tree
 C "catalog-append/note" catalog-layout-rule/note
 C "catalog-append/run" catalog-layout-rule/run
 C "catalog-append/work" catalog-layout-rule/work
+C "catalog-append/case/gitfacts" catalog-list-not-lock/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-list-not-lock/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-list-not-lock/case/scans
+C "catalog-base-locks-missing/case/tree" catalog-list-not-lock/case/tree
+C "catalog-append/note" catalog-list-not-lock/note
+C "catalog-append/run" catalog-list-not-lock/run
+C "catalog-append/work" catalog-list-not-lock/work
 C "catalog-append/case/gitfacts" catalog-list-outside/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-list-outside/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-list-outside/case/scans
@@ -524,6 +576,13 @@ C "catalog-base-locks-missing/case/tree" catalog-list-outside/case/tree
 C "catalog-append/note" catalog-list-outside/note
 C "catalog-append/run" catalog-list-outside/run
 C "catalog-append/work" catalog-list-outside/work
+C "catalog-append/case/gitfacts" catalog-list-tests/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-list-tests/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-list-tests/case/scans
+C "catalog-base-locks-missing/case/tree" catalog-list-tests/case/tree
+C "catalog-append/note" catalog-list-tests/note
+C "catalog-append/run" catalog-list-tests/run
+C "catalog-append/work" catalog-list-tests/work
 C "catalog-append/case/gitfacts" catalog-list-two-scopes/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-list-two-scopes/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-list-two-scopes/case/scans
@@ -559,6 +618,14 @@ C "catalog-base-locks-missing/case/scans" catalog-lock-missing/case/scans
 C "catalog-append/note" catalog-lock-missing/note
 C "catalog-append/run" catalog-lock-missing/run
 C "catalog-append/work" catalog-lock-missing/work
+C "catalog-append/case/catalogs.toml" catalog-lock-moved/case/catalogs.toml
+C "catalog-append/case/gitfacts" catalog-lock-moved/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-lock-moved/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-lock-moved/case/scans
+C "catalog-base-locks-missing/case/tree" catalog-lock-moved/case/tree
+C "catalog-base-locks-missing/note" catalog-lock-moved/note
+C "catalog-append/run" catalog-lock-moved/run
+C "catalog-append/work" catalog-lock-moved/work
 C "catalog-append/case/base_locks.json" catalog-lock-not-extending/case/base_locks.json
 C "catalog-append/case/catalogs.toml" catalog-lock-not-extending/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-lock-not-extending/case/gitfacts
@@ -652,12 +719,20 @@ C "catalog-range-tightened/case/scans/demo.people/release" catalog-range-tighten
 C "catalog-append/note" catalog-range-tightened/note
 C "catalog-append/run" catalog-range-tightened/run
 C "catalog-append/work" catalog-range-tightened/work
+C "catalog-append/case/catalogs.toml" catalog-removed-approved/case/catalogs.toml
+C "catalog-append/case/gitfacts" catalog-removed-approved/case/gitfacts
+C "catalog-base-locks-missing/case/scans" catalog-removed-approved/case/scans
+C "catalog-base-locks-missing/case/tree" catalog-removed-approved/case/tree
+C "catalog-base-locks-missing/note" catalog-removed-approved/note
+C "catalog-append/run" catalog-removed-approved/run
+C "catalog-append/work" catalog-removed-approved/work
+C "catalog-removed-approved/case/base_locks.json" catalog-removed/case/base_locks.json
 C "catalog-append/case/catalogs.toml" catalog-removed/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-removed/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-removed/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-removed/case/scans
 C "catalog-base-locks-missing/case/tree" catalog-removed/case/tree
-C "catalog-append/note" catalog-removed/note
+C "catalog-base-locks-missing/note" catalog-removed/note
 C "catalog-append/run" catalog-removed/run
 C "catalog-append/work" catalog-removed/work
 C "catalog-append/case/base_locks.json" catalog-same/case/base_locks.json
@@ -669,19 +744,19 @@ C "catalog-base-locks-missing/case/tree" catalog-same/case/tree
 C "catalog-append/note" catalog-same/note
 C "catalog-append/run" catalog-same/run
 C "catalog-append/work" catalog-same/work
-C "catalog-append/case/base_locks.json" catalog-scan-entry-no-index/case/base_locks.json
+C "catalog-confirm-no-schema/case/base_locks.json" catalog-scan-entry-no-index/case/base_locks.json
 C "catalog-append/case/catalogs.toml" catalog-scan-entry-no-index/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-scan-entry-no-index/case/gitfacts
-C "catalog-append/case/manifest.json" catalog-scan-entry-no-index/case/manifest.json
+C "catalog-base-locks-no-schema/case/manifest.json" catalog-scan-entry-no-index/case/manifest.json
 C "catalog-scan-entry-no-index/case/scans/demo.people/release" catalog-scan-entry-no-index/case/scans/demo.people/san
 C "catalog-append/case/tree" catalog-scan-entry-no-index/case/tree
 C "catalog-append/note" catalog-scan-entry-no-index/note
 C "catalog-append/run" catalog-scan-entry-no-index/run
 C "catalog-append/work" catalog-scan-entry-no-index/work
-C "catalog-append/case/base_locks.json" catalog-scan-no-schema/case/base_locks.json
+C "catalog-confirm-no-schema/case/base_locks.json" catalog-scan-no-schema/case/base_locks.json
 C "catalog-append/case/catalogs.toml" catalog-scan-no-schema/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-scan-no-schema/case/gitfacts
-C "catalog-append/case/manifest.json" catalog-scan-no-schema/case/manifest.json
+C "catalog-base-locks-no-schema/case/manifest.json" catalog-scan-no-schema/case/manifest.json
 C "catalog-scan-no-schema/case/scans/demo.people/release" catalog-scan-no-schema/case/scans/demo.people/san
 C "catalog-append/case/tree" catalog-scan-no-schema/case/tree
 C "catalog-append/note" catalog-scan-no-schema/note
@@ -741,12 +816,12 @@ data 2
 2
 
 M 100644 inline catalog-base-locks-missing/stderr
-data 106
-rigor: internal error: InternalError: catalog: the merge-base locks have no entry for people/catalog.lock
+data 105
+rigor: internal error: InternalError: catalog: base_locks is not {schema 2, locks: [{name, path, text}]}
 
 M 100644 inline catalog-base-locks-missing/work/out.json
-data 199
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: the merge-base locks have no entry for people/catalog.lock"},"status":"FAIL"}
+data 198
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: base_locks is not {schema 2, locks: [{name, path, text}]}"},"status":"FAIL"}
 
 M 100644 inline catalog-base-locks-no-schema/exit
 data 2
@@ -856,6 +931,18 @@ M 100644 inline catalog-layout-rule/work/out.json
 data 242
 {"findings":[{"catalog":"demo.people","detail":"missing","entry":"people.odd","field":null,"index":2,"layout_rule":"layout-not-found","rule":"entry-layout-rule","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
 
+M 100644 inline catalog-list-not-lock/exit
+data 2
+2
+
+M 100644 inline catalog-list-not-lock/stderr
+data 98
+rigor: internal error: InternalError: catalog: a path or target outside the layout in demo.people
+
+M 100644 inline catalog-list-not-lock/work/out.json
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: a path or target outside the layout in demo.people"},"status":"FAIL"}
+
 M 100644 inline catalog-list-outside/exit
 data 2
 2
@@ -865,6 +952,18 @@ data 98
 rigor: internal error: InternalError: catalog: a path or target outside the layout in demo.people
 
 M 100644 inline catalog-list-outside/work/out.json
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: a path or target outside the layout in demo.people"},"status":"FAIL"}
+
+M 100644 inline catalog-list-tests/exit
+data 2
+2
+
+M 100644 inline catalog-list-tests/stderr
+data 98
+rigor: internal error: InternalError: catalog: a path or target outside the layout in demo.people
+
+M 100644 inline catalog-list-tests/work/out.json
 data 191
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: a path or target outside the layout in demo.people"},"status":"FAIL"}
 
@@ -927,6 +1026,18 @@ catalog FAIL (1 findings)
 M 100644 inline catalog-lock-missing/work/out.json
 data 203
 {"findings":[{"catalog":"demo.people","detail":"no lock","expected":null,"lock":"people/catalog.lock","rule":"lock-stale","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+
+M 100644 inline catalog-lock-moved/exit
+data 2
+1
+
+M 100644 inline catalog-lock-moved/stdout
+data 26
+catalog FAIL (1 findings)
+
+M 100644 inline catalog-lock-moved/work/out.json
+data 200
+{"findings":[{"base_lock":"gone/catalog.lock","catalog":"demo.people","lock":"people/catalog.lock","rule":"lock-moved","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
 
 M 100644 inline catalog-lock-not-extending/exit
 data 2
@@ -1072,17 +1183,29 @@ M 100644 inline catalog-range-tightened/work/out.json
 data 231
 {"findings":[{"catalog":"demo.people","entry":"people.added","field":"person","high":"10","index":0,"low":"1","part":"field","rule":"range-tightened","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
 
-M 100644 inline catalog-removed/exit
+M 100644 inline catalog-removed-approved/exit
 data 2
 0
 
-M 100644 inline catalog-removed/stdout
+M 100644 inline catalog-removed-approved/stdout
 data 26
 catalog PASS (1 findings)
 
+M 100644 inline catalog-removed-approved/work/out.json
+data 168
+{"findings":[{"catalog":"demo.gone","lock":"gone/catalog.lock","rule":"catalog-removed","severity":"info"}],"gate":"catalog","metadata":{"catalogs":1},"status":"PASS"}
+
+M 100644 inline catalog-removed/exit
+data 2
+1
+
+M 100644 inline catalog-removed/stdout
+data 26
+catalog FAIL (1 findings)
+
 M 100644 inline catalog-removed/work/out.json
-data 146
-{"findings":[{"lock":"gone/catalog.lock","rule":"catalog-removed","severity":"info"}],"gate":"catalog","metadata":{"catalogs":1},"status":"PASS"}
+data 169
+{"findings":[{"catalog":"demo.gone","lock":"gone/catalog.lock","rule":"catalog-removed","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
 
 M 100644 inline catalog-same/exit
 data 2

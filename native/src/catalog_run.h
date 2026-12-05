@@ -1,6 +1,7 @@
 #ifndef RIGOR_CATALOG_RUN_H
 #define RIGOR_CATALOG_RUN_H
 
+#include "approvals.h"
 #include "catalog_lock.h"
 #include "gitfacts.h"
 #include "judge.h"
@@ -37,6 +38,7 @@ struct catalog_run {
     const char *tree;
     struct gitfacts facts;
     const struct json_value *base_locks;
+    struct approval_set approvals;
 };
 
 bool catalog_refuse(struct judge_context *context, const char *why, struct text what);
