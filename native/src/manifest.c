@@ -4,6 +4,7 @@
 #include "file_io.h"
 #include "json_read.h"
 #include "pyrepr.h"
+#include "utf8.h"
 
 static bool refuse(struct failure *failure, const char *message)
 {
@@ -36,14 +37,20 @@ static bool check_schema(struct arena *arena, const struct json_value *schema, s
     return failure_raise(failure, "InternalError", buffer_text(&message));
 }
 
-static bool refuse_role(struct arena *arena, struct text gate, struct text role, struct failure *failure)
+struct role_refusal {
+    struct text gate;
+    struct text role;
+    const char *why;
+};
+
+static bool refuse_role(struct arena *arena, struct role_refusal refusal, struct failure *failure)
 {
     struct buffer message;
     buffer_start(&message, arena);
-    buffer_add_text(&message, gate);
+    buffer_add_text(&message, refusal.gate);
     buffer_add_string(&message, ": role ");
-    pyrepr_text(&message, role);
-    buffer_add_string(&message, " must be a path or null");
+    pyrepr_text(&message, refusal.role);
+    buffer_add_string(&message, refusal.why);
     return failure_raise(failure, "InternalError", buffer_text(&message));
 }
 
@@ -67,13 +74,23 @@ static bool resolve(struct arena *arena, const char *root, struct json_value *va
     return true;
 }
 
+static const char *input_problem(const struct json_value *value)
+{
+    struct utf8_problem problem;
+    bool is_path = value->kind == JSON_STRING && value->string.length > 0;
+    if (value->kind != JSON_NULL && !is_path) {
+        return " must be a path or null";
+    }
+    return is_path && utf8_find_problem(value->string, &problem) ? " must be a path in UTF-8, without a lone surrogate" : NULL;
+}
+
 static bool check_inputs(struct arena *arena, const char *root, struct manifest *manifest, struct failure *failure)
 {
     for (size_t i = 0; i < manifest->inputs->count; i++) {
-        struct json_value *value = manifest->inputs->members[i].value;
-        bool is_path = value->kind == JSON_STRING && value->string.length > 0;
-        if (value->kind != JSON_NULL && !is_path) {
-            return refuse_role(arena, manifest->gate, manifest->inputs->members[i].key, failure);
+        const char *why = input_problem(manifest->inputs->members[i].value);
+        if (why != NULL) {
+            struct role_refusal refusal = {manifest->gate, manifest->inputs->members[i].key, why};
+            return refuse_role(arena, refusal, failure);
         }
     }
     for (size_t i = 0; i < manifest->inputs->count; i++) {
