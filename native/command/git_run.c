@@ -31,7 +31,7 @@ bool git_call(const struct git *git, struct git_words words, const struct text *
     }
     arguments[FIXED_WORDS] = text_of(git->repository);
     memcpy(arguments + FIXED_WORDS + 1, words.items, words.count * sizeof *arguments);
-    struct child_call call = {arguments, FIXED_WORDS + 1 + words.count, FIXED_WORDS, git_environment, input, GIT_TIMEOUT_SECONDS, NULL, 0};
+    struct child_call call = {arguments, FIXED_WORDS + 1 + words.count, git_environment, input, GIT_TIMEOUT_SECONDS, NULL, 0};
     return child_run_or_refuse(git->arena, &call, result, git->failure);
 }
 

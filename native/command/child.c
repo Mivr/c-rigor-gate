@@ -8,7 +8,6 @@
 #include "file_io.h"
 #include "interrupts.h"
 #include "native_text.h"
-#include "pyrepr.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -191,16 +190,11 @@ static int wait_for_end(struct exchange *exchange)
 
 static void add_command(struct buffer *message, const struct child_call *call)
 {
-    buffer_add_string(message, "Command '[");
+    buffer_add_string(message, "the command");
     for (size_t i = 0; i < call->count; i++) {
-        buffer_add_string(message, i > 0 ? ", " : "");
-        if (i < call->native_from) {
-            pyrepr_text(message, call->arguments[i]);
-        } else {
-            pyrepr_bytes(message, call->arguments[i]);
-        }
+        buffer_add_byte(message, ' ');
+        buffer_add_text(message, call->arguments[i]);
     }
-    buffer_add_string(message, "]'");
 }
 
 static bool refuse_late(struct arena *arena, const struct child_call *call, bool is_quiet, struct failure *failure)
@@ -208,10 +202,10 @@ static bool refuse_late(struct arena *arena, const struct child_call *call, bool
     struct buffer message;
     buffer_start(&message, arena);
     add_command(&message, call);
-    buffer_add_string(&message, is_quiet ? " made no progress for " : " timed out after ");
+    buffer_add_string(&message, is_quiet ? " made no progress for " : " ran longer than ");
     buffer_add_signed(&message, is_quiet ? call->quiet_seconds : call->timeout_seconds);
     buffer_add_string(&message, is_quiet ? " seconds: its event log had no new event but snapshots" : " seconds");
-    return failure_raise(failure, "TimeoutExpired", buffer_text(&message));
+    return failure_raise(failure, "InternalError", buffer_text(&message));
 }
 
 static void prepare(struct exchange *exchange, struct arena *arena, const struct child_call *call)
