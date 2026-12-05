@@ -132,19 +132,40 @@ case_retried_once() {
   [ "$(tries first)" = 1 ] || fail "the first command was repeated"
 }
 
-case_quiet_first() { # a command whose event log stops growing is stopped at the quiet limit, here 3 seconds: long before its hard limit
+case_quiet_first() { # a command whose event log stops growing is stopped at the quiet limit of its tier, here 3 seconds at merge: long before its hard limit
+  local rigor=$out/rigor-quick
+  world quiet-first
+  grade --tier merge
+  expect STOP 'made no progress for 3 seconds: its event log had no new event but snapshots'
+  [ "$(tries first)" = 1 ] || fail "the first command was repeated"
+}
+
+case_quiet_first_nightly() { # a nightly grade has the longer quiet limit, here 6 seconds
   local rigor=$out/rigor-quick
   world quiet-first
   grade
-  expect STOP 'made no progress for 3 seconds: its event log had no new event but snapshots'
-  [ "$(tries first)" = 1 ] || fail "the first command was repeated"
+  expect STOP 'made no progress for 6 seconds: its event log had no new event but snapshots'
+}
+
+case_pause_first_merge() { # one action that runs alone for longer than the quiet limit of a merge grade is stopped there
+  local rigor=$out/rigor-quick
+  world pause-first
+  grade --tier merge
+  expect STOP 'made no progress for 3 seconds'
+}
+
+case_pause_first_nightly() { # the same action in a nightly grade, under its longer quiet limit, is not
+  local rigor=$out/rigor-quick
+  world pause-first
+  grade
+  expect PASS
 }
 
 case_snapshots_first() { # a command that only waits: Buck2 still writes a snapshot of its state every few seconds, and that is not progress
   local rigor=$out/rigor-quick
   world snapshots-first
   grade
-  expect STOP 'made no progress for 3 seconds: its event log had no new event but snapshots'
+  expect STOP 'made no progress for 6 seconds: its event log had no new event but snapshots'
 }
 
 case_slow_first() { # a command slower than the quiet limit that writes its event log all along is not stopped
@@ -217,7 +238,7 @@ case_quiet_part() { # a part whose event log stops growing is stopped, and so ar
   local rigor=$out/rigor-quick
   many_modules quiet-mutants-1
   grade
-  expect STOP 'made no progress for 3 seconds'
+  expect STOP 'made no progress for 6 seconds'
   no_process_left
 }
 
@@ -258,7 +279,7 @@ case_quiet_modes() {
   local rigor=$out/rigor-quick
   world quiet-modes
   grade
-  expect STOP 'made no progress for 3 seconds'
+  expect STOP 'made no progress for 6 seconds'
   [ "$(tries modes)" = 1 ] || fail "modes was repeated"
 }
 

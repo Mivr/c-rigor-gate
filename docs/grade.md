@@ -54,10 +54,11 @@ ended with exit 0, the id is that of the plan it just wrote, and Buck2's event l
 of `mutants` are repeated once. After that the grade is exit 2, and a part that fails stops the parts beside it.
 A worker that kills a program (out of memory) reports an exit code, so that counts as the program's failure.
 
-**Limits of a command.** A Buck2 command is stopped when its event log has shown no new event for 15 minutes, and in any case after 4 hours. Either
-ends the grade with exit 2 and says which limit it hit. Buck2 writes a snapshot of its own state into the log every few seconds, also while it only waits,
-so a snapshot is not progress; a package loaded, a target analysed or an action started or ended is. A large product may take long, but a command that
-makes progress writes such events all along. One action that runs alone for more than 15 minutes is stopped too.
+**Limits of a command.** A Buck2 command is stopped when its event log has shown no new event for 15 minutes in a merge grade, or for an hour in a
+nightly one, and in any case after 4 hours. Either ends the grade with exit 2 and says which limit it hit.
+Buck2 writes a snapshot of its own state into the log every few seconds, also while it only waits, so a snapshot is not progress; a package
+loaded, a target analysed or an action started or ended is. A large product may take long, but a command that makes progress writes such events all along.
+One action that runs alone for longer than the quiet limit of its tier is stopped too.
 
 **Signals.** SIGHUP, SIGINT, SIGQUIT and SIGTERM stop the running command and the daemons, then the grade ends with exit 2. After a SIGKILL the next grade in the
 same work directory stops the daemon that was left.
