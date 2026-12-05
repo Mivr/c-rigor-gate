@@ -247,6 +247,7 @@ have the same `core_sha256`, whether the build was cold or cached, and any other
 | `product` | `name` in `product.toml` |
 | `task_sha256`, `product_toml_sha256`, `policy_sha256`, `expected_tests_sha256` | sha256 of `TASK.toml`, `product.toml`, `policy.toml`, `expected-tests.json` |
 | `expected_tests_previous_sha256`, `fuzz_regressions_sha256`, `ram_budget_sha256` | the same for the optional files of these names beside `product.toml`; `null` without the file |
+| `architecture_sha256`, `decoupling_sha256`, `decoupling_baseline_sha256` | `architecture.toml`, `decoupling.toml`, `decoupling-baseline.toml` beside `product.toml`; `null` without the file (#450) |
 | `approvals_sha256` | digest of the approvals (name, kind and content hash of every entry); `null` without `--approvals` |
 | `allowed_signers_sha256`, `order_sha256` | `gate/allowed_signers` and `gate/order.txt`. `gate/human_signers` is bound by `gate_sha` and `gate_clean`. |
 | `buckconfig_sha256` | the generated `.buckconfig` |

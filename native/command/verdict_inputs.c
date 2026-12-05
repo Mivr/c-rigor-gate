@@ -17,10 +17,13 @@ struct input_key {
 static const struct input_key input_keys[] = {
     {"allowed_signers_sha256", INPUT_SHA256},
     {"approvals_sha256", INPUT_OPTIONAL_SHA256},
+    {"architecture_sha256", INPUT_OPTIONAL_SHA256},
     {"base", INPUT_COMMIT},
     {"baselines_sha256", INPUT_OPTIONAL_SHA256},
     {"buck2_sha256", INPUT_SHA256},
     {"buckconfig_sha256", INPUT_SHA256},
+    {"decoupling_baseline_sha256", INPUT_OPTIONAL_SHA256},
+    {"decoupling_sha256", INPUT_OPTIONAL_SHA256},
     {"expected_tests_previous_sha256", INPUT_OPTIONAL_SHA256},
     {"expected_tests_sha256", INPUT_SHA256},
     {"fuzz_regressions_sha256", INPUT_OPTIONAL_SHA256},
