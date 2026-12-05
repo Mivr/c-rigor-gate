@@ -33,25 +33,33 @@ static bool is_plain_mode(const struct json_value *mode)
     return false;
 }
 
-static bool check_unusual(struct judge_context *context, const struct json_value *mode, const struct json_value **unusual)
+static bool require_text(struct judge_context *context, const char *name, const struct json_value *mode)
 {
-    if (mode->kind == JSON_ARRAY || mode->kind == JSON_OBJECT) {
+    if (mode->kind != JSON_STRING) {
         struct buffer message;
         buffer_start(&message, context->arena);
-        buffer_add_string(&message, "unhashable type: '");
-        buffer_add_string(&message, json_type_name(mode));
-        buffer_add_byte(&message, '\'');
-        return failure_raise(context->failure, "TypeError", buffer_text(&message));
+        buffer_add_string(&message, "gitfacts.json: ");
+        buffer_add_string(&message, name);
+        buffer_add_string(&message, " of a change must be a string, got ");
+        buffer_add_string(&message, json_kind_name(mode));
+        return judge_internal_error(context, buffer_text(&message));
     }
+    return true;
+}
+
+static void check_unusual(const struct json_value *mode, const struct json_value **unusual)
+{
     if (*unusual == NULL && !is_plain_mode(mode)) {
         *unusual = mode;
     }
-    return true;
 }
 
 static bool mode_findings(struct judge_context *context, const struct git_change *change, const struct checked_path *path)
 {
     const struct json_value *unusual = NULL;
+    if (!require_text(context, "old_mode", change->old_mode) || !require_text(context, "new_mode", change->new_mode)) {
+        return false;
+    }
     if (json_is_string(change->old_mode, "120000") || json_is_string(change->new_mode, "120000")) {
         path_finding(context, "symlink", path);
         return true;
@@ -60,9 +68,8 @@ static bool mode_findings(struct judge_context *context, const struct git_change
         path_finding(context, "submodule", path);
         return true;
     }
-    if (!check_unusual(context, change->old_mode, &unusual) || !check_unusual(context, change->new_mode, &unusual)) {
-        return false;
-    }
+    check_unusual(change->old_mode, &unusual);
+    check_unusual(change->new_mode, &unusual);
     if (unusual != NULL) {
         struct json_value *finding = path_finding(context, "unsupported-mode", path);
         json_put_literal(context->arena, finding, "mode", (struct json_value *)(uintptr_t)unusual);

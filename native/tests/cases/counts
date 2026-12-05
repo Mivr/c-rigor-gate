@@ -21,7 +21,7 @@ judge/appl.cases 245 dab9b45d4eb62befc29a102afdf221a75d43c246
 judge/args.cases 10 c99e7c198096e96cf4b450cf082ee9b65a8ebd90
 judge/buckfiles.cases 154 4b214d27c03be20587774ca80b34903f67e93810
 judge/build.cases 42 76a5dab4cd80b33cb95cc6186b89f726a0bdf32f
-judge/contract.cases 70 9b0ea311577f7c9748a6f99bca4878c2796b0ac0
+judge/contract.cases 72 a9c9e2083e9c94c7af04344021d8c971aa287458
 judge/decoupling.cases 302 588d2aed36836969ce4a16937a127fc1926c689d
 judge/facts.cases 87 b74a9e82e2469fe75a1e7fac82553fd673562586
 judge/fuzz.cases 225 a41efaebeca6dceb531621870732ccf364fea0a8
@@ -41,7 +41,7 @@ judge/struct.cases 181 4fbc1915b78f9b92e5ea31065f96297e66827a76
 judge/stub.cases 38 27084f9d7c762b88ed19f070f7be5d3a0d2375b9
 judge/suppressions.cases 48 d90909030e78969b17837c2c3a12a5d6685cd2ba
 judge/symbols.cases 58 50487157832c01ced4711e8ca257bf77e0a3dc90
-judge/tests.cases 127 38f7cf627eecb487c61c7474f5ce5a49db3a540b
+judge/tests.cases 127 3170090fe4dd66ebd4a6fa0722927659094ac139
 judge/third.cases 15 2fbffd0235b6aea6d6fcbbb746fdf2bd8f77333b
 judge/witness.cases 239 d4b4dc3a3175868925b35182505e9da977ebd539
 scan/action-cscan.cases 27 e5ce55baa9529c89d9d2519fb87fd152eea0da66
