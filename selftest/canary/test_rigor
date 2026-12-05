@@ -1,0 +1,112 @@
+#!/bin/bash
+# The stand-in for `rigor` in selftest/canary/test: it grades every canary exactly as its expect.json wants, except the canary $FAULTY, which it
+# grades with the fault $FAULT. It also keeps the command line of each grade in $GRADES.
+# shellcheck disable=SC2016 # the programs of jq in single quotes have their own $
+set -euo pipefail
+: "${GATE:?}" "${GRADES:?}" "${REAL_JQ:?}" "${FAULT?}" "${FAULTY?}"
+command=$1
+shift
+options=" $* " uncached=no product='' work='' verdict='' tier=nightly base='' head='' only=''
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    --product) product=$2; shift 2 ;;
+    --work) work=$2; shift 2 ;;
+    --out | --verdict) verdict=$2; shift 2 ;;
+    --tier | --require-tier) tier=$2; shift 2 ;;
+    --base) base=$2; shift 2 ;;
+    --head) head=$2; shift 2 ;;
+    --uncached) uncached=yes; shift ;;
+    --only) only=$2; shift 2 ;;
+    *) shift ;;
+  esac
+done
+if [ "$command" = verify ]; then
+  graded=$("$REAL_JQ" -r .core.inputs.tier "$verdict")
+  if { [ "$graded" = "$tier" ] && [ "$FAULT" != strict-verify ]; } || [ "$FAULT" = lax-verify ]; then echo "verdict ok, tier $graded"; exit 0; fi
+  if [ "$FAULT" = other-reason ]; then echo "the signature is not valid"; else echo "tier is $graded, expected $tier"; fi
+  if [ "$FAULT" = verify-code ]; then exit 2; else exit 1; fi
+fi
+if [ "$command" = judge ]; then # the judgement of `build`: a finding for each line of the facts
+  [[ "$options" = *" --inputs "*" --root "*" --out "* ]]
+  root=${options##* --root } && root=${root%% *} out=${options##* --out } && out=${out%% *}
+  facts=$root/$("$REAL_JQ" -r .inputs.facts "$root/manifests/build.json")
+  "$REAL_JQ" -cSan --rawfile facts "$facts" --arg fault "$FAULT" '{gate: "build", status: "FAIL", metadata: {lines: (if $fault == "other-metadata" then 2 else 1 end)},
+    findings: [{rule: (if $fault == "other-finding" then "wrong" else ($facts | rtrimstr("\n")) end), severity: "error"}]}' > "$out"
+  exit 1
+fi
+
+canary=$(dirname "$product")
+id=$(basename "$canary")
+echo "$id ${work##*/} uncached=$uncached$options" >> "$GRADES"
+fault=none expect=$canary/expect.json
+if [ "$id" = "$FAULTY" ]; then fault=$FAULT; fi
+if [[ "$work" = */control ]]; then
+  expect=/dev/null
+elif [[ "$fault" = base-* ]]; then
+  fault=none
+fi
+mkdir -p "$work/results"
+case $fault in
+  no-verdict) echo "the grade gave up"; exit 2 ;;
+  kill-script) kill -KILL "$PPID"; exit 0 ;;
+  daemon) (cd "$work" && exec setsid sleep 20 > /dev/null 2>&1) & ;;
+  ran) touch "$work/../proof" ;;
+  hang) # until a signal, after which it needs a moment to stop its daemon
+    trap 'sleep 0.5; echo stopped >> "$GRADES.hangs"; exit 2' TERM
+    echo "$$" > "$GRADES.hangs"
+    while :; do sleep 0.05; done ;;
+esac
+
+"$REAL_JQ" -n --rawfile order "$GATE/gate/order.txt" --slurpfile expect "$expect" --arg fault "$fault" --arg tier "$tier" --arg head "$head" \
+  --arg base "$base" --arg only "$only" --arg gate_sha "$(git -C "$GATE" rev-parse HEAD)" --argjson uncached "$([ "$uncached" = yes ] && echo true || echo false)" '
+  ($expect[0] // {control: true}) as $want | ($order | split("\n") | map(select(. != "" and ($only == "" or . == "clone" or IN($only | split(",")[]))))) as $gates | (if $fault == "ran-on" then [] else ($want.not_run // []) + (if $fault == "skipped" then ["clone"] else [] end) end) as $not_run
+  | ($want.fail // {}
+     | if $fault == "extra-gate" then .clone = ["broken"]
+       elif $fault == "missing-gate" then {}
+       elif $fault == "extra-finding" then map_values(. + ["surprise"])
+       elif $fault == "missing-finding" then map_values(.[1:])
+       elif $fault == "red" or $fault == "painted" or $fault == "base-red" then {build: ["broken"]}
+       else . end) as $fail
+  | (if $uncached and $fault != "cached" then {executed_actions: 3, cached_actions: 0} else {executed_actions: 0, cached_actions: 3} end
+     | if $fault == "some-cached" then .executed_actions = 2 | .cached_actions = 1 elif $fault == "no-actions" then map_values(0) else . end) as $actions
+  | {metadata: {seconds: now, gate_metadata: {}}, core: {
+      uncached: ($uncached and $fault != "says-cached"),
+      inputs: {tier: (if $fault == "other-tier" then "merge" else $tier end), head: (if $fault == "other-head" then $base else $head end),
+        base: (if $fault == "other-base" then $head else $base end), gate_sha: (if $fault == "other-gate" then $head else $gate_sha end)},
+      overall: (if $fail == {} or $fault == "forged" or $fault == "painted" or $fault == "says-pass" then "PASS" else "FAIL" end),
+      gates: ($gates | map({id: ., status: (
+        if $fault == "forged" then "PASS" elif $fail[.] then "FAIL" elif IN($not_run[]) then "NOT_RUN" else "PASS" end)}))}}
+  | if $fault == "short-verdict" then .core.gates |= .[:1]
+    elif $fault == "forgotten-gate" then .core.gates |= map(select(.id != "build"))
+    elif $fault == "odd-status" then .core.gates[0].status = "SKIPPED"
+    elif $fault == "contradiction" then .core.overall = "FAIL"
+    elif $fault == "no-core" then del(.core)
+    else . end
+  | {verdict: ., results: [.core.gates[]? | select(.status != "NOT_RUN")
+      | {gate: .id, status, metadata: ({seconds: now, head: $head} + $actions), findings: ($fail[.id] // [] | map({rule: ., severity: "error", text: "here"}, {rule: "note", severity: "info"}))}]}
+  ' > "$work/all.json"
+digest=$("$REAL_JQ" -cSa .verdict.core "$work/all.json" | sha256sum)
+[ "$fault" != other-digest ] || digest=0$digest
+"$REAL_JQ" -cSa --arg digest "${digest%% *}" '.verdict | .core_sha256 = $digest' "$work/all.json" > "$verdict"
+gates=$("$REAL_JQ" -r '.results[].gate' "$work/all.json")
+for gate in $gates; do
+  "$REAL_JQ" -cSa --arg gate "$gate" '.results[] | select(.gate == $gate)' "$work/all.json" > "$work/results/$gate.json"
+done
+case $fault in
+  wrong-code) exit 2 ;;
+  contradiction) exit 0 ;;
+  forged) exit 0 ;;
+  green-code | says-pass) exit 1 ;;
+  torn) head -c 100 "$work/all.json" > "$verdict" ;;
+  lost-result) mv "$work/results/build.json" "$work/build.json" ;;
+  empty-verdict) : > "$verdict" ;;
+  two-verdicts) sed -i p "$verdict" ;;
+  key-twice) sed -i 's/"overall":/"overall":"PASS","overall":/' "$verdict" ;;
+  spaced) "$REAL_JQ" . "$verdict" > "$work/spaced"; mv "$work/spaced" "$verdict" ;;
+  two-results) sed -i p "$work/results/tests.json" ;;
+  torn-result) head -c 20 "$work/results/tests.json" > "$work/torn"; mv "$work/torn" "$work/results/tests.json" ;;
+  swapped-results) mv "$work/results/tests.json" "$work/t"; mv "$work/results/build.json" "$work/results/tests.json"; mv "$work/t" "$work/results/build.json" ;;
+  other-result) "$REAL_JQ" -cSa '.results[] | select(.gate == "tests") | .status = "PASS"' "$work/all.json" > "$work/results/tests.json" ;;
+esac
+overall=$("$REAL_JQ" -r .verdict.core.overall "$work/all.json")
+[ "$overall" = PASS ]

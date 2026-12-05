@@ -1,0 +1,78 @@
+#!/bin/bash
+# shellcheck shell=bash
+# The steps of the command cases (tests/cases/command), which the `run` of each case reads in its world `case`. They run a program as
+# the recorder did: in an environment of its own, with SIGCHLD ignored and an empty standard input.
+#   fill FILE...           the full name of the case for each @CASE@ in these files
+#   r N [NAME=VALUE | -NAME | +LIMIT]... PROGRAM WORD...
+#                          run it with these settings, or without NAME, beside LC_ALL=C COLUMNS=80 and a PATH of the case's bin/, /usr/bin
+#                          and /bin. LIMIT is a limit of prlimit, `fsize=BYTES`. Exit code, stdout and stderr go to $WORK/N.exit, N.out
+#                          and N.err; with a limit through pipes, as a limit on the size of files would cut them
+#   end                    what git does not keep is made comparable: what could not be read is listed in $WORK/unreadable and made
+#                          readable, the .git directories and installed programs go, links into the case and temporary names get the
+#                          placeholders of tests/replay, git's hints are @HINTS@, and a file of more than 64 KiB is `sha256 DIGEST`
+fill() { sed -i "s|@CASE@|$CASE|g" "$@"; }
+r() {
+  local number=$1 word limits=()
+  local -A settings=([LC_ALL]=C [COLUMNS]=80 [PATH]="$CASE/bin:/usr/bin:/bin")
+  shift
+  while [[ $1 != /* ]]; do
+    case $1 in
+      +*) limits+=("--${1#+}") ;;
+      -*) unset "settings[${1#-}]" ;;
+      *) settings[${1%%=*}]=${1#*=} ;;
+    esac
+    shift
+  done
+  local environment=()
+  for word in "${!settings[@]}"; do environment+=("$word=${settings[$word]}"); done
+  if [ "${#limits[@]}" = 0 ]; then
+    env -i --ignore-signal=CHLD "${environment[@]}" "$@" > "$WORK/$number.out" 2> "$WORK/$number.err" < /dev/null
+    echo $? > "$WORK/$number.exit"
+    return
+  fi
+  { { env -i --ignore-signal=CHLD "${environment[@]}" prlimit "${limits[@]}" "$@" < /dev/null 2>&4 4>&-; echo $? > "$WORK/$number.exit"; } |
+    cat > "$WORK/$number.out"; } 4>&1 | cat > "$WORK/$number.err"
+}
+end() { # one look at the files, and work only for what it found
+  local kind name target found=() outputs=()
+  cd "$CASE" || return
+  while IFS= read -r -d '' name; do found+=("$name"); done < <(find . "$WORK" \( -name .git -prune -printf 'git %p\0' \) -o \
+    \( ! -readable -printf 'unreadable %p\0' \) -o \( -type l -printf 'link %p\0' \) -o \( -name '.rigor-*' -printf 'temporary %p\0' \) -o \
+    \( -type f -size +64k -printf 'large %p\0' \) -o \( -path "$WORK/*" -type f \( -empty -printf 'empty %p\0' -o -printf 'output %p\0' \) \) 2> /dev/null)
+  for name in "${found[@]}"; do
+    kind=${name%% *} name=${name#* }
+    case $kind in
+      git) rm -rf "$name" ;;
+      unreadable) unreadable ;;
+      link)
+        target=$(readlink "$name")
+        if [[ $target == "$CASE"* ]]; then ln -sfn "@CASE@${target#"$CASE"}" "$name"; fi
+        ;;
+      temporary) mv -T "$name" "${name%/*}/.rigor-XXXXXX" ;;
+      large) large "$name" ;;
+      empty) rm "$name" ;;
+      output) outputs+=("$name") ;;
+    esac
+  done
+  if [ "${#outputs[@]}" -gt 0 ]; then
+    while IFS= read -r -d '' name; do hints "$name"; done < <(grep -l -Z 'hint:' "${outputs[@]}")
+  fi
+  if [ -e gate/programs ] || [ -e gate/rigor ]; then rm -rf gate/programs gate/rigor gate/rigor_lib; fi
+}
+unreadable() { # once: what cannot be read is listed in $WORK/unreadable, and made readable
+  [ ! -e "$WORK/unreadable" ] || return 0
+  find . ! -readable -printf '%m %P\n' 2> /dev/null | sort > "$WORK/unreadable"
+  find . -type d \( ! -readable -o ! -executable \) -exec chmod u+rx {} \; 2> /dev/null
+  find . ! -type l ! -readable -exec chmod u+r {} +
+  find . -name .git -prune -exec rm -rf {} +
+  while IFS= read -r -d '' name; do large "$name"; done < <(find . -type f -size +64k -print0)
+}
+large() { # a file over 64 KiB becomes its sha256, and keeps its mode
+  local mode
+  [ "$(stat -c %s "$1")" -gt 65536 ] || return 0
+  mode=$(stat -c %a "$1")
+  chmod u+w "$1"
+  printf 'sha256 %s\n' "$(sha256sum < "$1" | cut -c1-64)" > "$1"
+  chmod "$mode" "$1"
+}
+hints() { sed -i -z -E 's/(hint:[^\n]*\n)+/@HINTS@/g' "$1"; } # git's hints, which each version words differently, are @HINTS@

@@ -1,0 +1,29 @@
+#!/bin/bash
+# A `git` in the bin/ of a command case that gives the answers of the directory answers/ beside that bin/, with which the case asks for
+# what git never says. The answer to `COMMAND MORE` is answers/COMMAND MORE/ if there is one, else answers/COMMAND/: the files `code`, `out`
+# and `err`. MORE is the second word of `diff`, the first character of each line of the input of `cat-file`, and the first character of
+# the last word of the others.
+set -u
+export LC_ALL=C
+here=${0%/*}/../answers
+words=("$@")
+for ((at = 0; at < ${#words[@]}; at++)); do [ "${words[at]}" != -C ] || break; done
+words=("${words[@]:at+2}")
+while [ "${words[0]-}" = -c ]; do words=("${words[@]:2}"); done
+asked=''
+while IFS= read -r line || [ -n "$line" ]; do asked+=${line:0:1}; done
+case ${words[0]-} in
+  diff) more=${words[1]-} ;;
+  cat-file) more=$asked ;;
+  "") more='' ;;
+  *) more=${words[-1]:0:1} ;;
+esac
+answer=$here/${words[0]-}
+[ ! -d "$here/${words[0]-} $more" ] || answer="$here/${words[0]-} $more"
+if [ -z "${words[0]-}" ] || [ ! -d "$answer" ]; then
+  echo "git-answers: nothing for: ${words[*]}" >&2
+  exit 1
+fi
+cat "$answer/out"
+cat "$answer/err" >&2
+exit "$(< "$answer/code")"

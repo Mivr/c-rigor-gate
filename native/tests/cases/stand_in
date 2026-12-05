@@ -1,0 +1,35 @@
+#!/bin/sh
+# A program that a case starts: the compiler, the linker, the test that it links, or llvm-nm. Its answers are in ../programs, one directory for each question.
+# `question` is the program, its words, the argument files they name and the files the caller made for it. The directory has the first digits of its SHA-256.
+# `stdout`, `stderr` and `exit` are the answer, and `wrote` is what goes to the file after -o or --out. In a new case, ../programs/real ANSWER PROGRAM WORD...
+# may give the answer once: it is asked when there is none, and writes these files.
+export LC_ALL=C
+question() {
+  echo "$0"
+  tail -n 1 "$0"
+  for word; do
+    echo "$word"
+    case $word in
+      @*) cat "${word#@}" ;;
+      */inert-*/*) cat "$word"; for file in "${word%/*}"/[0-9]*; do sed "s|$PWD|@CASE@|g" "$file" | sha256sum; done ;;
+      */mutant-*/*) [ ! -f "$word" ] || cat "$word" ;;
+    esac
+  done
+}
+target() { while [ "$#" -gt 1 ]; do case $1 in -o | --out) echo "$2" ;; esac; shift; done | tail -n 1; }
+asked=$(question "$@" 2>&1 | sed -E "s|$PWD|@CASE@|g; s|[^ ]*/(inert\|mutant)-[A-Za-z0-9_]+/|@SCRATCH@/|g")
+answer=../programs/$(echo "$asked" | sha256sum | cut -c1-16)
+if [ ! -d "$answer" ] && [ -x ../programs/real ]; then
+  mkdir "$answer"
+  echo "$asked" > "$answer/question"
+  ../programs/real "$answer" "$0" "$@"
+fi
+if [ ! -d "$answer" ]; then
+  printf 'no answer in %s to:\n%s\n' "$answer" "$asked" >&2
+  exit 99
+fi
+[ ! -e "$answer/stderr" ] || sed "s|@CASE@|$PWD|g" "$answer/stderr" >&2
+[ ! -e "$answer/stdout" ] || sed "s|@CASE@|$PWD|g" "$answer/stdout"
+[ ! -e "$answer/wrote" ] || { cp "$answer/wrote" "$(target "$@")" && sed -i "s|@CASE@|$PWD|g" "$(target "$@")"; }
+exit "$(cat "$answer/exit")"
+# the last line of a linked test names its link

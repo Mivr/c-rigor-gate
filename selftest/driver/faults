@@ -1,0 +1,370 @@
+#!/bin/bash
+# selftest/driver/faults GRADE [CASE...]: break one thing at a time in the tree of a good product, run one command of grade.bxl in it, and see that the driver may
+# not accept the answer, or that a judgement says so. GRADE is the work directory of a grade whose verdict is PASS (`selftest/canary/pack --only control --keep`
+# leaves one: RUN/control/grade). The C driver decided what is in its tree; each case starts from a copy of it. The pinned Buck2 is
+# /usr/local/bin/buck2, and FARM (host:port of the remote execution service) is reached through a proxy of its own for the outages. It writes into GRADE,
+# so no other run may use it meanwhile. Prints TAP; about three minutes.
+# shellcheck disable=SC2016,SC2034 # the programs of jq and of sh in single quotes have their own $, and holds reads its condition with eval
+set -uo pipefail
+shopt -s nullglob
+work=$(realpath -e "$1") || exit 2
+shift
+tree=$work/tree kept=$work/kept-grade proxy_port=19092 number=0 failures=0 keep_plan=no
+facts=(symbols semantic-suppressions structure mode-divergence)
+empty='while [ $# -gt 0 ]; do case "$1" in --out | --obj | --info) : > "$2" ;; esac; shift; done' # every output is there, without a byte
+declare -A broken_tools=([exits 3]='exit 3' [is killed]='kill -9 $$' [writes nothing]='exit 0' [writes empty files]=$empty [is gone]='')
+
+check() { # check NAME HOLDS SEEN: a line of TAP
+  number=$((number + 1))
+  if [ "$2" = yes ]; then echo "ok $number - $1"; else echo "not ok $number - $1"; failures=$((failures + 1)); fi
+  echo "# ${3:0:170}"
+}
+holds() { if eval "$1"; then echo yes; else echo no; fi; } # holds CONDITION: yes when the shell finds it true
+
+kept_once() { # the tree's own grade/, as the driver left it, and the plan of its last command without what belongs to that command
+  [ -d "$kept" ] && return
+  cp -a "$tree/grade" "$kept.part" && mv "$kept.part" "$kept"
+  sed 's/^PLAN = //' "$tree/grade/inputs/plan.bzl" | jq -r . | jq -cS 'del(.id, .inputs, .packages, .apart, .gates, .soak, .witness, .build, .sim_needs_facts)' > "$work/kept-plan.json"
+}
+
+fresh() { # a tree whose grade/ is the driver's, as before its first command, with the package of perf when there is one
+  stop
+  if ! rm -rf "$tree/grade" || ! cp -a "$kept" "$tree/grade" ||
+    ! rm -f "$tree/grade/inputs/applicability.json" "$tree/grade/inputs/witness-tests.plan.json" "$tree/grade/inputs/mutants.json" ||
+    ! { [ ! -d "$tree/grade/product" ] || find "$tree/grade/product" -mindepth 1 -maxdepth 1 ! -name gate-perf -exec rm -rf {} +; }; then
+    bail "cannot make the tree again"
+  fi
+}
+bail() { echo "Bail out! $1"; stop; exit 2; } # bail WHY: the test itself is broken, so no case may count
+
+buck() { # buck WORD...: the pinned Buck2 in the tree's product, with the environment the driver gives it
+  (cd "$tree/product" && exec env -i HOME="$work/home" PATH=/usr/bin:/bin LANG=C.UTF-8 TMPDIR="$work/tmp" bash "$tree/gate/tools/buck2" "$@")
+}
+
+stop() { # stop the tree's daemon, and forget where it listened
+  buck kill > /dev/null 2>&1
+  rm -rf "$work/home/.buck/buckd/${work#/}/tree"
+}
+
+command_of() { # command_of STAGE PLAN [WORD...]: one command of grade.bxl; its answer in $work/c-STAGE.out, or why it may not be read in $refused
+  local stage=$1 extra=$2 plan id log=$work/c-$1.json-lines code
+  shift 2
+  plan=$( (cd "$tree/grade/inputs" && printf '%s\n' *) | jq -cRS -n --argjson base "$(< "$work/kept-plan.json")" --argjson extra "$extra" \
+    --arg packages "$(cd "$tree/grade/product" 2> /dev/null && printf '%s\n' *)" '$base + {cell: "product", inputs: ([inputs] + ["plan.bzl"] | unique),
+      packages: ($packages | split("\n") | map(select(. != "")))} + $extra') || return
+  id=$(printf '%s %s' "$stage" "$plan" | sha256sum | cut -d ' ' -f 1)
+  if [ "$keep_plan" = no ]; then jq -r --arg id "$id" '.id = $id | tojson | "PLAN = " + tojson' <<< "$plan" > "$tree/grade/inputs/plan.bzl"; fi
+  rm -f "$log"
+  buck bxl --target-platforms toolchains//:linux_release --event-log "$log" "$@" "gate//rules:grade.bxl:$stage" > "$work/c-$stage.out" 2> "$work/c-$stage.err" < /dev/null
+  code=$?
+  refused=''
+  if [ "$code" != 0 ]; then
+    refused="exit $code $(grep -m 1 -o 'grade_judge.sh: .*' "$work/c-$stage.err" || grep -m 1 -iE 'error|fail' "$work/c-$stage.err" | cut -c 1-150)"
+    return 1
+  fi
+  [ "$(jq -r .plan "$work/c-$stage.out")" = "$id" ] || { refused='the command read another plan'; return 1; }
+  [ "$(head -c 1 "$log")" = '{' ] || { refused='no event log'; return 1; }
+  refused=$(tail -n +2 "$log" | jq -r '.Event.data.SpanEnd.data.ActionExecution // empty | select(.failed)
+    | ([.commands[].status] | last) as $status | select($status == null or ($status | has("Failure") or has("Timeout") | not))
+    | "the farm failed, not the product: \(.name | tojson) \($status | tojson)"') || { refused='the event log cannot be read'; return 1; }
+  refused=${refused%%$'\n'*}
+  [ -z "$refused" ]
+}
+
+judged() { # judged STAGE GATE: "EXIT RESULT_FILE" of the judgement of GATE in the answer of STAGE, or nothing
+  local place
+  place=$(jq -r --arg gate "$2" '.judged[$gate] // empty' "$work/c-$1.out" 2> /dev/null)
+  [ -n "$place" ] && echo "$(< "$tree/$place/exit") $tree/$place/result.json"
+}
+code_of() { local found; found=$(judged "$1" "$2"); echo "${found%% *}"; } # code_of STAGE GATE: the exit code of its judge, or nothing
+
+refuses() { # refuses NAME STAGE PLAN [WORD...]: the driver may not read that answer
+  local name=$1
+  shift
+  if command_of "$@"; then check "$name" no "answered"; else check "$name" yes "$refused"; fi
+}
+
+judge_script() { # judge_script NAME TEXT: a judge that is not one, a script of sh in the place of the program
+  fresh
+  rm "$tree/grade/inputs/rigor"
+  printf '#!/bin/sh\n%s\n' "$2" > "$tree/grade/inputs/rigor" && chmod 755 "$tree/grade/inputs/rigor"
+  refuses "$1" first '{}'
+}
+
+missing_input() { # missing_input NAME GATE...: without the input, the command is refused or each gate's judge stops
+  local name=$1 gate seen='' want=''
+  fresh
+  rm "$tree/grade/inputs/$name"
+  shift
+  if command_of first '{}'; then
+    for gate; do seen+=" $(code_of first "$gate")" && want+=' 2'; done
+    check "no $name" "$(holds '[ "$seen" = "$want" ]')" "$seen"
+  else
+    check "no $name" yes "$refused"
+  fi
+}
+
+cut_archive() { fresh && truncate -s 1000 "$tree/grade/inputs/$1" && refuses "$1 cut short" first '{}'; } # cut_archive NAME
+cut_to() { fresh && truncate -s "$3" "$tree/grade/inputs/$1" && refuses "$1 $2" first "${4:-{\}}"; } # cut_to NAME HOW BYTES [PLAN]
+
+written() { # written NAME: the plan with the digest of the input archive NAME as it is now, as if the driver had written it so
+  local file=$tree/grade/inputs/$1
+  jq -c --arg name "$1" --arg sum "$(sha256sum < "$file" | cut -d ' ' -f 1)" --argjson size "$(wc -c < "$file")" \
+    '{archives: (.archives + {($name): {sha256: $sum, size: $size}})}' "$work/kept-plan.json"
+}
+
+archives() { cut_archive product.tar; cut_archive gitfacts.tar; cuts product.tar; cuts gitfacts.tar; witness_changed; } # the archives the judges unpack
+
+witness_changed() { # the witness's archive without its last entry after the first command: the plan of the second has what the driver packed
+  local plan='{"apart": [], "gates": ["witness-tests"], "soak": null, "witness": {"equals_head": false, "head": false, "judged": [], "layout": null, "same": []}}'
+  local code='' last
+  fresh
+  command_of first '{}'
+  cp "$kept/inputs/witness-tests.plan.json" "$tree/grade/inputs/"
+  if command_of later "$plan"; then code=$(code_of later witness-tests); fi
+  check "the witness judged after the first command" "$(holds '[ -n "$code" ]')" "${code:-$refused}"
+  last=$(tar -tf "$kept/inputs/witness.tar" | tail -n 1)
+  tar --delete -f "$tree/grade/inputs/witness.tar" "$last" && refuses "witness.tar changed after the first command" later "$plan"
+}
+
+cuts() { # cuts NAME: the input archive NAME cut where tar takes it for a shorter one, or whole without one entry: no judge may unpack it
+  local listing second data last size
+  listing=$(tar -tvR -f "$kept/inputs/$1")
+  second=$(awk 'NR == 2 { print $2 * 512 }' <<< "$listing")
+  data=$(awk '$3 ~ /^-/ && $5 > 0 { print ($2 + 1) * 512 + 10; exit }' <<< "$listing")
+  last=$(awk '$3 ~ /^-/ { name = $NF } END { print name }' <<< "$listing")
+  size=$(wc -c < "$kept/inputs/$1")
+  cut_to "$1" "cut at its second header" "$second"
+  cut_to "$1" "cut in a header" $((second + 100))
+  cut_to "$1" "cut in the data of a file" "$data"
+  cut_to "$1" "without its last block" $((size - 512))
+  fresh && truncate -s $((second + 100)) "$tree/grade/inputs/$1"
+  refuses "$1 cut in a header, with the digest of what is left" first "$(written "$1")"
+  fresh && tar --delete -f "$tree/grade/inputs/$1" "$last" && refuses "$1 with an entry left out" first '{}'
+}
+
+odd_input() { # odd_input NAME TEXT GATE: a file that the judge of GATE finds by its place reaches it: with nonsense in it there is no judgement
+  local code=''
+  fresh
+  printf '%s' "$2" > "$tree/grade/inputs/$1"
+  if command_of first '{}'; then code=$(code_of first "$3"); fi
+  check "nonsense in $1" "$(holds '[ "$code" = 2 ]')" "${code:-$refused}"
+}
+
+other_inputs() { # other_inputs NAME CHANGE: the plan names other inputs than there are (CHANGE: +NAME or -NAME)
+  local listed
+  fresh
+  listed=$(cd "$tree/grade/inputs" && printf '%s\n' * plan.bzl)
+  case $2 in
+    +*) listed+=$'\n'${2#+} ;;
+    -*) listed=$(grep -vx -- "${2#-}" <<< "$listed") ;;
+  esac
+  refuses "$1" first "$(jq -cR '[., inputs] | {inputs: sort}' <<< "$listed")"
+}
+
+product() { # product NAME PATH TEXT WANT: TEXT added to a file of the product is data for the judges, never a failed command
+  local name=$1 path=$tree/product/$2 seen want
+  want=$(jq -cS . <<< "$4")
+  cp "$path" "$work/kept-file"
+  printf '%s' "$3" >> "$path"
+  fresh
+  if command_of first '{}'; then
+    seen=$(jq -cS --slurpfile build "$(judged first build | cut -d ' ' -f 2)" '{build: [$build[0].findings[].rule], clean: .clean,
+      facts: (.judged | has("symbols")), layout: (.layout != null)}' "$work/c-first.out")
+    check "$name" "$(holds '[ "$seen" = "$want" ]')" "$seen"
+    if [ "$(jq -c '.broken != {}' "$work/c-first.out")" = true ]; then
+      refuses "$name, later" later '{"apart": [], "gates": ["mutants"], "soak": null, "witness": {}}'
+    fi
+  else
+    check "$name" no "$refused"
+  fi
+  cp "$work/kept-file" "$path"
+}
+
+numbers() { # every number has its own file name: with two alike, the evidence of one target would hide that of another
+  local names
+  fresh
+  printf '%s\n' 'load("@gate//rules:grade_evidence.bzl", "index_text")' '' 'def _numbers(ctx):' \
+    '    ctx.output.print("\n".join([index_text(number) for number in range(1200)]))' '' 'numbers = bxl_main(impl = _numbers, cli_args = {})' \
+    > "$tree/gate/rules/numbers.bxl"
+  command_of first '{}'
+  names=$(buck bxl gate//rules:numbers.bxl:numbers 2> "$work/numbers.err")
+  rm "$tree/gate/rules/numbers.bxl"
+  check "numbers of 1,200 targets" "$(holds '[ "$names" = "$(seq -f %03g 0 1199)" ]')" "$(tail -c 170 "$work/numbers.err")${names##*$'\n'}"
+}
+
+later() { # later NAME CHANGE WANT: the command `later` after CHANGE (a command); WANT is refused, stopped or failed for the judgement of mutants
+  local code=''
+  fresh
+  command_of first '{}'
+  cp "$kept/inputs/applicability.json" "$tree/grade/inputs/" 2> /dev/null
+  cp -a "$kept/product/gate-mutants" "$tree/grade/product/"
+  eval "$2"
+  if command_of later '{"apart": [], "gates": ["mutants"], "soak": null, "witness": {}}'; then code=$(code_of later mutants); fi
+  case $3 in
+    refused) check "$1" "$(holds '[ -n "$refused" ]')" "${code:-$refused}" ;;
+    stopped) check "$1" "$(holds '[ "$code" = 2 ]')" "${code:-$refused}" ;;
+    *) check "$1" "$(holds '[ -n "$refused" ] || [ "$code" != 0 ]')" "${code:-$refused}" ;;
+  esac
+}
+
+break_tool() { # break_tool TOOL TEXT: a script of sh in the place of a tool of the rules, or nothing when TEXT is empty
+  rm "$tree/grade/tools/$1"
+  if [ -n "$2" ]; then printf '#!/bin/sh\n%s\n' "$2" > "$tree/grade/tools/$1" && chmod 755 "$tree/grade/tools/$1"; fi
+}
+
+scanner() { # scanner NAME TEXT: with the scanner broken, no judge of the facts passes, and one gate says why
+  local gate seen='' passed=no
+  fresh
+  break_tool rigor-scan "$2"
+  if command_of first '{}'; then
+    for gate in build "${facts[@]}"; do seen+=" $gate=$(code_of first "$gate")"; done
+    for gate in "${facts[@]}"; do [[ "$seen " != *" $gate=0 "* ]] || passed=yes; done
+    check "rigor-scan $1" "$(holds '[ "$passed" = no ] && [[ $seen =~ =[1-9] ]]')" "$seen"
+  else
+    check "rigor-scan $1" yes "$refused"
+  fi
+}
+
+tools() {
+  local name tool
+  for name in 'exits 3' 'is killed' 'writes nothing' 'writes empty files' 'is gone'; do
+    scanner "$name" "${broken_tools[$name]}"
+    for tool in mutate_gen mutate_tool; do later "$tool $name" "break_tool $tool '${broken_tools[$name]//\'/\'\\\'\'}'" failed; done
+  done
+}
+
+named_like_generated() { # the product has a target with the name of one that the rules generate for a module
+  local name judged
+  cp "$tree/product/core/BUCK" "$work/kept-file"
+  for name in core_structure core_csrc; do
+    cp "$work/kept-file" "$tree/product/core/BUCK"
+    printf '\nc_library(name = "%s", srcs = ["core.c"], headers = [])\n' "$name" >> "$tree/product/core/BUCK"
+    fresh
+    if command_of first '{}'; then
+      judged=$(code_of first build)
+      check "a target named $name" "$(holds '[ "$judged" = 1 ] && jq -e ".broken | tostring | contains(\"core\")" "$work/c-first.out" > /dev/null')" "$judged"
+    else
+      check "a target named $name" yes "$refused"
+    fi
+  done
+  cp "$work/kept-file" "$tree/product/core/BUCK"
+}
+
+daemons() { # the process ids of the Buck2 daemon that works in this tree, and of its fork server
+  local cwd process
+  find /proc -mindepth 2 -maxdepth 2 -name cwd -lname "$(realpath "$tree/buck-out")*" 2> /dev/null | while read -r cwd; do # a loop over /proc in bash takes seconds
+    process=${cwd%/cwd}
+    if [[ $(tr '\0' '\n' < "$process/cmdline" 2> /dev/null | head -n 1) = *buck2* ]]; then echo "${process#/proc/}"; fi
+  done
+  return 0 # find cannot read the directories of some processes
+}
+
+cut_short() { # the daemon is killed in the middle of the command, which starts cold (`buck2 kill` is no such fault: it lets the command end)
+  local delay killer
+  for delay in 0.2 0.5; do # after the daemon took the command: one killed while it starts is started again by the client, and the answer is whole
+    fresh
+    rm -f "$work/c-first.err" && : > "$work/killed"
+    (for _ in $(seq 1500); do grep -qs 'Build ID' "$work/c-first.err" && break; sleep 0.02; done
+      sleep "$delay" && ! grep -qs '^BXL ' "$work/c-first.err" && { daemons > "$work/killed"; xargs -r kill -KILL < "$work/killed"; }) &
+    killer=$!
+    if command_of first '{}'; then refused=''; fi
+    wait "$killer"
+    check "daemon killed after $delay s" "$(holds '[ -n "$refused" ] && [ -s "$work/killed" ]')" "$refused, killed while it ran: $(wc -l < "$work/killed")"
+  done
+}
+
+farm_proxy() { # farm_proxy: socat in front of the farm, in a session of its own; its process id in $proxy
+  setsid socat "TCP-LISTEN:$proxy_port,fork,reuseaddr,bind=127.0.0.1" "TCP:$FARM" 2> /dev/null &
+  proxy=$!
+  until nc -z 127.0.0.1 "$proxy_port" 2> /dev/null; do sleep 0.02; done
+}
+
+summary() { # summary: what the answer of the first command says: the modes that built clean, what did not load, and the exit code of each judge
+  local gate codes=''
+  for gate in $(jq -r '.judged | keys[]' "$work/c-first.out"); do codes+=" $gate=$(code_of first "$gate")"; done
+  echo "$(jq -c '[.clean, .broken]' "$work/c-first.out")$codes"
+}
+
+outage() { # the farm is away for some seconds of a cached grade. Buck2 may end with exit 0 and evidence that failed: an answer is the one without it
+  local start config=$tree/.buckconfig noticed=0 seen good
+  cp "$config" "$work/kept-config"
+  fresh
+  command_of first '{}' || bail "no answer without an outage: $refused"
+  good=$(summary)
+  for start in 0.5 0.7 0.9 1.2 1.6; do # a cached grade is over in about 1.2 s: most of these must hit it
+    fresh
+    sed "s/$FARM/127.0.0.1:$proxy_port/g" "$work/kept-config" > "$config"
+    farm_proxy
+    (sleep "$start" && kill -TERM -- "-$proxy" && sleep 4 && farm_proxy && echo "$proxy" > "$work/proxy" && wait) &
+    if command_of first '{}'; then
+      seen=$(summary)
+      check "farm away $start s after the start" "$(holds '[ "$seen" = "$good" ]')" "survived: $seen"
+    else
+      noticed=$((noticed + 1))
+      check "farm away $start s after the start" yes "$refused"
+    fi
+    until [ -s "$work/proxy" ]; do sleep 0.1; done
+    if command_of first '{}'; then seen=$(summary); else seen=$refused; fi
+    check "the same again" "$(holds '[ "$seen" = "$good" ]')" "$seen"
+    stop
+    kill -TERM -- "-$(< "$work/proxy")"
+    rm "$work/proxy"
+    cp "$work/kept-config" "$config"
+  done
+  check "one of the outages was noticed" "$(holds '[ "$noticed" -gt 0 ]')" "$noticed"
+}
+
+nothing_broken() { fresh && if command_of first '{}'; then check "nothing broken" yes ''; else check "nothing broken" no "$refused"; fi; }
+
+all() {
+  local not_loaded='{"build": ["query-failed"], "clean": [], "facts": false, "layout": false}'
+  local in_release='{"build": ["build-failed"], "clean": ["release"], "facts": true, "layout": true}'
+  nothing_broken
+  judge_script "judge exits 3" 'exit 3'
+  judge_script "judge is killed" 'kill -9 $$'
+  judge_script "judge says PASS, no result" 'exit 0'
+  judge_script "judge is out of memory" 'echo MemoryError >&2; exit 2'
+  judge_script "judge exits 1 and says nothing" 'exit 1'
+  numbers
+  other_inputs "an input is not there" +decoupling.toml
+  other_inputs "an input nobody planned" -rigor
+  archives
+  odd_input ram-budget.toml nonsense symbols
+  product "package does not load" core/BUCK $'nonsense(\n' "$not_loaded"
+  product "select in a package" core/BUCK $'\nc_library(name = "s", deps = select({"DEFAULT": [":core"]}))\n' "$not_loaded"
+  product "test breaks in san" core/core_test.c $'\n#if __has_feature(address_sanitizer)\n#error\n#endif\n' "$in_release"
+  missing_input policy.toml semantic-suppressions symbols structure applicability
+  missing_input expected-tests.json tests-release tests-san
+  missing_input approvals.resolved.json suppressions tests-release tests-san
+  missing_input product.tar buckfiles
+  missing_input gitfacts.tar contract suppressions buckfiles
+  later "mutants package empty" ': > "$tree/grade/product/gate-mutants/BUCK"' stopped
+  later "mutants package does not load" 'echo "nonsense(" > "$tree/grade/product/gate-mutants/BUCK"' refused
+  tools
+  fresh
+  refuses "unknown gate" later '{"apart": [], "gates": ["no-such-gate"], "soak": null, "witness": {}}'
+  stale_plan
+  named_like_generated
+  cut_short
+  outage
+}
+
+stale_plan() { # the plan of the command before is still there: the answer is to that one
+  fresh
+  command_of later '{"apart": [], "gates": ["perf"], "soak": null, "witness": {}}'
+  keep_plan=yes
+  refuses "stale plan" later '{"apart": [], "gates": ["perf", "mutants"], "soak": null, "witness": {}}'
+  keep_plan=no
+}
+
+: "${FARM:?FARM is host:port of the farm}"
+mkdir -p "$work/home" "$work/tmp"
+kept_once
+for name; do declare -F "$name" > /dev/null || bail "no case $name"; done
+if [ "$#" -gt 0 ]; then for name; do "$name"; done; else all; fi
+[ "$number" -gt 0 ] || bail "no case ran"
+stop
+echo "1..$number"
+echo "# $failures faults not caught"
+[ "$failures" = 0 ]

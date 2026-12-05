@@ -1,0 +1,48 @@
+#!/bin/bash
+# native/tests/unicode_check: what native/tests/unicode_vectors.txt says about every code point is what perl says. The vectors were recorded once, from the interpreter of the gate at 64b6e93, and
+# native/tests/unicode_test.c holds the tables of src/ and scan/ against them. Both have Unicode 15.0.0, like perl 5.38 of Ubuntu 24.04, the runner of .github/workflows/native.yml.
+set -euo pipefail
+# shellcheck disable=SC2016 # perl has its own variables
+exec perl -CS -Mstrict -Mwarnings -Mfeature=fc,say,unicode_strings -MUnicode::Normalize -MUnicode::UCD=num -Mcharnames=:full -e '
+no warnings qw(surrogate nonchar non_unicode);
+die "perl has Unicode " . Unicode::UCD::UnicodeVersion() . ", not 15.0.0\n" unless Unicode::UCD::UnicodeVersion() eq "15.0.0";
+my %map = (nfc => sub { NFC($_[0]) }, nfkc => sub { NFKC($_[0]) }, casefold => sub { fc($_[0]) }, lower => sub { lc($_[0]) },
+           decimal => sub { $_[0] =~ /\p{Nd}/ ? chr(num($_[0])) : $_[0] },
+           combining => sub { chr(Unicode::Normalize::getCombinClass(ord $_[0]) || ord $_[0]) });
+my %class = (xid_start => qr/[\p{XIDS}_]/, xid_continue => qr/\p{XIDC}/, upper => qr/\p{Uppercase}/, digit => qr/\p{Nt=De}|\p{Nt=Di}/,
+             alnum => qr/\p{L}|\p{Nt=De}|\p{Nt=Di}|\p{Nt=Nu}/, space => qr/\p{Zs}|\p{Bc=WS}|\p{Bc=B}|\p{Bc=S}/, printable => qr/[\x00-\x7f]|[^\p{C}\p{Z}]/,
+             alphabetic => qr/\p{L}/, lowercase => qr/\p{Lowercase}/, uppercase => qr/\p{Uppercase}|\p{Lt}/,
+             sigma_after_letter => qr/\p{Cased}|\p{Case_Ignorable}/, sigma_itself => qr/(?!\p{Case_Ignorable})\p{Cased}/);
+my (%seen, $wrong);
+while (<>) {
+  my ($asked, $said) = map { pack "H*", $_ } /^(\w+) OK (\w+)$/ or die "line $. is not a vector\n";
+  my ($mode, $first, $last) = $asked =~ /^(\w+)_block\0(\w+) (\w+)$/;
+  my @found;
+  if ($asked eq "names") {
+    $mode = "names";
+    @found = map { qq(["$$_[0]",$$_[1]]) } sort { $$a[0] cmp $$b[0] } grep { defined $$_[0] } map { [charnames::viacode($_) && chr($_) !~ /\p{Cc}/ ? charnames::viacode($_) : undef, $_] } 0 .. 255;
+  } elsif (!defined $mode) {
+    next;
+  } elsif ($map{$mode}) {
+    for my $point (hex $first .. hex $last) {
+      my $now = $map{$mode}->(chr $point);
+      push @found, "[$point,[" . join(",", map { ord } split //, $now) . "]]" if $now ne chr $point;
+    }
+  } else {
+    my $start;
+    for my $point (hex $first .. hex($last) + 1) {
+      my $in = $point <= hex $last && chr($point) =~ /^$class{$mode}/;
+      $start //= $point if $in;
+      if (!$in && defined $start) { push @found, "[$start," . ($point - 1) . "]"; undef $start }
+    }
+  }
+  $seen{$mode} += hex($last // "FF") - hex($first // 0) + 1;
+  next if $said eq "[" . join(",", @found) . "]\n";
+  say "$mode ", $first // "", " differs";
+  $wrong++;
+}
+say join " ", map { "$_:$seen{$_}" } sort keys %seen;
+my @short = grep { $seen{$_} != ($_ eq "names" ? 0x100 : 0x110000) } keys %seen;
+say "not every code point: @short" if @short;
+exit($wrong || @short || keys %seen != 1 + keys(%map) + keys(%class) ? 1 : 0);
+' -- "${1:-$(dirname "$(realpath "$0")")/unicode_vectors.txt}"

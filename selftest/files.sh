@@ -50,11 +50,12 @@ none
 [ -s "$out/programs" ] || die "no file is a program"
 while IFS= read -r file; do
   IFS= read -r line < "$file"
-  case "$line" in "#!/bin/sh" | "#!/bin/bash" | "#!/bin/bash -p" | "#!/usr/bin/env bash") ;; *) fail "$file is a program of $line" ;; esac
+  case "$line" in "#!/bin/sh" | "#!/bin/bash" | "#!/bin/bash -p" | "#!/usr/bin/env bash") ;; *) printf "%s:1:%s\n" "$file" "$line" | excepted . | grep -q . && fail "$file is a program of $line" ;; esac
 done < "$out/programs"
 
 begin "every file that a text names is there"
-tracked '*.md' rules toolchains tools gate .github ctest rt sim policy native third_party 'selftest/*.sh' selftest/canary selftest/sim/data '.buckconfig*' "${records[@]}"
+tracked '*.md' rules toolchains tools gate .github ctest rt sim policy native third_party 'selftest/*.sh' selftest/canary selftest/sim/data '.buckconfig*' "${records[@]}" \
+  ':!native/tests/cases/*/*.cases' ':!native/tests/oracle/judges' # the worlds of recorded cases name their own files
 ours='(canaries|ctest|docs|examples|gate|native|plan|policy|products|rt|rules|selftest|sim|third_party|toolchains|tools|tripwires|\.github)/[A-Za-z0-9_./-]*[A-Za-z0-9_]\.(sh|bzl|bxl|c|h|md|toml|json|jq|txt|yml|patch)\b'
 whole='(gate|native|selftest|tools)/[A-Za-z0-9_./-]*[A-Za-z0-9_](?![A-Za-z0-9_*])' # these also without an extension: a program or a directory
 xargs -d '\n' grep -noP "(?<![A-Za-z0-9_./-])(gate//)?($whole|$ours)" -- < "$out/tracked" > "$out/named" || die "no text names a file"

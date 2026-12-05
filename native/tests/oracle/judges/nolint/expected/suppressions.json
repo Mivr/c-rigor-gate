@@ -1,0 +1,1 @@
+{"findings":[{"line":15,"path":"core/core.c","pattern":"nolint","rule":"forbidden-pattern","severity":"error"}],"gate":"suppressions","metadata":{"approvals_used":[],"head":"6a7a182bd6334ffea98183e746d628a499afa839","merge_base":"3e00b09e88e21d4a159ed36136265168d2d6bfb9"},"status":"FAIL"}

@@ -1,0 +1,188 @@
+#!/usr/bin/perl
+# Recorded cases with a random change in an input or in the command. Nobody recorded what is right for them, so this looks only for what is always wrong: a signal, a
+# report of a sanitizer, too much time, an exit code other than 0, 1 and 2, a refusal without a message, a file left in the scratch directory or outside, a process
+# left behind, and a result that is not JSON. Run it with a `san` build. The expected sides of the recorded cases pass the same rules, or it stops.
+#   native/tests/changed OUT_DIR CASES... [-- COUNT [SEED]]    COUNT changes (default 300), from SEED on (default 1). Each has its own seed
+#   native/tests/changed OUT_DIR CASES... -- keep SEED DIR     write the case of this seed to DIR, for `native/tests/replay try OUT_DIR DIR CASE`
+use strict;
+use warnings;
+use Cwd qw(abs_path);
+use File::Basename qw(basename dirname);
+use File::Find qw(find);
+use File::Temp qw(tempdir);
+
+use constant { LARGE => 100_000 };
+my @odd = ('', '0', '1', '-1', '1.5', '1e999', '9' x 30, 'null', 'true', '[]', '{}', '"', "'", '\\', '\\u0000', '\\ud800', "\0", "\xff", "\xc3\xa9", "\r\n", "\n", ' ', '/*', '*/', '//',
+  '(', ')', '[', ']', '{', '}', ';', ',', ':', '#', '%', '@', '..', '/', 'A' x 5000, '[' x 3000, '{"a":' x 3000, '(' x 3000);
+my @words = ("''", '0', '-1', '1', '9' x 30, '-', '--', '-x', '--out', '@none', 'none', './', '..', "'a b'", "\$'\\377'");
+my $here = abs_path(dirname($0));
+
+sub pick { $_[int rand @_] }
+sub slurp { my ($path) = @_; open my $file, '<:raw', $path or return ''; local $/; return scalar(<$file>) // '' }
+sub spew { my ($path, $text) = @_; open my $file, '>:raw', $path or die "$path: $!\n"; print $file $text; close $file or die "$path: $!\n" }
+sub run { system(@_) == 0 or die "@_: exit $?\n" }
+
+sub place { # a token of TEXT: where it starts and its length
+  my ($text) = @_;
+  pos($$text) = int rand(length($$text) + 1);
+  return $$text =~ /\G.*?(\w+|[^\w\s])/gs ? ($-[1], $+[1] - $-[1]) : (length $$text, 0);
+}
+
+sub change_text {
+  my ($text) = @_;
+  for (0 .. int rand 4) {
+    my ($start, $length) = place(\$text);
+    my ($from, $size) = place(\$text);
+    my $kind = int rand 6;
+    if ($kind == 0) { substr($text, $start, $length) = pick(@odd) }
+    elsif ($kind == 1) { substr($text, $start, $length) = '' }
+    elsif ($kind == 2) { substr($text, $start, $length) = substr $text, $from, $size }
+    elsif ($kind == 3) { substr($text, $start, 0) = substr $text, $from, 1 + int rand 200 }
+    elsif ($kind == 4) { substr($text, $start, 1) = chr int rand 256 if $start < length $text }
+    else { $text = substr $text, 0, $start if rand() < 0.3 }
+  }
+  return $text;
+}
+
+sub change_command { # the words behind the program
+  my ($text) = @_;
+  my ($before, $command, $after) = $text =~ /\A(.*"\$BIN\/[^"]*")([^\n]*)(\n.*)\z/s or die "a run without a program: $text\n";
+  my @given = $command =~ /((?:\$?'(?:[^'\\]|\\.)*'|"[^"]*"|\\.|[^\s'"\\])+)/g;
+  for (0 .. int rand 2) {
+    my ($at, $from, $kind) = (int rand(@given + 1), int rand(@given + 1), int rand 4);
+    if ($kind == 0) { splice @given, $at, 1 if $at < @given }
+    elsif ($kind == 1) { splice @given, $at, $at < @given, pick(@words) }
+    elsif ($kind == 2) { splice @given, $at, 0, $given[$from] if $from < @given }
+    elsif ($at < @given && $from < @given) { @given[$at, $from] = @given[$from, $at] }
+  }
+  return join(' ', $before, @given) . $after;
+}
+
+sub files_below { # the files that are no programs
+  my ($directory) = @_;
+  my @found;
+  return if !-d $directory;
+  find({ no_chdir => 1, wanted => sub { push @found, $_ if -f && !-l && !-x } }, $directory);
+  @found = sort @found;
+  return @found;
+}
+
+sub change_case { # the directory of a case
+  my ($directory) = @_;
+  my @inputs = files_below("$directory/case");
+  my $path = @inputs && rand() < 0.8 ? pick(@inputs) : "$directory/run";
+  my $text = slurp($path);
+  spew($path, $path =~ /\/run\z/ ? change_command($text) : change_text($text));
+}
+
+sub is_json { # as the gate writes it, on one line
+  my ($text) = @_;
+  $text =~ s/"(?:[^"\\\x00-\x1f]++|\\.)*"/0/g;
+  $text =~ s/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?|true|false|null|NaN|-?Infinity/0/g;
+  $text =~ s/ ?([:,]) ?/$1/g;
+  1 while $text =~ s/\{(?:0:0(?:,0:0)*)?\}|\[(?:0(?:,0)*)?\]/0/g;
+  return $text eq "0\n";
+}
+
+sub wrong { # what is always wrong in what a run left
+  my ($before, $after) = @_;
+  my ($code, $said) = (slurp("$after/exit") + 0, slurp("$after/stderr"));
+  my @found;
+  push @found, "exit code $code" if $code > 2;
+  push @found, 'a report of a sanitizer' if $said =~ /Sanitizer|runtime error:/;
+  push @found, 'refused without a message' if $code && $said !~ /\n\z/ && !-s "$after/stdout";
+  push @found, 'the scratch directory is not empty' if my @left = files_below("$after/work");
+  push @found, $said =~ /^native\/tests\/replay: (.*)$/mg;
+  for my $path (grep { /\.json\z/ } files_below("$after/case")) {
+    my $name = substr $path, length "$after/";
+    my $text = slurp($path);
+    next if $text eq '' || $text eq slurp("$before/$name") || $text =~ /\Aobject /;
+    push @found, "$name is not one line of JSON" if !is_json($text);
+  }
+  return @found;
+}
+
+sub open_cases { # ([directory before, directory after, name]...) of the streams
+  my ($box, @streams) = @_;
+  my @cases;
+  for my $stream (@streams) {
+    my ($name, $open) = (basename($stream, '.cases'), "$box/" . basename(dirname($stream)) . '-' . basename($stream, '.cases')); # one name in two collections
+    run("$here/replay", 'open', $stream, $open);
+    push @cases, map { ["$open/before/$_", "$open/after/$_", "$name-$_"] } map { basename($_) } sort glob "$open/before/*";
+  }
+  return @cases;
+}
+
+sub make { # make DIR SEED CASES: the changed case of this seed, below DIR
+  my ($directory, $seed, $cases) = @_;
+  srand $seed;
+  my ($from, undef, $name) = @{ pick(@$cases) };
+  my $case = "$seed-$name";
+  run('mkdir', '-p', "$directory/before", "$directory/after/$case");
+  run('cp', '-a', $from, "$directory/before/$case");
+  change_case("$directory/before/$case");
+  run('cp', "$directory/before/$case/run", "$directory/after/$case/run");
+  spew("$directory/after/$case/exit", "not run\n");
+  return $case;
+}
+
+sub wrappers { # the programs of OUT_DIR, each with a sanitizer that does not exit as a program does. The replay ends what takes too long
+  my ($box, $programs) = @_;
+  mkdir "$box/bin";
+  for my $path (grep { -f && -x } glob "$programs/*") {
+    my $name = basename($path);
+    spew("$box/bin/$name", "#!/bin/sh\nexport ASAN_OPTIONS=exitcode=86 UBSAN_OPTIONS=exitcode=86 LSAN_OPTIONS=exitcode=86\nexec '$path' \"\$@\"\n");
+    chmod 0755, "$box/bin/$name";
+  }
+}
+
+sub work { # run the changed cases of some seeds: the lines about those that are wrong
+  my ($box, $number, $cases, @seeds) = @_;
+  my $tree = "$box/changed-$number";
+  my @names = map { make($tree, $_, $cases) } @seeds;
+  system("$here/replay accept '$box/bin' '$tree' @names > '$tree.log' 2>&1") == 0 or die slurp("$tree.log");
+  my %exits;
+  open my $report, '>', "$box/report-$number" or die;
+  for my $name (@names) {
+    my @found = wrong("$tree/before/$name", "$tree/after/$name");
+    print $report map { "not ok - $name: $_\n" } @found;
+    print $report map { "# $_\n" } split /\n/, substr slurp("$tree/after/$name/stderr"), 0, 1500 if @found;
+    print $report "exit " . slurp("$tree/after/$name/exit");
+  }
+  close $report;
+}
+
+my @streams;
+my $programs = abs_path(shift // '') or die "usage: native/tests/changed OUT_DIR CASES... [-- COUNT [SEED]]\n";
+push @streams, shift while @ARGV && $ARGV[0] ne '--';
+shift;
+my $box = abs_path(tempdir(CLEANUP => 1));
+my @all = open_cases($box, @streams);
+my @broken = map { my $case = $_; map { "$case->[2]: $_\n" } wrong(@$case) } @all;
+if (@broken || !@all) {
+  print "a recorded case breaks the rules:\n", @broken;
+  exit 2;
+}
+my @cases = grep { -s "$_->[0]/run" && !grep { -s > LARGE } files_below("$_->[0]/case") } @all;
+if (($ARGV[0] // '') eq 'keep') {
+  print make($ARGV[2], $ARGV[1], \@cases), "\n";
+  exit 0;
+}
+my ($count, $first, $jobs) = ($ARGV[0] // 300, $ARGV[1] // 1, $ENV{JOBS} // 6);
+wrappers($box, $programs);
+for my $number (0 .. $jobs - 1) {
+  my @seeds = grep { $_ % $jobs == $number } $first .. $first + $count - 1;
+  next if !@seeds;
+  my $child = fork // die;
+  if (!$child) { work($box, $number, \@cases, @seeds); require POSIX; POSIX::_exit(0) }
+}
+my $died = 0;
+$died ||= $? while wait != -1;
+my @lines = map { split /^/, slurp($_) } glob "$box/report-*";
+my %exits;
+$exits{$_}++ for grep { /^exit/ } @lines;
+print grep { !/^exit/ } @lines;
+my $ran = 0;
+$ran += $_ for values %exits;
+print "changed: $ran of $count runs, ", join(', ', map { "$exits{$_} with " . s/\n//r } sort keys %exits), "\n";
+exit($died || $ran != $count || grep({ /^not ok/ } @lines) ? 1 : 0);

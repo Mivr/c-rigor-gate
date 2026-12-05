@@ -1,0 +1,4234 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100755 inline bundles-1000/case/bin/ssh-keygen
+data 4922
+#!/bin/bash
+# A stand-in for `ssh-keygen -Y`, in the bin/ of each command case (tests/cases/command). It writes each call to calls.log beside that bin/:
+# the words, the environment and the sha256 of the standard input. Its keys are files `STAND-IN KEY NAME`, its public key the base64 of
+# their sha256, and a signature four lines: STAND-IN SIGNATURE, the public key, the namespace and the sha256 of the signed bytes.
+# It reads allowed signers as ssh-keygen does: fields between spaces and tabs, principals and `namespaces="..."` as lists of patterns
+# (`*`, `?`, `!`), other options refused. Exit 255 for anything it cannot do, as ssh-keygen.
+set -u
+export LC_ALL=C
+log=${0%/*}/../calls.log
+digest=$(sha256sum)
+digest=${digest%% *}
+settings=()
+mapfile -d '' -t given < "/proc/$$/environ"
+for setting in "${given[@]}"; do
+  case $setting in PATH=* | LC_CTYPE=*) continue ;; esac
+  for ((at = ${#settings[@]}; at > 0; at--)); do [[ ${settings[at - 1]} > $setting ]] || break; settings[at]=${settings[at - 1]}; done
+  settings[at]=$setting
+done
+quoted() { # the words as one line of a shell
+  local word line=''
+  for word in "$@"; do
+    if [[ $word =~ ^[A-Za-z0-9_./:=@%+,-]+$ ]]; then line+=" $word"; else line+=" '${word//\'/\'\\\'\'}'"; fi
+  done
+  printf '%s' "${line# }"
+}
+{ quoted "${settings[@]}" ssh-keygen "$@"; echo " < $digest"; } >> "$log"
+
+words=("$@")
+action=${words[1]-}
+declare -A named=()
+for ((at = 2; at + 1 < ${#words[@]}; at += 2)); do [ -z "${words[at]}" ] || named[${words[at]}]=${words[at + 1]}; done
+need() { local name; for name in "$@"; do [ -n "${named[$name]+set}" ] || exit 255; done; }
+readable() { [ -f "$1" ] && [ -r "$1" ] || exit 255; }
+public() { # the public key of the key file $1
+  local hex bytes='' at
+  hex=$(sha256sum < "$1")
+  for ((at = 0; at < 64; at += 2)); do bytes+="\\x${hex:at:2}"; done
+  # shellcheck disable=SC2059 # the format is the bytes of the digest
+  printf 'ssh-ed25519 %s' "$(printf "$bytes" | base64 -w 0)"
+}
+
+if [ "$action" = sign ]; then
+  need -f -n
+  key=${named[-f]}
+  readable "$key"
+  read -r -N 13 start < "$key"
+  [ "$start" = 'STAND-IN KEY ' ] || exit 255
+  if [ $((${#words[@]} % 2)) = 0 ]; then
+    printf 'STAND-IN SIGNATURE\n%s\n%s\n%s\n' "$(public "$key")" "${named[-n]}" "$digest"
+    exit 0
+  fi
+  rest=${words[-1]}
+  readable "$rest"
+  digest=$(sha256sum < "$rest")
+  digest=${digest%% *}
+  { printf 'STAND-IN SIGNATURE\n%s\n%s\n%s\n' "$(public "$key")" "${named[-n]}" "$digest" > "$rest.sig"; } 2> /dev/null || exit 255
+  exit 0
+fi
+
+need -s
+signature=${named[-s]}
+readable "$signature"
+mapfile -d '' parts < "$signature"
+line='([^'$'\n'']*)'$'\n'
+[ "${#parts[@]}" = 1 ] && [[ ${parts[0]} =~ ^STAND-IN\ SIGNATURE$'\n'$line$line$line$ ]] || exit 255
+key=${BASH_REMATCH[1]} space=${BASH_REMATCH[2]} signed=${BASH_REMATCH[3]}
+if [ "$action" = check-novalidate ]; then
+  need -n
+  [ "$space" = "${named[-n]}" ] && [ "$signed" = "$digest" ] || exit 255
+  exit 0
+fi
+need -f
+listing=${named[-f]}
+readable "$listing"
+owners() { # the principals of the lines with the key (a list of patterns), and their namespaces (or `*` for all), one in a line
+  KEY=$key awk '
+    BEGIN { blank = "[ \t\r]+" }
+    {
+      line = $0
+      sub("^" blank, "", line)
+      sub(blank "$", "", line)
+      count = split(line, fields, blank)
+      if (count < 3 || substr(fields[1], 1, 1) == "#") next
+      at = tolower(substr(fields[2], 1, 11)) == "namespaces=" ? 3 : 2
+      inside = substr(fields[2], 13, length(fields[2]) - 13)
+      if (at == 3 && (substr(fields[2], 12, 1) != "\"" || substr(fields[2], length(fields[2])) != "\"" || index(inside, "\"") > 0)) next
+      if ((at + 1 <= count ? fields[at] " " fields[at + 1] : fields[at]) != ENVIRON["KEY"]) next
+      print fields[1] "\t" (at == 3 ? inside : "*")
+    }' "$listing"
+}
+matches() { # matches WORD LIST: as ssh-keygen matches a pattern list: a pattern matches, and none that starts with `!`
+  local word=$1 pattern glob at negated found=1 patterns
+  IFS=, read -r -a patterns <<< "$2"
+  for pattern in "${patterns[@]}"; do
+    negated=${pattern%%[!!]*} pattern=${pattern#!} glob=''
+    for ((at = 0; at < ${#pattern}; at++)); do
+      case ${pattern:at:1} in '*' | '?') glob+=${pattern:at:1} ;; *) glob+="\\${pattern:at:1}" ;; esac
+    done
+    # shellcheck disable=SC2053 # the pattern is a pattern
+    if [[ $word == $glob ]]; then
+      [ -z "$negated" ] || return 1
+      found=0
+    fi
+  done
+  return "$found"
+}
+found=$(owners) || exit 255
+if [ "$action" = find-principals ]; then
+  [ -n "$found" ] || exit 255
+  names=${found%%$'\t'*}
+  printf '%s\n' "${names//,/$'\n'}"
+  exit 0
+fi
+[ -n "$found" ] || exit 255
+need -I -n
+[ "$space" = "${named[-n]}" ] && [ "$signed" = "$digest" ] || exit 255
+principal=${named[-I]}
+while IFS=$'\t' read -r names spaces; do
+  if matches "$principal" "$names" && { [ "$spaces" = '*' ] || matches "$space" "$spaces"; }; then exit 0; fi
+done <<< "$found"
+exit 255
+
+M 100644 inline bundles-1000/case/bundle/files/a
+data 1
+x
+M 100644 inline bundles-1000/case/bundle/files/b/c
+data 1
+x
+M 100644 inline bundles-1000/case/bundle/files/one.trace
+data 556
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"fx","t":0,"port":"opener.open"}
+{"k":"fx","t":0,"port":"store.save"}
+{"k":"fx","t":0,"port":"store.load"}
+{"k":"fx","t":0,"port":"audit.append"}
+{"k":"fx","t":0,"port":"codes.role_of"}
+{"k":"fx","t":0,"port":"coils.read"}
+{"k":"fx","t":0,"port":"volume.free_mb"}
+{"k":"fx","t":0,"port":"sync.note"}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1000/case/bundle/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "96e68b0e59decd6f0f7dab092e882867c88c0cda01d7a38f31bab6d7a193ee2f"
+steps = 1
+
+M 100644 inline bundles-1000/case/request-1.json
+data 138
+{"source": "@CASE@/bundle", "destination": "@CASE@/copy", "kind": "oracle", "product": "canary", "listed": ["//core:core", "//util:util"]}
+M 100644 inline bundles-1000/run
+data 131
+. ../steps
+mkdir -p keys results
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 100644 inline bundles-1000/steps
+data 4214
+#!/bin/bash
+# shellcheck shell=bash
+# The steps of the command cases (tests/cases/command), which the `run` of each case reads in its world `case`. They run a program as
+# the recorder did: in an environment of its own, with SIGCHLD ignored and an empty standard input.
+#   fill FILE...           the full name of the case for each @CASE@ in these files
+#   r N [NAME=VALUE | -NAME | +LIMIT]... PROGRAM WORD...
+#                          run it with these settings, or without NAME, beside LC_ALL=C COLUMNS=80 and a PATH of the case's bin/, /usr/bin
+#                          and /bin. LIMIT is a limit of prlimit, `fsize=BYTES`. Exit code, stdout and stderr go to $WORK/N.exit, N.out
+#                          and N.err; with a limit through pipes, as a limit on the size of files would cut them
+#   end                    what git does not keep is made comparable: what could not be read is listed in $WORK/unreadable and made
+#                          readable, the .git directories and installed programs go, links into the case and temporary names get the
+#                          placeholders of tests/replay, git's hints are @HINTS@, and a file of more than 64 KiB is `sha256 DIGEST`
+fill() { sed -i "s|@CASE@|$CASE|g" "$@"; }
+r() {
+  local number=$1 word limits=()
+  local -A settings=([LC_ALL]=C [COLUMNS]=80 [PATH]="$CASE/bin:/usr/bin:/bin")
+  shift
+  while [[ $1 != /* ]]; do
+    case $1 in
+      +*) limits+=("--${1#+}") ;;
+      -*) unset "settings[${1#-}]" ;;
+      *) settings[${1%%=*}]=${1#*=} ;;
+    esac
+    shift
+  done
+  local environment=()
+  for word in "${!settings[@]}"; do environment+=("$word=${settings[$word]}"); done
+  if [ "${#limits[@]}" = 0 ]; then
+    env -i --ignore-signal=CHLD "${environment[@]}" "$@" > "$WORK/$number.out" 2> "$WORK/$number.err" < /dev/null
+    echo $? > "$WORK/$number.exit"
+    return
+  fi
+  { { env -i --ignore-signal=CHLD "${environment[@]}" prlimit "${limits[@]}" "$@" < /dev/null 2>&4 4>&-; echo $? > "$WORK/$number.exit"; } |
+    cat > "$WORK/$number.out"; } 4>&1 | cat > "$WORK/$number.err"
+}
+end() { # one look at the files, and work only for what it found
+  local kind name target found=() outputs=()
+  cd "$CASE" || return
+  while IFS= read -r -d '' name; do found+=("$name"); done < <(find . "$WORK" \( -name .git -prune -printf 'git %p\0' \) -o \
+    \( ! -readable -printf 'unreadable %p\0' \) -o \( -type l -printf 'link %p\0' \) -o \( -name '.rigor-*' -printf 'temporary %p\0' \) -o \
+    \( -type f -size +64k -printf 'large %p\0' \) -o \( -path "$WORK/*" -type f \( -empty -printf 'empty %p\0' -o -printf 'output %p\0' \) \) 2> /dev/null)
+  for name in "${found[@]}"; do
+    kind=${name%% *} name=${name#* }
+    case $kind in
+      git) rm -rf "$name" ;;
+      unreadable) unreadable ;;
+      link)
+        target=$(readlink "$name")
+        if [[ $target == "$CASE"* ]]; then ln -sfn "@CASE@${target#"$CASE"}" "$name"; fi
+        ;;
+      temporary) mv -T "$name" "${name%/*}/.rigor-XXXXXX" ;;
+      large) large "$name" ;;
+      empty) rm "$name" ;;
+      output) outputs+=("$name") ;;
+    esac
+  done
+  if [ "${#outputs[@]}" -gt 0 ]; then
+    while IFS= read -r -d '' name; do hints "$name"; done < <(grep -l -Z 'hint:' "${outputs[@]}")
+  fi
+  if [ -e gate/programs ] || [ -e gate/rigor ]; then rm -rf gate/programs gate/rigor gate/rigor_lib; fi
+}
+unreadable() { # once: what cannot be read is listed in $WORK/unreadable, and made readable
+  [ ! -e "$WORK/unreadable" ] || return 0
+  find . ! -readable -printf '%m %P\n' 2> /dev/null | sort > "$WORK/unreadable"
+  find . -type d \( ! -readable -o ! -executable \) -exec chmod u+rx {} \; 2> /dev/null
+  find . ! -type l ! -readable -exec chmod u+r {} +
+  find . -name .git -prune -exec rm -rf {} +
+  while IFS= read -r -d '' name; do large "$name"; done < <(find . -type f -size +64k -print0)
+}
+large() { # a file over 64 KiB becomes its sha256, and keeps its mode
+  local mode
+  [ "$(stat -c %s "$1")" -gt 65536 ] || return 0
+  mode=$(stat -c %a "$1")
+  chmod u+w "$1"
+  printf 'sha256 %s\n' "$(sha256sum < "$1" | cut -c1-64)" > "$1"
+  chmod "$mode" "$1"
+}
+hints() { sed -i -z -E 's/(hint:[^\n]*\n)+/@HINTS@/g' "$1"; } # git's hints, which each version words differently, are @HINTS@
+
+M 100644 inline bundles-1004/case/bundle/files/one.trace
+data 372
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_u:"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":1,"op":"digit","d":1}
+{"k":"fx","t":1.0,"port":"opener.open"}
+{"k":"fx","t":true,"port":"opener.open"}
+{"k":"vw","t":1,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1004/case/bundle/oracle.toml
+data 193
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "4038b7a12173e65f5adb0870ea1bc116bbaf866046b4d7d407ab09bcc3c1a716"
+st eps = 1
+
+M 100644 inline bundles-1006/case/bundle/files/one.trace
+data 103
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg"‚Ä®ory":{},"codes":[]
+M 100644 inline bundles-1006/case/bundle/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "f6f12632ffb9f37116d6c6301af7d73ed2e9db8e9041a1d172d06f227510b878"
+steps = 0
+
+M 120000 inline "bundles-1006/case/bundle/\377"
+data 4
+gone
+M 120000 inline bundles-1009/case/bundle/core
+data 4
+gone
+M 100644 inline bundles-1009/case/bundle/files/one.trace
+data 274
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":[NaN,Infinity,-Infinity],"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1009/case/bundle/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "192a83a29d7a7a98ad7c7a6d1c8a6e64e11110d0199146140027250629f5b1e9"
+steps = 1
+
+M 100644 inline bundles-1027/case/bundle/files/one.trace
+data 508
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":5,"op":"submit"}
+{"k":"fx","t":5,"port":"opener.open","locker":3}
+{"k":"fx","t":5,"port":"audit.append","n":7}
+{"k":"vw","t":5,"s":{"screen":"menu","n":12}}
+{"k":"in","t":9,"op":"digit","d":1}
+{"k":"vw","t":9,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1027/case/bundle/oracle.toml
+data 994
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline bundles-1027/run
+data 198
+. ../steps
+mkdir -p bundle/files/z/y/x bundle/files/z/y bundle/files/z keys results
+mkfifo bundle/a
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 120000 inline bundles-1030/case/bundle/a
+data 4
+gone
+M 100644 inline bundles-1030/case/bundle/files/one.trace
+data 2107
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":[5e-324,1e-323,2e-323,4e-323,8e-323,1.6e-322,3.16e-322,6.3e-322,1.265e-321,2.53e-321,5.06e-321,1.012e-320,2.0237e-320,4.0474e-320,8.095e-320,1.61895e-319,3.2379e-319,6.4758e-319,1.295163e-318,2.590327e-318,5.180654e-318,1.036131e-317,2.0722615e-317,4.144523e-317,8.289046e-317,1.6578092e-316,3.3156184e-316,6.63123685e-316,1.32624737e-315,2.65249474e-315,5.304989477e-315,1.0609978955e-314,2.121995791e-314,4.243991582e-314,8.487983164e-314,1.69759663277e-313,3.39519326554e-313,6.7903865311e-313,1.35807730622e-312,2.716154612436e-312,5.43230922487e-312,1.086461844974e-311,2.1729236899484e-311,4.345847379897e-311,8.691694759794e-311,1.73833895195875e-310,3.4766779039175e-310,6.953355807835e-310,1.390671161567e-309,2.781342323134e-309,5.562684646268003e-309,1.1125369292536007e-308,2.2250738585072014e-308,4.450147717014403e-308,8.900295434028806e-308,1.7800590868057611e-307,3.5601181736115222e-307,7.120236347223045e-307,1.424047269444609e-306,2.848094538889218e-306,5.696189077778436e-306,1.1392378155556871e-305,2.2784756311113742e-305,4.5569512622227484e-305,3.5601181736115222e-307,7.291122019556398e-304,8.209073602596753e-289,5.641232424577593e-278,5.858190679279809e-244,3.0713790748582522e-238,2.457103259886602e-237,2.5160737381238802e-234,5.684341886080802e-14,1099511627776.0,2199023255552.0,4398046511104.0,8796093022208.0,17592186044416.0,35184372088832.0,70368744177664.0,140737488355328.0,281474976710656.0,562949953421312.0,1125899906842624.0,2251799813685248.0,4503599627370496.0,9007199254740992.0,1.8014398509481984e+16,3.602879701896397e+16,7.205759403792794e+16,1.4411518807585587e+17,2.8823037615171174e+17,5.764607523034235e+17,1.152921504606847e+18,2.305843009213694e+18,4.611686018427388e+18,9.223372036854776e+1¬Ö744073709552e+19,3.6893488147419103e+19,7.378697629483821e+19,1.4757395258967641e+20,2.9514790517935283e+20,5.902958103587057e+20,8.98846567431158e+307],"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digi
+"pad","entered":1}}
+
+M 100644 inline bundles-1030/case/bundle/oracle.toml
+data 194
+product = "canary"
+origin = "T1"
+prod'uced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "013358de99b7486e526f67ab30137fe42dafa12b98dfa7c55d2331d037daacb6"
+steps = 1
+"
+M 100644 inline "bundles-1030/case/bundle/\303\251"
+data 1
+x
+M 100644 inline bundles-1039/case/bundle/files/two.trace
+data 337
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":4,"op":"digit","d":1}
+{"k":"vw","t":4,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1039/case/bundle/oracle.toml
+data 293
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "69e26fc6cf3ec4f01cb5be6a6350b201b83125b35c5800788cfaea163694a967"
+steps = 3
+[trace."two"]
+sha256 = "25c97dd2a35b7a7ad56b31c5a07aa7620a988bf2476e9745f68a93e52aafb72b"
+steps = 2
+
+M 100644 inline "bundles-1045/case/bundle/\303\251"
+data 1
+x
+M 100644 inline bundles-1045/run
+data 163
+. ../steps
+mkdir -p keys results
+mkfifo $'bundle/files/\xc3\xa9'
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 100644 inline bundles-1049/case/bundle/core
+data 1
+x
+M 100644 inline bundles-1049/case/bundle/files/one.trace
+data 557
+{"k":"cfg","v":"vm-traace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"fx","t":0,"port":"opener.open"}
+{"k":"fx","t":0,"port":"store.save"}
+{"k":"fx","t":0,"port":"store.load"}
+{"k":"fx","t":0,"port":"audit.append"}
+{"k":"fx","t":0,"port":"codes.role_of"}
+{"k":"fx","t":0,"port":"coils.read"}
+{"k":"fx","t":0,"port":"volume.free_mb"}
+{"k":"fx","t":0,"port":"sync.note"}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1049/case/bundle/oracle.toml
+data 221
+product = "canary"
+guards = -1
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+profile = "pure"
+sha256 = "96e68b0e59decd6f0f7dab092e882867c88c0cda01d7a38f31bab6d7a193ee2f"
+steps = 1
+
+M 100644 inline bundles-1049/case/bundle/z/y/x
+data 1
+x
+M 100644 inline bundles-1050/case/bundle/files/one.trace
+data 379
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":1000000000000000000000000000000,"op":"digit","d":1}
+{"k":"fx","t":1000000000000000000000000000000,"port":"opener.open"}
+{"k":"vw","t":1000000000000000000000000000000,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1050/case/bundle/oracle.toml
+data 205
+profile = []
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "30b80dee956d392eba58da99193c00e6bd7d2212605110be6344fdce8f11f899"
+steps = 1
+
+M 100644 inline bundles-1050/run
+data 171
+. ../steps
+mkdir -p bundle/files/a keys results
+mkfifo bundle/files/core
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 100644 inline bundles-1051/case/request-1.json
+data 135
+{"source": "@CASE@/witness", "destination": "@CASE@/copy", "kind": "witness", "product": "p", "listed": ["//core:core", "//util:util"]}
+M 120000 inline bundles-1051/case/witness/core/x.c
+data 4
+gone
+M 100644 inline bundles-1051/case/witness/files/core/core.c
+data 10
+int core;
+
+M 100644 inline "bundles-1051/case/witness/files/core/\303\251"
+data 1
+x
+M 100644 inline bundles-1051/case/witness/files/util/util.c
+data 6
+int 
+
+M 100644 inline bundles-1051/case/witness/witness.toml
+data 1195
+product = "p"
+[module."//core:core"]
+origin = "o"
+written_against = "0000000000000000000000000000000000000000"
+[module."//util:util"]
+origin = "o"
+written_against = "1111111111111111111111111111111111111111"
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline bundles-1051/run
+data 123
+. ../steps
+mkdir -p keys
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 100644 inline bundles-1055/case/bundle/gen/keys.c
+data 6
+i!;
+
+
+M 100644 inline bundles-1055/case/bundle/perf.toml
+data 2220
+version = 1
+product = "p"
+[[target]]
+id = "many-keys"
+module = "//core:core"
+allow_unions = ["//core:core"]
+[module."//gone:gone"]
+srcs = ["gen/keys.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "linear"
+x = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+third_party = ["gate//third_party/lvgl:lvgl"]
+
+M 100644 inline bundles-1055/case/request-1.json
+data 131
+{"source": "@CASE@/bundle", "destination": "@CASE@/copy", "kind": "perf", "product": "p", "listed": ["//core:core", "//util:util"]}
+M 100644 inline bundles-1055/run
+data 169
+. ../steps
+mkdir -p $'bundle/gen/\xc3\xa9' keys
+mkfifo bundle/gen/core
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 120000 inline bundles-1057/case/bundle/b/c
+data 4
+gone
+M 100644 inline bundles-1057/case/bundle/files/one.trace
+data 1322
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":1,"op":"backspace"}
+{"k":"vw","t":1,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":2,"op":"submit"}
+{"k":"vw","t":2,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":3,"op":"scan","text":1}
+{"k":"vw","t":3,":{"screen":"pad","entered":1}}
+{"k":"in","t":4,"op":"choose","size":1}
+{"k":"vw","t":4,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":5,"op":"cancel"}
+{"k":"vw","t":5,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":6,"op":"dismiss","intent":1}
+{"k":"vw","t":6,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":7,"op":"dismiss_report"}
+{"k":"vw","t":7,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":8,"op":"ack_opened"}
+{"k":"vw","t":8,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":9,"op":"lang","lang":1}
+{"k":"vw","t":9,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":10,"op":"tick","adv_ms":1}
+{"k":"vw","t":10,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":11,"op":"set_codes_offline"}
+{"k":"vw","t":11,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":12,"op":"fail","port":1,"count":1,"err":1}
+{"k":"vw","t":12,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1057/case/bundle/oracle.toml
+data 198
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "fda86eeb3315c0c61f4b34e2776e43f06f54a471713e5272eb4e6ee73d2e9d4d"
+steps = 13
+[sim]
+M 100644 inline bundles-1063/case/bundle/files/one.trace
+data 333
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"la	g":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":Ôªø"op":"digit","d":1}
+{"k":"fx","t":1.0,"port":"opener.open"}
+{"k":"fx","t":true,"port":"opener.open"}
+{"k":"vw","t":1,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1063/case/bundle/oracle.toml
+data 243
+[module."//app:app"]
+product = "canary"
+allow_unions = ["//core:core"]
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "4038b7a12173e65f5adb0870ea1bc116bbaf866046b4d7d407ab09bcc3c1a716"
+[module.bad]
+steps = 1
+
+M 100644 inline "bundles-1063/case/bundle/\377"
+data 1
+x
+M 100644 inline bundles-1063/run
+data 146
+. ../steps
+mkdir -p bundle/files/a keys results
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 100644 inline bundles-1070/case/bundle/b.c
+data 14
+cert-authority
+M 100644 inline bundles-1070/case/bundle/gen/core
+data 1
+x
+M 100644 inline bundles-1070/case/bundle/gen/keys.c
+data 0
+
+M 100644 inline bundles-1070/case/bundle/perf.toml
+data 250
+version = 1
+product = "p"
+[[target]]
+id = "many-keys"
+module = "//core:core"
+srcs = ["gen/keys.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "nlogn"
+[[target]]
+id = "a"
+module = "//core:core"
+srcs = ["b.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "linear"
+
+M 100644 inline bundles-1070/run
+data 149
+. ../steps
+mkdir -p keys
+mkfifo $'bundle/\xc3\xa9'
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 100644 inline bundles-1074/case/bundle/files/one.trace
+data 2155
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":[5e-324,1e-323,2e-323,4e-323,8e-323,1.6e-322,3.16e-322,6.3e-322,1.265e-321,2.53e-321,5.06e-321,1.012e-320,2.0237e-320,4.0474e-320,8.095e-320,1.61895e-319,3.2379e-319,6.4758e-319,1.295163e-318,2.590327e-318,5.180654e-318,1.036131e-317,2.0722615e-317,4.144523e-317,8.289046e-317,1.6578092e-316,3.3156184e-316,6.63123685e-316,1.32624737e-315,2.65249474e-315,5.304989477e-315,1.0609978955e-314,2.121995791e-314,4.243991582e-314,8.487983164e-314,1.69759663277e-313,3.39519326554e -313,6.7903865311e-313,1.35807730622e-312,2.716154612436e-312,5.43230922487e-312,1.086461844974e-311,2.1729236899484e-311,4.345847379897e-311,8.691694759794e-311,1.73833895195875e-310,3.4766779039175e-310,6.953355807835e-310,1.390671161567e-309,2.781342323134e-309,5.562684646268003e-309,1.1125369292536007e-308,2.2250738585072014e-308,4.450147717014403e-308,8.900295434028806e-308,1.7800590868057611e-307,3.5601181736115222e-307,7.120236347223045e-307,1.424047269444609e-306,2.848094538889218e-306,5.696189077778436e-306,1.1392378155556871e-305,2.2784756311113742e-305,4.5569512622227484e-305,3.5601181736115222e-307,7.291122019556398e-304,8.209073602596753e-289,5.641232424577593e-278,5.858190679279809e-244,3.0713790748582522e-238,2.457103259886602e-237,2.5160737381238802e-234,5.684341886080802e-14,1099511627776.0,2199023255552.0,4398046511104.0,8796093022208.0,17592186044416.0,35184372088832.0,70368744177664.0,140737488355328.0,281474976710656.0,562949953421312.0,1125899906842624.0,2251799813685248.0,4503599627370496.0,9007199254740992.0,1.8014398509481984e+16,3.602879701896397e+16,7.205759403792794e+16,1.4411518807585587e+17,2.8823037615171174e+17,5.764607523034235e+17,1.152921504606847e+18,2.305843009213694e+18,4.611686018427388e+18,9.223372036854776e+18,1.8446744073709552e+19,3.68934888147419103e+19,7.378697629483821e+19,1.47573955258967641e+20,2.9514790517935283e+20,5.902958103587057e+20,8.98846567431158e+307],"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline "bundles-1074/case/bundle/files/\377"
+data 1
+x
+M 100644 inline bundles-1074/case/bundle/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "013358de99b7486e526f67ab30137fe42dafa12b98dfa7c55d2331d037daacb6"
+steps = 1
+
+M 100644 inline bundles-1080/case/bundle/files/one.trace
+data 266
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":n{ll}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"a":[NaN,Infinity,-Infinity,1e999,-1E999]}}
+
+M 100644 inline bundles-1080/case/bundle/oracle.toml
+data 191
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace.one"]
+sha256 = "ba575ae539ca6d2075f3f06285c5d1466d90ccd6faee909427841b672e499fa5"
+steps = 1
+
+M 100644 inline bundles-1080/run
+data 182
+. ../steps
+mkdir -p bundle/files/z/y/x bundle/files/z/y bundle/files/z keys results
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 100644 inline bundles-1097/case/witness/files/core/core.c
+data 0
+
+M 100644 inline bundles-1097/case/witness/witness.toml
+data 128
+product = "p"
+[module."//core:core"]
+origin = "o"
+written_against = "0000000000000000000000000000000000000000"
+x = 1
+guards = 2
+
+M 100644 inline bundles-1100/case/bundle/files/one.trace
+data 335
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_msÔªø0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":1,"op":"digit","d":1}
+{"k":"fx","t":1.0,"port":"opener.open"}
+{"k":"fx","t":true,"port":"opener.open"}
+{"k":":"vw","t":1,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1100/case/bundle/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "4038b7a12173e65f5adb0870ea1bc116bbaf866046b4d7d407ab09bcc3c1a716"
+steps = 1
+
+M 100644 inline bundles-1100/run
+data 190
+. ../steps
+mkdir -p $'bundle/\xc3\xa9' keys results
+mkfifo .fifo && mv .fifo $'bundle/\xff'
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 100644 inline bundles-1103/case/bundle/files/one.trace
+data 235
+{"k":"cfg","v":"vm-trace/1","id":"one","[,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1105/case/bundle/a
+data 1
+x
+M 100644 inline bundles-1105/case/bundle/b.c
+data 1
+x
+M 100644 inline bundles-1105/case/bundle/gen/keys.c
+data 0
+
+M 100644 inline bundles-1105/case/bundle/perf.toml
+data 261
+version = 1
+product = "p"
+[[target]]
+id = "many-keys"
+[[module]]
+module = "//core:core"
+srcs = ["gen/keys.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "nlogn"
+[[target]]
+id = "a"
+module = "//core:core"
+srcs = ["b.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "linear"
+
+M 100644 inline bundles-1108/case/bundle/files/one.trace
+data 596
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in"_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"fx","t":0,"port":"opener.open"}
+{"k":"fx","t":0,"port":"store.save"}
+{"k":"fx","t":0,"port":"store.load"}
+{"k":"fx","t":0,"port":"audit.append"}
+{"k":"fx","t":0,"port":"codes.role_of"}
+{"k":"fx","t":0,"port":"coils.read"}
+{"k":"fx","t":0,"port":"volume.free_mb"}
+{"k":"fx","t":0,"port":"sync.note"}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1108/case/bundle/oracle.toml
+data 210
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "96e68b0e59decd6f0f7dab092e882867c88c0cda01d7a38f31bab6d7a193ee2f"
+cast_module = "//core:core"
+
+M 100644 inline bundles-1110/case/bundle/files/one.trace
+data 556
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"fx","t":0,"port":"opener.open"}
+{"k":"fx","t":0,"port":"store.save"}
+{"k":"fx","t":0,"port":"store.load"}
+{"k":"fx","t":0,"port":"audit.append"}
+{"k":"fx","t":0,"port":"codes.role_of"}
+{"k":"fx","t":0,"port":"coils.read"}
+	k":"fx?","t":0,"port":"volume.free_mb"}
+{"k":"fx","t":0,"port":"sync.note"}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1110/case/bundle/oracle.toml
+data 253
+product = "canary"
+origin = "T1"
+[global]
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+third_party = ["gate//third_party/lvgl:lvgl"]
+sha256 = "96e68b0e59decd6f0f7dab092e882867c88c0cda01d7a38f31bab6d7a193ee2f"
+steps = 1
+[sim]
+
+M 100644 inline "bundles-1110/case/bundle/\377"
+data 1
+x
+M 100644 inline bundles-1110/run
+data 153
+. ../steps
+mkdir -p keys results
+mkfifo bundle/files/a
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 100644 inline bundles-1113/case/bundle/gen/keys.c
+data 7
+int x;
+
+M 100644 inline bundles-1113/case/bundle/perf.toml
+data 14
+product = 'ˇ'
+
+M 100644 inline bundles-1118/case/bundle/files/one.trace
+data 330
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":1,"op":"digit","d":1}
+{"k":"fx","t":1.0,"port":"opener.open"}
+{"k":"fx","t":true,"port":"opener.open"}
+{"k":"vw","t":1,"s":{"screen":ad","entered":1}}
+
+M 100644 inline bundles-1118/case/bundle/oracle.toml
+data 193
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234}67"
+[trace."one"]
+sha256 = "4038b7a12173}e65f5adb0870ea1bc116bbaf866046b4d7d407ab09bcc3c1a716"
+steps = 1
+
+M 120000 inline bundles-1118/case/bundle/z/y/x
+data 4
+gone
+M 100644 inline bundles-1120/case/bundle/b.c
+data 3
+x¬Ö
+M 120000 inline bundles-1120/case/bundle/gen/core
+data 4
+gone
+M 100644 inline bundles-1120/case/bundle/gen/keys.c
+data 0
+
+M 100644 inline bundles-1128/case/witness/files/core/core.c
+data 10
+i=t core;
+
+M 120000 inline "bundles-1128/case/witness/files/core/\303\251"
+data 4
+gone
+M 100644 inline bundles-1128/case/witness/files/util/util.c
+data 10
+int util;
+
+M 100644 inline bundles-1128/case/witness/witness.toml
+data 1201
+product = "p"
+[module."//core:core"]
+origin = "o"
+written_against = "0000000000000000000000000000000000000000"
+[module."//util:util"]
+origin = "o"
+written_against = "1111111111111111111111111111111111111111"
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline bundles-1140/case/bundle/files/one.trace
+data 332
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":1,"op":"digit","d":1}
+{"k":"fx","t":1.0,"port":"opener.open"}
+{"k":"fx","t":true,"port":"opener.open"}
+{"k":"vw","t":1,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1140/case/bundle/oracle.toml
+data 216
+product = "canary"
+origin = "T1"
+[module.bad]
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "4038b7a12173e65f5adb0870ea1bc116bbaf866046b4d7d407ab09bcc3c1a716"
+steps = 1
+guards = -1
+M 100644 inline bundles-1141/case/bundle/b.c
+data 2
+‘Ò
+M 100644 inline bundles-1141/case/bundle/gen/keys.c
+data 0
+
+M 100644 inline "bundles-1141/case/bundle/\377"
+data 1
+x
+M 100644 inline bundles-1148/case/bundle/files/one.trace
+data 337
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":\ud8000,"offline_age_ms":null}
+{"k":"in","t":1,"op":"digit","d":1}
+{"k":"fx","t":1.0,"port":"opener.open"}
+{"k":"fx","t":true,"port":"opener.open"}
+{"k":"vw","t":1,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1148/case/bundle/oracle.toml
+data 193
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "4038b7a12173e65f5adb0870ea1bc116bbaf866046b4d7d407ab09bcc3c1a716"
+steps = 1
+
+M 120000 inline bundles-1152/case/bundle/files/a
+data 4
+gone
+M 100644 inline bundles-1152/case/bundle/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "30b80dee956d392eba58da99193c00e6bd7d2212605110be6344fdce8f11f899"
+steps = 1
+
+M 100644 inline bundles-1159/case/bundle/files/one.trace
+data 568
+{"k":"cfg","v":"vm-trace/1","i:"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+cert-authority{"k":"in","t":0,"op":"digit","d":1}
+{"k":"fx","t":0,"port":"opener.open"}
+{"k":"fx","t":0,"port":"store.save"}
+{"k":"fx","t":0,"port":"store.load"}
+{"k":"fx","t":0,"port":"audit.append"}
+{"k":"fx","t":0,"port":"codes.role_of"}
+{"k":"fx","t":0,"port":"coils.read"}
+{"k":"fx","t":0,"port":"volume.free_mb"}
+{"k":"fx","t":0,"port":"sync.note"}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1159/run
+data 164
+. ../steps
+mkdir -p bundle/z/y/x bundle/z/y bundle/z keys results
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 100644 inline bundles-1183/case/witness/witness.toml
+data 120
+product = "p"
+[module]
+[module."//core:core"]
+origin = "o"
+written_against = "0000000000000000000000000000000000000000"
+
+M 120000 inline "bundles-1183/case/witness/\303\251"
+data 4
+gone
+M 100644 inline bundles-1189/case/bundle/files/one.trace
+data 1324
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":1,"op":"backspace"}
+{"k":"vw","t":1,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":2,"op":"submit"}
+{"k":"vw","t":2,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":3,"op":"scan","text":1}
+{"k":"vw","t":3,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":4,"op":"choose","size":1}
+{"k":"vw","t":4,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":5,"op":"cancel"}
+{"k":"vw","t":5,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":6,"op":"dismiss","intent":1}
+{"k":"vw","t":6,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":7,"op":"dismiss_report"}
+{"k":"vw","t":7,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":8,"op":"ack_opened"}
+{"k":"vw","t":8,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":9,"op":"lang","lang":1}
+{"k":"vw","t":9,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":10,"op":"tick","adv_ms":1}
+{"k":"vw","t":10,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":11,"op":"set_codes_offline"}
+{"k":"vw","t":11,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":12,"op":"fail","port":1,"count":1,"err":1}
+{"k":"vw","t":12,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1189/case/bundle/oracle.toml
+data 219
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[module.bad]
+[trace."one"]
+sha256 = "fda86eeb3315c0c61f4b34e2776e43f06f54a471713e5272eb4e6ee73d2e9d4d"
+steps = 13
+[module.bad]
+
+M 100644 inline bundles-1189/run
+data 163
+. ../steps
+mkdir -p bundle/files/b/c bundle/files/b keys results
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 100644 inline bundles-1197/case/bundle/files/one.trace
+data 177
+{"k":"cfg"‚Ä®"v":"vm-trace/1",Öid":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventorssh-ed25519":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+
+M 100644 inline bundles-1197/case/bundle/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "012345678’abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "f6f12632ffb9f37116d6c6301af7d73ed2e9db8e9041a1d172d06f227510b878"
+steps = 0
+
+M 100644 inline bundles-1198/case/bundle/files/one.trace
+data 2152
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":[5e-324,1e-323,2e-323,4e-323,8e-323,1.6e-322,3.16e-322,6.3e-322,1.265e-321,2.53e-321,5.06e-321,1.012e-320,2.0237e-320,4.0474e-320,8.095e-320,1.61895e-319,3.2379e-319,6.4758e-319,1.295163e-318,2.590327e-318,5.180654e-318,1.036131e-317,2.0722615e-317,4.144523e-317,8.289046e-317,1.6578092e-316,3.3156184e-316,6.63123685e-316,1.32624737e-315,2.65249474e-315,5.304989477e-315,1.0609978955e-314,2.121995791e-314,4.243991582e-314,8.487983164e-314,1.69759663277e-313,3.39519326554e-313,6.7903865311e-313,1.35807730622e-312,2.716154612436e-312,5.43230922487e-312,1.086461844974e-311,2.1729236899484e-311,4.345847379897e-311,8.691694759794e-311,1.73833895195875e-310,3.4766779039175e-310,6.953355807835e-310,1.390671161567e-309,2.781342323134e-309,5.562684646268003e-309,1.1125369292536007e-308,2.2250738585072014e-308,4.450147717014403e-308,8.900295434028806e-308,1.7800590868057611e-307,3.5601181736115222e-307,7.120236347223045e-307,1.424047269444609e-306,2.848094538889218e-306,5.696189077778436e-306,1.1392378155556871e-305,2.2784756311113742e-305,4.5569512622227484e-305,3.5601181736115222e-307,7.291122019556398e-304,8.209073602596753e-289,5.641232424577593e-278,5.858190679279809e-244,3.0713790748582522e-238,2.457103259886602e-237,2.5160737381238802e-234,5.684341886080802e-14,1099511627776.0,2199023255552.0,4398046511104.0,8796093022208.0,17592186044416.0,35184372088832.0,70368744177664.0,140737488355328.0,281474976710656.0,562949953421312.0,1125899906842624.0,2251799813685248.0,4503599627370496.0,9007199254740992.0,1.8014398509481984e+16,3.602879701896397e+16,7.205759403792794e+16,1.4411518807585587e+17,2.8823037615171174e+17,5.764607523034235e+17,1.152921504606847e+18,2.305843009213694e+18,4.611686018427388e+18,9.223372036854776e+18,1.8446744073709552e+19,3.6893488147419103e+19,7.378697629483821e+19,1.4757395258967641e+20,2.9514790517935283e+20,5.902958103587057e+20,8.98846567431158e+307],"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1198/case/bundle/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+][trace."one"]
+sha256 = "013358de99b74e526f67ab30137fe42dafa12b98dfa7c55d2331d037daacb6"
+steps = 1
+
+M 120000 inline "bundles-1198/case/bundle/\303\251"
+data 4
+gone
+M 100644 inline bundles-1199/case/bundle/b.c
+data 1
+„
+M 100644 inline bundles-1199/case/bundle/perf.toml
+data 302
+[module]
+version = 1
+product = "p"
+[[target]]
+id = "many-keys"
+module = "//core:core"
+srcs = ["gen/keys.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "nlogn"
+profile = ["adapter", "pure"]
+id = "a"
+module = "//core:core"
+srcs = ["b.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "linear"
+
+trusted = ["//lib:lib"]
+M 100644 inline bundles-1208/case/bundle/files/core
+data 1
+x
+M 100644 inline bundles-1208/case/bundle/files/one.trace
+data 503
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":{},"d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":5,"op":"submit"}
+{"k":"fx","t":5,"port":"opener.open","locker":3}
+{"k":"fx","t":5,"port":"audit.append","n":7}
+{"k":"vw","t":5,"s":{"screen":"menu","n":12}}
+{"k":"in","t":9,"op":"digit","d":1}
+{"k":"vw","t":9,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1208/case/bundle/oracle.toml
+data 238
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "6a76d7751d39a00c45d2801e9055ccbac22bd2d3dc3ef4f6e874aca9c1bf4e07"
+[module."//gone:gone"]
+[module."//app:app"]
+level = "L2"
+M 100644 inline bundles-1208/run
+data 150
+. ../steps
+mkdir -p keys results
+mkfifo bundle/core
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 100644 inline bundles-1213/case/bundle/files/one.trace
+data 282
+{"k":"cfg","v":"vm-trace/1","id":"o"","src":"s","seed":[NaN,Infinity,-Infinity],"start_ms":0,"lannamespaces=:"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1213/case/bundle/oracle.toml
+data 212
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "192a83a29d7a7a98ad7c7a6d1c8a6e64e11110d0199146140027250629f5b1e9"
+allow_unions = true
+steps = 1
+
+M 100644 inline bundles-1217/case/witness/files/core/core.c
+data 1
+[
+M 100644 inline bundles-1217/case/witness/witness.toml
+data 162
+product = "p"
+[module."//core:core"]
+[module."//app:app"]
+origin = "o"
+written_against = "0000000000000000000000000000000000000000"
+profile = "pure"
+
+profile = []
+M 100644 inline bundles-1218/case/bundle/b.c
+data 4
+1e9x
+M 100644 inline bundles-1218/case/bundle/core
+data 1
+x
+M 100644 inline bundles-1218/case/bundle/gen/keys.c
+data 1
+[
+M 100644 inline bundles-1238/case/bundle/perf.toml
+data 149
+version = 1.0 product = "p"
+[[target]]
+id = "many-keys"
+m*dule = "//core:core"
+srcs = ["ggen/keys.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "linear"
+
+M 100644 inline bundles-1238/run
+data 151
+. ../steps
+mkdir -p bundle/gen/b/c bundle/gen/b keys
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 100644 inline bundles-1247/case/bundle/b.c
+data 1
+x
+M 120000 inline bundles-1247/case/bundle/core
+data 4
+gone
+M 100644 inline bundles-1247/case/bundle/perf.toml
+data 271
+version = 1
+[module."//lib:lib"]
+[[target]]
+id = "many-keys"
+module = "//core:core"
+srcs = ["gen/keys.c"]
+sizes = [1000, 4000]
+seed = 1
+[module]
+[[target]]
+id = "a"
+module = "//core:core"
+[module."//lib:lib"]
+srcs = ["b.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "linear"
+
+M 120000 inline bundles-1248/case/bundle/files/core
+data 4
+gone
+M 100644 inline bundles-1248/case/bundle/files/one.trace
+data 1251
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":1,"op":"backspace"}
+{"k":"vw","t":1,"s":{"screen":"pad",#ntered":1}}
+{"k":"in","t":2,"op":"submit"}
+{"k":"vw","t":2,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":3,"op":"scan","text":1}
+{"k":"vw","t":3,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":4,"op":"choose","size":1}
+{"k":"vw","t":4,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":5,"op":"cancel"}
+{"k":"vw","t":5,"s":{"screen":"pad","en\ud800","intent":1}
+{"k":"vw","t":6,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":7,"op":"dismiss_report"}
+{"k"
+":1}}
+{"k":"in","t":8,"op":"ack_opened"}
+{"k":"vw","t":8,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":9,"op":"lang","lang":1}
+{"k":"vw","t":9,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":10,"op":"tick","adv_ms":1}
+{"k":"vw","t":10,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":11,"op":"set_codes_offline"}
+{"k":"vw","t":11,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":12,"op":"fail","port":1,"count":1,"err":1}
+{"k":"vw","t":12,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1248/case/bundle/oracle.toml
+data 225
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "fda86eeb3315c0c61f4b34e2776e43f06f54a471713e5272eb4e6ee73d2e9d4d"
+steps = 13
+
+guards = -1
+allow_unions = true
+M 100644 inline bundles-1253/case/bundle/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "96e68b0e59decd6f0f7dab092e882867c88c0cda01d7a38f31bab6d7a193ee2f"
+steps = 1
+M 100644 inline bundles-1262/case/bundle/files/one.trace
+data 178
+{"k":"cfg","v":"vm-trace/1","id":"cert-authorityne","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+
+M 120000 inline "bundles-1262/case/bundle/files/\303\251"
+data 4
+gone
+M 100644 inline "bundles-1262/case/bundle/\377"
+data 1
+x
+M 100644 inline bundles-1263/case/bundle/files/two.trace
+data 342
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":4,"op":"digit","d":1}
+{"k":"vw","t":4,"s":{"screen":"pad"1e999,"entered":1}}
+
+M 100644 inline bundles-1263/case/bundle/oracle.toml
+data 292
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "69e26fc6cf3ec4f01cb5be6a6350b201b83125b35c5800788cfaea163694a967"
+steps = 3
+[trace."two"]
+sha256 = "25c97dd2a35b7a7ad56b31c5a07aa7620a988bf2476e9745f68a93e52aafb72b"
+steps = 2
+
+M 100644 inline bundles-1277/case/bundle/files/a
+data 1
+x
+M 100644 inline bundles-1277/case/bundle/files/one.trace
+data 266
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"a":[NaN,Infinity,-Infinity,1e999,-1E999]}}
+
+M 100644 inline bundles-1277/case/bundle/oracle.toml
+data 185
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef0123456
+
+[trace."one"]
+sha256 = "ba575ae539ca6d2075f3f06285c5d1466d90ccd6faee1b672e499fa5"
+>steps = 1
+
+M 100644 inline bundles-1277/run
+data 171
+. ../steps
+mkdir -p bundle/files/core/x.c bundle/files/core keys results
+fill request-1.json
+r 1 "$BIN/command-probe" bundle-snapshot --request "$CASE"/request-1.json
+end
+
+M 120000 inline bundles-1283/case/witness/a
+data 4
+gone
+M 100644 inline bundles-1283/case/witness/files/core/core.c
+data 0
+
+M 100644 inline bundles-1283/case/witness/files/core/core/x.c
+data 1
+x
+M 100644 inline bundles-1283/case/witness/witness.toml
+data 111
+product = "p"
+[module."//core:core"]
+origin = "o"
+written_against = "0000000000000000000000000000000000000000"
+
+M 100644 inline mutants-1005/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1005/case/perf.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1005/case/reports/000.json
+data 1384
+{"baseline_runs":{"core__core_test":{"rc":0,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n","timed_out":false}},"label":"//gate-mutants:m_core_core_e8c011ea","mutants":[{"begin_offset":1,"compile":{"hash":"0000000000000000000000000000000000000000000000000000000000000001","status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000001","line":1,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 1 checks failed; first: \"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n","timed_out":false}}}],"schema":1,"sources":[{"baseline":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"baseline_o0":{"hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","status":"ok"},"definitions":1,"file":"core/core.c","functions":[{"line":1,"name":"add"}],"hidden":[],"original":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"//core:core_test"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000","skipped":[]}],"tests":["core__core_test"]}
+
+M 100644 inline mutants-1005/run
+data 286
+. ../steps
+mkdir -p keys
+r 1 "$BIN/rigor" mutants --results "$CASE"/reports --policy "$CASE"/perf.toml --perf-results "$CASE"/perf --product-cell product --out "$CASE"/perf.json
+r 2 "$BIN/rigor" mutants --results "$CASE"/reports --policy "$CASE"/modules.toml --out "$CASE"/out.json
+end
+
+M 100644 inline mutants-1011/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1011/case/perf.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1011/case/reports/000.json
+data 1259
+{"baseline_runs":{"core__core_test":{"rc":0,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n","timed_out":false}},"label":"//gate-mutants:m_core_core_e8c011ea","mutants":[{"begin_offset":1,"compile":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","o0":{"hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","status":"ok"},"status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000001","line":1,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"L3","timed_out":false}}}],"schema":1,"sources":[{"baseline":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"adapter"},"baseline_o0":{"hash":"","status":"unviable"},"definitions":1,"file":"core/core.c","functions":[{"line":1,"name":"add"}],"hidden":[],"original":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000","skipped":[]}],"tests":["core__core_test"]}
+
+M 100644 inline mutants-1021/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1021/case/perf.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1021/case/reports/000.json
+data 4041
+{"baseline_runs":{"core__core_test":{"rc":0,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n","timed_out":false}},"label":"//gate-mutants:m_core_core_e8c011ea","mutants":[{"begin_offset":1,"compile":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","o0":{"hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","status":"ok"},"status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000001","line":1,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":false}}},{"begin_offset":1,"compile":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","o0":{"hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","status":"ok"},"status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000002","line":2,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":false}}},{"begin_offset":1,"compile":{"hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","o0":{"hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","status":"ok"},"status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":[null]}}},{"begin_offset":1,"compile":{"hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","o0":{"hash":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","status":"ok"},"status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000004","line":4,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":false}}}],"schema":1,"sources":[{"baseline":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"baseline_o0":{"hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","status":"ok"},"definitions":1,"file":"core/core.c","functions":[{"line":1,"name":"add"}],"hidden":[],"original":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000","skipped":[]},{"baseline":{"hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","status":"ok"},"baseline_o0":{"hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","status":"ok"},"definitions":400,"file":"core/core.c","functions":[{"line":1,"name":"add"}],"hidden":[],"original":{"hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","status":"ok"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000","skipped":[]}],"tests":["core__core_test"]}
+
+M 100644 inline mutants-1027/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1027/case/perf.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1027/case/reports/000.json
+data 1317
+{"baseline_runs":{"core__core_test":{"killed_by":1}},"label":"//gate-mutants:m_core_core_e8c011ea","mutants":[{"begin_offset":1,"compile":{"hash":"0000000000000000000000000000000000000000000000000000000000000001","status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000001","line":1,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":false}}},{"begin_offset":1,"compile":{"hash":"0000000000000000000000000000000000000000000000000000000000000002","status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000002","line":2,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":false}}}],"schema":1,"sources":"orchestrator","tests":["c_binary"]}
+
+M 100644 inline mutants-1054/case/modules.toml
+data 94
+[module."//gate-mutants:m_core_core_e8c011ea"]
+[module."//gate-mutants:m_util_util_9908b1a3"]
+
+M 100644 inline mutants-1077/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1077/case/perf.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1077/case/reports/000.json
+data 1822
+{"baseline_runs":{"core__core_test":{"rc":41,"results":"L2","timed_out":false}},"label":"//gate-mutants:m_core_core_e8c011ea","mutants":[{"begin_offset":1,"compile":{"hash":"0000000000000000000000000000000000000000000000000000000000000001","status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000001","line":1,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":false}}},{"begin_offset":1,"compile":{"hash":"0000000000000000000000000000000000000000000000000000000000000002","status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000002","line":2,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":false}}}],"schema":1,"sources":[{"baseline":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"baseline_o0":{"hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","status":"ok"},"definitions":1,"file":"core/core.c","functions":[{"line":1,"name":"add"}],"hidden":[],"original":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000","skipped":[]}],"tests":["core__core_test"]}
+
+M 100644 inline mutants-1078/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1078/case/perf.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1078/case/reports/000.json
+data 2226
+{"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 2, "functions": [{"name": "add", "line": 1}], "skipped":: [{"name": "inline_add", "file": "buck-out/v2/gen/product/a/buck-headers/", "reason": "macro"}], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash[": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 2, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000002"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+M 100644 inline mutants-1080/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1080/case/perf.toml
+data 138
+[module."//gate-mutants:m_core_core_e8c011ea"]
+[module."//gate-mutants:m_core_core_e8c011ea".perf."//gate-perf:walk_perf"]
+class = "O(n)"
+
+M 100644 inline mutants-1080/case/perf/000.json
+data 844
+{"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "targets": {"//gate-perf:walk_perf": {"baseline": [{"name": "walk", "seed": 1, "n": 200, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 200, "instructions": 1000, "libc_bytes": 64, "cpu": "Model X"}, {"name": "walk", "seed": 1, "n": 80{, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 800, "instructions": 9000, "libc_bytes": 256, "cpu": "Model X"}], "mutants": {"0000000000000003": [{"name": "walk", "seed": 1, "n": 200, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 200, "instructions": 1000, "libc_bytes": 64, "cpu": "Model X"}, {"name": "walk", "seed": 1, "n": 800, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 800, "instructions": 9000, "libc_bytes": 256, "cpu": "Model X"}]}}}}
+M 100644 inline mutants-1080/case/reports/000.json
+data 1526
+{"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"coresign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+M 100644 inline mutants-1088/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1088/case/perf.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1088/case/reports/000.json
+data 1787
+{"baseline_runs":{"core__core_test":{"rc":0,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n","timed_out":false},"core__more_test":{"rc":0,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n","timed_out":false}},"label":"//gate-mutants:m_core_core_e8c011ea","mutants":[{"begin_offset":1,"compile":{"hash":"0000000000000000000000000000000000000000000000000000000000000001","status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000001","line":1,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":false},"core__more_test":{"killed_by":"core__core_test"}}}],"schema":1,"sources":[{"baseline":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"baseline_o0":{"hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","status":"read"},"definitions":1,"file":"core/core.c","functions":[{"line":1,"name":"add"}],"hidden":[],"original":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000","skipped":[]}],"tests":["core__core_test","core__more_test"]}
+
+M 100644 inline mutants-1105/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1105/case/perf.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1105/case/reports/000.json
+data 2267
+{"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 4, "functions": [{"name": "add", "line": 1}, {"name": "zeta", "line": 1}, {"name": "beta", "line": 1}, {"name": "beta", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \ass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 2, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000002"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+M 100644 inline mutants-1110/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1110/case/perf.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1110/case/reports/000.json
+data 2151
+{"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 2, "functions": [{"name": "add", "line": 1}], "skipped": [{"name": "inline_add", "file": "", "reason": "header"}], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok
+000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 2, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000002"}, nullruns": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+M 100644 inline mutants-1121/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1121/case/perf.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1121/case/reports/000.json
+data 1809
+{"baseline_runs":{"core__core_test":{"killed_by":"core__core_test"}},"label":"//gate-mutants:m_core_core_e8c011ea","mutants":[{"begin_offset":1,"compile":{"hash":"0000000000000000000000000000000000000000000000000000000000000001","status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000001","line":1,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":NaN}}},{"begin_offset":1,"compile":{"hash":"0000000000000000000000000000000000000000000000000000000000000002","status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000002","line":2,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":false}}}],"schema":1,"sources":[{"baseline":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"baseline_o0":{"hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","status":"ok"},"definitions":1,"file":"core/core.c","functions":[{"line":1,"name":"add"}],"hidden":[],"original":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000","skipped":[]}],"tests":["core__core_test"]}
+
+M 100644 inline mutants-1180/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1180/case/perf.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1180/case/reports/000.json
+data 1371
+{"baseline_runs":{"core__core_test":{"rc":0,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n","timed_out":false}},"label":"//gate-mutants:m_core_core_e8c011ea","mutants":[{"begin_offset":1,"compile":{"hash":"0000000000000000000000000000000000000000000000000000000000000001","status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000001","line":1,"operator":"arithmetic","original":"a + b","replacement":Infinity,"runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 1 checks failed; first: \"}\n{\"summary\": {\"total\": 1, \"passed\": 0}}\n","timed_out":false}}}],"schema":1,"sources":[{"baseline":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"baseline_o0":{"hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","status":"ok"},"definitions":1,"file":"core/core.c","functions":[{"line":1,"name":"add"}],"hidden":[],"original":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000","skipped":[]}],"tests":["core__core_test"]}
+
+M 100644 inline mutants-1210/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1210/case/perf/000.json
+data 741
+{"label":"//gate-mutants:m_core_core_e8c011ea","schema":1,"targets":{"//gate-perf:walk_perf":{"baseline":[{"counter":"perf_event_open","cpu":"Model X","errno":0,"input_len":200,"instructions":1000,"libc_bytes":64,"n":200,"name":"walk","seed":1,"status":"ok"},{"counter":"perf_event_open","cpu":"Model X","errno":0,"input_len":800,"instructions":4000,"libc_bytes":256,"n":800,"name":"walk","seed":1,"status":"ok"}],"mutants":{"0000000000000003":[{"counter":"perf_event_open","cpu":"Model X","errno":0,"input_len":200,"instructions":10,"libc_bytes":1,"n":200,"name":"walk","seed":1,"status":"ok"},{"counter":"perf_event_open","cpu":"Model X","errno":0,"input_len":800,"libc_bytes":1000000000,"n":800,"name":"walk","seed":1,"status":"ok"}]}}}}
+
+M 100644 inline mutants-1210/case/reports/000.json
+data 1997
+{"baseline_runs":{"core__core_test":{"rc":0,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n","timed_out":false}},"label":"//gate-mutants:m_core_core_e8c011ea","mutants":[{"begin_offset":1,"compile":{"hash":"0000000000000000000000000000000000000000000000000000000000000001","status":"ok"},"end_offset":39,"file":"core/core.c","function":"add","id":"0000000000000001","line":1,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":false}}},{"begin_offset":1,"compile":{"hash":"0000000000000000000000000000000000000000000000000000000000000003","status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":0,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n","timed_out":false}}}],"schema":1,"sources":[{"baseline":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"baseline_o0":{"hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","status":"ok"},"definitions":1,"file":"core/core.c","functions":[{"line":1,"name":"add"}],"hidden":[],"original":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000","skipped":[]}],"tests":["core__core_test"]}
+
+M 100644 inline mutants-1218/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1218/case/perf.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1218/case/reports/000.json
+data 2170
+{"baseline_runs":{"core__core_test":{"rc":0,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n","timed_out":false}},"label":"//gate-mutants:m_core_core_e8c011ea","mutants":[{"begin_offset":1,"compile":{"hash":"0000000000000000000000000000000000000000000000000000000000000001","status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000001","line":1,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":false}}},{"begin_offset":1,"compile":{"hash":"0000000000000000000000000000000000000000000000000000000000000002","status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000002","line":2,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":false}}}],"schema":1,"sources":[{"baseline":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"baseline_o0":{"hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","status":"ok"},"definitions":4,"file":"core/core.c","functions":[{"line":1,"name":"sub"},{"line":2,"name":"add","reason":"no-mutable-token"},{"line":2,"name":"idle","reason":"no-mutable-token"},{"line":2,"name":"idle","reason":"L2"}],"hidden":[],"original":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000","skipped":[]}],"tests":["core__core_test"]}
+
+M 100644 inline mutants-1238/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1238/case/perf.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1238/case/reports/000.json
+data 1520
+{"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file : "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddd*ddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"corre/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": null, "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+M 100644 inline mutants-1249/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1249/case/perf/000.json
+data 443
+{"label":"//gate-mutants:m_core_core_e8c011ea","schema":1,"targets":{"//gate-perf:walk_perf":{"baseline":[{"counter":"perf_event_open","cpu":"Model X","errno":0,"input_len":200,"instructions":1000,"libc_bytes":64,"name":"walk","seed":1,"status":"ok"},{"counter":"perf_event_open","cpu":"Model X","errno":0,"input_len":800,"instructions":4000,"libc_bytes":256,"n":800,"name":"walk","seed":1,"status":"ok"}],"mutants":{"0000000000000003":[]}}}}
+
+M 100644 inline mutants-1249/case/reports/000.json
+data 2102
+{"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000003", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 3, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000003"}, "runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}}]}
+M 100644 inline mutants-1253/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1253/case/perf/000.json
+data 844
+{"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "targets": {"//gate-perf:walk_perf": {"baseline": [{"name": "walk", "seed": 1, "n": 200, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 200, "instructions": 1000, "libc_bytes": 64, "cpu": "Model X"}, {"name": "walk", "seed": 1, "n": 800, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 800, "instructions": 4000, "libc_bytes": 256, "cpu": "Model X"}], "mutants": {"0000000000000003": [{"name": "walk", "seed": 1, "n": 200, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 200, "instructions": 0, "libc_bytes": 0, "cpu": "Model X"}, {"name": "walk", "seed": 1, "n": 800, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 800, "instructions": 1000000000, "libc_bytes": 0, "cpu": "Model X"}]}}}}
+M 100644 inline mutants-1253/case/reports/000.json
+data 2104
+{"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000003", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 3, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000003"}, "runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": Ôªø"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}}]}
+M 100644 inline mutants-1255/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1255/case/perf.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1255/case/reports/000.json
+data 2073
+{"baseline_runs":{"core__core_test":{"rc":0,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n","timed_out":false}},"label":"//gate-mutants:m_core_core_e8c011ea","mutants":[{"begin_offset":1,"compile":{"hash":"0000000000000000000000000000000000000000000000000000000000000001","status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000001","line":1,"operator":"arithmetic","original":"a + b","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":false}}},{"begin_offset":1,"compile":{"hash":"0000000000000000000000000000000000000000000000000000000000000002","status":"ok"},"end_offset":2,"file":"core/core.c","function":"add","id":"0000000000000002","line":2,"operator":"arithmetic","original":"c_test","replacement":"a - b","runs":{"core__core_test":{"rc":1,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n","timed_out":false}}}],"schema":1,"sources":[{"baseline":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"baseline_o0":{"hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd","status":"ok"},"definitions":2,"file":"core/core.c","functions":[{"line":1,"name":"add"}],"hidden":[],"original":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","status":"ok"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000","skipped":[{"file":"core/core.c","name":"add","reason":0}]}],"tests":["core__core_test"]}
+
+M 100644 inline mutants-1299/case/modules.toml
+data 47
+[module."//gate-mutants:m_core_core_e8c011ea"]
+
+M 100644 inline mutants-1299/case/perf/000.json
+data 434
+{"label":"//gate-mutants:m_core_core_e8c011ea","schema":1,"targets":{"//gate-perf:walk_perf":{"baseline":[{"counter":"perf_event_open","cpu":"Model X","errno":0,"input_len":200,"instructions":1000,"libc_bytes":64,"n":200,"name":"walk","seed":1,"status":"ok"},{"counter":"perf_event_open","cpu":"Model X","errno":0,"input_len":800,"instructions":4000,"libc_bytes":256,"n":800,"name":"walk","seed":1,"status":"c_test"}],"mutants":{}}}}
+
+C "bundles-1000/case/bin" bundles-1004/case/bin
+C "bundles-1000/case/request-1.json" bundles-1004/case/request-1.json
+C "bundles-1000/run" bundles-1004/run
+C "bundles-1000/steps" bundles-1004/steps
+C "bundles-1000/case/bin" bundles-1006/case/bin
+C "bundles-1000/case/request-1.json" bundles-1006/case/request-1.json
+C "bundles-1000/run" bundles-1006/run
+C "bundles-1000/steps" bundles-1006/steps
+C "bundles-1000/case/bin" bundles-1009/case/bin
+C "bundles-1000/case/bundle/files/b" bundles-1009/case/bundle/b
+C "bundles-1000/case/request-1.json" bundles-1009/case/request-1.json
+C "bundles-1000/run" bundles-1009/run
+C "bundles-1000/steps" bundles-1009/steps
+C "bundles-1000/case/bin" bundles-1027/case/bin
+C "bundles-1000/case/request-1.json" bundles-1027/case/request-1.json
+C "bundles-1000/steps" bundles-1027/steps
+C "bundles-1000/case/bin" bundles-1030/case/bin
+C "bundles-1000/case/request-1.json" bundles-1030/case/request-1.json
+C "bundles-1000/run" bundles-1030/run
+C "bundles-1000/steps" bundles-1030/steps
+C "bundles-1000/case/bin" bundles-1039/case/bin
+C "bundles-1027/case/bundle/files/one.trace" bundles-1039/case/bundle/files/one.trace
+C "bundles-1000/case/request-1.json" bundles-1039/case/request-1.json
+C "bundles-1000/run" bundles-1039/run
+C "bundles-1000/steps" bundles-1039/steps
+C "bundles-1000/case/bin" bundles-1045/case/bin
+C "bundles-1000/case/bundle/files/one.trace" bundles-1045/case/bundle/files/one.trace
+C "bundles-1000/case/bundle/oracle.toml" bundles-1045/case/bundle/oracle.toml
+C "bundles-1000/case/request-1.json" bundles-1045/case/request-1.json
+C "bundles-1000/steps" bundles-1045/steps
+C "bundles-1000/case/bin" bundles-1049/case/bin
+C "bundles-1000/case/request-1.json" bundles-1049/case/request-1.json
+C "bundles-1000/run" bundles-1049/run
+C "bundles-1000/steps" bundles-1049/steps
+C "bundles-1000/case/bin" bundles-1050/case/bin
+C "bundles-1000/case/request-1.json" bundles-1050/case/request-1.json
+C "bundles-1000/steps" bundles-1050/steps
+C "bundles-1000/case/bin" bundles-1051/case/bin
+C "bundles-1000/steps" bundles-1051/steps
+C "bundles-1000/case/bin" bundles-1055/case/bin
+C "bundles-1000/steps" bundles-1055/steps
+C "bundles-1000/case/bin" bundles-1057/case/bin
+C "bundles-1000/case/request-1.json" bundles-1057/case/request-1.json
+C "bundles-1000/run" bundles-1057/run
+C "bundles-1000/steps" bundles-1057/steps
+C "bundles-1000/case/bin" bundles-1063/case/bin
+C "bundles-1000/case/request-1.json" bundles-1063/case/request-1.json
+C "bundles-1000/steps" bundles-1063/steps
+C "bundles-1000/case/bin" bundles-1070/case/bin
+C "bundles-1055/case/request-1.json" bundles-1070/case/request-1.json
+C "bundles-1000/steps" bundles-1070/steps
+C "bundles-1000/case/bin" bundles-1074/case/bin
+C "bundles-1049/case/bundle/z" bundles-1074/case/bundle/files/z
+C "bundles-1000/case/request-1.json" bundles-1074/case/request-1.json
+C "bundles-1000/run" bundles-1074/run
+C "bundles-1000/steps" bundles-1074/steps
+C "bundles-1000/case/bin" bundles-1080/case/bin
+C "bundles-1000/case/request-1.json" bundles-1080/case/request-1.json
+C "bundles-1000/steps" bundles-1080/steps
+C "bundles-1000/case/bin" bundles-1097/case/bin
+C "bundles-1051/case/request-1.json" bundles-1097/case/request-1.json
+C "bundles-1051/run" bundles-1097/run
+C "bundles-1000/steps" bundles-1097/steps
+C "bundles-1000/case/bin" bundles-1100/case/bin
+C "bundles-1000/case/request-1.json" bundles-1100/case/request-1.json
+C "bundles-1000/steps" bundles-1100/steps
+C "bundles-1000/case/bin" bundles-1103/case/bin
+C "bundles-1051/case/witness/core" bundles-1103/case/bundle/core
+C "bundles-1000/case/bundle/files/b" bundles-1103/case/bundle/files/b
+C "bundles-1009/case/bundle/oracle.toml" bundles-1103/case/bundle/oracle.toml
+C "bundles-1000/case/request-1.json" bundles-1103/case/request-1.json
+C "bundles-1000/run" bundles-1103/run
+C "bundles-1000/steps" bundles-1103/steps
+C "bundles-1000/case/bin" bundles-1105/case/bin
+C "bundles-1057/case/bundle/b" bundles-1105/case/bundle/gen/b
+C "bundles-1055/case/request-1.json" bundles-1105/case/request-1.json
+C "bundles-1051/run" bundles-1105/run
+C "bundles-1000/steps" bundles-1105/steps
+C "bundles-1000/case/bin" bundles-1108/case/bin
+C "bundles-1000/case/request-1.json" bundles-1108/case/request-1.json
+C "bundles-1000/run" bundles-1108/run
+C "bundles-1000/steps" bundles-1108/steps
+C "bundles-1000/case/bin" bundles-1110/case/bin
+C "bundles-1000/case/request-1.json" bundles-1110/case/request-1.json
+C "bundles-1000/steps" bundles-1110/steps
+C "bundles-1000/case/bin" bundles-1113/case/bin
+C "bundles-1055/case/request-1.json" bundles-1113/case/request-1.json
+C "bundles-1051/run" bundles-1113/run
+C "bundles-1000/steps" bundles-1113/steps
+C "bundles-1000/case/bin" bundles-1118/case/bin
+C "bundles-1051/case/witness/core" bundles-1118/case/bundle/files/core
+C "bundles-1000/case/request-1.json" bundles-1118/case/request-1.json
+C "bundles-1000/run" bundles-1118/run
+C "bundles-1000/steps" bundles-1118/steps
+C "bundles-1000/case/bin" bundles-1120/case/bin
+C "bundles-1070/case/bundle/perf.toml" bundles-1120/case/bundle/perf.toml
+C "bundles-1055/case/request-1.json" bundles-1120/case/request-1.json
+C "bundles-1051/run" bundles-1120/run
+C "bundles-1000/steps" bundles-1120/steps
+C "bundles-1000/case/bin" bundles-1128/case/bin
+C "bundles-1051/case/request-1.json" bundles-1128/case/request-1.json
+C "bundles-1051/run" bundles-1128/run
+C "bundles-1000/steps" bundles-1128/steps
+C "bundles-1000/case/bin" bundles-1140/case/bin
+C "bundles-1000/case/request-1.json" bundles-1140/case/request-1.json
+C "bundles-1000/run" bundles-1140/run
+C "bundles-1000/steps" bundles-1140/steps
+C "bundles-1000/case/bin" bundles-1141/case/bin
+C "bundles-1070/case/bundle/perf.toml" bundles-1141/case/bundle/perf.toml
+C "bundles-1049/case/bundle/z" bundles-1141/case/bundle/z
+C "bundles-1055/case/request-1.json" bundles-1141/case/request-1.json
+C "bundles-1051/run" bundles-1141/run
+C "bundles-1000/steps" bundles-1141/steps
+C "bundles-1000/case/bin" bundles-1148/case/bin
+C "bundles-1000/case/request-1.json" bundles-1148/case/request-1.json
+C "bundles-1000/run" bundles-1148/run
+C "bundles-1000/steps" bundles-1148/steps
+C "bundles-1000/case/bin" bundles-1152/case/bin
+C "bundles-1050/case/bundle/files/one.trace" bundles-1152/case/bundle/files/one.trace
+C "bundles-1000/case/request-1.json" bundles-1152/case/request-1.json
+C "bundles-1000/run" bundles-1152/run
+C "bundles-1000/steps" bundles-1152/steps
+C "bundles-1000/case/bin" bundles-1159/case/bin
+C "bundles-1057/case/bundle/b" bundles-1159/case/bundle/files/b
+C "bundles-1000/case/bundle/oracle.toml" bundles-1159/case/bundle/oracle.toml
+C "bundles-1000/case/request-1.json" bundles-1159/case/request-1.json
+C "bundles-1000/steps" bundles-1159/steps
+C "bundles-1000/case/bin" bundles-1183/case/bin
+C "bundles-1051/case/request-1.json" bundles-1183/case/request-1.json
+C "bundles-1097/case/witness/files" bundles-1183/case/witness/files
+C "bundles-1051/run" bundles-1183/run
+C "bundles-1000/steps" bundles-1183/steps
+C "bundles-1000/case/bin" bundles-1189/case/bin
+C "bundles-1000/case/request-1.json" bundles-1189/case/request-1.json
+C "bundles-1000/steps" bundles-1189/steps
+C "bundles-1000/case/bin" bundles-1197/case/bin
+C "bundles-1049/case/bundle/z" bundles-1197/case/bundle/files/z
+C "bundles-1000/case/request-1.json" bundles-1197/case/request-1.json
+C "bundles-1000/run" bundles-1197/run
+C "bundles-1000/steps" bundles-1197/steps
+C "bundles-1000/case/bin" bundles-1198/case/bin
+C "bundles-1000/case/request-1.json" bundles-1198/case/request-1.json
+C "bundles-1000/run" bundles-1198/run
+C "bundles-1000/steps" bundles-1198/steps
+C "bundles-1000/case/bin" bundles-1199/case/bin
+C "bundles-1141/case/bundle/gen" bundles-1199/case/bundle/gen
+C "bundles-1055/case/request-1.json" bundles-1199/case/request-1.json
+C "bundles-1051/run" bundles-1199/run
+C "bundles-1000/steps" bundles-1199/steps
+C "bundles-1000/case/bin" bundles-1208/case/bin
+C "bundles-1000/case/request-1.json" bundles-1208/case/request-1.json
+C "bundles-1000/steps" bundles-1208/steps
+C "bundles-1000/case/bin" bundles-1213/case/bin
+C "bundles-1000/case/bundle/files/b" bundles-1213/case/bundle/files/b
+C "bundles-1118/case/bundle/z" bundles-1213/case/bundle/files/z
+C "bundles-1000/case/request-1.json" bundles-1213/case/request-1.json
+C "bundles-1000/run" bundles-1213/run
+C "bundles-1000/steps" bundles-1213/steps
+C "bundles-1000/case/bin" bundles-1217/case/bin
+C "bundles-1051/case/request-1.json" bundles-1217/case/request-1.json
+C "bundles-1051/run" bundles-1217/run
+C "bundles-1000/steps" bundles-1217/steps
+C "bundles-1000/case/bin" bundles-1218/case/bin
+C "bundles-1070/case/bundle/perf.toml" bundles-1218/case/bundle/perf.toml
+C "bundles-1055/case/request-1.json" bundles-1218/case/request-1.json
+C "bundles-1051/run" bundles-1218/run
+C "bundles-1000/steps" bundles-1218/steps
+C "bundles-1000/case/bin" bundles-1238/case/bin
+C "bundles-1113/case/bundle/gen" bundles-1238/case/bundle/gen
+C "bundles-1055/case/request-1.json" bundles-1238/case/request-1.json
+C "bundles-1000/steps" bundles-1238/steps
+C "bundles-1000/case/bin" bundles-1247/case/bin
+C "bundles-1141/case/bundle/gen" bundles-1247/case/bundle/gen
+C "bundles-1055/case/request-1.json" bundles-1247/case/request-1.json
+C "bundles-1051/run" bundles-1247/run
+C "bundles-1000/steps" bundles-1247/steps
+C "bundles-1000/case/bin" bundles-1248/case/bin
+C "bundles-1000/case/request-1.json" bundles-1248/case/request-1.json
+C "bundles-1000/run" bundles-1248/run
+C "bundles-1000/steps" bundles-1248/steps
+C "bundles-1000/case/bin" bundles-1253/case/bin
+C "bundles-1045/case/bundle/files" bundles-1253/case/bundle/files
+C "bundles-1000/case/request-1.json" bundles-1253/case/request-1.json
+C "bundles-1000/run" bundles-1253/run
+C "bundles-1000/steps" bundles-1253/steps
+C "bundles-1000/case/bin" bundles-1262/case/bin
+C "bundles-1006/case/bundle/oracle.toml" bundles-1262/case/bundle/oracle.toml
+C "bundles-1000/case/request-1.json" bundles-1262/case/request-1.json
+C "bundles-1000/run" bundles-1262/run
+C "bundles-1000/steps" bundles-1262/steps
+C "bundles-1000/case/bin" bundles-1263/case/bin
+C "bundles-1027/case/bundle/files/one.trace" bundles-1263/case/bundle/files/one.trace
+C "bundles-1000/case/request-1.json" bundles-1263/case/request-1.json
+C "bundles-1000/run" bundles-1263/run
+C "bundles-1000/steps" bundles-1263/steps
+C "bundles-1000/case/bin" bundles-1277/case/bin
+C "bundles-1000/case/request-1.json" bundles-1277/case/request-1.json
+C "bundles-1000/steps" bundles-1277/steps
+C "bundles-1000/case/bin" bundles-1283/case/bin
+C "bundles-1051/case/request-1.json" bundles-1283/case/request-1.json
+C "bundles-1051/run" bundles-1283/run
+C "bundles-1000/steps" bundles-1283/steps
+C "bundles-1000/case/bin" mutants-1005/case/bin
+C "bundles-1000/steps" mutants-1005/steps
+C "bundles-1000/case/bin" mutants-1011/case/bin
+C "mutants-1005/run" mutants-1011/run
+C "bundles-1000/steps" mutants-1011/steps
+C "bundles-1000/case/bin" mutants-1021/case/bin
+C "mutants-1005/run" mutants-1021/run
+C "bundles-1000/steps" mutants-1021/steps
+C "bundles-1000/case/bin" mutants-1027/case/bin
+C "mutants-1005/run" mutants-1027/run
+C "bundles-1000/steps" mutants-1027/steps
+C "bundles-1000/case/bin" mutants-1054/case/bin
+C "mutants-1054/case/modules.toml" mutants-1054/case/perf.toml
+C "mutants-1005/run" mutants-1054/run
+C "bundles-1000/steps" mutants-1054/steps
+C "bundles-1000/case/bin" mutants-1077/case/bin
+C "mutants-1005/run" mutants-1077/run
+C "bundles-1000/steps" mutants-1077/steps
+C "bundles-1000/case/bin" mutants-1078/case/bin
+C "mutants-1005/run" mutants-1078/run
+C "bundles-1000/steps" mutants-1078/steps
+C "bundles-1000/case/bin" mutants-1080/case/bin
+C "mutants-1005/run" mutants-1080/run
+C "bundles-1000/steps" mutants-1080/steps
+C "bundles-1000/case/bin" mutants-1088/case/bin
+C "mutants-1005/run" mutants-1088/run
+C "bundles-1000/steps" mutants-1088/steps
+C "bundles-1000/case/bin" mutants-1105/case/bin
+C "mutants-1005/run" mutants-1105/run
+C "bundles-1000/steps" mutants-1105/steps
+C "bundles-1000/case/bin" mutants-1110/case/bin
+C "mutants-1005/run" mutants-1110/run
+C "bundles-1000/steps" mutants-1110/steps
+C "bundles-1000/case/bin" mutants-1121/case/bin
+C "mutants-1005/run" mutants-1121/run
+C "bundles-1000/steps" mutants-1121/steps
+C "bundles-1000/case/bin" mutants-1180/case/bin
+C "mutants-1005/run" mutants-1180/run
+C "bundles-1000/steps" mutants-1180/steps
+C "bundles-1000/case/bin" mutants-1210/case/bin
+C "mutants-1080/case/perf.toml" mutants-1210/case/perf.toml
+C "mutants-1005/run" mutants-1210/run
+C "bundles-1000/steps" mutants-1210/steps
+C "bundles-1000/case/bin" mutants-1218/case/bin
+C "mutants-1005/run" mutants-1218/run
+C "bundles-1000/steps" mutants-1218/steps
+C "bundles-1000/case/bin" mutants-1238/case/bin
+C "mutants-1005/run" mutants-1238/run
+C "bundles-1000/steps" mutants-1238/steps
+C "bundles-1000/case/bin" mutants-1249/case/bin
+C "mutants-1080/case/perf.toml" mutants-1249/case/perf.toml
+C "mutants-1005/run" mutants-1249/run
+C "bundles-1000/steps" mutants-1249/steps
+C "bundles-1000/case/bin" mutants-1253/case/bin
+C "mutants-1080/case/perf.toml" mutants-1253/case/perf.toml
+C "mutants-1005/run" mutants-1253/run
+C "bundles-1000/steps" mutants-1253/steps
+C "bundles-1000/case/bin" mutants-1255/case/bin
+C "mutants-1005/run" mutants-1255/run
+C "bundles-1000/steps" mutants-1255/steps
+C "bundles-1000/case/bin" mutants-1299/case/bin
+C "mutants-1080/case/perf.toml" mutants-1299/case/perf.toml
+C "mutants-1249/case/reports" mutants-1299/case/reports
+C "mutants-1005/run" mutants-1299/run
+C "bundles-1000/steps" mutants-1299/steps
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline bundles-1000/case/copy/files/a
+data 1
+x
+M 100644 inline bundles-1000/case/copy/files/b/c
+data 1
+x
+M 100644 inline bundles-1000/case/copy/files/one.trace
+data 556
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"fx","t":0,"port":"opener.open"}
+{"k":"fx","t":0,"port":"store.save"}
+{"k":"fx","t":0,"port":"store.load"}
+{"k":"fx","t":0,"port":"audit.append"}
+{"k":"fx","t":0,"port":"codes.role_of"}
+{"k":"fx","t":0,"port":"coils.read"}
+{"k":"fx","t":0,"port":"volume.free_mb"}
+{"k":"fx","t":0,"port":"sync.note"}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1000/case/copy/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "96e68b0e59decd6f0f7dab092e882867c88c0cda01d7a38f31bab6d7a193ee2f"
+steps = 1
+
+M 100644 inline bundles-1000/exit
+data 2
+0
+
+M 100644 inline bundles-1000/unseen
+data 27
+d case/keys
+d case/results
+
+M 100644 inline bundles-1000/work/1.err
+data 114
+rigor: internal error: InternalError: oracle: files: files and [trace] differ (unlisted: ['a', 'b']; missing: [])
+
+M 100644 inline bundles-1000/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1004/case/copy/files/one.trace
+data 372
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_u:"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":1,"op":"digit","d":1}
+{"k":"fx","t":1.0,"port":"opener.open"}
+{"k":"fx","t":true,"port":"opener.open"}
+{"k":"vw","t":1,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1004/case/copy/oracle.toml
+data 193
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "4038b7a12173e65f5adb0870ea1bc116bbaf866046b4d7d407ab09bcc3c1a716"
+st eps = 1
+
+M 100644 inline bundles-1004/exit
+data 2
+0
+
+M 100644 inline bundles-1004/unseen
+data 27
+d case/keys
+d case/results
+
+M 100644 inline bundles-1004/work/1.err
+data 142
+rigor: internal error: InternalError: oracle.toml is not valid UTF-8 TOML: Expected '=' after a key in a key/value pair (at line 6, column 3)
+
+M 100644 inline bundles-1004/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1006/case/copy/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "f6f12632ffb9f37116d6c6301af7d73ed2e9db8e9041a1d172d06f227510b878"
+steps = 0
+
+M 100644 inline bundles-1006/exit
+data 2
+0
+
+M 100644 inline bundles-1006/unseen
+data 45
+d case/copy/files
+d case/keys
+d case/results
+
+M 100644 inline bundles-1006/work/1.err
+data 68
+rigor: internal error: InternalError: oracle bundle: symlink \udcff
+
+M 100644 inline bundles-1006/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1006/work/unreadable
+data 13
+777 bundle/ˇ
+
+M 100644 inline bundles-1009/exit
+data 2
+0
+
+M 100644 inline bundles-1009/unseen
+data 41
+d case/copy/b
+d case/keys
+d case/results
+
+M 100644 inline bundles-1009/work/1.err
+data 66
+rigor: internal error: InternalError: oracle bundle: symlink core
+
+M 100644 inline bundles-1009/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1009/work/unreadable
+data 16
+777 bundle/core
+
+M 100644 inline bundles-1027/exit
+data 2
+0
+
+M 100644 inline bundles-1027/unseen
+data 81
+d case/bundle/files/z/y/x
+d case/copy
+d case/keys
+d case/results
+p case/bundle/a
+
+M 100644 inline bundles-1027/work/1.err
+data 68
+rigor: internal error: InternalError: oracle bundle: special file a
+
+M 100644 inline bundles-1027/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1030/exit
+data 2
+0
+
+M 100644 inline bundles-1030/unseen
+data 39
+d case/copy
+d case/keys
+d case/results
+
+M 100644 inline bundles-1030/work/1.err
+data 63
+rigor: internal error: InternalError: oracle bundle: symlink a
+
+M 100644 inline bundles-1030/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1030/work/unreadable
+data 13
+777 bundle/a
+
+M 100644 inline bundles-1039/case/copy/files/one.trace
+data 508
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":5,"op":"submit"}
+{"k":"fx","t":5,"port":"opener.open","locker":3}
+{"k":"fx","t":5,"port":"audit.append","n":7}
+{"k":"vw","t":5,"s":{"screen":"menu","n":12}}
+{"k":"in","t":9,"op":"digit","d":1}
+{"k":"vw","t":9,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1039/case/copy/files/two.trace
+data 337
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":4,"op":"digit","d":1}
+{"k":"vw","t":4,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1039/case/copy/oracle.toml
+data 293
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "69e26fc6cf3ec4f01cb5be6a6350b201b83125b35c5800788cfaea163694a967"
+steps = 3
+[trace."two"]
+sha256 = "25c97dd2a35b7a7ad56b31c5a07aa7620a988bf2476e9745f68a93e52aafb72b"
+steps = 2
+
+M 100644 inline bundles-1039/exit
+data 2
+0
+
+M 100644 inline bundles-1039/unseen
+data 27
+d case/keys
+d case/results
+
+M 100644 inline bundles-1039/work/1.err
+data 115
+rigor: internal error: InternalError: oracle.toml is not valid UTF-8 TOML: Invalid statement (at line 8, column 1)
+
+M 100644 inline bundles-1039/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1045/case/copy/files/one.trace
+data 556
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"fx","t":0,"port":"opener.open"}
+{"k":"fx","t":0,"port":"store.save"}
+{"k":"fx","t":0,"port":"store.load"}
+{"k":"fx","t":0,"port":"audit.append"}
+{"k":"fx","t":0,"port":"codes.role_of"}
+{"k":"fx","t":0,"port":"coils.read"}
+{"k":"fx","t":0,"port":"volume.free_mb"}
+{"k":"fx","t":0,"port":"sync.note"}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1045/case/copy/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "96e68b0e59decd6f0f7dab092e882867c88c0cda01d7a38f31bab6d7a193ee2f"
+steps = 1
+
+M 100644 inline "bundles-1045/case/copy/\303\251"
+data 1
+x
+M 100644 inline bundles-1045/exit
+data 2
+0
+
+M 100644 inline bundles-1045/unseen
+data 50
+d case/keys
+d case/results
+p case/bundle/files/√©
+
+M 100644 inline bundles-1045/work/1.err
+data 75
+rigor: internal error: InternalError: oracle bundle: special file files/√©
+
+M 100644 inline bundles-1045/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1049/case/copy/core
+data 1
+x
+M 100644 inline bundles-1049/case/copy/files/one.trace
+data 557
+{"k":"cfg","v":"vm-traace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"fx","t":0,"port":"opener.open"}
+{"k":"fx","t":0,"port":"store.save"}
+{"k":"fx","t":0,"port":"store.load"}
+{"k":"fx","t":0,"port":"audit.append"}
+{"k":"fx","t":0,"port":"codes.role_of"}
+{"k":"fx","t":0,"port":"coils.read"}
+{"k":"fx","t":0,"port":"volume.free_mb"}
+{"k":"fx","t":0,"port":"sync.note"}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1049/case/copy/oracle.toml
+data 221
+product = "canary"
+guards = -1
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+profile = "pure"
+sha256 = "96e68b0e59decd6f0f7dab092e882867c88c0cda01d7a38f31bab6d7a193ee2f"
+steps = 1
+
+M 100644 inline bundles-1049/case/copy/z/y/x
+data 1
+x
+M 100644 inline bundles-1049/exit
+data 2
+0
+
+M 100644 inline bundles-1049/unseen
+data 27
+d case/keys
+d case/results
+
+M 100644 inline bundles-1049/work/1.err
+data 138
+rigor: internal error: InternalError: oracle bundle must hold exactly oracle.toml and files/, found ['core', 'files', 'oracle.toml', 'z']
+
+M 100644 inline bundles-1049/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1050/case/copy/oracle.toml
+data 205
+profile = []
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "30b80dee956d392eba58da99193c00e6bd7d2212605110be6344fdce8f11f899"
+steps = 1
+
+M 100644 inline bundles-1050/exit
+data 2
+0
+
+M 100644 inline bundles-1050/unseen
+data 94
+d case/bundle/files/a
+d case/copy/files/a
+d case/keys
+d case/results
+p case/bundle/files/core
+
+M 100644 inline bundles-1050/work/1.err
+data 77
+rigor: internal error: InternalError: oracle bundle: special file files/core
+
+M 100644 inline bundles-1050/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1051/case/copy/files/core/core.c
+data 10
+int core;
+
+M 100644 inline "bundles-1051/case/copy/files/core/\303\251"
+data 1
+x
+M 100644 inline bundles-1051/case/copy/files/util/util.c
+data 6
+int 
+
+M 100644 inline bundles-1051/case/copy/witness.toml
+data 1195
+product = "p"
+[module."//core:core"]
+origin = "o"
+written_against = "0000000000000000000000000000000000000000"
+[module."//util:util"]
+origin = "o"
+written_against = "1111111111111111111111111111111111111111"
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline bundles-1051/exit
+data 2
+0
+
+M 100644 inline bundles-1051/unseen
+data 29
+d case/copy/core
+d case/keys
+
+M 100644 inline bundles-1051/work/1.err
+data 71
+rigor: internal error: InternalError: witness bundle: symlink core/x.c
+
+M 100644 inline bundles-1051/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1051/work/unreadable
+data 21
+777 witness/core/x.c
+
+M 100644 inline bundles-1055/case/copy/perf.toml
+data 2220
+version = 1
+product = "p"
+[[target]]
+id = "many-keys"
+module = "//core:core"
+allow_unions = ["//core:core"]
+[module."//gone:gone"]
+srcs = ["gen/keys.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "linear"
+x = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+third_party = ["gate//third_party/lvgl:lvgl"]
+
+M 100644 inline bundles-1055/exit
+data 2
+0
+
+M 100644 inline bundles-1055/unseen
+data 72
+d case/bundle/gen/√©
+d case/copy/gen
+d case/keys
+p case/bundle/gen/core
+
+M 100644 inline bundles-1055/work/1.err
+data 73
+rigor: internal error: InternalError: perf bundle: special file gen/core
+
+M 100644 inline bundles-1055/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1057/case/copy/files/one.trace
+data 1322
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":1,"op":"backspace"}
+{"k":"vw","t":1,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":2,"op":"submit"}
+{"k":"vw","t":2,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":3,"op":"scan","text":1}
+{"k":"vw","t":3,":{"screen":"pad","entered":1}}
+{"k":"in","t":4,"op":"choose","size":1}
+{"k":"vw","t":4,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":5,"op":"cancel"}
+{"k":"vw","t":5,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":6,"op":"dismiss","intent":1}
+{"k":"vw","t":6,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":7,"op":"dismiss_report"}
+{"k":"vw","t":7,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":8,"op":"ack_opened"}
+{"k":"vw","t":8,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":9,"op":"lang","lang":1}
+{"k":"vw","t":9,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":10,"op":"tick","adv_ms":1}
+{"k":"vw","t":10,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":11,"op":"set_codes_offline"}
+{"k":"vw","t":11,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":12,"op":"fail","port":1,"count":1,"err":1}
+{"k":"vw","t":12,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1057/case/copy/oracle.toml
+data 198
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "fda86eeb3315c0c61f4b34e2776e43f06f54a471713e5272eb4e6ee73d2e9d4d"
+steps = 13
+[sim]
+M 100644 inline bundles-1057/exit
+data 2
+0
+
+M 100644 inline bundles-1057/unseen
+data 41
+d case/copy/b
+d case/keys
+d case/results
+
+M 100644 inline bundles-1057/work/1.err
+data 65
+rigor: internal error: InternalError: oracle bundle: symlink b/c
+
+M 100644 inline bundles-1057/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1057/work/unreadable
+data 15
+777 bundle/b/c
+
+M 100644 inline bundles-1063/case/copy/files/one.trace
+data 333
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"la	g":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":Ôªø"op":"digit","d":1}
+{"k":"fx","t":1.0,"port":"opener.open"}
+{"k":"fx","t":true,"port":"opener.open"}
+{"k":"vw","t":1,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1063/case/copy/oracle.toml
+data 243
+[module."//app:app"]
+product = "canary"
+allow_unions = ["//core:core"]
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "4038b7a12173e65f5adb0870ea1bc116bbaf866046b4d7d407ab09bcc3c1a716"
+[module.bad]
+steps = 1
+
+M 100644 inline "bundles-1063/case/copy/\377"
+data 1
+x
+M 100644 inline bundles-1063/exit
+data 2
+0
+
+M 100644 inline bundles-1063/unseen
+data 69
+d case/bundle/files/a
+d case/copy/files/a
+d case/keys
+d case/results
+
+M 100644 inline bundles-1063/work/1.err
+data 83
+rigor: internal error: InternalError: oracle bundle: non-UTF-8 name in @CASE@/copy
+
+M 100644 inline bundles-1063/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1070/case/copy/b.c
+data 14
+cert-authority
+M 100644 inline bundles-1070/case/copy/perf.toml
+data 250
+version = 1
+product = "p"
+[[target]]
+id = "many-keys"
+module = "//core:core"
+srcs = ["gen/keys.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "nlogn"
+[[target]]
+id = "a"
+module = "//core:core"
+srcs = ["b.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "linear"
+
+M 100644 inline bundles-1070/exit
+data 2
+0
+
+M 100644 inline bundles-1070/unseen
+data 45
+d case/copy/gen
+d case/keys
+p case/bundle/√©
+
+M 100644 inline bundles-1070/work/1.err
+data 67
+rigor: internal error: InternalError: perf bundle: special file √©
+
+M 100644 inline bundles-1070/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1074/case/copy/files/one.trace
+data 2155
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":[5e-324,1e-323,2e-323,4e-323,8e-323,1.6e-322,3.16e-322,6.3e-322,1.265e-321,2.53e-321,5.06e-321,1.012e-320,2.0237e-320,4.0474e-320,8.095e-320,1.61895e-319,3.2379e-319,6.4758e-319,1.295163e-318,2.590327e-318,5.180654e-318,1.036131e-317,2.0722615e-317,4.144523e-317,8.289046e-317,1.6578092e-316,3.3156184e-316,6.63123685e-316,1.32624737e-315,2.65249474e-315,5.304989477e-315,1.0609978955e-314,2.121995791e-314,4.243991582e-314,8.487983164e-314,1.69759663277e-313,3.39519326554e -313,6.7903865311e-313,1.35807730622e-312,2.716154612436e-312,5.43230922487e-312,1.086461844974e-311,2.1729236899484e-311,4.345847379897e-311,8.691694759794e-311,1.73833895195875e-310,3.4766779039175e-310,6.953355807835e-310,1.390671161567e-309,2.781342323134e-309,5.562684646268003e-309,1.1125369292536007e-308,2.2250738585072014e-308,4.450147717014403e-308,8.900295434028806e-308,1.7800590868057611e-307,3.5601181736115222e-307,7.120236347223045e-307,1.424047269444609e-306,2.848094538889218e-306,5.696189077778436e-306,1.1392378155556871e-305,2.2784756311113742e-305,4.5569512622227484e-305,3.5601181736115222e-307,7.291122019556398e-304,8.209073602596753e-289,5.641232424577593e-278,5.858190679279809e-244,3.0713790748582522e-238,2.457103259886602e-237,2.5160737381238802e-234,5.684341886080802e-14,1099511627776.0,2199023255552.0,4398046511104.0,8796093022208.0,17592186044416.0,35184372088832.0,70368744177664.0,140737488355328.0,281474976710656.0,562949953421312.0,1125899906842624.0,2251799813685248.0,4503599627370496.0,9007199254740992.0,1.8014398509481984e+16,3.602879701896397e+16,7.205759403792794e+16,1.4411518807585587e+17,2.8823037615171174e+17,5.764607523034235e+17,1.152921504606847e+18,2.305843009213694e+18,4.611686018427388e+18,9.223372036854776e+18,1.8446744073709552e+19,3.68934888147419103e+19,7.378697629483821e+19,1.47573955258967641e+20,2.9514790517935283e+20,5.902958103587057e+20,8.98846567431158e+307],"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1074/case/copy/files/z/y/x
+data 1
+x
+M 100644 inline "bundles-1074/case/copy/files/\377"
+data 1
+x
+M 100644 inline bundles-1074/case/copy/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "013358de99b7486e526f67ab30137fe42dafa12b98dfa7c55d2331d037daacb6"
+steps = 1
+
+M 100644 inline bundles-1074/exit
+data 2
+0
+
+M 100644 inline bundles-1074/unseen
+data 27
+d case/keys
+d case/results
+
+M 100644 inline bundles-1074/work/1.err
+data 89
+rigor: internal error: InternalError: oracle bundle: non-UTF-8 name in @CASE@/copy/files
+
+M 100644 inline bundles-1074/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1080/case/copy/files/one.trace
+data 266
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":n{ll}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"a":[NaN,Infinity,-Infinity,1e999,-1E999]}}
+
+M 100644 inline bundles-1080/case/copy/oracle.toml
+data 191
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace.one"]
+sha256 = "ba575ae539ca6d2075f3f06285c5d1466d90ccd6faee909427841b672e499fa5"
+steps = 1
+
+M 100644 inline bundles-1080/exit
+data 2
+0
+
+M 100644 inline bundles-1080/unseen
+data 77
+d case/bundle/files/z/y/x
+d case/copy/files/z/y/x
+d case/keys
+d case/results
+
+M 100644 inline bundles-1080/work/1.err
+data 145
+rigor: internal error: InternalError: oracle.toml is not valid UTF-8 TOML: Expected ']' at the end of a table declaration (at line 4, column 11)
+
+M 100644 inline bundles-1080/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1097/case/copy/files/core/core.c
+data 0
+
+M 100644 inline bundles-1097/case/copy/witness.toml
+data 128
+product = "p"
+[module."//core:core"]
+origin = "o"
+written_against = "0000000000000000000000000000000000000000"
+x = 1
+guards = 2
+
+M 100644 inline bundles-1097/exit
+data 2
+0
+
+M 100644 inline bundles-1097/unseen
+data 12
+d case/keys
+
+M 100644 inline bundles-1097/work/1.err
+data 122
+rigor: internal error: InternalError: witness.toml: module //core:core must have exactly the keys origin, written_against
+
+M 100644 inline bundles-1097/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1100/case/copy/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "4038b7a12173e65f5adb0870ea1bc116bbaf866046b4d7d407ab09bcc3c1a716"
+steps = 1
+
+M 100644 inline bundles-1100/exit
+data 2
+0
+
+M 100644 inline bundles-1100/unseen
+data 93
+d case/bundle/√©
+d case/copy/files
+d case/copy/√©
+d case/keys
+d case/results
+p case/bundle/ˇ
+
+M 100644 inline bundles-1100/work/1.err
+data 73
+rigor: internal error: InternalError: oracle bundle: special file \udcff
+
+M 100644 inline bundles-1100/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1103/case/copy/files/b/c
+data 1
+x
+M 100644 inline bundles-1103/case/copy/files/one.trace
+data 235
+{"k":"cfg","v":"vm-trace/1","id":"one","[,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1103/case/copy/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "192a83a29d7a7a98ad7c7a6d1c8a6e64e11110d0199146140027250629f5b1e9"
+steps = 1
+
+M 100644 inline bundles-1103/exit
+data 2
+0
+
+M 100644 inline bundles-1103/unseen
+data 44
+d case/copy/core
+d case/keys
+d case/results
+
+M 100644 inline bundles-1103/work/1.err
+data 70
+rigor: internal error: InternalError: oracle bundle: symlink core/x.c
+
+M 100644 inline bundles-1103/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1103/work/unreadable
+data 20
+777 bundle/core/x.c
+
+M 100644 inline bundles-1105/case/copy/a
+data 1
+x
+M 100644 inline bundles-1105/case/copy/b.c
+data 1
+x
+M 100644 inline bundles-1105/case/copy/gen/keys.c
+data 0
+
+M 100644 inline bundles-1105/case/copy/perf.toml
+data 261
+version = 1
+product = "p"
+[[target]]
+id = "many-keys"
+[[module]]
+module = "//core:core"
+srcs = ["gen/keys.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "nlogn"
+[[target]]
+id = "a"
+module = "//core:core"
+srcs = ["b.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "linear"
+
+M 100644 inline bundles-1105/exit
+data 2
+0
+
+M 100644 inline bundles-1105/unseen
+data 30
+d case/copy/gen/b
+d case/keys
+
+M 100644 inline bundles-1105/work/1.err
+data 67
+rigor: internal error: InternalError: perf bundle: symlink gen/b/c
+
+M 100644 inline bundles-1105/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1105/work/unreadable
+data 19
+777 bundle/gen/b/c
+
+M 100644 inline bundles-1108/case/copy/files/one.trace
+data 596
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in"_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"fx","t":0,"port":"opener.open"}
+{"k":"fx","t":0,"port":"store.save"}
+{"k":"fx","t":0,"port":"store.load"}
+{"k":"fx","t":0,"port":"audit.append"}
+{"k":"fx","t":0,"port":"codes.role_of"}
+{"k":"fx","t":0,"port":"coils.read"}
+{"k":"fx","t":0,"port":"volume.free_mb"}
+{"k":"fx","t":0,"port":"sync.note"}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1108/case/copy/oracle.toml
+data 210
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "96e68b0e59decd6f0f7dab092e882867c88c0cda01d7a38f31bab6d7a193ee2f"
+cast_module = "//core:core"
+
+M 100644 inline bundles-1108/exit
+data 2
+0
+
+M 100644 inline bundles-1108/unseen
+data 27
+d case/keys
+d case/results
+
+M 100644 inline bundles-1108/work/1.err
+data 110
+rigor: internal error: InternalError: oracle: oracle.toml: trace one must have exactly the keys sha256, steps
+
+M 100644 inline bundles-1108/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1110/case/copy/oracle.toml
+data 253
+product = "canary"
+origin = "T1"
+[global]
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+third_party = ["gate//third_party/lvgl:lvgl"]
+sha256 = "96e68b0e59decd6f0f7dab092e882867c88c0cda01d7a38f31bab6d7a193ee2f"
+steps = 1
+[sim]
+
+M 100644 inline "bundles-1110/case/copy/\377"
+data 1
+x
+M 100644 inline bundles-1110/exit
+data 2
+0
+
+M 100644 inline bundles-1110/unseen
+data 67
+d case/copy/files
+d case/keys
+d case/results
+p case/bundle/files/a
+
+M 100644 inline bundles-1110/work/1.err
+data 74
+rigor: internal error: InternalError: oracle bundle: special file files/a
+
+M 100644 inline bundles-1110/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1113/case/copy/gen/keys.c
+data 7
+int x;
+
+M 100644 inline bundles-1113/case/copy/perf.toml
+data 14
+product = 'ˇ'
+
+M 100644 inline bundles-1113/exit
+data 2
+0
+
+M 100644 inline bundles-1113/unseen
+data 12
+d case/keys
+
+M 100644 inline bundles-1113/work/1.err
+data 145
+rigor: internal error: InternalError: perf.toml is not valid UTF-8 TOML: 'utf-8' codec can't decode byte 0xff in position 11: invalid start byte
+
+M 100644 inline bundles-1113/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1118/case/copy/oracle.toml
+data 193
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234}67"
+[trace."one"]
+sha256 = "4038b7a12173}e65f5adb0870ea1bc116bbaf866046b4d7d407ab09bcc3c1a716"
+steps = 1
+
+M 100644 inline bundles-1118/exit
+data 2
+0
+
+M 100644 inline bundles-1118/unseen
+data 61
+d case/copy/files
+d case/copy/z/y
+d case/keys
+d case/results
+
+M 100644 inline bundles-1118/work/1.err
+data 67
+rigor: internal error: InternalError: oracle bundle: symlink z/y/x
+
+M 100644 inline bundles-1118/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1118/work/unreadable
+data 43
+777 bundle/files/core/x.c
+777 bundle/z/y/x
+
+M 100644 inline bundles-1120/case/copy/b.c
+data 3
+x¬Ö
+M 100644 inline bundles-1120/case/copy/perf.toml
+data 250
+version = 1
+product = "p"
+[[target]]
+id = "many-keys"
+module = "//core:core"
+srcs = ["gen/keys.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "nlogn"
+[[target]]
+id = "a"
+module = "//core:core"
+srcs = ["b.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "linear"
+
+M 100644 inline bundles-1120/exit
+data 2
+0
+
+M 100644 inline bundles-1120/unseen
+data 28
+d case/copy/gen
+d case/keys
+
+M 100644 inline bundles-1120/work/1.err
+data 68
+rigor: internal error: InternalError: perf bundle: symlink gen/core
+
+M 100644 inline bundles-1120/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1120/work/unreadable
+data 20
+777 bundle/gen/core
+
+M 100644 inline bundles-1128/case/copy/files/core/core.c
+data 10
+i=t core;
+
+M 100644 inline bundles-1128/case/copy/files/util/util.c
+data 10
+int util;
+
+M 100644 inline bundles-1128/case/copy/witness.toml
+data 1201
+product = "p"
+[module."//core:core"]
+origin = "o"
+written_against = "0000000000000000000000000000000000000000"
+[module."//util:util"]
+origin = "o"
+written_against = "1111111111111111111111111111111111111111"
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline bundles-1128/exit
+data 2
+0
+
+M 100644 inline bundles-1128/unseen
+data 12
+d case/keys
+
+M 100644 inline bundles-1128/work/1.err
+data 76
+rigor: internal error: InternalError: witness bundle: symlink files/core/√©
+
+M 100644 inline bundles-1128/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1128/work/unreadable
+data 26
+777 witness/files/core/√©
+
+M 100644 inline bundles-1140/case/copy/files/one.trace
+data 332
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":1,"op":"digit","d":1}
+{"k":"fx","t":1.0,"port":"opener.open"}
+{"k":"fx","t":true,"port":"opener.open"}
+{"k":"vw","t":1,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1140/case/copy/oracle.toml
+data 216
+product = "canary"
+origin = "T1"
+[module.bad]
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "4038b7a12173e65f5adb0870ea1bc116bbaf866046b4d7d407ab09bcc3c1a716"
+steps = 1
+guards = -1
+M 100644 inline bundles-1140/exit
+data 2
+0
+
+M 100644 inline bundles-1140/unseen
+data 27
+d case/keys
+d case/results
+
+M 100644 inline bundles-1140/work/1.err
+data 124
+rigor: internal error: InternalError: oracle: oracle.toml: must have exactly the keys origin, produced_from, product, trace
+
+M 100644 inline bundles-1140/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1141/case/copy/b.c
+data 2
+‘Ò
+M 100644 inline bundles-1141/case/copy/gen/keys.c
+data 0
+
+M 100644 inline bundles-1141/case/copy/perf.toml
+data 250
+version = 1
+product = "p"
+[[target]]
+id = "many-keys"
+module = "//core:core"
+srcs = ["gen/keys.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "nlogn"
+[[target]]
+id = "a"
+module = "//core:core"
+srcs = ["b.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "linear"
+
+M 100644 inline bundles-1141/case/copy/z/y/x
+data 1
+x
+M 100644 inline "bundles-1141/case/copy/\377"
+data 1
+x
+M 100644 inline bundles-1141/exit
+data 2
+0
+
+M 100644 inline bundles-1141/unseen
+data 12
+d case/keys
+
+M 100644 inline bundles-1141/work/1.err
+data 81
+rigor: internal error: InternalError: perf bundle: non-UTF-8 name in @CASE@/copy
+
+M 100644 inline bundles-1141/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1148/case/copy/files/one.trace
+data 337
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":\ud8000,"offline_age_ms":null}
+{"k":"in","t":1,"op":"digit","d":1}
+{"k":"fx","t":1.0,"port":"opener.open"}
+{"k":"fx","t":true,"port":"opener.open"}
+{"k":"vw","t":1,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1148/case/copy/oracle.toml
+data 193
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "4038b7a12173e65f5adb0870ea1bc116bbaf866046b4d7d407ab09bcc3c1a716"
+steps = 1
+
+M 100644 inline bundles-1148/exit
+data 2
+0
+
+M 100644 inline bundles-1148/unseen
+data 27
+d case/keys
+d case/results
+
+M 100644 inline bundles-1148/work/1.err
+data 123
+rigor: internal error: InternalError: oracle.toml is not valid UTF-8 TOML: Illegal character '\x1f' (at line 3, column 53)
+
+M 100644 inline bundles-1148/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1152/case/copy/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "30b80dee956d392eba58da99193c00e6bd7d2212605110be6344fdce8f11f899"
+steps = 1
+
+M 100644 inline bundles-1152/exit
+data 2
+0
+
+M 100644 inline bundles-1152/unseen
+data 45
+d case/copy/files
+d case/keys
+d case/results
+
+M 100644 inline bundles-1152/work/1.err
+data 69
+rigor: internal error: InternalError: oracle bundle: symlink files/a
+
+M 100644 inline bundles-1152/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1152/work/unreadable
+data 19
+777 bundle/files/a
+
+M 100644 inline bundles-1159/case/copy/files/one.trace
+data 568
+{"k":"cfg","v":"vm-trace/1","i:"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+cert-authority{"k":"in","t":0,"op":"digit","d":1}
+{"k":"fx","t":0,"port":"opener.open"}
+{"k":"fx","t":0,"port":"store.save"}
+{"k":"fx","t":0,"port":"store.load"}
+{"k":"fx","t":0,"port":"audit.append"}
+{"k":"fx","t":0,"port":"codes.role_of"}
+{"k":"fx","t":0,"port":"coils.read"}
+{"k":"fx","t":0,"port":"volume.free_mb"}
+{"k":"fx","t":0,"port":"sync.note"}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1159/case/copy/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "96e68b0e59decd6f0f7dab092e882867c88c0cda01d7a38f31bab6d7a193ee2f"
+steps = 1
+
+M 100644 inline bundles-1159/exit
+data 2
+0
+
+M 100644 inline bundles-1159/unseen
+data 85
+d case/bundle/z/y/x
+d case/copy/files/b
+d case/copy/z/y/x
+d case/keys
+d case/results
+
+M 100644 inline bundles-1159/work/1.err
+data 71
+rigor: internal error: InternalError: oracle bundle: symlink files/b/c
+
+M 100644 inline bundles-1159/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1159/work/unreadable
+data 21
+777 bundle/files/b/c
+
+M 100644 inline bundles-1183/case/copy/witness.toml
+data 120
+product = "p"
+[module]
+[module."//core:core"]
+origin = "o"
+written_against = "0000000000000000000000000000000000000000"
+
+M 100644 inline bundles-1183/exit
+data 2
+0
+
+M 100644 inline bundles-1183/unseen
+data 30
+d case/copy/files
+d case/keys
+
+M 100644 inline bundles-1183/work/1.err
+data 65
+rigor: internal error: InternalError: witness bundle: symlink √©
+
+M 100644 inline bundles-1183/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1183/work/unreadable
+data 15
+777 witness/√©
+
+M 100644 inline bundles-1189/case/copy/files/one.trace
+data 1324
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":1,"op":"backspace"}
+{"k":"vw","t":1,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":2,"op":"submit"}
+{"k":"vw","t":2,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":3,"op":"scan","text":1}
+{"k":"vw","t":3,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":4,"op":"choose","size":1}
+{"k":"vw","t":4,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":5,"op":"cancel"}
+{"k":"vw","t":5,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":6,"op":"dismiss","intent":1}
+{"k":"vw","t":6,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":7,"op":"dismiss_report"}
+{"k":"vw","t":7,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":8,"op":"ack_opened"}
+{"k":"vw","t":8,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":9,"op":"lang","lang":1}
+{"k":"vw","t":9,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":10,"op":"tick","adv_ms":1}
+{"k":"vw","t":10,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":11,"op":"set_codes_offline"}
+{"k":"vw","t":11,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":12,"op":"fail","port":1,"count":1,"err":1}
+{"k":"vw","t":12,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1189/case/copy/oracle.toml
+data 219
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[module.bad]
+[trace."one"]
+sha256 = "fda86eeb3315c0c61f4b34e2776e43f06f54a471713e5272eb4e6ee73d2e9d4d"
+steps = 13
+[module.bad]
+
+M 100644 inline bundles-1189/exit
+data 2
+0
+
+M 100644 inline bundles-1189/unseen
+data 73
+d case/bundle/files/b/c
+d case/copy/files/b/c
+d case/keys
+d case/results
+
+M 100644 inline bundles-1189/work/1.err
+data 137
+rigor: internal error: InternalError: oracle.toml is not valid UTF-8 TOML: Cannot declare ('module', 'bad') twice (at line 8, column 12)
+
+M 100644 inline bundles-1189/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1197/case/copy/files/one.trace
+data 177
+{"k":"cfg"‚Ä®"v":"vm-trace/1",Öid":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventorssh-ed25519":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+
+M 100644 inline bundles-1197/case/copy/files/z/y/x
+data 1
+x
+M 100644 inline bundles-1197/case/copy/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "012345678’abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "f6f12632ffb9f37116d6c6301af7d73ed2e9db8e9041a1d172d06f227510b878"
+steps = 0
+
+M 100644 inline bundles-1197/exit
+data 2
+0
+
+M 100644 inline bundles-1197/unseen
+data 27
+d case/keys
+d case/results
+
+M 100644 inline bundles-1197/work/1.err
+data 154
+rigor: internal error: InternalError: oracle.toml is not valid UTF-8 TOML: 'utf-8' codec can't decode byte 0xd5 in position 59: invalid continuation byte
+
+M 100644 inline bundles-1197/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1198/case/copy/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+][trace."one"]
+sha256 = "013358de99b74e526f67ab30137fe42dafa12b98dfa7c55d2331d037daacb6"
+steps = 1
+
+M 100644 inline bundles-1198/exit
+data 2
+0
+
+M 100644 inline bundles-1198/unseen
+data 45
+d case/copy/files
+d case/keys
+d case/results
+
+M 100644 inline bundles-1198/work/1.err
+data 64
+rigor: internal error: InternalError: oracle bundle: symlink √©
+
+M 100644 inline bundles-1198/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1198/work/unreadable
+data 14
+777 bundle/√©
+
+M 100644 inline bundles-1199/case/copy/b.c
+data 1
+„
+M 100644 inline bundles-1199/case/copy/gen/keys.c
+data 0
+
+M 100644 inline bundles-1199/case/copy/perf.toml
+data 302
+[module]
+version = 1
+product = "p"
+[[target]]
+id = "many-keys"
+module = "//core:core"
+srcs = ["gen/keys.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "nlogn"
+profile = ["adapter", "pure"]
+id = "a"
+module = "//core:core"
+srcs = ["b.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "linear"
+
+trusted = ["//lib:lib"]
+M 100644 inline bundles-1199/exit
+data 2
+0
+
+M 100644 inline bundles-1199/unseen
+data 12
+d case/keys
+
+M 100644 inline bundles-1199/work/1.err
+data 121
+rigor: internal error: InternalError: perf.toml is not valid UTF-8 TOML: Cannot overwrite a value (at line 12, column 9)
+
+M 100644 inline bundles-1199/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1208/exit
+data 2
+0
+
+M 100644 inline bundles-1208/unseen
+data 58
+d case/copy
+d case/keys
+d case/results
+p case/bundle/core
+
+M 100644 inline bundles-1208/work/1.err
+data 71
+rigor: internal error: InternalError: oracle bundle: special file core
+
+M 100644 inline bundles-1208/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1213/case/copy/files/one.trace
+data 282
+{"k":"cfg","v":"vm-trace/1","id":"o"","src":"s","seed":[NaN,Infinity,-Infinity],"start_ms":0,"lannamespaces=:"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1213/case/copy/oracle.toml
+data 212
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "192a83a29d7a7a98ad7c7a6d1c8a6e64e11110d0199146140027250629f5b1e9"
+allow_unions = true
+steps = 1
+
+M 100644 inline bundles-1213/exit
+data 2
+0
+
+M 100644 inline bundles-1213/unseen
+data 69
+d case/copy/files/b
+d case/copy/files/z/y
+d case/keys
+d case/results
+
+M 100644 inline bundles-1213/work/1.err
+data 73
+rigor: internal error: InternalError: oracle bundle: symlink files/z/y/x
+
+M 100644 inline bundles-1213/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1213/work/unreadable
+data 23
+777 bundle/files/z/y/x
+
+M 100644 inline bundles-1217/case/copy/files/core/core.c
+data 1
+[
+M 100644 inline bundles-1217/case/copy/witness.toml
+data 162
+product = "p"
+[module."//core:core"]
+[module."//app:app"]
+origin = "o"
+written_against = "0000000000000000000000000000000000000000"
+profile = "pure"
+
+profile = []
+M 100644 inline bundles-1217/exit
+data 2
+0
+
+M 100644 inline bundles-1217/unseen
+data 12
+d case/keys
+
+M 100644 inline bundles-1217/work/1.err
+data 122
+rigor: internal error: InternalError: witness.toml is not valid UTF-8 TOML: Cannot overwrite a value (at end of document)
+
+M 100644 inline bundles-1217/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1218/case/copy/b.c
+data 4
+1e9x
+M 100644 inline bundles-1218/case/copy/core
+data 1
+x
+M 100644 inline bundles-1218/case/copy/gen/keys.c
+data 1
+[
+M 100644 inline bundles-1218/case/copy/perf.toml
+data 250
+version = 1
+product = "p"
+[[target]]
+id = "many-keys"
+module = "//core:core"
+srcs = ["gen/keys.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "nlogn"
+[[target]]
+id = "a"
+module = "//core:core"
+srcs = ["b.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "linear"
+
+M 100644 inline bundles-1218/exit
+data 2
+0
+
+M 100644 inline bundles-1218/unseen
+data 12
+d case/keys
+
+M 100644 inline bundles-1218/work/1.err
+data 92
+rigor: internal error: InternalError: perf bundle: files that perf.toml does not name: core
+
+M 100644 inline bundles-1218/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1238/case/copy/gen/keys.c
+data 7
+int x;
+
+M 100644 inline bundles-1238/case/copy/perf.toml
+data 149
+version = 1.0 product = "p"
+[[target]]
+id = "many-keys"
+m*dule = "//core:core"
+srcs = ["ggen/keys.c"]
+sizes = [1000, 4000]
+seed = 1
+class = "linear"
+
+M 100644 inline bundles-1238/exit
+data 2
+0
+
+M 100644 inline bundles-1238/unseen
+data 54
+d case/bundle/gen/b/c
+d case/copy/gen/b/c
+d case/keys
+
+M 100644 inline bundles-1238/work/1.err
+data 75
+rigor: internal error: InternalError: perf bundle: empty directory gen/b/c
+
+M 100644 inline bundles-1238/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1247/case/copy/b.c
+data 1
+x
+M 100644 inline bundles-1247/exit
+data 2
+0
+
+M 100644 inline bundles-1247/unseen
+data 12
+d case/keys
+
+M 100644 inline bundles-1247/work/1.err
+data 64
+rigor: internal error: InternalError: perf bundle: symlink core
+
+M 100644 inline bundles-1247/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1247/work/unreadable
+data 16
+777 bundle/core
+
+M 100644 inline bundles-1248/case/copy/oracle.toml
+data 225
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "fda86eeb3315c0c61f4b34e2776e43f06f54a471713e5272eb4e6ee73d2e9d4d"
+steps = 13
+
+guards = -1
+allow_unions = true
+M 100644 inline bundles-1248/exit
+data 2
+0
+
+M 100644 inline bundles-1248/unseen
+data 45
+d case/copy/files
+d case/keys
+d case/results
+
+M 100644 inline bundles-1248/work/1.err
+data 72
+rigor: internal error: InternalError: oracle bundle: symlink files/core
+
+M 100644 inline bundles-1248/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1248/work/unreadable
+data 22
+777 bundle/files/core
+
+M 100644 inline bundles-1253/case/copy/files/one.trace
+data 556
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"fx","t":0,"port":"opener.open"}
+{"k":"fx","t":0,"port":"store.save"}
+{"k":"fx","t":0,"port":"store.load"}
+{"k":"fx","t":0,"port":"audit.append"}
+{"k":"fx","t":0,"port":"codes.role_of"}
+{"k":"fx","t":0,"port":"coils.read"}
+{"k":"fx","t":0,"port":"volume.free_mb"}
+{"k":"fx","t":0,"port":"sync.note"}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1253/case/copy/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "96e68b0e59decd6f0f7dab092e882867c88c0cda01d7a38f31bab6d7a193ee2f"
+steps = 1
+M 100644 inline bundles-1253/exit
+data 2
+0
+
+M 100644 inline bundles-1253/unseen
+data 27
+d case/keys
+d case/results
+
+M 100644 inline bundles-1253/work/1.err
+data 152
+rigor: internal error: InternalError: oracle.toml is not valid UTF-8 TOML: Expected newline or end of document after a statement (at line 6, column 10)
+
+M 100644 inline bundles-1253/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1262/case/copy/files/one.trace
+data 178
+{"k":"cfg","v":"vm-trace/1","id":"cert-authorityne","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+
+M 100644 inline bundles-1262/case/copy/oracle.toml
+data 192
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "f6f12632ffb9f37116d6c6301af7d73ed2e9db8e9041a1d172d06f227510b878"
+steps = 0
+
+M 100644 inline "bundles-1262/case/copy/\377"
+data 1
+x
+M 100644 inline bundles-1262/exit
+data 2
+0
+
+M 100644 inline bundles-1262/unseen
+data 27
+d case/keys
+d case/results
+
+M 100644 inline bundles-1262/work/1.err
+data 70
+rigor: internal error: InternalError: oracle bundle: symlink files/√©
+
+M 100644 inline bundles-1262/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1262/work/unreadable
+data 20
+777 bundle/files/√©
+
+M 100644 inline bundles-1263/case/copy/files/one.trace
+data 508
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":5,"op":"submit"}
+{"k":"fx","t":5,"port":"opener.open","locker":3}
+{"k":"fx","t":5,"port":"audit.append","n":7}
+{"k":"vw","t":5,"s":{"screen":"menu","n":12}}
+{"k":"in","t":9,"op":"digit","d":1}
+{"k":"vw","t":9,"s":{"screen":"pad","entered":1}}
+
+M 100644 inline bundles-1263/case/copy/files/two.trace
+data 342
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":4,"op":"digit","d":1}
+{"k":"vw","t":4,"s":{"screen":"pad"1e999,"entered":1}}
+
+M 100644 inline bundles-1263/case/copy/oracle.toml
+data 292
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "69e26fc6cf3ec4f01cb5be6a6350b201b83125b35c5800788cfaea163694a967"
+steps = 3
+[trace."two"]
+sha256 = "25c97dd2a35b7a7ad56b31c5a07aa7620a988bf2476e9745f68a93e52aafb72b"
+steps = 2
+
+M 100644 inline bundles-1263/exit
+data 2
+0
+
+M 100644 inline bundles-1263/unseen
+data 27
+d case/keys
+d case/results
+
+M 100644 inline bundles-1263/work/1.err
+data 103
+rigor: internal error: InternalError: oracle: two: sha256 of the file is not the one oracle.toml lists
+
+M 100644 inline bundles-1263/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1277/case/copy/files/a
+data 1
+x
+M 100644 inline bundles-1277/case/copy/files/one.trace
+data 266
+{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"a":[NaN,Infinity,-Infinity,1e999,-1E999]}}
+
+M 100644 inline bundles-1277/case/copy/oracle.toml
+data 185
+product = "canary"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef0123456
+
+[trace."one"]
+sha256 = "ba575ae539ca6d2075f3f06285c5d1466d90ccd6faee1b672e499fa5"
+>steps = 1
+
+M 100644 inline bundles-1277/exit
+data 2
+0
+
+M 100644 inline bundles-1277/unseen
+data 83
+d case/bundle/files/core/x.c
+d case/copy/files/core/x.c
+d case/keys
+d case/results
+
+M 100644 inline bundles-1277/work/1.err
+data 121
+rigor: internal error: InternalError: oracle.toml is not valid UTF-8 TOML: Illegal character '\n' (at line 3, column 57)
+
+M 100644 inline bundles-1277/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1283/exit
+data 2
+0
+
+M 100644 inline bundles-1283/unseen
+data 24
+d case/copy
+d case/keys
+
+M 100644 inline bundles-1283/work/1.err
+data 64
+rigor: internal error: InternalError: witness bundle: symlink a
+
+M 100644 inline bundles-1283/work/1.exit
+data 2
+2
+
+M 100644 inline bundles-1283/work/unreadable
+data 14
+777 witness/a
+
+M 100644 inline mutants-1005/case/out.json
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: original: bad compile status '//core:core_test'"},"status":"FAIL"}
+
+M 100644 inline mutants-1005/case/perf.json
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: original: bad compile status '//core:core_test'"},"status":"FAIL"}
+
+M 100644 inline mutants-1005/exit
+data 2
+0
+
+M 100644 inline mutants-1005/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1005/work/1.err
+data 111
+rigor: internal error: InternalError: @CASE@/reports/000.json: original: bad compile status '//core:core_test'
+
+M 100644 inline mutants-1005/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1005/work/2.err
+data 111
+rigor: internal error: InternalError: @CASE@/reports/000.json: original: bad compile status '//core:core_test'
+
+M 100644 inline mutants-1005/work/2.exit
+data 2
+2
+
+M 100644 inline mutants-1011/case/out.json
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: baseline: bad compile status 'adapter'"},"status":"FAIL"}
+
+M 100644 inline mutants-1011/case/perf.json
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: baseline: bad compile status 'adapter'"},"status":"FAIL"}
+
+M 100644 inline mutants-1011/exit
+data 2
+0
+
+M 100644 inline mutants-1011/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1011/work/1.err
+data 102
+rigor: internal error: InternalError: @CASE@/reports/000.json: baseline: bad compile status 'adapter'
+
+M 100644 inline mutants-1011/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1011/work/2.err
+data 102
+rigor: internal error: InternalError: @CASE@/reports/000.json: baseline: bad compile status 'adapter'
+
+M 100644 inline mutants-1011/work/2.exit
+data 2
+2
+
+M 100644 inline mutants-1021/case/out.json
+data 213
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: mutant 0000000000000003 run: timed_out must be a boolean"},"status":"FAIL"}
+
+M 100644 inline mutants-1021/case/perf.json
+data 213
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: mutant 0000000000000003 run: timed_out must be a boolean"},"status":"FAIL"}
+
+M 100644 inline mutants-1021/exit
+data 2
+0
+
+M 100644 inline mutants-1021/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1021/work/1.err
+data 120
+rigor: internal error: InternalError: @CASE@/reports/000.json: mutant 0000000000000003 run: timed_out must be a boolean
+
+M 100644 inline mutants-1021/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1021/work/2.err
+data 120
+rigor: internal error: InternalError: @CASE@/reports/000.json: mutant 0000000000000003 run: timed_out must be a boolean
+
+M 100644 inline mutants-1021/work/2.exit
+data 2
+2
+
+M 100644 inline mutants-1027/case/out.json
+data 198
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: baseline_runs must name exactly the tests"},"status":"FAIL"}
+
+M 100644 inline mutants-1027/case/perf.json
+data 198
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: baseline_runs must name exactly the tests"},"status":"FAIL"}
+
+M 100644 inline mutants-1027/exit
+data 2
+0
+
+M 100644 inline mutants-1027/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1027/work/1.err
+data 105
+rigor: internal error: InternalError: @CASE@/reports/000.json: baseline_runs must name exactly the tests
+
+M 100644 inline mutants-1027/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1027/work/2.err
+data 105
+rigor: internal error: InternalError: @CASE@/reports/000.json: baseline_runs must name exactly the tests
+
+M 100644 inline mutants-1027/work/2.exit
+data 2
+2
+
+M 100644 inline mutants-1054/case/out.json
+data 179
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: results path is not a directory: @CASE@/reports"},"status":"FAIL"}
+
+M 100644 inline mutants-1054/case/perf.json
+data 179
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: results path is not a directory: @CASE@/reports"},"status":"FAIL"}
+
+M 100644 inline mutants-1054/exit
+data 2
+0
+
+M 100644 inline mutants-1054/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1054/work/1.err
+data 86
+rigor: internal error: InternalError: results path is not a directory: @CASE@/reports
+
+M 100644 inline mutants-1054/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1054/work/2.err
+data 86
+rigor: internal error: InternalError: results path is not a directory: @CASE@/reports
+
+M 100644 inline mutants-1054/work/2.exit
+data 2
+2
+
+M 100644 inline mutants-1077/case/out.json
+data 503
+{"findings":[{"module":"//gate-mutants:m_core_core_e8c011ea","rule":"baseline-red","severity":"error","test":"core__core_test"}],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":2},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":2,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}}},"status":"FAIL"}
+
+M 100644 inline mutants-1077/case/perf.json
+data 503
+{"findings":[{"module":"//gate-mutants:m_core_core_e8c011ea","rule":"baseline-red","severity":"error","test":"core__core_test"}],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":2},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":2,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}}},"status":"FAIL"}
+
+M 100644 inline mutants-1077/exit
+data 2
+0
+
+M 100644 inline mutants-1077/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1077/work/1.exit
+data 2
+1
+
+M 100644 inline mutants-1077/work/1.out
+data 144
+mutants: FAIL (1 findings)
+  {"module":"//gate-mutants:m_core_core_e8c011ea","rule":"baseline-red","severity":"error","test":"core__core_test"}
+
+M 100644 inline mutants-1077/work/2.exit
+data 2
+1
+
+M 100644 inline mutants-1077/work/2.out
+data 144
+mutants: FAIL (1 findings)
+  {"module":"//gate-mutants:m_core_core_e8c011ea","rule":"baseline-red","severity":"error","test":"core__core_test"}
+
+M 100644 inline mutants-1078/case/out.json
+data 218
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: not valid JSON: Expecting value: line 1 column 278 (char 277)"},"status":"FAIL"}
+
+M 100644 inline mutants-1078/case/perf.json
+data 218
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: not valid JSON: Expecting value: line 1 column 278 (char 277)"},"status":"FAIL"}
+
+M 100644 inline mutants-1078/exit
+data 2
+0
+
+M 100644 inline mutants-1078/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1078/work/1.err
+data 125
+rigor: internal error: InternalError: @CASE@/reports/000.json: not valid JSON: Expecting value: line 1 column 278 (char 277)
+
+M 100644 inline mutants-1078/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1078/work/2.err
+data 125
+rigor: internal error: InternalError: @CASE@/reports/000.json: not valid JSON: Expecting value: line 1 column 278 (char 277)
+
+M 100644 inline mutants-1078/work/2.exit
+data 2
+2
+
+M 100644 inline mutants-1080/case/out.json
+data 503
+{"findings":[{"module":"//gate-mutants:m_core_core_e8c011ea","rule":"baseline-red","severity":"error","test":"core__core_test"}],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}}},"status":"FAIL"}
+
+M 100644 inline mutants-1080/case/perf.json
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/perf/000.json: not valid JSON: Expecting ',' delimiter: line 1 column 322 (char 321)"},"status":"FAIL"}
+
+M 100644 inline mutants-1080/exit
+data 2
+0
+
+M 100644 inline mutants-1080/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1080/work/1.err
+data 130
+rigor: internal error: InternalError: @CASE@/perf/000.json: not valid JSON: Expecting ',' delimiter: line 1 column 322 (char 321)
+
+M 100644 inline mutants-1080/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1080/work/2.exit
+data 2
+1
+
+M 100644 inline mutants-1080/work/2.out
+data 144
+mutants: FAIL (1 findings)
+  {"module":"//gate-mutants:m_core_core_e8c011ea","rule":"baseline-red","severity":"error","test":"core__core_test"}
+
+M 100644 inline mutants-1088/case/out.json
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: baseline_o0: bad compile status 'read'"},"status":"FAIL"}
+
+M 100644 inline mutants-1088/case/perf.json
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: baseline_o0: bad compile status 'read'"},"status":"FAIL"}
+
+M 100644 inline mutants-1088/exit
+data 2
+0
+
+M 100644 inline mutants-1088/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1088/work/1.err
+data 102
+rigor: internal error: InternalError: @CASE@/reports/000.json: baseline_o0: bad compile status 'read'
+
+M 100644 inline mutants-1088/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1088/work/2.err
+data 102
+rigor: internal error: InternalError: @CASE@/reports/000.json: baseline_o0: bad compile status 'read'
+
+M 100644 inline mutants-1088/work/2.exit
+data 2
+2
+
+M 100644 inline mutants-1105/case/out.json
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: not valid JSON: Invalid \\escape: line 1 column 912 (char 911)"},"status":"FAIL"}
+
+M 100644 inline mutants-1105/case/perf.json
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: not valid JSON: Invalid \\escape: line 1 column 912 (char 911)"},"status":"FAIL"}
+
+M 100644 inline mutants-1105/exit
+data 2
+0
+
+M 100644 inline mutants-1105/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1105/work/1.err
+data 125
+rigor: internal error: InternalError: @CASE@/reports/000.json: not valid JSON: Invalid \escape: line 1 column 912 (char 911)
+
+M 100644 inline mutants-1105/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1105/work/2.err
+data 125
+rigor: internal error: InternalError: @CASE@/reports/000.json: not valid JSON: Invalid \escape: line 1 column 912 (char 911)
+
+M 100644 inline mutants-1105/work/2.exit
+data 2
+2
+
+M 100644 inline mutants-1110/case/out.json
+data 233
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: not valid JSON: Invalid control character at: line 1 column 1189 (char 1188)"},"status":"FAIL"}
+
+M 100644 inline mutants-1110/case/perf.json
+data 233
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: not valid JSON: Invalid control character at: line 1 column 1189 (char 1188)"},"status":"FAIL"}
+
+M 100644 inline mutants-1110/exit
+data 2
+0
+
+M 100644 inline mutants-1110/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1110/work/1.err
+data 140
+rigor: internal error: InternalError: @CASE@/reports/000.json: not valid JSON: Invalid control character at: line 1 column 1189 (char 1188)
+
+M 100644 inline mutants-1110/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1110/work/2.err
+data 140
+rigor: internal error: InternalError: @CASE@/reports/000.json: not valid JSON: Invalid control character at: line 1 column 1189 (char 1188)
+
+M 100644 inline mutants-1110/work/2.exit
+data 2
+2
+
+M 100644 inline mutants-1121/case/out.json
+data 200
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: not valid JSON: non-finite JSON number: NaN"},"status":"FAIL"}
+
+M 100644 inline mutants-1121/case/perf.json
+data 200
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: not valid JSON: non-finite JSON number: NaN"},"status":"FAIL"}
+
+M 100644 inline mutants-1121/exit
+data 2
+0
+
+M 100644 inline mutants-1121/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1121/work/1.err
+data 107
+rigor: internal error: InternalError: @CASE@/reports/000.json: not valid JSON: non-finite JSON number: NaN
+
+M 100644 inline mutants-1121/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1121/work/2.err
+data 107
+rigor: internal error: InternalError: @CASE@/reports/000.json: not valid JSON: non-finite JSON number: NaN
+
+M 100644 inline mutants-1121/work/2.exit
+data 2
+2
+
+M 100644 inline mutants-1180/case/out.json
+data 205
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: not valid JSON: non-finite JSON number: Infinity"},"status":"FAIL"}
+
+M 100644 inline mutants-1180/case/perf.json
+data 205
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: not valid JSON: non-finite JSON number: Infinity"},"status":"FAIL"}
+
+M 100644 inline mutants-1180/exit
+data 2
+0
+
+M 100644 inline mutants-1180/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1180/work/1.err
+data 112
+rigor: internal error: InternalError: @CASE@/reports/000.json: not valid JSON: non-finite JSON number: Infinity
+
+M 100644 inline mutants-1180/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1180/work/2.err
+data 112
+rigor: internal error: InternalError: @CASE@/reports/000.json: not valid JSON: non-finite JSON number: Infinity
+
+M 100644 inline mutants-1180/work/2.exit
+data 2
+2
+
+M 100644 inline mutants-1210/case/out.json
+data 709
+{"findings":[{"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":2},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}}}},"status":"FAIL"}
+
+M 100644 inline mutants-1210/case/perf.json
+data 781
+{"findings":[{"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":2},"perf":{"candidates":1,"killed":[],"targets":["//gate-perf:walk_perf"]},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}}}},"status":"FAIL"}
+
+M 100644 inline mutants-1210/exit
+data 2
+0
+
+M 100644 inline mutants-1210/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1210/work/1.exit
+data 2
+1
+
+M 100644 inline mutants-1210/work/1.out
+data 258
+mutants: FAIL (1 findings)
+  {"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}
+
+M 100644 inline mutants-1210/work/2.exit
+data 2
+1
+
+M 100644 inline mutants-1210/work/2.out
+data 258
+mutants: FAIL (1 findings)
+  {"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}
+
+M 100644 inline mutants-1218/case/out.json
+data 181
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: bad function reason 'L2'"},"status":"FAIL"}
+
+M 100644 inline mutants-1218/case/perf.json
+data 181
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: bad function reason 'L2'"},"status":"FAIL"}
+
+M 100644 inline mutants-1218/exit
+data 2
+0
+
+M 100644 inline mutants-1218/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1218/work/1.err
+data 88
+rigor: internal error: InternalError: @CASE@/reports/000.json: bad function reason 'L2'
+
+M 100644 inline mutants-1218/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1218/work/2.err
+data 88
+rigor: internal error: InternalError: @CASE@/reports/000.json: bad function reason 'L2'
+
+M 100644 inline mutants-1218/work/2.exit
+data 2
+2
+
+M 100644 inline mutants-1238/case/out.json
+data 252
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: not valid JSON: 'utf-8' codec can't decode byte 0xca in position 110: invalid continuation byte"},"status":"FAIL"}
+
+M 100644 inline mutants-1238/case/perf.json
+data 252
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: not valid JSON: 'utf-8' codec can't decode byte 0xca in position 110: invalid continuation byte"},"status":"FAIL"}
+
+M 100644 inline mutants-1238/exit
+data 2
+0
+
+M 100644 inline mutants-1238/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1238/work/1.err
+data 159
+rigor: internal error: InternalError: @CASE@/reports/000.json: not valid JSON: 'utf-8' codec can't decode byte 0xca in position 110: invalid continuation byte
+
+M 100644 inline mutants-1238/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1238/work/2.err
+data 159
+rigor: internal error: InternalError: @CASE@/reports/000.json: not valid JSON: 'utf-8' codec can't decode byte 0xca in position 110: invalid continuation byte
+
+M 100644 inline mutants-1238/work/2.exit
+data 2
+2
+
+M 100644 inline mutants-1249/case/out.json
+data 709
+{"findings":[{"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":2},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}}}},"status":"FAIL"}
+
+M 100644 inline mutants-1249/case/perf.json
+data 954
+{"findings":[{"class":"O(n)","module":"//gate-mutants:m_core_core_e8c011ea","reason":"not ok (malformed)","rule":"perf-baseline-bad","severity":"error","target":"//gate-perf:walk_perf"},{"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":2},"perf":{"candidates":1,"killed":[],"targets":["//gate-perf:walk_perf"]},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}}}},"status":"FAIL"}
+
+M 100644 inline mutants-1249/exit
+data 2
+0
+
+M 100644 inline mutants-1249/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1249/work/1.exit
+data 2
+1
+
+M 100644 inline mutants-1249/work/1.out
+data 433
+mutants: FAIL (2 findings)
+  {"class":"O(n)","module":"//gate-mutants:m_core_core_e8c011ea","reason":"not ok (malformed)","rule":"perf-baseline-bad","severity":"error","target":"//gate-perf:walk_perf"}
+  {"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}
+
+M 100644 inline mutants-1249/work/2.exit
+data 2
+1
+
+M 100644 inline mutants-1249/work/2.out
+data 258
+mutants: FAIL (1 findings)
+  {"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}
+
+M 100644 inline mutants-1253/case/out.json
+data 228
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: not valid JSON: Expecting ',' delimiter: line 1 column 1965 (char 1964)"},"status":"FAIL"}
+
+M 100644 inline mutants-1253/case/perf.json
+data 228
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: not valid JSON: Expecting ',' delimiter: line 1 column 1965 (char 1964)"},"status":"FAIL"}
+
+M 100644 inline mutants-1253/exit
+data 2
+0
+
+M 100644 inline mutants-1253/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1253/work/1.err
+data 135
+rigor: internal error: InternalError: @CASE@/reports/000.json: not valid JSON: Expecting ',' delimiter: line 1 column 1965 (char 1964)
+
+M 100644 inline mutants-1253/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1253/work/2.err
+data 135
+rigor: internal error: InternalError: @CASE@/reports/000.json: not valid JSON: Expecting ',' delimiter: line 1 column 1965 (char 1964)
+
+M 100644 inline mutants-1253/work/2.exit
+data 2
+2
+
+M 100644 inline mutants-1255/case/out.json
+data 169
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: bad reason 0"},"status":"FAIL"}
+
+M 100644 inline mutants-1255/case/perf.json
+data 169
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: bad reason 0"},"status":"FAIL"}
+
+M 100644 inline mutants-1255/exit
+data 2
+0
+
+M 100644 inline mutants-1255/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1255/work/1.err
+data 76
+rigor: internal error: InternalError: @CASE@/reports/000.json: bad reason 0
+
+M 100644 inline mutants-1255/work/1.exit
+data 2
+2
+
+M 100644 inline mutants-1255/work/2.err
+data 76
+rigor: internal error: InternalError: @CASE@/reports/000.json: bad reason 0
+
+M 100644 inline mutants-1255/work/2.exit
+data 2
+2
+
+M 100644 inline mutants-1299/case/out.json
+data 709
+{"findings":[{"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":2},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}}}},"status":"FAIL"}
+
+M 100644 inline mutants-1299/case/perf.json
+data 954
+{"findings":[{"class":"O(n)","module":"//gate-mutants:m_core_core_e8c011ea","reason":"not ok (malformed)","rule":"perf-baseline-bad","severity":"error","target":"//gate-perf:walk_perf"},{"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"approvals_used_by_kind":{},"modules":{"//gate-mutants:m_core_core_e8c011ea":{"operators":{"arithmetic":2},"perf":{"candidates":1,"killed":[],"targets":["//gate-perf:walk_perf"]},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}}}},"status":"FAIL"}
+
+M 100644 inline mutants-1299/exit
+data 2
+0
+
+M 100644 inline mutants-1299/unseen
+data 12
+d case/keys
+
+M 100644 inline mutants-1299/work/1.exit
+data 2
+1
+
+M 100644 inline mutants-1299/work/1.out
+data 433
+mutants: FAIL (2 findings)
+  {"class":"O(n)","module":"//gate-mutants:m_core_core_e8c011ea","reason":"not ok (malformed)","rule":"perf-baseline-bad","severity":"error","target":"//gate-perf:walk_perf"}
+  {"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}
+
+M 100644 inline mutants-1299/work/2.exit
+data 2
+1
+
+M 100644 inline mutants-1299/work/2.out
+data 258
+mutants: FAIL (1 findings)
+  {"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//gate-mutants:m_core_core_e8c011ea","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}
+
+done

@@ -1,0 +1,1 @@
+{"gate":"buckfiles","inputs":{"gitfacts":"gitfacts","plan":"judges/buckfiles.plan.json","product":"inputs/product/product.toml","third_party":"third_party","view":"tmp/product-view"},"schema":1}

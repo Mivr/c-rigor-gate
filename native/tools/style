@@ -1,0 +1,63 @@
+#!/bin/bash
+# native/tools/style OUT_DIR [ROOT]: the style bar of the C files that git knows, or could add, in ROOT (by default this repository).
+# native/tools/style.awk looks at the text: no comments, no directive but #include and include guards, names of three characters or more (except i
+# and j), a block after every if, else, for, while, do and switch, the `{` of a function on its own line, at most 160 characters in a line and
+# 500 lines in a file.
+# The functions are measured as the gate measures those of a product, by the rigor-scan of OUT_DIR (a build of native/tools/cc_build.sh) on the syntax
+# trees of clang (the files of tests/trace with -D_GNU_SOURCE, as they are built): at most 20 lines, 20 statements, 4 parameters, 3 levels of nesting, cyclomatic complexity 10.
+# Lines are counted in bytes (LC_ALL=C), whatever the awk. Headers are measured too, each as a file of its own.
+# One line for each problem. Exit 0: there is none. 1: there are some, or a file could not be read, scanned or measured.
+set -Eeuo pipefail
+shopt -s inherit_errexit
+trap 'exit 1' ERR
+export LC_ALL=C
+here=$(dirname "$(realpath "$0")")
+scanner=$(realpath -e -- "$1/rigor-scan")
+root=$(realpath -e -- "${2:-$here/..}")
+compiler=${CLANG:-clang}
+headers=$("$compiler" -print-resource-dir)
+box=$(mktemp -d)
+trap 'rm -rf -- "${box:?}"' EXIT
+
+cd "$root"
+git ls-files -z -co --exclude-standard -- '*.[ch]' ':!tests/oracle/judges' ':!tests/cases' > "$box/files"
+grep -zE '\.c$' "$box/files" > "$box/sources" || { echo "native/tools/style: there is no C file in $root" >&2; exit 1; }
+sed -z 's|^|./|' "$box/files" | xargs -0 awk -f "$here/style.awk" | sed 's|^\./||' > "$box/problems"
+
+ln -s "$root" "$box/tree"
+cd "$box"
+(cd tree && sed -z 's|^|./|' "$box/sources" | xargs -0 awk '/^#if / { print substr(FILENAME, 3); nextfile }') | tr '\n' '\0' > halves
+while IFS= read -r -d '' file; do # the functions after #else are measured in a copy
+  mkdir -p "$(dirname "other/$file")"
+  sed 's/^#if .*/#if 0/' "tree/$file" > "other/$file"
+done < halves
+mapfile -t directories < <(tr '\0' '\n' < files | sed -E 's|/[^/]*$||; t; s|.*|.|' | sort -u)
+measure() { # measure TREE [FLAG...] < FILES: rigor-scan writes only to a path like that of an output of Buck2
+  local out=buck-out/v2/gen/root/$1
+  local -a flags=("${@:2}")
+  (mkdir -p "$out" && cd "$out" && mkdir -p "${directories[@]}")
+  xargs -0 -r -P "${JOBS:-6}" -I '{}' "$scanner" structure_scan unit --label "//:$1" --src "$1/{}" --out "$out/{}.json" --cscan none \
+    --product-cell root --product-root . --system-root /usr/include --system-root "$headers" \
+    -- "$compiler" -std=c17 "${flags[@]}" "${directories[@]/#/-Itree/}" 2> errors || { grep -vE '^\.+ ' errors >&2; exit 1; }
+}
+{ grep -zv '^tests/trace/' files || true; } | measure tree
+{ grep -z '^tests/trace/' files || true; } | measure tree -D_GNU_SOURCE
+measure other < halves
+expected=$(cat files halves | tr -cd '\0' | wc -c)
+found=$(find buck-out -type f -name '*.json' -print0 | tr -cd '\0' | wc -c)
+[ "$found" = "$expected" ] || { echo "native/tools/style: rigor-scan wrote $found results for $expected files" >&2; exit 1; }
+find buck-out -type f -name '*.json' -print0 | xargs -0 -n 1 jq -e '(.functions | type) == "array"' > /dev/null ||
+  { echo "native/tools/style: a result of rigor-scan is empty or has no list of functions" >&2; exit 1; }
+find buck-out -type f -name '*.json' -print0 | xargs -0 jq -r '.functions[] | "\(.file):\(.line)"' | sed -E 's/^(tree|other)\///' | sort -u > scanned
+# shellcheck disable=SC2016 # the variables are awk's
+written=$(cd tree && sed -z 's|^|./|' "$box/files" | xargs -0 awk '$0 == "{" { count++ } END { print count + 0 }' | awk '{ sum += $1 } END { print sum + 0 }')
+[ "$(wc -l < scanned)" -ge "$written" ] || { echo "native/tools/style: rigor-scan found $(wc -l < scanned) functions where $written bodies open" >&2; exit 1; }
+# shellcheck disable=SC2016 # the variables are jq's
+find buck-out -type f -name '*.json' -print0 | xargs -0 jq -r '
+  .functions[] | "\(.file):\(.line): \(.name): " as $where
+  | {lines: (.body_lines - 2), statements, parameters: .params, nesting, complexity: .cyclomatic} | to_entries[]
+  | .value as $value | {lines: 20, statements: 20, parameters: 4, nesting: 3, complexity: 10}[.key] as $limit
+  | select($value > $limit) | "\($where)\(.key) \($value) > \($limit)"' > measured
+sed -E 's/^(tree|other)\///' measured | sort -u >> problems
+cat problems
+[ ! -s problems ]

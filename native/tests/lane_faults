@@ -1,0 +1,307 @@
+#!/bin/bash
+# native/tests/lane_faults OUT_DIR: `rigor lane-mutants` with the gate of native/tests/grade/world and its stand-in for Buck2: what the command prints, and that
+# nothing that is missing or forged ends as PASS. Prints TAP.
+# shellcheck disable=SC2016,SC2119 # the texts in single quotes have their own $, and `grade` without words is a grade without options
+# shellcheck source=native/tests/grade/world
+. "$(dirname "$0")/grade/world"
+
+walk=$'\n[module."//core:core".perf.walk]\nclass = "O(n)"\nsizes = [200, 800]\nseed = 1\n[module."//core:core".perf.walk.srcs]\n"walk.c" = "int x;"\n'
+# NAME|TWIST|WORD|EXIT|TEXT...: one lane
+table='a process that stays|daemon-stays||2|1 process(es) still running in |after `buck2 kill`
+nothing wrong|||0|killed-assert  //core:core  core/core.c:2  0000000000000002  add: a + b -> a - b\n//core:core: 1 mutants, 1 killed-assert\nmutant actions: 0 executed, 1 from the cache; modules built 1 of 1\nverdict of //core:core: PASS
+a module that does not build|not-built||1|not built: core.c:1: no|'"'"'mutants-build-failed'"'"'|modules built 0 of 1
+a module of which Buck2 says nothing|no-module||2|Buck2 says nothing of //core:core
+a report outside the outputs|elsewhere||2|not in an output of Buck2
+a report above the outputs|above||2|not in an output of Buck2
+a product that does not load|broken||2|the product does not load: product//core: no rule
+no word on what does not load|no-broken||2|Buck2 does not say what of the product does not load
+no layout|no-layout||2|Buck2 answered without a layout
+an odd layout|odd-layout||2|Buck2 answered without a layout
+an answer to another plan|stale-plan-lane||2|read another plan
+a cut event log|cut-log||2|cut short
+the farm fails|farm-failed||2|lost the farm
+a toolchain tree that differs|differs:jdk_verified|--uncached|2|re-check failed after the toolchain gate
+a verified toolchain||--uncached|0|PASS
+a product file changed|product-changed||2|wrote into the product'"'"'s directory'
+
+
+twisted_lane() { # twisted_lane NAME: a line of $table
+  local line
+  IFS='|' read -ra line < <(awk -F '|' -v name="$1" '$1 == name' <<< "$table")
+  [ "${#line[@]}" -gt 0 ] || fail "no case $1"
+  lane_world "${line[1]}"
+  if [ -n "${line[2]}" ]; then measure "${line[2]}"; else measure; fi
+  lane_expect "${line[@]:3}"
+}
+
+case_a_survivor() {
+  lane_world '' mutants-run-survived
+  measure
+  lane_expect 1 'survived       //core:core  core/core.c:' 'finding {' "'survived-mutant'" 'verdict of //core:core: FAIL'
+}
+
+case_an_unknown_module() {
+  lane_world ''
+  modules=(//core:other) && measure
+  lane_expect 2 'not a mutated module (a library with sources and tests) of the product: //core:other; known: //core:core'
+  modules=(//core:cor) && measure
+  lane_expect 2 'of the product: //core:cor; known: //core:core'
+  modules=(//core //core:core) && measure
+  lane_expect 2 'asked for twice: //core:core'
+}
+
+case_uncommitted_changes() {
+  lane_world ''
+  put repo/core/new.c $'int untracked;\n'
+  measure
+  lane_expect 0
+  put repo/core/core.c $'int changed;\n'
+  measure
+  lane_expect 2 'has uncommitted changes to tracked files'
+  measure --head HEAD
+  lane_expect 0
+  [ "$(cat "$w/work/tree/product/core/core.c")" = 'int core = 1;' ] || fail "something else than the commit was measured"
+}
+
+case_the_work_directory_when_none_is_given() {
+  lane_world ''
+  work=no
+  TMPDIR=$w/scratch measure
+  lane_expect 0
+  [ -d "$w/scratch/lane-mutants/repo/tree" ] || fail "the work directory is elsewhere"
+  [ -z "$(in_git repo status --porcelain)" ] || fail "something was written into the checkout"
+}
+
+case_reports_of_an_earlier_run() {
+  lane_world ''
+  measure
+  lane_expect 0
+  retwist not-built
+  measure
+  lane_expect 1 'modules built 0 of 1'
+}
+
+case_repeated_once() {
+  lane_world exit-lane_mutants:2
+  measure
+  lane_expect 2 '`lane_mutants` ended with exit 2'
+  [ "$(tries lane_mutants)" = 2 ] || fail "the command is not repeated once"
+}
+
+case_approvals_that_cannot_be_read() {
+  lane_world ''
+  measure --approvals /nonexistent
+  lane_expect 2 'approvals path is not a directory'
+}
+
+interrupted() { # interrupted SIGNAL STAGE
+  lane_world "daemon wait-$2"
+  lane_call
+  start env --default-signal="$1"
+  await_stage
+  kill -s "$1" "$pid"
+  finish
+  lane_expect 2 Interrupted
+  no_process_left
+}
+
+case_the_labels_of_the_modules() {
+  local given
+  lane_world ''
+  for given in a :a //a: //: //a:b:c '//a b' //a:b/c product//a -5 ''; do
+    modules=("$given") && measure
+    lane_expect 2 "not a target label of the product: '$given'"$'\n'
+  done
+  for given in // ///; do
+    modules=("$given") && measure
+    lane_expect 2 "no package in '$given'"$'\n'
+  done
+  for given in //core/ //core// //core:core; do
+    modules=("$given") && measure
+    lane_expect 0 'verdict of //core:core: PASS'
+  done
+  modules=() && measure -- //core
+  lane_expect 0 'verdict of //core:core: PASS'
+  measure -- //core //util
+  lane_expect 2 'of the product: //util:util; known: //core:core'
+  modules=(//core) && measure //other
+  lane_expect 2 'unrecognized arguments: //other'
+  measure -- //other
+  lane_expect 2 'unrecognized arguments: -- //other'
+  modules=() && measure
+  lane_expect 2 'the following arguments are required: MODULE'
+}
+
+case_tests_that_are_set_apart() { # an integration test kills nothing in a grade, so it must kill nothing in a lane
+  lane_world ''
+  put given/decoupling.toml $'[tests]\nintegration = ["//core:core_test"]\n'
+  measure
+  lane_expect 2 'not a mutated module (a library with sources and tests) of the product: //core:core; known: none'
+  put given/decoupling.toml $'[tests]\nintegration = ["//util:core_test"]\n'
+  measure
+  lane_expect 0 'verdict of //core:core: PASS'
+  put given/decoupling.toml $'[tests\n'
+  measure
+  lane_expect 2 'decoupling is not valid TOML'
+}
+
+perf() { # perf CASE EXIT TEXT...: a survivor that makes a function slower is killed by the cost that the policy promises
+  lane_world '' "$1"
+  shift
+  measure
+  lane_expect 1 "'survived-mutant'"
+  put given/policy.toml "$lane_policy$walk"
+  measure
+  lane_expect "$@"
+  generated gate-perf/BUCK "$(perf_package walk)"$'\n'
+  generated gate-perf/walk.c 'int x;'
+  generated gate-mutants/BUCK "$(mutants_package //gate-perf:walk_perf)"$'\n'
+  put given/policy.toml "$lane_policy${walk/'[200, 800]'/'"many"'}"
+  measure
+  lane_expect 2 sizes
+}
+
+case_two_modules() { # the table is in the order of the labels, and a report counts only for its own module
+  local ident reports report name both
+  local -A text
+  lane_world two-modules
+  text[core]=$(cat "$w/gate/tools/REPORT-core")
+  ident=$(printf '//lib:lib' | sha256sum | cut -c 1-8)
+  text[lib]=$(sed -E "s/m_core_core_[0-9a-f]{8}/m_lib_lib_$ident/g; s|core/core\\.c|lib/lib.c|g; s/core__core/lib__lib/g" <<< "${text[core]}")
+  put given/policy.toml "$lane_policy${core_module//core/lib}"
+  both='//core:core +core/core\.c:.*//core:core: 1 mutants.*//lib:lib +lib/lib\.c:.*//lib:lib: 1 mutants'
+  modules=(//lib //core)
+  for reports in 'core lib' 'lib core' 'core core' 'core none'; do
+    read -r report name <<< "$reports"
+    put gate/tools/REPORT-core "${text[$report]}"$'\n'
+    if [ "$name" = none ]; then rm "$w/gate/tools/REPORT-lib"; else put gate/tools/REPORT-lib "${text[$name]}"$'\n'; fi
+    commit gate > /dev/null
+    measure
+    case $reports in
+      'core core') lane_expect 2 ;;
+      'core none') lane_expect 1 'modules built 1 of 2' "'mutants-build-failed', 'severity': 'error'" ;;
+      *)
+        lane_expect 0 'verdict of //lib:lib, //core:core: PASS'
+        [[ $said =~ $both ]] || fail "not in the order of the labels"
+        ;;
+    esac
+  done
+}
+
+case_a_mutant_that_the_owner_approved() {
+  local identity
+  lane_world '' mutants-run-survived
+  add_signers
+  measure
+  identity=$(grep -o "'id': '[0-9a-f]\{16\}'" <<< "$said" | head -n 1 | cut -d "'" -f 4)
+  measure --approvals "$w/approvals"
+  lane_expect 1 "'survived-mutant'"
+  sign equivalent-mutant "$identity"
+  measure
+  lane_expect 1 "'survived-mutant'"
+  measure --approvals "$w/approvals"
+  lane_expect 0 'verdict of //core:core: PASS'
+}
+
+case_an_output_that_cannot_be_written() {
+  lane_world ''
+  lane_call
+  code=0
+  "${call[@]}" > /dev/full 2> /dev/null < /dev/null || code=$?
+  { [ "$code" != 0 ] && [ "$code" != 1 ]; } || fail "nothing was printed, and exit $code"
+}
+
+case_a_link_in_the_product() {
+  lane_world ''
+  ln -s /etc/passwd "$w/repo/core/link"
+  commit repo > /dev/null
+  measure
+  lane_expect 2 'assembling the tree: [' core/link
+}
+
+case_a_work_directory_that_holds_what_is_not_the_lane_s() { # the work directory is cleared: `src` and `tree` of a checkout would be gone
+  local place text option name inside='it is inside the checkout: ' holds='the work directory is cleared, and it holds '
+  lane_world ''
+  work=no
+  put repo/src/mine.c mine
+  put given/src/mine.c mine
+  put given/tree/approvals/mine.json mine
+  ln -s "$w/repo" "$w/link"
+  while IFS='|' read -r place text; do
+    measure --work "$w/$place" --head HEAD
+    lane_expect 2 "$text"
+  done <<END
+repo|$holds
+repo/core|$inside
+repo/none/deeper|$inside
+link|$holds
+link/core|$inside
+link/../repo|$holds
+.|$holds
+given|$holds$w/given/product.toml
+END
+  for option in --approvals --allowed-signers; do
+    measure --work "$w/given/tree" "$option" "$w/given/tree/approvals"
+    lane_expect 2 "$holds$w/given/tree/approvals"
+  done
+  for name in repo/src/mine.c given/src/mine.c given/tree/approvals/mine.json; do [ -f "$w/$name" ] || fail "$name is gone"; done
+  measure --work "$w/repository" --head HEAD
+  lane_expect 0 PASS
+}
+
+case_a_git_of_the_caller() { # the git of the caller says that nothing changed
+  lane_world ''
+  put path/git $'#!/bin/sh\ncase "$*" in *status*) ;; *) exec /usr/bin/git "$@" ;; esac\n'
+  chmod +x "$w/path/git"
+  put repo/core/core.c $'int changed;\n'
+  PATH=$w/path:$PATH measure
+  lane_expect 2 'has uncommitted changes to tracked files'
+}
+
+case_a_gate_with_another_commit() {
+  lane_world ''
+  RIGOR_GATE_COMMIT=$zeros measure
+  lane_expect 2 "this program is built from $zeros"
+}
+
+case_a_grade_after_a_lane() { # a lane leaves nothing that looks like a verdict, and nothing that a grade in the same directory takes
+  local after
+  lane_world '' mutants-run-survived
+  measure
+  lane_expect 1
+  [ -z "$(ls "$w/work/results")" ] || fail "a lane wrote results"
+  [ -z "$(find "$w/work" -type f -name '*verdict*')" ] || fail "a lane wrote a verdict"
+  grade
+  expect PASS
+  after=$(jq -cS .core "$w/verdict.json")
+  rm -r "$w/work"
+  grade
+  [ "$(jq -cS .core "$w/verdict.json")" = "$after" ] || fail "the grade after a lane has another verdict"
+  [ ! -e "$w/work/mutants-reports" ] || fail "the grade kept the reports of the lane"
+}
+
+case_a_module_the_policy_does_not_list() {
+  lane_world ''
+  put given/policy.toml "$policy"
+  measure
+  lane_expect 2 'known: none'
+}
+
+all_cases() {
+  local signal stage
+  listed | sed 's/^a work directory that holds what is not the lane s$/a work directory that holds what is not the lane'"'"'s/'
+  printf '%s\n' 'a survivor that costs more' 'a survivor that costs the same' 'a survivor without measured costs'
+  for signal in SIGHUP SIGINT SIGQUIT SIGTERM; do for stage in lane_layout lane_mutants; do echo "$signal in the command $stage"; done; done
+}
+run_case() {
+  local name
+  case $1 in
+    "a work directory that holds what is not the lane's") case_a_work_directory_that_holds_what_is_not_the_lane_s ;;
+    'a survivor that costs more') perf mutants-perf-killed 0 'verdict of //core:core: PASS' ;;
+    'a survivor that costs the same') perf mutants-perf-alive 1 "'survived-mutant'" ': FAIL' ;;
+    'a survivor without measured costs') perf mutants-run-survived 1 "'perf-build-failed'" ': FAIL' ;;
+    'SIG'*' in the command '*) read -r name _ <<< "$1" && interrupted "${name#SIG}" "${1##* }" ;;
+    *) twisted_lane "$1" ;;
+  esac
+}
+test_main "$@"

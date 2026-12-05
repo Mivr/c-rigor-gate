@@ -1,0 +1,4 @@
+{"id":"core/add","status":"pass","asserts":2,"reason":""}
+{"id":"core/pos","status":"fail","asserts":5,"reason":"5 of 5 checks failed; first: core/core_test.c:18: CHECK_EQ_I64(core_pos(1), 1): -12345 != 1"}
+{"id":"core/sign","status":"pass","asserts":5,"reason":""}
+{"summary":{"total":3,"passed":2}}

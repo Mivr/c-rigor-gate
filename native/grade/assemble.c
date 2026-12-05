@@ -159,7 +159,7 @@ static bool write_gate_entry(const struct tree_writer *writer, const struct git_
 
 static bool is_left_out(struct text path)
 {
-    static const char *const directories[] = {"canaries/", "docs/", "plan/", "products/", "selftest/", "tripwires/"};
+    static const char *const directories[] = {"canaries/", "docs/", "native/tests/", "plan/", "products/", "selftest/", "tripwires/"};
     for (size_t i = 0; i < sizeof directories / sizeof directories[0]; i++) {
         if (text_starts_with(path, text_of(directories[i]))) {
             return true;

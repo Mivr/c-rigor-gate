@@ -1,0 +1,208 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.92/run
+data 256
+mkdir "$WORK/tmp"
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" tp_facts --label root//third_party/mbedtls:mbedtls --nm ./nm --cscan unread --gate-cell root --out "$CASE"/tp-0.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.93/case/tp-0.json
+data 101
+{"deps":[],"kind":"c_third_party","label":"gate//third_party/mbedtls:mbedtls","schema":1,"units":[]}
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.93/run
+data 256
+mkdir "$WORK/tmp"
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" tp_facts --label gate//third_party/mbedtls:mbedtls --nm ./nm --cscan unread --gate-cell gate --out "$CASE"/tp-1.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.94/run
+data 252
+mkdir "$WORK/tmp"
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" tp_facts --label //third_party/mbedtls:mbedtls --nm ./nm --cscan unread --gate-cell gate --out "$CASE"/tp-2.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.95/case/tp-2.json
+data 97
+{"deps":[],"kind":"c_third_party","label":"//third_party/mbedtls:mbedtls","schema":1,"units":[]}
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.95/run
+data 252
+mkdir "$WORK/tmp"
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" tp_facts --label //third_party/mbedtls:mbedtls --nm ./nm --cscan unread --gate-cell root --out "$CASE"/tp-3.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline test_mutable_data.ThirdPartyFactsCase.test_third_party_facts_carry_the_same_data_as_product_facts.324/case/a.o
+data 6
+object
+M 100755 inline test_mutable_data.ThirdPartyFactsCase.test_third_party_facts_carry_the_same_data_as_product_facts.324/case/nm
+data 1757
+#!/bin/sh
+# A program that a case starts: the compiler, the linker, the test that it links, or llvm-nm. Its answers are in ../programs, one directory for each question.
+# `question` is the program, its words, the argument files they name and the files the caller made for it. The directory has the first digits of its SHA-256.
+# `stdout`, `stderr` and `exit` are the answer, and `wrote` is what goes to the file after -o or --out. In a new case, ../programs/real ANSWER PROGRAM WORD...
+# may give the answer once: it is asked when there is none, and writes these files.
+export LC_ALL=C
+question() {
+  echo "$0"
+  tail -n 1 "$0"
+  for word; do
+    echo "$word"
+    case $word in
+      @*) cat "${word#@}" ;;
+      */inert-*/*) cat "$word"; for file in "${word%/*}"/[0-9]*; do sed "s|$PWD|@CASE@|g" "$file" | sha256sum; done ;;
+      */mutant-*/*) [ ! -f "$word" ] || cat "$word" ;;
+    esac
+  done
+}
+target() { while [ "$#" -gt 1 ]; do case $1 in -o | --out) echo "$2" ;; esac; shift; done | tail -n 1; }
+asked=$(question "$@" 2>&1 | sed -E "s|$PWD|@CASE@|g; s|[^ ]*/(inert\|mutant)-[A-Za-z0-9_]+/|@SCRATCH@/|g")
+answer=../programs/$(echo "$asked" | sha256sum | cut -c1-16)
+if [ ! -d "$answer" ] && [ -x ../programs/real ]; then
+  mkdir "$answer"
+  echo "$asked" > "$answer/question"
+  ../programs/real "$answer" "$0" "$@"
+fi
+if [ ! -d "$answer" ]; then
+  printf 'no answer in %s to:\n%s\n' "$answer" "$asked" >&2
+  exit 99
+fi
+[ ! -e "$answer/stderr" ] || sed "s|@CASE@|$PWD|g" "$answer/stderr" >&2
+[ ! -e "$answer/stdout" ] || sed "s|@CASE@|$PWD|g" "$answer/stdout"
+[ ! -e "$answer/wrote" ] || { cp "$answer/wrote" "$(target "$@")" && sed -i "s|@CASE@|$PWD|g" "$(target "$@")"; }
+exit "$(cat "$answer/exit")"
+# the last line of a linked test names its link
+
+M 100644 inline test_mutable_data.ThirdPartyFactsCase.test_third_party_facts_carry_the_same_data_as_product_facts.324/programs/1eea23cd90ecab5c/exit
+data 2
+0
+
+M 100644 inline test_mutable_data.ThirdPartyFactsCase.test_third_party_facts_carry_the_same_data_as_product_facts.324/programs/1eea23cd90ecab5c/question
+data 93
+./nm
+# the last line of a linked test names its link
+--defined-only
+--format=sysv
+@CASE@/a.o
+
+M 100644 inline test_mutable_data.ThirdPartyFactsCase.test_third_party_facts_carry_the_same_data_as_product_facts.324/programs/1eea23cd90ecab5c/stdout
+data 1055
+Symbols from x.o:
+
+Name                  Value           Class        Type         Size             Line  Section
+counter             |0000000000000000|   b  |          OBJECT|0000000000000004|     |.bss
+f.calls             |0000000000000004|   b  |          OBJECT|0000000000000008|     |.bss.f.calls
+g_init              |0000000000000000|   D  |          OBJECT|0000000000000010|     |.data
+table               |0000000000000010|   d  |          OBJECT|0000000000000018|     |.data.rel.ro
+konst               |0000000000000000|   r  |          OBJECT|0000000000000020|     |.rodata
+tl                  |0000000000000000|   b  |             TLS|0000000000000008|     |.tbss
+tl_init             |0000000000000008|   D  |             TLS|0000000000000008|     |.tdata
+ctor                |0000000000000000|   d  |          OBJECT|0000000000000008|     |.init_array
+code                |0000000000000000|   T  |            FUNC|0000000000000004|     |.text
+.rodata.str1.1      |0000000000000000|   r  |         NOTYPE |0000000000000000|     |.rodata.str1.1
+
+M 100644 inline test_mutable_data.ThirdPartyFactsCase.test_third_party_facts_carry_the_same_data_as_product_facts.324/programs/d734297ee2f7afdb/exit
+data 2
+0
+
+M 100644 inline test_mutable_data.ThirdPartyFactsCase.test_third_party_facts_carry_the_same_data_as_product_facts.324/programs/d734297ee2f7afdb/question
+data 82
+./nm
+# the last line of a linked test names its link
+-g
+--format=posix
+@CASE@/a.o
+
+M 100644 inline test_mutable_data.ThirdPartyFactsCase.test_third_party_facts_carry_the_same_data_as_product_facts.324/programs/d734297ee2f7afdb/stdout
+data 43
+mbedtls_f T 0 4
+mbedtls_state b 0 8
+puts U
+
+M 100644 inline test_mutable_data.ThirdPartyFactsCase.test_third_party_facts_carry_the_same_data_as_product_facts.324/run
+data 279
+mkdir "$WORK/tmp"
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" tp_facts --label gate//third_party/mbedtls:mbedtls --nm ./nm --cscan unread --gate-cell gate --out "$CASE"/tp.json --unit a.c.o "$CASE"/a.o
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+C "test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.93/case/tp-0.json" test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.94/case/tp-0.json
+C "test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.93/case/tp-0.json" test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.94/case/tp-1.json
+C "test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.93/case/tp-0.json" test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.95/case/tp-0.json
+C "test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.93/case/tp-0.json" test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.95/case/tp-1.json
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.92/case/tp-0.json
+data 101
+{"deps":[],"kind":"c_third_party","label":"gate//third_party/mbedtls:mbedtls","schema":1,"units":[]}
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.92/exit
+data 2
+0
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.92/unseen
+data 11
+d work/tmp
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.93/case/tp-1.json
+data 101
+{"deps":[],"kind":"c_third_party","label":"gate//third_party/mbedtls:mbedtls","schema":1,"units":[]}
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.93/exit
+data 2
+0
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.93/unseen
+data 11
+d work/tmp
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.94/case/tp-2.json
+data 97
+{"deps":[],"kind":"c_third_party","label":"//third_party/mbedtls:mbedtls","schema":1,"units":[]}
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.94/exit
+data 2
+0
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.94/unseen
+data 11
+d work/tmp
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.95/case/tp-3.json
+data 97
+{"deps":[],"kind":"c_third_party","label":"//third_party/mbedtls:mbedtls","schema":1,"units":[]}
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.95/exit
+data 2
+0
+
+M 100644 inline test_gate_origin.GateLibraryLabels.test_the_third_party_facts_are_bound_alike.95/unseen
+data 11
+d work/tmp
+
+M 100644 inline test_mutable_data.ThirdPartyFactsCase.test_third_party_facts_carry_the_same_data_as_product_facts.324/case/tp.json
+data 657
+{"deps":[],"kind":"c_third_party","label":"gate//third_party/mbedtls:mbedtls","schema":1,"units":[{"attributes":[],"data":[{"local":true,"name":"counter","section":"bss","size":4},{"local":true,"name":"f.calls","section":"bss","size":8},{"local":false,"name":"g_init","section":"data","size":16},{"local":true,"name":"konst","section":"ro","size":32},{"local":true,"name":"table","section":"ro","size":24},{"local":true,"name":"tl","section":"tls","size":8},{"local":false,"name":"tl_init","section":"tls","size":8}],"defined":["mbedtls_f","mbedtls_state"],"identifiers":[],"line_directives":[],"name":"a.c.o","pragmas":[],"undefined":["puts"],"weak":[]}]}
+
+M 100644 inline test_mutable_data.ThirdPartyFactsCase.test_third_party_facts_carry_the_same_data_as_product_facts.324/exit
+data 2
+0
+
+M 100644 inline test_mutable_data.ThirdPartyFactsCase.test_third_party_facts_carry_the_same_data_as_product_facts.324/unseen
+data 11
+d work/tmp
+
+done

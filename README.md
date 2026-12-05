@@ -17,7 +17,7 @@ The gate is written in C, with shell and Starlark around it. The host needs Linu
 | Piece | Purpose |
 |---|---|
 | `gate/` | `gate/rigor`, which builds and starts the gate's program, the order of the gates, and the keys that may sign |
-| `native/` | the C programs: the grade driver (`grade/`), the judges (`src/`), the commands (`command/`), and the tools that the rules call (`scan/`, `mutate/`, `generate/`) |
+| `native/` | the C programs: the grade driver (`grade/`), the judges (`src/`), the commands (`command/`), and the tools that the rules call (`scan/`, `mutate/`, `generate/`); their tests and recorded cases (`tests/`, [docs/validation.md](docs/validation.md)) |
 | `rules/` | `c_library`, `c_binary`, `c_test`, `c_fuzz`, `c_sim` and the other macros: the only rules a product may use, without raw compiler flags. And the script that a grade runs, `grade.bxl`. |
 | `toolchains/` | a hermetic LLVM and sysroot, fetched by sha256; the build modes `release`, `san` (ASan, UBSan, LSan), `msan`, `tsan`, `cov` and `fuzz` |
 | `ctest/`, `rt/`, `sim/` | a small test framework with fail-closed, machine-readable results; the runtime a product may use; the simulation kit |

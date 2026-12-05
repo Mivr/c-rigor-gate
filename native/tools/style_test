@@ -1,0 +1,193 @@
+#!/bin/bash
+# native/tools/style_test OUT_DIR: what native/tools/style refuses, one change at a time to a small tree that it passes. OUT_DIR as for native/tools/style. Prints TAP.
+# shellcheck disable=SC2016 # the scripts of the stand-ins are text with their own variables
+set -euo pipefail
+shopt -s inherit_errexit
+here=$(dirname "$(realpath "$0")")
+out=$(realpath -e -- "$1")
+box=$(mktemp -d)
+trap 'rm -rf -- "${box:?}"' EXIT
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+number=0 failed=0 use=$out
+
+good() { # the tree that passes: every limit is reached and none is passed
+  rm -rf -- "${box:?}/tree"
+  mkdir -p "$box/tree/src" "$box/tree/tests/cases"
+  cd "$box/tree"
+  git init -q .
+  echo '/* a comment in a recorded case, which is data */' > tests/cases/data.c
+  cat > src/good.h << 'C'
+#ifndef GOOD_H
+#define GOOD_H
+
+struct good {
+    int value;
+};
+
+int good_sum(int first, int second, int third, int fourth);
+
+#endif
+C
+  cat > src/good.c << 'C'
+#define _POSIX_C_SOURCE 200809L
+#include "good.h"
+
+#include <string.h>
+
+static const char slashes[] = "// \"no\" /* comment */" "'";
+
+static int good_length(const char *given)
+{
+    char quote = '"';
+    while (*given == quote) {
+        given++;
+    }
+    return (int)strlen(given);
+}
+
+int good_sum(int first, int second, int third, int fourth)
+{
+    struct good sums[2] = {{first}, {second}};
+    int sum = 0;
+    for (int i = 0; i < second; i++) {
+        if (first > i || third > i) {
+            while (sum < fourth && sum < i) {
+                sum++;
+            }
+        } else if (second == 3) {
+            sum--;
+        } else {
+            sum += sums[0].value > 0 ? 1 : 2;
+        }
+    }
+    do {
+        sum++;
+    } while (sum < good_length(slashes));
+    switch (sum) {
+        case 1: return 0;
+        default: return sum;
+    }
+}
+C
+}
+at() { sed -i "$2" "src/$1"; }
+lonely() { # a header that nothing includes, with a function of 22 lines
+  { echo 'static inline int lonely_sum(int first)'; echo '{'; awk 'BEGIN { for (n = 0; n < 21; n++) print "    first++;" }'; echo '    return first;'; echo '}'; } > src/lonely.h
+}
+root_file() { printf '%s\nint rooted(int first)\n{\n    return first;\n}\n' "$1" > x.c; }
+named() { printf '// why\nint named(int first)\n{\n    return first;\n}\n' > "$1"; }
+trace() { # a file of tests/trace, built with -D_GNU_SOURCE, and the line after its function
+  mkdir -p tests/trace
+  printf '#include <dlfcn.h>\n\nvoid *hook(void)\n{\n    return dlsym(RTLD_NEXT, "open");\n}\n%s\n' "$1" > tests/trace/hook.c
+}
+gone() { git add -A; rm src/good.h; }
+after() { # after FILE TEXT LINE...: the lines behind the one with the text
+  printf '%s\n' "${@:3}" > "$box/lines"
+  sed -i "/$2/r $box/lines" "src/$1"
+}
+many() { # many FILE TEXT COUNT LINE: the same, with one line that often
+  local lines
+  mapfile -t lines < <(yes "$4" | head -n "$3")
+  after "$1" "$2" "${lines[@]}"
+}
+noscanner() { use=$box/nowhere; }
+scanner() { # scanner BODY: a rigor-scan that is a script, which is called with its --out as $out
+  mkdir -p "$box/stub"
+  printf '#!/bin/sh\nwhile [ "$1" != --out ]; do shift; done; out=$2\n%s\n' "$1" > "$box/stub/rigor-scan"
+  chmod +x "$box/stub/rigor-scan"
+  use=$box/stub
+}
+check() { # check NAME TEXT COMMAND...: after the command, which changes something, native/tools/style prints TEXT and fails, or passes when TEXT is empty
+  local name=$1 text=$2 code=0 want=1 before
+  shift 2
+  use=$out
+  good
+  before=$(cat src/*)
+  "$@"
+  case $1 in
+    true | scanner | noscanner | root_file | named | trace) ;;
+    *) [ "$before" != "$(cat src/*)" ] || { echo "Bail out! $name changed nothing"; exit 1; } ;;
+  esac
+  [ -n "$text" ] || want=0
+  "$here/style" "$use" "$box/tree" > "$box/said" 2>&1 || code=$?
+  number=$((number + 1))
+  if [ "$code" = "$want" ] && { if [ "$want" = 1 ]; then grep -qF -- "$text" "$box/said"; else [ ! -s "$box/said" ]; fi; }; then
+    echo "ok $number - $name"
+    return
+  fi
+  failed=$((failed + 1))
+  echo "not ok $number - $name: exit $code"
+  head -n 20 "$box/said" | sed 's/^/# /'
+}
+
+check 'nothing is wrong' '' true
+check 'a comment to the end of the line' 'src/good.c:10: a comment' at good.c '10s|$| // why|'
+check 'a comment after a string' 'src/good.c:6: a comment' at good.c '6s|$| /* why */|'
+check 'a comment in a header' 'src/good.h:5: a comment' at good.h '5s|$| /* why */|'
+check 'a comment over two lines' 'src/good.c:5: a comment' after good.c 'include <string' '/*' '*/'
+# shellcheck disable=SC1003 # a backslash at the end of a line
+check 'a spliced comment' 'src/good.c:5: a line that goes on' after good.c 'include <string' '/\' '/ why'
+check 'a pragma' 'src/good.c:5: a directive' after good.c 'include <string' '#pragma GCC diagnostic ignored "-Wall"'
+check 'a pragma in the text' 'src/good.c:5: a pragma' after good.c 'include <string' '_Pragma("GCC diagnostic push")'
+check 'a macro' 'src/good.c:5: a directive' after good.c 'include <string' '#define LIMIT 5'
+check 'a macro in a header' 'src/good.h:3: a directive' after good.h 'define GOOD' '#define LIMIT 5'
+check 'a macro with spaces' 'src/good.c:5: a directive' after good.c 'include <string' ' #  define LIMIT 5'
+check 'conditional code' 'src/good.c:5: a directive' after good.c 'include <string' '#ifdef LINUX' '#endif'
+check 'conditional code that is left out' 'src/good.c:5: a directive' after good.c 'include <string' '#if 0' '#endif'
+check 'a second guard in a header' 'src/good.h:3: a directive' after good.h 'define GOOD' '#ifndef SECOND' '#endif'
+check 'a variable of two letters' 'a short name: us' after good.c 'int sum = 0' 'int us = 5;'
+check 'a member of one letter' 'src/good.h:6: a short name: x' after good.h 'int value' 'int x;'
+check 'a parameter of one letter' 'src/good.c:8: a short name: g' at good.c '8,15s/given/g/g'
+check 'the prefix of a string' 'src/good.c:5: a short name: L' after good.c 'include <string' 'const int wide = sizeof L"wide";'
+check 'a body of if without braces' 'src/good.c:22: a body of if without braces' after good.c 'int sum = 0' 'if (sum > 5)' 'sum = 5;'
+check 'a body on the line of its if' 'src/good.c:21: a body of if without braces' after good.c 'int sum = 0' 'if (sum > 5) sum = 5;'
+check 'a body of else without braces' 'src/good.c:22: a body of else without braces' after good.c 'int sum = 0' 'if (sum > 5) {' '} else sum = 5;'
+check 'a body of for without braces' 'src/good.c:21: a body of for without braces' after good.c 'int sum = 0' 'for (; (sum > 5);) sum--;'
+check 'a body of while without braces' 'src/good.c:21: a body of while without braces' after good.c 'int sum = 0' 'while (sum > 5) sum--;'
+check 'a body of do without braces' 'src/good.c:21: a body of do without braces' after good.c 'int sum = 0' 'do sum++; while (sum < 5);'
+check '500 lines' '' many good.h 'define GOOD' 490 ''
+check '501 lines' 'src/good.h:501: more than 500 lines' many good.h 'define GOOD' 491 ''
+check '160 characters' '' at good.h "8s/(/($(printf '%101s' '')/"
+check '161 characters' 'src/good.h:8: a line of 161 characters' at good.h "8s/(/($(printf '%102s' '')/"
+check '20 statements' '' at good.c 's|int sum = 0;|& sum++; sum++; sum++; sum++;|'
+check '21 statements' 'good_sum: statements 21 > 20' at good.c 's|int sum = 0;|& sum++; sum++; sum++; sum++; sum++;|'
+check '5 parameters' 'good_sum: parameters 5 > 4' sed -i 's|int fourth)|int fourth, int fifth)|' src/good.c src/good.h
+check '4 levels of nesting' 'good_sum: nesting 4 > 3' after good.c 'sum < fourth' 'if (sum == 3) {' 'sum = 3;' '}'
+check 'a complexity of 11' 'good_sum: complexity 11 > 10' after good.c 'int sum = 0' 'sum = first && second;'
+check '20 lines in a function' '' many good.c 'char quote' 15 ''
+check '21 lines in a function' 'good_length: lines 21 > 20' many good.c 'char quote' 16 ''
+check 'a function that opens behind its parameters' 'src/good.c:8: a function that does not open' at good.c '8{N;s/\n/ /}'
+check 'a function on one line' 'src/good.c:6: good_open: parameters 5 > 4' after good.c 'include <string' 'int good_open(int one, int two, int three, int four, int five);' \
+  'int good_open(int one, int two, int three, int four, int five) { return one + two + three + four + five; }'
+check 'a function in a header' 'src/good.h:3: good_open: parameters 5 > 4' after good.h 'define GOOD' \
+  'static inline int good_open(int one, int two, int three, int four, int five) { return one; }'
+check 'a file that does not compile' 'error:' after good.c 'include <string' 'int'
+check 'no C file' 'there is no C file' rm src/good.c
+check 'a header that no source includes' 'src/lonely.h:1: lonely_sum: lines 22 > 20' lonely
+check 'a comment after a backslash and a space' 'src/good.c:5: a line that goes on' after good.c 'include <string' '/\ ' '/ why'
+check 'a comment after a backslash and a carriage return' 'src/good.c:5: a line that goes on' after good.c 'include <string' $'/\\\r' '/ why'
+check 'a comment after a trigraph' 'src/good.c:5: a trigraph' after good.c 'include <string' '/??/' '/ why'
+check 'a macro behind a digraph' 'src/good.c:5: a digraph' after good.c 'include <string' '%:define LIMIT 5'
+check 'a block behind a digraph' 'src/good.c:5: a digraph' after good.c 'include <string' 'int values[1] = <% 0 %>;'
+check 'a guard of two letters' 'src/good.h:1: a short name: AB' at good.h 's/GOOD_H/AB/'
+check 'a float with a suffix' '' at good.c 's|int sum = 0;|int sum = 1.f;|'
+check 'a file with carriage returns' '' at good.c 's/$/\r/'
+check 'a line of 160 characters and a carriage return' '' at good.h "8s/(/($(printf '%101s' '')/;s/\$/\r/"
+check 'a file in the root' 'x.c:1: a comment' root_file '// why'
+check 'a file in the root with conditional code' 'x.c:1: a directive' root_file $'#if 0\n#endif'
+check 'a file whose name looks like an assignment' 'a=b.c:1: a comment' named 'a=b.c'
+check 'a file whose name looks like an option' '-x.c:1: a comment' named '-x.c'
+check 'a file with a space in its name' 'a b.c:1: a comment' named 'a b.c'
+check 'a file of tests/trace that needs _GNU_SOURCE' '' trace ''
+check 'a comment in tests/trace' 'tests/trace/hook.c:7: a comment' trace '// why'
+check 'a file that is tracked and gone' 'cannot open' gone
+check 'a scanner that is not there' 'rigor-scan' noscanner
+check 'a scanner that writes nothing' 'wrote 0 results' scanner 'exit 0'
+check 'a scanner that fails' 'oops' scanner 'echo oops >&2; exit 3'
+check 'a scanner that is killed' 'terminated by signal' scanner 'kill -SEGV $$'
+check 'a scanner with an empty result' 'is empty or has no list' scanner ': > "$out"'
+check 'a scanner with a result that is no list' 'is empty or has no list' scanner 'echo "{}" > "$out"'
+check 'a scanner that sees no function' 'rigor-scan found 0 functions' scanner 'echo "{\"functions\": []}" > "$out"'
+check 'a scanner with a cut result' 'parse error' scanner 'echo "{\"functions\": [" > "$out"'
+echo "1..$number"
+[ "$failed" = 0 ] || { echo "$failed failed"; exit 1; }
