@@ -119,6 +119,12 @@ static bool stats_world(struct sim_run *run, const char *path, const struct json
            sim_fail(run->context, sim_word(path), sim_word("salt_sha256 and world_sha256 must be lowercase sha256"));
 }
 
+static bool stats_invariants(struct sim_run *run, const char *path, const struct json_value *stats)
+{
+    const struct json_value *table = json_get_literal(stats, "invariants");
+    return table == NULL || table->kind == JSON_OBJECT || sim_fail(run->context, sim_word(path), sim_word("invariants must be an object"));
+}
+
 bool sim_load_stats(struct sim_run *run, const char *path, const struct json_value **stats)
 {
     struct json_value *document = NULL;
@@ -126,6 +132,6 @@ bool sim_load_stats(struct sim_run *run, const char *path, const struct json_val
         return false;
     }
     *stats = document;
-    return stats_shape(run, path, document) && stats_world(run, path, document) &&
+    return stats_shape(run, path, document) && stats_world(run, path, document) && stats_invariants(run, path, document) &&
            failure_rows(run, path, json_get_literal(document, "failures"));
 }

@@ -187,9 +187,6 @@ static bool read_index(struct judge_context *context, const struct results_spec 
     if (!results_json(context, path, spec->wrap_json, &document) || !index_hashable(context, document)) {
         return false;
     }
-    if (spec->null_is_missing && document->kind == JSON_NULL) {
-        return index_missing(context, spec, directory);
-    }
     if (!index_valid(context, document, index)) {
         return results_fail(context, spec->gate, text_of(index_name), "must map distinct ids to target labels (label -> id)");
     }

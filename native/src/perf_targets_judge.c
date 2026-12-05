@@ -82,10 +82,8 @@ static bool target_metadata(struct judge_context *context, struct target_records
         return false;
     }
     json_put_literal(arena, entry, "exceeded", judged->exceeded);
-    if (judged->records.count == 0) {
-        return failure_raise(context->failure, "IndexError", text_of("list index out of range"));
-    }
-    json_put_literal(arena, entry, "cpu", field_or_null(arena, judged->records.items[0], "cpu"));
+    struct json_value *cpu = judged->records.count == 0 ? json_new(arena, JSON_NULL) : field_or_null(arena, judged->records.items[0], "cpu");
+    json_put_literal(arena, entry, "cpu", cpu);
     json_put(arena, json_get_literal(context->result->metadata, "targets"), judged->target->label, entry);
     return true;
 }

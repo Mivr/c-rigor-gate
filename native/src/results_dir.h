@@ -21,7 +21,6 @@ struct results_spec {
     size_t suffix_count;
     size_t required_count;
     bool wrap_json;
-    bool null_is_missing;
 };
 
 bool results_fail(struct judge_context *context, const char *gate, struct text where, const char *why);

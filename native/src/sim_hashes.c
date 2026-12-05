@@ -54,10 +54,20 @@ static bool hashes_are_hex(const struct text *parts)
     return true;
 }
 
+static bool ascii_digits(struct text word)
+{
+    for (size_t i = 0; i < word.length; i++) {
+        if (word.bytes[i] < '0' || word.bytes[i] > '9') {
+            return false;
+        }
+    }
+    return word.length > 0;
+}
+
 static bool read_line(struct judge_context *context, struct text line, struct sim_row *row, bool *bad)
 {
     struct text parts[HASH_PARTS];
-    *bad = !split_parts(line, parts) || !pynumeral_is_digits(parts[0]);
+    *bad = !split_parts(line, parts) || !ascii_digits(parts[0]);
     if (*bad || !pynumeral_integer(judge_access(context), parts[0], &row->index)) {
         return false;
     }
