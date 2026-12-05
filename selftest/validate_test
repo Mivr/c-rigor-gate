@@ -65,14 +65,16 @@ nothing_left() { # nothing_left: no second worktree, its daemon stopped by `buck
   grep -qx "kill $work/tmp/validate/root2" "$work/buck2.log" || return 1
   for pid in $(tail -n "+$from" "$work/started"); do ! alive "$pid" || return 1; done
 }
-run() { # run SIGNAL NAP: validate.sh in the background with SIGINT not ignored; with a SIGNAL it gets it once the second worktree is busy. Its exit goes to $code
+run() { # run SIGNAL NAP: validate.sh as a job of its own (so SIGINT is not ignored); SIGNAL comes once the second worktree is busy; exit in $code
   local pid waited=0
   code=0
   rm -f "$work/buck2.log" "$work/root2-busy"
   touch "$work/started"
   from=$(($(wc -l < "$work/started") + 1))
-  (cd "$repo" && NAP=$2 TMPDIR=$work/tmp exec perl -e '$SIG{INT} = "DEFAULT"; exec @ARGV' tools/validate.sh --root-lanes 2 HEAD) > "$work/out" 2>&1 &
+  set -m
+  (cd "$repo" && NAP=$2 TMPDIR=$work/tmp exec tools/validate.sh --root-lanes 2 HEAD) > "$work/out" 2>&1 &
   pid=$!
+  set +m
   if [ "$1" != none ]; then
     while [ ! -e "$work/root2-busy" ] && [ "$waited" -lt 200 ]; do sleep 0.1; waited=$((waited + 1)); done
     sleep 0.5
