@@ -69,6 +69,7 @@ The judge reads the modules as JSON, schema `scopes-modules/1`:
 A module's size is the sum of `code_lines` over the distinct files of its counted targets (a header two targets list counts
 once). How code lines are counted is the producer's (a line that holds code, not blank and not only a comment); the producer is
 part of the wiring.
+A file's `code_lines` is a whole number from 0 to 10,000,000; a larger one is an internal error, so a sum cannot wrap.
 
 ## Findings
 
@@ -87,7 +88,9 @@ Metadata: `application`, `modules`, `unscoped`, `scopes`.
 
 `native/scopes_test` runs every case directory of `native/scopes_test/cases` (`scopes.toml`, `modules.json`,
 `expected.json`) through the judge and compares the result bytes: one case per finding, the product without a file, the two
-host core tables counted together, and the defects of the file (two scopes, a raised cap, a package outside its system).
+host core tables counted together, and the defects of the file (two scopes, a raised cap, a package outside its system, an
+unknown key, two tables of one kind with one name, a subsystem of an unknown system, a file above 10,000,000 code lines).
+`native/tools/cc_build.sh` builds the same program as `scopes_cases`, and `native/tools/test.sh` runs it, so CI runs it too.
 
 ```
 buck2 build //native/scopes_test:scopes_test --show-output

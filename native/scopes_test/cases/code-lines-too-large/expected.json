@@ -1,0 +1,1 @@
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"scopes","metadata":{"error":"InternalError: scopes: a file has more than 10000000 code_lines in the modules of lib/base"},"status":"FAIL"}

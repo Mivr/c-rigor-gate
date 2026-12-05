@@ -3,6 +3,7 @@
 #include <stdlib.h>
 
 static const char modules_schema[] = "scopes-modules/1";
+static const long long file_lines_ceiling = 10000000;
 
 static bool is_test_kind(struct text kind)
 {
@@ -31,6 +32,9 @@ static bool add_file(struct judge_context *context, struct text package, const s
     const struct json_value *lines = file->kind == JSON_OBJECT ? json_get_literal(file, "code_lines") : NULL;
     if (!is_text(path) || lines == NULL || !json_is_integer(lines) || lines->integer < 0) {
         return scopes_refuse(context, "a file needs a path and its code_lines in the modules of ", package);
+    }
+    if (lines->integer > file_lines_ceiling) {
+        return scopes_refuse(context, "a file has more than 10000000 code_lines in the modules of ", package);
     }
     struct scope_entry entry = {package, path->string, lines->integer};
     files->items[files->count++] = entry;
