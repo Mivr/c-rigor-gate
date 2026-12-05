@@ -599,5 +599,5 @@ check could be baselined.
 |---|---|---|---|
 | `baseline-layering-grew` | util -> core is a `data` edge; the file counts 1 `edge-kind-violation` for it (`util_sum` calls `core_add`); the head adds `util_sign`, which calls `core_sign` (`contains` `"baseline_measure":1`) | `layering`: baseline-unsigned, edge-kind-violation; `mutants`: survived-mutant | none |
 | `baseline-layering-stale` | the edge is `pure`; the file still counts 1 `edge-kind-violation` for it | `layering`: stale-baseline | none |
-| `baseline-symbols-grew` | util's policy does not allow `calloc`; the file counts 1 `undeclared-symbol` (`util.c`); the head adds `util/util_more.c`, a second unit that calls it (`contains` `"baseline_measure":1`); its `witness/` adds that file too | `symbols`: baseline-unsigned, undeclared-symbol; `mutants`: survived-mutant | none |
+| `baseline-symbols-grew` | util's policy does not allow `calloc`; the file counts 1 `undeclared-symbol` (`util.c`); the head adds `util/util_more.c`, a second unit that calls it (`contains` `"baseline_measure":1`); its `witness/` adds that file too | `symbols`: baseline-unsigned, undeclared-symbol; `mutants`: survived-mutant; `mutants-witness`: witness-survived-mutant | none |
 | `baseline-symbols-stale` | the file counts 1 `denied-symbol` `kill` in util, which the tree does not call | `symbols`: stale-baseline | none |
