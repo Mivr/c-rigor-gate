@@ -140,6 +140,11 @@ carries `impl` for its mutated modules (T039's `impl-missing`). The red witness 
 Both are the `exports-missing-l3` shape (a new `//core:extra`, whose `witness-missing` is the same as there) with an `exports` list, so the
 `system_libs` cross-check is the only symbols finding.
 
+## Canaries added by #263 (`goto`)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `goto-cleanup` | `util_make_ramp` jumps to a `cleanup:` label when `calloc` fails; its behaviour is unchanged | `semantic-suppressions`: goto | none |
+
 ## Canaries not in the tables above (T079)
 Added by their own tasks and never listed here. `bypass` is the `expect.json` field; each fail list is the exact set of
 FAIL gates with their error rules, and `N later gates` means a gate the bypass stops before (see the canary's `expect.json`).
