@@ -62,18 +62,6 @@ struct atomic_write {
     struct failure *failure;
 };
 
-static bool rename_error(const struct atomic_write *write, int error_number)
-{
-    struct buffer message;
-    buffer_start(&message, write->arena);
-    start_os_message(&message, error_number);
-    buffer_add_string(&message, ": ");
-    pyrepr_text(&message, native_text_decode(write->arena, write->temporary));
-    buffer_add_string(&message, " -> ");
-    pyrepr_text(&message, native_text_decode(write->arena, write->path));
-    return failure_raise(write->failure, error_kind(error_number), buffer_text(&message));
-}
-
 enum { READ_CHUNK = 1 << 16 };
 
 static size_t first_chunk(int descriptor)
@@ -221,7 +209,7 @@ static bool fill_temporary(const struct atomic_write *write, int descriptor, str
     if (fchmod(descriptor, 0644) != 0) {
         int problem = errno;
         close(descriptor);
-        return file_os_error(write->arena, problem, write->temporary, write->failure);
+        return file_os_error(write->arena, problem, write->path, write->failure);
     }
     if (close(descriptor) != 0) {
         return file_os_error(write->arena, errno, NULL, write->failure);
@@ -237,7 +225,7 @@ bool file_write_atomic(struct arena *arena, const char *path, struct text conten
     }
     int descriptor = mkstemp(write.temporary);
     if (descriptor < 0) {
-        return file_os_error(arena, errno, write.temporary, failure);
+        return file_os_error(arena, errno, path, failure);
     }
     if (!fill_temporary(&write, descriptor, contents)) {
         unlink(write.temporary);
@@ -246,7 +234,7 @@ bool file_write_atomic(struct arena *arena, const char *path, struct text conten
     if (rename(write.temporary, path) != 0) {
         int problem = errno;
         unlink(write.temporary);
-        return rename_error(&write, problem);
+        return file_os_error(arena, problem, path, failure);
     }
     return true;
 }

@@ -331,6 +331,10 @@ lv_obj_add_event_cb
 M 100644 inline check-facts-options/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
+M 100644 inline check-facts-options/note
+data 165
+#422: an error while writing a file names that file. Before, it named the temporary file beside it, `.rigor-` and six random characters, or both names for a rename.
+
 M 100644 inline check-facts-options/run
 data 2174
 . ../steps
@@ -6656,9 +6660,9 @@ data 2
 2
 
 M 100644 inline check-facts-options/work/16.err
-data 224
-rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/no/such/.rigor-XXXXXX'
-rigor: could not update @CASE@/no/such/place: [Errno 2] No such file or directory: '@CASE@/no/such/.rigor-XXXXXX'
+data 208
+rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/no/such/place'
+rigor: could not update @CASE@/no/such/place: [Errno 2] No such file or directory: '@CASE@/no/such/place'
 
 M 100644 inline check-facts-options/work/16.exit
 data 2
