@@ -689,6 +689,76 @@ program_failed() { # an action whose program failed is the product's failure and
     "$w/work/commands/first.json-lines" > /dev/null || fail "the event log has no action whose program failed, so this tests nothing"
 }
 
+catalogs() { # catalogs LOCK...: given/catalogs.toml with one catalog for each lock, named c0, c1, ...
+  local lock index=0 text=''
+  for lock; do
+    text+=$'[[catalog]]\nname = "shop.c'$index$'"\nsource = "core/c'$index$'.c"\ntarget = "//core:core"\nlock = "'$lock$'"\n\n'
+    index=$((index + 1))
+  done
+  put given/catalogs.toml "$text"
+}
+
+catalog_package() { # catalog_package NAME...: the package of the catalogs shop.NAME of `catalogs`
+  local name
+  printf 'load("@gate//rules:catalog_lock.bzl", "c_catalog_unit")\n'
+  for name; do
+    printf '\nc_catalog_unit(\n    name = "shop.%s",\n    catalog = "shop.%s",\n    source = "core/%s.c",\n    target = "//core:core",\n)\n' "$name" "$name" "$name"
+  done
+}
+
+case_base_locks() { # the lock of each catalog at the merge base: the text of a file, else null, and nothing without catalogs.toml
+  local file want gitlink
+  world ''
+  file=$w/work/base_locks.json
+  grade
+  expect PASS
+  [ ! -e "$file" ] && [ ! -e "$w/work/tree/grade/inputs/base_locks.json" ] && [ ! -e "$w/work/tree/grade/product/gate-catalogs" ] || fail "base locks or catalog targets without catalogs.toml"
+  put repo/core/a.lock $'lock 1 shop.c0 2\nhead 0 x\n'
+  put repo/core/dir.lock/inside x
+  ln -s a.lock "$w/repo/core/link.lock"
+  put repo/core/exec.lock x && chmod +x "$w/repo/core/exec.lock"
+  in_git repo add -A
+  gitlink=$(in_git repo rev-parse HEAD)
+  in_git repo update-index --add --cacheinfo "160000,$gitlink,core/sub.lock"
+  in_git repo commit -q -m x
+  base=$(in_git repo rev-parse HEAD)
+  put repo/core/a.lock 'changed'
+  put repo/core/gone.lock 'only at the head'
+  rm "$w/repo/core/link.lock"
+  head=$(commit repo)
+  catalogs core/a.lock core/gone.lock core/dir.lock core/link.lock core/sub.lock core/exec.lock core/sub.lock/x.lock core/a.lock/x.lock
+  grade
+  expect PASS
+  want='{"locks":{"core/a.lock":"lock 1 shop.c0 2\nhead 0 x\n","core/a.lock/x.lock":null,"core/dir.lock":null,"core/exec.lock":"x","core/gone.lock":null,"core/link.lock":null,"core/sub.lock":null,"core/sub.lock/x.lock":null},"schema":1}'
+  [ "$(jq -cS . "$file")" = "$want" ] || fail "base locks: $(cat "$file")"
+  cmp -s "$file" "$w/work/tree/grade/inputs/base_locks.json" || fail "the inputs have other base locks"
+  generated gate-catalogs/BUCK "$(catalog_package c0 c1 c2 c3 c4 c5 c6 c7)"$'\n'
+}
+
+case_base_lock_too_large() { # a lock of more than 1 MiB at the merge base is not read
+  world ''
+  head -c 1048577 /dev/zero | tr '\0' x > "$w/repo/core/a.lock"
+  base=$(commit repo)
+  put repo/core/core.c $'int core = 2;\n'
+  head=$(commit repo)
+  catalogs core/a.lock
+  grade
+  expect STOP 'the merge-base lock core/a.lock is larger than 1 MiB at the merge base'
+  head -c 1048576 /dev/zero | tr '\0' x > "$w/repo/core/a.lock"
+  base=$(commit repo)
+  put repo/core/core.c $'int core = 3;\n'
+  head=$(commit repo)
+  grade
+  expect PASS
+}
+
+case_base_locks_of_odd_catalogs() { # catalogs.toml that the judge would refuse stops the grade before any git command for it
+  world ''
+  put given/catalogs.toml $'[[catalog]]\nname = "shop.c0"\nsource = "core/c0.c"\ntarget = "//core:core"\nlock = "../a.lock"\n'
+  grade
+  expect STOP 'catalog: a path or target outside the layout in shop.c0'
+}
+
 run_case() {
   if awk -F '|' -v name="$1" '$1 == name { found = 1 } END { exit !found }' <<< "$toolchain_table"; then toolchain_case "$1"; return; fi
   if awk -F '|' -v name="$1" '$1 == name { found = 1 } END { exit !found }' <<< "$witness_table"; then witness_case "$1"; return; fi

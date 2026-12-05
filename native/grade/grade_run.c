@@ -3,6 +3,7 @@
 #include "grade_run.h"
 
 #include "baselines_apply.h"
+#include "catalog_package.h"
 #include "clone_gate.h"
 #include "file_io.h"
 #include "inputs.h"
@@ -60,7 +61,8 @@ static bool run_first(struct grade *grade)
     sim_settings_read(grading, &grade->sim);
     json_put_literal(grading->arena, plan, "build", json_boolean(grading->arena, is_buildable));
     const struct stage stage = {"first", "tree", plan, grade->sim.words, grade->sim.count};
-    if (!inputs_write(grading, &grade->head) || !later_write_perf(grade) || !stage_run(grading, &stage, &grade->answers[STAGE_FIRST])) {
+    bool written = inputs_write(grading, &grade->head) && later_write_perf(grade) && catalog_package_write(grading);
+    if (!written || !stage_run(grading, &stage, &grade->answers[STAGE_FIRST])) {
         return false;
     }
     return read_product(grade);

@@ -1,6 +1,7 @@
 #include "inputs.h"
 
 #include "archive.h"
+#include "base_locks.h"
 #include "directory.h"
 #include "file_io.h"
 #include "json_write.h"
@@ -64,7 +65,7 @@ static bool copy_files(const struct tree_writer *writer)
         const char *name = grading->given.items[i].bytes;
         copied = strcmp(name, "sim-salt.public") == 0 || copy_file(writer, name, product_files_find(grading, name));
     }
-    return copied;
+    return copied && copy_file(writer, "base_locks.json", base_locks_path(grading));
 }
 
 static bool pack(const struct tree_writer *writer, const char *name, const char *directory)
