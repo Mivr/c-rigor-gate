@@ -13,7 +13,7 @@ rigor_c_library(
         rigor_c_binary(
             name = name,
             srcs = [name + ".c"],
-            deps = [":vectors", "//native/scan:scan_lib", "//native/src:rigor_lib"] if kind == "unicode" else [":vectors", "//native/src:rigor_lib"],
+            deps = [":vectors", "//native/src:rigor_lib"] + {"archive_test": ["//native/grade:grade_lib"], "unicode_test": ["//native/scan:scan_lib"]}.get(name, []),
         ),
         check(
             name = name + "_check",
@@ -22,7 +22,7 @@ rigor_c_library(
             data = [kind + "_vectors.txt"] if kind else [],
         ),
     )
-    for kind, name in [("json", "json_test"), ("toml", "toml_test"), ("regex", "regex_test"), ("pyparse", "pyparse_test"), ("unicode", "unicode_test"), ("pyint", "pyint_test"), ("entropy", "entropy_test"), ("", "look_test"), ("", "sha256_test")]
+    for kind, name in [("json", "json_test"), ("toml", "toml_test"), ("regex", "regex_test"), ("pyparse", "pyparse_test"), ("unicode", "unicode_test"), ("pyint", "pyint_test"), ("entropy", "entropy_test"), ("", "look_test"), ("", "sha256_test"), ("", "archive_test")]
 ]
 
 TOOLS = {name: "//native/{}:{}".format(package, name) for package, names in {"generate": ["bin2c", "enum2c", "po2c", "sim_merge"], "mutate": ["mutate_gen", "mutate_tool"]}.items() for name in names}
@@ -49,6 +49,13 @@ script_check(
     programs = COMMANDS,
     args = glob(["cases/command/*.cases"]),
     data = ["replay", "//native/tests/command:ssh-keygen"],
+)
+
+script_check(
+    name = "command_same_steps",
+    script = "//native/tests/command:same_steps",
+    programs = {},
+    args = ["//native/tests/command:steps"] + glob(["cases/command/*.cases"]),
 )
 
 script_check(

@@ -6,4 +6,4 @@ rigor_c_binary(
     deps = ["//native/command:command_lib", "//native/src:rigor_lib"],
 )
 
-[export_file(name = name, src = name, visibility = ["//native/tests/..."]) for name in ["real_signer", "ssh-keygen"]]
+[export_file(name = name, src = name, visibility = ["//native/tests/..."]) for name in ["real_signer", "same_steps", "ssh-keygen", "steps"]]

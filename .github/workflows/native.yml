@@ -32,8 +32,12 @@ jobs:
         run: native/tools/style out/${{ matrix.mode }}
       - name: The red tests of the style check
         run: native/tools/style_test out/${{ matrix.mode }}
+      - name: Bubblewrap, so that each recorded case runs in a sandbox of its own (native/tests/replay)
+        run: |
+          command -v bwrap > /dev/null || { sudo apt-get update -q && sudo apt-get install -y -q bubblewrap; }
+          sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0 || true
       - name: Test
-        run: native/tools/test.sh out/${{ matrix.mode }}
+        run: REPLAY_SANDBOX=bwrap native/tools/test.sh out/${{ matrix.mode }}
   scripts:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

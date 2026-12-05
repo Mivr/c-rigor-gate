@@ -13,6 +13,7 @@ prove -j 2 "$here/tests/replay_test" "$here/tests/oracle/run" :: "$out" &
 beside=$! code=0
 prove -j 2 -e "$here/tests/command/real_signer $out" "$here"/tests/cases/command/*.cases &
 signer=$!
+steps=$("$here/tests/command/same_steps" "$here/tests/command/steps" "$here"/tests/cases/command/*.cases 2>&1) || { echo "$steps" | grep -v '^ok'; code=1; }
 # shellcheck disable=SC2046 # the largest first, so that the last one does not run alone; the names have no space
 prove -j "${JOBS:-6}" -e "$here/tests/replay $out" $(ls -S "$here"/tests/cases/judge/*.cases "$here"/tests/cases/command/*.cases) || code=1
 wait "$beside" || code=1
