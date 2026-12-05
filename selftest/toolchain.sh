@@ -69,6 +69,10 @@ begin "san: bad/asan fails with heap-buffer-overflow"
 must_fail_with "AddressSanitizer: heap-buffer-overflow" test --target-platforms ${PLAT}san //examples/bad/asan:asan
 begin "san: bad/leak fails with LeakSanitizer"
 must_fail_with "LeakSanitizer: detected memory leaks" test --target-platforms ${PLAT}san //examples/bad/leak:leak
+begin "san: bad/flex fails with an index past a one-element array at the end of a struct (-fstrict-flex-arrays=3, #438)"
+must_fail_with "runtime error: index 2 out of bounds for type .(const )?uint8_t\\[1\\]." test --target-platforms ${PLAT}san //examples/bad/flex:flex
+begin "fuzz: bad/flexfuzz finds its read past a one-element array at the end of a struct (-fstrict-flex-arrays=3, #438)"
+must_fail_with "runtime error: index [1-3] out of bounds for type .uint8_t\\[1\\]." test --target-platforms ${PLAT}fuzz //examples/bad/flexfuzz:flexfuzz
 
 begin "fuzz: fuzzme finds its planted crash with -seed=1 -runs=200000 (3 times, same crash)"
 sums=""

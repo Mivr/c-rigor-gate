@@ -119,9 +119,9 @@ A mode is a target platform. The default (`[parser] target_platform_detector_spe
 |---|---|---|
 | release | `tools/buck2 test //...` | `-O2 -ftrivial-auto-var-init=zero -fstack-protector-strong -fstrict-flex-arrays=3` (T139, below) |
 | android | `tools/buck2 build --target-platforms toolchains//:android_release //...` | exactly the release list (`_RELEASE_COMPILE` in `rules/c.bzl`), NDK clang: no android-only weakening; third-party code keeps its own `-O2` as in release |
-| san | `tools/buck2 test --target-platforms toolchains//:linux_san //...` | `-O1 -g -fsanitize=address,undefined,leak -fno-sanitize-recover=all -fno-omit-frame-pointer` |
+| san | `tools/buck2 test --target-platforms toolchains//:linux_san //...` | `-O1 -g -fsanitize=address,undefined,leak -fstrict-flex-arrays=3 -fno-sanitize-recover=all -fno-omit-frame-pointer` |
 | cov | `tools/buck2 test --target-platforms toolchains//:linux_cov //...` | `-fprofile-instr-generate -fcoverage-mapping -fcoverage-mcdc` |
-| fuzz | `tools/buck2 test --target-platforms toolchains//:linux_fuzz //...` | `-fsanitize=fuzzer,address,undefined` (+ `-O1 -g -fno-sanitize-recover=all -fno-omit-frame-pointer`) |
+| fuzz | `tools/buck2 test --target-platforms toolchains//:linux_fuzz //...` | `-fsanitize=fuzzer,address,undefined -fstrict-flex-arrays=3` (+ `-O1 -g -fno-sanitize-recover=all -fno-omit-frame-pointer`) |
 | msan (T125) | `tools/buck2 build --target-platforms toolchains//:linux_msan //x:t_results` | `-O1 -g -fsanitize=memory -fsanitize-memory-track-origins=2 -fno-sanitize-recover=all -fno-omit-frame-pointer`; link `-fsanitize=memory -fsanitize-memory-track-origins=2` |
 | tsan (T125) | `tools/buck2 build --target-platforms toolchains//:linux_tsan //x:t_results` | `-O1 -g -fsanitize=thread -fno-sanitize-recover=all -fno-omit-frame-pointer`; link `-fsanitize=thread` |
 
@@ -157,7 +157,7 @@ flags: no flag had to match across objects to link.
 |---|---|
 | `-ftrivial-auto-var-init=zero` | an automatic array nobody wrote reads as zero (0xA5 left on the stack by an earlier call otherwise) |
 | `-fstack-protector-strong` | a write past a stack array that reaches the canary ends in `SIGABRT` ("stack smashing detected") instead of a corrupted return address (`SIGSEGV`) |
-| `-fstrict-flex-arrays=3` | only a trailing `[]` is a flexible array. **Inert on its own**: it matters to `-fsanitize=bounds` and to object-size checks, neither of which is on; it is in the profile because it costs nothing and keeps a later bounds flag honest |
+| `-fstrict-flex-arrays=3` | only a trailing `[]` is a flexible array. **Inert on its own**: it matters to `-fsanitize=bounds` and to object-size checks, neither of which is on; it is in the profile because it costs nothing and keeps a later bounds flag honest. The san and fuzz modes have it too (#438), where `-fsanitize=undefined` holds the bounds check: an index past `tail[1]` at the end of a struct is then a UBSan report (`examples/bad/flex`, `examples/bad/flexfuzz`, `selftest/toolchain.sh`) |
 | `-fsanitize=bounds` + `-fsanitize-trap=bounds` (rejected) | works: the out-of-range write into a struct's array member ends in `SIGILL` |
 | `-D_FORTIFY_SOURCE=3` (rejected) | works: a `memcpy` of 12 bytes into an 8-byte object aborts (`SIGABRT`). glibc 2.31 knows levels 1 and 2, so level 3 acts as level 2; the check is against the whole object, not the member (an overflow of one struct member into the next is not caught) |
 

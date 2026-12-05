@@ -77,7 +77,10 @@ _TSAN = "-fsanitize=thread"
 # hides libc calls from `libc_bytes`). Left out for now although under 3%: `-fstack-protector-strong`, whose
 # `__stack_chk_fail` import the `symbols` gate reports as `undeclared-symbol` (docs/toolchain.md). Release only: the
 # other modes are not shipped, and the sanitizer modes would conflict with some of these flags.
-_HARDENED_RELEASE = ["-ftrivial-auto-var-init=zero", "-fstrict-flex-arrays=3"]
+# Only an array declared `[]` is flexible: an index past `tail[1]` or `tail[0]` at the end of a struct is out of bounds.
+# Release has it for the hardened profile; san and fuzz have it so that UBSan reports such an index (#438).
+_STRICT_FLEX = "-fstrict-flex-arrays=3"
+_HARDENED_RELEASE = ["-ftrivial-auto-var-init=zero", _STRICT_FLEX]
 
 # One list for the optimised modes: the android mode IS the release list (not a copy of it), so a flag added to
 # the release profile (a hardening profile, T139) reaches the Android objects in the same change.
@@ -86,9 +89,9 @@ _RELEASE_LINK = []
 
 _COMPILE_BY_MODE = {
     "toolchains//:release": _RELEASE_COMPILE,
-    "toolchains//:san": ["-O1", "-g", _SAN, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
+    "toolchains//:san": ["-O1", "-g", _SAN, _STRICT_FLEX, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
     "toolchains//:cov": ["-fprofile-instr-generate", "-fcoverage-mapping", "-fcoverage-mcdc"],
-    "toolchains//:fuzz": ["-O1", "-g", _FUZZ, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
+    "toolchains//:fuzz": ["-O1", "-g", _FUZZ, _STRICT_FLEX, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
     "toolchains//:msan": ["-O1", "-g"] + _MSAN + ["-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
     "toolchains//:tsan": ["-O1", "-g", _TSAN, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
     "toolchains//:android": _RELEASE_COMPILE,

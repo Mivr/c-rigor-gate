@@ -7,8 +7,9 @@
 # evidence (compile, facts, test run) of a scratch copy with a fresh nonce, so each of their actions runs:
 # Each step is a build in a copy of the project, with a daemon of its own:
 #   1. with the pin: every action that runs on RE carries the pinned image (what-ran shows no properties for a cache hit);
-#   2. without the pin: every one of those actions, and every cache hit of the toolchain, has another digest;
-#   3. with an image no worker runs: the first actions get a third digest and never run (they stay queued),
+#   2. with the pin, `buck2 test` of the c_test: its test runs on RE through the test profile with the pinned image (#408);
+#   3. without the pin: every one of those actions, and every cache hit of the toolchain, has another digest;
+#   4. with an image no worker runs: the first actions get a third digest and never run (they stay queued),
 #      so a pin that disagrees with the farm can only stop a grade, never reuse a result of another image.
 set -uo pipefail
 
@@ -72,6 +73,15 @@ tool holds --arg pin "$pin" '(map(select(.executor | startswith("cache") | not))
   and ([.[] | select(.executor | startswith("re")) | .identity | capture("^[^ ]*?:(?<target>[^ ]+) ").target] as $ran
     | all("program", "lib", "lib_facts", "lib_test", "lib_test_results"; . as $target | any($ran[]; . == $target)))' "$out/pinned.json" || fail "$CUR"
 tool say --arg pin "$pin" '[.[] | select(.executor | startswith("re"))] | "  \(length) actions ran on RE, every one with sb.worker_image \($pin)"' "$out/pinned.json"
+
+begin "with the pin: buck2 test of the c_test runs its test on RE through the test profile, with sb.worker_image = the pin (#408)"
+in_proj test "$pkg:lib_test" 2>&1 | strip_ansi > "$out/test.log"
+[ "${PIPESTATUS[0]}" = 0 ] || fail "$CUR: test" "$out/test.log"
+(cd "$proj" && ran "$out/tested.json") || exit 1
+# Step 1 built the test binary, so what runs on RE now is the test itself: through the remote test profile.
+tool holds --arg pin "$pin" 'map(select(.executor | startswith("re"))) as $runs | $runs != [] and all($runs[]; .image == $pin)' "$out/tested.json" || fail "$CUR" "$out/tested.json"
+tool say '"  \(map(select(.executor | startswith("re"))) | length) run(s) on RE, every one with the pinned image: \(map(select(.executor | startswith("re")) | .identity) | join(", "))"' "$out/tested.json"
+in_proj kill > /dev/null 2>&1
 
 begin "without the pin: every one of those actions has another digest"
 sed -i '/worker_image_digest = /d' "$proj/.buckconfig"

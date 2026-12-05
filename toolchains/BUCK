@@ -3,7 +3,7 @@ load("@prelude//tests:test_toolchain.bzl", "noop_test_toolchain")
 load("@prelude//toolchains:genrule.bzl", "system_genrule_toolchain")
 load("@prelude//toolchains:python.bzl", "system_python_bootstrap_toolchain")
 load(":fetch.bzl", "fetched_tree", "fetched_zip_tree", "tree_ref", "verified_tree")
-load(":platforms.bzl", "exec_platform", "target_platform")
+load(":platforms.bzl", "exec_platform", "re_properties", "target_platform")
 load(":select.bzl", "cxx_select")
 load(":tools.bzl", "clang_cc", "clang_ld", "libc_symbols", "llvm_bin", "java_jar", "ndk_cc", "ndk_ld", "ndk_roots", "system_roots", "tree_bin", "wasm_cc", "wasm_ld")
 
@@ -536,13 +536,9 @@ remote_test_execution_toolchain(
     default_profile = "rbe",
     profiles = {
         "rbe": {
-            "capabilities": {
-                "OSFamily": "linux",
-                "cpu_arch": "x86_64",
-                "container-image": "",
-                "sb-gate": "1",
-                "cpu_count": "1",
-            },
+            # The same properties as every other RE action, the pinned image included (#408): `buck2 test` of a c_test runs
+            # its test binary through this profile.
+            "capabilities": re_properties(WORKER_IMAGE),
             "use_case": "buck2-default",
             "local_enabled": False,
             "remote_cache_enabled": True,
