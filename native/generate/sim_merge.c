@@ -1,5 +1,6 @@
 #include "sim_merge.h"
 
+#include "file_io.h"
 #include "json_read.h"
 #include "json_write.h"
 #include "output_file.h"
@@ -38,6 +39,7 @@ struct merge {
     struct pyaccess access;
     struct json_value *expect;
     struct sim_stats stats;
+    struct text *raw;
     struct text *hashes;
     struct text *verdicts;
     struct json_value *failures;
@@ -51,13 +53,23 @@ struct merge {
 
 static bool read_shard(struct merge *merge, char **paths)
 {
+    size_t shard = merge->stats.count++;
+    for (size_t i = 0; i < SHARD_FILES; i++) {
+        if (!file_read(merge->access.arena, paths[i], &merge->raw[shard * SHARD_FILES + i], merge->access.failure)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool decode_shard(struct merge *merge, size_t shard)
+{
     struct arena *arena = merge->access.arena;
     struct failure *failure = merge->access.failure;
-    size_t shard = merge->stats.count++;
+    const struct text *raw = &merge->raw[shard * SHARD_FILES];
     struct text stats;
-    return pylines_read_text(arena, paths[0], &stats, failure) && json_parse_loose(arena, stats, &merge->stats.shards[shard], failure) &&
-           pylines_read_text(arena, paths[1], &merge->hashes[shard], failure) &&
-           pylines_read_text(arena, paths[2], &merge->verdicts[shard], failure);
+    return pylines_decode(arena, raw[0], &stats, failure) && json_parse_loose(arena, stats, &merge->stats.shards[shard], failure) &&
+           pylines_decode(arena, raw[1], &merge->hashes[shard], failure) && pylines_decode(arena, raw[2], &merge->verdicts[shard], failure);
 }
 
 static bool read_shards(struct merge *merge, const struct options *options)
@@ -66,6 +78,7 @@ static bool read_shards(struct merge *merge, const struct options *options)
     merge->stats.shards = arena_allocate(merge->access.arena, (count + 1) * sizeof *merge->stats.shards);
     merge->hashes = arena_allocate(merge->access.arena, (count + 1) * sizeof *merge->hashes);
     merge->verdicts = arena_allocate(merge->access.arena, (count + 1) * sizeof *merge->verdicts);
+    merge->raw = arena_allocate(merge->access.arena, (count + 1) * SHARD_FILES * sizeof *merge->raw);
     for (size_t i = 0; i < options->count; i++) {
         if (options->uses[i].option == OPTION_SHARD && !read_shard(merge, options->uses[i].values)) {
             return false;
@@ -101,6 +114,16 @@ static bool add_failures(struct merge *merge, const struct json_value *stats)
     }
     for (size_t i = 0; i < items->count; i++) {
         json_append(merge->access.arena, merge->failures, items->items[i]);
+    }
+    return true;
+}
+
+static bool decode_shards(struct merge *merge)
+{
+    for (size_t i = 0; i < merge->stats.count; i++) {
+        if (!decode_shard(merge, i)) {
+            return false;
+        }
     }
     return true;
 }
@@ -249,19 +272,54 @@ static bool write_output(const struct merge *merge, const struct options *option
     return output_file_write(merge->access.arena, options_last(options, option), contents, merge->access.failure);
 }
 
+struct merged {
+    struct text stats;
+    struct text hashes;
+    struct text verdict;
+};
+
+static bool merge_shards(struct merge *merge, struct merged *merged)
+{
+    if (!decode_shards(merge) || !collect(merge) || !sum_of(merge, "seeds_run", &merge->ran) || !sum_of(merge, "count", &merge->asked)) {
+        return false;
+    }
+    merged->verdict = merged_verdict(merge, rule_of(merge));
+    merged->hashes = sim_hashes_text(merge->access.arena, &merge->rows);
+    return merged_stats(merge, &merged->stats);
+}
+
+static void refused_merge(struct merge *merge, struct merged *merged)
+{
+    struct arena *arena = merge->access.arena;
+    struct json_value *stats = json_new(arena, JSON_OBJECT);
+    json_put_literal(arena, stats, "count", merge->expect);
+    json_put_literal(arena, stats, "distinct_hashes", json_integer(arena, 0));
+    json_put_literal(arena, stats, "failures", json_new(arena, JSON_ARRAY));
+    json_put_literal(arena, stats, "schema", json_literal(arena, "sim-stats/1"));
+    json_put_literal(arena, stats, "seeds_run", json_integer(arena, 0));
+    json_put_literal(arena, stats, "shards", json_integer(arena, (long long)merge->stats.count));
+    json_canonical_bytes(arena, stats, &merged->stats, NULL);
+    merged->hashes = text_of("");
+    merged->verdict = text_of("fail sim-world-error\n");
+}
+
 static void write_merged(struct merge *merge, const struct options *options)
 {
-    struct text stats;
-    if (!read_shards(merge, options) || !collect(merge) || !sum_of(merge, "seeds_run", &merge->ran) || !sum_of(merge, "count", &merge->asked)) {
+    struct failure *failure = merge->access.failure;
+    struct failure problem;
+    struct merged merged;
+    failure_clear(&problem);
+    if (!read_shards(merge, options)) {
         return;
     }
-    struct text verdict = merged_verdict(merge, rule_of(merge));
-    if (!merged_stats(merge, &stats)) {
-        return;
+    merge->access.failure = &problem;
+    if (!merge_shards(merge, &merged)) {
+        report_failure(merge->access.arena, parser.program, &problem);
+        refused_merge(merge, &merged);
     }
-    struct text hashes = sim_hashes_text(merge->access.arena, &merge->rows);
-    if (write_output(merge, options, OPTION_OUT_STATS, stats) && write_output(merge, options, OPTION_OUT_HASHES, hashes)) {
-        write_output(merge, options, OPTION_OUT_VERDICT, verdict);
+    merge->access.failure = failure;
+    if (write_output(merge, options, OPTION_OUT_STATS, merged.stats) && write_output(merge, options, OPTION_OUT_HASHES, merged.hashes)) {
+        write_output(merge, options, OPTION_OUT_VERDICT, merged.verdict);
     }
 }
 
