@@ -50,7 +50,7 @@ input_files() { # input_files CASE GATE: the files that the manifest of GATE nam
   done
 }
 
-for gate in $(cd "$judges" && ls -- */manifests/*.json | sed 's#.*/##; s#\.json$##' | sort -u); do
+for gate in $(cd "$judges" && find . -mindepth 3 -maxdepth 3 -path "./*/manifests/*.json" | sed 's#.*/##; s#\.json$##' | sort -u); do
   case=$(richest "$gate")
   while IFS= read -r file; do
     for form in line wide deep; do
