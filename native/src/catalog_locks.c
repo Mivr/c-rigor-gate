@@ -21,22 +21,37 @@ static bool read_head(struct catalog_run *run, struct catalog_sides *sides)
     return true;
 }
 
+static const struct json_value *base_of(struct catalog_run *run, const struct catalog_item *item)
+{
+    struct arena *arena = run->context->arena;
+    const struct json_value *found = NULL;
+    for (size_t i = 0; i < run->base_locks->count; i++) {
+        const struct json_value *lock = run->base_locks->items[i];
+        if (!text_equal(json_get_literal(lock, "name")->string, item->name)) {
+            continue;
+        }
+        if (text_equal(json_get_literal(lock, "path")->string, item->lock)) {
+            found = lock;
+            continue;
+        }
+        struct json_value *finding = catalog_judge_finding(run, "lock-moved", SEVERITY_ERROR, item->name);
+        json_put_literal(arena, finding, "lock", json_string(arena, item->lock));
+        json_put_literal(arena, finding, "base_lock", json_string(arena, json_get_literal(lock, "path")->string));
+        found = found == NULL ? lock : found;
+    }
+    return found;
+}
+
 static bool read_base(struct catalog_run *run, struct catalog_sides *sides)
 {
     struct judge_context *context = run->context;
-    const struct json_value *base = json_get(run->base_locks, sides->item->lock);
+    const struct json_value *base = base_of(run, sides->item);
     struct text problem = {"", 0};
     if (base == NULL) {
-        return catalog_refuse(context, "the merge-base locks have no entry for ", sides->item->lock);
-    }
-    if (base->kind == JSON_NULL) {
         return true;
     }
-    if (base->kind != JSON_STRING) {
-        return catalog_refuse(context, "a merge-base lock is not a text or null: ", sides->item->lock);
-    }
-    sides->has_base = catalog_lock_parse(context->arena, base->string, &sides->base, &problem);
-    return sides->has_base || catalog_refuse(context, "the merge-base lock is not a lock: ", sides->item->lock);
+    sides->has_base = catalog_lock_parse(context->arena, json_get_literal(base, "text")->string, &sides->base, &problem);
+    return sides->has_base || catalog_refuse(context, "the merge-base lock is not a lock: ", json_get_literal(base, "path")->string);
 }
 
 bool catalog_read_locks(struct catalog_run *run, struct catalog_sides *sides)
