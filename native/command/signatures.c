@@ -107,15 +107,17 @@ bool signatures_sign_text(struct signing signing, const char *key, const struct 
            failure_raise(signing.failure, "InternalError", text_of("ssh-keygen could not countersign the approval"));
 }
 
-bool signatures_sign_file(struct signing signing, const char *key, const char *path, bool *signed_file)
+bool signatures_sign_approval(struct signing signing, const char *key, struct text data, struct text *signature)
 {
-    struct ssh_words words = {{"-Y", "sign", "-n", signatures_approval_namespace, "-f", key, path}};
+    struct ssh_words words = {{"-Y", "sign", "-n", signatures_approval_namespace, "-f", key}};
     struct child_result result;
-    *signed_file = false;
-    if (!call_ssh_keygen(signing, &words, text_of(""), &result)) {
+    *signature = text_of("");
+    if (!call_ssh_keygen(signing, &words, data, &result)) {
         return false;
     }
-    *signed_file = result.code == 0;
+    if (result.code == 0) {
+        *signature = result.output;
+    }
     return true;
 }
 

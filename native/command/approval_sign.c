@@ -41,14 +41,16 @@ static bool request_bytes(struct signing signing, const struct approval_request 
     return json_canonical_bytes(signing.arena, document, data, signing.failure);
 }
 
-static bool sign_written(struct signing signing, const char *json_path, const char *key)
+static bool sign_written(struct signing signing, const char *json_path, const char *key, struct text data)
 {
-    bool is_signed = false;
-    if (!signatures_sign_file(signing, key, json_path, &is_signed)) {
+    struct text signature;
+    if (!signatures_sign_approval(signing, key, data, &signature)) {
         return false;
     }
-    return (is_signed && file_is_regular(files_with_suffix(signing.arena, json_path, ".sig"))) ||
-           refuse(signing, "ssh-keygen could not sign the approval");
+    if (signature.length == 0) {
+        return refuse(signing, "ssh-keygen could not sign the approval");
+    }
+    return file_write_atomic(signing.arena, files_with_suffix(signing.arena, json_path, ".sig"), signature, signing.failure);
 }
 
 static bool remove_unsigned(struct signing signing, const char *json_path)
@@ -77,7 +79,7 @@ bool approval_sign_create(struct signing signing, const struct approval_request 
     if (!file_write_atomic(signing.arena, *path, data, signing.failure)) {
         return false;
     }
-    return sign_written(signing, *path, request->key) || remove_unsigned(signing, *path);
+    return sign_written(signing, *path, request->key, data) || remove_unsigned(signing, *path);
 }
 
 static bool is_named_approval(struct signing signing, struct text name, struct text data)
