@@ -11,6 +11,7 @@ struct catalog_token {
     enum catalog_token_kind kind;
     struct text text;
     size_t line;
+    bool system;
 };
 
 struct catalog_source {
@@ -30,10 +31,13 @@ struct catalog_number {
 
 struct catalog_layout {
     struct text name;
+    size_t start;
     size_t body;
     size_t end;
     bool has_attribute;
     bool is_union;
+    bool file_scope;
+    bool is_tag;
 };
 
 struct catalog_field {
@@ -41,11 +45,13 @@ struct catalog_field {
     struct text element;
     struct text spelling;
     size_t element_size;
+    size_t alignment;
     size_t count;
     size_t offset;
     size_t size;
     bool is_tail;
     bool is_array;
+    bool is_record;
 };
 
 struct catalog_range {
@@ -62,12 +68,19 @@ struct catalog_row {
     bool has_tail_max;
     unsigned long long tail_max;
     struct list ranges;
+    struct text tail_kind;
+    struct text tail_record;
+    struct text tail_count;
 };
 
 struct catalog_entry {
     struct catalog_row row;
     struct list fields;
     size_t fixed_size;
+    size_t alignment;
+    bool is_record;
+    struct text layout_type;
+    struct catalog_entry *record;
     struct text hash;
     struct text chain;
 };
@@ -82,6 +95,9 @@ struct catalog_scan {
     size_t current_index;
     struct text_set names;
     bool *seen;
+    bool inner_walk;
+    struct text descriptor;
+    struct catalog_entry *record;
 };
 
 enum { CATALOG_HEADER_BYTES = 32, CATALOG_EVENT_LIMIT = 65536, CATALOG_INDEX_LIMIT = 65536 };
@@ -114,6 +130,12 @@ struct text catalog_entry_hash(struct arena *arena, const struct catalog_entry *
 struct text catalog_chain_start(struct arena *arena, struct text scope);
 struct text catalog_chain_next(struct arena *arena, struct text previous, struct text entry_hash);
 struct json_value *catalog_entry_json(struct arena *arena, const struct catalog_entry *entry, size_t index);
+void catalog_types_check(struct catalog_scan *scan);
+void catalog_record_read(struct catalog_scan *scan, struct catalog_entry *entry);
+bool catalog_record_declaration(struct catalog_scan *scan, struct catalog_span span, struct catalog_entry *entry);
+void catalog_tail_check(struct catalog_scan *scan, const struct catalog_entry *entry);
+struct text catalog_layout_type(struct arena *arena, const struct catalog_layout *layout);
+size_t catalog_depth_at(const struct catalog_source *source, size_t index);
 bool catalog_scan_text(struct work work, struct text scope, struct text bytes, struct json_value **document);
 
 #endif
