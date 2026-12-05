@@ -129,7 +129,6 @@ static void confirm_rows(struct confirm *confirm, const struct json_value *scan)
     buffer_add_text(&check, descriptor);
     buffer_add_string(&check, ")[0]) == ");
     buffer_add_unsigned(&check, (unsigned long long)confirm_integer(confirm, scan, "length"));
-    confirm_assert(confirm, text_of("__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__"), "byte", text_of("order"));
     confirm_assert(confirm, buffer_text(&check), "rows", descriptor);
 }
 

@@ -89,16 +89,28 @@ static bool has_system_flag(const struct lexing *lexing, size_t place, size_t en
     return system;
 }
 
-static void skip_directive(struct lexing *lexing)
+static bool is_pragma(const struct lexing *lexing, size_t place, size_t end)
+{
+    struct text word = text_of("pragma");
+    bool spelled = end - place >= word.length && memcmp(lexing->bytes.bytes + place, word.bytes, word.length) == 0;
+    return spelled && (end - place == word.length || is_blank(lexing->bytes.bytes[place + word.length]));
+}
+
+static bool skip_directive(struct lexing *lexing)
 {
     size_t end = line_end(lexing);
     size_t number = 0;
-    size_t place = read_decimal(lexing, skip_blanks(lexing, lexing->offset + 1, end), end, &number);
+    size_t start = skip_blanks(lexing, lexing->offset + 1, end);
+    size_t place = read_decimal(lexing, start, end, &number);
+    if (place == start && !is_pragma(lexing, start, end)) {
+        return refuse(lexing, "a directive that is not a line marker or a pragma");
+    }
     if (number > 0) {
         lexing->line = number - 1;
         lexing->system = has_system_flag(lexing, place, end);
     }
     lexing->offset = end;
+    return true;
 }
 
 static void count_lines(struct lexing *lexing, size_t start, size_t end)
@@ -206,8 +218,7 @@ static bool lex_one(struct lexing *lexing)
         return true;
     }
     if (symbol == '#' && lexing->line_start) {
-        skip_directive(lexing);
-        return true;
+        return skip_directive(lexing);
     }
     lexing->line_start = false;
     if (symbol == '/' && (peek(lexing, 1) == '*' || peek(lexing, 1) == '/')) {

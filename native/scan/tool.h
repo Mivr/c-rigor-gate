@@ -20,5 +20,6 @@ enum tool_exit tp_facts_main(struct work work, int argument_count, char **argume
 enum tool_exit structure_scan_main(struct work work, int argument_count, char **arguments);
 enum tool_exit catalog_scan_main(struct work work, int argument_count, char **arguments);
 enum tool_exit catalog_confirm_main(struct work work, int argument_count, char **arguments);
+enum tool_exit catalog_lock_main(struct work work, int argument_count, char **arguments);
 
 #endif
