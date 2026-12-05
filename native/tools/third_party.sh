@@ -38,7 +38,11 @@ fi
 [ "$(wc -c < "$archive")" = "$size" ] || fail "the archive is not $size bytes"
 echo "$sha256  $archive" | sha256sum -c --quiet - || fail "the archive's sha256 is not $sha256"
 grep -oE '"[^" ]+\.[ch]"' "$root/third_party/$package/files.bzl" | tr -d '"' | sort > "$out/files"
+renames=()
+while read -r source target; do
+  renames+=(--rename "$source" "$target")
+done < <(sed -n 's/^    renames = {\(.*\)},$/\1/p' "$build" | grep -oE '"[^"]+": "[^"]+"' | tr -d '":' | sort -u)
 rm -rf -- "$out/tree"
 # shellcheck disable=SC2086 # the directories have no blank
-bash "$root/third_party/unpack.sh" "$archive" "$top" "$out/tree" "$out/files" $dirs
+bash "$root/third_party/unpack.sh" "${renames[@]}" "$archive" "$top" "$out/tree" "$out/files" $dirs
 echo "$out/tree"

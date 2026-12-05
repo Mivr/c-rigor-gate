@@ -502,3 +502,47 @@ makes `indirect-cycle-possible` precise for gate-owned libraries.
 5. Run `selftest/third_party.sh`; a changed libc import set fails it, each new import needs a reviewed reason before
    `LV_REVIEWED_IMPORTS` changes. Record the new numbers above.
 6. Merge only with the owner's sign-off.
+
+## PCRE2 10.49: the regular expressions of the gate's programs
+
+The gate's programs match their patterns (the suppression scan of `native/src/patterns.c`, the label and name validators, the
+toolchain's log) with PCRE2's interpreter, not with code of their own. Every pattern is a constant of the gate's code: no product
+and no policy file writes one.
+
+### The pin and the targets (`third_party/pcre2/BUCK`)
+- The release tarball `pcre2-10.49.tar.bz2`, by sha256 and size; `files.bzl` is the manifest of `src/`.
+- The release ships `config.h`, `pcre2.h` and `pcre2_chartables.c` as `config.h.generic`, `pcre2.h.generic` and
+  `pcre2_chartables.c.dist`. `renames` unpacks them under their real names (`third_party/unpack.sh --rename`): no copy of them is in
+  this repository, and only the real names are in the manifest.
+- `//third_party/pcre2:pcre2`: the 8-bit library with Unicode, built with the release's `config.h` and the defines of the BUCK file.
+  Not compiled: the JIT, `pcre2_maketables.c`, `pcre2_dftables.c`, the POSIX wrapper and the programs. It is not for products:
+  `ALLOWED_LABELS` does not name it, and only `//native/...` sees it (`gate_tool`).
+- The pinned sysroot has its own `usr/include/pcre2.h` (10.36, with no library), and the toolchain searches the sysroot with
+  `-isystem` before any directory that a target adds with `-isystem`. `before_system = True` makes `c_third_party` export the
+  library's headers with `-I`, which is searched first. Each header stays a system header for the warnings
+  (`--system-header-prefix=pcre2.h`). `native/src/regex.c` asserts that it reads the 10.49 header.
+
+### What the gate does around it (`native/src/regex.c`)
+- **Its own syntax first.** `regex_parse.c` checks every pattern before PCRE2 sees it, and refuses what the gate never supported:
+  a group with a capture under a repeat, lookahead, `\A`, `\Z`, `(?i)`, `{,n}`, `\e` and other escapes. PCRE2 would compile these.
+  The group numbers and names are the parser's, and a pattern whose capture count PCRE2 sees differently is refused.
+- **`\B` in an empty subject** never matches, as the recorded vectors say, where PCRE2 alone would find an
+  empty match there. An empty subject is matched with a second compiled pattern in which each `\B` is `(?!)`.
+- **Limits.** Each match runs with a match limit of 10,000,000 and a depth limit of 1,000,000 for each starting position, and a heap
+  limit of 512 MiB. A match past a limit, or any other error of `pcre2_match`, is an internal error that names the pattern
+  (`rigor: internal error: RegexError: the pattern P: match limit exceeded`), exit 2. It is never a silent miss.
+- **Memory.** The compiled patterns live in the arena of the caller (a general context with the arena's allocator). The match data
+  and its heap frames are made from `malloc` for each match (a general context of their own, not the pattern's), with room for the
+  pattern's own groups, and freed after it: a match takes nothing from the arena.
+- The options are `PCRE2_UTF | PCRE2_UCP | PCRE2_MATCH_INVALID_UTF`: `\w`, `\d`, `\s` and `\b` are Unicode's, as the recorded
+  vectors say, and a subject that is not UTF-8 is matched, not refused. `fullmatch` is `PCRE2_ANCHORED | PCRE2_ENDANCHORED`, `match`
+  is `PCRE2_ANCHORED`.
+
+`native/tests/regex_vectors.txt` (28,889 vectors) and `native/tests/regex_limits` test it.
+
+### How to bump PCRE2 (owner-approved task only)
+1. Download the release, compute its sha256 and size, and change `url`, `sha256`, `size_bytes`, `top` in `third_party/pcre2/BUCK`.
+2. `third_party/unpack.sh --rename src/config.h.generic src/config.h --rename src/pcre2.h.generic src/pcre2.h --rename
+   src/pcre2_chartables.c.dist src/pcre2_chartables.c T.tar.bz2 pcre2-X.Y SCRATCH /dev/null src` prints the manifest for `files.bzl`.
+3. Change the version in the `_Static_assert` of `native/src/regex.c`, and run `native/tools/test.sh` (the vectors and
+   `regex_limits`).

@@ -1,9 +1,13 @@
+#include "buffer.h"
 #include "regex.h"
 #include "utf8.h"
 #include "vectors.h"
 
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
+
+enum { READ_BYTES = 65536, NOT_COMPILED_EXIT = 3, REPEATS = 1000 };
 
 static struct text field(struct text *rest)
 {
@@ -71,7 +75,64 @@ static bool judge_vector(struct arena *arena, struct text input, struct json_val
     return true;
 }
 
+static struct text standard_input(struct arena *arena)
+{
+    struct buffer bytes;
+    buffer_start(&bytes, arena);
+    size_t count = 0;
+    do {
+        count = fread(buffer_reserve(&bytes, READ_BYTES), 1, READ_BYTES, stdin);
+        buffer_commit(&bytes, count);
+    } while (count == READ_BYTES);
+    return buffer_text(&bytes);
+}
+
+static int search_once(const char *pattern)
+{
+    struct arena arena;
+    arena_open(&arena);
+    struct regex regex;
+    struct regex_found found = {standard_input(&arena), 0, 0, NULL, NULL};
+    bool compiled = regex_compile(&arena, pattern, &regex);
+    bool matched = compiled && regex_search(&arena, &regex, found.input, &found);
+    if (matched) {
+        printf("%zu %zu\n", found.start, found.end);
+    }
+    arena_close(&arena);
+    if (!compiled) {
+        return NOT_COMPILED_EXIT;
+    }
+    return matched ? 0 : 1;
+}
+
+static int repeat_matches(const char *pattern)
+{
+    struct arena arena;
+    arena_open(&arena);
+    struct regex regex;
+    struct text input = standard_input(&arena);
+    bool compiled = regex_compile(&arena, pattern, &regex);
+    const struct arena_block *before = arena.newest;
+    size_t matched = 0;
+    for (size_t round = 0; compiled && round < REPEATS; round++) {
+        matched += regex_fullmatch(&regex, input) ? 1 : 0;
+    }
+    bool steady = arena.newest == before;
+    printf("%zu %s\n", matched, steady ? "steady" : "the arena grew");
+    arena_close(&arena);
+    if (!compiled) {
+        return NOT_COMPILED_EXIT;
+    }
+    return steady ? 0 : 1;
+}
+
 int main(int argument_count, char **arguments)
 {
+    if (argument_count == 3 && strcmp(arguments[1], "search") == 0) {
+        return search_once(arguments[2]);
+    }
+    if (argument_count == 3 && strcmp(arguments[1], "repeat") == 0) {
+        return repeat_matches(arguments[2]);
+    }
     return vectors_check(argument_count > 1 ? arguments[1] : "tests", "regex_vectors.txt", judge_vector);
 }

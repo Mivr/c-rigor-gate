@@ -1,0 +1,39 @@
+#!/bin/bash
+# native/tests/regex_limits DIR: what regex_test of DIR (a build of native/tools/cc_build.sh, or the programs of Buck2) does past the vectors.
+# PCRE2 runs the gate's patterns with the gate's limits (native/src/regex.c): a match past the match limit (backtracking) or the depth
+# limit (nested backtracking) is an internal error that names the pattern, never a silent miss. A search for \B in an empty subject finds
+# nothing, as the recorded vectors say, where PCRE2 alone finds an empty match. A match takes nothing from the arena of the
+# pattern: its match data comes from malloc and is freed when the match ends. Prints TAP.
+set -euo pipefail
+program=$(realpath -e -- "$1/regex_test")
+scratch=$(mktemp -d)
+trap 'rm -rf -- "${scratch:?}"' EXIT
+number=0 failed=0 mode=search
+
+check() { # check NAME EXIT OUT ERR PATTERN < SUBJECT: regex_test MODE PATTERN exits EXIT and prints OUT and ERR exactly
+  local name=$1 want=$2 out=$3 err=$4 code=0
+  "$program" "$mode" "$5" > "$scratch/out" 2> "$scratch/err" || code=$?
+  number=$((number + 1))
+  if [ "$code" = "$want" ] && [ "$(cat "$scratch/out")" = "$out" ] && [ "$(cat "$scratch/err")" = "$err" ]; then
+    echo "ok $number - $name"
+    return
+  fi
+  failed=$((failed + 1))
+  echo "not ok $number - $name"
+  printf 'exit %s, expected %s\nout: %s\nerr: %s\n' "$code" "$want" "$(head -c 300 "$scratch/out")" "$(head -c 300 "$scratch/err")" | sed 's/^/# /'
+}
+
+check 'a plain search' 0 '1 3' '' 'b+' < <(printf abbc)
+check 'a pattern the gate refuses is not compiled' 3 '' '' '(a)+' < <(printf aa)
+check '\B finds nothing in an empty subject' 1 '' '' '\B' < /dev/null
+check '\B beside other branches in an empty subject' 1 '' '' 'a|\B' < /dev/null
+check '\B finds the empty match in a subject without words' 0 '0 0' '' '\B' < <(printf '!')
+check 'past the match limit' 2 '' 'rigor: internal error: RegexError: the pattern (?:a|a)*c: match limit exceeded' '(?:a|a)*c' \
+  < <(printf '%s' "$(printf 'a%.0s' {1..40})bc")
+check 'past the depth limit, two levels for each a' 2 '' 'rigor: internal error: RegexError: the pattern (?:a|b)*c: matching depth limit exceeded' '(?:a|b)*c' \
+  < <(head -c 500010 /dev/zero | tr '\0' a; printf c)
+check 'below the depth limit' 0 '0 499991' '' '(?:a|b)*c' < <(head -c 499990 /dev/zero | tr '\0' a; printf c)
+mode=repeat
+check 'a thousand matches take nothing from the arena of the pattern' 0 '1000 steady' '' '(?:a|b)*c' < <(printf abac)
+echo "1..$number"
+[ "$failed" = 0 ]

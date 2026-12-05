@@ -20,8 +20,9 @@ def _tree_impl(ctx: AnalysisContext) -> list[Provider]:
     ctx.actions.download_file(archive.as_output(), ctx.attrs.url, sha256 = ctx.attrs.sha256, size_bytes = ctx.attrs.size_bytes)
     manifest = ctx.actions.write("manifest.txt", "\n".join(sorted(ctx.attrs.files)) + "\n")
     out = ctx.actions.declare_output("tree", dir = True)
+    renames = [part for source, target in sorted(ctx.attrs.renames.items()) for part in ["--rename", source, target]]
     ctx.actions.run(
-        cmd_args("bash", ctx.attrs._unpack, archive, ctx.attrs.top, out.as_output(), manifest, ctx.attrs.dirs),
+        cmd_args("bash", ctx.attrs._unpack, renames, archive, ctx.attrs.top, out.as_output(), manifest, ctx.attrs.dirs),
         category = "third_party_tree",
         identifier = ctx.label.name,
     )
@@ -36,6 +37,7 @@ third_party_tree = rule(
     attrs = {
         "dirs": attrs.list(attrs.string()),
         "files": attrs.list(attrs.string()),
+        "renames": attrs.dict(attrs.string(), attrs.string(), default = {}),
         "sha256": attrs.string(),
         "size_bytes": attrs.int(),
         "top": attrs.string(),
@@ -138,6 +140,8 @@ def c_third_party(
         instrument = True,
         public_header_map = None,
         tree_input = False,
+        renames = {},
+        before_system = False,
         no_sanitize = [],
         gate_tool = False):
     """A static library from a pinned tarball.
@@ -155,6 +159,12 @@ def c_third_party(
     `no_sanitize`: sanitizer checks switched off for THIS library's own objects in the san and fuzz modes, as
     `-fno-sanitize=<check>` (T114: LVGL gets `["function"]`, see docs/third-party.md). Nothing else is affected:
     every other check stays on for the library, and the flags never reach a user (they are not exported).
+    `renames`: release file -> manifest name, for templates the release ships under another name (`config.h.generic`); the
+    unpacked tree has the file under its new name, and only that name is in the manifest (`third_party/unpack.sh --rename`).
+    `before_system`: the sysroot has a header of the same name from another release (`pcre2.h` 10.36). The exported headers
+    then reach users with `-I`, which clang searches before the toolchain's `-isystem` sysroot directories, and each stays a
+    system header for the warnings (`--system-header-prefix=<name>`), so users get this release's header and none of its
+    warnings.
     `config_header`: the gate-owned configuration file in this package, exported as its own name and
     forced through `-D<config_macro>=<name>` on the library and on every user.
     `gate_tool`: a library only for the gate's own programs: only `//native/...` sees it. They are built as tools, for the
@@ -165,7 +175,7 @@ def c_third_party(
         if path not in files:
             fail("{}: {} is not in the manifest".format(name, path))
     src = name + "_src"
-    third_party_tree(name = src, url = url, sha256 = sha256, size_bytes = size_bytes, top = top, dirs = dirs, files = files)
+    third_party_tree(name = src, url = url, sha256 = sha256, size_bytes = size_bytes, top = top, dirs = dirs, files = files, renames = renames)
 
     def ref(path):
         return ":{}[{}]".format(src, path)
@@ -188,12 +198,15 @@ def c_third_party(
         off = ["-fno-sanitize={}".format(c) for c in no_sanitize]
         mode_flags = {m: f + off if m in _SAN_MODES and instrument else f for m, f in mode_flags.items()}
 
+    if before_system:
+        flags = flags + ["--system-header-prefix={}".format(header) for header in sorted(exported.keys())]
+
     # `<name>_headers`: the public headers and the forced configuration, nothing to link.
     native.cxx_library(
         name = name + "_headers",
         exported_headers = exported,
         header_namespace = "",
-        exported_header_style = "system",
+        exported_header_style = "local" if before_system else "system",
         exported_preprocessor_flags = flags,
         visibility = users,
     )

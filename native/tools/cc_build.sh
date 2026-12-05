@@ -26,15 +26,28 @@ for source in sha256 platform_util; do
   "$cc" $vendored -std=c17 -w -isystem "$vendor/include" -I"$config" "-DMBEDTLS_CONFIG_FILE=<gate_sha256_config.h>" \
     -c "$vendor/library/$source.c" -o "$out/obj/mbedtls-$source.o"
 done
+# PCRE2 (third_party/pcre2/BUCK): its _SRCS and defines, with the flags of rules/third_party.bzl; the gate's programs read pcre2.h.
+pcre2="$(bash "$here/tools/third_party.sh" pcre2 "$out/third_party/pcre2")"
+pcre2_build="$here/../third_party/pcre2/BUCK"
+pcre2_defines="$(sed -n '/^    defines = \[/,/\],$/p' "$pcre2_build" | grep -oE '"-D[^"]+"' | tr -d '"' | tr '\n' ' ')"
+pcre2_objects=""
+sed -n '/^_SRCS = \[$/,/^\]$/s/^    "\(.*\)",$/\1/p' "$pcre2_build" > "$out/pcre2-sources"
+while read -r source; do
+  object="$out/obj/pcre2-$(basename "$source" .c).o"
+  # shellcheck disable=SC2086
+  "$cc" $vendored -std=c17 -w $pcre2_defines -I"$pcre2/src" -c "$pcre2/$source" -o "$object"
+  pcre2_objects="$pcre2_objects $object"
+done < "$out/pcre2-sources"
+[ -n "$pcre2_objects" ] || { echo "cc_build.sh: no source of PCRE2 in $pcre2_build" >&2; exit 1; }
 # compile PREFIX SOURCE...: one object per source, at most JOBS compilers at a time (default 6).
 compile() {
   prefix="$1"
   shift
-  export cc flags sealed here out prefix vendor config
+  export cc flags sealed here out prefix vendor config pcre2
   # shellcheck disable=SC2016 # the script of sh has its own variables
   printf '%s\n' "$@" | xargs -P "${JOBS:-6}" -I '{}' sh -c \
     '"$cc" $flags $sealed -isystem "$vendor/include" -I"$config" "-DMBEDTLS_CONFIG_FILE=<gate_sha256_config.h>" \
-      -I"$here/src" -I"$here/scan" -I"$here/command" -I"$here/grade" -I"$here/generate" -I"$here/mutate" -c "$1" -o "$out/obj/$prefix$(basename "$1" .c).o"' sh '{}' ||
+      -isystem "$pcre2/src" -DPCRE2_CODE_UNIT_WIDTH=8 -DPCRE2_STATIC -I"$here/src" -I"$here/scan" -I"$here/command" -I"$here/grade" -I"$here/generate" -I"$here/mutate" -c "$1" -o "$out/obj/$prefix$(basename "$1" .c).o"' sh '{}' ||
     { echo "cc_build.sh: compilation failed" >&2; exit 1; }
 }
 compile "" "$here"/src/*.c
@@ -42,7 +55,7 @@ objects=""
 for source in "$here"/src/*.c; do
   objects="$objects $out/obj/$(basename "$source" .c).o"
 done
-objects="$objects $out/obj/mbedtls-sha256.o $out/obj/mbedtls-platform_util.o"
+objects="$objects $out/obj/mbedtls-sha256.o $out/obj/mbedtls-platform_util.o$pcre2_objects"
 compile "scan-" "$here"/scan/*.c
 scan_objects=""
 for source in "$here"/scan/*.c; do

@@ -15,6 +15,7 @@ here=$(dirname "$(realpath "$0")")
 scanner=$(realpath -e -- "$1/rigor-scan")
 vendor=$(realpath -e -- "$1/third_party/mbedtls/tree")
 config=$(realpath -e -- "$here/../../third_party/mbedtls")
+pcre2=$(realpath -e -- "$1/third_party/pcre2/tree")
 root=$(realpath -e -- "${2:-$here/..}")
 compiler=${CLANG:-clang}
 headers=$("$compiler" -print-resource-dir)
@@ -39,9 +40,9 @@ measure() { # measure TREE [FLAG...] < FILES: rigor-scan writes only to a path l
   local -a flags=("${@:2}")
   (mkdir -p "$out" && cd "$out" && mkdir -p "${directories[@]}")
   xargs -0 -r -P "${JOBS:-6}" -I '{}' "$scanner" structure_scan unit --label "//:$1" --src "$1/{}" --out "$out/{}.json" --cscan none \
-    --product-cell root --product-root . --system-root /usr/include --system-root "$headers" --system-root "$vendor" --system-root "$config" \
+    --product-cell root --product-root . --system-root /usr/include --system-root "$headers" --system-root "$vendor" --system-root "$config" --system-root "$pcre2" \
     -- "$compiler" -std=c17 "${flags[@]}" -isystem "$vendor/include" -isystem "$config" "-DMBEDTLS_CONFIG_FILE=<gate_sha256_config.h>" \
-    "${directories[@]/#/-Itree/}" 2> errors || { grep -vE '^\.+ ' errors >&2; exit 1; }
+    -isystem "$pcre2/src" -DPCRE2_CODE_UNIT_WIDTH=8 -DPCRE2_STATIC "${directories[@]/#/-Itree/}" 2> errors || { grep -vE '^\.+ ' errors >&2; exit 1; }
 }
 { grep -zv '^tests/trace/' files || true; } | measure tree
 { grep -z '^tests/trace/' files || true; } | measure tree -D_GNU_SOURCE
