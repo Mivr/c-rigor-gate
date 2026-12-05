@@ -130,14 +130,6 @@ static bool cast_module_listed(const struct policy_reader *reader, const struct 
     if (cast == NULL) {
         return true;
     }
-    if (cast->kind == JSON_ARRAY || cast->kind == JSON_OBJECT) {
-        struct buffer message;
-        buffer_start(&message, reader->arena);
-        buffer_add_string(&message, "unhashable type: '");
-        buffer_add_string(&message, json_type_name(cast));
-        buffer_add_byte(&message, '\'');
-        return failure_raise(reader->failure, "TypeError", buffer_text(&message));
-    }
     if (cast->kind == JSON_STRING && json_get(tables, cast->string) != NULL) {
         return true;
     }

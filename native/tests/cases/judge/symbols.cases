@@ -468,6 +468,29 @@ open
 M 100644 inline symbols-lifetime/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
+M 100644 inline symbols-mutable-data-64/case/facts/000.json
+data 748
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "b", "size": 4, "section": "data", "local": false}, {"name": "a", "size": 9223372036854775807, "section": "bss", "local": true}, {"name": "a", "size": 3, "section": "tls", "local": false}, {"name": "a", "size": 3, "section": "bss", "local": true}, {"name": "a", "size": 3, "section": "bss", "local": false}, {"name": "a", "size": 3, "section": "bss", "local": false}, {"name": "r", "size": 1, "section": "ro", "local": true}], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-mutable-data-64/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-mutable-data-64/case/manifest.json
+data 197
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+M 100644 inline symbols-mutable-data-64/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-mutable-data-64/note
+data 139
+symbols-mutable-data with its sizes below 2^63. A data object listed twice is reported once (#421); the gate at 64b6e93 reported it twice.
+
 M 100644 inline symbols-mutable-data-allowed/case/facts/000.json
 data 374
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "b", "size": 4, "section": "data", "local": false}], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -514,6 +537,10 @@ open
 M 100644 inline symbols-mutable-data/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
+M 100644 inline symbols-mutable-data/note
+data 219
+A number of a facts file must fit in a signed 64-bit integer (#421); this case has a larger size, so the facts file is refused. symbols-mutable-data-64 and symbols-ram-64 keep the rest of this case with sizes that fit.
+
 M 100644 inline symbols-ok/case/facts/000.json
 data 323
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["memcpy"], "weak": []}]}
@@ -592,6 +619,47 @@ allow = []
 M 100644 inline symbols-policy-trusted-library/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
+M 100644 inline symbols-ram-64/case/facts/000.json
+data 462
+{"deps": ["gate//third_party/lvgl:lvgl"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "d", "size": 10, "section": "data", "local": true}, {"name": "r", "size": 99, "section": "ro", "local": true}], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram-64/case/facts/001.json
+data 429
+{"deps": ["//core:core", "//lib:lib", "gate//third_party/peer:peer"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "x", "size": 9223372036854775807, "section": "bss", "local": true}], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "a.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram-64/case/facts/002.json
+data 312
+{"deps": ["//core:core"], "kind": "c_binary", "label": "//app:small", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "s.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram-64/case/facts/003.json
+data 298
+{"deps": [], "kind": "c_binary", "label": "//app:free", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "f.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram-64/case/facts/004.json
+data 384
+{"deps": ["//core:core", "//app:small"], "kind": "c_library", "label": "//lib:lib", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "t", "size": 5, "section": "tls", "local": false}], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "l.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram-64/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-ram-64/case/policy/ram-budget.toml
+data 126
+[binary."//app:small"]
+max_bytes = 9
+[binary."//app:free"]
+max_bytes = 0
+[binary."//app:app"]
+max_bytes = 9223372036854775812
+
+M 100644 inline symbols-ram-64/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-ram-64/note
+data 129
+symbols-ram with its sizes below 2^63: the sum of the sizes still goes beyond 64 bits, and the result is the same as at 64b6e93.
+
 M 100644 inline symbols-ram-budget-elsewhere/case/budget/ram.toml
 data 128
 [binary."//app:small"]
@@ -601,21 +669,9 @@ max_bytes = 0
 [binary."//app:app"]
 max_bytes = 100000000000000000005
 
-M 100644 inline symbols-ram-budget-elsewhere/case/facts/000.json
-data 462
-{"deps": ["gate//third_party/lvgl:lvgl"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "d", "size": 10, "section": "data", "local": true}, {"name": "r", "size": 99, "section": "ro", "local": true}], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
 M 100644 inline symbols-ram-budget-elsewhere/case/facts/001.json
 data 431
 {"deps": ["//core:core", "//lib:lib", "gate//third_party/peer:peer"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "x", "size": 100000000000000000000, "section": "bss", "local": true}], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "a.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
-M 100644 inline symbols-ram-budget-elsewhere/case/facts/002.json
-data 312
-{"deps": ["//core:core"], "kind": "c_binary", "label": "//app:small", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "s.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
-M 100644 inline symbols-ram-budget-elsewhere/case/facts/003.json
-data 298
-{"deps": [], "kind": "c_binary", "label": "//app:free", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "f.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
-M 100644 inline symbols-ram-budget-elsewhere/case/facts/004.json
-data 384
-{"deps": ["//core:core", "//app:small"], "kind": "c_library", "label": "//lib:lib", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "t", "size": 5, "section": "tls", "local": false}], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "l.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
 M 100644 inline symbols-ram-budget-elsewhere/case/libc.symbols
 data 51
 memcpy
@@ -716,9 +772,6 @@ setjmp
 pthread_create
 open
 
-M 100644 inline symbols-ram-role-missing/case/manifest.json
-data 197
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-ram-role-missing/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
@@ -842,6 +895,10 @@ open
 M 100644 inline symbols-threads-declared-list/case/threads.json
 data 34
 {"declared": ["//core:core_test"]}
+M 100644 inline symbols-threads-declared-list/note
+data 306
+threads.json must be {"declared": {test label: true or false}} or {"error": a message}, and it is read whenever the symbols gate runs (#421). The gate at 64b6e93 took any JSON type: a string became a substring test, 1 or [0] counted as declared, and other shapes ended in an exception that named no input.
+
 M 100644 inline symbols-threads-declared-number/case/libc.symbols
 data 51
 memcpy
@@ -1303,6 +1360,12 @@ C "symbols-android-missing/case/third_party" symbols-lifetime/case/third_party
 C "symbols-android-missing/note" symbols-lifetime/note
 C "symbols-android-missing/run" symbols-lifetime/run
 C "symbols-android-missing/work" symbols-lifetime/work
+C "symbols-android-missing/case/facts/001.json" symbols-mutable-data-64/case/facts/001.json
+C "symbols-android-missing/case/facts/002.json" symbols-mutable-data-64/case/facts/002.json
+C "symbols-collisions-with-libs/case/policy" symbols-mutable-data-64/case/policy
+C "symbols-android-missing/case/third_party" symbols-mutable-data-64/case/third_party
+C "symbols-android-missing/run" symbols-mutable-data-64/run
+C "symbols-android-missing/work" symbols-mutable-data-64/work
 C "symbols-android-missing/case/facts/002.json" symbols-mutable-data-allowed/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-mutable-data-allowed/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-mutable-data-allowed/case/third_party
@@ -1314,7 +1377,6 @@ C "symbols-android-missing/case/facts/002.json" symbols-mutable-data/case/facts/
 C "symbols-android-without-list/case/manifest.json" symbols-mutable-data/case/manifest.json
 C "symbols-collisions-with-libs/case/policy" symbols-mutable-data/case/policy
 C "symbols-android-missing/case/third_party" symbols-mutable-data/case/third_party
-C "symbols-android-missing/note" symbols-mutable-data/note
 C "symbols-android-missing/run" symbols-mutable-data/run
 C "symbols-android-missing/work" symbols-mutable-data/work
 C "symbols-android-missing/case/facts/001.json" symbols-ok/case/facts/001.json
@@ -1343,6 +1405,19 @@ C "symbols-android-missing/case/third_party" symbols-policy-trusted-library/case
 C "symbols-android-missing/note" symbols-policy-trusted-library/note
 C "symbols-android-missing/run" symbols-policy-trusted-library/run
 C "symbols-android-missing/work" symbols-policy-trusted-library/work
+C "symbols-collisions-with-libs/case/facts/003.json" symbols-ram-64/case/facts/005.json
+C "symbols-collisions-with-libs/case/facts/004.json" symbols-ram-64/case/facts/006.json
+C "symbols-android-missing/case/facts/001.json" symbols-ram-64/case/facts/007.json
+C "symbols-android-missing/case/facts/002.json" symbols-ram-64/case/facts/008.json
+C "symbols-mutable-data-64/case/manifest.json" symbols-ram-64/case/manifest.json
+C "symbols-collisions-with-libs/case/policy/policy.toml" symbols-ram-64/case/policy/policy.toml
+C "symbols-android-missing/case/third_party" symbols-ram-64/case/third_party
+C "symbols-android-missing/run" symbols-ram-64/run
+C "symbols-android-missing/work" symbols-ram-64/work
+C "symbols-ram-64/case/facts/000.json" symbols-ram-budget-elsewhere/case/facts/000.json
+C "symbols-ram-64/case/facts/002.json" symbols-ram-budget-elsewhere/case/facts/002.json
+C "symbols-ram-64/case/facts/003.json" symbols-ram-budget-elsewhere/case/facts/003.json
+C "symbols-ram-64/case/facts/004.json" symbols-ram-budget-elsewhere/case/facts/004.json
 C "symbols-collisions-with-libs/case/facts/003.json" symbols-ram-budget-elsewhere/case/facts/005.json
 C "symbols-collisions-with-libs/case/facts/004.json" symbols-ram-budget-elsewhere/case/facts/006.json
 C "symbols-android-missing/case/facts/001.json" symbols-ram-budget-elsewhere/case/facts/007.json
@@ -1381,6 +1456,7 @@ C "symbols-android-missing/note" symbols-ram-no-budget/note
 C "symbols-android-missing/run" symbols-ram-no-budget/run
 C "symbols-android-missing/work" symbols-ram-no-budget/work
 C "symbols-ram-budget-elsewhere/case/facts" symbols-ram-role-missing/case/facts
+C "symbols-mutable-data-64/case/manifest.json" symbols-ram-role-missing/case/manifest.json
 C "symbols-ram-budget-unnamed/case/policy" symbols-ram-role-missing/case/policy
 C "symbols-android-missing/case/third_party" symbols-ram-role-missing/case/third_party
 C "symbols-android-missing/run" symbols-ram-role-missing/run
@@ -1389,7 +1465,7 @@ C "symbols-ram-budget-elsewhere/case/facts" symbols-ram/case/facts
 C "symbols-ram-budget-named-missing/case/manifest.json" symbols-ram/case/manifest.json
 C "symbols-ram-budget-unnamed/case/policy" symbols-ram/case/policy
 C "symbols-android-missing/case/third_party" symbols-ram/case/third_party
-C "symbols-android-missing/note" symbols-ram/note
+C "symbols-mutable-data/note" symbols-ram/note
 C "symbols-android-missing/run" symbols-ram/run
 C "symbols-android-missing/work" symbols-ram/work
 C "symbols-android-missing/case/facts/001.json" symbols-references/case/facts/001.json
@@ -1417,35 +1493,34 @@ C "symbols-android-missing/case/facts" symbols-threads-declared-list/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-declared-list/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-declared-list/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-declared-list/case/third_party
-C "symbols-android-missing/note" symbols-threads-declared-list/note
 C "symbols-android-missing/run" symbols-threads-declared-list/run
 C "symbols-android-missing/work" symbols-threads-declared-list/work
 C "symbols-android-missing/case/facts" symbols-threads-declared-number/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-declared-number/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-declared-number/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-declared-number/case/third_party
-C "symbols-android-missing/note" symbols-threads-declared-number/note
+C "symbols-threads-declared-list/note" symbols-threads-declared-number/note
 C "symbols-android-missing/run" symbols-threads-declared-number/run
 C "symbols-android-missing/work" symbols-threads-declared-number/work
 C "symbols-android-missing/case/facts" symbols-threads-declared-string-other/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-declared-string-other/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-declared-string-other/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-declared-string-other/case/third_party
-C "symbols-android-missing/note" symbols-threads-declared-string-other/note
+C "symbols-threads-declared-list/note" symbols-threads-declared-string-other/note
 C "symbols-android-missing/run" symbols-threads-declared-string-other/run
 C "symbols-android-missing/work" symbols-threads-declared-string-other/work
 C "symbols-android-missing/case/facts" symbols-threads-declared-string/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-declared-string/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-declared-string/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-declared-string/case/third_party
-C "symbols-android-missing/note" symbols-threads-declared-string/note
+C "symbols-threads-declared-list/note" symbols-threads-declared-string/note
 C "symbols-android-missing/run" symbols-threads-declared-string/run
 C "symbols-android-missing/work" symbols-threads-declared-string/work
 C "symbols-android-missing/case/facts" symbols-threads-error-list/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-error-list/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-error-list/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-error-list/case/third_party
-C "symbols-android-missing/note" symbols-threads-error-list/note
+C "symbols-threads-declared-list/note" symbols-threads-error-list/note
 C "symbols-android-missing/run" symbols-threads-error-list/run
 C "symbols-android-missing/work" symbols-threads-error-list/work
 C "symbols-android-missing/case/facts" symbols-threads-error-nul/case/facts
@@ -1459,7 +1534,7 @@ C "symbols-android-missing/case/facts" symbols-threads-error-null/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-error-null/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-error-null/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-error-null/case/third_party
-C "symbols-android-missing/note" symbols-threads-error-null/note
+C "symbols-threads-declared-list/note" symbols-threads-error-null/note
 C "symbols-android-missing/run" symbols-threads-error-null/run
 C "symbols-android-missing/work" symbols-threads-error-null/work
 C "symbols-android-missing/case/facts" symbols-threads-error-surrogate/case/facts
@@ -1487,14 +1562,14 @@ C "symbols-android-missing/case/facts" symbols-threads-list-plain/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-list-plain/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-list-plain/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-list-plain/case/third_party
-C "symbols-android-missing/note" symbols-threads-list-plain/note
+C "symbols-threads-declared-list/note" symbols-threads-list-plain/note
 C "symbols-android-missing/run" symbols-threads-list-plain/run
 C "symbols-android-missing/work" symbols-threads-list-plain/work
 C "symbols-android-missing/case/facts" symbols-threads-list/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-list/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-list/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-list/case/third_party
-C "symbols-android-missing/note" symbols-threads-list/note
+C "symbols-threads-declared-list/note" symbols-threads-list/note
 C "symbols-android-missing/run" symbols-threads-list/run
 C "symbols-android-missing/work" symbols-threads-list/work
 C "symbols-android-missing/case/facts" symbols-threads-missing/case/facts
@@ -1508,14 +1583,14 @@ C "symbols-android-missing/case/facts" symbols-threads-no-declared/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-no-declared/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-no-declared/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-no-declared/case/third_party
-C "symbols-android-missing/note" symbols-threads-no-declared/note
+C "symbols-threads-declared-list/note" symbols-threads-no-declared/note
 C "symbols-android-missing/run" symbols-threads-no-declared/run
 C "symbols-android-missing/work" symbols-threads-no-declared/work
 C "symbols-android-missing/case/facts" symbols-threads-number/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-number/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-number/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-number/case/third_party
-C "symbols-android-missing/note" symbols-threads-number/note
+C "symbols-threads-declared-list/note" symbols-threads-number/note
 C "symbols-android-missing/run" symbols-threads-number/run
 C "symbols-android-missing/work" symbols-threads-number/work
 C "symbols-android-missing/case/facts/002.json" symbols-threads-reached/case/facts/007.json
@@ -1529,14 +1604,14 @@ C "symbols-android-missing/case/facts" symbols-threads-string-plain/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-string-plain/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-string-plain/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-string-plain/case/third_party
-C "symbols-android-missing/note" symbols-threads-string-plain/note
+C "symbols-threads-declared-list/note" symbols-threads-string-plain/note
 C "symbols-android-missing/run" symbols-threads-string-plain/run
 C "symbols-android-missing/work" symbols-threads-string-plain/work
 C "symbols-android-missing/case/facts" symbols-threads-string/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-string/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-string/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-string/case/third_party
-C "symbols-android-missing/note" symbols-threads-string/note
+C "symbols-threads-declared-list/note" symbols-threads-string/note
 C "symbols-android-missing/run" symbols-threads-string/run
 C "symbols-android-missing/work" symbols-threads-string/work
 C "symbols-android-missing/case/facts/000.json" symbols-threads-truthy/case/facts/000.json
@@ -1545,7 +1620,7 @@ C "symbols-android-missing/case/facts/002.json" symbols-threads-truthy/case/fact
 C "symbols-android-without-list/case/manifest.json" symbols-threads-truthy/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-truthy/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-truthy/case/third_party
-C "symbols-android-missing/note" symbols-threads-truthy/note
+C "symbols-threads-declared-list/note" symbols-threads-truthy/note
 C "symbols-android-missing/run" symbols-threads-truthy/run
 C "symbols-android-missing/work" symbols-threads-truthy/work
 C "symbols-android-missing/case/facts/000.json" symbols-threads-unread-without-tests/case/facts/000.json
@@ -1553,7 +1628,7 @@ C "symbols-android-missing/case/facts/002.json" symbols-threads-unread-without-t
 C "symbols-android-without-list/case/manifest.json" symbols-threads-unread-without-tests/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-unread-without-tests/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-unread-without-tests/case/third_party
-C "symbols-android-missing/note" symbols-threads-unread-without-tests/note
+C "symbols-threads-declared-list/note" symbols-threads-unread-without-tests/note
 C "symbols-android-missing/run" symbols-threads-unread-without-tests/run
 C "symbols-android-missing/work" symbols-threads-unread-without-tests/work
 C "symbols-android-missing/case/facts/001.json" symbols-unused-allow/case/facts/002.json
@@ -1815,6 +1890,18 @@ M 100644 inline symbols-lifetime/work/out.json
 data 677
 {"findings":[{"file":"core/core.c","line":1,"rule":"third-party-pointer-stored","severity":"error","storage":"typedef","symbol":"lv_obj_t","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"rule":"third-party-pointer-stored","severity":"error","storage":"member","symbol":"lv_obj_t","target":"//core:core","unit":"core.c.o"},{"rule":"third-party-lifetime-call","severity":"error","symbol":"lv_obj_delete","target":"//core:core","unit":"core.c.o"},{"rule":"undeclared-symbol","severity":"error","symbol":"lv_obj_delete","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":1,"ram":{},"targets":3,"units":2},"status":"FAIL"}
 
+M 100644 inline symbols-mutable-data-64/exit
+data 2
+1
+
+M 100644 inline symbols-mutable-data-64/stdout
+data 26
+symbols FAIL (6 findings)
+
+M 100644 inline symbols-mutable-data-64/work/out.json
+data 927
+{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"local":false,"rule":"mutable-data","section":"bss","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"},{"local":false,"rule":"mutable-data","section":"data","severity":"error","size":4,"symbol":"b","target":"//core:core","unit":"core.c.o"},{"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":9223372036854775807,"symbol":"a","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
 M 100644 inline symbols-mutable-data-allowed/exit
 data 2
 0
@@ -1829,15 +1916,15 @@ data 107
 
 M 100644 inline symbols-mutable-data/exit
 data 2
-1
+2
 
-M 100644 inline symbols-mutable-data/stdout
-data 26
-symbols FAIL (7 findings)
+M 100644 inline symbols-mutable-data/stderr
+data 109
+rigor: internal error: InternalError: @CASE@/facts/000.json: data object size must be a non-negative integer
 
 M 100644 inline symbols-mutable-data/work/out.json
-data 1067
-{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"local":false,"rule":"mutable-data","section":"bss","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"},{"local":false,"rule":"mutable-data","section":"bss","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"},{"local":false,"rule":"mutable-data","section":"data","severity":"error","size":4,"symbol":"b","target":"//core:core","unit":"core.c.o"},{"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":10000000000000000000000,"symbol":"a","target":"//core:core","unit":"core.c.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+data 202
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/facts/000.json: data object size must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline symbols-ok/exit
 data 2
@@ -1886,6 +1973,18 @@ rigor: internal error: InternalError: policy: gate//third_party/peer:peer is a t
 M 100644 inline symbols-policy-trusted-library/work/out.json
 data 214
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: policy: gate//third_party/peer:peer is a trusted third-party library, not a module"},"status":"FAIL"}
+
+M 100644 inline symbols-ram-64/exit
+data 2
+1
+
+M 100644 inline symbols-ram-64/stdout
+data 27
+symbols FAIL (13 findings)
+
+M 100644 inline symbols-ram-64/work/out.json
+data 1756
+{"findings":[{"bytes":14,"max_bytes":9,"rule":"ram-over-budget","severity":"error","target":"//app:small"},{"bytes":9223372036854775826,"max_bytes":9223372036854775812,"rule":"ram-over-budget","severity":"error","target":"//app:app"},{"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//core:core"},{"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//app:app"},{"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//app:app"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":5,"symbol":"t","target":"//lib:lib","unit":"l.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":9223372036854775807,"symbol":"x","target":"//app:app","unit":"a.o"},{"local":true,"rule":"mutable-data","section":"data","severity":"error","size":10,"symbol":"d","target":"//core:core","unit":"core.c.o"},{"rule":"module-not-in-policy","severity":"error","target":"//app:app"},{"rule":"module-not-in-policy","severity":"error","target":"//app:free"},{"rule":"module-not-in-policy","severity":"error","target":"//app:small"},{"rule":"module-not-in-policy","severity":"error","target":"//lib:lib"}],"gate":"symbols","metadata":{"libraries":2,"ram":{"//app:app":{"product":9223372036854775822,"third_party":4,"total":9223372036854775826,"unmeasured":["gate//third_party/peer:peer"]},"//app:free":{"product":0,"third_party":0,"total":0,"unmeasured":[]},"//app:small":{"product":10,"third_party":4,"total":14,"unmeasured":[]}},"targets":7,"units":6},"status":"FAIL"}
 
 M 100644 inline symbols-ram-budget-elsewhere/exit
 data 2
@@ -1961,15 +2060,15 @@ data 317
 
 M 100644 inline symbols-ram/exit
 data 2
-1
+2
 
-M 100644 inline symbols-ram/stdout
-data 27
-symbols FAIL (13 findings)
+M 100644 inline symbols-ram/stderr
+data 109
+rigor: internal error: InternalError: @CASE@/facts/001.json: data object size must be a non-negative integer
 
 M 100644 inline symbols-ram/work/out.json
-data 1766
-{"findings":[{"bytes":100000000000000000019,"max_bytes":100000000000000000005,"rule":"ram-over-budget","severity":"error","target":"//app:app"},{"bytes":14,"max_bytes":9,"rule":"ram-over-budget","severity":"error","target":"//app:small"},{"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//core:core"},{"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//app:app"},{"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//app:app"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":5,"symbol":"t","target":"//lib:lib","unit":"l.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":100000000000000000000,"symbol":"x","target":"//app:app","unit":"a.o"},{"local":true,"rule":"mutable-data","section":"data","severity":"error","size":10,"symbol":"d","target":"//core:core","unit":"core.c.o"},{"rule":"module-not-in-policy","severity":"error","target":"//app:app"},{"rule":"module-not-in-policy","severity":"error","target":"//app:free"},{"rule":"module-not-in-policy","severity":"error","target":"//app:small"},{"rule":"module-not-in-policy","severity":"error","target":"//lib:lib"}],"gate":"symbols","metadata":{"libraries":2,"ram":{"//app:app":{"product":100000000000000000015,"third_party":4,"total":100000000000000000019,"unmeasured":["gate//third_party/peer:peer"]},"//app:free":{"product":0,"third_party":0,"total":0,"unmeasured":[]},"//app:small":{"product":10,"third_party":4,"total":14,"unmeasured":[]}},"targets":7,"units":6},"status":"FAIL"}
+data 202
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/facts/001.json: data object size must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline symbols-references/exit
 data 2
@@ -2012,60 +2111,60 @@ data 2
 2
 
 M 100644 inline symbols-threads-declared-list/stderr
-data 83
-rigor: internal error: TypeError: list indices must be integers or slices, not str
+data 126
+rigor: internal error: InternalError: threads.json: must be {"declared": {test label: true or false}} or {"error": a message}
 
 M 100644 inline symbols-threads-declared-list/work/out.json
-data 176
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: list indices must be integers or slices, not str"},"status":"FAIL"}
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: threads.json: must be {\"declared\": {test label: true or false}} or {\"error\": a message}"},"status":"FAIL"}
 
 M 100644 inline symbols-threads-declared-number/exit
 data 2
 2
 
 M 100644 inline symbols-threads-declared-number/stderr
-data 73
-rigor: internal error: TypeError: argument of type 'int' is not iterable
+data 126
+rigor: internal error: InternalError: threads.json: must be {"declared": {test label: true or false}} or {"error": a message}
 
 M 100644 inline symbols-threads-declared-number/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: argument of type 'int' is not iterable"},"status":"FAIL"}
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: threads.json: must be {\"declared\": {test label: true or false}} or {\"error\": a message}"},"status":"FAIL"}
 
 M 100644 inline symbols-threads-declared-string-other/exit
 data 2
 2
 
 M 100644 inline symbols-threads-declared-string-other/stderr
-data 91
-rigor: internal error: InternalError: no threads declaration for the test //core:core_test
+data 126
+rigor: internal error: InternalError: threads.json: must be {"declared": {test label: true or false}} or {"error": a message}
 
 M 100644 inline symbols-threads-declared-string-other/work/out.json
-data 184
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: no threads declaration for the test //core:core_test"},"status":"FAIL"}
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: threads.json: must be {\"declared\": {test label: true or false}} or {\"error\": a message}"},"status":"FAIL"}
 
 M 100644 inline symbols-threads-declared-string/exit
 data 2
 2
 
 M 100644 inline symbols-threads-declared-string/stderr
-data 77
-rigor: internal error: TypeError: string indices must be integers, not 'str'
+data 126
+rigor: internal error: InternalError: threads.json: must be {"declared": {test label: true or false}} or {"error": a message}
 
 M 100644 inline symbols-threads-declared-string/work/out.json
-data 170
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: string indices must be integers, not 'str'"},"status":"FAIL"}
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: threads.json: must be {\"declared\": {test label: true or false}} or {\"error\": a message}"},"status":"FAIL"}
 
 M 100644 inline symbols-threads-error-list/exit
 data 2
 2
 
 M 100644 inline symbols-threads-error-list/stderr
-data 47
-rigor: internal error: InternalError: [1, 'a']
+data 126
+rigor: internal error: InternalError: threads.json: must be {"declared": {test label: true or false}} or {"error": a message}
 
 M 100644 inline symbols-threads-error-list/work/out.json
-data 140
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: [1, 'a']"},"status":"FAIL"}
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: threads.json: must be {\"declared\": {test label: true or false}} or {\"error\": a message}"},"status":"FAIL"}
 
 M 100644 inline symbols-threads-error-nul/exit
 data 2
@@ -2084,12 +2183,12 @@ data 2
 2
 
 M 100644 inline symbols-threads-error-null/stderr
-data 43
-rigor: internal error: InternalError: None
+data 126
+rigor: internal error: InternalError: threads.json: must be {"declared": {test label: true or false}} or {"error": a message}
 
 M 100644 inline symbols-threads-error-null/work/out.json
-data 136
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: None"},"status":"FAIL"}
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: threads.json: must be {\"declared\": {test label: true or false}} or {\"error\": a message}"},"status":"FAIL"}
 
 M 100644 inline symbols-threads-error-surrogate/exit
 data 2
@@ -2132,24 +2231,24 @@ data 2
 2
 
 M 100644 inline symbols-threads-list-plain/stderr
-data 83
-rigor: internal error: TypeError: list indices must be integers or slices, not str
+data 126
+rigor: internal error: InternalError: threads.json: must be {"declared": {test label: true or false}} or {"error": a message}
 
 M 100644 inline symbols-threads-list-plain/work/out.json
-data 176
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: list indices must be integers or slices, not str"},"status":"FAIL"}
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: threads.json: must be {\"declared\": {test label: true or false}} or {\"error\": a message}"},"status":"FAIL"}
 
 M 100644 inline symbols-threads-list/exit
 data 2
 2
 
 M 100644 inline symbols-threads-list/stderr
-data 83
-rigor: internal error: TypeError: list indices must be integers or slices, not str
+data 126
+rigor: internal error: InternalError: threads.json: must be {"declared": {test label: true or false}} or {"error": a message}
 
 M 100644 inline symbols-threads-list/work/out.json
-data 176
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: list indices must be integers or slices, not str"},"status":"FAIL"}
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: threads.json: must be {\"declared\": {test label: true or false}} or {\"error\": a message}"},"status":"FAIL"}
 
 M 100644 inline symbols-threads-missing/exit
 data 2
@@ -2168,24 +2267,24 @@ data 2
 2
 
 M 100644 inline symbols-threads-no-declared/stderr
-data 44
-rigor: internal error: KeyError: 'declared'
+data 126
+rigor: internal error: InternalError: threads.json: must be {"declared": {test label: true or false}} or {"error": a message}
 
 M 100644 inline symbols-threads-no-declared/work/out.json
-data 137
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"KeyError: 'declared'"},"status":"FAIL"}
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: threads.json: must be {\"declared\": {test label: true or false}} or {\"error\": a message}"},"status":"FAIL"}
 
 M 100644 inline symbols-threads-number/exit
 data 2
 2
 
 M 100644 inline symbols-threads-number/stderr
-data 73
-rigor: internal error: TypeError: argument of type 'int' is not iterable
+data 126
+rigor: internal error: InternalError: threads.json: must be {"declared": {test label: true or false}} or {"error": a message}
 
 M 100644 inline symbols-threads-number/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: argument of type 'int' is not iterable"},"status":"FAIL"}
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: threads.json: must be {\"declared\": {test label: true or false}} or {\"error\": a message}"},"status":"FAIL"}
 
 M 100644 inline symbols-threads-reached/exit
 data 2
@@ -2204,48 +2303,48 @@ data 2
 2
 
 M 100644 inline symbols-threads-string-plain/stderr
-data 77
-rigor: internal error: TypeError: string indices must be integers, not 'str'
+data 126
+rigor: internal error: InternalError: threads.json: must be {"declared": {test label: true or false}} or {"error": a message}
 
 M 100644 inline symbols-threads-string-plain/work/out.json
-data 170
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: string indices must be integers, not 'str'"},"status":"FAIL"}
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: threads.json: must be {\"declared\": {test label: true or false}} or {\"error\": a message}"},"status":"FAIL"}
 
 M 100644 inline symbols-threads-string/exit
 data 2
 2
 
 M 100644 inline symbols-threads-string/stderr
-data 77
-rigor: internal error: TypeError: string indices must be integers, not 'str'
+data 126
+rigor: internal error: InternalError: threads.json: must be {"declared": {test label: true or false}} or {"error": a message}
 
 M 100644 inline symbols-threads-string/work/out.json
-data 170
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: string indices must be integers, not 'str'"},"status":"FAIL"}
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: threads.json: must be {\"declared\": {test label: true or false}} or {\"error\": a message}"},"status":"FAIL"}
 
 M 100644 inline symbols-threads-truthy/exit
 data 2
-1
+2
 
-M 100644 inline symbols-threads-truthy/stdout
-data 26
-symbols FAIL (6 findings)
+M 100644 inline symbols-threads-truthy/stderr
+data 126
+rigor: internal error: InternalError: threads.json: must be {"declared": {test label: true or false}} or {"error": a message}
 
 M 100644 inline symbols-threads-truthy/work/out.json
-data 587
-{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"module-not-in-policy","severity":"error","target":"//core:t2"},{"rule":"module-not-in-policy","severity":"error","target":"//core:t3"},{"rule":"module-not-in-policy","severity":"error","target":"//core:t4"},{"rule":"threads-vacuous","severity":"error","target":"//core:core_test"},{"rule":"threads-vacuous","severity":"error","target":"//core:t3"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":6,"units":5},"status":"FAIL"}
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: threads.json: must be {\"declared\": {test label: true or false}} or {\"error\": a message}"},"status":"FAIL"}
 
 M 100644 inline symbols-threads-unread-without-tests/exit
 data 2
-1
+2
 
-M 100644 inline symbols-threads-unread-without-tests/stdout
-data 26
-symbols FAIL (2 findings)
+M 100644 inline symbols-threads-unread-without-tests/stderr
+data 82
+rigor: internal error: JSONDecodeError: Expecting value: line 1 column 1 (char 0)
 
 M 100644 inline symbols-threads-unread-without-tests/work/out.json
-data 316
-{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"policy-module-without-facts","severity":"error","target":"//core:core_test"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":2,"units":1},"status":"FAIL"}
+data 175
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"JSONDecodeError: Expecting value: line 1 column 1 (char 0)"},"status":"FAIL"}
 
 M 100644 inline symbols-unused-allow/exit
 data 2

@@ -148,9 +148,20 @@ data 879
 M 100644 inline semantic-no-module/case/facts/000.json
 data 479
 {"deps": [], "kind": "c_library", "label": "//x:y", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_trap", "file": "core/core.c", "line": 3}, {"name": "__builtin_setjmp", "file": "core/core.c", "line": 3}, {"name": "register", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-pragmas-and-lines-64/case/facts/000.json
+data 473
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [{"name": "x.h", "file": "core/core.c", "line": 3}, {"name": "y.h", "file": "core/core.c", "line": 9223372036854775807}], "mutable": [], "name": "core.c.o", "pragmas": [{"text": "GCC optimize", "file": "a.c", "line": 2}], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-pragmas-and-lines-64/note
+data 98
+semantic-pragmas-and-lines with its numbers at most 2^63-1: the result is the same as at 64b6e93.
+
 M 100644 inline semantic-pragmas-and-lines/case/facts/000.json
 data 475
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [{"name": "x.h", "file": "core/core.c", "line": 3}, {"name": "y.h", "file": "core/core.c", "line": 100000000000000000000}], "mutable": [], "name": "core.c.o", "pragmas": [{"text": "GCC optimize", "file": "a.c", "line": 2}], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-pragmas-and-lines/note
+data 212
+A number of a facts file must fit in a signed 64-bit integer and be written without a sign (#421); this case has a larger one, so the facts file is refused (or refused earlier than before, where it already was).
+
 M 100644 inline semantic-third-party/case/facts/003.json
 data 370
 {"deps": [], "kind": "c_third_party", "label": "gate//third_party/lvgl:lvgl", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "asm", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "lv.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -305,6 +316,13 @@ C "semantic-attributes-test/case/policy" semantic-no-module/case/policy
 C "semantic-attributes-allowed/case/third_party" semantic-no-module/case/third_party
 C "semantic-attributes-allowed/run" semantic-no-module/run
 C "semantic-attributes-allowed/work" semantic-no-module/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-pragmas-and-lines-64/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-pragmas-and-lines-64/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-pragmas-and-lines-64/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-pragmas-and-lines-64/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-pragmas-and-lines-64/case/third_party
+C "semantic-attributes-allowed/run" semantic-pragmas-and-lines-64/run
+C "semantic-attributes-allowed/work" semantic-pragmas-and-lines-64/work
 C "semantic-attributes-allowed/case/facts/001.json" semantic-pragmas-and-lines/case/facts/001.json
 C "semantic-attributes-allowed/case/facts/002.json" semantic-pragmas-and-lines/case/facts/002.json
 C "semantic-attributes-allowed/case/manifest.json" semantic-pragmas-and-lines/case/manifest.json
@@ -580,17 +598,29 @@ M 100644 inline semantic-no-module/work/out.json
 data 502
 {"findings":[{"file":"core/core.c","line":3,"name":"__builtin_setjmp","rule":"forbidden-builtin","severity":"error","target":"//x:y","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_trap","rule":"forbidden-builtin","severity":"error","target":"//x:y","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"register","rule":"guarded-feature","severity":"error","target":"//x:y","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
 
-M 100644 inline semantic-pragmas-and-lines/exit
+M 100644 inline semantic-pragmas-and-lines-64/exit
 data 2
 1
 
-M 100644 inline semantic-pragmas-and-lines/stdout
+M 100644 inline semantic-pragmas-and-lines-64/stdout
 data 40
 semantic-suppressions FAIL (3 findings)
 
+M 100644 inline semantic-pragmas-and-lines-64/work/out.json
+data 495
+{"findings":[{"file":"a.c","line":2,"rule":"pragma","severity":"error","target":"//core:core","text":"GCC optimize","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"x.h","rule":"line-directive","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":9223372036854775807,"name":"y.h","rule":"line-directive","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-pragmas-and-lines/exit
+data 2
+2
+
+M 100644 inline semantic-pragmas-and-lines/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/facts/000.json: line directive must be a non-negative integer
+
 M 100644 inline semantic-pragmas-and-lines/work/out.json
-data 497
-{"findings":[{"file":"a.c","line":2,"rule":"pragma","severity":"error","target":"//core:core","text":"GCC optimize","unit":"core.c.o"},{"file":"core/core.c","line":100000000000000000000,"name":"y.h","rule":"line-directive","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"x.h","rule":"line-directive","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+data 214
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/facts/000.json: line directive must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline semantic-third-party/exit
 data 2

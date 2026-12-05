@@ -123,6 +123,7 @@ static enum read_outcome read_number(struct json_reader *reader, struct json_val
             return READ_FAILED;
         }
         *value = json_integer_from_digits(reader->arena, spelling);
+        (*value)->flags = text_is(spelling, "-0") ? JSON_NEGATIVE_ZERO : 0;
         return READ_DONE;
     }
     char *terminated = arena_copy(reader->arena, spelling.bytes, spelling.length);

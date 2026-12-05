@@ -978,12 +978,26 @@ data 48
 M 100644 inline appl-structure-extra-key/case/structure/000.json
 data 582
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}, {"path": "core/core.h", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "core_add", "key": "core_add", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}], "extra": 1}
+M 100644 inline appl-structure-function-big-numbers-64/case/plan.json
+data 48
+{"sourced": ["//core:core", "//core:core_test"]}
+M 100644 inline appl-structure-function-big-numbers-64/case/structure/000.json
+data 624
+{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}, {"path": "core/core.h", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "core_add", "key": "core_add", "static": false, "file": "core/core.c", "line": 9223372036854775807, "end_line": 5, "body_lines": 9223372036854775807, "split": false, "macro": false, "params": 9223372036854775807, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline appl-structure-function-big-numbers-64/note
+data 107
+appl-structure-function-big-numbers with its numbers at most 2^63-1: the result is the same as at 64b6e93.
+
 M 100644 inline appl-structure-function-big-numbers/case/plan.json
 data 48
 {"sourced": ["//core:core", "//core:core_test"]}
 M 100644 inline appl-structure-function-big-numbers/case/structure/000.json
 data 645
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}, {"path": "core/core.h", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "core_add", "key": "core_add", "static": false, "file": "core/core.c", "line": 1000000000000000000000000000000, "end_line": 5, "body_lines": 100000000000000000000, "split": false, "macro": false, "params": 10000000000000000000000000, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline appl-structure-function-big-numbers/note
+data 212
+A number of a facts file must fit in a signed 64-bit integer and be written without a sign (#421); this case has a larger one, so the facts file is refused (or refused earlier than before, where it already was).
+
 M 100644 inline appl-structure-function-body-float/case/plan.json
 data 48
 {"sourced": ["//core:core", "//core:core_test"]}
@@ -2459,6 +2473,12 @@ C "appl-adapter-dep/case/policy" appl-structure-extra-key/case/policy
 C "appl-adapter-dep/case/third_party" appl-structure-extra-key/case/third_party
 C "appl-adapter-dep/run" appl-structure-extra-key/run
 C "appl-adapter-dep/work" appl-structure-extra-key/work
+C "appl-facts-before-structure/case/facts" appl-structure-function-big-numbers-64/case/facts
+C "appl-adapter-dep/case/manifest.json" appl-structure-function-big-numbers-64/case/manifest.json
+C "appl-adapter-dep/case/policy" appl-structure-function-big-numbers-64/case/policy
+C "appl-adapter-dep/case/third_party" appl-structure-function-big-numbers-64/case/third_party
+C "appl-adapter-dep/run" appl-structure-function-big-numbers-64/run
+C "appl-adapter-dep/work" appl-structure-function-big-numbers-64/work
 C "appl-facts-before-structure/case/facts" appl-structure-function-big-numbers/case/facts
 C "appl-adapter-dep/case/manifest.json" appl-structure-function-big-numbers/case/manifest.json
 C "appl-adapter-dep/case/policy" appl-structure-function-big-numbers/case/policy
@@ -4607,21 +4627,33 @@ M 100644 inline appl-structure-extra-key/work/out.json
 data 272
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: structure file must be an object with exactly the keys ['deps', 'kind', 'label', 'schema', 'srcs', 'units']"},"status":"FAIL"}
 
-M 100644 inline appl-structure-function-big-numbers/exit
+M 100644 inline appl-structure-function-big-numbers-64/exit
 data 2
 0
 
-M 100644 inline appl-structure-function-big-numbers/stdout
+M 100644 inline appl-structure-function-big-numbers-64/stdout
 data 32
 applicability PASS (2 findings)
 
-M 100644 inline appl-structure-function-big-numbers/work/out.json
+M 100644 inline appl-structure-function-big-numbers-64/work/out.json
 data 479
 {"findings":[{"declared":[],"facts":[],"kind":"c_library","module":"//core:core","profiles":["pure"],"rule":"applies","severity":"info","techniques":["model_or_property","msan","mutation_zero_survivors","perf_class","pseudo_tested_zero","structure_caps","tests_release_san"]},{"modules":1,"rule":"applicability-table","severity":"info","sha256":"8fb837c49d79ea8e4eab9ca9af1becc07a472f01ecadcabbc2ba7358228584fc"}],"gate":"applicability","metadata":{"modules":1},"status":"PASS"}
 
-M 100644 inline appl-structure-function-big-numbers/work/table.json
+M 100644 inline appl-structure-function-big-numbers-64/work/table.json
 data 260
 {"modules":{"//core:core":{"declared":[],"facts":[],"kind":"c_library","profiles":["pure"],"techniques":["model_or_property","msan","mutation_zero_survivors","perf_class","pseudo_tested_zero","structure_caps","tests_release_san"]}},"schema":"applicability/1"}
+
+M 100644 inline appl-structure-function-big-numbers/exit
+data 2
+2
+
+M 100644 inline appl-structure-function-big-numbers/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/structure/000.json: body_lines must be a non-negative integer
+
+M 100644 inline appl-structure-function-big-numbers/work/out.json
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: body_lines must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline appl-structure-function-body-float/exit
 data 2

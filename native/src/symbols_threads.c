@@ -1,8 +1,6 @@
 #include "symbols.h"
 
 #include "buffer.h"
-#include "pycheck.h"
-#include "pyrepr.h"
 
 #include <string.h>
 
@@ -94,45 +92,55 @@ static struct thread_reach reached(struct arena *arena, const struct facts_set *
     return reach;
 }
 
-static bool declared_map(struct judge_context *context, const struct json_value *document, struct json_value **declared)
+static bool refuse_threads(struct judge_context *context, const char *why)
 {
-    struct pyaccess access = judge_access(context);
-    struct json_value *error = NULL;
-    bool has_error = false;
-    if (!pycheck_contains(access, document, "error", &has_error)) {
-        return false;
-    }
-    if (!has_error) {
-        return pyaccess_key(access, document, "declared", declared);
-    }
-    if (!pyaccess_key(access, document, "error", &error)) {
-        return false;
-    }
     struct buffer message;
     buffer_start(&message, context->arena);
-    pystr_value(&message, error);
+    buffer_add_string(&message, "threads.json: ");
+    buffer_add_string(&message, why);
     return judge_internal_error(context, buffer_text(&message));
+}
+
+static bool all_booleans(const struct json_value *declared)
+{
+    for (size_t i = 0; i < declared->count; i++) {
+        enum json_kind kind = declared->members[i].value->kind;
+        if (kind != JSON_TRUE && kind != JSON_FALSE) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static const struct json_value *only_member(const struct json_value *document, const char *name)
+{
+    return document->kind == JSON_OBJECT && document->count == 1 ? json_get_literal(document, name) : NULL;
+}
+
+static bool declared_map(struct judge_context *context, const struct json_value *document, const struct json_value **declared)
+{
+    const struct json_value *error = only_member(document, "error");
+    *declared = only_member(document, "declared");
+    if (error != NULL && error->kind == JSON_STRING && error->string.length > 0) {
+        return judge_internal_error(context, error->string);
+    }
+    if (*declared == NULL || (*declared)->kind != JSON_OBJECT || !all_booleans(*declared)) {
+        return refuse_threads(context, "must be {\"declared\": {test label: true or false}} or {\"error\": a message}");
+    }
+    return true;
 }
 
 static bool declaration(struct judge_context *context, const struct json_value *declared, struct text label, bool *threads)
 {
-    struct pyaccess access = judge_access(context);
-    struct json_value *value = NULL;
-    bool listed = false;
-    if (!pycheck_contains_text(access, declared, label, &listed)) {
-        return false;
-    }
-    if (!listed) {
+    const struct json_value *value = json_get(declared, label);
+    if (value == NULL) {
         struct buffer message;
         buffer_start(&message, context->arena);
         buffer_add_string(&message, "no threads declaration for the test ");
         buffer_add_text(&message, label);
         return judge_internal_error(context, buffer_text(&message));
     }
-    if (!pyaccess_key(access, declared, arena_copy(context->arena, label.bytes, label.length), &value)) {
-        return false;
-    }
-    *threads = json_is_truthy(value);
+    *threads = value->kind == JSON_TRUE;
     return true;
 }
 
@@ -156,7 +164,7 @@ static bool test_finding(struct judge_context *context, const struct facts_set *
 
 bool symbols_thread_findings(struct judge_context *context, const struct facts_set *facts, const struct json_value *threads)
 {
-    struct json_value *declared = NULL;
+    const struct json_value *declared = NULL;
     if (!declared_map(context, threads, &declared)) {
         return false;
     }

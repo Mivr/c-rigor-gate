@@ -99,19 +99,34 @@ data 494
 M 100644 inline struct-consistency/case/structure/002.json
 data 511
 {"schema": 1, "label": "//core:core_test", "kind": "c_test", "deps": ["//y:gone"], "srcs": ["core/core_test.c"], "units": [{"src": "core/core_test.c", "files": [{"path": "core/core_test.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "t", "key": "t", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
-M 100644 inline struct-duplicate-across-modules/case/plan.json
+M 100644 inline struct-duplicate-across-modules-64/case/plan.json
 data 144
 {"every": ["//core:core", "//util:util"], "header_only": [], "modules": ["//core:core", "//util:util"], "built": ["//core:core", "//util:util"]}
+M 100644 inline struct-duplicate-across-modules-64/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-duplicate-across-modules-64/case/structure/000.json
+data 490
+{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "same", "key": "same", "static": false, "file": "core/core.c", "line": 2, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline struct-duplicate-across-modules-64/case/structure/001.json
+data 508
+{"schema": 1, "label": "//util:util", "kind": "c_library", "deps": [], "srcs": ["util/util.c"], "units": [{"src": "util/util.c", "files": [{"path": "util/util.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "same", "key": "same", "static": false, "file": "util/util.c", "line": 9223372036854775807, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline struct-duplicate-across-modules-64/note
+data 103
+struct-duplicate-across-modules with its numbers at most 2^63-1: the result is the same as at 64b6e93.
+
 M 100644 inline struct-duplicate-across-modules/case/policy.toml
 data 23
 [module."//core:core"]
 
-M 100644 inline struct-duplicate-across-modules/case/structure/000.json
-data 490
-{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "same", "key": "same", "static": false, "file": "core/core.c", "line": 2, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
 M 100644 inline struct-duplicate-across-modules/case/structure/001.json
 data 510
 {"schema": 1, "label": "//util:util", "kind": "c_library", "deps": [], "srcs": ["util/util.c"], "units": [{"src": "util/util.c", "files": [{"path": "util/util.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "same", "key": "same", "static": false, "file": "util/util.c", "line": 100000000000000000000, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline struct-duplicate-across-modules/note
+data 215
+A number of a facts file must fit in a signed 64-bit integer (#421); this case has larger ones, so the facts file is refused. The same case with its numbers below 2^63 is kept as struct-duplicate-across-modules-64.
+
 M 100644 inline struct-duplicate-definition/case/policy.toml
 data 23
 [module."//core:core"]
@@ -689,6 +704,17 @@ data 23
 M 100644 inline struct-limits-at/case/structure/000.json
 data 487
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 500, "bytes": 9, "longest_line": 160}], "functions": [{"name": "f", "key": "f", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 20, "split": false, "macro": false, "params": 4, "nesting": 3, "cyclomatic": 10, "statements": 20, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline struct-limits-huge-64/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-limits-huge-64/case/structure/000.json
+data 624
+{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 9223372036854775807, "bytes": 9, "longest_line": 9223372036854775807}], "functions": [{"name": "f", "key": "f", "static": false, "file": "core/core.c", "line": 9223372036854775807, "end_line": 5, "body_lines": 9223372036854775807, "split": false, "macro": false, "params": 9223372036854775807, "nesting": 9223372036854775807, "cyclomatic": 9223372036854775807, "statements": 9223372036854775807, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline struct-limits-huge-64/note
+data 90
+struct-limits-huge with its numbers at most 2^63-1: the result is the same as at 64b6e93.
+
 M 100644 inline struct-limits-huge/case/policy.toml
 data 23
 [module."//core:core"]
@@ -696,6 +722,10 @@ data 23
 M 100644 inline struct-limits-huge/case/structure/000.json
 data 671
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10000000000000000000000000, "bytes": 9, "longest_line": 1180591620717411303424}], "functions": [{"name": "f", "key": "f", "static": false, "file": "core/core.c", "line": 10000000000000000000000000000000000000000, "end_line": 5, "body_lines": 1000000000000000000000000000000, "split": false, "macro": false, "params": 100000000000000000000, "nesting": 18446744073709551616, "cyclomatic": 9223372036854775808, "statements": 9223372036854775807, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline struct-limits-huge/note
+data 202
+A number of a facts file must fit in a signed 64-bit integer (#421); this case has larger ones, so the facts file is refused. The same case with its numbers below 2^63 is kept as struct-limits-huge-64.
+
 M 100644 inline struct-limits-over/case/policy.toml
 data 23
 [module."//core:core"]
@@ -1981,7 +2011,12 @@ C "struct-binary-same-main/work" struct-built-without-facts/work
 C "struct-binary-same-main/case/manifest.json" struct-consistency/case/manifest.json
 C "struct-binary-same-main/run" struct-consistency/run
 C "struct-binary-same-main/work" struct-consistency/work
+C "struct-binary-same-main/case/manifest.json" struct-duplicate-across-modules-64/case/manifest.json
+C "struct-binary-same-main/run" struct-duplicate-across-modules-64/run
+C "struct-binary-same-main/work" struct-duplicate-across-modules-64/work
 C "struct-binary-same-main/case/manifest.json" struct-duplicate-across-modules/case/manifest.json
+C "struct-duplicate-across-modules-64/case/plan.json" struct-duplicate-across-modules/case/plan.json
+C "struct-duplicate-across-modules-64/case/structure/000.json" struct-duplicate-across-modules/case/structure/000.json
 C "struct-binary-same-main/run" struct-duplicate-across-modules/run
 C "struct-binary-same-main/work" struct-duplicate-across-modules/work
 C "struct-binary-same-main/case/manifest.json" struct-duplicate-definition/case/manifest.json
@@ -2009,7 +2044,7 @@ C "struct-built-missing/case/structure" struct-every-unhashable/case/structure
 C "struct-binary-same-main/run" struct-every-unhashable/run
 C "struct-binary-same-main/work" struct-every-unhashable/work
 C "struct-binary-same-main/case/manifest.json" struct-file-shared-header/case/manifest.json
-C "struct-duplicate-across-modules/case/plan.json" struct-file-shared-header/case/plan.json
+C "struct-duplicate-across-modules-64/case/plan.json" struct-file-shared-header/case/plan.json
 C "struct-binary-same-main/run" struct-file-shared-header/run
 C "struct-binary-same-main/work" struct-file-shared-header/work
 C "struct-binary-same-main/case/manifest.json" struct-header-directory/case/manifest.json
@@ -2114,7 +2149,7 @@ C "struct-built-missing/case/structure" struct-header-symlink-outside/case/struc
 C "struct-header-directory/run" struct-header-symlink-outside/run
 C "struct-binary-same-main/work" struct-header-symlink-outside/work
 C "struct-binary-same-main/case/manifest.json" struct-identifier-collisions/case/manifest.json
-C "struct-duplicate-across-modules/case/plan.json" struct-identifier-collisions/case/plan.json
+C "struct-duplicate-across-modules-64/case/plan.json" struct-identifier-collisions/case/plan.json
 C "struct-binary-same-main/run" struct-identifier-collisions/run
 C "struct-binary-same-main/work" struct-identifier-collisions/work
 C "struct-binary-same-main/case/manifest.json" struct-included-non-header/case/manifest.json
@@ -2189,7 +2224,7 @@ C "struct-consistency/case/plan.json" struct-indirect-wild-and-unknown/case/plan
 C "struct-binary-same-main/run" struct-indirect-wild-and-unknown/run
 C "struct-binary-same-main/work" struct-indirect-wild-and-unknown/work
 C "struct-binary-same-main/case/manifest.json" struct-int-casts/case/manifest.json
-C "struct-duplicate-across-modules/case/plan.json" struct-int-casts/case/plan.json
+C "struct-duplicate-across-modules-64/case/plan.json" struct-int-casts/case/plan.json
 C "struct-binary-same-main/run" struct-int-casts/run
 C "struct-binary-same-main/work" struct-int-casts/work
 C "struct-binary-same-main/case/manifest.json" struct-key-collides-with-binary-node/case/manifest.json
@@ -2279,6 +2314,10 @@ C "struct-binary-same-main/case/manifest.json" struct-limits-at/case/manifest.js
 C "struct-consistency/case/plan.json" struct-limits-at/case/plan.json
 C "struct-binary-same-main/run" struct-limits-at/run
 C "struct-binary-same-main/work" struct-limits-at/work
+C "struct-binary-same-main/case/manifest.json" struct-limits-huge-64/case/manifest.json
+C "struct-consistency/case/plan.json" struct-limits-huge-64/case/plan.json
+C "struct-binary-same-main/run" struct-limits-huge-64/run
+C "struct-binary-same-main/work" struct-limits-huge-64/work
 C "struct-binary-same-main/case/manifest.json" struct-limits-huge/case/manifest.json
 C "struct-consistency/case/plan.json" struct-limits-huge/case/plan.json
 C "struct-binary-same-main/run" struct-limits-huge/run
@@ -2342,7 +2381,7 @@ C "struct-consistency/case/plan.json" struct-no-working-directory/case/plan.json
 C "struct-indirect-typed/case/structure" struct-no-working-directory/case/structure
 C "struct-binary-same-main/work" struct-no-working-directory/work
 C "struct-binary-same-main/case/manifest.json" struct-plain-chars/case/manifest.json
-C "struct-duplicate-across-modules/case/plan.json" struct-plain-chars/case/plan.json
+C "struct-duplicate-across-modules-64/case/plan.json" struct-plain-chars/case/plan.json
 C "struct-binary-same-main/run" struct-plain-chars/run
 C "struct-binary-same-main/work" struct-plain-chars/work
 C "struct-binary-same-main/case/manifest.json" struct-plain-integer-atomics/case/manifest.json
@@ -2666,7 +2705,7 @@ C "struct-binary-same-main/case/manifest.json" struct-unions-allowed-not-built/c
 C "struct-binary-same-main/run" struct-unions-allowed-not-built/run
 C "struct-binary-same-main/work" struct-unions-allowed-not-built/work
 C "struct-binary-same-main/case/manifest.json" struct-unions-allowed/case/manifest.json
-C "struct-duplicate-across-modules/case/plan.json" struct-unions-allowed/case/plan.json
+C "struct-duplicate-across-modules-64/case/plan.json" struct-unions-allowed/case/plan.json
 C "struct-binary-same-main/run" struct-unions-allowed/run
 C "struct-binary-same-main/work" struct-unions-allowed/work
 C "struct-binary-same-main/case/manifest.json" struct-unions-not-allowed/case/manifest.json
@@ -2829,21 +2868,37 @@ M 100644 inline struct-consistency/work/out.json
 data 892
 {"findings":[{"dep":"//x:missing","module":"//core:core","rule":"missing-dep-facts","severity":"error"},{"dep":"//y:gone","module":"//core:core_test","rule":"missing-dep-facts","severity":"error"},{"module":"//core:core_test","rule":"module-not-in-policy","severity":"error"},{"module":"//p:p","rule":"policy-module-without-facts","severity":"error"},{"module":"//util:util","rule":"module-not-in-policy","severity":"error"},{"module":"//util:util","rule":"policy-module-without-facts","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
-M 100644 inline struct-duplicate-across-modules/exit
+M 100644 inline struct-duplicate-across-modules-64/exit
 data 2
 1
 
-M 100644 inline struct-duplicate-across-modules/stdout
+M 100644 inline struct-duplicate-across-modules-64/stdout
 data 28
 structure FAIL (1 findings)
+
+M 100644 inline struct-duplicate-across-modules-64/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-duplicate-across-modules-64/work/out.json
+data 532
+{"findings":[{"function":"same","locations":["core/core.c:2","util/util.c:9223372036854775807"],"rule":"duplicate-definition","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-duplicate-across-modules/exit
+data 2
+2
+
+M 100644 inline struct-duplicate-across-modules/stderr
+data 101
+rigor: internal error: InternalError: @CASE@/structure/001.json: line must be a non-negative integer
 
 M 100644 inline struct-duplicate-across-modules/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-duplicate-across-modules/work/out.json
-data 534
-{"findings":[{"function":"same","locations":["core/core.c:2","util/util.c:100000000000000000000"],"rule":"duplicate-definition","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/001.json: line must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline struct-duplicate-definition/exit
 data 2
@@ -4001,21 +4056,37 @@ M 100644 inline struct-limits-at/work/out.json
 data 370
 {"findings":[],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"PASS"}
 
-M 100644 inline struct-limits-huge/exit
+M 100644 inline struct-limits-huge-64/exit
 data 2
 1
 
-M 100644 inline struct-limits-huge/stdout
+M 100644 inline struct-limits-huge-64/stdout
 data 28
 structure FAIL (7 findings)
+
+M 100644 inline struct-limits-huge-64/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-limits-huge-64/work/out.json
+data 1478
+{"findings":[{"file":"core/core.c","function":"f","limit":10,"line":9223372036854775807,"module":"//core:core","rule":"cyclomatic-complexity","severity":"error","value":9223372036854775807},{"file":"core/core.c","function":"f","limit":20,"line":9223372036854775807,"module":"//core:core","rule":"function-length","severity":"error","value":9223372036854775807},{"file":"core/core.c","function":"f","limit":20,"line":9223372036854775807,"module":"//core:core","rule":"statement-count","severity":"error","value":9223372036854775807},{"file":"core/core.c","function":"f","limit":3,"line":9223372036854775807,"module":"//core:core","rule":"nesting-depth","severity":"error","value":9223372036854775807},{"file":"core/core.c","function":"f","limit":4,"line":9223372036854775807,"module":"//core:core","rule":"parameter-count","severity":"error","value":9223372036854775807},{"file":"core/core.c","limit":160,"module":"//core:core","rule":"line-length","severity":"error","value":9223372036854775807},{"file":"core/core.c","limit":500,"module":"//core:core","rule":"file-length","severity":"error","value":9223372036854775807}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-limits-huge/exit
+data 2
+2
+
+M 100644 inline struct-limits-huge/stderr
+data 102
+rigor: internal error: InternalError: @CASE@/structure/000.json: lines must be a non-negative integer
 
 M 100644 inline struct-limits-huge/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-limits-huge/work/out.json
-data 1613
-{"findings":[{"file":"core/core.c","function":"f","limit":10,"line":10000000000000000000000000000000000000000,"module":"//core:core","rule":"cyclomatic-complexity","severity":"error","value":9223372036854775808},{"file":"core/core.c","function":"f","limit":20,"line":10000000000000000000000000000000000000000,"module":"//core:core","rule":"function-length","severity":"error","value":1000000000000000000000000000000},{"file":"core/core.c","function":"f","limit":20,"line":10000000000000000000000000000000000000000,"module":"//core:core","rule":"statement-count","severity":"error","value":9223372036854775807},{"file":"core/core.c","function":"f","limit":3,"line":10000000000000000000000000000000000000000,"module":"//core:core","rule":"nesting-depth","severity":"error","value":18446744073709551616},{"file":"core/core.c","function":"f","limit":4,"line":10000000000000000000000000000000000000000,"module":"//core:core","rule":"parameter-count","severity":"error","value":100000000000000000000},{"file":"core/core.c","limit":160,"module":"//core:core","rule":"line-length","severity":"error","value":1180591620717411303424},{"file":"core/core.c","limit":500,"module":"//core:core","rule":"file-length","severity":"error","value":10000000000000000000000000}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: lines must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline struct-limits-over/exit
 data 2
