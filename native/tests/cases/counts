@@ -15,7 +15,7 @@ command/random-bundles.cases 69 77cc8e1eeee9e824924118403731ad9e0e003abd
 command/random-checks.cases 223 b49ea016c58ceefd46959e1f7b754701a7c8b7a8
 command/random-gitfacts.cases 73 5d3535852c9239bf8408525c5eb5e622851edd32
 command/ratchet.cases 74 6fd69fb55e0daac46a0e3ae9f00139af398ab84f
-command/verdict.cases 163 5ef55a9b4f3f9080a1648bc1a4f46c1b1c2dcf45
+command/verdict.cases 170 4fdf9bec7bd91d793e4d40fc3da159f0cc1be40e
 command/verify.cases 68 866ebef451151f3df3ed7eafcca199241d9397a6
 judge/appl.cases 245 dab9b45d4eb62befc29a102afdf221a75d43c246
 judge/args.cases 10 c99e7c198096e96cf4b450cf082ee9b65a8ebd90

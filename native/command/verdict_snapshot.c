@@ -157,5 +157,6 @@ bool verdict_snapshot(struct pyaccess access, const char *work, struct verdict_s
            copy_product(&snapshot, product_directory) && copy_baselines(&snapshot, product_directory) && copy_salt(&snapshot) &&
            copy_approvals(&snapshot) && copy_signers(&snapshot, "allowed_signers", &sources->allowed_signers, "allowed_signers_sha256") &&
            copy_trust_file(&snapshot, "order.txt", &sources->order_file, "order_sha256") &&
+           copy_trust_file(&snapshot, "check-classes.toml", &sources->check_classes, "check_classes_sha256") &&
            copy_signers(&snapshot, "human_signers", &sources->human_signers, NULL);
 }

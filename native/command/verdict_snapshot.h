@@ -11,6 +11,7 @@ struct verdict_sources {
     const char *human_signers;
     const char *sim_salt;
     const char *order_file;
+    const char *check_classes;
     const char *baselines;
 };
 

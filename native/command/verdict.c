@@ -14,6 +14,7 @@
 #include "sha256.h"
 #include "text_set.h"
 #include "utf8.h"
+#include "verdict_checks.h"
 
 struct result_file {
     struct pyaccess access;
@@ -244,7 +245,7 @@ static bool all_passed(const struct json_value *gates)
     return gates->count > 0;
 }
 
-bool verdict_core(struct pyaccess access, const struct gate_documents *documents, struct json_value **core)
+bool verdict_core(struct pyaccess access, const struct gate_documents *documents, const struct check_table *table, struct json_value **core)
 {
     struct json_value *gates = json_new(access.arena, JSON_ARRAY);
     for (size_t i = 0; i < documents->order->count; i++) {
@@ -255,6 +256,9 @@ bool verdict_core(struct pyaccess access, const struct gate_documents *documents
     *core = json_new(access.arena, JSON_OBJECT);
     json_put_literal(access.arena, *core, "overall", json_literal(access.arena, all_passed(gates) ? "PASS" : "FAIL"));
     json_put_literal(access.arena, *core, "gates", gates);
+    struct json_value *checks = verdict_checks_build(access.arena, table, documents, gates);
+    json_put_literal(access.arena, *core, "checks", checks);
+    json_put_literal(access.arena, *core, "classes", verdict_checks_classes(access.arena, checks));
     return true;
 }
 
