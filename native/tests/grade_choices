@@ -193,7 +193,7 @@ case_a_link_in_the_gate() { # a link in the gate commit is a link in the grading
   commit gate > /dev/null
   grade
   expect PASS
-  [ -L "$w/work/tree/gate/gate/order-link" ] && [ "$(readlink "$w/work/tree/gate/gate/order-link")" = order.txt ] ||
+  { [ -L "$w/work/tree/gate/gate/order-link" ] && [ "$(readlink "$w/work/tree/gate/gate/order-link")" = order.txt ]; } ||
     fail "not the link of the gate: $(ls -l "$w/work/tree/gate/gate/order-link" 2>&1)"
 }
 
