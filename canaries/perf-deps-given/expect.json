@@ -1,0 +1,4 @@
+{
+  "control": true,
+  "description": "the perf row of perf-deps-missing with deps = [\"//util:util\"] (#492): the generated c_perf call links //util:util, the driver builds, its cost is linear, and every gate passes"
+}

@@ -62,6 +62,7 @@ graded() { # graded TWIST WHAT_ELSE: the grade of the case
   [[ $else != *' soak '* ]] || text+=$(sim '[]' 1)$'\n'
   [[ $else != *' profiles '* ]] || text+=$(sim '["x"]' 0)$'\n'
   [[ $else != *' cost '* ]] || text+=$cost
+  [[ $else != *' cost-deps '* ]] || text+=${cost/'seed = 1'/$'seed = 1\ndeps = ["//lib:lib"]'}
   put given/policy.toml "$text"
   [[ $else != *' kinds '* ]] || put given/decoupling.toml ''
   if [[ $else = *' lib '* ]]; then
@@ -112,7 +113,11 @@ case_the_packages_of_the_gate() { # the driver writes the packages of perf and m
   digest=$(sha256sum < "$w/work/tree/grade/product/gate-mutants/BUCK" | cut -d ' ' -f 1)
   [ "$(jq -r .metadata.package_sha256 "$w/work/results/mutants.json")" = "$digest" ] || fail "the result of mutants names another package"
 }
+case_the_deps_of_a_perf_row() { # the deps of a perf row reach its c_perf call (#492)
+  graded '' 'cost-deps lib'
+  generated gate-perf/BUCK "$(perf_package add | sed 's|^    sizes = |    deps = ["//lib:lib"],\n    sizes = |')"$'\n'
+}
 
 rows() { awk '/^  / { line = line " " substr($0, 3); next } NR > 1 { print line } { line = $0 } END { print line }' <<< "$table"; } # the lines of $table
-all_cases() { rows | cut -d '|' -f 1 && cut -d '|' -f 1 <<< "$not_run_table" | sed 's/^/not run: /' && echo 'the packages of the gate'; }
+all_cases() { rows | cut -d '|' -f 1 && cut -d '|' -f 1 <<< "$not_run_table" | sed 's/^/not run: /' && echo 'the packages of the gate' && echo 'the deps of a perf row'; }
 test_main "$@"

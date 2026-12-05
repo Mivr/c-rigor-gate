@@ -3,7 +3,7 @@ command/baselines.cases 149 c9a7ae9782343858fbad91c5b99401d9acf8a8f3
 command/bundles.cases 145 905cb79d010078d4781e161c540b9b362a388121
 command/checks-facts.cases 186 509b854354c1a3632a0cc2e9a4ce2ed117639496
 command/checks-oracle.cases 134 f37a053a25f73056f944ac56f546cf8b7a819efb
-command/checks-policy.cases 213 6fc48dbe6ad5e088c4d42b9139fe63bf0108e3ff
+command/checks-policy.cases 213 efb106148b65de3c2f82000b295b2bd58a34e7e9
 command/checks-sim.cases 196 6e34f2beb6feea8aa7a221ba9d5730be6aefab4d
 command/checks.cases 145 3eb8ccb66a1a0a1e48328407cc25fb0e01d1f3ff
 command/differences.cases 10 28befea199d15838604729d761c93ba94df26123
@@ -33,8 +33,8 @@ judge/mutantsw.cases 104 606a8a30b4b50f5fd7814f4dca7d5162cb675bda
 judge/oracle.cases 320 79daf06e6ede1dd7bdc1de4f7189c5937e9129fb
 judge/out.cases 5 5c3c29cf1d6e300b43d5b7b61330496532c2fb6d
 judge/outputs.cases 4 d7f7c3c5bd47e8a3cca0bce0559ae54306b9daaa
-judge/perf.cases 206 d49fc67c310e774474040cf62df3f32f61ff989f
-judge/policy.cases 74 74bb846cacb34cddb76527e99ff424a00de316b7
+judge/perf.cases 206 bc26bd6611076a88537fcf792692cc322b17bbbd
+judge/policy.cases 81 e34adf05392b576641c595c2d44d96dc2bd91113
 judge/semantic.cases 25 183e05634489c62f2c44544764a303160411b1db
 judge/sim.cases 416 3bcfa454e1165b14ae30b401ce2d847d8bb4eccf
 judge/struct.cases 178 e99da5a16756edf8e339204415ae486d9d230838
