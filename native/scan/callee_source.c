@@ -108,9 +108,14 @@ static bool const_at_top(struct text type)
     return text_contains(type, "(") ? declarator_const(type) : object_const(type);
 }
 
-static bool is_const(const struct node *node)
+bool callee_type_is_const(const struct node *node)
 {
     return const_at_top(node->type) || const_at_top(node->desugared_type);
+}
+
+static bool is_const(const struct node *node)
+{
+    return callee_type_is_const(node);
 }
 
 static bool has_lasting_root(const struct unit_scan *scan, struct node *node)
