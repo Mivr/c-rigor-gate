@@ -307,8 +307,8 @@ M 100644 inline grade-manifest-long-pair/case/results/assemble.json
 data 184
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [[1, 2, 3]], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
 M 100644 inline grade-manifest-long-pair/note
-data 260
-#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, and said `ValueError: dictionary update sequence element #0 has length 3; 2 is required`.
+data 253
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, and said `ValueError: dictionary update sequence element #0 has length 3; 2 is required`.
 
 M 100644 inline grade-manifest-no-buck/case/results/assemble.json
 data 258
@@ -323,8 +323,8 @@ M 100644 inline grade-manifest-null-pair/case/results/assemble.json
 data 189
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [["a", 1], null], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
 M 100644 inline grade-manifest-null-pair/note
-data 260
-#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, and said `TypeError: cannot convert dictionary update sequence element #1 to a sequence`.
+data 253
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, and said `TypeError: cannot convert dictionary update sequence element #1 to a sequence`.
 
 M 100644 inline grade-manifest-null/case/results/assemble.json
 data 177
@@ -336,15 +336,15 @@ M 100644 inline grade-manifest-numbers/case/results/assemble.json
 data 179
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [1, 2], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
 M 100644 inline grade-manifest-numbers/note
-data 260
-#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, and said `TypeError: cannot convert dictionary update sequence element #0 to a sequence`.
+data 253
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, and said `TypeError: cannot convert dictionary update sequence element #0 to a sequence`.
 
 M 100644 inline grade-manifest-object-pair/case/results/assemble.json
 data 191
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [{"x": 1, "y": 2}], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
 M 100644 inline grade-manifest-object-pair/note
-data 329
-#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, so the object {"x": 1, "y": 2} was the pair of its keys, x and y, and the grade went on to `InternalError: the assemble manifest has no gate/toolchains/BUCK`.
+data 322
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, so the object {"x": 1, "y": 2} was the pair of its keys, x and y, and the grade went on to `InternalError: the assemble manifest has no gate/toolchains/BUCK`.
 
 M 100644 inline grade-manifest-object/case/results/assemble.json
 data 444
@@ -353,22 +353,22 @@ M 100644 inline grade-manifest-short-pair/case/results/assemble.json
 data 190
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [["a", 1], ["b"]], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
 M 100644 inline grade-manifest-short-pair/note
-data 260
-#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, and said `ValueError: dictionary update sequence element #1 has length 1; 2 is required`.
+data 253
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, and said `ValueError: dictionary update sequence element #1 has length 1; 2 is required`.
 
 M 100644 inline grade-manifest-text-pairs/case/results/assemble.json
 data 197
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": ["ab", {"x": 1, "y": 2}], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
 M 100644 inline grade-manifest-text-pairs/note
-data 347
-#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, so the string `ab` was the pair a, b and the object {"x": 1, "y": 2} the pair x, y, and the grade went on to `InternalError: the assemble manifest has no gate/toolchains/BUCK`.
+data 340
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, so the string `ab` was the pair a, b and the object {"x": 1, "y": 2} the pair x, y, and the grade went on to `InternalError: the assemble manifest has no gate/toolchains/BUCK`.
 
 M 100644 inline grade-manifest-text/case/results/assemble.json
 data 177
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": "ab", "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
 M 100644 inline grade-manifest-text/note
-data 260
-#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, and said `ValueError: dictionary update sequence element #0 has length 1; 2 is required`.
+data 253
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, and said `ValueError: dictionary update sequence element #0 has length 1; 2 is required`.
 
 M 100644 inline grade-manifest-unhashable/case/results/assemble.json
 data 182

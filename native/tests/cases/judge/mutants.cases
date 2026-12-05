@@ -5972,8 +5972,8 @@ M 100644 inline mutants-tier-pair-long/case/plan.json
 data 494
 {"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": [["a", 1], ["a", 1, 2]], "product_cell": "product", "modules": ["//core:core", "//util:util"], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": []}
 M 100644 inline mutants-tier-pair-long/note
-data 260
-#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, and said `ValueError: dictionary update sequence element #1 has length 3; 2 is required`.
+data 253
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, and said `ValueError: dictionary update sequence element #1 has length 3; 2 is required`.
 
 M 100644 inline mutants-tier-pair-null/case/TASK.toml
 data 26
@@ -5987,8 +5987,8 @@ M 100644 inline mutants-tier-pair-null/case/plan.json
 data 477
 {"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": [null], "product_cell": "product", "modules": ["//core:core", "//util:util"], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": []}
 M 100644 inline mutants-tier-pair-null/note
-data 260
-#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, and said `TypeError: cannot convert dictionary update sequence element #0 to a sequence`.
+data 253
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, and said `TypeError: cannot convert dictionary update sequence element #0 to a sequence`.
 
 M 100644 inline mutants-tier-pair-number/case/TASK.toml
 data 26
@@ -6002,8 +6002,8 @@ M 100644 inline mutants-tier-pair-number/case/plan.json
 data 484
 {"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": [["a", 1], 5], "product_cell": "product", "modules": ["//core:core", "//util:util"], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": []}
 M 100644 inline mutants-tier-pair-number/note
-data 260
-#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, and said `TypeError: cannot convert dictionary update sequence element #1 to a sequence`.
+data 253
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, and said `TypeError: cannot convert dictionary update sequence element #1 to a sequence`.
 
 M 100644 inline mutants-tier-pair-object/case/TASK.toml
 data 26
@@ -6017,8 +6017,8 @@ M 100644 inline mutants-tier-pair-object/case/plan.json
 data 499
 {"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": [["a", 1], {"k": 1, "v": 2}], "product_cell": "product", "modules": ["//core:core", "//util:util"], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": []}
 M 100644 inline mutants-tier-pair-object/note
-data 258
-#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, so the object {"k": 1, "v": 2} was the pair of its keys, k and v, and the judge passed.
+data 251
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, so the object {"k": 1, "v": 2} was the pair of its keys, k and v, and the judge passed.
 
 M 100644 inline mutants-tier-pair-short/case/TASK.toml
 data 26
@@ -6032,8 +6032,8 @@ M 100644 inline mutants-tier-pair-short/case/plan.json
 data 478
 {"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": [["a"]], "product_cell": "product", "modules": ["//core:core", "//util:util"], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": []}
 M 100644 inline mutants-tier-pair-short/note
-data 260
-#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, and said `ValueError: dictionary update sequence element #0 has length 1; 2 is required`.
+data 253
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, and said `ValueError: dictionary update sequence element #0 has length 1; 2 is required`.
 
 M 100644 inline mutants-tier-pair-unhashable/case/TASK.toml
 data 26
@@ -6069,8 +6069,8 @@ M 100644 inline mutants-tier-pairs/case/plan.json
 data 525
 {"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": [["a", 1], ["b", 2], ["a", 3], "xy", {"k": 1, "v": 2}], "product_cell": "product", "modules": ["//core:core", "//util:util"], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": []}
 M 100644 inline mutants-tier-pairs/note
-data 292
-#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, so the string `xy` was the pair x, y and the object {"k": 1, "v": 2} the pair of its keys, k and v, and the judge passed.
+data 285
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, so the string `xy` was the pair x, y and the object {"k": 1, "v": 2} the pair of its keys, k and v, and the judge passed.
 
 M 100644 inline mutants-tier-string/case/TASK.toml
 data 26
