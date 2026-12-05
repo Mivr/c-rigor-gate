@@ -571,10 +571,10 @@ fuzz_head_of case-fuzz-budget ', runs = 1000' ""; budget_head="$made"
 git -C "$repo" cat-file -e "$corpus_head" && git -C "$repo" cat-file -e "$dropped_head" && git -C "$repo" cat-file -e "$crash_head" \
   && grep -q "total += table" <(git -C "$repo" show "$crash_head:fz/core_fuzz.c") || fail "fuzz corpus: the heads were not prepared"
 
-grade_fuzz() {  # grade_fuzz <work name> [head [inputs dir [expected tokens]]]: the fuzz product; sets $code
+grade_fuzz() {  # grade_fuzz <work name> [head [inputs dir [expected tokens]]]: the fuzz product at tier merge (#472: nightly fuzzes ten times longer); sets $code
   local head="${2:-$fuzz_head}" inputs="${3:-$fuzz_in}"
   "${rigor[@]}" grade --product-repo "$repo" --base "$base" --head "$head" --task "$work/task-fuzz.toml" \
-      --product "$inputs/product.toml" --work "$work/$1" --out "$work/$1.verdict.json" > "$work/$1.log" 2>&1
+      --product "$inputs/product.toml" --work "$work/$1" --out "$work/$1.verdict.json" --tier merge > "$work/$1.log" 2>&1
   code=$?
   check_verdict "$work/$1.verdict.json" "${4:-}" "$code" "$work/$1" || { tail -n 30 "$work/$1.log" >&2; return 1; }
   [ -z "$(find_daemons "$work/$1")" ] || { echo "$1: a process is still running" >&2; return 1; }
