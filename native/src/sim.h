@@ -113,6 +113,8 @@ long long sim_soak_required(const struct sim_run *run);
 
 bool sim_load_results(struct sim_run *run, const char *directory);
 bool sim_load_stats(struct sim_run *run, const char *path, const struct json_value **stats);
+bool sim_failure_rows(struct sim_run *run, const char *path, const struct json_value *rows);
+bool sim_has_keys(const struct json_value *object, struct name_list names);
 bool sim_load_soak(struct sim_run *run, const char *path, struct sim_result *result);
 bool sim_load_hashes(struct sim_run *run, const char *path, struct sim_rows *rows);
 const struct sim_row *sim_row_find(const struct sim_rows *rows, struct text index);
