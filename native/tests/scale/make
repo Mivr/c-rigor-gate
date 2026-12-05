@@ -1,0 +1,168 @@
+#!/usr/bin/perl
+# native/tests/scale/make: the hostile inputs of native/tests/judge_scale (#426), made in a copy of a golden case.
+#   make form FILE line|wide|deep    a line of 1,000,000 characters, 100,000 entries, or 100,000 levels of nesting in FILE (JSON, TOML or text)
+#   make case DIR VARIANT [SIZE]      one input of the table of #426 in the golden case DIR (control): see %variants
+use strict;
+use warnings;
+use JSON::PP ();
+
+my $long = 1_000_000;
+my $many = 100_000;
+
+sub slurp { my ($path) = @_; open my $in, '<:raw', $path or die "$path: $!"; local $/; my $text = <$in>; close $in; return $text; }
+sub spit { my ($path, $text) = @_; open my $out, '>:raw', $path or die "$path: $!"; print {$out} $text; close $out or die "$path: $!"; }
+sub json { return JSON::PP->new->canonical->allow_nonref->max_depth(1_000_000); }
+
+sub first_leaf {
+    my ($value, $want) = @_;
+    my @queue = (\$_[0]);
+    while (@queue) {
+        my $slot = shift @queue;
+        my $item = $$slot;
+        return $slot if $want->($item);
+        push @queue, map { \$_ } @$item if ref $item eq 'ARRAY';
+        push @queue, map { \$item->{$_} } sort keys %$item if ref $item eq 'HASH';
+    }
+    return undef;
+}
+
+sub smallest_list {
+    my @queue = (\$_[0]);
+    my ($best, $size);
+    while (@queue) {
+        my $slot = shift @queue;
+        my $item = $$slot;
+        if (ref $item eq 'ARRAY' && @$item) {
+            my $length = length json()->encode($item->[0]);
+            ($best, $size) = ($slot, $length) if !defined $size || $length < $size;
+        }
+        push @queue, map { \$_ } @$item if ref $item eq 'ARRAY';
+        push @queue, map { \$item->{$_} } sort keys %$item if ref $item eq 'HASH';
+    }
+    return $best;
+}
+
+sub json_form {
+    my ($data, $form) = @_;
+    if ($form eq 'line') {
+        my $slot = first_leaf($data, sub { defined $_[0] && !ref $_[0] && !JSON::PP::is_bool($_[0]) && $_[0] !~ /^-?\d+(?:\.\d+)?$/ });
+        if ($slot) { $$slot = 'a' x $long; } else { return undef; }
+    } elsif ($form eq 'wide') {
+        my $slot = smallest_list($data);
+        if ($slot) { my $first = $$slot->[0]; $$slot = [map { $first } 1 .. $many]; }
+        elsif (ref $data eq 'HASH') { $data->{"scale_$_"} = $_ for 1 .. $many; }
+        else { return undef; }
+    }
+    return json()->encode($data);
+}
+
+sub text_form {
+    my ($text, $form, $toml) = @_;
+    my $first = $text =~ /^([^\n]*)/ ? $1 : 'x';
+    if ($toml) {
+        return $text . "\nscale_line = \"" . ('a' x $long) . "\"\n" if $form eq 'line';
+        return $text . "\n[scale_wide]\n" . join('', map { "key_$_ = $_\n" } 1 .. $many) if $form eq 'wide';
+        return $text . "\nscale_deep = " . ('[' x $many) . (']' x $many) . "\n";
+    }
+    return $text . ('a' x $long) . "\n" if $form eq 'line';
+    return $text . join('', map { "$first\n" } 1 .. $many) if $form eq 'wide';
+    return $text . ('(' x $many) . (')' x $many) . "\n";
+}
+
+sub form {
+    my ($path, $form) = @_;
+    my $text = slurp($path);
+    if ($form eq 'deep' && $text =~ /^\s*[\[{]/) {
+        spit($path, ('[' x $many) . (']' x $many));
+        return;
+    }
+    my $data = eval { json()->decode($text) };
+    my $made = defined $data ? json_form($data, $form) : undef;
+    spit($path, defined $made ? $made : text_form($text, $form, $path =~ /\.toml$/));
+}
+
+sub edit {
+    my ($path, $from, $to) = @_;
+    my $text = slurp($path);
+    my $at = index($text, $from);
+    die "$path: no $from" if $at < 0;
+    substr($text, $at, length $from) = $from . $to;
+    spit($path, $text);
+}
+
+sub declared { my ($file, $line, $name, $type, $where) = @_; return json()->encode({file => $file, line => $line, name => $name, type => $type, where => $where}); }
+
+sub typedefs {
+    my ($dir, $depth) = @_;
+    my @items;
+    for my $level (0 .. $depth - 1) {
+        my $next = $level + 1 < $depth ? 'T' . ($level + 1) : 'int';
+        push @items, declared('core/core.c', 1, "T$level", $_, 'typedef')
+            for ($next, "const $next", "volatile $next", "$next const", "_Atomic($next)", "const volatile $next");
+    }
+    push @items, declared('core/core.c', 2, 'core_add#param1', 'T0', 'param'), declared('core/core.c', 2, 'core_add', 'T0', 'return');
+    edit("$dir/structure-facts/000.json", '"declared_types":[', join(',', @items) . ',');
+}
+
+sub names {
+    my ($dir, $count) = @_;
+    my @items = map { json()->encode({defined => JSON::PP::true, file => 'core/core.c', kind => 'object', line => $_, linkage => 'external',
+        name => "clash_name_longer_than_thirty_one_characters_$_", scope => 'file'}) } 1 .. $count;
+    edit("$dir/structure-facts/000.json", '"names":[', join(',', @items) . ',');
+}
+
+sub atomic {
+    my ($dir, $count) = @_;
+    edit("$dir/structure-facts/000.json", '"declared_types":[', declared('core/core.c', 2, 'core_add#param1', ('_Atomic(' x $count) . 'int' . (')' x $count), 'param') . ',');
+}
+
+sub tree_blob {
+    my ($dir, $path) = @_;
+    my $facts = json()->decode(slurp("$dir/gitfacts/gitfacts.json"));
+    my ($entry) = grep { $_->{path} eq $path } @{ $facts->{tree} };
+    return "$dir/gitfacts/blobs/$entry->{blob}";
+}
+
+sub tree_line {
+    my ($dir, $unit) = @_;
+    spit(tree_blob($dir, 'core/core.c'), substr($unit x (int($long / length $unit) + 1), 0, $long) . "\n");
+}
+
+sub approvals {
+    my ($dir, $count) = @_;
+    spit(tree_blob($dir, 'core/core.c'), "x NOLINT\n" x $count);
+    my @valid = map { {kind => 'suppression', scope => "core/core.c:$_-nolint", reason => 'r', repo_sha => '0' x 40, stem => sprintf('%064x', $_)} } 1 .. $count;
+    spit("$dir/approvals.resolved.json", json()->encode({error => undef, problems => [], valid => \@valid}));
+}
+
+sub tests {
+    my ($dir, $count) = @_;
+    my $text = qq{load("\@gate//rules:c.bzl", "c_library", "c_test")\n\n};
+    $text .= qq{c_library(name = "util", srcs = ["util.c"], headers = ["util.h"], deps = ["//core:core"], visibility = ["PUBLIC"])\n\n};
+    $text .= join('', map { qq{c_test(name = "t$_", srcs = ["util_test.c"], deps = [":util"])\n} } 1 .. $count);
+    $text .= qq{c_test(name = "all", srcs = ["util_test.c"], deps = [} . join(', ', map { qq{":t$_"} } 1 .. $count) . "])\n";
+    $text .= join('', map { qq{c_test(name = "u$_", srcs = ["util_test.c"], deps = [":t$_"])\n} } 1 .. $count);
+    spit("$dir/tmp/product-view/util/BUCK", $text);
+}
+
+my %variants = (
+    'structure-typedefs' => sub { typedefs($_[0], $_[1] // 17) },
+    'structure-names' => sub { names($_[0], $_[1] // 20_000) },
+    'structure-atomic' => sub { atomic($_[0], $_[1] // 80_000) },
+    'structure-atomic-limit' => sub { atomic($_[0], $_[1] // 1_800) },
+    'suppressions-akia' => sub { tree_line($_[0], 'AKIA') },
+    'suppressions-letters' => sub { tree_line($_[0], 'A') },
+    'suppressions-brackets' => sub { tree_line($_[0], '[[') },
+    'suppressions-attribute' => sub { tree_line($_[0], '__attribute__((') },
+    'suppressions-bearer' => sub { tree_line($_[0], 'Bearer ') },
+    'suppressions-password' => sub { tree_line($_[0], 'password=') },
+    'suppressions-define' => sub { tree_line($_[0], '#define password') },
+    'suppressions-approvals' => sub { approvals($_[0], $_[1] // 50_000) },
+    'buckfiles-tests' => sub { tests($_[0], $_[1] // 25_000) },
+);
+
+my ($mode, @rest) = @ARGV;
+if ($mode eq 'form') { form(@rest); }
+elsif ($mode eq 'case') { my ($dir, $variant, $size) = @rest; ($variants{$variant} or die "no variant $variant\n")->($dir, $size); }
+elsif ($mode eq 'variants') { print "$_\n" for sort keys %variants; }
+else { die "usage: make form FILE FORM | make case DIR VARIANT [SIZE] | make variants\n"; }
