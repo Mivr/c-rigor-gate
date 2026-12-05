@@ -8,11 +8,13 @@
 
 #include <string.h>
 
-enum { SSH_TIMEOUT_SECONDS = 60, SSH_WORD_CAPACITY = 12 };
+enum { SSH_TIMEOUT_SECONDS = 60, SSH_WORD_CAPACITY = 12, ARMOUR_LINE_LIMIT = 76 };
 
 const char signatures_approval_namespace[] = "c-rigor-gate";
 const char signatures_human_namespace[] = "c-rigor-gate-human";
 const char signatures_verdict_namespace[] = "c-rigor-gate-verdict";
+static const char armour_begin[] = "-----BEGIN SSH SIGNATURE-----\n";
+static const char armour_end[] = "-----END SSH SIGNATURE-----\n";
 
 struct ssh_words {
     const char *items[SSH_WORD_CAPACITY];
@@ -95,6 +97,38 @@ bool signatures_made_by_listed_key(struct signing signing, const struct signatur
     return true;
 }
 
+static bool is_base64_byte(char byte)
+{
+    return (byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') || byte == '+' || byte == '/' ||
+           byte == '=';
+}
+
+static bool is_armour_body(struct text body)
+{
+    size_t run = 0;
+    if (body.length == 0 || body.bytes[body.length - 1] != '\n') {
+        return false;
+    }
+    for (size_t i = 0; i < body.length; i++) {
+        bool ends_line = body.bytes[i] == '\n';
+        if ((ends_line && run == 0) || (!ends_line && (!is_base64_byte(body.bytes[i]) || run == ARMOUR_LINE_LIMIT))) {
+            return false;
+        }
+        run = ends_line ? 0 : run + 1;
+    }
+    return true;
+}
+
+static bool is_armoured(struct text signature)
+{
+    struct text begin = text_of(armour_begin);
+    struct text end = text_of(armour_end);
+    if (signature.length <= begin.length + end.length || !text_starts_with(signature, begin) || !text_ends_with(signature, end)) {
+        return false;
+    }
+    return is_armour_body((struct text){signature.bytes + begin.length, signature.length - begin.length - end.length});
+}
+
 bool signatures_sign_text(struct signing signing, const char *key, const struct signature_check *wanted, struct text *signature)
 {
     struct ssh_words words = {{"-Y", "sign", "-n", wanted->signature_namespace, "-f", key}};
@@ -103,7 +137,7 @@ bool signatures_sign_text(struct signing signing, const char *key, const struct 
         return false;
     }
     *signature = result.output;
-    return (result.code == 0 && result.output.length > 0) ||
+    return (result.code == 0 && is_armoured(result.output)) ||
            failure_raise(signing.failure, "InternalError", text_of("ssh-keygen could not countersign the approval"));
 }
 
@@ -115,7 +149,7 @@ bool signatures_sign_approval(struct signing signing, const char *key, struct te
     if (!call_ssh_keygen(signing, &words, data, &result)) {
         return false;
     }
-    if (result.code == 0) {
+    if (result.code == 0 && is_armoured(result.output)) {
         *signature = result.output;
     }
     return true;
