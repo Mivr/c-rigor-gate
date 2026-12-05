@@ -2874,6 +2874,10 @@ data 44
 M 100644 inline mutants-perf-baseline-overflow-no-survivor/case/perf/000.json
 data 1231
 {"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "targets": {"//gate-perf:walk_perf": {"baseline": [{"name": "walk", "seed": 1, "n": 1, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 1, "instructions": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, "libc_bytes": 0, "cpu": "Model X"}, {"name": "walk", "seed": 1, "n": 800, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 800, "instructions": 1, "libc_bytes": 0, "cpu": "Model X"}], "mutants": {"0000000000000003": [{"name": "walk", "seed": 1, "n": 200, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 200, "instructions": 1000, "libc_bytes": 64, "cpu": "Model X"}, {"name": "walk", "seed": 1, "n": 800, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 800, "instructions": 9000, "libc_bytes": 256, "cpu": "Model X"}]}}}}
+M 100644 inline mutants-perf-baseline-overflow-no-survivor/note
+data 171
+A perf record whose n or counter does not fit in 64 bits cannot be used (#421), so it kills no mutant. The gate at 64b6e93 computed with it and ended in an OverflowError.
+
 M 100644 inline mutants-perf-baseline-unavailable/case/TASK.toml
 data 26
 id = "c"
@@ -7341,6 +7345,7 @@ C "mutants-account-all/case/manifest.json" mutants-perf-overflow/case/manifest.j
 C "mutants-evidence-bad-utf8/case/plan.json" mutants-perf-overflow/case/plan.json
 C "mutants-evidence-bad-utf8/case/policy.toml" mutants-perf-overflow/case/policy.toml
 C "mutants-evidence-bad-utf8/case/reports" mutants-perf-overflow/case/reports
+C "mutants-perf-baseline-overflow-no-survivor/note" mutants-perf-overflow/note
 C "mutants-account-all/run" mutants-perf-overflow/run
 C "mutants-account-all/work" mutants-perf-overflow/work
 C "mutants-account-all/case/manifest.json" mutants-perf-same-id-killed/case/manifest.json
@@ -11050,15 +11055,15 @@ data 926
 
 M 100644 inline mutants-perf-baseline-overflow-no-survivor/exit
 data 2
-2
+0
 
-M 100644 inline mutants-perf-baseline-overflow-no-survivor/stderr
-data 72
-rigor: internal error: OverflowError: int too large to convert to float
+M 100644 inline mutants-perf-baseline-overflow-no-survivor/stdout
+data 26
+mutants PASS (0 findings)
 
 M 100644 inline mutants-perf-baseline-overflow-no-survivor/work/out.json
-data 165
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"OverflowError: int too large to convert to float"},"status":"FAIL"}
+data 487
+{"findings":[],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":1},"perf":{"candidates":0,"killed":[],"targets":["//gate-perf:walk_perf"]},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"PASS"}
 
 M 100644 inline mutants-perf-baseline-unavailable/exit
 data 2
@@ -11314,15 +11319,15 @@ data 681
 
 M 100644 inline mutants-perf-overflow/exit
 data 2
-2
+1
 
-M 100644 inline mutants-perf-overflow/stderr
-data 72
-rigor: internal error: OverflowError: int too large to convert to float
+M 100644 inline mutants-perf-overflow/stdout
+data 26
+mutants FAIL (1 findings)
 
 M 100644 inline mutants-perf-overflow/work/out.json
-data 165
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"OverflowError: int too large to convert to float"},"status":"FAIL"}
+data 783
+{"findings":[{"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//core:core","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":2},"perf":{"candidates":1,"killed":[],"targets":["//gate-perf:walk_perf"]},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
 
 M 100644 inline mutants-perf-same-id-killed/exit
 data 2

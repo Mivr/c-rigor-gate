@@ -331,6 +331,10 @@ allowed = ["**"]
 M 100644 inline sim-failed-dict/case/plan.json
 data 90
 {"query": "ok", "targets": ["root//p:sim"], "failed": {"root//x:y": 1}, "tier": "nightly"}
+M 100644 inline sim-failed-dict/note
+data 184
+The C refuses a plan whose failed is not a list of target labels, by name (#421), where the gate at 64b6e93 took a string's characters or an object's keys, or ended in a Python error.
+
 M 100644 inline sim-failed-distinct-ignored/case/TASK.toml
 data 26
 id = "t"
@@ -671,6 +675,10 @@ fine
 M 100644 inline sim-hashes-arabic/case/results/t0.verdict
 data 5
 pass
+
+M 100644 inline sim-hashes-arabic/note
+data 157
+The index of a hashes line must be ASCII digits (#421). The gate at 64b6e93 took the digits of any script, and ended in a ValueError on a superscript digit.
 
 M 100644 inline sim-hashes-bad-before-repeated/case/TASK.toml
 data 26
@@ -1687,6 +1695,10 @@ pass
 M 100644 inline sim-invariants-list-dict/case/sim.toml
 data 0
 
+M 100644 inline sim-invariants-list-dict/note
+data 171
+The C refuses stats whose invariants is not an object, by name (#421), where the gate at 64b6e93 took a string's characters or a list's items, or ended in a Python error.
+
 M 100644 inline sim-invariants-list-nested/case/TASK.toml
 data 26
 id = "t"
@@ -2267,6 +2279,32 @@ data 211
 {"gate": "sim", "inputs": {"applicability": null, "facts": null, "plan": "plan.json", "policy": "policy.toml", "regressions": null, "results": null, "salt": null, "spec": null, "task": "TASK.toml"}, "schema": 1}
 M 100644 inline sim-no-targets/case/policy.toml
 data 0
+
+M 100644 inline sim-no-world-failures-object/case/TASK.toml
+data 26
+id = "t"
+allowed = ["**"]
+
+M 100644 inline sim-no-world-failures-object/case/results/index.json
+data 17
+{"//p:sim": "t0"}
+M 100644 inline sim-no-world-failures-object/case/results/t0.hashes
+data 0
+
+M 100644 inline sim-no-world-failures-object/case/results/t0.release.hashes
+data 0
+
+M 100644 inline sim-no-world-failures-object/case/results/t0.report
+data 5
+fine
+
+M 100644 inline sim-no-world-failures-object/case/results/t0.stats.json
+data 329
+{"count":12,"distinct_hashes":12,"failures":[{"index":3,"rule":"sim-crash","seed":1234567890123456},{"index":3,"rule":"sim-timeout","seed":"7b201fa107828495","invariant":[1]},{"index":1180591620717411303424,"rule":"sim-crash","seed":"0000000000000000"}],"schema":"sim-stats/1","seeds_run":12,"shards":2,"soak":1,"invariants":{}}
+
+M 100644 inline sim-no-world-failures-object/case/results/t0.verdict
+data 17
+fail sim-timeout
 
 M 100644 inline sim-no-world-failures/case/TASK.toml
 data 26
@@ -7037,18 +7075,21 @@ C "sim-counters-absent/case/facts" sim-failed-null/case/facts
 C "sim-closure-chain/case/manifest.json" sim-failed-null/case/manifest.json
 C "sim-counters-absent/case/policy.toml" sim-failed-null/case/policy.toml
 C "sim-closure-chain/case/results" sim-failed-null/case/results
+C "sim-failed-dict/note" sim-failed-null/note
 C "sim-closure-chain/run" sim-failed-null/run
 C "sim-closure-chain/work" sim-failed-null/work
 C "sim-counters-absent/case/facts" sim-failed-number-item/case/facts
 C "sim-closure-chain/case/manifest.json" sim-failed-number-item/case/manifest.json
 C "sim-counters-absent/case/policy.toml" sim-failed-number-item/case/policy.toml
 C "sim-closure-chain/case/results" sim-failed-number-item/case/results
+C "sim-failed-dict/note" sim-failed-number-item/note
 C "sim-closure-chain/run" sim-failed-number-item/run
 C "sim-closure-chain/work" sim-failed-number-item/work
 C "sim-counters-absent/case/facts" sim-failed-string/case/facts
 C "sim-closure-chain/case/manifest.json" sim-failed-string/case/manifest.json
 C "sim-counters-absent/case/policy.toml" sim-failed-string/case/policy.toml
 C "sim-closure-chain/case/results" sim-failed-string/case/results
+C "sim-failed-dict/note" sim-failed-string/note
 C "sim-closure-chain/run" sim-failed-string/run
 C "sim-closure-chain/work" sim-failed-string/work
 C "sim-counters-absent/case/facts" sim-failed-twice/case/facts
@@ -7144,6 +7185,7 @@ C "sim-closure-chain/case/plan.json" sim-hashes-bad-before-repeated/case/plan.js
 C "sim-counters-absent/case/policy.toml" sim-hashes-bad-before-repeated/case/policy.toml
 C "sim-closure-chain/case/results/t0.hashes" sim-hashes-bad-before-repeated/case/results/t0.release.hashes
 C "sim-closure-chain/case/results/t0.stats.json" sim-hashes-bad-before-repeated/case/results/t0.stats.json
+C "sim-hashes-arabic/note" sim-hashes-bad-before-repeated/note
 C "sim-closure-chain/run" sim-hashes-bad-before-repeated/run
 C "sim-closure-chain/work" sim-hashes-bad-before-repeated/work
 C "sim-counters-absent/case/facts" sim-hashes-bad-utf8/case/facts
@@ -7224,6 +7266,7 @@ C "sim-closure-chain/case/plan.json" sim-hashes-mathematical-digit/case/plan.jso
 C "sim-counters-absent/case/policy.toml" sim-hashes-mathematical-digit/case/policy.toml
 C "sim-closure-chain/case/results/t0.hashes" sim-hashes-mathematical-digit/case/results/t0.release.hashes
 C "sim-closure-chain/case/results/t0.stats.json" sim-hashes-mathematical-digit/case/results/t0.stats.json
+C "sim-hashes-arabic/note" sim-hashes-mathematical-digit/note
 C "sim-closure-chain/run" sim-hashes-mathematical-digit/run
 C "sim-closure-chain/work" sim-hashes-mathematical-digit/work
 C "sim-counters-absent/case/facts" sim-hashes-most-digits/case/facts
@@ -7312,6 +7355,7 @@ C "sim-closure-chain/case/plan.json" sim-hashes-superscript-long-after/case/plan
 C "sim-counters-absent/case/policy.toml" sim-hashes-superscript-long-after/case/policy.toml
 C "sim-closure-chain/case/results/t0.hashes" sim-hashes-superscript-long-after/case/results/t0.release.hashes
 C "sim-closure-chain/case/results/t0.stats.json" sim-hashes-superscript-long-after/case/results/t0.stats.json
+C "sim-hashes-arabic/note" sim-hashes-superscript-long-after/note
 C "sim-closure-chain/run" sim-hashes-superscript-long-after/run
 C "sim-closure-chain/work" sim-hashes-superscript-long-after/work
 C "sim-counters-absent/case/facts" sim-hashes-superscript-long/case/facts
@@ -7320,6 +7364,7 @@ C "sim-closure-chain/case/plan.json" sim-hashes-superscript-long/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-hashes-superscript-long/case/policy.toml
 C "sim-closure-chain/case/results/t0.hashes" sim-hashes-superscript-long/case/results/t0.release.hashes
 C "sim-closure-chain/case/results/t0.stats.json" sim-hashes-superscript-long/case/results/t0.stats.json
+C "sim-hashes-arabic/note" sim-hashes-superscript-long/note
 C "sim-closure-chain/run" sim-hashes-superscript-long/run
 C "sim-closure-chain/work" sim-hashes-superscript-long/work
 C "sim-counters-absent/case/facts" sim-hashes-superscript/case/facts
@@ -7328,6 +7373,7 @@ C "sim-closure-chain/case/plan.json" sim-hashes-superscript/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-hashes-superscript/case/policy.toml
 C "sim-closure-chain/case/results/t0.hashes" sim-hashes-superscript/case/results/t0.release.hashes
 C "sim-closure-chain/case/results/t0.stats.json" sim-hashes-superscript/case/results/t0.stats.json
+C "sim-hashes-arabic/note" sim-hashes-superscript/note
 C "sim-closure-chain/run" sim-hashes-superscript/run
 C "sim-closure-chain/work" sim-hashes-superscript/work
 C "sim-counters-absent/case/facts" sim-hashes-tab/case/facts
@@ -7352,6 +7398,7 @@ C "sim-closure-chain/case/plan.json" sim-hashes-too-many-arabic/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-hashes-too-many-arabic/case/policy.toml
 C "sim-closure-chain/case/results/t0.hashes" sim-hashes-too-many-arabic/case/results/t0.release.hashes
 C "sim-closure-chain/case/results/t0.stats.json" sim-hashes-too-many-arabic/case/results/t0.stats.json
+C "sim-hashes-arabic/note" sim-hashes-too-many-arabic/note
 C "sim-closure-chain/run" sim-hashes-too-many-arabic/run
 C "sim-closure-chain/work" sim-hashes-too-many-arabic/work
 C "sim-counters-absent/case/facts" sim-hashes-too-many-digits/case/facts
@@ -7518,6 +7565,7 @@ C "sim-closure-chain/case/plan.json" sim-invariants-list-nested/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-invariants-list-nested/case/policy.toml
 C "sim-closure-chain/case/results/t0.hashes" sim-invariants-list-nested/case/results/t0.hashes
 C "sim-closure-chain/case/results/t0.hashes" sim-invariants-list-nested/case/results/t0.release.hashes
+C "sim-invariants-list-dict/note" sim-invariants-list-nested/note
 C "sim-closure-chain/run" sim-invariants-list-nested/run
 C "sim-closure-chain/work" sim-invariants-list-nested/work
 C "sim-counters-absent/case/facts" sim-invariants-list-null/case/facts
@@ -7526,6 +7574,7 @@ C "sim-closure-chain/case/plan.json" sim-invariants-list-null/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-invariants-list-null/case/policy.toml
 C "sim-closure-chain/case/results/t0.hashes" sim-invariants-list-null/case/results/t0.hashes
 C "sim-closure-chain/case/results/t0.hashes" sim-invariants-list-null/case/results/t0.release.hashes
+C "sim-invariants-list-dict/note" sim-invariants-list-null/note
 C "sim-closure-chain/run" sim-invariants-list-null/run
 C "sim-closure-chain/work" sim-invariants-list-null/work
 C "sim-counters-absent/case/facts" sim-invariants-list-numbers/case/facts
@@ -7534,6 +7583,7 @@ C "sim-closure-chain/case/plan.json" sim-invariants-list-numbers/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-invariants-list-numbers/case/policy.toml
 C "sim-closure-chain/case/results/t0.hashes" sim-invariants-list-numbers/case/results/t0.hashes
 C "sim-closure-chain/case/results/t0.hashes" sim-invariants-list-numbers/case/results/t0.release.hashes
+C "sim-invariants-list-dict/note" sim-invariants-list-numbers/note
 C "sim-closure-chain/run" sim-invariants-list-numbers/run
 C "sim-closure-chain/work" sim-invariants-list-numbers/work
 C "sim-counters-absent/case/facts" sim-invariants-list/case/facts
@@ -7542,6 +7592,7 @@ C "sim-closure-chain/case/plan.json" sim-invariants-list/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-invariants-list/case/policy.toml
 C "sim-closure-chain/case/results/t0.hashes" sim-invariants-list/case/results/t0.hashes
 C "sim-closure-chain/case/results/t0.hashes" sim-invariants-list/case/results/t0.release.hashes
+C "sim-invariants-list-dict/note" sim-invariants-list/note
 C "sim-closure-chain/run" sim-invariants-list/run
 C "sim-closure-chain/work" sim-invariants-list/work
 C "sim-counters-absent/case/facts" sim-invariants-missing/case/facts
@@ -7565,6 +7616,7 @@ C "sim-closure-chain/case/plan.json" sim-invariants-null/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-invariants-null/case/policy.toml
 C "sim-closure-chain/case/results/t0.hashes" sim-invariants-null/case/results/t0.hashes
 C "sim-closure-chain/case/results/t0.hashes" sim-invariants-null/case/results/t0.release.hashes
+C "sim-invariants-list-dict/note" sim-invariants-null/note
 C "sim-closure-chain/run" sim-invariants-null/run
 C "sim-closure-chain/work" sim-invariants-null/work
 C "sim-counters-absent/case/facts" sim-invariants-number/case/facts
@@ -7573,6 +7625,7 @@ C "sim-closure-chain/case/plan.json" sim-invariants-number/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-invariants-number/case/policy.toml
 C "sim-closure-chain/case/results/t0.hashes" sim-invariants-number/case/results/t0.hashes
 C "sim-closure-chain/case/results/t0.hashes" sim-invariants-number/case/results/t0.release.hashes
+C "sim-invariants-list-dict/note" sim-invariants-number/note
 C "sim-closure-chain/run" sim-invariants-number/run
 C "sim-closure-chain/work" sim-invariants-number/work
 C "sim-counters-absent/case/facts" sim-invariants-row-bool/case/facts
@@ -7628,6 +7681,7 @@ C "sim-closure-chain/case/manifest.json" sim-invariants-seen-list/case/manifest.
 C "sim-closure-chain/case/plan.json" sim-invariants-seen-list/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-invariants-seen-list/case/policy.toml
 C "sim-closure-chain/case/results/t0.hashes" sim-invariants-seen-list/case/results/t0.release.hashes
+C "sim-invariants-list-dict/note" sim-invariants-seen-list/note
 C "sim-closure-chain/run" sim-invariants-seen-list/run
 C "sim-closure-chain/work" sim-invariants-seen-list/work
 C "sim-counters-absent/case/facts" sim-invariants-seen-number/case/facts
@@ -7660,6 +7714,7 @@ C "sim-closure-chain/case/plan.json" sim-invariants-string/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-invariants-string/case/policy.toml
 C "sim-closure-chain/case/results/t0.hashes" sim-invariants-string/case/results/t0.hashes
 C "sim-closure-chain/case/results/t0.hashes" sim-invariants-string/case/results/t0.release.hashes
+C "sim-invariants-list-dict/note" sim-invariants-string/note
 C "sim-closure-chain/run" sim-invariants-string/run
 C "sim-closure-chain/work" sim-invariants-string/work
 C "sim-counters-absent/case/facts" sim-invariants-violated-seen/case/facts
@@ -7735,10 +7790,17 @@ C "sim-no-targets-policy-null/case/plan.json" sim-no-targets/case/plan.json
 C "sim-closure-chain/case/results" sim-no-targets/case/results
 C "sim-closure-chain/run" sim-no-targets/run
 C "sim-closure-chain/work" sim-no-targets/work
+C "sim-counters-absent/case/facts" sim-no-world-failures-object/case/facts
+C "sim-closure-chain/case/manifest.json" sim-no-world-failures-object/case/manifest.json
+C "sim-closure-chain/case/plan.json" sim-no-world-failures-object/case/plan.json
+C "sim-counters-absent/case/policy.toml" sim-no-world-failures-object/case/policy.toml
+C "sim-closure-chain/run" sim-no-world-failures-object/run
+C "sim-closure-chain/work" sim-no-world-failures-object/work
 C "sim-counters-absent/case/facts" sim-no-world-failures/case/facts
 C "sim-closure-chain/case/manifest.json" sim-no-world-failures/case/manifest.json
 C "sim-closure-chain/case/plan.json" sim-no-world-failures/case/plan.json
 C "sim-counters-absent/case/policy.toml" sim-no-world-failures/case/policy.toml
+C "sim-invariants-list-dict/note" sim-no-world-failures/note
 C "sim-closure-chain/run" sim-no-world-failures/run
 C "sim-closure-chain/work" sim-no-world-failures/work
 C "sim-counters-absent/case/facts" sim-no-world/case/facts
@@ -10170,15 +10232,15 @@ data 193
 
 M 100644 inline sim-failed-dict/exit
 data 2
-1
+2
 
-M 100644 inline sim-failed-dict/stdout
-data 22
-sim FAIL (1 findings)
+M 100644 inline sim-failed-dict/stderr
+data 103
+rigor: internal error: InternalError: plan.json: failed must be a list of target labels, got an object
 
 M 100644 inline sim-failed-dict/work/out.json
-data 419
-{"findings":[{"rule":"sim-build-failed","severity":"error","target":"//x:y"}],"gate":"sim","metadata":{"required_seeds":12,"salt_id":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","seed_digest":"061276f438023f51534909f8b52e386a2b7fdc182581f8ba9b58d7e59ac2294c","spec_sha256":null,"targets":{"//p:sim":{"count":12,"distinct_hashes":12,"failures":0,"seeds_run":12}},"tier":"nightly"},"status":"FAIL"}
+data 192
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: plan.json: failed must be a list of target labels, got an object"},"status":"FAIL"}
 
 M 100644 inline sim-failed-distinct-ignored/exit
 data 2
@@ -10209,36 +10271,36 @@ data 2
 2
 
 M 100644 inline sim-failed-null/stderr
-data 68
-rigor: internal error: TypeError: 'NoneType' object is not iterable
+data 98
+rigor: internal error: InternalError: plan.json: failed must be a list of target labels, got null
 
 M 100644 inline sim-failed-null/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"TypeError: 'NoneType' object is not iterable"},"status":"FAIL"}
+data 187
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: plan.json: failed must be a list of target labels, got null"},"status":"FAIL"}
 
 M 100644 inline sim-failed-number-item/exit
 data 2
 2
 
 M 100644 inline sim-failed-number-item/stderr
-data 82
-rigor: internal error: AttributeError: 'int' object has no attribute 'startswith'
+data 100
+rigor: internal error: InternalError: plan.json: each failed target must be a label, got an integer
 
 M 100644 inline sim-failed-number-item/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"AttributeError: 'int' object has no attribute 'startswith'"},"status":"FAIL"}
+data 189
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: plan.json: each failed target must be a label, got an integer"},"status":"FAIL"}
 
 M 100644 inline sim-failed-string/exit
 data 2
-1
+2
 
-M 100644 inline sim-failed-string/stdout
-data 22
-sim FAIL (2 findings)
+M 100644 inline sim-failed-string/stderr
+data 102
+rigor: internal error: InternalError: plan.json: failed must be a list of target labels, got a string
 
 M 100644 inline sim-failed-string/work/out.json
-data 475
-{"findings":[{"rule":"sim-build-failed","severity":"error","target":"a"},{"rule":"sim-build-failed","severity":"error","target":"b"}],"gate":"sim","metadata":{"required_seeds":12,"salt_id":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","seed_digest":"061276f438023f51534909f8b52e386a2b7fdc182581f8ba9b58d7e59ac2294c","spec_sha256":null,"targets":{"//p:sim":{"count":12,"distinct_hashes":12,"failures":0,"seeds_run":12}},"tier":"nightly"},"status":"FAIL"}
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: plan.json: failed must be a list of target labels, got a string"},"status":"FAIL"}
 
 M 100644 inline sim-failed-twice/exit
 data 2
@@ -10362,27 +10424,27 @@ data 234
 
 M 100644 inline sim-hashes-arabic/exit
 data 2
-0
+2
 
-M 100644 inline sim-hashes-arabic/stdout
-data 22
-sim PASS (0 findings)
+M 100644 inline sim-hashes-arabic/stderr
+data 141
+rigor: internal error: InternalError: sim: @CASE@/results/t0.hashes: bad hashes line '٣ 7b201fa107828495 0000000000000004 00000000000000aa'
 
 M 100644 inline sim-hashes-arabic/work/out.json
-data 356
-{"findings":[],"gate":"sim","metadata":{"required_seeds":12,"salt_id":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","seed_digest":"298f76acdd738229b7ba86334ab663e0bfae079a40e99a5b8e3a60300962b778","spec_sha256":null,"targets":{"//p:sim":{"count":12,"distinct_hashes":12,"failures":0,"seeds_run":12}},"tier":"nightly"},"status":"PASS"}
+data 234
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.hashes: bad hashes line '\u0663 7b201fa107828495 0000000000000004 00000000000000aa'"},"status":"FAIL"}
 
 M 100644 inline sim-hashes-bad-before-repeated/exit
 data 2
 2
 
 M 100644 inline sim-hashes-bad-before-repeated/stderr
-data 81
-rigor: internal error: ValueError: invalid literal for int() with base 10: '²4'
+data 142
+rigor: internal error: InternalError: sim: @CASE@/results/t0.hashes: bad hashes line '²4 5d4e8aa98ad5c4a3 0000000000000005 00000000000000aa'
 
 M 100644 inline sim-hashes-bad-before-repeated/work/out.json
-data 174
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"ValueError: invalid literal for int() with base 10: '\u00b24'"},"status":"FAIL"}
+data 235
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.hashes: bad hashes line '\u00b24 5d4e8aa98ad5c4a3 0000000000000005 00000000000000aa'"},"status":"FAIL"}
 
 M 100644 inline sim-hashes-bad-utf8/exit
 data 2
@@ -10494,15 +10556,15 @@ data 356
 
 M 100644 inline sim-hashes-mathematical-digit/exit
 data 2
-0
+2
 
-M 100644 inline sim-hashes-mathematical-digit/stdout
-data 22
-sim PASS (0 findings)
+M 100644 inline sim-hashes-mathematical-digit/stderr
+data 143
+rigor: internal error: InternalError: sim: @CASE@/results/t0.hashes: bad hashes line '𝟽 33b1c292c85062c2 0000000000000008 00000000000000aa'
 
 M 100644 inline sim-hashes-mathematical-digit/work/out.json
-data 356
-{"findings":[],"gate":"sim","metadata":{"required_seeds":12,"salt_id":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","seed_digest":"0d9d1a5db76c8447acfd9510c2da562efec1196cd42c1be93fd4a0c9c1464c71","spec_sha256":null,"targets":{"//p:sim":{"count":12,"distinct_hashes":12,"failures":0,"seeds_run":12}},"tier":"nightly"},"status":"PASS"}
+data 240
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.hashes: bad hashes line '\ud835\udffd 33b1c292c85062c2 0000000000000008 00000000000000aa'"},"status":"FAIL"}
 
 M 100644 inline sim-hashes-most-digits/exit
 data 2
@@ -10629,36 +10691,36 @@ data 2
 2
 
 M 100644 inline sim-hashes-superscript-long-after/stderr
-data 276
-rigor: internal error: ValueError: invalid literal for int() with base 10: '1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
+data 5142
+rigor: internal error: InternalError: sim: @CASE@/results/t0.hashes: bad hashes line '11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111²0 394adaf908cf16b8 0000000000000001 00000000000000aa'
 
 M 100644 inline sim-hashes-superscript-long-after/work/out.json
-data 365
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"ValueError: invalid literal for int() with base 10: '1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"},"status":"FAIL"}
+data 5235
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.hashes: bad hashes line '11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111\u00b20 394adaf908cf16b8 0000000000000001 00000000000000aa'"},"status":"FAIL"}
 
 M 100644 inline sim-hashes-superscript-long/exit
 data 2
 2
 
 M 100644 inline sim-hashes-superscript-long/stderr
-data 277
-rigor: internal error: ValueError: invalid literal for int() with base 10: '²111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
+data 442
+rigor: internal error: InternalError: sim: @CASE@/results/t0.hashes: bad hashes line '²1111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110 394adaf908cf16b8 0000000000000001 00000000000000aa'
 
 M 100644 inline sim-hashes-superscript-long/work/out.json
-data 370
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"ValueError: invalid literal for int() with base 10: '\u00b2111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"},"status":"FAIL"}
+data 535
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.hashes: bad hashes line '\u00b21111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111110 394adaf908cf16b8 0000000000000001 00000000000000aa'"},"status":"FAIL"}
 
 M 100644 inline sim-hashes-superscript/exit
 data 2
 2
 
 M 100644 inline sim-hashes-superscript/stderr
-data 81
-rigor: internal error: ValueError: invalid literal for int() with base 10: '²0'
+data 142
+rigor: internal error: InternalError: sim: @CASE@/results/t0.hashes: bad hashes line '²0 394adaf908cf16b8 0000000000000001 00000000000000aa'
 
 M 100644 inline sim-hashes-superscript/work/out.json
-data 174
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"ValueError: invalid literal for int() with base 10: '\u00b20'"},"status":"FAIL"}
+data 235
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.hashes: bad hashes line '\u00b20 394adaf908cf16b8 0000000000000001 00000000000000aa'"},"status":"FAIL"}
 
 M 100644 inline sim-hashes-tab/exit
 data 2
@@ -10689,12 +10751,12 @@ data 2
 2
 
 M 100644 inline sim-hashes-too-many-arabic/stderr
-data 176
-rigor: internal error: ValueError: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit
+data 8741
+rigor: internal error: InternalError: sim: @CASE@/results/t0.hashes: bad hashes line '٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣٣ 394adaf908cf16b8 0000000000000001 00000000000000aa'
 
 M 100644 inline sim-hashes-too-many-arabic/work/out.json
-data 265
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"ValueError: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit"},"status":"FAIL"}
+data 26034
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.hashes: bad hashes line '\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663\u0663 394adaf908cf16b8 0000000000000001 00000000000000aa'"},"status":"FAIL"}
 
 M 100644 inline sim-hashes-too-many-digits/exit
 data 2
@@ -10905,60 +10967,60 @@ data 2
 2
 
 M 100644 inline sim-invariants-list-dict/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'dict'
+data 102
+rigor: internal error: InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object
 
 M 100644 inline sim-invariants-list-dict/work/out.json
-data 147
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"TypeError: unhashable type: 'dict'"},"status":"FAIL"}
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object"},"status":"FAIL"}
 
 M 100644 inline sim-invariants-list-nested/exit
 data 2
 2
 
 M 100644 inline sim-invariants-list-nested/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'list'
+data 102
+rigor: internal error: InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object
 
 M 100644 inline sim-invariants-list-nested/work/out.json
-data 147
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"TypeError: unhashable type: 'list'"},"status":"FAIL"}
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object"},"status":"FAIL"}
 
 M 100644 inline sim-invariants-list-null/exit
 data 2
-0
+2
 
-M 100644 inline sim-invariants-list-null/stdout
-data 22
-sim PASS (0 findings)
+M 100644 inline sim-invariants-list-null/stderr
+data 102
+rigor: internal error: InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object
 
 M 100644 inline sim-invariants-list-null/work/out.json
-data 418
-{"findings":[],"gate":"sim","metadata":{"required_seeds":12,"salt_id":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","seed_digest":"061276f438023f51534909f8b52e386a2b7fdc182581f8ba9b58d7e59ac2294c","spec_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","targets":{"//p:sim":{"count":12,"distinct_hashes":12,"failures":0,"seeds_run":12}},"tier":"nightly"},"status":"PASS"}
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object"},"status":"FAIL"}
 
 M 100644 inline sim-invariants-list-numbers/exit
 data 2
-0
+2
 
-M 100644 inline sim-invariants-list-numbers/stdout
-data 22
-sim PASS (0 findings)
+M 100644 inline sim-invariants-list-numbers/stderr
+data 102
+rigor: internal error: InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object
 
 M 100644 inline sim-invariants-list-numbers/work/out.json
-data 418
-{"findings":[],"gate":"sim","metadata":{"required_seeds":12,"salt_id":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","seed_digest":"061276f438023f51534909f8b52e386a2b7fdc182581f8ba9b58d7e59ac2294c","spec_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","targets":{"//p:sim":{"count":12,"distinct_hashes":12,"failures":0,"seeds_run":12}},"tier":"nightly"},"status":"PASS"}
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object"},"status":"FAIL"}
 
 M 100644 inline sim-invariants-list/exit
 data 2
-1
+2
 
-M 100644 inline sim-invariants-list/stdout
-data 22
-sim FAIL (2 findings)
+M 100644 inline sim-invariants-list/stderr
+data 102
+rigor: internal error: InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object
 
 M 100644 inline sim-invariants-list/work/out.json
-data 591
-{"findings":[{"count":0,"invariant":"I","rule":"sim-vacuous","severity":"error","target":"//p:sim"},{"count":0,"invariant":"J","rule":"sim-vacuous","severity":"error","target":"//p:sim"}],"gate":"sim","metadata":{"required_seeds":12,"salt_id":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","seed_digest":"061276f438023f51534909f8b52e386a2b7fdc182581f8ba9b58d7e59ac2294c","spec_sha256":"494a08a68cf755dbe7f8ec728a0b5db3c1d5a67c1f925d7ca56dd1265be6f28a","targets":{"//p:sim":{"count":12,"distinct_hashes":12,"failures":0,"seeds_run":12}},"tier":"nightly"},"status":"FAIL"}
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object"},"status":"FAIL"}
 
 M 100644 inline sim-invariants-missing/exit
 data 2
@@ -10989,24 +11051,24 @@ data 2
 2
 
 M 100644 inline sim-invariants-null/stderr
-data 68
-rigor: internal error: TypeError: 'NoneType' object is not iterable
+data 102
+rigor: internal error: InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object
 
 M 100644 inline sim-invariants-null/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"TypeError: 'NoneType' object is not iterable"},"status":"FAIL"}
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object"},"status":"FAIL"}
 
 M 100644 inline sim-invariants-number/exit
 data 2
 2
 
 M 100644 inline sim-invariants-number/stderr
-data 63
-rigor: internal error: TypeError: 'int' object is not iterable
+data 102
+rigor: internal error: InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object
 
 M 100644 inline sim-invariants-number/work/out.json
-data 152
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"TypeError: 'int' object is not iterable"},"status":"FAIL"}
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object"},"status":"FAIL"}
 
 M 100644 inline sim-invariants-row-bool/exit
 data 2
@@ -11085,12 +11147,12 @@ data 2
 2
 
 M 100644 inline sim-invariants-seen-list/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'list'
+data 102
+rigor: internal error: InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object
 
 M 100644 inline sim-invariants-seen-list/work/out.json
-data 147
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"TypeError: unhashable type: 'list'"},"status":"FAIL"}
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object"},"status":"FAIL"}
 
 M 100644 inline sim-invariants-seen-number/exit
 data 2
@@ -11130,15 +11192,15 @@ data 418
 
 M 100644 inline sim-invariants-string/exit
 data 2
-1
+2
 
-M 100644 inline sim-invariants-string/stdout
-data 22
-sim FAIL (2 findings)
+M 100644 inline sim-invariants-string/stderr
+data 102
+rigor: internal error: InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object
 
 M 100644 inline sim-invariants-string/work/out.json
-data 591
-{"findings":[{"count":0,"invariant":"I","rule":"sim-vacuous","severity":"error","target":"//p:sim"},{"count":0,"invariant":"J","rule":"sim-vacuous","severity":"error","target":"//p:sim"}],"gate":"sim","metadata":{"required_seeds":12,"salt_id":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","seed_digest":"061276f438023f51534909f8b52e386a2b7fdc182581f8ba9b58d7e59ac2294c","spec_sha256":"494a08a68cf755dbe7f8ec728a0b5db3c1d5a67c1f925d7ca56dd1265be6f28a","targets":{"//p:sim":{"count":12,"distinct_hashes":12,"failures":0,"seeds_run":12}},"tier":"nightly"},"status":"FAIL"}
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object"},"status":"FAIL"}
 
 M 100644 inline sim-invariants-violated-seen/exit
 data 2
@@ -11284,17 +11346,29 @@ M 100644 inline sim-no-targets/work/out.json
 data 114
 {"findings":[{"rule":"no-sim-targets","severity":"info"}],"gate":"sim","metadata":{"targets":{}},"status":"PASS"}
 
-M 100644 inline sim-no-world-failures/exit
+M 100644 inline sim-no-world-failures-object/exit
 data 2
 1
 
-M 100644 inline sim-no-world-failures/stdout
+M 100644 inline sim-no-world-failures-object/stdout
 data 22
 sim FAIL (3 findings)
 
-M 100644 inline sim-no-world-failures/work/out.json
+M 100644 inline sim-no-world-failures-object/work/out.json
 data 677
 {"findings":[{"index":1180591620717411303424,"rule":"sim-crash","seed":"0000000000000000","severity":"error","target":"//p:sim"},{"index":3,"invariant":[1],"rule":"sim-timeout","seed":"7b201fa107828495","severity":"error","target":"//p:sim"},{"index":3,"rule":"sim-crash","seed":1234567890123456,"severity":"error","target":"//p:sim"}],"gate":"sim","metadata":{"required_seeds":12,"salt_id":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","seed_digest":"3145d640db1fc6c5401f0612d5f0e46ce2f283dc2c6a255f8529bb244157528a","spec_sha256":null,"targets":{"//p:sim":{"count":12,"distinct_hashes":12,"failures":3,"seeds_run":12}},"tier":"nightly"},"status":"FAIL"}
+
+M 100644 inline sim-no-world-failures/exit
+data 2
+2
+
+M 100644 inline sim-no-world-failures/stderr
+data 102
+rigor: internal error: InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object
+
+M 100644 inline sim-no-world-failures/work/out.json
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"sim","metadata":{"error":"InternalError: sim: @CASE@/results/t0.stats.json: invariants must be an object"},"status":"FAIL"}
 
 M 100644 inline sim-no-world/exit
 data 2

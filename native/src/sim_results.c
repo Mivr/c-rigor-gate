@@ -86,7 +86,7 @@ static bool load_result(struct sim_run *run, const char *directory, const struct
 
 bool sim_load_results(struct sim_run *run, const char *directory)
 {
-    struct results_spec spec = {"sim", suffixes, sizeof suffixes / sizeof suffixes[0], REQUIRED_SUFFIXES, false, false};
+    struct results_spec spec = {"sim", suffixes, sizeof suffixes / sizeof suffixes[0], REQUIRED_SUFFIXES, false};
     struct results_index index;
     if (!results_dir_load(run->context, &spec, directory, &index)) {
         return false;

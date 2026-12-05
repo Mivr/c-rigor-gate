@@ -1855,6 +1855,10 @@ M 100644 inline judged-fuzz-index-null/case/results/t0.verdict
 data 5
 pass
 
+M 100644 inline judged-fuzz-index-null/note
+data 124
+An index.json that holds null is refused as not a map of ids to labels (#421), where the gate at 64b6e93 called it missing.
+
 M 100644 inline judged-fuzz-missing-no-harness/case/TASK.toml
 data 26
 id = "t"
@@ -9640,12 +9644,12 @@ data 2
 2
 
 M 100644 inline judged-fuzz-index-null/case/cell.json
-data 169
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results: missing index.json"},"status":"FAIL"}
+data 199
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: index.json: must map distinct ids to target labels (label -> id)"},"status":"FAIL"}
 
 M 100644 inline judged-fuzz-index-null/case/out.json
-data 169
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: @CASE@/results: missing index.json"},"status":"FAIL"}
+data 199
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: fuzz: index.json: must map distinct ids to target labels (label -> id)"},"status":"FAIL"}
 
 M 100644 inline judged-fuzz-index-null/exit
 data 2
@@ -9656,16 +9660,16 @@ data 12
 d case/keys
 
 M 100644 inline judged-fuzz-index-null/work/1.err
-data 79
-rigor: internal error: InternalError: fuzz: @CASE@/results: missing index.json
+data 109
+rigor: internal error: InternalError: fuzz: index.json: must map distinct ids to target labels (label -> id)
 
 M 100644 inline judged-fuzz-index-null/work/1.exit
 data 2
 2
 
 M 100644 inline judged-fuzz-index-null/work/2.err
-data 79
-rigor: internal error: InternalError: fuzz: @CASE@/results: missing index.json
+data 109
+rigor: internal error: InternalError: fuzz: index.json: must map distinct ids to target labels (label -> id)
 
 M 100644 inline judged-fuzz-index-null/work/2.exit
 data 2
