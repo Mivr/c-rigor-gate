@@ -281,9 +281,10 @@ Products with a static-memory rule (`Mivr/business-apps`) need to see state that
   `tls` objects over every unit it links: the binary's own, and those of every library reachable through `deps`;
   product code and trusted third-party code are reported separately in the `symbols` result,
   `metadata.ram[<binary>] = {"product":N,"third_party":M,"total":N+M,"unmeasured":[...]}`. Read-only data is not RAM.
-  `products/<p>/ram-budget.toml` (gate-owned, next to `policy.toml`, read with it) holds
+  `products/<p>/ram-budget.toml` (gate-owned, next to `policy.toml`) holds
   `[binary."//x:y"]` with `max_bytes = N`; a total above N is `ram-over-budget` (bytes, max_bytes), a binary the file does
-  not list is `ram-unbudgeted`; no file means no check. Third-party facts carry `data` too, so trusted libraries'
+  not list is `ram-unbudgeted`. The judge reads the file only from its role `ram_budget`, and `null` there means the product has
+  none and nothing is checked; a manifest without the role is exit 2 (#432). Third-party facts carry `data` too, so trusted libraries'
   writable data is in `third_party`; a library whose facts have no `data` is listed as `unmeasured`.
   `rigor ratchet` governs the file: spec `[binary."*".max_bytes] direction = "down"` (a `*` path part matches any table name)
   compares the flattened keys `binary."//x:y".max_bytes`; a raise needs a `ratchet` approval scoped

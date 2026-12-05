@@ -228,15 +228,20 @@ static bool parse_budget(const struct policy_reader *reader, const char *path, s
     return budget_document(reader, path, document, policy);
 }
 
-bool policy_ram_budget(struct arena *arena, const char *policy_path, struct policy *policy, struct failure *failure)
+const char *policy_ram_budget_beside(struct arena *arena, const char *policy_path)
+{
+    const char *path = directory_join(arena, path_parent(arena, policy_path), text_of("ram-budget.toml"));
+    return path_lexists(path) ? path : NULL;
+}
+
+bool policy_ram_budget(struct arena *arena, const char *path, struct policy *policy, struct failure *failure)
 {
     struct policy_reader reader;
     memset(&reader, 0, sizeof reader);
     reader.arena = arena;
     reader.failure = failure;
-    const char *path = directory_join(arena, path_parent(arena, policy_path), text_of("ram-budget.toml"));
     struct text bytes;
-    policy->has_ram_budget = path_lexists(path);
+    policy->has_ram_budget = path != NULL;
     policy->ram_budget.count = 0;
     if (!policy->has_ram_budget) {
         return true;

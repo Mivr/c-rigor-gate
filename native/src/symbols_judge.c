@@ -1,6 +1,7 @@
 #include "symbols_judge.h"
 
 #include "buffer.h"
+#include "judge_optional.h"
 #include "pycheck.h"
 #include "pyrepr.h"
 #include "symbols.h"
@@ -281,6 +282,7 @@ static bool load_inputs(struct judge_context *context, struct facts_inputs *inpu
     const char *paths[4];
     return judge_path(context, "facts", &paths[0]) && facts_load_directory(arena, paths[0], &inputs->facts, context->failure) &&
            judge_path(context, "policy", &paths[1]) && policy_load(arena, paths[1], &inputs->policy, context->failure) &&
+           policy_ram_budget(arena, judge_optional_path(context, "ram_budget"), &inputs->policy, context->failure) &&
            judge_path(context, "libc", &paths[2]) && facts_load_symbol_list(arena, paths[2], &lists->libc, context->failure) &&
            load_android(context, lists) && judge_path(context, "third_party", &paths[3]) &&
            third_party_load(arena, paths[3], &inputs->third, context->failure);
