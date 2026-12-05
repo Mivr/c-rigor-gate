@@ -103,7 +103,7 @@ static struct py_node *replacement_field(struct py_parser *parser)
     size_t mark = parser->position;
     size_t line = py_line(parser);
     struct py_node *value = NULL;
-    if (!py_take_op(parser, "{") || (value = py_weighted(parser, py_annotated_rhs, 10)) == NULL) {
+    if (!py_take_op(parser, "{") || (value = py_guarded(parser, py_annotated_rhs)) == NULL) {
         return py_fail(parser, mark);
     }
     struct py_node *node = py_add(parser, py_new(parser, PY_FORMATTED_VALUE, line), value);

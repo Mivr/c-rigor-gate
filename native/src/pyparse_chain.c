@@ -18,7 +18,7 @@ static struct py_node *subscript(struct py_parser *parser, struct py_node *value
     size_t mark = parser->position;
     struct py_node *slices = NULL;
     if (py_take_op(parser, "[")) {
-        slices = py_weighted(parser, py_slices, 2);
+        slices = py_guarded(parser, py_slices);
     }
     if (slices == NULL || !py_take_op(parser, "]")) {
         return py_fail(parser, mark);
@@ -28,7 +28,7 @@ static struct py_node *subscript(struct py_parser *parser, struct py_node *value
 
 static struct py_node *generator_call(struct py_parser *parser, struct py_node *value)
 {
-    struct py_node *generator = py_weighted(parser, py_genexp, 2);
+    struct py_node *generator = py_guarded(parser, py_genexp);
     if (generator == NULL) {
         return NULL;
     }
@@ -44,10 +44,10 @@ static struct py_node *call(struct py_parser *parser, struct py_node *value)
         return NULL;
     }
     struct py_node *node = py_add(parser, py_new(parser, PY_CALL, value->first_line), value);
-    if (py_enter(parser, 2)) {
+    if (py_enter(parser)) {
         py_call_arguments(parser, node);
     }
-    py_leave(parser, 2);
+    py_leave(parser);
     return py_take_op(parser, ")") ? node : py_fail(parser, mark);
 }
 
@@ -80,11 +80,11 @@ static struct py_node *primary_body(struct py_parser *parser)
 
 struct py_node *py_primary(struct py_parser *parser)
 {
-    if (!py_enter(parser, 4)) {
+    if (!py_enter(parser)) {
         return NULL;
     }
     struct py_node *node = py_memoized(parser, PY_MEMO_PRIMARY, primary_body);
-    py_leave(parser, 4);
+    py_leave(parser);
     return node;
 }
 
@@ -118,7 +118,7 @@ static struct py_node *t_primary_memo(struct py_parser *parser)
 
 struct py_node *py_t_primary(struct py_parser *parser)
 {
-    return py_weighted(parser, t_primary_memo, 4);
+    return py_guarded(parser, t_primary_memo);
 }
 
 struct py_node *py_target_trailer(struct py_parser *parser)

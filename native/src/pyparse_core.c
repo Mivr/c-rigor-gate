@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { PY_STACK_LIMIT = 6000 };
+enum { PY_STACK_GUARD = 2048 };
 
 const struct py_token *py_peek(const struct py_parser *parser)
 {
@@ -69,24 +69,25 @@ const struct py_token *py_take_name(struct py_parser *parser)
     return token;
 }
 
-bool py_enter(struct py_parser *parser, long weight)
+bool py_enter(struct py_parser *parser)
 {
-    parser->depth += weight;
-    if (parser->depth > PY_STACK_LIMIT) {
+    parser->depth++;
+    if (parser->depth > PY_STACK_GUARD && !parser->failed) {
         parser->failed = true;
+        parser->deep_line = py_line(parser);
     }
     return !parser->failed;
 }
 
-void py_leave(struct py_parser *parser, long weight)
+void py_leave(struct py_parser *parser)
 {
-    parser->depth -= weight;
+    parser->depth--;
 }
 
-struct py_node *py_weighted(struct py_parser *parser, py_rule *rule, long weight)
+struct py_node *py_guarded(struct py_parser *parser, py_rule *rule)
 {
-    struct py_node *node = py_enter(parser, weight) ? rule(parser) : NULL;
-    py_leave(parser, weight);
+    struct py_node *node = py_enter(parser) ? rule(parser) : NULL;
+    py_leave(parser);
     return node;
 }
 
@@ -197,23 +198,60 @@ static void parser_start(struct py_parser *parser, struct arena *arena, const st
     memset(parser->memo, 0, size);
 }
 
-enum py_parse_result py_parse(struct arena *arena, struct text bytes, size_t height_limit, struct py_node **module)
+static const struct py_node *tallest_child(const struct py_node *node)
+{
+    for (size_t i = 0; i < node->count; i++) {
+        if (node->items[i] != NULL && node->items[i]->height + 1 == node->height) {
+            return node->items[i];
+        }
+    }
+    return node;
+}
+
+static size_t too_deep_line(const struct py_node *module)
+{
+    const struct py_node *node = module;
+    if (module->height <= PY_NESTING_LIMIT + 1) {
+        return 0;
+    }
+    for (size_t depth = 0; depth <= PY_NESTING_LIMIT; depth++) {
+        node = tallest_child(node);
+    }
+    return node->line;
+}
+
+static enum py_parse_result parse_tokens(struct py_parser *parser, struct py_node **module, size_t *deep_line)
+{
+    struct py_list body = {NULL, 0, 0};
+    py_statements(parser, &body);
+    *deep_line = parser->deep_line;
+    if (*deep_line != 0) {
+        return PY_PARSE_TOO_DEEP;
+    }
+    if (parser->failed || !py_take_kind(parser, PY_TOKEN_END)) {
+        return PY_PARSE_ERROR;
+    }
+    *module = py_add_list(parser, py_new(parser, PY_MODULE, 1), &body);
+    *deep_line = too_deep_line(*module);
+    if (*deep_line != 0) {
+        return PY_PARSE_TOO_DEEP;
+    }
+    return parser->undecided ? PY_PARSE_UNDECIDED : PY_PARSE_OK;
+}
+
+enum py_parse_result py_parse(struct arena *arena, struct text bytes, struct py_node **module, size_t *deep_line)
 {
     struct text source;
-    struct py_tokens tokens;
-    if (!py_source_prepare(arena, bytes, &source) || !py_tokenize(arena, source, &tokens)) {
+    struct py_tokens tokens = {NULL, 0, 0};
+    *deep_line = 0;
+    if (!py_source_prepare(arena, bytes, &source)) {
         return PY_PARSE_ERROR;
+    }
+    if (!py_tokenize(arena, source, &tokens)) {
+        *deep_line = tokens.deep_line;
+        return *deep_line != 0 ? PY_PARSE_TOO_DEEP : PY_PARSE_ERROR;
     }
     struct py_parser parser;
     parser_start(&parser, arena, &tokens);
-    struct py_list body = {NULL, 0, 0};
-    py_statements(&parser, &body);
-    if (parser.failed || !py_take_kind(&parser, PY_TOKEN_END)) {
-        return PY_PARSE_ERROR;
-    }
-    *module = py_add_list(&parser, py_new(&parser, PY_MODULE, 1), &body);
-    if ((*module)->height >= height_limit) {
-        return PY_PARSE_ERROR;
-    }
-    return parser.undecided ? PY_PARSE_UNDECIDED : PY_PARSE_OK;
+    return parse_tokens(&parser, module, deep_line);
 }

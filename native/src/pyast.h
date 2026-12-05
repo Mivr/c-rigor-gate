@@ -89,9 +89,9 @@ enum py_constant { PY_CONSTANT_STR, PY_CONSTANT_BYTES, PY_CONSTANT_INT, PY_CONST
 enum py_operator { PY_ADD, PY_SUB, PY_MULT, PY_MAT_MULT, PY_DIV, PY_MOD, PY_POW, PY_LSHIFT, PY_RSHIFT, PY_BIT_OR,
                    PY_BIT_XOR, PY_BIT_AND, PY_FLOOR_DIV };
 
-enum py_parse_result { PY_PARSE_OK, PY_PARSE_ERROR, PY_PARSE_UNDECIDED };
+enum py_parse_result { PY_PARSE_OK, PY_PARSE_ERROR, PY_PARSE_UNDECIDED, PY_PARSE_TOO_DEEP };
 
-enum { PY_AST_LIMIT = 9999 };
+enum { PY_NESTING_LIMIT = 64 };
 
 struct py_node {
     enum py_kind kind;
@@ -110,6 +110,6 @@ struct py_node {
 const char *py_kind_name(enum py_kind kind);
 const char *py_constant_name(enum py_constant constant);
 const char *py_operator_name(enum py_operator operator_kind);
-enum py_parse_result py_parse(struct arena *arena, struct text bytes, size_t height_limit, struct py_node **module);
+enum py_parse_result py_parse(struct arena *arena, struct text bytes, struct py_node **module, size_t *deep_line);
 
 #endif

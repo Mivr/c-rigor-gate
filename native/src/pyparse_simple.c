@@ -58,7 +58,7 @@ static struct py_node *plain_assignment(struct py_parser *parser, size_t line)
         }
         py_list_add(parser, &targets, target);
     }
-    struct py_node *value = targets.count == 0 ? NULL : py_weighted(parser, py_annotated_rhs, 2);
+    struct py_node *value = targets.count == 0 ? NULL : py_guarded(parser, py_annotated_rhs);
     if (value == NULL || py_check_op(parser, "=")) {
         return py_fail(parser, mark);
     }
@@ -194,7 +194,7 @@ static struct py_node *simple_statement_memo(struct py_parser *parser)
 
 struct py_node *py_simple_statement(struct py_parser *parser)
 {
-    return py_weighted(parser, simple_statement_memo, 7);
+    return py_guarded(parser, simple_statement_memo);
 }
 
 bool py_simple_statements(struct py_parser *parser, struct py_list *list)

@@ -130,8 +130,8 @@ static struct py_node *function_body(struct py_parser *parser, const struct py_l
 
 static struct py_node *function_raw(struct py_parser *parser, const struct py_list *decorated)
 {
-    struct py_node *node = py_enter(parser, 1) ? function_body(parser, decorated) : NULL;
-    py_leave(parser, 1);
+    struct py_node *node = py_enter(parser) ? function_body(parser, decorated) : NULL;
+    py_leave(parser);
     return node;
 }
 

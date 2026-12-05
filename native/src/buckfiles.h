@@ -49,6 +49,7 @@ bool buck_walk_root(struct buck_walk *walk, const char *root);
 void buck_statements(struct buck_walk *walk, struct text path, const struct py_node *module);
 void buck_target_findings(struct buck_walk *walk);
 void buck_finding(const struct buck_site *site, const char *rule, const char *key, const char *value);
+struct text buck_too_deep_reason(struct arena *arena);
 bool buck_value_ok(const struct buck_patterns *patterns, struct text macro, const struct py_node *keyword);
 bool buck_is_string(const struct py_node *node);
 bool buck_is_string_list(const struct py_node *node);

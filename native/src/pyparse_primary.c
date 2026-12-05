@@ -95,7 +95,7 @@ static struct py_node *keyword_argument(struct py_parser *parser, bool double_st
     size_t mark = parser->position;
     const struct py_token *name = py_take_name(parser);
     struct py_node *value = NULL;
-    if (name != NULL && py_take_op(parser, "=") && (value = py_weighted(parser, py_expression, 2)) != NULL) {
+    if (name != NULL && py_take_op(parser, "=") && (value = py_guarded(parser, py_expression)) != NULL) {
         return py_add(parser, py_named(parser, PY_KEYWORD, name), value);
     }
     parser->position = mark;

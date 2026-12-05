@@ -116,10 +116,10 @@ static struct py_node *tuple(struct py_parser *parser, size_t line)
     struct py_node *first = py_star_named_expression(parser);
     if (first != NULL && py_take_op(parser, ",")) {
         py_list_add(parser, &items, first);
-        if (py_enter(parser, 2)) {
+        if (py_enter(parser)) {
             py_star_named_expressions(parser, &items);
         }
-        py_leave(parser, 2);
+        py_leave(parser);
     } else {
         parser->position = mark;
     }
@@ -253,24 +253,24 @@ static struct py_node *braced(struct py_parser *parser, size_t line)
 
 typedef struct py_node *display_parse(struct py_parser *parser, size_t line);
 
-static struct py_node *weighted(struct py_parser *parser, display_parse *parse, long weight)
+static struct py_node *guarded(struct py_parser *parser, display_parse *parse)
 {
     size_t line = py_line(parser);
-    struct py_node *node = py_enter(parser, weight) ? parse(parser, line) : NULL;
-    py_leave(parser, weight);
+    struct py_node *node = py_enter(parser) ? parse(parser, line) : NULL;
+    py_leave(parser);
     return node;
 }
 
 static struct py_node *display(struct py_parser *parser)
 {
     if (py_check_op(parser, "(")) {
-        return weighted(parser, parenthesized, 6);
+        return guarded(parser, parenthesized);
     }
     if (py_check_op(parser, "[")) {
-        return weighted(parser, bracketed, 7);
+        return guarded(parser, bracketed);
     }
     if (py_check_op(parser, "{")) {
-        return weighted(parser, braced, 7);
+        return guarded(parser, braced);
     }
     size_t line = py_line(parser);
     return py_take_op(parser, "...") ? constant(parser, PY_CONSTANT_ELLIPSIS, line) : NULL;
