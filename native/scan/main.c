@@ -17,7 +17,6 @@ static const struct tool tools[] = {
     {"tp_facts", tp_facts_main},
     {"structure_scan", structure_scan_main},
     {"catalog_scan", catalog_scan_main},
-    {"catalog_confirm", catalog_confirm_main},
     {"catalog_lock", catalog_lock_main},
 };
 
@@ -52,7 +51,7 @@ int main(int argument_count, char **arguments)
 {
     const struct tool *tool = argument_count < 2 ? NULL : find_tool(arguments[1]);
     if (tool == NULL) {
-        fputs("usage: rigor-scan (cscan | facts_modes | facts_inert | tp_facts | structure_scan | catalog_scan | catalog_confirm\n"
+        fputs("usage: rigor-scan (cscan | facts_modes | facts_inert | tp_facts | structure_scan | catalog_scan\n"
               "                  | catalog_lock) ARGUMENT...\n",
               stderr);
         return TOOL_MISUSED;

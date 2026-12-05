@@ -1,1 +1,0 @@
-{"descriptor":null,"entries":[],"findings":[{"detail":"the descriptor is not at file scope","entry":null,"field":null,"index":null,"rule":"descriptor-form"}],"head":null,"length":0,"schema":2,"scope":"test","source_sha256":"c6f51899f6a46c169dda25ad9132006685971bd5c50ad61f1188999aa8daf9e8"}

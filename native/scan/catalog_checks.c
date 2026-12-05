@@ -78,9 +78,9 @@ static bool declares_name(const struct catalog_source *source, size_t index)
     return catalog_token_is(source, index - 1, ",") && in_typedef_list(source, index - 1);
 }
 
-void catalog_types_check(struct catalog_scan *scan)
+void catalog_types_check(struct catalog_scan *scan, size_t unit)
 {
-    const struct catalog_source *source = &scan->source;
+    const struct catalog_source *source = &scan->units[unit].source;
     for (size_t index = 0; index < source->count; index++) {
         const struct catalog_token *token = &source->tokens[index];
         if (!token->system && token->kind == CATALOG_NAME && is_fixed_width(token->text) && declares_name(source, index)) {

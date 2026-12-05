@@ -95,27 +95,16 @@ static bool next_is_name(struct lexer *lexer)
     return next_token(lexer, &token) && is_name_byte(token.bytes[0]);
 }
 
-static bool skip_brackets(struct lexer *lexer)
-{
-    struct text token;
-    size_t depth = 1;
-    while (depth > 0 && next_token(lexer, &token)) {
-        depth += text_is(token, "[") ? 1 : 0;
-        depth -= text_is(token, "]") ? 1 : 0;
-    }
-    return depth == 0;
-}
-
 static bool has_descriptor(struct text bytes)
 {
     struct lexer lexer = {bytes, 0};
     struct text token;
     while (next_token(&lexer, &token)) {
-        if (!text_is(token, "catalog_entry")) {
+        if (!text_is(token, "ev_catalog")) {
             continue;
         }
         struct lexer after = lexer;
-        if (next_is_name(&after) && next_is(&after, "[") && skip_brackets(&after) && next_is(&after, "=") && next_is(&after, "{")) {
+        if (next_is_name(&after) && next_is(&after, "=") && next_is(&after, "{")) {
             return true;
         }
     }
@@ -125,7 +114,7 @@ static bool has_descriptor(struct text bytes)
 static bool is_listed(const struct catalog_list *list, struct text path)
 {
     for (size_t i = 0; i < list->count; i++) {
-        if (text_equal(list->items[i].header, path)) {
+        if (text_equal(list->items[i].source, path)) {
             return true;
         }
     }
