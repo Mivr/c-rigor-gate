@@ -24,6 +24,8 @@ static const char crash_pattern[] = "(killed by signal [0-9]+|exited with status
                                     "sanitizer report in a test that looked passing)";
 static const char *const kind_patterns[] = {"[0-9]+ of [0-9]+ checks failed(;|$)", "timeout after [0-9]+ s(;|$)",
                                             "no checks executed(;|$)", crash_pattern};
+static const char *const continued_patterns[] = {"[0-9]+ of [0-9]+ checks failed;", "timeout after [0-9]+ s;", "no checks executed;",
+                                                 crash_pattern};
 static const enum fail_kind pattern_kinds[] = {FAIL_CHECK, FAIL_TIMEOUT, FAIL_NO_CHECKS, FAIL_CRASH};
 
 struct stub_inputs {
@@ -32,6 +34,7 @@ struct stub_inputs {
     struct text_set expected;
     struct text_set previous;
     struct regex patterns[KIND_PATTERN_COUNT];
+    struct regex continued[KIND_PATTERN_COUNT];
 };
 
 static bool fail_path(struct judge_context *context, const char *before, const char *path, const char *after)
@@ -44,13 +47,19 @@ static bool fail_path(struct judge_context *context, const char *before, const c
     return judge_internal_error(context, buffer_text(&message));
 }
 
+static bool ends_reason(const struct stub_inputs *inputs, size_t index, struct text reason)
+{
+    bool final_newline = reason.length > 0 && reason.bytes[reason.length - 1] == '\n';
+    return regex_match(&inputs->patterns[index], reason) && (!final_newline || regex_match(&inputs->continued[index], reason));
+}
+
 static enum fail_kind fail_kind(const struct stub_inputs *inputs, const struct json_value *reason)
 {
     if (reason == NULL || reason->kind != JSON_STRING) {
         return FAIL_OTHER;
     }
     for (size_t i = 0; i < KIND_PATTERN_COUNT; i++) {
-        if (regex_match(&inputs->patterns[i], reason->string)) {
+        if (ends_reason(inputs, i, reason->string)) {
             return pattern_kinds[i];
         }
     }
@@ -200,11 +209,22 @@ static void judge_stubs(struct judge_context *context, const struct stub_inputs 
 static bool compile_patterns(struct arena *arena, struct stub_inputs *inputs)
 {
     for (size_t i = 0; i < KIND_PATTERN_COUNT; i++) {
-        if (!regex_compile(arena, kind_patterns[i], &inputs->patterns[i])) {
+        if (!regex_compile(arena, kind_patterns[i], &inputs->patterns[i]) || !regex_compile(arena, continued_patterns[i], &inputs->continued[i])) {
             return false;
         }
     }
     return true;
+}
+
+static void add_problems(struct judge_context *context, const struct results_files *files, size_t mode)
+{
+    for (size_t i = 0; i < files->count; i++) {
+        const struct json_value *problems = files->items[i].problems;
+        for (size_t j = 0; j < problems->count; j++) {
+            json_put_literal(context->arena, problems->items[j], "mode", json_literal(context->arena, modes[mode]));
+            json_append(context->arena, context->result->findings, problems->items[j]);
+        }
+    }
 }
 
 static bool load_mode(struct judge_context *context, struct stub_inputs *inputs, size_t mode)
@@ -215,6 +235,7 @@ static bool load_mode(struct judge_context *context, struct stub_inputs *inputs,
         return false;
     }
     inputs->results[mode] = results_flatten(context->arena, &files);
+    add_problems(context, &files, mode);
     return true;
 }
 
