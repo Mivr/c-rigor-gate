@@ -41,4 +41,5 @@ c_third_party(
     public_headers = [f for f in MBEDTLS_FILES if f.startswith("include/")],
     config_header = "gate_sha256_config.h",
     config_macro = "MBEDTLS_CONFIG_FILE",
+    gate_tool = True,
 )
