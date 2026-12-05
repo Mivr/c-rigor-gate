@@ -34,13 +34,13 @@ judge/oracle.cases 320 79daf06e6ede1dd7bdc1de4f7189c5937e9129fb
 judge/out.cases 5 5c3c29cf1d6e300b43d5b7b61330496532c2fb6d
 judge/outputs.cases 4 d7f7c3c5bd47e8a3cca0bce0559ae54306b9daaa
 judge/perf.cases 206 d49fc67c310e774474040cf62df3f32f61ff989f
-judge/policy.cases 74 74bb846cacb34cddb76527e99ff424a00de316b7
+judge/policy.cases 74 a814d64c7f59f41dbcded43fc64f93c99a41c0d2
 judge/semantic.cases 25 183e05634489c62f2c44544764a303160411b1db
 judge/sim.cases 416 3bcfa454e1165b14ae30b401ce2d847d8bb4eccf
 judge/struct.cases 180 b44550caab8b6fc748892f92d5db5a11b882bcee
 judge/stub.cases 38 27084f9d7c762b88ed19f070f7be5d3a0d2375b9
 judge/suppressions.cases 48 d90909030e78969b17837c2c3a12a5d6685cd2ba
-judge/symbols.cases 54 1d662aa5f84b69b6d6f954c6cbdd0a3e7d34bcba
+judge/symbols.cases 58 50487157832c01ced4711e8ca257bf77e0a3dc90
 judge/tests.cases 127 38f7cf627eecb487c61c7474f5ce5a49db3a540b
 judge/third.cases 15 2fbffd0235b6aea6d6fcbbb746fdf2bd8f77333b
 judge/witness.cases 239 d4b4dc3a3175868925b35182505e9da977ebd539

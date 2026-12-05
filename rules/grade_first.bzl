@@ -112,6 +112,7 @@ def _judge_facts(grade, targets, found, facts):
         grade.judge(grade, "symbols", roles | {
             "libc": found[(RELEASE, LIBC, "")],
             "libc_android": found[(ANDROID, LIBC_ANDROID, "")] if targets.android else None,
+            "ram_budget": grade.budget,
             "threads": document(grade, "threads", threads),
         })
     if architecture == None or facts:

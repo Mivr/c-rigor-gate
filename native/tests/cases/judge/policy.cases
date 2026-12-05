@@ -476,6 +476,20 @@ sizes = [1, 2]
 seed = 1
 srcs = {}
 
+M 100644 inline policy-ram-budget-bad-toml/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline policy-ram-budget-bad-toml/case/manifest.json
+data 238
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": "policy/ram-budget.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+
 M 100644 inline policy-ram-budget-bad-toml/case/policy/policy.toml
 data 182
 [global]
@@ -491,33 +505,158 @@ M 100644 inline policy-ram-budget-bad-toml/case/policy/ram-budget.toml
 data 8
 [binary
 
+M 100644 inline policy-ram-budget-bad-toml/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-bad-toml/note
+data 213
+The RAM budget is read by symbols alone, from its role ram_budget (#432). At 64b6e93 every judge that read the policy read the budget beside it, and this case ran semantic-suppressions, which reads no budget now.
+
+M 100644 inline policy-ram-budget-bad-toml/run
+data 96
+"$BIN/rigor" judge symbols --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+M 100644 inline policy-ram-budget-bad-utf8/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
 M 100644 inline policy-ram-budget-bad-utf8/case/policy/ram-budget.toml
 data 8
 x = "ÿ"
+
+M 100644 inline policy-ram-budget-bad-utf8/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-big-integer-bad-utf8/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
 
 M 100644 inline policy-ram-budget-big-integer-bad-utf8/case/policy/ram-budget.toml
 data 4314
 x = "ÿ"
 y = 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
 
+M 100644 inline policy-ram-budget-big-integer-bad-utf8/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-big-integer-limit/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline policy-ram-budget-big-integer-limit/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-binary-list/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
 M 100644 inline policy-ram-budget-binary-list/case/policy/ram-budget.toml
 data 12
 binary = []
 
+M 100644 inline policy-ram-budget-binary-list/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-directory/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
 M 100644 inline policy-ram-budget-directory/case/policy/ram-budget.toml/x
 data 0
+
+M 100644 inline policy-ram-budget-directory/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-empty-tables-492/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
 
 M 100644 inline policy-ram-budget-empty-tables-492/case/policy/ram-budget.toml
 data 991
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[{}]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline policy-ram-budget-empty-tables-492/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-empty-tables-493/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
 M 100644 inline policy-ram-budget-empty-tables-493/case/policy/ram-budget.toml
 data 993
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[{}]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline policy-ram-budget-empty-tables-493/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-extra/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
 M 100644 inline policy-ram-budget-extra/case/policy/ram-budget.toml
 data 6
 x = 1
+
+M 100644 inline policy-ram-budget-extra/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-keys/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
 
 M 100644 inline policy-ram-budget-keys/case/policy/ram-budget.toml
 data 39
@@ -525,36 +664,143 @@ data 39
 max_bytes = 8
 min = 1
 
+M 100644 inline policy-ram-budget-keys/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-label/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
 M 100644 inline policy-ram-budget-label/case/policy/ram-budget.toml
 data 30
 [binary."core"]
 max_bytes = 8
+
+M 100644 inline policy-ram-budget-label/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-negative/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
 
 M 100644 inline policy-ram-budget-negative/case/policy/ram-budget.toml
 data 32
 [binary."//a:b"]
 max_bytes = -8
 
+M 100644 inline policy-ram-budget-negative/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-nested-493/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
 M 100644 inline policy-ram-budget-nested-493/case/policy/ram-budget.toml
 data 992
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline policy-ram-budget-nested-493/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-nested-494/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline policy-ram-budget-nested-494/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-strings-492/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
 
 M 100644 inline policy-ram-budget-strings-492/case/policy/ram-budget.toml
 data 992
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["s"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline policy-ram-budget-strings-492/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-strings-493/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
 M 100644 inline policy-ram-budget-strings-493/case/policy/ram-budget.toml
 data 994
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["s"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline policy-ram-budget-strings-493/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-tables-328/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
 
 M 100644 inline policy-ram-budget-tables-328/case/policy/ram-budget.toml
 data 1974
 x = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
 
+M 100644 inline policy-ram-budget-tables-328/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline policy-ram-budget-tables-329/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
 M 100644 inline policy-ram-budget-tables-329/case/policy/ram-budget.toml
 data 1980
 x = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
 
+M 100644 inline policy-ram-budget-tables-329/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
 M 100644 inline policy-ram-budget/case/policy/ram-budget.toml
 data 37
 [binary."//core:core"]
@@ -858,113 +1104,128 @@ C "policy-allow-duplicate/case/third_party" policy-perf-srcs-empty/case/third_pa
 C "policy-allow-duplicate/run" policy-perf-srcs-empty/run
 C "policy-allow-duplicate/work" policy-perf-srcs-empty/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-bad-toml/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-bad-toml/case/manifest.json
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-bad-toml/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-bad-toml/run
 C "policy-allow-duplicate/work" policy-ram-budget-bad-toml/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-bad-utf8/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-bad-utf8/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-bad-utf8/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-bad-utf8/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-bad-utf8/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-bad-utf8/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-bad-utf8/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-bad-utf8/run
 C "policy-allow-duplicate/work" policy-ram-budget-bad-utf8/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-big-integer-bad-utf8/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-big-integer-bad-utf8/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-big-integer-bad-utf8/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-big-integer-bad-utf8/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-big-integer-bad-utf8/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-big-integer-bad-utf8/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-big-integer-bad-utf8/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-big-integer-bad-utf8/run
 C "policy-allow-duplicate/work" policy-ram-budget-big-integer-bad-utf8/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-big-integer-limit/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-big-integer-limit/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-big-integer-limit/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-big-integer-limit/case/policy/policy.toml
 C "policy-big-integer-limit/case/policy/policy.toml" policy-ram-budget-big-integer-limit/case/policy/ram-budget.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-big-integer-limit/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-big-integer-limit/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-big-integer-limit/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-big-integer-limit/run
 C "policy-allow-duplicate/work" policy-ram-budget-big-integer-limit/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-binary-list/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-binary-list/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-binary-list/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-binary-list/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-binary-list/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-binary-list/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-binary-list/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-binary-list/run
 C "policy-allow-duplicate/work" policy-ram-budget-binary-list/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-directory/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-directory/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-directory/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-directory/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-directory/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-directory/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-directory/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-directory/run
 C "policy-allow-duplicate/work" policy-ram-budget-directory/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-empty-tables-492/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-empty-tables-492/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-empty-tables-492/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-empty-tables-492/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-empty-tables-492/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-empty-tables-492/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-empty-tables-492/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-empty-tables-492/run
 C "policy-allow-duplicate/work" policy-ram-budget-empty-tables-492/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-empty-tables-493/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-empty-tables-493/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-empty-tables-493/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-empty-tables-493/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-empty-tables-493/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-empty-tables-493/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-empty-tables-493/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-empty-tables-493/run
 C "policy-allow-duplicate/work" policy-ram-budget-empty-tables-493/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-extra/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-extra/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-extra/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-extra/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-extra/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-extra/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-extra/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-extra/run
 C "policy-allow-duplicate/work" policy-ram-budget-extra/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-keys/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-keys/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-keys/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-keys/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-keys/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-keys/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-keys/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-keys/run
 C "policy-allow-duplicate/work" policy-ram-budget-keys/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-label/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-label/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-label/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-label/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-label/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-label/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-label/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-label/run
 C "policy-allow-duplicate/work" policy-ram-budget-label/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-negative/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-negative/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-negative/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-negative/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-negative/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-negative/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-negative/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-negative/run
 C "policy-allow-duplicate/work" policy-ram-budget-negative/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-nested-493/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-nested-493/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-nested-493/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-nested-493/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-nested-493/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-nested-493/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-nested-493/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-nested-493/run
 C "policy-allow-duplicate/work" policy-ram-budget-nested-493/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-nested-494/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-nested-494/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-nested-494/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-nested-494/case/policy/policy.toml
 C "policy-nested-494/case/policy/policy.toml" policy-ram-budget-nested-494/case/policy/ram-budget.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-nested-494/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-nested-494/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-nested-494/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-nested-494/run
 C "policy-allow-duplicate/work" policy-ram-budget-nested-494/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-strings-492/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-strings-492/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-strings-492/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-strings-492/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-strings-492/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-strings-492/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-strings-492/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-strings-492/run
 C "policy-allow-duplicate/work" policy-ram-budget-strings-492/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-strings-493/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-strings-493/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-strings-493/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-strings-493/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-strings-493/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-strings-493/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-strings-493/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-strings-493/run
 C "policy-allow-duplicate/work" policy-ram-budget-strings-493/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-tables-328/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-tables-328/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-tables-328/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-tables-328/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-tables-328/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-tables-328/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-tables-328/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-tables-328/run
 C "policy-allow-duplicate/work" policy-ram-budget-tables-328/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget-tables-329/case/facts
-C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-tables-329/case/manifest.json
+C "policy-ram-budget-bad-toml/case/manifest.json" policy-ram-budget-tables-329/case/manifest.json
 C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-tables-329/case/policy/policy.toml
 C "policy-allow-duplicate/case/third_party" policy-ram-budget-tables-329/case/third_party
-C "policy-allow-duplicate/run" policy-ram-budget-tables-329/run
+C "policy-ram-budget-bad-toml/note" policy-ram-budget-tables-329/note
+C "policy-ram-budget-bad-toml/run" policy-ram-budget-tables-329/run
 C "policy-allow-duplicate/work" policy-ram-budget-tables-329/work
 C "policy-allow-duplicate/case/facts" policy-ram-budget/case/facts
 C "policy-allow-duplicate/case/manifest.json" policy-ram-budget/case/manifest.json
@@ -1589,8 +1850,8 @@ data 156
 rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Expected ']' at the end of a table declaration (at line 1, column 8)
 
 M 100644 inline policy-ram-budget-bad-toml/work/out.json
-data 263
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Expected ']' at the end of a table declaration (at line 1, column 8)"},"status":"FAIL"}
+data 249
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Expected ']' at the end of a table declaration (at line 1, column 8)"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-bad-utf8/exit
 data 2
@@ -1601,8 +1862,8 @@ data 114
 rigor: internal error: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 5: invalid start byte
 
 M 100644 inline policy-ram-budget-bad-utf8/work/out.json
-data 221
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 5: invalid start byte"},"status":"FAIL"}
+data 207
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 5: invalid start byte"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-big-integer-bad-utf8/exit
 data 2
@@ -1613,8 +1874,8 @@ data 114
 rigor: internal error: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 5: invalid start byte
 
 M 100644 inline policy-ram-budget-big-integer-bad-utf8/work/out.json
-data 221
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 5: invalid start byte"},"status":"FAIL"}
+data 207
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 5: invalid start byte"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-big-integer-limit/exit
 data 2
@@ -1625,8 +1886,8 @@ data 228
 rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit
 
 M 100644 inline policy-ram-budget-big-integer-limit/work/out.json
-data 335
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit"},"status":"FAIL"}
+data 321
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-binary-list/exit
 data 2
@@ -1637,8 +1898,8 @@ data 104
 rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: `binary` must be a table of tables
 
 M 100644 inline policy-ram-budget-binary-list/work/out.json
-data 211
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: `binary` must be a table of tables"},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: `binary` must be a table of tables"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-directory/exit
 data 2
@@ -1649,8 +1910,8 @@ data 88
 rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: not a regular file
 
 M 100644 inline policy-ram-budget-directory/work/out.json
-data 195
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: not a regular file"},"status":"FAIL"}
+data 181
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: not a regular file"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-empty-tables-492/exit
 data 2
@@ -1661,8 +1922,8 @@ data 110
 rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: only a [binary."//x:y"] table is allowed
 
 M 100644 inline policy-ram-budget-empty-tables-492/work/out.json
-data 219
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
+data 205
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-empty-tables-493/exit
 data 2
@@ -1673,8 +1934,8 @@ data 72
 rigor: internal error: RecursionError: maximum recursion depth exceeded
 
 M 100644 inline policy-ram-budget-empty-tables-493/work/out.json
-data 179
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-extra/exit
 data 2
@@ -1685,8 +1946,8 @@ data 110
 rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: only a [binary."//x:y"] table is allowed
 
 M 100644 inline policy-ram-budget-extra/work/out.json
-data 219
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
+data 205
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-keys/exit
 data 2
@@ -1697,8 +1958,8 @@ data 114
 rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: [binary.//a:b] must have exactly `max_bytes`
 
 M 100644 inline policy-ram-budget-keys/work/out.json
-data 221
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: [binary.//a:b] must have exactly `max_bytes`"},"status":"FAIL"}
+data 207
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: [binary.//a:b] must have exactly `max_bytes`"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-label/exit
 data 2
@@ -1709,8 +1970,8 @@ data 93
 rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: bad binary label 'core'
 
 M 100644 inline policy-ram-budget-label/work/out.json
-data 200
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: bad binary label 'core'"},"status":"FAIL"}
+data 186
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: bad binary label 'core'"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-negative/exit
 data 2
@@ -1721,8 +1982,8 @@ data 119
 rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: max_bytes of //a:b must be a non-negative integer
 
 M 100644 inline policy-ram-budget-negative/work/out.json
-data 226
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: max_bytes of //a:b must be a non-negative integer"},"status":"FAIL"}
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: max_bytes of //a:b must be a non-negative integer"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-nested-493/exit
 data 2
@@ -1733,8 +1994,8 @@ data 110
 rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: only a [binary."//x:y"] table is allowed
 
 M 100644 inline policy-ram-budget-nested-493/work/out.json
-data 219
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
+data 205
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-nested-494/exit
 data 2
@@ -1745,8 +2006,8 @@ data 72
 rigor: internal error: RecursionError: maximum recursion depth exceeded
 
 M 100644 inline policy-ram-budget-nested-494/work/out.json
-data 179
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-strings-492/exit
 data 2
@@ -1757,8 +2018,8 @@ data 110
 rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: only a [binary."//x:y"] table is allowed
 
 M 100644 inline policy-ram-budget-strings-492/work/out.json
-data 219
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
+data 205
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-strings-493/exit
 data 2
@@ -1769,8 +2030,8 @@ data 72
 rigor: internal error: RecursionError: maximum recursion depth exceeded
 
 M 100644 inline policy-ram-budget-strings-493/work/out.json
-data 179
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-tables-328/exit
 data 2
@@ -1781,8 +2042,8 @@ data 110
 rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: only a [binary."//x:y"] table is allowed
 
 M 100644 inline policy-ram-budget-tables-328/work/out.json
-data 219
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
+data 205
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget-tables-329/exit
 data 2
@@ -1793,8 +2054,8 @@ data 72
 rigor: internal error: RecursionError: maximum recursion depth exceeded
 
 M 100644 inline policy-ram-budget-tables-329/work/out.json
-data 179
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
 
 M 100644 inline policy-ram-budget/exit
 data 2

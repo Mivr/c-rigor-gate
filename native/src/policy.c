@@ -252,10 +252,11 @@ bool policy_load(struct arena *arena, const char *path, struct policy *policy, s
         return false;
     }
     reader.deny = policy->deny;
-    if (!parse_modules(&reader, tables, policy) || !trusted_not_listed(&reader, policy) ||
-        !policy_ram_budget(arena, path, policy, failure)) {
+    if (!parse_modules(&reader, tables, policy) || !trusted_not_listed(&reader, policy)) {
         return false;
     }
+    policy->has_ram_budget = false;
+    policy->ram_budget.count = 0;
     obsolete_carriers(arena, tables, policy);
     return true;
 }

@@ -25,12 +25,10 @@ changed() { # changed SED: the rules with a change
   RULES=$scratch/rules "$here/trace" "$built"
 }
 check 'the golden cases touch only what is declared' 0 ' judgements, 0 problems' "$here/trace" "$built"
-check 'the budget beside the policy is not declared' 1 'inputs/product/ram-budget.toml' changed 's/, "ram-budget.toml"//'
 for name in ALLOWED_LABELS ALLOWED_TEST_LABELS LIFETIME_EXPORTS LIFETIME_TYPES REGISTRATION_CALLS RESERVED_PREFIXES; do
   check "the list $name is not declared" 1 "/$name" changed "s/\"$name\"//"
 done
 check 'a list that no judge reads' 1 'no golden case touches MORE, which the rules declare' changed 's/^LISTS = \[/&"MORE", /'
-check 'a file beside the policy that no judge reads' 1 'no golden case touches more.toml, which the rules declare' changed 's/"ram-budget.toml"/&, "more.toml"/'
 check 'rules without the list' 1 'no list LISTS in' changed 's/^LISTS/OTHERS/'
 mkdir "$scratch/built" "$scratch/no_cases"
 cp "$built/rigor" "$scratch/built/"

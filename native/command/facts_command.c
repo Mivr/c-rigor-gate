@@ -65,6 +65,7 @@ static bool load_inputs(struct command *command, struct facts_inputs *inputs)
     const char *third = command_option(command, THIRD_PARTY);
     return facts_load_directory(arena, command_option(command, FACTS), &inputs->facts, failure) &&
            policy_load(arena, command_option(command, POLICY), &inputs->policy, failure) &&
+           policy_ram_budget(arena, policy_ram_budget_beside(arena, command_option(command, POLICY)), &inputs->policy, failure) &&
            (third != NULL || gate_files_third_party((struct signing){arena, failure}, &third)) &&
            third_party_load(arena, third, &inputs->third, failure) && symbols_check_policy(&command->context, inputs);
 }

@@ -4,7 +4,6 @@ load("@gate//rules:grade_product.bzl", "load_product", "no_product", "shown_labe
 
 INPUTS = "project//grade/inputs"
 LISTS = ["ALLOWED_LABELS", "ALLOWED_TEST_LABELS", "LIFETIME_EXPORTS", "LIFETIME_TYPES", "REGISTRATION_CALLS", "RESERVED_PREFIXES"]
-POLICY = ["policy.toml", "ram-budget.toml"]   # a judge reads the budget beside the policy: without it there it finds none and passes
 ARCHIVE = ".tar"
 
 def _name(node):
@@ -46,7 +45,6 @@ def _judge(grade, gate, roles, table = None):
             manifest,
             table or "",
             [cmd_args(archive, format = _written(grade, name) + "={}") for name, archive in sorted(archives.items())],
-            hidden = grade.policies if values.get("policy") else [],
         ),
         category = "judge",
         identifier = gate,
@@ -86,14 +84,14 @@ def open_grade(ctx, plan):
     inputs = {_name(node): ctx.fs.source(node) for node in ctx.fs.list(INPUTS)}
     if sorted(inputs.keys()) != sorted(plan["inputs"]):   # most files are optional for their judge, which passes without them
         fail("the inputs are {}, the plan names {}".format(sorted(inputs.keys()), sorted(plan["inputs"])))
-    policies = actions.copied_dir("policy", {name: inputs[name] for name in POLICY if name in inputs})
+    policies = actions.copied_dir("policy", {name: inputs[name] for name in ["policy.toml", "ram-budget.toml"] if name in inputs})
     inputs["policy.toml"] = policies.project("policy.toml")
     return struct(
         ctx = ctx,
         plan = plan,
         actions = actions,
         inputs = inputs,
-        policies = policies,
+        budget = policies.project("ram-budget.toml") if "ram-budget.toml" in inputs else None,
         third_party = _third_party(ctx, actions),
         wrapper = ctx.fs.source("gate//rules/grade_judge.sh"),
         product = load_product(ctx, plan["cell"], plan["packages"]) if plan.get("build", True) else no_product(plan["cell"]),

@@ -22,8 +22,8 @@ pthread_create
 open
 
 M 100644 inline symbols-android-missing/case/manifest.json
-data 210
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": "nowhere.symbols", "policy": "policy/policy.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+data 230
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": "nowhere.symbols", "policy": "policy/policy.toml", "ram_budget": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-android-missing/case/policy/policy.toml
 data 182
 [global]
@@ -63,6 +63,10 @@ lv_obj_add_event_cb
 M 100644 inline symbols-android-missing/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
+M 100644 inline symbols-android-missing/note
+data 216
+The manifest names the RAM budget in the role ram_budget, or says null when the product has none (#432). The gate at 64b6e93 took no such role, refused a manifest with it, and read ram-budget.toml beside the policy.
+
 M 100644 inline symbols-android-missing/run
 data 96
 "$BIN/rigor" judge symbols --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
@@ -84,8 +88,8 @@ pthread_create
 open
 
 M 100644 inline symbols-android-without-list/case/manifest.json
-data 197
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+data 217
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-android-without-list/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
@@ -110,8 +114,8 @@ pthread_create
 open
 
 M 100644 inline symbols-android/case/manifest.json
-data 210
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": "android.symbols", "policy": "policy/policy.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+data 230
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": "android.symbols", "policy": "policy/policy.toml", "ram_budget": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-android/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
@@ -400,8 +404,8 @@ pthread_create
 open
 
 M 100644 inline symbols-libc-missing/case/manifest.json
-data 192
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "nowhere", "libc_android": null, "policy": "policy/policy.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+data 212
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "nowhere", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-libc-missing/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
@@ -588,6 +592,73 @@ allow = []
 M 100644 inline symbols-policy-trusted-library/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
+M 100644 inline symbols-ram-budget-elsewhere/case/budget/ram.toml
+data 128
+[binary."//app:small"]
+max_bytes = 9
+[binary."//app:free"]
+max_bytes = 0
+[binary."//app:app"]
+max_bytes = 100000000000000000005
+
+M 100644 inline symbols-ram-budget-elsewhere/case/facts/000.json
+data 462
+{"deps": ["gate//third_party/lvgl:lvgl"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "d", "size": 10, "section": "data", "local": true}, {"name": "r", "size": 99, "section": "ro", "local": true}], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram-budget-elsewhere/case/facts/001.json
+data 431
+{"deps": ["//core:core", "//lib:lib", "gate//third_party/peer:peer"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "x", "size": 100000000000000000000, "section": "bss", "local": true}], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "a.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram-budget-elsewhere/case/facts/002.json
+data 312
+{"deps": ["//core:core"], "kind": "c_binary", "label": "//app:small", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "s.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram-budget-elsewhere/case/facts/003.json
+data 298
+{"deps": [], "kind": "c_binary", "label": "//app:free", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "f.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram-budget-elsewhere/case/facts/004.json
+data 384
+{"deps": ["//core:core", "//app:small"], "kind": "c_library", "label": "//lib:lib", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "t", "size": 5, "section": "tls", "local": false}], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "l.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram-budget-elsewhere/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-ram-budget-elsewhere/case/manifest.json
+data 230
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": "budget/ram.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+M 100644 inline symbols-ram-budget-elsewhere/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-ram-budget-elsewhere/note
+data 114
+The budget is where the role ram_budget says, not beside the policy (#432). The gate at 64b6e93 had no such role.
+
+M 100644 inline symbols-ram-budget-named-missing/case/facts/001.json
+data 310
+{"deps": ["//core:core"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "a.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram-budget-named-missing/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-ram-budget-named-missing/case/manifest.json
+data 237
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": "policy/ram-budget.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+M 100644 inline symbols-ram-budget-named-missing/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-ram-budget-named-missing/note
+data 148
+The role ram_budget names a file that is not there: an internal error, not a product without a budget (#432). The gate at 64b6e93 had no such role.
+
 M 100644 inline symbols-ram-budget-strings-493/case/libc.symbols
 data 51
 memcpy
@@ -605,9 +676,23 @@ x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[
 M 100644 inline symbols-ram-budget-strings-493/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
-M 100644 inline symbols-ram-no-budget/case/facts/001.json
-data 310
-{"deps": ["//core:core"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "a.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram-budget-unnamed/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-ram-budget-unnamed/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-ram-budget-unnamed/note
+data 162
+ram_budget is null, so the judge reads no budget, not even the ram-budget.toml beside the policy (#432). The gate at 64b6e93 had no such role and read that file.
+
 M 100644 inline symbols-ram-no-budget/case/libc.symbols
 data 51
 memcpy
@@ -621,22 +706,7 @@ open
 M 100644 inline symbols-ram-no-budget/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
-M 100644 inline symbols-ram/case/facts/000.json
-data 462
-{"deps": ["gate//third_party/lvgl:lvgl"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "d", "size": 10, "section": "data", "local": true}, {"name": "r", "size": 99, "section": "ro", "local": true}], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
-M 100644 inline symbols-ram/case/facts/001.json
-data 431
-{"deps": ["//core:core", "//lib:lib", "gate//third_party/peer:peer"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "x", "size": 100000000000000000000, "section": "bss", "local": true}], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "a.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
-M 100644 inline symbols-ram/case/facts/002.json
-data 312
-{"deps": ["//core:core"], "kind": "c_binary", "label": "//app:small", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "s.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
-M 100644 inline symbols-ram/case/facts/003.json
-data 298
-{"deps": [], "kind": "c_binary", "label": "//app:free", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "f.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
-M 100644 inline symbols-ram/case/facts/004.json
-data 384
-{"deps": ["//core:core", "//app:small"], "kind": "c_library", "label": "//lib:lib", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "t", "size": 5, "section": "tls", "local": false}], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "l.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
-M 100644 inline symbols-ram/case/libc.symbols
+M 100644 inline symbols-ram-role-missing/case/libc.symbols
 data 51
 memcpy
 free
@@ -646,14 +716,25 @@ setjmp
 pthread_create
 open
 
-M 100644 inline symbols-ram/case/policy/ram-budget.toml
-data 128
-[binary."//app:small"]
-max_bytes = 9
-[binary."//app:free"]
-max_bytes = 0
-[binary."//app:app"]
-max_bytes = 100000000000000000005
+M 100644 inline symbols-ram-role-missing/case/manifest.json
+data 197
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+M 100644 inline symbols-ram-role-missing/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-ram-role-missing/note
+data 154
+A symbols manifest without the role ram_budget is an internal error (#432). The gate at 64b6e93 took this manifest and read the budget beside the policy.
+
+M 100644 inline symbols-ram/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
 
 M 100644 inline symbols-ram/case/threads.json
 data 41
@@ -1091,18 +1172,21 @@ C "symbols-android-missing/case/facts/001.json" symbols-android-without-list/cas
 C "symbols-android-missing/case/facts/002.json" symbols-android-without-list/case/facts/002.json
 C "symbols-android-missing/case/policy" symbols-android-without-list/case/policy
 C "symbols-android-missing/case/third_party" symbols-android-without-list/case/third_party
+C "symbols-android-missing/note" symbols-android-without-list/note
 C "symbols-android-missing/run" symbols-android-without-list/run
 C "symbols-android-missing/work" symbols-android-without-list/work
 C "symbols-android-missing/case/facts/001.json" symbols-android/case/facts/002.json
 C "symbols-android-missing/case/facts/002.json" symbols-android/case/facts/003.json
 C "symbols-android-missing/case/policy" symbols-android/case/policy
 C "symbols-android-missing/case/third_party" symbols-android/case/third_party
+C "symbols-android-missing/note" symbols-android/note
 C "symbols-android-missing/run" symbols-android/run
 C "symbols-android-missing/work" symbols-android/work
 C "symbols-android-missing/case/facts/001.json" symbols-collisions-with-libs/case/facts/001.json
 C "symbols-android-missing/case/facts/002.json" symbols-collisions-with-libs/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-collisions-with-libs/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-collisions-with-libs/case/third_party
+C "symbols-android-missing/note" symbols-collisions-with-libs/note
 C "symbols-android-missing/run" symbols-collisions-with-libs/run
 C "symbols-android-missing/work" symbols-collisions-with-libs/work
 C "symbols-android-missing/case/facts/001.json" symbols-collisions/case/facts/001.json
@@ -1110,18 +1194,21 @@ C "symbols-android-missing/case/facts/002.json" symbols-collisions/case/facts/00
 C "symbols-android-without-list/case/manifest.json" symbols-collisions/case/manifest.json
 C "symbols-collisions-with-libs/case/policy" symbols-collisions/case/policy
 C "symbols-android-missing/case/third_party" symbols-collisions/case/third_party
+C "symbols-android-missing/note" symbols-collisions/note
 C "symbols-android-missing/run" symbols-collisions/run
 C "symbols-android-missing/work" symbols-collisions/work
 C "symbols-android-missing/case/facts/000.json" symbols-coverage/case/facts/000.json
 C "symbols-android-missing/case/facts/001.json" symbols-coverage/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-coverage/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-coverage/case/third_party
+C "symbols-android-missing/note" symbols-coverage/note
 C "symbols-android-missing/run" symbols-coverage/run
 C "symbols-android-missing/work" symbols-coverage/work
 C "symbols-android-missing/case/facts/001.json" symbols-dep-exports/case/facts/002.json
 C "symbols-android-missing/case/facts/002.json" symbols-dep-exports/case/facts/003.json
 C "symbols-android-without-list/case/manifest.json" symbols-dep-exports/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-dep-exports/case/third_party
+C "symbols-android-missing/note" symbols-dep-exports/note
 C "symbols-android-missing/run" symbols-dep-exports/run
 C "symbols-android-missing/work" symbols-dep-exports/work
 C "symbols-collisions-with-libs/case/facts/003.json" symbols-deps/case/facts/001.json
@@ -1130,62 +1217,73 @@ C "symbols-android-missing/case/facts/001.json" symbols-deps/case/facts/003.json
 C "symbols-android-missing/case/facts/002.json" symbols-deps/case/facts/004.json
 C "symbols-android-without-list/case/manifest.json" symbols-deps/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-deps/case/third_party
+C "symbols-android-missing/note" symbols-deps/note
 C "symbols-android-missing/run" symbols-deps/run
 C "symbols-android-missing/work" symbols-deps/work
 C "symbols-android-without-list/case/manifest.json" symbols-escapes/case/manifest.json
 C "symbols-collisions-with-libs/case/policy" symbols-escapes/case/policy
 C "symbols-android-missing/case/third_party" symbols-escapes/case/third_party
+C "symbols-android-missing/note" symbols-escapes/note
 C "symbols-android-missing/run" symbols-escapes/run
 C "symbols-android-missing/work" symbols-escapes/work
 C "symbols-android-missing/case/facts/002.json" symbols-exports-test-listed/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-exports-test-listed/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-exports-test-listed/case/third_party
+C "symbols-android-missing/note" symbols-exports-test-listed/note
 C "symbols-android-missing/run" symbols-exports-test-listed/run
 C "symbols-android-missing/work" symbols-exports-test-listed/work
 C "symbols-android-missing/case/facts/001.json" symbols-exports/case/facts/003.json
 C "symbols-android-missing/case/facts/002.json" symbols-exports/case/facts/004.json
 C "symbols-android-without-list/case/manifest.json" symbols-exports/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-exports/case/third_party
+C "symbols-android-missing/note" symbols-exports/note
 C "symbols-android-missing/run" symbols-exports/run
 C "symbols-android-missing/work" symbols-exports/work
 C "symbols-android-missing/case/facts" symbols-level-key/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-level-key/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-level-key/case/third_party
+C "symbols-android-missing/note" symbols-level-key/note
 C "symbols-android-missing/run" symbols-level-key/run
 C "symbols-android-missing/work" symbols-level-key/work
 C "symbols-android-missing/case/facts" symbols-libc-bad/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-libc-bad/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-libc-bad/case/policy
 C "symbols-android-missing/case/third_party" symbols-libc-bad/case/third_party
+C "symbols-android-missing/note" symbols-libc-bad/note
 C "symbols-android-missing/run" symbols-libc-bad/run
 C "symbols-android-missing/work" symbols-libc-bad/work
 C "symbols-android-missing/case/facts" symbols-libc-blank/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-libc-blank/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-libc-blank/case/policy
 C "symbols-android-missing/case/third_party" symbols-libc-blank/case/third_party
+C "symbols-android-missing/note" symbols-libc-blank/note
 C "symbols-android-missing/run" symbols-libc-blank/run
 C "symbols-android-missing/work" symbols-libc-blank/work
 C "symbols-android-missing/case/facts" symbols-libc-empty/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-libc-empty/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-libc-empty/case/policy
 C "symbols-android-missing/case/third_party" symbols-libc-empty/case/third_party
+C "symbols-android-missing/note" symbols-libc-empty/note
 C "symbols-android-missing/run" symbols-libc-empty/run
 C "symbols-android-missing/work" symbols-libc-empty/work
 C "symbols-android-missing/case/facts" symbols-libc-missing/case/facts
 C "symbols-android-missing/case/policy" symbols-libc-missing/case/policy
 C "symbols-android-missing/case/third_party" symbols-libc-missing/case/third_party
+C "symbols-android-missing/note" symbols-libc-missing/note
 C "symbols-android-missing/run" symbols-libc-missing/run
 C "symbols-android-missing/work" symbols-libc-missing/work
 C "symbols-android-missing/case/facts" symbols-libc-no-newline/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-libc-no-newline/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-libc-no-newline/case/policy
 C "symbols-android-missing/case/third_party" symbols-libc-no-newline/case/third_party
+C "symbols-android-missing/note" symbols-libc-no-newline/note
 C "symbols-android-missing/run" symbols-libc-no-newline/run
 C "symbols-android-missing/work" symbols-libc-no-newline/work
 C "symbols-android-missing/case/facts" symbols-libc-not-utf8/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-libc-not-utf8/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-libc-not-utf8/case/policy
 C "symbols-android-missing/case/third_party" symbols-libc-not-utf8/case/third_party
+C "symbols-android-missing/note" symbols-libc-not-utf8/note
 C "symbols-android-missing/run" symbols-libc-not-utf8/run
 C "symbols-android-missing/work" symbols-libc-not-utf8/work
 C "symbols-android-missing/case/facts/001.json" symbols-lifetime-owner/case/facts/001.json
@@ -1193,6 +1291,7 @@ C "symbols-android-missing/case/facts/002.json" symbols-lifetime-owner/case/fact
 C "symbols-collisions-with-libs/case/facts/003.json" symbols-lifetime-owner/case/facts/003.json
 C "symbols-android-without-list/case/manifest.json" symbols-lifetime-owner/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-lifetime-owner/case/third_party
+C "symbols-android-missing/note" symbols-lifetime-owner/note
 C "symbols-android-missing/run" symbols-lifetime-owner/run
 C "symbols-android-missing/work" symbols-lifetime-owner/work
 C "symbols-android-missing/case/facts/001.json" symbols-lifetime/case/facts/001.json
@@ -1201,11 +1300,13 @@ C "symbols-collisions-with-libs/case/facts/003.json" symbols-lifetime/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-lifetime/case/manifest.json
 C "symbols-deps/case/policy" symbols-lifetime/case/policy
 C "symbols-android-missing/case/third_party" symbols-lifetime/case/third_party
+C "symbols-android-missing/note" symbols-lifetime/note
 C "symbols-android-missing/run" symbols-lifetime/run
 C "symbols-android-missing/work" symbols-lifetime/work
 C "symbols-android-missing/case/facts/002.json" symbols-mutable-data-allowed/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-mutable-data-allowed/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-mutable-data-allowed/case/third_party
+C "symbols-android-missing/note" symbols-mutable-data-allowed/note
 C "symbols-android-missing/run" symbols-mutable-data-allowed/run
 C "symbols-android-missing/work" symbols-mutable-data-allowed/work
 C "symbols-android-missing/case/facts/001.json" symbols-mutable-data/case/facts/001.json
@@ -1213,6 +1314,7 @@ C "symbols-android-missing/case/facts/002.json" symbols-mutable-data/case/facts/
 C "symbols-android-without-list/case/manifest.json" symbols-mutable-data/case/manifest.json
 C "symbols-collisions-with-libs/case/policy" symbols-mutable-data/case/policy
 C "symbols-android-missing/case/third_party" symbols-mutable-data/case/third_party
+C "symbols-android-missing/note" symbols-mutable-data/note
 C "symbols-android-missing/run" symbols-mutable-data/run
 C "symbols-android-missing/work" symbols-mutable-data/work
 C "symbols-android-missing/case/facts/001.json" symbols-ok/case/facts/001.json
@@ -1220,171 +1322,221 @@ C "symbols-android-missing/case/facts/002.json" symbols-ok/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-ok/case/manifest.json
 C "symbols-collisions-with-libs/case/policy" symbols-ok/case/policy
 C "symbols-android-missing/case/third_party" symbols-ok/case/third_party
+C "symbols-android-missing/note" symbols-ok/note
 C "symbols-android-missing/run" symbols-ok/run
 C "symbols-android-missing/work" symbols-ok/work
 C "symbols-android-missing/case/facts" symbols-policy-big-integer-limit/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-policy-big-integer-limit/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-policy-big-integer-limit/case/third_party
+C "symbols-android-missing/note" symbols-policy-big-integer-limit/note
 C "symbols-android-missing/run" symbols-policy-big-integer-limit/run
 C "symbols-android-missing/work" symbols-policy-big-integer-limit/work
 C "symbols-android-missing/case/facts" symbols-policy-third-party/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-policy-third-party/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-policy-third-party/case/third_party
+C "symbols-android-missing/note" symbols-policy-third-party/note
 C "symbols-android-missing/run" symbols-policy-third-party/run
 C "symbols-android-missing/work" symbols-policy-third-party/work
 C "symbols-android-missing/case/facts" symbols-policy-trusted-library/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-policy-trusted-library/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-policy-trusted-library/case/third_party
+C "symbols-android-missing/note" symbols-policy-trusted-library/note
 C "symbols-android-missing/run" symbols-policy-trusted-library/run
 C "symbols-android-missing/work" symbols-policy-trusted-library/work
+C "symbols-collisions-with-libs/case/facts/003.json" symbols-ram-budget-elsewhere/case/facts/005.json
+C "symbols-collisions-with-libs/case/facts/004.json" symbols-ram-budget-elsewhere/case/facts/006.json
+C "symbols-android-missing/case/facts/001.json" symbols-ram-budget-elsewhere/case/facts/007.json
+C "symbols-android-missing/case/facts/002.json" symbols-ram-budget-elsewhere/case/facts/008.json
+C "symbols-collisions-with-libs/case/policy" symbols-ram-budget-elsewhere/case/policy
+C "symbols-android-missing/case/third_party" symbols-ram-budget-elsewhere/case/third_party
+C "symbols-android-missing/run" symbols-ram-budget-elsewhere/run
+C "symbols-android-missing/work" symbols-ram-budget-elsewhere/work
+C "symbols-android-missing/case/facts/000.json" symbols-ram-budget-named-missing/case/facts/000.json
+C "symbols-android-missing/case/facts/001.json" symbols-ram-budget-named-missing/case/facts/002.json
+C "symbols-android-missing/case/facts/002.json" symbols-ram-budget-named-missing/case/facts/003.json
+C "symbols-collisions-with-libs/case/facts/004.json" symbols-ram-budget-named-missing/case/facts/004.json
+C "symbols-android-missing/case/policy" symbols-ram-budget-named-missing/case/policy
+C "symbols-android-missing/case/third_party" symbols-ram-budget-named-missing/case/third_party
+C "symbols-android-missing/run" symbols-ram-budget-named-missing/run
+C "symbols-android-missing/work" symbols-ram-budget-named-missing/work
 C "symbols-android-missing/case/facts" symbols-ram-budget-strings-493/case/facts
-C "symbols-android-without-list/case/manifest.json" symbols-ram-budget-strings-493/case/manifest.json
+C "symbols-ram-budget-named-missing/case/manifest.json" symbols-ram-budget-strings-493/case/manifest.json
 C "symbols-android-missing/case/policy/policy.toml" symbols-ram-budget-strings-493/case/policy/policy.toml
 C "symbols-android-missing/case/third_party" symbols-ram-budget-strings-493/case/third_party
+C "symbols-android-missing/note" symbols-ram-budget-strings-493/note
 C "symbols-android-missing/run" symbols-ram-budget-strings-493/run
 C "symbols-android-missing/work" symbols-ram-budget-strings-493/work
-C "symbols-android-missing/case/facts/000.json" symbols-ram-no-budget/case/facts/000.json
-C "symbols-android-missing/case/facts/001.json" symbols-ram-no-budget/case/facts/002.json
-C "symbols-android-missing/case/facts/002.json" symbols-ram-no-budget/case/facts/003.json
-C "symbols-collisions-with-libs/case/facts/004.json" symbols-ram-no-budget/case/facts/004.json
+C "symbols-ram-budget-elsewhere/case/facts" symbols-ram-budget-unnamed/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-ram-budget-unnamed/case/manifest.json
+C "symbols-collisions-with-libs/case/policy/policy.toml" symbols-ram-budget-unnamed/case/policy/policy.toml
+C "symbols-ram-budget-elsewhere/case/budget/ram.toml" symbols-ram-budget-unnamed/case/policy/ram-budget.toml
+C "symbols-android-missing/case/third_party" symbols-ram-budget-unnamed/case/third_party
+C "symbols-android-missing/run" symbols-ram-budget-unnamed/run
+C "symbols-android-missing/work" symbols-ram-budget-unnamed/work
+C "symbols-ram-budget-named-missing/case/facts" symbols-ram-no-budget/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-ram-no-budget/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-ram-no-budget/case/policy
 C "symbols-android-missing/case/third_party" symbols-ram-no-budget/case/third_party
+C "symbols-android-missing/note" symbols-ram-no-budget/note
 C "symbols-android-missing/run" symbols-ram-no-budget/run
 C "symbols-android-missing/work" symbols-ram-no-budget/work
-C "symbols-collisions-with-libs/case/facts/003.json" symbols-ram/case/facts/005.json
-C "symbols-collisions-with-libs/case/facts/004.json" symbols-ram/case/facts/006.json
-C "symbols-android-missing/case/facts/001.json" symbols-ram/case/facts/007.json
-C "symbols-android-missing/case/facts/002.json" symbols-ram/case/facts/008.json
-C "symbols-android-without-list/case/manifest.json" symbols-ram/case/manifest.json
-C "symbols-collisions-with-libs/case/policy/policy.toml" symbols-ram/case/policy/policy.toml
+C "symbols-ram-budget-elsewhere/case/facts" symbols-ram-role-missing/case/facts
+C "symbols-ram-budget-unnamed/case/policy" symbols-ram-role-missing/case/policy
+C "symbols-android-missing/case/third_party" symbols-ram-role-missing/case/third_party
+C "symbols-android-missing/run" symbols-ram-role-missing/run
+C "symbols-android-missing/work" symbols-ram-role-missing/work
+C "symbols-ram-budget-elsewhere/case/facts" symbols-ram/case/facts
+C "symbols-ram-budget-named-missing/case/manifest.json" symbols-ram/case/manifest.json
+C "symbols-ram-budget-unnamed/case/policy" symbols-ram/case/policy
 C "symbols-android-missing/case/third_party" symbols-ram/case/third_party
+C "symbols-android-missing/note" symbols-ram/note
 C "symbols-android-missing/run" symbols-ram/run
 C "symbols-android-missing/work" symbols-ram/work
 C "symbols-android-missing/case/facts/001.json" symbols-references/case/facts/001.json
 C "symbols-android-missing/case/facts/002.json" symbols-references/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-references/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-references/case/third_party
+C "symbols-android-missing/note" symbols-references/note
 C "symbols-android-missing/run" symbols-references/run
 C "symbols-android-missing/work" symbols-references/work
 C "symbols-android-missing/case/facts/001.json" symbols-system-libs/case/facts/001.json
 C "symbols-android-missing/case/facts/002.json" symbols-system-libs/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-system-libs/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-system-libs/case/third_party
+C "symbols-android-missing/note" symbols-system-libs/note
 C "symbols-android-missing/run" symbols-system-libs/run
 C "symbols-android-missing/work" symbols-system-libs/work
 C "symbols-collisions-with-libs/case/facts/004.json" symbols-test-only/case/facts/003.json
 C "symbols-android-missing/case/facts/002.json" symbols-test-only/case/facts/004.json
 C "symbols-android-without-list/case/manifest.json" symbols-test-only/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-test-only/case/third_party
+C "symbols-android-missing/note" symbols-test-only/note
 C "symbols-android-missing/run" symbols-test-only/run
 C "symbols-android-missing/work" symbols-test-only/work
 C "symbols-android-missing/case/facts" symbols-threads-declared-list/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-declared-list/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-declared-list/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-declared-list/case/third_party
+C "symbols-android-missing/note" symbols-threads-declared-list/note
 C "symbols-android-missing/run" symbols-threads-declared-list/run
 C "symbols-android-missing/work" symbols-threads-declared-list/work
 C "symbols-android-missing/case/facts" symbols-threads-declared-number/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-declared-number/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-declared-number/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-declared-number/case/third_party
+C "symbols-android-missing/note" symbols-threads-declared-number/note
 C "symbols-android-missing/run" symbols-threads-declared-number/run
 C "symbols-android-missing/work" symbols-threads-declared-number/work
 C "symbols-android-missing/case/facts" symbols-threads-declared-string-other/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-declared-string-other/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-declared-string-other/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-declared-string-other/case/third_party
+C "symbols-android-missing/note" symbols-threads-declared-string-other/note
 C "symbols-android-missing/run" symbols-threads-declared-string-other/run
 C "symbols-android-missing/work" symbols-threads-declared-string-other/work
 C "symbols-android-missing/case/facts" symbols-threads-declared-string/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-declared-string/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-declared-string/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-declared-string/case/third_party
+C "symbols-android-missing/note" symbols-threads-declared-string/note
 C "symbols-android-missing/run" symbols-threads-declared-string/run
 C "symbols-android-missing/work" symbols-threads-declared-string/work
 C "symbols-android-missing/case/facts" symbols-threads-error-list/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-error-list/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-error-list/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-error-list/case/third_party
+C "symbols-android-missing/note" symbols-threads-error-list/note
 C "symbols-android-missing/run" symbols-threads-error-list/run
 C "symbols-android-missing/work" symbols-threads-error-list/work
 C "symbols-android-missing/case/facts" symbols-threads-error-nul/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-error-nul/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-error-nul/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-error-nul/case/third_party
+C "symbols-android-missing/note" symbols-threads-error-nul/note
 C "symbols-android-missing/run" symbols-threads-error-nul/run
 C "symbols-android-missing/work" symbols-threads-error-nul/work
 C "symbols-android-missing/case/facts" symbols-threads-error-null/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-error-null/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-error-null/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-error-null/case/third_party
+C "symbols-android-missing/note" symbols-threads-error-null/note
 C "symbols-android-missing/run" symbols-threads-error-null/run
 C "symbols-android-missing/work" symbols-threads-error-null/work
 C "symbols-android-missing/case/facts" symbols-threads-error-surrogate/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-error-surrogate/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-error-surrogate/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-error-surrogate/case/third_party
+C "symbols-android-missing/note" symbols-threads-error-surrogate/note
 C "symbols-android-missing/run" symbols-threads-error-surrogate/run
 C "symbols-android-missing/work" symbols-threads-error-surrogate/work
 C "symbols-android-missing/case/facts" symbols-threads-error/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-error/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-error/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-error/case/third_party
+C "symbols-android-missing/note" symbols-threads-error/note
 C "symbols-android-missing/run" symbols-threads-error/run
 C "symbols-android-missing/work" symbols-threads-error/work
 C "symbols-android-missing/case/facts" symbols-threads-invalid/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-invalid/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-invalid/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-invalid/case/third_party
+C "symbols-android-missing/note" symbols-threads-invalid/note
 C "symbols-android-missing/run" symbols-threads-invalid/run
 C "symbols-android-missing/work" symbols-threads-invalid/work
 C "symbols-android-missing/case/facts" symbols-threads-list-plain/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-list-plain/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-list-plain/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-list-plain/case/third_party
+C "symbols-android-missing/note" symbols-threads-list-plain/note
 C "symbols-android-missing/run" symbols-threads-list-plain/run
 C "symbols-android-missing/work" symbols-threads-list-plain/work
 C "symbols-android-missing/case/facts" symbols-threads-list/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-list/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-list/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-list/case/third_party
+C "symbols-android-missing/note" symbols-threads-list/note
 C "symbols-android-missing/run" symbols-threads-list/run
 C "symbols-android-missing/work" symbols-threads-list/work
 C "symbols-android-missing/case/facts" symbols-threads-missing/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-missing/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-missing/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-missing/case/third_party
+C "symbols-android-missing/note" symbols-threads-missing/note
 C "symbols-android-missing/run" symbols-threads-missing/run
 C "symbols-android-missing/work" symbols-threads-missing/work
 C "symbols-android-missing/case/facts" symbols-threads-no-declared/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-no-declared/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-no-declared/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-no-declared/case/third_party
+C "symbols-android-missing/note" symbols-threads-no-declared/note
 C "symbols-android-missing/run" symbols-threads-no-declared/run
 C "symbols-android-missing/work" symbols-threads-no-declared/work
 C "symbols-android-missing/case/facts" symbols-threads-number/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-number/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-number/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-number/case/third_party
+C "symbols-android-missing/note" symbols-threads-number/note
 C "symbols-android-missing/run" symbols-threads-number/run
 C "symbols-android-missing/work" symbols-threads-number/work
 C "symbols-android-missing/case/facts/002.json" symbols-threads-reached/case/facts/007.json
 C "symbols-android-without-list/case/manifest.json" symbols-threads-reached/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-reached/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-reached/case/third_party
+C "symbols-android-missing/note" symbols-threads-reached/note
 C "symbols-android-missing/run" symbols-threads-reached/run
 C "symbols-android-missing/work" symbols-threads-reached/work
 C "symbols-android-missing/case/facts" symbols-threads-string-plain/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-string-plain/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-string-plain/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-string-plain/case/third_party
+C "symbols-android-missing/note" symbols-threads-string-plain/note
 C "symbols-android-missing/run" symbols-threads-string-plain/run
 C "symbols-android-missing/work" symbols-threads-string-plain/work
 C "symbols-android-missing/case/facts" symbols-threads-string/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-threads-string/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-string/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-string/case/third_party
+C "symbols-android-missing/note" symbols-threads-string/note
 C "symbols-android-missing/run" symbols-threads-string/run
 C "symbols-android-missing/work" symbols-threads-string/work
 C "symbols-android-missing/case/facts/000.json" symbols-threads-truthy/case/facts/000.json
@@ -1393,6 +1545,7 @@ C "symbols-android-missing/case/facts/002.json" symbols-threads-truthy/case/fact
 C "symbols-android-without-list/case/manifest.json" symbols-threads-truthy/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-truthy/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-truthy/case/third_party
+C "symbols-android-missing/note" symbols-threads-truthy/note
 C "symbols-android-missing/run" symbols-threads-truthy/run
 C "symbols-android-missing/work" symbols-threads-truthy/work
 C "symbols-android-missing/case/facts/000.json" symbols-threads-unread-without-tests/case/facts/000.json
@@ -1400,12 +1553,14 @@ C "symbols-android-missing/case/facts/002.json" symbols-threads-unread-without-t
 C "symbols-android-without-list/case/manifest.json" symbols-threads-unread-without-tests/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-threads-unread-without-tests/case/policy
 C "symbols-android-missing/case/third_party" symbols-threads-unread-without-tests/case/third_party
+C "symbols-android-missing/note" symbols-threads-unread-without-tests/note
 C "symbols-android-missing/run" symbols-threads-unread-without-tests/run
 C "symbols-android-missing/work" symbols-threads-unread-without-tests/work
 C "symbols-android-missing/case/facts/001.json" symbols-unused-allow/case/facts/002.json
 C "symbols-android-missing/case/facts/002.json" symbols-unused-allow/case/facts/003.json
 C "symbols-android-without-list/case/manifest.json" symbols-unused-allow/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-unused-allow/case/third_party
+C "symbols-android-missing/note" symbols-unused-allow/note
 C "symbols-android-missing/run" symbols-unused-allow/run
 C "symbols-android-missing/work" symbols-unused-allow/work
 C "symbols-android-missing/case/facts/001.json" symbols-weak/case/facts/001.json
@@ -1413,6 +1568,7 @@ C "symbols-android-missing/case/facts/002.json" symbols-weak/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-weak/case/manifest.json
 C "symbols-collisions-with-libs/case/policy" symbols-weak/case/policy
 C "symbols-android-missing/case/third_party" symbols-weak/case/third_party
+C "symbols-android-missing/note" symbols-weak/note
 C "symbols-android-missing/run" symbols-weak/run
 C "symbols-android-missing/work" symbols-weak/work
 commit refs/heads/after
@@ -1731,6 +1887,30 @@ M 100644 inline symbols-policy-trusted-library/work/out.json
 data 214
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: policy: gate//third_party/peer:peer is a trusted third-party library, not a module"},"status":"FAIL"}
 
+M 100644 inline symbols-ram-budget-elsewhere/exit
+data 2
+1
+
+M 100644 inline symbols-ram-budget-elsewhere/stdout
+data 27
+symbols FAIL (13 findings)
+
+M 100644 inline symbols-ram-budget-elsewhere/work/out.json
+data 1766
+{"findings":[{"bytes":100000000000000000019,"max_bytes":100000000000000000005,"rule":"ram-over-budget","severity":"error","target":"//app:app"},{"bytes":14,"max_bytes":9,"rule":"ram-over-budget","severity":"error","target":"//app:small"},{"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//core:core"},{"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//app:app"},{"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//app:app"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":5,"symbol":"t","target":"//lib:lib","unit":"l.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":100000000000000000000,"symbol":"x","target":"//app:app","unit":"a.o"},{"local":true,"rule":"mutable-data","section":"data","severity":"error","size":10,"symbol":"d","target":"//core:core","unit":"core.c.o"},{"rule":"module-not-in-policy","severity":"error","target":"//app:app"},{"rule":"module-not-in-policy","severity":"error","target":"//app:free"},{"rule":"module-not-in-policy","severity":"error","target":"//app:small"},{"rule":"module-not-in-policy","severity":"error","target":"//lib:lib"}],"gate":"symbols","metadata":{"libraries":2,"ram":{"//app:app":{"product":100000000000000000015,"third_party":4,"total":100000000000000000019,"unmeasured":["gate//third_party/peer:peer"]},"//app:free":{"product":0,"third_party":0,"total":0,"unmeasured":[]},"//app:small":{"product":10,"third_party":4,"total":14,"unmeasured":[]}},"targets":7,"units":6},"status":"FAIL"}
+
+M 100644 inline symbols-ram-budget-named-missing/exit
+data 2
+2
+
+M 100644 inline symbols-ram-budget-named-missing/stderr
+data 88
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: not a regular file
+
+M 100644 inline symbols-ram-budget-named-missing/work/out.json
+data 181
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: not a regular file"},"status":"FAIL"}
+
 M 100644 inline symbols-ram-budget-strings-493/exit
 data 2
 2
@@ -1743,6 +1923,18 @@ M 100644 inline symbols-ram-budget-strings-493/work/out.json
 data 165
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
 
+M 100644 inline symbols-ram-budget-unnamed/exit
+data 2
+1
+
+M 100644 inline symbols-ram-budget-unnamed/stdout
+data 27
+symbols FAIL (11 findings)
+
+M 100644 inline symbols-ram-budget-unnamed/work/out.json
+data 1541
+{"findings":[{"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//core:core"},{"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//app:app"},{"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//app:app"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":5,"symbol":"t","target":"//lib:lib","unit":"l.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":100000000000000000000,"symbol":"x","target":"//app:app","unit":"a.o"},{"local":true,"rule":"mutable-data","section":"data","severity":"error","size":10,"symbol":"d","target":"//core:core","unit":"core.c.o"},{"rule":"module-not-in-policy","severity":"error","target":"//app:app"},{"rule":"module-not-in-policy","severity":"error","target":"//app:free"},{"rule":"module-not-in-policy","severity":"error","target":"//app:small"},{"rule":"module-not-in-policy","severity":"error","target":"//lib:lib"}],"gate":"symbols","metadata":{"libraries":2,"ram":{"//app:app":{"product":100000000000000000015,"third_party":4,"total":100000000000000000019,"unmeasured":["gate//third_party/peer:peer"]},"//app:free":{"product":0,"third_party":0,"total":0,"unmeasured":[]},"//app:small":{"product":10,"third_party":4,"total":14,"unmeasured":[]}},"targets":7,"units":6},"status":"FAIL"}
+
 M 100644 inline symbols-ram-no-budget/exit
 data 2
 1
@@ -1754,6 +1946,18 @@ symbols FAIL (2 findings)
 M 100644 inline symbols-ram-no-budget/work/out.json
 data 369
 {"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"module-not-in-policy","severity":"error","target":"//app:app"}],"gate":"symbols","metadata":{"libraries":1,"ram":{"//app:app":{"product":0,"third_party":0,"total":0,"unmeasured":[]}},"targets":4,"units":3},"status":"FAIL"}
+
+M 100644 inline symbols-ram-role-missing/exit
+data 2
+2
+
+M 100644 inline symbols-ram-role-missing/stderr
+data 224
+rigor: internal error: InternalError: symbols: roles ['facts', 'libc', 'libc_android', 'policy', 'third_party', 'threads'], the judge takes ['facts', 'libc', 'libc_android', 'policy', 'ram_budget', 'third_party', 'threads']
+
+M 100644 inline symbols-ram-role-missing/work/out.json
+data 317
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: symbols: roles ['facts', 'libc', 'libc_android', 'policy', 'third_party', 'threads'], the judge takes ['facts', 'libc', 'libc_android', 'policy', 'ram_budget', 'third_party', 'threads']"},"status":"FAIL"}
 
 M 100644 inline symbols-ram/exit
 data 2
