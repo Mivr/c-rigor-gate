@@ -182,7 +182,8 @@ begin "an exception is for its own file and its own text: these lines are not ex
 n=native d=docs g=gate
 printf '%s\n' "$n/tests/changed_more:1:#!/usr/bin/perl" "$n/tests/replay_more:5:perl -e \"\$runner\"" "$d/gamma.md:1:$g/programs" > "$out/foreign"
 printf '%s\n' 'native/tests/cases/tool/random-mutate_gen.cases:9:echo "Python said: "; python3 -c 1' \
-  'native/tests/cases/scan/random-trees.cases:9:The C refuses a syntax tree that clang never writes (scan/README.md). Python said: x; python3 -c 1' > "$out/foreign.python"
+  'native/tests/cases/scan/random-trees.cases:9:The C refuses a syntax tree that clang never writes (scan/README.md). Python said: x; python3 -c 1' \
+  'selftest/no_py_image.sh:9:python3 -c 1' 'selftest/no_py_image.sh:108:  fail "a python program of the image still runs"; python3 -c 1' > "$out/foreign.python"
 { excepted . < "$out/foreign"; excepted "$words" < "$out/foreign.python"; } 3> /dev/null > "$out/kept"
 cat "$out/foreign" "$out/foreign.python" | grep -vxF -f "$out/kept" > "$out/left"
 none
