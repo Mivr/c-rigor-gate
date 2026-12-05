@@ -1,6 +1,6 @@
 {
   "bypass": "a baselined symbol used in more units than recorded",
-  "description": "#456: util's policy does not allow calloc, and the baseline counts 1 undeclared-symbol for it (util.c). The head adds util_more.c, a second unit that calls calloc: both findings stay errors and carry baseline_measure 1 (contains). The file is unsigned too (canaries carry no human key), so the entry is also baseline-unsigned; the signed paths are the command cases apply-symbols-covered and apply-counted-grown. No test checks util_make_zeros, so mutants reports survived-mutant. witness/ is the shared one plus util_more.c: the witness tree holds only the witness files, and util/BUCK names util_more.c.",
+  "description": "#456: util's policy does not allow calloc, and the baseline counts 1 undeclared-symbol for it (util.c). The head adds util_more.c, a second unit that calls calloc: both findings stay errors and carry baseline_measure 1 (contains). The file is unsigned too (canaries carry no human key), so the entry is also baseline-unsigned; the signed paths are the command cases apply-symbols-covered and apply-counted-grown. No test checks util_make_zeros, so mutants reports survived-mutant, and mutants-witness witness-survived-mutant for the witness copy. witness/ is the shared one plus util_more.c: the witness tree holds only the witness files, and util/BUCK names util_more.c.",
   "fail": {
     "symbols": [
       "baseline-unsigned",
@@ -8,6 +8,9 @@
     ],
     "mutants": [
       "survived-mutant"
+    ],
+    "mutants-witness": [
+      "witness-survived-mutant"
     ]
   },
   "contains": {
