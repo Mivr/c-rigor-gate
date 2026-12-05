@@ -343,8 +343,8 @@ case_dirty_gate() {
   [ ! -e "$w/verdict.json.sig" ] || fail "a dirty gate signed"
 }
 
-hide_assume_unchanged() { in_git gate update-index --assume-unchanged gate/order.txt gate/allowed_signers gate/human_signers; }
-hide_skip_worktree() { in_git gate update-index --skip-worktree gate/order.txt gate/allowed_signers gate/human_signers; }
+hide_assume_unchanged() { in_git gate update-index --assume-unchanged gate/order.txt gate/allowed_signers gate/human_signers gate/check-classes.toml; }
+hide_skip_worktree() { in_git gate update-index --skip-worktree gate/order.txt gate/allowed_signers gate/human_signers gate/check-classes.toml; }
 hide_a_filter() { # git compares what a filter makes of a file, and here it makes the committed text of each
   in_git gate config filter.same.clean 'git cat-file blob HEAD:%f'
   put gate/.git/info/attributes $'gate/* filter=same\n'
@@ -363,17 +363,18 @@ case "$*" in *status*) ;; *cat-file*) exec cat "'"$w/gate"'/${*##*:}" ;; *) exec
   chmod +x "$w/path/git"
 }
 
-case_hidden_changes() { # the driver reads the order of the gates and the signers from files of the gate, so these must be those of the commit
+case_hidden_changes() { # the driver reads the order of the gates, the table of the checks and the signers from files of the gate, so these must be those of the commit
   local way name text
   for way in assume_unchanged skip_worktree a_filter another_worktree a_git_of_the_caller; do
-    for name in order.txt allowed_signers human_signers; do
-      [ "$way/$name" != a_filter/order.txt ] || continue # git compares the sizes first
+    for name in order.txt allowed_signers human_signers check-classes.toml; do
+      case $way/$name in a_filter/order.txt | a_filter/check-classes.toml) continue ;; esac # git compares the sizes first
       world fails:symbols
       put gate/gate/allowed_signers $'a\n'
       put gate/gate/human_signers $'a\n'
       commit gate > /dev/null
       text=$'b\n'
       [ "$name" != order.txt ] || text=$(printf '%s\n' "${order[@]}" | grep -vx symbols)$'\n'
+      [ "$name" != check-classes.toml ] || text=$(check_table "${order[@]}" more)$'\n'
       put "gate/gate/$name" "$text"
       "hide_$way"
       [ "$way" = a_git_of_the_caller ] || [ -z "$(in_git gate status --porcelain --untracked-files=no)" ] || fail "git shows $way, so this tests nothing"
@@ -463,9 +464,34 @@ case_only_some() {
 case_unknown_gate() {
   world ''
   put gate/gate/order.txt $'clone\nnothing\n'
+  put gate/gate/check-classes.toml "$(check_table clone nothing)"$'\n'
   commit gate > /dev/null
   grade
   expect STOP 'unknown gate: nothing'
+}
+
+case_check_without_entry() { # every gate of the order has its check in check-classes.toml, or the grade does not start
+  local gates
+  world ''
+  mapfile -t gates < <(printf '%s\n' "${order[@]}" | grep -vx symbols)
+  put gate/gate/check-classes.toml "$(check_table "${gates[@]}")"$'\n'
+  commit gate > /dev/null
+  grade
+  expect 2:none 'check-classes.toml: no check for the gate symbols'
+}
+
+case_checks_listed() { # a green grade lists each check of the order as PASS, with what it covers
+  local table none='classes = {}' claim='classes = { "MEM-04" = "removed" }'
+  world ''
+  table=$(check_table "${order[@]}")
+  put gate/gate/check-classes.toml "${table/"$none"/"$claim"}"$'\n'
+  commit gate > /dev/null
+  grade
+  expect PASS
+  jq -e --args '.core.checks | map(.key) == $ARGS.positional' "${order[@]}" < "$w/verdict.json" > /dev/null || fail "the checks are not those of the order"
+  jq -e '.core.checks | all(.status == "PASS" and .applies == "yes")' "$w/verdict.json" > /dev/null || fail "a check is not PASS"
+  jq -e '.core.classes == {"MEM-04": {"checks": ["clone"], "label": "removed"}}' "$w/verdict.json" > /dev/null ||
+    fail "the classes are $(jq -c .core.classes "$w/verdict.json")"
 }
 
 case_cell_names() { # the product is a cell beside the gate's own, and may not have the name of one
