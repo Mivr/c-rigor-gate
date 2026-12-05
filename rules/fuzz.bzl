@@ -4,10 +4,13 @@ action and its outputs). See docs/fuzz.md.
 
 load("@gate//rules:fuzz_rule.bzl", _fuzz_run_rule = "fuzz_run")
 
-# The budget of a target, in runs: the default of a run and the sealed maximum. A slow target may declare fewer `runs`, down
-# to what the policy demands: `FUZZ_POLICY_RUNS` when the policy sets no `fuzz_runs` (`FUZZ_DEFAULT_RUNS` of
-# `native/src/fuzz.h`, which holds the same maximum; selftest/files.sh compares them). Below that the judge says `fuzz-short`.
-FUZZ_DEFAULT_RUNS = 2000000
+# The budget of a target, in runs, by the grade's tier (`-c rigor.fuzz_tier=merge|nightly`; merge when unset): a merge grade
+# runs at most `FUZZ_MERGE_RUNS`, a nightly grade `FUZZ_NIGHTLY_RUNS` by default. `runs` on the target lowers both, never
+# above the sealed maximum. A slow target may declare fewer `runs`, down to what the policy demands: `FUZZ_POLICY_RUNS` when
+# the policy sets no `fuzz_runs` (`FUZZ_DEFAULT_RUNS` of `native/src/fuzz.h`, which holds the same maximum; selftest/files.sh
+# compares them). Below that the judge says `fuzz-short`.
+FUZZ_MERGE_RUNS = 200000
+FUZZ_NIGHTLY_RUNS = 2000000
 FUZZ_MAX_RUNS = 2000000
 FUZZ_POLICY_RUNS = 200000
 
@@ -15,13 +18,18 @@ FUZZ_POLICY_RUNS = 200000
 # run fails without fuzzing (the macro `fuzz_run` below). A loading error would end the grade in an internal error of a later gate.
 _SEED_DIRS = ["**/*corpus*/**", "**/seed/**", "**/seeds/**"]
 
+def _tier_runs():
+    """The most runs of the grade's tier (`-c rigor.fuzz_tier`): merge when unset, so a grade that names no tier stays cheap."""
+    tier = read_root_config("rigor", "fuzz_tier", "merge")
+    if tier not in ("merge", "nightly"):
+        fail("rigor.fuzz_tier must be merge or nightly, got {!r}".format(tier))
+    return FUZZ_NIGHTLY_RUNS if tier == "nightly" else FUZZ_MERGE_RUNS
+
 def fuzz_runs(macro, runs):
-    """The validated budget of a `c_fuzz`: `None` is the default; anything above the maximum is a loading error."""
-    if runs == None:
-        return FUZZ_DEFAULT_RUNS
-    if type(runs) != "int" or runs < 1 or runs > FUZZ_MAX_RUNS:
+    """The budget of a `c_fuzz`: its `runs` (or the nightly default), capped by the tier; a bad `runs` is a loading error."""
+    if runs != None and (type(runs) != "int" or runs < 1 or runs > FUZZ_MAX_RUNS):
         fail("{}: `runs` must be an integer in [1, {}], got {!r}".format(macro, FUZZ_MAX_RUNS, runs))
-    return runs
+    return min(FUZZ_NIGHTLY_RUNS if runs == None else runs, _tier_runs())
 
 def fuzz_corpus(macro, corpus):
     """The validated corpus: a list of plain relative file paths of the product (a `glob`), never a label."""

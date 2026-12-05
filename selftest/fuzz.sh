@@ -75,7 +75,7 @@ run "$must_log" test --target-platforms "$PLAT" "$pkg/clean:fz" || fail "$CUR: c
 build_out clean_crash "$pkg/clean:fz[crash]"
 build_out clean_report "$pkg/clean:fz[report]"
 [ ! -s "$clean_crash" ] || fail "$CUR: a passing run has a non-empty crash output"
-[ "$(cat "$clean_report")" = "fuzz: -seed=1 -runs=2000000 verdict: pass" ] || fail "$CUR: unexpected clean report: $(cat "$clean_report")"
+[ "$(cat "$clean_report")" = "fuzz: -seed=1 -runs=200000 verdict: pass" ] || fail "$CUR: unexpected clean report: $(cat "$clean_report")"
 
 begin "two cold runs (fresh action keys) give byte-identical reports and crash inputs, for fail and for pass"
 cp "$heap_report" "$out/heap.1"; cp "$heap_crash" "$out/heapc.1"
@@ -155,9 +155,9 @@ grep -Eq '^\{"corpus_files":0,"phase":"budget","replayed":0,"reproducer_sha256":
 build_out br_stats "$P/bug_replay:fz[stats]"
 grep -Eq '^\{"corpus_files":2,"phase":"replay","replayed":[01],"reproducer_sha256":"[0-9a-f]{64}","runs_done":0\}$' "$br_stats" || fail "$CUR: bug_replay stats: $(cat "$br_stats")"
 build_out fc_stats "$P/fixed_corpus:fz[stats]"
-[ "$(cat "$fc_stats")" = '{"corpus_files":2,"phase":"budget","replayed":2,"reproducer_sha256":"","runs_done":2000000}' ] || fail "$CUR: fixed_corpus stats: $(cat "$fc_stats")"
+[ "$(cat "$fc_stats")" = '{"corpus_files":2,"phase":"budget","replayed":2,"reproducer_sha256":"","runs_done":200000}' ] || fail "$CUR: fixed_corpus stats: $(cat "$fc_stats")"
 build_out fx_stats "$P/fixed:fz[stats]"
-[ "$(cat "$fx_stats")" = '{"corpus_files":0,"phase":"budget","replayed":0,"reproducer_sha256":"","runs_done":2000000}' ] || fail "$CUR: fixed stats: $(cat "$fx_stats")"
+[ "$(cat "$fx_stats")" = '{"corpus_files":0,"phase":"budget","replayed":0,"reproducer_sha256":"","runs_done":200000}' ] || fail "$CUR: fixed stats: $(cat "$fx_stats")"
 build_out br_report "$P/bug_replay:fz[report]"
 grep -q "^replay: .* of 2 corpus files" "$br_report" && grep -q "heap-buffer-overflow" "$br_report" || fail "$CUR: bug_replay report: $(head -5 "$br_report")"
 sha_regress="$(sha256sum "$scratch/bug_replay/corpus/regress-oob" | cut -d' ' -f1)"
@@ -225,6 +225,28 @@ for k in bug_budget bug_replay fixed_corpus; do
   done
 done
 echo "  cold/cold: stats, reports, reproducers and replayed lists byte-identical"
+
+begin "the budget by tier: 200000 runs at merge and without a tier, 2000000 at nightly; runs = 500000 is capped at merge"
+mkdir -p "$scratch/tier"
+cp "$scratch/clean/fz_fuzz.c" "$scratch/tier/fz_fuzz.c"
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz")' '' 'c_fuzz(name = "fz", srcs = ["fz_fuzz.c"])' \
+  'c_fuzz(name = "fz_declared", srcs = ["fz_fuzz.c"], runs = 500000)' > "$scratch/tier/BUCK"
+# budget <tier or -> <target>: the `runs` the rule gets in that tier
+budget() {
+  local log="$out/tier.$1.log" config=()
+  [ "$1" = - ] || config=(-c "rigor.fuzz_tier=$1")
+  run "$log" cquery --target-platforms "$PLAT" "${config[@]}" "$2" --output-attribute runs || fail "$CUR: cquery $2 ($1)" "$log"
+  grep -o '"runs": *[0-9]*' "$log" | grep -o '[0-9]*$'
+}
+for case in "- $pkg/tier:fz 200000" "merge $pkg/tier:fz 200000" "nightly $pkg/tier:fz 2000000" \
+  "merge $pkg/tier:fz_declared 200000" "nightly $pkg/tier:fz_declared 500000"; do
+  set -- $case
+  got="$(budget "$1" "$2")"
+  [ "$got" = "$3" ] || fail "$CUR: $2 at tier $1 has runs '$got', wanted $3"
+done
+if run "$out/tier.bad.log" cquery --target-platforms "$PLAT" -c rigor.fuzz_tier=weekly "$pkg/tier:fz"; then fail "$CUR: an unknown tier loaded"; fi
+grep -q "rigor.fuzz_tier must be merge or nightly" "$out/tier.bad.log" || fail "$CUR: no message for an unknown tier" "$out/tier.bad.log"
+echo "  runs: 200000 (no tier, merge), 2000000 (nightly); declared 500000: 200000 (merge), 500000 (nightly)"
 
 echo "elapsed ${SECONDS}s"
 echo "fuzz selftest: all $step steps passed"
