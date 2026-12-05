@@ -1,0 +1,9 @@
+{
+  "bypass": "a perf driver that needs a library its module does not export, with no way to name it but widening the module's exports",
+  "description": "The policy's perf target add_sums of //core:core has a driver that also calls util_sum; //core:core does not depend on //util:util and the row names no deps, so the generated c_perf cannot compile the driver. Only the perf gate sees it. perf-deps-given is the same row with deps = [\"//util:util\"], and is green.",
+  "fail": {
+    "perf": [
+      "perf-build-failed"
+    ]
+  }
+}

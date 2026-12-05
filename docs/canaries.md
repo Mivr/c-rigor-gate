@@ -601,3 +601,12 @@ check could be baselined.
 | `baseline-layering-stale` | the edge is `pure`; the file still counts 1 `edge-kind-violation` for it | `layering`: stale-baseline | none |
 | `baseline-symbols-grew` | util's policy does not allow `calloc`; the file counts 1 `undeclared-symbol` (`util.c`); the head adds `util/util_more.c`, a second unit that calls it (`contains` `"baseline_measure":1`); its `witness/` adds that file too | `symbols`: baseline-unsigned, undeclared-symbol; `mutants`: survived-mutant; `mutants-witness`: witness-survived-mutant | none |
 | `baseline-symbols-stale` | the file counts 1 `denied-symbol` `kill` in util, which the tree does not call | `symbols`: stale-baseline | none |
+
+## Canaries added by #492 (the `deps` of a perf row)
+Both copy the base product unchanged; only `policy.toml` differs. Its perf row `add_sums` of `//core:core` has a driver
+that also calls `util_sum`, and `//core:core` does not depend on `//util:util`.
+
+| canary | what the policy does | fails | NOT_RUN |
+|---|---|---|---|
+| `perf-deps-missing` | the row names no `deps`, so the generated `c_perf` cannot compile the driver | `perf`: perf-build-failed | none |
+| `perf-deps-given` (control) | the same row with `deps = ["//util:util"]` | none: PASS | none |

@@ -70,12 +70,26 @@ static void add_perf_sources(struct buffer *out, const struct perf_target *targe
     buffer_add_string(out, "],\n");
 }
 
+static void add_perf_deps(struct buffer *out, const struct perf_target *target)
+{
+    const struct json_value *deps = target->bundled == NULL ? json_get_literal(target->declared, "deps") : NULL;
+    if (deps == NULL || deps->count == 0) {
+        return;
+    }
+    buffer_add_string(out, "    deps = [");
+    for (size_t i = 0; i < deps->count; i++) {
+        add_quoted(out, deps->items[i]->string, i == 0);
+    }
+    buffer_add_string(out, "],\n");
+}
+
 static void add_perf_call(struct buffer *out, const struct perf_target *target)
 {
     buffer_add_string(out, "\nc_perf(\n");
     add_attribute(out, "name", target->name);
     add_attribute(out, "module", target->module);
     add_perf_sources(out, target);
+    add_perf_deps(out, target);
     add_numbers(out, target->bundled != NULL ? target->bundled->sizes : json_get_literal(target->declared, "sizes"));
     buffer_add_string(out, "    seed = ");
     json_add_integer(out, target->bundled != NULL ? target->bundled->seed : json_get_literal(target->declared, "seed"));
