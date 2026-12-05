@@ -1,0 +1,13 @@
+#!/bin/sh
+# Compile each check file of the vectors: it must compile, and must not once an offset in it is wrong
+set -eu
+here="$(cd "$(dirname "$0")" && pwd)"
+compiler="${CC:-cc}"
+command -v "$compiler" > /dev/null || { echo "compile_check: no $compiler, skipped"; exit 0; }
+for checked in "$here"/vectors/*.confirm; do
+  "$compiler" -std=c17 -w -fsyntax-only -include stdint.h -x c "$checked" || { echo "compile_check: $checked does not compile"; exit 1; }
+  if sed 's/== 0, "catalog: offset/== 1, "catalog: offset/' "$checked" | "$compiler" -std=c17 -w -fsyntax-only -include stdint.h -x c - 2> /dev/null; then
+    echo "compile_check: a wrong offset in $checked compiles"
+    exit 1
+  fi
+done
