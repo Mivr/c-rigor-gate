@@ -31,3 +31,7 @@ case ok-type-uses
 case scope-descriptor-inner
 case scope-layout-inner
 case scope-type-redefined
+confirm ok-shapes
+confirm ok-type-uses
+unconfirmed layout-union layout-union
+unconfirmed ok-reformat-a ok-reformat-b

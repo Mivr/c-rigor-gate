@@ -1,4 +1,5 @@
 #include "catalog.h"
+#include "catalog_confirm.h"
 
 #include "file_io.h"
 #include "json_write.h"
@@ -85,6 +86,30 @@ static void check_same(struct check_run *run, const char *first, const char *sec
     report(run, scanned && text_equal(left, right), "same", second);
 }
 
+static bool confirm_of(struct check_run *run, struct text scanned, struct text given, struct text *checked)
+{
+    struct failure failure;
+    struct json_value *document = NULL;
+    failure_clear(&failure);
+    struct work work = {run->arena, &failure};
+    return catalog_scan_text(work, text_of("test"), scanned, &document) && confirm_text(work, document, given, checked);
+}
+
+static void check_confirm(struct check_run *run, const char *name)
+{
+    struct text found = {"", 0};
+    struct text expected = read_vector(run, name, ".confirm");
+    struct text source = read_vector(run, name, ".i");
+    bool made = confirm_of(run, source, source, &found);
+    report(run, made && expected.length > 0 && text_equal(found, expected), "confirm", name);
+}
+
+static void check_confirm_refused(struct check_run *run, const char *first, const char *second)
+{
+    struct text found = {"", 0};
+    report(run, !confirm_of(run, read_vector(run, first, ".i"), read_vector(run, second, ".i"), &found), "confirm refused", second);
+}
+
 static void check_refused(struct check_run *run)
 {
     for (size_t i = 0; i < sizeof refused_inputs / sizeof refused_inputs[0]; i++) {
@@ -129,6 +154,10 @@ static void run_line(struct check_run *run, const char *line)
         check_case(run, first);
     } else if (words == 3 && strcmp(kind, "same") == 0) {
         check_same(run, first, second);
+    } else if (words == 2 && strcmp(kind, "confirm") == 0) {
+        check_confirm(run, first);
+    } else if (words == 3 && strcmp(kind, "unconfirmed") == 0) {
+        check_confirm_refused(run, first, second);
     } else {
         report(run, false, "line", line);
     }
