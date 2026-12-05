@@ -2,7 +2,8 @@
 
 int32_t tpm_over(int32_t x)
 {
-    return x > 100;
+    const int32_t limit = 100;
+    return x > limit;
 }
 
 int32_t tpm_double(int32_t x)

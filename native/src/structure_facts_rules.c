@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum fact_group { GROUP_POINTER, GROUP_INTEGER, GROUP_UNION, GROUP_EFFECT, GROUP_CHAR };
+enum fact_group { GROUP_POINTER, GROUP_INTEGER, GROUP_UNION, GROUP_EFFECT, GROUP_CHAR, GROUP_LITERAL };
 
 struct fact_row {
     size_t module;
@@ -60,6 +60,8 @@ static void add_fact(struct fact_rows *rows, size_t module, const struct structu
         row.extra[0] = text_of(rule);
     } else if (rows->group == GROUP_EFFECT) {
         row.extra[0] = text_of(text_is(fact->kind, "multiple") ? "multiple-side-effects" : "side-effect-in-condition");
+    } else if (rows->group == GROUP_LITERAL) {
+        row.extra[0] = fact->name;
     }
     add_row(rows, row);
 }
@@ -69,12 +71,15 @@ static const struct structure_facts *unit_facts(const struct structure_unit *uni
     if (group == GROUP_POINTER) {
         return &unit->pointer_casts;
     }
+    if (group == GROUP_LITERAL) {
+        return &unit->magic_literals;
+    }
     return group == GROUP_INTEGER ? &unit->int_casts : group == GROUP_UNION ? &unit->unions : NULL;
 }
 
 static const struct structure_facts *function_facts(const struct structure_function *func, enum fact_group group)
 {
-    const struct structure_facts *all[] = {&func->pointer_casts, &func->int_casts, &func->unions, &func->side_effects, &func->plain_chars};
+    const struct structure_facts *all[] = {&func->pointer_casts, &func->int_casts, &func->unions, &func->side_effects, &func->plain_chars, NULL};
     return all[group];
 }
 
@@ -113,7 +118,7 @@ static int compare_rows(const void *left, const void *right)
 
 static void emit(struct structure_model *model, const struct fact_rows *rows, const struct fact_row *row)
 {
-    static const char *const rules[] = {"pointer-cast", "unchecked-narrowing-cast", NULL, NULL, "plain-char-arithmetic"};
+    static const char *const rules[] = {"pointer-cast", "unchecked-narrowing-cast", NULL, NULL, "plain-char-arithmetic", "magic-literal"};
     const char *rule = rules[rows->group] != NULL ? rules[rows->group] : row->extra[0].bytes;
     struct json_value *finding = structure_finding(model, rule, SEVERITY_ERROR);
     structure_put(model, finding, "module", model->graded[row->module]->label);
@@ -123,6 +128,9 @@ static void emit(struct structure_model *model, const struct fact_rows *rows, co
         structure_put(model, finding, "cast", row->extra[0]);
         structure_put(model, finding, "source", row->extra[1]);
         structure_put(model, finding, "target", row->extra[2]);
+    }
+    if (rows->group == GROUP_LITERAL) {
+        structure_put(model, finding, "value", row->extra[0]);
     }
 }
 
@@ -143,7 +151,7 @@ static void group_findings(struct structure_model *model, enum fact_group group,
 
 void structure_fact_findings(struct structure_model *model, const struct structure_policy *policy)
 {
-    for (int group = GROUP_POINTER; group <= GROUP_CHAR; group++) {
+    for (int group = GROUP_POINTER; group <= GROUP_LITERAL; group++) {
         group_findings(model, (enum fact_group)group, policy);
     }
 }
