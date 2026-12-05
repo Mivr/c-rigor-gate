@@ -89,16 +89,20 @@ def _run_script(ctx: AnalysisContext):
             '  cut -d" " -f1 "$work/manifest" | uniq | sed "s|^|$work/seed/|" | paste -sd, - > "$work/seeds" || exit 1',
             '  set -- -seed_inputs=@"$work/seeds"',
             "fi",
+            # The units the budget adds to the corpus go to `grown`, a fresh directory that libFuzzer does not read again
+            # (-reload=0), each named by the sha1 of its bytes.
+            'mkdir "$work/grown"',
             'if [ "$phase" = budget ] && [ "$nunnamed" -eq 0 ]; then',
-            '  setarch -R "$bin" -seed=1 -runs="$runs" -print_final_stats=1 -artifact_prefix="$work/" "$@" >>"$work/stdout.txt" 2>>"$raw" || rc=$?',
+            '  setarch -R "$bin" -seed=1 -runs="$runs" -reload=0 -print_final_stats=1 -artifact_prefix="$work/" "$@" "$work/grown" >>"$work/stdout.txt" 2>>"$raw" || rc=$?',
             "fi",
-            # The verdict is written here, after the target exited: nothing the target or its log says
-            # can change it. A clean run needs exit 0, libFuzzer's own completion line, and a corpus that grew beyond one unit
-            # during the budget (the last `DONE` status line): a harness that keeps every input out of the corpus, or lets
-            # the fuzzer make only one kind of input, never grows it.
+            # The verdict is written here, after the target exited. The target's own output is not evidence: its code runs
+            # in the same process as libFuzzer and can print any line. A clean run needs exit 0 and at least one unit that
+            # the budget added to the corpus, counted in `grown` (files whose name is the sha1 of their bytes): a harness
+            # that keeps every input out of the corpus, or lets the fuzzer make only one kind of input, never adds one.
+            # libFuzzer's completion line is required too, but is not enough on its own.
             'v="fail rc=$rc"',
-            "corp=\"$(sed -n 's/^#[0-9]*[[:space:]]*DONE .* corp: \\([0-9]*\\)\\/.*/\\1/p' \"$raw\" | tail -n 1)\"",
-            'if [ "$rc" -eq 0 ] && [ "$nunnamed" -eq 0 ] && [ "${corp:-0}" -gt 1 ] && grep -q "^Done $runs runs in " "$raw"; then v=pass; fi',
+            "grown=\"$(cd \"$work/grown\" && find . -maxdepth 1 -type f -exec sha1sum {} + | awk '{ n = $2; sub(\"^[.]/\", \"\", n); if ($1 == n) c++ } END { print c + 0 }')\" || exit 1",
+            'if [ "$rc" -eq 0 ] && [ "$nunnamed" -eq 0 ] && [ "$grown" -gt 0 ] && grep -q "^Done $runs runs in " "$raw"; then v=pass; fi',
             'echo "$v" > "$verdict"',
             # The reproducer: libFuzzer's crash/timeout/oom/leak file (names are content hashes). A passing
             # run has an empty one, so a pass never varies. Slow-unit files are timing dependent: ignored.
@@ -111,9 +115,12 @@ def _run_script(ctx: AnalysisContext):
             '  [ "$phase" = replay ] && [ -z "$rname" ] && { cp "${failed#* }" "$crash"; rname="corpus-${failed%% *}"; }',
             '  [ -n "$rname" ] && { h="$(sha256sum "$crash")" || exit 1; rsha="${h%% *}"; }',
             "fi",
-            # runs_done: the executed units of the budget run (a crash prints them too); 0 for a crash in the replay.
+            # runs_done: the budget for a pass; for a failed budget the executed units libFuzzer printed (the verdict is
+            # fail whatever they say); 0 for a crash in the replay.
             'done_runs=0',
-            'if [ "$phase" = budget ]; then',
+            'if [ "$v" = pass ]; then',
+            '  done_runs="$runs"',
+            'elif [ "$phase" = budget ]; then',
             "  n=\"$(sed -n 's/^stat::number_of_executed_units: *//p' \"$raw\" | tail -n 1)\"",
             '  [ -n "$n" ] && done_runs=$((n + 0))',
             "fi",
@@ -122,7 +129,7 @@ def _run_script(ctx: AnalysisContext):
             '  echo "fuzz: -seed=1 -runs=$runs verdict: $v"',
             '  [ "$ncorp" -gt 0 ] && echo "replay: $replayed of $ncorp corpus files"',
             '  [ "$nunnamed" -gt 0 ] && echo "seeds: $nunnamed file(s) of a seed directory of this package are not in corpus, for example $(head -n 1 "$unnamed"): the budget did not run; list every one (docs/fuzz.md)"',
-            '  [ "$rc" -eq 0 ] && [ "$nunnamed" -eq 0 ] && [ "${corp:-0}" -le 1 ] && [ "$phase" = budget ] && echo "corpus: ${corp:-0} unit(s) at the end of the budget; a pass needs more than one"',
+            '  [ "$rc" -eq 0 ] && [ "$nunnamed" -eq 0 ] && [ "$grown" -eq 0 ] && [ "$phase" = budget ] && echo "corpus: the budget added no unit to it; a pass needs at least one"',
             '  [ -n "$rname" ] && echo "reproducer: $rname (the crash output; feed it to the fuzz binary to replay)"',
             "  grep -E '" + _KEEP + "' \"$raw\" | grep -Ev '" + _DROP + "' | sed -E \"s|$cwd/||g; s|$here/||g; s/^==[0-9]+==/==PID==/; s/0x[0-9a-fA-F]{6,}/0xADDR/g\"",
             '} > "$report"',
