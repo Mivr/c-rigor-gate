@@ -750,8 +750,8 @@ M 100644 inline grade-manifest-object-pair/case/results/assemble.json
 data 191
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [{"x": 1, "y": 2}], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
 M 100644 inline grade-manifest-object-pair/note
-data 329
-#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, so the object {"x": 1, "y": 2} was the pair of its keys, x and y, and the grade went on to `InternalError: the assemble manifest has no gate/toolchains/BUCK`.
+data 322
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The gate at 64b6e93 read the list as dict() does, so the object {"x": 1, "y": 2} was the pair of its keys, x and y, and the grade went on to `InternalError: the assemble manifest has no gate/toolchains/BUCK`.
 
 M 100644 inline grade-manifest-object/case/results/assemble.json
 data 444
