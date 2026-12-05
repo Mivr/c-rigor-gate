@@ -125,6 +125,12 @@ write_log() { # write_log TRIES: the event log of a command of grade.bxl
     + if twisted("unknown-span") then span(3; "SomethingNew"; {}) else [] end
     + if twisted("unknown-event") then [{Event: {data: {SomethingNew: {}}}}] else [] end
     + if twisted("unknown-entry") then [{SomethingNew: {}}] else [] end
+    + if twisted("action-without-commands") then span(3; "ActionExecution"; {name: {}, failed: false}) else [] end
+    + if twisted("odd-command") then span(3; "ActionExecution"; {name: {}, failed: false, commands: [1]}) else [] end
+    + if twisted("odd-materialization") then span(3; "Materialization"; {path: 1, success: true}) else [] end
+    + if twisted("end-without-data") then span(3; "Load"; null) else [] end
+    + if twisted("event-without-data") then [{Event: {span_id: 3}}] else [] end
+    + if twisted("not-an-object") then [[]] else [] end
     + if twisted("open-span") then span(3; "Load"; {})[:1] else [] end
     + if twisted("end-without-start") then span(3; "Load"; {})[1:] else [] end
     | if twisted("no-header") then .[1:] else . end
@@ -227,13 +233,18 @@ judge_and_answer() { # judge_and_answer GATE...: the judgements of GATE..., writ
       | if twisted("extra-member:" + $gate) then .more = 1 else . end
       | if twisted("fails:" + $gate) then failed("r") else . end
       | if twisted("internal:" + $gate) then failed("internal-error") | .metadata = {error: "InternalError: no"} else . end
+      | if twisted("stop-unnamed:" + $gate) then failed("internal-error") else . end
+      | if twisted("stop-kindless:" + $gate) then failed("internal-error") | .metadata = {error: "no kind"} else . end
+      | if twisted("idle:" + $gate)
+        then .findings = [{rule: ({fuzz: "no-fuzz-targets", sim: "no-sim-targets"}[$gate] // "not-applicable"), severity: "info"}] else . end
       | if twisted("met-metadata:" + $gate) then .metadata = {exit_code: 0} else . end
       | if twisted("met-deeper:" + $gate) then .metadata = {deeper: {kept: 1, exit_code: 0}} else . end
       | if twisted("mutants-summary") and $gate == "mutants" then .metadata = {approvals_used: [], modules: {"//core:core": {total: 1}, "//lib:lib": {total: 1}}}
         else . end;
     def code($gate): [0, if twisted("wrong-code:" + $gate) then 1 else empty end, if twisted("odd-code:" + $gate) then 7 else empty end,
       if twisted("stop-code:" + $gate) then 2 else empty end, if twisted("fails:" + $gate) then 1 else empty end,
-      if twisted("internal:" + $gate) then 2 else empty end][-1];
+      if twisted("internal:" + $gate) then 2 else empty end,
+      if twisted("stop-unnamed:" + $gate) or twisted("stop-kindless:" + $gate) then 2 else empty end][-1];
     def files($gate; $directory): ($directory + "/result.json") as $result
       | if twisted("no-result-file:" + $gate) then empty
         else (if twisted("broken-result:" + $gate) then ["F", $result, "{"] elif twisted("only-exit:" + $gate) then empty
@@ -246,6 +257,7 @@ judge_and_answer() { # judge_and_answer GATE...: the judgements of GATE..., writ
       (["A", ({broken: {}, driver: {structure: {actions: ["linux_release", "linux_san"], exit_code: 0}}, plan: $plan.id,
          judged: ($judged | map(if twisted("elsewhere:" + .key) then .value = "buck-out/../../results" else . end) | from_entries)}
        | if twisted("odd-driver") then .driver.structure = "x" else . end
+       | .driver += ([$judged[].key | select(twisted("driven:" + .)) | {key: ., value: {actions: ["linux_release"], exit_code: 0}}] | from_entries)
        | if twisted("met-deeper:structure") then .driver.structure.deeper = {exit_code: 0} else . end
        | if twisted("stale-plan") then .plan = ("0" * 64) else . end
        | if $stage == "first" then .clean = if twisted("one-mode-built") then ["release"] else ["release", "san"] end
@@ -370,6 +382,7 @@ if twisted "pause-$stage"; then sleep 4.5; fi
 if [ "$stage" = first ] || [ "$stage" = lane_layout ]; then
   touch_product
   if twisted archive-changed && [ "$stage" = first ]; then change_archive; fi
+  if twisted stray-archive && [ "$stage" = first ]; then : > "$inputs/stray.tar"; fi
   if twisted daemon-stays; then (cd "$tree" && exec < /dev/null > /dev/null 2>&1 && exec sleep 90) & fi
   if twisted daemon-stays-below; then (cd "$tree/product" && exec < /dev/null > /dev/null 2>&1 && exec sleep 90) & fi
 fi
