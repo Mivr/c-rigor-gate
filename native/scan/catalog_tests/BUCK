@@ -1,0 +1,7 @@
+load("//native:c.bzl", "rigor_c_binary")
+
+rigor_c_binary(
+    name = "catalog_test",
+    srcs = ["catalog_test.c"],
+    deps = ["//native/scan:scan_lib", "//native/src:rigor_lib"],
+)

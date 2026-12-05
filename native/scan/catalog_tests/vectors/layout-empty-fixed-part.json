@@ -1,0 +1,1 @@
+{"entries":[{"chain":null,"external":false,"fields":[],"fixed_size":0,"hash":null,"index":0,"layout":"lo","name":"e.empty","ranges":[],"tail":null}],"findings":[{"detail":null,"entry":"e.empty","field":null,"index":0,"rule":"empty-fixed-part"}],"head":null,"length":1,"schema":1,"scope":"test"}
