@@ -183,7 +183,7 @@ Its roles are all optional; without `catalogs` the result is PASS with the info 
 | `tree` | the head checkout of the product |
 | `gitfacts` | the git facts of the grade; the judge reads the listing of the head tree |
 | `base_locks` | `{"schema": 2, "locks": [{"name": NAME, "path": PATH, "text": TEXT}]}`: every lock at the merge base, by its catalog name |
-| `approvals` | the resolved approvals of the grade; a `catalog-removal` approval names a catalog |
+| `approvals` | the resolved approvals of the grade; a `catalog-removal` or `catalog-move` approval names a catalog |
 
 Findings, for each catalog in the order of the names; all are errors but an approved `catalog-removed`:
 
@@ -196,7 +196,7 @@ Findings, for each catalog in the order of the names; all are errors but an appr
 | `lock-stale` | the lock is not the lock of the scan byte for byte, is missing, or is not in the form |
 | `lock-not-extending-base` | the lock does not start with the base's lock: another first line, fewer entries, or another entry line. The head of a lock is the chain of its entries, so the same entries give the base's chain. Range lines are judged by `range-tightened` |
 | `catalog-unlisted` | a `.h` or `.c` file of the head tree defines an `ev_catalog` and is not a listed source (`path`) |
-| `lock-moved` | a lock of the base has the catalog's name and another path (`lock`, `base_lock`). The base is matched by catalog name |
+| `lock-moved` | a lock of the base has the catalog's name and another path (`lock`, `base_lock`). The base is matched by catalog name, so the head lock is judged against it at its old path. Moving a lock needs an approval of kind `catalog-move` whose scope is the catalog's name; with one the finding is info |
 | `catalog-removed` | a lock of the base whose catalog name no catalog has (`lock`). Removing a catalog needs an approval of kind `catalog-removal` whose scope is its name; with one the finding is info |
 
 Appending entries, and widening ranges, are the only changes of a catalog that pass. No `catalog` finding can be baselined.

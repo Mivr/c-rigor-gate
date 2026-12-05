@@ -34,7 +34,8 @@ static const struct json_value *base_of(struct catalog_run *run, const struct ca
             found = lock;
             continue;
         }
-        struct json_value *finding = catalog_judge_finding(run, "lock-moved", SEVERITY_ERROR, item->name);
+        bool approved = approvals_covering(&run->approvals, "catalog-move", item->name) != NULL;
+        struct json_value *finding = catalog_judge_finding(run, "lock-moved", approved ? SEVERITY_INFO : SEVERITY_ERROR, item->name);
         json_put_literal(arena, finding, "lock", json_string(arena, item->lock));
         json_put_literal(arena, finding, "base_lock", json_string(arena, json_get_literal(lock, "path")->string));
         found = found == NULL ? lock : found;
