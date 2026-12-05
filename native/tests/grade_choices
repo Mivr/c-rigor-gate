@@ -113,6 +113,28 @@ case_the_packages_of_the_gate() { # the driver writes the packages of perf and m
   [ "$(jq -r .metadata.package_sha256 "$w/work/results/mutants.json")" = "$digest" ] || fail "the result of mutants names another package"
 }
 
+case_the_fuzz_tier() { # every command of grade.bxl names the grade's tier for the fuzz rules, nightly when the grade names none, and the verdict holds it
+  local given tier log checked words
+  for given in '|nightly' '--tier nightly|nightly' '--tier merge|merge'; do
+    tier=${given#*|} checked=0
+    world ''
+    read -ra words <<< "${given%|*}"
+    grade "${words[@]}"
+    expect PASS
+    for log in "$w"/work/commands/*.json-lines; do
+      head -n 1 "$log" | jq -e 'has("command_line_args")' > /dev/null || continue
+      head -n 1 "$log" | jq -e --arg tier "$tier" '.command_line_args as $words | [range(1; $words | length) | select($words[. - 1] == "-c")
+        | $words[.] | select(startswith("rigor.fuzz_tier="))] == ["rigor.fuzz_tier=" + $tier]' > /dev/null ||
+        fail "${log##*/} does not name the tier $tier once"
+      checked=$((checked + 1))
+    done
+    [ "$checked" -ge 2 ] || fail "only $checked commands of grade.bxl, so this tests little"
+    [ "$(jq -r .core.inputs.tier "$w/verdict.json")" = "$tier" ] || fail "the verdict holds another tier: $(jq -c .core.inputs.tier "$w/verdict.json")"
+  done
+}
+
 rows() { awk '/^  / { line = line " " substr($0, 3); next } NR > 1 { print line } { line = $0 } END { print line }' <<< "$table"; } # the lines of $table
-all_cases() { rows | cut -d '|' -f 1 && cut -d '|' -f 1 <<< "$not_run_table" | sed 's/^/not run: /' && echo 'the packages of the gate'; }
+all_cases() {
+  rows | cut -d '|' -f 1 && cut -d '|' -f 1 <<< "$not_run_table" | sed 's/^/not run: /' && declare -F | sed -n 's/^declare -f case_//p' | tr _ ' '
+}
 test_main "$@"

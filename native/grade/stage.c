@@ -14,7 +14,7 @@
 
 #include <string.h>
 
-enum { FIXED_WORDS = 10, TAIL_BYTES = 2000, EXIT_INFRASTRUCTURE = 2 };
+enum { FIXED_WORDS = 12, TAIL_BYTES = 2000, EXIT_INFRASTRUCTURE = 2 };
 
 static const char plan_name[] = "plan.bzl";
 
@@ -149,6 +149,17 @@ static size_t add_entry(const struct attempt *attempt, struct text *words, size_
     return count;
 }
 
+static size_t add_settings(const struct attempt *attempt, struct text *words, size_t count)
+{
+    const struct grading *grading = attempt->grading;
+    for (size_t i = 0; i < attempt->stage->setting_count; i++) {
+        words[count++] = attempt->stage->settings[i];
+    }
+    words[count++] = text_of("-c");
+    words[count++] = buffer_wrapped(grading->arena, "rigor.fuzz_tier=", grading->options.tier, "");
+    return count;
+}
+
 static bool call_buck(const struct attempt *attempt, struct child_result *result)
 {
     const struct grading *grading = attempt->grading;
@@ -159,9 +170,7 @@ static bool call_buck(const struct attempt *attempt, struct child_result *result
     for (size_t i = 0; i < sizeof fixed / sizeof fixed[0]; i++) {
         words[count++] = text_of(fixed[i]);
     }
-    for (size_t i = 0; i < stage->setting_count; i++) {
-        words[count++] = stage->settings[i];
-    }
+    count = add_settings(attempt, words, count);
     if (grading->options.uncached) {
         words[count++] = text_of("--no-remote-cache");
     }
