@@ -16,7 +16,8 @@ In `tool` and `scan`, a stream `action*` holds build actions of the farm as a wo
 (only `BUCK_SCRATCH_PATH`, and `TMPDIR` for the check that nothing is left), the directory and the ignored `SIGXFSZ`. Their outputs were those of the farm. A
 stream `random-*` holds random inputs, each of which took an edge of the C programs or gave a message that no smaller case did; the seed is in the name
 of the case. A stream `weakened` holds a case for each weakening of the C programs that no other case noticed and that can change an answer: what clang
-says in it comes from clang 19, what is right from the gate at `64b6e93`.
+says in it comes from clang 19, at times with a part taken out or changed by hand, what is right from the gate at `64b6e93`. Its case
+`combine-unreadable-unit` needs a run that is not root: root reads a file of mode 0 all the same, and the case says so and fails.
 
 A command case keeps its world in `case`: the inputs, keys, and repositories as `.git-saved`, which its `run` moves into place first. The `run`
 reads `steps` (a copy of `native/tests/command/steps`), starts each program with `r N`, which writes `work/N.exit`, `N.out` and `N.err`, and ends with
