@@ -378,7 +378,7 @@ c_catalog(name = "catalog", pots = ["lockers.pot", "kit.pot"], po = {"bg": ["loc
           deps = ["//lib/base/core:core", "//lib/fmt/fmt:fmt"], names = {"codes unavailable": "CODES_UNAVAILABLE_INLINE"},
           visibility = ["PUBLIC"])
 ```
-- `pots`: the `.pot` files of the package, in order. `po`: language to `.po` files, one per pot, in the same order, for every language of `langs` but `source_lang`, whose text is the msgid itself. `langs`: the codes; the index is the runtime's `lang`. `symbol`: the C identifier of the
+- `pots`: the `.pot` files of the package, in order. `po`: language to `.po` files, one per pot, in the same order, for every language of `langs` but `source_lang`, whose text is the msgid itself. `langs`: the codes; the index is the runtime's `lang`. The generated `.c` names them in a comment, with every byte other than a letter, a digit or one of `_-.@` written as `\xNN`, so no code can end the comment (#428). `symbol`: the C identifier of the
   generated `const i18n_catalog_t`. `runtime`: the i18n library, whose header is `<package>/<name>.h`. `deps`: the libraries that this header includes from, because a library's `deps` are not exported.
 - The macro makes a `c_library` with the header `<package>/<name>.h` (the symbol, an enum `<symbol>_msg_t` of the msgids with the constants `<SYMBOL>_<WORDS>`, and `<SYMBOL>__COUNT`) and one generated `.c`, which is never checked in. `rules/catalog.bzl` runs the program `po2c`; its output is a pure
   function of the files. The layout must include the `.pot` and `.po` files.

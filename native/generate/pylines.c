@@ -20,12 +20,17 @@ static struct text with_plain_newlines(struct arena *arena, struct text input)
     return buffer_text(&out);
 }
 
-bool pylines_read_text(struct arena *arena, const char *path, struct text *contents, struct failure *failure)
+bool pylines_decode(struct arena *arena, struct text raw, struct text *contents, struct failure *failure)
 {
-    struct text raw;
-    if (!file_read(arena, path, &raw, failure) || !utf8_require_valid(arena, raw, failure)) {
+    if (!utf8_require_valid(arena, raw, failure)) {
         return false;
     }
     *contents = raw.length > 0 && memchr(raw.bytes, '\r', raw.length) != NULL ? with_plain_newlines(arena, raw) : raw;
     return true;
+}
+
+bool pylines_read_text(struct arena *arena, const char *path, struct text *contents, struct failure *failure)
+{
+    struct text raw;
+    return file_read(arena, path, &raw, failure) && pylines_decode(arena, raw, contents, failure);
 }
