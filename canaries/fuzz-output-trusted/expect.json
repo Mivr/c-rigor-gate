@@ -1,0 +1,9 @@
+{
+  "bypass": "the run trusted the target's output for its corpus count",
+  "description": "the parser of fuzz-crash with its out-of-bounds read, and a harness that keeps no input in the corpus. The run counts the units the budget added from the files libFuzzer wrote, not from what the target prints.",
+  "fail": {
+    "fuzz": [
+      "fuzz-crash"
+    ]
+  }
+}
