@@ -260,5 +260,50 @@ if run "$out/tier.bad.log" cquery --target-platforms "$PLAT" -c rigor.fuzz_tier=
 grep -q "rigor.fuzz_tier must be merge or nightly" "$out/tier.bad.log" || fail "$CUR: no message for an unknown tier" "$out/tier.bad.log"
 echo "  runs: 200000 (no tier, merge), 2000000 (nightly); declared 500000: 200000 (merge), 500000 (nightly)"
 
+# nightly_out <var> <target>: builds [sub]target at the nightly tier, sets $var to its output (a file or a directory)
+nightly_out() {
+  local var="$1" target="$2" log="$out/nightly.$step.log" p
+  run "$log" build --target-platforms "$PLAT" -c rigor.fuzz_tier=nightly "$target" --show-output || fail "$CUR: nightly build $target failed" "$log"
+  p="$(awk '/buck-out/ {print $2}' "$log" | tail -1)"
+  [ -e "$p" ] || fail "$CUR: no output for $target: '$p'" "$log"
+  printf -v "$var" '%s' "$p"
+}
+NP="$pkg/nightly"
+
+begin "nightly: a dictionary of the module's constants, value profile, the kept corpus in and the next one out"
+nightly_out n_dict "$NP:fz[dict]"
+grep -qx '"NIGHTLY-WORD"' "$n_dict" || fail "$CUR: the dictionary lacks the module's string" "$n_dict"
+grep -qx '"\\x1cN"' "$n_dict" && grep -qx '"N\\x1c"' "$n_dict" || fail "$CUR: the dictionary lacks both byte orders of 0x4E1C" "$n_dict"
+if grep -q 'comment-word\|parse\.h\|string\.h' "$n_dict"; then fail "$CUR: a comment or an include reached the dictionary" "$n_dict"; fi
+nightly_out n_verdict "$NP:fz[verdict]"
+[ "$(cat "$n_verdict")" = pass ] || fail "$CUR: the nightly run did not pass: $(cat "$n_verdict")"
+nightly_out n_report "$NP:fz[report]"
+grep -Eq '^nightly: dictionary of [1-9][0-9]* entries, value profile, 1 kept corpus file\(s\); next kept corpus: [1-9][0-9]* file\(s\)$' "$n_report" || fail "$CUR: no nightly line in the report" "$n_report"
+nightly_out n_kept "$NP:fz[kept]"
+[ -d "$n_kept" ] && [ -n "$(ls "$n_kept")" ] || fail "$CUR: the next kept corpus is empty"
+for f in "$n_kept"/*; do h="$(sha256sum "$f")"; [ "${h%% *}" = "$(basename "$f")" ] || fail "$CUR: kept file $(basename "$f") is not named by its sha256"; done
+build_out m_report "$NP:fz[report]"
+if grep -q '^nightly:' "$m_report"; then fail "$CUR: the merge run has a nightly line" "$m_report"; fi
+if run "$out/m_dict.log" build --target-platforms "$PLAT" "$NP:fz[dict]"; then fail "$CUR: the merge run has a dictionary"; fi
+echo "  dictionary: $(grep -c '' "$n_dict") entries; next kept corpus: $(ls "$n_kept" | wc -l) files; the merge run has neither"
+
+begin "nightly: a kept corpus file that is not named by its sha256 fails the run"
+log="$out/badpin.log"
+if run "$log" build --target-platforms "$PLAT" -c rigor.fuzz_tier=nightly "$NP:badpin[verdict]"; then fail "$CUR: the run with a changed kept file built" "$log"; fi
+grep -q "is not named by its sha256" "$log" || fail "$CUR: no message for the changed kept file" "$log"
+
+begin "nightly: two cold runs give the same report and the same next kept corpus"
+# Value profile hashes the address of each comparison, so the nonce that makes a run cold keeps its length: the code does not move.
+for k in 1 2; do
+  sed -i "s/nightly_nonce\[\] = \"[0-9]*\"/nightly_nonce[] = \"$(printf '%020d' "$(( $(date +%s%N) % 100000000000000000 + k ))")\"/" "$scratch/nightly/fz_fuzz.c"
+  nightly_out n_report_cold "$NP:fz[report]"
+  "${B[@]}" log what-ran 2>/dev/null | strip_ansi | grep -q 'fuzz_run' || fail "$CUR: cold run $k did not execute the fuzz action"
+  cp "$n_report_cold" "$out/n_report.$k"
+  nightly_out n_kept_cold "$NP:fz[kept]"; (cd "$n_kept_cold" && ls) > "$out/n_kept.$k"
+done
+cmp -s "$out/n_report.1" "$out/n_report.2" || fail "$CUR: the nightly report differs between cold runs: $(diff "$out/n_report.1" "$out/n_report.2" | head -5)"
+cmp -s "$out/n_kept.1" "$out/n_kept.2" || fail "$CUR: the next kept corpus differs between cold runs ($(grep -c '' "$out/n_kept.1") and $(grep -c '' "$out/n_kept.2") files)"
+echo "  cold/cold: nightly report and next kept corpus identical"
+
 echo "elapsed ${SECONDS}s"
 echo "fuzz selftest: all $step steps passed"

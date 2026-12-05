@@ -574,6 +574,7 @@ def c_fuzz(name, srcs = [], deps = [], corpus = [], runs = None):
         name = name,
         binary = ":" + name + "__bin",
         corpus = corpus,
+        deps = deps,
         runs = runs,
         target_compatible_with = _ONLY_FUZZ,
         visibility = grade_visibility([]),

@@ -9,6 +9,8 @@ The sanitizer settings are `sanitizer_env_lines` of rules/ctest.bzl, never weake
 """
 
 load("@gate//rules:ctest.bzl", "sanitizer_env_lines")
+load("@gate//rules:structure.bzl", "CSources")
+load("@gate//rules:fuzz_nightly.bzl", "NIGHTLY_KEEP", "NIGHTLY_REPORT", "NIGHTLY_SEEDS", "nightly_dict")
 
 # Lines of the raw libFuzzer/sanitizer log that go into the report; everything else (progress
 # lines with timings and RSS, module addresses, seeds of the mutation engine) varies or is noise.
@@ -89,6 +91,7 @@ def _run_script(ctx: AnalysisContext):
             '  cut -d" " -f1 "$work/manifest" | uniq | sed "s|^|$work/seed/|" | paste -sd, - > "$work/seeds" || exit 1',
             '  set -- -seed_inputs=@"$work/seeds"',
             "fi",
+        ] + (NIGHTLY_SEEDS if ctx.attrs.nightly else []) + [
             'if [ "$phase" = budget ] && [ "$nunnamed" -eq 0 ]; then',
             '  setarch -R "$bin" -seed=1 -runs="$runs" -print_final_stats=1 -artifact_prefix="$work/" "$@" >>"$work/stdout.txt" 2>>"$raw" || rc=$?',
             "fi",
@@ -100,6 +103,7 @@ def _run_script(ctx: AnalysisContext):
             "corp=\"$(sed -n 's/^#[0-9]*[[:space:]]*DONE .* corp: \\([0-9]*\\)\\/.*/\\1/p' \"$raw\" | tail -n 1)\"",
             'if [ "$rc" -eq 0 ] && [ "$nunnamed" -eq 0 ] && [ "${corp:-0}" -gt 1 ] && grep -q "^Done $runs runs in " "$raw"; then v=pass; fi',
             'echo "$v" > "$verdict"',
+        ] + (NIGHTLY_KEEP if ctx.attrs.nightly else []) + [
             # The reproducer: libFuzzer's crash/timeout/oom/leak file (names are content hashes). A passing
             # run has an empty one, so a pass never varies. Slow-unit files are timing dependent: ignored.
             ': > "$crash"; rname=""; rsha=""',
@@ -124,6 +128,7 @@ def _run_script(ctx: AnalysisContext):
             '  [ "$nunnamed" -gt 0 ] && echo "seeds: $nunnamed file(s) of a seed directory of this package are not in corpus, for example $(head -n 1 "$unnamed"): the budget did not run; list every one (docs/fuzz.md)"',
             '  [ "$rc" -eq 0 ] && [ "$nunnamed" -eq 0 ] && [ "${corp:-0}" -le 1 ] && [ "$phase" = budget ] && echo "corpus: ${corp:-0} unit(s) at the end of the budget; a pass needs more than one"',
             '  [ -n "$rname" ] && echo "reproducer: $rname (the crash output; feed it to the fuzz binary to replay)"',
+        ] + (NIGHTLY_REPORT if ctx.attrs.nightly else []) + [
             "  grep -E '" + _KEEP + "' \"$raw\" | grep -Ev '" + _DROP + "' | sed -E \"s|$cwd/||g; s|$here/||g; s/^==[0-9]+==/==PID==/; s/0x[0-9a-fA-F]{6,}/0xADDR/g\"",
             '} > "$report"',
             'rm -rf "$work"',
@@ -138,11 +143,20 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
     verdict = ctx.actions.declare_output("verdict")
     stats = ctx.actions.declare_output("stats.json")
     replayed = ctx.actions.declare_output("replayed.txt")
+    nightly = {}
+    env = {}
+    if ctx.attrs.nightly:
+        nightly["dict"] = nightly_dict(ctx)
+        nightly["kept"] = ctx.actions.declare_output("kept", dir = True)
+        kept_list = ctx.actions.write("kept.txt", ctx.attrs.kept, with_inputs = True)
+        env = {"FUZZ_DICT": nightly["dict"], "FUZZ_KEPT": kept_list, "FUZZ_KEPT_OUT": nightly["kept"].as_output()}
     ctx.actions.run(
         cmd_args(
             ["/bin/sh", _run_script(ctx), binary, report.as_output(), crash.as_output(), verdict.as_output(), stats.as_output(), replayed.as_output(), ctx.attrs._symbolizer[RunInfo], str(ctx.attrs.runs), ctx.actions.write("unnamed_seeds.txt", ctx.attrs.unnamed_seeds)],
             ctx.attrs.corpus,
+            hidden = ctx.attrs.kept,
         ),
+        env = env,
         category = "fuzz_run",
     )
     check = ctx.actions.write(
@@ -158,14 +172,14 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
     return [
         DefaultInfo(
             default_output = report,
-            other_outputs = [crash, verdict, stats, replayed],
+            other_outputs = [crash, verdict, stats, replayed] + nightly.values(),
             sub_targets = {
                 "crash": [DefaultInfo(default_output = crash)],
                 "replayed": [DefaultInfo(default_output = replayed)],
                 "report": [DefaultInfo(default_output = report)],
                 "stats": [DefaultInfo(default_output = stats)],
                 "verdict": [DefaultInfo(default_output = verdict)],
-            },
+            } | {key: [DefaultInfo(default_output = value)] for key, value in nightly.items()},
         ),
         ExternalRunnerTestInfo(
             type = "custom",
@@ -182,6 +196,10 @@ fuzz_run = rule(
         "runs": attrs.int(),
         # The files of the package's seed directories that `corpus` leaves out (the macro `fuzz_run`): the run fails while there are any.
         "unnamed_seeds": attrs.list(attrs.string(), default = []),
+        # Nightly only (rules/fuzz_nightly.bzl): the macro sets these at `rigor.fuzz_tier=nightly` and leaves them unset at merge.
+        "dict_sources": attrs.list(attrs.dep(providers = [CSources]), default = []),
+        "kept": attrs.list(attrs.source(), default = []),
+        "nightly": attrs.bool(default = False),
         "_symbolizer": attrs.exec_dep(default = "toolchains//:llvm-symbolizer", providers = [RunInfo]),
     },
 )

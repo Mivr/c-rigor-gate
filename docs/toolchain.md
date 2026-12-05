@@ -353,6 +353,7 @@ build action on RE with the same hermetic symbolizer and the same fatal sanitize
 |---|---|---|
 | `fz[report]` (default output) | `tools/buck2 build --target-platforms toolchains//:linux_fuzz //x:fz[report] --show-output` | the symbolized sanitizer/libFuzzer report: `file:line function` frames, repo-relative paths, no PIDs, addresses (`0xADDR`) or worker paths, runtime-internal frames dropped |
 | `fz[crash]` | `... //x:fz[crash] --show-output` | the crash input (libFuzzer's `crash-*`/`timeout-*`/`oom-*`/`leak-*` file) as a file; empty when the run passed. Replay: `fz__bin <file>` |
+| `fz[dict]`, `fz[kept]` | `... -c rigor.fuzz_tier=nightly //x:fz[kept] --show-output` | nightly only: the dictionary of the modules, and the next kept corpus (`docs/fuzz.md`, "Nightly") |
 | `verdict` | | `pass`, or `fail rc=<exit status>` |
 
 The verdict is written by the action script after the target exits, from its exit status; it is `pass` only for exit 0,

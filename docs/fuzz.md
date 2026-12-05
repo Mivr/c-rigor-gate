@@ -66,6 +66,35 @@ returns -1 for every input (libFuzzer keeps no input), ignores its input, or lim
 within a few runs: the smallest final corpus of the 15 harnesses of the fuzz trial was 3 units. The judge sees such a run as
 `fuzz-crash` with phase `budget` and no reproducer.
 
+## Nightly: a dictionary, value profile and a kept corpus (#449 change 8)
+
+A grade at `-c rigor.fuzz_tier=nightly` adds three things to every fuzz run (`rules/fuzz_nightly.bzl`). A merge grade gets
+none of them: the macro passes the rule no nightly attribute, so the run script, its command line and the action key are
+those of a merge run (a merge build after this change was a cache hit on the actions of the build before it).
+
+- **A dictionary** (`[dict]`, action `fuzz_dict`): the string, character and integer constants of the sources and headers
+  of the modules in the target's `deps` (their `<module>_csrc`, as `structure` reads them), one libFuzzer entry per constant of
+  2 to 64 bytes. Comments and `#include` lines are left out; an integer above 255 also gives its 2-byte or 4-byte form in both
+  byte orders. The harness's own `srcs` are not read. The run passes it as `-dict=`, unless it is empty.
+- **Value profile** (`-use_value_profile=1`): libFuzzer also keeps inputs that bring the operands of a comparison closer.
+- **A kept corpus, pinned by hash.** The files of the directory `<name>.kept/` beside the `BUCK` file are extra seed inputs
+  of the budget, at nightly only, and never replayed. Each file must be named by the sha256 of its bytes; a file whose name and
+  bytes disagree fails the action ("is not named by its sha256"), so a kept input can change only under a new name. A passing
+  nightly run writes the next kept corpus, `[kept]`: the seeds, the kept files and the new units of the run, reduced with
+  `-merge=1` (with value profile) and named by their sha256. The product commits it as `<name>.kept/` when it chooses; nothing
+  does that automatically. A failing run leaves `[kept]` empty.
+
+The report gets one more line, `nightly: dictionary of D entries, value profile, K kept corpus file(s); next kept corpus: N
+file(s)`. New units go to an output directory that libFuzzer reads once (`-reload=0`), so a nightly run repeats like a merge
+run. The `[kept]` and `[dict]` sub-targets exist only at nightly; `rigor fuzz` does not read them, and the judge and its
+results are unchanged.
+
+```
+tools/buck2 build --target-platforms toolchains//:linux_fuzz -c rigor.fuzz_tier=nightly //x:fz[kept] --show-output
+```
+
+Self-test: `selftest/fuzz.sh`, the three `nightly:` steps.
+
 ## The judge: `rigor fuzz`
 
 ```
@@ -169,6 +198,8 @@ load on the host), the 15 `c_fuzz` targets of one graded product with the seed d
 | 200,000 runs, no corpus (before #440) | 101-102 | 30-33 |
 | 200,000 runs, the seed files (the merge default since #440) | 135-143 | 25-27 |
 | 2,000,000 runs, the seed files (the nightly default since #440) | 2,087-2,158 | 699-742 |
+| the same under `setarch -R` with `-seed_inputs` (#449 change 3), one pass | 2,156 | 639 |
+| the same with the dictionary and value profile (#449 change 8), one pass; the reduction adds 15 CPU s in all, the dictionaries less than 1 | 2,609 | 711 |
 
 2,000,000 runs cost about ten times 200,000. The other targets need 16-283 CPU s for them; with seed files a run is dearer per
 execution (longer inputs, more coverage). One target needed 699-742 CPU s, which made it the critical path of a nightly fuzz
@@ -176,6 +207,11 @@ gate (about 12 minutes of one core): such a target declares fewer `runs`, down t
 about 135-143 CPU s, a third more than before #440 because seed files make a run dearer. A run is a cached action, so
 the cost is paid again only when the target's sources, dependencies or seeds change. Peak memory was 199-510 MB.
 
+The nightly additions cost about a fifth more (2,609 against 2,156 CPU s, one pass each, 2,000,000 runs). One target is not
+comparable: it stops at a crash, after 13 CPU s without value profile and after 237 with it. Without it the additions cost
+about 11 % (2,387 against 2,143, the reduction included). Value profile makes some targets dearer per run (up to 2.5 times)
+and others cheaper, because the fuzzer then runs other inputs. The dearest target, the critical path, went from 639 to 711
+CPU s. A merge grade does not change.
 ## Limits
 
 - A fixed seed and a fixed budget (200,000 runs at merge and 2,000,000 at nightly by default; seconds to minutes of one core, table below) find **shallow
@@ -185,8 +221,9 @@ the cost is paid again only when the target's sources, dependencies or seeds cha
   (`fuzz-empty-corpus` is info only).
 - `fuzz-harness-no-call` checks that the harness references an exported symbol of the module, not that the call is
   meaningful or reachable from the input.
-- Long campaigns on idle farm capacity, a corpus store bound into the verdict by hash, and differential harnesses are a
-  later nightly task.
+- Long campaigns on idle farm capacity, storing the next kept corpus automatically, and differential harnesses are a
+  later nightly task. The kept corpus is pinned file by file (each named by its sha256), not as one set: a reviewer sees an
+  added or removed file in the change that commits it.
 - A harness that hands the module only a few bytes of each input still grows the corpus and passes; only a minimum of
   coverage of the module would stop it, and none is measured yet.
 - The canaries of this gate are `fuzz-crash`, `fuzz-missing`, `fuzz-vacuous-harness` (`fuzz-harness-no-call`),

@@ -2,6 +2,7 @@
 action and its outputs). See docs/fuzz.md.
 """
 
+load("@gate//rules:fuzz_nightly.bzl", "nightly_attrs")
 load("@gate//rules:fuzz_rule.bzl", _fuzz_run_rule = "fuzz_run")
 
 # The budget of a target, in runs, by the grade's tier (`-c rigor.fuzz_tier=merge|nightly`; merge when unset): a merge grade
@@ -18,12 +19,16 @@ FUZZ_POLICY_RUNS = 200000
 # run fails without fuzzing (the macro `fuzz_run` below). A loading error would end the grade in an internal error of a later gate.
 _SEED_DIRS = ["**/*corpus*/**", "**/seed/**", "**/seeds/**"]
 
-def _tier_runs():
-    """The most runs of the grade's tier (`-c rigor.fuzz_tier`): merge when unset, so a grade that names no tier stays cheap."""
+def _tier():
+    """The grade's tier (`-c rigor.fuzz_tier`): merge when unset, so a grade that names no tier stays cheap."""
     tier = read_root_config("rigor", "fuzz_tier", "merge")
     if tier not in ("merge", "nightly"):
         fail("rigor.fuzz_tier must be merge or nightly, got {!r}".format(tier))
-    return FUZZ_NIGHTLY_RUNS if tier == "nightly" else FUZZ_MERGE_RUNS
+    return tier
+
+def _tier_runs():
+    """The most runs of the grade's tier."""
+    return FUZZ_NIGHTLY_RUNS if _tier() == "nightly" else FUZZ_MERGE_RUNS
 
 def fuzz_runs(macro, runs):
     """The budget of a `c_fuzz`: its `runs` (or the nightly default), capped by the tier; a bad `runs` is a loading error."""
@@ -40,6 +45,8 @@ def fuzz_corpus(macro, corpus):
             fail("{}: corpus entry {!r} must be a plain relative file path of this package".format(macro, item))
     return corpus
 
-def fuzz_run(name, corpus = [], **kwargs):
-    """The run of a `c_fuzz`, told which files of its package's seed directories `corpus` leaves out (docs/fuzz.md)."""
-    _fuzz_run_rule(name = name, corpus = corpus, unnamed_seeds = [path for path in native.glob(_SEED_DIRS) if path not in corpus], **kwargs)
+def fuzz_run(name, corpus = [], deps = [], **kwargs):
+    """The run of a `c_fuzz`, told which files of its package's seed directories `corpus` leaves out (docs/fuzz.md), and at
+    nightly the sources of the modules in `deps` (for the dictionary) and the kept corpus `<name>.kept/` (rules/fuzz_nightly.bzl)."""
+    unnamed = [path for path in native.glob(_SEED_DIRS) if path not in corpus]
+    _fuzz_run_rule(name = name, corpus = corpus, unnamed_seeds = unnamed, **(kwargs | nightly_attrs(name, deps, _tier() == "nightly")))
