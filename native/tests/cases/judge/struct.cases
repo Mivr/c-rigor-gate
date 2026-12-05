@@ -212,6 +212,36 @@ M 100644 inline struct-fnptr-sources/note
 data 187
 #263: fnptr-not-constant for every source but a const table: mutable, other, an undeclared parameter, an undeclared port, and a call with no source. The gate at 64b6e93 had no such rule.
 
+M 100644 inline struct-fnptr-whole-mutable-field/case/policy.toml
+data 74
+[module."//core:core"]
+callbacks = ["clock_port.*", "sort_items:compare"]
+
+M 100644 inline struct-fnptr-whole-mutable-field/note
+data 121
+#263: tag.* for a record with a non-const function-pointer field is a policy error; the gate at 64b6e93 had no callbacks
+
+M 100644 inline struct-fnptr-whole-record/case/structure/000.json
+data 1285
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"sort_items","key":"sort_items","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[{"file":"core/core.c","line":4,"type":"int ( int )","source":{"kind":"const-table"}},{"file":"core/core.c","line":5,"type":"int ( int )","source":{"kind":"mutable"}},{"file":"core/core.c","line":6,"type":"int ( int )","source":{"kind":"other"}},{"file":"core/core.c","line":7,"type":"int ( int )","source":{"kind":"parameter","name":"compare"}},{"file":"core/core.c","line":8,"type":"int ( int )","source":{"kind":"port","tag":"clock_port","field":"now"}},{"file":"core/core.c","line":9,"type":"int ( int )"}],"refs":[],"type":"void ( int )","conversions":[]}],"refs":[{"to":"cb_a","file":"core/core.c","line":5,"type":"int ( char * , int )"},{"to":"cb_b","file":"core/core.c","line":5},{"to":"cb_c","file":"core/core.c","line":5,"type":"void ( int )"}],"conversions":[],"callback_slots":["clock_port.*","clock_port.later","clock_port.now","sort_items:compare"]}]}
+
+M 100644 inline struct-fnptr-whole-record/note
+data 148
+#263: a whole-record entry tag.* declares every function-pointer field of a record whose fields are all const; the gate at 64b6e93 had no callbacks
+
+M 100644 inline struct-fnptr-whole-stale/case/policy.toml
+data 92
+[module."//core:core"]
+callbacks = ["clock_port.now", "sort_items:compare", "timer_port.*"]
+
+M 100644 inline struct-fnptr-whole-stale/case/structure/000.json
+data 1284
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"sort_items","key":"sort_items","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[{"file":"core/core.c","line":4,"type":"int ( int )","source":{"kind":"const-table"}},{"file":"core/core.c","line":5,"type":"int ( int )","source":{"kind":"mutable"}},{"file":"core/core.c","line":6,"type":"int ( int )","source":{"kind":"other"}},{"file":"core/core.c","line":7,"type":"int ( int )","source":{"kind":"parameter","name":"compare"}},{"file":"core/core.c","line":8,"type":"int ( int )","source":{"kind":"port","tag":"clock_port","field":"now"}},{"file":"core/core.c","line":9,"type":"int ( int )"}],"refs":[],"type":"void ( int )","conversions":[]}],"refs":[{"to":"cb_a","file":"core/core.c","line":5,"type":"int ( char * , int )"},{"to":"cb_b","file":"core/core.c","line":5},{"to":"cb_c","file":"core/core.c","line":5,"type":"void ( int )"}],"conversions":[],"callback_slots":["clock_port.now","sort_items:compare","timer_port.*","timer_port.fire"]}]}
+
+M 100644 inline struct-fnptr-whole-stale/note
+data 94
+#263: a tag.* entry that no call uses is stale-callback; the gate at 64b6e93 had no callbacks
+
 M 100644 inline struct-header-directory/case/plan.json
 data 146
 {"every": ["//core:core"], "header_only": [{"label": "//k:k", "headers": [["a.h", "kit"]]}], "modules": ["//core:core"], "built": ["//core:core"]}
@@ -1973,6 +2003,17 @@ C "struct-binary-same-main/run" struct-fnptr-declared/run
 C "struct-binary-same-main/case/manifest.json" struct-fnptr-sources/case/manifest.json
 C "struct-consistency/case/plan.json" struct-fnptr-sources/case/plan.json
 C "struct-binary-same-main/run" struct-fnptr-sources/run
+C "struct-binary-same-main/case/manifest.json" struct-fnptr-whole-mutable-field/case/manifest.json
+C "struct-consistency/case/plan.json" struct-fnptr-whole-mutable-field/case/plan.json
+C "struct-fnptr-declared/case/structure" struct-fnptr-whole-mutable-field/case/structure
+C "struct-binary-same-main/run" struct-fnptr-whole-mutable-field/run
+C "struct-binary-same-main/case/manifest.json" struct-fnptr-whole-record/case/manifest.json
+C "struct-consistency/case/plan.json" struct-fnptr-whole-record/case/plan.json
+C "struct-fnptr-whole-mutable-field/case/policy.toml" struct-fnptr-whole-record/case/policy.toml
+C "struct-binary-same-main/run" struct-fnptr-whole-record/run
+C "struct-binary-same-main/case/manifest.json" struct-fnptr-whole-stale/case/manifest.json
+C "struct-consistency/case/plan.json" struct-fnptr-whole-stale/case/plan.json
+C "struct-binary-same-main/run" struct-fnptr-whole-stale/run
 C "struct-binary-same-main/case/manifest.json" struct-header-directory/case/manifest.json
 C "struct-built-missing/case/structure" struct-header-directory/case/structure
 C "struct-binary-same-main/work" struct-header-directory/work
@@ -2980,6 +3021,54 @@ d case/tree
 M 100644 inline struct-fnptr-sources/work/out.json
 data 1308
 {"findings":[{"callback":"clock_port.now","file":"core/core.c","function":"sort_items","line":8,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"port"},{"callback":"sort_items:compare","file":"core/core.c","function":"sort_items","line":7,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"parameter"},{"file":"core/core.c","function":"sort_items","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"mutable"},{"file":"core/core.c","function":"sort_items","line":6,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"other"},{"file":"core/core.c","function":"sort_items","line":9,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{"sort_items":["core/core.c:4 pointer","core/core.c:5 pointer","core/core.c:6 pointer","core/core.c:7 pointer","core/core.c:8 pointer","core/core.c:9 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-fnptr-whole-mutable-field/exit
+data 2
+2
+
+M 100644 inline struct-fnptr-whole-mutable-field/stderr
+data 183
+rigor: internal error: InternalError: policy: module //core:core callbacks names clock_port.*, which none of its units defines as a record whose function-pointer fields are all const
+
+M 100644 inline struct-fnptr-whole-mutable-field/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-fnptr-whole-mutable-field/work/out.json
+data 278
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: policy: module //core:core callbacks names clock_port.*, which none of its units defines as a record whose function-pointer fields are all const"},"status":"FAIL"}
+
+M 100644 inline struct-fnptr-whole-record/exit
+data 2
+1
+
+M 100644 inline struct-fnptr-whole-record/stdout
+data 28
+structure FAIL (3 findings)
+
+M 100644 inline struct-fnptr-whole-record/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-fnptr-whole-record/work/out.json
+data 959
+{"findings":[{"file":"core/core.c","function":"sort_items","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"mutable"},{"file":"core/core.c","function":"sort_items","line":6,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"other"},{"file":"core/core.c","function":"sort_items","line":9,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{"sort_items":["core/core.c:4 pointer","core/core.c:5 pointer","core/core.c:6 pointer","core/core.c:7 pointer","core/core.c:8 pointer","core/core.c:9 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-fnptr-whole-stale/exit
+data 2
+1
+
+M 100644 inline struct-fnptr-whole-stale/stdout
+data 28
+structure FAIL (4 findings)
+
+M 100644 inline struct-fnptr-whole-stale/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-fnptr-whole-stale/work/out.json
+data 1053
+{"findings":[{"callback":"timer_port.*","module":"//core:core","rule":"stale-callback","severity":"error"},{"file":"core/core.c","function":"sort_items","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"mutable"},{"file":"core/core.c","function":"sort_items","line":6,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"other"},{"file":"core/core.c","function":"sort_items","line":9,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{"sort_items":["core/core.c:4 pointer","core/core.c:5 pointer","core/core.c:6 pointer","core/core.c:7 pointer","core/core.c:8 pointer","core/core.c:9 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-header-directory/exit
 data 2

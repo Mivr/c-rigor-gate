@@ -31,17 +31,58 @@ static bool is_product_record(const struct node *record)
     return product && !node_is(record, NODE_IMPLICIT) && !is_system_spot(&record->location);
 }
 
+static struct text pointed_name(struct text type)
+{
+    const char *const ends[] = {" *", " *const"};
+    for (size_t i = 0; i < sizeof ends / sizeof ends[0]; i++) {
+        if (text_ends_with(type, text_of(ends[i]))) {
+            struct text base = text_slice(type, 0, type.length - text_of(ends[i]).length);
+            return text_starts_with(base, text_of("const ")) ? text_from(base, text_of("const ").length) : base;
+        }
+    }
+    return text_of("");
+}
+
+static bool names_function_type(const struct node *root, struct text name)
+{
+    for (size_t i = 0; name.length > 0 && i < root->inner_count; i++) {
+        const struct node *child = root->inner[i];
+        bool function = child != NULL && text_contains(child->type, "(") && !text_contains(child->type, "(*");
+        if (function && child->kind == KIND_TYPEDEF && text_equal(child->name, name)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool is_callable(const struct slot_walk *walk, const struct node *node)
+{
+    return is_pointer_typed(node) || names_function_type(walk->scan->ast.root, pointed_name(node->type));
+}
+
+static bool is_slot_field(const struct slot_walk *walk, const struct node *child)
+{
+    return child != NULL && child->kind == KIND_FIELD && child->name.length > 0 && is_callable(walk, child);
+}
+
 static void record_slots(struct slot_walk *walk, const struct node *record, struct text owner)
 {
     bool owned = owner.length > 0 && is_product_record(record);
+    size_t fields = 0;
+    bool all_const = true;
     for (size_t i = 0; i < record->inner_count; i++) {
         const struct node *child = record->inner[i];
         if (child != NULL && child->kind == KIND_RECORD) {
             record_slots(walk, child, child->name);
         }
-        if (child != NULL && child->kind == KIND_FIELD && is_pointer_typed(child) && owned && child->name.length > 0) {
+        if (owned && is_slot_field(walk, child)) {
             add_slot(walk, owner, '.', child->name);
+            fields++;
+            all_const = all_const && callee_type_is_const(child);
         }
+    }
+    if (fields > 0 && all_const) {
+        add_slot(walk, owner, '.', text_of("*"));
     }
 }
 
@@ -84,7 +125,7 @@ static void function_slots(struct slot_walk *walk, const struct node *function)
     }
     for (size_t i = 0; i < function->inner_count; i++) {
         const struct node *child = function->inner[i];
-        if (child != NULL && child->kind == KIND_PARAMETER && is_pointer_typed(child) && child->name.length > 0) {
+        if (child != NULL && child->kind == KIND_PARAMETER && is_callable(walk, child) && child->name.length > 0) {
             add_slot(walk, function->name, ':', child->name);
         }
     }

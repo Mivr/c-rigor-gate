@@ -17,7 +17,9 @@ static bool fail_entry(struct structure_model *model, const struct structure *mo
     buffer_add_text(&message, module->label);
     buffer_add_string(&message, " callbacks names ");
     buffer_add_text(&message, entry);
-    buffer_add_string(&message, ", which none of its units defines (a struct tag and field, or a function and parameter)");
+    bool whole = text_ends_with(entry, text_of(".*"));
+    buffer_add_string(&message, whole ? ", which none of its units defines as a record whose function-pointer fields are all const"
+                                      : ", which none of its units defines (a struct tag and field, or a function and parameter)");
     return judge_internal_error(model->context, buffer_text(&message));
 }
 
@@ -66,7 +68,20 @@ static struct text declared_name(struct arena *arena, const struct structure_fun
     return buffer_text(&name);
 }
 
-static bool is_declared(struct callback_scope *scope, struct text name)
+static struct text whole_record(struct arena *arena, struct text name)
+{
+    size_t dot = 0;
+    while (dot < name.length && name.bytes[dot] != '.') {
+        dot++;
+    }
+    struct buffer whole;
+    buffer_start(&whole, arena);
+    buffer_add_text(&whole, (struct text){name.bytes, dot});
+    buffer_add_string(&whole, ".*");
+    return buffer_text(&whole);
+}
+
+static bool marks(struct callback_scope *scope, struct text name)
 {
     for (size_t i = 0; i < scope->declared.count; i++) {
         if (text_equal(scope->declared.items[i], name)) {
@@ -77,11 +92,19 @@ static bool is_declared(struct callback_scope *scope, struct text name)
     return false;
 }
 
+static bool is_declared(struct callback_scope *scope, const struct structure_site *site, struct text name)
+{
+    if (marks(scope, name)) {
+        return true;
+    }
+    return text_is(site->source_kind, "port") && marks(scope, whole_record(scope->model->arena, name));
+}
+
 static void judge_site(struct callback_scope *scope, const struct structure_function *func, const struct structure_site *site)
 {
     bool declarable = text_is(site->source_kind, "port") || text_is(site->source_kind, "parameter");
     struct text name = declarable ? declared_name(scope->model->arena, func, site) : text_of("");
-    if (text_is(site->source_kind, "const-table") || (declarable && is_declared(scope, name))) {
+    if (text_is(site->source_kind, "const-table") || (declarable && is_declared(scope, site, name))) {
         return;
     }
     struct json_value *finding = structure_finding(scope->model, "fnptr-not-constant", SEVERITY_ERROR);
