@@ -194,7 +194,7 @@ static bool open_scratch(struct scratch *scratch)
     struct text pattern = path_join(scratch->work.arena, absolute, text_of("inert-XXXXXX"));
     scratch->directory = arena_copy(scratch->work.arena, pattern.bytes, pattern.length);
     return mkdtemp(scratch->directory) != NULL ||
-           file_os_error(scratch->work.arena, errno, scratch->directory, scratch->work.failure);
+           file_os_error(scratch->work.arena, errno, arena_copy(scratch->work.arena, absolute.bytes, absolute.length), scratch->work.failure);
 }
 
 static void remove_scratch(const struct scratch *scratch)

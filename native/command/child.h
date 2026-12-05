@@ -7,7 +7,6 @@
 struct child_call {
     const struct text *arguments;
     size_t count;
-    size_t native_from;
     const char *const *environment;
     const struct text *input;
     int timeout_seconds;

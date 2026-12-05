@@ -1,11 +1,11 @@
-command/approvals.cases 112 5d906dd44b4a2ab42c8b49732410f4919955f650
+command/approvals.cases 112 d3d8134a38225f06c6c443a01041643d0bcc0e12
 command/baselines.cases 149 b6350b1dc1adb7b970b30e4e783ef76f8f928e10
 command/bundles.cases 145 31f08e33557300ed5beda2219e9620fe7882f22f
 command/checks-facts.cases 186 498b45e39a00b60093430f192ffa6046e566ac9e
 command/checks-oracle.cases 134 94b5b5dd973825be2b686cc1cfa24fad5ec062f3
 command/checks-policy.cases 213 111d047233df2e24cde41092fbd78e6a749751c6
 command/checks-sim.cases 196 1a8359f56dcfd6a0b726cea5cd4a2047255e90ce
-command/checks.cases 145 d040d03701f964cf55fe62f3f61bfa35cb1bcac8
+command/checks.cases 145 dee916c51e2ae7cdfcb9e323ee333b2f3c95c947
 command/differences.cases 10 28befea199d15838604729d761c93ba94df26123
 command/frozen.cases 92 99e73fe1270b9e406f83023049fe9fa9091c60af
 command/gitfacts.cases 101 80c694ac1959b70046b820850fb90f1958af30ae
@@ -14,7 +14,7 @@ command/random-approvals.cases 130 cd876fa3b8b4056a03abd9a391a965639c71b1c2
 command/random-bundles.cases 69 77cc8e1eeee9e824924118403731ad9e0e003abd
 command/random-checks.cases 223 b49ea016c58ceefd46959e1f7b754701a7c8b7a8
 command/random-gitfacts.cases 73 5d3535852c9239bf8408525c5eb5e622851edd32
-command/ratchet.cases 74 9b4f25eba0512fda82e0068b94c470dccdfba0d0
+command/ratchet.cases 74 3817efb483d3c38f66ac255ff5a2caa31fe9035e
 command/verdict.cases 163 09a6dd272670eb1bc0013a66844b58e0218efcbf
 command/verify.cases 68 75f8f94f045ff2b8516839afde25e8fa14f98980
 judge/appl.cases 245 c014c80633f46a2a07a3b0a8bcc2dfb166352919
@@ -31,7 +31,7 @@ judge/modes.cases 69 51623c14ae7e9af2506c47678c4c11a18aab09a0
 judge/mutants.cases 465 9ee9cf3adde0ccbf52cbefd759c418082c8eb622
 judge/mutantsw.cases 104 f34b4bc67441619b6475631fc8ff5665c6ed78e0
 judge/oracle.cases 322 d373ea04afef6428f8301401b33b8772d29e7d3f
-judge/out.cases 5 5c3c29cf1d6e300b43d5b7b61330496532c2fb6d
+judge/out.cases 5 881b9bcb353a903aab5f49cad2b9f125ccb2c8af
 judge/outputs.cases 4 d7f7c3c5bd47e8a3cca0bce0559ae54306b9daaa
 judge/perf.cases 206 e5336f50b05f4f797bcf668235647f961e091155
 judge/policy.cases 74 702041b3cf6b9531c45d6ff72b9eebfeb1dc1e0e

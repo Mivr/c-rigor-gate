@@ -24,7 +24,7 @@ static bool clone_repository(const struct grading *grading)
     }
     words[CLONE_WORDS] = text_of(from);
     words[CLONE_WORDS + 1] = text_of(grading_path(grading, "src"));
-    struct child_call call = {words, CLONE_WORDS + 2, 0, git_environment, NULL, CLONE_TIMEOUT_SECONDS};
+    struct child_call call = {words, CLONE_WORDS + 2, git_environment, NULL, CLONE_TIMEOUT_SECONDS};
     struct child_result result;
     if (!directory_exists(from)) {
         return grading_refuse(grading, "product repo is not a local directory: ", text_of(from));
