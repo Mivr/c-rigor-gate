@@ -10,6 +10,9 @@ struct catalog_entry {
     int external;
     uint32_t tail_max;
     struct catalog_range ranges[4];
+    const char *tail;
+    const char *tail_record;
+    const char *tail_count;
 };
 
 typedef struct shape {
