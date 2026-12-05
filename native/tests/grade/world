@@ -29,6 +29,12 @@ commit() { # commit DIRECTORY: its new commit
 digest_line() { echo "  worker_image_digest = sha256:$1"; }
 buckconfig() { put gate/.buckconfig "[rbe]"$'\n'"$1"$'[buck2_re_client]\n  engine_address = grpc://none\n[http]\n  read_timeout_ms = 1\n'; } # buckconfig LINES: those of [rbe]
 
+check_table() { # check_table GATE...: a check-classes.toml with one check of kind rule for each GATE, which claims no class
+  local gate
+  printf 'schema = 1\n\n[check]\n'
+  for gate in "$@"; do printf '\n[check."%s"]\nkind = "rule"\napplies = "every grade"\nnothing = []\nclasses = {}\n' "$gate"; done
+}
+
 world() { # world TWIST: a new world, whose gate's Buck2 plays TWIST
   worlds=$((worlds + 1))
   w=$root/$worlds program=gate/gate/programs/rigor
@@ -38,6 +44,7 @@ world() { # world TWIST: a new world, whose gate's Buck2 plays TWIST
   put gate/.buckroot ''
   printf -v text '%s\n' "${order[@]}"
   put gate/gate/order.txt "$text"
+  put gate/gate/check-classes.toml "$(check_table "${order[@]}")"$'\n'
   put gate/gate/allowed_signers ''
   put gate/gate/human_signers ''
   for name in llvm:1 sysroot:2; do
