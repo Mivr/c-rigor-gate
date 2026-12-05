@@ -332,8 +332,8 @@ M 100644 inline sim-failed-dict/case/plan.json
 data 90
 {"query": "ok", "targets": ["root//p:sim"], "failed": {"root//x:y": 1}, "tier": "nightly"}
 M 100644 inline sim-failed-dict/note
-data 184
-The C refuses a plan whose failed is not a list of target labels, by name (#421), where the gate at 64b6e93 took a string's characters or an object's keys, or ended in a Python error.
+data 202
+The C refuses a plan whose failed is not a list of target labels, by name (#421), where the gate at 64b6e93 took a string's characters or an object's keys, or ended in an exception that named no input.
 
 M 100644 inline sim-failed-distinct-ignored/case/TASK.toml
 data 26
@@ -1696,8 +1696,8 @@ M 100644 inline sim-invariants-list-dict/case/sim.toml
 data 0
 
 M 100644 inline sim-invariants-list-dict/note
-data 171
-The C refuses stats whose invariants is not an object, by name (#421), where the gate at 64b6e93 took a string's characters or a list's items, or ended in a Python error.
+data 189
+The C refuses stats whose invariants is not an object, by name (#421), where the gate at 64b6e93 took a string's characters or a list's items, or ended in an exception that named no input.
 
 M 100644 inline sim-invariants-list-nested/case/TASK.toml
 data 26

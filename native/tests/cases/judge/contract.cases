@@ -175,8 +175,8 @@ M 100644 inline contract-gitfacts-version-float/case/gitfacts/gitfacts.json
 data 327
 {"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a.c"}], "version": 1.0}
 M 100644 inline contract-gitfacts-version-float/note
-data 157
-The C refuses a git-facts version that is not the integer 1, and a mode that is not a string, by name (#421), where the gate at 64b6e93 took Python's types.
+data 156
+The C refuses a git-facts version that is not the integer 1, and a mode that is not a string, by name (#421), where the gate at 64b6e93 took any JSON type.
 
 M 100644 inline contract-gitfacts-version-true/case/TASK.toml
 data 47
