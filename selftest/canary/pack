@@ -2,6 +2,7 @@
 # canary/pack [--root DIR] [--jobs N] [--only ID]... [--select FILE] [--uncached ID] [--keep] [--tier merge|nightly]
 #             [--product-cell NAME] [--hist-repo NAME=PATH]...
 # Grade a canary pack: exit 0 when every canary is what its expect.json says, 1 when one is not, 2 on a wrong call.
+# Every grade is at tier merge unless --tier nightly is given (#472): a nightly grade fuzzes ten times longer, and every canary holds at both tiers.
 # GATE is the checkout of the gate (default: the directory above this one), RIGOR its command (default: GATE/gate/rigor).
 # A signal (SIGHUP, SIGINT, SIGQUIT, SIGTERM) goes on to every grade, and the pack ends with 2 when they have stopped their daemons and are gone.
 set -euo pipefail
@@ -10,7 +11,7 @@ shopt -s inherit_errexit nullglob dotglob
 here=$(dirname "$(realpath "$0")")
 CANARY_GATE=$(realpath "${GATE:-$here/..}")
 CANARY_RIGOR=$(realpath "${RIGOR:-$CANARY_GATE/gate/rigor}")
-CANARY_TIER='' CANARY_CELL='' CANARY_KEEP='' CANARY_UNCACHED=''
+CANARY_TIER=merge CANARY_CELL='' CANARY_KEEP='' CANARY_UNCACHED=''
 root=canaries jobs=8 only='' select='' selection=/dev/null uncached='' repos=()
 
 refuse() { echo "pack: $1" >&2; exit 2; }
@@ -32,7 +33,7 @@ while [ "$#" -gt 0 ]; do
   shift 2
 done
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || refuse "--jobs wants a number"
-[[ "$CANARY_TIER" =~ ^(merge|nightly|)$ ]] || refuse "--tier wants merge or nightly"
+[[ "$CANARY_TIER" =~ ^(merge|nightly)$ ]] || refuse "--tier wants merge or nightly"
 root=$(cd "$CANARY_GATE" && realpath -- "$root")
 [ -d "$root" ] || refuse "no such pack directory: $root"
 

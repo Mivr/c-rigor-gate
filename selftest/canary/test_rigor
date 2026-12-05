@@ -71,7 +71,7 @@ esac
      | if $fault == "some-cached" then .executed_actions = 2 | .cached_actions = 1 elif $fault == "no-actions" then map_values(0) else . end) as $actions
   | {metadata: {seconds: now, gate_metadata: {}}, core: {
       uncached: ($uncached and $fault != "says-cached"),
-      inputs: {tier: (if $fault == "other-tier" then "merge" else $tier end), head: (if $fault == "other-head" then $base else $head end),
+      inputs: {tier: (if $fault == "other-tier" then (if $tier == "merge" then "nightly" else "merge" end) else $tier end), head: (if $fault == "other-head" then $base else $head end),
         base: (if $fault == "other-base" then $head else $base end), gate_sha: (if $fault == "other-gate" then $head else $gate_sha end)},
       overall: (if $fail == {} or $fault == "forged" or $fault == "painted" or $fault == "says-pass" then "PASS" else "FAIL" end),
       gates: ($gates | map({id: ., status: (
