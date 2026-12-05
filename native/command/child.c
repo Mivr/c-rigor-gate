@@ -274,17 +274,18 @@ static bool child_run(struct arena *arena, const struct child_call *call, struct
     char **others = call->environment == NULL ? environ : copied_strings(arena, call->environment);
     struct child_program program = {child_path_candidates(arena, path, call->arguments[0]), arguments, child_path_environment(arena, path, others),
                                     call->input != NULL};
-    struct exchange exchange = {.child = {.process = 0}};
-    int problem = child_process_start(&program, &exchange.child);
+    struct exchange *exchange = arena_allocate(arena, sizeof *exchange);
+    memset(exchange, 0, sizeof *exchange);
+    int problem = child_process_start(&program, &exchange->child);
     if (problem != 0) {
-        return file_os_error(arena, problem, exchange.child.process > 0 ? arguments[0] : NULL, failure);
+        return file_os_error(arena, problem, exchange->child.process > 0 ? arguments[0] : NULL, failure);
     }
-    prepare(&exchange, arena, call);
-    problem = converse(&exchange, result);
+    prepare(exchange, arena, call);
+    problem = converse(exchange, result);
     if (problem != 0 || interrupts_came()) {
         return file_os_error(arena, problem != 0 ? problem : EINTR, NULL, failure);
     }
-    return !exchange.late || refuse_late(arena, call, is_quiet_first(&exchange), failure);
+    return !exchange->late || refuse_late(arena, call, is_quiet_first(exchange), failure);
 }
 
 bool child_run_or_refuse(struct arena *arena, const struct child_call *call, struct child_result *result, struct failure *failure)
