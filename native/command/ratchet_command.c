@@ -63,6 +63,10 @@ static bool run(struct command *command, int *exit_code)
     if (!read_spec(command, &spec) || !read_values(command, BEFORE, &spec, &values[0]) || !read_values(command, AFTER, &spec, &values[1])) {
         return false;
     }
+    struct ratchet_leaves every[3] = {spec, values[0], values[1]};
+    if (!ratchet_keys_distinct(judge_access(&command->context), every, 3)) {
+        return false;
+    }
     ratchet_tables_build(command_arena(command), &spec, values, &tables);
     return approval_options_load(command, from, &approvals) &&
            ratchet_judge(&command->context, &tables, text_after_last(command_option_text(command, AFTER), '/'), &approvals) &&
