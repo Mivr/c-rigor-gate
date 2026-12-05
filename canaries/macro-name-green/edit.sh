@@ -10,11 +10,11 @@ cat > app/app.c <<'C'
 #include <stdint.h>
 #include "rt/platform.h"
 
-#define APP_WIDTH 16
+#define APP_WIDTH 1
 
 int main(void) {
     uint16_t width = APP_WIDTH;
     return width;
 }
 C
-grep -q '^#define APP_WIDTH 16$' app/app.c
+grep -q '^#define APP_WIDTH 1$' app/app.c

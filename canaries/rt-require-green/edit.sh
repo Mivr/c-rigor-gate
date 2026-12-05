@@ -15,7 +15,7 @@ bash "$CANARY_DIR/../_edit/change" <<'EOF'
 
 --- a/util/util.c
 +++ b/util/util.c
-@@ -1,9 +1,11 @@
+@@ -1,9 +1,12 @@
  #include <stdlib.h>
 
  #include "core/core.h"
@@ -23,7 +23,8 @@ bash "$CANARY_DIR/../_edit/change" <<'EOF'
  #include "util.h"
 
  int32_t util_sum(const int *values, size_t count) {
-+    rigor_require(count < 65536u);
++    const size_t count_limit = 65536u;
++    rigor_require(count < count_limit);
      int total = 0;
      for (size_t i = 0; i < count; i++) {
          total = core_add(total, values[i]);

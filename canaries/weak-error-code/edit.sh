@@ -4,7 +4,7 @@ set -eu
 bash "$CANARY_DIR/../_edit/change" <<'EOF'
 --- a/core/core.c
 +++ b/core/core.c
-@@ -11,3 +11,13 @@
+@@ -11,3 +11,14 @@
      }
      return 0;
  }
@@ -13,7 +13,8 @@ bash "$CANARY_DIR/../_edit/change" <<'EOF'
 +    if (p == 0) {
 +        return CORE_ERR_NULL;
 +    }
-+    if (v < 0 || v > 9) {
++    const int32_t top = 9;
++    if (v < 0 || v > top) {
 +        return CORE_ERR_RANGE;
 +    }
 +    return CORE_OK;

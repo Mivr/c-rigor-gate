@@ -24,5 +24,6 @@ int *util_make_ramp(size_t count) {
 #include <stdint.h>
 int32_t util_is_high(const uint8_t *s);
 int32_t util_is_high(const uint8_t *s) {
-    return s[0] >= 0x80;
+    const uint8_t high = 0x80;
+    return s[0] >= high;
 }

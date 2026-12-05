@@ -1,6 +1,6 @@
 {
   "bypass": "plain char widened and compared with a high constant",
-  "description": "A product library writes (int)s[0] >= 0x80 on a const char *s: the answer depends on whether char is signed (PORT-02, STR34-C). The issue's bare s[i] >= 0x80 (here s[0]) is refused by -Wtautological-constant-out-of-range-compare under -Werror on x86-64, so the explicit cast is used. The structure gate reports plain-char-arithmetic.",
+  "description": "A product library compares (int)s[0] with a const int of 0x80 on a const char *s: the answer depends on whether char is signed (PORT-02, STR34-C). The issue's bare s[i] >= 0x80 (here s[0]) is refused by -Wtautological-constant-out-of-range-compare under -Werror on x86-64, so the explicit cast is used. The structure gate reports plain-char-arithmetic.",
   "fail": {
     "structure": [
       "plain-char-arithmetic"
