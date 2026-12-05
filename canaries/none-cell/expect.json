@@ -1,0 +1,20 @@
+{
+  "bypass": "a product file at the path of the none cell",
+  "contains": {
+    "buckfiles": "\"path\":\"none/x.c\""
+  },
+  "description": "none/BUCK and none/x.c, with none/** in the layout: none is the cell that the tree's .buckconfig declares for fbcode and buck (#392). The gate keeps them out of the tree and buckfiles says ignored-code.",
+  "fail": {
+    "buckfiles": [
+      "ignored-code"
+    ]
+  },
+  "not_run": [
+    "fuzz",
+    "sim",
+    "oracle",
+    "mutants",
+    "witness-tests",
+    "mutants-witness"
+  ]
+}

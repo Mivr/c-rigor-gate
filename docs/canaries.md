@@ -318,6 +318,7 @@ same findings: the directory taken off is the cell's, whatever its name.
 |---|---|---|---|
 | `external-dir-header` | a product package `external/lib` whose source includes its own header `lib_sum.h` (a `static inline` function) by a relative path: the report names `external/lib/lib_sum.h`, the product's code (`contains`) | `mutants`: unmutated-function | none |
 | `third-party-dir-header` | the same package under `third_party/`, listed in the layout and allowed by the task: `third_party/**` never enters the tree (`contains`: `third_party/lib/lib_sum.h` in `buckfiles`) | `buckfiles`: ignored-code | fuzz, sim, oracle, mutants, witness-tests, mutants-witness |
+| `none-cell` | `none/BUCK` and `none/x.c`, with `none/**` in the layout: `none` is the cell that the tree's `.buckconfig` declares for `fbcode` and `buck` (#392), so `none/**` never enters the tree (`contains`: `none/x.c` in `buckfiles`) | `buckfiles`: ignored-code | fuzz, sim, oracle, mutants, witness-tests, mutants-witness |
 | `external-dir-vendor-green` (control) | a product package `external/keys` that uses the gate's mbedTLS; the `static inline` functions of `mbedtls/cipher.h` are read from the gate cell's header tree and are not the product's | none: PASS | none |
 
 Before #412 `rigor mutants` read any relative path under `external/` or `third_party/` as code outside the product and passed `external-dir-header`.
