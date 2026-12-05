@@ -1,0 +1,7 @@
+load("//native:c.bzl", "rigor_c_binary")
+
+rigor_c_binary(
+    name = "scopes_test",
+    srcs = ["scopes_test.c"],
+    deps = ["//native/src:rigor_lib"],
+)

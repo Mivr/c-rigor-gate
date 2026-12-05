@@ -1,0 +1,1 @@
+{"findings":[{"cap":1400,"code_lines":1500,"rule":"module-too-large","scope":"host_core","scope_kind":"host_core","severity":"error"}],"gate":"scopes","metadata":{"application":"shop","modules":6,"scopes":7,"unscoped":0},"status":"FAIL"}

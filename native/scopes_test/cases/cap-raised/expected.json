@@ -1,0 +1,1 @@
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"scopes","metadata":{"error":"InternalError: scopes: a cap is a whole number that may only lower the gate's: module_code_lines"},"status":"FAIL"}

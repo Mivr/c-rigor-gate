@@ -1,0 +1,95 @@
+# Scopes: the `scopes` judge (G1)
+
+`scopes` keeps the borders of a product's architecture: every module has one scope, a system holds few subsystems, a
+subsystem few modules, and a module stays small. The scope file is gate-owned (beside `product.toml`), so the product cannot
+move its own borders; the judge stops new violations, and the ones a product has when it is registered are baselined.
+
+Status: the judge (`native/src/scopes_*.c`) and its test program (`native/scopes_test`) exist. It is not yet a gate of the
+grade: `gate/order.txt`, `rules/grade.bxl`, the planner and the input that lists the modules come in a later change.
+
+## The scope file
+
+```toml
+[application]
+name = "shop"
+
+[caps]                         # optional; each value may only lower the gate's
+system_subsystems = 5          # subsystems a system holds
+subsystem_modules = 20         # modules a subsystem holds
+module_code_lines = 2000       # code lines of a module of a subsystem or a library
+driver_code_lines = 1000       # code lines of a driver package
+host_core_code_lines = 2500    # code lines of the host core, all its packages together
+
+[[library]]                    # stateless code that modules call directly
+name = "lib.base"
+paths = ["lib/base/**"]
+
+[[driver]]                     # the only code that does I/O; each package is one driver
+name = "lib.io"
+paths = ["lib/io/**"]
+
+[[host_core]]                  # sequencer, logs, selectors, wiring, the composition root
+name = "lib.rt"
+paths = ["lib/rt/**", "app/root"]
+
+[[system]]                     # groups subsystems; holds no module itself
+name = "store"
+paths = ["app/store/**"]
+
+[[subsystem]]
+name = "store.cart"
+system = "store"
+paths = ["app/store/cart/**"]
+```
+
+- A **module** is one Buck package of the product. Its targets share its scope. Targets of kind `c_test` and `c_fuzz` are not
+  counted, and a package that has only those needs no scope.
+- `paths` are globs over package paths (`*` within a segment, `**` across segments). A pattern matches a package if it matches
+  the package's path or the path of its build file, so `lib/base/**` takes the package `lib/base` and every package below it,
+  and `app/root` takes exactly that package.
+- Every module must match exactly one `library`, `driver`, `host_core` or `subsystem` table. A `system` only groups
+  subsystems: each subsystem names its system, and its packages must lie inside the system's paths.
+- Names are unique within a kind. Unknown keys, a cap above the gate's, a subsystem naming an unknown system, a package matched
+  by two tables, and a subsystem's package outside its system are defects of the gate's file: the judge stops with an internal
+  error (exit 2), since the product cannot fix them.
+- The caps are the gate's, from the size proposal of the first trial on a product: a driver at most 1,000 code lines, the host
+  core at most 2,500 over all its `host_core` tables together, every other module 2,000. They are open to the owner
+  (gate-events open question 5); a scope file may only lower them.
+
+## Its input: the modules
+
+The judge reads the modules as JSON, schema `scopes-modules/1`:
+
+```json
+{"schema": "scopes-modules/1",
+ "targets": [{"label": "//app/store/cart/basket:basket", "kind": "c_library",
+              "files": [{"path": "app/store/cart/basket/basket.c", "code_lines": 1500}]}]}
+```
+
+A module's size is the sum of `code_lines` over the distinct files of its counted targets (a header two targets list counts
+once). How code lines are counted is the producer's (a line that holds code, not blank and not only a comment); the producer is
+part of the wiring.
+
+## Findings
+
+| Rule | Severity | When | Keys |
+|---|---|---|---|
+| `target-without-scope` | error | a counted target whose package matches no table | `target`, `package` |
+| `system-too-many-subsystems` | error | a system with more subsystems than `system_subsystems` | `scope`, `subsystems`, `cap` |
+| `subsystem-too-many-modules` | error | a subsystem with more modules than `subsystem_modules` | `scope`, `modules`, `cap` |
+| `module-too-large` | error | a module of a library or subsystem above `module_code_lines`, a driver package above `driver_code_lines`, or the host core (`scope` = `host_core`) above `host_core_code_lines` | `scope`, `scope_kind`, `target` (not for the host core), `code_lines`, `cap` |
+| `no-scopes` | info | the product has no scope file; nothing else is checked | - |
+
+Every error finding names its scope or target, so a baseline row can hold it; the rows come with the shrink-only baselines (E0).
+Metadata: `application`, `modules`, `unscoped`, `scopes`.
+
+## Tests
+
+`native/scopes_test` runs every case directory of `native/scopes_test/cases` (`scopes.toml`, `modules.json`,
+`expected.json`) through the judge and compares the result bytes: one case per finding, the product without a file, the two
+host core tables counted together, and the defects of the file (two scopes, a raised cap, a package outside its system).
+
+```
+buck2 build //native/scopes_test:scopes_test --show-output
+<path of scopes_test> native/scopes_test/cases
+```

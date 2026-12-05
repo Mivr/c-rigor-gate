@@ -1,0 +1,35 @@
+[application]
+name = "shop"
+
+[caps]
+host_core_code_lines = 1400
+
+[[library]]
+name = "lib.base"
+paths = ["lib/base/**"]
+
+[[driver]]
+name = "lib.io"
+paths = ["lib/io/**"]
+
+[[host_core]]
+name = "lib.rt"
+paths = ["lib/rt/**"]
+
+[[host_core]]
+name = "app.root"
+paths = ["app/root"]
+
+[[system]]
+name = "store"
+paths = ["app/store/**"]
+
+[[subsystem]]
+name = "store.cart"
+system = "store"
+paths = ["app/store/cart/**"]
+
+[[subsystem]]
+name = "store.pay"
+system = "store"
+paths = ["app/store/pay/**"]

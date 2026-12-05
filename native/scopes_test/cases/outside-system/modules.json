@@ -1,0 +1,1 @@
+{"schema": "scopes-modules/1", "targets": [{"label": "//app/pay/card:card", "kind": "c_library", "files": [{"path": "app/pay/card/card.c", "code_lines": 10}]}]}
