@@ -275,9 +275,21 @@ data 39
 const ev_catalog people_catalog = {
 };
 
-M 100644 inline catalog-lock-moved/case/base_locks.json
+M 100644 inline catalog-lock-moved-approved/case/approvals.resolved.json
+data 179
+{"error": null, "problems": [], "valid": [{"kind": "catalog-move", "scope": "demo.people", "reason": "r", "repo_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "stem": ["s"]}]}
+
+M 100644 inline catalog-lock-moved-approved/case/base_locks.json
 data 342
 {"schema":2,"locks":[{"name":"demo.people","path":"gone/catalog.lock","text":"lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}]}
+
+M 100644 inline catalog-lock-moved-approved/case/manifest.json
+data 189
+{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":"approvals.resolved.json"},"schema":1}
+
+M 100644 inline catalog-lock-moved-approved/note
+data 163
+The gate at 64b6e93 had no catalog judge. What is right here is in docs/catalog.md: the base is matched by catalog name, and a move of its lock needs an approval.
 
 M 100644 inline catalog-lock-other-first-line/case/base_locks.json
 data 344
@@ -403,10 +415,6 @@ data 180
 M 100644 inline catalog-removed-approved/case/base_locks.json
 data 338
 {"schema":2,"locks":[{"name":"demo.gone","path":"gone/catalog.lock","text":"lock 1 demo.gone 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}]}
-
-M 100644 inline catalog-removed-approved/case/manifest.json
-data 189
-{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":"approvals.resolved.json"},"schema":1}
 
 M 100644 inline catalog-scan-other-scope/case/base_locks.json
 data 24
@@ -570,6 +578,23 @@ C "catalog-base-locks-missing/case/scans" catalog-lock-missing/case/scans
 C "catalog-append/note" catalog-lock-missing/note
 C "catalog-append/run" catalog-lock-missing/run
 C "catalog-append/work" catalog-lock-missing/work
+C "catalog-append/case/catalogs.toml" catalog-lock-moved-approved/case/catalogs.toml
+C "catalog-append/case/gitfacts" catalog-lock-moved-approved/case/gitfacts
+C "catalog-base-locks-missing/case/scans" catalog-lock-moved-approved/case/scans
+C "catalog-base-locks-missing/case/tree" catalog-lock-moved-approved/case/tree
+C "catalog-append/run" catalog-lock-moved-approved/run
+C "catalog-append/work" catalog-lock-moved-approved/work
+C "catalog-lock-moved-approved/case/approvals.resolved.json" catalog-lock-moved-changed/case/approvals.resolved.json
+C "catalog-lock-moved-approved/case/base_locks.json" catalog-lock-moved-changed/case/base_locks.json
+C "catalog-append/case/catalogs.toml" catalog-lock-moved-changed/case/catalogs.toml
+C "catalog-append/case/gitfacts" catalog-lock-moved-changed/case/gitfacts
+C "catalog-lock-moved-approved/case/manifest.json" catalog-lock-moved-changed/case/manifest.json
+C "catalog-entry-changed/case/scans" catalog-lock-moved-changed/case/scans
+C "catalog-entry-changed/case/tree" catalog-lock-moved-changed/case/tree
+C "catalog-lock-moved-approved/note" catalog-lock-moved-changed/note
+C "catalog-append/run" catalog-lock-moved-changed/run
+C "catalog-append/work" catalog-lock-moved-changed/work
+C "catalog-lock-moved-approved/case/base_locks.json" catalog-lock-moved/case/base_locks.json
 C "catalog-append/case/catalogs.toml" catalog-lock-moved/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-lock-moved/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-lock-moved/case/manifest.json
@@ -673,6 +698,7 @@ C "catalog-append/run" catalog-range-tightened/run
 C "catalog-append/work" catalog-range-tightened/work
 C "catalog-append/case/catalogs.toml" catalog-removed-approved/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-removed-approved/case/gitfacts
+C "catalog-lock-moved-approved/case/manifest.json" catalog-removed-approved/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-removed-approved/case/scans
 C "catalog-base-locks-missing/case/tree" catalog-removed-approved/case/tree
 C "catalog-base-locks-missing/note" catalog-removed-approved/note
@@ -936,6 +962,30 @@ catalog FAIL (1 findings)
 M 100644 inline catalog-lock-missing/work/out.json
 data 203
 {"findings":[{"catalog":"demo.people","detail":"no lock","expected":null,"lock":"people/catalog.lock","rule":"lock-stale","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+
+M 100644 inline catalog-lock-moved-approved/exit
+data 2
+0
+
+M 100644 inline catalog-lock-moved-approved/stdout
+data 26
+catalog PASS (1 findings)
+
+M 100644 inline catalog-lock-moved-approved/work/out.json
+data 199
+{"findings":[{"base_lock":"gone/catalog.lock","catalog":"demo.people","lock":"people/catalog.lock","rule":"lock-moved","severity":"info"}],"gate":"catalog","metadata":{"catalogs":1},"status":"PASS"}
+
+M 100644 inline catalog-lock-moved-changed/exit
+data 2
+1
+
+M 100644 inline catalog-lock-moved-changed/stdout
+data 26
+catalog FAIL (3 findings)
+
+M 100644 inline catalog-lock-moved-changed/work/out.json
+data 624
+{"findings":[{"base_hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","catalog":"demo.people","entry":"people.added","hash":"8368960b1ff57d9941d54d33471354206a5298e13ffdf444b87e5f1cb98276f4","index":0,"rule":"entry-changed","severity":"error"},{"base_length":2,"catalog":"demo.people","detail":"an entry of the base is not the same","lock":"people/catalog.lock","rule":"lock-not-extending-base","severity":"error"},{"base_lock":"gone/catalog.lock","catalog":"demo.people","lock":"people/catalog.lock","rule":"lock-moved","severity":"info"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
 
 M 100644 inline catalog-lock-moved/exit
 data 2
