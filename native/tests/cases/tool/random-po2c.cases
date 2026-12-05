@@ -1,0 +1,4056 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline 1269/case/product/p0.bg
+data 223
+msgid "a{0} {1}"
+	msgstr "{{ {1} {0}"
+msgid "\\{0}{0}}}1😀 883"
+	msgstr "x {0}"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\Helloé 146"
+msgstr "y"
+""
+msgid "{0}{0}é\\\"- 732"
+msgstr "З "
+"{0}"
+M 100644 inline 1269/case/product/p0.de
+data 261
+msgid "a{0} {"
+"1}"
+msgstr "{{ {1} {0}"
+msgid "{0}{0}é\\\"- 732"
+msgstr "{{ {0}"
+""
+msgid "\\{0}{0}}}1😀 883"
+	msgstr "x {0}"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\Helloé 146"
+	msgstr "З"
+msgid "\"HelloHello 571"
+msgstr "x"
+M 100644 inline 1269/case/product/p0.pot
+data 238
+msgid "\\{0}{0}}}1😀 883"
+msgstr ""
+""
+msgid "{0}{0}é\\\"- 732"
+	msgstr ""
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\\Helloé 146"
+	msgstr ""
+""
+msgid "\"HelloHello 571"
+msgstr ""
+msgid "a{0} {1}"
+	msgstr ""
+
+M 100644 inline 1269/run
+data 405
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs en,bg,de --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --po bg product/p0.bg --po de product/p0.de
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1621/case/p0.pot
+data 222
+msgid "\t? 495"
+""
+msgstr ""
+msgid "1{{{a}xxxxxxxxxxxxxxxxxxxxxxxxx"
+"xxxxx\" 98"
+msgstr ""
+x
+msgid "éa😀 426"
+msgstr ""
+msgid "_{{ 382"
+msgstr ""
+msgid "a{0}"
+"{0} -1 648"
+	msgstr ""
+""
+msgid " Hello"
+"?1?"
+msgstr ""
+
+M 100644 inline 1621/run
+data 332
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs en --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1653/case/product/p0.bg
+data 169
+msgid "{9}\"Hello 843"
+msgstr "x"
+msgid "\t"
+msgstr "y"
+msgid "\\{{ 201"
+msgstr "З"
+msgid "}}\"_}}}} 57"
+msgstr "{{"
+msgid "{0}{0}\t-{0}{0}{0} 440"
+msgstr ""
+"З {0}"
+M 100644 inline 1653/case/product/p0.pot
+data 229
+msgid ""
+msgstr "content-type: text/plain; CHARSET=utf-8\n"
+msgid "\\{{ 201"
+msgstr ""
+msgid "}}\"_}}}} 57"
+msgstr ""
+""
+msgid "\t"
+""
+msgstr ""
+msgid "{0}{0}\t-{0}{0}{0} 440"
+msgstr ""
+""
+msgid "{9}\"Hello 843"
+msgstr ""
+""
+
+M 100644 inline 1653/run
+data 383
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_Cat --langs bg,en --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --po bg product/p0.bg
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1791/case/product/p0.bg
+data 91
+msgid "\"{0} {1} 777"
+msgstr "x {0} {1}"
+msgid "\"--"
+	msgstr "{{"
+msgid "\\"
+	msgstr "З"
+M 100644 inline 1791/case/product/p0.de
+data 92
+msgid "\"--"
+msgstr "{{"
+msgid "\"{0} {1} 777"
+	msgstr "y {0} {1}"
+x
+msgid "\\"
+msgstr "З"
+
+M 100644 inline 1791/case/product/p0.pot
+data 88
+msgid "\"{0} {1}"
+" 777"
+msgstr ""
+msgid "\\"
+msgstr ""
+""
+msgid "\"--"
+msgstr ""
+""
+
+M 100644 inline 1791/run
+data 397
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs en,bg,de --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot product/p0.pot --po bg product/p0.bg --po de product/p0.de
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1826/case/p0.pot
+data 108
+msgid ""
+msgstr "content-type: text/plain; charſet=UTF-8\n"
+msgid "\\ 251"
+msgstr ""
+msgid "bb\""
+msgstr ""
+M 100644 inline 1826/run
+data 336
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs en --source-lang en --header a/../b.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2535/case/product/p0.bg
+data 32
+msgid "😀\" 936"
+	msgstr "{{"
+
+M 100644 inline 2535/case/product/p0.pot
+data 30
+msgid "😀\" 936"
+msgstr ""
+M 100644 inline 2535/run
+data 381
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root product --symbol lk_Cat --langs bg,en --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --po bg product/p0.bg
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2681/case/p0.bg
+data 297
+msgid ""
+msgstr "Content-Type: text/plain; charset=utf-8\n"
+msgid "😀 435"
+""
+	msgstr "y"
+msgid "bb{{Зд? 687"
+msgstr "x"
+msgid "_bЗд 799"
+msgstr "{{"
+msgid "\nxxxxxxxxxxxxxxxxxx"
+"xxxxxxxxxxxx\nHello\n 101"
+msgstr "x"
+msgid "\\{{{{}}\\ 502"
+msgstr "З"
+msgid "a\n1\\é 331"
+msgstr ""
+"x"
+
+M 100644 inline 2681/case/p0.pot
+data 219
+msgid "_bЗд 799"
+msgstr ""
+msgid "a\n1\\é 331"
+msgstr ""
+msgid "\\{{{{}}\\ 502"
+	msgstr ""
+msgid "bb{{Зд? 687"
+msgstr ""
+msgid "😀 435"
+msgstr ""
+msgid "\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nHello\n 101"
+msgstr ""
+M 100644 inline 2681/case/p1.bg
+data 75
+msgid "{0} {1}\n 515"
+msgstr "y {1} {0}"
+msgid "{0} 141"
+msgstr "{{ {0}"
+
+M 100644 inline 2681/case/p1.pot
+data 61
+msgid "{0} {1}\n 515"
+	msgstr ""
+msgid "{0} 141"
+msgstr ""
+
+M 100644 inline 2681/run
+data 376
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs bg,en --source-lang en --header a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --po bg p0.bg --pot p1.pot --po bg p1.bg
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2761/case/product/p0.pot
+data 210
+msgid "\t 820"
+msgstr ""
+msgid " \"Зд"
+msgstr ""
+""
+"
+msgid "😀a{0}\ta 143"
+msgstr ""
+""
+msgid "Зд\t{{ 580"
+msgstr ""
+msgid "1 334"
+msgstr ""
+msgid ""
+" {0}{0}é 771"
+msgstr ""
+msgid "Зд"
+msgstr ""
+M 100644 inline 2761/case/product/p1.pot
+data 142
+msgid "?{{\n 241"
+msgstr ""
+msgid "1 534"
+msgstr ""
+""
+msgid "Зд"
+msgstr ""
+msgid "Зд{0} {1}\\ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+msgstr ""
+
+M 100644 inline 2761/run
+data 375
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_Cat --langs en --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot product/p0.pot --pot product/p1.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2805/case/p0.pot
+data 184
+msgid "a_{0} 189"
+msgstr ""
+msgid "a\n{0} {1} 575"
+	msgstr ""
+msgid "{0} {1} 286"
+msgstr ""
+msgid "Здxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" 471"
+msgstr ""
+msgid "_{0}{0} 350"
+msgstr ""
+
+M 100644 inline 2805/run
+data 357
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs en --source-lang en --header .. --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --name 'a\n{0} {1} 575' Y1
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 3078/case/p0.bg
+data 142
+msgid ""
+msgstr "X: text/plain; charset=utf-8\n"
+msgid "\n\\\\\\_ 519"
+msgstr "З"
+msgid "1é{a\" 608"
+msgstr "{{"
+msgid ""
+"?_-"
+msgstr "{{"
+M 100644 inline 3078/case/p0.pot
+data 88
+msgid "\n\\\\\\_ 519"
+msgstr ""
+""
+msgid "1é{a\" 608"
+msgstr ""
+msgid "?_-"
+msgstr ""
+
+M 100644 inline 3078/run
+data 356
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs bg,en --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --po bg p0.bg
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 351/case/p0.bg
+data 327
+msgid ""
+msgstr "Content-Type: text/plain; charset=\n"
+msgid "Hello\" 476"
+msgstr "З"
+""
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxé 405"
+	msgstr "y"
+msgid "-{0}_ 47"
+msgstr "{{ {0}"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{0}{0}_ 311"
+msgstr "{{ {0}"
+msgid ""
+"\"{0}{0} 229"
+msgstr "З {0}"
+msgid "Зд{0}{0} 553"
+msgstr ""
+"x {0}"
+M 100644 inline 351/case/p0.de
+data 275
+msgid "-{0}_ 47"
+msgstr ""
+"x {0}"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{0}{0}_ 311"
+msgst"r "x {0}"
+msgid "\"{0"
+"}{0} 229"
+msgstr "З {0}"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxé 405"
+msgstr "З"
+msgid "Зд{0}{0} 553"
+msgstr "З {0}"
+msgid "Hello\" 476"
+	msgstr ""
+"З"
+M 100644 inline 351/case/p0.pot
+data 245
+msgid "Зд{0}{0} 553"
+	msgstr ""
+""
+msgid "Hello\" 476"
+msgstr ""
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{0}{0}_ 311"
+	msgstr ""
+msgid "\"{0}{0} 229"
+msgstr ""
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxé 405"
+msgstr ""
+msgid "-{0}_ 47"
+msgstr ""
+
+M 100644 inline 351/case/p1.bg
+data 144
+msgid "é😀\\ 426"
+msgstr "y"
+msgid "?\\}}a\\ 956"
+msgstr ""
+"x"
+msgid "{0} "
+"{1} 935"
+msgstr "x {0} {1}"
+msgid "{0} é{{?"
+msgstr "x {0}"
+M 100644 inline 351/case/p1.de
+data 232
+msgid ""
+msgstr "X: text/plain; charset=latin1\n"
+msgid "H"
+"ello{{ 734"
+msgstr "x"
+""
+msgid "é😀\\ 4"
+"26"
+	msgstr "y"
+msgid "{0} é{{?"
+msgstr "x {0}"
+msgid "{0} {1} 935"
+msgstr "x {1} {0}"
+""
+msgid "?\\}}a\\ 956"
+	msgstr "y"
+M 100644 inline 351/case/p1.pot
+data 163
+msgid "é😀\\ 426"
+msgstr ""
+msgid "Hell"
+"o{{ 734"
+	msgstr ""
+""
+msgid "{0} {1} 935"
+msgstr ""
+msgid "?\\}}a\\ 956"
+	msgstr ""
+msgid "{0} é{{?"
+	msgstr ""
+""
+M 100644 inline 351/run
+data 406
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs en,bg,de --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po bg p0.bg --po de p0.de --pot p1.pot --po bg p1.bg --po de p1.de
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 3523/case/product/p0.pot
+data 250
+msgid ""
+msgstr "content-type: text/plain; CHARSET=utf-8\n"
+msgid "😀 133"
+msgstr ""
+msgid "Hello{0} {1}\" 485"
+msgstr ""
+msgid "_😀 493"
+	msgstr ""
+msgid "?😀 41"
+	msgstr ""
+""
+msgid "babHelloЗд 852"
+msgstr ""
+msgid "{{Hello}}"
+	msgstr ""
+
+M 100644 inline 3523/case/product/p1.pot
+data 248
+msgid ""
+msgstr "X: text/plain; charſet=UTF-8\n"
+msgid "Здé\t 945"
+msgstr ""
+""
+msgid "_é- 873"
+msgstr ""
+""
+msgid ""
+"-b1 \\ 467"
+msgstr ""
+msgid "  b 470"
+msgstr ""
+msgid "😀 626"
+msgstr ""
+msgid "?\\{0} {1}Hello{0} {"
+"1} 206"
+msgstr ""
+
+M 100644 inline 3523/case/product/p2.pot
+data 232
+msgid "\t 26"
+"1"
+msgstr ""
+msgid "{0}{0} 182"
+msgstr ""
+msgid "{0} {1} 857"
+msgstr ""
+msgid "}}b 382"
+msgstr ""
+msgid "\n\"  639"
+""
+msgstr ""
+msgid "\\\\{0} {1} 119"
+msgstr ""
+msgid "é"
+msgstr ""
+msgid "{{Hello}}"
+	msgstr ""
+M 100644 inline 3523/run
+data 389
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs en --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot product/p0.pot --pot product/p1.pot --pot product/p2.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 3788/case/p0.bg
+data 36
+msgid "\t\"{0} 506"
+msgstr "y {0}"
+
+M 100644 inline 3788/case/p0.pot
+data 82
+msgid ""
+msgstr "X: text/plain; charſet=utf-8\n"
+msgid "\t\"{0} 506"
+msgstr ""
+""
+M 100644 inline 3788/run
+data 347
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs bg,en --source-lang en --header a.h --runtime-header a/..b --out-h o.h --out-c o.c --pot p0.pot --po bg p0.bg
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 3821/case/product/p0.bg
+data 341
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n}}{{{{ 254"
+	msgstr "{"
+"{"
+msgid "\n\"1\t  557"
+msgstr "x"
+msgid "?xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx- 351"
+msgstr "{{"
+msgid "1\t{0}\n{{ 805"
+msgstr "{{ {0}"
+msgid "\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 945"
+msgstr "x"
+msgid "😀 438"
+	msgstr "x"
+M 100644 inline 3821/case/product/p0.pot
+data 324
+msgid ""
+msgstr "X: text/plain; CHARSET=utf-8x\n"
+msgid "1\t{0}\n{{ 805"
+	msgstr ""
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n}}{{{{ 254"
+	msgstr ""
+msgid "\"xxxxxxxxxxxxxxx"
+"xxxxxxxxxxxxxxx 945"
+	msgstr ""
+msgid "?xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx- 351"
+msgstr ""
+msg"id "😀 438"
+msgstr ""
+msgid "\n\"1\t  5"
+"57"
+	msgstr ""
+
+M 100644 inline 3821/run
+data 380
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs bg,en --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --po bg product/p0.bg
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 3840/case/p0.pot
+data 83
+msgid "{0}b\t 912"
+	msgstr ""
+msgid "bé?�}}é"
+m
+gstr ""
+msgid "\t_"
+""
+msgstr ""
+M 100644 inline 3840/run
+data 332
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs en --source-lang en --header /a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 3943/case/product/p0.pot
+data 251
+msgid "Hello 1 78"
+msgstr ""
+msgid ""
+"a\"}} 492"
+msgstr ""
+msgid "\"\\ 100"
+msgstr ""
+msgid "é "
+" 514"
+msgstr ""
+""
+msgid "éxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 46"
+"5"
+	msgstr ""
+""
+msgid "{0}{0}\"{0}?_ 472"
+msgstr ""
+msgid "\t{0}{0}😀"
+msgstr ""
+
+M 100644 inline 3943/case/product/p1.pot
+data 150
+msgid " ? 160"
+	msgstr ""
+msgid "bxxxxxxxx"
+"xxxxxxxxxxxxxxxxxxxxxx 60"
+msgstr ""
+msgid "{0}{0}{0}{0} 746"
+msgstr ""
+msgid "\t{0}{0}😀"
+	msgstr ""
+M 100644 inline 3943/case/product/p2.pot
+data 174
+msgid "a}} 261"
+	msgstr ""
+msgid "\néé 453"
+msgstr ""
+""
+msgid "{{ 972"
+msgstr ""
+msgid "}} 201"
+msgstr ""
+msgid "Зд_a\n}} 194"
+	msgstr ""
+msgid "{0}{0} 350"
+msgstr ""
+
+M 100644 inline 3943/run
+data 393
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs en --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot product/p0.pot --pot product/p1.pot --pot product/p2.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 4232/case/p0.a
+data 136
+msgid ""
+msgstr "X: text/plain; CHARSET=UTF-8\n"
+msgid " xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa 607"
+msgstr "y"
+msgid "1😀 671"
+msgstr "{{"
+M 100644 inline 4232/case/p0.pot
+data 89
+msgid " xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa 607"
+msgstr ""
+msgid "1😀 671"
+msgstr ""
+""
+
+M 100644 inline 4232/case/p0.z
+data 94
+msgid "1😀 671"
+msgstr ""
+"y"
+msgid " xxxxxxxxx"
+"xxxxxxxxxxxxxxxxxxxxxa 607"
+msgstr "{{"
+
+M 100644 inline 4232/case/p1.a
+data 71
+msgid "? \n{0}é"
+	msgstr "y {0}"
+msgid "b\t{0}{0} 32"
+	msgstr "y {0}"
+
+M 100644 inline 4232/case/p1.pot
+data 59
+msgid "b\t{0}{0} 32"
+	msgstr ""
+msgid "? \n{0}é"
+msgstr ""
+M 100644 inline 4232/case/p1.z
+data 72
+msgid "? \n{0}é"
+msgs{r "y {0}"
+msgid "b\t{0}{0} 32"
+	msgstr "З {0}"
+
+M 100644 inline 4232/case/p2.a
+data 121
+msgid "1 268"
+msgstr "y"
+msgid "{0}😀"
+msgstr "З {0}"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb{0} 694"
+	msgstr "x {0}"
+
+M 100644 inline 4232/case/p2.pot
+data 168
+msgid ""
+msgstr "Content-Type: text/plain; charset=utf-8\n"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb{0} 694"
+msgstr ""
+msgid "1 268"
+	msgstr ""
+msgid "{0}😀"
+	msgstr ""
+M 100644 inline 4232/case/p2.z
+data 175
+msgid ""
+msgstr "X: text/plain; CHARSET=UTF-8\n"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxx"
+"xxxb{0} 694"
+msgstr "{{ {0}"
+msgid "1 268"
+msgstr "y"
+msgid "{0}"
+"😀"
+msgstr "З {0}"
+M 100644 inline 4232/run
+data 462
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs z,en,a --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --po z p0.z --po a p0.a --pot p1.pot --po z p1.z --po a p1.a --pot p2.pot --po z p2.z --po a p2.a --name 'b\t{0}{0} 32' X
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 4805/case/product/p0.bg
+data 62
+msgid "Helloa"
+msgstr "З"
+x
+msgid "?😀"
+" 166"
+msgstr "x"
+
+M 100644 inline 4805/case/product/p0.pot
+data 115
+msgid ""
+msgstr "Content-Type: text/plain; charſet=UTF-8\n"
+msgid "?😀 166"
+	msgstr ""
+msgid "Helloa"
+msgstr ""
+M 100644 inline 4841/case/p0.bg
+data 104
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+msgid "b\t\"_? 122"
+msgstr "b\t\"_? 122{3}"
+M 100644 inline 4841/case/p0.pot
+data 30
+msgid "b\t\"_? 122"
+msgstr ""
+M 100644 inline 4841/run
+data 345
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs bg,en --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po bg p0.bg
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 501/case/product/p0.bg
+data 112
+msgid "a{"
+"{{0} 284"
+msgstr "x {0"
+"}"
+msgid "_😀Hello\"Hello 5 2"
+	msgstr ""
+"{{"
+msgid "ba 969"
+msgstr "З"
+M 100644 inline 501/case/product/p0.de
+data 109
+msgid "ba 96"
+"9"
+	msgstr ""
+"y"
+msgid "_😀Hello\"Hello 522"
+msgstr "y"
+msgid "a{{{0} 284"
+msgstr "y {0}"
+
+M 100644 inline 501/case/product/p0.pot
+data 154
+msgid ""
+msgstr "content-type: text/plain; charset=utf-8\n"
+msgid "a{{{0} 284"
+msgstr ""
+msgid "ba 969"
+	msgstr ""
+msgid "_😀Hello\"Hello 522"
+msgstr ""
+M 100644 inline 501/case/product/p1.bg
+data 217
+msgid ""
+msgstr "Content-Type: text/plain; charſet=utf-8\n"
+msgid "{0}{0}\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{0}😀 809"
+msgstr "{{ {0}"
+msgid "b\" 685"
+	msgstr "y"
+msgid "ab\n 986"
+msgstr "{{"
+msgid "a{{"
+	msgstr "y"
+M 100644 inline 501/case/product/p1.de
+data 167
+msgstr[0]
+msgid "ab\n 986"
+msgstr "x"
+msgid "b\" 685"
+msgstr "{{"
+msgid "a{{"
+msgstr "y"
+msgid "{0}{0}\nxxxxx"
+"xxxxxxxxxxxxxxxxxxxxxxxxx{0}😀 809"
+	msgstr "З {0}"
+M 100644 inline 501/case/product/p1.pot
+data 150
+msgid "{0}{0}\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{0}😀 809"
+	msgstr ""
+msgid "b"
+"\" 685"
+msgstr ""
+msgid "ab\n 986"
+	msgstr ""
+msgid "a{{"
+msgstr ""
+
+M 100644 inline 501/case/product/p2.bg
+data 166
+msgid "\t- 695"
+msgstr "{{"
+""
+msgid "b  6"
+"75"
+msgstr "{{"
+msgid "😀éa{0}{0} {1"
+"} 283"
+msgstr "x {1} {0}"
+msgid "Зд"
+msgstr "x"
+msgid "éb 975"
+msgstr "{{"
+M 100644 inline 501/case/product/p2.de
+data 168
+msgid "b  675"
+msgstr "y"
+msgid "\t- 6"
+"95"
+msgstr "y"
+""
+msgid "Зд"
+""
+msgstr "x"
+msgid "éb 975"
+""
+	msgstr "З"
+msgid "😀éa{0}{0} {1} 283"
+msgstr "x {0} {1}"
+
+M 100644 inline 501/case/product/p2.pot
+data 149
+msgid "\t- 695"
+	msgstr ""
+msgid "😀éa{0}{0} {1} 283"
+msgstr ""
+""
+msgid "b  675"
+msgstr ""
+msgid "éb 975"
+msgstr ""
+""
+msgid "Зд"
+msgstr ""
+
+M 100644 inline 501/run
+data 530
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_Cat --langs en,bg,de --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot product/p0.pot --po bg product/p0.bg --po de product/p0.de --pot product/p1.pot --po bg product/p1.bg --po de product/p1.de --pot product/p2.pot --po bg product/p2.bg --po de product/p2.de
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 5037/case/product/p0.pot
+data 211
+msgid "HelloHello 325"
+	msgstr ""
+msgid " ?{0}\"{0} {1} 614"
+	msgstr ""
+""
+msgstr ""
+msgid "?😀 162"
+msgstr ""
+msgid "\tHello? 534"
+msgstr ""
+""
+msgid "é{{\t 317"
+	msgstr ""
+msgid "b{0} {1}{0}{0}"
+msgstr ""
+M 100644 inline 5037/case/product/p1.pot
+data 85
+msgid ""
+msgstr "content-type: text/plain; charſet=\n"
+msgid "}} \" 295"
+msgstr ""
+
+M 100644 inline 5074/case/product/p0.a
+data 150
+msgid "\""
+msgstr "{{"
+msgid "{0}{{ 953"
+	msgstr "x {0}"
+msgid "b 322"
+msgstr "{{"
+""
+msgid "ЗдЗд 684"
+	msgstr "y"
+msgid "\" 883"
+	msgstr "x"
+""
+M 100644 inline 5074/case/product/p0.pot
+data 140
+msgid "{0}{{ 953"
+	msgstr ""
+msgid "b 322"
+msgstr ""
+msgid "ЗдЗд 684"
+msgstr ""
+msgid "\" 883"
+msgstr ""
+msgstr
+msgid "\""
+msgstr ""
+""
+M 100644 inline 5074/case/product/p0.z
+data 152
+msgid "\" 883"
+msgstr ""
+"{{"
+msgid "ЗдЗд 684"
+msgstr "З"
+msgid "b 322"
+	msgstr "З"
+msgid "{0}{{ 953"
+msgstr "З {0}"
+""
+msgid "\""
+	msgstr "{{"
+
+M 100644 inline 5074/run
+data 395
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs z,en,a --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot product/p0.pot --po z product/p0.z --po a product/p0.a
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 5077/case/product/p0.pot
+data 155
+msgid "a 969"
+msgstr ""
+msgid "😀{0}{0}\nb}} 628"
+	msgstr ""
+msgid "  66"
+msgstr ""
+msgid "\nHello "
+"599"
+msgstr ""
+msgid "\"é{{"
+"{9}\n"
+msgstr ""
+
+M 100644 inline 5077/case/product/p1.pot
+data 187
+msgid ""
+msgstr "Content-Type: text/plain; charſet=utf-8\n"
+msgid "é"
+" 822"
+	msgstr ""
+msgid "😀b1 459"
+msgstr ""
+msgid "\na1?{0} {1} 865"
+msgstr ""
+msgid "\"
+""é{{{9}\n"
+	msgstr ""
+M 100644 inline 5077/run
+data 379
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_Cat --langs en --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --pot product/p1.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 5417/case/product/p0.bg
+data 272
+msgid "{0}{0}xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 96"
+	msgstr "x {0}"
+msgid "b{{Helloa{0} 399"
+	msgstr "x {0}"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\té -"
+	msgstr "y"
+msgid "\\😀"
+"\"{  892"
+	msgstr "x"
+msgid "?Hello{0}{0} 220"
+	msgstr "{"
+"{ {0}"
+msgid "  31"
+msgstr "{"
+"{"
+M 100644 inline 5417/case/product/p0.pot
+data 311
+msgid ""
+msgstr "content-type: text/plain; CHARSET=utf-8\n"
+msgid "\\😀\"{  892"
+msgstr ""
+msgid "  31"
+msgstr ""
+""
+msgid "?Hello{0}{0} 220"
+msgstr ""
+msgid "{0}{0}xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 96"
+msgstr ""
+msgid "b{{Helloa{0} 399"
+	msgstr ""
+""
+msgid "xxxxxxxxxxxxxxxxxxx"
+"xxxxxxxxxxx\té -"
+	msgstr ""
+
+M 100644 inline 5417/run
+data 376
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs bg,en --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot product/p0.pot --po bg product/p0.bg
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 5601/case/p0.pot
+data 37
+msgid "😀_ 717"
+msgstr ""
+msgid "a"
+M 100644 inline 5601/run
+data 332
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs en --source-lang en --header a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 5769/case/product/p0.pot
+data 29
+msgid "{0}{0} 578"
+msgstr ""
+M 100644 inline 5769/case/product/p1.pot
+data 151
+msgid ""
+msgstr "Content-Type: text/plain; CHARSET=UTF-8\n"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{{ 480"
+msgstr ""
+""
+msgid "\té"
+"-é\""
+msgstr ""
+
+M 100644 inline 5769/run
+data 395
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs en --source-lang en --header a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --pot product/p1.pot --name '{0}{0} 578' Y8
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 581/case/p0.bg
+data 211
+msgid "{"
+"{ 391"
+msgstr "{{"
+msgid "Зд\"axxxxxxxxxxxxxxxxxx]xxxxxxxxxxx? 816"
+msgstr "{{"
+msgid "1 453"
+	msgstr "З"
+msgid "\n😀 "
+"905"
+msgstr "{{"
+msgid " xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa 611"
+msgstr "x"
+M 100644 inline 581/case/p0.pot
+data 251
+msgid ""
+msgstr "X: text/plain; charſet=UTF-8\n"
+msgid " xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa 611"
+msgstr ""
+msgid "Зд\"axxxxxxxxxxxxxxxxxxxxxxxxxxxxxx? 816"
+msgstr ""
+""
+msgid "1 453"
+	msgstr ""
+msgid "\n😀 905"
+msgstr ""
+msgid "{{ 391"
+msgstr ""
+M 100644 inline 581/case/p1.bg
+data 173
+msgid "{0}{0}\t{0} {1}}}Зд"
+msgstr "y "
+"{1} {0}"
+msgid "\\\\\\}}{0} {1} 518"
+msgstr "З {1} {0}"
+msgid " ?1 605"
+msgstr "x"
+ms gid "?{0} {"
+"1} 225"
+msgstr "З {1} {0}"
+
+M 100644 inline 581/case/p1.pot
+data 144
+msgid "\\\\\\}}{0} {1} 518"
+msgstr ""
+""
+msgid " ?1 605"
+msgstr ""
+""
+msgid "?{0} {1} 225"
+msgstr ""
+msgid "{0}{0}\t{0} {1}}}Зд"
+	msgstr ""
+
+M 100644 inline 581/run
+data 372
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs bg,en --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po bg p0.bg --pot p1.pot --po bg p1.bg
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 606/case/p0.bg
+data 266
+msgid ""
+msgstr "X: text/plain; charſet=UTF-8\n"
+msgid "\" "
+"24"
+msgstr "З"
+""
+msgid "é 956"
+msgstr "{{"
+msgid "Hello"
+	msgstr "y"
+msgid "}"
+"}é 846"
+	msgstr "y"
+msgid "_aba\\ 24"
+msgstr "y"
+msgid "?Hello 446"
+	msgstr "y"
+msgid "😀\"Hello\\\""
+	msgstr "{{"
+M 100644 inline 606/case/p0.pot
+data 268
+msgid ""
+msgstr "Content-Type: text/plain; CHARSET=UTF-8\n"
+msgid "?Hell"
+"o 446"
+msgstr ""
+msgid "Hello"
+msgstr ""
+msgid "é 95"
+"6"
+msgstr ""
+msgid "}}é 846"
+msgstr ""
+msgid "_aba\\ 24"
+	msgstr ""
+""
+msgid "\" 24"
+	msgstr ""
+msgid "😀\"Hello\\\""
+	msgstr ""
+""
+
+M 100644 inline 606/case/p1.bg
+data 315
+msgid "\" xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 213"
+	msgstr "З"
+msgid "😀HelloЗд 483"
+msgstr "{{"
+msgid "{0}\n 422"
+msgstr "y {"
+"0}"
+msgid "?xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+msgstr "x"
+msgid "{0}\\_\"\" 747"
+msgstr "x {0}"
+msgid "\t\n{{😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 13"
+	msgstr "{{"
+msgid "\\ 486"
+	msgstr "x"
+M 100644 inline 606/case/p1.pot
+data 348
+msgid ""
+msgstr "X: text/plain; CHARSET=UTF-8\n"
+msgid "{0}\n 422"
+	msgstr ""
+msgid "😀HelloЗд 483"
+msgstr ""
+""
+msgid "{0}\\_\"\" 747"
+msgstr ""
+msgid "\\ 486"
+	msgstr ""
+msgid "\t\n{{😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 13"
+msgstr ""
+""
+msgid "\" xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 213"
+msgstr ""
+msgid "?xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+msgstr ""
+M 100644 inline 606/run
+data 376
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs bg,en --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po bg p0.bg --pot p1.pot --po bg p1.bg
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 6117/case/product/p0.pot
+data 91
+msgid ""
+"\n\\-"
+	msgstr ""
+msgstr "a"
+msgid "\"- 558"
+	msgstr ""
+msgid "ba 300"
+msgstr ""
+
+M 100644 inline 6117/run
+data 347
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs en --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot product/p0.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 6149/case/p0.a
+data 56
+msgid "{{ 745"
+	msgstr "y"
+msgid "{{\" 613"
+msgstr З"
+
+M 100644 inline 6149/case/p0.pot
+data 56
+msgid "{{ 745"
+msgstr ""
+msgid "{{\""
+" 613"
+	msgstr ""
+M 100644 inline 6149/case/p0.z
+data 56
+msgid "{{\" 613"
+msgstr "x"
+msgid "{{ 745"
+msgstr "З"
+
+M 100644 inline 6149/case/p1.a
+data 105
+msgid ""
+msgstr "X: text/plain; CHARSET=UTF-8\n"
+msgid "_aHello 947"
+msgstr "{{"
+msgid " "
+"?"
+msgstr "x"
+M 100644 inline 6149/case/p1.pot
+data 53
+msgid "_aHello 947"
+msgstr ""
+msgid " ?"
+""
+msgstr ""
+M 100644 inline 6149/case/p1.z
+data 55
+msgid "_aHello 947"
+msgstr "y"
+msgid " ?"
+	msgstr "x"
+
+M 100644 inline 6149/run
+data 404
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs z,en,a --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --po z p0.z --po a p0.a --pot p1.pot --po z p1.z --po a p1.a
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 6187/case/product/p0.pot
+data 215
+"
+msgid " _\\ 189"
+	msgstr ""
+msgid "\\\"\n 817"
+	msgstr ""
+msgid "\"  86"
+msgstr ""
+""
+msgid "?"
+	msgstr ""
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 830"
+	msgstr ""
+msgid "{0}{0} {1}"
+	msgstr ""
+msgid "{{"
+msgstr ""
+
+M 100644 inline 6187/run
+data 351
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs en --source-lang en --header a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 6520/case/product/p0.bg
+data 195
+msgid "Зд-😀{0}é 18"
+	msgstr "{{ {0}"
+msgid " \\ 670"
+msgstr "x"
+msgid "Зд\""
+" 938"
+	msgstr "x"
+msgid "{{xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 41"
+msgstr "{"
+"{"
+msgid "b😀 596"
+msgstr "З"
+M 100644 inline 6520/case/product/p0.de
+data 254
+msgid ""
+msgstr "content-type: text/plain; charset=UTF-8\n"
+msgid "b😀 596"
+msgstr "x"
+msgid "Зд\" "
+"938"
+msgstr "З"
+msgid "{{xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 41"
+	msgstr "y"
+msgid " \\ 670"
+	msgstr "y"
+""
+msgid "Зд-😀{0}é 18"
+msgstr "З {0}"
+
+M 100644 inline 6520/case/product/p0.pot
+data 183
+msgid " \\ 670"
+msgstr ""
+""
+msgid "Зд-😀{0}é 18"
+msgstr ""
+msgid "{{xxxxxxxxxxxxxxxxxxxxxxx"
+"xxxxxxx 41"
+msgstr ""
+msgid "Зд\" 938"
+msgstr ""
+msgid "b😀 596"
+	msgstr ""
+
+M 100644 inline 6520/case/product/p1.bg
+data 55
+msgid "{{ 97"
+msgstr "y"
+msgid "{0}a"
+\	msgstr "x {0}"
+M 100644 inline 6520/case/product/p1.de
+data 108
+msgid ""
+msgstr "X: text/plain; CHARSET=UTF-8\n"
+msgid "{{ 97"
+msgstr ""
+"x"
+msgid "{0}a"
+""
+msgstr "{{ {0}"
+M 100644 inline 6520/case/product/p1.pot
+data 53
+msgid "{{ 97"
+	msgstr ""
+msgid "{"
+"0}a"
+msgstr ""
+""
+M 100644 inline 6520/run
+data 473
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_Cat --langs en,bg,de --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --po bg product/p0.bg --po de product/p0.de --pot product/p1.pot --po bg product/p1.bg --po de product/p1.de
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 6764/case/product/p0.pot
+data 153
+msgid "\"{0} {1} 413"
+	msgstr ""
+msgid "\"1😀--"
+msgstr ""
+""
+msgid "\"?11_ 393"
+msgstr ""
+msgid "{0}{0} 964"
+msgstr ""
+msgid "{"
+"{1é"
+msgstr ""
+""
+M 100644 inline 6764/case/product/p1.pot
+data 58
+msgid "_?é{{"
+"\n 857"
+	msgstr ""
+msgid "{{1é"
+msgstr ""
+M 100644 inline 6764/run
+data 372
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs en --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot product/p0.pot --pot product/p1.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 6900/case/p0.bg
+data 127
+msgid "a{0}\""
+" 214"
+msgstr "{{ {0}"
+msgid "\n-Hello\"a 579"
+	msgstr "{{"
+msgid "\n 339"
+msgstr "y"
+msgid "1- 896"
+msgstr "y"
+M 100644 inline 6900/case/p0.de
+data 135
+msgid "\n-He"
+"llo\"a 579"
+	msgstr "y"
+msgid "1- 896"
+msgstr "З"
+msgid "a{0}\" 214"
+msgstr "{{ {0}"
+msgid "\n 33"
+"9"
+	msgstr "З"
+""
+
+M 100644 inline 6900/case/p0.pot
+data 117
+msgid "a{0}\" 214"
+msgstr ""
+msgid "1- 896"
+	msgstr ""
+msgid "\n 339"
+	msgstr ""
+msgi"d "\n-Hello\"a 579"
+	msgstr ""
+
+M 100644 inline 6900/case/p1.bg
+data 82
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+	msgstr "y"
+msgid "{{\"a 832"
+msgstr "{{"
+
+M 100644 inline 6900/case/p1.de
+data 82
+msgid "{{\"a 832"
+msgstr ""
+"y"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+msgstr "y"
+M 100644 inline 6900/case/p1.pot
+data 80
+msgid "{{\"a 832"
+msgstr ""
+""
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+msgstr ""
+M 100644 inline 6900/run
+data 403
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs en,bg,de --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po bg p0.bg --po de p0.de --pot p1.pot --po bg p1.bg --po de p1.de
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 7015/case/product/p0.pot
+data 60
+msgid "é{0} {1}😀 193"
+msgstr ""
+""
+msgid "\" "
+msgstr ""
+M 100644 inline 7015/run
+data 358
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_Cat --langs en --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 7156/case/p0.bg
+data 265
+msgid "{0} Зд 851"
+msgstr "x {0}"
+msgid "{0} {1}{{Здxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" 869"
+msgstr ""
+msgid "{0}{0}"
+"{0} {1} 189"
+msgstr "{"
+"{ {1} {0}"
+msgid "-{0}{0} 417"
+msgstr "З {0}"
+msgid "a{0}{0} 58"
+"5"
+	msgstr "З {0}"
+msgid "Здbé 103"
+	msgstr "x"
+
+M 100644 inline 7156/case/p0.pot
+data 237
+msgid "a{"
+"0}{0} 585"
+msgstr ""
+msgid "Здbé 103"
+msgstr ""
+msgid "{0}{0}{0} {1} 189"
+msgstr ""
+msgid "{0} Зд 85"
+"1"
+msgstr ""
+msgid "-{0}{0} 417"
+msgstr ""
+msgid "{0} {1}{{Здxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" 869"
+msgstr ""
+""
+M 100644 inline 7156/run
+data 348
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs bg,en --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po bg p0.bg
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 7263/case/p0.pot
+data 272
+msgid ""
+msgstr "X: text/plain; CHARSET=utf-8x\n"
+msgid "{0} {1} 704"
+msgstr ""
+""
+msgid "\t}}\" 495"
+msgstr ""
+msgid "??\n{0}  821"
+msgstr ""
+msgid "- 297"
+	msgstr ""
+msgid "\\\t 106"
+msgstr ""
+msgid "1b\" 95"
+msgstr ""
+msgid "}}é"
+msgstr ""
+""
+msgid "\\?é"
+msgstr ""
+M 100644 inline 7263/run
+data 331
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs en --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 7497/case/p0.a
+data 237
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀{{-{0} {1}"
+	msgstr "x {1} {0}"
+msgid "b 207"
+msgstr "З"
+msgid "{0} {1}}}b\"a 983"
+msgstr "y {1} {0}"
+msgid "1}}\"}}\n 68"
+	msgstr "y"
+M 100644 inline 7497/case/p0.pot
+data 240
+msgid ""
+msgstr "content-type: text/plain; charſet=utf-8\n"
+msgid "{0}"
+" {1}}}b\"a 983"
+	msgstr ""
+msgstr "a"
+msgid "b 2"
+"07"
+msgstr ""
+msgid "1}}\"}}\n 68"
+msgstr ""
+""
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxx"
+"xxxx😀{{-{0} {1}"
+	msgstr ""
+
+M 100644 inline 7497/case/p0.z
+data 242
+msgid ""
+msgstr "content-type: text/plain; CHARSET=UTF-8\n"
+msgid "{0} {1}}}b\"a 983"
+msgstr "y {0} {1}"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀{{-{0} {1}"
+msgstr "x {1} {0}"
+msgid "1}}\"}}\n 68"
+msgstr "x"
+""
+msgid "b"
+" 207"
+msgstr "y"
+M 100644 inline 7497/case/p1.a
+data 144
+msgid "}} \" 463"
+msgstr "y"
+msgid "{0} {1}{{ 38"
+"5"
+msgstr "З {1} {0}"
+msgid "\t{{"
+msgstr "З"
+msgid "Hello1}}Зд{0} 77"
+	msgstr "З {0}"
+M 100644 inline 7497/case/p1.pot
+data 138
+msgid "Hello1}}Зд"
+"{0} 77"
+msgstr ""
+""
+msgid "{0} {1}{{ 38"
+"5"
+msgstr ""
+""
+msgid "}} \" 463"
+	msgstr ""
+msgid "\t{{"
+msgstr ""
+""
+M 100644 inline 7497/case/p1.z
+data 145
+msgid "Hello1}}Зд{0} 77"
+msgstr "x {0}"
+msgid "{0} {1}{{ "
+"385"
+	msgstr "y {0} {1}"
+msgid "\t{{"
+msgstr "З"
+msgid "}"
+"} \" 463"
+msgstr "y"
+M 100644 inline 7497/run
+data 455
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs z,en,a --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --po z p0.z --po a p0.a --pot p1.pot --po z p1.z --po a p1.a --name '}} \" 463' HELLO --name '{0} {1}}}b\"a 983' X
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 7780/case/product/p0.bg
+data 257
+msgid "?-"
+msgstr "З"
+msgid "aЗдxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   532"
+msgstr "{{"
+msgid "-\"b 518"
+msgstr "y"
+msgid "\"? {"
+"0}{0}  7"
+msgstr "x {0}"
+msgid "{{}}}}-\n 331"
+msgstr "{{"
+msgid "{{😀}}b\" 84"
+	msgstr "{{"
+msgid "😀\\ 959"
+	msgstr "З"
+M 100644 inline 7780/case/product/p0.de
+data 258
+msgid "😀\\ 959"
+msgstr "y"
+msgid "{{😀}}b\" 84"
+msgstr "x"
+msgid "-\""
+"b 518"
+msgstr "{0}"
+msgid "\"? {0}{0}  7"
+msgstr "x {0}"
+msgid "aЗдxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   532"
+	msgstr "x"
+msgid "{{}}}}-\n 331"
+msgstr "x"
+msgid "?"
+"-"
+msgstr "З"
+M 100644 inline 7780/case/product/p0.pot
+data 303
+msgid ""
+msgstr "content-type: text/plain; CHARSET=UTF-8\n"
+msgid "aЗдxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx   532"
+msgstr ""
+msgid "\"? {0}{0}  7"
+	msgstr ""
+msgid "😀\\ 959"
+msgstr ""
+msgid "-\"b 518"
+msgstr ""
+msgid "{{😀}}b\" 8"
+"4"
+	msgstr ""
+msgid "{{}}}}-\n 331"
+	msgstr ""
+msgid "?-"
+	msgstr ""
+
+M 100644 inline 7780/run
+data 404
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_Cat --langs en,bg,de --source-lang en --header a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --po bg product/p0.bg --po de product/p0.de
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 7848/case/product/p0.bg
+data 68
+msgid "\""
+msgstr "{{"
+msgid ""
+"}\"{0}{0}😀é 451"
+msgstr "y {0}"
+M 100644 inline 7848/case/product/p0.pot
+data 64
+msgid "}\"{0}{0}😀é "
+"451"
+msgstr ""
+msgid "\""
+	msgstr ""
+
+M 100644 inline 7848/run
+data 393
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_Cat --langs bg,en --source-lang en --header a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --po bg product/p0.bg --name '\"' A
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 7898/case/product/p0.pot
+data 100
+msgid "a😀 41"
+"4"
+msgstr ""
+msgid "{0} {1"
+"}\xb 973"
+	msgstr ""
+msgid "{0}😀 826"
+	msgstr ""
+
+M 100644 inline 7945/case/product/p0.pot
+data 87
+msgid "éb 843"
+	msgstr ""
+msgid "_xxxxxxxxxxxxxxxxxxxxx"
+"xxxxxxxxx 344"
+msgstr ""
+""
+M 100644 inline 7945/run
+data 364
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_Cat --langs en --source-lang en --header $'\320\226.h' --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 7977/case/product/p0.pot
+data 200
+msgid "_Hello 793"
+msgstr ""
+""
+msgid "{{-\nHello- 746"
+msgstr ""
+msgid "Зд 96"
+	msgstr ""
+msgid "{{éxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxЗд- 457"
+msgstr ""
+msgid "?"
+	msgstr ""
+msgid "\té"
+msgstr ""
+M 100644 inline 7977/case/product/p1.pot
+data 184
+msgid "{0}{0} 498"
+	msgstr ""
+msgid "?З"
+"д? 20"
+msgstr ""
+msgid "{0} 775"
+msgstr ""
+""
+msgid "a{0}\té\n 979"
+msgstr ""
+msgid "Зд- 25"
+	msgstr ""
+msgid "\"😀{{ 220"
+msgstr ""
+M 100644 inline 7977/case/product/p2.pot
+data 113
+msgid "- 685"
+	msgstr ""
+msgid "}}b\"{{{0} 7"
+msgstr ""
+msgid "\n 336"
+	msgstr ""
+msgid "-{0}{0} 306"
+msgstr ""
+M 100644 inline 7977/run
+data 396
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_Cat --langs en --source-lang en --header a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --pot product/p1.pot --pot product/p2.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 8010/case/product/p0.pot
+data 259
+msgid "éé}}"
+" 714"
+	msgstr ""
+msgid "\nb 509"
+msgstr ""
+msgid "}}😀{{ 522"
+msgstr ""
+msgid "b{{ 604"
+msgstr ""
+msgid "1"
+""
+msgstr ""
+msgid "{0}{0}a\\axxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 428"
+	msgstr ""
+""
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀"
+msgstr ""
+M 100644 inline 8010/case/product/p1.pot
+data 103
+msgid "😀He"
+"llo?HelloЗд 707"
+msgstr ""
+msgid "😀1_{0}\\ 861"
+	msgstr ""
+msgid "\" "
+msgstr ""
+
+M 100644 inline 8010/run
+data 418
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol lk_Cat --langs en --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --pot product/p1.pot --name $'\303\251\303\251}} 714' HELLO
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 8105/case/p0.pot
+data 120
+msgid ""
+msgstr "content-type: text/plain; CHARSET=utf-8\n"
+msgid é"😀? 567"
+msgstr ""
+msgid "\n😀 842"
+msgstr ""
+M 100644 inline 8105/run
+data 328
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs en --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 8178/case/p0.a
+data 255
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+msgid "Hello_}}b{0} 605"
+msgstr "x {0}"
+msgid "- 712"
+msgstr ""
+"З"
+msgid "? 293"
+msgstr "x"
+msgid "\n😀?-{{"
+	msgstr "x"
+""
+msgid "?\t\t 757"
+""
+	msgstr "З"
+msgid "-{0} 68"
+msgstr "y {0}"
+M 100644 inline 8178/case/p0.pot
+data 169
+msgid "- 712"
+msgstr ""
+msgid "-{0} 68"
+msgstr ""
+msgid "\n😀?-{{"
+msgstr ""
+msgid "?\t\t 757"
+msgstr ""
+msgid "? 293"
+msgstr ""
+msgid "Hello_}}b{0} 605"
+msgstr ""
+""
+M 100644 inline 8178/case/p0.z
+data 191
+msgid "?\t\t 757"
+msgstr "З"
+msgid "Hello_}}b{0} 605"
+	msgstr "x {0"
+"}"
+msgid "\n😀?-{{"
+	msgstr "{{"
+msgid "-{0} 68"
+	msgstr "З {0}"
+msgid "? 293"
+msgstr "{{"
+msgid "- 712"
+msgstr "y"
+M 100644 inline 8178/case/p1.a
+data 243
+msgid ""
+msgstr "Content-Type: text/plain; charſet=utf-8\n"
+msgid "{0} 508"
+	msgstr "x"
+" {0}"
+msgid " Hello 827"
+	msgstr "З"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 812"
+msgstr ""
+"x"
+msgid "Зд\t 214"
+msgstr "З"
+msgid "b 565"
+msgstr "x"
+
+M 100644 inline 8178/case/p1.pot
+data 171
+msgid " Hello 827"
+msgstr ""
+msgid "З"
+"д\t 214"
+	msgstr ""
+msgid "xxxxxx"
+"xxxxxxxxxxxxxxxxxxxxxxxx 812"
+	msgstr ""
+msgid "b 565"
+	msgstr ""
+m"sgid "{0} 508"
+msgstr ""
+M 100644 inline 8178/case/p1.z
+data 181
+msgid "Зд\t 214"
+msgstr "x"
+msgid "{0} 508"
+msgstr "y {0}"
+msgid "xxxxxxxxxxxxxxxxxxxxxx"
+"xxxxxxxx 812"
+msgstr "З"
+msgid " Hello 827"
+msgstr ""
+"З"
+msgid "b 565"
+	msgstr "{{"
+
+M 100644 inline 8178/case/p2.a
+data 96
+msgid "}} 563"
+msgstr "x"
+msgid "}}\txxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{0}  744"
+msgstr ""
+"{{ {0}"
+
+M 100644 inline 8178/case/p2.pot
+data 91
+msgid "}} 563"
+msgstr ""
+msgid "}}\txxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{0}  744"
+	msgstr ""
+""
+
+M 100644 inline 8178/case/p2.z
+data 93
+msgid "}}\txxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{0}  744"
+msgstr "y {0}"
+msgid "}} 563"
+msgstr "y"
+
+M 100644 inline 8178/run
+data 433
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs z,en,a --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po z p0.z --po a p0.a --pot p1.pot --po z p1.z --po a p1.a --pot p2.pot --po z p2.z --po a p2.a
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 8380/case/p0.pot
+data 184
+msgid "a_ 227"
+msgstr ""
+""
+msgid "{0} {"
+"1} 35"
+msgstr ""
+msgid "aHello 168"
+	msgstr ""
+msgid "_\\_a? 429"
+	msgstr ""
+""
+msgid "_ 562"
+msgstr ""
+""
+msgid "?😀}}"
+"{0} "
+	msgstr ""
+M 100644 inline 8380/case/p1.pot
+data 177
+msgid "\na 934"
+msgstr ""
+msgid "? 709"
+msgstr ""
+msgid "?Зд-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxé 984"
+msgstr ""
+msgid "{0} {1}{{ 486"
+	msgstr ""
+msgid "\\-\n{0} {1}b"
+msgstr ""
+
+M 100644 inline 8380/case/p2.pot
+data 221
+msgid ""
+msgstr "content-type: text/plain; CHARSET=utf-8\n"
+msgid "b😀{0} {1} 859"
+msgstr ""
+msgid "é? 775"
+msgstr ""
+msgid ""
+"{0}\n{0}aé 188"
+msgstr ""
+msgid "éb{0} 663"
+msgstr ""
+msgid "-}}1Hello- 642"
+msgstr ""
+
+M 100644 inline 8380/run
+data 365
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs en --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --pot p1.pot --pot p2.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 8475/case/product/p0.a
+data 94
+msgid "\t\t\" 899"
+msgstr "{0}"
+msgid "😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx? 564"
+msgstr "{{"
+
+M 100644 inline 8475/case/product/p0.pot
+data 89
+msgid "\t\t\" 899"
+msgstr ""
+msgid "😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx? 564"
+msgstr ""
+
+M 100644 inline 8475/case/product/p0.z
+data 93
+msgid "\t\t\" 899"
+	msgstr ""
+"x"
+msgid "😀xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx? 564"
+msgstr "x"
+M 100644 inline 8475/case/product/p1.a
+data 152
+msgid ""
+msgstr "Content-Type: text/plain; charſet=UTF-8\n"
+msgid "a"
+msgid "_{0} {1}{0}{0} 497"
+msgstr "З {0}"
+" {1}"
+msgid ""
+"{{ 900"
+msgstr ""
+"x"
+M 100644 inline 8475/case/product/p1.pot
+data 127
+msgid ""
+msgstr "Content-Type: text/plain; charset=utf-8\n"
+msgid "_{0} {1}{0}{0} 497"
+msgstr ""
+""
+msgid "{{ 900"
+msgstr ""
+
+M 100644 inline 8475/case/product/p1.z
+data 77
+msgid "_{0} {1}{0}{0} 497"
+	msgstr "y {1} {0}"
+""
+msgid "{{ 900"
+	msgstr "З"
+M 100644 inline 8475/run
+data 456
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs z,en,a --source-lang en --header a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --po z product/p0.z --po a product/p0.a --pot product/p1.pot --po z product/p1.z --po a product/p1.a
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 8633/case/product/p0.bg
+data 120
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+msgid "a"
+msgstr "x"
+msgid "\"Hello\"\\\t 104"
+	msgstr "x"
+
+M 100644 inline 8633/case/product/p0.de
+data 62
+msgid "\"Hello\"\\\t 104"
+msgstr ""
+"x"
+msgid "a"
+msgstr "x"
+
+M 100644 inline 8633/case/product/p0.pot
+data 61
+msgid "\"Hello\"\\\t 104"
+msgstr ""
+msgid ""
+"a"
+	m"sgstr ""
+
+M 100644 inline 8633/run
+data 401
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs en,bg,de --source-lang en --header a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --po bg product/p0.bg --po de product/p0.de
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 8662/case/p0.bg
+data 136
+msgid ""
+msgstr "Content-Type: text/plain; charset=utf-8x\n"
+msgid "\t 788"
+msgstr "x"
+msgid "\t{0} {1}\\ 477"
+msgstr "З"
+" {1} {0}"
+
+M 100644 inline 8662/case/p0.pot
+data 70
+msgstr ""
+msgid "\t 788"
+	msgstr ""
+msgid "\t{0} {1}\\ 477"
+msgstr ""
+
+M 100644 inline 8757/case/p0.pot
+data 186
+msgid "}}\n 9"
+msgstr ""
+msgid "{"
+"{ 1 38"
+	msgstr ""
+msgid "bé{0} {1}?😀 226"
+	msgstr ""
+msgid "Hel"
+"lo  19"
+msgstr ""
+msgid ""
+"\t? 998"
+msgstr ""
+""
+msgid "{{"
+""
+msgstr ""
+""
+M 100644 inline 8757/case/p1.pot
+data 201
+msgid "-  😀\" 865"
+msgstr ""
+msgid "_ 953"
+	msgstr ""
+msgid "?}} 887"
+msgstr ""
+""
+msgid "}}a\" 262"
+	msgstr ""
+msgid "\\"
+" 879"
+msgstr ""
+msgid "_\ta"
+msgstr ""
+msgid "{0} {1}😀{0}"
+msgstr ""
+M 100644 inline 8757/case/p2.pot
+data 148
+msgid "Зд_\t"
+" 483"
+msgstr ""
+msgid "}}\\😀a1 322"
+msgstr ""
+""
+msgid "-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 711"
+msgstr ""
+msgid "{"
+"{"
+msgstr ""
+
+M 100644 inline 8757/run
+data 361
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs en --source-lang en --header a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --pot p1.pot --pot p2.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 8801/case/product/p0.pot
+data 83
+msgid ""
+msgstr "X: text/plain; charset=UTF-8\n"
+msgid "�
+{0} {1} 597"
+msgstr ""
+
+M 100644 inline 8801/case/product/p1.pot
+data 189
+msgid ""
+msgstr "content-type: text/plain; charset=utf-8\n"
+msgid "{0} {1}a 898"
+msgstr ""
+msgid "Hello_"
+"Зд 220"
+msgstr ""
+msgid "{{{"
+"{{0} 712"
+msgstr ""
+msgid "?é\" 318"
+msgstr ""
+M 100644 inline 8801/run
+data 372
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs en --source-lang en --header a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot product/p0.pot --pot product/p1.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 8854/case/p0.pot
+data 152
+msgid "- 712"
+msgstr ""
+msgid "\" 308"
+	msgstr ""
+msgid "1\"a{{- 445"
+	msgstr ""
+msgid "{0}{0}{0}Зд 301"
+msgstr ""
+msgid "1"
+"😀😀é\t"
+msgstr ""
+M 100644 inline 8854/case/p1.pot
+data 157
+msgid "  584"
+msgstr ""
+""
+msgid "\t{0} {1}é_\\ 872"
+msgstr ""
+msgid "?_ 666"
+	msgstr ""
+msgid "Зд{"
+"0} 554"
+msgstr ""
+msgid "{{?😀 "
+"84"
+msgstr ""
+M 100644 inline 8854/case/p2.pot
+data 185
+msgid "a{"
+"{\n\"b 278"
+msgstr ""
+msgid "{{_{0} 225"
+msgstr ""
+""
+msgid "___\n\t 753"
+	msgstr ""
+msgid "_\" 967"
+	msgstr ""
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx {{_- 443"
+msgstr ""
+
+M 100644 inline 8854/run
+data 361
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs en --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --pot p1.pot --pot p2.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 8949/case/p0.bg
+data 51
+msgid "\ta\\"
+msgstr ""
+"y"
+msgid " {{"
+msgstr "y"
+
+M 100644 inline 8949/case/p0.de
+data 49
+msgid "\ta\\"
+msgstr "y"
+msgid " {{"
+	msgstr "y"
+M 100644 inline 8949/case/p0.pot
+data 101
+msgid ""
+msgstr "X: text/plain; charſet=utf-8\n"
+msgid ""
+"\ta\\"
+msgstr ""
+msgid " {{"
+msgstr ""
+""
+M 100644 inline 8949/case/p1.bg
+data 241
+msgid ""
+msgstr "content-type: text/plain; charſet=utf-8\n"
+msgid "}} 918"
+	msgstr "З"
+msgid "?HelloЗд"
+msgstr "{{"
+msgid "{0} {1}?}} 5"
+"75"
+msgstr "x {0} {1}"
+msgid "{{1 {0}"
+"- 539"
+msgstr "{{ {0}"
+msgid "Зд\n 961"
+msgstr ""
+"{{"
+
+M 100644 inline 8949/case/p1.de
+data 232
+msgid ""
+msgstr "content-type: text/plain; charſet=utf-8\n"
+msgid "{{1 {0}- 539"
+msgstr "x {0}"
+msgid "Зд\n 961"
+msgstr "y"
+msgid "{0} {1}?}} 575"
+msgstr "y {0} {1}"
+msgid "?HelloЗд"
+""
+	msgstr "{{"
+msgid "}} 918"
+msgstr "x"
+M 100644 inline 8949/case/p1.pot
+data 161
+msgid "Зд\n 961"
+	msgstr ""
+msgid "}} 918"
+msgstr ""
+msgid "{0} {1}?}} 575"
+msgstr ""
+msgid ""
+"{{1 {0}- 539"
+	msgstr ""
+""
+msgid "?HelloЗ"
+"д"
+	msgstr ""
+
+M 100644 inline 8949/case/p2.bg
+data 125
+msgid "?HelloЗ"
+"д"
+msgstr "{{"
+msgid "_{0}\n1- 307"
+	msgstr "y {0}"
+msgid "\\ 8"
+	msgstr "{{"
+msgid "Зд 49"
+msgstr "{{"
+M 100644 inline 8949/case/p2.de
+data 123
+msgid "?HelloЗд"
+	msgstr "{{"
+msgid "\\ 8"
+msgstr "x"
+msgid "_{0}\n1- 307"
+	msgstr "y {0}"
+msgid "Зд 49"
+msgstr "x"
+""
+M 100644 inline 8949/case/p2.pot
+data 114
+msgid "Зд 49"
+	msgstr ""
+msgid "\\ 8"
+""
+ms"str ""
+msgid "_{0}\n1- 307"
+	msgstr ""
+msgid "?HelloЗд"
+msgstr ""
+
+M 100644 inline 8949/run
+data 448
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs en,bg,de --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po bg p0.bg --po de p0.de --pot p1.pot --po bg p1.bg --po de p1.de --pot p2.pot --po bg p2.bg --po de p2.de
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 9157/case/p0.bg
+data 61
+msgid "\né 474"
+	msgstr "y"
+msgid "{0} 782"
+msgstr "{{ {0}"
+M 100644 inline 9157/case/p0.pot
+data 58
+msgid "\né 474"
+	msgstr ""
+""
+msgid "{0} 782"
+msgstr ""
+
+M 100644 inline 9157/case/p1.bg
+data 33
+msgid "\n  14"
+"9"
+	msgstr "y"
+""
+M 100644 inline 9157/case/p1.pot
+data 86
+msgid ""
+msgstr "content-type: text/pl"in; charſet=utf-8\n"
+msgid "\n  149"
+msgstr ""
+M 100644 inline 9157/run
+data 386
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root . --symbol lk_Cat --langs bg,en --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --po bg p0.bg --pot p1.pot --po bg p1.bg
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 9230/case/p0.a
+data 225
+msgid "?{0} 631"
+ms"gstr "З {0}"
+msgid "b "
+msgstr ""
+"y"
+msgid "\t \\ 166"
+	msgstr ""
+"{{"
+msgid "{{{0}\\{0} {1}}}"
+msgstr "{{ {1} {0}"
+msgid "? 897"
+msgstr "З"
+msgid "b 52"
+	msgstr "З"
+msgid ""
+"- 292"
+msgstr "{"
+"{"
+
+M 100644 inline 9230/case/p0.pot
+data 200
+msgid "b 5"
+"2"
+msgstr ""
+msgid "? 8"
+"97"
+	msgstr ""
+msgid "\t \\ 166"
+msgstr ""
+msgid "b "
+msgstr ""
+""
+msgid "- "
+"292"
+msgstr ""
+msgid "?{0} 631"
+	msgstr ""
+msgid "{{{0}\\{0} {1}}}"
+	msgstr ""
+""
+M 100644 inline 9230/case/p0.z
+data 274
+msgid ""
+msgstr "Content-Type: text/plain; CHARSET=UTF-8\n"
+msgid "b "
+msgstr "{{"
+msgid "{{{0}\\{0"
+"} {1}}}"
+msgstr "{{ {1} {0}"
+msgid "? 897"
+msgstr "З"
+msgid "?{0} 631"
+	msgstr "y {0}"
+msgid "b 52"
+	msgstr "З"
+msgid "- 292"
+msgstr "З"
+msgid "\t \\ 166"
+msgstr "{{"
+
+M 100644 inline 9230/case/p1.a
+data 240
+msgid "é 915"
+msgstr "x"
+""
+msgid "é_\t 891"
+msgstr "{{"
+msgid "Зд 63"
+msgstr "{"
+msgid "}} 73"
+"0"
+	msgstr "x"
+msgid "Hello1xxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+"x😀{0}{0} 726"
+msgstr "{{ {0}"
+msgid "😀{0} {1} 367"
+msgstr "{{ {1} {0}"
+M 100644 inline 9230/case/p1.pot
+data 220
+msgid "}} 730"
+	msgstr ""
+msgid "😀{0} {1} 367"
+	msgstr ""
+""
+msgid "Hello1xxxxxxxxxxx"
+"xxxxxxxxxxxxxxxxxxx😀{0}{0} 726"
+	msgstr ""
+msgid "Зд 63"
+	msgstr ""
+""
+msgid "é_\t 891"
+msgstr ""
+msgid "é 915"
+msgstr ""
+M 100644 inline 9230/case/p1.z
+data 232
+msgid "é_\t 891"
+msgstr "{{"
+msgid "Зд 63"
+	msgstr "y"
+msgid "Hello1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀{0}{0} 726"
+msgstr "З {0}"
+msgid "😀{0} {1} 367"
+	msgstr "{{ {1} {0}"
+msgid "é 915"
+msgstr "З"
+msgid "}} 730"
+	msgstr "y"
+
+M 100644 inline 9230/run
+data 401
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs z,en,a --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot --po z p0.z --po a p0.a --pot p1.pot --po z p1.z --po a p1.a
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 929/case/p0.pot
+data 60
+msgid "Hello\\ 925"
+	msgstr ""
+msgid ""\\{0} {1}"
+msgstr ""
+M 100644 inline 929/run
+data 336
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol cat --langs en --source-lang en --header pkg/a.h --runtime-header pkg/a.h --out-h o.h --out-c o.c --pot p0.pot
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 9391/case/p0.bg
+data 57
+msgid "--\t 208"
+msgstr "З"
+msgid "Hello 63"
+msgstr "y"
+
+M 100644 inline 9391/case/p0.de
+data 116
+msgid ""
+msgstr "X: text/plain; charset=utf-8\n"
+msgid "Hello 63"
+msgstr ""
+"З"
+msgid "--\t 20"
+"8"
+msgstr "{{"
+""
+M 100644 inline 9391/case/p0.pot
+data 56
+msgéd "Hello 63"
+	msgstr ""
+msgid "--\t 208"
+msgstr ""
+
+M 100644 inline 9391/case/p1.bg
+data 70
+msgid "_b\n 261"
+msgstr "y"
+msgid "ab}}{0} {1}\""
+msgstr "{{ {1} {0}"
+M 100644 inline 9391/case/p1.de
+data 134
+msgid ""
+msgstr "content-type: text/plain; charſet=utf-8\n"
+msgid "ab}}{0} {1}\""
+	msgstr "{{ {1} {0}"
+msgid "_"
+"b\n 261"
+msgstr "y"
+M 100644 inline 9391/case/p1.pot
+data 104
+msgid ""
+msgstr "X: text/plain; charset=\n"
+msgid "_b\n 261"
+	msgstr ""
+msgid "ab}}{0} {1}\""
+msgstr ""
+
+M 100644 inline 9391/case/p2.bg
+data 283
+msgid ""
+msgstr "content-type: text/plain; charset=UTF-8\n"
+msgid " \"1{0} {1}\t "
+"337"
+msgstr "З {1} {0}"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx- 605"
+	msgstr "y"
+msgid "a 678"
+	msgstr "y"
+msgstr
+msgid "}}}}\n 1"
+msgstr ""
+"y"
+msgid "1-"
+msgstr "x"
+msgid "éa 536"
+	msgstr "З"
+""
+M 100644 inline 9391/case/p2.de
+data 219
+msgid "}}}}\n 1"
+msgstr "x"
+msgid "éa 536"
+msgstr "{{"
+""
+msgid "a 678"
+""
+msgstr "З"
+""
+msgid "1-"
+""
+msgstr "x"
+msgid " \"1{0} {1}\t 337"
+msgstr "x {0} {1}"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx- 605"
+	msgstr "З"
+
+M 100644 inline 9391/case/p2.pot
+data 269
+msgid ""
+msgstr "Content-Type: text/plain; charſet=utf-8\n"
+msgid ""
+"a 678"
+msgstr ""
+""
+msgid "}}}}\n 1"
+msgstr ""
+""
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx- 605"
+msgstr ""
+""
+msgid " \"1{0} {1}\t 337"
+msgstr ""
+msgid "éa 536"
+	msgstr ""
+""
+msgid "1-"
+msgstr ""
+""
+M 100644 inline 9419/case/product/p0.bg
+data 63
+msgid "b{0}{0} 20"
+msgstr "З {0}"
+""]
+msgid "1}}a"
+msgstr "{{"
+M 100644 inline 9419/case/product/p0.pot
+data 57
+msgid "b{0}{0} 20"
+msgstr ""
+msgid ""
+"1}}a"
+msgstr ""
+
+M 100644 inline 9419/run
+data 372
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs bg,en --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot product/p0.pot --po bg product/p0.bg
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 9616/case/p0.a
+data 174
+msgid ""
+msgstr "content-type: text/plain; charſet=UTF-8\n"
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀\"{0} {1}\t"
+	msgstr "З {1"
+"} {0}"
+msgid "é\tb{"
+"{- 109"
+	msgstr "x"
+M 100644 inline 9616/case/p0.pot
+data 155
+msgid ""
+msgstr "Content-Type: text/plain; charset=\n"
+msgid "é"
+"\tb{{- 109"
+	msgstr ""
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀\"{0} {1}\t"
+	msgstr ""
+
+M 100644 inline 9616/case/p0.z
+data 98
+msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀\"{0} {1}\t"
+msgstr ""
+msgid "é\tb{{- 109"
+msgstr "{{"
+
+M 100644 inline 9616/run
+data 436
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs z,en,a --source-lang en --header a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po z p0.z --po a p0.a --name $'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\360\237\230\200\134"{0} {1}\134t' Y3
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 9782/case/p0.a
+data 28
+msgid "1 "
+"79"
+msgstr "{{"
+
+M 100644 inline 9782/case/p0.pot
+data 23
+msgid "1 79"
+	msgstr ""
+M 100644 inline 9782/case/p0.z
+data 28
+msgid "1 79"
+msgstr "y"
+""
+
+M 100644 inline 9782/run
+data 395
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell root --product-root . --symbol lk_Cat --langs $'z,en,a,\303\251' --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot p0.pot --po z p0.z --po a p0.a --name '1 79' HELLO
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 9896/case/product/p0.bg
+data 54
+msgid " "
+""
+msgstr "x"
+msgid "aЗд  950"
+msgstr "{{"
+M 100644 inline 9896/case/product/p0.pot
+data 54
+msgid "aЗд  950"
+msgstr ""
+""
+msgid " "
+	msgstr ""
+
+M 100644 inline 9896/run
+data 411
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/po2c" --cscan unread --product-cell product --product-root ./product --symbol cat --langs bg,en --source-lang en --header pkg/a.h --runtime-header a.h --out-h o.h --out-c o.c --pot product/p0.pot --po bg product/p0.bg --name $'a\320\227\320\264  950' X
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+C "3821/run" 4805/run
+C "2761/run" 5037/run
+C "6187/run" 7898/run
+C "4841/run" 8662/run
+C "8949/run" 9391/run
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline 1269/exit
+data 2
+1
+
+M 100644 inline 1269/stderr
+data 93
+po2c: error: p0.pot:9: msgid "\"HelloHello 571": no bg translation (empty or missing msgstr)
+
+M 100644 inline 1269/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1621/exit
+data 2
+1
+
+M 100644 inline 1621/stderr
+data 92
+po2c: error: p0.pot:7: msgid "1{{{a}xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" 98": syntax error: "x"
+
+M 100644 inline 1621/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1653/exit
+data 2
+1
+
+M 100644 inline 1653/stderr
+data 100
+po2c: error: p0.pot:14: msgid "{9}\"Hello 843": placeholder indices must be exactly 0..n-1, got [9]
+
+M 100644 inline 1653/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1791/exit
+data 2
+1
+
+M 100644 inline 1791/stderr
+data 63
+po2c: error: p0.de:5: msgid "\"{0} {1} 777": syntax error: "x"
+
+M 100644 inline 1791/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1826/exit
+data 2
+1
+
+M 100644 inline 1826/stderr
+data 52
+po2c: error: "a/../b.h" is not a plain include path
+
+M 100644 inline 1826/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2535/exit
+data 2
+1
+
+M 100644 inline 2535/stderr
+data 72
+po2c: error: p0.pot:2: msgid "😀\" 936": syntax error: "msgstr \"\""
+
+M 100644 inline 2535/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2681/case/o.c
+data 1008
+/* Generated by po2c.py from gettext catalogs. Do not edit. */
+#include "a.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+/* Languages, in order: bg, en. */
+static const char *const cat_str[16] = {
+    "{{", "_b\320\227\320\264 799",
+    "x", "a\0121\134\303\251 331",
+    "\320\227", "\134{{{{}}\134 502",
+    "x", "bb{{\320\227\320\264\077 687",
+    "y", "\360\237\230\200 435",
+    "x", "\012xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\012Hello\012 101",
+    "y {1} {0}", "{0} {1}\012 515",
+    "{{ {0}", "{0} 141",
+};
+
+static const uint8_t cat_n_args[8] = {
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    1,
+};
+
+_Static_assert(sizeof(cat_str) / sizeof(cat_str[0]) == (size_t)16, "str has n_msgs * n_langs entries");
+_Static_assert(sizeof(cat_n_args) / sizeof(cat_n_args[0]) == (size_t)8, "n_args has n_msgs entries");
+_Static_assert((size_t)CAT__COUNT == (size_t)8, "the enum counts the messages");
+
+const i18n_catalog_t cat = {
+    .n_msgs = 8,
+    .n_langs = 2,
+    .str = cat_str,
+    .n_args = cat_n_args,
+};
+
+M 100644 inline 2681/case/o.h
+data 414
+/* Generated by po2c.py from gettext catalogs. Do not edit. */
+#ifndef C_CATALOG_CAT_H
+#define C_CATALOG_CAT_H
+
+#include "pkg/a.h"
+
+typedef enum {
+    CAT_B_799 = 0,
+    CAT_A_1_331 = 1,
+    CAT_N502 = 2,
+    CAT_BB_687 = 3,
+    CAT_N435 = 4,
+    CAT_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX_HELLO_101 = 5,
+    CAT_N0_1_515 = 6,
+    CAT_N0_141 = 7,
+    CAT__COUNT = 8,
+} cat_msg_t;
+
+extern const i18n_catalog_t cat;
+
+#endif
+
+M 100644 inline 2681/exit
+data 2
+0
+
+M 100644 inline 2681/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2761/exit
+data 2
+1
+
+M 100644 inline 2761/stderr
+data 65
+po2c: error: p0.pot:6: msgid " \"Зд": expected a quoted string
+
+M 100644 inline 2761/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2805/exit
+data 2
+1
+
+M 100644 inline 2805/stderr
+data 46
+po2c: error: ".." is not a plain include path
+
+M 100644 inline 2805/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3078/exit
+data 2
+1
+
+M 100644 inline 3078/stderr
+data 84
+po2c: error: p0.pot:4: msgid "1é{a\" 608": malformed template: bad '{' at offset 2
+
+M 100644 inline 3078/unseen
+data 11
+d work/tmp
+
+M 100644 inline 351/exit
+data 2
+1
+
+M 100644 inline 351/stderr
+data 108
+po2c: error: p0.de:5: msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx{0}{0}_ 311": syntax error: "msgst\"r \"x {0}\""
+
+M 100644 inline 351/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3523/exit
+data 2
+1
+
+M 100644 inline 3523/stderr
+data 58
+po2c: error: msgid "é": no letter or digit to name it by
+
+M 100644 inline 3523/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3788/case/o.c
+data 681
+/* Generated by po2c.py from gettext catalogs. Do not edit. */
+#include "a.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+/* Languages, in order: bg, en. */
+static const char *const cat_str[2] = {
+    "y {0}", "\011\042{0} 506",
+};
+
+static const uint8_t cat_n_args[1] = {
+    1,
+};
+
+_Static_assert(sizeof(cat_str) / sizeof(cat_str[0]) == (size_t)2, "str has n_msgs * n_langs entries");
+_Static_assert(sizeof(cat_n_args) / sizeof(cat_n_args[0]) == (size_t)1, "n_args has n_msgs entries");
+_Static_assert((size_t)CAT__COUNT == (size_t)1, "the enum counts the messages");
+
+const i18n_catalog_t cat = {
+    .n_msgs = 1,
+    .n_langs = 2,
+    .str = cat_str,
+    .n_args = cat_n_args,
+};
+
+M 100644 inline 3788/case/o.h
+data 240
+/* Generated by po2c.py from gettext catalogs. Do not edit. */
+#ifndef C_CATALOG_CAT_H
+#define C_CATALOG_CAT_H
+
+#include "a/..b"
+
+typedef enum {
+    CAT_N0_506 = 0,
+    CAT__COUNT = 1,
+} cat_msg_t;
+
+extern const i18n_catalog_t cat;
+
+#endif
+
+M 100644 inline 3788/exit
+data 2
+0
+
+M 100644 inline 3788/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3821/exit
+data 2
+1
+
+M 100644 inline 3821/stderr
+data 107
+po2c: error: p0.pot:12: msgid "?xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx- 351": syntax error: "msg\"id \"😀 438\""
+
+M 100644 inline 3821/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3840/exit
+data 2
+1
+
+M 100644 inline 3840/stderr
+data 37
+po2c: error: p0.pot:3: invalid UTF-8
+
+M 100644 inline 3840/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3943/case/o.c
+data 1164
+/* Generated by po2c.py from gettext catalogs. Do not edit. */
+#include "pkg/a.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+/* Languages, in order: en. */
+static const char *const cat_str[16] = {
+    "Hello 1 78",
+    "a\042}} 492",
+    "\042\134 100",
+    "\303\251  514",
+    "\303\251xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 465",
+    "{0}{0}\042{0}\077_ 472",
+    "\011{0}{0}\360\237\230\200",
+    " \077 160",
+    "bxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx 60",
+    "{0}{0}{0}{0} 746",
+    "a}} 261",
+    "\012\303\251\303\251 453",
+    "{{ 972",
+    "}} 201",
+    "\320\227\320\264_a\012}} 194",
+    "{0}{0} 350",
+};
+
+static const uint8_t cat_n_args[16] = {
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+};
+
+_Static_assert(sizeof(cat_str) / sizeof(cat_str[0]) == (size_t)16, "str has n_msgs * n_langs entries");
+_Static_assert(sizeof(cat_n_args) / sizeof(cat_n_args[0]) == (size_t)16, "n_args has n_msgs entries");
+_Static_assert((size_t)CAT__COUNT == (size_t)16, "the enum counts the messages");
+
+const i18n_catalog_t cat = {
+    .n_msgs = 16,
+    .n_langs = 1,
+    .str = cat_str,
+    .n_args = cat_n_args,
+};
+
+M 100644 inline 3943/case/o.h
+data 600
+/* Generated by po2c.py from gettext catalogs. Do not edit. */
+#ifndef C_CATALOG_CAT_H
+#define C_CATALOG_CAT_H
+
+#include "a.h"
+
+typedef enum {
+    CAT_HELLO_1_78 = 0,
+    CAT_A_492 = 1,
+    CAT_N100 = 2,
+    CAT_N514 = 3,
+    CAT_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX_465 = 4,
+    CAT_N0_0_0_472 = 5,
+    CAT_N0_0 = 6,
+    CAT_N160 = 7,
+    CAT_BXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX_60 = 8,
+    CAT_N0_0_0_0_746 = 9,
+    CAT_A_261 = 10,
+    CAT_N453 = 11,
+    CAT_N972 = 12,
+    CAT_N201 = 13,
+    CAT_A_194 = 14,
+    CAT_N0_0_350 = 15,
+    CAT__COUNT = 16,
+} cat_msg_t;
+
+extern const i18n_catalog_t cat;
+
+#endif
+
+M 100644 inline 3943/exit
+data 2
+0
+
+M 100644 inline 3943/unseen
+data 11
+d work/tmp
+
+M 100644 inline 4232/exit
+data 2
+1
+
+M 100644 inline 4232/stderr
+data 73
+po2c: error: p1.z:2: msgid "? \n{0}é": syntax error: "msgs{r \"y {0}\""
+
+M 100644 inline 4232/unseen
+data 11
+d work/tmp
+
+M 100644 inline 4805/exit
+data 2
+1
+
+M 100644 inline 4805/stderr
+data 56
+po2c: error: p0.bg:3: msgid "Helloa": syntax error: "x"
+
+M 100644 inline 4805/unseen
+data 11
+d work/tmp
+
+M 100644 inline 4841/exit
+data 2
+1
+
+M 100644 inline 4841/stderr
+data 88
+po2c: error: p0.bg:3: msgid "b\t\"_? 122": bg uses placeholders [3], the source uses []
+
+M 100644 inline 4841/unseen
+data 11
+d work/tmp
+
+M 100644 inline 501/exit
+data 2
+1
+
+M 100644 inline 501/stderr
+data 67
+po2c: error: p0.bg:5: msgid "_😀Hello\"Hello 5 2": not in p0.pot
+
+M 100644 inline 501/unseen
+data 11
+d work/tmp
+
+M 100644 inline 5037/exit
+data 2
+1
+
+M 100644 inline 5037/stderr
+data 74
+po2c: error: p0.pot:6: msgid " ?{0}\"{0} {1} 614": msgstr without a msgid
+
+M 100644 inline 5037/unseen
+data 11
+d work/tmp
+
+M 100644 inline 5074/exit
+data 2
+1
+
+M 100644 inline 5074/stderr
+data 62
+po2c: error: p0.pot:9: msgid "\" 883": msgstr without a msgid
+
+M 100644 inline 5074/unseen
+data 11
+d work/tmp
+
+M 100644 inline 5077/exit
+data 2
+1
+
+M 100644 inline 5077/stderr
+data 97
+po2c: error: p0.pot:10: msgid "\"é{{{9}\n": placeholder indices must be exactly 0..n-1, got [9]
+
+M 100644 inline 5077/unseen
+data 11
+d work/tmp
+
+M 100644 inline 5417/exit
+data 2
+1
+
+M 100644 inline 5417/stderr
+data 87
+po2c: error: p0.pot:3: msgid "\\😀\"{  892": malformed template: bad '{' at offset 3
+
+M 100644 inline 5417/unseen
+data 11
+d work/tmp
+
+M 100644 inline 5601/exit
+data 2
+1
+
+M 100644 inline 5601/stderr
+data 57
+po2c: error: p0.pot:3: msgid "a": msgid without a msgstr
+
+M 100644 inline 5601/unseen
+data 11
+d work/tmp
+
+M 100644 inline 5769/exit
+data 2
+1
+
+M 100644 inline 5769/stderr
+data 65
+po2c: error: msgid "\té-é\"": no letter or digit to name it by
+
+M 100644 inline 5769/unseen
+data 11
+d work/tmp
+
+M 100644 inline 581/exit
+data 2
+1
+
+M 100644 inline 581/stderr
+data 88
+po2c: error: p0.bg:4: msgid "Зд\"axxxxxxxxxxxxxxxxxx]xxxxxxxxxxx? 816": not in p0.pot
+
+M 100644 inline 581/unseen
+data 11
+d work/tmp
+
+M 100644 inline 606/exit
+data 2
+1
+
+M 100644 inline 606/stderr
+data 92
+po2c: error: msgid "😀\"Hello\\\"": enum name CAT_HELLO is also the name of msgid "Hello"
+
+M 100644 inline 606/unseen
+data 11
+d work/tmp
+
+M 100644 inline 6117/exit
+data 2
+1
+
+M 100644 inline 6117/stderr
+data 61
+po2c: error: p0.pot:4: msgid "\n\\-": msgstr without a msgid
+
+M 100644 inline 6117/unseen
+data 11
+d work/tmp
+
+M 100644 inline 6149/exit
+data 2
+1
+
+M 100644 inline 6149/stderr
+data 64
+po2c: error: p0.a:4: msgid "{{\" 613": expected a quoted string
+
+M 100644 inline 6149/unseen
+data 11
+d work/tmp
+
+M 100644 inline 6187/exit
+data 2
+1
+
+M 100644 inline 6187/stderr
+data 60
+po2c: error: p0.pot:1: a continuation line outside an entry
+
+M 100644 inline 6187/unseen
+data 11
+d work/tmp
+
+M 100644 inline 6520/exit
+data 2
+1
+
+M 100644 inline 6520/stderr
+data 73
+po2c: error: p1.bg:4: msgid "{0}a": syntax error: "\\\tmsgstr \"x {0}\""
+
+M 100644 inline 6520/unseen
+data 11
+d work/tmp
+
+M 100644 inline 6764/exit
+data 2
+1
+
+M 100644 inline 6764/stderr
+data 83
+po2c: error: msgid "{{1é": enum name CAT_N1 is also the name of msgid "\"1😀--"
+
+M 100644 inline 6764/unseen
+data 11
+d work/tmp
+
+M 100644 inline 6900/exit
+data 2
+1
+
+M 100644 inline 6900/stderr
+data 86
+po2c: error: p0.pot:7: msgid "\n 339": syntax error: "msgi\"d \"\\n-Hello\\\"a 579\""
+
+M 100644 inline 6900/unseen
+data 11
+d work/tmp
+
+M 100644 inline 7015/exit
+data 2
+1
+
+M 100644 inline 7015/stderr
+data 59
+po2c: error: msgid "\" ": no letter or digit to name it by
+
+M 100644 inline 7015/unseen
+data 11
+d work/tmp
+
+M 100644 inline 7156/exit
+data 2
+1
+
+M 100644 inline 7156/stderr
+data 125
+po2c: error: p0.bg:3: msgid "{0} {1}{{Здxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" 869": no bg translation (empty or missing msgstr)
+
+M 100644 inline 7156/unseen
+data 11
+d work/tmp
+
+M 100644 inline 7263/exit
+data 2
+1
+
+M 100644 inline 7263/stderr
+data 60
+po2c: error: msgid "}}é": no letter or digit to name it by
+
+M 100644 inline 7263/unseen
+data 11
+d work/tmp
+
+M 100644 inline 7497/exit
+data 2
+1
+
+M 100644 inline 7497/stderr
+data 73
+po2c: error: p0.pot:6: msgid "{0} {1}}}b\"a 983": msgstr without a msgid
+
+M 100644 inline 7497/unseen
+data 11
+d work/tmp
+
+M 100644 inline 7780/exit
+data 2
+1
+
+M 100644 inline 7780/stderr
+data 85
+po2c: error: p0.de:5: msgid "-\"b 518": de uses placeholders [0], the source uses []
+
+M 100644 inline 7780/unseen
+data 11
+d work/tmp
+
+M 100644 inline 7848/exit
+data 2
+1
+
+M 100644 inline 7848/stderr
+data 93
+po2c: error: p0.pot:1: msgid "}\"{0}{0}😀é 451": malformed template: lone '}' at offset 0
+
+M 100644 inline 7848/unseen
+data 11
+d work/tmp
+
+M 100644 inline 7898/exit
+data 2
+1
+
+M 100644 inline 7898/stderr
+data 64
+po2c: error: p0.pot:5: msgid "{0} {1": unsupported escape "\\x"
+
+M 100644 inline 7898/unseen
+data 11
+d work/tmp
+
+M 100644 inline 7945/exit
+data 2
+1
+
+M 100644 inline 7945/stderr
+data 48
+po2c: error: "Ж.h" is not a plain include path
+
+M 100644 inline 7945/unseen
+data 11
+d work/tmp
+
+M 100644 inline 7977/exit
+data 2
+1
+
+M 100644 inline 7977/stderr
+data 57
+po2c: error: msgid "?": no letter or digit to name it by
+
+M 100644 inline 7977/unseen
+data 11
+d work/tmp
+
+M 100644 inline 8010/exit
+data 2
+1
+
+M 100644 inline 8010/stderr
+data 59
+po2c: error: msgid "\" ": no letter or digit to name it by
+
+M 100644 inline 8010/unseen
+data 11
+d work/tmp
+
+M 100644 inline 8105/exit
+data 2
+1
+
+M 100644 inline 8105/stderr
+data 48
+po2c: error: p0.pot:3: expected a quoted string
+
+M 100644 inline 8105/unseen
+data 11
+d work/tmp
+
+M 100644 inline 8178/exit
+data 2
+1
+
+M 100644 inline 8178/stderr
+data 75
+po2c: error: p1.pot:11: msgid "b 565": syntax error: "m\"sgid \"{0} 508\""
+
+M 100644 inline 8178/unseen
+data 11
+d work/tmp
+
+M 100644 inline 8380/case/o.c
+data 1197
+/* Generated by po2c.py from gettext catalogs. Do not edit. */
+#include "pkg/a.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+/* Languages, in order: en. */
+static const char *const lk_Cat_str[16] = {
+    "a_ 227",
+    "{0} {1} 35",
+    "aHello 168",
+    "_\134_a\077 429",
+    "_ 562",
+    "\077\360\237\230\200}}{0} ",
+    "\012a 934",
+    "\077 709",
+    "\077\320\227\320\264-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\303\251 984",
+    "{0} {1}{{ 486",
+    "\134-\012{0} {1}b",
+    "b\360\237\230\200{0} {1} 859",
+    "\303\251\077 775",
+    "{0}\012{0}a\303\251 188",
+    "\303\251b{0} 663",
+    "-}}1Hello- 642",
+};
+
+static const uint8_t lk_Cat_n_args[16] = {
+    0,
+    2,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    2,
+    2,
+    2,
+    0,
+    1,
+    1,
+    0,
+};
+
+_Static_assert(sizeof(lk_Cat_str) / sizeof(lk_Cat_str[0]) == (size_t)16, "str has n_msgs * n_langs entries");
+_Static_assert(sizeof(lk_Cat_n_args) / sizeof(lk_Cat_n_args[0]) == (size_t)16, "n_args has n_msgs entries");
+_Static_assert((size_t)LK_CAT__COUNT == (size_t)16, "the enum counts the messages");
+
+const i18n_catalog_t lk_Cat = {
+    .n_msgs = 16,
+    .n_langs = 1,
+    .str = lk_Cat_str,
+    .n_args = lk_Cat_n_args,
+};
+
+M 100644 inline 8380/case/o.h
+data 647
+/* Generated by po2c.py from gettext catalogs. Do not edit. */
+#ifndef C_CATALOG_LK_CAT_H
+#define C_CATALOG_LK_CAT_H
+
+#include "pkg/a.h"
+
+typedef enum {
+    LK_CAT_A_227 = 0,
+    LK_CAT_N0_1_35 = 1,
+    LK_CAT_AHELLO_168 = 2,
+    LK_CAT_A_429 = 3,
+    LK_CAT_N562 = 4,
+    LK_CAT_N0 = 5,
+    LK_CAT_A_934 = 6,
+    LK_CAT_N709 = 7,
+    LK_CAT_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX_984 = 8,
+    LK_CAT_N0_1_486 = 9,
+    LK_CAT_N0_1_B = 10,
+    LK_CAT_B_0_1_859 = 11,
+    LK_CAT_N775 = 12,
+    LK_CAT_N0_0_A_188 = 13,
+    LK_CAT_B_0_663 = 14,
+    LK_CAT_N1HELLO_642 = 15,
+    LK_CAT__COUNT = 16,
+} lk_Cat_msg_t;
+
+extern const i18n_catalog_t lk_Cat;
+
+#endif
+
+M 100644 inline 8380/exit
+data 2
+0
+
+M 100644 inline 8380/unseen
+data 11
+d work/tmp
+
+M 100644 inline 8475/exit
+data 2
+1
+
+M 100644 inline 8475/stderr
+data 85
+po2c: error: p0.a:1: msgid "\t\t\" 899": a uses placeholders [0], the source uses []
+
+M 100644 inline 8475/unseen
+data 11
+d work/tmp
+
+M 100644 inline 8633/exit
+data 2
+1
+
+M 100644 inline 8633/stderr
+data 64
+po2c: error: p0.pot:5: msgid "a": syntax error: "m\"sgstr \"\""
+
+M 100644 inline 8633/unseen
+data 11
+d work/tmp
+
+M 100644 inline 8662/exit
+data 2
+1
+
+M 100644 inline 8662/stderr
+data 46
+po2c: error: p0.pot:1: msgstr without a msgid
+
+M 100644 inline 8662/unseen
+data 11
+d work/tmp
+
+M 100644 inline 8757/exit
+data 2
+1
+
+M 100644 inline 8757/stderr
+data 58
+po2c: error: msgid "{{": no letter or digit to name it by
+
+M 100644 inline 8757/unseen
+data 11
+d work/tmp
+
+M 100644 inline 8801/exit
+data 2
+1
+
+M 100644 inline 8801/stderr
+data 37
+po2c: error: p0.pot:3: invalid UTF-8
+
+M 100644 inline 8801/unseen
+data 11
+d work/tmp
+
+M 100644 inline 8854/case/o.c
+data 1182
+/* Generated by po2c.py from gettext catalogs. Do not edit. */
+#include "pkg/a.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+/* Languages, in order: en. */
+static const char *const lk_Cat_str[15] = {
+    "- 712",
+    "\042 308",
+    "1\042a{{- 445",
+    "{0}{0}{0}\320\227\320\264 301",
+    "1\360\237\230\200\360\237\230\200\303\251\011",
+    "  584",
+    "\011{0} {1}\303\251_\134 872",
+    "\077_ 666",
+    "\320\227\320\264{0} 554",
+    "{{\077\360\237\230\200 84",
+    "a{{\012\042b 278",
+    "{{_{0} 225",
+    "___\012\011 753",
+    "_\042 967",
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx {{_- 443",
+};
+
+static const uint8_t lk_Cat_n_args[15] = {
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    2,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+};
+
+_Static_assert(sizeof(lk_Cat_str) / sizeof(lk_Cat_str[0]) == (size_t)15, "str has n_msgs * n_langs entries");
+_Static_assert(sizeof(lk_Cat_n_args) / sizeof(lk_Cat_n_args[0]) == (size_t)15, "n_args has n_msgs entries");
+_Static_assert((size_t)LK_CAT__COUNT == (size_t)15, "the enum counts the messages");
+
+const i18n_catalog_t lk_Cat = {
+    .n_msgs = 15,
+    .n_langs = 1,
+    .str = lk_Cat_str,
+    .n_args = lk_Cat_n_args,
+};
+
+M 100644 inline 8854/case/o.h
+data 602
+/* Generated by po2c.py from gettext catalogs. Do not edit. */
+#ifndef C_CATALOG_LK_CAT_H
+#define C_CATALOG_LK_CAT_H
+
+#include "a.h"
+
+typedef enum {
+    LK_CAT_N712 = 0,
+    LK_CAT_N308 = 1,
+    LK_CAT_N1_A_445 = 2,
+    LK_CAT_N0_0_0_301 = 3,
+    LK_CAT_N1 = 4,
+    LK_CAT_N584 = 5,
+    LK_CAT_N0_1_872 = 6,
+    LK_CAT_N666 = 7,
+    LK_CAT_N0_554 = 8,
+    LK_CAT_N84 = 9,
+    LK_CAT_A_B_278 = 10,
+    LK_CAT_N0_225 = 11,
+    LK_CAT_N753 = 12,
+    LK_CAT_N967 = 13,
+    LK_CAT_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXX_443 = 14,
+    LK_CAT__COUNT = 15,
+} lk_Cat_msg_t;
+
+extern const i18n_catalog_t lk_Cat;
+
+#endif
+
+M 100644 inline 8854/exit
+data 2
+0
+
+M 100644 inline 8854/unseen
+data 11
+d work/tmp
+
+M 100644 inline 8949/exit
+data 2
+1
+
+M 100644 inline 8949/stderr
+data 66
+po2c: error: p2.pot:5: msgid "\\ 8": syntax error: "ms\"str \"\""
+
+M 100644 inline 8949/unseen
+data 11
+d work/tmp
+
+M 100644 inline 9157/exit
+data 2
+1
+
+M 100644 inline 9157/stderr
+data 61
+po2c: error: p1.pot:2: msgid "": unescaped " inside a string
+
+M 100644 inline 9157/unseen
+data 11
+d work/tmp
+
+M 100644 inline 9230/exit
+data 2
+1
+
+M 100644 inline 9230/stderr
+data 75
+po2c: error: p0.a:2: msgid "?{0} 631": syntax error: "ms\"gstr \"З {0}\""
+
+M 100644 inline 9230/unseen
+data 11
+d work/tmp
+
+M 100644 inline 929/exit
+data 2
+1
+
+M 100644 inline 929/stderr
+data 51
+po2c: error: p0.pot:3: unescaped " inside a string
+
+M 100644 inline 929/unseen
+data 11
+d work/tmp
+
+M 100644 inline 9391/exit
+data 2
+1
+
+M 100644 inline 9391/stderr
+data 59
+po2c: error: p0.pot:1: syntax error: "msgéd \"Hello 63\""
+
+M 100644 inline 9391/unseen
+data 11
+d work/tmp
+
+M 100644 inline 9419/exit
+data 2
+1
+
+M 100644 inline 9419/stderr
+data 67
+po2c: error: p0.bg:3: msgid "b{0}{0} 20": expected a quoted string
+
+M 100644 inline 9419/unseen
+data 11
+d work/tmp
+
+M 100644 inline 9616/exit
+data 2
+1
+
+M 100644 inline 9616/stderr
+data 119
+po2c: error: p0.z:1: msgid "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀\"{0} {1}\t": no z translation (empty or missing msgstr)
+
+M 100644 inline 9616/unseen
+data 11
+d work/tmp
+
+M 100644 inline 9782/exit
+data 2
+1
+
+M 100644 inline 9782/stderr
+data 83
+po2c: error: po languages ['a', 'z'] differ from langs without the source language
+
+M 100644 inline 9782/unseen
+data 11
+d work/tmp
+
+M 100644 inline 9896/exit
+data 2
+1
+
+M 100644 inline 9896/stderr
+data 57
+po2c: error: msgid " ": no letter or digit to name it by
+
+M 100644 inline 9896/unseen
+data 11
+d work/tmp
+
+done

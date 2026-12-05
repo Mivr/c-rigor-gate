@@ -1,0 +1,351 @@
+#!/bin/bash
+# native/tests/grade_runs OUT_DIR: what else can go wrong around `rigor grade` than in Buck2's answers (native/tests/grade_faults): signals, a grade that was killed,
+# two grades in one work directory, files beside product.toml that the driver cannot read, and odd callers. None may end as a wrong PASS or leave a
+# process behind. Prints TAP.
+# shellcheck disable=SC2016 # the texts in single quotes have their own $
+# shellcheck source=native/tests/grade/world
+. "$(dirname "$0")/grade/world"
+
+names=(product.toml policy.toml ram-budget.toml expected-tests.json expected-tests.previous.json architecture.toml decoupling.toml
+  decoupling-baseline.toml fuzz-regressions.json sim.toml sim-regressions.json sim-salt.public oracle-policy.toml oracle-normalise.toml oracle-excluded.toml)
+module_of() { printf '\n[module."%s"]\nimpl = ["%s"]\nallow = []\nexports = []\n' "$1" "$2"; } # module_of LABEL IMPL: its part of a policy
+cost=$(module_of //core:core 'core/*.c')$'\n[module."//core:core".perf.add]\nclass = "none"\n'
+trace='{"k":"cfg","v":"vm-trace/1","id":"one","src":"s","seed":1,"start_ms":0,"lang":"bg","inventory":{},"codes":[],"pulse_units":5,"min_free_mb":10,"offline_age_ms":null}
+{"k":"in","t":0,"op":"digit","d":1}
+{"k":"vw","t":0,"s":{"screen":"pad","entered":1}}
+{"k":"in","t":5,"op":"submit"}
+{"k":"fx","t":5,"port":"opener.open","locker":3}
+{"k":"fx","t":5,"port":"audit.append","n":7}
+{"k":"vw","t":5,"s":{"screen":"menu","n":12}}
+{"k":"in","t":9,"op":"digit","d":1}
+{"k":"vw","t":9,"s":{"screen":"pad","entered":1}}
+'
+
+product_text() { # product_text NAME DEFAULT: the text of a file of the product in a new world
+  case $1 in product.toml) printf "%s" "$product_toml" ;; policy.toml) printf "%s" "$policy" ;; expected-tests.json) echo '{"ids": ["core/add"]}' ;; *) echo "$2" ;; esac
+}
+oracle_files() { # an oracle bundle in given/oracle, without oracle-policy.toml
+  put given/oracle/files/one.trace "$trace"
+  put given/oracle/oracle.toml 'product = "fake"
+origin = "T1"
+produced_from = "0123456789abcdef0123456789abcdef01234567"
+[trace."one"]
+sha256 = "'"$(printf '%s' "$trace" | sha256sum | cut -d ' ' -f 1)"'"
+steps = '"$(grep -c '^{"k":"in"' <<< "$trace")"$'\n'
+}
+
+interrupted() { # interrupted SIGNAL STAGE [WORD...]: SIGNAL while the stand-in for Buck2 is in STAGE
+  local signal=$1 stage=$2
+  shift 2
+  world "daemon wait-$stage"
+  grade_call "$@"
+  start env --default-signal="$signal"
+  await_stage
+  kill -s "$signal" "$pid"
+  finish
+  expect STOP Interrupted
+  no_process_left
+}
+
+case_ignored() { # nohup: who ignores a signal wants the grade to go on
+  world wait-first
+  grade_call
+  start env --ignore-signal=HUP
+  await_stage
+  kill -s HUP "$pid"
+  sleep 0.5
+  rm "$w/waits"
+  finish
+  expect PASS
+}
+
+case_killed() {
+  world 'daemon wait-first'
+  grade_call
+  start
+  await_stage
+  kill -s KILL -- "-$pid"
+  finish
+  [ -n "$(left)" ] || fail "no daemon is left, so this tests nothing"
+  retwist daemon
+  grade
+  expect PASS
+  no_process_left
+}
+
+case_two_at_once() {
+  world wait-first
+  grade_call
+  start
+  await_stage
+  local first=$pid
+  start # a second grade that waits for the first is killed by finish, and is red
+  finish
+  { [ "$code" = 2 ] && [[ $said = *"another grade uses the work directory"* ]]; } || fail "the second grade went on"
+  rm "$w/waits"
+  pid=$first
+  finish
+  expect PASS
+}
+
+not_copied() { # not_copied KIND: each file beside product.toml is a link, a directory or unreadable
+  local name path
+  for name in "${names[@]}"; do
+    world ''
+    path=$w/given/$name
+    rm -f "$path"
+    case $1 in
+      link) put given/real "$(product_text "$name" "")" && ln -s real "$path" ;;
+      directory) mkdir "$path" ;;
+      unreadable) put "given/$name" "$(product_text "$name" 00)"$'\n' && chmod 0 "$path" ;;
+    esac
+    [ "$1" != unreadable ] || [ "$(id -u)" != 0 ] || continue
+    grade
+    expect 2:none 'must be a readable regular file'
+  done
+}
+
+archive_beside() { # files beside product.toml named like an archive or the plan stay out of the inputs
+  local name names=(witness.tar oracle.tar perf.tar product.tar gitfacts.tar plan.bzl) path
+  world ''
+  for name in "${names[@]}"; do put "given/$name" x; done
+  grade
+  expect PASS
+  for name in "${names[@]}"; do
+    path=$w/work/tree/grade/inputs/$name
+    [ ! -e "$path" ] || [ "$(wc -c < "$path")" -gt 1 ] || fail "$name beside product.toml reached the inputs"
+  done
+}
+
+case_all_copied() { # every file beside product.toml reaches the judges with its bytes. The salt is for the driver alone
+  local name text
+  world ''
+  for name in "${names[@]}"; do [ -e "$w/given/$name" ] || put "given/$name" "# $name"$'\n'; done
+  put given/sim-salt.public $'0a0b\n'
+  grade
+  for name in "${names[@]}"; do
+    if [ "$name" = sim-salt.public ]; then
+      [ ! -e "$w/work/tree/grade/inputs/$name" ] || fail "the salt reached the judges"
+    else
+      cmp -s "$w/given/$name" "$w/work/tree/grade/inputs/$name" || fail "$name"
+    fi
+  done
+}
+
+unread_files() { # unread_files GATE: what its planner in the driver cannot read
+  case $1 in
+    decoupling) put given/decoupling.toml $'x = 1\n' ;;
+    sim) put given/policy.toml "$policy"$'\n[sim]\nrequired = "yes"\n' ;;
+    oracle) oracle_files && put given/oracle-policy.toml $'odd = 1\n' ;;
+    perf) put given/policy.toml "$policy$cost" ;;
+  esac
+}
+unread() { # unread GATE: the judge reads the same file and fails. When it passes, the driver read something else and planned too little
+  local twist='' words=() line
+  [ "$1" != mutants ] || twist=short-layout
+  world "$twist"
+  unread_files "$1"
+  [ "$1" != oracle ] || words=(--oracle "$w/given/oracle")
+  grade "${words[@]}"
+  expect STOP "$1 passes over what the driver could not read"
+  world "fails:$1 $twist"
+  unread_files "$1"
+  [ "$1" != oracle ] || words=(--oracle "$w/given/oracle")
+  grade "${words[@]}"
+  printf -v line '\n%-14s FAIL\n' "$1"
+  [[ $said = *"$line"* ]] || fail "the judge that fails too does not count"
+}
+
+limited() { # limited RESOURCE VALUE...: every grade ends as it should or as PASS, and some reach each end: otherwise the values test nothing
+  local resource=$1 value ends=' '
+  shift
+  for value; do
+    world ''
+    grade_call
+    start prlimit "--$resource=$value:$value"
+    finish
+    case $code:$(overall) in 0:PASS | 2:FAIL | 2:none | 127:none) ;; *) fail "$value: $code, $(overall)" ;; esac
+    no_process_left
+    ends+="$code "
+  done
+  [[ $ends = *" 0 "* && $ends = *" 2 "* ]] || fail "the limits $* end in$ends only"
+}
+
+closed_call() { # closed_call NUMBERS: the grade of $call, with the caller's descriptors NUMBERS closed
+  case $1 in
+    0) "${call[@]}" <&- ;;
+    1) "${call[@]}" >&- ;;
+    2) "${call[@]}" 2>&- ;;
+    '0 1') "${call[@]}" <&- >&- ;;
+    '1 2') "${call[@]}" >&- 2>&- ;;
+    '0 1 2') "${call[@]}" <&- >&- 2>&- ;;
+  esac
+}
+
+case_closed() { # the next file that is opened gets the number of a descriptor that the caller closed, and what is printed must not go there
+  local numbers
+  for numbers in 0 1 2 '0 1' '1 2' '0 1 2'; do
+    world ''
+    grade_call
+    code=0
+    said=$(closed_call "$numbers" 2>&1) || code=$?
+    expect PASS
+    ! grep -rlF 'verdict: PASS' "$w/work" || fail "verdict: PASS went into a file, with $numbers closed"
+  done
+}
+
+case_odd_callers() {
+  local before twist given end text
+  for before in --ignore-signal=CHLD --ignore-signal=PIPE "--block-signal=$(seq -s , 1 31)" umask=0 umask=077; do
+    for twist in '|PASS|' 'fails:symbols|FAIL|' 'exit-later:3|STOP|`later` ended with exit 3'; do
+      IFS='|' read -r given end text <<< "$twist"
+      world "$given"
+      grade_call
+      code=0
+      if [[ $before = umask=* ]]; then
+        said=$(umask "${before#*=}" && "${call[@]}" 2>&1 < /dev/null) || code=$?
+      else
+        said=$(env "$before" "${call[@]}" 2>&1 < /dev/null) || code=$?
+      fi
+      expect "$end" "$text"
+    done
+  done
+}
+
+case_links_in_the_work_directory() { # what an earlier grade or anyone else left there is removed, and nothing behind a link is touched
+  local name
+  for name in src tree tree-witness results inputs judges commands home tmp approvals.resolved.json; do
+    world ''
+    put outside/kept kept
+    mkdir "$w/work"
+    ln -s "$w/outside" "$w/work/$name"
+    grade
+    expect PASS
+    [ "$(ls "$w/outside")" = kept ] || fail "$name: the grade wrote or removed behind a link"
+  done
+}
+
+witness_of() { # witness_of PRODUCT LABELS FILE...: a witness bundle in given/witness
+  local label text="product = \"$1\""$'\n'
+  for label in $2; do text+=$'\n[module."'"$label"$'"]\norigin = "t"\nwritten_against = "'"$zeros"$'"\n'; done
+  put given/witness/witness.toml "$text"
+  shift 2
+  for label; do put "given/witness/files/$label" $'int x;\n'; done
+}
+
+case_the_replay_of_the_oracle() { # the package that replays the traces, as the gate at 64b6e93 wrote it, the label of the replayer with its cell
+  local command pair replayer
+  for pair in '//app:replay|product//app:replay' 'root//app:replay|product//app:replay' 'gate//app:replay|gate//app:replay'; do
+    replayer=${pair%|*}
+    command='mkdir -p $OUT && for f in $SRCS; do $(location '"${pair#*|}"') < $f > $OUT/${f##*/} || exit 1; done'
+    world ''
+    oracle_files
+    put given/oracle-policy.toml "replayer = \"$replayer\""$'\n'
+    grade --oracle "$w/given/oracle"
+    generated gate-oracle/BUCK 'load("@gate//rules:grade_packages.bzl", "generated_visibility")
+
+native.genrule(
+    name = "replay",
+    srcs = ["files/one.trace"],
+    out = "traces",
+    cmd = '"$(jq -n --arg command "$command" '$command')"',
+    visibility = generated_visibility(),
+)
+'
+    generated gate-oracle/files/one.trace "$trace"
+  done
+}
+
+case_an_oracle_without_a_replayer() {
+  world ''
+  oracle_files
+  grade --oracle "$w/given/oracle"
+  expect STOP 'an oracle bundle needs `replayer` in oracle-policy.toml'
+}
+
+case_odd_witnesses() { # what the witness may replace is said by the policy: each of its files belongs to one module, which the bundle lists
+  local line product labels files text
+  while IFS='|' read -r product labels files text; do
+    world ''
+    put given/policy.toml "$policy$(module_of //core:core 'core/*.c')$(module_of //core:more core/more.c)$(module_of //util:util 'util/*.c')"$'\n'
+    read -ra line <<< "$files"
+    witness_of "$product" "$labels" "${line[@]}"
+    grade --witness "$w/given/witness"
+    expect STOP "$text"
+    [ "$(tries first)" = 0 ] || fail "Buck2 was asked before the witness was checked"
+  done <<'END'
+other|//core:core|core/core.c|witness bundle is for product 'other', not 'fake'
+fake|//core:core //core:gone|core/core.c|lists modules without impl paths: //core:gone
+fake|//core:core //util:util|core/core.c|lists modules with no files: //util:util
+fake|//core:core|core/core.c core/core.h|core/core.h matches the impl paths of 0 modules
+fake|//core:core //core:more|core/more.c|core/more.c matches the impl paths of 2 modules
+fake|//core:core|core/more.c|core/more.c matches the impl paths of 1 modules
+END
+}
+
+case_perf_of_a_strange_module() { # the perf bundle measures modules that the policy lists
+  world ''
+  put given/perf/g.c $'int g;\n'
+  put given/perf/perf.toml $'version = 1\nproduct = "fake"\n[[target]]\nid = "t"\nmodule = "//core:core"\nsrcs = ["g.c"]\nsizes = [100, 400]\nseed = 1\nclass = "linear"\n'
+  grade --perf "$w/given/perf"
+  expect 2:none //core:core
+  put given/policy.toml "$policy$(module_of //core:core 'core/*.c')"$'\n'
+  grade --perf "$w/given/perf"
+  expect PASS
+}
+
+case_witness_that_is_not_copied() { # the layout of the product says what is graded, also for the files of the witness
+  world with-module
+  put given/TASK.toml "$task"$'role = "audit"\n'
+  put given/product.toml "${product_toml/exclude = []/exclude = [\"core/hidden.c\"]}"
+  put given/policy.toml "$policy$(module_of //core:core 'core/*.c')"$'\n'
+  witness_of fake //core:core core/core.c core/hidden.c
+  grade --witness "$w/given/witness"
+  expect STOP 'a witness file the layout does not copy: core/hidden.c'
+}
+
+case_without_contract() { # the checks of `contract` are those of that gate: `--only` can leave them out, as at 64b6e93
+  world ''
+  put given/TASK.toml "$task"$'role = "test-author"\n'
+  grade --only symbols
+  expect PASS
+  grade --only contract
+  expect STOP 'needs expected-tests.previous.json'
+}
+
+all_cases() {
+  local signal stage kind gate
+  printf '%s\n' 'few descriptors' 'odd callers' 'links in the work directory' 'small files' 'descriptors that the caller closed'
+  for signal in SIGHUP SIGINT SIGQUIT SIGTERM; do for stage in first later; do echo "$signal in the command $stage"; done; done
+  for stage in fetch verify; do echo "SIGTERM in the $stage of the toolchain"; done
+  printf '%s\n' 'a signal that the caller ignores' 'a grade after one that was killed' 'two grades in one work directory' '--only without contract' \
+    'beside product.toml, every file' 'beside product.toml, an archive' 'odd witnesses' \
+    'a witness that the layout leaves out' 'a perf bundle for a strange module' 'an oracle without a replayer' \
+    'the replay of the oracle'
+  for kind in link directory unreadable; do echo "beside product.toml, $kind"; done
+  for gate in decoupling sim oracle perf mutants; do echo "what the planner of $gate cannot read"; done
+}
+
+run_case() {
+  local words
+  read -ra words <<< "$1"
+  case $1 in
+    'SIG'*' in the command '*) interrupted "${words[0]#SIG}" "${words[4]}" ;;
+    'SIGTERM in the '*' of the toolchain') interrupted TERM "${words[3]}" --uncached ;;
+    'a signal that the caller ignores') case_ignored ;;
+    'a grade after one that was killed') case_killed ;;
+    'two grades in one work directory') case_two_at_once ;;
+    '--only without contract') case_without_contract ;;
+    'descriptors that the caller closed') case_closed ;;
+    'few descriptors') limited nofile {3..19} 32 ;;
+    'small files') limited fsize 0 1 100 700 2000 4000 8000 16000 64000 300000 100000000 ;;
+    'beside product.toml, every file') case_all_copied ;;
+    'beside product.toml, an archive') archive_beside ;;
+    'a witness that the layout leaves out') case_witness_that_is_not_copied ;;
+    'a perf bundle for a strange module') case_perf_of_a_strange_module ;;
+    'beside product.toml, '*) not_copied "${words[2]}" ;;
+    'what the planner of '*) unread "${words[4]}" ;;
+    *) fail "no case $1" ;;
+  esac
+}
+test_main "$@"

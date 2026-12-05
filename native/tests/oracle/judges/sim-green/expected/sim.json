@@ -1,0 +1,1 @@
+{"findings":[],"gate":"sim","metadata":{"required_seeds":20,"salt_id":"bea0b72e71bfe7f15a88c25305bf96a9681e34d3aabe0c9a1b7093cb32d8ff05","seed_digest":"2c1407da54a8d4d3ff0f260af1d99491cbd0e9488b272e40757dca55fdf2adba","spec_sha256":null,"targets":{"//simw:sim":{"count":20,"distinct_hashes":20,"failures":0,"seeds_run":20}},"tier":"nightly"},"status":"PASS"}

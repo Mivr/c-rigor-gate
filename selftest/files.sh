@@ -26,12 +26,13 @@ strings() { grep -oE '"[^"]+"' | tr -d '"'; }
 # Records of decisions and of measurements, and what another tool wrote: they say what was.
 records=(':!plan' ':!docs/design' ':!docs/problem-classes')
 
-# excepted: the lines `FILE:LINE:TEXT` of the standard input that still have PATTERN when what files.txt accepts for FILE is taken out
+# excepted: the lines `FILE:LINE:TEXT` of the standard input that still have PATTERN when what files.txt accepts for FILE is taken out.
+# An entry of files.txt is for one file, or for every file below it when it ends with a slash.
 excepted() {
   PATTERN="$1" awk -F '\t' '
     NR == FNR { if ($0 !~ /^(#|$)/) { if (NF != 3 || $3 == "") { print "selftest/files.txt:" FNR ": FILE, TEXT and REASON, with tabs"; next } n++; file[n] = $1; text[n] = $2 }; next }
     { line = $0; name = $0; sub(/:.*/, "", name); sub(/^[^:]*:[^:]*:/, "", line)
-      for (i = 1; i <= n; i++) if (index(name, file[i]) == 1 && gsub(text[i], "", line)) used[i] = 1
+      for (i = 1; i <= n; i++) if ((file[i] ~ /\/$/ ? index(name, file[i]) == 1 : name == file[i]) && gsub(text[i], "", line)) used[i] = 1
       if (tolower(line) ~ ENVIRON["PATTERN"]) print $0 }
     END { for (i = 1; i <= n; i++) if (used[i]) print file[i] "\t" text[i] >> "/dev/fd/3" }' selftest/files.txt - 3>> "$out/used"
 }
@@ -50,11 +51,12 @@ none
 [ -s "$out/programs" ] || die "no file is a program"
 while IFS= read -r file; do
   IFS= read -r line < "$file"
-  case "$line" in "#!/bin/sh" | "#!/bin/bash" | "#!/bin/bash -p" | "#!/usr/bin/env bash") ;; *) fail "$file is a program of $line" ;; esac
+  case "$line" in "#!/bin/sh" | "#!/bin/bash" | "#!/bin/bash -p" | "#!/usr/bin/env bash") ;; *) printf "%s:1:%s\n" "$file" "$line" | excepted . | grep -q . && fail "$file is a program of $line" ;; esac
 done < "$out/programs"
 
 begin "every file that a text names is there"
-tracked '*.md' rules toolchains tools gate .github ctest rt sim policy native third_party 'selftest/*.sh' selftest/canary selftest/sim/data '.buckconfig*' "${records[@]}"
+tracked '*.md' rules toolchains tools gate .github ctest rt sim policy native third_party 'selftest/*.sh' selftest/canary selftest/sim/data '.buckconfig*' "${records[@]}" \
+  ':!native/tests/cases/*/*.cases' ':!native/tests/oracle/judges' # the worlds of recorded cases name their own files
 ours='(canaries|ctest|docs|examples|gate|native|plan|policy|products|rt|rules|selftest|sim|third_party|toolchains|tools|tripwires|\.github)/[A-Za-z0-9_./-]*[A-Za-z0-9_]\.(sh|bzl|bxl|c|h|md|toml|json|jq|txt|yml|patch)\b'
 whole='(gate|native|selftest|tools)/[A-Za-z0-9_./-]*[A-Za-z0-9_](?![A-Za-z0-9_*])' # these also without an extension: a program or a directory
 xargs -d '\n' grep -noP "(?<![A-Za-z0-9_./-])(gate//)?($whole|$ours)" -- < "$out/tracked" > "$out/named" || die "no text names a file"
@@ -174,6 +176,15 @@ comm -23 "$out/run" "$out/there" | sed 's/$/ is not there/' > "$out/left"
 comm -13 "$out/run" "$out/there" | while IFS= read -r name; do
   grep -lE "^[^#]*\\bselftest/$name\\.sh\\b" selftest/*.sh | grep -vxF "selftest/$name.sh" > /dev/null || echo "nothing runs selftest/$name.sh"
 done >> "$out/left"
+none
+
+begin "an exception is for its own file and its own text: these lines are not excepted"
+n=native d=docs g=gate
+printf '%s\n' "$n/tests/changed_more:1:#!/usr/bin/perl" "$n/tests/replay_more:5:perl -e \"\$runner\"" "$d/gamma.md:1:$g/programs" > "$out/foreign"
+printf '%s\n' 'native/tests/cases/tool/random-mutate_gen.cases:9:echo "Python said: "; python3 -c 1' \
+  'native/tests/cases/scan/random-trees.cases:9:The C refuses a syntax tree that clang never writes (scan/README.md). Python said: x; python3 -c 1' > "$out/foreign.python"
+{ excepted . < "$out/foreign"; excepted "$words" < "$out/foreign.python"; } 3> /dev/null > "$out/kept"
+cat "$out/foreign" "$out/foreign.python" | grep -vxF -f "$out/kept" > "$out/left"
 none
 
 [ "$failures" = 0 ] || { echo "selftest/files.sh: $failures failures" >&2; exit 1; }

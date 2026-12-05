@@ -1,0 +1,87 @@
+#!/bin/bash
+# native/tests/judge_archives: rules/grade_judge.sh unpacks an input archive only when it is the one the driver wrote, by its sha256 and
+# size, and ends with the two zero blocks the driver writes. tar takes an archive that is cut in a header for a shorter one. Every other
+# archive fails the action before the judge runs, which the driver answers with exit 2, also when a tool of the checks is missing. A stand-in
+# for rigor records that it ran. Prints TAP.
+# shellcheck disable=SC2016 # the script of the stand-in has its own $
+set -euo pipefail
+shopt -s inherit_errexit
+export LC_ALL=C
+judge=$(dirname "$(realpath "$0")")/../../rules/grade_judge.sh
+box=$(mktemp -d)
+trap 'rm -rf -- "$box"' EXIT
+count=0 failed=0 tools=$PATH
+declare -A refusal
+
+printf '#!/bin/sh\nwhile [ "$1" != --out ]; do shift; done\necho "{}" > "$2"\n' > "$box/rigor"
+chmod +x "$box/rigor"
+echo '{"gate": "a", "inputs": {"tree": "@UNPACKED@/tree"}, "schema": 1}' > "$box/manifest.json"
+mkdir -p "$box/tree/sub" "$box/other/sub"
+printf 'first file of the tree\n' > "$box/tree/one"
+printf 'second file, a longer one, so that its data takes more than a block: %0600d\n' 7 > "$box/tree/sub/two"
+cp -a "$box/tree/." "$box/other"
+rm "$box/other/sub/two"
+tar -C "$box/tree" --sort=name -b 1 -cf "$box/whole.tar" .
+tar -C "$box/other" --sort=name -b 1 -cf "$box/fewer.tar" .
+sed 's/first/fresh/' "$box/whole.tar" > "$box/changed.tar"
+head -c 512 /dev/urandom | tr '\000' x > "$box/noise.tar"
+head -c 1024 /dev/zero >> "$box/noise.tar"
+head -c 512 /dev/zero > "$box/lone.tar"
+for tool in cat cp grep mkdir od rm sed sha256sum tail tar tr wc; do
+  for left in cat cp grep mkdir od rm sed sha256sum tail tar tr wc; do
+    mkdir -p "$box/without-$left"
+    [ "$tool" = "$left" ] || ln -s "$(command -v "$tool")" "$box/without-$left/$tool"
+  done
+done
+
+written() { echo "tree=$(sha256sum < "$1" | cut -d ' ' -f 1)=$(wc -c < "$1")"; } # written ARCHIVE: NAME=SHA256=SIZE as the driver gives it
+cut_at() { head -c "$1" "$box/whole.tar" > "$box/cut.tar"; } # cut_at BYTES: the first BYTES of the whole archive, in cut.tar
+
+case_of() { # case_of NAME SAID ITEM...: grade_judge.sh with these archives. SAID is what it says when it refuses, "" when the judge runs
+  local name=$1 said=$2 out=$box/out-$count scratch=$box/scratch-$count heard
+  shift 2
+  count=$((count + 1))
+  heard=$(PATH=$tools BUCK_SCRATCH_PATH=$scratch /bin/sh "$judge" "$out" "$box/rigor" a "$box/manifest.json" '' "$@" 2>&1) && code=0 || code=$?
+  if [ -z "$said" ]; then
+    [ "$code" = 0 ] && [ "$(cat "$out/exit")" = 0 ] && diff -r "$box/tree" "$scratch/unpacked/tree" > /dev/null &&
+      grep -qF "\"$scratch/unpacked/tree\"" "$scratch/unpacked/manifest.json"
+  else
+    [ "$code" = 1 ] && [ ! -e "$out/exit" ] && [ ! -e "$out/result.json" ] && [[ $heard == *"$said"* ]]
+  fi && echo "ok $count - $name" && return
+  failed=$((failed + 1))
+  echo "not ok $count - $name"
+  echo "# exit $code: $heard"
+}
+
+whole=$(written "$box/whole.tar") size=$(wc -c < "$box/whole.tar")
+case_of 'the archive the driver wrote' '' "$whole=$box/whole.tar"
+cut_at 512
+case_of 'cut at its second header' "is not the $size bytes" "$whole=$box/cut.tar"
+case_of 'cut at its second header, with the digest of what is left' 'does not end with two zero blocks' "$(written "$box/cut.tar")=$box/cut.tar"
+cut_at 1000
+case_of 'cut in a header, with the digest of what is left' 'does not end with two zero blocks' "$(written "$box/cut.tar")=$box/cut.tar"
+cut_at 3000
+case_of 'cut in the data of a file, with the digest of what is left' 'does not end with two zero blocks' "$(written "$box/cut.tar")=$box/cut.tar"
+cut_at $((size - 512))
+case_of 'without its last block, with the digest of what is left' 'does not end with two zero blocks' "$(written "$box/cut.tar")=$box/cut.tar"
+case_of 'a whole archive with one entry left out' "is not the $size bytes" "$whole=$box/fewer.tar"
+case_of 'a file of another text of the same length' 'is not the archive the driver wrote' "$whole=$box/changed.tar"
+case_of 'no archive, with its own digest' 'cannot unpack tree=' "$(written "$box/noise.tar")=$box/noise.tar"
+case_of 'an archive without its digest' 'is not NAME=SHA256=SIZE=ARCHIVE' "tree=$box/whole.tar"
+case_of 'a good archive and a cut one' "is not the $size bytes" "$whole=$box/whole.tar" "${whole/tree=/more=}=$box/cut.tar"
+bad=${whole#tree=} sum=${bad%=*}
+case_of 'a digest in upper case' 'is not NAME=SHA256=SIZE=ARCHIVE' "tree=${sum^^}=$size=$box/whole.tar"
+case_of 'a digest one digit short' 'is not NAME=SHA256=SIZE=ARCHIVE' "tree=${sum%?}=$size=$box/whole.tar"
+case_of 'a digest with a space' 'is not NAME=SHA256=SIZE=ARCHIVE' "tree= $sum=$size=$box/whole.tar"
+case_of 'a size with a sign' 'is not NAME=SHA256=SIZE=ARCHIVE' "tree=$sum=+$size=$box/whole.tar"
+case_of 'no name' 'is not NAME=SHA256=SIZE=ARCHIVE' "=$sum=$size=$box/whole.tar"
+case_of 'one zero block, which tar takes for an empty archive' 'does not end with two zero blocks' "$(written "$box/lone.tar")=$box/lone.tar"
+refusal=([cp]='cannot copy' [wc]="is not the $size bytes" [sha256sum]='is not the archive the driver wrote' [tail]='does not end with two zero blocks'
+  [od]='does not end with two zero blocks' [tr]='does not end with two zero blocks')
+for tool in "${!refusal[@]}"; do
+  tools=$box/without-$tool
+  case_of "without $tool" "${refusal[$tool]}" "$whole=$box/whole.tar"
+done
+tools=$PATH
+echo "1..$count"
+[ "$failed" = 0 ]

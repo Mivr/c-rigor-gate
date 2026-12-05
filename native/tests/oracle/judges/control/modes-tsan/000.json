@@ -1,0 +1,1 @@
+{"deps":[],"kind":"c_library","label":"//core:core","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["core_add","core_sign"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"core.c.o","pragmas":[],"system_includes":[{"file":"core/core.h","line":4,"name":"stdint.h"}],"undefined":["__tsan_init"],"weak":[]}]}

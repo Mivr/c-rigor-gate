@@ -1,0 +1,2070 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline symbols-android-missing/case/facts/000.json
+data 305
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-android-missing/case/facts/001.json
+data 346
+{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_test", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core_test.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-android-missing/case/facts/002.json
+data 318
+{"deps": [], "kind": "c_library", "label": "gate//ctest:ctest", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["main"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "ctest.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-android-missing/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-android-missing/case/manifest.json
+data 210
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": "nowhere.symbols", "policy": "policy/policy.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+M 100644 inline symbols-android-missing/case/policy/policy.toml
+data 182
+[global]
+deny = ["kill", "setjmp", "longjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+exports = ["core_add"]
+[module."//core:core_test"]
+allow = []
+
+M 100644 inline symbols-android-missing/case/third_party/ALLOWED_LABELS
+data 28
+gate//third_party/lvgl:lvgl
+
+M 100644 inline symbols-android-missing/case/third_party/ALLOWED_TEST_LABELS
+data 28
+gate//third_party/peer:peer
+
+M 100644 inline symbols-android-missing/case/third_party/RESERVED_PREFIXES
+data 8
+lv_
+LV_
+
+M 100644 inline symbols-android-missing/case/third_party/lvgl/LIFETIME_EXPORTS
+data 14
+lv_obj_delete
+
+M 100644 inline symbols-android-missing/case/third_party/lvgl/LIFETIME_TYPES
+data 9
+lv_obj_t
+
+M 100644 inline symbols-android-missing/case/third_party/lvgl/REGISTRATION_CALLS
+data 20
+lv_obj_add_event_cb
+
+M 100644 inline symbols-android-missing/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-android-missing/run
+data 96
+"$BIN/rigor" judge symbols --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+M 100644 inline symbols-android-missing/work/out.json
+data 5
+stale
+M 100644 inline symbols-android-without-list/case/facts/000.json
+data 316
+{"deps": [], "kind": "c_android_so", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["memcpy"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-android-without-list/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-android-without-list/case/manifest.json
+data 197
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+M 100644 inline symbols-android-without-list/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-android/case/android.symbols
+data 25
+ANativeActivity_onCreate
+
+M 100644 inline symbols-android/case/facts/000.json
+data 356
+{"deps": [], "kind": "c_android_so", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add", "memcpy", "ANativeActivity_onCreate"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-android/case/facts/001.json
+data 335
+{"deps": [], "kind": "c_library", "label": "//core:lib", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["memcpy", "ANativeActivity_onCreate"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "l.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-android/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-android/case/manifest.json
+data 210
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": "android.symbols", "policy": "policy/policy.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+M 100644 inline symbols-android/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-collisions-with-libs/case/facts/000.json
+data 350
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add", "lv_obj_create", "peer_x", "main"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-collisions-with-libs/case/facts/003.json
+data 410
+{"deps": [], "kind": "c_third_party", "label": "gate//third_party/lvgl:lvgl", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "g", "size": 4, "section": "bss", "local": true}], "defined": ["lv_obj_create", "lv_obj_delete"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "lv.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-collisions-with-libs/case/facts/004.json
+data 331
+{"deps": [], "kind": "c_third_party", "label": "gate//third_party/peer:peer", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["peer_x"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "peer.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-collisions-with-libs/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-collisions-with-libs/case/policy/policy.toml
+data 171
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+exports = ["core_add"]
+[module."//core:core_test"]
+allow = []
+
+M 100644 inline symbols-collisions-with-libs/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-collisions/case/facts/000.json
+data 373
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add", "memcpy", "lv_x", "LV_y", "main", "lv_obj_create", "lvx"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-collisions/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-collisions/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-coverage/case/facts/001.json
+data 100
+{"deps": [], "kind": "c_library", "label": "//new:new", "schema": 1, "system_libs": [], "units": []}
+M 100644 inline symbols-coverage/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-coverage/case/policy/policy.toml
+data 163
+[global]
+deny = []
+trusted = ["gate//ctest:ctest", "gate//x:y"]
+[module."//core:core"]
+allow = ["memcpy"]
+exports = ["core_add"]
+[module."//gone:gone"]
+allow = []
+
+M 100644 inline symbols-coverage/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-dep-exports/case/facts/000.json
+data 346
+{"deps": ["//util:util"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["util_a", "util_b"], "weak": []}]}
+M 100644 inline symbols-dep-exports/case/facts/001.json
+data 516
+{"deps": [], "kind": "c_library", "label": "//util:util", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["util_a"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "u.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}, {"attributes": [], "data": [], "defined": ["util_b"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "v.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-dep-exports/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-dep-exports/case/policy/policy.toml
+data 235
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["util_a", "memcpy"]
+exports = ["core_add"]
+[module."//core:core_test"]
+allow = []
+[module."//util:util"]
+exports = ["util_a", "util_b"]
+
+M 100644 inline symbols-dep-exports/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-deps/case/facts/000.json
+data 501
+{"deps": ["gate//third_party/lvgl:lvgl", "gate//third_party/peer:peer", "//missing:x", "gate//rt:require", "gate//rt:conv", "gate//third_party/other:other", "//rt:require"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["lv_obj_create", "peer_x"], "weak": []}]}
+M 100644 inline symbols-deps/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-deps/case/policy/policy.toml
+data 198
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+exports = ["core_add"]
+third_party = ["gate//third_party/lvgl:lvgl"]
+[module."//core:core_test"]
+allow = []
+
+M 100644 inline symbols-deps/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-escapes/case/facts/000.json
+data 620
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": [], "escapes": [{"name": "call lv_obj_add_event_cb", "file": "core/core.c", "line": 7}, {"name": "return", "file": "core/core.c", "line": 3}, {"name": "store", "file": "core/core.c", "line": 2}, {"name": "call memcpy", "file": "core/core.c", "line": 3}, {"name": "return", "file": "core/core.c", "line": 1}]}]}
+M 100644 inline symbols-escapes/case/facts/001.json
+data 382
+{"deps": ["//core:core"], "kind": "c_test", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": [], "escapes": [{"name": "return", "file": "core/core.c", "line": 3}]}]}
+M 100644 inline symbols-escapes/case/facts/002.json
+data 373
+{"deps": [], "kind": "c_library", "label": "gate//ctest:ctest", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": [], "escapes": [{"name": "return", "file": "core/core.c", "line": 3}]}]}
+M 100644 inline symbols-escapes/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-escapes/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-exports-test-listed/case/facts/000.json
+data 315
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-exports-test-listed/case/facts/001.json
+data 326
+{"deps": ["//core:core"], "kind": "c_test", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["main", "x"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-exports-test-listed/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-exports-test-listed/case/policy/policy.toml
+data 179
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+exports = ["core_add"]
+[module."//core:core_test"]
+exports = ["main"]
+
+M 100644 inline symbols-exports-test-listed/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-exports/case/facts/000.json
+data 328
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add", "x", "y"], "guards": [], "identifiers": [], "line_directives": [], "mutable": ["y"], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-exports/case/facts/001.json
+data 304
+{"deps": [], "kind": "c_binary", "label": "//core:bin", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["main"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "b.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-exports/case/facts/002.json
+data 321
+{"deps": [], "kind": "c_fuzz", "label": "//core:fuzz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "f.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-exports/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-exports/case/policy/policy.toml
+data 238
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+exports = ["core_add"]
+[module."//core:core_test"]
+allow = []
+[module."//core:bin"]
+allow = []
+[module."//core:fuzz"]
+allow = []
+
+M 100644 inline symbols-exports/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-level-key/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-level-key/case/policy/policy.toml
+data 249
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+level = "L2"
+exports = ["core_add"]
+[module."//core:core_test"]
+level = [1, 2.5, true, {a = 'x'}]
+[module."//z:z"]
+level = -0.0
+[module."//a:a"]
+level = 1e300
+
+M 100644 inline symbols-level-key/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-libc-bad/case/libc.symbols
+data 15
+memcpy
+foo bar
+
+M 100644 inline symbols-libc-bad/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-libc-blank/case/libc.symbols
+data 8
+memcpy
+
+
+M 100644 inline symbols-libc-blank/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-libc-empty/case/libc.symbols
+data 0
+
+M 100644 inline symbols-libc-empty/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-libc-missing/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-libc-missing/case/manifest.json
+data 192
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "nowhere", "libc_android": null, "policy": "policy/policy.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+M 100644 inline symbols-libc-missing/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-libc-no-newline/case/libc.symbols
+data 11
+memcpy
+free
+M 100644 inline symbols-libc-no-newline/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-libc-not-utf8/case/libc.symbols
+data 9
+memcpy
+ÿ
+
+M 100644 inline symbols-libc-not-utf8/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-lifetime-owner/case/facts/000.json
+data 405
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["lv_obj_delete"], "weak": [], "stored": [{"name": "member lv_obj_t", "file": "core/core.c", "line": 3}]}]}
+M 100644 inline symbols-lifetime-owner/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-lifetime-owner/case/policy/policy.toml
+data 221
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+exports = ["core_add"]
+owns_ui_objects = true
+third_party = ["gate//third_party/lvgl:lvgl"]
+[module."//core:core_test"]
+allow = []
+
+M 100644 inline symbols-lifetime-owner/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-lifetime/case/facts/000.json
+data 602
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["lv_obj_delete"], "weak": [], "libc_calls": [{"name": "lv_obj_delete", "file": "core/core.c", "line": 3}], "stored": [{"name": "member lv_obj_t", "file": "core/core.c", "line": 3}, {"name": "object x", "file": "core/core.c", "line": 3}, {"name": "typedef lv_obj_t", "file": "core/core.c", "line": 1}]}]}
+M 100644 inline symbols-lifetime/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-lifetime/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-mutable-data-allowed/case/facts/000.json
+data 374
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "b", "size": 4, "section": "data", "local": false}], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-mutable-data-allowed/case/facts/001.json
+data 374
+{"deps": ["//core:core"], "kind": "c_test", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "t", "size": 4, "section": "data", "local": false}], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-mutable-data-allowed/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-mutable-data-allowed/case/policy/policy.toml
+data 178
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+exports = ["core_add"]
+allow_mutable_data = true
+[module."//core:core_test"]
+allow = []
+
+M 100644 inline symbols-mutable-data-allowed/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-mutable-data/case/facts/000.json
+data 752
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "b", "size": 4, "section": "data", "local": false}, {"name": "a", "size": 10000000000000000000000, "section": "bss", "local": true}, {"name": "a", "size": 3, "section": "tls", "local": false}, {"name": "a", "size": 3, "section": "bss", "local": true}, {"name": "a", "size": 3, "section": "bss", "local": false}, {"name": "a", "size": 3, "section": "bss", "local": false}, {"name": "r", "size": 1, "section": "ro", "local": true}], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-mutable-data/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-mutable-data/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-ok/case/facts/000.json
+data 323
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["memcpy"], "weak": []}]}
+M 100644 inline symbols-ok/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-ok/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-policy-big-integer-limit/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-policy-big-integer-limit/case/policy/policy.toml
+data 4306
+x = 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
+
+M 100644 inline symbols-policy-big-integer-limit/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-policy-third-party/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-policy-third-party/case/policy/policy.toml
+data 159
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+third_party = ["gate//third_party/zz:zz", "gate//third_party/aa:aa"]
+
+M 100644 inline symbols-policy-third-party/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-policy-trusted-library/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-policy-trusted-library/case/policy/policy.toml
+data 182
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+exports = ["core_add"]
+[module."gate//third_party/peer:peer"]
+allow = []
+
+M 100644 inline symbols-policy-trusted-library/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-ram-budget-strings-493/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-ram-budget-strings-493/case/policy/ram-budget.toml
+data 994
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["s"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline symbols-ram-budget-strings-493/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-ram-no-budget/case/facts/001.json
+data 310
+{"deps": ["//core:core"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "a.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram-no-budget/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-ram-no-budget/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-ram/case/facts/000.json
+data 462
+{"deps": ["gate//third_party/lvgl:lvgl"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "d", "size": 10, "section": "data", "local": true}, {"name": "r", "size": 99, "section": "ro", "local": true}], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram/case/facts/001.json
+data 431
+{"deps": ["//core:core", "//lib:lib", "gate//third_party/peer:peer"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "x", "size": 100000000000000000000, "section": "bss", "local": true}], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "a.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram/case/facts/002.json
+data 312
+{"deps": ["//core:core"], "kind": "c_binary", "label": "//app:small", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "s.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram/case/facts/003.json
+data 298
+{"deps": [], "kind": "c_binary", "label": "//app:free", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "f.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram/case/facts/004.json
+data 384
+{"deps": ["//core:core", "//app:small"], "kind": "c_library", "label": "//lib:lib", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "t", "size": 5, "section": "tls", "local": false}], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "l.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-ram/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-ram/case/policy/ram-budget.toml
+data 128
+[binary."//app:small"]
+max_bytes = 9
+[binary."//app:free"]
+max_bytes = 0
+[binary."//app:app"]
+max_bytes = 100000000000000000005
+
+M 100644 inline symbols-ram/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-references/case/facts/000.json
+data 546
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["kill", "setjmp", "open", "printf", "core_add", "memcpy"], "weak": [], "libc_calls": [{"name": "fopen", "file": "core/core.c", "line": 3}, {"name": "memcpy", "file": "core/core.c", "line": 3}, {"name": "kill", "file": "core/core.c", "line": 9}]}]}
+M 100644 inline symbols-references/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-references/case/policy/policy.toml
+data 204
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy", "open"]
+deny_exempt = ["setjmp"]
+exports = ["core_add"]
+[module."//core:core_test"]
+allow = []
+
+M 100644 inline symbols-references/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-system-libs/case/facts/000.json
+data 331
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": ["pthread", "log"], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-system-libs/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-system-libs/case/policy/policy.toml
+data 181
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+exports = ["core_add"]
+system_libs = ["log", "X11"]
+[module."//core:core_test"]
+allow = []
+
+M 100644 inline symbols-system-libs/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-test-only/case/facts/000.json
+data 327
+{"deps": ["//core:mid"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-test-only/case/facts/001.json
+data 348
+{"deps": ["//core:core_test", "gate//third_party/peer:peer"], "kind": "c_library", "label": "//core:mid", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "m.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-test-only/case/facts/002.json
+data 346
+{"deps": ["gate//third_party/peer:peer", "//core:core"], "kind": "c_test", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-test-only/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-test-only/case/policy/policy.toml
+data 206
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+exports = ["core_add"]
+[module."//core:core_test"]
+allow = []
+[module."//core:mid"]
+exports = []
+
+M 100644 inline symbols-test-only/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-threads-declared-list/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-declared-list/case/threads.json
+data 34
+{"declared": ["//core:core_test"]}
+M 100644 inline symbols-threads-declared-number/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-declared-number/case/threads.json
+data 15
+{"declared": 0}
+M 100644 inline symbols-threads-declared-string-other/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-declared-string-other/case/threads.json
+data 17
+{"declared": "x"}
+M 100644 inline symbols-threads-declared-string/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-declared-string/case/threads.json
+data 32
+{"declared": "//core:core_test"}
+M 100644 inline symbols-threads-error-list/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-error-list/case/threads.json
+data 19
+{"error": [1, "a"]}
+M 100644 inline symbols-threads-error-nul/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-error-nul/case/threads.json
+data 21
+{"error": "a\u0000b"}
+M 100644 inline symbols-threads-error-null/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-error-null/case/threads.json
+data 31
+{"error": null, "declared": {}}
+M 100644 inline symbols-threads-error-surrogate/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-error-surrogate/case/threads.json
+data 27
+{"error": "a\ud800b\udfff"}
+M 100644 inline symbols-threads-error/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-error/case/threads.json
+data 25
+{"error": "buck2 failed"}
+M 100644 inline symbols-threads-invalid/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-invalid/case/threads.json
+data 1
+{
+M 100644 inline symbols-threads-list-plain/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-list-plain/case/threads.json
+data 5
+["x"]
+M 100644 inline symbols-threads-list/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-list/case/threads.json
+data 9
+["error"]
+M 100644 inline symbols-threads-missing/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-missing/case/threads.json
+data 16
+{"declared": {}}
+M 100644 inline symbols-threads-no-declared/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-no-declared/case/threads.json
+data 8
+{"x": 1}
+M 100644 inline symbols-threads-number/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-number/case/threads.json
+data 1
+3
+M 100644 inline symbols-threads-reached/case/facts/000.json
+data 324
+{"deps": ["//os:os"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-threads-reached/case/facts/001.json
+data 339
+{"deps": [], "kind": "c_library", "label": "//os:os", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "os.o", "pragmas": [], "system_includes": [], "undefined": ["pthread_create@GLIBC_2.34", "thrd_create"], "weak": []}]}
+M 100644 inline symbols-threads-reached/case/facts/002.json
+data 346
+{"deps": ["//core:core", "//nofacts:x"], "kind": "c_test", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t.o", "pragmas": [], "system_includes": [], "undefined": ["thrd_create@@V"], "weak": []}]}
+M 100644 inline symbols-threads-reached/case/facts/003.json
+data 305
+{"deps": ["//os:os"], "kind": "c_test", "label": "//core:t2", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t2.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-threads-reached/case/facts/004.json
+data 313
+{"deps": [], "kind": "c_test", "label": "//core:t3", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t3.o", "pragmas": [], "system_includes": [], "undefined": ["pthread_createx"], "weak": []}]}
+M 100644 inline symbols-threads-reached/case/facts/005.json
+data 337
+{"deps": [], "kind": "c_third_party", "label": "gate//third_party/lvgl:lvgl", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "lv.o", "pragmas": [], "system_includes": [], "undefined": ["pthread_create"], "weak": []}]}
+M 100644 inline symbols-threads-reached/case/facts/006.json
+data 325
+{"deps": ["gate//third_party/lvgl:lvgl"], "kind": "c_test", "label": "//core:t4", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t4.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-threads-reached/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-reached/case/threads.json
+data 99
+{"declared": {"//core:core_test": false, "//core:t2": true, "//core:t3": true, "//core:t4": false}}
+M 100644 inline symbols-threads-string-plain/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-string-plain/case/threads.json
+data 6
+"none"
+M 100644 inline symbols-threads-string/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-string/case/threads.json
+data 10
+"an error"
+M 100644 inline symbols-threads-truthy/case/facts/003.json
+data 309
+{"deps": ["//core:core"], "kind": "c_test", "label": "//core:t2", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t2.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-threads-truthy/case/facts/004.json
+data 296
+{"deps": [], "kind": "c_test", "label": "//core:t3", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t3.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-threads-truthy/case/facts/005.json
+data 296
+{"deps": [], "kind": "c_test", "label": "//core:t4", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "t4.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-threads-truthy/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-truthy/case/threads.json
+data 89
+{"declared": {"//core:core_test": 1, "//core:t2": "", "//core:t3": [0], "//core:t4": {}}}
+M 100644 inline symbols-threads-unread-without-tests/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-threads-unread-without-tests/case/threads.json
+data 8
+not json
+M 100644 inline symbols-unused-allow/case/facts/000.json
+data 115
+{"deps": ["//util:util"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": []}
+M 100644 inline symbols-unused-allow/case/facts/001.json
+data 303
+{"deps": [], "kind": "c_library", "label": "//util:util", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["a"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "u.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline symbols-unused-allow/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-unused-allow/case/policy/policy.toml
+data 223
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["a", "b"]
+deny_exempt = ["kill"]
+exports = []
+[module."//core:core_test"]
+allow = []
+[module."//util:util"]
+exports = ["a"]
+
+M 100644 inline symbols-unused-allow/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-weak/case/facts/000.json
+data 323
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add", "w"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": ["w"]}]}
+M 100644 inline symbols-weak/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-weak/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+C "symbols-android-missing/case/facts/001.json" symbols-android-without-list/case/facts/001.json
+C "symbols-android-missing/case/facts/002.json" symbols-android-without-list/case/facts/002.json
+C "symbols-android-missing/case/policy" symbols-android-without-list/case/policy
+C "symbols-android-missing/case/third_party" symbols-android-without-list/case/third_party
+C "symbols-android-missing/run" symbols-android-without-list/run
+C "symbols-android-missing/work" symbols-android-without-list/work
+C "symbols-android-missing/case/facts/001.json" symbols-android/case/facts/002.json
+C "symbols-android-missing/case/facts/002.json" symbols-android/case/facts/003.json
+C "symbols-android-missing/case/policy" symbols-android/case/policy
+C "symbols-android-missing/case/third_party" symbols-android/case/third_party
+C "symbols-android-missing/run" symbols-android/run
+C "symbols-android-missing/work" symbols-android/work
+C "symbols-android-missing/case/facts/001.json" symbols-collisions-with-libs/case/facts/001.json
+C "symbols-android-missing/case/facts/002.json" symbols-collisions-with-libs/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-collisions-with-libs/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-collisions-with-libs/case/third_party
+C "symbols-android-missing/run" symbols-collisions-with-libs/run
+C "symbols-android-missing/work" symbols-collisions-with-libs/work
+C "symbols-android-missing/case/facts/001.json" symbols-collisions/case/facts/001.json
+C "symbols-android-missing/case/facts/002.json" symbols-collisions/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-collisions/case/manifest.json
+C "symbols-collisions-with-libs/case/policy" symbols-collisions/case/policy
+C "symbols-android-missing/case/third_party" symbols-collisions/case/third_party
+C "symbols-android-missing/run" symbols-collisions/run
+C "symbols-android-missing/work" symbols-collisions/work
+C "symbols-android-missing/case/facts/000.json" symbols-coverage/case/facts/000.json
+C "symbols-android-missing/case/facts/001.json" symbols-coverage/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-coverage/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-coverage/case/third_party
+C "symbols-android-missing/run" symbols-coverage/run
+C "symbols-android-missing/work" symbols-coverage/work
+C "symbols-android-missing/case/facts/001.json" symbols-dep-exports/case/facts/002.json
+C "symbols-android-missing/case/facts/002.json" symbols-dep-exports/case/facts/003.json
+C "symbols-android-without-list/case/manifest.json" symbols-dep-exports/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-dep-exports/case/third_party
+C "symbols-android-missing/run" symbols-dep-exports/run
+C "symbols-android-missing/work" symbols-dep-exports/work
+C "symbols-collisions-with-libs/case/facts/003.json" symbols-deps/case/facts/001.json
+C "symbols-collisions-with-libs/case/facts/004.json" symbols-deps/case/facts/002.json
+C "symbols-android-missing/case/facts/001.json" symbols-deps/case/facts/003.json
+C "symbols-android-missing/case/facts/002.json" symbols-deps/case/facts/004.json
+C "symbols-android-without-list/case/manifest.json" symbols-deps/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-deps/case/third_party
+C "symbols-android-missing/run" symbols-deps/run
+C "symbols-android-missing/work" symbols-deps/work
+C "symbols-android-without-list/case/manifest.json" symbols-escapes/case/manifest.json
+C "symbols-collisions-with-libs/case/policy" symbols-escapes/case/policy
+C "symbols-android-missing/case/third_party" symbols-escapes/case/third_party
+C "symbols-android-missing/run" symbols-escapes/run
+C "symbols-android-missing/work" symbols-escapes/work
+C "symbols-android-missing/case/facts/002.json" symbols-exports-test-listed/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-exports-test-listed/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-exports-test-listed/case/third_party
+C "symbols-android-missing/run" symbols-exports-test-listed/run
+C "symbols-android-missing/work" symbols-exports-test-listed/work
+C "symbols-android-missing/case/facts/001.json" symbols-exports/case/facts/003.json
+C "symbols-android-missing/case/facts/002.json" symbols-exports/case/facts/004.json
+C "symbols-android-without-list/case/manifest.json" symbols-exports/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-exports/case/third_party
+C "symbols-android-missing/run" symbols-exports/run
+C "symbols-android-missing/work" symbols-exports/work
+C "symbols-android-missing/case/facts" symbols-level-key/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-level-key/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-level-key/case/third_party
+C "symbols-android-missing/run" symbols-level-key/run
+C "symbols-android-missing/work" symbols-level-key/work
+C "symbols-android-missing/case/facts" symbols-libc-bad/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-libc-bad/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-libc-bad/case/policy
+C "symbols-android-missing/case/third_party" symbols-libc-bad/case/third_party
+C "symbols-android-missing/run" symbols-libc-bad/run
+C "symbols-android-missing/work" symbols-libc-bad/work
+C "symbols-android-missing/case/facts" symbols-libc-blank/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-libc-blank/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-libc-blank/case/policy
+C "symbols-android-missing/case/third_party" symbols-libc-blank/case/third_party
+C "symbols-android-missing/run" symbols-libc-blank/run
+C "symbols-android-missing/work" symbols-libc-blank/work
+C "symbols-android-missing/case/facts" symbols-libc-empty/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-libc-empty/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-libc-empty/case/policy
+C "symbols-android-missing/case/third_party" symbols-libc-empty/case/third_party
+C "symbols-android-missing/run" symbols-libc-empty/run
+C "symbols-android-missing/work" symbols-libc-empty/work
+C "symbols-android-missing/case/facts" symbols-libc-missing/case/facts
+C "symbols-android-missing/case/policy" symbols-libc-missing/case/policy
+C "symbols-android-missing/case/third_party" symbols-libc-missing/case/third_party
+C "symbols-android-missing/run" symbols-libc-missing/run
+C "symbols-android-missing/work" symbols-libc-missing/work
+C "symbols-android-missing/case/facts" symbols-libc-no-newline/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-libc-no-newline/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-libc-no-newline/case/policy
+C "symbols-android-missing/case/third_party" symbols-libc-no-newline/case/third_party
+C "symbols-android-missing/run" symbols-libc-no-newline/run
+C "symbols-android-missing/work" symbols-libc-no-newline/work
+C "symbols-android-missing/case/facts" symbols-libc-not-utf8/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-libc-not-utf8/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-libc-not-utf8/case/policy
+C "symbols-android-missing/case/third_party" symbols-libc-not-utf8/case/third_party
+C "symbols-android-missing/run" symbols-libc-not-utf8/run
+C "symbols-android-missing/work" symbols-libc-not-utf8/work
+C "symbols-android-missing/case/facts/001.json" symbols-lifetime-owner/case/facts/001.json
+C "symbols-android-missing/case/facts/002.json" symbols-lifetime-owner/case/facts/002.json
+C "symbols-collisions-with-libs/case/facts/003.json" symbols-lifetime-owner/case/facts/003.json
+C "symbols-android-without-list/case/manifest.json" symbols-lifetime-owner/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-lifetime-owner/case/third_party
+C "symbols-android-missing/run" symbols-lifetime-owner/run
+C "symbols-android-missing/work" symbols-lifetime-owner/work
+C "symbols-android-missing/case/facts/001.json" symbols-lifetime/case/facts/001.json
+C "symbols-android-missing/case/facts/002.json" symbols-lifetime/case/facts/002.json
+C "symbols-collisions-with-libs/case/facts/003.json" symbols-lifetime/case/facts/003.json
+C "symbols-android-without-list/case/manifest.json" symbols-lifetime/case/manifest.json
+C "symbols-deps/case/policy" symbols-lifetime/case/policy
+C "symbols-android-missing/case/third_party" symbols-lifetime/case/third_party
+C "symbols-android-missing/run" symbols-lifetime/run
+C "symbols-android-missing/work" symbols-lifetime/work
+C "symbols-android-missing/case/facts/002.json" symbols-mutable-data-allowed/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-mutable-data-allowed/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-mutable-data-allowed/case/third_party
+C "symbols-android-missing/run" symbols-mutable-data-allowed/run
+C "symbols-android-missing/work" symbols-mutable-data-allowed/work
+C "symbols-android-missing/case/facts/001.json" symbols-mutable-data/case/facts/001.json
+C "symbols-android-missing/case/facts/002.json" symbols-mutable-data/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-mutable-data/case/manifest.json
+C "symbols-collisions-with-libs/case/policy" symbols-mutable-data/case/policy
+C "symbols-android-missing/case/third_party" symbols-mutable-data/case/third_party
+C "symbols-android-missing/run" symbols-mutable-data/run
+C "symbols-android-missing/work" symbols-mutable-data/work
+C "symbols-android-missing/case/facts/001.json" symbols-ok/case/facts/001.json
+C "symbols-android-missing/case/facts/002.json" symbols-ok/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-ok/case/manifest.json
+C "symbols-collisions-with-libs/case/policy" symbols-ok/case/policy
+C "symbols-android-missing/case/third_party" symbols-ok/case/third_party
+C "symbols-android-missing/run" symbols-ok/run
+C "symbols-android-missing/work" symbols-ok/work
+C "symbols-android-missing/case/facts" symbols-policy-big-integer-limit/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-policy-big-integer-limit/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-policy-big-integer-limit/case/third_party
+C "symbols-android-missing/run" symbols-policy-big-integer-limit/run
+C "symbols-android-missing/work" symbols-policy-big-integer-limit/work
+C "symbols-android-missing/case/facts" symbols-policy-third-party/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-policy-third-party/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-policy-third-party/case/third_party
+C "symbols-android-missing/run" symbols-policy-third-party/run
+C "symbols-android-missing/work" symbols-policy-third-party/work
+C "symbols-android-missing/case/facts" symbols-policy-trusted-library/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-policy-trusted-library/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-policy-trusted-library/case/third_party
+C "symbols-android-missing/run" symbols-policy-trusted-library/run
+C "symbols-android-missing/work" symbols-policy-trusted-library/work
+C "symbols-android-missing/case/facts" symbols-ram-budget-strings-493/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-ram-budget-strings-493/case/manifest.json
+C "symbols-android-missing/case/policy/policy.toml" symbols-ram-budget-strings-493/case/policy/policy.toml
+C "symbols-android-missing/case/third_party" symbols-ram-budget-strings-493/case/third_party
+C "symbols-android-missing/run" symbols-ram-budget-strings-493/run
+C "symbols-android-missing/work" symbols-ram-budget-strings-493/work
+C "symbols-android-missing/case/facts/000.json" symbols-ram-no-budget/case/facts/000.json
+C "symbols-android-missing/case/facts/001.json" symbols-ram-no-budget/case/facts/002.json
+C "symbols-android-missing/case/facts/002.json" symbols-ram-no-budget/case/facts/003.json
+C "symbols-collisions-with-libs/case/facts/004.json" symbols-ram-no-budget/case/facts/004.json
+C "symbols-android-without-list/case/manifest.json" symbols-ram-no-budget/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-ram-no-budget/case/policy
+C "symbols-android-missing/case/third_party" symbols-ram-no-budget/case/third_party
+C "symbols-android-missing/run" symbols-ram-no-budget/run
+C "symbols-android-missing/work" symbols-ram-no-budget/work
+C "symbols-collisions-with-libs/case/facts/003.json" symbols-ram/case/facts/005.json
+C "symbols-collisions-with-libs/case/facts/004.json" symbols-ram/case/facts/006.json
+C "symbols-android-missing/case/facts/001.json" symbols-ram/case/facts/007.json
+C "symbols-android-missing/case/facts/002.json" symbols-ram/case/facts/008.json
+C "symbols-android-without-list/case/manifest.json" symbols-ram/case/manifest.json
+C "symbols-collisions-with-libs/case/policy/policy.toml" symbols-ram/case/policy/policy.toml
+C "symbols-android-missing/case/third_party" symbols-ram/case/third_party
+C "symbols-android-missing/run" symbols-ram/run
+C "symbols-android-missing/work" symbols-ram/work
+C "symbols-android-missing/case/facts/001.json" symbols-references/case/facts/001.json
+C "symbols-android-missing/case/facts/002.json" symbols-references/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-references/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-references/case/third_party
+C "symbols-android-missing/run" symbols-references/run
+C "symbols-android-missing/work" symbols-references/work
+C "symbols-android-missing/case/facts/001.json" symbols-system-libs/case/facts/001.json
+C "symbols-android-missing/case/facts/002.json" symbols-system-libs/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-system-libs/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-system-libs/case/third_party
+C "symbols-android-missing/run" symbols-system-libs/run
+C "symbols-android-missing/work" symbols-system-libs/work
+C "symbols-collisions-with-libs/case/facts/004.json" symbols-test-only/case/facts/003.json
+C "symbols-android-missing/case/facts/002.json" symbols-test-only/case/facts/004.json
+C "symbols-android-without-list/case/manifest.json" symbols-test-only/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-test-only/case/third_party
+C "symbols-android-missing/run" symbols-test-only/run
+C "symbols-android-missing/work" symbols-test-only/work
+C "symbols-android-missing/case/facts" symbols-threads-declared-list/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-declared-list/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-declared-list/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-declared-list/case/third_party
+C "symbols-android-missing/run" symbols-threads-declared-list/run
+C "symbols-android-missing/work" symbols-threads-declared-list/work
+C "symbols-android-missing/case/facts" symbols-threads-declared-number/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-declared-number/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-declared-number/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-declared-number/case/third_party
+C "symbols-android-missing/run" symbols-threads-declared-number/run
+C "symbols-android-missing/work" symbols-threads-declared-number/work
+C "symbols-android-missing/case/facts" symbols-threads-declared-string-other/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-declared-string-other/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-declared-string-other/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-declared-string-other/case/third_party
+C "symbols-android-missing/run" symbols-threads-declared-string-other/run
+C "symbols-android-missing/work" symbols-threads-declared-string-other/work
+C "symbols-android-missing/case/facts" symbols-threads-declared-string/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-declared-string/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-declared-string/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-declared-string/case/third_party
+C "symbols-android-missing/run" symbols-threads-declared-string/run
+C "symbols-android-missing/work" symbols-threads-declared-string/work
+C "symbols-android-missing/case/facts" symbols-threads-error-list/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-error-list/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-error-list/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-error-list/case/third_party
+C "symbols-android-missing/run" symbols-threads-error-list/run
+C "symbols-android-missing/work" symbols-threads-error-list/work
+C "symbols-android-missing/case/facts" symbols-threads-error-nul/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-error-nul/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-error-nul/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-error-nul/case/third_party
+C "symbols-android-missing/run" symbols-threads-error-nul/run
+C "symbols-android-missing/work" symbols-threads-error-nul/work
+C "symbols-android-missing/case/facts" symbols-threads-error-null/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-error-null/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-error-null/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-error-null/case/third_party
+C "symbols-android-missing/run" symbols-threads-error-null/run
+C "symbols-android-missing/work" symbols-threads-error-null/work
+C "symbols-android-missing/case/facts" symbols-threads-error-surrogate/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-error-surrogate/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-error-surrogate/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-error-surrogate/case/third_party
+C "symbols-android-missing/run" symbols-threads-error-surrogate/run
+C "symbols-android-missing/work" symbols-threads-error-surrogate/work
+C "symbols-android-missing/case/facts" symbols-threads-error/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-error/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-error/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-error/case/third_party
+C "symbols-android-missing/run" symbols-threads-error/run
+C "symbols-android-missing/work" symbols-threads-error/work
+C "symbols-android-missing/case/facts" symbols-threads-invalid/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-invalid/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-invalid/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-invalid/case/third_party
+C "symbols-android-missing/run" symbols-threads-invalid/run
+C "symbols-android-missing/work" symbols-threads-invalid/work
+C "symbols-android-missing/case/facts" symbols-threads-list-plain/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-list-plain/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-list-plain/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-list-plain/case/third_party
+C "symbols-android-missing/run" symbols-threads-list-plain/run
+C "symbols-android-missing/work" symbols-threads-list-plain/work
+C "symbols-android-missing/case/facts" symbols-threads-list/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-list/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-list/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-list/case/third_party
+C "symbols-android-missing/run" symbols-threads-list/run
+C "symbols-android-missing/work" symbols-threads-list/work
+C "symbols-android-missing/case/facts" symbols-threads-missing/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-missing/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-missing/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-missing/case/third_party
+C "symbols-android-missing/run" symbols-threads-missing/run
+C "symbols-android-missing/work" symbols-threads-missing/work
+C "symbols-android-missing/case/facts" symbols-threads-no-declared/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-no-declared/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-no-declared/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-no-declared/case/third_party
+C "symbols-android-missing/run" symbols-threads-no-declared/run
+C "symbols-android-missing/work" symbols-threads-no-declared/work
+C "symbols-android-missing/case/facts" symbols-threads-number/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-number/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-number/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-number/case/third_party
+C "symbols-android-missing/run" symbols-threads-number/run
+C "symbols-android-missing/work" symbols-threads-number/work
+C "symbols-android-missing/case/facts/002.json" symbols-threads-reached/case/facts/007.json
+C "symbols-android-without-list/case/manifest.json" symbols-threads-reached/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-reached/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-reached/case/third_party
+C "symbols-android-missing/run" symbols-threads-reached/run
+C "symbols-android-missing/work" symbols-threads-reached/work
+C "symbols-android-missing/case/facts" symbols-threads-string-plain/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-string-plain/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-string-plain/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-string-plain/case/third_party
+C "symbols-android-missing/run" symbols-threads-string-plain/run
+C "symbols-android-missing/work" symbols-threads-string-plain/work
+C "symbols-android-missing/case/facts" symbols-threads-string/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-threads-string/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-string/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-string/case/third_party
+C "symbols-android-missing/run" symbols-threads-string/run
+C "symbols-android-missing/work" symbols-threads-string/work
+C "symbols-android-missing/case/facts/000.json" symbols-threads-truthy/case/facts/000.json
+C "symbols-android-missing/case/facts/001.json" symbols-threads-truthy/case/facts/001.json
+C "symbols-android-missing/case/facts/002.json" symbols-threads-truthy/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-threads-truthy/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-truthy/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-truthy/case/third_party
+C "symbols-android-missing/run" symbols-threads-truthy/run
+C "symbols-android-missing/work" symbols-threads-truthy/work
+C "symbols-android-missing/case/facts/000.json" symbols-threads-unread-without-tests/case/facts/000.json
+C "symbols-android-missing/case/facts/002.json" symbols-threads-unread-without-tests/case/facts/001.json
+C "symbols-android-without-list/case/manifest.json" symbols-threads-unread-without-tests/case/manifest.json
+C "symbols-android-missing/case/policy" symbols-threads-unread-without-tests/case/policy
+C "symbols-android-missing/case/third_party" symbols-threads-unread-without-tests/case/third_party
+C "symbols-android-missing/run" symbols-threads-unread-without-tests/run
+C "symbols-android-missing/work" symbols-threads-unread-without-tests/work
+C "symbols-android-missing/case/facts/001.json" symbols-unused-allow/case/facts/002.json
+C "symbols-android-missing/case/facts/002.json" symbols-unused-allow/case/facts/003.json
+C "symbols-android-without-list/case/manifest.json" symbols-unused-allow/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-unused-allow/case/third_party
+C "symbols-android-missing/run" symbols-unused-allow/run
+C "symbols-android-missing/work" symbols-unused-allow/work
+C "symbols-android-missing/case/facts/001.json" symbols-weak/case/facts/001.json
+C "symbols-android-missing/case/facts/002.json" symbols-weak/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-weak/case/manifest.json
+C "symbols-collisions-with-libs/case/policy" symbols-weak/case/policy
+C "symbols-android-missing/case/third_party" symbols-weak/case/third_party
+C "symbols-android-missing/run" symbols-weak/run
+C "symbols-android-missing/work" symbols-weak/work
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline symbols-android-missing/exit
+data 2
+2
+
+M 100644 inline symbols-android-missing/stderr
+data 104
+rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/nowhere.symbols'
+
+M 100644 inline symbols-android-missing/work/out.json
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/nowhere.symbols'"},"status":"FAIL"}
+
+M 100644 inline symbols-android-without-list/exit
+data 2
+1
+
+M 100644 inline symbols-android-without-list/stdout
+data 26
+symbols FAIL (3 findings)
+
+M 100644 inline symbols-android-without-list/work/out.json
+data 443
+{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"symbol-collision","severity":"error","symbol":"memcpy","target":"//core:core","unit":"core.c.o"},{"rule":"unexpected-export","severity":"error","symbol":"memcpy","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-android/exit
+data 2
+1
+
+M 100644 inline symbols-android/stdout
+data 26
+symbols FAIL (6 findings)
+
+M 100644 inline symbols-android/work/out.json
+data 759
+{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"module-not-in-policy","severity":"error","target":"//core:lib"},{"rule":"symbol-collision","severity":"error","symbol":"ANativeActivity_onCreate","target":"//core:core","unit":"core.c.o"},{"rule":"symbol-collision","severity":"error","symbol":"memcpy","target":"//core:lib","unit":"l.o"},{"rule":"unexpected-export","severity":"error","symbol":"ANativeActivity_onCreate","target":"//core:core","unit":"core.c.o"},{"rule":"unexpected-export","severity":"error","symbol":"memcpy","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":4,"units":3},"status":"FAIL"}
+
+M 100644 inline symbols-collisions-with-libs/exit
+data 2
+1
+
+M 100644 inline symbols-collisions-with-libs/stdout
+data 26
+symbols FAIL (7 findings)
+
+M 100644 inline symbols-collisions-with-libs/work/out.json
+data 879
+{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"symbol-collision","severity":"error","symbol":"lv_obj_create","target":"//core:core","unit":"core.c.o"},{"rule":"symbol-collision","severity":"error","symbol":"main","target":"//core:core","unit":"core.c.o"},{"rule":"symbol-collision","severity":"error","symbol":"peer_x","target":"//core:core","unit":"core.c.o"},{"rule":"unexpected-export","severity":"error","symbol":"lv_obj_create","target":"//core:core","unit":"core.c.o"},{"rule":"unexpected-export","severity":"error","symbol":"main","target":"//core:core","unit":"core.c.o"},{"rule":"unexpected-export","severity":"error","symbol":"peer_x","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":2,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-collisions/exit
+data 2
+1
+
+M 100644 inline symbols-collisions/stdout
+data 27
+symbols FAIL (12 findings)
+
+M 100644 inline symbols-collisions/work/out.json
+data 1401
+{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"symbol-collision","severity":"error","symbol":"LV_y","target":"//core:core","unit":"core.c.o"},{"rule":"symbol-collision","severity":"error","symbol":"lv_obj_create","target":"//core:core","unit":"core.c.o"},{"rule":"symbol-collision","severity":"error","symbol":"lv_x","target":"//core:core","unit":"core.c.o"},{"rule":"symbol-collision","severity":"error","symbol":"main","target":"//core:core","unit":"core.c.o"},{"rule":"symbol-collision","severity":"error","symbol":"memcpy","target":"//core:core","unit":"core.c.o"},{"rule":"unexpected-export","severity":"error","symbol":"LV_y","target":"//core:core","unit":"core.c.o"},{"rule":"unexpected-export","severity":"error","symbol":"lv_obj_create","target":"//core:core","unit":"core.c.o"},{"rule":"unexpected-export","severity":"error","symbol":"lv_x","target":"//core:core","unit":"core.c.o"},{"rule":"unexpected-export","severity":"error","symbol":"lvx","target":"//core:core","unit":"core.c.o"},{"rule":"unexpected-export","severity":"error","symbol":"main","target":"//core:core","unit":"core.c.o"},{"rule":"unexpected-export","severity":"error","symbol":"memcpy","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-coverage/exit
+data 2
+1
+
+M 100644 inline symbols-coverage/stdout
+data 26
+symbols FAIL (7 findings)
+
+M 100644 inline symbols-coverage/work/out.json
+data 732
+{"findings":[{"dep":"gate//ctest:ctest","rule":"missing-dep-facts","severity":"error","target":"//core:core_test"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"module-not-in-policy","severity":"error","target":"//core:core_test"},{"rule":"module-not-in-policy","severity":"error","target":"//new:new"},{"rule":"policy-module-without-facts","severity":"error","target":"//gone:gone"},{"rule":"trusted-module-without-facts","severity":"error","target":"gate//ctest:ctest"},{"rule":"trusted-module-without-facts","severity":"error","target":"gate//x:y"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-dep-exports/exit
+data 2
+0
+
+M 100644 inline symbols-dep-exports/stdout
+data 26
+symbols PASS (2 findings)
+
+M 100644 inline symbols-dep-exports/work/out.json
+data 362
+{"findings":[{"list":"allow","reason":"covered by //util:util","rule":"unused-allow","severity":"info","symbol":"util_a","target":"//core:core"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":4,"units":4},"status":"PASS"}
+
+M 100644 inline symbols-deps/exit
+data 2
+1
+
+M 100644 inline symbols-deps/stdout
+data 26
+symbols FAIL (6 findings)
+
+M 100644 inline symbols-deps/work/out.json
+data 723
+{"findings":[{"dep":"//missing:x","rule":"missing-dep-facts","severity":"error","target":"//core:core"},{"dep":"//rt:require","rule":"missing-dep-facts","severity":"error","target":"//core:core"},{"dep":"gate//third_party/other:other","rule":"missing-dep-facts","severity":"error","target":"//core:core"},{"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//core:core"},{"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//core:core"},{"rule":"undeclared-symbol","severity":"error","symbol":"peer_x","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":2,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-escapes/exit
+data 2
+1
+
+M 100644 inline symbols-escapes/stdout
+data 26
+symbols FAIL (6 findings)
+
+M 100644 inline symbols-escapes/work/out.json
+data 996
+{"findings":[{"callee":"","file":"core/core.c","line":1,"rule":"stack-address-escape","severity":"error","site":"return","target":"//core:core","unit":"core.c.o"},{"callee":"","file":"core/core.c","line":2,"rule":"stack-address-escape","severity":"error","site":"store","target":"//core:core","unit":"core.c.o"},{"callee":"","file":"core/core.c","line":3,"rule":"stack-address-escape","severity":"error","site":"return","target":"//core:core","unit":"core.c.o"},{"callee":"","file":"core/core.c","line":3,"rule":"stack-address-escape","severity":"error","site":"return","target":"//core:core_test","unit":"t.o"},{"callee":"lv_obj_add_event_cb","file":"core/core.c","line":7,"rule":"stack-address-escape","severity":"error","site":"call","target":"//core:core","unit":"core.c.o"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-exports-test-listed/exit
+data 2
+1
+
+M 100644 inline symbols-exports-test-listed/stdout
+data 26
+symbols FAIL (3 findings)
+
+M 100644 inline symbols-exports-test-listed/work/out.json
+data 436
+{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"symbol-collision","severity":"error","symbol":"main","target":"//core:core_test","unit":"t.o"},{"rule":"unexpected-export","severity":"error","symbol":"x","target":"//core:core_test","unit":"t.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-exports/exit
+data 2
+1
+
+M 100644 inline symbols-exports/stdout
+data 26
+symbols FAIL (6 findings)
+
+M 100644 inline symbols-exports/work/out.json
+data 774
+{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"exports-missing","severity":"error","target":"//core:bin"},{"rule":"mutable-global-export","severity":"error","symbol":"y","target":"//core:core","unit":"core.c.o"},{"rule":"symbol-collision","severity":"error","symbol":"main","target":"//core:bin","unit":"b.o"},{"rule":"unexpected-export","severity":"error","symbol":"x","target":"//core:core","unit":"core.c.o"},{"rule":"unexpected-export","severity":"error","symbol":"y","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//core:bin":{"product":0,"third_party":0,"total":0,"unmeasured":[]}},"targets":5,"units":4},"status":"FAIL"}
+
+M 100644 inline symbols-level-key/exit
+data 2
+1
+
+M 100644 inline symbols-level-key/stdout
+data 26
+symbols FAIL (6 findings)
+
+M 100644 inline symbols-level-key/work/out.json
+data 613
+{"findings":[{"module":"//a:a","rule":"policy-level-key","severity":"error","value":"1e+300"},{"module":"//core:core","rule":"policy-level-key","severity":"error","value":"'L2'"},{"module":"//core:core_test","rule":"policy-level-key","severity":"error","value":"[1, 2.5, True, {'a': 'x'}]"},{"module":"//z:z","rule":"policy-level-key","severity":"error","value":"-0.0"},{"rule":"policy-module-without-facts","severity":"error","target":"//a:a"},{"rule":"policy-module-without-facts","severity":"error","target":"//z:z"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-libc-bad/exit
+data 2
+2
+
+M 100644 inline symbols-libc-bad/stderr
+data 102
+rigor: internal error: InternalError: @CASE@/libc.symbols: expected one symbol per line, at least one
+
+M 100644 inline symbols-libc-bad/work/out.json
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/libc.symbols: expected one symbol per line, at least one"},"status":"FAIL"}
+
+M 100644 inline symbols-libc-blank/exit
+data 2
+2
+
+M 100644 inline symbols-libc-blank/stderr
+data 102
+rigor: internal error: InternalError: @CASE@/libc.symbols: expected one symbol per line, at least one
+
+M 100644 inline symbols-libc-blank/work/out.json
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/libc.symbols: expected one symbol per line, at least one"},"status":"FAIL"}
+
+M 100644 inline symbols-libc-empty/exit
+data 2
+2
+
+M 100644 inline symbols-libc-empty/stderr
+data 102
+rigor: internal error: InternalError: @CASE@/libc.symbols: expected one symbol per line, at least one
+
+M 100644 inline symbols-libc-empty/work/out.json
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/libc.symbols: expected one symbol per line, at least one"},"status":"FAIL"}
+
+M 100644 inline symbols-libc-missing/exit
+data 2
+2
+
+M 100644 inline symbols-libc-missing/stderr
+data 96
+rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/nowhere'
+
+M 100644 inline symbols-libc-missing/work/out.json
+data 189
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/nowhere'"},"status":"FAIL"}
+
+M 100644 inline symbols-libc-no-newline/exit
+data 2
+0
+
+M 100644 inline symbols-libc-no-newline/stdout
+data 26
+symbols PASS (1 findings)
+
+M 100644 inline symbols-libc-no-newline/work/out.json
+data 230
+{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"PASS"}
+
+M 100644 inline symbols-libc-not-utf8/exit
+data 2
+2
+
+M 100644 inline symbols-libc-not-utf8/stderr
+data 114
+rigor: internal error: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 7: invalid start byte
+
+M 100644 inline symbols-libc-not-utf8/work/out.json
+data 207
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 7: invalid start byte"},"status":"FAIL"}
+
+M 100644 inline symbols-lifetime-owner/exit
+data 2
+1
+
+M 100644 inline symbols-lifetime-owner/stdout
+data 26
+symbols FAIL (1 findings)
+
+M 100644 inline symbols-lifetime-owner/work/out.json
+data 220
+{"findings":[{"rule":"undeclared-symbol","severity":"error","symbol":"lv_obj_delete","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":1,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-lifetime/exit
+data 2
+1
+
+M 100644 inline symbols-lifetime/stdout
+data 26
+symbols FAIL (4 findings)
+
+M 100644 inline symbols-lifetime/work/out.json
+data 677
+{"findings":[{"file":"core/core.c","line":1,"rule":"third-party-pointer-stored","severity":"error","storage":"typedef","symbol":"lv_obj_t","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"rule":"third-party-pointer-stored","severity":"error","storage":"member","symbol":"lv_obj_t","target":"//core:core","unit":"core.c.o"},{"rule":"third-party-lifetime-call","severity":"error","symbol":"lv_obj_delete","target":"//core:core","unit":"core.c.o"},{"rule":"undeclared-symbol","severity":"error","symbol":"lv_obj_delete","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":1,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-mutable-data-allowed/exit
+data 2
+0
+
+M 100644 inline symbols-mutable-data-allowed/stdout
+data 26
+symbols PASS (0 findings)
+
+M 100644 inline symbols-mutable-data-allowed/work/out.json
+data 107
+{"findings":[],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"PASS"}
+
+M 100644 inline symbols-mutable-data/exit
+data 2
+1
+
+M 100644 inline symbols-mutable-data/stdout
+data 26
+symbols FAIL (7 findings)
+
+M 100644 inline symbols-mutable-data/work/out.json
+data 1067
+{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"local":false,"rule":"mutable-data","section":"bss","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"},{"local":false,"rule":"mutable-data","section":"bss","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"},{"local":false,"rule":"mutable-data","section":"data","severity":"error","size":4,"symbol":"b","target":"//core:core","unit":"core.c.o"},{"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":10000000000000000000000,"symbol":"a","target":"//core:core","unit":"core.c.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":3,"symbol":"a","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-ok/exit
+data 2
+0
+
+M 100644 inline symbols-ok/stdout
+data 26
+symbols PASS (0 findings)
+
+M 100644 inline symbols-ok/work/out.json
+data 107
+{"findings":[],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"PASS"}
+
+M 100644 inline symbols-policy-big-integer-limit/exit
+data 2
+2
+
+M 100644 inline symbols-policy-big-integer-limit/stderr
+data 224
+rigor: internal error: InternalError: @CASE@/policy/policy.toml is not valid TOML: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit
+
+M 100644 inline symbols-policy-big-integer-limit/work/out.json
+data 317
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: @CASE@/policy/policy.toml is not valid TOML: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit"},"status":"FAIL"}
+
+M 100644 inline symbols-policy-third-party/exit
+data 2
+2
+
+M 100644 inline symbols-policy-third-party/stderr
+data 172
+rigor: internal error: InternalError: policy: module //core:core permits third-party labels the gate does not allow: ['gate//third_party/aa:aa', 'gate//third_party/zz:zz']
+
+M 100644 inline symbols-policy-third-party/work/out.json
+data 265
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: policy: module //core:core permits third-party labels the gate does not allow: ['gate//third_party/aa:aa', 'gate//third_party/zz:zz']"},"status":"FAIL"}
+
+M 100644 inline symbols-policy-trusted-library/exit
+data 2
+2
+
+M 100644 inline symbols-policy-trusted-library/stderr
+data 121
+rigor: internal error: InternalError: policy: gate//third_party/peer:peer is a trusted third-party library, not a module
+
+M 100644 inline symbols-policy-trusted-library/work/out.json
+data 214
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: policy: gate//third_party/peer:peer is a trusted third-party library, not a module"},"status":"FAIL"}
+
+M 100644 inline symbols-ram-budget-strings-493/exit
+data 2
+2
+
+M 100644 inline symbols-ram-budget-strings-493/stderr
+data 72
+rigor: internal error: RecursionError: maximum recursion depth exceeded
+
+M 100644 inline symbols-ram-budget-strings-493/work/out.json
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+
+M 100644 inline symbols-ram-no-budget/exit
+data 2
+1
+
+M 100644 inline symbols-ram-no-budget/stdout
+data 26
+symbols FAIL (2 findings)
+
+M 100644 inline symbols-ram-no-budget/work/out.json
+data 369
+{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"module-not-in-policy","severity":"error","target":"//app:app"}],"gate":"symbols","metadata":{"libraries":1,"ram":{"//app:app":{"product":0,"third_party":0,"total":0,"unmeasured":[]}},"targets":4,"units":3},"status":"FAIL"}
+
+M 100644 inline symbols-ram/exit
+data 2
+1
+
+M 100644 inline symbols-ram/stdout
+data 27
+symbols FAIL (13 findings)
+
+M 100644 inline symbols-ram/work/out.json
+data 1766
+{"findings":[{"bytes":100000000000000000019,"max_bytes":100000000000000000005,"rule":"ram-over-budget","severity":"error","target":"//app:app"},{"bytes":14,"max_bytes":9,"rule":"ram-over-budget","severity":"error","target":"//app:small"},{"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//core:core"},{"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//app:app"},{"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//app:app"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":5,"symbol":"t","target":"//lib:lib","unit":"l.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":100000000000000000000,"symbol":"x","target":"//app:app","unit":"a.o"},{"local":true,"rule":"mutable-data","section":"data","severity":"error","size":10,"symbol":"d","target":"//core:core","unit":"core.c.o"},{"rule":"module-not-in-policy","severity":"error","target":"//app:app"},{"rule":"module-not-in-policy","severity":"error","target":"//app:free"},{"rule":"module-not-in-policy","severity":"error","target":"//app:small"},{"rule":"module-not-in-policy","severity":"error","target":"//lib:lib"}],"gate":"symbols","metadata":{"libraries":2,"ram":{"//app:app":{"product":100000000000000000015,"third_party":4,"total":100000000000000000019,"unmeasured":["gate//third_party/peer:peer"]},"//app:free":{"product":0,"third_party":0,"total":0,"unmeasured":[]},"//app:small":{"product":10,"third_party":4,"total":14,"unmeasured":[]}},"targets":7,"units":6},"status":"FAIL"}
+
+M 100644 inline symbols-references/exit
+data 2
+1
+
+M 100644 inline symbols-references/stdout
+data 26
+symbols FAIL (3 findings)
+
+M 100644 inline symbols-references/work/out.json
+data 420
+{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"kill","target":"//core:core","unit":"core.c.o"},{"rule":"undeclared-symbol","severity":"error","symbol":"fopen","target":"//core:core","unit":"core.c.o"},{"rule":"undeclared-symbol","severity":"error","symbol":"printf","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-system-libs/exit
+data 2
+1
+
+M 100644 inline symbols-system-libs/stdout
+data 26
+symbols FAIL (2 findings)
+
+M 100644 inline symbols-system-libs/work/out.json
+data 287
+{"findings":[{"lib":"X11","rule":"system-lib-not-declared","severity":"error","target":"//core:core"},{"lib":"pthread","rule":"system-lib-not-allowed","severity":"error","target":"//core:core"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-test-only/exit
+data 2
+1
+
+M 100644 inline symbols-test-only/stdout
+data 26
+symbols FAIL (5 findings)
+
+M 100644 inline symbols-test-only/work/out.json
+data 669
+{"findings":[{"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//core:core"},{"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//core:mid"},{"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//core:core_test"},{"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//core:mid"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"}],"gate":"symbols","metadata":{"libraries":1,"ram":{},"targets":4,"units":3},"status":"FAIL"}
+
+M 100644 inline symbols-threads-declared-list/exit
+data 2
+2
+
+M 100644 inline symbols-threads-declared-list/stderr
+data 83
+rigor: internal error: TypeError: list indices must be integers or slices, not str
+
+M 100644 inline symbols-threads-declared-list/work/out.json
+data 176
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: list indices must be integers or slices, not str"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-declared-number/exit
+data 2
+2
+
+M 100644 inline symbols-threads-declared-number/stderr
+data 73
+rigor: internal error: TypeError: argument of type 'int' is not iterable
+
+M 100644 inline symbols-threads-declared-number/work/out.json
+data 166
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: argument of type 'int' is not iterable"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-declared-string-other/exit
+data 2
+2
+
+M 100644 inline symbols-threads-declared-string-other/stderr
+data 91
+rigor: internal error: InternalError: no threads declaration for the test //core:core_test
+
+M 100644 inline symbols-threads-declared-string-other/work/out.json
+data 184
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: no threads declaration for the test //core:core_test"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-declared-string/exit
+data 2
+2
+
+M 100644 inline symbols-threads-declared-string/stderr
+data 77
+rigor: internal error: TypeError: string indices must be integers, not 'str'
+
+M 100644 inline symbols-threads-declared-string/work/out.json
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: string indices must be integers, not 'str'"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-error-list/exit
+data 2
+2
+
+M 100644 inline symbols-threads-error-list/stderr
+data 47
+rigor: internal error: InternalError: [1, 'a']
+
+M 100644 inline symbols-threads-error-list/work/out.json
+data 140
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: [1, 'a']"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-error-nul/exit
+data 2
+2
+
+M 100644 inline symbols-threads-error-nul/stderr
+data 42
+rigor: internal error: InternalError: a b
+
+M 100644 inline symbols-threads-error-nul/work/out.json
+data 140
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: a\u0000b"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-error-null/exit
+data 2
+2
+
+M 100644 inline symbols-threads-error-null/stderr
+data 43
+rigor: internal error: InternalError: None
+
+M 100644 inline symbols-threads-error-null/work/out.json
+data 136
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: None"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-error-surrogate/exit
+data 2
+2
+
+M 100644 inline symbols-threads-error-surrogate/stderr
+data 53
+rigor: internal error: InternalError: a\ud800b\udfff
+
+M 100644 inline symbols-threads-error-surrogate/work/out.json
+data 146
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: a\ud800b\udfff"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-error/exit
+data 2
+2
+
+M 100644 inline symbols-threads-error/stderr
+data 51
+rigor: internal error: InternalError: buck2 failed
+
+M 100644 inline symbols-threads-error/work/out.json
+data 144
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: buck2 failed"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-invalid/exit
+data 2
+2
+
+M 100644 inline symbols-threads-invalid/stderr
+data 116
+rigor: internal error: JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+
+M 100644 inline symbols-threads-invalid/work/out.json
+data 209
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-list-plain/exit
+data 2
+2
+
+M 100644 inline symbols-threads-list-plain/stderr
+data 83
+rigor: internal error: TypeError: list indices must be integers or slices, not str
+
+M 100644 inline symbols-threads-list-plain/work/out.json
+data 176
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: list indices must be integers or slices, not str"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-list/exit
+data 2
+2
+
+M 100644 inline symbols-threads-list/stderr
+data 83
+rigor: internal error: TypeError: list indices must be integers or slices, not str
+
+M 100644 inline symbols-threads-list/work/out.json
+data 176
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: list indices must be integers or slices, not str"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-missing/exit
+data 2
+2
+
+M 100644 inline symbols-threads-missing/stderr
+data 91
+rigor: internal error: InternalError: no threads declaration for the test //core:core_test
+
+M 100644 inline symbols-threads-missing/work/out.json
+data 184
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: no threads declaration for the test //core:core_test"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-no-declared/exit
+data 2
+2
+
+M 100644 inline symbols-threads-no-declared/stderr
+data 44
+rigor: internal error: KeyError: 'declared'
+
+M 100644 inline symbols-threads-no-declared/work/out.json
+data 137
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"KeyError: 'declared'"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-number/exit
+data 2
+2
+
+M 100644 inline symbols-threads-number/stderr
+data 73
+rigor: internal error: TypeError: argument of type 'int' is not iterable
+
+M 100644 inline symbols-threads-number/work/out.json
+data 166
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: argument of type 'int' is not iterable"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-reached/exit
+data 2
+1
+
+M 100644 inline symbols-threads-reached/stdout
+data 27
+symbols FAIL (14 findings)
+
+M 100644 inline symbols-threads-reached/work/out.json
+data 1537
+{"findings":[{"dep":"//nofacts:x","rule":"missing-dep-facts","severity":"error","target":"//core:core_test"},{"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//core:t4"},{"functions":["pthread_create","thrd_create"],"rule":"threads-undeclared","severity":"error","target":"//core:core_test","via":["//core:core_test","//os:os"]},{"functions":["pthread_create"],"rule":"threads-undeclared","severity":"error","target":"//core:t4","via":["gate//third_party/lvgl:lvgl"]},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"module-not-in-policy","severity":"error","target":"//core:t2"},{"rule":"module-not-in-policy","severity":"error","target":"//core:t3"},{"rule":"module-not-in-policy","severity":"error","target":"//core:t4"},{"rule":"module-not-in-policy","severity":"error","target":"//os:os"},{"rule":"threads-vacuous","severity":"error","target":"//core:t3"},{"rule":"undeclared-symbol","severity":"error","symbol":"pthread_create@GLIBC_2.34","target":"//os:os","unit":"os.o"},{"rule":"undeclared-symbol","severity":"error","symbol":"pthread_createx","target":"//core:t3","unit":"t3.o"},{"rule":"undeclared-symbol","severity":"error","symbol":"thrd_create","target":"//os:os","unit":"os.o"},{"rule":"undeclared-symbol","severity":"error","symbol":"thrd_create@@V","target":"//core:core_test","unit":"t.o"}],"gate":"symbols","metadata":{"libraries":1,"ram":{},"targets":7,"units":6},"status":"FAIL"}
+
+M 100644 inline symbols-threads-string-plain/exit
+data 2
+2
+
+M 100644 inline symbols-threads-string-plain/stderr
+data 77
+rigor: internal error: TypeError: string indices must be integers, not 'str'
+
+M 100644 inline symbols-threads-string-plain/work/out.json
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: string indices must be integers, not 'str'"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-string/exit
+data 2
+2
+
+M 100644 inline symbols-threads-string/stderr
+data 77
+rigor: internal error: TypeError: string indices must be integers, not 'str'
+
+M 100644 inline symbols-threads-string/work/out.json
+data 170
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"TypeError: string indices must be integers, not 'str'"},"status":"FAIL"}
+
+M 100644 inline symbols-threads-truthy/exit
+data 2
+1
+
+M 100644 inline symbols-threads-truthy/stdout
+data 26
+symbols FAIL (6 findings)
+
+M 100644 inline symbols-threads-truthy/work/out.json
+data 587
+{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"module-not-in-policy","severity":"error","target":"//core:t2"},{"rule":"module-not-in-policy","severity":"error","target":"//core:t3"},{"rule":"module-not-in-policy","severity":"error","target":"//core:t4"},{"rule":"threads-vacuous","severity":"error","target":"//core:core_test"},{"rule":"threads-vacuous","severity":"error","target":"//core:t3"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":6,"units":5},"status":"FAIL"}
+
+M 100644 inline symbols-threads-unread-without-tests/exit
+data 2
+1
+
+M 100644 inline symbols-threads-unread-without-tests/stdout
+data 26
+symbols FAIL (2 findings)
+
+M 100644 inline symbols-threads-unread-without-tests/work/out.json
+data 316
+{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"policy-module-without-facts","severity":"error","target":"//core:core_test"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":2,"units":1},"status":"FAIL"}
+
+M 100644 inline symbols-unused-allow/exit
+data 2
+0
+
+M 100644 inline symbols-unused-allow/stdout
+data 26
+symbols PASS (3 findings)
+
+M 100644 inline symbols-unused-allow/work/out.json
+data 472
+{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"a","target":"//core:core"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"b","target":"//core:core"},{"list":"deny_exempt","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"kill","target":"//core:core"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":4,"units":2},"status":"PASS"}
+
+M 100644 inline symbols-weak/exit
+data 2
+1
+
+M 100644 inline symbols-weak/stdout
+data 26
+symbols FAIL (3 findings)
+
+M 100644 inline symbols-weak/work/out.json
+data 428
+{"findings":[{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"rule":"unexpected-export","severity":"error","symbol":"w","target":"//core:core","unit":"core.c.o"},{"rule":"weak-symbol","severity":"error","symbol":"w","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+done

@@ -1,0 +1,4219 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100755 inline 1014/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 1
+
+M 100755 inline 1014/case/ld
+data 76
+#!/bin/sh
+for a in "$@"; do last=$a; done
+cp "$1" "$last"; chmod +x "$last"
+
+M 100644 inline 1014/case/m
+data 0
+
+M 100644 inline 1014/case/prior
+data 126
+{"runs": {"a": {"rc": 1, "timed_out": true, "results": " \n\"x\"\n\"x\\"}, "b": {"rc": 1, "timed_out": false, "results": ""}}}
+M 100644 inline 1014/case/results
+data 87
+{"a"ÿ,"a":2}
+{"asserts":5}
+{"i":"a","ass0x1ts":99999999999999ÿ9999999,"reason":"9"}
+NaN
+M 100644 inline 1014/run
+data 204
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun --out o.json -- ./ld bin
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 1029/case/cc
+data 127
+#!/bin/sh
+if grep -q BAD "$2"; then printf '\033[1m%s:1:\033[0m error: bad\n' "$2" >&2; cat noise >&2; exit 2; fi
+cp "$2" "$4"
+
+M 100644 inline 1029/case/f.c
+data 39
+ (   ;{;}b{}{;é +} +b+)a{aa}(a(é
+ } }()
+M 100644 inline 1029/case/noise
+data 700
+[;/:0[[1./:m[ém0é[f
+/ [cf;m[[é
+/1é0
+fc.f0c;mmééf;.ff:;émmm1mmmcf;
+0/
+[ÿ::00/ÿm/ 1[.;;;m;c;1f1:[mÿÿ
+.éém
+m 1/ÿé/m 0:/ mm/é:m [m:f/
+;c:fc1//[ ; 1cfcmmé  1:ÿ0é[m
+[m:[10: 1/ .m
+ééc/;1ÿc[/cf11 1f/
+m  fc0c c[ém
+;;ÿ
+11mÿm[.
+é01;1/01ÿÿ.ÿ
+.m/ .c:mf11m
+f;.m10mcc :mfccémfmc1fcé
+ÿéc;m.c;
+écm[[
+;mÿ.[ccm;c 
+..
+[:mm1f10
+cc..ff1;c
+éÿ.cé/.ÿm0[é0;:m1cm/1/
+;0ÿ:ÿ1
+cém/
+m
+ mf
+[0. mmfÿ.
+cf 0c0cc[ ;[0
+ cÿ.
+.ÿ..10c
+0
+;[/10éfm.0/é [
+11/
+/ m1mÿ0émm mé1mcm :é/0m0[f:c/fmm;;éÿécÿÿ.1 ÿf.[[ÿ[ÿ/;ÿ.0.[;mm[
+f;
+
+m.:ÿ[[1 1é
+ÿm0ÿ:ÿÿm;. mfmff; 1mm0mféÿ0/mÿ.éé[[;[mé
+1
+ém0[ééf ;ÿ m/ÿm;ccé;ÿm0:ÿÿÿ [;[.é é:1/ÿ:::mcm
+méc:0[c0;/
+ ;f/.0.m[::.[é/mcff0 f
+1:0m 1.ÿf
+mÿ;
+:cm0fm
+ÿmmc;ÿm m1[cc
+M 100644 inline 1029/case/spec.json
+data 66
+{"begin": 8, "end": 13, "original": "}b{}{", "replacement": "BAD"}
+M 100644 inline 1029/run
+data 265
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out m/f.c --obj f.o --info f.json -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 1057/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 2
+
+M 100644 inline 1057/case/m
+data 0
+
+M 100644 inline 1057/case/prior
+data 322
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": "1e\\999"}, "b": {"rc": false, "timed_out": false, "results": "\"x\"\n{\"id\":\"a\",\"asserts\":1,\"reason\":\"1 of 2 checks failed; first:x\"}\n{\"id\":\"a\",\"asserts\":true,\"reason\":\"1\"}\n{\"id\":\"a\",\"asserts\":99999999999999999999999,\"reason\":\"9\"}"}}}
+M 100644 inline 1057/case/results
+data 0
+
+M 100644 inline 1057/run
+data 302
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --test z 1 bin --test y 1 bin --test x 1 bin --item 1 0.json m --prior prior -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1072/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline 1072/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline 1072/case/gen.json
+data 171
+{"file": "a.c", "sha256": "s", "definitions": 1, "functions": [], "skipped": [], "hidden": [], "mutants": [{"id": "m1", "line": 3}, {"id": "m2", "compile": 1, "line": 4}]}
+M 100644 inline 1072/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 1072/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 1072/case/manifest
+data 185
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "rel": "m1"}], "mutants": []}
+M 100644 inline 1072/case/run.json
+data 9
+{"rc": 0}
+M 100644 inline 1072/run
+data 212
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" collect --manifest manifest --out o.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1126/case/f.c
+data 4
+)a{{
+M 100644 inline 1126/case/noise
+data 700
+
+mm 11/1ÿ1 1ÿ 0mc:[1é;ÿ0/f:mc;fccém ÿ;é[
+.ÿ/1é1/mÿ0ÿ:ÿ.mc/
+
+:.;0é/.///.c;cmm1..m;1[ÿcf0émm0;:c.[.;1:mcf:...m: ÿmf/c.é/[éfé; 0 ..0[[01m:.1 ÿém:f/f[: c.1:cfmcmfc./m:
+mm0[é;
+ÿ:::m/é
+1émf01ééc/1c[01c[1c0fc.mm.:é//
+
+éé
+mm0 ÿ1éécf1::é1ÿ.é1;m 1:00;m. ;1[1;1é;[;cÿé[ .1éé
+m[mf1;;
+[
+ÿ;/.;
+11m.1m0
+ 
+.1c:/ÿ1::0[fm:[[11.:/0mé:1ÿém0.. 1;[
+. ; .;.cc.
+mc/mccfé//:mÿ//m1;cc[0.:é[;;00 ém
+cé0m
+.c
+
+..;;c1/
+mécÿ1;f
+ ÿ;ÿ [0.m0féÿ1/m;c0 :
+.0:.;[éÿ;1 [f;1/mm
+ÿ[.
+
+0
+.ccf0//m;:/mc:m
+m éém/c0
+/[1mfc1:éémfmÿ.mf0é/m[cÿ1[:m;[[m;mm m;1
+:0 :;;ÿ[ÿ
+cm/0..
+.c1ffé/.m1;.//1.;ÿmm
+0/0éé
+féÿmé
+.mc0111[f.é;f.1
+m
+:fé:m.:1cfé; 1;m:ÿ:/m0[
+/
+m0
+ÿm 
+[:;/1m0ÿ.[:1é1m;m1.c/0mm.mccc/c[:
+fm:c fm:f.ÿém
+M 100644 inline 1126/case/spec.json
+data 60
+{"begin": 4, "end": 0, "original": "", "replacement": "BAD"}
+M 100755 inline 1165/case/bin
+data 34
+#!/bin/sh
+cp results "$4"
+exit 77
+
+M 100644 inline 1165/case/m
+data 0
+
+M 100644 inline 1165/case/prior
+data 211
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": "{\"id\":\"a\",\"asserts\":99999999999999999999999,\"reason\":\"9\"\"}\n{} {}"}, "b": {"rc": 1, "timed_out": true, "results": "{\"\u00e9\":\"{\u2028\"}"}}}
+M 100644 inline 1165/case/results
+data 68
+1eÃ999{"a":1,"a":2}{"Ã©":"â€¨"}{"id":"a","9serts":true,"reason":"1"}
+M 100644 inline 1175/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline 1175/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline 1175/case/gen.json
+data 139
+{"file": "a.c", "sha256": "s", "functions": [], "skipped": [], "hidden": [], "mutants": [{"id": "m1", "line": 3}, {"id": "m2", "line": 4}]}
+M 100644 inline 1175/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 1175/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 1175/case/manifest
+data 337
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": ["g0.json", "g1.json"]}, "m2": {"info": "low.json", "runs": []}}}}
+M 100644 inline 1175/case/run.json
+data 9
+{"rc": 0}
+M 100755 inline 1207/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 0
+
+M 100644 inline 1207/case/m
+data 0
+
+M 100644 inline 1207/case/prior
+data 162
+{"runs": {"a": {"rc": -1, "timed_out": false, "results": ""}, "b": {"rc": 0, "timed_out": false, "results": "id\":\"a\",\"asserts\":-3,\"reason\":\"line 12\"}"}}}
+M 100644 inline 1207/case/results
+data 1
+1
+M 100644 inline 1207/run
+data 292
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --stop-on never --test x 1 bin $'\342\200\2031\302\240' 1 0.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 1210/case/bin
+data 34
+#!/bin/sh
+cp results "$4"
+exit 77
+
+M 100644 inline 1210/case/m
+data 0
+
+M 100644 inline 1210/case/prior
+data 112
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": ""}, "b": {"rc": 0, "timed_out": false, "results": ""}}}
+M 100644 inline 1210/case/results
+data 78
+{"id":"a","asserts":0x1"reason":"91 of {che{s failed; first: "}
+	{}
+1e9
+
+ 
+M 100755 inline 1317/case/cc
+data 127
+#!/bin/sh
+if grep -q BAD "$2"; then printf '\033[1m%s:1:\033[0m error: bad\n' "$2" >&2; cat noise >&2; exit 1; fi
+cp "$2" "$4"
+
+M 100644 inline 1317/case/f.c
+data 20
+b(
++b( é)(}a
+((}aa) 
+M 100644 inline 1317/case/noise
+data 700
+cÿÿ.;;: :m ÿf/
+[c[/:m:m:.[m0é/ ÿf1f0ÿ
+m 
+[.ÿm/m;:[;10[ÿ:.ÿf0fm./
+m[ 01. é f1:0/  é:m[00cc
+;0fm11 ../mf f:ÿ[mm0m0;cÿ
+é ÿm[m;/é: .é c [c0f[
+:1mc[0.mm/mf é; m0:ÿ .c/0;;ÿcÿ . /;.m :cÿ;mcffm
+11[ÿ::é/mm/é
+0
+émfé0ÿc;mm ÿéf11.:1méÿ[m1m/.m;.céÿ//cf1[f[éÿém0./cfmé.[[mé écÿ11ÿ0m[.1
+é/fÿc[é0; m m0ÿfm cm0 
+c/01m ;.
+11[c;0  /é0 [0m1/mm/. 
+01é m[é.. cf
+
+:[cm11.ÿ: ÿcm
+
+0c
+m1
+é.1
+01ÿ;mÿf/[:
+[/1cm://m;[1;
+mf  ;fémm[[ÿmé[0:m.éé0f[1[ém
+mc
+0..é:.1[[m/
+0;émcc 0/ 0fm/ 1ÿ:11c/m/1.0cé
+m[ .c0:f.m/0é;
+[ÿ
+m:[/[ [é1c::;é.0;:.:0:f[ÿ[;00 f.
+m00
+/[éÿ;ÿÿm
+mfc0fÿÿ0.0c 1.f;fcm:
+;: 
+m; 1::mm1c 0; 
+ém/m;0m
+mÿ;;cf 
+:m/c/cf
+mm1 c//1f101[
+mf:ÿf/cÿ[c;é.é1ÿ ;01ÿ1m
+é /:fé[;cm/;ÿ0m:/:mmÿm;0ÿ
+f
+;éfm0m[[/ 
+M 100644 inline 1317/case/spec.json
+data 60
+{"begin": 4, "end": 4, "original": "", "replacement": "BAD"}
+M 100644 inline 1317/run
+data 272
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out g.c --obj f.o --info f.json --strict -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1467/case/f.c
+data 23
+aaa}}}a}bé)b(é)a+}a+)b(
+M 100644 inline 1467/case/noise
+data 50
+ÿ. ÿf;[m[ÿ.;ÿmcf0ÿ[0
+[[;;céé; ÿé:é::[é é
+é1
+é 0
+M 100644 inline 1467/case/spec.json
+data 63
+{"begin": true, "end": 15, "original": ")", "replacement": "x"}
+M 100755 inline 149/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 0
+
+M 100644 inline 149/case/m
+data 0
+
+M 100644 inline 149/case/prior
+data 160
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": "{\"id\":\"a\",\"asserts\":true,\"reason\":\"1\"}"}, "b": {"rc": 0, "timed_out": false, "results": ""}}}
+M 100644 inline 149/case/results
+data 2
+":
+M 100755 inline 1497/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 0
+
+M 100644 inline 1497/case/m
+data 0
+
+M 100644 inline 1497/case/prior
+data 258
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": "{\"id\":\"a\",\"asserts\":1,\"reason\":\"1 of 2 checks failed; first: x\"}NaN\t{}\r"}, "b": {"rc": 1, "timed_out": false, "results": "nothing\nnothing\n{\"b\":1.0,\"a\":1e-79\"c\":0.1}\nnothin,\n[]"}}}
+M 100644 inline 1497/case/results
+data 9
+ï»\u00e9}
+M 100755 inline 1521/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 1
+
+M 100644 inline 1521/case/m
+data 0
+
+M 100644 inline 1521/case/prior
+data 72
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": "1"}, "b": "x"}}
+M 100644 inline 1521/case/results
+data 26
+{"a":1,"a\u00e9\2}
+N\u00e9
+M 100644 inline 1521/run
+data 305
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --test y 1 bin --test z 1 bin --item 1 0.json m --item 1 1.json m --prior prior -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1529/case/f.c
+data 7
+ (}+;{é
+M 100644 inline 1529/case/noise
+data 700
+ ;/ 1 ÿm0
+/
+ÿ0
+ÿfc
+.ém1;fcmc:féf
+m/[ÿmÿé1  .
+fm0;m[mÿé:0[
+[
+1[;ffc/;./1m mÿ cf ;  0[10/:0f:
+ff :[
+/é1[[ 11.;mm10fmÿ
+f
+:10.c/0;c[/1 ÿc:1:
+1 ÿ11ÿé1[/[
+[c: ;:f/
+.é[
+m écf ;fm fcÿÿf.:1[é[;ém[m1c[ÿ1f/m/ m
+mÿÿm0fm ÿm/ 0:0[0ÿ1[1 
+
+:f
+ ccm/
+cÿm./cff0 mé;mmfm:. f0.[ :;1ÿ0mÿ 0f./;[ mé.m1ccm[.m.:ÿ 1mm.0:m0 [ ÿ; f.m:1é:mÿ:/mmmmém[cm[:[ÿÿ1m.[mé
+;c:mf;[c
+m:1:/
+cé mf;:
+[:;
+c0éé1m
+:mé
+1[
+mcm f/1 1/f0/.
+ 0.1ÿc:1
+c1 f1
+éf 0
+.f00é00é[ffm1[ÿ;mÿcmÿfémm0
+/
+1c:1[cm1:fém011m1ÿ:10[m1cm.11:c1
+cfmé
+..m.f0mmm;0m0m
+1[c[:/.mÿ1é0ÿc01:fc
+::ÿf.1m[
+
+/0:1[ [1:ÿ.
+mcmf1m[.c./;
+000fm/;/
+mé[m[:c;.éf:/01[m[f:
+ÿ:;.m:c0.c[1.mmm/m;
+1
+.  0m.f;f0féÿÿ;.é;éfÿ; fé:1mÿ
+.ÿé11[[ÿ1f
+[;ÿmÿ1m:/cfc;01m
+M 100644 inline 1529/case/spec.json
+data 60
+{"begin": 8, "end": 0, "original": "", "replacement": "BAD"}
+M 100644 inline 1529/run
+data 273
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out g.c --obj f.o --info f.json --lenient -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 158/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 0
+
+M 100644 inline 158/case/m
+data 0
+
+M 100644 inline 158/case/prior
+data 99
+{"runs": {"a": 1000000000000000000000000000000, "b": {"rc": 0, "timed_out": false, "results": ""}}}
+M 100644 inline 158/case/results
+data 8
+n
+thin9g
+M 100644 inline 1647/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline 1647/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline 1647/case/gen.json
+data 143
+{"file": "a.c", "sha256": "s", "definitions": 1, "skipped": [], "hidden": [], "mutants": [{"id": "m1"}, {"id": "m2", "compile": 1, "line": 4}]}
+M 100644 inline 1647/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 1647/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 1647/case/manifest
+data 319
+{"tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": ["g0.json", "g1.json"]}, "m2": {"info": "low.json", "runs": []}}}}
+M 100644 inline 1647/case/run.json
+data 9
+{"rc": 0}
+M 100755 inline 1676/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 0
+
+M 100644 inline 1676/case/m
+data 0
+
+M 100644 inline 1676/case/prior
+data 213
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": "{\"id\":\"a\",\"asserts\":1,\"reason\":\"1 of 2 checks failed; first:x\"}\u00e9[1,2 {\"a\":1,\"a\":2}"}, "b": {"rc": 0, "timed_out": false, "results": ""}}}
+M 100644 inline 1676/case/results
+data 0
+
+M 100644 inline 1676/run
+data 319
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --stop-on assert --test y 1 bin --test z 1 bin --test x 1 bin --item 1 0.json m --prior prior -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1702/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline 1702/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline 1702/case/gen.json
+data 169
+{"file": "a.c", "sha256": "s", "definitions": 1, "functions": [], "skipped": [], "hidden": [], "mutants": [{"id": "m1", "line": 3}, {"id": -1, "compile": 1, "line": 4}]}
+M 100644 inline 1702/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 1702/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 1702/case/run.json
+data 9
+{"rc": 0}
+M 100644 inline 1703/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline 1703/case/g1.json
+data 12
+{"runs": {}}
+M 100644 inline 1703/case/gen.json
+data 108
+{"file": "a.c", "sha256": "s", "definitions": 1, "functions": [], "skipped": [], "hidden": [], "mutants": 1}
+M 100644 inline 1703/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 1703/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 1703/case/manifest
+data 317
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": ["g0.json", "g1.json"]}, "m2": {"runs": []}}}}
+M 100644 inline 1703/case/run.json
+data 9
+{"rc": 0}
+M 100644 inline 171/case/g0.json
+data 2
+{}
+M 100644 inline 171/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline 171/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 171/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 171/case/manifest
+data 216
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "\u00e9", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "mutants": {"a.c": 1}}
+M 100644 inline 171/case/run.json
+data 9
+{"rc": 0}
+M 100755 inline 1751/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 1
+
+M 100644 inline 1751/case/m
+data 0
+
+M 100644 inline 1751/case/prior
+data 188
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": "{\"id\":\"a\",\"asserts\":1,\"reason\":\"1 of 2 checks failed; first: x\"}"}, "b": {"rc": 1, "timed_out": false, "results": true}}}
+M 100644 inline 1751/case/results
+data 71
+1
+nothing
+{"id":"a","asserts":1,"reason":"\u066:\ud800 \ud83d\ude00 3"}
+M 100755 inline 180/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 0
+
+M 100644 inline 180/case/m
+data 0
+
+M 100644 inline 180/case/prior
+data 70
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": ""}, "b": -1}}
+M 100644 inline 180/case/results
+data 53
+1Ã00e9
+nothing
+nothing
+{"b":1.0,"a":1e-7,"c":0.\u00e9
+M 100644 inline 180/run
+data 305
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --stop-on assert --test x 1 bin --test z 1 bin --test y 1 bin --item 1 0.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1805/case/f.c
+data 36
+)
+++ é
+((
+béa{{
+a)a)b{+{}( ;{é({a{b(
+M 100644 inline 1805/case/noise
+data 700
+c1m[é
+00;/ÿ fé;céfÿmmm01fmm0mé[/écÿ1ÿ0 mc:.. mÿ  1m;f
+;11m
+mféé1 1ÿm.cf10 mcÿ:cm/c
+:.fmc10
+0/[m[.. [;é/ ÿ 1éfmf
+c. é:[c;
+mc  ;/c
+ÿ: .ém/f:c;fé1[1ÿ;:.[/11:.;ÿc[/1f/ ÿ100fmmc;m1/.[m0ÿéÿ m.m11ff;;éÿcéf ÿf.c. mféf1m:
+
+/:
+
+.11/m
+0;  émc/0[fÿfc0:;cmé;m.ÿ[ÿÿ
+
+.[[[cm0c.cm11fÿ0mf/mc[ÿÿ
+ fééff/mcmc.
+[1éf1./ÿéccÿ..0
+1.ff /;:m:cf0m 
+ÿé/[m.[ém.m;0fé:mmm1fÿÿm[0/cm11 11 /:[f:
+:é[;ÿ:mcf :[;/
+
+1:m
+c
+ÿ1;0cÿ/ÿc[m1ém1fc:ÿm/;;1m.[m
+0[émfcc:[ é [
+ /[::ÿ1/::0mé:f[[01m/1[
+[m.m/10m0  m.m:c cm
+[ém/c
+mm é1é;11[c1;;.[0é0.ÿc;1 cfmc[ m/f/
+
+.
+cf;;ÿ
+ 
+/ÿ[ÿ1ÿfmÿÿ;mÿÿé[[c0mém
+ÿm0 1c:;c1ém1   //cmc/c/c.;.é.1  ém10
+f.mé/
+[c:1.mm.[1é;m cé0mc.é1ÿ/[;cm1cmÿÿ.fcm[[.0///[.c;/ ;é ;m:0/ÿf
+:éf
+M 100644 inline 1805/case/spec.json
+data 60
+{"begin": 6, "end": 6, "original": "", "replacement": "BAD"}
+M 100644 inline 1805/run
+data 274
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out m/f.c --obj f.o --info f.json --strict -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 1837/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 0
+
+M 100644 inline 1837/case/m
+data 0
+
+M 100644 inline 1837/case/prior
+data 125
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": "no0x\\u00e9ng"}, "b": {"rc": 0, "timed_out": [], "results": "NaN"}}}
+M 100644 inline 1837/case/results
+data 40
+{"id":null,"asserts":
+5,ÿ"reason":5}[1,2
+M 100644 inline 184/case/f.c
+data 0
+
+M 100644 inline 184/case/noise
+data 5
+é1fc
+M 100644 inline 184/case/spec.json
+data 66
+{"begin": 0, "end": 5, "original": "", "replacement": "BAD\u0436"}
+M 100644 inline 184/run
+data 263
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out g.c --obj f.o --info f.json -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 1921/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 2
+
+M 100644 inline 1921/case/m
+data 0
+
+M 100644 inline 1921/case/prior
+data 289
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": "[1,2\n{\"id\":\"a\",\"asserts\":7,\"status\":\"pass\",\"reason\":\"\"}\n{\"id\":null,\"asserts\":5,\"reason\":5}\n[1,2\n{\"id\":\"a\",\"asserts\":true,\"reason\":\"1\"}"}, "b": {"rc": 1, "timed_out": false, "results": "\\nfinity"}}}
+M 100644 inline 1921/case/results
+data 152
+ 
+{"":null,"asserts":5,"reason":5}
+{"id":"a","asserts":1,"reason":"1 of 2 checks failed; first:x"}
+{"id":nullÃ,"asserts":5,"reason":5}
+{"a":1,"a":2}
+M 100755 inline 1955/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 1
+
+M 100644 inline 1955/case/m
+data 0
+
+M 100644 inline 1955/case/prior
+data 119
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": {}}, "b": {"rc": 1, "timed_out": false, "results": "\ufffd}"}}}
+M 100644 inline 1955/case/results
+data 82
+[1,2{"asserts":5}ï»¿{}{"id"9"a","asserts":1,"reason":"\u0661 \ud89 \ud83}ude00 3"}
+M 100755 inline 1958/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 1
+
+M 100644 inline 1958/case/m
+data 0
+
+M 100644 inline 1958/case/prior
+data 314
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": "{\"\u00e9\":\"\u2028\"}\nNaN\n{\"id\":\"a\",\"asserts\":1,\"reason\":\"1 of 2 checks failed; first: x\"}"}, "b": {"rc": 0, "timed_out": false, "results": "{\"\u00e9\":\"\ufffd0x1}\nNaN\n{\\u00e9id\":\"a\",\"ass9rts\":true,\"reason\"\ufffd1\"}\n-Infinity"}}}
+M 100644 inline 1958/case/results
+data 29
+nothing
+-
+finity
+{"Ã©":"â€¨"}
+M 100644 inline 1993/case/g0.json
+data 26
+{"runs": {"u": {"rc": 1}}}
+M 100644 inline 1993/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline 1993/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 1993/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 1993/case/manifest
+data 335
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "\u00e9", "runs": ["g0.json", "g1.json"]}, "m2": {"info": "low.json", "runs": []}}}}
+M 100644 inline 1993/case/run.json
+data 9
+{"rc": 0}
+M 100755 inline 2010/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 2
+
+M 100644 inline 2010/case/m
+data 0
+
+M 100644 inline 2010/case/prior
+data 430
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": "[1,2\n[1,2\n{\"\u00e9\":\"\u2028\"}\n{\"id\":\"a}\"asserts\":-99999999999999999999999,\"reason\":\"9\"}"}, "b": {"rc": 1, "timed_out": false, "results": "1\n{\"id\":\"a\",\"asserts\":-99999999999999999999999,\"reason\":\"9\"}\n{} {}\n{\"id\":\"a\",\"asserts\":99999999999999999{9999,\"reason\":\"9\"}\n{\"id\":\"a\",\"asserts\":99999999999999999999999,\"reason\":\"9\"}"}}}
+M 100644 inline 2010/case/results
+data 6
+1e
+999
+M 100755 inline 2025/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 2
+
+M 100644 inline 2025/case/m
+data 0
+
+M 100644 inline 2025/case/prior
+data 135
+{"runs": {"a": "", "b": {"rc": 0, "timed_out": false, "results": "{\"id\":\"a\",\"asserts\":0,\"reason\":\"0x1F 0x 0xg 00 12ab34\"}"}}}
+M 100644 inline 2025/case/results
+data 95
+[1,2
+{"b":1.0,"a":1e-7,"c":0.1}
+{"id":"a","asserts":-99999999999999999999999,"reason":"9"}
+[1,2
+M 100755 inline 2051/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 2
+
+M 100644 inline 2051/case/m
+data 0
+
+M 100644 inline 2051/case/prior
+data 119
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": ""}, "b": {"rc": 1, "timed_out": false, "results": "\ufeff{"}}}
+M 100644 inline 2051/case/results
+data 13
+ï"¿,{\u00e9\1
+M 100644 inline 2157/case/f.c
+data 24
+éé{ b 
+(;)})+ 
+b{;);
++ )
+M 100644 inline 2157/case/noise
+data 700
+.
+[ÿ1[:ÿ1m[. mé0
+0.m[:ÿémfÿ000éf.
+./[ÿ0ÿ/:m0;;.c ÿ;mm0m:cfé
+ cém [éc;écc;c1m01:ÿ1mm0.[
+f;ÿm0:fcécÿc/
+;ccmmf
+[éé;.mmm/1f;m0ÿ.mmm11m;/0mc/é.cÿ/0 [1/0éfc/[:f
+/m[;f;[0ÿ[f0;/
+m0fmm:mm0m
+
+;f1.c0[1f::m;[:ÿm1/ ;é:0 cfÿÿf;
+:
+/f/;ÿfÿ
+;mmf.mf[
+ mÿ;c1 ÿ/;é;m f :0
+
+.mf1[11.0/[ÿ/0;
+m ;;0:
+c:11.1;cm//m
+:fÿ.m:fé:c.c1
+f;0:00:ÿm[.:.ccéÿ[ÿ é01 . ccé/[0 ÿfm;fc
+
+.[
+1 ;/
+éc[:1 /1é;cfc:1 [
+m;1/ 
+m:0:éÿ1./1f.:
+/0/m:00
+/:f1
+ 0.
+/é[m;mmmc0m;éf0 :/1/.
+1. /ém:
+
+;0[.[ÿ/.:mc[0fm ;/.
+ÿ:[mccmÿ0ÿ.méé.ÿémm
+
+:mf[ 0mfé.:0 cf
+0:1[ÿÿÿ
+mé
+m0mÿ../::[f.1c1ÿm[[:[émé[;é[0.1.cÿ.m[[;m m[ÿcmémmf
+ÿ:/m ;é
+ 0:c.c/:/f;0:/cm;0mméé/ÿffm;f/1m:c:m1:fÿÿ:cé[c[ mm/:[é.f;1 /m:
+
+m[;[fm
+ÿmÿ1é//
+é;/.0;  [
+M 100644 inline 2157/case/spec.json
+data 63
+{"begin": 21, "end": 22, "original": "+", "replacement": "BAD"}
+M 100644 inline 2165/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline 2165/case/g1.json
+data 2
+{}
+M 100644 inline 2165/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 2165/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 2165/case/manifest
+data 322
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "mutants": {"a.c": {"m1": {"info": "\u00e9", "o0": "low.json", "runs": ["g0.json", "g1.json"]}, "m2": {"info": "low.json"}}}}
+M 100644 inline 2165/case/run.json
+data 9
+{"rc": 0}
+M 100755 inline 2186/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 1
+
+M 100644 inline 2186/case/m
+data 0
+
+M 100644 inline 2186/case/prior
+data 232
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": "\"x\"\n\ufffd{{}"}, "b": {"rc": 1, "timed_out": false, "results": "\ufeff{}{\"a\":1,\"a\":2}{\"asserts\":5}{\"id\":\"a\",\"asserts\":7,\"status\":\"pass\",\"reason\":\"\"}"}}}
+M 100644 inline 2186/case/results
+data 1
+"
+M 100644 inline 2186/run
+data 322
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --stop-on assert --test x 1 bin --test y 1 bin --item 1 0.json m --item 1 1.json m --prior prior -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2235/case/f.c
+data 19
+(){b(a}é(a{é({  ); 
+M 100644 inline 2235/case/noise
+data 50
+é
+;éf;
+/ÿ/:cÿ[é/1f[
+fÿ f cm
+c1é
+ffÿ0.ÿ:/
+:éf1
+M 100644 inline 2235/case/spec.json
+data 66
+{"begin": 7, "end": 8, "original": "\u00e9", "replacement": "BAD"}
+M 100644 inline 2235/run
+data 275
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out m/f.c --obj f.o --info f.json --lenient -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 227/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline 227/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline 227/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 227/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 227/case/manifest
+data 315
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "m1", "rel": "a.c"}], "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": ["g0.json", "g1.json"]}, "m2": {"info": "low.json", "runs": []}}}}
+M 100644 inline 227/case/run.json
+data 9
+{"rc": 0}
+M 100644 inline 2288/case/f.c
+data 4
+({é+
+M 100644 inline 2288/case/noise
+data 5
+0:;:
+M 100644 inline 2288/case/spec.json
+data 60
+{"begin": 2, "end": 2, "original": "", "replacement": "BAD"}
+M 100644 inline 2293/case/g0.json
+data 2
+{}
+M 100644 inline 2293/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline 2293/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 2293/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 2293/case/manifest
+data 318
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "m1", "original": "info.json", "rel": "a.c"}], "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": ["g0.json", "g1.json"]}, "m2": {"info": "low.json"}}}}
+M 100644 inline 2293/case/run.json
+data 9
+{"rc": 0}
+M 100755 inline 2365/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 0
+
+M 100644 inline 2365/case/m
+data 0
+
+M 100644 inline 2365/case/prior
+data 124
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": "{\"\u00e9\":\"\u2028\"}\r\n{:\"asserts\":5}"}, "b": ["killed_by"]}}
+M 100644 inline 2365/case/results
+data 135
+
+id":"a","asserts":7,"status":"pass","reason":""}
+{"a":1,"a":2}
+ 
+1e99
+{"id":"a","asserts":1,"reason":" 1 of 2 checks failed; first: "}
+M 100755 inline 2371/case/bin
+data 34
+#!/bin/sh
+cp results "$4"
+exit 77
+
+M 100644 inline 2371/case/m
+data 0
+
+M 100644 inline 2371/case/prior
+data 110
+{"runs": {"a": [], "b": {"rc": 1, "timed_out": false, "results": "{\"id\":null,\"asserts\":5,\"reason\":5}"}}}
+M 100644 inline 2371/case/results
+data 4
+[:,2
+M 100755 inline 2379/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 1
+
+M 100644 inline 2379/case/m
+data 0
+
+M 100644 inline 2379/case/prior
+data 152
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": ""}, "b": {"rc": 0, "timed_out": false, "results": "{\"id\":null,\"asserts\":5,\"reason\":5}"}}}
+M 100644 inline 2379/case/results
+data 109
+{"id":"a","asserts":0,"reason":"0x1F 0x 0xg 00 12ab34"}
+nothing
+{"id":"a","asserts":-3,"reason":"line 12"}
+[]
+M 100644 inline 2379/run
+data 288
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --stop-on never --test x 1 bin --item 1 0.json m --prior prior -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2386/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline 2386/case/g1.json
+data 2
+{}
+M 100644 inline 2386/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 2386/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 2386/case/manifest
+data 318
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": 1.0}, "m2": {"info": "low.json", "runs": []}}}}
+M 100644 inline 2386/case/run.json
+data 9
+{"rc": 0}
+M 100644 inline 2395/case/f.c
+data 21
+}b{){a
+++;{+;;b{é+a)}
+M 100644 inline 2395/case/noise
+data 700
+m0
+ÿ1.m[[1ÿc f1fmfÿÿ; //c:.0ÿ;1 m1;;/ÿ./
+1:m1é.:01;[cc1m:m0mé0.;
+[c0:/0/c:m[é[0[m1:[0m/mÿc/0é[c./[m0[c;.[éf/ÿÿ:[:
+;ÿ.[f10m;mmcéé0f:[cémm ff
+:fmÿ[é1ÿc10éfÿm.é://;[é.;f 0mÿm0m[/ ::00f. ;1;m . é0é0;
+céc.ÿ ÿÿf1m[f1:;./m0[é/;
+m0mm;[;mfm
+c; ÿ00::fc:[0;c0; m1ÿ m[[m 
+fÿ: m0[1 .c[f[m
+cÿm[ [ém m:
+.:
+[1;0f:f:c/1 ;0;ÿ :éf é:;mé:/ÿémÿÿ0;.1m0/ff;;.féf
+1m0[ÿmÿ[[ÿcc.ÿm:[0éÿ  [m0:;m
+mé
+ f
+. [.céc0.c;1:mf//110cmé.[é/[/
+m.ÿ.mÿc mé:[;
+éc1
+:[m[1[é1.0mé;
+é/.;é/
+ÿ: m
+mcm
+c:0mfé.éf[f.ÿf[é/./[ÿémm
+ÿ
+:cc
+fmé::ÿéc0  /: .m
+c[1:[;mm[:m mc;c[fm f[0/1mf m0[ 1.
+c[
+mé;c;cmé:/é/c1[;ÿ:c.0
+m .cm;
+ /m.:[[;[é 1m:[[mc;cm;é.1/m:é
+0céé  [fm:/ÿ[0[/mé.m::fm1c
+ /m:
+.:cm;  m0m
+ÿc.; 
+c///ÿ:c1.0ÿ[
+M 100644 inline 2395/case/spec.json
+data 60
+{"begin": 5, "end": 5, "original": "", "replacement": "BAD"}
+M 100644 inline 2437/case/f.c
+data 30
+}{{{b}}{bé{aab;b+é
+( bb;(+}a;{
+M 100644 inline 2437/case/noise
+data 700
+ ém./f/0;m[mf;1[0f[ÿ m/:ÿm
+fé1;;c;ÿ//1f
+0mÿc.c;m
+c1/m :mf 1;//c;0[:m :0m f
+c m10
+m/fm11mf m:c
+c[/mf:/ m1 ;cffé [1.mmÿmf f:[[:[c:[ mÿ c/c/mmm;[m;;0c/mmÿ;0;ÿ 0;ÿÿ1f0
+[1mféc.  [:ÿ0ÿ.mÿ:[:10/ /c; .m[ ÿ/ÿm.c ; m1:é.0f1c 
+m f0:mÿ
+/ém1m mc;
+[ [
+;;[c[m;fÿ
+[[ émÿ10.0c/.
+[
+00ÿ
+c
+;1.éé/f/m.ÿ.1f:;10
+ c::mm1f1é
+ÿc/éÿ:m[0:f; 1 f m:ÿ1mÿ.00;:c0: 0.:f[.cfm:;ÿ:;é.0f.:ÿ f//:m /ccf.
+mc0m ÿ;ÿ0.ÿmméÿé:1m;;
+:m/00mé; cm:0ÿ[:.1é[
+1[.0ém.[éc;mm/.;f[;m0ff0ffm
+1
+c1
+1ÿf.cm.ÿmÿ;/cÿ:;écm0[11ÿc:é./cc
+0;/0f
+mmém.;f0/f m.;/cf[1.:
+:::é0:c[.: m1
+:ÿé/f[
+;mf 0c; 1
+1c:cméf:é[m é00ÿÿm
+m 1éé.11ÿ:;m/mÿ;mmÿ[
+[ //c[é.
+:m[;mf;1c;01.mf;é:0 ; m[.mm[
+mmm fm
+fÿmm1;..1mm/
+[m[é1fm.ÿc //ÿém[ 
+m.c.
+M 100644 inline 2437/case/spec.json
+data 60
+{"begin": 6, "end": 0, "original": "", "replacement": "BAD"}
+M 100755 inline 246/case/bin
+data 34
+#!/bin/sh
+cp results "$4"
+exit 77
+
+M 100644 inline 246/case/m
+data 0
+
+M 100644 inline 246/case/prior
+data 131
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": ""}, "b": {"rc": 0, "timed_out": false, "results": "\ufeff{}\n-Infinity"}}}
+M 100644 inline 246/case/results
+data 4
+Na
+N
+M 100644 inline 246/run
+data 290
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --test z 1 bin --item 1 0.json m --prior prior --item 1 1.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 2478/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 1
+
+M 100644 inline 2478/case/m
+data 0
+
+M 100644 inline 2478/case/prior
+data 204
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": "{:\ufffd\":\"\u2028\ufffd"}, "b": {"rc": 1, "timed_out": false, "results": "{\"asserts\":5\\u00e9\r\n\t{}\r\r\n{\"b\":1.}9\"a\":1e-7,\"c\":0.1}"}}}
+M 100644 inline 2478/case/results
+data 1
+Ã
+M 100644 inline 2516/case/f.c
+data 17
+
+})b a;
+bb}; ;(b(
+M 100644 inline 2516/case/noise
+data 700
+1
+ém/m:/
+:;ÿ/:1m ../c0m0c;;.m/ c.[é
+ 0:ÿ0ÿ1[cf1ÿmÿm[[m.0;/:0;[[
+c:m:0:.féc1/m[mm.
+c/ . mééfÿ0 /0;m1;/1;f[f 
+f[;céf1f
+1ÿfm/0; m:m/[[mfÿ0c0
+m;/;
+ méémf[
+mm/.
+f 11m.0/ m:c/:1é[m.ÿmm0m:é0
+[
+ÿ:m:[0[ ;fÿé.
+é0[../ f
+0:.ÿ:c f/
+.fcmé0ÿé0f ffcm00é1;::cmmÿ[
+ 0é/émm
+fm: fm.fmc1m01/1
+111c 1[[:
+m[:10cc:mÿ f1ÿ[ é.;.;m;:.0/.mcé m1;
+/.//é; ÿ010é
+c
+m0 1;01[;mfé/10.ÿ[ÿ:[;1:c cÿ;é/m cÿ:é0/m 1[cÿmf./c0/;féé;f0.:m;c.m/éc/émmÿ01mm  mÿ1mécmfm;/:10:m1c/0 0é0
+ÿfmÿ
+/0ÿm0m001/:éÿ ;/cf
+:ÿ/c:0m ÿ/m
+;f0ÿf:cé m..mf:1fém :é
+.m/ ;mcÿ écÿ/ÿ 0c1:fcf[0;01m[fm ;fcf:0mcmécmm/m1/
+1/0[ÿ[0[:m m .:11;éÿ[ 1: :;0:ÿ1m /;é/0
+m.;m1é1
+fm [;m.;fÿ1
+ÿmm;/mm f[m:f[1 
+0ÿÿ ;/c/.:[ éf
+ém1. .;1ÿm.é:c
+;m.c::0
+
+M 100644 inline 2516/case/spec.json
+data 61
+{"begin": 15, "end": 0, "original": "", "replacement": "BAD"}
+M 100755 inline 2630/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 2
+
+M 100644 inline 2630/case/m
+data 0
+
+M 100644 inline 2630/case/prior
+data 115
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": false}, "b": {"rc": 0, "timed_out": false, "results": ""}}}
+M 100644 inline 2630/case/results
+data 57
+{"id":"a","asserts":-99999999999999999999999,"reaon":"9"}
+M 100644 inline 2672/case/f.c
+data 26
+){}
+(
+{{é{é(b) )
+a
+ba;
+a;b
+M 100644 inline 2672/case/noise
+data 700
+ÿécé1c ÿ.ÿ0f1 ;féc//0éÿ; /0c01 ÿ1100m11.ÿÿé;1
+
+ÿ/ :1f cm/fmf:;[0/;cf0écÿ;[00ÿé
+
+/0[é[mfm1;./mm;ÿ [[f
+0mÿÿ.; c; ;;mm/ 1 1é
+mÿ
+c00[.
+///0..m;1éÿmém;m
+;ém::0
+0;f:[é mÿé
+/:ÿ0[[.
+m01mf1:mÿÿ.m;é[1 0
+mÿc1
+ /mf/
+m0éc. fÿ/;;[[1;.ÿf
+0;éÿmc.ÿfé
+:ÿécfc/m/ÿ.;
+ .c/011m f/1mmc
+0m
+fm[
+m.[;é/.00ÿ0 [.f; .00m[f.:éc
+fm0 ÿ[f;
+;1m[  ém.1
+0ém:ff0/cm[ff:/fcé1ÿ1;00mmf10f  .[c;.mf
+[10mm[f:fc[ÿcé[1 ÿ/.[é0ÿmé//ém/ÿ1ÿmc.;mÿ:1cmc
+[;:///.cé:/0mÿÿ[.m[f:é mé;m1:1[f[mé;:f
+..[ÿ0m[[f;;;.f
+
+/.c[[0;
+ cm.1/m;f: m
+1.. é[f /;;1.;.[ 1ÿmcÿ1ÿ1: é
+c::m
+é f/;;/0:cmc[:;;ÿ
+ m /..[
+mÿÿ::10m0/ :.f;//.m.ccm. 01 1
+   ;fm0.00 /.ÿ:ÿ10;f1m[1m1.c;0m;émmÿ:1m/m1
+1mf[;cc0.0[[
+
+/
+ :[0é[0ÿÿc
+/c cm
+:0 
+mf
+0/::/1
+M 100644 inline 2672/case/spec.json
+data 68
+{"begin": 17, "end": 22, "original": "a\nba;", "replacement": "BAD"}
+M 100755 inline 2709/case/bin
+data 34
+#!/bin/sh
+cp results "$4"
+exit 77
+
+M 100644 inline 2709/case/m
+data 0
+
+M 100644 inline 2709/case/prior
+data 537
+{"runs": {"a": {"rc": 1, "timed_out": 9223372036854775808, "results": "{\"id\":\"a\",\"asserts\":-3,\"reason\":\"line 12\"}\n{\"id\":\"a\",\"asserts\":-99999999999999999999999,\"reason\":\"9\"}\n{\"id\":null,\"asserts\":5,\"reason\":5}\n{\"id\"\n:\"a\",\"asserts\":1,\"reason\":\" 1 of 2 checks failed; first: \"}\n\t{}\r"}, "b": {"rc": 1, "timed_out": false, "results": "[1,2\r\n{\"id\":\"a\",\"asserts\":true,\"reason\":\"1\"}\r\n{\"id\":\"a\",\"asserts\":1,\"reason\":\"1 of 2 checks failed; first: x\"}\r\n{\"\u00e9\":\"\u2028\"}"}}}
+M 100644 inline 2709/case/results
+data 35
+NaN
+nothing
+{x"
+{"a":1,"a":2}
+1
+M 100644 inline 2709/run
+data 322
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --stop-on assert --test y 1 bin --test z 1 bin --item 1 0.json m --item 1 1.json m --prior prior -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 2734/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 1
+
+M 100644 inline 2734/case/m
+data 0
+
+M 100644 inline 2734/case/prior
+data 4399
+{"runs": {"a": ["killed_by"], "b": {"rc": 0, "timed_out": false, "results": "1e999[1,2{\"n\":99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999}"}}}
+M 100644 inline 2734/case/results
+data 77
+-Infinity
+{"id":"a","asserts":1,"reason":"\u0661 \ud800 \udÃ83d\ude00 3"}
+"x"
+M 100755 inline 2762/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 2
+
+M 100644 inline 2762/case/m
+data 0
+
+M 100644 inline 2762/case/prior
+data 130
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": "[1,\n2"}, "b": {"rc": 0, "timed_out": false, "results": "[1,2\n\t{}\r"}}}
+M 100644 inline 2762/case/results
+data 0
+
+M 100644 inline 2762/run
+data 319
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --test z 1 bin --test x 1 bin --item 1 0.json m --prior prior --item 1 1.json m --prior prior -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 2812/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 0
+
+M 100644 inline 2812/case/m
+data 0
+
+M 100644 inline 2812/case/prior
+data 140
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": ""}, "b": {"rc": 1, "timed_out": true, "results": "1e}99\\u00e9"}, "killed_by": -1}}
+M 100644 inline 2812/case/results
+data 5
+{} {:
+M 100644 inline 2812/run
+data 298
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --stop-on assert $'\331\241' z 1 bin --item 1 0.json m --item 1 1.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2859/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline 2859/case/g1.json
+data 19
+{"runs": {"t": {}}}
+M 100644 inline 2859/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 2859/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 2859/case/manifest
+data 335
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "\u00e9"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": ["g0.json", "g1.json"]}, "m2": {"info": "low.json", "runs": []}}}}
+M 100644 inline 2859/case/run.json
+data 9
+{"rc": 0}
+M 100755 inline 3096/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 2
+
+M 100644 inline 3096/case/m
+data 0
+
+M 100644 inline 3096/case/prior
+data 197
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": ""}, "b": {"rc": 1, "timed_out": false, "results": "\ufeff{}\n{\"b\":1.0,\"a\":1e-7,\"c\":0.1}\n{\"i9d\":null,\"asserts\":5,\"reason\":5}"}}}
+M 100644 inline 3096/case/results
+data 0
+
+M 100644 inline 3096/run
+data 321
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --stop-on assert --test z 1 bin --test x 1 bin --test y 1 bin --item 1 0.json 1_0 --prior prior -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 3142/case/f.c
+data 26
++bab+)}a}) ){
+b  é;bba+
+ )
+M 100644 inline 3142/case/noise
+data 700
+1ÿÿ c
+ ÿ/
+.:mmc
+;/0;f://é;.é0m.
+f [1/cmé;
+mé: m00c0émÿÿm:; [1:  ; /é:cé0[fÿ10fc/ [
+[
+m
+ÿé:m. mc
+;1[;ÿ0/[;.;;[.
+//
+1cmmc0;.
+:ÿ[:0/1:émémÿ:[[/[1
+;;;[01/c:é/:ffc é1c[cÿ m;m.1ÿf./m ;é.[10:cc/1.; ;/m ;cc;ÿ1.mÿ1fmc:ÿ./;m:éé[m
+cmf/0cc[.;;m.[m[fÿ;1 cf.mÿ1[:.1c;[fém
+:;cmf/éÿcm m f/cf::é:c.
+./:00m/[.1ÿ0m:[1é/ÿméÿf.0;;c:: ;é0;cfm./0;m;.mém 1ÿ.f;1é;[0cé/c.[
+cm mc 0
+f
+m/c0 m[c :cm.1
+ÿ1ÿ11:ÿ1f
+0m 
+;f.;m::[
+mÿ[0
+;ÿ /[0mmm/:;.;é1mc c[é.
+10ÿ0m0ff;m
+m;0ÿ:/;0m1/[ f
+.mÿ; mfÿ 1 ÿé;ÿ1:[m :[;[.é;é;0;;.: /[ÿ:[:f[// 
+0:f/c1ÿ mm/é1c/;m1cc;.m.:..;1 c1/é.é:m1m.:fm0;ÿ1ém:
+m.;..  :méé;;
+[mé[m
+ cfm0ÿ/m
+écm
+fc.fc
+éé ; f/0ÿ;1é0m.1mm/1f
+
+.;mm10fm11:m. m 
+f.
+.1f;é:é.c
+1;.0:m[f1//
+ÿm;é[::cÿ
+éf/
+M 100644 inline 3142/case/spec.json
+data 65
+{"begin": 0, "end": 5, "original": "+bab+", "replacement": "BAD"}
+M 100755 inline 3242/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 2
+
+M 100644 inline 3242/case/m
+data 0
+
+M 100644 inline 3242/case/prior
+data 263
+{"runs": {"a": {"rc": 1, "timed_out": true, "results": "\n {}"}, "b": {"rc": 1, "timed_out": false, "results": "\ufeff{}{\"id\":\"a\",\"asserts\":1,\"reaso\":\"1 of 2 check{ failed; first:x\"}\"x\"{\"id\":\"a\",{sserts\":7,\"status\":\"pass\",\"reason\":\"\"}"}}}
+M 100644 inline 3242/case/results
+data 123
+Ã©{"id""a","asserts":1,"reason":"1 of 2 checks failed; fir{st: x"}{"id":"a","asserts":99999999999999999999999,
+reason":"9"}
+M 100644 inline 3242/run
+data 313
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch $'\0341' --test y 1 bin --item 1 0.json m --prior prior --item 1 1.json m --prior prior -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 3326/case/f.c
+data 27
+a}}é{}aa;{)(+éaé{
+a;;
++ébéé
+M 100644 inline 3326/case/noise
+data 700
+;ÿ0mmÿ mé  
+m1m;0é1/:écf1.m;fm0é0ÿ.:01.;
+1:1; ÿfm ; 1émÿ. f[éÿ
+m [
+.fc/m0ém.éé:0c;/ÿ /1/c. ém0[.mÿ:é1c/é;/. cm[:;ÿmc.
+c/éfcm0/:fm;c
+;ÿ. c1::.ÿ:. :0 [cm; ém
+ÿfÿc.f;mc.;ÿ
+m110mÿ 1fcfm;m10ÿ/m:cccé0.::
+1
+[/10ÿ0f/c.0 [./[ cm
+ :ÿ0é0c/;01m.;:c1cmf.:/c
+;/ff1:
+mcm;:mc.1m;ÿmcé
+:cfÿm.
+céÿ/é1f 
+ém;.cÿ1.ÿ/c
+é
+10c.1 éc/[c:mmÿÿf
+[
+ÿ/é;01[m / ÿ1[::c[mm/mc;0m.f1c:.c/;11:éÿé1.0;/::1f:m;.:0 cmc; mmé: ÿ1.[ÿ /0[[c[1.é;ÿ0 mffc  f/mmm:0mm/m:
+  [;1;m..1
+mm:;/mm/ÿf:cf/::
+é0//[m[f
+f[m/f;é111//c;m[:mé;;:mfmcm0. f[mmc1
+:;
+m;mm:;ÿ[ é/m:m[0;m/f0m1[m;émcmc1/:1:0 
+0:ém[.éf.cc0;m/c/ÿ0.c;:cf
+f c0f;f;c
+:é[:c;[[ÿ[;.[m:0:  c[;0m1/0.1m1;1f.:ÿmm/m0ÿ;m[f[ÿ;:ÿm.ccmÿf[ 0:.cé;1cm
+ÿmmfmÿm
+M 100644 inline 3326/case/spec.json
+data 62
+{"begin": 19, "end": 19, "original": "", "replacement": "BAD"}
+M 100644 inline 3326/run
+data 277
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out ./m//f.c --obj f.o --info f.json --strict -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 3372/case/bin
+data 34
+#!/bin/sh
+cp results "$4"
+exit 77
+
+M 100644 inline 3372/case/m
+data 0
+
+M 100644 inline 3372/case/prior
+data 148
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": "1e999\n \n{\"\ufffd\":1,\"{\":2}\n[]"}, "b": {"rc": 0, "timed_out": false, "results": ""}}}
+M 100644 inline 3372/case/results
+data 25
+1e999
+{"a":1,"a":2}
+1
+"x"
+M 100644 inline 3396/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline 3396/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline 3396/case/gen.json
+data 156
+{"file": "a.c", "definitions": 1, "functions": [], "skipped": [], "hidden": [], "mutants": [{"id": "m1", "line": 3}, {"id": "m2", "compile": 1, "line": 4}]}
+M 100644 inline 3396/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 3396/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 3396/case/manifest
+data 211
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "mutants": {}}
+M 100644 inline 3396/case/run.json
+data 9
+{"rc": 0}
+M 100644 inline 3532/case/f.c
+data 38
+b(;
+};{ab+a;é+(}{;)
+abba
+
+}+ aa(}bb }}
+M 100644 inline 3532/case/noise
+data 700
+1f;é;000cc f m [0 f11[f:mÿ [fém[1 0: mc[:ÿm1m0[  [ÿcmc0
+1ÿ:c0;ÿ00[mmc/mm0m
+fém0;[ffÿ00é[ÿ [.1cé1::m:f:[f/1:[ m/
+:.f11
+c. ;[ fmém;m 1.f mfm/f.
+:é0:;0[mÿé0 /.
+;:;c..;éf:[  [ÿ  m1;m/ccém1 ;mÿ;/m0:fémm:fé:; /10.[:/0 fmmm ÿmÿ/;fmé[ÿ:: ...
+0;mmÿ1 .c:[f;f/mÿ:0m
+cmé
+0
+
+c0f
+:é/f;
+:0m.:fm;éÿmm[ÿ/;0.c 1ÿ/c1
+
+11fc 1c;; ;[:m
+f[
+[0[10mfm[/:[. 10m.[cmmfé011f.
+ÿ[111c0cÿ/./mÿcf/ÿ[fé  é 1[ÿé/c;.ÿé0/ ÿm.é:0.mÿ[f: 1fm10ém[m/mé[/
+11cÿ1. ff 1mÿ[
+ÿ 
+méc.11mmf1100é[é:1[cm10[ÿ/1f;../1mé/mmmfÿ1é0. 
+f00[
+[ÿ m
+.[0c0:m./m/cÿ0mff 
+[./fm/1m:
+/fm1c;0[[
+cmf[
+. c./[:1m
+1[1fé
+[[;[ÿ
+1..1[m;c  ;f
+mmmm::cm:fm;:[[m/éfc
+ m .f/;;
+.:.é/c1[
+émmÿm;;.1
+ ;:1ÿ é1
+m  0mém;
+f.[ÿ0
+
+é
+:c[ ÿm
+M 100644 inline 3532/case/spec.json
+data 108
+{"begin": 7, "end": null, "original": "ab+a;\u00e9+(}{;)\nabba\n\n}+ aa(}bb }}", "replacement": "BAD\u0436"}
+M 100644 inline 3532/run
+data 268
+mkdir "$WORK/tmp"
+mkdir -p m
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile --spec spec.json --src f.c --src-out ./m//f.c --obj f.o --info f.json -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 3601/case/bin
+data 34
+#!/bin/sh
+cp results "$4"
+exit 77
+
+M 100644 inline 3601/case/m
+data 0
+
+M 100644 inline 3601/case/prior
+data 135
+{"runs": {"a": {"rc": 0, "timed_out": true, "results": "1e999"}, "b": {"rc": 1, "timed_out": false, "results": ""}, "killed_by": null}}
+M 100644 inline 3601/case/results
+data 94
+{"asserts":5}
+1e999
+"x"
+{"id":"a","asserts":1,"reason":"1 of 2 checks failed\u00e9; first: x"}
+M 100644 inline 3601/run
+data 327
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --stop-on never --test x 1 $'\0341' --test y 1 bin --test z 1 bin --item 1 0.json m --item 1 1.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 3664/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 1
+
+M 100644 inline 3664/case/m
+data 0
+
+M 100644 inline 3664/case/prior
+data 188
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": ""}, "b": {"rc": 1, "timed_out": false, "results": "{\"id\":\"a\",\"asserts\":1,\"reason\":\" 1 of 2 checks failed; fir\nst: \"}"}}}
+M 100644 inline 3664/case/results
+data 18
+1e999
+{"Ã©":"â€¨"}
+M 100644 inline 3664/run
+data 258
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --test z 1 bin --item 1 0.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 3671/case/bin
+data 34
+#!/bin/sh
+cp results "$4"
+exit 77
+
+M 100644 inline 3671/case/m
+data 0
+
+M 100644 inline 3671/case/prior
+data 230
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": "{\"id\":\"a\",\"asserts\":true,\"reason\":\"1\"}"}, "b": {"rc": 1, "timed_out": "x", "results": "{\"id\":\"a\",\"asserts\":99999999999999999999999,\"reason\":\"9\"}\r\n1"}}}
+M 100644 inline 3671/case/results
+data 57
+{"id":"a","asserts":99999999999999999999999,"reason":"9"}
+M 100644 inline 3671/run
+data 279
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --test z 1 --baseline --item 1 0.json m --prior prior -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 3733/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 0
+
+M 100644 inline 3733/case/m
+data 0
+
+M 100644 inline 3733/case/prior
+data 304
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": "{\"id\":\"a\",\"asserts\":99999999999999999999999,\"reason\":\"9\"}\n{\"id\":\"a\",\"asserts\":7,\"status\":\"pass\",\"reason\":\"\"}\n{\"id\":\"\\u00e9\",\"asserts\":1.5,\"reason\":\"9\"}"}, "b": {"rc": 0, "timed_out": false, "results": "[1,2"}}}
+M 100644 inline 3733/case/results
+data 91
+{"}id":"a"Ã,"assert{s":1,"ÿreason":"\u
+61 \u\u00e9d800 \u,83d\ude00 3"}
+ï»¿{}
+\]
+"x\u0}9
+M 100755 inline 3746/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 1
+
+M 100644 inline 3746/case/m
+data 0
+
+M 100644 inline 3746/case/prior
+data 111
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": ""}, "b": {"rc": 1, "timed_out": false, "results": 0}}}
+M 100644 inline 3746/case/results
+data 32
+ 
+Ã©
+{"b":1.0,"a":1Ã7,"c":0.1}
+M 100644 inline 3769/case/f.c
+data 25
+{ab)a
+a
+b }}é(+
+(b
++
+))(b
+M 100644 inline 3769/case/noise
+data 700
+1m f  fmm[1ÿ//
+/é
+cÿ.m
+cm:
+ 11:[m :fffé;m
+c[fÿÿcmm; 
+./ÿé0céfémf.f[é;émÿm.1c[m.[fm1
+:cm/f f1[ /;mc0c é
+.mmf
+:é:1fc1m/c1;0c
+:/c/c0:..0;cÿ[mÿ.é;c [/f1 é;:cÿ:c.fc.[éf1mm[ c01m;11/ÿ1ff/[[: .éf.[1ÿé
+é 0.:c[;.; [c1ÿ[:[ /
+[1 /émm;;;
+fm1[ÿ.mf 0 
+ÿm:1écm; é.:1:m
+cém;mÿÿmm[mm1fÿ:m:: :1.éÿm:
+ÿc1ÿf/0
+:
+m.m0[cmm0é:1:ÿ/
+.c01ÿÿ:;
+é[
+
+ÿmfm0m[cÿ[/ ÿ.[mÿé.f1m
+
+1//c/
+[ÿ;:[m :mm; ÿ./m0mé1./ÿé1é[0;1 /c:
+1f/ /
+émÿ..0
+m ÿc.0ÿ
+[;.[0m m:ÿ:
+;0ÿ;ÿ1é.;.ÿf
+:éé
+mÿ0[
+mfÿ
+.mm1:
+
+..émmm
+c
+/[ .0é. .:1/m0mcmmmÿ1ÿ1;é: 01:: éÿfm0;[
+01.:.ÿÿ/
+//0: [m
+;fÿm
+[
+0m1ÿ1c;é1cÿ
+cé
+f
+:ÿmm/cÿ; m;. [ [c./c1/
+1c.ém
+0[/[ccmc/
+m:[11;.:ÿm.m./ [:f1é0m/
+.f[/:0
+é0 .:cÿ/mcéf;fÿ;fc1m:m;;1.m  f[ [fmÿ  émm[cmc
+M 100644 inline 3769/case/spec.json
+data 61
+{"begin": 11, "end": 0, "original": "", "replacement": "BAD"}
+M 100755 inline 377/case/bin
+data 34
+#!/bin/sh
+cp results "$4"
+exit 77
+
+M 100644 inline 377/case/m
+data 0
+
+M 100644 inline 377/case/prior
+data 171
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": "{\"id\":\"a\",\"asserts\":-\\\"reason\":\"li}ne 12\"}"}, "b": {"rc": 0, "timed_out": false, "results": "1e:999"}}}
+M 100644 inline 377/case/results
+data 71
+Ã©
+{"id":"a","asserts":0,"reasonÃ"0x1F 0x
+ 0xg 00 12ab34"}
+[1,2
+Ã©
+[1,2
+M 100755 inline 3798/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 1
+
+M 100644 inline 3798/case/m
+data 0
+
+M 100644 inline 3798/case/prior
+data 87
+{"runs": {"a": true, "b": {"rc": 1, "timed_out": false, "results": "{} {}\ufeff\\{}"}}}
+M 100644 inline 3798/case/results
+data 17
+{"a{
+,"a"\u00e,2}
+M 100644 inline 3859/case/f.c
+data 0
+
+M 100644 inline 3859/case/noise
+data 5
+f[fmf
+M 100644 inline 3859/case/spec.json
+data 53
+{"begin": 0, "original": "", "replacement": "\u00e9"}
+M 100644 inline 3867/case/g0.json
+data 44
+{"runs": {"t": {"rc": 1.0}, "u": {"rc": 1}}}
+M 100644 inline 3867/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline 3867/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 3867/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 3867/case/manifest
+data 194
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "mutants": {"a.c": 1}}
+M 100644 inline 3867/case/run.json
+data 9
+{"rc": 0}
+M 100644 inline 398/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline 398/case/g1.json
+data 2
+{}
+M 100644 inline 398/case/gen.json
+data 156
+{"file": "a.c", "sha256": "s", "definitions": 1, "functions": [], "hidden": [], "mutants": [{"id": "m1", "line": 3}, {"id": "m2", "compile": 1, "line": 4}]}
+M 100644 inline 398/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 398/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 398/case/run.json
+data 9
+{"rc": 0}
+M 100644 inline 496/case/g0.json
+data 35
+{"runs": {"t": {"rc": 0}, "u": {}}}
+M 100644 inline 496/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline 496/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 496/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 496/case/manifest
+data 317
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": {}}, "m2": {"info": "low.json", "runs": []}}}}
+M 100644 inline 496/case/run.json
+data 9
+{"rc": 0}
+M 100755 inline 559/case/bin
+data 34
+#!/bin/sh
+cp results "$4"
+exit 77
+
+M 100644 inline 559/case/m
+data 0
+
+M 100644 inline 559/case/prior
+data 191
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": "{\"id\":\"a\",\"asserts\":1,\"reason\":\" \\of 2 checks failed; first: \"}\nNaN"}, "b": {"rc": 1, "timed_out": false, "results": ""}}}
+M 100644 inline 559/case/results
+data 34
+ 
+ï»¿{}
+{"b":1.0,"a":1e-7,"c":0.
+}
+M 100644 inline 611/case/f.c
+data 8
+é} a
++)+
+M 100644 inline 611/case/noise
+data 5
+ ÿ:m
+M 100644 inline 611/case/spec.json
+data 67
+{"begin": 8, "end": false, "original": "", "replacement": "\u0436"}
+M 100755 inline 623/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 2
+
+M 100644 inline 623/case/m
+data 0
+
+M 100644 inline 623/case/prior
+data 456
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": "1e999\n{\"id\":\"a\",\"asserts\":true,\"reason\":\"1\"}\n{\"id\":\"a\",\"asserts\":true,\"reason\":\"1\"}"}, "b": {"rc": 1, "timed_out": false, "results": "{\"id\":\"a\",\"asserts\":0,\"reason\":\"0x1F 0x 0xg 00 12ab34\"}{} {}{\"id\":\"a\",\"asserts\":1,\"reason\":\"1 of 2 checks failed; first: x\"}{\"id\":\"a\",\"asserts\":1.5,\"reason\":\"9\"}{\"id\":\"a\",\"asserts\":true,\"reason\":\"1\"}"}}}
+M 100644 inline 623/case/results
+data 29
+"x
+nothing
+-Infinity
+Ã©
+ 
+M 100644 inline 623/run
+data 290
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --test y 1 bin --item 1 0.json m --item 1 1.json m --prior prior -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 676/case/bin
+data 34
+#!/bin/sh
+cp results "$4"
+exit 77
+
+M 100644 inline 676/case/m
+data 0
+
+M 100644 inline 676/case/prior
+data 4458
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": "\u00e9\r\n[]\r\n{\"a\":1,\"a\":2}\r\n{\"n\":99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999}"}, "b": {"rc": 1, "timed_out": false, "results": ""}}}
+M 100644 inline 676/case/results
+data 69
+1
+{"id":"a","asserts":1,"reason":"\u06\u00e91 \ud800 \ud83d\ude00 3"}
+M 100644 inline 869/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline 869/case/g1.json
+data 2
+{}
+M 100644 inline 869/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline 869/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline 869/case/manifest
+data 227
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": 1.0, "mutants": {"a.c": {"m1": {"info": "info.json", "o0": "low.json", "runs": ["g0.json", "g1.json"]}, "m2": {"info": "low.json", "runs": []}}}}
+M 100644 inline 869/case/run.json
+data 9
+{"rc": 0}
+M 100755 inline 87/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 1
+
+M 100644 inline 87/case/m
+data 0
+
+M 100644 inline 87/case/prior
+data 132
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": "nothing\r\n-Infinity"}, "b": {"rc": 0, "timed_out": false, "results": ""}}}
+M 100644 inline 87/case/results
+data 0
+
+M 100644 inline 87/run
+data 272
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --test z 1 bin --item 1 0.json m --prior prior -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 878/case/f.c
+data 21
+;;b ()
+é{b };(}{é)ab)
+M 100644 inline 878/case/noise
+data 700
+:f1é
+é/1ÿ;m /mÿmmcfÿf11 ém:;;1mf/.m.ÿ0cé.m1::mfc/cé
+; /; c f;:.m
+0
+0:;0:c:[f0;c/ÿmc/éÿf;fmÿ ;cé/
+é1c..é0 1éf:ÿc/.ÿ;0:;0m:0ÿ[ [1c/1ÿ/0[f;f:émc.[ÿ/0m/ÿ m;f[ m/f[/:.
+é 1f/m0m.éémé
+
+1;0m1;;/110 f
+éf:m
+
+[.ff
+é
+m c :m0;.émm1f.;ÿ1m
+.ÿcÿ1[.m;éc
+é 0éféémmm1;cmm[ ::[0[[:/ ÿc/m/0ÿm:ém:c1cÿ[1:m
+
+é;[
+c
+c0fmm é
+cfcc
+ f m011fc0é: é[ m
+:mm
+mm ;0cc1m.c/ém.01
+cc.c1:ÿ0é
+1émémmcé ÿc/f0ÿf1//m[c1f/mÿ/:;0/f1é1f0ÿ m. m0/
+ÿ[ÿ/::[; mm 1[:m;m[
+m..c.c:.1
+éf01 [;[ .;0 .. c.:c[c;[ÿ
+
+m[é;f[féc/c;/ÿÿ[ccmé0émff0[ÿm::mc1f
+/.0 
+ÿ1ÿ
+;m1éfmmÿ0é.fÿé.c/;mc.m/ ÿ;.1éc
+é[cf.
+ÿm;f;.;céc
+m1 1.ÿf1é:/é.0 
+é[
+ÿ/
+m0/ /
+.:;mccé/0 ÿmf
+01 é;0m.c[/1[ m
+/ÿ/m0éc1/[0f.:mmm/:c;é1[mm[c
+:
+:m;
+f
+:mm0c1;c
+. /cc
+M 100644 inline 878/case/spec.json
+data 61
+{"begin": 17, "end": 0, "original": "", "replacement": "BAD"}
+M 100755 inline 880/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 0
+
+M 100644 inline 880/case/m
+data 0
+
+M 100644 inline 880/case/prior
+data 233
+{"runs": {"a": {"rc": 1, "timed_out": false, "results": "\"x\"{} {}{\"id\":\"a\",\"asserts\":1.5,\"reason\":\"9\"}1e999{\"asserts\":5}"}, "b": {"rc": 0, "timed_out": false, "results": "{\"b\":1.0,\"a\":1e-7,\"c\":0.1}nothing{} {}"}}}
+M 100644 inline 880/case/results
+data 129
+{"id":"a","asserts":1,"reason":"1 of }checks failed; first: x"}
+{"id":"a","asserts":1,"reason":"1 of 2 checks failed; first:ÿx"}
+M 100755 inline 882/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 1
+
+M 100644 inline 882/case/m
+data 0
+
+M 100644 inline 882/case/prior
+data 209
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": "-Infinity\ufeff{}1NaN\t{}\r"}, "b": {"rc": 1, "timed_out": false, "results": "{\"id\":\"a\",\"asserts\":1.5,\"reason\"}:\"9\"}1e999", "killed_by": -1}}}
+M 100644 inline 882/case/results
+data 59
+ {"id":"a","asserts":-99999999999999999999999,"reason":"9"}
+M 100644 inline 882/run
+data 324
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --stop-on never --test z 1 bin --test y 1 $'\342\200\2031\302\240' --item 1 0.json m --prior prior -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline 900/case/bin
+data 33
+#!/bin/sh
+cp results "$4"
+exit 1
+
+M 100644 inline 900/case/m
+data 0
+
+M 100644 inline 900/case/prior
+data 157
+{"runs": {"a": 0, "b": {"rc": 0, "timed_out": false, "results": "NaN\r\n{\"id\":\"a\",\"asserts\":1\nreason\":\"1 of 2 checks failed; first:x\"}\r\n1e999"}}}
+M 100644 inline 900/case/results
+data 193
+{"id":"ÿa","asserts":1,"reason":" 1 of 2 checks failed; first: "}
+{"id":"a","asserts":1,"reason":" 1 of 2 checks failed; first: "}
+{"id":"a","asserts":1,"reason":"\
+0661 \ud800 \ud83d\ude00 3"}
+M 100755 inline 91/case/bin
+data 34
+#!/bin/sh
+cp results "$4"
+exit 77
+
+M 100644 inline 91/case/m
+data 0
+
+M 100644 inline 91/case/prior
+data 12263
+{"runs": {"a": {"rc": 0, "timed_out": false, "results": "{\"id\":null,\"asserts\":5,\"reason\":5}{\"id\":\"a\",\"asserts\":1,\"reason\":\"\\u0661 \\ud800 \\ud83d\\ude00 3\"}[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[{[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]][1,2{\"\u00e9\":\"\u2028\"}"}, "b": {"rc": 1, "timed_out": false, "results": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[\\u00e9[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]"}}}
+M 100644 inline 91/case/results
+data 160
+-Infinity
+nothing
+{"id":"a","asserts":1,"reason":"1 of 2 checks failed; first: x"}
+{"id":"a","a:serts":1,"reason":"\u0661 \ud800 \ud83d\uÃde00 3"}
+-Infinity
+M 100644 inline 91/run
+data 305
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --test x 1 bin --test z 1 bin --item 1 0.json m --prior prior --item 1 1.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+C "1014/case/ld" 1057/case/ld
+C "1029/case/cc" 1126/case/cc
+C "1029/run" 1126/run
+C "1014/case/ld" 1165/case/ld
+C "1014/run" 1165/run
+C "1072/run" 1175/run
+C "1014/case/ld" 1207/case/ld
+C "1014/case/ld" 1210/case/ld
+C "1014/run" 1210/run
+C "1029/case/cc" 1467/case/cc
+C "1029/run" 1467/run
+C "1014/case/ld" 149/case/ld
+C "1014/run" 149/run
+C "1014/case/ld" 1497/case/ld
+C "1014/run" 1497/run
+C "1014/case/ld" 1521/case/ld
+C "1029/case/cc" 1529/case/cc
+C "1014/case/ld" 158/case/ld
+C "1014/run" 158/run
+C "1072/run" 1647/run
+C "1014/case/ld" 1676/case/ld
+C "1175/case/manifest" 1702/case/manifest
+C "1072/run" 1702/run
+C "1072/run" 1703/run
+C "1072/case/gen.json" 171/case/gen.json
+C "1072/run" 171/run
+C "1014/case/ld" 1751/case/ld
+C "1014/run" 1751/run
+C "1014/case/ld" 180/case/ld
+C "1029/case/cc" 1805/case/cc
+C "1014/case/ld" 1837/case/ld
+C "1014/run" 1837/run
+C "1317/case/cc" 184/case/cc
+C "1014/case/ld" 1921/case/ld
+C "1014/run" 1921/run
+C "1014/case/ld" 1955/case/ld
+C "1014/run" 1955/run
+C "1014/case/ld" 1958/case/ld
+C "1014/run" 1958/run
+C "1072/case/gen.json" 1993/case/gen.json
+C "1072/run" 1993/run
+C "1014/case/ld" 2010/case/ld
+C "1014/run" 2010/run
+C "1014/case/ld" 2025/case/ld
+C "1014/run" 2025/run
+C "1014/case/ld" 2051/case/ld
+C "1014/run" 2051/run
+C "1317/case/cc" 2157/case/cc
+C "1805/run" 2157/run
+C "1072/case/gen.json" 2165/case/gen.json
+C "1072/run" 2165/run
+C "1014/case/ld" 2186/case/ld
+C "1029/case/cc" 2235/case/cc
+C "1072/case/gen.json" 227/case/gen.json
+C "1072/run" 227/run
+C "1317/case/cc" 2288/case/cc
+C "1529/run" 2288/run
+C "1072/case/gen.json" 2293/case/gen.json
+C "1072/run" 2293/run
+C "1014/case/ld" 2365/case/ld
+C "1014/run" 2365/run
+C "1014/case/ld" 2371/case/ld
+C "1014/run" 2371/run
+C "1014/case/ld" 2379/case/ld
+C "1072/case/gen.json" 2386/case/gen.json
+C "1072/run" 2386/run
+C "1029/case/cc" 2395/case/cc
+C "1029/run" 2395/run
+C "1317/case/cc" 2437/case/cc
+C "1805/run" 2437/run
+C "1014/case/ld" 246/case/ld
+C "1014/case/ld" 2478/case/ld
+C "1014/run" 2478/run
+C "1317/case/cc" 2516/case/cc
+C "1317/run" 2516/run
+C "1014/case/ld" 2630/case/ld
+C "1014/run" 2630/run
+C "1029/case/cc" 2672/case/cc
+C "184/run" 2672/run
+C "1014/case/ld" 2709/case/ld
+C "1014/case/ld" 2734/case/ld
+C "1014/run" 2734/run
+C "1014/case/ld" 2762/case/ld
+C "1014/case/ld" 2812/case/ld
+C "1072/case/gen.json" 2859/case/gen.json
+C "1072/run" 2859/run
+C "1014/case/ld" 3096/case/ld
+C "1029/case/cc" 3142/case/cc
+C "184/run" 3142/run
+C "1014/case/ld" 3242/case/ld
+C "1029/case/cc" 3326/case/cc
+C "1014/case/ld" 3372/case/ld
+C "1014/run" 3372/run
+C "1072/run" 3396/run
+C "1317/case/cc" 3532/case/cc
+C "1014/case/ld" 3601/case/ld
+C "1014/case/ld" 3664/case/ld
+C "1014/case/ld" 3671/case/ld
+C "1014/case/ld" 3733/case/ld
+C "1014/run" 3733/run
+C "1014/case/ld" 3746/case/ld
+C "1014/run" 3746/run
+C "1029/case/cc" 3769/case/cc
+C "2235/run" 3769/run
+C "1014/case/ld" 377/case/ld
+C "1014/run" 377/run
+C "1014/case/ld" 3798/case/ld
+C "1014/run" 3798/run
+C "1029/case/cc" 3859/case/cc
+C "3532/run" 3859/run
+C "1072/case/gen.json" 3867/case/gen.json
+C "1072/run" 3867/run
+C "1175/case/manifest" 398/case/manifest
+C "1072/run" 398/run
+C "1072/case/gen.json" 496/case/gen.json
+C "1072/run" 496/run
+C "1014/case/ld" 559/case/ld
+C "1014/run" 559/run
+C "1317/case/cc" 611/case/cc
+C "1029/run" 611/run
+C "1014/case/ld" 623/case/ld
+C "1014/case/ld" 676/case/ld
+C "1014/run" 676/run
+C "398/case/gen.json" 869/case/gen.json
+C "1072/run" 869/run
+C "1014/case/ld" 87/case/ld
+C "1029/case/cc" 878/case/cc
+C "3326/run" 878/run
+C "1014/case/ld" 880/case/ld
+C "1014/run" 880/run
+C "1014/case/ld" 882/case/ld
+C "1014/case/ld" 900/case/ld
+C "1014/run" 900/run
+C "1014/case/ld" 91/case/ld
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline 1014/case/o.json
+data 68
+{"rc":1,"results":"!\n{\"asserts\":5}\n!\nNaN\n","timed_out":false}
+
+M 100644 inline 1014/exit
+data 2
+0
+
+M 100644 inline 1014/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1029/case/m/f.c
+data 37
+ (   ;{;BAD;é +} +b+)a{aa}(a(é
+ } }()
+M 100644 inline 1029/exit
+data 2
+1
+
+M 100644 inline 1029/stderr
+data 771
+[1mm/f.c:1:[0m error: bad
+[;/:0[[1./:m[ém0é[f
+/ [cf;m[[é
+/1é0
+fc.f0c;mmééf;.ff:;émmm1mmmcf;
+0/
+[ÿ::00/ÿm/ 1[.;;;m;c;1f1:[mÿÿ
+.éém
+m 1/ÿé/m 0:/ mm/é:m [m:f/
+;c:fc1//[ ; 1cfcmmé  1:ÿ0é[m
+[m:[10: 1/ .m
+ééc/;1ÿc[/cf11 1f/
+m  fc0c c[ém
+;;ÿ
+11mÿm[.
+é01;1/01ÿÿ.ÿ
+.m/ .c:mf11m
+f;.m10mcc :mfccémfmc1fcé
+ÿéc;m.c;
+écm[[
+;mÿ.[ccm;c 
+..
+[:mm1f10
+cc..ff1;c
+éÿ.cé/.ÿm0[é0;:m1cm/1/
+;0ÿ:ÿ1
+cém/
+m
+ mf
+[0. mmfÿ.
+cf 0c0cc[ ;[0
+ cÿ.
+.ÿ..10c
+0
+;[/10éfm.0/é [
+11/
+/ m1mÿ0émm mé1mcm :é/0m0[f:c/fmm;;éÿécÿÿ.1 ÿf.[[ÿ[ÿ/;ÿ.0.[;mm[
+f;
+
+m.:ÿ[[1 1é
+ÿm0ÿ:ÿÿm;. mfmff; 1mm0mféÿ0/mÿ.éé[[;[mé
+1
+ém0[ééf ;ÿ m/ÿm;ccé;ÿm0:ÿÿÿ [;[.é é:1/ÿ:::mcm
+méc:0[c0;/
+ ;f/.0.m[::.[é/mcff0 f
+1:0m 1.ÿf
+mÿ;
+:cm0fm
+ÿmmc;ÿm m1[cctool.py: the compiler failed with status 2
+
+M 100644 inline 1029/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1057/case/0.json
+data 146
+{"runs":{"x":{"rc":-1,"results":"","timed_out":false},"y":{"rc":-1,"results":"","timed_out":false},"z":{"rc":-1,"results":"","timed_out":false}}}
+
+M 100644 inline 1057/exit
+data 2
+0
+
+M 100644 inline 1057/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1072/exit
+data 2
+1
+
+M 100644 inline 1072/stderr
+data 21
+KeyError: 'original'
+
+M 100644 inline 1072/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1126/case/m/f.c
+data 11
+)a{{BAD)a{{
+M 100644 inline 1126/exit
+data 2
+1
+
+M 100644 inline 1126/stderr
+data 771
+[1mm/f.c:1:[0m error: bad
+
+mm 11/1ÿ1 1ÿ 0mc:[1é;ÿ0/f:mc;fccém ÿ;é[
+.ÿ/1é1/mÿ0ÿ:ÿ.mc/
+
+:.;0é/.///.c;cmm1..m;1[ÿcf0émm0;:c.[.;1:mcf:...m: ÿmf/c.é/[éfé; 0 ..0[[01m:.1 ÿém:f/f[: c.1:cfmcmfc./m:
+mm0[é;
+ÿ:::m/é
+1émf01ééc/1c[01c[1c0fc.mm.:é//
+
+éé
+mm0 ÿ1éécf1::é1ÿ.é1;m 1:00;m. ;1[1;1é;[;cÿé[ .1éé
+m[mf1;;
+[
+ÿ;/.;
+11m.1m0
+ 
+.1c:/ÿ1::0[fm:[[11.:/0mé:1ÿém0.. 1;[
+. ; .;.cc.
+mc/mccfé//:mÿ//m1;cc[0.:é[;;00 ém
+cé0m
+.c
+
+..;;c1/
+mécÿ1;f
+ ÿ;ÿ [0.m0féÿ1/m;c0 :
+.0:.;[éÿ;1 [f;1/mm
+ÿ[.
+
+0
+.ccf0//m;:/mc:m
+m éém/c0
+/[1mfc1:éémfmÿ.mf0é/m[cÿ1[:m;[[m;mm m;1
+:0 :;;ÿ[ÿ
+cm/0..
+.c1ffé/.m1;.//1.;ÿmm
+0/0éé
+féÿmé
+.mc0111[f.é;f.1
+m
+:fé:m.:1cfé; 1;m:ÿ:/m0[
+/
+m0
+ÿm 
+[:;/1m0ÿ.[:1é1m;m1.c/0mm.mccc/c[:
+fm:c fm:f.ÿémtool.py: the compiler failed with status 2
+
+M 100644 inline 1126/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1165/case/o.json
+data 44
+{"rc":-1,"results":"!\n","timed_out":false}
+
+M 100644 inline 1165/exit
+data 2
+0
+
+M 100644 inline 1165/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1175/exit
+data 2
+1
+
+M 100644 inline 1175/stderr
+data 24
+KeyError: 'definitions'
+
+M 100644 inline 1175/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1207/exit
+data 2
+1
+
+M 100644 inline 1207/stderr
+data 43
+tool.py: unexpected argument '\u20031\xa0'
+
+M 100644 inline 1207/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1210/case/o.json
+data 68
+{"rc":-1,"results":"!\n{}\n1000000000.0\n!\n!\n","timed_out":false}
+
+M 100644 inline 1210/exit
+data 2
+0
+
+M 100644 inline 1210/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1317/case/g.c
+data 23
+b(
++BADb( é)(}a
+((}aa) 
+M 100644 inline 1317/exit
+data 2
+1
+
+M 100644 inline 1317/stderr
+data 769
+[1mg.c:1:[0m error: bad
+cÿÿ.;;: :m ÿf/
+[c[/:m:m:.[m0é/ ÿf1f0ÿ
+m 
+[.ÿm/m;:[;10[ÿ:.ÿf0fm./
+m[ 01. é f1:0/  é:m[00cc
+;0fm11 ../mf f:ÿ[mm0m0;cÿ
+é ÿm[m;/é: .é c [c0f[
+:1mc[0.mm/mf é; m0:ÿ .c/0;;ÿcÿ . /;.m :cÿ;mcffm
+11[ÿ::é/mm/é
+0
+émfé0ÿc;mm ÿéf11.:1méÿ[m1m/.m;.céÿ//cf1[f[éÿém0./cfmé.[[mé écÿ11ÿ0m[.1
+é/fÿc[é0; m m0ÿfm cm0 
+c/01m ;.
+11[c;0  /é0 [0m1/mm/. 
+01é m[é.. cf
+
+:[cm11.ÿ: ÿcm
+
+0c
+m1
+é.1
+01ÿ;mÿf/[:
+[/1cm://m;[1;
+mf  ;fémm[[ÿmé[0:m.éé0f[1[ém
+mc
+0..é:.1[[m/
+0;émcc 0/ 0fm/ 1ÿ:11c/m/1.0cé
+m[ .c0:f.m/0é;
+[ÿ
+m:[/[ [é1c::;é.0;:.:0:f[ÿ[;00 f.
+m00
+/[éÿ;ÿÿm
+mfc0fÿÿ0.0c 1.f;fcm:
+;: 
+m; 1::mm1c 0; 
+ém/m;0m
+mÿ;;cf 
+:m/c/cf
+mm1 c//1f101[
+mf:ÿf/cÿ[c;é.é1ÿ ;01ÿ1m
+é /:fé[;cm/;ÿ0m:/:mmÿm;0ÿ
+f
+;éfm0m[[/ tool.py: the compiler failed with status 1
+
+M 100644 inline 1317/unseen
+data 20
+d case/m
+d work/tmp
+
+M 100644 inline 1467/exit
+data 2
+1
+
+M 100644 inline 1467/stderr
+data 65
+tool.py: the source no longer matches the mutant list at [1, 15)
+
+M 100644 inline 1467/unseen
+data 20
+d case/m
+d work/tmp
+
+M 100644 inline 149/case/o.json
+data 43
+{"rc":0,"results":"!\n","timed_out":false}
+
+M 100644 inline 149/exit
+data 2
+0
+
+M 100644 inline 149/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1497/case/o.json
+data 43
+{"rc":0,"results":"!\n","timed_out":false}
+
+M 100644 inline 1497/exit
+data 2
+0
+
+M 100644 inline 1497/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1521/case/0.json
+data 111
+{"runs":{"y":{"rc":1,"results":"!\n!\n","timed_out":false},"z":{"rc":1,"results":"!\n!\n","timed_out":false}}}
+
+M 100644 inline 1521/exit
+data 2
+1
+
+M 100644 inline 1521/stderr
+data 54
+TypeError: string indices must be integers, not 'str'
+
+M 100644 inline 1521/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1529/case/g.c
+data 17
+ (}+;{éBAD (}+;{é
+M 100644 inline 1529/exit
+data 2
+1
+
+M 100644 inline 1529/stderr
+data 769
+[1mg.c:1:[0m error: bad
+ ;/ 1 ÿm0
+/
+ÿ0
+ÿfc
+.ém1;fcmc:féf
+m/[ÿmÿé1  .
+fm0;m[mÿé:0[
+[
+1[;ffc/;./1m mÿ cf ;  0[10/:0f:
+ff :[
+/é1[[ 11.;mm10fmÿ
+f
+:10.c/0;c[/1 ÿc:1:
+1 ÿ11ÿé1[/[
+[c: ;:f/
+.é[
+m écf ;fm fcÿÿf.:1[é[;ém[m1c[ÿ1f/m/ m
+mÿÿm0fm ÿm/ 0:0[0ÿ1[1 
+
+:f
+ ccm/
+cÿm./cff0 mé;mmfm:. f0.[ :;1ÿ0mÿ 0f./;[ mé.m1ccm[.m.:ÿ 1mm.0:m0 [ ÿ; f.m:1é:mÿ:/mmmmém[cm[:[ÿÿ1m.[mé
+;c:mf;[c
+m:1:/
+cé mf;:
+[:;
+c0éé1m
+:mé
+1[
+mcm f/1 1/f0/.
+ 0.1ÿc:1
+c1 f1
+éf 0
+.f00é00é[ffm1[ÿ;mÿcmÿfémm0
+/
+1c:1[cm1:fém011m1ÿ:10[m1cm.11:c1
+cfmé
+..m.f0mmm;0m0m
+1[c[:/.mÿ1é0ÿc01:fc
+::ÿf.1m[
+
+/0:1[ [1:ÿ.
+mcmf1m[.c./;
+000fm/;/
+mé[m[:c;.éf:/01[m[f:
+ÿ:;.m:c0.c[1.mmm/m;
+1
+.  0m.f;f0féÿÿ;.é;éfÿ; fé:1mÿ
+.ÿé11[[ÿ1f
+[;ÿmÿ1m:/cfc;01mtool.py: the compiler failed with status 2
+
+M 100644 inline 1529/unseen
+data 20
+d case/m
+d work/tmp
+
+M 100644 inline 158/case/o.json
+data 46
+{"rc":0,"results":"!\n!\n","timed_out":false}
+
+M 100644 inline 158/exit
+data 2
+0
+
+M 100644 inline 158/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1647/exit
+data 2
+1
+
+M 100644 inline 1647/stderr
+data 22
+KeyError: 'functions'
+
+M 100644 inline 1647/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1676/case/0.json
+data 143
+{"runs":{"x":{"rc":0,"results":"","timed_out":false},"y":{"rc":0,"results":"","timed_out":false},"z":{"rc":0,"results":"","timed_out":false}}}
+
+M 100644 inline 1676/exit
+data 2
+0
+
+M 100644 inline 1676/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1702/exit
+data 2
+1
+
+M 100644 inline 1702/stderr
+data 13
+KeyError: -1
+
+M 100644 inline 1702/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1703/exit
+data 2
+1
+
+M 100644 inline 1703/stderr
+data 40
+TypeError: 'int' object is not iterable
+
+M 100644 inline 1703/unseen
+data 11
+d work/tmp
+
+M 100644 inline 171/exit
+data 2
+1
+
+M 100644 inline 171/stderr
+data 61
+FileNotFoundError: [Errno 2] No such file or directory: 'Ã©'
+
+M 100644 inline 171/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1751/case/o.json
+data 49
+{"rc":1,"results":"1\n!\n!\n","timed_out":false}
+
+M 100644 inline 1751/exit
+data 2
+0
+
+M 100644 inline 1751/unseen
+data 11
+d work/tmp
+
+M 100644 inline 180/case/0.json
+data 179
+{"runs":{"x":{"rc":0,"results":"!\n!\n!\n!\n","timed_out":false},"y":{"rc":0,"results":"!\n!\n!\n!\n","timed_out":false},"z":{"rc":0,"results":"!\n!\n!\n!\n","timed_out":false}}}
+
+M 100644 inline 180/exit
+data 2
+0
+
+M 100644 inline 180/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1805/case/m/f.c
+data 39
+)
+++ éBAD
+((
+béa{{
+a)a)b{+{}( ;{é({a{b(
+M 100644 inline 1805/exit
+data 2
+1
+
+M 100644 inline 1805/stderr
+data 771
+[1mm/f.c:1:[0m error: bad
+c1m[é
+00;/ÿ fé;céfÿmmm01fmm0mé[/écÿ1ÿ0 mc:.. mÿ  1m;f
+;11m
+mféé1 1ÿm.cf10 mcÿ:cm/c
+:.fmc10
+0/[m[.. [;é/ ÿ 1éfmf
+c. é:[c;
+mc  ;/c
+ÿ: .ém/f:c;fé1[1ÿ;:.[/11:.;ÿc[/1f/ ÿ100fmmc;m1/.[m0ÿéÿ m.m11ff;;éÿcéf ÿf.c. mféf1m:
+
+/:
+
+.11/m
+0;  émc/0[fÿfc0:;cmé;m.ÿ[ÿÿ
+
+.[[[cm0c.cm11fÿ0mf/mc[ÿÿ
+ fééff/mcmc.
+[1éf1./ÿéccÿ..0
+1.ff /;:m:cf0m 
+ÿé/[m.[ém.m;0fé:mmm1fÿÿm[0/cm11 11 /:[f:
+:é[;ÿ:mcf :[;/
+
+1:m
+c
+ÿ1;0cÿ/ÿc[m1ém1fc:ÿm/;;1m.[m
+0[émfcc:[ é [
+ /[::ÿ1/::0mé:f[[01m/1[
+[m.m/10m0  m.m:c cm
+[ém/c
+mm é1é;11[c1;;.[0é0.ÿc;1 cfmc[ m/f/
+
+.
+cf;;ÿ
+ 
+/ÿ[ÿ1ÿfmÿÿ;mÿÿé[[c0mém
+ÿm0 1c:;c1ém1   //cmc/c/c.;.é.1  ém10
+f.mé/
+[c:1.mm.[1é;m cé0mc.é1ÿ/[;cm1cmÿÿ.fcm[[.0///[.c;/ ;é ;m:0/ÿf
+:éftool.py: the compiler failed with status 2
+
+M 100644 inline 1805/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1837/case/o.json
+data 46
+{"rc":0,"results":"!\n!\n","timed_out":false}
+
+M 100644 inline 1837/exit
+data 2
+0
+
+M 100644 inline 1837/unseen
+data 11
+d work/tmp
+
+M 100644 inline 184/exit
+data 2
+1
+
+M 100644 inline 184/stderr
+data 109
+UnicodeEncodeError: 'latin-1' codec can't encode character '\u0436' in position 3: ordinal not in range(256)
+
+M 100644 inline 184/unseen
+data 20
+d case/m
+d work/tmp
+
+M 100644 inline 1921/case/o.json
+data 173
+{"rc":-1,"results":"!\n{\"\":null,\"asserts\":5,\"reason\":5}\n{\"asserts\":1,\"id\":\"a\",\"reason\":\"# of # checks failed; first:x\"}\n!\n{\"a\":2}\n","timed_out":false}
+
+M 100644 inline 1921/exit
+data 2
+0
+
+M 100644 inline 1921/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1955/case/o.json
+data 43
+{"rc":1,"results":"!\n","timed_out":false}
+
+M 100644 inline 1955/exit
+data 2
+0
+
+M 100644 inline 1955/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1958/case/o.json
+data 76
+{"rc":1,"results":"!\n!\n!\n{\"\\u00e9\":\"\\u2028\"}\n","timed_out":false}
+
+M 100644 inline 1958/exit
+data 2
+0
+
+M 100644 inline 1958/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1993/exit
+data 2
+1
+
+M 100644 inline 1993/stderr
+data 61
+FileNotFoundError: [Errno 2] No such file or directory: 'Ã©'
+
+M 100644 inline 1993/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2010/case/o.json
+data 49
+{"rc":-1,"results":"!\n999\n","timed_out":false}
+
+M 100644 inline 2010/exit
+data 2
+0
+
+M 100644 inline 2010/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2025/case/o.json
+data 152
+{"rc":-1,"results":"!\n{\"a\":1e-07,\"b\":1.0,\"c\":0.1}\n{\"asserts\":-99999999999999999999999,\"id\":\"a\",\"reason\":\"#\"}\n!\n","timed_out":false}
+
+M 100644 inline 2025/exit
+data 2
+0
+
+M 100644 inline 2025/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2051/case/o.json
+data 44
+{"rc":-1,"results":"!\n","timed_out":false}
+
+M 100644 inline 2051/exit
+data 2
+0
+
+M 100644 inline 2051/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2157/case/m/f.c
+data 26
+éé{ b 
+(;)})+ 
+b{;);
+BAD )
+M 100644 inline 2157/exit
+data 2
+1
+
+M 100644 inline 2157/stderr
+data 771
+[1mm/f.c:1:[0m error: bad
+.
+[ÿ1[:ÿ1m[. mé0
+0.m[:ÿémfÿ000éf.
+./[ÿ0ÿ/:m0;;.c ÿ;mm0m:cfé
+ cém [éc;écc;c1m01:ÿ1mm0.[
+f;ÿm0:fcécÿc/
+;ccmmf
+[éé;.mmm/1f;m0ÿ.mmm11m;/0mc/é.cÿ/0 [1/0éfc/[:f
+/m[;f;[0ÿ[f0;/
+m0fmm:mm0m
+
+;f1.c0[1f::m;[:ÿm1/ ;é:0 cfÿÿf;
+:
+/f/;ÿfÿ
+;mmf.mf[
+ mÿ;c1 ÿ/;é;m f :0
+
+.mf1[11.0/[ÿ/0;
+m ;;0:
+c:11.1;cm//m
+:fÿ.m:fé:c.c1
+f;0:00:ÿm[.:.ccéÿ[ÿ é01 . ccé/[0 ÿfm;fc
+
+.[
+1 ;/
+éc[:1 /1é;cfc:1 [
+m;1/ 
+m:0:éÿ1./1f.:
+/0/m:00
+/:f1
+ 0.
+/é[m;mmmc0m;éf0 :/1/.
+1. /ém:
+
+;0[.[ÿ/.:mc[0fm ;/.
+ÿ:[mccmÿ0ÿ.méé.ÿémm
+
+:mf[ 0mfé.:0 cf
+0:1[ÿÿÿ
+mé
+m0mÿ../::[f.1c1ÿm[[:[émé[;é[0.1.cÿ.m[[;m m[ÿcmémmf
+ÿ:/m ;é
+ 0:c.c/:/f;0:/cm;0mméé/ÿffm;f/1m:c:m1:fÿÿ:cé[c[ mm/:[é.f;1 /m:
+
+m[;[fm
+ÿmÿ1é//
+é;/.0;  [tool.py: the compiler failed with status 1
+
+M 100644 inline 2157/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2165/exit
+data 2
+1
+
+M 100644 inline 2165/stderr
+data 61
+FileNotFoundError: [Errno 2] No such file or directory: 'Ã©'
+
+M 100644 inline 2165/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2186/case/0.json
+data 105
+{"runs":{"x":{"rc":1,"results":"!\n","timed_out":false},"y":{"rc":1,"results":"!\n","timed_out":false}}}
+
+M 100644 inline 2186/case/1.json
+data 105
+{"runs":{"x":{"rc":1,"results":"!\n","timed_out":false},"y":{"rc":1,"results":"!\n","timed_out":false}}}
+
+M 100644 inline 2186/exit
+data 2
+0
+
+M 100644 inline 2186/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2235/case/m/f.c
+data 21
+(){b(a}BAD(a{é({  ); 
+M 100644 inline 2235/exit
+data 2
+1
+
+M 100644 inline 2235/stderr
+data 121
+[1mm/f.c:1:[0m error: bad
+é
+;éf;
+/ÿ/:cÿ[é/1f[
+fÿ f cm
+c1é
+ffÿ0.ÿ:/
+:éf1tool.py: the compiler failed with status 2
+
+M 100644 inline 2235/unseen
+data 11
+d work/tmp
+
+M 100644 inline 227/exit
+data 2
+1
+
+M 100644 inline 227/stderr
+data 61
+FileNotFoundError: [Errno 2] No such file or directory: 'm1'
+
+M 100644 inline 227/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2288/case/f.json
+data 73
+{"detail":"g.c:1: error: bad\n0:;\u001b:","hash":"","status":"unviable"}
+
+M 100644 inline 2288/case/f.o
+data 0
+
+M 100644 inline 2288/case/g.c
+data 7
+({BADé+
+M 100644 inline 2288/exit
+data 2
+0
+
+M 100644 inline 2288/unseen
+data 20
+d case/m
+d work/tmp
+
+M 100644 inline 2293/exit
+data 2
+1
+
+M 100644 inline 2293/stderr
+data 61
+FileNotFoundError: [Errno 2] No such file or directory: 'm1'
+
+M 100644 inline 2293/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2365/case/o.json
+data 140
+{"rc":0,"results":"!\n{\"a\":2}\n!\n1e+99\n{\"asserts\":1,\"id\":\"a\",\"reason\":\" # of # checks failed; first: \"}\n","timed_out":false}
+
+M 100644 inline 2365/exit
+data 2
+0
+
+M 100644 inline 2365/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2371/case/o.json
+data 44
+{"rc":-1,"results":"!\n","timed_out":false}
+
+M 100644 inline 2371/exit
+data 2
+0
+
+M 100644 inline 2371/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2379/case/0.json
+data 176
+{"runs":{"x":{"rc":1,"results":"{\"asserts\":0,\"id\":\"a\",\"reason\":\"# #x #xg # #ab#\"}\n!\n{\"asserts\":-3,\"id\":\"a\",\"reason\":\"line #\"}\n[]\n","timed_out":false}}}
+
+M 100644 inline 2379/exit
+data 2
+0
+
+M 100644 inline 2379/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2386/exit
+data 2
+1
+
+M 100644 inline 2386/stderr
+data 42
+TypeError: 'float' object is not iterable
+
+M 100644 inline 2386/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2395/case/m/f.c
+data 24
+}b{){BADa
+++;{+;;b{é+a)}
+M 100644 inline 2395/exit
+data 2
+1
+
+M 100644 inline 2395/stderr
+data 771
+[1mm/f.c:1:[0m error: bad
+m0
+ÿ1.m[[1ÿc f1fmfÿÿ; //c:.0ÿ;1 m1;;/ÿ./
+1:m1é.:01;[cc1m:m0mé0.;
+[c0:/0/c:m[é[0[m1:[0m/mÿc/0é[c./[m0[c;.[éf/ÿÿ:[:
+;ÿ.[f10m;mmcéé0f:[cémm ff
+:fmÿ[é1ÿc10éfÿm.é://;[é.;f 0mÿm0m[/ ::00f. ;1;m . é0é0;
+céc.ÿ ÿÿf1m[f1:;./m0[é/;
+m0mm;[;mfm
+c; ÿ00::fc:[0;c0; m1ÿ m[[m 
+fÿ: m0[1 .c[f[m
+cÿm[ [ém m:
+.:
+[1;0f:f:c/1 ;0;ÿ :éf é:;mé:/ÿémÿÿ0;.1m0/ff;;.féf
+1m0[ÿmÿ[[ÿcc.ÿm:[0éÿ  [m0:;m
+mé
+ f
+. [.céc0.c;1:mf//110cmé.[é/[/
+m.ÿ.mÿc mé:[;
+éc1
+:[m[1[é1.0mé;
+é/.;é/
+ÿ: m
+mcm
+c:0mfé.éf[f.ÿf[é/./[ÿémm
+ÿ
+:cc
+fmé::ÿéc0  /: .m
+c[1:[;mm[:m mc;c[fm f[0/1mf m0[ 1.
+c[
+mé;c;cmé:/é/c1[;ÿ:c.0
+m .cm;
+ /m.:[[;[é 1m:[[mc;cm;é.1/m:é
+0céé  [fm:/ÿ[0[/mé.m::fm1c
+ /m:
+.:cm;  m0m
+ÿc.; 
+c///ÿ:c1.0ÿ[tool.py: the compiler failed with status 2
+
+M 100644 inline 2395/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2437/case/m/f.c
+data 39
+}{{{b}BAD}{{{b}}{bé{aab;b+é
+( bb;(+}a;{
+M 100644 inline 2437/exit
+data 2
+1
+
+M 100644 inline 2437/stderr
+data 771
+[1mm/f.c:1:[0m error: bad
+ ém./f/0;m[mf;1[0f[ÿ m/:ÿm
+fé1;;c;ÿ//1f
+0mÿc.c;m
+c1/m :mf 1;//c;0[:m :0m f
+c m10
+m/fm11mf m:c
+c[/mf:/ m1 ;cffé [1.mmÿmf f:[[:[c:[ mÿ c/c/mmm;[m;;0c/mmÿ;0;ÿ 0;ÿÿ1f0
+[1mféc.  [:ÿ0ÿ.mÿ:[:10/ /c; .m[ ÿ/ÿm.c ; m1:é.0f1c 
+m f0:mÿ
+/ém1m mc;
+[ [
+;;[c[m;fÿ
+[[ émÿ10.0c/.
+[
+00ÿ
+c
+;1.éé/f/m.ÿ.1f:;10
+ c::mm1f1é
+ÿc/éÿ:m[0:f; 1 f m:ÿ1mÿ.00;:c0: 0.:f[.cfm:;ÿ:;é.0f.:ÿ f//:m /ccf.
+mc0m ÿ;ÿ0.ÿmméÿé:1m;;
+:m/00mé; cm:0ÿ[:.1é[
+1[.0ém.[éc;mm/.;f[;m0ff0ffm
+1
+c1
+1ÿf.cm.ÿmÿ;/cÿ:;écm0[11ÿc:é./cc
+0;/0f
+mmém.;f0/f m.;/cf[1.:
+:::é0:c[.: m1
+:ÿé/f[
+;mf 0c; 1
+1c:cméf:é[m é00ÿÿm
+m 1éé.11ÿ:;m/mÿ;mmÿ[
+[ //c[é.
+:m[;mf;1c;01.mf;é:0 ; m[.mm[
+mmm fm
+fÿmm1;..1mm/
+[m[é1fm.ÿc //ÿém[ 
+m.c.tool.py: the compiler failed with status 1
+
+M 100644 inline 2437/unseen
+data 11
+d work/tmp
+
+M 100644 inline 246/case/0.json
+data 62
+{"runs":{"z":{"rc":-1,"results":"!\n!\n","timed_out":false}}}
+
+M 100644 inline 246/case/1.json
+data 62
+{"runs":{"z":{"rc":-1,"results":"!\n!\n","timed_out":false}}}
+
+M 100644 inline 246/exit
+data 2
+0
+
+M 100644 inline 246/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2478/case/o.json
+data 43
+{"rc":1,"results":"!\n","timed_out":false}
+
+M 100644 inline 2478/exit
+data 2
+0
+
+M 100644 inline 2478/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2516/case/g.c
+data 35
+
+})b a;
+bb}; ;(BAD
+})b a;
+bb}; ;(b(
+M 100644 inline 2516/exit
+data 2
+1
+
+M 100644 inline 2516/stderr
+data 769
+[1mg.c:1:[0m error: bad
+1
+ém/m:/
+:;ÿ/:1m ../c0m0c;;.m/ c.[é
+ 0:ÿ0ÿ1[cf1ÿmÿm[[m.0;/:0;[[
+c:m:0:.féc1/m[mm.
+c/ . mééfÿ0 /0;m1;/1;f[f 
+f[;céf1f
+1ÿfm/0; m:m/[[mfÿ0c0
+m;/;
+ méémf[
+mm/.
+f 11m.0/ m:c/:1é[m.ÿmm0m:é0
+[
+ÿ:m:[0[ ;fÿé.
+é0[../ f
+0:.ÿ:c f/
+.fcmé0ÿé0f ffcm00é1;::cmmÿ[
+ 0é/émm
+fm: fm.fmc1m01/1
+111c 1[[:
+m[:10cc:mÿ f1ÿ[ é.;.;m;:.0/.mcé m1;
+/.//é; ÿ010é
+c
+m0 1;01[;mfé/10.ÿ[ÿ:[;1:c cÿ;é/m cÿ:é0/m 1[cÿmf./c0/;féé;f0.:m;c.m/éc/émmÿ01mm  mÿ1mécmfm;/:10:m1c/0 0é0
+ÿfmÿ
+/0ÿm0m001/:éÿ ;/cf
+:ÿ/c:0m ÿ/m
+;f0ÿf:cé m..mf:1fém :é
+.m/ ;mcÿ écÿ/ÿ 0c1:fcf[0;01m[fm ;fcf:0mcmécmm/m1/
+1/0[ÿ[0[:m m .:11;éÿ[ 1: :;0:ÿ1m /;é/0
+m.;m1é1
+fm [;m.;fÿ1
+ÿmm;/mm f[m:f[1 
+0ÿÿ ;/c/.:[ éf
+ém1. .;1ÿm.é:c
+;m.c::0
+tool.py: the compiler failed with status 1
+
+M 100644 inline 2516/unseen
+data 20
+d case/m
+d work/tmp
+
+M 100644 inline 2630/case/o.json
+data 110
+{"rc":-1,"results":"{\"asserts\":-99999999999999999999999,\"id\":\"a\",\"reaon\":\"9\"}\n","timed_out":false}
+
+M 100644 inline 2630/exit
+data 2
+0
+
+M 100644 inline 2630/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2672/case/g.c
+data 24
+){}
+(
+{{é{é(b) )
+BAD
+a;b
+M 100644 inline 2672/exit
+data 2
+1
+
+M 100644 inline 2672/stderr
+data 769
+[1mg.c:1:[0m error: bad
+ÿécé1c ÿ.ÿ0f1 ;féc//0éÿ; /0c01 ÿ1100m11.ÿÿé;1
+
+ÿ/ :1f cm/fmf:;[0/;cf0écÿ;[00ÿé
+
+/0[é[mfm1;./mm;ÿ [[f
+0mÿÿ.; c; ;;mm/ 1 1é
+mÿ
+c00[.
+///0..m;1éÿmém;m
+;ém::0
+0;f:[é mÿé
+/:ÿ0[[.
+m01mf1:mÿÿ.m;é[1 0
+mÿc1
+ /mf/
+m0éc. fÿ/;;[[1;.ÿf
+0;éÿmc.ÿfé
+:ÿécfc/m/ÿ.;
+ .c/011m f/1mmc
+0m
+fm[
+m.[;é/.00ÿ0 [.f; .00m[f.:éc
+fm0 ÿ[f;
+;1m[  ém.1
+0ém:ff0/cm[ff:/fcé1ÿ1;00mmf10f  .[c;.mf
+[10mm[f:fc[ÿcé[1 ÿ/.[é0ÿmé//ém/ÿ1ÿmc.;mÿ:1cmc
+[;:///.cé:/0mÿÿ[.m[f:é mé;m1:1[f[mé;:f
+..[ÿ0m[[f;;;.f
+
+/.c[[0;
+ cm.1/m;f: m
+1.. é[f /;;1.;.[ 1ÿmcÿ1ÿ1: é
+c::m
+é f/;;/0:cmc[:;;ÿ
+ m /..[
+mÿÿ::10m0/ :.f;//.m.ccm. 01 1
+   ;fm0.00 /.ÿ:ÿ10;f1m[1m1.c;0m;émmÿ:1m/m1
+1mf[;cc0.0[[
+
+/
+ :[0é[0ÿÿc
+/c cm
+:0 
+mf
+0/::/1tool.py: the compiler failed with status 2
+
+M 100644 inline 2672/unseen
+data 20
+d case/m
+d work/tmp
+
+M 100644 inline 2709/case/0.json
+data 151
+{"runs":{"y":{"rc":-1,"results":"NaN\n!\n!\n{\"a\":2}\n1\n","timed_out":false},"z":{"rc":-1,"results":"NaN\n!\n!\n{\"a\":2}\n1\n","timed_out":false}}}
+
+M 100644 inline 2709/case/1.json
+data 55
+{"runs":{"y":{"killed_by":"b"},"z":{"killed_by":"b"}}}
+
+M 100644 inline 2709/exit
+data 2
+0
+
+M 100644 inline 2709/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2734/case/o.json
+data 61
+{"rc":1,"results":"-Infinity\n!\n\"x\"\n","timed_out":false}
+
+M 100644 inline 2734/exit
+data 2
+0
+
+M 100644 inline 2734/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2762/case/0.json
+data 101
+{"runs":{"x":{"rc":-1,"results":"","timed_out":false},"z":{"rc":-1,"results":"","timed_out":false}}}
+
+M 100644 inline 2762/case/1.json
+data 101
+{"runs":{"x":{"rc":-1,"results":"","timed_out":false},"z":{"rc":-1,"results":"","timed_out":false}}}
+
+M 100644 inline 2762/exit
+data 2
+0
+
+M 100644 inline 2762/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2812/exit
+data 2
+1
+
+M 100644 inline 2812/stderr
+data 34
+tool.py: unexpected argument 'Ù¡'
+
+M 100644 inline 2812/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2859/exit
+data 2
+1
+
+M 100644 inline 2859/stderr
+data 61
+FileNotFoundError: [Errno 2] No such file or directory: 'Ã©'
+
+M 100644 inline 2859/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3096/case/0.json
+data 146
+{"runs":{"x":{"rc":-1,"results":"","timed_out":false},"y":{"rc":-1,"results":"","timed_out":false},"z":{"rc":-1,"results":"","timed_out":false}}}
+
+M 100644 inline 3096/exit
+data 2
+0
+
+M 100644 inline 3096/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3142/case/g.c
+data 24
+BAD)}a}) ){
+b  é;bba+
+ )
+M 100644 inline 3142/exit
+data 2
+1
+
+M 100644 inline 3142/stderr
+data 769
+[1mg.c:1:[0m error: bad
+1ÿÿ c
+ ÿ/
+.:mmc
+;/0;f://é;.é0m.
+f [1/cmé;
+mé: m00c0émÿÿm:; [1:  ; /é:cé0[fÿ10fc/ [
+[
+m
+ÿé:m. mc
+;1[;ÿ0/[;.;;[.
+//
+1cmmc0;.
+:ÿ[:0/1:émémÿ:[[/[1
+;;;[01/c:é/:ffc é1c[cÿ m;m.1ÿf./m ;é.[10:cc/1.; ;/m ;cc;ÿ1.mÿ1fmc:ÿ./;m:éé[m
+cmf/0cc[.;;m.[m[fÿ;1 cf.mÿ1[:.1c;[fém
+:;cmf/éÿcm m f/cf::é:c.
+./:00m/[.1ÿ0m:[1é/ÿméÿf.0;;c:: ;é0;cfm./0;m;.mém 1ÿ.f;1é;[0cé/c.[
+cm mc 0
+f
+m/c0 m[c :cm.1
+ÿ1ÿ11:ÿ1f
+0m 
+;f.;m::[
+mÿ[0
+;ÿ /[0mmm/:;.;é1mc c[é.
+10ÿ0m0ff;m
+m;0ÿ:/;0m1/[ f
+.mÿ; mfÿ 1 ÿé;ÿ1:[m :[;[.é;é;0;;.: /[ÿ:[:f[// 
+0:f/c1ÿ mm/é1c/;m1cc;.m.:..;1 c1/é.é:m1m.:fm0;ÿ1ém:
+m.;..  :méé;;
+[mé[m
+ cfm0ÿ/m
+écm
+fc.fc
+éé ; f/0ÿ;1é0m.1mm/1f
+
+.;mm10fm11:m. m 
+f.
+.1f;é:é.c
+1;.0:m[f1//
+ÿm;é[::cÿ
+éf/tool.py: the compiler failed with status 2
+
+M 100644 inline 3142/unseen
+data 20
+d case/m
+d work/tmp
+
+M 100644 inline 3242/exit
+data 2
+1
+
+M 100644 inline 3242/stderr
+data 37
+tool.py: unexpected argument '\x1c1'
+
+M 100644 inline 3242/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3326/case/m/f.c
+data 30
+a}}é{}aa;{)(+éaé{
+aBAD;;
++ébéé
+M 100644 inline 3326/exit
+data 2
+1
+
+M 100644 inline 3326/stderr
+data 774
+[1m./m//f.c:1:[0m error: bad
+;ÿ0mmÿ mé  
+m1m;0é1/:écf1.m;fm0é0ÿ.:01.;
+1:1; ÿfm ; 1émÿ. f[éÿ
+m [
+.fc/m0ém.éé:0c;/ÿ /1/c. ém0[.mÿ:é1c/é;/. cm[:;ÿmc.
+c/éfcm0/:fm;c
+;ÿ. c1::.ÿ:. :0 [cm; ém
+ÿfÿc.f;mc.;ÿ
+m110mÿ 1fcfm;m10ÿ/m:cccé0.::
+1
+[/10ÿ0f/c.0 [./[ cm
+ :ÿ0é0c/;01m.;:c1cmf.:/c
+;/ff1:
+mcm;:mc.1m;ÿmcé
+:cfÿm.
+céÿ/é1f 
+ém;.cÿ1.ÿ/c
+é
+10c.1 éc/[c:mmÿÿf
+[
+ÿ/é;01[m / ÿ1[::c[mm/mc;0m.f1c:.c/;11:éÿé1.0;/::1f:m;.:0 cmc; mmé: ÿ1.[ÿ /0[[c[1.é;ÿ0 mffc  f/mmm:0mm/m:
+  [;1;m..1
+mm:;/mm/ÿf:cf/::
+é0//[m[f
+f[m/f;é111//c;m[:mé;;:mfmcm0. f[mmc1
+:;
+m;mm:;ÿ[ é/m:m[0;m/f0m1[m;émcmc1/:1:0 
+0:ém[.éf.cc0;m/c/ÿ0.c;:cf
+f c0f;f;c
+:é[:c;[[ÿ[;.[m:0:  c[;0m1/0.1m1;1f.:ÿmm/m0ÿ;m[f[ÿ;:ÿm.ccmÿf[ 0:.cé;1cm
+ÿmmfmÿmtool.py: the compiler failed with status 2
+
+M 100644 inline 3326/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3372/case/o.json
+data 72
+{"rc":-1,"results":"Infinity\n{\"a\":2}\n1\n\"x\"\n","timed_out":false}
+
+M 100644 inline 3372/exit
+data 2
+0
+
+M 100644 inline 3372/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3396/exit
+data 2
+1
+
+M 100644 inline 3396/stderr
+data 19
+KeyError: 'sha256'
+
+M 100644 inline 3396/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3532/exit
+data 2
+1
+
+M 100644 inline 3532/stderr
+data 109
+UnicodeEncodeError: 'latin-1' codec can't encode character '\u0436' in position 3: ordinal not in range(256)
+
+M 100644 inline 3532/unseen
+data 20
+d case/m
+d work/tmp
+
+M 100644 inline 3601/exit
+data 2
+1
+
+M 100644 inline 3601/stderr
+data 173
+cp: cannot stat ''$'\034''1': No such file or directory
+chmod: cannot access '@WORK@/tmp/mutant-XXXXXX/bin': No such file or directory
+tool.py: linking failed with status 1
+
+M 100644 inline 3601/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3664/case/0.json
+data 92
+{"runs":{"z":{"rc":1,"results":"Infinity\n{\"\\u00e9\":\"\\u2028\"}\n","timed_out":false}}}
+
+M 100644 inline 3664/exit
+data 2
+0
+
+M 100644 inline 3664/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3671/exit
+data 2
+1
+
+M 100644 inline 3671/stderr
+data 192
+cp: unrecognized option '--baseline'
+Try 'cp --help' for more information.
+chmod: cannot access '@WORK@/tmp/mutant-XXXXXX/bin': No such file or directory
+tool.py: linking failed with status 1
+
+M 100644 inline 3671/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3733/case/o.json
+data 55
+{"rc":0,"results":"!\n!\n!\n!\n!\n","timed_out":false}
+
+M 100644 inline 3733/exit
+data 2
+0
+
+M 100644 inline 3733/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3746/case/o.json
+data 49
+{"rc":1,"results":"!\n!\n!\n","timed_out":false}
+
+M 100644 inline 3746/exit
+data 2
+0
+
+M 100644 inline 3746/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3769/case/m/f.c
+data 39
+{ab)a
+a
+b }BAD{ab)a
+a
+b }}é(+
+(b
++
+))(b
+M 100644 inline 3769/exit
+data 2
+1
+
+M 100644 inline 3769/stderr
+data 771
+[1mm/f.c:1:[0m error: bad
+1m f  fmm[1ÿ//
+/é
+cÿ.m
+cm:
+ 11:[m :fffé;m
+c[fÿÿcmm; 
+./ÿé0céfémf.f[é;émÿm.1c[m.[fm1
+:cm/f f1[ /;mc0c é
+.mmf
+:é:1fc1m/c1;0c
+:/c/c0:..0;cÿ[mÿ.é;c [/f1 é;:cÿ:c.fc.[éf1mm[ c01m;11/ÿ1ff/[[: .éf.[1ÿé
+é 0.:c[;.; [c1ÿ[:[ /
+[1 /émm;;;
+fm1[ÿ.mf 0 
+ÿm:1écm; é.:1:m
+cém;mÿÿmm[mm1fÿ:m:: :1.éÿm:
+ÿc1ÿf/0
+:
+m.m0[cmm0é:1:ÿ/
+.c01ÿÿ:;
+é[
+
+ÿmfm0m[cÿ[/ ÿ.[mÿé.f1m
+
+1//c/
+[ÿ;:[m :mm; ÿ./m0mé1./ÿé1é[0;1 /c:
+1f/ /
+émÿ..0
+m ÿc.0ÿ
+[;.[0m m:ÿ:
+;0ÿ;ÿ1é.;.ÿf
+:éé
+mÿ0[
+mfÿ
+.mm1:
+
+..émmm
+c
+/[ .0é. .:1/m0mcmmmÿ1ÿ1;é: 01:: éÿfm0;[
+01.:.ÿÿ/
+//0: [m
+;fÿm
+[
+0m1ÿ1c;é1cÿ
+cé
+f
+:ÿmm/cÿ; m;. [ [c./c1/
+1c.ém
+0[/[ccmc/
+m:[11;.:ÿm.m./ [:f1é0m/
+.f[/:0
+é0 .:cÿ/mcéf;fÿ;fc1m:m;;1.m  f[ [fmÿ  émm[cmctool.py: the compiler failed with status 2
+
+M 100644 inline 3769/unseen
+data 11
+d work/tmp
+
+M 100644 inline 377/case/o.json
+data 59
+{"rc":-1,"results":"!\n!\n!\n!\n!\n!\n","timed_out":false}
+
+M 100644 inline 377/exit
+data 2
+0
+
+M 100644 inline 377/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3798/case/o.json
+data 46
+{"rc":1,"results":"!\n!\n","timed_out":false}
+
+M 100644 inline 3798/exit
+data 2
+0
+
+M 100644 inline 3798/unseen
+data 11
+d work/tmp
+
+M 100644 inline 3859/exit
+data 2
+1
+
+M 100644 inline 3859/stderr
+data 16
+KeyError: 'end'
+
+M 100644 inline 3859/unseen
+data 20
+d case/m
+d work/tmp
+
+M 100644 inline 3867/exit
+data 2
+1
+
+M 100644 inline 3867/stderr
+data 21
+KeyError: 'baseline'
+
+M 100644 inline 3867/unseen
+data 11
+d work/tmp
+
+M 100644 inline 398/exit
+data 2
+1
+
+M 100644 inline 398/stderr
+data 20
+KeyError: 'skipped'
+
+M 100644 inline 398/unseen
+data 11
+d work/tmp
+
+M 100644 inline 496/case/o.json
+data 490
+{"baseline_runs":{"t":{"rc":0}},"label":"//a:a","mutants":[{"compile":{"hash":"h","o0":{"hash":"","status":"unviable"},"status":"ok"},"id":"m1","line":3,"runs":{}},{"compile":{"detail":"d","hash":"","status":"unviable"},"id":"m2","line":4,"runs":{}}],"schema":1,"sources":[{"baseline":{"hash":"h","status":"ok"},"baseline_o0":{"hash":"h","status":"ok"},"definitions":1,"file":"a.c","functions":[],"hidden":[],"original":{"hash":"h","status":"ok"},"sha256":"s","skipped":[]}],"tests":["t"]}
+
+M 100644 inline 496/exit
+data 2
+0
+
+M 100644 inline 496/unseen
+data 11
+d work/tmp
+
+M 100644 inline 559/case/o.json
+data 53
+{"rc":-1,"results":"!\n!\n!\n!\n","timed_out":false}
+
+M 100644 inline 559/exit
+data 2
+0
+
+M 100644 inline 559/unseen
+data 11
+d work/tmp
+
+M 100644 inline 611/exit
+data 2
+1
+
+M 100644 inline 611/stderr
+data 109
+UnicodeEncodeError: 'latin-1' codec can't encode character '\u0436' in position 0: ordinal not in range(256)
+
+M 100644 inline 611/unseen
+data 20
+d case/m
+d work/tmp
+
+M 100644 inline 623/case/0.json
+data 79
+{"runs":{"y":{"rc":-1,"results":"!\n!\n-Infinity\n!\n!\n","timed_out":false}}}
+
+M 100644 inline 623/case/1.json
+data 79
+{"runs":{"y":{"rc":-1,"results":"!\n!\n-Infinity\n!\n!\n","timed_out":false}}}
+
+M 100644 inline 623/exit
+data 2
+0
+
+M 100644 inline 623/unseen
+data 11
+d work/tmp
+
+M 100644 inline 676/case/o.json
+data 47
+{"rc":-1,"results":"1\n!\n","timed_out":false}
+
+M 100644 inline 676/exit
+data 2
+0
+
+M 100644 inline 676/unseen
+data 11
+d work/tmp
+
+M 100644 inline 869/exit
+data 2
+1
+
+M 100644 inline 869/stderr
+data 42
+TypeError: 'float' object is not iterable
+
+M 100644 inline 869/unseen
+data 11
+d work/tmp
+
+M 100644 inline 87/case/0.json
+data 55
+{"runs":{"z":{"rc":1,"results":"","timed_out":false}}}
+
+M 100644 inline 87/exit
+data 2
+0
+
+M 100644 inline 87/unseen
+data 11
+d work/tmp
+
+M 100644 inline 878/case/m/f.c
+data 41
+;;b ()
+é{b };(}{éBAD;;b ()
+é{b };(}{é)ab)
+M 100644 inline 878/exit
+data 2
+1
+
+M 100644 inline 878/stderr
+data 774
+[1m./m//f.c:1:[0m error: bad
+:f1é
+é/1ÿ;m /mÿmmcfÿf11 ém:;;1mf/.m.ÿ0cé.m1::mfc/cé
+; /; c f;:.m
+0
+0:;0:c:[f0;c/ÿmc/éÿf;fmÿ ;cé/
+é1c..é0 1éf:ÿc/.ÿ;0:;0m:0ÿ[ [1c/1ÿ/0[f;f:émc.[ÿ/0m/ÿ m;f[ m/f[/:.
+é 1f/m0m.éémé
+
+1;0m1;;/110 f
+éf:m
+
+[.ff
+é
+m c :m0;.émm1f.;ÿ1m
+.ÿcÿ1[.m;éc
+é 0éféémmm1;cmm[ ::[0[[:/ ÿc/m/0ÿm:ém:c1cÿ[1:m
+
+é;[
+c
+c0fmm é
+cfcc
+ f m011fc0é: é[ m
+:mm
+mm ;0cc1m.c/ém.01
+cc.c1:ÿ0é
+1émémmcé ÿc/f0ÿf1//m[c1f/mÿ/:;0/f1é1f0ÿ m. m0/
+ÿ[ÿ/::[; mm 1[:m;m[
+m..c.c:.1
+éf01 [;[ .;0 .. c.:c[c;[ÿ
+
+m[é;f[féc/c;/ÿÿ[ccmé0émff0[ÿm::mc1f
+/.0 
+ÿ1ÿ
+;m1éfmmÿ0é.fÿé.c/;mc.m/ ÿ;.1éc
+é[cf.
+ÿm;f;.;céc
+m1 1.ÿf1é:/é.0 
+é[
+ÿ/
+m0/ /
+.:;mccé/0 ÿmf
+01 é;0m.c[/1[ m
+/ÿ/m0éc1/[0f.:mmm/:c;é1[mm[c
+:
+:m;
+f
+:mm0c1;c
+. /cctool.py: the compiler failed with status 2
+
+M 100644 inline 878/unseen
+data 11
+d work/tmp
+
+M 100644 inline 880/case/o.json
+data 197
+{"rc":0,"results":"{\"asserts\":1,\"id\":\"a\",\"reason\":\"# of }checks failed; first: x\"}\n{\"asserts\":1,\"id\":\"a\",\"reason\":\"# of # checks failed; first:\\ufffdx\"}\n","timed_out":false}
+
+M 100644 inline 880/exit
+data 2
+0
+
+M 100644 inline 880/unseen
+data 11
+d work/tmp
+
+M 100644 inline 882/exit
+data 2
+1
+
+M 100644 inline 882/stderr
+data 169
+cp: cannot stat 'â€ƒ1Â ': No such file or directory
+chmod: cannot access '@WORK@/tmp/mutant-XXXXXX/bin': No such file or directory
+tool.py: linking failed with status 1
+
+M 100644 inline 882/unseen
+data 11
+d work/tmp
+
+M 100644 inline 900/case/o.json
+data 205
+{"rc":1,"results":"{\"asserts\":1,\"id\":\"\\ufffda\",\"reason\":\" # of # checks failed; first: \"}\n{\"asserts\":1,\"id\":\"a\",\"reason\":\" # of # checks failed; first: \"}\n!\n!\n","timed_out":false}
+
+M 100644 inline 900/exit
+data 2
+0
+
+M 100644 inline 900/unseen
+data 11
+d work/tmp
+
+M 100644 inline 91/case/0.json
+data 331
+{"runs":{"x":{"rc":-1,"results":"-Infinity\n!\n{\"asserts\":1,\"id\":\"a\",\"reason\":\"0 of 0 checks failed; first: (not stored)\"}\n!\n-Infinity\n","timed_out":false},"z":{"rc":-1,"results":"-Infinity\n!\n{\"asserts\":1,\"id\":\"a\",\"reason\":\"0 of 0 checks failed; first: (not stored)\"}\n!\n-Infinity\n","timed_out":false}}}
+
+M 100644 inline 91/case/1.json
+data 331
+{"runs":{"x":{"rc":-1,"results":"-Infinity\n!\n{\"asserts\":1,\"id\":\"a\",\"reason\":\"0 of 0 checks failed; first: (not stored)\"}\n!\n-Infinity\n","timed_out":false},"z":{"rc":-1,"results":"-Infinity\n!\n{\"asserts\":1,\"id\":\"a\",\"reason\":\"0 of 0 checks failed; first: (not stored)\"}\n!\n-Infinity\n","timed_out":false}}}
+
+M 100644 inline 91/exit
+data 2
+0
+
+M 100644 inline 91/unseen
+data 11
+d work/tmp
+
+done

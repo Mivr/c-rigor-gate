@@ -1,0 +1,7 @@
+load("//native:c.bzl", "rigor_c_binary")
+
+rigor_c_binary(
+    name = "scan-probe",
+    srcs = ["probe.c"],
+    deps = ["//native/scan:scan_lib", "//native/src:rigor_lib"],
+)

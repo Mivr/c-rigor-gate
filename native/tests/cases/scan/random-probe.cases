@@ -1,0 +1,97 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline header/case/requests.json
+data 727
+[
+{"probe":"header","text":"clang\ufffdunion\u0085sizeof\\u00embed(\u00e9sys/b.h, }\u2003\n\n#\u0660error/*42\ufeff??/\u3000}*/\\U0000003d##\ufeff*\\U0000003dL\ufeff__has_embed\\N{SPACE}.\u00e9import\\u000\\ \n#\\u00-\\\n42undef\\u0020undef\\u{a#bifndef\u180eunion:\r\n__attribute__ "},
+{"probe":"header","text":"&sizeof\u0660warning\n%:%:\\u00import\u2028sizeof%:\"un .\n__has_embed\\u{a#b##uembed<defined.<\u180e__include_macros\\u{20}embed\u3000=\n\u2028#\u3000\finclude\u2003\n<sys/b.h\u3000\n#\u2003embed/*-\u0085const\t.\ufeff"},
+{"probe":"header","text":"??/??\u3000\n\u0000??=\r\u00a0pragma \u2003extern<%\n///*\n"},
+{"probe":"header","text":"'\u180e\n\ufffd#if __has_include (<:> sizeof\\N{SPACE}??\\\n__has_\\u00"}
+]
+
+M 100644 inline header/run
+data 32
+"$BIN/scan-probe" requests.json
+
+M 100644 inline lex/case/requests.json
+data 334
+[
+{"probe":"lex","text":"L\u2028__has_include\\u{a#bwarning\\U0000003dasm\\\t\u000b\r\n.\u000b__has_include\u0085defined\\U0000003d\"un\u00a0warning\n\u001c\n#warning\u2003/*->\u00a0_Alignof\u0085clang \n#\u00a0\ud83d\ude00embed//'*/\\u00\"\u00e9static\u2028sizeof!??/\n_\u00a0L\\u00%>\r\n;\n:\\N{SPACE}'\"'\u3000char\ud83d\ude00"}
+]
+
+M 100644 inline lex/run
+data 32
+"$BIN/scan-probe" requests.json
+
+M 100644 inline path/case/requests.json
+data 172
+[
+{"base":"/work/buck-out/v2","cell":"root","gate_markers":["/root/rt/__require__/","/product/core/"],"path":"product/../buck-out/v2","probe":"path","vendor_markers":[]}
+]
+
+M 100644 inline path/run
+data 32
+"$BIN/scan-probe" requests.json
+
+M 100644 inline refusals/case/requests.json
+data 1111
+[
+{"probe":"refusals","text":"_Alignof\r\n\n#pragma\u000b defined\\u0020y\ndefine__Alignof\u0660"},
+{"probe":"refusals","text":"include_next\u180e1e\u0660__has_embed\\ \n\\include_next\u3000__has_include_next\\u{a#b*1e\u180e*/\u0660includeextern1\\u00extern\u000b__has_embed&\u4e2difndef\u0660"},
+{"probe":"refusals","text":"\\u8\\u00.5e-2defined\u001c<%\\\nnamex\u0660-\\U0000003dGCC\\u{a#binclude_next\u2028"},
+{"probe":"refusals","text":"0\u0660import\ufeff42extern\u00e9__has_\\\nenum\u2028a.h\ufeffGCC\ndefine\\u{20}L\ufffdy\u0660L\u00a0return\n ??=include//0x1p+3 __attribute__\\ \n%>\u00a0GCC\\U0000003d<%\u4e2ddefine\r\n??/\\\t\u000b\r\nunion\\u{a#b\\\u0085struct"},
+{"probe":"refusals","text":"$\u001c\n\\U0000003d#\u180eembed\ufffd//,\n\n\\u0020\u2003%:\u0085undef x//// void\n??/??\u0000u\n_include\u2003warninginclude_nextconst_Alignofinclude+\u0000__attribute__\u00e9extern\u000bvoid\n} "},
+{"probe":"refusals","text":"error ??|if??/\n.\ufeff__has_include\u3000#\u000bdependency\u2028_Alignof??/asm\u0085'defined'\"'\u000b??/\\\n\n\\\n\u4e2d#error\u00a0//__include_macros\n#\u3000undef x//%:\n"}
+]
+
+M 100644 inline refusals/run
+data 32
+"$BIN/scan-probe" requests.json
+
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline header/exit
+data 2
+0
+
+M 100644 inline header/stdout
+data 281
+[["__attribute__","b","clang","h","sys","u00embed"],["__attribute__","b","clang","sys","u00embed"]]
+{"error":"LexError","message":"line 6: a block comment that never ends"}
+[["pragma"],["pragma"]]
+[["N","SPACE","__has_","__has_include","u00"],["N","__has_","__has_include","u00"]]
+
+M 100644 inline lex/exit
+data 2
+0
+
+M 100644 inline lex/stdout
+data 480
+[["code","L\u2028__has_include\\u{a#bwarning\\U0000003dasm.\u000b__has_include\u0085defined\\U0000003d",1],["literal","\"un\u00a0warning",2],["newline","\n",2],["code","\u001c",3],["newline","\n",3],["code","#warning",4],["raw","\u2003/*->\u00a0_Alignof\u0085clang ",4],["newline","\n",4],["code","#\u00a0\ud83d\ude00embed",5],["comment","",5],["newline","\n",6],["code",";",7],["newline","\n",7],["code",":\\N{SPACE}",8],["literal","'\"'",8],["code","\u3000char\ud83d\ude00",8]]
+
+M 100644 inline path/exit
+data 2
+0
+
+M 100644 inline path/stdout
+data 67
+["buck-out/v2","product/../buck-out/v2",null,null,null,null,false]
+
+M 100644 inline refusals/exit
+data 2
+0
+
+M 100644 inline refusals/stdout
+data 427
+[]
+[]
+[]
+[]
+[[2,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"],[4,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
+[[6,"unicode-directive","a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not"]]
+
+done

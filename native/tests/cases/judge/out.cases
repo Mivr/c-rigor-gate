@@ -1,0 +1,95 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline out-directory-missing-behind-root/case/manifest.json
+data 67
+{"gate": "build", "inputs": {"status": "status.json"}, "schema": 1}
+M 100644 inline out-directory-missing-behind-root/case/status.json
+data 170
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline out-directory-missing-behind-root/run
+data 103
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out /none/../nowhere/out.json --root "$CASE"
+
+M 100644 inline out-directory-missing-behind-root/work/out.json
+data 5
+stale
+M 100644 inline out-directory-missing/run
+data 106
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/no/such/dir/out.json" --root "$CASE"
+
+M 100644 inline out-is-directory/case/dir/x
+data 0
+
+M 100644 inline out-is-directory/run
+data 89
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$CASE/dir" --root "$CASE"
+
+M 100644 inline out-relative-missing-directory/run
+data 98
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out no/such/dir/out.json --root "$CASE"
+
+M 100644 inline out-trailing-slash/run
+data 90
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/sub/" --root "$CASE"
+
+C "out-directory-missing-behind-root/case" out-directory-missing/case
+C "out-directory-missing-behind-root/work" out-directory-missing/work
+C "out-directory-missing-behind-root/case/manifest.json" out-is-directory/case/manifest.json
+C "out-directory-missing-behind-root/case/status.json" out-is-directory/case/status.json
+C "out-directory-missing-behind-root/work" out-is-directory/work
+C "out-directory-missing-behind-root/case" out-relative-missing-directory/case
+C "out-directory-missing-behind-root/work" out-relative-missing-directory/work
+C "out-directory-missing-behind-root/case" out-trailing-slash/case
+C "out-directory-missing-behind-root/work" out-trailing-slash/work
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline out-directory-missing-behind-root/exit
+data 2
+2
+
+M 100644 inline out-directory-missing-behind-root/stderr
+data 217
+rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory: '/nowhere/.rigor-XXXXXX'
+rigor: could not update /none/../nowhere/out.json: [Errno 2] No such file or directory: '/nowhere/.rigor-XXXXXX'
+
+M 100644 inline out-directory-missing/exit
+data 2
+2
+
+M 100644 inline out-directory-missing/stderr
+data 239
+rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory: '@WORK@/no/such/dir/.rigor-XXXXXX'
+rigor: could not update @WORK@/no/such/dir/out.json: [Errno 2] No such file or directory: '@WORK@/no/such/dir/.rigor-XXXXXX'
+
+M 100644 inline out-is-directory/exit
+data 2
+2
+
+M 100644 inline out-is-directory/stderr
+data 210
+rigor: internal error: IsADirectoryError: [Errno 21] Is a directory: '@CASE@/.rigor-XXXXXX' -> '@CASE@/dir'
+rigor: could not update @CASE@/dir: [Errno 21] Is a directory: '@CASE@/.rigor-XXXXXX' -> '@CASE@/dir'
+
+M 100644 inline out-relative-missing-directory/exit
+data 2
+2
+
+M 100644 inline out-relative-missing-directory/stderr
+data 232
+rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/no/such/dir/.rigor-XXXXXX'
+rigor: could not update no/such/dir/out.json: [Errno 2] No such file or directory: '@CASE@/no/such/dir/.rigor-XXXXXX'
+
+M 100644 inline out-trailing-slash/exit
+data 2
+2
+
+M 100644 inline out-trailing-slash/stderr
+data 216
+rigor: internal error: NotADirectoryError: [Errno 20] Not a directory: '@WORK@/.rigor-XXXXXX' -> '@WORK@/sub/'
+rigor: could not update @WORK@/sub/: [Errno 20] Not a directory: '@WORK@/.rigor-XXXXXX' -> '@WORK@/sub/'
+
+done

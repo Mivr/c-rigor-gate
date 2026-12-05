@@ -1,0 +1,1 @@
+{"findings":[{"modules":[],"rule":"witness-scope","severity":"info"}],"gate":"mutants-witness","metadata":{"approvals_used":[],"modules":{}},"status":"PASS"}

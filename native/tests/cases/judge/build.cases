@@ -1,0 +1,758 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline build-bad-utf8/case/manifest.json
+data 67
+{"gate": "build", "inputs": {"status": "status.json"}, "schema": 1}
+M 100644 inline build-bad-utf8/case/status.json
+data 14
+{"query": "ÿ"}
+M 100644 inline build-bad-utf8/run
+data 94
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+M 100644 inline build-bad-utf8/work/out.json
+data 5
+stale
+M 100644 inline build-big-integer-limit/case/status.json
+data 4320
+{"query":"ok","x":11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111}
+M 100644 inline build-big-numbers/case/status.json
+data 202
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 123456789012345678901234567890, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": -0.0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-duplicate-key/case/status.json
+data 34
+{"query": "ok", "query": "failed"}
+M 100644 inline build-duplicate-unprintable-key/case/status.json
+data 48
+{"query":"ok","\u0378\u1680":1,"\u0378\u1680":2}
+M 100644 inline build-exit-float-zero/case/status.json
+data 176
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0.0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": false, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-exit-float/case/status.json
+data 180
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 1.5e-07, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 1e+16, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-exit-missing/case/status.json
+data 77
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"outcomes": []}}}
+M 100644 inline build-exit-nonzero-all-built/case/status.json
+data 170
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 2, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-exit-string-zero/case/status.json
+data 172
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": "0", "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-failed-and-missing/case/status.json
+data 200
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 3, "outcomes": [["//a:t", "failed"], ["//b:u", "missing-output"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-invalid-json/case/status.json
+data 16
+{"query": "ok",}
+M 100644 inline build-label-unicode/case/status.json
+data 193
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 1, "outcomes": [["//\u00fc:\ud83d\ude00\u007f", "failed"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-modes-list/case/status.json
+data 46
+{"query": "ok", "targets": ["x"], "modes": []}
+M 100644 inline build-nan/case/status.json
+data 14
+{"query": NaN}
+M 100644 inline build-no-modes/case/status.json
+data 33
+{"query": "ok", "targets": ["x"]}
+M 100644 inline build-no-san/case/status.json
+data 107
+{"query": "ok", "targets": ["x"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-no-working-directory/case/status.json
+data 170
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-no-working-directory/run
+data 133
+mkdir "$WORK/gone"
+cd "$WORK/gone"
+rmdir "$WORK/gone"
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json"
+
+M 100644 inline build-odd-outcome-types/case/status.json
+data 175
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [[["l", 1], {"o": null}]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-odd-outcome/case/status.json
+data 170
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "weird"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcome-int/case/status.json
+data 153
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [5]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcome-single/case/status.json
+data 157
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["a"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcome-triple/case/status.json
+data 171
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["a", "built", "x"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcome-two-chars/case/status.json
+data 156
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": ["xy"]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcome-unprintable-label/case/status.json
+data 194
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 1, "outcomes": [["//a:\u0378\u0600\udb40\udc01", "failed"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcomes-dict/case/status.json
+data 168
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": {"ab": 1, "cd": 2}}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcomes-number/case/status.json
+data 151
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": 7}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-outcomes-string/case/status.json
+data 154
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": "ab"}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-query-failed/case/status.json
+data 174
+{"query": "failed", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-query-number/case/status.json
+data 167
+{"query": 1, "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-status-directory/case/dir/x
+data 0
+
+M 100644 inline build-status-directory/case/manifest.json
+data 59
+{"gate": "build", "inputs": {"status": "dir"}, "schema": 1}
+M 100644 inline build-status-list/case/status.json
+data 6
+[1, 2]
+M 100644 inline build-status-missing/case/manifest.json
+data 68
+{"gate": "build", "inputs": {"status": "missing.json"}, "schema": 1}
+M 100644 inline build-status-no-query/case/status.json
+data 15
+{"targets": []}
+M 100644 inline build-status-null/case/status.json
+data 4
+null
+M 100644 inline build-status-string/case/status.json
+data 4
+"ok"
+M 100644 inline build-targets-dict/case/status.json
+data 190
+{"query": "ok", "targets": {"\u00e9": [1.5, null, true]}, "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-targets-empty-string/case/status.json
+data 163
+{"query": "ok", "targets": "", "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-targets-empty/case/status.json
+data 163
+{"query": "ok", "targets": [], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-targets-zero-float/case/status.json
+data 164
+{"query": "ok", "targets": 0.0, "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+C "build-bad-utf8/case/manifest.json" build-big-integer-limit/case/manifest.json
+C "build-bad-utf8/run" build-big-integer-limit/run
+C "build-bad-utf8/work" build-big-integer-limit/work
+C "build-bad-utf8/case/manifest.json" build-big-numbers/case/manifest.json
+C "build-bad-utf8/run" build-big-numbers/run
+C "build-bad-utf8/work" build-big-numbers/work
+C "build-bad-utf8/case/manifest.json" build-duplicate-key/case/manifest.json
+C "build-bad-utf8/run" build-duplicate-key/run
+C "build-bad-utf8/work" build-duplicate-key/work
+C "build-bad-utf8/case/manifest.json" build-duplicate-unprintable-key/case/manifest.json
+C "build-bad-utf8/run" build-duplicate-unprintable-key/run
+C "build-bad-utf8/work" build-duplicate-unprintable-key/work
+C "build-bad-utf8/case/manifest.json" build-exit-float-zero/case/manifest.json
+C "build-bad-utf8/run" build-exit-float-zero/run
+C "build-bad-utf8/work" build-exit-float-zero/work
+C "build-bad-utf8/case/manifest.json" build-exit-float/case/manifest.json
+C "build-bad-utf8/run" build-exit-float/run
+C "build-bad-utf8/work" build-exit-float/work
+C "build-bad-utf8/case/manifest.json" build-exit-missing/case/manifest.json
+C "build-bad-utf8/run" build-exit-missing/run
+C "build-bad-utf8/work" build-exit-missing/work
+C "build-bad-utf8/case/manifest.json" build-exit-nonzero-all-built/case/manifest.json
+C "build-bad-utf8/run" build-exit-nonzero-all-built/run
+C "build-bad-utf8/work" build-exit-nonzero-all-built/work
+C "build-bad-utf8/case/manifest.json" build-exit-string-zero/case/manifest.json
+C "build-bad-utf8/run" build-exit-string-zero/run
+C "build-bad-utf8/work" build-exit-string-zero/work
+C "build-bad-utf8/case/manifest.json" build-failed-and-missing/case/manifest.json
+C "build-bad-utf8/run" build-failed-and-missing/run
+C "build-bad-utf8/work" build-failed-and-missing/work
+C "build-bad-utf8/case/manifest.json" build-invalid-json/case/manifest.json
+C "build-bad-utf8/run" build-invalid-json/run
+C "build-bad-utf8/work" build-invalid-json/work
+C "build-bad-utf8/case/manifest.json" build-label-unicode/case/manifest.json
+C "build-bad-utf8/run" build-label-unicode/run
+C "build-bad-utf8/work" build-label-unicode/work
+C "build-bad-utf8/case/manifest.json" build-modes-list/case/manifest.json
+C "build-bad-utf8/run" build-modes-list/run
+C "build-bad-utf8/work" build-modes-list/work
+C "build-bad-utf8/case/manifest.json" build-nan/case/manifest.json
+C "build-bad-utf8/run" build-nan/run
+C "build-bad-utf8/work" build-nan/work
+C "build-bad-utf8/case/manifest.json" build-no-modes/case/manifest.json
+C "build-bad-utf8/run" build-no-modes/run
+C "build-bad-utf8/work" build-no-modes/work
+C "build-bad-utf8/case/manifest.json" build-no-san/case/manifest.json
+C "build-bad-utf8/run" build-no-san/run
+C "build-bad-utf8/work" build-no-san/work
+C "build-bad-utf8/case/manifest.json" build-no-working-directory/case/manifest.json
+C "build-bad-utf8/work" build-no-working-directory/work
+C "build-bad-utf8/case/manifest.json" build-odd-outcome-types/case/manifest.json
+C "build-bad-utf8/run" build-odd-outcome-types/run
+C "build-bad-utf8/work" build-odd-outcome-types/work
+C "build-bad-utf8/case/manifest.json" build-odd-outcome/case/manifest.json
+C "build-bad-utf8/run" build-odd-outcome/run
+C "build-bad-utf8/work" build-odd-outcome/work
+C "build-no-working-directory/case" build-ok/case
+C "build-bad-utf8/run" build-ok/run
+C "build-bad-utf8/work" build-ok/work
+C "build-bad-utf8/case/manifest.json" build-outcome-int/case/manifest.json
+C "build-bad-utf8/run" build-outcome-int/run
+C "build-bad-utf8/work" build-outcome-int/work
+C "build-bad-utf8/case/manifest.json" build-outcome-single/case/manifest.json
+C "build-bad-utf8/run" build-outcome-single/run
+C "build-bad-utf8/work" build-outcome-single/work
+C "build-bad-utf8/case/manifest.json" build-outcome-triple/case/manifest.json
+C "build-bad-utf8/run" build-outcome-triple/run
+C "build-bad-utf8/work" build-outcome-triple/work
+C "build-bad-utf8/case/manifest.json" build-outcome-two-chars/case/manifest.json
+C "build-bad-utf8/run" build-outcome-two-chars/run
+C "build-bad-utf8/work" build-outcome-two-chars/work
+C "build-bad-utf8/case/manifest.json" build-outcome-unprintable-label/case/manifest.json
+C "build-bad-utf8/run" build-outcome-unprintable-label/run
+C "build-bad-utf8/work" build-outcome-unprintable-label/work
+C "build-bad-utf8/case/manifest.json" build-outcomes-dict/case/manifest.json
+C "build-bad-utf8/run" build-outcomes-dict/run
+C "build-bad-utf8/work" build-outcomes-dict/work
+C "build-bad-utf8/case/manifest.json" build-outcomes-number/case/manifest.json
+C "build-bad-utf8/run" build-outcomes-number/run
+C "build-bad-utf8/work" build-outcomes-number/work
+C "build-bad-utf8/case/manifest.json" build-outcomes-string/case/manifest.json
+C "build-bad-utf8/run" build-outcomes-string/run
+C "build-bad-utf8/work" build-outcomes-string/work
+C "build-bad-utf8/case/manifest.json" build-query-failed/case/manifest.json
+C "build-bad-utf8/run" build-query-failed/run
+C "build-bad-utf8/work" build-query-failed/work
+C "build-bad-utf8/case/manifest.json" build-query-number/case/manifest.json
+C "build-bad-utf8/run" build-query-number/run
+C "build-bad-utf8/work" build-query-number/work
+C "build-bad-utf8/run" build-status-directory/run
+C "build-bad-utf8/work" build-status-directory/work
+C "build-bad-utf8/case/manifest.json" build-status-list/case/manifest.json
+C "build-bad-utf8/run" build-status-list/run
+C "build-bad-utf8/work" build-status-list/work
+C "build-bad-utf8/run" build-status-missing/run
+C "build-bad-utf8/work" build-status-missing/work
+C "build-bad-utf8/case/manifest.json" build-status-no-query/case/manifest.json
+C "build-bad-utf8/run" build-status-no-query/run
+C "build-bad-utf8/work" build-status-no-query/work
+C "build-bad-utf8/case/manifest.json" build-status-null/case/manifest.json
+C "build-bad-utf8/run" build-status-null/run
+C "build-bad-utf8/work" build-status-null/work
+C "build-bad-utf8/case/manifest.json" build-status-string/case/manifest.json
+C "build-bad-utf8/run" build-status-string/run
+C "build-bad-utf8/work" build-status-string/work
+C "build-bad-utf8/case/manifest.json" build-targets-dict/case/manifest.json
+C "build-bad-utf8/run" build-targets-dict/run
+C "build-bad-utf8/work" build-targets-dict/work
+C "build-bad-utf8/case/manifest.json" build-targets-empty-string/case/manifest.json
+C "build-bad-utf8/run" build-targets-empty-string/run
+C "build-bad-utf8/work" build-targets-empty-string/work
+C "build-bad-utf8/case/manifest.json" build-targets-empty/case/manifest.json
+C "build-bad-utf8/run" build-targets-empty/run
+C "build-bad-utf8/work" build-targets-empty/work
+C "build-bad-utf8/case/manifest.json" build-targets-zero-float/case/manifest.json
+C "build-bad-utf8/run" build-targets-zero-float/run
+C "build-bad-utf8/work" build-targets-zero-float/work
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline build-bad-utf8/exit
+data 2
+2
+
+M 100644 inline build-bad-utf8/stderr
+data 115
+rigor: internal error: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 11: invalid start byte
+
+M 100644 inline build-bad-utf8/work/out.json
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 11: invalid start byte"},"status":"FAIL"}
+
+M 100644 inline build-big-integer-limit/exit
+data 2
+2
+
+M 100644 inline build-big-integer-limit/stderr
+data 176
+rigor: internal error: ValueError: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit
+
+M 100644 inline build-big-integer-limit/work/out.json
+data 267
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit"},"status":"FAIL"}
+
+M 100644 inline build-big-numbers/exit
+data 2
+1
+
+M 100644 inline build-big-numbers/stdout
+data 24
+build FAIL (1 findings)
+
+M 100644 inline build-big-numbers/work/out.json
+data 232
+{"findings":[{"mode":"release","rule":"build-failed","severity":"error","target":"*"}],"gate":"build","metadata":{"release":{"exit_code":123456789012345678901234567890},"san":{"exit_code":-0.0},"targets":["//a:t"]},"status":"FAIL"}
+
+M 100644 inline build-duplicate-key/exit
+data 2
+2
+
+M 100644 inline build-duplicate-key/stderr
+data 63
+rigor: internal error: ValueError: duplicate JSON key: 'query'
+
+M 100644 inline build-duplicate-key/work/out.json
+data 154
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: duplicate JSON key: 'query'"},"status":"FAIL"}
+
+M 100644 inline build-duplicate-unprintable-key/exit
+data 2
+2
+
+M 100644 inline build-duplicate-unprintable-key/stderr
+data 70
+rigor: internal error: ValueError: duplicate JSON key: '\u0378\u1680'
+
+M 100644 inline build-duplicate-unprintable-key/work/out.json
+data 163
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: duplicate JSON key: '\\u0378\\u1680'"},"status":"FAIL"}
+
+M 100644 inline build-exit-float-zero/exit
+data 2
+0
+
+M 100644 inline build-exit-float-zero/stdout
+data 24
+build PASS (0 findings)
+
+M 100644 inline build-exit-float-zero/work/out.json
+data 134
+{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0.0},"san":{"exit_code":false},"targets":["//a:t"]},"status":"PASS"}
+
+M 100644 inline build-exit-float/exit
+data 2
+1
+
+M 100644 inline build-exit-float/stdout
+data 24
+build FAIL (2 findings)
+
+M 100644 inline build-exit-float/work/out.json
+data 279
+{"findings":[{"mode":"release","rule":"build-failed","severity":"error","target":"*"},{"mode":"san","rule":"build-failed","severity":"error","target":"*"}],"gate":"build","metadata":{"release":{"exit_code":1.5e-07},"san":{"exit_code":1e+16},"targets":["//a:t"]},"status":"FAIL"}
+
+M 100644 inline build-exit-missing/exit
+data 2
+2
+
+M 100644 inline build-exit-missing/stderr
+data 45
+rigor: internal error: KeyError: 'exit_code'
+
+M 100644 inline build-exit-missing/work/out.json
+data 136
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"KeyError: 'exit_code'"},"status":"FAIL"}
+
+M 100644 inline build-exit-nonzero-all-built/exit
+data 2
+1
+
+M 100644 inline build-exit-nonzero-all-built/stdout
+data 24
+build FAIL (1 findings)
+
+M 100644 inline build-exit-nonzero-all-built/work/out.json
+data 196
+{"findings":[{"mode":"san","rule":"build-failed","severity":"error","target":"*"}],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":2},"targets":["//a:t"]},"status":"FAIL"}
+
+M 100644 inline build-exit-string-zero/exit
+data 2
+1
+
+M 100644 inline build-exit-string-zero/stdout
+data 24
+build FAIL (1 findings)
+
+M 100644 inline build-exit-string-zero/work/out.json
+data 202
+{"findings":[{"mode":"release","rule":"build-failed","severity":"error","target":"*"}],"gate":"build","metadata":{"release":{"exit_code":"0"},"san":{"exit_code":0},"targets":["//a:t"]},"status":"FAIL"}
+
+M 100644 inline build-failed-and-missing/exit
+data 2
+1
+
+M 100644 inline build-failed-and-missing/stdout
+data 24
+build FAIL (2 findings)
+
+M 100644 inline build-failed-and-missing/work/out.json
+data 283
+{"findings":[{"mode":"release","rule":"build-failed","severity":"error","target":"//a:t"},{"mode":"release","rule":"missing-output","severity":"error","target":"//b:u"}],"gate":"build","metadata":{"release":{"exit_code":3},"san":{"exit_code":0},"targets":["//a:t"]},"status":"FAIL"}
+
+M 100644 inline build-invalid-json/exit
+data 2
+2
+
+M 100644 inline build-invalid-json/stderr
+data 118
+rigor: internal error: JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 16 (char 15)
+
+M 100644 inline build-invalid-json/work/out.json
+data 209
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 16 (char 15)"},"status":"FAIL"}
+
+M 100644 inline build-label-unicode/exit
+data 2
+1
+
+M 100644 inline build-label-unicode/stdout
+data 24
+build FAIL (1 findings)
+
+M 100644 inline build-label-unicode/work/out.json
+data 226
+{"findings":[{"mode":"release","rule":"build-failed","severity":"error","target":"//\u00fc:\ud83d\ude00\u007f"}],"gate":"build","metadata":{"release":{"exit_code":1},"san":{"exit_code":0},"targets":["//a:t"]},"status":"FAIL"}
+
+M 100644 inline build-modes-list/exit
+data 2
+2
+
+M 100644 inline build-modes-list/stderr
+data 83
+rigor: internal error: TypeError: list indices must be integers or slices, not str
+
+M 100644 inline build-modes-list/work/out.json
+data 174
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"TypeError: list indices must be integers or slices, not str"},"status":"FAIL"}
+
+M 100644 inline build-nan/exit
+data 2
+2
+
+M 100644 inline build-nan/stderr
+data 63
+rigor: internal error: ValueError: non-finite JSON number: NaN
+
+M 100644 inline build-nan/work/out.json
+data 154
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: non-finite JSON number: NaN"},"status":"FAIL"}
+
+M 100644 inline build-no-modes/exit
+data 2
+2
+
+M 100644 inline build-no-modes/stderr
+data 41
+rigor: internal error: KeyError: 'modes'
+
+M 100644 inline build-no-modes/work/out.json
+data 132
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"KeyError: 'modes'"},"status":"FAIL"}
+
+M 100644 inline build-no-san/exit
+data 2
+2
+
+M 100644 inline build-no-san/stderr
+data 39
+rigor: internal error: KeyError: 'san'
+
+M 100644 inline build-no-san/work/out.json
+data 130
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"KeyError: 'san'"},"status":"FAIL"}
+
+M 100644 inline build-no-working-directory/exit
+data 2
+2
+
+M 100644 inline build-no-working-directory/stderr
+data 78
+rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory
+
+M 100644 inline build-no-working-directory/work/out.json
+data 169
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"FileNotFoundError: [Errno 2] No such file or directory"},"status":"FAIL"}
+
+M 100644 inline build-odd-outcome-types/exit
+data 2
+2
+
+M 100644 inline build-odd-outcome-types/stderr
+data 82
+rigor: internal error: InternalError: odd build outcome for ['l', 1]: {'o': None}
+
+M 100644 inline build-odd-outcome-types/work/out.json
+data 173
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd build outcome for ['l', 1]: {'o': None}"},"status":"FAIL"}
+
+M 100644 inline build-odd-outcome/exit
+data 2
+2
+
+M 100644 inline build-odd-outcome/stderr
+data 75
+rigor: internal error: InternalError: odd build outcome for //a:t: 'weird'
+
+M 100644 inline build-odd-outcome/work/out.json
+data 166
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd build outcome for //a:t: 'weird'"},"status":"FAIL"}
+
+M 100644 inline build-ok/exit
+data 2
+0
+
+M 100644 inline build-ok/stdout
+data 24
+build PASS (0 findings)
+
+M 100644 inline build-ok/work/out.json
+data 128
+{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
+
+M 100644 inline build-outcome-int/exit
+data 2
+2
+
+M 100644 inline build-outcome-int/stderr
+data 72
+rigor: internal error: TypeError: cannot unpack non-iterable int object
+
+M 100644 inline build-outcome-int/work/out.json
+data 163
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"TypeError: cannot unpack non-iterable int object"},"status":"FAIL"}
+
+M 100644 inline build-outcome-single/exit
+data 2
+2
+
+M 100644 inline build-outcome-single/stderr
+data 83
+rigor: internal error: ValueError: not enough values to unpack (expected 2, got 1)
+
+M 100644 inline build-outcome-single/work/out.json
+data 174
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: not enough values to unpack (expected 2, got 1)"},"status":"FAIL"}
+
+M 100644 inline build-outcome-triple/exit
+data 2
+2
+
+M 100644 inline build-outcome-triple/stderr
+data 74
+rigor: internal error: ValueError: too many values to unpack (expected 2)
+
+M 100644 inline build-outcome-triple/work/out.json
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: too many values to unpack (expected 2)"},"status":"FAIL"}
+
+M 100644 inline build-outcome-two-chars/exit
+data 2
+2
+
+M 100644 inline build-outcome-two-chars/stderr
+data 67
+rigor: internal error: InternalError: odd build outcome for x: 'y'
+
+M 100644 inline build-outcome-two-chars/work/out.json
+data 158
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd build outcome for x: 'y'"},"status":"FAIL"}
+
+M 100644 inline build-outcome-unprintable-label/exit
+data 2
+1
+
+M 100644 inline build-outcome-unprintable-label/stdout
+data 24
+build FAIL (1 findings)
+
+M 100644 inline build-outcome-unprintable-label/work/out.json
+data 227
+{"findings":[{"mode":"release","rule":"build-failed","severity":"error","target":"//a:\u0378\u0600\udb40\udc01"}],"gate":"build","metadata":{"release":{"exit_code":1},"san":{"exit_code":0},"targets":["//a:t"]},"status":"FAIL"}
+
+M 100644 inline build-outcomes-dict/exit
+data 2
+2
+
+M 100644 inline build-outcomes-dict/stderr
+data 67
+rigor: internal error: InternalError: odd build outcome for a: 'b'
+
+M 100644 inline build-outcomes-dict/work/out.json
+data 158
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd build outcome for a: 'b'"},"status":"FAIL"}
+
+M 100644 inline build-outcomes-number/exit
+data 2
+2
+
+M 100644 inline build-outcomes-number/stderr
+data 63
+rigor: internal error: TypeError: 'int' object is not iterable
+
+M 100644 inline build-outcomes-number/work/out.json
+data 154
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"TypeError: 'int' object is not iterable"},"status":"FAIL"}
+
+M 100644 inline build-outcomes-string/exit
+data 2
+2
+
+M 100644 inline build-outcomes-string/stderr
+data 83
+rigor: internal error: ValueError: not enough values to unpack (expected 2, got 1)
+
+M 100644 inline build-outcomes-string/work/out.json
+data 174
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: not enough values to unpack (expected 2, got 1)"},"status":"FAIL"}
+
+M 100644 inline build-query-failed/exit
+data 2
+1
+
+M 100644 inline build-query-failed/stdout
+data 24
+build FAIL (1 findings)
+
+M 100644 inline build-query-failed/work/out.json
+data 103
+{"findings":[{"rule":"query-failed","severity":"error"}],"gate":"build","metadata":{},"status":"FAIL"}
+
+M 100644 inline build-query-number/exit
+data 2
+1
+
+M 100644 inline build-query-number/stdout
+data 24
+build FAIL (1 findings)
+
+M 100644 inline build-query-number/work/out.json
+data 103
+{"findings":[{"rule":"query-failed","severity":"error"}],"gate":"build","metadata":{},"status":"FAIL"}
+
+M 100644 inline build-status-directory/exit
+data 2
+2
+
+M 100644 inline build-status-directory/stderr
+data 82
+rigor: internal error: IsADirectoryError: [Errno 21] Is a directory: '@CASE@/dir'
+
+M 100644 inline build-status-directory/work/out.json
+data 173
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"IsADirectoryError: [Errno 21] Is a directory: '@CASE@/dir'"},"status":"FAIL"}
+
+M 100644 inline build-status-list/exit
+data 2
+2
+
+M 100644 inline build-status-list/stderr
+data 83
+rigor: internal error: TypeError: list indices must be integers or slices, not str
+
+M 100644 inline build-status-list/work/out.json
+data 174
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"TypeError: list indices must be integers or slices, not str"},"status":"FAIL"}
+
+M 100644 inline build-status-missing/exit
+data 2
+2
+
+M 100644 inline build-status-missing/stderr
+data 101
+rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/missing.json'
+
+M 100644 inline build-status-missing/work/out.json
+data 192
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/missing.json'"},"status":"FAIL"}
+
+M 100644 inline build-status-no-query/exit
+data 2
+2
+
+M 100644 inline build-status-no-query/stderr
+data 41
+rigor: internal error: KeyError: 'query'
+
+M 100644 inline build-status-no-query/work/out.json
+data 132
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"KeyError: 'query'"},"status":"FAIL"}
+
+M 100644 inline build-status-null/exit
+data 2
+2
+
+M 100644 inline build-status-null/stderr
+data 73
+rigor: internal error: TypeError: 'NoneType' object is not subscriptable
+
+M 100644 inline build-status-null/work/out.json
+data 164
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"TypeError: 'NoneType' object is not subscriptable"},"status":"FAIL"}
+
+M 100644 inline build-status-string/exit
+data 2
+2
+
+M 100644 inline build-status-string/stderr
+data 77
+rigor: internal error: TypeError: string indices must be integers, not 'str'
+
+M 100644 inline build-status-string/work/out.json
+data 168
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"TypeError: string indices must be integers, not 'str'"},"status":"FAIL"}
+
+M 100644 inline build-targets-dict/exit
+data 2
+0
+
+M 100644 inline build-targets-dict/stdout
+data 24
+build PASS (0 findings)
+
+M 100644 inline build-targets-dict/work/out.json
+data 145
+{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":{"\u00e9":[1.5,null,true]}},"status":"PASS"}
+
+M 100644 inline build-targets-empty-string/exit
+data 2
+1
+
+M 100644 inline build-targets-empty-string/stdout
+data 24
+build FAIL (1 findings)
+
+M 100644 inline build-targets-empty-string/work/out.json
+data 109
+{"findings":[{"rule":"no-results-targets","severity":"error"}],"gate":"build","metadata":{},"status":"FAIL"}
+
+M 100644 inline build-targets-empty/exit
+data 2
+1
+
+M 100644 inline build-targets-empty/stdout
+data 24
+build FAIL (1 findings)
+
+M 100644 inline build-targets-empty/work/out.json
+data 109
+{"findings":[{"rule":"no-results-targets","severity":"error"}],"gate":"build","metadata":{},"status":"FAIL"}
+
+M 100644 inline build-targets-zero-float/exit
+data 2
+1
+
+M 100644 inline build-targets-zero-float/stdout
+data 24
+build FAIL (1 findings)
+
+M 100644 inline build-targets-zero-float/work/out.json
+data 109
+{"findings":[{"rule":"no-results-targets","severity":"error"}],"gate":"build","metadata":{},"status":"FAIL"}
+
+done

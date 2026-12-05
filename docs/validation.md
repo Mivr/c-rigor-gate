@@ -33,6 +33,21 @@ The one selftest without Buck2 and without the farm: it needs `bash`, `git` and 
 
 `selftest/files.txt` lists the exceptions, each with its reason. One that nothing needs any more is an error.
 
+## The C programs: `native/tests`
+The C programs have tests of their own, which need neither Buck2 nor the farm. `.github/workflows/native.yml` runs them on every push, with the runner's gcc (release) and clang (ASan, UBSan, LSan):
+
+```sh
+native/tools/cc_build.sh release out/release    # or san; the flags of native/c.bzl, with any C17 compiler
+native/tools/style out/release                   # no comments, short functions, ...; native/tools/style_test for its red tests
+native/tools/test.sh out/release                 # everything below
+```
+- The readers, the regular expressions, the Unicode tables and the integers against recorded vectors (`native/tests/*_test.c`, `native/tests/vectors.sums`).
+- The recorded cases of the judges, the scanners, the generators and the commands, one stream per file (`native/tests/cases/`, replayed by `native/tests/replay`; [native/tests/cases/README.md](../native/tests/cases/README.md) says how to add or change one), and inputs changed at random (`native/tests/changed`).
+- The golden cases of the judges, in a plain and in a hostile environment (`native/tests/oracle/run`), and the paths each judge looks at (`native/tests/oracle/trace`).
+- The grade driver with a stand-in for Buck2 (`native/tests/grade_faults`, `grade_runs`, `grade_choices`, `grade_looks`, `lane_faults`) and a judge whose looks at files fail (`native/tests/judge_looks`).
+
+What was right comes from the gate at `64b6e93`, recorded once; a new or changed case is written by a person. The replay and the random changes are perl, like `prove`, and `selftest/files.txt` names them. The same job runs the red tests of the canary pack (`selftest/canary/test`), of `selftest/tool.sh` (`selftest/tool_test`) and of `gate/rigor` (`selftest/rigor_test`). `native/tests/BUCK` has the same tests as Buck2 targets. `selftest/driver/` has the tests of the grade driver that need the farm, by hand.
+
 ## The nightly run
 The farm validator runs `tools/validate.sh --full HEAD` once a night on `main`, and posts the result as the commit status `nightly`. It takes the same lock as the validator of the pull requests, so the farm stays serial.
 

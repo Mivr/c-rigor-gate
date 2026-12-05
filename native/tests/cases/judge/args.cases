@@ -1,0 +1,183 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline args-equals/case/manifest.json
+data 67
+{"gate": "build", "inputs": {"status": "status.json"}, "schema": 1}
+M 100644 inline args-equals/case/status.json
+data 170
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline args-equals/run
+data 94
+"$BIN/rigor" judge build "--inputs=$CASE/manifest.json" "--out=$WORK/out.json" "--root=$CASE"
+
+M 100644 inline args-equals/work/out.json
+data 5
+stale
+M 100644 inline args-no-gate/note
+data 144
+The text on stderr is our own, shorter than that of Python's argparse (README). The exit code and that nothing is written are what Python does.
+
+M 100644 inline args-no-gate/run
+data 73
+"$BIN/rigor" judge --inputs "$CASE/manifest.json" --out "$WORK/out.json"
+
+M 100644 inline args-no-inputs/run
+data 48
+"$BIN/rigor" judge build --out "$WORK/out.json"
+
+M 100644 inline args-no-out/run
+data 56
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json"
+
+M 100644 inline args-no-value/run
+data 77
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --root "$CASE" --out
+
+M 100644 inline args-nothing/run
+data 19
+"$BIN/rigor" judge
+
+M 100644 inline args-twice/run
+data 135
+"$BIN/rigor" judge build --inputs "$CASE/none" --inputs "$CASE/manifest.json" --out "$WORK/none" --out "$WORK/out.json" --root "$CASE"
+
+M 100644 inline args-two-gates/run
+data 103
+"$BIN/rigor" judge build contract --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+M 100644 inline args-unknown-gate/run
+data 94
+"$BIN/rigor" judge other --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+M 100644 inline args-unknown-option/run
+data 102
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE" --other
+
+C "args-equals/case" args-no-gate/case
+C "args-equals/work" args-no-gate/work
+C "args-equals/case" args-no-inputs/case
+C "args-no-gate/note" args-no-inputs/note
+C "args-equals/work" args-no-inputs/work
+C "args-equals/case" args-no-out/case
+C "args-no-gate/note" args-no-out/note
+C "args-equals/work" args-no-out/work
+C "args-equals/case" args-no-value/case
+C "args-no-gate/note" args-no-value/note
+C "args-equals/work" args-no-value/work
+C "args-equals/case" args-nothing/case
+C "args-no-gate/note" args-nothing/note
+C "args-equals/work" args-nothing/work
+C "args-equals/case" args-twice/case
+C "args-equals/work" args-twice/work
+C "args-equals/case" args-two-gates/case
+C "args-no-gate/note" args-two-gates/note
+C "args-equals/work" args-two-gates/work
+C "args-equals/case" args-unknown-gate/case
+C "args-no-gate/note" args-unknown-gate/note
+C "args-equals/work" args-unknown-gate/work
+C "args-equals/case" args-unknown-option/case
+C "args-no-gate/note" args-unknown-option/note
+C "args-equals/work" args-unknown-option/work
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline args-equals/exit
+data 2
+0
+
+M 100644 inline args-equals/stdout
+data 24
+build PASS (0 findings)
+
+M 100644 inline args-equals/work/out.json
+data 128
+{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
+
+M 100644 inline args-no-gate/exit
+data 2
+2
+
+M 100644 inline args-no-gate/stderr
+data 155
+usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
+rigor judge: error: the following arguments are required: gate
+
+M 100644 inline args-no-inputs/exit
+data 2
+2
+
+M 100644 inline args-no-inputs/stderr
+data 159
+usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
+rigor judge: error: the following arguments are required: --inputs
+
+M 100644 inline args-no-out/exit
+data 2
+2
+
+M 100644 inline args-no-out/stderr
+data 156
+usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
+rigor judge: error: the following arguments are required: --out
+
+M 100644 inline args-no-value/exit
+data 2
+2
+
+M 100644 inline args-no-value/stderr
+data 141
+usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
+rigor judge: error: expected one argument: --out
+
+M 100644 inline args-nothing/exit
+data 2
+2
+
+M 100644 inline args-nothing/stderr
+data 155
+usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
+rigor judge: error: the following arguments are required: gate
+
+M 100644 inline args-twice/exit
+data 2
+0
+
+M 100644 inline args-twice/stdout
+data 24
+build PASS (0 findings)
+
+M 100644 inline args-twice/work/out.json
+data 128
+{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
+
+M 100644 inline args-two-gates/exit
+data 2
+2
+
+M 100644 inline args-two-gates/stderr
+data 145
+usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
+rigor judge: error: unrecognized arguments: contract
+
+M 100644 inline args-unknown-gate/exit
+data 2
+2
+
+M 100644 inline args-unknown-gate/stderr
+data 149
+usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
+rigor judge: error: argument gate: invalid choice: other
+
+M 100644 inline args-unknown-option/exit
+data 2
+2
+
+M 100644 inline args-unknown-option/stderr
+data 143
+usage: rigor judge [-h] --inputs MANIFEST [--root ROOT] --out OUT [--output NAME=PATH] GATE
+rigor judge: error: expected one argument: --other
+
+done

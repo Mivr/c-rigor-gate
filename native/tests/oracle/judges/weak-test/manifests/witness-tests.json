@@ -1,0 +1,1 @@
+{"gate":"witness-tests","inputs":{"approvals":"approvals.resolved.json","expected":"inputs/product/expected-tests.json","gitfacts":"gitfacts","plan":"judges/witness-tests.plan.json","policy":"inputs/product/policy.toml","release":"test-results/release","san":"test-results/san","status":null,"task":"inputs/TASK.toml","witness":"inputs/witness"},"schema":1}

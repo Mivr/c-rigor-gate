@@ -1,0 +1,44 @@
+#!/bin/bash
+# native/tests/oracle/trace_test OUT_DIR: native/tests/oracle/trace is green, and red when a declaration is missing, is too much, or the trace does not work. OUT_DIR is a release
+# build of native/tools/cc_build.sh. Prints TAP.
+set -euo pipefail
+shopt -s inherit_errexit
+here=$(dirname "$(realpath "$0")")
+built=$(realpath "$1")
+scratch=$(mktemp -d)
+trap 'rm -rf -- "${scratch:?}"' EXIT
+rules=$here/../../../rules/grade_open.bzl number=0 failed=0
+
+check() { # check NAME EXIT TEXT COMMAND...
+  local name=$1 want=$2 text=$3 said code=0
+  shift 3
+  said=$("$@" 2>&1) || code=$?
+  number=$((number + 1))
+  if [ "$code" = "$want" ] && [[ "$said" = *"$text"* ]]; then echo "ok $number - $name"; return; fi
+  failed=$((failed + 1))
+  echo "not ok $number - $name"
+  printf 'exit %s, expected %s with: %s\n%s\n' "$code" "$want" "$text" "$said" | sed 's/^/# /'
+}
+changed() { # changed SED: the rules with a change
+  sed "$1" "$rules" > "$scratch/rules"
+  cmp -s "$rules" "$scratch/rules" && { echo "the change changes nothing"; return 3; }
+  RULES=$scratch/rules "$here/trace" "$built"
+}
+check 'the golden cases touch only what is declared' 0 ' judgements, 0 problems' "$here/trace" "$built"
+check 'the budget beside the policy is not declared' 1 'inputs/product/ram-budget.toml' changed 's/, "ram-budget.toml"//'
+for name in ALLOWED_LABELS ALLOWED_TEST_LABELS LIFETIME_EXPORTS LIFETIME_TYPES REGISTRATION_CALLS RESERVED_PREFIXES; do
+  check "the list $name is not declared" 1 "/$name" changed "s/\"$name\"//"
+done
+check 'a list that no judge reads' 1 'no golden case touches MORE, which the rules declare' changed 's/^LISTS = \[/&"MORE", /'
+check 'a file beside the policy that no judge reads' 1 'no golden case touches more.toml, which the rules declare' changed 's/"ram-budget.toml"/&, "more.toml"/'
+check 'rules without the list' 1 'no list LISTS in' changed 's/^LISTS/OTHERS/'
+mkdir "$scratch/built" "$scratch/no_cases"
+cp "$built/rigor" "$scratch/built/"
+echo 'not a library' > "$scratch/built/opens.so"
+check 'a trace that sees nothing' 1 'so it shows nothing' "$here/trace" "$scratch/built"
+check 'no cases' 1 'no cases' env CASES="$scratch/no_cases" "$here/trace" "$built"
+cp "$built/opens.so" "$scratch/built/"
+cp "$(command -v tar)" "$scratch/built/rigor"
+check 'a program with functions nobody looked at' 1 'if it takes a path, opens.so must cover it' "$here/trace" "$scratch/built"
+echo "1..$number"
+[ "$failed" = 0 ]

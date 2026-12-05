@@ -26,7 +26,7 @@ must_fail_with() { # <regex> <args...>
 }
 
 begin "every package loads, and every label that it, a rule or a toolchain names exists"
-packages="$(git ls-files '*BUCK' ':!canaries' ':!selftest' ':!toolchains' | sed 's#^#//#; s#/\?BUCK$#:#')"
+packages="$(git ls-files '*BUCK' ':!canaries' ':!selftest' ':!toolchains' ':!native/tests/oracle/judges' | sed 's#^#//#; s#/\?BUCK$#:#')"
 [ "$(wc -l <<< "$packages")" -gt 15 ] || fail "$CUR: these are not all packages: $packages"
 for platform in linux_release linux_san linux_cov linux_fuzz linux_msan linux_tsan android_release; do
   must_pass cquery --target-platforms "toolchains//:$platform" "deps(set($(tr '\n' ' ' <<< "$packages")toolchains//:))"

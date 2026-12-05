@@ -1,0 +1,404 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline manifest-absolute-path/case/manifest.json
+data 68
+{"gate":"build","inputs":{"status":"@CASE@/status.json"},"schema":1}
+M 100644 inline manifest-absolute-path/case/status.json
+data 170
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline manifest-absolute-path/run
+data 155
+sed "s|@CASE@|$CASE|g" manifest.json > "$WORK/manifest.json"
+"$BIN/rigor" judge build --inputs "$WORK/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+M 100644 inline manifest-absolute-path/work/out.json
+data 5
+stale
+M 100644 inline manifest-empty-path/case/manifest.json
+data 50
+{"gate":"build","inputs":{"status":""},"schema":1}
+M 100644 inline manifest-empty-path/run
+data 94
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+M 100644 inline manifest-empty-root/case/manifest.json
+data 67
+{"gate": "build", "inputs": {"status": "status.json"}, "schema": 1}
+M 100644 inline manifest-empty-root/run
+data 89
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root ''
+
+M 100644 inline manifest-extra-key/case/manifest.json
+data 45
+{"gate":"build","inputs":{},"schema":1,"x":0}
+M 100644 inline manifest-extra-role/case/manifest.json
+data 79
+{"gate":"build","inputs":{"status":"status.json","zz":null,"a":"x"},"schema":1}
+M 100644 inline manifest-gate-mismatch/case/manifest.json
+data 64
+{"gate":"contract","inputs":{"status":"status.json"},"schema":1}
+M 100644 inline manifest-gate-number/case/manifest.json
+data 33
+{"gate":1,"inputs":{},"schema":1}
+M 100644 inline manifest-inputs-list/case/manifest.json
+data 39
+{"gate":"build","inputs":[],"schema":1}
+M 100644 inline manifest-invalid-json/case/manifest.json
+data 16
+{"gate":"build",
+M 100644 inline manifest-list/case/manifest.json
+data 2
+[]
+M 100644 inline manifest-missing-file/run
+data 93
+"$BIN/rigor" judge build --inputs "$CASE/nowhere.json" --out "$WORK/out.json" --root "$CASE"
+
+M 100644 inline manifest-missing-role/case/manifest.json
+data 39
+{"gate":"build","inputs":{},"schema":1}
+M 100644 inline manifest-null-required/case/manifest.json
+data 52
+{"gate":"build","inputs":{"status":null},"schema":1}
+M 100644 inline manifest-number-path/case/manifest.json
+data 49
+{"gate":"build","inputs":{"status":3},"schema":1}
+M 100644 inline manifest-relative-no-root/run
+data 79
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json"
+
+M 100644 inline manifest-root-slash/run
+data 95
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE/"
+
+M 100644 inline manifest-schema-2/case/manifest.json
+data 61
+{"gate":"build","inputs":{"status":"status.json"},"schema":2}
+M 100644 inline manifest-schema-float/case/manifest.json
+data 63
+{"gate":"build","inputs":{"status":"status.json"},"schema":1.0}
+M 100644 inline manifest-schema-string/case/manifest.json
+data 65
+{"gate":"build","inputs":{"status":"status.json"},"schema":"1'x"}
+M 100644 inline manifest-schema-true/case/manifest.json
+data 64
+{"gate":"build","inputs":{"status":"status.json"},"schema":true}
+M 100644 inline manifest-unicode-role/case/manifest.json
+data 77
+{"gate":"build","inputs":{"status":"status.json","ключ":null},"schema":1}
+C "manifest-absolute-path/case/status.json" manifest-empty-path/case/status.json
+C "manifest-absolute-path/work" manifest-empty-path/work
+C "manifest-absolute-path/case/status.json" manifest-empty-root/case/status.json
+C "manifest-absolute-path/work" manifest-empty-root/work
+C "manifest-absolute-path/case/status.json" manifest-extra-key/case/status.json
+C "manifest-empty-path/run" manifest-extra-key/run
+C "manifest-absolute-path/work" manifest-extra-key/work
+C "manifest-absolute-path/case/status.json" manifest-extra-role/case/status.json
+C "manifest-empty-path/run" manifest-extra-role/run
+C "manifest-absolute-path/work" manifest-extra-role/work
+C "manifest-absolute-path/case/status.json" manifest-gate-mismatch/case/status.json
+C "manifest-empty-path/run" manifest-gate-mismatch/run
+C "manifest-absolute-path/work" manifest-gate-mismatch/work
+C "manifest-absolute-path/case/status.json" manifest-gate-number/case/status.json
+C "manifest-empty-path/run" manifest-gate-number/run
+C "manifest-absolute-path/work" manifest-gate-number/work
+C "manifest-absolute-path/case/status.json" manifest-inputs-list/case/status.json
+C "manifest-empty-path/run" manifest-inputs-list/run
+C "manifest-absolute-path/work" manifest-inputs-list/work
+C "manifest-absolute-path/case/status.json" manifest-invalid-json/case/status.json
+C "manifest-empty-path/run" manifest-invalid-json/run
+C "manifest-absolute-path/work" manifest-invalid-json/work
+C "manifest-absolute-path/case/status.json" manifest-list/case/status.json
+C "manifest-empty-path/run" manifest-list/run
+C "manifest-absolute-path/work" manifest-list/work
+C "manifest-empty-root/case" manifest-missing-file/case
+C "manifest-absolute-path/work" manifest-missing-file/work
+C "manifest-absolute-path/case/status.json" manifest-missing-role/case/status.json
+C "manifest-empty-path/run" manifest-missing-role/run
+C "manifest-absolute-path/work" manifest-missing-role/work
+C "manifest-absolute-path/case/status.json" manifest-null-required/case/status.json
+C "manifest-empty-path/run" manifest-null-required/run
+C "manifest-absolute-path/work" manifest-null-required/work
+C "manifest-absolute-path/case/status.json" manifest-number-path/case/status.json
+C "manifest-empty-path/run" manifest-number-path/run
+C "manifest-absolute-path/work" manifest-number-path/work
+C "manifest-empty-root/case" manifest-relative-no-root/case
+C "manifest-absolute-path/work" manifest-relative-no-root/work
+C "manifest-empty-root/case" manifest-root-slash/case
+C "manifest-absolute-path/work" manifest-root-slash/work
+C "manifest-absolute-path/case/status.json" manifest-schema-2/case/status.json
+C "manifest-empty-path/run" manifest-schema-2/run
+C "manifest-absolute-path/work" manifest-schema-2/work
+C "manifest-absolute-path/case/status.json" manifest-schema-float/case/status.json
+C "manifest-empty-path/run" manifest-schema-float/run
+C "manifest-absolute-path/work" manifest-schema-float/work
+C "manifest-absolute-path/case/status.json" manifest-schema-string/case/status.json
+C "manifest-empty-path/run" manifest-schema-string/run
+C "manifest-absolute-path/work" manifest-schema-string/work
+C "manifest-absolute-path/case/status.json" manifest-schema-true/case/status.json
+C "manifest-empty-path/run" manifest-schema-true/run
+C "manifest-absolute-path/work" manifest-schema-true/work
+C "manifest-absolute-path/case/status.json" manifest-unicode-role/case/status.json
+C "manifest-empty-path/run" manifest-unicode-role/run
+C "manifest-absolute-path/work" manifest-unicode-role/work
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline manifest-absolute-path/exit
+data 2
+0
+
+M 100644 inline manifest-absolute-path/stdout
+data 24
+build PASS (0 findings)
+
+M 100644 inline manifest-absolute-path/work/manifest.json
+data 68
+{"gate":"build","inputs":{"status":"@CASE@/status.json"},"schema":1}
+M 100644 inline manifest-absolute-path/work/out.json
+data 128
+{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
+
+M 100644 inline manifest-empty-path/exit
+data 2
+2
+
+M 100644 inline manifest-empty-path/stderr
+data 82
+rigor: internal error: InternalError: build: role 'status' must be a path or null
+
+M 100644 inline manifest-empty-path/work/out.json
+data 173
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build: role 'status' must be a path or null"},"status":"FAIL"}
+
+M 100644 inline manifest-empty-root/exit
+data 2
+0
+
+M 100644 inline manifest-empty-root/stdout
+data 24
+build PASS (0 findings)
+
+M 100644 inline manifest-empty-root/work/out.json
+data 128
+{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
+
+M 100644 inline manifest-extra-key/exit
+data 2
+2
+
+M 100644 inline manifest-extra-key/stderr
+data 105
+rigor: internal error: InternalError: a judge manifest is an object with exactly schema, gate and inputs
+
+M 100644 inline manifest-extra-key/work/out.json
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: a judge manifest is an object with exactly schema, gate and inputs"},"status":"FAIL"}
+
+M 100644 inline manifest-extra-role/exit
+data 2
+2
+
+M 100644 inline manifest-extra-role/stderr
+data 101
+rigor: internal error: InternalError: build: roles ['a', 'status', 'zz'], the judge takes ['status']
+
+M 100644 inline manifest-extra-role/work/out.json
+data 192
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build: roles ['a', 'status', 'zz'], the judge takes ['status']"},"status":"FAIL"}
+
+M 100644 inline manifest-gate-mismatch/exit
+data 2
+2
+
+M 100644 inline manifest-gate-mismatch/stderr
+data 82
+rigor: internal error: InternalError: the manifest is for 'contract', not 'build'
+
+M 100644 inline manifest-gate-mismatch/work/out.json
+data 173
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: the manifest is for 'contract', not 'build'"},"status":"FAIL"}
+
+M 100644 inline manifest-gate-number/exit
+data 2
+2
+
+M 100644 inline manifest-gate-number/stderr
+data 101
+rigor: internal error: InternalError: odd judge manifest: gate must be a string and inputs an object
+
+M 100644 inline manifest-gate-number/work/out.json
+data 192
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd judge manifest: gate must be a string and inputs an object"},"status":"FAIL"}
+
+M 100644 inline manifest-inputs-list/exit
+data 2
+2
+
+M 100644 inline manifest-inputs-list/stderr
+data 101
+rigor: internal error: InternalError: odd judge manifest: gate must be a string and inputs an object
+
+M 100644 inline manifest-inputs-list/work/out.json
+data 192
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd judge manifest: gate must be a string and inputs an object"},"status":"FAIL"}
+
+M 100644 inline manifest-invalid-json/exit
+data 2
+2
+
+M 100644 inline manifest-invalid-json/stderr
+data 118
+rigor: internal error: JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 17 (char 16)
+
+M 100644 inline manifest-invalid-json/work/out.json
+data 209
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 17 (char 16)"},"status":"FAIL"}
+
+M 100644 inline manifest-list/exit
+data 2
+2
+
+M 100644 inline manifest-list/stderr
+data 105
+rigor: internal error: InternalError: a judge manifest is an object with exactly schema, gate and inputs
+
+M 100644 inline manifest-list/work/out.json
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: a judge manifest is an object with exactly schema, gate and inputs"},"status":"FAIL"}
+
+M 100644 inline manifest-missing-file/exit
+data 2
+2
+
+M 100644 inline manifest-missing-file/stderr
+data 101
+rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/nowhere.json'
+
+M 100644 inline manifest-missing-file/work/out.json
+data 192
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/nowhere.json'"},"status":"FAIL"}
+
+M 100644 inline manifest-missing-role/exit
+data 2
+2
+
+M 100644 inline manifest-missing-role/stderr
+data 82
+rigor: internal error: InternalError: build: roles [], the judge takes ['status']
+
+M 100644 inline manifest-missing-role/work/out.json
+data 173
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build: roles [], the judge takes ['status']"},"status":"FAIL"}
+
+M 100644 inline manifest-null-required/exit
+data 2
+2
+
+M 100644 inline manifest-null-required/stderr
+data 71
+rigor: internal error: InternalError: build: role 'status' is required
+
+M 100644 inline manifest-null-required/work/out.json
+data 162
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build: role 'status' is required"},"status":"FAIL"}
+
+M 100644 inline manifest-number-path/exit
+data 2
+2
+
+M 100644 inline manifest-number-path/stderr
+data 82
+rigor: internal error: InternalError: build: role 'status' must be a path or null
+
+M 100644 inline manifest-number-path/work/out.json
+data 173
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build: role 'status' must be a path or null"},"status":"FAIL"}
+
+M 100644 inline manifest-relative-no-root/exit
+data 2
+0
+
+M 100644 inline manifest-relative-no-root/stdout
+data 24
+build PASS (0 findings)
+
+M 100644 inline manifest-relative-no-root/work/out.json
+data 128
+{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
+
+M 100644 inline manifest-root-slash/exit
+data 2
+0
+
+M 100644 inline manifest-root-slash/stdout
+data 24
+build PASS (0 findings)
+
+M 100644 inline manifest-root-slash/work/out.json
+data 128
+{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["//a:t"]},"status":"PASS"}
+
+M 100644 inline manifest-schema-2/exit
+data 2
+2
+
+M 100644 inline manifest-schema-2/stderr
+data 75
+rigor: internal error: InternalError: unsupported judge manifest schema: 2
+
+M 100644 inline manifest-schema-2/work/out.json
+data 166
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: unsupported judge manifest schema: 2"},"status":"FAIL"}
+
+M 100644 inline manifest-schema-float/exit
+data 2
+2
+
+M 100644 inline manifest-schema-float/stderr
+data 77
+rigor: internal error: InternalError: unsupported judge manifest schema: 1.0
+
+M 100644 inline manifest-schema-float/work/out.json
+data 168
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: unsupported judge manifest schema: 1.0"},"status":"FAIL"}
+
+M 100644 inline manifest-schema-string/exit
+data 2
+2
+
+M 100644 inline manifest-schema-string/stderr
+data 79
+rigor: internal error: InternalError: unsupported judge manifest schema: "1'x"
+
+M 100644 inline manifest-schema-string/work/out.json
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: unsupported judge manifest schema: \"1'x\""},"status":"FAIL"}
+
+M 100644 inline manifest-schema-true/exit
+data 2
+2
+
+M 100644 inline manifest-schema-true/stderr
+data 78
+rigor: internal error: InternalError: unsupported judge manifest schema: True
+
+M 100644 inline manifest-schema-true/work/out.json
+data 169
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: unsupported judge manifest schema: True"},"status":"FAIL"}
+
+M 100644 inline manifest-unicode-role/exit
+data 2
+2
+
+M 100644 inline manifest-unicode-role/stderr
+data 102
+rigor: internal error: InternalError: build: roles ['status', 'ключ'], the judge takes ['status']
+
+M 100644 inline manifest-unicode-role/work/out.json
+data 209
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build: roles ['status', '\u043a\u043b\u044e\u0447'], the judge takes ['status']"},"status":"FAIL"}
+
+done

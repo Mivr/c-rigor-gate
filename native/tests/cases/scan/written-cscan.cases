@@ -1,0 +1,658 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline chain-last-first/case/a.i
+data 9276
+# 1 "p/a.c"
+# 1 "sys/a.h" 1 3
+static int link199(void) { return __builtin_end(); }
+static int link198(void) { return link199(); }
+static int link197(void) { return link198(); }
+static int link196(void) { return link197(); }
+static int link195(void) { return link196(); }
+static int link194(void) { return link195(); }
+static int link193(void) { return link194(); }
+static int link192(void) { return link193(); }
+static int link191(void) { return link192(); }
+static int link190(void) { return link191(); }
+static int link189(void) { return link190(); }
+static int link188(void) { return link189(); }
+static int link187(void) { return link188(); }
+static int link186(void) { return link187(); }
+static int link185(void) { return link186(); }
+static int link184(void) { return link185(); }
+static int link183(void) { return link184(); }
+static int link182(void) { return link183(); }
+static int link181(void) { return link182(); }
+static int link180(void) { return link181(); }
+static int link179(void) { return link180(); }
+static int link178(void) { return link179(); }
+static int link177(void) { return link178(); }
+static int link176(void) { return link177(); }
+static int link175(void) { return link176(); }
+static int link174(void) { return link175(); }
+static int link173(void) { return link174(); }
+static int link172(void) { return link173(); }
+static int link171(void) { return link172(); }
+static int link170(void) { return link171(); }
+static int link169(void) { return link170(); }
+static int link168(void) { return link169(); }
+static int link167(void) { return link168(); }
+static int link166(void) { return link167(); }
+static int link165(void) { return link166(); }
+static int link164(void) { return link165(); }
+static int link163(void) { return link164(); }
+static int link162(void) { return link163(); }
+static int link161(void) { return link162(); }
+static int link160(void) { return link161(); }
+static int link159(void) { return link160(); }
+static int link158(void) { return link159(); }
+static int link157(void) { return link158(); }
+static int link156(void) { return link157(); }
+static int link155(void) { return link156(); }
+static int link154(void) { return link155(); }
+static int link153(void) { return link154(); }
+static int link152(void) { return link153(); }
+static int link151(void) { return link152(); }
+static int link150(void) { return link151(); }
+static int link149(void) { return link150(); }
+static int link148(void) { return link149(); }
+static int link147(void) { return link148(); }
+static int link146(void) { return link147(); }
+static int link145(void) { return link146(); }
+static int link144(void) { return link145(); }
+static int link143(void) { return link144(); }
+static int link142(void) { return link143(); }
+static int link141(void) { return link142(); }
+static int link140(void) { return link141(); }
+static int link139(void) { return link140(); }
+static int link138(void) { return link139(); }
+static int link137(void) { return link138(); }
+static int link136(void) { return link137(); }
+static int link135(void) { return link136(); }
+static int link134(void) { return link135(); }
+static int link133(void) { return link134(); }
+static int link132(void) { return link133(); }
+static int link131(void) { return link132(); }
+static int link130(void) { return link131(); }
+static int link129(void) { return link130(); }
+static int link128(void) { return link129(); }
+static int link127(void) { return link128(); }
+static int link126(void) { return link127(); }
+static int link125(void) { return link126(); }
+static int link124(void) { return link125(); }
+static int link123(void) { return link124(); }
+static int link122(void) { return link123(); }
+static int link121(void) { return link122(); }
+static int link120(void) { return link121(); }
+static int link119(void) { return link120(); }
+static int link118(void) { return link119(); }
+static int link117(void) { return link118(); }
+static int link116(void) { return link117(); }
+static int link115(void) { return link116(); }
+static int link114(void) { return link115(); }
+static int link113(void) { return link114(); }
+static int link112(void) { return link113(); }
+static int link111(void) { return link112(); }
+static int link110(void) { return link111(); }
+static int link109(void) { return link110(); }
+static int link108(void) { return link109(); }
+static int link107(void) { return link108(); }
+static int link106(void) { return link107(); }
+static int link105(void) { return link106(); }
+static int link104(void) { return link105(); }
+static int link103(void) { return link104(); }
+static int link102(void) { return link103(); }
+static int link101(void) { return link102(); }
+static int link100(void) { return link101(); }
+static int link99(void) { return link100(); }
+static int link98(void) { return link99(); }
+static int link97(void) { return link98(); }
+static int link96(void) { return link97(); }
+static int link95(void) { return link96(); }
+static int link94(void) { return link95(); }
+static int link93(void) { return link94(); }
+static int link92(void) { return link93(); }
+static int link91(void) { return link92(); }
+static int link90(void) { return link91(); }
+static int link89(void) { return link90(); }
+static int link88(void) { return link89(); }
+static int link87(void) { return link88(); }
+static int link86(void) { return link87(); }
+static int link85(void) { return link86(); }
+static int link84(void) { return link85(); }
+static int link83(void) { return link84(); }
+static int link82(void) { return link83(); }
+static int link81(void) { return link82(); }
+static int link80(void) { return link81(); }
+static int link79(void) { return link80(); }
+static int link78(void) { return link79(); }
+static int link77(void) { return link78(); }
+static int link76(void) { return link77(); }
+static int link75(void) { return link76(); }
+static int link74(void) { return link75(); }
+static int link73(void) { return link74(); }
+static int link72(void) { return link73(); }
+static int link71(void) { return link72(); }
+static int link70(void) { return link71(); }
+static int link69(void) { return link70(); }
+static int link68(void) { return link69(); }
+static int link67(void) { return link68(); }
+static int link66(void) { return link67(); }
+static int link65(void) { return link66(); }
+static int link64(void) { return link65(); }
+static int link63(void) { return link64(); }
+static int link62(void) { return link63(); }
+static int link61(void) { return link62(); }
+static int link60(void) { return link61(); }
+static int link59(void) { return link60(); }
+static int link58(void) { return link59(); }
+static int link57(void) { return link58(); }
+static int link56(void) { return link57(); }
+static int link55(void) { return link56(); }
+static int link54(void) { return link55(); }
+static int link53(void) { return link54(); }
+static int link52(void) { return link53(); }
+static int link51(void) { return link52(); }
+static int link50(void) { return link51(); }
+static int link49(void) { return link50(); }
+static int link48(void) { return link49(); }
+static int link47(void) { return link48(); }
+static int link46(void) { return link47(); }
+static int link45(void) { return link46(); }
+static int link44(void) { return link45(); }
+static int link43(void) { return link44(); }
+static int link42(void) { return link43(); }
+static int link41(void) { return link42(); }
+static int link40(void) { return link41(); }
+static int link39(void) { return link40(); }
+static int link38(void) { return link39(); }
+static int link37(void) { return link38(); }
+static int link36(void) { return link37(); }
+static int link35(void) { return link36(); }
+static int link34(void) { return link35(); }
+static int link33(void) { return link34(); }
+static int link32(void) { return link33(); }
+static int link31(void) { return link32(); }
+static int link30(void) { return link31(); }
+static int link29(void) { return link30(); }
+static int link28(void) { return link29(); }
+static int link27(void) { return link28(); }
+static int link26(void) { return link27(); }
+static int link25(void) { return link26(); }
+static int link24(void) { return link25(); }
+static int link23(void) { return link24(); }
+static int link22(void) { return link23(); }
+static int link21(void) { return link22(); }
+static int link20(void) { return link21(); }
+static int link19(void) { return link20(); }
+static int link18(void) { return link19(); }
+static int link17(void) { return link18(); }
+static int link16(void) { return link17(); }
+static int link15(void) { return link16(); }
+static int link14(void) { return link15(); }
+static int link13(void) { return link14(); }
+static int link12(void) { return link13(); }
+static int link11(void) { return link12(); }
+static int link10(void) { return link11(); }
+static int link9(void) { return link10(); }
+static int link8(void) { return link9(); }
+static int link7(void) { return link8(); }
+static int link6(void) { return link7(); }
+static int link5(void) { return link6(); }
+static int link4(void) { return link5(); }
+static int link3(void) { return link4(); }
+static int link2(void) { return link3(); }
+static int link1(void) { return link2(); }
+static int link0(void) { return link1(); }
+# 2 "p/a.c" 2
+int g(void) { return link0() + link150(); }
+
+M 100644 inline chain-last-first/case/a.o
+data 0
+
+M 100755 inline chain-last-first/case/nm
+data 1757
+#!/bin/sh
+# A program that a case starts: the compiler, the linker, the test that it links, or llvm-nm. Its answers are in ../programs, one directory for each question.
+# `question` is the program, its words, the argument files they name and the files the caller made for it. The directory has the first digits of its SHA-256.
+# `stdout`, `stderr` and `exit` are the answer, and `wrote` is what goes to the file after -o or --out. In a new case, ../programs/real ANSWER PROGRAM WORD...
+# may give the answer once: it is asked when there is none, and writes these files.
+export LC_ALL=C
+question() {
+  echo "$0"
+  tail -n 1 "$0"
+  for word; do
+    echo "$word"
+    case $word in
+      @*) cat "${word#@}" ;;
+      */inert-*/*) cat "$word"; for file in "${word%/*}"/[0-9]*; do sed "s|$PWD|@CASE@|g" "$file" | sha256sum; done ;;
+      */mutant-*/*) [ ! -f "$word" ] || cat "$word" ;;
+    esac
+  done
+}
+target() { while [ "$#" -gt 1 ]; do case $1 in -o | --out) echo "$2" ;; esac; shift; done | tail -n 1; }
+asked=$(question "$@" 2>&1 | sed -E "s|$PWD|@CASE@|g; s|[^ ]*/(inert\|mutant)-[A-Za-z0-9_]+/|@SCRATCH@/|g")
+answer=../programs/$(echo "$asked" | sha256sum | cut -c1-16)
+if [ ! -d "$answer" ] && [ -x ../programs/real ]; then
+  mkdir "$answer"
+  echo "$asked" > "$answer/question"
+  ../programs/real "$answer" "$0" "$@"
+fi
+if [ ! -d "$answer" ]; then
+  printf 'no answer in %s to:\n%s\n' "$answer" "$asked" >&2
+  exit 99
+fi
+[ ! -e "$answer/stderr" ] || sed "s|@CASE@|$PWD|g" "$answer/stderr" >&2
+[ ! -e "$answer/stdout" ] || sed "s|@CASE@|$PWD|g" "$answer/stdout"
+[ ! -e "$answer/wrote" ] || { cp "$answer/wrote" "$(target "$@")" && sed -i "s|@CASE@|$PWD|g" "$(target "$@")"; }
+exit "$(cat "$answer/exit")"
+# the last line of a linked test names its link
+
+M 100644 inline chain-last-first/programs/e3b3644639b0f0c2/exit
+data 2
+0
+
+M 100644 inline chain-last-first/programs/e3b3644639b0f0c2/question
+data 75
+./nm
+# the last line of a linked test names its link
+-g
+--format=posix
+a.o
+
+M 100644 inline chain-last-first/programs/e56d478e28360bef/exit
+data 2
+0
+
+M 100644 inline chain-last-first/programs/e56d478e28360bef/question
+data 86
+./nm
+# the last line of a linked test names its link
+--defined-only
+--format=sysv
+a.o
+
+M 100644 inline chain-last-first/programs/f14a1435b089120d/exit
+data 2
+0
+
+M 100644 inline chain-last-first/programs/f14a1435b089120d/question
+data 89
+./nm
+# the last line of a linked test names its link
+-g
+--defined-only
+--format=sysv
+a.o
+
+M 100644 inline chain-last-first/run
+data 405
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" cscan --label //p:p --kind c_library --nm ./nm --gate-cell gate --product-cell root --product-root . --system-root sys --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json --unit a.c.o a.i a.o
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline chain/case/a.i
+data 9276
+# 1 "p/a.c"
+# 1 "sys/a.h" 1 3
+static int link0(void) { return link1(); }
+static int link1(void) { return link2(); }
+static int link2(void) { return link3(); }
+static int link3(void) { return link4(); }
+static int link4(void) { return link5(); }
+static int link5(void) { return link6(); }
+static int link6(void) { return link7(); }
+static int link7(void) { return link8(); }
+static int link8(void) { return link9(); }
+static int link9(void) { return link10(); }
+static int link10(void) { return link11(); }
+static int link11(void) { return link12(); }
+static int link12(void) { return link13(); }
+static int link13(void) { return link14(); }
+static int link14(void) { return link15(); }
+static int link15(void) { return link16(); }
+static int link16(void) { return link17(); }
+static int link17(void) { return link18(); }
+static int link18(void) { return link19(); }
+static int link19(void) { return link20(); }
+static int link20(void) { return link21(); }
+static int link21(void) { return link22(); }
+static int link22(void) { return link23(); }
+static int link23(void) { return link24(); }
+static int link24(void) { return link25(); }
+static int link25(void) { return link26(); }
+static int link26(void) { return link27(); }
+static int link27(void) { return link28(); }
+static int link28(void) { return link29(); }
+static int link29(void) { return link30(); }
+static int link30(void) { return link31(); }
+static int link31(void) { return link32(); }
+static int link32(void) { return link33(); }
+static int link33(void) { return link34(); }
+static int link34(void) { return link35(); }
+static int link35(void) { return link36(); }
+static int link36(void) { return link37(); }
+static int link37(void) { return link38(); }
+static int link38(void) { return link39(); }
+static int link39(void) { return link40(); }
+static int link40(void) { return link41(); }
+static int link41(void) { return link42(); }
+static int link42(void) { return link43(); }
+static int link43(void) { return link44(); }
+static int link44(void) { return link45(); }
+static int link45(void) { return link46(); }
+static int link46(void) { return link47(); }
+static int link47(void) { return link48(); }
+static int link48(void) { return link49(); }
+static int link49(void) { return link50(); }
+static int link50(void) { return link51(); }
+static int link51(void) { return link52(); }
+static int link52(void) { return link53(); }
+static int link53(void) { return link54(); }
+static int link54(void) { return link55(); }
+static int link55(void) { return link56(); }
+static int link56(void) { return link57(); }
+static int link57(void) { return link58(); }
+static int link58(void) { return link59(); }
+static int link59(void) { return link60(); }
+static int link60(void) { return link61(); }
+static int link61(void) { return link62(); }
+static int link62(void) { return link63(); }
+static int link63(void) { return link64(); }
+static int link64(void) { return link65(); }
+static int link65(void) { return link66(); }
+static int link66(void) { return link67(); }
+static int link67(void) { return link68(); }
+static int link68(void) { return link69(); }
+static int link69(void) { return link70(); }
+static int link70(void) { return link71(); }
+static int link71(void) { return link72(); }
+static int link72(void) { return link73(); }
+static int link73(void) { return link74(); }
+static int link74(void) { return link75(); }
+static int link75(void) { return link76(); }
+static int link76(void) { return link77(); }
+static int link77(void) { return link78(); }
+static int link78(void) { return link79(); }
+static int link79(void) { return link80(); }
+static int link80(void) { return link81(); }
+static int link81(void) { return link82(); }
+static int link82(void) { return link83(); }
+static int link83(void) { return link84(); }
+static int link84(void) { return link85(); }
+static int link85(void) { return link86(); }
+static int link86(void) { return link87(); }
+static int link87(void) { return link88(); }
+static int link88(void) { return link89(); }
+static int link89(void) { return link90(); }
+static int link90(void) { return link91(); }
+static int link91(void) { return link92(); }
+static int link92(void) { return link93(); }
+static int link93(void) { return link94(); }
+static int link94(void) { return link95(); }
+static int link95(void) { return link96(); }
+static int link96(void) { return link97(); }
+static int link97(void) { return link98(); }
+static int link98(void) { return link99(); }
+static int link99(void) { return link100(); }
+static int link100(void) { return link101(); }
+static int link101(void) { return link102(); }
+static int link102(void) { return link103(); }
+static int link103(void) { return link104(); }
+static int link104(void) { return link105(); }
+static int link105(void) { return link106(); }
+static int link106(void) { return link107(); }
+static int link107(void) { return link108(); }
+static int link108(void) { return link109(); }
+static int link109(void) { return link110(); }
+static int link110(void) { return link111(); }
+static int link111(void) { return link112(); }
+static int link112(void) { return link113(); }
+static int link113(void) { return link114(); }
+static int link114(void) { return link115(); }
+static int link115(void) { return link116(); }
+static int link116(void) { return link117(); }
+static int link117(void) { return link118(); }
+static int link118(void) { return link119(); }
+static int link119(void) { return link120(); }
+static int link120(void) { return link121(); }
+static int link121(void) { return link122(); }
+static int link122(void) { return link123(); }
+static int link123(void) { return link124(); }
+static int link124(void) { return link125(); }
+static int link125(void) { return link126(); }
+static int link126(void) { return link127(); }
+static int link127(void) { return link128(); }
+static int link128(void) { return link129(); }
+static int link129(void) { return link130(); }
+static int link130(void) { return link131(); }
+static int link131(void) { return link132(); }
+static int link132(void) { return link133(); }
+static int link133(void) { return link134(); }
+static int link134(void) { return link135(); }
+static int link135(void) { return link136(); }
+static int link136(void) { return link137(); }
+static int link137(void) { return link138(); }
+static int link138(void) { return link139(); }
+static int link139(void) { return link140(); }
+static int link140(void) { return link141(); }
+static int link141(void) { return link142(); }
+static int link142(void) { return link143(); }
+static int link143(void) { return link144(); }
+static int link144(void) { return link145(); }
+static int link145(void) { return link146(); }
+static int link146(void) { return link147(); }
+static int link147(void) { return link148(); }
+static int link148(void) { return link149(); }
+static int link149(void) { return link150(); }
+static int link150(void) { return link151(); }
+static int link151(void) { return link152(); }
+static int link152(void) { return link153(); }
+static int link153(void) { return link154(); }
+static int link154(void) { return link155(); }
+static int link155(void) { return link156(); }
+static int link156(void) { return link157(); }
+static int link157(void) { return link158(); }
+static int link158(void) { return link159(); }
+static int link159(void) { return link160(); }
+static int link160(void) { return link161(); }
+static int link161(void) { return link162(); }
+static int link162(void) { return link163(); }
+static int link163(void) { return link164(); }
+static int link164(void) { return link165(); }
+static int link165(void) { return link166(); }
+static int link166(void) { return link167(); }
+static int link167(void) { return link168(); }
+static int link168(void) { return link169(); }
+static int link169(void) { return link170(); }
+static int link170(void) { return link171(); }
+static int link171(void) { return link172(); }
+static int link172(void) { return link173(); }
+static int link173(void) { return link174(); }
+static int link174(void) { return link175(); }
+static int link175(void) { return link176(); }
+static int link176(void) { return link177(); }
+static int link177(void) { return link178(); }
+static int link178(void) { return link179(); }
+static int link179(void) { return link180(); }
+static int link180(void) { return link181(); }
+static int link181(void) { return link182(); }
+static int link182(void) { return link183(); }
+static int link183(void) { return link184(); }
+static int link184(void) { return link185(); }
+static int link185(void) { return link186(); }
+static int link186(void) { return link187(); }
+static int link187(void) { return link188(); }
+static int link188(void) { return link189(); }
+static int link189(void) { return link190(); }
+static int link190(void) { return link191(); }
+static int link191(void) { return link192(); }
+static int link192(void) { return link193(); }
+static int link193(void) { return link194(); }
+static int link194(void) { return link195(); }
+static int link195(void) { return link196(); }
+static int link196(void) { return link197(); }
+static int link197(void) { return link198(); }
+static int link198(void) { return link199(); }
+static int link199(void) { return __builtin_end(); }
+# 2 "p/a.c" 2
+int g(void) { return link0() + link150(); }
+
+M 100644 inline chain/case/a.o
+data 0
+
+M 100644 inline ring/case/a.i
+data 227
+# 1 "p/a.c"
+# 1 "sys/a.h" 1 3
+static int r0(void) { return r1(); }
+static int r1(void) { return r2() + __builtin_one(); }
+static int r2(void) { return r0() + __builtin_two(); }
+# 2 "p/a.c" 2
+int g(void) { return r0() + r2(); }
+
+M 100644 inline ring/case/a.o
+data 0
+
+M 100644 inline self-from-gate/case/a.i
+data 402
+# 1 "p/a.c"
+# 1 "sys/a.h" 1 3
+static int __builtin_a(void) { return helper(); }
+static int helper(void) { return __builtin_a(); }
+static int __builtin_b(void) { return __builtin_b(); }
+static int __builtin_c(void) { return 1; }
+
+# 2 "p/a.c" 2
+# 1 "buck-out/v2/gen/gate/0123456789abcdef/rt/__rt__/buck-headers/rt.h" 1
+int g(void) { return __builtin_a() + __builtin_b() + __builtin_c(); }
+# 3 "p/a.c" 2
+
+
+M 100644 inline self-from-gate/case/a.o
+data 0
+
+M 100644 inline self-from-product/case/a.i
+data 324
+# 1 "p/a.c"
+# 1 "sys/a.h" 1 3
+static int __builtin_a(void) { return helper(); }
+static int helper(void) { return __builtin_a(); }
+static int __builtin_b(void) { return __builtin_b(); }
+static int __builtin_c(void) { return 1; }
+
+# 2 "p/a.c" 2
+int g(void) { return __builtin_a() + __builtin_b() + __builtin_c() + helper(); }
+
+M 100644 inline self-from-product/case/a.o
+data 0
+
+M 100644 inline table/case/a.i
+data 157
+# 1 "p/a.c"
+# 1 "sys/a.h" 1 3
+static int f(void) { return __builtin_f(); }
+static int (*const t[])(void) = {f};
+# 2 "p/a.c" 2
+int g(void) { return t[0](); }
+
+M 100644 inline table/case/a.o
+data 0
+
+C "chain-last-first/case/nm" chain/case/nm
+C "chain-last-first/programs" chain/programs
+C "chain-last-first/run" chain/run
+C "chain-last-first/case/nm" ring/case/nm
+C "chain-last-first/programs" ring/programs
+C "chain-last-first/run" ring/run
+C "chain-last-first/case/nm" self-from-gate/case/nm
+C "chain-last-first/programs" self-from-gate/programs
+C "chain-last-first/run" self-from-gate/run
+C "chain-last-first/case/nm" self-from-product/case/nm
+C "chain-last-first/programs" self-from-product/programs
+C "chain-last-first/run" self-from-product/run
+C "chain-last-first/case/nm" table/case/nm
+C "chain-last-first/programs" table/programs
+C "chain-last-first/run" table/run
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline chain-last-first/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
+data 461
+{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_end"}],"libc_calls":[{"file":"p/a.c","line":2,"name":"link0"},{"file":"p/a.c","line":2,"name":"link150"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[{"file":"p/a.c","line":1,"name":"a.h"}],"undefined":[],"weak":[]}]}
+
+M 100644 inline chain-last-first/exit
+data 2
+0
+
+M 100644 inline chain-last-first/unseen
+data 11
+d work/tmp
+
+M 100644 inline chain/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
+data 461
+{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_end"}],"libc_calls":[{"file":"p/a.c","line":2,"name":"link0"},{"file":"p/a.c","line":2,"name":"link150"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[{"file":"p/a.c","line":1,"name":"a.h"}],"undefined":[],"weak":[]}]}
+
+M 100644 inline chain/exit
+data 2
+0
+
+M 100644 inline chain/unseen
+data 11
+d work/tmp
+
+M 100644 inline ring/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
+data 515
+{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_one"},{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_two"}],"libc_calls":[{"file":"p/a.c","line":2,"name":"r0"},{"file":"p/a.c","line":2,"name":"r2"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[{"file":"p/a.c","line":1,"name":"a.h"}],"undefined":[],"weak":[]}]}
+
+M 100644 inline ring/exit
+data 2
+0
+
+M 100644 inline ring/unseen
+data 11
+d work/tmp
+
+M 100644 inline self-from-gate/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
+data 476
+{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"rt.h","gate":false,"line":1,"name":"__builtin_a"},{"file":"rt.h","gate":false,"line":1,"name":"__builtin_b"},{"file":"rt.h","gate":true,"line":1,"name":"__builtin_c"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[{"file":"p/a.c","line":1,"name":"a.h"}],"undefined":[],"weak":[]}]}
+
+M 100644 inline self-from-gate/exit
+data 2
+0
+
+M 100644 inline self-from-gate/unseen
+data 11
+d work/tmp
+
+M 100644 inline self-from-product/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
+data 678
+{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_a"},{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_b"},{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_c"}],"libc_calls":[{"file":"p/a.c","line":2,"name":"__builtin_a"},{"file":"p/a.c","line":2,"name":"__builtin_b"},{"file":"p/a.c","line":2,"name":"__builtin_c"},{"file":"p/a.c","line":2,"name":"helper"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[{"file":"p/a.c","line":1,"name":"a.h"}],"undefined":[],"weak":[]}]}
+
+M 100644 inline self-from-product/exit
+data 2
+0
+
+M 100644 inline self-from-product/unseen
+data 11
+d work/tmp
+
+M 100644 inline table/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
+data 360
+{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"p/a.c","gate":false,"line":2,"name":"__builtin_f"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[{"file":"p/a.c","line":1,"name":"a.h"}],"undefined":[],"weak":[]}]}
+
+M 100644 inline table/exit
+data 2
+0
+
+M 100644 inline table/unseen
+data 11
+d work/tmp
+
+done

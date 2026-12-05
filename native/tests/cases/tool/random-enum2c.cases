@@ -1,0 +1,669 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline 1033/run
+data 215
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol E9 --header a.h --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1069/run
+data 217
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol bool --header a.h --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1080/run
+data 219
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol state_x --header .. --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1081/run
+data 226
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol Cmd --header $'\320\226.h' --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1162/run
+data 215
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol cmd --header .. --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1188/run
+data 208
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol cmd --header a.h --out-h o.h o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1263/run
+data 220
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol ''"'"'' --header a.h --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1285/run
+data 289
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol Cmd --header pkg/a.h --value V0=16777216 --value v_1=7 --value $'\342\200\250=2147483645' --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1286/run
+data 550
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol cmd --header pkg/a.h --value v_0=0 --value V1=2147483646 --value V2=2 --value V3=2147483644 --value v_4=4 --value v_5=35 --value v_6=42 --value V7=7 --value v_8=56 --value V9=9 --value v_10=10 --value V11=11 --value v_12=12 --value V13=2147483634 --value v_14=14 --value v_15=105 --value V16=2147483631 --value v_17=17 --value v_18=126 --value v_19=0 --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1310/run
+data 276
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa --header a.h --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1594/run
+data 225
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol '"'"'"'' --header pkg/a.h --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 186/run
+data 218
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol Cmd --header a/..b --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1868/run
+data 271
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol state_x --header pkg/a.h --value V0=0 --value '"'"'"'=1' --value strx=x --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1942/run
+data 535
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol cmd --header pkg/a.h --value V0=0 --value V1=1 --value v_2=2 --value v_3=16777216 --value V4=28 --value v_5=35 --value V6=42 --value v_7=49 --value V8=56 --value v_9=9 --value v_10=10 --value v_11=77 --value V12=12 --value v_13=2147483634 --value v_14=14 --value V15=105 --value v_16=112 --value v_17=119 --value V18=126 --value V19=19 --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2083/run
+data 299
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol isX --header a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/b.h '' --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2416/run
+data 228
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol Cmd --header a.h --value v_0 --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2712/run
+data 234
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol '"'"'"'' --header .. --value v_0=0 --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2991/run
+data 539
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol Cmd --header pkg/a.h --value V0=0 --value v_1=2147483646 --value v_2=2147483645 --value V3=21 --value V4=4 --value V5=5 --value v_6=42 --value v_7=49 --value v_8=8 --value V9=63 --value V10=70 --value v_11=11 --value v_12=84 --value V13=91 --value x1=14 --value v_15=15 --value v_16=16 --value V17=17 --value V18=18 --value v_19=2147483628 --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 321/run
+data 243
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol cmd --header a.h --value int=0 --value V1=7 --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 640/run
+data 230
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/enum2c" --symbol Cmd --header a.h --value V0=01 --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline 1033/exit
+data 2
+1
+
+M 100644 inline 1033/stderr
+data 80
+enum2c: error: symbol 'E9': the decoder E9_decode is a reserved name (C17 7.31)
+
+M 100644 inline 1033/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1069/exit
+data 2
+1
+
+M 100644 inline 1069/stderr
+data 71
+enum2c: error: symbol 'bool' is a C keyword or a name the decoder uses
+
+M 100644 inline 1069/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1080/exit
+data 2
+1
+
+M 100644 inline 1080/stderr
+data 48
+enum2c: error: '..' is not a plain include path
+
+M 100644 inline 1080/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1081/exit
+data 2
+1
+
+M 100644 inline 1081/stderr
+data 50
+enum2c: error: 'Ж.h' is not a plain include path
+
+M 100644 inline 1081/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1162/exit
+data 2
+1
+
+M 100644 inline 1162/stderr
+data 48
+enum2c: error: '..' is not a plain include path
+
+M 100644 inline 1162/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1188/exit
+data 2
+2
+
+M 100644 inline 1188/stderr
+data 170
+usage: enum2c [-h] --symbol SYMBOL --header HEADER [--value VALUE] --out-h
+              OUT_H --out-c OUT_C
+enum2c: error: the following arguments are required: --out-c
+
+M 100644 inline 1188/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1263/exit
+data 2
+1
+
+M 100644 inline 1263/stderr
+data 72
+enum2c: error: symbol "'" is not a C identifier ([A-Za-z][A-Za-z0-9_]*)
+
+M 100644 inline 1263/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1285/exit
+data 2
+1
+
+M 100644 inline 1285/stderr
+data 78
+enum2c: error: '\u2028=2147483645' is not NAME=VALUE with NAME a C identifier
+
+M 100644 inline 1285/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1286/exit
+data 2
+1
+
+M 100644 inline 1286/stderr
+data 53
+enum2c: error: value 0 is given twice (v_0 and v_19)
+
+M 100644 inline 1286/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1310/exit
+data 2
+1
+
+M 100644 inline 1310/stderr
+data 117
+enum2c: error: symbol 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' is longer than 24 characters
+
+M 100644 inline 1310/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1594/exit
+data 2
+1
+
+M 100644 inline 1594/stderr
+data 74
+enum2c: error: symbol '"\'' is not a C identifier ([A-Za-z][A-Za-z0-9_]*)
+
+M 100644 inline 1594/unseen
+data 11
+d work/tmp
+
+M 100644 inline 186/exit
+data 2
+1
+
+M 100644 inline 186/stderr
+data 48
+enum2c: error: an enum needs at least one value
+
+M 100644 inline 186/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1868/exit
+data 2
+1
+
+M 100644 inline 1868/stderr
+data 66
+enum2c: error: '"\'=1' is not NAME=VALUE with NAME a C identifier
+
+M 100644 inline 1868/unseen
+data 11
+d work/tmp
+
+M 100644 inline 1942/case/o.c
+data 1338
+/* Generated by enum2c.py (c_enum). Do not edit. */
+#include "pkg/a.h"
+
+#include <stdbool.h>
+#include <stdint.h>
+
+bool cmd_decode(uint32_t raw, enum cmd *out) {
+    switch (raw) {
+    case 0U:
+        *out = V0;
+        return true;
+    case 1U:
+        *out = V1;
+        return true;
+    case 2U:
+        *out = v_2;
+        return true;
+    case 16777216U:
+        *out = v_3;
+        return true;
+    case 28U:
+        *out = V4;
+        return true;
+    case 35U:
+        *out = v_5;
+        return true;
+    case 42U:
+        *out = V6;
+        return true;
+    case 49U:
+        *out = v_7;
+        return true;
+    case 56U:
+        *out = V8;
+        return true;
+    case 9U:
+        *out = v_9;
+        return true;
+    case 10U:
+        *out = v_10;
+        return true;
+    case 77U:
+        *out = v_11;
+        return true;
+    case 12U:
+        *out = V12;
+        return true;
+    case 2147483634U:
+        *out = v_13;
+        return true;
+    case 14U:
+        *out = v_14;
+        return true;
+    case 105U:
+        *out = V15;
+        return true;
+    case 112U:
+        *out = v_16;
+        return true;
+    case 119U:
+        *out = v_17;
+        return true;
+    case 126U:
+        *out = V18;
+        return true;
+    case 19U:
+        *out = V19;
+        return true;
+    default:
+        return false;
+    }
+}
+
+M 100644 inline 1942/case/o.h
+data 635
+/* Generated by enum2c.py (c_enum). Do not edit. */
+#ifndef C_ENUM_CMD_056EBB04983E91F9_H
+#define C_ENUM_CMD_056EBB04983E91F9_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+enum cmd {
+    V0 = 0,
+    V1 = 1,
+    v_2 = 2,
+    v_3 = 16777216,
+    V4 = 28,
+    v_5 = 35,
+    V6 = 42,
+    v_7 = 49,
+    V8 = 56,
+    v_9 = 9,
+    v_10 = 10,
+    v_11 = 77,
+    V12 = 12,
+    v_13 = 2147483634,
+    v_14 = 14,
+    V15 = 105,
+    v_16 = 112,
+    v_17 = 119,
+    V18 = 126,
+    V19 = 19,
+};
+
+/* true: `raw` is the value of an enumerator, now in *out; false: it is none, *out is unchanged. */
+bool cmd_decode(uint32_t raw, enum cmd *out);
+
+#endif
+
+M 100644 inline 1942/exit
+data 2
+0
+
+M 100644 inline 1942/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2083/exit
+data 2
+2
+
+M 100644 inline 2083/stderr
+data 149
+usage: enum2c [-h] --symbol SYMBOL --header HEADER [--value VALUE] --out-h
+              OUT_H --out-c OUT_C
+enum2c: error: unrecognized arguments: 
+
+M 100644 inline 2083/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2416/exit
+data 2
+1
+
+M 100644 inline 2416/stderr
+data 64
+enum2c: error: 'v_0' is not NAME=VALUE with NAME a C identifier
+
+M 100644 inline 2416/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2712/exit
+data 2
+1
+
+M 100644 inline 2712/stderr
+data 74
+enum2c: error: symbol '"\'' is not a C identifier ([A-Za-z][A-Za-z0-9_]*)
+
+M 100644 inline 2712/unseen
+data 11
+d work/tmp
+
+M 100644 inline 2991/case/o.c
+data 1342
+/* Generated by enum2c.py (c_enum). Do not edit. */
+#include "pkg/a.h"
+
+#include <stdbool.h>
+#include <stdint.h>
+
+bool Cmd_decode(uint32_t raw, enum Cmd *out) {
+    switch (raw) {
+    case 0U:
+        *out = V0;
+        return true;
+    case 2147483646U:
+        *out = v_1;
+        return true;
+    case 2147483645U:
+        *out = v_2;
+        return true;
+    case 21U:
+        *out = V3;
+        return true;
+    case 4U:
+        *out = V4;
+        return true;
+    case 5U:
+        *out = V5;
+        return true;
+    case 42U:
+        *out = v_6;
+        return true;
+    case 49U:
+        *out = v_7;
+        return true;
+    case 8U:
+        *out = v_8;
+        return true;
+    case 63U:
+        *out = V9;
+        return true;
+    case 70U:
+        *out = V10;
+        return true;
+    case 11U:
+        *out = v_11;
+        return true;
+    case 84U:
+        *out = v_12;
+        return true;
+    case 91U:
+        *out = V13;
+        return true;
+    case 14U:
+        *out = x1;
+        return true;
+    case 15U:
+        *out = v_15;
+        return true;
+    case 16U:
+        *out = v_16;
+        return true;
+    case 17U:
+        *out = V17;
+        return true;
+    case 18U:
+        *out = V18;
+        return true;
+    case 2147483628U:
+        *out = v_19;
+        return true;
+    default:
+        return false;
+    }
+}
+
+M 100644 inline 2991/case/o.h
+data 639
+/* Generated by enum2c.py (c_enum). Do not edit. */
+#ifndef C_ENUM_CMD_056EBB04983E91F9_H
+#define C_ENUM_CMD_056EBB04983E91F9_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+enum Cmd {
+    V0 = 0,
+    v_1 = 2147483646,
+    v_2 = 2147483645,
+    V3 = 21,
+    V4 = 4,
+    V5 = 5,
+    v_6 = 42,
+    v_7 = 49,
+    v_8 = 8,
+    V9 = 63,
+    V10 = 70,
+    v_11 = 11,
+    v_12 = 84,
+    V13 = 91,
+    x1 = 14,
+    v_15 = 15,
+    v_16 = 16,
+    V17 = 17,
+    V18 = 18,
+    v_19 = 2147483628,
+};
+
+/* true: `raw` is the value of an enumerator, now in *out; false: it is none, *out is unchanged. */
+bool Cmd_decode(uint32_t raw, enum Cmd *out);
+
+#endif
+
+M 100644 inline 2991/exit
+data 2
+0
+
+M 100644 inline 2991/unseen
+data 11
+d work/tmp
+
+M 100644 inline 321/exit
+data 2
+1
+
+M 100644 inline 321/stderr
+data 68
+enum2c: error: name 'int' is a C keyword or a name the decoder uses
+
+M 100644 inline 321/unseen
+data 11
+d work/tmp
+
+M 100644 inline 640/exit
+data 2
+1
+
+M 100644 inline 640/stderr
+data 76
+enum2c: error: V0: value '01' is not a decimal integer from 0 to 2147483647
+
+M 100644 inline 640/unseen
+data 11
+d work/tmp
+
+done

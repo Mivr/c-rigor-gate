@@ -1,0 +1,1 @@
+{"findings":[{"functions":["pthread_create"],"rule":"threads-undeclared","severity":"error","target":"//util:thread_test","via":["//util:thread_test"]}],"gate":"symbols","metadata":{"libraries":3,"ram":{},"targets":7,"units":6},"status":"FAIL"}

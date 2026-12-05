@@ -1,0 +1,53 @@
+#!/bin/bash
+# native/tests/oracle/run OUT_DIR: the golden cases of c-rigor-gate (native/tests/oracle/judges, at native/tests/oracle/GATE_COMMIT) with the rigor of OUT_DIR. Each judgement runs twice, in a
+# plain environment and in a hostile one. The result and the outputs are the recorded bytes, and the exit code is 0 for PASS and 1 for FAIL.
+# native/tests/oracle/counts says how many judgements there are for each gate. Prints TAP.
+# shellcheck disable=SC2034 # the environments are used by their names
+set -euo pipefail
+shopt -s inherit_errexit
+export LC_ALL=C
+here=$(dirname "$(realpath "$0")")
+rigor=$(realpath -- "$1")/rigor
+cases=${CASES:-$here/judges} counts=${COUNTS:-$here/counts}
+box=$(realpath "$(mktemp -d)")
+trap 'rm -rf -- "${box:?}"' EXIT
+number=0 failed=0
+mkdir -p "$box/plain" "$box/hostile/manifests"
+echo '{"gate":"build","inputs":{},"schema":1}' > "$box/hostile/manifests/build.json"
+plain=(PATH="$PATH" TZ=UTC LANG=C)
+hostile=(PATH="$PATH" TZ=Pacific/Chatham LC_ALL=tr_TR.UTF-8 LANG=tr_TR.UTF-8 HOME=/nonexistent TMPDIR=/nonexistent SOURCE_DATE_EPOCH=1 PYTHONHASHSEED=1
+  BUCK2_RE_INSTANCE=x RIGOR_GATE=1 PWD=/ MALLOC_PERTURB_=165)
+
+judge() { # judge CASE_DIRECTORY GATE HOW: prints what is wrong
+  local root=$1 gate=$2 code=0 want=1 file options=()
+  local -n environment=$3
+  rm -rf -- "${box:?}/made"
+  mkdir "$box/made"
+  for file in "$root/outputs/$gate".*; do
+    [ ! -e "$file" ] || options+=(--output "${file##*/"$gate".}=$box/made/${file##*/}")
+  done
+  (cd "$box/$3" && exec env -i "${environment[@]}" "$rigor" judge "$gate" --inputs "$root/manifests/$gate.json" --root "$root" --out "$box/made/result" \
+    "${options[@]}") > "$box/said" 2>&1 < /dev/null || code=$?
+  ! grep -q '"status":"PASS"}$' "$root/expected/$gate.json" || want=0
+  [ "$code" = "$want" ] || { echo "exit $code, expected $want"; cat "$box/said"; }
+  diff "$root/expected/$gate.json" "$box/made/result" 2>&1 || true
+  for file in "$root/outputs/$gate".*; do
+    [ ! -e "$file" ] || diff "$file" "$box/made/${file##*/}" 2>&1 || true
+  done
+}
+
+for manifest in "$cases"/*/manifests/*.json; do
+  root=${manifest%/manifests/*} gate=$(basename "$manifest" .json)
+  echo "$gate" >> "$box/gates"
+  for how in plain hostile; do
+    number=$((number + 1))
+    wrong=$(judge "$root" "$gate" "$how")
+    if [ -z "$wrong" ]; then echo "ok $number - ${root##*/} $gate $how"; continue; fi
+    failed=$((failed + 1))
+    echo "not ok $number - ${root##*/} $gate $how"
+    cut -c1-2000 <<< "$wrong" | sed 's/^/# /' >&2
+  done
+done
+echo "1..$number"
+sort "$box/gates" | uniq -c | awk '{ print $2, $1 }' | diff "$counts" - || { echo "Bail out! these are not the judgements of native/tests/oracle/counts"; exit 1; }
+[ "$failed" = 0 ]

@@ -1,0 +1,1 @@
+{"findings":[],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["core/pos"],"role":"test-author"},"status":"PASS"}

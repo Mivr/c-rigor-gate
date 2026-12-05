@@ -17,6 +17,7 @@ A pull request needs both, for the exact commit that will be merged. A result th
 | Result | What it is | Where it comes from |
 |---|---|---|
 | `files` | `selftest/files.sh` | check run of `.github/workflows/files.yml`, on GitHub's runner |
+| `native` | the build, style and tests of the C programs (docs/validation.md) | check runs of `.github/workflows/native.yml`, on GitHub's runner |
 | `farm` | every selftest, the canary pack and the tripwires: `tools/validate.sh` on the head merged with the current `main` | commit status of the farm validator. Its description names the `main` commit that it used; after `main` moves it runs again. |
 
 The selftests that use Buck2 need the remote-execution farm. Local execution sees undeclared inputs, so its result is no evidence.

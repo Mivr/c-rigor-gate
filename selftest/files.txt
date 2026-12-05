@@ -1,4 +1,8 @@
-# What selftest/files.sh accepts: the beginning of a FILE's name, the TEXT (a regular expression) and the REASON, with tabs between them.
+# What selftest/files.sh accepts: a FILE (every file below it when it ends with a slash), the TEXT (a regular expression) and the REASON, with tabs
+# between them. The entries take their text out of a line in this order.
+native/tests/cases/scan/random-sources.cases	^(The C refuses a syntax tree that clang never writes \(scan/README\.md\)\. Python said: )$	the whole notes of recorded cases: what the gate at 64b6e93 said where the C refuses; the replay compares the rest byte for byte
+native/tests/cases/scan/random-trees.cases	^(The C refuses a syntax tree that clang never writes \(scan/README\.md\)\. Python said: structure_scan: ScanError: no location of the dump names p/a\.c; the scan would be blind \(it is not only `#include "\.\.\."` lines\)|The C refuses a syntax tree that clang never writes \(scan/README\.md\)\. Python said: TypeError: '<' not supported between instances of 'NoneType' and 'int')$	the same
+native/tests/cases/tool/random-mutate_gen.cases	^(The C refuses an AST that clang never prints \(README\.md\)\. Python said: |The C refuses an AST that clang never prints \(README\.md\)\. Python said: AttributeError: 'list' object has no attribute 'get'|The C refuses an AST that clang never prints \(README\.md\)\. Python said: AttributeError: 'str' object has no attribute 'get'|The C refuses an AST that clang never prints \(README\.md\)\. Python said: gen\.py: no location in the AST names 'asm_label\.c'; the generator would be blind|The C refuses an AST that clang never prints \(README\.md\)\. Python said: KeyError: 'begin'|The C refuses an AST that clang never prints \(README\.md\)\. Python said: TypeError: argument of type 'bool' is not iterable|The C refuses an AST that clang never prints \(README\.md\)\. Python said: TypeError: argument of type 'float' is not iterable|The C refuses an AST that clang never prints \(README\.md\)\. Python said: TypeError: argument of type 'int' is not iterable|The C refuses an AST that clang never prints \(README\.md\)\. Python said: TypeError: argument of type 'NoneType' is not iterable|The C refuses an AST that clang never prints \(README\.md\)\. Python said: TypeError: 'float' object is not iterable|The C refuses an AST that clang never prints \(README\.md\)\. Python said: TypeError: unsupported operand type\(s\) for \+: 'int' and 'str')$	the same
 native/	(bin2c|enum2c|po2c|sim_merge|gen|tool|structure_scan|facts_modes|cscan|tp_facts)\.py	the first words of messages and the notes in generated files: recorded outputs compare them byte for byte
 native/	(is known to|calling a) Python	the same
 native/	[A-Za-z0-9_]*(python|PYTHON)_[A-Za-z0-9_]*|float_format_python	helpers that read and print text and numbers as CPython does, which the recorded outputs need
@@ -8,7 +12,8 @@ products/business-apps/decoupling-baseline.toml	gate/tools/decoupling\.py	the fi
 sim/	docs/(lockers/)?(hardware-safety|ui-rules)\.md	a document of the product's repository
 policy/sim_constants.toml	docs/(lockers/)?hardware-safety\.md	the same
 selftest/	selftest/scratch(_[a-z0-9_]*)?(/.*)?	a directory that the selftest writes and removes
-docs/g	gate/programs	gate/rigor makes it; git does not know it
+docs/gate.md	gate/programs	gate/rigor makes it; git does not know it
+docs/grade.md	gate/programs	the same
 gate/rigor	gate/programs	the same
 docs/oracle.md	tools/vm-trace	a program of another repository
 selftest/sim/data/SOURCE	tools/conformance(/fixtures)?	the same
@@ -20,3 +25,14 @@ docs/third-party.md	stdlib/\{clib,micropython	the names of directories in the LV
 docs/canaries.md	(gate/x|gate/rt/require|third_party/lib/lib_sum)\.[ch]	paths of a product that imitates the gate's
 docs/decoupling.md	products/shop/decoupling\.toml	the product of the example
 docs/products.md	gate/\.git	the directory of the submodule in a product
+native/tests/changed	#!/usr/bin/perl	the random changes of recorded cases, in perl, which also runs the tests (prove); no other program of the gate needs it
+native/tests/replay	perl -e "[$]runner"	the replay of each recorded case under its limit of processor time, in perl like prove
+native/tests/unicode_check	exec perl -CS	the recorded Unicode tables against perl's own
+native/tests/oracle/run	PYTHONHASHSEED=1	a variable of the hostile environment that each judgement must ignore
+native/tests/cases/	the old tests/command_cases\.py|the Python gate|Python's argparse|what Python does|Python also prints	the same
+native/tests/cases/scan/	MICROPYTHON|"style_api\.py"|config\.py|mkfrogfs\.py	the text of third-party C sources that recorded cases scan
+native/tests/command/steps	gate/(programs|rigor_lib)	the gate of the scratch world of a command case, which the steps clear
+native/tests/grade/	gate/(gate/programs(/[a-z]+)?|tools/(TWIST|REPORT-core)|SIGNERS|\.git/info/attributes)|gate//app	the gate of the made-up world of the tests of the driver
+native/tests/grade_faults	gate/(gate/programs(/[a-z]+)?|tools/(TWIST|REPORT-core)|SIGNERS|\.git/info/attributes)|gate//app	the same
+native/tests/grade_runs	gate/(gate/programs(/[a-z]+)?|tools/(TWIST|REPORT-core)|SIGNERS|\.git/info/attributes)|gate//app	the same
+native/tests/lane_faults	gate/tools/REPORT-(core|lib)	the same
