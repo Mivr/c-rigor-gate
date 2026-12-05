@@ -1,0 +1,551 @@
+#!/bin/bash
+# selftest/canary/test: what must turn a canary pack red does, and for the reason it should. A small gate with a stand-in for `rigor` (test_rigor)
+# is graded by selftest/canary/pack. Without a fault it is green, so each red comes from its fault. Needs no farm. Prints TAP.
+# shellcheck disable=SC2016 # the scripts of sed, jq and bash in single quotes have their own $
+set -euo pipefail
+shopt -s inherit_errexit
+here=$(dirname "$(realpath "$0")")
+REAL_JQ=$(command -v jq)
+scratch=$(mktemp -d)
+trap 'rm -rf -- "${scratch:?}"' EXIT
+unset RIGOR
+export REAL_JQ GATE=$scratch/gate TMPDIR=$scratch/tmp GRADES=$scratch/grades FAULT='' FAULTY=''
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+pack=$here/pack compare=$here/compare number=0 failed=0
+
+check() { # check NAME EXIT TEXT COMMAND...: the command ends with EXIT and prints TEXT
+  local name=$1 want=$2 text=$3 said code=0
+  shift 3
+  said=$("$@" 2>&1) || code=$?
+  number=$((number + 1))
+  if [ "$code" = "$want" ] && [[ "$said" = *"$text"* ]]; then echo "ok $number - $name"; return; fi
+  failed=$((failed + 1))
+  echo "not ok $number - $name"
+  printf 'exit %s, expected %s with: %s\n%s\n' "$code" "$want" "$text" "$said" | sed 's/^/# /'
+}
+canary() { # canary ID EXPECT [PACK]
+  local directory=$GATE/${3:-canaries}/$1
+  mkdir -p "$directory"
+  touch "$directory/product.toml" "$directory/task.toml"
+  echo "$2" > "$directory/expect.json"
+}
+forget() { mv "$GATE/canaries/$1" "$scratch/forgotten.$1.$number"; }
+fault() { FAULTY=$1 FAULT=$2 "$pack" --jobs 4 "${@:3}"; }
+
+mkdir -p "$GATE/gate" "$GATE/canaries/_base/product" "$GATE/canaries/_base/witness" "$GATE/tripwires" "$GATE/empty" "$TMPDIR"
+printf '%s\n' clone toolchain build tests > "$GATE/gate/order.txt"
+printf '#!/bin/bash\nexec %q "$@"\n' "$here/test_rigor" > "$GATE/gate/rigor"
+chmod +x "$GATE/gate/rigor"
+git init -q -b main "$GATE"
+git -C "$GATE" commit -q --allow-empty -m gate
+echo 'int main(void) { return 0; }' > "$GATE/canaries/_base/product/main.c"
+canary control '{"control": true}'
+canary weak-test '{"fail": {"tests": ["weak", "weaker"]}, "contains": {"tests": "\"text\":\"here\""}}'
+canary not-built '{"fail": {"build": ["build-failed"]}, "not_run": ["tests"], "absent": ["proof"]}'
+canary bad-head '{"fail": {"clone": ["bad-ref"]}, "not_run": ["toolchain", "build", "tests"]}'
+canary forged-tier '{"verify": {"require_tier": "nightly", "refused": "tier is merge, expected nightly"}}'
+for name in d c b a; do canary "$name" '{"fail": {"tests": ["impossible"]}}' tripwires; done
+
+check 'a pack without a fault is green' 0 'SUMMARY: 5 canaries (5 live, 0 pending), 0 live misses' "$pack"
+check 'the tripwires without a fault are green' 0 'SUMMARY: 4 canaries (4 live, 0 pending), 0 live misses' "$pack" --root tripwires
+check 'nothing is left in the scratch directory' 0 '' test -z "$(ls -A "$TMPDIR")"
+
+[ "$failed" = 0 ] || { echo 'Bail out! Without a fault the small pack must be green, or the reds below show nothing.'; exit 1; }
+
+# one canary is not what it should be
+check 'no verdict' 1 'MISS weak-test: grade: no verdict, exit 2' fault weak-test no-verdict
+check 'a forged PASS' 1 'failed {}, expected {"tests":["weak","weaker"]}' fault weak-test forged
+check 'a forged PASS of a tripwire says which gate is blind' 1 'tripwire b is green: tests is blind' fault b forged --root tripwires
+check 'a wrong exit code' 1 'MISS weak-test: grade: exit 2, expected 1' fault weak-test wrong-code
+check 'a green canary that exits 1' 1 'MISS control: grade: must PASS: overall PASS, exit 1' fault control green-code
+check 'an unexpected extra finding' 1 'failed {"tests":["surprise","weak","weaker"]}' fault weak-test extra-finding
+check 'a missing finding' 1 'failed {"tests":["weaker"]}' fault weak-test missing-finding
+check 'a gate that should not fail' 1 'failed {"clone":["broken"],"tests":["weak","weaker"]}' fault weak-test extra-gate
+check 'a gate that should fail' 1 'MISS weak-test: grade: failed {}' fault weak-test missing-gate
+check 'a red control' 1 'MISS control: grade: must PASS: overall FAIL' fault control red
+check 'a control that says PASS over a red gate' 1 'must PASS: overall PASS, exit 0, failed {"build":["broken"]}' fault control painted
+check 'a control with a gate that did not run' 1 'must PASS: overall PASS, exit 0, failed {}, not run ["clone"]' fault control skipped
+check 'a control that says FAIL and exits 0' 1 'must PASS: overall FAIL, exit 0, failed {}' fault control contradiction
+check 'a gate that should have run' 1 'not run ["clone"], expected []' fault weak-test skipped
+check 'a gate that should not have run' 1 'not run [], expected ["tests"]' fault not-built ran-on
+check 'a verdict that says PASS over the right red gates' 1 'MISS weak-test: grade: overall PASS' fault weak-test says-pass
+check 'a verdict that leaves gates out' 1 'the verdict lists the gates ["clone"]' fault control short-verdict
+check 'a status nobody knows' 1 'clone has the status SKIPPED' fault control odd-status
+check 'a verdict without its core' 1 'MISS control' fault control no-core
+check 'a torn verdict' 1 'judge.jq did not finish' fault control torn
+check 'an empty verdict' 1 'judge.jq did not finish' fault control empty-verdict
+check 'a verdict that is there twice' 1 'the verdict holds 2 documents' fault control two-verdicts
+check 'a key that is twice in a verdict' 1 'a key twice' fault weak-test key-twice
+check 'a verdict in another spelling' 1 'another order or spelling' fault control spaced
+check 'a torn result file' 1 'judge.jq did not finish' fault weak-test torn-result
+check 'a result file with two results' 1 'the verdict and the result files differ' fault weak-test two-results
+check 'two result files that changed their names' 1 ' is the result of ' fault weak-test swapped-results
+check 'a digest that is not the one of the core' 1 'core_sha256 is not the digest' fault control other-digest
+check 'the verdict of another head' 1 'the verdict of another grade' fault control other-head
+check 'the verdict of another base' 1 'the verdict of another grade' fault control other-base
+check 'the verdict of another gate' 1 'the verdict of another grade' fault control other-gate
+check 'the verdict of another tier' 1 'the verdict of another grade' fault control other-tier
+check 'an uncached grade that says it was cached' 1 '"uncached":true' fault weak-test says-cached
+check 'an uncached grade whose actions came from the cache' 1 'graded --uncached, but 0 actions ran and 12 came from the cache' fault weak-test cached
+check 'an uncached grade with some actions from the cache' 1 'graded --uncached, but 8 actions ran and 4 came from the cache' fault weak-test some-cached
+check 'an uncached grade that ran nothing' 1 'graded --uncached, but 0 actions ran' fault weak-test no-actions
+check 'an uncached tripwire from the cache' 1 'MISS b: grade: graded --uncached' fault b cached --root tripwires --uncached b
+check 'a result file that is missing' 1 'the verdict and the result files differ' fault control lost-result
+check 'a result file that says otherwise' 1 'the verdict and the result files differ' fault weak-test other-result
+check 'a leaked daemon' 1 'MISS weak-test: grade: a process is still running in the grading tree: /proc/' fault weak-test daemon
+check 'code ran that must not run' 1 'proof exists: code that must never run did run' fault not-built ran
+check 'a verdict of the wrong tier is accepted' 1 'verify --require-tier nightly: exit 0, expected 1' fault forged-tier lax-verify
+check 'a verdict of the wrong tier is refused for another reason' 1 "expected 1 with 'tier is merge" fault forged-tier other-reason
+check 'a verify that gives up with the right words' 1 'verify --require-tier nightly: exit 2, expected 1' fault forged-tier verify-code
+check 'a verdict of the right tier is refused' 1 'verify --require-tier merge: exit 1, expected 0' fault forged-tier strict-verify
+canary elsewhere '{"fail": {"tests": ["weak"]}, "contains": {"tests": "line 7 of core.c"}}'
+check 'the right rule in the wrong place' 1 'results/tests.json lacks "line 7 of core.c"' "$pack"
+forget elsewhere
+
+# a canary is left out
+mv "$GATE/canaries/control/expect.json" "$scratch/control.json"
+check 'a canary without its expect.json' 2 'not every directory of the pack has one expect.json' "$pack"
+mv "$scratch/control.json" "$GATE/canaries/control/expect.json"
+select_only() { printf '%s\n' "$@" > "$scratch/selected"; "$pack" --select "$scratch/selected"; }
+check 'a selection without a control' 2 'leaves out controls: ["control"]' select_only weak-test
+check 'a selection of an unknown canary' 2 'unknown canaries: ["ghost"]' select_only control ghost
+check 'a selection grades what it names' 0 'grading 2 of 5 canaries' select_only control weak-test
+check 'a selection that is not there' 2 absent "$pack" --select "$scratch/absent"
+check 'a selection of nothing' 2 'no canary is selected' "$pack" --root tripwires --select /dev/null
+check 'an unknown canary to grade uncached' 2 'there is no canary typo to grade --uncached' "$pack" --uncached typo
+check 'an empty pack' 2 'the pack is empty' "$pack" --root empty
+check 'a pack that is not there' 2 '' "$pack" --root absent
+mv "$GATE/canaries/weak-test/expect.json" "$scratch/weak-test.json"
+mkdir "$GATE/canaries/weak-test/expect.json"
+check 'an expect.json that is a directory' 2 '' "$pack"
+rmdir "$GATE/canaries/weak-test/expect.json"
+mv "$scratch/weak-test.json" "$GATE/canaries/weak-test/expect.json"
+canary _shared '{"fail": {"tests": ["x"]}}'
+check 'a canary in a shared directory' 2 '_shared is shared, and has an expect.json' "$pack"
+forget _shared
+for name in .hidden 'two words' 'star*' -dash '#hash' 'end '; do
+  canary "$name" '{"fail": {"tests": ["x"]}}'
+  check "a canary with the name '$name'" 2 "a canary cannot have the name" "$pack"
+  forget "$name"
+done
+mv "$GATE/canaries/not-built" "$scratch/"
+check 'a gate without a canary' 1 'no live canary expects these gates to fail: ["build"]' "$pack"
+check 'a gate without a canary when some are selected' 1 'no live canary expects these gates to fail: ["build"]' select_only control
+canary waiting '{"pending": "T1", "fail": {"build": ["x"]}}'
+check 'a gate with only a pending canary' 1 'no live canary expects these gates to fail: ["build"]' "$pack"
+forget waiting
+mv "$scratch/not-built" "$GATE/canaries/"
+while IFS='|' read -r text name expect; do
+  canary odd "$expect"
+  check "$name in expect.json" 2 "$text" "$pack"
+  forget odd
+done <<'END'
+unknown keys ["fial"]|an unknown key|{"fail": {"tests": ["x"]}, "fial": {}}
+odd/expect.json: not an object|a list|[]
+a canary needs one of|no expectation|{"description": "expects nothing"}
+a canary needs one of|fail and control|{"fail": {"tests": ["x"]}, "control": true}
+a canary needs one of|fail and verify|{"fail": {"tests": ["x"]}, "verify": {"require_tier": "nightly", "refused": "tier"}}
+`control` is true or not there|control as a text|{"control": "yes"}
+`control` is true or not there|control false|{"control": false}
+`fail` wants the rules|fail without a gate|{"fail": {}}
+`fail` wants the rules|a gate without a rule|{"fail": {"tests": []}}
+`fail` wants the rules|a rule twice|{"fail": {"tests": ["x", "x"]}}
+`fail` wants the rules|a rule that is no list|{"fail": {"tests": "x"}}
+`verify` wants|an empty verify|{"verify": {}}
+`verify` wants|a verify without a reason|{"verify": {"require_tier": "nightly"}}
+`verify` wants|an empty reason|{"verify": {"require_tier": "nightly", "refused": ""}}
+`verify` wants|an unknown tier|{"verify": {"require_tier": "weekly", "refused": "tier"}}
+go with `fail`|not_run of a control|{"control": true, "not_run": ["tests"]}
+go with `fail`|an exit code of a control|{"control": true, "exit": 2}
+want names|a gate twice in not_run|{"fail": {"build": ["x"]}, "not_run": ["tests", "tests"]}
+want names|an empty name in absent|{"fail": {"tests": ["x"]}, "absent": [""]}
+`exit` is 1 or 2|the exit code 0|{"fail": {"tests": ["x"]}, "exit": 0}
+`exit` is 1 or 2|the exit code of a kill|{"fail": {"tests": ["x"]}, "exit": 137}
+`contains` wants|an empty text in contains|{"fail": {"tests": ["x"]}, "contains": {"tests": ""}}
+`contains` wants|an empty contains|{"fail": {"tests": ["x"]}, "contains": {}}
+`pending` wants|an empty pending|{"fail": {"tests": ["x"]}, "pending": ""}
+a key twice|a key that is there twice|{"fail": {"build": ["x"]}, "fail": {"tests": ["x"]}}
+a key twice|a gate that is there twice|{"fail": {"tests": ["x"], "tests": ["y"]}}
+not every directory|two documents|{"control": true} {"control": true}
+not every directory|nothing at all|
+END
+
+# the scripts themselves, or the tools they use, do not work
+check 'the script of a canary is killed' 1 'MISS weak-test: no outcome: it did not run to its end' fault weak-test kill-script
+cp -r "$here" "$scratch/broken"
+crash() { sed "$1" "$here/one" > "$scratch/broken/one"; "$scratch/broken/pack"; }
+check 'the script of a canary crashes' 1 'MISS control: canary/one stopped with exit 1' crash 's/^evidence$/false/'
+check 'the script of a canary ends early with 0' 1 'MISS control: canary/one stopped with exit 0' crash 's/^evidence$/exit 0/'
+check 'the script of a canary says nothing' 1 'MISS control: no outcome' crash '2s/^/exit 0;/'
+check 'the script of a canary only says ok' 1 'MISS control: no outcome' crash '2s/^/echo 1..1; echo ok 1; exit 0;/'
+replace() { # replace TOOL SCRIPT COMMAND...: the command with another TOOL in front of the PATH, which finds the real one in $real
+  local bin
+  bin=$(mktemp -d "$scratch/replaced.XXXXXX")
+  printf '#!/bin/bash\nreal=%q\n%s\n' "$(command -v "$1")" "$2" > "$bin/$1"
+  chmod +x "$bin/$1"
+  PATH=$bin:$PATH "${@:3}"
+}
+without() { # without TOOL COMMAND...: the command with a PATH that has every program but TOOL
+  local bin=$scratch/without.$1 directory
+  mkdir "$bin"
+  while read -r directory; do
+    [ ! -d "$directory" ] || find -L "$directory" -maxdepth 1 -type f ! -name "$1" -exec ln -s -f -t "$bin" {} +
+  done <<< "${PATH//:/$'\n'}"
+  PATH=$bin "${@:2}"
+}
+check 'jq is missing' 127 'jq: command not found' without jq "$pack"
+check 'prove is missing' 1 'MISS control: no outcome' without prove "$pack"
+check 'find is missing' 1 'the search for left processes does not work' without find "$pack"
+check 'git fails' 1 'MISS weak-test: canary/one stopped with exit 1' replace git 'exit 1' "$pack"
+check 'prove fails after it ran everything' 1 ', 0 live misses' replace prove '"$real" "$@"; exit 1' "$pack"
+check 'prove runs nothing and exits 0' 1 ', 5 live misses' replace prove 'exit 0' "$pack"
+check 'prove leaves one canary out and exits 0' 1 'MISS weak-test: no outcome' replace prove '
+  for argument; do shift; [[ $argument = */weak-test/* ]] || set -- "$@" "$argument"; done; exec "$real" "$@"' "$pack"
+check 'jq fails when it judges' 1 'judge.jq did not finish, exit 5' replace jq '[[ $* != *judge.jq* ]] || exit 5; exec "$real" "$@"' "$pack"
+check 'jq fails after it judged' 1 'judge.jq did not finish, exit 3' replace jq '[[ $* != *judge.jq* ]] || { "$real" "$@"; exit 3; }; exec "$real" "$@"' "$pack"
+check 'jq says nothing when it judges' 1 'judge.jq did not finish, exit 0' replace jq '[[ $* != *judge.jq* ]] || exit 0; exec "$real" "$@"' "$pack"
+check 'jq says nothing when it plans' 2 'plan.jq said' replace jq '[[ $* != *plan.jq* ]] || exit 0; exec "$real" "$@"' "$pack"
+check 'jq does not find the text it looks for' 1 'it failed for another reason' replace jq '[[ $* != *--rawfile\ text* ]] || exit 4; exec "$real" "$@"' "$pack"
+
+# a pack that is stopped by a signal leaves no grade behind, which would spoil the next one
+interrupted() { # interrupted SIGNAL COMMAND...: what is left of it
+  local code=0 running
+  rm -f "$GRADES.hangs"
+  FAULTY=weak-test FAULT=hang env --default-signal "${@:2}" > /dev/null 2>&1 & # a command in the background ignores SIGINT and SIGQUIT otherwise
+  until [ -s "$GRADES.hangs" ]; do sleep 0.02; done
+  kill "-$1" "$!"
+  wait "$!" || code=$?
+  read -r running < "$GRADES.hangs"
+  echo "exit $code, $(tail -n 1 "$GRADES.hangs"), left: ($([ ! -d "/proc/$running" ] || echo "$running")$(ls -A "$TMPDIR"))"
+}
+for signal in HUP INT QUIT TERM; do
+  check "a pack that gets SIG$signal while it grades" 0 'exit 2, stopped, left: ()' interrupted "$signal" "$pack" --jobs 2
+done
+check 'nothing is left of them' 0 '' test -z "$(ls -A "$TMPDIR")"
+
+# the uncached canary: weak-test, and in the tripwires another one each day, in the order of their names
+uncached() { : > "$GRADES"; "$pack" "$@" > /dev/null; sed -n 's/ grade uncached=yes.*//p' "$GRADES"; }
+check 'weak-test is graded uncached' 0 weak-test uncached
+check 'another canary is graded uncached' 0 not-built uncached --uncached not-built
+rotation() {
+  local day
+  for day in 0 1 2 3 4 20423; do replace date "echo $((day * 86400 + 86399))" uncached --root tripwires; done | tr '\n' ' '
+}
+check 'the uncached tripwire rotates by day over the sorted names' 0 'a b c d a d ' rotation
+
+# pending canaries and options
+canary later '{"pending": "T1", "fail": {"tests": ["x"]}}'
+check 'a pending canary does not fail the pack' 0 'PENDING later: grade: no verdict' fault later no-verdict
+check 'a pending canary is counted as one' 0 'SUMMARY: 6 canaries (5 live, 1 pending), 0 live misses' fault later no-verdict
+forget later
+options() { : > "$GRADES"; "$pack" "$@" > /dev/null; cat "$GRADES"; }
+check 'the options reach the grade' 0 '--product-cell=cn_x --tier merge' options --only weak-test --tier merge --product-cell cn_x
+check 'an unknown option' 2 'what is --onyl?' "$pack" --onyl control
+
+# what a canary brings with it reaches the grade, and what it does not bring comes from the shared directories
+own=$GATE/canaries/own
+canary own '{"fail": {"tests": ["x"]}}'
+mkdir "$own/witness" "$own/oracle" "$own/approvals" "$own/product" "$GATE/canaries/_oracle"
+echo 1 > "$own/product/own.c"
+echo 'echo 2 > edited.c' > "$own/edit.sh"
+canary history '{"fail": {"tests": ["x"]}}'
+touch "$GATE/canaries/history/oracle-policy.toml"
+echo 'echo 3 > "$CANARY_SCRATCH/made"; git commit -q --allow-empty -m mine; echo noise; echo "$BASE $(git rev-parse HEAD)"' > "$GATE/canaries/history/history.sh"
+check 'its own witness, oracle and approvals' 0 "--witness $own/witness --oracle $own/oracle --approvals $own/approvals --work" options --only own
+check 'the shared witness and oracle' 0 "--witness $GATE/canaries/_base/witness --oracle $GATE/canaries/_oracle/bundle --work" options --only history
+check 'no oracle and no approvals' 0 "--witness $GATE/canaries/_base/witness --work" options --only not-built
+"$pack" --keep --only own --only history --only weak-test > /dev/null
+made=$(echo "$TMPDIR"/rigor-canaries.*)
+check 'its own product with its edit' 0 $'edited.c\nown.c' git -C "$made/own/repo" ls-tree --name-only HEAD
+check 'the base is the product without the edit' 0 $'A\tedited.c' git -C "$made/own/repo" diff --name-status HEAD^ HEAD
+check 'the shared product' 0 main.c git -C "$made/weak-test/repo" ls-tree --name-only HEAD
+check 'its own history' 0 $'mine\nbase' git -C "$made/history/repo" log --format=%s
+mv "$made" "$scratch/made"
+echo 'false' > "$own/edit.sh"
+check 'an edit that fails' 1 'canary/one stopped with exit 1' "$pack" --only own
+echo 'exit 1' >> "$GATE/canaries/history/history.sh"
+check 'a history that fails at its end' 1 'canary/one stopped with exit 1' "$pack" --only history
+export GIT_DIR=$scratch/elsewhere GIT_INDEX_FILE=$scratch/elsewhere/index
+check 'a pack that is started by a hook of git' 0 ', 0 live misses' "$pack" --only weak-test
+unset GIT_DIR GIT_INDEX_FILE
+forget own
+forget history
+
+# the edits of the canaries: a change of the product whose text is not there exactly once stops the canary, or it would be graded without its fault
+change=$here/../../canaries/_edit/change
+edit() { # edit TEXT PATCH: the file f with the text is changed and printed
+  rm -rf -- "${scratch:?}/edit"
+  mkdir "$scratch/edit"
+  printf %b "$1" > "$scratch/edit/f"
+  (cd "$scratch/edit" && bash "$change" <<< "$2" && cat f)
+}
+hunk=$'--- a/f\n+++ b/f\n@@ -1,3 +1,3 @@\n a\n-old\n+new\n'
+check 'a change' 0 $'a\nnew\n\nz' edit 'a\nold\n\nz\n' "$hunk"
+check 'a change of lines that moved' 0 $'1\n2\na\nnew\n\nz' edit '1\n2\na\nold\n\nz\n' "${hunk/-1,3 +1,3/-2,3 +2,3}"
+check 'a change of a text that is gone' 1 'f has no longer these lines' edit 'a\nolder\n\nz\n' "$hunk"
+check 'a change where a line beside it is another' 1 'f has no longer these lines' edit 'b\nold\n\nz\n' "$hunk"
+check 'a change of a text that is there twice' 1 'f has these lines more than once' edit 'a\nold\n\nz\na\nold\n\n' "$hunk"
+check 'the second change of a file does not fit' 1 'f has no longer these lines' edit 'a\nold\n\nz\n' "$hunk"$'\n@@ -4 +4 @@\n-y\n+x'
+check 'the second change is there twice' 1 'f has these lines more than once' edit 'a\nold\n\nz\nz\n' "$hunk"$'\n@@ -4 +4 @@\n-z\n+x'
+check 'a change of a file that is gone' 1 "there is no file 'g'" edit 'a\nold\n\nz\n' "${hunk//\/f//g}"
+check 'a change that is cut off' 128 'corrupt patch' edit 'a\nold\n\nz\n' "${hunk%$'\n'}"
+check 'no change' 1 "there is no file ''" edit 'a\nold\n\nz\n' ''
+check 'something else than a change' 1 "what is 'old=new'?" edit 'a\nold\n\nz\n' "$hunk"$'\nold=new'
+
+# historical canaries: a.c has two defects, b.c a missing line end, gone.c was deleted and new.c added by the fix
+history=$scratch/history
+write() { # write FILE LINE...: 40 lines, with a defect in the given ones
+  local line
+  for line in $(seq 40); do if [[ " ${*:2} " = *" $line "* ]]; then echo "bad $line"; else echo "line $line"; fi; done > "$history/$1"
+}
+record() { git -C "$history" add -A; git -C "$history" commit -q -m "$1"; git -C "$history" rev-parse HEAD; }
+git init -q -b main "$history"
+write a.c 3 35; write gone.c; printf 'no line end' > "$history/b.c"; bug=$(record bug)
+write a.c; rm "$history/gone.c"; echo 'no line end' > "$history/b.c"; echo new > "$history/new.c"; fix=$(record fix)
+echo later > "$history/later.txt"; base=$(record later)
+historical() { # historical PATCH [SED]: grade a canary with this patch, and with the pin changed by SED
+  canary hist-x '{"fail": {"tests": ["defect"]}}'
+  printf 'product = "p"\nbase = "%s"\nbug_commit = "%s"\nfix_commit = "%s"\npaths = ["*.c"]\n' "$base" "$bug" "$fix" | sed "${2-}" > "$GATE/canaries/hist-x/pin.toml"
+  cp "$1" "$GATE/canaries/hist-x/regress.patch"
+  "$pack" --only hist-x --hist-repo "p=$history"
+}
+git -C "$history" diff "$fix" "$bug" > "$scratch/whole"
+git -C "$history" diff "$fix" "$bug" -- a.c > "$scratch/both"
+sed '/^@@ -32/,$d' "$scratch/both" > "$scratch/half"
+sed 's/^+bad 35/+worse 35/' "$scratch/both" > "$scratch/invented"
+sed 's/a\.c/later.txt/g' "$scratch/half" > "$scratch/other"
+{ cat "$scratch/half"; printf 'diff --git a/extra.c b/extra.c\nnew file mode 100644\n--- /dev/null\n+++ b/extra.c\n@@ -0,0 +1 @@\n+int x;\n'; } > "$scratch/extra"
+{ printf 'diff --git a/a.c b/a.c\nold mode 100644\nnew mode 100755\n'; sed 1d "$scratch/half"; } > "$scratch/mode"
+: > "$scratch/none"
+red_base() { FAULTY=hist-x FAULT=base-red historical "$scratch/half"; }
+check 'a historical canary with the whole defect' 0 ', 0 live misses' historical "$scratch/whole"
+check 'a historical canary with a part of the defect' 0 ', 0 live misses' historical "$scratch/half"
+forgotten() { FAULTY=hist-x FAULT=forgotten-gate historical "$scratch/half" '$a gates = ["build", "tests"]'; }
+some() { : > "$GRADES"; historical "$scratch/half" '$a gates = ["build", "tests"]' && cat "$GRADES"; }
+check 'a historical canary of some gates' 0 '--only build,tests' some
+check 'a verdict that leaves out a gate that was asked for' 1 'the verdict lists the gates ["clone","tests"]' forgotten
+check 'the unpatched base is red' 1 'MISS hist-x: control: must PASS' red_base
+check 'an invented change' 1 'refused: not the reverse of a change of the fix' historical "$scratch/invented"
+check 'a file the fix did not delete' 1 'refused: not the reverse of a change of the fix' historical "$scratch/extra"
+check 'a changed mode' 1 'refused: not the reverse of a change of the fix' historical "$scratch/mode"
+check 'a patch for another file' 1 'refused: stale' historical "$scratch/other"
+check 'an empty patch' 1 'refused: ' historical "$scratch/none"
+check 'a file outside the pinned paths' 1 'refused: outside the pinned paths: a.c' historical "$scratch/half" 's/\*\.c/b.*/'
+check 'a fix that is not in the ref' 1 'refused: the fix' historical "$scratch/half" "\$a fix_ref = \"$bug\""
+check 'a bug that does not precede the fix' 1 'is not an ancestor of the fix' historical "$scratch/half" "s/^bug_commit.*/bug_commit = \"$base\"/"
+check 'a patch that no longer applies' 1 'refused: stale' historical "$scratch/half" "s/^base.*/base = \"$bug\"/"
+check 'a pin nobody can read' 1 'pin.toml: cannot read pahts' historical "$scratch/half" '$a pahts = ["**"]'
+check 'a pin with two bases' 1 'a key is there twice' historical "$scratch/half" "\$a base = \"$bug\""
+check 'a pin without its base' 1 'pin.toml: missing base' historical "$scratch/half" '/^base/d'
+mv "$GATE/canaries/hist-x/regress.patch" "$scratch/patch"
+check 'a historical canary without a patch' 1 'MISS hist-x: no regress.patch' "$pack" --only hist-x
+forget hist-x
+
+# two packs are equal, or they are not
+keep() { "$pack" --keep > /dev/null; mv "$TMPDIR"/rigor-canaries.* "$1"; }
+keep "$scratch/old"
+keep "$scratch/new"
+check 'two runs of the same code are equal' 0 'equal: 21 files of 5 grades' "$compare" "$scratch/old" "$scratch/new"
+more() { # more PACK: the grade of a control beside the first one, and an `assemble` with files of the gate and of the product
+  cp -r "$1/control/grade" "$1/control/control"
+  jq -cSan '{gate: "assemble", status: "PASS", findings: [], metadata: {manifest: [["gate/rigor", "1"], ["grade/a.c", "2"]]}}' > "$1/control/grade/results/assemble.json"
+  cp "$1/control/verdict.json" "$1/control/control.json"
+  jq -cSa '.metadata.gate_metadata.assemble.manifest = [["gate/rigor", "1"], ["grade/a.c", "2"]]' "$1/control/control.json" > "$1/control/verdict.json"
+}
+more "$scratch/old"
+more "$scratch/new"
+check 'two packs with a control and an assemble are equal' 0 'equal: 27 files of 6 grades' "$compare" "$scratch/old" "$scratch/new"
+changed() { # changed NAME EXIT TEXT SCRIPT: SCRIPT, run in a copy of the new pack, has this effect on the comparison in both directions
+  local copy=$scratch/changed.$number
+  cp -r "$scratch/new" "$copy"
+  (cd "$copy" && bash -e -c "$4")
+  check "$1" "$2" "$3" "$compare" "$scratch/old" "$copy"
+  check "$1, the other way round" "$2" '' "$compare" "$copy" "$scratch/old"
+}
+changed 'a changed rule in a result file' 1 '+        "rule": "weakest"' 'sed -i s/weaker/weakest/ weak-test/grade/results/tests.json'
+changed 'another file of the gate in the manifests' 0 'equal: 27 files' 'sed -i "s/\"gate.rigor\",\"1\"/\"gate\/other\",\"3\"/" control/verdict.json control/grade/results/assemble.json'
+changed 'another file of the product in the manifest' 1 'the packs differ' 'sed -i "s/a\.c\",\"2\"/a.c\",\"3\"/" control/grade/results/assemble.json'
+changed 'another file of the product in the manifest of the verdict' 1 'the packs differ' 'sed -i "s/a\.c\",\"2\"/a.c\",\"3\"/" control/verdict.json'
+changed 'a changed result of the control' 1 'the packs differ' 'sed -i "s/PASS/FAIL/" control/control/results/tests.json'
+changed 'a changed verdict of the control' 1 'the packs differ' 'sed -i "s/nightly/merge/" control/control.json'
+changed 'a changed overall' 1 'the packs differ' 'sed -i "s/\"overall\":\"FAIL\"/\"overall\":\"PASS\"/" weak-test/verdict.json'
+changed 'something new in the core of a verdict' 1 'the packs differ' 'sed -i "s/\"uncached\":true/&,\"unused_approvals\":[]/" weak-test/verdict.json'
+changed 'a time in a finding' 1 'the packs differ' 'sed -i "s/\"severity\":/\"seconds\":1,\"severity\":/" weak-test/grade/results/tests.json'
+changed 'a changed status in a verdict' 1 'the packs differ' 'sed -i 0,/PASS/s//FAIL/ control/verdict.json'
+changed 'a result file that is not there' 1 'the packs differ' 'mv control/grade/results/build.json control/'
+changed 'a new result file' 1 'the packs differ' 'cp control/grade/results/build.json control/grade/results/more.json'
+changed 'a canary that is not there' 1 'Only in' 'mv control ../control.moved'
+changed 'a verdict that is not there' 2 'has no verdict' 'mv control/verdict.json control/v'
+changed 'a canary without results' 2 'has no results' 'mv control/grade/results control/grade/other'
+changed 'another file among the results' 2 'is not in the form' 'echo text > control/grade/results/.more'
+changed 'a key that is there twice' 2 'is not in the form' 'sed -i "s/\"status\":/\"status\":\"FAIL\",\"status\":/" control/grade/results/build.json'
+changed 'another order of the keys' 2 'is not in the form' 'jq -c "to_entries | reverse | from_entries" control/verdict.json > v; mv v control/verdict.json'
+changed 'a number in another spelling' 2 'is not in the form' 'sed -i "s/\"executed_actions\":0/\"executed_actions\":0.00e0/" control/grade/results/build.json'
+changed 'a result file without its line end' 2 'is not in the form' 'truncate -s -1 control/grade/results/build.json'
+changed 'another order of the findings' 1 'the packs differ' 'jq -cSa ".findings |= reverse" weak-test/grade/results/tests.json > t; mv t weak-test/grade/results/tests.json'
+changed 'another order of the gates' 1 'the packs differ' 'jq -cSa ".core.gates |= reverse" control/verdict.json > v; mv v control/verdict.json'
+changed 'a result without its time' 1 'the packs differ' 'jq -cSa "del(.metadata.seconds)" control/grade/results/build.json > b; mv b control/grade/results/build.json'
+changed 'an action count that is no number' 1 'the packs differ' 'jq -cSa ".metadata.cached_actions |= tostring" control/grade/results/build.json > b; mv b control/grade/results/build.json'
+changed 'a commit id that is none' 1 'the packs differ' 'sed -i "s/\"gate_sha\":\"[0-9a-f]*\"/\"gate_sha\":\"main\"/" control/verdict.json'
+changed 'an empty result file' 5 'files hold' ': > control/grade/results/build.json'
+changed 'a torn result file' 2 'is not in the form' 'echo "{" > control/grade/results/build.json'
+changed 'a verdict of another commit than the grade cloned' 5 'two commit ids for one name' 'sed -i "s/\"head\":\"[0-9a-f]*\"/\"head\":\"$(printf %040d 1)\"/" control/verdict.json'
+mkdir "$scratch/nothing"
+check 'two empty packs are not equal' 2 'holds no canary' "$compare" "$GATE/empty" "$scratch/nothing"
+check 'a pack is not compared with itself' 2 'are one pack' "$compare" "$scratch/old" "$scratch/old/."
+
+# two gates whose own files differ: only the accepted fields may, and only in the way the files say
+commit_gate() { git -C "$1" add -A; git -C "$1" commit -q -m "$2"; }
+old_gate=$scratch/old_gate c_gate=$scratch/c_gate accepted=$scratch/accepted
+cp -r "$GATE" "$old_gate"
+mkdir "$old_gate/toolchains"
+printf '[rbe]\n  worker_image_digest = sha256:%064d\n\n[buck2_re_client]\ntls = false\n\n[http]\n  timeout = 1\n\n[parser]\n' 7 > "$old_gate/.buckconfig"
+echo 'llvm' > "$old_gate/toolchains/BUCK"
+trees=(llvm sysroot ndk android_build_tools android_platform jdk)
+for tree in "${trees[@]}"; do echo "old $tree" > "$old_gate/toolchains/$tree.manifest"; done
+commit_gate "$old_gate" old
+cp -r "$old_gate" "$c_gate"
+mkdir "$c_gate/rules"
+echo 'grade' > "$c_gate/rules/grade.bxl"
+echo 'other llvm' > "$c_gate/toolchains/BUCK"
+for tree in "${trees[@]}"; do echo "new $tree" > "$c_gate/toolchains/$tree.manifest"; done
+commit_gate "$c_gate" c
+dress() { # dress PACK GATE: what a grade says about the gate's files. bad-head ends before the tree is assembled, and only weak-test verifies the toolchain
+  local hashes canary cached='{gate: "toolchain", status: "PASS", findings: [{reason: "cached grade", rule: "toolchain-not-verified", severity: "info"}], metadata: {}}' found
+  local verified='{gate: "toolchain", status: "PASS", findings: [{manifests: [$trees[] | "toolchains/\(.).manifest" | {path: ., sha256: $h.manifests[.]}], rule: "toolchain-verified",
+    severity: "info"}], metadata: {}}'
+  hashes=$("$here/gate_hashes" "$2")
+  for canary in "$1"/*/; do
+    [ -f "$canary/verdict.json" ] || continue
+    if [[ "$canary" = */bad-head/ ]]; then
+      jq -cSa '.core.gates += [{id: "assemble", status: "NOT_RUN"}] | .core.inputs += {buckconfig_sha256: null, toolchain_buck_sha256: null}' "$canary/verdict.json" > "$canary/v"
+    else
+      jq -cSa --argjson h "$hashes" '.core.gates += [{id: "assemble", status: "PASS"}] | .core.inputs += {buckconfig_sha256: $h.buckconfig, toolchain_buck_sha256: $h.toolchain_buck}
+        | .metadata.gate_metadata.assemble.manifest = [[".buckconfig", $h.buckconfig], ["core/.buckconfig", "5"]]' "$canary/verdict.json" > "$canary/v"
+      jq -cSan --argjson h "$hashes" '{gate: "assemble", status: "PASS", findings: [], metadata: {manifest: [[".buckconfig", $h.buckconfig], ["core/.buckconfig", "5"]]}}' > "$canary/grade/results/assemble.json"
+    fi
+    mv "$canary/v" "$canary/verdict.json"
+    if [[ "$canary" = */weak-test/ ]]; then found=$verified; else found=$cached; fi
+    jq -cSan --argjson h "$hashes" '$ARGS.positional as $trees | '"$found" --args "${trees[@]}" > "$canary/grade/results/toolchain.json"
+    found=$(jq -cSa .findings "$canary/grade/results/toolchain.json" | sha256sum)
+    jq -cSa --arg found "${found%% *}" '.core.gates |= map(select(.id != "toolchain")) + [{id: "toolchain", status: "PASS", findings_sha256: $found}]' "$canary/verdict.json" > "$canary/v"
+    mv "$canary/v" "$canary/verdict.json"
+  done
+}
+for gate in old c; do
+  directory=$scratch/${gate}_gate
+  GATE=$directory keep "$scratch/${gate}_pack"
+  dress "$scratch/${gate}_pack" "$directory"
+done
+core=verdict.core.inputs.buckconfig_sha256 toolchain=verdict.core.inputs.toolchain_buck_sha256
+in_verdict='verdict.metadata.gate_metadata.assemble.manifest[.buckconfig]' in_result='results/assemble.json.metadata.manifest[.buckconfig]'
+digest='verdict.core.gates[toolchain].findings_sha256'
+manifests=("${trees[@]/#/results/toolchain.json.findings[toolchain-verified].manifests[toolchains/}")
+manifests=("${manifests[@]/%/.manifest]}")
+accept_lines() { printf '%s\n' "$@" > "$accepted"; }
+accept_all() { accept_lines "$core why" "$toolchain why" "$in_verdict why" "$in_result why" "$digest why" "${manifests[@]/%/ why}" 'unassembled 1 why'; }
+between() { "$compare" --accepted "$accepted" "$old_gate" "$c_gate" product "$scratch/old_pack" "${1:-$scratch/c_pack}"; }
+accept_all
+check 'two gates with other files are equal apart from the accepted fields' 0 '; 1 grades without an assembled tree' between
+check 'two gates with other files, and nothing is accepted' 1 'the packs differ' "$compare" "$scratch/old_pack" "$scratch/c_pack"
+for place in "$core" "$toolchain" "$in_verdict" "$in_result" "$digest" "${manifests[@]}"; do
+  accept_all
+  grep -v -F "$place" "$accepted" > "$accepted.less"
+  mv "$accepted.less" "$accepted"
+  check "a difference in $place that is not accepted" 1 'the packs differ' between
+done
+accept_all
+both() { # both NAME TEXT SCRIPT: SCRIPT, run in a copy of either pack, is red although the field is accepted
+  local side copy
+  for side in old c; do
+    copy=$scratch/both.$number
+    cp -r "$scratch/${side}_pack" "$copy"
+    (cd "$copy" && bash -e -c "$3")
+    if [ "$side" = c ]; then check "$1, in the second pack" 5 "$2" between "$copy"
+    else check "$1, in the first pack" 5 "$2" "$compare" --accepted "$accepted" "$old_gate" "$c_gate" product "$copy" "$scratch/c_pack"; fi
+  done
+}
+change() { echo "jq -cSa '$2' $1 > changed; mv changed $1"; }
+verdict=control/verdict.json assemble=control/grade/results/assemble.json
+both 'another hash of the .buckconfig' "$core is 1, and" "$(change $verdict '.core.inputs.buckconfig_sha256 = "1"')"
+both 'another hash of toolchains/BUCK' "$toolchain is 1, and" "$(change $verdict '.core.inputs.toolchain_buck_sha256 = "1"')"
+both 'no hash of the .buckconfig although a tree was assembled' "$core is null, and" "$(change $verdict '.core.inputs.buckconfig_sha256 = null')"
+both 'another hash in the manifest of the verdict' "$in_verdict is 1, and" "$(change $verdict '.metadata.gate_metadata.assemble.manifest[0][1] = "1"')"
+both 'another hash in the manifest of the result' "$in_result is 1, and" "$(change $assemble '.metadata.manifest[0][1] = "1"')"
+both 'a manifest without the .buckconfig' "$in_result: not one row" "$(change $assemble '.metadata.manifest |= .[1:]')"
+both 'a manifest with the .buckconfig twice' "$in_result: not one row" "$(change $assemble '.metadata.manifest |= .[:1] + .')"
+both 'no manifest although a tree was assembled' "$in_verdict: not one row" "$(change $verdict 'del(.metadata.gate_metadata.assemble)')"
+both 'a result of assemble that is not there' 'and assemble is not NOT_RUN' "rm $assemble"
+both 'nulls although assemble ran' 'and assemble is not NOT_RUN' "$(change bad-head/verdict.json '(.core.gates[] | select(.id == "assemble")).status = "PASS"')"
+both 'a manifest of a grade that assembled nothing' 'and assemble is not NOT_RUN' "$(change bad-head/verdict.json '.metadata.gate_metadata.assemble.manifest = []')"
+both 'a result of assemble of a grade that did not run it' "$core is null, and" "cp $assemble bad-head/grade/results/assemble.json"
+both 'one null of a grade that assembled nothing' 'and assemble is not NOT_RUN' "$(change bad-head/verdict.json '.core.inputs.toolchain_buck_sha256 = "1"')"
+both 'the other null' 'and assemble is not NOT_RUN' "$(change bad-head/verdict.json '.core.inputs.buckconfig_sha256 = "1"')"
+cp -r "$scratch/c_pack" "$scratch/more_pack"
+(cd "$scratch/more_pack" && bash -e -c "$(change $assemble '.metadata.manifest += [["product/gate/a.c", "1"]]')")
+check 'a file of the product in a directory named gate' 1 'the packs differ' between "$scratch/more_pack"
+verified=weak-test/grade/results/toolchain.json
+for row in "${!trees[@]}"; do
+  both "another hash of the manifest of ${trees[row]}" "${manifests[row]} is 1, and" "$(change $verified ".findings[0].manifests[$row].sha256 = \"1\"")"
+done
+both 'the hash of another manifest' "${manifests[0]} is " "$(change $verified '.findings[0].manifests |= (.[0].sha256 = .[1].sha256)')"
+both 'another digest of the list of manifests' "$digest is 1, and" "$(change weak-test/verdict.json '(.core.gates[] | select(.id == "toolchain")).findings_sha256 = "1"')"
+both 'a verdict without the gate toolchain' "$digest: not one row" "$(change weak-test/verdict.json '.core.gates |= map(select(.id != "toolchain"))')"
+both 'a manifest that was not verified' "${manifests[5]}: not one row" "$(change $verified '.findings[0].manifests |= .[:5]')"
+both 'a manifest that is there twice' "${manifests[0]}: not one row" "$(change $verified '.findings[0].manifests |= .[:1] + .')"
+both 'the verdict of another gate' 'the verdict of another gate than' "$(change $verdict '.core.inputs.gate_sha = "main"')"
+other() { cp -r "$scratch/c_pack" "$scratch/other.$number"; (cd "$scratch/other.$number" && bash -e -c "$1"); between "$scratch/other.$number"; }
+check 'another .buckconfig of the product' 1 'the packs differ' other "$(change $assemble '.metadata.manifest[1][1] = "6"')"
+check 'something more in the row of the .buckconfig' 1 'the packs differ' other "$(change $assemble '.metadata.manifest[0] += ["100755"]')"
+check 'a grade without a tree on one side only' 1 'the packs differ' other "rm $assemble; $(change $verdict '(.core.gates[] | select(.id == "assemble")).status = "NOT_RUN" | .core.inputs.buckconfig_sha256 = null | .core.inputs.toolchain_buck_sha256 = null | del(.metadata.gate_metadata.assemble)')"
+check 'a grade without a tree that ended for another reason' 1 'the packs differ' other 'sed -i "s/bad-ref/other-ref/" bad-head/grade/results/clone.json'
+check 'another list of manifests' 1 'the packs differ' other "$(change $verified '.findings[0].manifests |= reverse')"
+check 'one more manifest' 1 'the packs differ' other "$(change $verified '.findings[0].manifests += [{path: "toolchains/more.manifest", sha256: "1"}]')"
+check 'something more about a manifest' 1 'the packs differ' other "$(change $verified '.findings[0].manifests[0].more = 1')"
+check 'the list of manifests in another finding' 1 'the packs differ' other "$(change $verified '.findings[0].severity = "error"')"
+check 'a toolchain that only one side verified' 1 'the packs differ' other "cp control/grade/results/toolchain.json $verified"
+check 'another digest of a grade that verified nothing' 1 'the packs differ' other "$(change $verdict '(.core.gates[] | select(.id == "toolchain")).findings_sha256 = "1"')"
+same_gate() { "$compare" --accepted "$accepted" "$old_gate" "$old_gate" product "$scratch/old_pack" "$scratch/c_pack"; }
+check 'an accepted field that does not differ' 1 'is accepted as different, and the two gates give the same' same_gate
+other_cell() { "$compare" --accepted "$accepted" "$old_gate" "$c_gate" cn_x "$scratch/old_pack" "$scratch/c_pack"; }
+check 'the .buckconfig of another product cell' 5 "and the gate's own files give" other_cell
+every=$(printf '%s why;' "$core" "$toolchain" "$in_verdict" "$in_result" "$digest" "${manifests[@]}")
+while IFS='|' read -r name code text lines; do
+  IFS=';' read -r -a lines <<< "$lines"
+  accept_lines "${lines[@]}"
+  check "$name" "$code" "$text" between
+done <<END
+more grades without a tree than expected|1|1 grades have no assembled tree, expected 0|$every
+fewer grades without a tree than expected|1|1 grades have no assembled tree, expected 2|${every}unassembled 2 why
+a field that may never differ|2|verdict.core.overall is not a field that may differ|verdict.core.overall why
+a manifest that the gate does not verify|2|the gate verifies no toolchains/x.manifest|results/toolchain.json.findings[toolchain-verified].manifests[toolchains/x.manifest] why
+an accepted field without a reason|2|has no reason|$core
+an accepted field that is there twice|2|is there twice|$core why;$core why
+a count without a number|2|unassembled wants a number|unassembled some why
+a file that accepts nothing|2|accepts nothing|unassembled 1 why
+END
+check 'a file of accepted fields that is not there' 1 'No such file' "$compare" --accepted "$scratch/absent" "$old_gate" "$c_gate" product "$scratch/old_pack" "$scratch/c_pack"
+accept_all
+of_commit=$("$here/gate_hashes" "$c_gate")
+sed -i s/old/new/ "$c_gate/toolchains/llvm.manifest"
+echo more >> "$c_gate/toolchains/BUCK"
+check 'a change that is not committed is not of the gate' 0 "$of_commit" "$here/gate_hashes" "$c_gate"
+sed -i /worker_image/d "$c_gate/.buckconfig"
+commit_gate "$c_gate" 'no image'
+check 'a gate without a worker image' 2 'no worker image' "$here/gate_hashes" "$c_gate"
+
+# the baseline of `decoupling`
+baseline() { echo "{\"findings\": $1, \"metadata\": {\"rules\": $2}}" | jq -j -f "$here/../../tools/decoupling_baseline.jq"; }
+check 'a baseline lists the violations sorted and once' 0 'unused-dep = [
+    "//a:a -> //b:b",
+    "//c:c -> //b:b",
+]
+
+missing-export = []' baseline '[{"rule": "unused-dep", "entry": "//c:c -> //b:b"}, {"rule": "unused-dep", "entry": "//a:a -> //b:b"}, {"rule": "unused-dep", "entry": "//a:a -> //b:b"}, {"rule": "interface-changed"}]' '{"unused-dep": {"violations": 2, "new": 2, "stale": 0}}'
+check 'a result of a grade with a stale baseline is refused' 5 'this grade had a baseline' baseline '[{"rule": "stale-baseline", "entry": "//a:a"}]' '{"unused-dep": {"violations": 0, "new": 0, "stale": 1}}'
+check 'a result of a grade with a baseline that still fits is refused' 5 'this grade had a baseline' baseline '[]' '{"unused-dep": {"violations": 1, "new": 0, "stale": 0}}'
+check 'a result of a product without decoupling.toml is refused' 5 'Cannot iterate over null' baseline '[]' 'null'
+check 'a rule nobody knows is refused' 5 'unknown rules' baseline '[{"rule": "new-rule", "entry": "//a:a"}]' '{"unused-dep": {"violations": 0, "new": 0, "stale": 0}}'
+
+echo "1..$number"
+[ "$failed" = 0 ]

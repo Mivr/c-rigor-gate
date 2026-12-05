@@ -1,0 +1,88 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline outputs-duplicate/case/manifest.json
+data 67
+{"gate": "build", "inputs": {"status": "status.json"}, "schema": 1}
+M 100644 inline outputs-duplicate/case/status.json
+data 170
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline outputs-duplicate/run
+data 120
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE" --output a=1 --output a=2
+
+M 100644 inline outputs-duplicate/work/out.json
+data 5
+stale
+M 100644 inline outputs-empty-name/run
+data 106
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE" --output =p
+
+M 100644 inline outputs-garbage/run
+data 105
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE" --output x
+
+M 100644 inline outputs-undeclared/run
+data 140
+"$BIN/rigor" judge build --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE" --output "table=$WORK/t" --output "b=$WORK/u"
+
+C "outputs-duplicate/case" outputs-empty-name/case
+C "outputs-duplicate/work" outputs-empty-name/work
+C "outputs-duplicate/case" outputs-garbage/case
+C "outputs-duplicate/work" outputs-garbage/work
+C "outputs-duplicate/case" outputs-undeclared/case
+C "outputs-duplicate/work" outputs-undeclared/work
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline outputs-duplicate/exit
+data 2
+2
+
+M 100644 inline outputs-duplicate/stderr
+data 83
+rigor: internal error: InternalError: --output wants distinct NAME=PATH, got 'a=2'
+
+M 100644 inline outputs-duplicate/work/out.json
+data 174
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: --output wants distinct NAME=PATH, got 'a=2'"},"status":"FAIL"}
+
+M 100644 inline outputs-empty-name/exit
+data 2
+2
+
+M 100644 inline outputs-empty-name/stderr
+data 82
+rigor: internal error: InternalError: --output wants distinct NAME=PATH, got '=p'
+
+M 100644 inline outputs-empty-name/work/out.json
+data 173
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: --output wants distinct NAME=PATH, got '=p'"},"status":"FAIL"}
+
+M 100644 inline outputs-garbage/exit
+data 2
+2
+
+M 100644 inline outputs-garbage/stderr
+data 81
+rigor: internal error: InternalError: --output wants distinct NAME=PATH, got 'x'
+
+M 100644 inline outputs-garbage/work/out.json
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: --output wants distinct NAME=PATH, got 'x'"},"status":"FAIL"}
+
+M 100644 inline outputs-undeclared/exit
+data 2
+2
+
+M 100644 inline outputs-undeclared/stderr
+data 89
+rigor: internal error: InternalError: build: --output ['b', 'table'], the judge makes []
+
+M 100644 inline outputs-undeclared/work/out.json
+data 180
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build: --output ['b', 'table'], the judge makes []"},"status":"FAIL"}
+
+done

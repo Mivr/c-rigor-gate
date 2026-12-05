@@ -1,0 +1,60 @@
+load("//native:c.bzl", "rigor_c_binary", "rigor_c_library")
+load("//native:check.bzl", "check", "script_check")
+
+rigor_c_library(
+    name = "vectors",
+    srcs = ["vectors.c"],
+    headers = ["vectors.h"],
+    deps = ["//native/src:rigor_lib"],
+)
+
+[
+    (
+        rigor_c_binary(
+            name = name,
+            srcs = [name + ".c"],
+            deps = [":vectors", "//native/scan:scan_lib", "//native/src:rigor_lib"] if kind == "unicode" else [":vectors", "//native/src:rigor_lib"],
+        ),
+        check(
+            name = name + "_check",
+            binary = ":" + name,
+            args = ["tests"],
+            data = [kind + "_vectors.txt"] if kind else [],
+        ),
+    )
+    for kind, name in [("json", "json_test"), ("toml", "toml_test"), ("regex", "regex_test"), ("pyparse", "pyparse_test"), ("unicode", "unicode_test"), ("pyint", "pyint_test"), ("entropy", "entropy_test"), ("", "look_test"), ("", "sha256_test")]
+]
+
+TOOLS = {name: "//native/{}:{}".format(package, name) for package, names in {"generate": ["bin2c", "enum2c", "po2c", "sim_merge"], "mutate": ["mutate_gen", "mutate_tool"]}.items() for name in names}
+
+SCANNERS = {"rigor-scan": "//native/scan:rigor-scan", "scan-probe": "//native/tests/scan:scan-probe"}
+
+COMMANDS = {"command-probe": "//native/tests/command:command-probe", "rigor": "//native/src:rigor"}
+
+[
+    script_check(
+        name = "cases_" + cases.removeprefix("cases/").removesuffix(".cases").replace("/", "_").replace("-", "_"),
+        script = "replay",
+        programs = programs,
+        args = [cases],
+        data = ["cases/counts"] + glob(["cases/*/*.cases"]),
+    )
+    for collection, programs in {"command": COMMANDS, "judge": {"rigor": "//native/src:rigor"}, "scan": SCANNERS, "tool": TOOLS}.items()
+    for cases in glob(["cases/{}/*.cases".format(collection)])
+]
+
+script_check(
+    name = "command_real_signer",
+    script = "//native/tests/command:real_signer",
+    programs = COMMANDS,
+    args = glob(["cases/command/*.cases"]),
+    data = ["replay", "//native/tests/command:ssh-keygen"],
+)
+
+script_check(
+    name = "changed",
+    script = "changed",
+    programs = {name: target for programs in [TOOLS, SCANNERS] for name, target in programs.items()},
+    args = glob(["cases/tool/*.cases", "cases/scan/*.cases"]),
+    data = ["replay", "cases/counts"],
+)

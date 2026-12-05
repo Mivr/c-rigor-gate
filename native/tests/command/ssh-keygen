@@ -1,0 +1,121 @@
+#!/bin/bash
+# A stand-in for `ssh-keygen -Y`, in the bin/ of each command case (tests/cases/command). It writes each call to calls.log beside that bin/:
+# the words, the environment and the sha256 of the standard input. Its keys are files `STAND-IN KEY NAME`, its public key the base64 of
+# their sha256, and a signature four lines: STAND-IN SIGNATURE, the public key, the namespace and the sha256 of the signed bytes.
+# It reads allowed signers as ssh-keygen does: fields between spaces and tabs, principals and `namespaces="..."` as lists of patterns
+# (`*`, `?`, `!`), other options refused. Exit 255 for anything it cannot do, as ssh-keygen.
+set -u
+export LC_ALL=C
+log=${0%/*}/../calls.log
+digest=$(sha256sum)
+digest=${digest%% *}
+settings=()
+mapfile -d '' -t given < "/proc/$$/environ"
+for setting in "${given[@]}"; do
+  case $setting in PATH=* | LC_CTYPE=*) continue ;; esac
+  for ((at = ${#settings[@]}; at > 0; at--)); do [[ ${settings[at - 1]} > $setting ]] || break; settings[at]=${settings[at - 1]}; done
+  settings[at]=$setting
+done
+quoted() { # the words as one line of a shell
+  local word line=''
+  for word in "$@"; do
+    if [[ $word =~ ^[A-Za-z0-9_./:=@%+,-]+$ ]]; then line+=" $word"; else line+=" '${word//\'/\'\\\'\'}'"; fi
+  done
+  printf '%s' "${line# }"
+}
+{ quoted "${settings[@]}" ssh-keygen "$@"; echo " < $digest"; } >> "$log"
+
+words=("$@")
+action=${words[1]-}
+declare -A named=()
+for ((at = 2; at + 1 < ${#words[@]}; at += 2)); do [ -z "${words[at]}" ] || named[${words[at]}]=${words[at + 1]}; done
+need() { local name; for name in "$@"; do [ -n "${named[$name]+set}" ] || exit 255; done; }
+readable() { [ -f "$1" ] && [ -r "$1" ] || exit 255; }
+public() { # the public key of the key file $1
+  local hex bytes='' at
+  hex=$(sha256sum < "$1")
+  for ((at = 0; at < 64; at += 2)); do bytes+="\\x${hex:at:2}"; done
+  # shellcheck disable=SC2059 # the format is the bytes of the digest
+  printf 'ssh-ed25519 %s' "$(printf "$bytes" | base64 -w 0)"
+}
+
+if [ "$action" = sign ]; then
+  need -f -n
+  key=${named[-f]}
+  readable "$key"
+  read -r -N 13 start < "$key"
+  [ "$start" = 'STAND-IN KEY ' ] || exit 255
+  if [ $((${#words[@]} % 2)) = 0 ]; then
+    printf 'STAND-IN SIGNATURE\n%s\n%s\n%s\n' "$(public "$key")" "${named[-n]}" "$digest"
+    exit 0
+  fi
+  rest=${words[-1]}
+  readable "$rest"
+  digest=$(sha256sum < "$rest")
+  digest=${digest%% *}
+  { printf 'STAND-IN SIGNATURE\n%s\n%s\n%s\n' "$(public "$key")" "${named[-n]}" "$digest" > "$rest.sig"; } 2> /dev/null || exit 255
+  exit 0
+fi
+
+need -s
+signature=${named[-s]}
+readable "$signature"
+mapfile -d '' parts < "$signature"
+line='([^'$'\n'']*)'$'\n'
+[ "${#parts[@]}" = 1 ] && [[ ${parts[0]} =~ ^STAND-IN\ SIGNATURE$'\n'$line$line$line$ ]] || exit 255
+key=${BASH_REMATCH[1]} space=${BASH_REMATCH[2]} signed=${BASH_REMATCH[3]}
+if [ "$action" = check-novalidate ]; then
+  need -n
+  [ "$space" = "${named[-n]}" ] && [ "$signed" = "$digest" ] || exit 255
+  exit 0
+fi
+need -f
+listing=${named[-f]}
+readable "$listing"
+owners() { # the principals of the lines with the key (a list of patterns), and their namespaces (or `*` for all), one in a line
+  KEY=$key awk '
+    BEGIN { blank = "[ \t\r]+" }
+    {
+      line = $0
+      sub("^" blank, "", line)
+      sub(blank "$", "", line)
+      count = split(line, fields, blank)
+      if (count < 3 || substr(fields[1], 1, 1) == "#") next
+      at = tolower(substr(fields[2], 1, 11)) == "namespaces=" ? 3 : 2
+      inside = substr(fields[2], 13, length(fields[2]) - 13)
+      if (at == 3 && (substr(fields[2], 12, 1) != "\"" || substr(fields[2], length(fields[2])) != "\"" || index(inside, "\"") > 0)) next
+      if ((at + 1 <= count ? fields[at] " " fields[at + 1] : fields[at]) != ENVIRON["KEY"]) next
+      print fields[1] "\t" (at == 3 ? inside : "*")
+    }' "$listing"
+}
+matches() { # matches WORD LIST: as ssh-keygen matches a pattern list: a pattern matches, and none that starts with `!`
+  local word=$1 pattern glob at negated found=1 patterns
+  IFS=, read -r -a patterns <<< "$2"
+  for pattern in "${patterns[@]}"; do
+    negated=${pattern%%[!!]*} pattern=${pattern#!} glob=''
+    for ((at = 0; at < ${#pattern}; at++)); do
+      case ${pattern:at:1} in '*' | '?') glob+=${pattern:at:1} ;; *) glob+="\\${pattern:at:1}" ;; esac
+    done
+    # shellcheck disable=SC2053 # the pattern is a pattern
+    if [[ $word == $glob ]]; then
+      [ -z "$negated" ] || return 1
+      found=0
+    fi
+  done
+  return "$found"
+}
+found=$(owners) || exit 255
+if [ "$action" = find-principals ]; then
+  [ -n "$found" ] || exit 255
+  names=${found%%$'\t'*}
+  printf '%s\n' "${names//,/$'\n'}"
+  exit 0
+fi
+[ -n "$found" ] || exit 255
+need -I -n
+[ "$space" = "${named[-n]}" ] && [ "$signed" = "$digest" ] || exit 255
+principal=${named[-I]}
+while IFS=$'\t' read -r names spaces; do
+  if matches "$principal" "$names" && { [ "$spaces" = '*' ] || matches "$space" "$spaces"; }; then exit 0; fi
+done <<< "$found"
+exit 255

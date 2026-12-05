@@ -6,7 +6,7 @@ These rules are mandatory. If a task conflicts with them, stop and report; do no
 - **Owner:** Mihail. Decides scope, holds the signing key for loosening any gate.
 - **Orchestrator:** a Claude Opus session. Writes task contracts (`plan/tasks/T<NNN>-*.md`), re-runs acceptance,
   reviews gate code line by line, merges and pushes. Writes no product code.
-- **Contributors:** coding agents, one task at a time, each in its own git worktree on branch `task/T<NNN>`.
+- **Contributors:** coding agents, one task at a time, each in its own git worktree on branch `check/<N>-<slug>` for issue N.
 
 ## Hard rules for contributors
 1. **Stay inside your contract.** Touch only the paths your task lists. A diff outside them is rejected whole.

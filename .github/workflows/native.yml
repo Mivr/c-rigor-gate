@@ -1,0 +1,57 @@
+# The C programs of the gate (native/) on a GitHub-hosted runner, for main and for every branch of an agent: built with the runner's own gcc and
+# clang through native/tools/cc_build.sh (the flags of native/c.bzl), not with Buck2 and the pinned LLVM, and tested against the recorded cases
+# (native/tests). The farm runs the selftests and the canary pack with Buck2.
+name: native
+on:
+  push:
+    branches: [main, "check/**", "agents/**"]
+permissions:
+  contents: read
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cc: gcc, mode: release }
+          - { cc: clang, mode: san }
+    steps:
+      - name: Check out the pushed commit (plain git, no third-party action)
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+      - name: Build (${{ matrix.cc }}, ${{ matrix.mode }})
+        run: CC=${{ matrix.cc }} native/tools/cc_build.sh ${{ matrix.mode }} out/${{ matrix.mode }}
+      - name: Style (no comments, short functions, ...)
+        run: native/tools/style out/${{ matrix.mode }}
+      - name: The red tests of the style check
+        run: native/tools/style_test out/${{ matrix.mode }}
+      - name: Test
+        run: native/tools/test.sh out/${{ matrix.mode }}
+  scripts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the pushed commit (plain git, no third-party action)
+        run: |
+          git init -q .
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}" "${GITHUB_SHA}"
+          git checkout -q FETCH_HEAD
+      - name: Shellcheck
+        run: |
+          grep -rlE --exclude='*.cases' --exclude-dir=judges '^#!/bin/(ba)?sh' native/tests native/tools selftest/canary selftest/driver \
+            selftest/rigor_test selftest/tool_test | xargs shellcheck
+      - name: The recorded Unicode vectors against perl's
+        run: native/tests/unicode_check native/tests/unicode_vectors.txt
+      - name: The red tests of the canary pack
+        run: selftest/canary/test
+      - name: What the shared tool of the selftests must refuse
+        run: selftest/tool_test
+      - name: The fault tests of gate/rigor
+        run: selftest/rigor_test

@@ -1,0 +1,118 @@
+#!/bin/bash
+# native/tests/grade_choices OUT_DIR: what `rigor grade` asks Buck2 to judge in its second and third command, and over which witness, in a small product with
+# the stand-in for Buck2. A case is what differs from a product with one module that passes every gate, and the plans that the driver must write. They
+# follow the graph engine of c-rigor-gate at 64b6e93. The canaries that take the same choices are in rigor-c's design of the driver (https://github.com/Mivr/rigor-c/blob/main/docs/driver.md).
+# Prints TAP.
+# shellcheck disable=SC2016 # the programs of jq in single quotes have their own $
+# shellcheck source=native/tests/grade/world
+. "$(dirname "$0")/grade/world"
+
+sim() { printf '\n[sim]\nrequired = true\ntarget = "//simw:sim"\nprofiles = %s\n[sim.soak_days]\nmerge = 0\nnightly = %d\n' "$1" "$2"; } # sim PROFILES DAYS
+cost=$'\n[module."//core:core".perf.add]\nclass = "O(n)"\nsizes = [200, 800]\nseed = 1\n[module."//core:core".perf.add.srcs]\n"add.c" = "int x;"\n'
+# NAME|TWIST|WHAT ELSE|the plans of `later` and `witness`, in jq. WHAT ELSE has `link`, `lib`, `head` or `other` (the witness has the head's file or
+# another one), `soak`, `profiles`, `cost`, `stops` (the grade ends with exit 2 after its plans, and only then), and words for the grade after `--`
+table='no witness|||{later: [$all, nothing]}
+a program did not build|fails:build||{later: [[$perf] + $witnesses, scope({head: false})]}
+a test fails in one mode|fails:tests-san||{later: [[$perf] + $witnesses, scope({head: false})]}
+an odd build file|fails:buckfiles||{later: [[$perf], scope({head: false})]}
+a link in the product||link|{}
+a target that does not load|broken-target fails:build|stops|{later: [[$perf], scope({head: false})]}
+no table of the pure modules|not-judged:applicability||{later: [["sim", "oracle", $perf, "mutants"] + $witnesses, nothing]}
+no table, and the simulation needs it|not-judged:applicability|profiles|{later: [["oracle", $perf, "mutants"] + $witnesses, nothing]}
+a soak of the simulation||soak|{later: [$all, nothing + {soak: "//simw:sim"}]}
+a soak that this tier does not want||soak -- --tier merge|{later: [$all, nothing]}
+a cost to measure||cost|{later: [$all, nothing]}
+a cost to measure, and a test fails|fails:tests-release|cost|{later: [$witnesses, scope({head: false})]}
+only one gate||-- --only sim|{later: [["sim"], nothing]}
+only the mutants of the witness||-- --only mutants-witness|{later: [["mutants"], nothing]}
+the witness is the head|mutants-summary|head stops|{later: [$all, equal]}
+the witness is the head, and its mutants say nothing of the module||head|{later: [$all, equal], witness: [["mutants-witness"], equal + {layout: true}]}
+the witness is the head, and its mutants were not judged|not-judged:mutants|head|{later: [$all, equal], witness: [["mutants-witness"], equal + {head: false, layout: true}]}
+the witness is the head, and only one mode built clean|mutants-summary one-mode-built|head|{later: [$built, scope({judged: [$core], same: [$core]})],
+  witness: [$witnesses, scope({judged: [$core], same: [$core], layout: true})]}
+the witness is another|mutants-summary|other|{later: [$built, scope({judged: [$core]})], witness: [$witnesses, scope({judged: [$core], layout: true})]}
+the witness is another, and a test of the head fails|fails:tests-san|other|{later: [[$perf], scope({judged: [$core], head: false})],
+  witness: [$witnesses, scope({judged: [$core], head: false, layout: true})]}
+the witness is the head for one of two modules|mutants-summary two-modules|other lib|{later: [$built, scope({judged: [$core, $lib], same: [$lib]})],
+  witness: [$witnesses, scope({judged: [$core, $lib], same: [$lib], layout: true})]}'
+
+# NAME|TWIST|WHAT ELSE|the gates of the first command that the verdict says did not run. `kinds` in WHAT ELSE: there is a decoupling.toml
+not_run_table='nothing fails||kinds|[]
+an odd build file|fails:buckfiles|kinds|["decoupling"]
+an odd build file, and no kinds of modules|fails:buckfiles||[]
+a program did not build|fails:build|kinds|["structure", "mode-divergence", "applicability"]'
+first='["semantic-suppressions", "symbols", "layering", "decoupling", "build", "structure", "mode-divergence", "applicability"]'
+
+not_run() { # not_run NAME: a line of $not_run_table
+  local twist else want got
+  IFS='|' read -r _ twist else want < <(awk -F '|' -v name="$1" '$1 == name' <<< "$not_run_table")
+  [ -n "$want" ] || fail "no case $1"
+  graded "$twist" "$else"
+  got=$(jq -c --argjson first "$first" '[.core.gates[] | select(.status == "NOT_RUN" and (.id | IN($first[]))) | .id]' "$w/verdict.json")
+  [ "$got" = "$(jq -c . <<< "$want")" ] || fail "not run: want $want, got $got, exit $code"
+}
+
+graded() { # graded TWIST WHAT_ELSE: the grade of the case
+  local else=" $2 " words=() names=(core) name text
+  world "with-module $1"
+  [[ $else != *' -- '* ]] || read -ra words <<< "${else#* -- }"
+  [[ $else != *' lib '* ]] || names+=(lib)
+  text=$policy
+  for name in "${names[@]}"; do text+=$'\n[module."//'"$name:$name"$'"]\nimpl = ["'"$name"$'/*.c"]\nallow = []\nexports = []\n'; done
+  [[ $else != *' soak '* ]] || text+=$(sim '[]' 1)$'\n'
+  [[ $else != *' profiles '* ]] || text+=$(sim '["x"]' 0)$'\n'
+  [[ $else != *' cost '* ]] || text+=$cost
+  put given/policy.toml "$text"
+  [[ $else != *' kinds '* ]] || put given/decoupling.toml ''
+  if [[ $else = *' lib '* ]]; then
+    put given/product.toml "${product_toml/'"core/**"'/'"core/**", "lib/**"'}"
+    put repo/lib/lib.c $'int lib;\n'
+  fi
+  [[ $else != *' link '* ]] || ln -s core.c "$w/repo/core/link"
+  [[ $else != *' lib '* && $else != *' link '* ]] || head=$(commit repo)
+  if [[ $else = *' head '* || $else = *' other '* ]]; then
+    put given/TASK.toml "${task/'"core/**"'/'"core/**", "lib/**"'}"$'role = "audit"\n'
+    text=$'product = "fake"\n\n[module."//core:core"]\norigin = "t"\nwritten_against = "'"$zeros"$'"\n'
+    put given/witness/files/core/core.c $'int core = 1;\n'
+    [[ $else != *' other '* ]] || put given/witness/files/core/core.c $'int core = 2;\n'
+    if [[ $else = *' lib '* ]]; then
+      text+=$'\n[module."//lib:lib"]\norigin = "t"\nwritten_against = "'"$zeros"$'"\n'
+      put given/witness/files/lib/lib.c $'int lib;\n'
+    fi
+    put given/witness/witness.toml "$text"
+    words+=(--witness "$w/given/witness")
+  fi
+  grade "${words[@]}"
+  [[ "$code:$else" = 2:*" stops "* || ( "$code" != 2 && $else != *" stops "* ) ]] || fail "exit $code: the grade ended otherwise, so its plans may test nothing"
+}
+
+plan_of() { if [ -f "$1" ]; then cat "$1"; else echo null; fi; } # plan_of FILE: the plan that the driver wrote there, or null
+
+run_case() {
+  local twist else want got
+  if [[ $1 = 'not run: '* ]]; then not_run "${1#not run: }"; return; fi
+  IFS='|' read -r _ twist else want < <(rows | awk -F '|' -v name="$1" '$1 == name')
+  [ -n "$want" ] || fail "no case $1"
+  graded "$twist" "$else"
+  got=$(jq -cn --argjson later "$(plan_of "$w/work/tree/plan-later.json")" --argjson witness "$(plan_of "$w/work/tree-witness/plan-witness.json")" '
+    {later: $later, witness: $witness} | with_entries(select(.value != null)
+      | .value |= [.gates, .witness + {layout: (.witness.layout != null)} + if .soak == null then {} else {soak: .soak} end])')
+  jq -en --argjson got "$got" '["fuzz", "sim", "oracle", "perf", "mutants", "witness-tests", "mutants-witness"] as $all | $all[3] as $perf
+    | $all[:5] as $built | $all[5:] as $witnesses | "//core:core" as $core | "//lib:lib" as $lib
+    | def scope($given): {equals_head: false, head: true, judged: [], layout: false, same: []} + $given;
+      def nothing: scope({}); def equal: scope({judged: [$core], same: [$core], equals_head: true});
+      '"$want"' == $got' > /dev/null || fail "want $want, got $got, exit $code"
+}
+case_the_packages_of_the_gate() { # the driver writes the packages of perf and mutants as the gate at 64b6e93 did, and the result names the one it judged
+  local digest
+  graded '' cost
+  generated gate-perf/BUCK "$(perf_package add)"$'\n'
+  generated gate-perf/add.c 'int x;'
+  generated gate-mutants/BUCK "$(mutants_package)"$'\n'
+  digest=$(sha256sum < "$w/work/tree/grade/product/gate-mutants/BUCK" | cut -d ' ' -f 1)
+  [ "$(jq -r .metadata.package_sha256 "$w/work/results/mutants.json")" = "$digest" ] || fail "the result of mutants names another package"
+}
+
+rows() { awk '/^  / { line = line " " substr($0, 3); next } NR > 1 { print line } { line = $0 } END { print line }' <<< "$table"; } # the lines of $table
+all_cases() { rows | cut -d '|' -f 1 && cut -d '|' -f 1 <<< "$not_run_table" | sed 's/^/not run: /' && echo 'the packages of the gate'; }
+test_main "$@"

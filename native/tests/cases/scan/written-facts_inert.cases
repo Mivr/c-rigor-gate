@@ -1,0 +1,409 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline None-then-called-none/case/a.i
+data 75
+# 1 "None"
+#define sinf mine
+# 1 "sys/a.h" 1 3
+int mine(int);
+# 3 "None" 2
+
+M 100755 inline None-then-called-none/case/cc
+data 1757
+#!/bin/sh
+# A program that a case starts: the compiler, the linker, the test that it links, or llvm-nm. Its answers are in ../programs, one directory for each question.
+# `question` is the program, its words, the argument files they name and the files the caller made for it. The directory has the first digits of its SHA-256.
+# `stdout`, `stderr` and `exit` are the answer, and `wrote` is what goes to the file after -o or --out. In a new case, ../programs/real ANSWER PROGRAM WORD...
+# may give the answer once: it is asked when there is none, and writes these files.
+export LC_ALL=C
+question() {
+  echo "$0"
+  tail -n 1 "$0"
+  for word; do
+    echo "$word"
+    case $word in
+      @*) cat "${word#@}" ;;
+      */inert-*/*) cat "$word"; for file in "${word%/*}"/[0-9]*; do sed "s|$PWD|@CASE@|g" "$file" | sha256sum; done ;;
+      */mutant-*/*) [ ! -f "$word" ] || cat "$word" ;;
+    esac
+  done
+}
+target() { while [ "$#" -gt 1 ]; do case $1 in -o | --out) echo "$2" ;; esac; shift; done | tail -n 1; }
+asked=$(question "$@" 2>&1 | sed -E "s|$PWD|@CASE@|g; s|[^ ]*/(inert\|mutant)-[A-Za-z0-9_]+/|@SCRATCH@/|g")
+answer=../programs/$(echo "$asked" | sha256sum | cut -c1-16)
+if [ ! -d "$answer" ] && [ -x ../programs/real ]; then
+  mkdir "$answer"
+  echo "$asked" > "$answer/question"
+  ../programs/real "$answer" "$0" "$@"
+fi
+if [ ! -d "$answer" ]; then
+  printf 'no answer in %s to:\n%s\n' "$answer" "$asked" >&2
+  exit 99
+fi
+[ ! -e "$answer/stderr" ] || sed "s|@CASE@|$PWD|g" "$answer/stderr" >&2
+[ ! -e "$answer/stdout" ] || sed "s|@CASE@|$PWD|g" "$answer/stdout"
+[ ! -e "$answer/wrote" ] || { cp "$answer/wrote" "$(target "$@")" && sed -i "s|@CASE@|$PWD|g" "$(target "$@")"; }
+exit "$(cat "$answer/exit")"
+# the last line of a linked test names its link
+
+M 100644 inline None-then-called-none/case/sys/a.h
+data 15
+int sinf(int);
+
+M 100644 inline None-then-called-none/programs/531c643af917ef34/exit
+data 2
+0
+
+M 100644 inline None-then-called-none/programs/531c643af917ef34/question
+data 360
+./cc
+# the last line of a linked test names its link
+-c
+None
+-E
+-ivfsoverlay
+@SCRATCH@/overlay.yaml
+{"version": 0, "use-external-names": false, "roots": [{"type": "file", "name": "@CASE@/sys/a.h", "external-contents": @SCRATCH@/0.h"}]}d58c8a0833fec06c3f290c456756e406b252c1b94b45398c23cab0b0f5649113  -
+-o
+buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
+
+M 100644 inline None-then-called-none/programs/531c643af917ef34/wrote
+data 11
+# 1 "None"
+
+M 100644 inline None-then-called-none/run
+data 375
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_inert --cscan unread --product-cell root --product-root . --system-root sys --preprocessed a.i --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i -- ./cc -c None
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline None-then-empty/programs/531c643af917ef34/exit
+data 2
+0
+
+M 100644 inline None-then-empty/programs/531c643af917ef34/wrote
+data 0
+
+M 100644 inline None-then-no-name/programs/531c643af917ef34/exit
+data 2
+0
+
+M 100644 inline None-then-no-name/programs/531c643af917ef34/wrote
+data 7
+# 1 ""
+
+M 100644 inline None-then-none/programs/531c643af917ef34/exit
+data 2
+0
+
+M 100644 inline None-then-none/programs/531c643af917ef34/wrote
+data 7
+int x;
+
+M 100644 inline None-then-other/programs/531c643af917ef34/exit
+data 2
+0
+
+M 100644 inline None-then-other/programs/531c643af917ef34/wrote
+data 13
+
+# 1 "p/b.c"
+
+M 100644 inline p-a.c-then-called-none/case/a.i
+data 77
+# 1 "p/a.c"
+#define sinf mine
+# 1 "sys/a.h" 1 3
+int mine(int);
+# 3 "p/a.c" 2
+
+M 100644 inline p-a.c-then-called-none/programs/28e29a9b4e9086b9/exit
+data 2
+0
+
+M 100644 inline p-a.c-then-called-none/programs/28e29a9b4e9086b9/question
+data 361
+./cc
+# the last line of a linked test names its link
+-c
+p/a.c
+-E
+-ivfsoverlay
+@SCRATCH@/overlay.yaml
+{"version": 0, "use-external-names": false, "roots": [{"type": "file", "name": "@CASE@/sys/a.h", "external-contents": @SCRATCH@/0.h"}]}d58c8a0833fec06c3f290c456756e406b252c1b94b45398c23cab0b0f5649113  -
+-o
+buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
+
+M 100644 inline p-a.c-then-called-none/programs/28e29a9b4e9086b9/wrote
+data 11
+# 1 "None"
+
+M 100644 inline p-a.c-then-called-none/run
+data 376
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_inert --cscan unread --product-cell root --product-root . --system-root sys --preprocessed a.i --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i -- ./cc -c p/a.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline p-a.c-then-empty/programs/28e29a9b4e9086b9/exit
+data 2
+0
+
+M 100644 inline p-a.c-then-empty/programs/28e29a9b4e9086b9/wrote
+data 0
+
+M 100644 inline p-a.c-then-no-name/programs/28e29a9b4e9086b9/exit
+data 2
+0
+
+M 100644 inline p-a.c-then-no-name/programs/28e29a9b4e9086b9/wrote
+data 7
+# 1 ""
+
+M 100644 inline p-a.c-then-none/programs/28e29a9b4e9086b9/exit
+data 2
+0
+
+M 100644 inline p-a.c-then-none/programs/28e29a9b4e9086b9/wrote
+data 7
+int x;
+
+M 100644 inline p-a.c-then-other/programs/28e29a9b4e9086b9/exit
+data 2
+0
+
+M 100644 inline p-a.c-then-other/programs/28e29a9b4e9086b9/wrote
+data 13
+
+# 1 "p/b.c"
+
+M 100644 inline p-a.c-then-same/programs/28e29a9b4e9086b9/exit
+data 2
+0
+
+M 100644 inline p-a.c-then-same/programs/28e29a9b4e9086b9/wrote
+data 12
+# 1 "p/a.c"
+
+C "None-then-called-none/case" None-then-empty/case
+C "None-then-called-none/programs/531c643af917ef34/question" None-then-empty/programs/531c643af917ef34/question
+C "None-then-called-none/run" None-then-empty/run
+C "None-then-called-none/case" None-then-no-name/case
+C "None-then-called-none/programs/531c643af917ef34/question" None-then-no-name/programs/531c643af917ef34/question
+C "None-then-called-none/run" None-then-no-name/run
+C "None-then-called-none/case" None-then-none/case
+C "None-then-called-none/programs/531c643af917ef34/question" None-then-none/programs/531c643af917ef34/question
+C "None-then-called-none/run" None-then-none/run
+C "None-then-called-none/case" None-then-other/case
+C "None-then-called-none/programs/531c643af917ef34/question" None-then-other/programs/531c643af917ef34/question
+C "None-then-called-none/run" None-then-other/run
+C "None-then-called-none" None-then-same
+C "None-then-called-none/case/cc" p-a.c-then-called-none/case/cc
+C "None-then-called-none/case/sys" p-a.c-then-called-none/case/sys
+C "p-a.c-then-called-none/case" p-a.c-then-empty/case
+C "p-a.c-then-called-none/programs/28e29a9b4e9086b9/question" p-a.c-then-empty/programs/28e29a9b4e9086b9/question
+C "p-a.c-then-called-none/run" p-a.c-then-empty/run
+C "p-a.c-then-called-none/case" p-a.c-then-no-name/case
+C "p-a.c-then-called-none/programs/28e29a9b4e9086b9/question" p-a.c-then-no-name/programs/28e29a9b4e9086b9/question
+C "p-a.c-then-called-none/run" p-a.c-then-no-name/run
+C "p-a.c-then-called-none/case" p-a.c-then-none/case
+C "p-a.c-then-called-none/programs/28e29a9b4e9086b9/question" p-a.c-then-none/programs/28e29a9b4e9086b9/question
+C "p-a.c-then-called-none/run" p-a.c-then-none/run
+C "p-a.c-then-called-none/case" p-a.c-then-other/case
+C "p-a.c-then-called-none/programs/28e29a9b4e9086b9/question" p-a.c-then-other/programs/28e29a9b4e9086b9/question
+C "p-a.c-then-called-none/run" p-a.c-then-other/run
+C "p-a.c-then-called-none/case" p-a.c-then-same/case
+C "p-a.c-then-called-none/programs/28e29a9b4e9086b9/question" p-a.c-then-same/programs/28e29a9b4e9086b9/question
+C "p-a.c-then-called-none/run" p-a.c-then-same/run
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline None-then-called-none/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
+data 11
+# 1 "None"
+
+M 100644 inline None-then-called-none/exit
+data 2
+0
+
+M 100644 inline None-then-called-none/unseen
+data 11
+d work/tmp
+
+M 100644 inline None-then-empty/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
+data 0
+
+M 100644 inline None-then-empty/exit
+data 2
+1
+
+M 100644 inline None-then-empty/stderr
+data 106
+facts_inert: the second run preprocessed None, the first run None: the compile command is not this unit's
+
+M 100644 inline None-then-empty/unseen
+data 11
+d work/tmp
+
+M 100644 inline None-then-no-name/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
+data 7
+# 1 ""
+
+M 100644 inline None-then-no-name/exit
+data 2
+1
+
+M 100644 inline None-then-no-name/stderr
+data 102
+facts_inert: the second run preprocessed , the first run None: the compile command is not this unit's
+
+M 100644 inline None-then-no-name/unseen
+data 11
+d work/tmp
+
+M 100644 inline None-then-none/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
+data 7
+int x;
+
+M 100644 inline None-then-none/exit
+data 2
+1
+
+M 100644 inline None-then-none/stderr
+data 106
+facts_inert: the second run preprocessed None, the first run None: the compile command is not this unit's
+
+M 100644 inline None-then-none/unseen
+data 11
+d work/tmp
+
+M 100644 inline None-then-other/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
+data 13
+
+# 1 "p/b.c"
+
+M 100644 inline None-then-other/exit
+data 2
+1
+
+M 100644 inline None-then-other/stderr
+data 107
+facts_inert: the second run preprocessed p/b.c, the first run None: the compile command is not this unit's
+
+M 100644 inline None-then-other/unseen
+data 11
+d work/tmp
+
+M 100644 inline None-then-same/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
+data 11
+# 1 "None"
+
+M 100644 inline None-then-same/exit
+data 2
+0
+
+M 100644 inline None-then-same/unseen
+data 11
+d work/tmp
+
+M 100644 inline p-a.c-then-called-none/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
+data 11
+# 1 "None"
+
+M 100644 inline p-a.c-then-called-none/exit
+data 2
+1
+
+M 100644 inline p-a.c-then-called-none/stderr
+data 107
+facts_inert: the second run preprocessed None, the first run p/a.c: the compile command is not this unit's
+
+M 100644 inline p-a.c-then-called-none/unseen
+data 11
+d work/tmp
+
+M 100644 inline p-a.c-then-empty/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
+data 0
+
+M 100644 inline p-a.c-then-empty/exit
+data 2
+1
+
+M 100644 inline p-a.c-then-empty/stderr
+data 107
+facts_inert: the second run preprocessed None, the first run p/a.c: the compile command is not this unit's
+
+M 100644 inline p-a.c-then-empty/unseen
+data 11
+d work/tmp
+
+M 100644 inline p-a.c-then-no-name/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
+data 7
+# 1 ""
+
+M 100644 inline p-a.c-then-no-name/exit
+data 2
+1
+
+M 100644 inline p-a.c-then-no-name/stderr
+data 103
+facts_inert: the second run preprocessed , the first run p/a.c: the compile command is not this unit's
+
+M 100644 inline p-a.c-then-no-name/unseen
+data 11
+d work/tmp
+
+M 100644 inline p-a.c-then-none/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
+data 7
+int x;
+
+M 100644 inline p-a.c-then-none/exit
+data 2
+1
+
+M 100644 inline p-a.c-then-none/stderr
+data 107
+facts_inert: the second run preprocessed None, the first run p/a.c: the compile command is not this unit's
+
+M 100644 inline p-a.c-then-none/unseen
+data 11
+d work/tmp
+
+M 100644 inline p-a.c-then-other/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
+data 13
+
+# 1 "p/b.c"
+
+M 100644 inline p-a.c-then-other/exit
+data 2
+1
+
+M 100644 inline p-a.c-then-other/stderr
+data 108
+facts_inert: the second run preprocessed p/b.c, the first run p/a.c: the compile command is not this unit's
+
+M 100644 inline p-a.c-then-other/unseen
+data 11
+d work/tmp
+
+M 100644 inline p-a.c-then-same/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/a.i
+data 12
+# 1 "p/a.c"
+
+M 100644 inline p-a.c-then-same/exit
+data 2
+0
+
+M 100644 inline p-a.c-then-same/unseen
+data 11
+d work/tmp
+
+done

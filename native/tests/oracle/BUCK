@@ -1,0 +1,8 @@
+load("//native:check.bzl", "script_check")
+
+script_check(
+    name = "report",
+    script = "run",
+    programs = {"rigor": "//native/src:rigor"},
+    data = ["counts", "judges"],
+)

@@ -1,0 +1,162 @@
+#!/bin/bash
+# native/tests/command/real_signer OUT_DIR [CASES...]: the command cases whose programs ran ssh-keygen (native/tests/cases/command), once more with the
+# real ssh-keygen in place of the stand-in. Each key of a case becomes a real ed25519 key made here, each signature of the stand-in a real
+# one over the same bytes (or over other bytes, where no file of the case has the signed ones), and each public key in the files of the
+# case the real one. After the run every signature is the stand-in's again, as the real ssh-keygen finds its key and namespace, so the case
+# must end as recorded, apart from the calls of ssh-keygen. A case with a `note` expects what rigor-c alone meets, and is left out, as is one
+# with an ssh-keygen script of its own. A copy of the stand-in that is not native/tests/command/ssh-keygen is red.
+# Prints TAP. Without an ssh-keygen that can make a key here (it needs an entry in passwd), it skips.
+set -euo pipefail
+shopt -s inherit_errexit
+export LC_ALL=C
+here=$(dirname "$(realpath "$0")")
+bin=$(realpath "$1")
+shift
+[ "$#" -gt 0 ] || set -- "$here"/../cases/command/*.cases
+scratch=$(realpath "$(mktemp -d)")
+trap 'rm -rf -- "${scratch:?}"' EXIT
+spaces=(c-rigor-gate c-rigor-gate-human c-rigor-gate-verdict git other)
+if ! ssh-keygen -q -t ed25519 -N '' -f "$scratch/probe" < /dev/null > /dev/null 2>&1; then
+  echo '1..0 # SKIP ssh-keygen cannot make a key here'
+  exit 0
+fi
+
+stand_in_public() { # the public key of the stand-in for a key file
+  local hex bytes='' at
+  hex=$(sha256sum < "$1" | cut -c1-64)
+  for ((at = 0; at < 64; at += 2)); do bytes+="\\x${hex:at:2}"; done
+  # shellcheck disable=SC2059 # the format is the bytes of the digest
+  printf "$bytes" | base64 -w 0
+}
+files_of() { find "$1" -name .git-saved -prune -o -type f -print0; }
+swap_keys() { # swap_keys DIRECTORY SED_SCRIPT: the public keys in every file below
+  [ -s "$2" ] || return 0
+  { files_of "$1" | xargs -0 -r grep -lZ -F -f "$2.words" || true; } | xargs -0 -r sed -i -f "$2"
+}
+real_keys() { # the keys of the case become real ones: `signers` lists them, `publics` the stand-in's, and two sed scripts swap them
+  local key name stand_in real
+  : > "$work/to-real"; : > "$work/to-real.words"; : > "$work/to-stand-in"; : > "$work/to-stand-in.words"; : > "$work/signers"; : > "$work/publics"
+  for key in "$case"/keys/*; do
+    if [ ! -f "$key" ] || ! cmp -s -n 13 "$key" <(printf 'STAND-IN KEY '); then continue; fi
+    name=${key##*/}
+    stand_in=$(stand_in_public "$key")
+    cp "$key" "$work/stand-in-$name"
+    rm "$key"
+    ssh-keygen -q -t ed25519 -N '' -C "$name" -f "$key" < /dev/null
+    real=$(cut -d' ' -f2 "$key.pub")
+    rm "$key.pub"
+    echo "s|$stand_in|$real|g" >> "$work/to-real"
+    echo "$stand_in" >> "$work/to-real.words"
+    echo "s|$real|$stand_in|g" >> "$work/to-stand-in"
+    echo "$real" >> "$work/to-stand-in.words"
+    echo "$name ssh-ed25519 $real" >> "$work/signers"
+    echo "$name ssh-ed25519 $stand_in" >> "$work/publics"
+  done
+}
+owner_of() { awk -v key="$1" '$2 " " $3 == key { print $1; exit }' "$work/publics"; } # the name of a stand-in's public key
+sign_again() { # each signature of the stand-in becomes a real one by the same key in the same namespace
+  local signature data key space digest name saved
+  find "$case" -name .git-saved -prune -o -type f -exec sha256sum {} + > "$work/digests"
+  while IFS= read -r -d '' signature; do
+    if [ "$(head -n 1 "$signature")" != 'STAND-IN SIGNATURE' ] || [ "$(wc -l < "$signature")" != 4 ]; then continue; fi
+    { read -r _; read -r key; read -r space; read -r digest; } < "$signature"
+    name=$(owner_of "$key")
+    [ -n "$name" ] || continue
+    data=$(grep -m 1 "^$digest " "$work/digests" | cut -c67- || true)
+    if [ -n "$data" ]; then
+      ssh-keygen -Y sign -n "$space" -f "$case/keys/$name" < "$data" > "$signature.real" 2> /dev/null
+    else
+      printf 'other bytes\n' | ssh-keygen -Y sign -n "$space" -f "$case/keys/$name" > "$signature.real" 2> /dev/null
+    fi
+    saved=$work/was-$(sha256sum < "$signature.real" | cut -c1-64)
+    cp "$signature" "$saved"
+    mv "$signature.real" "$signature"
+  done < <(find "$case" -name .git-saved -prune -o -type f -name '*.sig' -print0)
+}
+stand_in_again() { # every real signature becomes what the stand-in writes for the same key, namespace and bytes
+  local signature data name space saved
+  while IFS= read -r -d '' signature; do
+    grep -q -- '-----BEGIN SSH SIGNATURE-----' "$signature" || continue
+    saved=$work/was-$(sha256sum < "$signature" | cut -c1-64)
+    if [ -f "$saved" ]; then
+      cp "$saved" "$signature"
+      continue
+    fi
+    data=${signature%.sig}
+    data=${data%.human}
+    [ -f "$data" ] || continue
+    name=$(ssh-keygen -Y find-principals -f "$work/signers" -s "$signature" < /dev/null 2> /dev/null | head -n 1 || true)
+    [ -n "$name" ] || continue
+    for space in "${spaces[@]}"; do
+      if ssh-keygen -Y verify -f "$work/signers" -I "$name" -n "$space" -s "$signature" < "$data" > /dev/null 2>&1; then
+        printf 'STAND-IN SIGNATURE\n%s\n%s\n%s\n' "$(grep "^$name " "$work/publics" | cut -d' ' -f2-)" "$space" \
+          "$(sha256sum < "$data" | cut -c1-64)" > "$signature"
+        break
+      fi
+    done
+  done < <(find "$case" "$WORK" -type f -name '*.sig' -print0)
+}
+keys_back() {
+  local key
+  for key in "$work"/stand-in-*; do
+    [ -e "$key" ] || continue
+    cp "$key" "$case/keys/${key##*/stand-in-}"
+  done
+}
+without_signer_calls() { # calls.log without the calls of ssh-keygen, and gone when that leaves nothing
+  [ -f "$1/calls.log" ] || return 0
+  sed -i '/ ssh-keygen -Y /d; /^ssh-keygen -Y /d' "$1/calls.log"
+  [ -s "$1/calls.log" ] || rm "$1/calls.log"
+}
+
+number=0 failed=0
+for cases in "$@"; do
+  grep -q 'ssh-keygen -Y .*@CASE@' "$cases" || continue
+  rm -rf "$scratch/cases"
+  "$here/../replay" open "$cases" "$scratch/cases" > /dev/null
+  for directory in "$scratch"/cases/before/*/; do
+    directory=${directory%/}
+    name=$(basename "$directory")
+    case=$directory/case
+    recorded=$scratch/cases/after/$name
+    if [ -e "$directory/note" ] || ! grep -q 'ssh-keygen -Y ' "$recorded/case/calls.log" 2> /dev/null || ! grep -q '^# A stand-in for ' "$case/bin/ssh-keygen"; then
+      continue
+    fi
+    if ! cmp -s "$case/bin/ssh-keygen" "$here/ssh-keygen"; then
+      number=$((number + 1)) failed=$((failed + 1))
+      echo "not ok $number - $(basename "$cases" .cases) $name: its bin/ssh-keygen is not native/tests/command/ssh-keygen"
+      continue
+    fi
+    work=$scratch/work
+    rm -rf "$work"
+    mkdir -p "$work" "$directory/work"
+    real_keys
+    sign_again
+    swap_keys "$case" "$work/to-real"
+    rm "$case/bin/ssh-keygen"
+    # shellcheck disable=SC1091,SC2034 # the run of the case, which uses CASE, WORK and BIN
+    (cd "$case" && CASE=$PWD WORK=$directory/work BIN=$bin && ulimit -t 10 && set +eu && . ../run) > /dev/null 2>&1 || true
+    WORK=$directory/work
+    stand_in_again
+    swap_keys "$case" "$work/to-stand-in"
+    swap_keys "$WORK" "$work/to-stand-in"
+    keys_back
+    cp "$here/ssh-keygen" "$case/bin/ssh-keygen"
+    { find "$case" "$WORK" -type f -print0 | xargs -0 -r grep -lZ -e "$scratch" -e '\.rigor-' || true; } |
+      xargs -0 -r sed -i -E "s|$case|@CASE@|g; s|$WORK|@WORK@|g; s|\.rigor-[A-Za-z0-9_]{6,8}|.rigor-XXXXXX|g"
+    without_signer_calls "$case"
+    without_signer_calls "$recorded/case"
+    find "$case" "$WORK" "$recorded" -depth -type d -empty -delete
+    mkdir -p "$recorded/work"
+    number=$((number + 1))
+    if difference=$(diff -r --no-dereference "$recorded/case" "$case" 2>&1 && diff -r "$recorded/work" "$WORK" 2>&1); then
+      echo "ok $number - $(basename "$cases" .cases) $name"
+    else
+      failed=$((failed + 1))
+      echo "not ok $number - $(basename "$cases" .cases) $name"
+      head -n 30 <<< "$difference" | sed 's/^/# /'
+    fi
+  done
+done
+if [ "$number" = 0 ]; then echo '1..0 # SKIP no case here runs ssh-keygen'; else echo "1..$number"; fi
+[ "$failed" = 0 ]

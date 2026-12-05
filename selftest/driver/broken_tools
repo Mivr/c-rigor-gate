@@ -1,0 +1,68 @@
+#!/bin/bash
+# selftest/driver/broken_tools GATE [CASE...]: `rigor grade` with a tool of the rules that is broken for one file or target of a good product. No grade may pass.
+# GATE is what gate/make_tree.sh made, with a build of gate//native:programs in gate/programs (`gate/rigor` leaves one). Every case grades the canary
+# `control` on the farm with the pinned Buck2 at /usr/local/bin/buck2. Below TMPDIR; about a minute. Prints TAP.
+# shellcheck disable=SC2016 # the scripts of sh in single quotes have their own $
+set -uo pipefail
+gate=$(realpath -e "$1") || exit 2
+shift
+whole='own=$(mktemp) && tail -n +5 "$0" > "$own" && chmod +x "$own" || exit 9'
+killed='kill -9 $$' silent='exit 0' facts='{"symbols": "NOT_RUN", "semantic-suppressions": "NOT_RUN"}'
+# NAME|TOOL|the action and the file it is broken for|how|the exit code of the grade|some of its gates
+cases="no tool is broken|rigor-scan|no such action|$killed|0|{\"symbols\": \"PASS\", \"semantic-suppressions\": \"PASS\"}
+the scanner is killed on one target|rigor-scan| cscan --label //util:util |$killed|1|$facts
+the scanner exits 3 on one target|rigor-scan| cscan --label //util:util |exit 3|1|$facts
+the scanner leaves out the facts of one target|rigor-scan| cscan --label //util:util |$silent|2|{\"symbols\": \"NOT_RUN\"}
+a scanner is killed on one unit|rigor-scan| facts_inert *util.c|$killed|1|$facts
+a scanner leaves out the file of one unit|rigor-scan| facts_inert *util.c|$silent|2|{\"symbols\": \"NOT_RUN\"}
+the structure scanner is killed on one unit|rigor-scan| structure_scan *util/util.c|$killed|1|{\"structure\": \"FAIL\"}
+mutate_gen is killed on one unit|mutate_gen|util/util.c|$killed|1|{\"mutants\": \"FAIL\"}
+mutate_gen leaves out the list of one unit|mutate_gen|util/util.c|$silent|2|{}"
+
+break_tool() { # break_tool PATH WHAT HOW: the tool, behind a script that ends in its own way for the actions whose words match WHAT
+  local script
+  printf -v script '#!/bin/sh\ncase " $* " in *"%s"*) %s ;; esac\n%s\nexec "$own" "$@"\n' "${2//\*/\"*\"}" "$3" "$whole"
+  { printf '%s' "$script" && cat "$1"; } > "$1.broken"
+  chmod 755 "$1.broken"
+  mv "$1.broken" "$1"
+}
+
+git_here() { git -c user.name=t -c user.email=t@localhost -c advice.detachedHead=false "$@"; }
+
+graded() { # graded NAME|TOOL|WHAT|HOW|EXIT|GATES: ok or not, with what the grade said
+  local name tool what how code gates box head given got said
+  IFS='|' read -r name tool what how code gates <<< "$1"
+  box=$(mktemp -d)
+  git_here clone -q --shared "$gate" "$box/gate"
+  cp -a "$gate/gate/programs" "$box/gate/gate/programs"
+  break_tool "$box/gate/gate/programs/$tool" "$what" "$how"
+  cp -a "$gate/canaries/_base/product" "$box/product"
+  git_here -C "$box/product" init -q && git_here -C "$box/product" add -A -f && git_here -C "$box/product" commit -q -m x
+  head=$(git -C "$box/product" rev-parse HEAD)
+  given=$gate/canaries/control
+  "$box/gate/gate/programs/rigor" grade --product-repo "$box/product" --base "$head" --head "$head" --task "$given/task.toml" \
+    --product "$given/product.toml" --work "$box/work" --out "$box/verdict.json" > "$box/said" 2>&1 < /dev/null
+  got=$?
+  said=$(tail -c 300 "$box/said" | tr '\n' ' ')
+  if jq -e --argjson code "$code" --argjson got "$got" --argjson gates "$gates" '.core | ($code == $got) and ((.overall == "PASS") == ($code == 0))
+    and ([.gates[] | {(.id): .status}] | add) as $found | all($gates | to_entries[]; $found[.key] == .value)' "$box/verdict.json" > /dev/null 2>&1
+  then
+    echo "ok - $name"
+  else
+    echo "not ok - $name"
+  fi
+  echo "# exit $got, $(jq -c '[.core.gates[] | select(.status != "PASS") | {(.id): .status}] | add' "$box/verdict.json" 2> /dev/null); $said"
+  chmod -R u+rwx "$box" && rm -rf -- "$box"
+}
+
+count=0 failed=0
+while IFS= read -r line; do
+  if [ "$#" -gt 0 ] && ! printf '%s\n' "$@" | grep -qxF -- "${line%%|*}"; then continue; fi
+  count=$((count + 1))
+  result=$(graded "$line")
+  echo "$result" | sed "1s/^\(not \)\?ok /&$count /"
+  [[ $result != 'not ok'* ]] || failed=$((failed + 1))
+done <<< "$cases"
+echo "1..$count"
+[ "$count" -gt 0 ] || { echo "Bail out! no case of that name"; exit 2; }
+[ "$failed" = 0 ]

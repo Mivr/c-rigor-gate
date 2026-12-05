@@ -1,0 +1,68 @@
+#!/bin/bash
+# native/tests/grade_looks OUT_DIR: grades of which one look at a file (native/tests/trace/failing.c: stat, open, readdir, read, ...) fails, for every look at the
+# approvals and the baselines. What is there must not count as absent: a second approval of a baseline, or an entry that nobody signed, makes the grade
+# fail, so without it the grade would pass. Each such grade ends with exit 2, or with the verdict of a grade without a fault. OUT_DIR is a release build
+# of native/tools/cc_build.sh. Prints TAP.
+# shellcheck source=native/tests/grade/world
+. "$(dirname "$0")/grade/world"
+
+# NAME|WHAT IS THERE|the end of a grade without a fault|the part of the paths whose looks fail
+table='approvals that name two versions|two_versions|FAIL|/approvals
+approvals that name one version|one_version|PASS|/approvals
+a baseline that nobody signed|unsigned|FAIL|/baselines
+the Buck2 whose daemon must stop|nothing|PASS|/gate/tools/buck2'
+
+approve() { sign ratchet "fake:baselines/structure.toml:sha256:$(entry "$1" | sha256sum | cut -d ' ' -f 1)"; } # approve VERSION: of the baseline
+entry() { printf '[function-length."util/util.c"]\n"%s" = 90\n' "$1"; } # entry VERSION: the text of a version of the baseline
+one_version() { mkdir "$w/given/baselines" && approve one; }
+two_versions() { one_version && approve two; } # the owner signed a smaller version of a baseline and left the approval of the larger one there
+unsigned() { put given/baselines/structure.toml "$(entry one)"$'\n'; }
+nothing() { :; }
+failing() { LD_PRELOAD=$out/failing.so FAIL_LOOK=$1 FAIL_PART=$2 FAIL_REPORT=$w/failed "${@:3}"; } # failing NUMBER PART COMMAND...: with a failed look
+
+swept() { # swept NAME: a line of $table
+  local prepare end part wanted look path count=0 wrong=()
+  IFS='|' read -r _ prepare end part < <(awk -F '|' -v name="$1" '$1 == name' <<< "$table")
+  world ''
+  add_signers
+  "$prepare"
+  grade --approvals "$w/approvals"
+  expect "$end"
+  wanted=$(jq -cS .core "$w/verdict.json")
+  while :; do
+    grade_call --approvals "$w/approvals"
+    failing "$((count + 1))" "$part" run_call
+    [ -e "$w/failed" ] || break
+    read -r look path < "$w/failed" || true
+    rm "$w/failed"
+    count=$((count + 1))
+    if [ "$code" = 2 ]; then
+      [ "$(overall)" != PASS ] || wrong+=("look $count, $look of ${path#"$w/"}: exit $code, PASS")
+    elif [ "$(jq -cS .core "$w/verdict.json")" != "$wanted" ]; then
+      wrong+=("look $count, $look of ${path#"$w/"}: exit $code, $(overall)")
+    fi
+  done
+  echo "$count looks"
+  [ "$count" -gt 1 ] || fail "only $count looks, so this tests nothing"
+  [ "${#wrong[@]}" = 0 ] || fail "$(printf '%s\n' "${wrong[@]}")"
+}
+
+case_a_process_that_nobody_can_see() { # no look at the directory of a process works, and one that a command left behind runs in the tree
+  world daemon-stays
+  failing -1 /cwd grade
+  { [ "$code:$(overall)" = 2:none ] && [ -e "$w/failed" ]; } || fail "exit $code, $(overall)"
+}
+
+case_a_lane() { # a lane whose look at the Buck2 of its tree, or at the processes in it, fails does not say that the module passed
+  local look
+  lane_world ''
+  for look in 1:/gate/tools/buck2 2:/gate/tools/buck2 3:/gate/tools/buck2 1:/proc 2:/proc 3:/proc 4:/proc; do
+    lane_call
+    failing "${look%%:*}" "${look#*:}" run_call
+    { [ -e "$w/failed" ] && [ "$code" = 2 ] && [[ $said != *": PASS"* ]]; } || fail "look ${look%%:*} at ${look#*:}: exit $code"
+    rm "$w/failed"
+  done
+}
+
+run_case() { swept "$1"; }
+test_main "$@"

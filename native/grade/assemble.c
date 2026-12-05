@@ -157,12 +157,38 @@ static bool write_gate_entry(const struct tree_writer *writer, const struct git_
     return is_plain(entry->mode) ? tree_write(writer, &file) : grading_refuse(writer->grading, "gate commit holds an unsupported entry: ", entry->path);
 }
 
+static bool is_left_out(struct text path)
+{
+    static const char *const directories[] = {"canaries/", "docs/", "native/tests/", "plan/", "products/", "selftest/", "tripwires/"};
+    for (size_t i = 0; i < sizeof directories / sizeof directories[0]; i++) {
+        if (text_starts_with(path, text_of(directories[i]))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool list_gate_tree(const struct git *git, struct text commit, struct git_entries *entries)
+{
+    if (!git_list_tree(git, commit, entries)) {
+        return false;
+    }
+    size_t kept = 0;
+    for (size_t i = 0; i < entries->count; i++) {
+        if (!is_left_out(entries->items[i].path)) {
+            entries->items[kept++] = entries->items[i];
+        }
+    }
+    entries->count = kept;
+    return true;
+}
+
 static bool write_gate(const struct tree_writer *writer, struct text *config)
 {
     const struct grading *grading = writer->grading;
     struct git git = grading_git(grading, grading->gate.root);
     struct git_entries entries;
-    if (!git_list_tree(&git, grading->gate.commit, &entries)) {
+    if (!list_gate_tree(&git, grading->gate.commit, &entries)) {
         return false;
     }
     struct text *blobs = arena_allocate(grading->arena, (entries.count + 1) * sizeof *blobs);

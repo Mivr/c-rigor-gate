@@ -1,0 +1,224 @@
+#!/bin/bash
+# The world of a test of `rigor grade` with the stand-in for Buck2 in native/tests/grade/buck2: a gate, a product repository and a work directory below $w,
+# and how the cases of a test file run side by side. Sourced by native/tests/grade_*; they set $rigor before they make a world.
+# shellcheck disable=SC2034,SC2119,SC2120 # the variables of a world are for the test files, and `grade` without words is a grade without options
+set -euo pipefail
+shopt -s inherit_errexit nullglob
+grade_dir=$(dirname "${BASH_SOURCE[0]}")
+order=(clone contract suppressions assemble toolchain buckfiles semantic-suppressions symbols layering decoupling build structure mode-divergence
+  applicability tests-release tests-san tests-msan tests-tsan tests-stub fuzz sim oracle perf mutants witness-tests mutants-witness)
+mapfile -t programs < <(echo rigor; sed -n 's|^    "\([^"]*\)": "//native/.*|\1|p' "$grade_dir/../../tools.bzl")
+a64=$(printf 'a%.0s' {1..64})
+policy=$'[global]\ndeny = []\ntrusted = []\n'
+task=$'id = "task"\nallowed = ["core/**"]\n'
+product_toml=$'name = "fake"\n\n[layout]\ninclude = ["core/**"]\nexclude = []\n'
+core_module=$'\n[module."//core:core"]\nimpl = ["core/core.c"]\nallow = []\nexports = []\n'
+lane_policy=$policy$core_module
+zeros=0000000000000000000000000000000000000000
+worlds=0
+
+put() { local path=$w/$1; [ -d "${path%/*}" ] || mkdir -p "${path%/*}"; printf '%s' "$2" > "$path"; } # put NAME TEXT
+in_git() { local where=$1; shift; git -C "$w/$where" -c user.name=t -c user.email=t@localhost -c commit.gpgsign=false -c init.defaultBranch=main "$@"; }
+commit() { # commit DIRECTORY: its new commit
+  [ -d "$w/$1/.git" ] || in_git "$1" init -q
+  in_git "$1" add -A
+  in_git "$1" commit -q -m x
+  in_git "$1" rev-parse HEAD
+}
+
+digest_line() { echo "  worker_image_digest = sha256:$1"; }
+buckconfig() { put gate/.buckconfig "[rbe]"$'\n'"$1"$'[buck2_re_client]\n  engine_address = grpc://none\n[http]\n  read_timeout_ms = 1\n'; } # buckconfig LINES: those of [rbe]
+
+world() { # world TWIST: a new world, whose gate's Buck2 plays TWIST
+  worlds=$((worlds + 1))
+  w=$root/$worlds program=gate/gate/programs/rigor
+  local name text
+  mkdir -p "$w/gate/tools" "$w/gate/toolchains"
+  buckconfig "  worker_image_digest = sha256:$a64"$'\n'
+  put gate/.buckroot ''
+  printf -v text '%s\n' "${order[@]}"
+  put gate/gate/order.txt "$text"
+  put gate/gate/allowed_signers ''
+  put gate/gate/human_signers ''
+  for name in llvm:1 sysroot:2; do
+    printf 'fetched_tree(\n    name = "%s",\n    urls = ["x"],\n    sha256 = "%s",\n)\n' "${name%:*}" "${a64//a/${name#*:}}" >> "$w/gate/toolchains/BUCK"
+  done
+  for name in llvm sysroot ndk android_build_tools android_platform jdk; do echo "$name" > "$w/gate/toolchains/$name.manifest"; done
+  put gate/tools/buck2.version "${a64//a/3}"$'\n'
+  cp "$grade_dir/buck2" "$w/gate/tools/buck2"
+  put gate/tools/TWIST "$1"
+  for name in ALLOWED_LABELS ALLOWED_TEST_LABELS RESERVED_PREFIXES; do put "gate/third_party/$name" ''; done
+  commit gate > /dev/null
+  mkdir "$w/gate/gate/programs"
+  for name in "${programs[@]}"; do put "gate/gate/programs/$name" "the program $name"; done
+  cp "$rigor" "$w/$program.part" && mv -f "$w/$program.part" "$w/$program" # closed before anything starts it: no "Text file busy"
+  put given/product.toml "$product_toml"
+  put given/policy.toml "$policy"
+  put given/expected-tests.json '{"ids": ["core/add"]}'
+  put given/TASK.toml "$task"
+  put repo/core/core.c $'int core;\n'
+  base=$(commit repo)
+  put repo/core/core.c $'int core = 1;\n'
+  head=$(commit repo)
+}
+
+retwist() { put gate/tools/TWIST "$1" && commit gate > /dev/null; } # retwist TWIST: the gate's Buck2 plays TWIST from now on
+grade_call() { # grade_call [--head COMMIT] WORD...: the command line of a grade in the world, in $call
+  local at=$head
+  if [ "${1-}" = --head ]; then at=$2 && shift 2; fi
+  call=("$w/$program" grade --product-repo "$w/repo" --base "$base" --head "$at" --task "$w/given/TASK.toml" --product "$w/given/product.toml"
+    --work "$w/work" --out "$w/verdict.json" "$@")
+}
+heard() { IFS= read -rd '' said < "$w/said" || true; } # what the last command printed, in $said
+run_call() { code=0 && "${call[@]}" > "$w/said" 2>&1 < /dev/null || code=$?; heard; } # run_call: the command of $call; its exit code in $code
+grade() { # grade [--head COMMIT] WORD...: a grade; its exit code in $code, what it printed in $said
+  grade_call "$@"
+  run_call
+}
+overall() { if [ -f "$w/verdict.json" ]; then jq -r .core.overall "$w/verdict.json"; else echo none; fi; }
+tries() { if [ -e "$w/work/tree/tries-$1" ]; then wc -c < "$w/work/tree/tries-$1"; else echo 0; fi; }
+key() { [ -e "$w/key" ] || ssh-keygen -q -t ed25519 -N '' -C t -f "$w/key"; echo "$w/key"; }
+fail() { echo "$1" >&2; printf '%s\n' "${said-}" | tail -c 900 >&2; exit 1; } # fail WHY: the case is red, also where `set -e` does not count
+
+expect() { # expect PASS|FAIL|STOP|LATE|CODE:OVERALL [TEXT]: how the last grade ended, and TEXT among what it said
+  local want=$1 got
+  case $want in PASS) want=0:PASS ;; FAIL) want=1:FAIL ;; STOP) want=2:FAIL ;; LATE) want=2:none ;; esac
+  got=$code:$(overall)
+  [ "$got" = "$want" ] || fail "want $want, got $got"
+  [[ $said = *"${2-}"* ]] || fail "'${2-}' is not in the output"
+}
+
+add_key() { # add_key NAME SIGNERS [OPTIONS]: a key that the gate lists in gate/SIGNERS
+  ssh-keygen -q -t ed25519 -N '' -C t -f "$w/$1"
+  put "gate/gate/$2" "$1 ${3-}$(cat "$w/$1.pub")"$'\n'
+}
+add_signers() { # a key for the agents and one for the owner, which the gate knows
+  add_key agent allowed_signers
+  add_key owner human_signers 'namespaces="c-rigor-gate-human" '
+  commit gate > /dev/null
+  mkdir "$w/approvals"
+}
+sign() { # sign KIND SCOPE: an approval with both signatures, in the directory `approvals`
+  local text path
+  text=$(jq -cnS --arg kind "$1" --arg scope "$2" --arg head "$head" '{kind: $kind, reason: "t", repo_sha: $head, scope: $scope}')$'\n'
+  path=$w/approvals/$(printf '%s' "$text" | sha256sum | cut -d ' ' -f 1).json
+  printf '%s' "$text" > "$path"
+  printf '%s' "$text" | ssh-keygen -Y sign -f "$w/agent" -n c-rigor-gate > "$path.sig" 2> /dev/null
+  printf '%s' "$text" | ssh-keygen -Y sign -f "$w/owner" -n c-rigor-gate-human > "$path.human.sig" 2> /dev/null
+}
+
+left() { # the processes whose directory is in the world, also in one that was removed
+  find /proc/[0-9]*/cwd -maxdepth 0 -lname "$w/*" 2> /dev/null | cut -d / -f 3 || true
+}
+start() { # start WORD...: the command of $call behind WORD... (env, prlimit, ...) in a session of its own; its process in $pid
+  setsid "$@" "${call[@]}" > "$w/said" 2>&1 < /dev/null &
+  pid=$!
+}
+finish() { # the end of the command of $pid, as `grade` has it. One that is still there after 100 s is killed: a grade that waits for the test forever
+  local until=$((SECONDS + 100))
+  while kill -0 "$pid" 2> /dev/null && [ "$SECONDS" -lt "$until" ]; do sleep 0.05; done
+  if kill -0 "$pid" 2> /dev/null; then kill -KILL "$pid"; fi
+  code=0 && wait "$pid" || code=$?
+  heard
+}
+no_process_left() { [ -z "$(left)" ] || fail "a process is left: $(left)"; }
+await_stage() { # until the stand-in for Buck2 waits for the test
+  local until=$((SECONDS + 60))
+  while [ ! -e "$w/waits" ]; do
+    [ "$SECONDS" -lt "$until" ] || fail "the stand-in for Buck2 was never asked"
+    sleep 0.02
+  done
+}
+
+run_cases() { # run_cases NAME...: each case in a root of its own, side by side, as TAP. A list that is empty, names a case twice, or has a name
+  # that is empty or that TAP would read as a directive (`#`) bails out, and a case that wrote no line of its own is not ok
+  local box status=0 number line
+  if [ "$#" = 0 ] || [ -n "$(printf '%s\n' "$@" | sort | uniq -d)" ] || printf '%s\n' "$@" | grep -qx -e '' -e '.*#.*'; then
+    echo "Bail out! the cases are not a list of distinct names without #: $*"
+    return 1
+  fi
+  box=$(mktemp -d)
+  printf '%s\n' "$@" > "$box/names"
+  seq "$#" | xargs -P "${JOBS:-4}" -I '{}' "$BASH" "$0" "$out" one "$box" '{}' || true
+  echo "1..$#"
+  for number in $(seq "$#"); do
+    line=$(head -n 1 "$box/$number.tap" 2> /dev/null) || true
+    [ "$line" = "ok $number - $(sed -n "${number}p" "$box/names")" ] || status=1
+    cat "$box/$number.tap" 2> /dev/null || echo "not ok $number - $(sed -n "${number}p" "$box/names")"
+  done
+  rm -rf -- "${box:?}"
+  return "$status"
+}
+one_case() { # one_case BOX NUMBER: the case of that line of BOX/names, in a bash of its own, as TAP in BOX/NUMBER.tap
+  local name ran=0 place=$1/$2
+  name=$(sed -n "$2p" "$1/names")
+  mkdir "$place"
+  "$BASH" "$0" "$out" case "$place" "$name" > "$place.out" 2>&1 < /dev/null || ran=$?
+  if [ "$ran" = 0 ]; then echo "ok $2 - $name"; else echo "not ok $2 - $name"; sed 's/^/# /' "$place.out"; fi > "$place.tap.part"
+  mv "$place.tap.part" "$place.tap"
+  w=$place
+  left | xargs -r kill -KILL 2> /dev/null || true
+  chmod -R u+rwx "$place" 2> /dev/null || true
+  rm -rf -- "${place:?}"
+}
+listed() { # the cases of a test file: the lines of $table, and its functions case_NAME, with spaces for the underscores
+  if [ -n "${table-}" ]; then cut -d '|' -f 1 <<< "$table"; fi
+  declare -F | sed -n 's/^declare -f case_//p' | tr _ ' '
+}
+twisted_case() { # twisted_case NAME: a line NAME|TWIST|END|TEXT of $table, as one grade
+  local line
+  line=$(awk -F '|' -v name="$1" '$1 == name' <<< "$table")
+  [ -n "$line" ] || fail "no case $1"
+  IFS='|' read -r _ twist end text <<< "$line"
+  world "$twist"
+  grade
+  expect "$end" "$text"
+}
+run_case() { twisted_case "$1"; } # run_case NAME: a case that is no function case_NAME
+all_cases() { listed; }
+test_main() { # test_main OUT_DIR [list | case ROOT NAME | one BOX NUMBER]: all cases, their names, one case in the directory ROOT, or one of run_cases
+  out=$(realpath "$1") rigor=$(realpath "$1")/rigor
+  case ${2-} in
+    list) all_cases ;;
+    one) one_case "$3" "$4" ;;
+    case)
+      root=$3
+      if declare -F "case_${4// /_}" > /dev/null; then "case_${4// /_}"; else run_case "$4"; fi ;;
+    '') local listing names; listing=$(all_cases); mapfile -t names <<< "$listing"; run_cases "${names[@]}" ;;
+  esac
+}
+
+lane_world() { # lane_world TWIST [CASE]: a world for lanes, whose module has the report and the perf record of a recorded case of the judge `mutants`
+  local case=${2-mutants-equivalent-o2-only} file
+  world "$1"
+  "$grade_dir/../replay" open "$grade_dir/../cases/judge/mutants.cases" "$w/recorded" "$case" > /dev/null
+  for file in "$w/recorded/before/$case/case/reports/"*; do cp "$file" "$w/gate/tools/REPORT-core"; done
+  for file in "$w/recorded/before/$case/case/perf/"*; do cp "$file" "$w/gate/tools/PERF-core"; done
+  [ -s "$w/gate/tools/REPORT-core" ] || fail "$case has no report"
+  commit gate > /dev/null
+  put given/policy.toml "$lane_policy"
+  modules=(//core) work=yes
+}
+lane_call() { # lane_call WORD...: the command line of a lane over $modules, with WORD... after the places, in $call
+  call=("$w/$program" lane-mutants "${modules[@]}" --product "$w/given/product.toml" --repo "$w/repo")
+  [ "$work" = no ] || call+=(--work "$w/work")
+  call+=("$@")
+}
+measure() { lane_call "$@" && run_call; } # measure WORD...: a lane; its exit code in $code, what it printed in $said
+generated() { # generated PACKAGE/FILE TEXT: what the driver wrote into a package of the gate in the head's tree, as the gate at 64b6e93 wrote it
+  cmp -s "$w/work/tree/grade/product/$1" <(printf '%s' "$2") || fail "$1 is another: $(cat "$w/work/tree/grade/product/$1")"
+}
+perf_package() { printf 'load("@gate//rules:c.bzl", "c_perf")\n\nc_perf(\n    name = "%s",\n    module = "//core:core",\n    srcs = ["%s.c"],\n    sizes = [200, 800],\n    seed = 1,\n)\n' "$1" "$1"; } # perf_package NAME
+mutants_package() { # mutants_package [PERF]: the package of the mutants of //core:core, whose perf target is PERF
+  printf 'load("@gate//rules:c.bzl", "c_mutants")\n\nc_mutants(\n    name = "m_core_core_%s",\n    module = "//core:core",\n    tests = [\n        "//core:core_test",\n    ],\n' \
+    "$(printf %s //core:core | sha256sum | cut -c 1-8)"
+  if [ -n "${1-}" ]; then printf '    perf = [\n        "%s",\n    ],\n' "$1"; fi
+  printf '    deps = [\n        "gate//ctest:ctest",\n    ],\n)\n'
+}
+lane_expect() { # lane_expect EXIT TEXT...: how the last lane ended, and every TEXT among what it said (\n in TEXT is a new line). Only exit 0 may say PASS
+  local text
+  [ "$code" = "$1" ] || fail "want exit $1, got $code"
+  shift
+  for text; do [[ $said = *"${text//'\n'/$'\n'}"* ]] || fail "'$text' is not in the output"; done
+  [ "$code" = 0 ] || [[ $said != *": PASS"* ]] || fail "it says PASS"
+}

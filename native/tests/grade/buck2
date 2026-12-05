@@ -1,0 +1,348 @@
+#!/bin/bash
+# The stand-in for the pinned Buck2 in the tests of `rigor grade` and `rigor lane-mutants`: it answers the commands of grade.bxl without building.
+# TWIST, beside it in the gate tree, names the faults to play. A twist for the daemon of the witness tree starts with `witness-`. The files of a module
+# for a lane are REPORT-<its name> and PERF-<its name>, beside it too.
+# Its event logs have what a real log of a grade has beside the faults: an instant event, an action without a command, a fetched output, and a judge
+# whose action belongs to the BXL script and so to no platform. Every command wants the inputs that the rules read.
+# shellcheck disable=SC2016 # the programs of jq in single quotes have their own $
+set -euo pipefail
+here=${0%/*} && tree=${here%/*/*}
+read -rd '' -a twists < "$here/TWIST" || true
+twist=" ${twists[*]} "
+twisted() { [[ $twist = *" $1 "* ]]; }
+all=" $*" && log=${all##* --event-log } && log=${log%% *}
+stage=${*: -1} && stage=${stage##*:}
+helpers='def twisted($word): $twist | split(" ") | any(. == $word);
+  def span($number; $name; $data): [{Event: {span_id: $number, data: {SpanStart: {data: {($name): {}}}}}},
+    {Event: {span_id: $number, data: {SpanEnd: {data: {($name): $data}}}}}];'
+layouts='def one_module: {apart: [], binaries: [], deps: {"//core:core": [], "//core:core_test": ["//core:core"]}, external: ["gate//ctest:ctest"],
+    libs: ["//core:core"], links: {"//core:core": [], "//core:core_test": ["//core:core", "gate//ctest:ctest"], "gate//ctest:ctest": []},
+    sourceless: [], tests: ["//core:core_test"]};
+  def costly: one_module | .binaries = ["//gate-perf:walk"] | .deps["//gate-perf:walk"] = ["//core:core", "gate//ctest:perf"]
+    | .links += {"//gate-perf:walk": ["//core:core", "gate//ctest:perf"], "gate//ctest:perf": []};
+  def modules: one_module | .deps += {"//lib:lib": [], "//lib:lib_test": ["//lib:lib"]} | .libs = ["//core:core", "//lib:lib"]
+    | .tests = ["//core:core_test", "//lib:lib_test"] | .links += {"//lib:lib": [], "//lib:lib_test": ["//lib:lib", "gate//ctest:ctest"]};
+  def layout: {apart: [], binaries: [], deps: {}, external: [], libs: [], links: {}, sourceless: [], tests: []};'
+
+strange_environment() { # what Buck2 would get from the caller: the environment it was started with, also names that bash does not take
+  local entry home='' temporary='' strange=()
+  while IFS= read -r -d '' entry; do
+    case ${entry%%=*} in
+      HOME) home=${entry#*=} ;;
+      TMPDIR) temporary=${entry#*=} ;;
+      LANG | LC_CTYPE | OLDPWD | PATH | PWD | SHLVL | _) ;;
+      *) strange+=("${entry%%=*}") ;;
+    esac
+  done < "/proc/$$/environ"
+  [ "$home" = "${tree%/*}/home" ] && [ "$temporary" = "${tree%/*}/tmp" ] || strange+=(HOME TMPDIR)
+  echo "${strange[*]}"
+}
+
+daemon() { # what Buck2 leaves behind: a process in the tree, which only `kill` with the same HOME finds
+  local info=$HOME/daemon-${tree##*/} process
+  if [ "$1" = kill ] && [ -e "$info" ]; then
+    read -r process < "$info"
+    kill -KILL "$process"
+    rm "$info"
+  fi
+  if [ "$1" != kill ] && [ ! -e "$info" ]; then
+    (cd "$tree" && exec setsid sleep 90 < /dev/null > /dev/null 2>&1) &
+    echo "$!" > "$info"
+    until [ "$(cut -d ' ' -f 6 "/proc/$!/stat" 2> /dev/null || echo "$!")" = "$!" ]; do sleep 0.01; done # in a session of its own before Buck2 goes on
+  fi
+}
+
+wait_here() { # until the test goes on
+  local waits=$tree/../../waits
+  : > "$waits"
+  while [ -e "$waits" ]; do sleep 0.02; done
+}
+
+build() { # the two commands that verify the toolchain; its exit code
+  local prefix='' step=fetch code
+  [[ $tree = */tree ]] || prefix=witness-
+  [[ "$all " != *" --no-remote-cache "* ]] || step=verify
+  if twisted "wait-$step"; then wait_here; fi
+  jq -nrc --arg twist "$twist" --arg prefix "$prefix" --arg step "$step" "$helpers"'
+    def verification($name; $status; $hit; $errors; $category):
+      span(2; "ActionExecution"; {name: {category: $category}, failed: ($status != "Success"),
+        key: {owner: {TargetLabel: {label: {name: $name, package: "toolchains//"}, configuration: {full_name: "toolchains//:linux_release#1"}}}},
+        commands: [{details: {command_kind: {command: {RemoteCommand: {cache_hit: $hit}}}, signed_exit_code: (if ($errors // "") == "" then 0 else 1 end),
+          stderr: $errors}, status: {($status): {}}}]});
+    def differs($last): "the tree is not the one of x.manifest:\nchanged: lib/a\n\($last): lib/a b.so\n";
+    [$ARGS.positional[] | select(startswith("toolchains//:") and . != "toolchains//:linux_release") | split(":")[-1]] as $targets
+    | [if $step == "fetch" then $targets[] | rtrimstr("_ref")
+         | if twisted($prefix + "unpacked-differently:" + .) then {code: 3, lines: verification(.; "Failure"; false; differs("missing"); "fetched_tree")}
+           elif twisted("not-unpacked:" + .) then {code: 3, lines: verification(.; "Failure"; false; "tar: lib/a: Not found in archive\n"; "fetched_tree")}
+           else {lines: verification(.; "Success"; true; ""; "fetched_tree")} end
+       else $targets[]
+         | (if twisted($prefix + "differs:" + .) then {code: 3, lines: verification(.; "Failure"; false; differs("extra"); "verify_tree")}
+            elif twisted("differs-and-says-nothing:" + .) then {lines: verification(.; "Failure"; false; ""; "verify_tree")}
+            elif twisted("odd-verification:" + .) then {lines: verification(.; "Success"; false; null; "verify_tree")}
+            elif twisted("lost-farm:" + .) then {code: 3, lines: verification(.; "Error"; false; ""; "verify_tree")}
+            elif twisted($prefix + "unverified:" + .) then {lines: []}
+            else {lines: verification(.; "Success"; twisted($prefix + "from-cache:" + .); ""; "verify_tree")} end),
+           (if twisted("twice:" + .) then {lines: verification(.; "Success"; false; ""; "verify_tree")} else empty end),
+           (if twisted("often:" + .) then {lines: [range(50) as $_ | verification(.; "Success"; false; ""; "verify_tree")[]]} else empty end)
+       end] as $made
+    | (if twisted($step + "-fails") or any($made[]; .code == 3) then 3 else 0 end) as $code
+    | $code, ([{trace_id: "t"}] + [$made[].lines[]] + [{Result: {result: {build_response: {errors: (if $code == 0 then [] else [{message: "x"}] end)}}}}])[]
+  ' --args -- "$@" > "$log"
+  read -r code < "$log"
+  sed -i 1d "$log"
+  if twisted "cut-$step-log"; then truncate -s -9 "$log"; fi
+  if [ "$code" = 0 ]; then echo "BUILD SUCCEEDED" >&2; else echo "BUILD FAILED" >&2; fi
+  return "$code"
+}
+
+write_log() { # write_log TRIES: the event log of a command of grade.bxl
+  if twisted no-log || { twisted log-of-first-try && [ "$1" = 2 ]; }; then return; fi
+  jq -nc --arg twist "$twist" --arg stage "$stage" --argjson tries "$1" "$helpers"'
+    def action($status; $failed; $platform): span(2; "ActionExecution"; {name: {category: "judge"}, failed: $failed, commands: [{status: $status, details:
+      {command_kind: {command: {RemoteCommand: {cache_hit: (($ARGS.positional | index("--no-remote-cache")) == null or twisted("cached-anyway"))}}}}}]}
+      + if $platform == null then {} else {key: {owner: {TargetLabel: {configuration: {full_name: "toolchains//:\($platform)#1"}}}}} end);
+    def action($status; $failed): action($status; $failed; "linux_release");
+    def judge($status): span(2; "ActionExecution"; {name: {category: "judge"}, failed: false, commands: [{status: $status, details: {command_kind: {command:
+      {RemoteCommand: {cache_hit: (($ARGS.positional | index("--no-remote-cache")) == null)}}}}}], key: {owner: {BxlKey: {label: {name: $stage}}}}});
+    [{command_line_args: $ARGS.positional, expanded_command_line_args: $ARGS.positional, start_time: 1, trace_id: "t", working_dir: "."}]
+    + span(1; "Command"; {}) + [{Event: {span_id: null, parent_id: 1, data: {Instant: {data: {TagEvent: {tags: []}}}}}}] + action({Success: {}}; false)
+    + span(2; "ActionExecution"; {name: {category: "write"}, failed: false, commands: [], key: {owner: {TargetLabel: {configuration: {full_name: "toolchains//:linux_san#1"}}}}})
+    + span(2; "Materialization"; {path: "buck-out/v2/judged", success: true, file_count: 1, total_bytes: 1, method: "CasDownload", error: null})
+    + if $stage | startswith("lane_") then [] else judge({Success: {}}) + action({Success: {}}; false; "android") end
+    + if twisted("program-failed") then action({Failure: {}}; true; null) else [] end
+    + if twisted("farm-failed") or ((twisted("farm-failed-once") or twisted("farm-failed-once:" + $stage)) and $tries == 1) then action({Error: {stage: "execute"}}; true) else [] end
+    + if twisted("no-output") then action({Success: {}}; true) else [] end
+    + if twisted("no-command") then span(3; "ActionExecution"; {name: {}, failed: true, commands: []}) else [] end
+    + if twisted("not-fetched") then span(3; "Materialization"; {path: "buck-out/x", success: false}) else [] end
+    + if twisted("unknown-span") then span(3; "SomethingNew"; {}) else [] end
+    + if twisted("unknown-event") then [{Event: {data: {SomethingNew: {}}}}] else [] end
+    + if twisted("unknown-entry") then [{SomethingNew: {}}] else [] end
+    + if twisted("open-span") then span(3; "Load"; {})[:1] else [] end
+    + if twisted("end-without-start") then span(3; "Load"; {})[1:] else [] end
+    | if twisted("no-header") then .[1:] else . end
+    | . + if twisted("no-result") then [] else [{Result: {result: {(if twisted("other-command") then "build_response" else "bxl_response" end):
+        {errors: (if twisted("errors") then [{message: "x"}] else [] end)}}}}] end
+    | (. + if twisted("after-result") then span(4; "Load"; {}) else [] end)[]
+  ' --args -- "$0" "${words[@]}" > "$log"
+  if twisted cut-log; then truncate -s -9 "$log"; fi
+}
+
+touch_product() { # what a command may do to the product's files
+  local core=$tree/product/core
+  if twisted product-changed; then echo 'int changed;' > "$core/core.c"; fi
+  if twisted product-rewritten; then cp "$core/core.c" "$tree/kept" && rm "$core/core.c" && mv "$tree/kept" "$core/core.c"; fi
+  if twisted product-rewritten-in-place; then cp "$core/core.c" "$tree/kept" && cat "$tree/kept" > "$core/core.c"; fi
+  if twisted product-grew; then echo 'int added;' > "$core/new.c"; fi
+  if twisted product-directory; then mkdir "$core/empty"; fi
+  if twisted product-moved; then mv "$core" "$tree/moved" && ln -s "$tree/moved" "$core"; fi
+  if twisted product-shrank; then rm "$core/core.c"; fi
+}
+
+lane() { # the two commands of `rigor lane-mutants`
+  local name kind made=() costly=false
+  if [ "$stage" = lane_mutants ]; then
+    mkdir -p "$tree/buck-out"
+    for name in core lib; do
+      [ "$name" = core ] || twisted two-modules || continue
+      for kind in perf report; do
+        if [ -e "$here/${kind^^}-$name" ] && ! { [ "$kind" = report ] && twisted not-built; }; then
+          cp "$here/${kind^^}-$name" "$tree/buck-out/$kind-$name.json"
+          made+=("$name $kind")
+        fi
+      done
+    done
+  fi
+  if [ -d "$tree/grade/product/gate-perf" ]; then costly=true; fi
+  jq -nc --arg twist "$twist" --arg stage "$stage" --argjson plan "$plan" --argjson costly "$costly" "$helpers$layouts"'
+    $ARGS.positional as $made
+    | if $stage == "lane_layout" then
+        {broken: (if twisted("no-broken") then null elif twisted("broken") then {"product//core": "no rule"} else {} end), plan: $plan.id,
+         layout: (if twisted("odd-layout") then "odd" elif twisted("no-layout") then null elif $costly then costly
+           elif twisted("two-modules") then modules else one_module end)}
+      else
+        {errors: (if twisted("not-built") then ["core.c:1: no"] else [] end), plan: $plan.id,
+         modules: ([if twisted("two-modules") then "core", "lib" else "core" end] | map({key: "//\(.):\(.)", value: (. as $name
+           | {perf: null, report: null} + ([$made[] | split(" ") | select(.[0] == $name) | {key: .[1], value: "buck-out/\(.[1])-\(.[0]).json"}] | from_entries))})
+           | from_entries
+           | if twisted("elsewhere") then .["//core:core"].report = "gate/tools/REPORT-core" else . end
+           | if twisted("above") then .["//core:core"].report = "buck-out/../gate/tools/REPORT-core" else . end
+           | if twisted("no-module") then del(.["//core:core"]) else . end)}
+      end
+    | if twisted("stale-plan-lane") then .plan = ("0" * 64) else . end' --args -- "${made[@]}"
+}
+
+judge_and_answer() { # judge_and_answer GATE...: the judgements of GATE..., written as judge actions would, and then the answer of `first`, `later` or
+  # `witness`, or "refused". Each line is a directory to make (D), a file (F), a file with a line (L), or the answer (A)
+  jq -nr --arg twist "$twist" --arg stage "$stage" --argjson plan "$plan" "$helpers$layouts"'
+    def failed($rule): .status = "FAIL" | .findings = [{rule: $rule, severity: "error"}];
+    def judged($gate): {findings: [], gate: $gate, metadata: {}, status: "PASS"}
+      | if twisted("wrong-gate:" + $gate) then .gate = "other" else . end
+      | if twisted("wrong-status:" + $gate) then .status = "FAIL" else . end
+      | if twisted("hidden-error:" + $gate) then .findings = [{rule: "r", severity: "error"}] else . end
+      | if twisted("extra-member:" + $gate) then .more = 1 else . end
+      | if twisted("fails:" + $gate) then failed("r") else . end
+      | if twisted("internal:" + $gate) then failed("internal-error") | .metadata = {error: "InternalError: no"} else . end
+      | if twisted("met-metadata:" + $gate) then .metadata = {exit_code: 0} else . end
+      | if twisted("met-deeper:" + $gate) then .metadata = {deeper: {kept: 1, exit_code: 0}} else . end
+      | if twisted("mutants-summary") and $gate == "mutants" then .metadata = {approvals_used: [], modules: {"//core:core": {total: 1}, "//lib:lib": {total: 1}}}
+        else . end;
+    def code($gate): [0, if twisted("wrong-code:" + $gate) then 1 else empty end, if twisted("odd-code:" + $gate) then 7 else empty end,
+      if twisted("stop-code:" + $gate) then 2 else empty end, if twisted("fails:" + $gate) then 1 else empty end,
+      if twisted("internal:" + $gate) then 2 else empty end][-1];
+    def files($gate; $directory): ($directory + "/result.json") as $result
+      | if twisted("no-result-file:" + $gate) then empty
+        else (if twisted("broken-result:" + $gate) then ["F", $result, "{"] elif twisted("only-exit:" + $gate) then empty
+              else ["F", $result, (judged($gate) | tojson)] end),
+          (if twisted("no-exit:" + $gate) then empty else ["L", $directory + "/exit", (code($gate) | tostring)] end),
+          ["F", $directory + "/table", "{}"] end;
+    [$ARGS.positional[] | select(twisted("not-judged:" + .) | not)
+      | {key: ., value: (if twisted("in-product:" + .) then "product" else "buck-out" end + "/judged/" + .)}] as $judged
+    | ["D"] + [$judged[].value], ($judged[] | files(.key; .value)),
+      (["A", ({broken: {}, driver: {structure: {actions: ["linux_release", "linux_san"], exit_code: 0}}, plan: $plan.id,
+         judged: ($judged | map(if twisted("elsewhere:" + .key) then .value = "buck-out/../../results" else . end) | from_entries)}
+       | if twisted("odd-driver") then .driver.structure = "x" else . end
+       | if twisted("met-deeper:structure") then .driver.structure.deeper = {exit_code: 0} else . end
+       | if twisted("stale-plan") then .plan = ("0" * 64) else . end
+       | if $stage == "first" then .clean = if twisted("one-mode-built") then ["release"] else ["release", "san"] end
+           | .layout = if twisted("odd-layout") then "odd" else layout end else . end
+       | if twisted("with-module") and $stage == "first" then .layout = if twisted("two-modules") then modules else one_module end else . end
+       | if twisted("odd-layout") then .layout = {tests: [1]} else . end
+       | if twisted("short-layout") then .layout = {tests: []} else . end
+       | if twisted("no-layout") then .layout = null else . end
+       | if twisted("broken-target") then .broken = {"product//core:core": "a select in deps"} | .layout = null else . end
+       | if twisted("broken-package") then .broken = {"product//core": "it does not parse"} else . end
+       | if twisted("no-broken") then del(.broken) else . end
+       | if $stage == "later" and (twisted("broken-target") or twisted("broken-package") or twisted("no-layout"))
+           and any($judged[].key; IN("fuzz", "sim", "oracle", "mutants")) then "refused"
+         elif twisted("odd-answer") then [] else . end
+       | tojson)])
+    | join("\t")' --args -- "$@"
+}
+
+answer() { # answer GATE...: write the judgements, and print the answer
+  local kind path text said made
+  while IFS=$'\t' read -r kind path text; do
+    case $kind in
+      D) read -ra made <<< "$path $text"; if [ "${#made[@]}" != 0 ]; then (cd "$tree" && mkdir -p "${made[@]}"); fi ;;
+      F) printf '%s' "$text" > "$tree/$path" ;;
+      L) printf '%s\n' "$text" > "$tree/$path" ;;
+      A) said=$path ;;
+    esac
+  done < <(judge_and_answer "$@")
+  if [ "$said" = '"refused"' ]; then return 1; fi # as the script does
+  echo "$said"
+}
+
+unlike() { echo "$1: $(< "$2/said")" >&2 && rm -rf "$2"; } # unlike WHAT BOX: WHAT is not what the driver packed, and what diff or tar said
+
+packed() { # packed CELL: each NAME.tar of the inputs unpacks, without a word of tar, to the directory that the driver packed (the product only
+  # before a command of its tree may have changed it)
+  local box=$tree/../../unpacked-$$ archive name source caller=() i
+  if [ -r "/proc/$PPID/cmdline" ]; then mapfile -d '' -t caller < "/proc/$PPID/cmdline"; fi
+  for archive in "$inputs"/*.tar; do
+    name=${archive##*/} && name=${name%.tar} && source=
+    case $name in
+      product) source=$tree/$1 && if [ "$stage" = later ] || [ "$stage" = lane_mutants ]; then source=$box/$name; fi ;;
+      gitfacts) source=$tree/../gitfacts ;;
+      *) for ((i = 1; i < ${#caller[@]}; i++)); do if [ "${caller[i - 1]}" = "--$name" ]; then source=${caller[i]}; fi; done ;;
+    esac
+    [[ $source = /* ]] || source=/proc/$PPID/cwd/$source
+    mkdir -p "$box/$name"
+    if [ "$name" = product ] && ! jq -r '.product_paths[]' "$inputs/product-paths.json" | LC_ALL=C sort |
+      diff - <(tar --quoting-style=literal -tf "$archive" | LC_ALL=C sort) > "$box/said" 2>&1; then
+      unlike "product-paths.json against product.tar" "$box" && return 1
+    fi
+    if ! tar -xf "$archive" -C "$box/$name" > "$box/said" 2>&1 || [ -s "$box/said" ] || ! diff -r -x '*\\*' "$box/$name" "$source" > "$box/said" 2>&1; then
+      unlike "$name.tar" "$box" && return 1
+    fi
+  done
+  rm -rf "$box"
+}
+
+archives_of() { # the sha256 and the size of every archive among the inputs, as the plan must hold them
+  local archive
+  for archive in "$inputs"/*.tar; do
+    jq -n --arg name "${archive##*/}" --arg sum "$(sha256sum < "$archive" | cut -d ' ' -f 1)" --argjson size "$(wc -c < "$archive")" \
+      '{($name): {sha256: $sum, size: $size}}'
+  done | jq -cSs 'add // {}'
+}
+
+change_archive() { # the product's archive written again without its last entry. It ends as an archive should, so only the digest that the driver
+  # took of what it wrote tells the two apart
+  local archive=$inputs/product.tar last
+  last=$(tar --quoting-style=literal -tf "$archive" | tail -n 1)
+  tar --delete --no-wildcards -f "$archive" "$last"
+}
+
+words=("$@")
+if twisted sealed && [ -n "$(strange_environment)" ]; then
+  echo "got $(strange_environment)" >&2
+  exit 1
+fi
+if twisted daemon; then daemon "$1"; fi
+case $1 in
+  kill) exit 0 ;;
+  build) build "$@"; exit ;;
+esac
+if twisted "wait-$stage"; then wait_here; fi
+inputs=$tree/grade/inputs
+shopt -s nullglob
+listed=("$inputs"/* "$inputs"/.[!.]* "$inputs"/..?*)
+plan=$(jq -cRs --arg stage "$stage" '
+  def wanted: ["archives", "cell", "id", "inputs", "packages"] + if $stage | startswith("lane_") then [] else ["test_author", "tier", "trusted"] end
+    + if $stage == "later" or $stage == "witness" then ["gates", "witness"] else [] end;
+  if startswith("PLAN = ") and endswith("\n") then .[7:-1] else error("not a plan") end | fromjson
+  | if type == "string" then fromjson else error("not a plan") end
+  | if type != "object" then error("not a plan")
+    elif wanted - keys != [] then error("the plan has no \(wanted - keys | join(", "))")
+    elif .inputs != ($ARGS.positional | map(split("/")[-1]) | sort) then error("the plan names other inputs") else . end
+  ' --args -- "${listed[@]}" < "$inputs/plan.bzl") || exit 1
+required=(BUCK plan.bzl policy.toml rigor) # the inputs that the rules read in every grade
+[[ $stage = lane_* ]] || required+=(TASK.toml approvals.resolved.json gitfacts.tar product-paths.json product.tar product.toml)
+for name in "${required[@]}"; do
+  if [ ! -f "$inputs/$name" ]; then
+    echo "no input $name, which the rules read" >&2
+    exit 1
+  fi
+done
+if [ "$(jq -cS .archives <<< "$plan")" != "$(archives_of)" ]; then
+  echo "the plan's archives are not the files" >&2
+  exit 1
+fi
+echo "$plan" > "$tree/plan-$stage.json"
+packed "$(jq -r .cell <<< "$plan")" || exit 1
+marks=''
+if [ -e "$tree/tries-$stage" ]; then read -r marks < "$tree/tries-$stage" || true; fi
+marks+=x
+printf '%s' "$marks" > "$tree/tries-$stage"
+write_log "${#marks}"
+if [ "$stage" = first ] || [ "$stage" = lane_layout ]; then
+  touch_product
+  if twisted archive-changed && [ "$stage" = first ]; then change_archive; fi
+  if twisted daemon-stays; then (cd "$tree" && exec < /dev/null > /dev/null 2>&1 && exec sleep 90) & fi
+  if twisted daemon-stays-below; then (cd "$tree/product" && exec < /dev/null > /dev/null 2>&1 && exec sleep 90) & fi
+fi
+if twisted log-of-first-try && [ "$stage" = later ] && [ "${#marks}" = 1 ]; then exit 2; fi
+for word in "${twists[@]}"; do
+  if [[ $word = "exit-$stage:"* ]]; then
+    echo "the farm is away" >&2
+    exit "${word#*:}"
+  fi
+done
+if [[ $stage = lane_* ]]; then
+  lane
+  exit 0
+fi
+if [ "$stage" = first ]; then
+  answer contract suppressions buckfiles semantic-suppressions symbols layering decoupling build structure mode-divergence applicability \
+    tests-release tests-san tests-msan tests-tsan tests-stub
+else
+  mapfile -t gates < <(jq -r '.gates[]' <<< "$plan")
+  answer "${gates[@]}"
+fi
+for word in "${twists[@]}"; do
+  if [[ $word = "answered-exit-$stage:"* ]]; then # the answer is whole, and the command fails all the same
+    echo "the farm is away" >&2
+    exit "${word#*:}"
+  fi
+done
