@@ -26,7 +26,7 @@ static const struct word_class word_classes[] = {
     {NAME_LABEL, "__attribute__ __attribute __asm__ __asm asm"},
     {NAME_ATTRIBUTE, "__attribute__ __attribute"},
     {NAME_WATCHED,
-     "asm __asm __asm__ _Pragma __pragma alloca __alloca _alloca __arithmetic_fence __rdtsc __xray_customevent "
+     "asm __asm __asm__ goto _Pragma __pragma alloca __alloca _alloca __arithmetic_fence __rdtsc __xray_customevent "
      "__xray_typedevent _mm_clflush _mm_getcsr _mm_lfence _mm_mfence _mm_pause _mm_prefetch _mm_setcsr _mm_sfence"},
     {NAME_EXTENSION, "register restrict __restrict __restrict__ _Noreturn typeof __typeof __typeof__ __auto_type"},
     {NAME_AGGREGATE, "struct union enum"},
