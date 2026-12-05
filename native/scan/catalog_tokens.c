@@ -8,10 +8,11 @@ struct lexing {
     size_t offset;
     size_t line;
     bool line_start;
+    bool system;
     struct list tokens;
 };
 
-enum { LINE_NUMBER_LIMIT = 100000000, DECIMAL_BASE = 10, FIRST_VISIBLE = 33, LAST_VISIBLE = 126 };
+enum { LINE_NUMBER_LIMIT = 100000000, DECIMAL_BASE = 10, FIRST_VISIBLE = 33, LAST_VISIBLE = 126, SYSTEM_FLAG = 3 };
 
 static bool is_letter(char symbol)
 {
@@ -51,20 +52,51 @@ static size_t line_end(const struct lexing *lexing)
     return found == NULL ? lexing->bytes.length : (size_t)(found - lexing->bytes.bytes);
 }
 
-static void skip_directive(struct lexing *lexing)
+static size_t skip_blanks(const struct lexing *lexing, size_t place, size_t end)
 {
-    size_t end = line_end(lexing);
-    size_t place = lexing->offset + 1;
-    size_t number = 0;
     while (place < end && is_blank(lexing->bytes.bytes[place])) {
         place++;
     }
-    while (place < end && is_digit(lexing->bytes.bytes[place]) && number < LINE_NUMBER_LIMIT) {
-        number = number * DECIMAL_BASE + (size_t)(lexing->bytes.bytes[place] - '0');
+    return place;
+}
+
+static size_t read_decimal(const struct lexing *lexing, size_t place, size_t end, size_t *number)
+{
+    *number = 0;
+    while (place < end && is_digit(lexing->bytes.bytes[place]) && *number < LINE_NUMBER_LIMIT) {
+        *number = *number * DECIMAL_BASE + (size_t)(lexing->bytes.bytes[place] - '0');
         place++;
     }
+    return place;
+}
+
+static bool has_system_flag(const struct lexing *lexing, size_t place, size_t end)
+{
+    while (place < end && lexing->bytes.bytes[place] != '"') {
+        place++;
+    }
+    place++;
+    while (place < end && lexing->bytes.bytes[place] != '"') {
+        place += lexing->bytes.bytes[place] == '\\' ? 2 : 1;
+    }
+    bool system = false;
+    for (place = skip_blanks(lexing, place + 1, end); place < end; place = skip_blanks(lexing, place, end)) {
+        size_t flag = 0;
+        size_t after = read_decimal(lexing, place, end, &flag);
+        system = system || flag == SYSTEM_FLAG;
+        place = after > place ? after : place + 1;
+    }
+    return system;
+}
+
+static void skip_directive(struct lexing *lexing)
+{
+    size_t end = line_end(lexing);
+    size_t number = 0;
+    size_t place = read_decimal(lexing, skip_blanks(lexing, lexing->offset + 1, end), end, &number);
     if (number > 0) {
         lexing->line = number - 1;
+        lexing->system = has_system_flag(lexing, place, end);
     }
     lexing->offset = end;
 }
@@ -139,9 +171,18 @@ static size_t token_end(const struct lexing *lexing, enum catalog_token_kind kin
     return symbol >= FIRST_VISIBLE && symbol <= LAST_VISIBLE ? lexing->offset + 1 : 0;
 }
 
+static bool is_digraph(const struct lexing *lexing, char symbol)
+{
+    char next = peek(lexing, 1);
+    return (symbol == '<' && (next == ':' || next == '%')) || (symbol == ':' && next == '>') || (symbol == '%' && (next == '>' || next == ':'));
+}
+
 static bool add_token(struct lexing *lexing, char symbol)
 {
     enum catalog_token_kind kind = kind_of(lexing, symbol);
+    if (kind == CATALOG_MARK && is_digraph(lexing, symbol)) {
+        return refuse(lexing, "a digraph");
+    }
     size_t end = token_end(lexing, kind, symbol);
     if (end == 0) {
         return refuse(lexing, kind == CATALOG_MARK ? "a byte that is not visible ASCII" : "a literal that does not end");
@@ -150,6 +191,7 @@ static bool add_token(struct lexing *lexing, char symbol)
     token->kind = kind;
     token->text = (struct text){lexing->bytes.bytes + lexing->offset, end - lexing->offset};
     token->line = lexing->line;
+    token->system = lexing->system;
     lexing->offset = end;
     return true;
 }
@@ -176,7 +218,7 @@ static bool lex_one(struct lexing *lexing)
 
 bool catalog_tokenize(struct work work, struct text bytes, struct catalog_source *source)
 {
-    struct lexing lexing = {work, bytes, 0, 1, true, {NULL, 0, 0}};
+    struct lexing lexing = {work, bytes, 0, 1, true, false, {NULL, 0, 0}};
     while (lexing.offset < bytes.length) {
         if (!lex_one(&lexing)) {
             return false;

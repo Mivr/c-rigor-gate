@@ -20,6 +20,8 @@ static const char *const refused_inputs[] = {
     "static const char *text = \"never closed;",
     "typedef struct { uint8_t caf\xc3\xa9; } bad;",
     "typedef struct { uint8_t value; } nul\x01;",
+    "typedef struct { uint8_t items<:2:>; } digraph;",
+    "static const struct catalog_entry catalog[] = <% {.name = \"d\", .layout = \"x\", .external = 0} %>;",
 };
 
 static void report(struct check_run *run, bool passed, const char *what, const char *name)
@@ -47,13 +49,24 @@ static struct text read_vector(struct check_run *run, const char *name, const ch
     return contents;
 }
 
-static bool scan_bytes(struct check_run *run, struct text bytes, struct text *canonical)
+static bool scan_document(struct check_run *run, struct text bytes, bool sourceless, struct text *canonical)
 {
     struct failure failure;
     struct json_value *document = NULL;
     failure_clear(&failure);
     struct work work = {run->arena, &failure};
-    return catalog_scan_text(work, text_of("test"), bytes, &document) && json_canonical_bytes(run->arena, document, canonical, &failure);
+    if (!catalog_scan_text(work, text_of("test"), bytes, &document)) {
+        return false;
+    }
+    if (sourceless) {
+        json_set(run->arena, document, text_of("source_sha256"), json_new(run->arena, JSON_NULL));
+    }
+    return json_canonical_bytes(run->arena, document, canonical, &failure);
+}
+
+static bool scan_bytes(struct check_run *run, struct text bytes, struct text *canonical)
+{
+    return scan_document(run, bytes, false, canonical);
 }
 
 static void check_case(struct check_run *run, const char *name)
@@ -68,7 +81,7 @@ static void check_same(struct check_run *run, const char *first, const char *sec
 {
     struct text left = {"", 0};
     struct text right = {"", 0};
-    bool scanned = scan_bytes(run, read_vector(run, first, ".i"), &left) && scan_bytes(run, read_vector(run, second, ".i"), &right);
+    bool scanned = scan_document(run, read_vector(run, first, ".i"), true, &left) && scan_document(run, read_vector(run, second, ".i"), true, &right);
     report(run, scanned && text_equal(left, right), "same", second);
 }
 

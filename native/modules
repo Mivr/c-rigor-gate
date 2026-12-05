@@ -81,6 +81,7 @@ kind program
 dep native/src
 test cases:scan/*
 test script:changed
+test script:catalog_cases
 own native/tests/cases/scan/
 own native/tests/scan/
 
