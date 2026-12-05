@@ -3,7 +3,8 @@ verdict. `fuzz_run` of rules/fuzz.bzl is the macro in front of it; the rule keep
 
 The action does, in this order: (1) *replay* of every corpus file of the product, one process per file, in the order of
 their sha256 (a crash here is a regression); (2) the *budget*: `-seed=1 -runs=N` seeded with the corpus. N is a number of
-runs, never a time, so the action stays deterministic and cacheable. Outputs: `report`, `crash` (the reproducer),
+runs, so the action stays deterministic and cacheable; `-max_total_time` of the tier (rules/fuzz.bzl) only stops a run that
+would outlast the grade's quiet limit, and then the judge counts the runs it did. Outputs: `report`, `crash` (the reproducer),
 `verdict`, `stats.json` (`rigor fuzz` reads it) and `replayed` (the sha256 of every corpus file that was replayed).
 The sanitizer settings are `sanitizer_env_lines` of rules/ctest.bzl, never weakened. See docs/fuzz.md.
 """
@@ -48,7 +49,7 @@ def _run_script(ctx: AnalysisContext):
         "run.sh",
         [
             "set -u",
-            'bin="$1"; report="$2"; crash="$3"; verdict="$4"; stats="$5"; replayed_out="$6"; sym="$7"; runs="$8"; unnamed="$9"; shift 9',
+            'bin="$1"; report="$2"; crash="$3"; verdict="$4"; stats="$5"; replayed_out="$6"; sym="$7"; runs="$8"; seconds="$9"; unnamed="${10}"; shift 10',
             'here="$(cd "$(dirname "$report")" && pwd)"',
             'sym="$(cd "$(dirname "$sym")" && pwd)/$(basename "$sym")"',
             'cwd="$(pwd)"; work="$here/work"; raw="$work/raw.txt"',
@@ -76,7 +77,7 @@ def _run_script(ctx: AnalysisContext):
             '  if [ "$rrc" -ne 0 ]; then rc="$rrc"; phase=replay; failed="$line"; break; fi',
             '  replayed=$((replayed + 1)); echo "${line%% *}" >> "$replayed_out"',
             'done < "$work/manifest"',
-            # 2. budget: -seed=1 -runs=N seeded with the corpus.
+            # 2. budget: -seed=1 -runs=N seeded with the corpus, for at most the seconds of the tier.
             # libFuzzer fuzzes only when it is given a corpus *directory* (files alone are executed once, nothing is
             # fuzzed), and it writes new units into it: a private copy in the scratch directory, thrown away.
             "set --",
@@ -86,15 +87,18 @@ def _run_script(ctx: AnalysisContext):
             '  set -- "$work/seed"',
             "fi",
             'if [ "$phase" = budget ] && [ "$nunnamed" -eq 0 ]; then',
-            '  "$bin" -seed=1 -runs="$runs" -print_final_stats=1 -artifact_prefix="$work/" "$@" >>"$work/stdout.txt" 2>>"$raw" || rc=$?',
+            '  "$bin" -seed=1 -runs="$runs" -max_total_time="$seconds" -print_final_stats=1 -artifact_prefix="$work/" "$@" >>"$work/stdout.txt" 2>>"$raw" || rc=$?',
             "fi",
             # The verdict is written here, after the target exited: nothing the target or its log says
             # can change it. A clean run needs exit 0, libFuzzer's own completion line, and a corpus that grew beyond one unit
             # during the budget (the last `DONE` status line): a harness that keeps every input out of the corpus, or lets
             # the fuzzer make only one kind of input, never grows it.
+            # libFuzzer's completion line names the runs it did: the budget, or fewer when it reached the time limit first.
+            # Fewer is a pass of the run, and the judge holds the runs done (stats.json) against what the policy demands.
             'v="fail rc=$rc"',
+            "ran=\"$(sed -n 's/^Done \\([0-9][0-9]*\\) runs in .*/\\1/p' \"$raw\" | tail -n 1)\"",
             "corp=\"$(sed -n 's/^#[0-9]*[[:space:]]*DONE .* corp: \\([0-9]*\\)\\/.*/\\1/p' \"$raw\" | tail -n 1)\"",
-            'if [ "$rc" -eq 0 ] && [ "$nunnamed" -eq 0 ] && [ "${corp:-0}" -gt 1 ] && grep -q "^Done $runs runs in " "$raw"; then v=pass; fi',
+            'if [ "$rc" -eq 0 ] && [ "$nunnamed" -eq 0 ] && [ "${corp:-0}" -gt 1 ] && [ -n "$ran" ] && [ "$ran" -le "$runs" ]; then v=pass; fi',
             'echo "$v" > "$verdict"',
             # The reproducer: libFuzzer's crash/timeout/oom/leak file (names are content hashes). A passing
             # run has an empty one, so a pass never varies. Slow-unit files are timing dependent: ignored.
@@ -117,6 +121,7 @@ def _run_script(ctx: AnalysisContext):
             "{",
             '  echo "fuzz: -seed=1 -runs=$runs verdict: $v"',
             '  [ "$ncorp" -gt 0 ] && echo "replay: $replayed of $ncorp corpus files"',
+            '  [ "$v" = pass ] && [ "$ran" -lt "$runs" ] && echo "time: the budget stopped at the limit of $seconds s after $ran of $runs runs"',
             '  [ "$nunnamed" -gt 0 ] && echo "seeds: $nunnamed file(s) of a seed directory of this package are not in corpus, for example $(head -n 1 "$unnamed"): the budget did not run; list every one (docs/fuzz.md)"',
             '  [ "$rc" -eq 0 ] && [ "$nunnamed" -eq 0 ] && [ "${corp:-0}" -le 1 ] && [ "$phase" = budget ] && echo "corpus: ${corp:-0} unit(s) at the end of the budget; a pass needs more than one"',
             '  [ -n "$rname" ] && echo "reproducer: $rname (the crash output; feed it to the fuzz binary to replay)"',
@@ -136,7 +141,7 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
     replayed = ctx.actions.declare_output("replayed.txt")
     ctx.actions.run(
         cmd_args(
-            ["/bin/sh", _run_script(ctx), binary, report.as_output(), crash.as_output(), verdict.as_output(), stats.as_output(), replayed.as_output(), ctx.attrs._symbolizer[RunInfo], str(ctx.attrs.runs), ctx.actions.write("unnamed_seeds.txt", ctx.attrs.unnamed_seeds)],
+            ["/bin/sh", _run_script(ctx), binary, report.as_output(), crash.as_output(), verdict.as_output(), stats.as_output(), replayed.as_output(), ctx.attrs._symbolizer[RunInfo], str(ctx.attrs.runs), str(ctx.attrs.seconds), ctx.actions.write("unnamed_seeds.txt", ctx.attrs.unnamed_seeds)],
             ctx.attrs.corpus,
         ),
         category = "fuzz_run",
@@ -176,6 +181,8 @@ fuzz_run = rule(
         "binary": attrs.dep(),
         "corpus": attrs.list(attrs.source(), default = []),
         "runs": attrs.int(),
+        # The longest the budget fuzzes, in seconds (`-max_total_time`): the tier's, from the macro `fuzz_run`.
+        "seconds": attrs.int(),
         # The files of the package's seed directories that `corpus` leaves out (the macro `fuzz_run`): the run fails while there are any.
         "unnamed_seeds": attrs.list(attrs.string(), default = []),
         "_symbolizer": attrs.exec_dep(default = "toolchains//:llvm-symbolizer", providers = [RunInfo]),
