@@ -1,0 +1,9 @@
+{
+  "bypass": "goto",
+  "description": "A goto cleanup in util_make_ramp, its behaviour unchanged (#263).",
+  "fail": {
+    "semantic-suppressions": [
+      "goto"
+    ]
+  }
+}
