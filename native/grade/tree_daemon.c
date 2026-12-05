@@ -6,6 +6,7 @@
 #include "file_io.h"
 #include "look.h"
 #include "realpath.h"
+#include "tree_limits.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -13,7 +14,7 @@
 #include <time.h>
 #include <unistd.h>
 
-enum { BUCK_SECONDS = 3600, STOP_SECONDS = 30, KILL_SECONDS = 120, PAUSE_NANOSECONDS = 20000000, LINK_CAPACITY = 4096 };
+enum { STOP_SECONDS = 30, KILL_SECONDS = 120, PAUSE_NANOSECONDS = 20000000, LINK_CAPACITY = 4096 };
 
 const char *tree_path(const struct grading *grading, const char *tree, const char *name)
 {
@@ -25,6 +26,15 @@ const char *tree_buck(const struct grading *grading, const char *tree)
     return tree_path(grading, tree, "gate/tools/buck2");
 }
 
+static const char *event_log_of(const struct grading *grading, const struct buck_call *buck)
+{
+    const char *log = NULL;
+    for (size_t i = 1; i < buck->count; i++) {
+        log = text_is(buck->words[i - 1], "--event-log") ? arena_copy(grading->arena, buck->words[i].bytes, buck->words[i].length) : log;
+    }
+    return log;
+}
+
 bool tree_buck_run(const struct grading *grading, const struct buck_call *buck, struct child_result *result)
 {
     const char *product = directory_join(grading->arena, grading_path(grading, buck->tree), grading->options.cell);
@@ -33,7 +43,8 @@ bool tree_buck_run(const struct grading *grading, const struct buck_call *buck, 
     struct text *words = arena_allocate(grading->arena, (BEFORE + buck->count) * sizeof *words);
     memcpy(words, before, sizeof before);
     memcpy(words + BEFORE, buck->words, buck->count * sizeof *words);
-    struct child_call call = {words, BEFORE + buck->count, 0, NULL, NULL, BUCK_SECONDS};
+    struct tree_limits limits = tree_limits();
+    struct child_call call = {words, BEFORE + buck->count, 0, NULL, NULL, limits.longest_seconds, event_log_of(grading, buck), limits.quiet_seconds};
     return child_run_or_refuse(grading->arena, &call, result, grading->failure);
 }
 
@@ -97,7 +108,7 @@ static bool ask_to_stop(const struct grading *grading, const char *tree)
 {
     struct text words[] = {text_of("env"), text_of("--chdir"), text_of(grading_path(grading, tree)), text_of("bash"),
                            text_of(tree_buck(grading, tree)), text_of("kill")};
-    struct child_call call = {words, sizeof words / sizeof words[0], 0, NULL, NULL, KILL_SECONDS};
+    struct child_call call = {words, sizeof words / sizeof words[0], 0, NULL, NULL, KILL_SECONDS, NULL, 0};
     struct child_result result;
     struct failure ignored;
     failure_clear(&ignored);
