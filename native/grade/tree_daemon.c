@@ -14,7 +14,8 @@
 #include <time.h>
 #include <unistd.h>
 
-enum { STOP_SECONDS = 30, KILL_SECONDS = 120, PAUSE_NANOSECONDS = 20000000, LINK_CAPACITY = 4096 };
+enum { STOP_SECONDS = 30, KILL_SECONDS = 120, LINK_CAPACITY = 4096 };
+enum { FIRST_PAUSE_NANOSECONDS = 20000000, LONGEST_PAUSE_NANOSECONDS = 1000000000 };
 
 const char *tree_path(const struct grading *grading, const char *tree, const char *name)
 {
@@ -144,13 +145,15 @@ static bool count_processes(const struct grading *grading, struct text root, siz
 
 static bool wait_for_exit(const struct grading *grading, struct text root, size_t *left)
 {
-    const struct timespec pause = {0, PAUSE_NANOSECONDS};
+    long pause = FIRST_PAUSE_NANOSECONDS;
     struct timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);
     time_t last = now.tv_sec + STOP_SECONDS;
     bool listed = count_processes(grading, root, left);
     while (listed && *left > 0 && now.tv_sec <= last) {
-        nanosleep(&pause, NULL);
+        struct timespec wait = {pause / LONGEST_PAUSE_NANOSECONDS, pause % LONGEST_PAUSE_NANOSECONDS};
+        nanosleep(&wait, NULL);
+        pause = pause * 2 < LONGEST_PAUSE_NANOSECONDS ? pause * 2 : LONGEST_PAUSE_NANOSECONDS;
         listed = count_processes(grading, root, left);
         clock_gettime(CLOCK_MONOTONIC, &now);
     }
