@@ -4,15 +4,19 @@
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
 compiler="${CC:-cc}"
-command -v "$compiler" > /dev/null || { echo "compile_check: no $compiler, skipped"; exit 0; }
+command -v "$compiler" > /dev/null || { echo "compile_check: no $compiler: set CC to a C compiler"; exit 1; }
 compile() { "$compiler" -std=c17 -w -fsyntax-only -x cpp-output - 2>&1; }
+plant() { # plant FROM INTO < TEXT: the text with its first FROM made INTO
+  FROM=$1 INTO=$2 awk 'BEGIN { from = ENVIRON["FROM"]; into = ENVIRON["INTO"] } { text = text $0 "\n" }
+    END { at = index(text, from); if (at == 0) { print "compile_check: no " from > "/dev/stderr"; exit 1 }
+      printf "%s", substr(text, 1, at - 1) into substr(text, at + length(from)) }'
+}
 for checked in "$here"/vectors/*.confirm; do
   compile < "$checked" > /dev/null || { echo "compile_check: $checked does not compile"; exit 1; }
 done
 tab="$(printf '\t')"
 while IFS="$tab" read -r file kind from into; do
-  said="$(perl -e 'my ($from, $into) = @ARGV; local $/; my $text = <STDIN>; my $at = index($text, $from);
-    die "compile_check: no $from\n" if $at < 0; substr($text, $at, length $from) = $into; print $text;' "$from" "$into" < "$here/vectors/$file" | compile)" &&
+  said="$(plant "$from" "$into" < "$here/vectors/$file" | compile)" &&
     { echo "compile_check: $kind planted in $file compiles"; exit 1; }
   case "$said" in
     *"catalog: $kind "*) ;;
