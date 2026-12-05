@@ -10,15 +10,18 @@ grade: `gate/order.txt`, `rules/grade.bxl`, the planner and the input that lists
 ## The scope file
 
 ```toml
-[application]
+[[application]]                # one composition root; a product may have several
 name = "shop"
+
+[[application]]
+name = "kiosk"
 
 [caps]                         # optional; each value may only lower the gate's
 system_subsystems = 5          # subsystems a system holds
 subsystem_modules = 20         # modules a subsystem holds
-module_code_lines = 2000       # code lines of a module of a subsystem or a library
+module_code_lines = 2000       # code lines of a module of a subsystem, a system part or a library
 driver_code_lines = 1000       # code lines of a driver package
-host_core_code_lines = 2500    # code lines of the host core, all its packages together
+host_core_code_lines = 2500    # code lines of one application's host core, all its packages together
 
 [[library]]                    # stateless code that modules call directly
 name = "lib.base"
@@ -29,8 +32,14 @@ name = "lib.io"
 paths = ["lib/io/**"]
 
 [[host_core]]                  # sequencer, logs, selectors, wiring, the composition root
-name = "lib.rt"
+name = "shop.core"
+application = "shop"           # may be left out when the file has one application
 paths = ["lib/rt/**", "app/root"]
+
+[[host_core]]
+name = "kiosk.core"
+application = "kiosk"
+paths = ["kiosk/root"]
 
 [[system]]                     # groups subsystems; holds no module itself
 name = "store"
@@ -40,6 +49,11 @@ paths = ["app/store/**"]
 name = "store.cart"
 system = "store"
 paths = ["app/store/cart/**"]
+
+[[system_part]]                # a package of the system that is not a subsystem: its declaration, shared code
+name = "store.shared"
+system = "store"
+paths = ["app/store/shared/**"]
 ```
 
 - A **module** is one Buck package of the product. Its targets share its scope. Targets of kind `c_test` and `c_fuzz` are not
@@ -47,13 +61,20 @@ paths = ["app/store/cart/**"]
 - `paths` are globs over package paths (`*` within a segment, `**` across segments). A pattern matches a package if it matches
   the package's path or the path of its build file, so `lib/base/**` takes the package `lib/base` and every package below it,
   and `app/root` takes exactly that package.
-- Every module must match exactly one `library`, `driver`, `host_core` or `subsystem` table. A `system` only groups
-  subsystems: each subsystem names its system, and its packages must lie inside the system's paths.
-- Names are unique within a kind. Unknown keys, a cap above the gate's, a subsystem naming an unknown system, a package matched
-  by two tables, and a subsystem's package outside its system are defects of the gate's file: the judge stops with an internal
-  error (exit 2), since the product cannot fix them.
-- The caps are the gate's, from the size proposal of the first trial on a product: a driver at most 1,000 code lines, the host
-  core at most 2,500 over all its `host_core` tables together, every other module 2,000. They are open to the owner
+- Every module must match exactly one `library`, `driver`, `host_core`, `subsystem` or `system_part` table. A `system` only
+  groups subsystems and system parts: each names its system, and its packages must lie inside the system's paths.
+- A **system part** is a package of a system that is not a subsystem: the system's declaration, its catalog of foreign
+  events, code its subsystems share. It does not count toward `system_subsystems`, and each of its packages is a module
+  under `module_code_lines`.
+- An **application** is one composition root. A file holds one `[application]` table or several `[[application]]`
+  tables, with unique names. Each `host_core` table names its application (`application = "..."`); with one application
+  the key may be left out. Each application's host core is capped on its own: the applications do not add up.
+- Names are unique within a kind. Unknown keys, a cap above the gate's, a subsystem or system part naming an unknown system
+  or none, a package matched by two tables, a package of a subsystem or system part outside its system, two applications
+  with one name, and a `host_core` table naming an unknown application (or none, when there are several) are defects of the
+  gate's file: the judge stops with an internal error (exit 2), since the product cannot fix them.
+- The caps are the gate's, from the size proposal of the first trial on a product: a driver at most 1,000 code lines, an
+  application's host core at most 2,500 over all its `host_core` tables together, every other module 2,000. They are open to the owner
   (gate-events open question 5); a scope file may only lower them.
 
 ## Its input: the modules
@@ -78,18 +99,21 @@ A file's `code_lines` is a whole number from 0 to 10,000,000; a larger one is an
 | `target-without-scope` | error | a counted target whose package matches no table | `target`, `package` |
 | `system-too-many-subsystems` | error | a system with more subsystems than `system_subsystems` | `scope`, `subsystems`, `cap` |
 | `subsystem-too-many-modules` | error | a subsystem with more modules than `subsystem_modules` | `scope`, `modules`, `cap` |
-| `module-too-large` | error | a module of a library or subsystem above `module_code_lines`, a driver package above `driver_code_lines`, or the host core (`scope` = `host_core`) above `host_core_code_lines` | `scope`, `scope_kind`, `target` (not for the host core), `code_lines`, `cap` |
+| `module-too-large` | error | a module of a library, subsystem or system part above `module_code_lines`, a driver package above `driver_code_lines`, or an application's host core (`scope` = the application's name, `scope_kind` = `application`) above `host_core_code_lines` | `scope`, `scope_kind`, `target` (not for the host core), `code_lines`, `cap` |
 | `no-scopes` | info | the product has no scope file; nothing else is checked | - |
 
 Every error finding names its scope or target, so a baseline row can hold it; the rows come with the shrink-only baselines (E0).
-Metadata: `application`, `modules`, `unscoped`, `scopes`.
+Metadata: `applications` (the names, in the file's order), `modules`, `unscoped`, `scopes`.
 
 ## Tests
 
 `native/scopes_test` runs every case directory of `native/scopes_test/cases` (`scopes.toml`, `modules.json`,
 `expected.json`) through the judge and compares the result bytes: one case per finding, the product without a file, the two
-host core tables counted together, and the defects of the file (two scopes, a raised cap, a package outside its system, an
-unknown key, two tables of one kind with one name, a subsystem of an unknown system, a file above 10,000,000 code lines).
+host core tables counted together, two applications capped apart (and one over its cap), system parts that do not count
+as subsystems (and one over the module cap), and the defects of the file (two scopes, a raised cap, a package outside its
+system, an unknown key, two tables of one kind with one name, a subsystem of an unknown system, a file above 10,000,000
+code lines, two applications with one name, `application` on a library, a host core of an unknown application or of none
+among several, a system part of an unknown system, of none, or outside its system).
 `native/tools/cc_build.sh` builds the same program as `scopes_cases`, and `native/tools/test.sh` runs it, so CI runs it too.
 
 ```

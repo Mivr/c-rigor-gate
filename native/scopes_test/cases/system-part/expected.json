@@ -1,0 +1,1 @@
+{"findings":[{"cap":2000,"code_lines":2100,"rule":"module-too-large","scope":"store.shared","scope_kind":"system_part","severity":"error","target":"//app/store/shared/money"}],"gate":"scopes","metadata":{"applications":["shop"],"modules":8,"scopes":8,"unscoped":0},"status":"FAIL"}
