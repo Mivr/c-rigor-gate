@@ -3,7 +3,7 @@ verdict. `fuzz_run` of rules/fuzz.bzl is the macro in front of it; the rule keep
 
 The action does, in this order: (1) *replay* of every corpus file of the product, one process per file, in the order of
 their sha256 (a crash here is a regression); (2) the *budget*: `-seed=1 -runs=N` seeded with the corpus. N is a number of
-runs, never a time, so the action stays deterministic and cacheable. Outputs: `report`, `crash` (the reproducer),
+runs, never a time, and both phases run under `setarch -R`, so the action repeats and stays cacheable. Outputs: `report`, `crash` (the reproducer),
 `verdict`, `stats.json` (`rigor fuzz` reads it) and `replayed` (the sha256 of every corpus file that was replayed).
 The sanitizer settings are `sanitizer_env_lines` of rules/ctest.bzl, never weakened. See docs/fuzz.md.
 """
@@ -66,27 +66,31 @@ def _run_script(ctx: AnalysisContext):
             "done",
             'LC_ALL=C sort "$work/unsorted" > "$work/manifest" || exit 1',
             'ncorp="$(wc -l < "$work/manifest")"; ncorp=$((ncorp + 0))',
+            # Without the personality call the run cannot repeat: no verdict, the action fails (docs/toolchain.md, the farm prerequisite).
+            'setarch -R true || { echo "fuzz: setarch -R failed: the run cannot turn address randomisation off" >&2; exit 1; }',
             # 1. replay: every corpus file once (-runs=0), one process per file; the first crash stops the run. No memory
             # watch here: its thread can report a leak that does not exist when the process ends at the same moment.
             ': > "$replayed_out"; rc=0; replayed=0; phase=budget; failed=""',
             'while IFS= read -r line; do',
             '  [ -n "$line" ] || continue',
             '  rrc=0',
-            '  "$bin" -runs=0 -rss_limit_mb=0 -artifact_prefix="$work/" "${line#* }" >>"$work/stdout.txt" 2>>"$raw" || rrc=$?',
+            '  setarch -R "$bin" -runs=0 -rss_limit_mb=0 -artifact_prefix="$work/" "${line#* }" >>"$work/stdout.txt" 2>>"$raw" || rrc=$?',
             '  if [ "$rrc" -ne 0 ]; then rc="$rrc"; phase=replay; failed="$line"; break; fi',
             '  replayed=$((replayed + 1)); echo "${line%% *}" >> "$replayed_out"',
             'done < "$work/manifest"',
             # 2. budget: -seed=1 -runs=N seeded with the corpus.
-            # libFuzzer fuzzes only when it is given a corpus *directory* (files alone are executed once, nothing is
-            # fuzzed), and it writes new units into it: a private copy in the scratch directory, thrown away.
+            # The run repeats: `setarch -R` turns address randomisation off (libFuzzer keeps pointer values and code
+            # addresses in its compare tables), and the corpus is given as `-seed_inputs=@<list>`, not as a directory that
+            # libFuzzer would read again every second. The list names copies called by their sha256, in that order.
             "set --",
             'if [ "$ncorp" -gt 0 ]; then',
             '  mkdir -p "$work/seed"',
             '  while IFS= read -r line; do [ -n "$line" ] && cp "${line#* }" "$work/seed/${line%% *}"; done < "$work/manifest"',
-            '  set -- "$work/seed"',
+            '  cut -d" " -f1 "$work/manifest" | uniq | sed "s|^|$work/seed/|" | paste -sd, - > "$work/seeds" || exit 1',
+            '  set -- -seed_inputs=@"$work/seeds"',
             "fi",
             'if [ "$phase" = budget ] && [ "$nunnamed" -eq 0 ]; then',
-            '  "$bin" -seed=1 -runs="$runs" -print_final_stats=1 -artifact_prefix="$work/" "$@" >>"$work/stdout.txt" 2>>"$raw" || rc=$?',
+            '  setarch -R "$bin" -seed=1 -runs="$runs" -print_final_stats=1 -artifact_prefix="$work/" "$@" >>"$work/stdout.txt" 2>>"$raw" || rc=$?',
             "fi",
             # The verdict is written here, after the target exited: nothing the target or its log says
             # can change it. A clean run needs exit 0, libFuzzer's own completion line, and a corpus that grew beyond one unit
