@@ -20,7 +20,8 @@ selftest/sim/data/SOURCE	tools/conformance(/fixtures)?	the same
 docs/third-party.md	gate//third_party/curl	a library that the gate does not have, as an example
 selftest/third_party.sh	gate//third_party/curl	the same
 AGENTS.md	\*\*no Python\*\*	the rule itself
-docs/validation.md	there is no Python file, no script with a Python interpreter and no call of Python	the rule itself
+docs/validation.md	there is no Python file, no script with a Python interpreter and no call of Python|keep `python3` in their image|a call of Python that|every `python\*` program|nothing called Python	the rule itself, and its guard at run time
+selftest/no_py_image.sh	[Pp]ython|python[*0-9]|pyth\b|pypy	the guard against Python at run time names what it replaces, and plants a call that the text check cannot see
 docs/third-party.md	stdlib/\{clib,micropython	the names of directories in the LVGL release
 docs/canaries.md	(gate/x|gate/rt/require|third_party/lib/lib_sum)\.[ch]	paths of a product that imitates the gate's
 docs/decoupling.md	products/shop/decoupling\.toml	the product of the example

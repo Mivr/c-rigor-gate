@@ -11,7 +11,7 @@ Nothing is left out for a small change. A whole run is mostly cache hits, and a 
 | Lane | Selftests |
 |---|---|
 | root, one after the other, because they share one Buck2 daemon and read `buck2 log what-ran`, which names the last command | `product_checks profiles require ctest perf toolchain android fuzz sim sanmodes structure mutate third_party` |
-| one lane each, because they build in their own clones or not at all | `files`, `grade`, `canaries` (`--jobs 32`), `tripwires` (`--jobs 12`) |
+| one lane each, because they build in their own clones or not at all | `files`, `grade`, `canaries` (`--jobs 32`), `tripwires` (`--jobs 12`), `no_py_image` (`--or-skip`) |
 
 `selftest/<name>.sh` can be run alone. A script that is a step of another one:
 
@@ -47,6 +47,16 @@ native/tools/test.sh out/release                 # everything below
 - The grade driver with a stand-in for Buck2 (`native/tests/grade_faults`, `grade_runs`, `grade_choices`, `grade_looks`, `lane_faults`) and a judge whose looks at files fail (`native/tests/judge_looks`).
 
 What was right comes from the gate at `64b6e93`, recorded once; a new or changed case is written by a person. The replay and the random changes are perl, like `prove`, and `selftest/files.txt` names them. The same job runs the red tests of the canary pack (`selftest/canary/test`), of `selftest/tool.sh` (`selftest/tool_test`) and of `gate/rigor` (`selftest/rigor_test`). `native/tests/BUCK` has the same tests as Buck2 targets. `selftest/driver/` has the tests of the grade driver that need the farm, by hand.
+
+## `selftest/no_py_image.sh`
+The workers keep `python3` in their image, and `selftest/files.sh` reads text, so it cannot see a call of Python that a rule or a script builds at run time. This selftest runs the gate's actions in the pinned worker image itself, with every `python*` program of the image replaced by one that fails and writes down its caller:
+- a private scheduler, store and worker in a container of the image (its own `nativelink`, nothing shared with the farm), and a copy of the gate whose `[buck2_re_client]` names it, so every action runs there and nothing comes from the farm's cache;
+- a call planted in `rules/grade_judge.sh`, which ignores its failure and which the text check cannot see, turns it red (graded on the control canary only);
+- the canaries graded with the gate as it is (`--only control` by default; `selftest/no_py_image.sh -- --jobs 2` for the whole pack): nothing called Python, and the pack passes.
+
+It needs `docker` and the image on the host. The farm validator's runner has neither, so there `--or-skip` says so and exits 0: the guard of the actions is local only.
+
+The worker's container runs under `docker`'s default seccomp profile, pinned beside the selftest (`selftest/no_py_image.seccomp.json`, byte for byte that of the tag `docker-v29.10.1`, checked by its sha256), with one rule added: `personality(2)` and `perf_event_open(2)` with any argument. MSan turns off address randomization with the first, which the default allows only for a few arguments, and without it the msan tests die before their first test; the perf gate counts with the second, which the default allows only with `CAP_PERFMON`, and without it the perf canaries get `perf-counter-unavailable`.
 
 ## The nightly run
 The farm validator runs `tools/validate.sh --full HEAD` once a night on `main`, and posts the result as the commit status `nightly`. It takes the same lock as the validator of the pull requests, so the farm stays serial.
