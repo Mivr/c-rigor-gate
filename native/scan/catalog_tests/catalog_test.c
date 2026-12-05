@@ -1,0 +1,152 @@
+#include "catalog.h"
+
+#include "file_io.h"
+#include "json_write.h"
+
+#include <stdio.h>
+#include <string.h>
+
+struct check_run {
+    struct arena *arena;
+    const char *directory;
+    int number;
+    int failed;
+};
+
+enum { WORD_LIMIT = 64, ROW_LIMIT = CATALOG_INDEX_LIMIT + 1 };
+
+static const char *const refused_inputs[] = {
+    "struct open { uint8_t value; }; /* never closed",
+    "static const char *text = \"never closed;",
+    "typedef struct { uint8_t caf\xc3\xa9; } bad;",
+    "typedef struct { uint8_t value; } nul\x01;",
+};
+
+static void report(struct check_run *run, bool passed, const char *what, const char *name)
+{
+    run->number++;
+    run->failed += passed ? 0 : 1;
+    printf("%s %d - %s %s\n", passed ? "ok" : "not ok", run->number, what, name);
+}
+
+static struct text read_vector(struct check_run *run, const char *name, const char *suffix)
+{
+    struct buffer path;
+    struct text contents = {"", 0};
+    struct failure failure;
+    failure_clear(&failure);
+    buffer_start(&path, run->arena);
+    buffer_add_string(&path, run->directory);
+    buffer_add_string(&path, "/vectors/");
+    buffer_add_string(&path, name);
+    buffer_add_string(&path, suffix);
+    buffer_add_byte(&path, '\0');
+    if (!file_read(run->arena, path.bytes, &contents, &failure)) {
+        fprintf(stderr, "cannot read %s\n", path.bytes);
+    }
+    return contents;
+}
+
+static bool scan_bytes(struct check_run *run, struct text bytes, struct text *canonical)
+{
+    struct failure failure;
+    struct json_value *document = NULL;
+    failure_clear(&failure);
+    struct work work = {run->arena, &failure};
+    return catalog_scan_text(work, text_of("test"), bytes, &document) && json_canonical_bytes(run->arena, document, canonical, &failure);
+}
+
+static void check_case(struct check_run *run, const char *name)
+{
+    struct text found = {"", 0};
+    struct text expected = read_vector(run, name, ".json");
+    bool scanned = scan_bytes(run, read_vector(run, name, ".i"), &found);
+    report(run, scanned && expected.length > 0 && text_equal(found, expected), "case", name);
+}
+
+static void check_same(struct check_run *run, const char *first, const char *second)
+{
+    struct text left = {"", 0};
+    struct text right = {"", 0};
+    bool scanned = scan_bytes(run, read_vector(run, first, ".i"), &left) && scan_bytes(run, read_vector(run, second, ".i"), &right);
+    report(run, scanned && text_equal(left, right), "same", second);
+}
+
+static void check_refused(struct check_run *run)
+{
+    for (size_t i = 0; i < sizeof refused_inputs / sizeof refused_inputs[0]; i++) {
+        struct text found = {"", 0};
+        report(run, !scan_bytes(run, text_of(refused_inputs[i]), &found), "refused", "input");
+    }
+}
+
+static struct text many_rows(struct check_run *run)
+{
+    struct buffer text;
+    buffer_start(&text, run->arena);
+    buffer_add_string(&text, "typedef struct { uint32_t value; } item;\nstatic const struct catalog_entry catalog[] = {\n");
+    for (unsigned long row = 0; row < ROW_LIMIT; row++) {
+        buffer_add_string(&text, "{.name = \"e");
+        buffer_add_unsigned(&text, row);
+        buffer_add_string(&text, "\", .layout = \"item\", .external = 0},\n");
+    }
+    buffer_add_string(&text, "};\n");
+    return buffer_text(&text);
+}
+
+static void check_entry_limit(struct check_run *run)
+{
+    struct failure failure;
+    struct json_value *document = NULL;
+    failure_clear(&failure);
+    struct work work = {run->arena, &failure};
+    bool scanned = catalog_scan_text(work, text_of("test"), many_rows(run), &document);
+    const struct json_value *findings = scanned ? json_get_literal(document, "findings") : NULL;
+    bool found = findings != NULL && findings->count == 1 && json_is_string(json_get_literal(findings->items[0], "rule"), "too-many-entries");
+    report(run, found && json_get_literal(document, "head")->kind == JSON_NULL, "limit", "too-many-entries");
+}
+
+static void run_line(struct check_run *run, const char *line)
+{
+    char kind[WORD_LIMIT];
+    char first[WORD_LIMIT];
+    char second[WORD_LIMIT];
+    int words = sscanf(line, "%63s %63s %63s", kind, first, second);
+    if (words == 2 && strcmp(kind, "case") == 0) {
+        check_case(run, first);
+    } else if (words == 3 && strcmp(kind, "same") == 0) {
+        check_same(run, first, second);
+    } else {
+        report(run, false, "line", line);
+    }
+}
+
+static void run_cases(struct check_run *run)
+{
+    struct text cases = read_vector(run, "cases", ".txt");
+    size_t start = 0;
+    while (start < cases.length) {
+        const char *found = memchr(cases.bytes + start, '\n', cases.length - start);
+        size_t end = found == NULL ? cases.length : (size_t)(found - cases.bytes);
+        struct buffer line;
+        buffer_start(&line, run->arena);
+        buffer_add(&line, cases.bytes + start, end - start);
+        buffer_add_byte(&line, '\0');
+        run_line(run, line.bytes);
+        start = end + 1;
+    }
+    report(run, cases.length > 0, "read", "cases");
+}
+
+int main(int argument_count, char **arguments)
+{
+    struct arena arena;
+    arena_open(&arena);
+    struct check_run run = {&arena, argument_count > 1 ? arguments[1] : ".", 0, 0};
+    run_cases(&run);
+    check_refused(&run);
+    check_entry_limit(&run);
+    printf("1..%d\n", run.number);
+    arena_close(&arena);
+    return run.failed == 0 ? 0 : 1;
+}

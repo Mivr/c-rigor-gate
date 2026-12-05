@@ -1,0 +1,1 @@
+{"entries":[{"chain":null,"external":false,"fields":[],"fixed_size":0,"hash":null,"index":0,"layout":"lb","name":"b.bits","ranges":[],"tail":null}],"findings":[{"detail":":","entry":"b.bits","field":"low","index":0,"rule":"bit-field"},{"detail":":","entry":"b.bits","field":"high","index":0,"rule":"bit-field"}],"head":null,"length":1,"schema":1,"scope":"test"}
