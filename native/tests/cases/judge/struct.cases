@@ -1796,6 +1796,30 @@ M 100644 inline struct-test-limits/note
 data 251
 Tests are limited too (#262, owner decision 2026-11-29): a c_test or c_fuzz function over 30 body lines or 30 statements, or over the other limits of #31, and a test file over 500 lines or 160 columns, is an error. The gate at 64b6e93 exempted tests.
 
+M 100644 inline struct-test-shared-helper/case/plan.json
+data 223
+{"every": ["//core:alpha_test", "//core:core", "//core:core_test"], "header_only": [], "modules": ["//core:alpha_test", "//core:core", "//core:core_test"], "built": ["//core:alpha_test", "//core:core", "//core:core_test"]}
+
+M 100644 inline struct-test-shared-helper/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-test-shared-helper/case/structure/000.json
+data 439
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_core","key":"f_core","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[]}]}
+
+M 100644 inline struct-test-shared-helper/case/structure/001.json
+data 828
+{"schema":1,"label":"//core:core_test","kind":"c_test","deps":[],"srcs":["core/core_test.c","core/helper.c"],"units":[{"src":"core/core_test.c","files":[{"path":"core/core_test.c","lines":50,"bytes":900,"longest_line":60}],"functions":[{"name":"t_dup","key":"t_dup","static":false,"file":"core/core_test.c","line":5,"end_line":39,"body_lines":35,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":5,"calls":[],"indirect":[],"refs":[]}],"refs":[]},{"src":"core/helper.c","files":[{"path":"core/helper.c","lines":50,"bytes":900,"longest_line":60}],"functions":[{"name":"h_long","key":"h_long","static":false,"file":"core/helper.c","line":3,"end_line":42,"body_lines":40,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":10,"calls":[],"indirect":[],"refs":[]}],"refs":[]}]}
+
+M 100644 inline struct-test-shared-helper/case/structure/002.json
+data 833
+{"schema":1,"label":"//core:alpha_test","kind":"c_test","deps":[],"srcs":["core/alpha_test.c","core/helper.c"],"units":[{"src":"core/alpha_test.c","files":[{"path":"core/alpha_test.c","lines":50,"bytes":900,"longest_line":60}],"functions":[{"name":"t_dup","key":"t_dup","static":false,"file":"core/alpha_test.c","line":5,"end_line":40,"body_lines":36,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":5,"calls":[],"indirect":[],"refs":[]}],"refs":[]},{"src":"core/helper.c","files":[{"path":"core/helper.c","lines":50,"bytes":900,"longest_line":60}],"functions":[{"name":"h_long","key":"h_long","static":false,"file":"core/helper.c","line":3,"end_line":42,"body_lines":40,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":10,"calls":[],"indirect":[],"refs":[]}],"refs":[]}]}
+
+M 100644 inline struct-test-shared-helper/note
+data 252
+Tests are limited too (#262, owner decision 2026-11-29). A helper source that two tests compile is judged once, under the first test by label; two tests' own functions of one name in different files are judged each. The gate at 64b6e93 exempted tests.
+
 M 100644 inline struct-tree-missing/case/manifest.json
 data 137
 {"gate": "structure", "inputs": {"plan": "plan.json", "policy": "policy.toml", "structure": "structure", "tree": "nowhere"}, "schema": 1}
@@ -2556,6 +2580,9 @@ C "struct-binary-same-main/case/manifest.json" struct-test-limits/case/manifest.
 C "struct-recursion-test-exempt/case/plan.json" struct-test-limits/case/plan.json
 C "struct-binary-same-main/run" struct-test-limits/run
 C "struct-binary-same-main/work" struct-test-limits/work
+C "struct-binary-same-main/case/manifest.json" struct-test-shared-helper/case/manifest.json
+C "struct-binary-same-main/run" struct-test-shared-helper/run
+C "struct-binary-same-main/work" struct-test-shared-helper/work
 C "struct-consistency/case/plan.json" struct-tree-missing/case/plan.json
 C "struct-built-missing/case/structure" struct-tree-missing/case/structure
 C "struct-binary-same-main/run" struct-tree-missing/run
@@ -5222,6 +5249,22 @@ d case/tree
 M 100644 inline struct-test-limits/work/out.json
 data 2316
 {"findings":[{"file":"core/core.h","function":"core_inline","limit":20,"line":3,"module":"//core:core","rule":"function-length","severity":"error","value":60},{"file":"core/core.h","function":"core_inline","limit":20,"line":3,"module":"//core:core","rule":"statement-count","severity":"error","value":50},{"file":"core/core.h","limit":160,"module":"//core:core","rule":"line-length","severity":"error","value":200},{"file":"core/core.h","limit":500,"module":"//core:core","rule":"file-length","severity":"error","value":900},{"file":"core/core_test.c","function":"t_long","limit":10,"line":10,"module":"//core:core_test","rule":"cyclomatic-complexity","severity":"error","value":11},{"file":"core/core_test.c","function":"t_long","limit":3,"line":10,"module":"//core:core_test","rule":"nesting-depth","severity":"error","value":4},{"file":"core/core_test.c","function":"t_long","limit":30,"line":10,"module":"//core:core_test","rule":"function-length","severity":"error","value":31},{"file":"core/core_test.c","function":"t_long","limit":30,"line":10,"module":"//core:core_test","rule":"statement-count","severity":"error","value":31},{"file":"core/core_test.c","function":"t_long","limit":4,"line":10,"module":"//core:core_test","rule":"parameter-count","severity":"error","value":5},{"file":"core/core_test.c","function":"t_split","line":90,"module":"//core:core_test","rule":"split-function-body","severity":"error"},{"file":"core/core_test.c","limit":160,"module":"//core:core_test","rule":"line-length","severity":"error","value":161},{"file":"core/core_test.c","limit":500,"module":"//core:core_test","rule":"file-length","severity":"error","value":501},{"file":"core/kit.h","function":"kit_fill","limit":30,"line":3,"module":"//core:core_test","rule":"function-length","severity":"error","value":35},{"file":"core/other_test.c","function":"t_other","limit":30,"line":5,"module":"//core:core_test","rule":"statement-count","severity":"error","value":40}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-test-shared-helper/exit
+data 2
+1
+
+M 100644 inline struct-test-shared-helper/stdout
+data 28
+structure FAIL (3 findings)
+
+M 100644 inline struct-test-shared-helper/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-test-shared-helper/work/out.json
+data 820
+{"findings":[{"file":"core/alpha_test.c","function":"t_dup","limit":30,"line":5,"module":"//core:alpha_test","rule":"function-length","severity":"error","value":36},{"file":"core/core_test.c","function":"t_dup","limit":30,"line":5,"module":"//core:core_test","rule":"function-length","severity":"error","value":35},{"file":"core/helper.c","function":"h_long","limit":30,"line":3,"module":"//core:alpha_test","rule":"function-length","severity":"error","value":40}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-tree-missing/exit
 data 2
