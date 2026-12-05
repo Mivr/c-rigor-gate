@@ -3,20 +3,22 @@
 #include "directory.h"
 #include "file_io.h"
 
-static void read_head(struct catalog_run *run, struct catalog_sides *sides)
+static bool read_head(struct catalog_run *run, struct catalog_sides *sides)
 {
     struct arena *arena = run->context->arena;
-    struct failure failure;
-    failure_clear(&failure);
     const char *path = directory_join(arena, run->tree, sides->item->lock);
     sides->head_problem = text_of("no lock");
-    if (path_is_link(path) || !file_read(arena, path, &sides->head_bytes, &failure)) {
-        return;
+    if (!path_lexists(path) || path_is_link(path)) {
+        return true;
+    }
+    if (!file_read(arena, path, &sides->head_bytes, run->context->failure)) {
+        return false;
     }
     sides->has_head = catalog_lock_parse(arena, sides->head_bytes, &sides->head, &sides->head_problem);
     if (!sides->has_head) {
         sides->head_bytes = (struct text){NULL, 0};
     }
+    return true;
 }
 
 static bool read_base(struct catalog_run *run, struct catalog_sides *sides)
@@ -39,6 +41,5 @@ static bool read_base(struct catalog_run *run, struct catalog_sides *sides)
 
 bool catalog_read_locks(struct catalog_run *run, struct catalog_sides *sides)
 {
-    read_head(run, sides);
-    return read_base(run, sides);
+    return read_head(run, sides) && read_base(run, sides);
 }
