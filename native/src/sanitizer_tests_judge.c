@@ -143,9 +143,6 @@ static bool attribute(struct judge_context *context, const struct sanitizer_plan
 static bool msan_scope(struct judge_context *context, struct sanitizer_plan *plan, const struct json_value *blockers, size_t index)
 {
     struct json_value *module = NULL;
-    if (blockers->kind != JSON_OBJECT) {
-        return pyaccess_no_attribute(judge_access(context), blockers, "get");
-    }
     if (!attribute(context, plan, index, &module)) {
         return false;
     }
@@ -162,10 +159,21 @@ static bool msan_scope(struct judge_context *context, struct sanitizer_plan *pla
     return true;
 }
 
+static bool msan_blockers(struct judge_context *context, const struct sanitizer_plan *plan, struct json_value **blockers)
+{
+    if (plan->threads) {
+        return true;
+    }
+    if (!pyaccess_key(judge_access(context), plan->document, "blockers", blockers)) {
+        return false;
+    }
+    return (*blockers)->kind == JSON_OBJECT || judge_internal_error(context, text_of("plan.json: blockers must be an object"));
+}
+
 static bool scope(struct judge_context *context, struct sanitizer_plan *plan, size_t *chosen)
 {
     struct json_value *blockers = NULL;
-    if (!pyaccess_key(judge_access(context), plan->document, "blockers", &blockers)) {
+    if (!msan_blockers(context, plan, &blockers)) {
         return false;
     }
     *chosen = 0;
@@ -202,17 +210,26 @@ static struct text_set wanted_ids(struct arena *arena, const struct sanitizer_pl
     return plan->threads ? text_set_meet(arena, expected, &covered) : text_set_minus(arena, expected, &covered);
 }
 
-static bool built_findings(struct judge_context *context, const struct sanitizer_plan *plan, size_t *found)
+static bool build_exit_code(struct judge_context *context, const struct sanitizer_plan *plan, struct json_value **build,
+                            struct json_value **exit_code)
 {
     struct pyaccess access = judge_access(context);
+    if (!pyaccess_key(access, plan->document, "build", build) || !pyaccess_key(access, *build, "exit_code", exit_code)) {
+        return false;
+    }
+    return json_is_integer(*exit_code) || judge_internal_error(context, text_of("plan.json: the exit_code of the build must be an integer"));
+}
+
+static bool built_findings(struct judge_context *context, const struct sanitizer_plan *plan, size_t *found)
+{
     struct json_value *build = NULL;
     struct json_value *exit_code = NULL;
     struct json_value *startup = NULL;
-    if (!pyaccess_key(access, plan->document, "build", &build) || !pyaccess_key(access, build, "exit_code", &exit_code)) {
+    if (!build_exit_code(context, plan, &build, &exit_code)) {
         return false;
     }
     bool failed = !json_number_equals(exit_code, 0);
-    if (failed && !pyaccess_key(access, build, "startup", &startup)) {
+    if (failed && !pyaccess_key(judge_access(context), build, "startup", &startup)) {
         return false;
     }
     json_put_literal(context->arena, context->result->metadata, "exit_code", exit_code);

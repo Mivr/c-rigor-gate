@@ -215,6 +215,10 @@ allowed = ["**"]
 M 100644 inline mutants-approved-kind-list-unused/case/approvals.resolved.json
 data 301
 {"error": null, "problems": [], "valid": [{"kind": "equivalent-mutant", "scope": "0000000000000003", "reason": "r", "repo_sha": "0000000000000000000000000000000000000000", "stem": "a"}, {"kind": ["k"], "scope": "x", "reason": "r", "repo_sha": "0000000000000000000000000000000000000000", "stem": "b"}]}
+M 100644 inline mutants-approved-kind-list-unused/note
+data 300
+Each field of a resolved approval (kind, scope, reason, repo_sha, stem) must be a string (#421). The gate at 64b6e93 took any JSON type: stems 1, 1.0 and true counted as one, a list stem ended in an exception that named no input, and an approval whose kind or scope was not a string was passed over.
+
 M 100644 inline mutants-approved-kind-list/case/TASK.toml
 data 26
 id = "c"
@@ -3537,6 +3541,10 @@ data 45
 M 100644 inline mutants-problem-before-report/case/reports/000.json
 data 1931
 {"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "\ud800"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 2, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000002"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+M 100644 inline mutants-problem-before-report/note
+data 271
+Approval problems must be a list of findings, each an object with a string rule and severity (#421). The gate at 64b6e93 copied any JSON value into the result: a string became its characters, an object its keys, and items after the first error finding went in unchecked.
+
 M 100644 inline mutants-problem-character/case/TASK.toml
 data 26
 id = "c"
@@ -6202,18 +6210,21 @@ C "mutants-account-all/case/manifest.json" mutants-approved-kind-list/case/manif
 C "mutants-approvals-error/case/plan.json" mutants-approved-kind-list/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-approved-kind-list/case/policy.toml
 C "mutants-approvals-module-list/case/reports" mutants-approved-kind-list/case/reports
+C "mutants-approved-kind-list-unused/note" mutants-approved-kind-list/note
 C "mutants-account-all/run" mutants-approved-kind-list/run
 C "mutants-account-all/work" mutants-approved-kind-list/work
 C "mutants-account-all/case/manifest.json" mutants-approved-kind-number-first/case/manifest.json
 C "mutants-approvals-error/case/plan.json" mutants-approved-kind-number-first/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-approved-kind-number-first/case/policy.toml
 C "mutants-approvals-module-list/case/reports" mutants-approved-kind-number-first/case/reports
+C "mutants-approved-kind-list-unused/note" mutants-approved-kind-number-first/note
 C "mutants-account-all/run" mutants-approved-kind-number-first/run
 C "mutants-account-all/work" mutants-approved-kind-number-first/work
 C "mutants-account-all/case/manifest.json" mutants-approved-kind-number/case/manifest.json
 C "mutants-approvals-error/case/plan.json" mutants-approved-kind-number/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-approved-kind-number/case/policy.toml
 C "mutants-approvals-module-list/case/reports" mutants-approved-kind-number/case/reports
+C "mutants-approved-kind-list-unused/note" mutants-approved-kind-number/note
 C "mutants-account-all/run" mutants-approved-kind-number/run
 C "mutants-account-all/work" mutants-approved-kind-number/work
 C "mutants-account-all/case/manifest.json" mutants-approved-other-kind/case/manifest.json
@@ -6226,30 +6237,35 @@ C "mutants-account-all/case/manifest.json" mutants-approved-other-of-stem/case/m
 C "mutants-approvals-error/case/plan.json" mutants-approved-other-of-stem/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-approved-other-of-stem/case/policy.toml
 C "mutants-approvals-module-list/case/reports" mutants-approved-other-of-stem/case/reports
+C "mutants-approved-kind-list-unused/note" mutants-approved-other-of-stem/note
 C "mutants-account-all/run" mutants-approved-other-of-stem/run
 C "mutants-account-all/work" mutants-approved-other-of-stem/work
 C "mutants-account-all/case/manifest.json" mutants-approved-stem-list-unused/case/manifest.json
 C "mutants-approvals-error/case/plan.json" mutants-approved-stem-list-unused/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-approved-stem-list-unused/case/policy.toml
 C "mutants-apart/case/reports" mutants-approved-stem-list-unused/case/reports
+C "mutants-approved-kind-list-unused/note" mutants-approved-stem-list-unused/note
 C "mutants-account-all/run" mutants-approved-stem-list-unused/run
 C "mutants-account-all/work" mutants-approved-stem-list-unused/work
 C "mutants-account-all/case/manifest.json" mutants-approved-stem-list/case/manifest.json
 C "mutants-approvals-error/case/plan.json" mutants-approved-stem-list/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-approved-stem-list/case/policy.toml
 C "mutants-approvals-module-list/case/reports" mutants-approved-stem-list/case/reports
+C "mutants-approved-kind-list-unused/note" mutants-approved-stem-list/note
 C "mutants-account-all/run" mutants-approved-stem-list/run
 C "mutants-account-all/work" mutants-approved-stem-list/work
 C "mutants-account-all/case/manifest.json" mutants-approved-stem-nulls/case/manifest.json
 C "mutants-approvals-error/case/plan.json" mutants-approved-stem-nulls/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-approved-stem-nulls/case/policy.toml
 C "mutants-approvals-module-list/case/reports" mutants-approved-stem-nulls/case/reports
+C "mutants-approved-kind-list-unused/note" mutants-approved-stem-nulls/note
 C "mutants-account-all/run" mutants-approved-stem-nulls/run
 C "mutants-account-all/work" mutants-approved-stem-nulls/work
 C "mutants-account-all/case/manifest.json" mutants-approved-stem-number/case/manifest.json
 C "mutants-approvals-error/case/plan.json" mutants-approved-stem-number/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-approved-stem-number/case/policy.toml
 C "mutants-approvals-module-list/case/reports" mutants-approved-stem-number/case/reports
+C "mutants-approved-kind-list-unused/note" mutants-approved-stem-number/note
 C "mutants-account-all/run" mutants-approved-stem-number/run
 C "mutants-account-all/work" mutants-approved-stem-number/work
 C "mutants-account-all/case/manifest.json" mutants-approved-twice/case/manifest.json
@@ -7479,24 +7495,28 @@ C "mutants-account-all/case/manifest.json" mutants-problem-character/case/manife
 C "mutants-approvals-error/case/plan.json" mutants-problem-character/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-problem-character/case/policy.toml
 C "mutants-apart/case/reports" mutants-problem-character/case/reports
+C "mutants-problem-before-report/note" mutants-problem-character/note
 C "mutants-account-all/run" mutants-problem-character/run
 C "mutants-account-all/work" mutants-problem-character/work
 C "mutants-account-all/case/manifest.json" mutants-problem-list-other/case/manifest.json
 C "mutants-approvals-error/case/plan.json" mutants-problem-list-other/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-problem-list-other/case/policy.toml
 C "mutants-apart/case/reports" mutants-problem-list-other/case/reports
+C "mutants-problem-before-report/note" mutants-problem-list-other/note
 C "mutants-account-all/run" mutants-problem-list-other/run
 C "mutants-account-all/work" mutants-problem-list-other/work
 C "mutants-account-all/case/manifest.json" mutants-problem-list/case/manifest.json
 C "mutants-approvals-error/case/plan.json" mutants-problem-list/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-problem-list/case/policy.toml
 C "mutants-apart/case/reports" mutants-problem-list/case/reports
+C "mutants-problem-before-report/note" mutants-problem-list/note
 C "mutants-account-all/run" mutants-problem-list/run
 C "mutants-account-all/work" mutants-problem-list/work
 C "mutants-account-all/case/manifest.json" mutants-problem-module-list/case/manifest.json
 C "mutants-approvals-error/case/plan.json" mutants-problem-module-list/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-problem-module-list/case/policy.toml
 C "mutants-apart/case/reports" mutants-problem-module-list/case/reports
+C "mutants-problem-before-report/note" mutants-problem-module-list/note
 C "mutants-account-all/run" mutants-problem-module-list/run
 C "mutants-account-all/work" mutants-problem-module-list/work
 C "mutants-account-all/case/manifest.json" mutants-problem-module-null/case/manifest.json
@@ -7509,24 +7529,28 @@ C "mutants-account-all/case/manifest.json" mutants-problem-no-severity/case/mani
 C "mutants-approvals-error/case/plan.json" mutants-problem-no-severity/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-problem-no-severity/case/policy.toml
 C "mutants-apart/case/reports" mutants-problem-no-severity/case/reports
+C "mutants-problem-before-report/note" mutants-problem-no-severity/note
 C "mutants-account-all/run" mutants-problem-no-severity/run
 C "mutants-account-all/work" mutants-problem-no-severity/work
 C "mutants-account-all/case/manifest.json" mutants-problem-null/case/manifest.json
 C "mutants-approvals-error/case/plan.json" mutants-problem-null/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-problem-null/case/policy.toml
 C "mutants-apart/case/reports" mutants-problem-null/case/reports
+C "mutants-problem-before-report/note" mutants-problem-null/note
 C "mutants-account-all/run" mutants-problem-null/run
 C "mutants-account-all/work" mutants-problem-null/work
 C "mutants-account-all/case/manifest.json" mutants-problem-number/case/manifest.json
 C "mutants-approvals-error/case/plan.json" mutants-problem-number/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-problem-number/case/policy.toml
 C "mutants-apart/case/reports" mutants-problem-number/case/reports
+C "mutants-problem-before-report/note" mutants-problem-number/note
 C "mutants-account-all/run" mutants-problem-number/run
 C "mutants-account-all/work" mutants-problem-number/work
 C "mutants-account-all/case/manifest.json" mutants-problem-string/case/manifest.json
 C "mutants-approvals-error/case/plan.json" mutants-problem-string/case/plan.json
 C "mutants-apart/case/policy.toml" mutants-problem-string/case/policy.toml
 C "mutants-apart/case/reports" mutants-problem-string/case/reports
+C "mutants-problem-before-report/note" mutants-problem-string/note
 C "mutants-account-all/run" mutants-problem-string/run
 C "mutants-account-all/work" mutants-problem-string/work
 C "mutants-account-all/case/manifest.json" mutants-problem/case/manifest.json
@@ -8249,6 +8273,7 @@ C "mutants-account-all/work" mutants-tier-key-null/work
 C "mutants-account-all/case/manifest.json" mutants-tier-key-number-bad-finding/case/manifest.json
 C "mutants-apart/case/policy.toml" mutants-tier-key-number-bad-finding/case/policy.toml
 C "mutants-apart/case/reports" mutants-tier-key-number-bad-finding/case/reports
+C "mutants-problem-before-report/note" mutants-tier-key-number-bad-finding/note
 C "mutants-account-all/run" mutants-tier-key-number-bad-finding/run
 C "mutants-account-all/work" mutants-tier-key-number-bad-finding/work
 C "mutants-account-all/case/manifest.json" mutants-tier-key-number-no-modules/case/manifest.json
@@ -8518,51 +8543,51 @@ data 248
 
 M 100644 inline mutants-approved-kind-list-unused/exit
 data 2
-0
+2
 
-M 100644 inline mutants-approved-kind-list-unused/stdout
-data 26
-mutants PASS (0 findings)
+M 100644 inline mutants-approved-kind-list-unused/stderr
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: kind must be a string
 
 M 100644 inline mutants-approved-kind-list-unused/work/out.json
-data 805
-{"findings":[],"gate":"mutants","metadata":{"approvals_used":["a"],"modules":{"//core:core":{"operators":{"arithmetic":2},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}},"//util:util":{"operators":{"arithmetic":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea","//util:util":"//gate-mutants:m_util_util_9908b1a3"},"tier":"full"},"status":"PASS"}
+data 198
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: kind must be a string"},"status":"FAIL"}
 
 M 100644 inline mutants-approved-kind-list/exit
 data 2
 2
 
 M 100644 inline mutants-approved-kind-list/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'list'
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: kind must be a string
 
 M 100644 inline mutants-approved-kind-list/work/out.json
-data 151
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: unhashable type: 'list'"},"status":"FAIL"}
+data 198
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: kind must be a string"},"status":"FAIL"}
 
 M 100644 inline mutants-approved-kind-number-first/exit
 data 2
 2
 
 M 100644 inline mutants-approved-kind-number-first/stderr
-data 94
-rigor: internal error: TypeError: '<' not supported between instances of 'str' and 'NoneType'
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: kind must be a string
 
 M 100644 inline mutants-approved-kind-number-first/work/out.json
-data 187
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: '<' not supported between instances of 'str' and 'NoneType'"},"status":"FAIL"}
+data 198
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: kind must be a string"},"status":"FAIL"}
 
 M 100644 inline mutants-approved-kind-number/exit
 data 2
 2
 
 M 100644 inline mutants-approved-kind-number/stderr
-data 89
-rigor: internal error: TypeError: '<' not supported between instances of 'int' and 'str'
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: kind must be a string
 
 M 100644 inline mutants-approved-kind-number/work/out.json
-data 182
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: '<' not supported between instances of 'int' and 'str'"},"status":"FAIL"}
+data 198
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: kind must be a string"},"status":"FAIL"}
 
 M 100644 inline mutants-approved-other-kind/exit
 data 2
@@ -8578,63 +8603,63 @@ data 1006
 
 M 100644 inline mutants-approved-other-of-stem/exit
 data 2
-0
+2
 
-M 100644 inline mutants-approved-other-of-stem/stdout
-data 26
-mutants PASS (0 findings)
+M 100644 inline mutants-approved-other-of-stem/stderr
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: kind must be a string
 
 M 100644 inline mutants-approved-other-of-stem/work/out.json
-data 805
-{"findings":[],"gate":"mutants","metadata":{"approvals_used":["b"],"modules":{"//core:core":{"operators":{"arithmetic":2},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}},"//util:util":{"operators":{"arithmetic":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea","//util:util":"//gate-mutants:m_util_util_9908b1a3"},"tier":"full"},"status":"PASS"}
+data 198
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: kind must be a string"},"status":"FAIL"}
 
 M 100644 inline mutants-approved-stem-list-unused/exit
 data 2
 2
 
 M 100644 inline mutants-approved-stem-list-unused/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'dict'
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: stem must be a string
 
 M 100644 inline mutants-approved-stem-list-unused/work/out.json
-data 151
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: unhashable type: 'dict'"},"status":"FAIL"}
+data 198
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: stem must be a string"},"status":"FAIL"}
 
 M 100644 inline mutants-approved-stem-list/exit
 data 2
 2
 
 M 100644 inline mutants-approved-stem-list/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'list'
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: stem must be a string
 
 M 100644 inline mutants-approved-stem-list/work/out.json
-data 151
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: unhashable type: 'list'"},"status":"FAIL"}
+data 198
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: stem must be a string"},"status":"FAIL"}
 
 M 100644 inline mutants-approved-stem-nulls/exit
 data 2
 2
 
 M 100644 inline mutants-approved-stem-nulls/stderr
-data 99
-rigor: internal error: TypeError: '<' not supported between instances of 'NoneType' and 'NoneType'
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: stem must be a string
 
 M 100644 inline mutants-approved-stem-nulls/work/out.json
-data 192
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: '<' not supported between instances of 'NoneType' and 'NoneType'"},"status":"FAIL"}
+data 198
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: stem must be a string"},"status":"FAIL"}
 
 M 100644 inline mutants-approved-stem-number/exit
 data 2
-0
+2
 
-M 100644 inline mutants-approved-stem-number/stdout
-data 26
-mutants PASS (0 findings)
+M 100644 inline mutants-approved-stem-number/stderr
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: stem must be a string
 
 M 100644 inline mutants-approved-stem-number/work/out.json
-data 803
-{"findings":[],"gate":"mutants","metadata":{"approvals_used":[1],"modules":{"//core:core":{"operators":{"arithmetic":2},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}},"//util:util":{"operators":{"arithmetic":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea","//util:util":"//gate-mutants:m_util_util_9908b1a3"},"tier":"full"},"status":"PASS"}
+data 198
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: stem must be a string"},"status":"FAIL"}
 
 M 100644 inline mutants-approved-twice/exit
 data 2
@@ -11617,60 +11642,60 @@ data 2
 2
 
 M 100644 inline mutants-problem-before-report/stderr
-data 127
-rigor: internal error: UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' in position 0: surrogates not allowed
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline mutants-problem-before-report/work/out.json
-data 221
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"UnicodeEncodeError: 'utf-8' codec can't encode character '\\ud800' in position 0: surrogates not allowed"},"status":"FAIL"}
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline mutants-problem-character/exit
 data 2
 2
 
 M 100644 inline mutants-problem-character/stderr
-data 77
-rigor: internal error: TypeError: string indices must be integers, not 'str'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline mutants-problem-character/work/out.json
-data 170
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: string indices must be integers, not 'str'"},"status":"FAIL"}
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline mutants-problem-list-other/exit
 data 2
 2
 
 M 100644 inline mutants-problem-list-other/stderr
-data 83
-rigor: internal error: TypeError: list indices must be integers or slices, not str
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline mutants-problem-list-other/work/out.json
-data 176
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: list indices must be integers or slices, not str"},"status":"FAIL"}
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline mutants-problem-list/exit
 data 2
 2
 
 M 100644 inline mutants-problem-list/stderr
-data 83
-rigor: internal error: TypeError: list indices must be integers or slices, not str
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline mutants-problem-list/work/out.json
-data 176
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: list indices must be integers or slices, not str"},"status":"FAIL"}
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline mutants-problem-module-list/exit
 data 2
 2
 
 M 100644 inline mutants-problem-module-list/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'list'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline mutants-problem-module-list/work/out.json
-data 151
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: unhashable type: 'list'"},"status":"FAIL"}
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline mutants-problem-module-null/exit
 data 2
@@ -11689,48 +11714,48 @@ data 2
 2
 
 M 100644 inline mutants-problem-no-severity/stderr
-data 44
-rigor: internal error: KeyError: 'severity'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline mutants-problem-no-severity/work/out.json
-data 137
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"KeyError: 'severity'"},"status":"FAIL"}
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline mutants-problem-null/exit
 data 2
 2
 
 M 100644 inline mutants-problem-null/stderr
-data 78
-rigor: internal error: TypeError: argument of type 'NoneType' is not iterable
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline mutants-problem-null/work/out.json
-data 171
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: argument of type 'NoneType' is not iterable"},"status":"FAIL"}
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline mutants-problem-number/exit
 data 2
 2
 
 M 100644 inline mutants-problem-number/stderr
-data 73
-rigor: internal error: TypeError: argument of type 'int' is not iterable
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline mutants-problem-number/work/out.json
-data 166
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: argument of type 'int' is not iterable"},"status":"FAIL"}
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline mutants-problem-string/exit
 data 2
 2
 
 M 100644 inline mutants-problem-string/stderr
-data 77
-rigor: internal error: TypeError: string indices must be integers, not 'str'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline mutants-problem-string/work/out.json
-data 170
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: string indices must be integers, not 'str'"},"status":"FAIL"}
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline mutants-problem/exit
 data 2
@@ -13721,12 +13746,12 @@ data 2
 2
 
 M 100644 inline mutants-tier-key-number-bad-finding/stderr
-data 44
-rigor: internal error: KeyError: 'severity'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline mutants-tier-key-number-bad-finding/work/out.json
-data 137
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"KeyError: 'severity'"},"status":"FAIL"}
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline mutants-tier-key-number-no-modules/exit
 data 2

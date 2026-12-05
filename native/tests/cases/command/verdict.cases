@@ -2037,6 +2037,10 @@ data 153
 M 100644 inline unused-list-stem/case/resolved.json
 data 153
 {"error": null, "problems": [], "valid": [{"kind": "k", "scope": 0, "reason": "r", "repo_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "stem": [1]}]}
+M 100644 inline unused-list-stem/note
+data 300
+Each field of a resolved approval (kind, scope, reason, repo_sha, stem) must be a string (#421). The gate at 64b6e93 took any JSON type: stems 1, 1.0 and true counted as one, a list stem ended in an exception that named no input, and an approval whose kind or scope was not a string was passed over.
+
 M 100644 inline unused-mixed-stems/case/resolved.json
 data 262
 {"error": null, "problems": [], "valid": [{"kind": "k", "scope": 0, "reason": "r", "repo_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "stem": "a"}, {"kind": "k", "scope": 1, "reason": "r", "repo_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "stem": 1}]}
@@ -2916,6 +2920,7 @@ C "grade-bad-order/case/bin" unused-mixed-stems/case/bin
 C "unused-error/case/request-1.json" unused-mixed-stems/case/request-1.json
 C "unused-error/case/results" unused-mixed-stems/case/results
 C "grade-bad-order/case/tree" unused-mixed-stems/case/tree
+C "unused-list-stem/note" unused-mixed-stems/note
 C "grade-bad-order/run" unused-mixed-stems/run
 C "grade-bad-order/steps" unused-mixed-stems/steps
 C "grade-bad-order/case/bin" unused-no-approvals/case/bin
@@ -2969,6 +2974,7 @@ C "unused-error/case/request-1.json" unused-numbers/case/request-1.json
 C "grade-bad-order/case/results/assemble.json" unused-numbers/case/results/assemble.json
 C "grade-bad-order/case/results/clone.json" unused-numbers/case/results/clone.json
 C "grade-bad-order/case/tree" unused-numbers/case/tree
+C "unused-list-stem/note" unused-numbers/note
 C "grade-bad-order/run" unused-numbers/run
 C "grade-bad-order/steps" unused-numbers/steps
 C "grade-bad-order/case/bin" unused-one-null/case/bin
@@ -2976,12 +2982,14 @@ C "unused-error/case/request-1.json" unused-one-null/case/request-1.json
 C "grade-bad-order/case/results/assemble.json" unused-one-null/case/results/assemble.json
 C "grade-bad-order/case/results/clone.json" unused-one-null/case/results/clone.json
 C "grade-bad-order/case/tree" unused-one-null/case/tree
+C "unused-list-stem/note" unused-one-null/note
 C "grade-bad-order/run" unused-one-null/run
 C "grade-bad-order/steps" unused-one-null/steps
 C "grade-bad-order/case/bin" unused-same-stems/case/bin
 C "unused-error/case/request-1.json" unused-same-stems/case/request-1.json
 C "unused-error/case/results" unused-same-stems/case/results
 C "grade-bad-order/case/tree" unused-same-stems/case/tree
+C "unused-list-stem/note" unused-same-stems/note
 C "grade-bad-order/run" unused-same-stems/run
 C "grade-bad-order/steps" unused-same-stems/steps
 C "grade-bad-order/case/bin" unused-some/case/bin
@@ -2995,6 +3003,7 @@ C "grade-bad-order/case/bin" unused-two-nulls/case/bin
 C "unused-error/case/request-1.json" unused-two-nulls/case/request-1.json
 C "unused-error/case/results" unused-two-nulls/case/results
 C "grade-bad-order/case/tree" unused-two-nulls/case/tree
+C "unused-list-stem/note" unused-two-nulls/note
 C "grade-bad-order/run" unused-two-nulls/run
 C "grade-bad-order/steps" unused-two-nulls/steps
 C "grade-bad-order/case/bin" unused-unhashable/case/bin
@@ -7990,8 +7999,8 @@ data 12
 d case/keys
 
 M 100644 inline unused-list-stem/work/1.err
-data 58
-rigor: internal error: TypeError: unhashable type: 'list'
+data 106
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: scope must be a string
 
 M 100644 inline unused-list-stem/work/1.exit
 data 2
@@ -8006,8 +8015,8 @@ data 12
 d case/keys
 
 M 100644 inline unused-mixed-stems/work/1.err
-data 89
-rigor: internal error: TypeError: '<' not supported between instances of 'int' and 'str'
+data 106
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: scope must be a string
 
 M 100644 inline unused-mixed-stems/work/1.exit
 data 2
@@ -8160,10 +8169,6 @@ M 100644 inline unused-not-a-document/work/1.exit
 data 2
 2
 
-M 100644 inline unused-numbers/case/verdict.json
-data 3548
-{"core":{"gates":[{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"clone","status":"PASS"},{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"assemble","status":"PASS"},{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"build","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"3333333333333333333333333333333333333333333333333333333333333333","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":null,"gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"1111111111111111111111111111111111111111111111111111111111111111","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":null,"oracle_normalise_sha256":null,"oracle_policy_sha256":null,"oracle_sha256":null,"order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":null,"sim_salt_id":null,"sim_seed_digest":null,"sim_spec_sha256":null,"sysroot_sha256":"2222222222222222222222222222222222222222222222222222222222222222","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"d0e5da2b50e8dccdaa11e42a029e91310ca8b3ecc5209ddee69783e26de18f0e","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[{"kind":"k","reason":"not_used","rule":"unused-approval","scope":3,"severity":"info","stem":0},{"kind":"k","reason":"not_used","rule":"unused-approval","scope":0,"severity":"info","stem":3}]},"core_sha256":"c7e0628d80a0c11440a841d1ebe48c2de7c8f0ee3e0e25688f95baf52b26ac12","metadata":{"gate_metadata":{"assemble":{"manifest":[[".buckconfig","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],["gate/toolchains/BUCK","d0e5da2b50e8dccdaa11e42a029e91310ca8b3ecc5209ddee69783e26de18f0e"],["gate/tools/buck2.version","1ac99b9c00c8778c176ccbd6ec15b14bc1f5886844d2919edb429deb5db1430f"]],"worker_image":"sha256:4444444444444444444444444444444444444444444444444444444444444444"},"build":{"approvals_used":[2,true]},"clone":{"base":"cccccccccccccccccccccccccccccccccccccccc","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","merge_base":"dddddddddddddddddddddddddddddddddddddddd"}},"order_file":"@CASE@/inputs/order.txt","results_dir":"@CASE@/results","unlisted_results":[]}}
-
 M 100644 inline unused-numbers/exit
 data 2
 0
@@ -8172,20 +8177,13 @@ M 100644 inline unused-numbers/unseen
 data 12
 d case/keys
 
+M 100644 inline unused-numbers/work/1.err
+data 106
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: scope must be a string
+
 M 100644 inline unused-numbers/work/1.exit
 data 2
-0
-
-M 100644 inline unused-numbers/work/1.out
-data 80
-  clone          PASS
-  assemble       PASS
-  build          PASS
-verdict: PASS
-
-M 100644 inline unused-one-null/case/verdict.json
-data 3357
-{"core":{"gates":[{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"clone","status":"PASS"},{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"assemble","status":"PASS"},{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"build","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"3333333333333333333333333333333333333333333333333333333333333333","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":null,"gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"1111111111111111111111111111111111111111111111111111111111111111","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":null,"oracle_normalise_sha256":null,"oracle_policy_sha256":null,"oracle_sha256":null,"order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":null,"sim_salt_id":null,"sim_seed_digest":null,"sim_spec_sha256":null,"sysroot_sha256":"2222222222222222222222222222222222222222222222222222222222222222","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"d0e5da2b50e8dccdaa11e42a029e91310ca8b3ecc5209ddee69783e26de18f0e","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[]},"core_sha256":"496501d68f3299ede007c02b1d4b560c8b8897ce6726ed90a06d7dbeec7b309a","metadata":{"gate_metadata":{"assemble":{"manifest":[[".buckconfig","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],["gate/toolchains/BUCK","d0e5da2b50e8dccdaa11e42a029e91310ca8b3ecc5209ddee69783e26de18f0e"],["gate/tools/buck2.version","1ac99b9c00c8778c176ccbd6ec15b14bc1f5886844d2919edb429deb5db1430f"]],"worker_image":"sha256:4444444444444444444444444444444444444444444444444444444444444444"},"build":{"approvals_used":[null]},"clone":{"base":"cccccccccccccccccccccccccccccccccccccccc","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","merge_base":"dddddddddddddddddddddddddddddddddddddddd"}},"order_file":"@CASE@/inputs/order.txt","results_dir":"@CASE@/results","unlisted_results":[]}}
+2
 
 M 100644 inline unused-one-null/exit
 data 2
@@ -8195,20 +8193,13 @@ M 100644 inline unused-one-null/unseen
 data 12
 d case/keys
 
+M 100644 inline unused-one-null/work/1.err
+data 106
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: scope must be a string
+
 M 100644 inline unused-one-null/work/1.exit
 data 2
-0
-
-M 100644 inline unused-one-null/work/1.out
-data 80
-  clone          PASS
-  assemble       PASS
-  build          PASS
-verdict: PASS
-
-M 100644 inline unused-same-stems/case/verdict.json
-data 3643
-{"core":{"gates":[{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"clone","status":"PASS"},{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"assemble","status":"PASS"},{"findings_count":0,"findings_sha256":"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570","id":"build","status":"PASS"}],"inputs":{"allowed_signers_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","approvals_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","base":"cccccccccccccccccccccccccccccccccccccccc","baselines_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","buck2_sha256":"3333333333333333333333333333333333333333333333333333333333333333","buckconfig_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_previous_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","expected_tests_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","fuzz_regressions_sha256":null,"gate_clean":true,"gate_sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","llvm_sha256":"1111111111111111111111111111111111111111111111111111111111111111","merge_base":"dddddddddddddddddddddddddddddddddddddddd","oracle_excluded_sha256":null,"oracle_normalise_sha256":null,"oracle_policy_sha256":null,"oracle_sha256":null,"order_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","perf_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","policy_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","product":"demo","product_toml_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","ram_budget_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sim_regressions_sha256":null,"sim_salt_id":null,"sim_seed_digest":null,"sim_spec_sha256":null,"sysroot_sha256":"2222222222222222222222222222222222222222222222222222222222222222","task_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"nightly","toolchain_buck_sha256":"d0e5da2b50e8dccdaa11e42a029e91310ca8b3ecc5209ddee69783e26de18f0e","uncached":false,"witness_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","worker_image_sha256":"4444444444444444444444444444444444444444444444444444444444444444"},"overall":"PASS","uncached":false,"unused_approvals":[{"kind":"k","reason":"not_used","rule":"unused-approval","scope":1,"severity":"info","stem":"a"},{"kind":"k","reason":"not_used","rule":"unused-approval","scope":0,"severity":"info","stem":"b"},{"kind":"k","reason":"not_used","rule":"unused-approval","scope":2,"severity":"info","stem":"b"}]},"core_sha256":"a15bfdc4868193788955cc160de6272a83b081d6104d6741391efd16fd2fd154","metadata":{"gate_metadata":{"assemble":{"manifest":[[".buckconfig","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],["gate/toolchains/BUCK","d0e5da2b50e8dccdaa11e42a029e91310ca8b3ecc5209ddee69783e26de18f0e"],["gate/tools/buck2.version","1ac99b9c00c8778c176ccbd6ec15b14bc1f5886844d2919edb429deb5db1430f"]],"worker_image":"sha256:4444444444444444444444444444444444444444444444444444444444444444"},"build":{"approvals_used":[]},"clone":{"base":"cccccccccccccccccccccccccccccccccccccccc","head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","merge_base":"dddddddddddddddddddddddddddddddddddddddd"}},"order_file":"@CASE@/inputs/order.txt","results_dir":"@CASE@/results","unlisted_results":[]}}
+2
 
 M 100644 inline unused-same-stems/exit
 data 2
@@ -8218,16 +8209,13 @@ M 100644 inline unused-same-stems/unseen
 data 12
 d case/keys
 
+M 100644 inline unused-same-stems/work/1.err
+data 106
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: scope must be a string
+
 M 100644 inline unused-same-stems/work/1.exit
 data 2
-0
-
-M 100644 inline unused-same-stems/work/1.out
-data 80
-  clone          PASS
-  assemble       PASS
-  build          PASS
-verdict: PASS
+2
 
 M 100644 inline unused-some/case/verdict.json
 data 3764
@@ -8261,8 +8249,8 @@ data 12
 d case/keys
 
 M 100644 inline unused-two-nulls/work/1.err
-data 99
-rigor: internal error: TypeError: '<' not supported between instances of 'NoneType' and 'NoneType'
+data 106
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: scope must be a string
 
 M 100644 inline unused-two-nulls/work/1.exit
 data 2
