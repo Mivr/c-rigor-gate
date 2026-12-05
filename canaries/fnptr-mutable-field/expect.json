@@ -1,0 +1,9 @@
+{
+  "bypass": "function pointer",
+  "description": "util_sum adds through a function pointer kept in a mutable struct field (#263).",
+  "fail": {
+    "structure": [
+      "fnptr-not-constant"
+    ]
+  }
+}

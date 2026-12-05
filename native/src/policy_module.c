@@ -9,7 +9,7 @@ const char *const policy_guarded_extensions[] = {"register", "restrict", "noretu
                                                  "aligned", "cleanup", "typeof", "auto_type"};
 static const char *const module_keys[] = {"allow", "deny_exempt", "allow_builtins", "allow_extensions", "third_party",
                                           "level", "exports", "impl", "allow_mutable_data", "owns_ui_objects", "perf",
-                                          "system_libs", "profile", "fuzz", "fuzz_runs", "guards"};
+                                          "system_libs", "profile", "fuzz", "fuzz_runs", "guards", "callbacks"};
 
 struct module_parse {
     const struct policy_reader *reader;
@@ -135,7 +135,7 @@ bool policy_module_parse(const struct policy_reader *reader, struct text label, 
                          struct policy_module *module)
 {
     struct module_parse parse = {reader, label, table, module};
-    struct name_list keys = {module_keys, 16};
+    struct name_list keys = {module_keys, 17};
     module->label = label;
     if (!pycheck_only_keys(table, keys)) {
         struct buffer why;

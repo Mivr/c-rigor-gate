@@ -1,5 +1,6 @@
 #include "unit_structure.h"
 
+#include "callee_source.h"
 #include "declarations.h"
 #include "layout_text.h"
 #include "paths.h"
@@ -76,6 +77,7 @@ static bool read_dump(struct unit_scan *scan, const struct json_value *document)
         return false;
     }
     function_keys_open(&scan->keys, scan->files, scan->ast.root);
+    lasting_open(scan);
     c_types_open(&scan->types, scan->files, scan->ast.root);
     return !scan->work.failure->raised;
 }
@@ -87,6 +89,10 @@ static void put_names(struct unit_scan *scan, const struct text_set *paths, stru
     json_put_literal(arena, facts, "names", declared_names(scan->files, scan->ast.root));
     json_put_literal(arena, facts, "declared_types", declared_types(scan->files, scan->ast.root));
     json_put_literal(arena, facts, "gate_files", gate_file_names(scan->files, paths));
+    struct json_value *slots = callback_slots(scan);
+    if (slots->count > 0) {
+        json_put_literal(arena, facts, "callback_slots", slots);
+    }
 }
 
 static struct text_set read_names(struct arena *arena, struct text main_path, const struct list *included)

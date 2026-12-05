@@ -1,5 +1,6 @@
 #include "function_measure.h"
 
+#include "callee_source.h"
 #include "expressions.h"
 #include "sites.h"
 #include "text_set.h"
@@ -93,12 +94,13 @@ static bool passes_function(const struct node *node)
     return false;
 }
 
-static void note_indirect_call(struct function_measure *measure, const struct node *node, const struct node *callee)
+static void note_indirect_call(struct function_measure *measure, const struct node *node, struct node *callee)
 {
     struct unit_scan *scan = measure->scan;
     struct site site = site_of(scan->files, node);
     struct json_value *fact = site_json(scan->work.arena, &site);
     json_put_literal(scan->work.arena, fact, "type", c_type_function(&scan->types, node_type(callee), true));
+    json_put_literal(scan->work.arena, fact, "source", callee_source(scan, callee));
     json_append(scan->work.arena, measure->indirect, fact);
 }
 

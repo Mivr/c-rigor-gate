@@ -51,6 +51,9 @@ build_all() {
     cp "$path" "$out/facts/$name.json"
   done
 }
+# The callbacks each module declares (#263): the parameters and ports its calls through a function pointer read
+declare -A CALLBACKS=([fpcycle]='"run:fn"' [castcycle]='"run:fn"'
+  [ports]='"fs_ops.read", "sys_write:fn"' [clean]='"apply:fn"')
 # gate <name>... : run `rigor structure` on the facts of the named modules (one table for all of them, #31)
 gate() {
   rm -rf "$out/case"; mkdir -p "$out/case"
@@ -64,6 +67,7 @@ gate() {
   for n in "$@"; do
     cp "$out/facts/$n.json" "$out/case/$n.json"
     printf '[module."%s:%s"]\n' "$pkg" "$n" >> "$out/policy.toml"
+    [ -z "${CALLBACKS[$n]:-}" ] || printf 'callbacks = [%s]\n' "${CALLBACKS[$n]}" >> "$out/policy.toml"
   done
   "${RIGOR[@]}" structure --facts "$out/case" --policy "$out/policy.toml" --out "$out/result.json" > "$out/gate.log" 2>&1
   GATE_CODE=$?
@@ -135,18 +139,19 @@ gate ports
 echo "    ports: lazy_read (int(int)) reaches sys_write, which calls through long(long,long): no cycle, no finding"
 # castcycle and voidcastcycle: exactly one error, the cycle, plus the info that says why the types were not trusted
 check_typed_red() {
-  local name="$1"
+  local name="$1" errors="${2:-[\"indirect-cycle-possible\"]}" count="${3:-1}"
   gate "$name"
   [ "$GATE_CODE" = 1 ] || fail "$CUR: $name passed (exit $GATE_CODE)" "$out/gate.log"
-  [ "$(json '[.findings[] | select(need("severity") == "error").rule] | unique')" = '["indirect-cycle-possible"]' ] \
+  [ "$(json '[.findings[] | select(need("severity") == "error").rule] | unique')" = "$errors" ] \
     || fail "$CUR: $name gave $(rules), expected the cycle" "$out/gate.log"
-  [ "$(json '[.findings[] | select(need("severity") == "error")] | length')" = 1 ] || fail "$CUR: $name gave several errors" "$out/gate.log"
+  [ "$(json '[.findings[] | select(need("severity") == "error")] | length')" = "$count" ] || fail "$CUR: $name gave other errors" "$out/gate.log"
   [ "$(json '[.findings[] | select(need("severity") == "info").rule] | unique')" = '["indirect-untyped-fallback"]' ] \
     || fail "$CUR: $name: the untyped fallback must be reported as info" "$out/gate.log"
   echo "    $name -> indirect-cycle-possible via $(json '.findings[0].path'); fallback: $(json '[.findings[] | select(need("rule") == "indirect-untyped-fallback").reason]')"
 }
 CAST_MODULE=castcycle check_typed_red castcycle
-CAST_MODULE=voidcastcycle check_typed_red voidcastcycle
+# voidcastcycle also calls through a cast of a void pointer, which no callback declaration can cover (#263)
+CAST_MODULE=voidcastcycle check_typed_red voidcastcycle '["fnptr-not-constant","indirect-cycle-possible"]' 2
 tool holds 'functions | .run.indirect[0].type == "int ( int )" and .hidden.type == "long ( long )" and (.hidden.conversions | length) > 0' "$out/facts/castcycle.json" ||
   fail "$CUR: the cast facts are missing"
 echo "    castcycle facts: run() calls int(int), hidden() is long(long) and is cast to it"
@@ -259,12 +264,13 @@ echo "    ok (limits $(json '.metadata.limits'))"
 
 begin "fail closed: a module without facts, facts without a module, a dependency without facts, a partial file"
 cp "$out/facts/clean.json" "$out/case/clean.json"
-printf '[module."%s:clean"]\n[module."%s:ghost"]\n' "$pkg" "$pkg" > "$out/policy.toml"
+printf '[module."%s:clean"]\ncallbacks = ["apply:fn"]\n[module."%s:ghost"]\n' "$pkg" "$pkg" > "$out/policy.toml"
 "${RIGOR[@]}" structure --facts "$out/case" --policy "$out/policy.toml" --out "$out/result.json" > "$out/gate.log" 2>&1
 [ $? = 1 ] && [ "$(rules)" = '["policy-module-without-facts"]' ] || fail "$CUR: a policy module without facts must fail" "$out/gate.log"
+# clean has no table here, so it declares no callback: its call through the parameter of apply() is reported too (#263)
 printf '[module."%s:other"]\n' "$pkg" > "$out/policy.toml"
 "${RIGOR[@]}" structure --facts "$out/case" --policy "$out/policy.toml" --out "$out/result.json" > "$out/gate.log" 2>&1
-[ $? = 1 ] && [ "$(rules)" = '["module-not-in-policy","policy-module-without-facts"]' ] || fail "$CUR: facts without a policy module must fail" "$out/gate.log"
+[ $? = 1 ] && [ "$(rules)" = '["fnptr-not-constant","module-not-in-policy","policy-module-without-facts"]' ] || fail "$CUR: facts without a policy module must fail" "$out/gate.log"
 gate xb
 [ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["missing-dep-facts"]' ] || fail "$CUR: xb without the facts of its dependency xa must fail" "$out/gate.log"
 tool holds '.units | list | length > 0' "$out/facts/selfrec.json" && jq -c '.units = []' "$out/facts/selfrec.json" > "$out/case/partial.json" || fail "$CUR: cannot make a partial file"
