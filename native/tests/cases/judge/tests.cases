@@ -24,6 +24,10 @@ data 185
 {"summary": {"total": 1, "passed": 1}}
 {"summary": 3}
 
+M 100644 inline tests-after-summary/note
+data 152
+#424: every line after the summary is line-after-summary, also a malformed one; the gate at 64b6e93 kept the malformed line's own reason (bad-summary).
+
 M 100644 inline tests-after-summary/run
 data 102
 "$BIN/rigor" judge tests-release --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
@@ -1203,6 +1207,10 @@ data 23
 M 100644 inline tests-msan-task-bad-after-build/case/plan.json
 data 195
 {"attributes": {"root//a:a_results": ["//a:a_test", false], "root//b:b_results": ["//b:b_test", true]}, "blockers": {}, "build": {"exit_code": 1, "startup": false, "outcomes": [["x", "failed"]]}}
+M 100644 inline tests-msan-task-bad-after-build/note
+data 214
+#424: tests-msan reads the task contract before the build check, so a bad contract is an internal error even when the build failed. The gate at 64b6e93 read it only after the build check and reported build-failed.
+
 M 100644 inline tests-msan-task-nested-494/case/TASK.toml
 data 1020
 id = "t"
@@ -1848,6 +1856,20 @@ data 23
 M 100644 inline tests-tsan-pair-string/case/plan.json
 data 150
 {"attributes": {"root//a:a_results": "xy"}, "blockers": {}, "build": {"exit_code": 0, "outcomes": [["root//a:a_results", "built"]], "startup": false}}
+M 100644 inline tests-tsan-task-bad-after-build/case/TASK.toml
+data 7
+id = 1
+
+M 100644 inline tests-tsan-task-bad-after-build/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline tests-tsan-task-bad-after-build/case/expected-tests.json
+data 23
+{"ids": ["a/x", "b/y"]}
+M 100644 inline tests-tsan-task-bad-after-build/note
+data 64
+#424 (new): as tests-msan-task-bad-after-build, for tests-tsan.
+
 M 100644 inline tests-tsan-truthiness/case/TASK.toml
 data 26
 id = "t"
@@ -2385,6 +2407,12 @@ C "tests-msan-module-list/case/release" tests-tsan-pair-string/case/release
 C "tests-msan-all-blocked/case/results" tests-tsan-pair-string/case/results
 C "tests-tsan-attributes-ascending/run" tests-tsan-pair-string/run
 C "tests-after-summary/work" tests-tsan-pair-string/work
+C "tests-tsan-attributes-ascending/case/manifest.json" tests-tsan-task-bad-after-build/case/manifest.json
+C "tests-msan-task-bad-after-build/case/plan.json" tests-tsan-task-bad-after-build/case/plan.json
+C "tests-msan-all-blocked/case/release" tests-tsan-task-bad-after-build/case/release
+C "tests-msan-all-blocked/case/results" tests-tsan-task-bad-after-build/case/results
+C "tests-tsan-attributes-ascending/run" tests-tsan-task-bad-after-build/run
+C "tests-after-summary/work" tests-tsan-task-bad-after-build/work
 C "tests-tsan-attributes-ascending/case/manifest.json" tests-tsan-truthiness/case/manifest.json
 C "tests-msan-all-blocked/case/release" tests-tsan-truthiness/case/release
 C "tests-msan-all-blocked/case/results" tests-tsan-truthiness/case/results
@@ -2403,8 +2431,8 @@ data 32
 tests-release FAIL (4 findings)
 
 M 100644 inline tests-after-summary/work/out.json
-data 479
-{"findings":[{"file":"t.jsonl","line":3,"reason":"line-after-summary","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":4,"reason":"second-summary","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":5,"reason":"bad-summary","rule":"malformed-line","severity":"error"},{"id":"a/y","rule":"missing-test","severity":"error"}],"gate":"tests-release","metadata":{"approvals_used":[],"expected_count":2,"result_files":["t.jsonl"]},"status":"FAIL"}
+data 486
+{"findings":[{"file":"t.jsonl","line":3,"reason":"line-after-summary","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":4,"reason":"second-summary","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":5,"reason":"line-after-summary","rule":"malformed-line","severity":"error"},{"id":"a/y","rule":"missing-test","severity":"error"}],"gate":"tests-release","metadata":{"approvals_used":[],"expected_count":2,"result_files":["t.jsonl"]},"status":"FAIL"}
 
 M 100644 inline tests-approvals-error-false/exit
 data 2
@@ -3344,15 +3372,15 @@ data 322
 
 M 100644 inline tests-msan-task-bad-after-build/exit
 data 2
-1
+2
 
-M 100644 inline tests-msan-task-bad-after-build/stdout
-data 29
-tests-msan FAIL (1 findings)
+M 100644 inline tests-msan-task-bad-after-build/stderr
+data 83
+rigor: internal error: InternalError: contract key 'id' must be a non-empty string
 
 M 100644 inline tests-msan-task-bad-after-build/work/out.json
-data 214
-{"findings":[{"mode":"msan","rule":"build-failed","severity":"error","target":"x"}],"gate":"tests-msan","metadata":{"exit_code":1,"mode":"msan","targets":["root//a:a_results","root//b:b_results"]},"status":"FAIL"}
+data 179
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-msan","metadata":{"error":"InternalError: contract key 'id' must be a non-empty string"},"status":"FAIL"}
 
 M 100644 inline tests-msan-task-nested-494/exit
 data 2
@@ -3925,6 +3953,18 @@ tests-tsan FAIL (3 findings)
 M 100644 inline tests-tsan-pair-string/work/out.json
 data 347
 {"findings":[{"id":"a/x","rule":"unexpected-test","severity":"info"},{"id":"b/y","rule":"unexpected-test","severity":"info"},{"rule":"expected-empty","severity":"error"}],"gate":"tests-tsan","metadata":{"approvals_used":[],"exit_code":0,"expected_count":0,"mode":"tsan","result_files":["t.jsonl"],"targets":["root//a:a_results"]},"status":"FAIL"}
+
+M 100644 inline tests-tsan-task-bad-after-build/exit
+data 2
+2
+
+M 100644 inline tests-tsan-task-bad-after-build/stderr
+data 83
+rigor: internal error: InternalError: contract key 'id' must be a non-empty string
+
+M 100644 inline tests-tsan-task-bad-after-build/work/out.json
+data 179
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-tsan","metadata":{"error":"InternalError: contract key 'id' must be a non-empty string"},"status":"FAIL"}
 
 M 100644 inline tests-tsan-truthiness/exit
 data 2

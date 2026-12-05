@@ -126,14 +126,17 @@ static void parse_line(struct file_state *state, struct text raw, size_t number)
 {
     struct json_value *object = NULL;
     const char *problem = line_problem(state, raw, &object);
+    bool is_summary = problem == NULL && json_get_literal(object, "summary") != NULL;
+    if (state->summary != NULL) {
+        malformed(state, number, is_summary ? "second-summary" : "line-after-summary");
+        return;
+    }
     if (problem != NULL) {
         malformed(state, number, problem);
         return;
     }
     const struct json_value *summary = json_get_literal(object, "summary");
-    if (state->summary != NULL) {
-        malformed(state, number, summary != NULL ? "second-summary" : "line-after-summary");
-    } else if (summary != NULL) {
+    if (summary != NULL) {
         state->summary = summary;
     } else {
         add_record(state, object, number);
