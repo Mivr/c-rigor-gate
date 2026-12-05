@@ -246,6 +246,19 @@ data 58
 static const struct catalog_entry people_catalog[] = {
 };
 
+M 100644 inline catalog-lock-unreadable/case/base_locks.json
+data 54
+{"schema": 1, "locks": {"people/catalog.lock": null}}
+
+M 100644 inline catalog-lock-unreadable/case/tree/people/catalog.h
+data 58
+static const struct catalog_entry people_catalog[] = {
+};
+
+M 100644 inline catalog-lock-unreadable/case/tree/people/catalog.lock/x
+data 2
+x
+
 M 100644 inline catalog-mode-differs/case/base_locks.json
 data 54
 {"schema": 1, "locks": {"people/catalog.lock": null}}
@@ -429,6 +442,13 @@ C "catalog-base-locks-missing/case/tree" catalog-lock-stale/case/tree
 C "catalog-append/note" catalog-lock-stale/note
 C "catalog-append/run" catalog-lock-stale/run
 C "catalog-append/work" catalog-lock-stale/work
+C "catalog-append/case/catalogs.toml" catalog-lock-unreadable/case/catalogs.toml
+C "catalog-append/case/gitfacts" catalog-lock-unreadable/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-lock-unreadable/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-lock-unreadable/case/scans
+C "catalog-append/note" catalog-lock-unreadable/note
+C "catalog-append/run" catalog-lock-unreadable/run
+C "catalog-append/work" catalog-lock-unreadable/work
 C "catalog-append/case/catalogs.toml" catalog-mode-differs/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-mode-differs/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-mode-differs/case/manifest.json
@@ -680,6 +700,18 @@ catalog FAIL (1 findings)
 M 100644 inline catalog-lock-stale/work/out.json
 data 327
 {"findings":[{"catalog":"demo.people","detail":"the lock is not the lock of the scan at line 5","expected":"entry 2 people.renamed 0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f","lock":"people/catalog.lock","rule":"lock-stale","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+
+M 100644 inline catalog-lock-unreadable/exit
+data 2
+2
+
+M 100644 inline catalog-lock-unreadable/stderr
+data 103
+rigor: internal error: IsADirectoryError: [Errno 21] Is a directory: '@CASE@/tree/people/catalog.lock'
+
+M 100644 inline catalog-lock-unreadable/work/out.json
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"IsADirectoryError: [Errno 21] Is a directory: '@CASE@/tree/people/catalog.lock'"},"status":"FAIL"}
 
 M 100644 inline catalog-mode-differs/exit
 data 2

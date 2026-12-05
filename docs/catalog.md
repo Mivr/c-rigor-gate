@@ -210,7 +210,7 @@ Findings, for each catalog in the order of the scopes; all are errors but `catal
 | `entry-changed` | the entry at an index of the base has another hash (`base_hash`, `hash`) |
 | `entry-reordered` | the base's entry at `index` is now at `moved_to` |
 | `entry-removed` | the base's entry at `index` is gone; `reused_by` names the entry that took its index, if one did |
-| `lock-stale` | the lock is not the lock of the scan byte for byte (`detail` names the first line that differs, `expected` is that line of the right lock), or there is no lock, or it is not in the form |
+| `lock-stale` | the lock is not the lock of the scan byte for byte (`detail` names the first line that differs, `expected` is that line of the right lock), or there is no lock (a symbolic link is none), or it is not in the form. A lock that is there but cannot be read is an internal error |
 | `lock-not-extending-base` | the lock does not start with the base's lock: another scope, fewer entries, another entry, or another chain at the base's length |
 | `catalog-unlisted` | a `.h` or `.c` file of the head tree defines an array of `catalog_entry` with an initializer, and no catalog lists it as its header (`path`) |
 | `catalog-removed` (info) | a lock of the base whose path no catalog of the list names |
