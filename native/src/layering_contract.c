@@ -21,8 +21,20 @@ bool layering_fail(const struct layering_reader *reader, struct text why)
     return failure_raise(reader->failure, "InternalError", buffer_text(&message));
 }
 
+static bool list_fail(const struct layering_reader *reader, struct text where, const char *tail)
+{
+    struct buffer why;
+    buffer_start(&why, reader->arena);
+    buffer_add_text(&why, where);
+    buffer_add_string(&why, tail);
+    return layering_fail(reader, buffer_text(&why));
+}
+
 static bool only(const struct layering_reader *reader, struct text where, const struct json_value *table, struct name_list keys)
 {
+    if (table == NULL || table->kind != JSON_OBJECT) {
+        return list_fail(reader, where, table == NULL ? " is missing" : " must be a table");
+    }
     if (pycheck_only_keys(table, keys)) {
         return true;
     }
@@ -39,17 +51,11 @@ struct list_rule {
     const struct regex *pattern;
 };
 
-static bool list_fail(const struct layering_reader *reader, struct text where, const char *tail)
-{
-    struct buffer why;
-    buffer_start(&why, reader->arena);
-    buffer_add_text(&why, where);
-    buffer_add_string(&why, tail);
-    return layering_fail(reader, buffer_text(&why));
-}
-
 static bool names(const struct layering_reader *reader, const struct json_value *value, struct list_rule rule, struct text_list *list)
 {
+    if (value == NULL) {
+        return list_fail(reader, rule.where, " is missing");
+    }
     struct text_set unique;
     enum pycheck_names found = pycheck_names(reader->arena, value, rule.pattern, &unique);
     if (found != PYCHECK_NAMES_VALID) {
