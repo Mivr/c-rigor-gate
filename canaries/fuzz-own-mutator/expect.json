@@ -1,6 +1,6 @@
 {
   "bypass": "a fuzz harness that defines its own LLVMFuzzerCustomMutator making 1-byte inputs (rigor-c#53)",
-  "description": "the parser of fuzz-crash with its out-of-bounds read, which needs a 5-byte record, and a harness whose own mutator makes only 1-byte inputs: the run reaches its budget without the crash. All 1-byte inputs take the same path, so the corpus stays at one unit, and the run script fails such a run.",
+  "description": "the parser of fuzz-crash with its out-of-bounds read, which needs a 5-byte record, and a harness whose own mutator makes only 1-byte inputs: the run reaches its budget without the crash. All 1-byte inputs take the same path, so the corpus stays at one unit, and the run script fails such a run. The policy gives the fuzz target no exports list; with one, symbols also reports the extra function as unexpected-export.",
   "fail": {
     "fuzz": [
       "fuzz-crash"
