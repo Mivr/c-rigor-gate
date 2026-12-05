@@ -1,0 +1,247 @@
+#!/bin/bash
+# selftest/tool_test: what selftest/tool.sh of the gate must refuse. A selftest has no check of its own left when the tool says yes to a missing file, a
+# null or a failing jq. Needs jq 1.7 and no farm. Prints TAP.
+# shellcheck disable=SC2016 # the filters in single quotes have their own $
+set -euo pipefail
+shopt -s inherit_errexit
+here=$(dirname "$(realpath "$0")")
+work=$(mktemp -d)
+trap 'rm -rf -- "${work:?}"' EXIT
+number=0 failed=0
+check() { # check NAME EXIT TEXT COMMAND...: tool.sh exits so, and prints TEXT
+  local name=$1 want=$2 text=$3 said code=0
+  shift 3
+  said=$(cd "$work" && bash "$here/tool.sh" "$@" 2>&1) || code=$?
+  [ "$code" = 0 ] || code=1
+  number=$((number + 1))
+  if [ "$code" = "$want" ] && [[ "$said" = *"$text"* ]]; then echo "ok $number - $name"; return; fi
+  failed=$((failed + 1))
+  echo "not ok $number - $name"
+  printf 'exit %s, expected %s with: %s\n%s\n' "$code" "$want" "$text" "$said" | sed 's/^/# /'
+}
+cases() { # cases COMMAND...: each line of the input is NAME|EXIT|TEXT|WORDS, and WORDS go to the command as the shell reads them
+  local name code text words
+  while IFS='|' read -r name code text words; do
+    eval "words=($words)"
+    check "$name" "$code" "$text" "$@" "${words[@]}"
+  done
+}
+
+cd "$work"
+printf '{"status":"PASS","findings":[],"n":3,"none":null,"list":[{"a":1}],"units":[{"functions":[{"name":"f"}]}]}\n' > good
+printf '{"status":"FAIL","findings":[{"rule":"r","severity":"error","at":"x"},{"rule":"i","severity":"info","at":"y"}]}\n' > bad
+printf '{"status":"PASS"}\n' > short
+printf '{"status":"PA' > torn
+printf '{"n":3}{"n":3}\n' > two
+printf 'null\n' > null
+: > empty
+
+cases holds <<'CASES'
+a filter that is true|0||'.n == 3' good
+two documents|0||'.[0].n == 3 and .[1].status == "FAIL"' good bad
+an argument|0||--argjson want 3 --arg word PASS '.n == $want and .status == $word' good
+a file as an argument|0||--slurpfile other bad '$other[0].status == "FAIL"' good
+a filter that is false|1|does not hold|'.n == 4' good
+a filter that gives null|1|does not hold|.none good
+a filter that gives an object|1|does not hold|'{wanted: 1, got: 2}' good
+a filter that gives a text|1|does not hold|'"true"' good
+a filter that gives nothing|1|does not hold|empty good
+a filter that gives true twice|1|does not hold|'true, true' good
+a filter that stops|1|jq: error|'error("stop")' good
+a filter that stops after it gave true|1|jq: error|'true, error("stop")' good
+a filter that is not one|1|jq: error|'.n ==' good
+no file|1|no file|true
+a missing file|1|is not one JSON document|true absent
+an empty file|1|is not one JSON document|true empty
+a torn file|1|is not one JSON document|true torn
+two documents in one file|1|is not one JSON document|true two
+a missing file beside a good one|1|is not one JSON document|true good absent
+an unknown option|1|what is --jsonargs|--jsonargs true good
+a missing number|1|not a number|'(.absent | number) < 5' good
+a missing list|1|not a list|'(.absent | list) == []' good
+a missing text|1|not a string|'(.absent | text) != "x"' good
+a missing key|1|no key absent|'need("absent") == null' good
+a key of null|1|no key n|'need("n") == 1' null
+the functions of the facts|0||'functions | keys == ["f"]' good
+the functions of a file without units|1|not a list|'functions == {}' short
+CASES
+
+cases say <<'CASES'
+a number|0|3|.n good
+a list|0|[{"a":1}]|.list good
+a null|1|nothing to say|.none good
+a missing key|1|nothing to say|.absent good
+nothing|1|nothing to say|empty good
+two things|1|nothing to say|'.n, .n' good
+a missing file|1|is not one JSON document|.n absent
+CASES
+
+cases errors <<'CASES'
+no error and PASS|0||.rule good
+one error and FAIL, the info is left out|0||'"\(.rule) \(.at)"' bad 'r x'
+an error that is not there|1|"wanted":["q"]|.rule good q
+an error that nobody wants|1|"got":["r"]|.rule bad
+another error|1|"got":["r"]|.rule bad q
+one error, wanted twice|1|"wanted":["r","r"]|.rule bad r r
+a result without findings|1|no key findings|.rule short
+a missing result|1|is not one JSON document|.rule absent
+an empty result|1|is not one JSON document|.rule empty
+CASES
+printf '{"status":"PASS","findings":[{"rule":"r","severity":"error"}]}\n' > green_error
+printf '{"status":"FAIL","findings":[]}\n' > red_nothing
+printf '{"status":"PASS","findings":[{"rule":"r"}]}\n' > no_severity
+check 'PASS with an error' 1 'does not hold' errors .rule green_error r
+check 'FAIL without one' 1 'does not hold' errors .rule red_nothing
+check 'a finding without a severity' 1 'no key severity' errors .rule no_severity
+check 'every finding' 0 '' findings .rule bad i r
+check 'a finding too many' 1 '"got":["i","r"]' findings .rule bad r
+
+row() { printf '{"id":"%s","status":"%s","asserts":%s,"reason":"%s"}\n' "$@"; }
+results() { # results FILE TOTAL PASSED: the rows come from the input
+  { cat; printf '{"summary":{"total":%s,"passed":%s}}\n' "$2" "$3"; } > "$1"
+}
+{ row a pass 2 ''; row b pass 1 ''; } | results tests 2 2
+{ row a pass 2 ''; row b fail 1 broken; } | results one_failed 2 1
+{ row a pass 0 ''; } | results unchecked 1 1
+{ row a pass 1 ''; row a pass 1 ''; } | results twice 2 2
+{ row a pass 1 ''; } | results short_count 2 2
+{ row a fail 1 ''; } | results no_reason 1 0
+{ row a skip 1 ''; } | results skipped 1 0
+row a pass 1 '' > no_summary
+{ row a pass 1 '' | sed 's/:/: /'; } | results spaced 1 1
+{ row a pass 1.5 ''; } | results half 1 1
+{ row a pass 1 ''; echo '{"summary":{"passed":1,"total":1}}'; } > other_order
+cases tests <<'CASES'
+a filter over the tests|0||'.a.asserts == 2 and (keys | length) == 2' tests
+a failed test|0||'.b.status == "fail" and .b.reason == "broken"' one_failed
+a test that is not there|1|does not hold|'.c.status == "pass"' tests
+an id twice|1|an id comes twice|true twice
+a summary that counts another number|1|the summary is another one|true short_count
+a failure without a reason|1|a row has another form|true no_reason
+a status that does not exist|1|a row has another form|true skipped
+no summary|1|the summary is another one|true no_summary
+a number of checks that is no whole number|1|a row has another form|true half
+the summary in another order|1|the summary is another one|true other_order
+another spelling|1|is not what the runtime writes|true spaced
+an empty file|1|is missing or empty|true empty
+a missing file|1|is missing or empty|true absent
+two files|1|tests wants one file|true tests tests
+CASES
+cases passed <<'CASES'
+all tests|0||tests b a
+a test too few|1|"got":["a","b"]|tests a
+a test too many|1|"wanted":["a","b","c"]|tests a b c
+a failed test|1|does not hold|one_failed a b
+a test without a check|1|does not hold|unchecked a
+CASES
+
+mkdir made
+echo one > made/one
+echo two > made/two
+printf '%s\n' 'root//p:lib_facts made/one' 'root//p:lib_facts[calls] made/two' 'root//p:lib_facts_san made/two' 'root//q:odd-name_facts made/two' 'Build done' > log
+check 'what the log names' 0 '' collect log out facts
+number=$((number + 1))
+if [ "$(find out -type f)" = out/lib.json ] && cmp out/lib.json made/one; then echo "ok $number - one file, and its content"; else echo "not ok $number - one file"; failed=$((failed + 1)); fi
+cases collect <<'CASES'
+a suffix that no target has|1|names no target|log out2 perf
+a log that is not there|1|No such file|absent out2 facts
+CASES
+echo 'root//p:lib_facts made/three' > log_gone
+check 'a file that is not there' 1 'cannot stat' collect log_gone out3 facts
+check 'both files of a target with calls' 0 '' modes log modes ''
+echo 'root//p:lib_facts made/one' > log_no_calls
+check 'a target with no calls' 1 'names no target' modes log_no_calls modes2 ''
+check 'files of a directory' 0 '' take made taken one two
+check 'a file that the directory has not' 1 'cannot stat' take made taken2 one three
+check 'no files' 1 'take what?' take made taken3
+
+image=sha256:$(printf '0%.0s' {1..64})
+config() { printf '%s\n' "$@" > buckconfig; }
+config '[a]' "worker_image_digest = sha256:x" '[rbe]' "  worker_image_digest = $image" '[b]'
+check 'the pinned image' 0 "$image" pin buckconfig
+config '[a]' "  worker_image_digest = $image"
+check 'an image of another section' 1 'does not pin one image' pin buckconfig
+config '[rbe]' "  worker_image_digest = $image" "  worker_image_digest = $image"
+check 'two images' 1 'does not pin one image' pin buckconfig
+config '[rbe]' "  worker_image_digest = $image" '  worker_image_digest ='
+check 'an image that is then taken back' 1 'does not pin one image' pin buckconfig
+config '[rbe]' '  worker_image_digest ='
+check 'no image' 1 'does not pin one image' pin buckconfig
+config '[rbe]' "# worker_image_digest = $image"
+check 'a comment' 1 'does not pin one image' pin buckconfig
+check 'no .buckconfig' 1 'cannot open' pin absent
+# a grade: two commands, whose logs Buck2 has once more below buck-out. In the place of Buck2 is a script that prints a log as it is
+mkdir -p grade/commands grade/tree/buck-out/v2/log grade/tree/gate/tools
+logs=grade/tree/buck-out/v2/log
+action() { printf '{"identity":"%s","reproducer":{"executor":"%s","details":{"digest":"%s"}}}\n' "$@"; }
+end='{"Result":{"result":{"bxl_response":{"errors":[]}}}}'
+grade() { # the first command ran x, the later one y and z
+  rm -rf "${logs:?}"/*
+  action x Re d:1 | tee "$logs/1_bxl_a_events.pb.zst" > grade/commands/first.json-lines
+  { action x Cache d:1; action y Re e:1; action z Cache f:1; } | tee "$logs/2_bxl_b_events.pb.zst" > grade/commands/later.json-lines
+  action x Local n:1 > "$logs/3_build_c_events.pb.zst"
+  echo "$end" | tee -a grade/commands/first.json-lines >> grade/commands/later.json-lines
+}
+cat > grade/tree/gate/tools/buck2 <<'BUCK2'
+case "$1 ${!#}" in
+  'log json') cat now ;;
+  log*) grep -v Result "${!#}"; exit "${PIPESTATUS[0]}" ;;
+  build*) echo noise >&2; cat says; exit "$(cat code)" ;;
+  *) touch stopped ;;
+esac
+BUCK2
+broken() { # broken NAME TEXT FILE CONTENT: `ran` fails when FILE has only the CONTENT, and `made` as well
+  grade
+  if [ "$4" = gone ]; then rm "$3"; else printf %s "$4" > "$3"; fi
+  check "$1" 1 "$2" ran grade/tree
+  check "$1, for a file" 1 "$2" made grade/tree linux_san //a
+}
+grade
+check 'what ran in a grading tree' 0 '"x":["Cache","d:1"],"y":["Re","e:1"],"z":["Cache","f:1"]' ran grade/tree
+action x Re g:1 > "$logs/2_bxl_0_events.pb.zst"
+check 'a command that was started again' 0 '"x":["Cache","d:1"]' ran grade/tree
+check 'no grading tree' 1 'No such file' ran absent
+broken 'an empty log of the driver' 'has no end' grade/commands/later.json-lines ''
+broken 'a log of the driver without its end' 'has no end' grade/commands/first.json-lines "$(action x Re d:1)"
+broken 'a log of the driver that is gone' 'has no end' grade/commands/later.json-lines gone
+broken 'a command that failed' 'has no end' grade/commands/later.json-lines "${end/\[\]/[\"x\"]}"
+broken 'an empty log of Buck2' '' "$logs/2_bxl_b_events.pb.zst" ''
+broken 'a log of Buck2 without its end' 'is not whole' "$logs/2_bxl_b_events.pb.zst" "$(action x Cache d:1; action y Re e:1)"
+broken 'a log of Buck2 that is gone' 'is not whole' "$logs/2_bxl_b_events.pb.zst" gone
+broken 'an action without a digest' 'not a string' "$logs/2_bxl_b_events.pb.zst" '{"identity":"x","reproducer":{"executor":"Re","details":{}}}'
+grade
+rm -r "$logs"
+check 'a grade without a log of Buck2' 1 '' ran grade/tree
+mkdir "$logs"
+grade
+
+touch grade/tree/buck-out/{a,b}
+echo 0 > grade/tree/code
+printf '%s\n' buck-out/a buck-out/b > grade/tree/says
+{ action y Cache e:1; action x Cache d:1; } > grade/tree/now
+check 'two files of a grading tree' 0 $'/grade/tree/buck-out/a\n' made grade/tree linux_san //a //b
+check 'two files for three targets' 1 '3 targets of grade/tree made 2 files' made grade/tree linux_san //a //b //c
+check 'no target' 1 'made what?' made grade/tree linux_san
+action y Re e:1 > grade/tree/now
+check 'a file that had to be made' 1 'not from the actions of its grade' made grade/tree linux_san //a //b
+action y Cache e:2 > grade/tree/now
+check 'a file of another grade' 1 'not from the actions of its grade' made grade/tree linux_san //a //b
+action w Cache e:1 > grade/tree/now
+check 'a file that the grade did not make' 1 'not from the actions of its grade' made grade/tree linux_san //a //b
+: > grade/tree/now
+check 'a file that no action made' 1 'not from the actions of its grade' made grade/tree linux_san //a //b
+action y Cache e:1 > grade/tree/now
+echo BUILD SUCCEEDED > grade/tree/says
+check 'a target without a file' 1 '1 targets of grade/tree made 0 files' made grade/tree linux_san //a
+echo buck-out/gone > grade/tree/says
+check 'a file that Buck2 did not write' 1 'has no buck-out/gone' made grade/tree linux_san //a
+rm grade/tree/stopped
+echo 3 > grade/tree/code
+check 'a target that does not build' 1 'cannot build //a' made grade/tree linux_san //a
+number=$((number + 1))
+if [ -e grade/tree/stopped ]; then echo "ok $number - its daemon is stopped"; else echo "not ok $number - its daemon is stopped"; failed=$((failed + 1)); fi
+check 'a word that is no command' 1 'what is nonsense?' nonsense
+check 'no command' 1 'what is nothing?'
+
+echo "1..$number"
+[ "$failed" = 0 ]

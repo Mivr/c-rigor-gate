@@ -1,0 +1,277 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline structure-a-longer-name/case/labels
+data 0
+
+M 100644 inline structure-a-longer-name/case/test-labels
+data 0
+
+M 100644 inline structure-a-longer-name/case/view/core/BUCK
+data 137
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed")
+c_library(name = "x")
+c_library(name = "x_structures")
+
+M 100644 inline structure-a-longer-name/run
+data 119
+"$BIN/rigor" buckfiles --root view --allowed-labels labels --allowed-test-labels test-labels --out "$WORK/result.json"
+
+M 100644 inline structure-before-its-module/case/labels
+data 0
+
+M 100644 inline structure-before-its-module/case/test-labels
+data 0
+
+M 100644 inline structure-before-its-module/case/view/core/BUCK
+data 158
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed")
+c_library(name = "a")
+c_library(name = "x_structure")
+c_library(name = "x")
+
+M 100644 inline structure-before-its-module/note
+data 151
+A target named like the structure of a module beside it is refused by rigor-c only (README.md, "Known divergences"); the Python gate has no such rule.
+
+M 100644 inline structure-beside-its-module/case/labels
+data 0
+
+M 100644 inline structure-beside-its-module/case/test-labels
+data 0
+
+M 100644 inline structure-beside-its-module/case/view/core/BUCK
+data 136
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed")
+c_library(name = "x")
+c_library(name = "x_structure")
+
+M 100644 inline structure-in-the-root-package/case/labels
+data 0
+
+M 100644 inline structure-in-the-root-package/case/test-labels
+data 0
+
+M 100644 inline structure-module-in-another-package/case/labels
+data 0
+
+M 100644 inline structure-module-in-another-package/case/test-labels
+data 0
+
+M 100644 inline structure-module-in-another-package/case/view/core/BUCK
+data 104
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed")
+c_library(name = "x")
+
+M 100644 inline structure-module-in-another-package/case/view/util/BUCK
+data 114
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed")
+c_library(name = "x_structure")
+
+M 100644 inline structure-of-a-binary-as-a-test/case/labels
+data 0
+
+M 100644 inline structure-of-a-binary-as-a-test/case/test-labels
+data 0
+
+M 100644 inline structure-of-a-binary-as-a-test/case/view/core/BUCK
+data 132
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed")
+c_binary(name = "x")
+c_test(name = "x_structure")
+
+M 100644 inline structure-of-a-name-that-ends-so/case/labels
+data 0
+
+M 100644 inline structure-of-a-name-that-ends-so/case/test-labels
+data 0
+
+M 100644 inline structure-of-a-name-that-ends-so/case/view/core/BUCK
+data 156
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed")
+c_library(name = "x_structure")
+c_library(name = "x_structure_structure")
+
+M 100644 inline structure-of-a-test/case/labels
+data 0
+
+M 100644 inline structure-of-a-test/case/test-labels
+data 0
+
+M 100644 inline structure-of-a-test/case/view/core/BUCK
+data 141
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed")
+c_test(name = "x_test")
+c_embed(name = "x_test_structure")
+
+M 100644 inline structure-the-bare-suffix/case/labels
+data 0
+
+M 100644 inline structure-the-bare-suffix/case/test-labels
+data 0
+
+M 100644 inline structure-the-bare-suffix/case/view/core/BUCK
+data 135
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed")
+c_library(name = "x")
+c_library(name = "_structure")
+
+M 100644 inline structure-without-that-module/case/labels
+data 0
+
+M 100644 inline structure-without-that-module/case/test-labels
+data 0
+
+M 100644 inline structure-without-that-module/case/view/core/BUCK
+data 139
+load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_embed")
+c_library(name = "data_structure")
+c_library(name = "x")
+
+C "structure-a-longer-name/run" structure-before-its-module/run
+C "structure-before-its-module/note" structure-beside-its-module/note
+C "structure-a-longer-name/run" structure-beside-its-module/run
+C "structure-beside-its-module/case/view/core" structure-in-the-root-package/case/view
+C "structure-before-its-module/note" structure-in-the-root-package/note
+C "structure-a-longer-name/run" structure-in-the-root-package/run
+C "structure-a-longer-name/run" structure-module-in-another-package/run
+C "structure-before-its-module/note" structure-of-a-binary-as-a-test/note
+C "structure-a-longer-name/run" structure-of-a-binary-as-a-test/run
+C "structure-before-its-module/note" structure-of-a-name-that-ends-so/note
+C "structure-a-longer-name/run" structure-of-a-name-that-ends-so/run
+C "structure-before-its-module/note" structure-of-a-test/note
+C "structure-a-longer-name/run" structure-of-a-test/run
+C "structure-a-longer-name/run" structure-the-bare-suffix/run
+C "structure-a-longer-name/run" structure-without-that-module/run
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline structure-a-longer-name/exit
+data 2
+0
+
+M 100644 inline structure-a-longer-name/stdout
+data 29
+buckfiles: PASS (0 findings)
+
+M 100644 inline structure-a-longer-name/work/result.json
+data 65
+{"findings":[],"gate":"buckfiles","metadata":{},"status":"PASS"}
+
+M 100644 inline structure-before-its-module/exit
+data 2
+1
+
+M 100644 inline structure-before-its-module/stdout
+data 116
+buckfiles: FAIL (1 findings)
+  {"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}
+
+M 100644 inline structure-before-its-module/work/result.json
+data 149
+{"findings":[{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{},"status":"FAIL"}
+
+M 100644 inline structure-beside-its-module/exit
+data 2
+1
+
+M 100644 inline structure-beside-its-module/stdout
+data 116
+buckfiles: FAIL (1 findings)
+  {"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}
+
+M 100644 inline structure-beside-its-module/work/result.json
+data 149
+{"findings":[{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{},"status":"FAIL"}
+
+M 100644 inline structure-in-the-root-package/exit
+data 2
+1
+
+M 100644 inline structure-in-the-root-package/stdout
+data 111
+buckfiles: FAIL (1 findings)
+  {"line":3,"path":"BUCK","rule":"bad-argument","severity":"error","why":"value"}
+
+M 100644 inline structure-in-the-root-package/work/result.json
+data 144
+{"findings":[{"line":3,"path":"BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{},"status":"FAIL"}
+
+M 100644 inline structure-module-in-another-package/exit
+data 2
+0
+
+M 100644 inline structure-module-in-another-package/stdout
+data 29
+buckfiles: PASS (0 findings)
+
+M 100644 inline structure-module-in-another-package/work/result.json
+data 65
+{"findings":[],"gate":"buckfiles","metadata":{},"status":"PASS"}
+
+M 100644 inline structure-of-a-binary-as-a-test/exit
+data 2
+1
+
+M 100644 inline structure-of-a-binary-as-a-test/stdout
+data 116
+buckfiles: FAIL (1 findings)
+  {"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}
+
+M 100644 inline structure-of-a-binary-as-a-test/work/result.json
+data 149
+{"findings":[{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{},"status":"FAIL"}
+
+M 100644 inline structure-of-a-name-that-ends-so/exit
+data 2
+1
+
+M 100644 inline structure-of-a-name-that-ends-so/stdout
+data 116
+buckfiles: FAIL (1 findings)
+  {"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}
+
+M 100644 inline structure-of-a-name-that-ends-so/work/result.json
+data 149
+{"findings":[{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{},"status":"FAIL"}
+
+M 100644 inline structure-of-a-test/exit
+data 2
+1
+
+M 100644 inline structure-of-a-test/stdout
+data 116
+buckfiles: FAIL (1 findings)
+  {"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}
+
+M 100644 inline structure-of-a-test/work/result.json
+data 149
+{"findings":[{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"}],"gate":"buckfiles","metadata":{},"status":"FAIL"}
+
+M 100644 inline structure-the-bare-suffix/exit
+data 2
+0
+
+M 100644 inline structure-the-bare-suffix/stdout
+data 29
+buckfiles: PASS (0 findings)
+
+M 100644 inline structure-the-bare-suffix/work/result.json
+data 65
+{"findings":[],"gate":"buckfiles","metadata":{},"status":"PASS"}
+
+M 100644 inline structure-without-that-module/exit
+data 2
+0
+
+M 100644 inline structure-without-that-module/stdout
+data 29
+buckfiles: PASS (0 findings)
+
+M 100644 inline structure-without-that-module/work/result.json
+data 65
+{"findings":[],"gate":"buckfiles","metadata":{},"status":"PASS"}
+
+done

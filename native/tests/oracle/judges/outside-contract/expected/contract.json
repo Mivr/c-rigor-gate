@@ -1,0 +1,1 @@
+{"findings":[{"path":"docs/notes.txt","rule":"outside-allowed","severity":"error"}],"gate":"contract","metadata":{"changed_paths":1,"contract_id":"canary","head":"de833e760040ebfffbfadae1bf39aa55f6c94a15","merge_base":"3e00b09e88e21d4a159ed36136265168d2d6bfb9"},"status":"FAIL"}

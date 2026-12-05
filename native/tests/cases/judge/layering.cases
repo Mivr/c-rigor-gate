@@ -1,0 +1,1900 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline layering-architecture-missing/case/architecture.toml
+data 155
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "pure"
+
+M 100644 inline layering-architecture-missing/case/facts/000.json
+data 327
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add", "core_sub"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline layering-architecture-missing/case/facts/001.json
+data 344
+{"deps": ["//core:core"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["own"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "a.o", "pragmas": [], "system_includes": [], "undefined": ["core_add", "core_sub", "own"], "weak": []}]}
+M 100644 inline layering-architecture-missing/case/facts/002.json
+data 346
+{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_test", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core_test.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline layering-architecture-missing/case/facts/003.json
+data 318
+{"deps": [], "kind": "c_library", "label": "gate//ctest:ctest", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["main"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "ctest.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline layering-architecture-missing/case/manifest.json
+data 157
+{"gate": "layering", "inputs": {"architecture": "nowhere.toml", "facts": "facts", "policy": "policy/policy.toml", "third_party": "third_party"}, "schema": 1}
+M 100644 inline layering-architecture-missing/case/policy/policy.toml
+data 182
+[global]
+deny = ["kill", "setjmp", "longjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+exports = ["core_add"]
+[module."//core:core_test"]
+allow = []
+
+M 100644 inline layering-architecture-missing/case/third_party/ALLOWED_LABELS
+data 28
+gate//third_party/lvgl:lvgl
+
+M 100644 inline layering-architecture-missing/case/third_party/ALLOWED_TEST_LABELS
+data 28
+gate//third_party/peer:peer
+
+M 100644 inline layering-architecture-missing/case/third_party/RESERVED_PREFIXES
+data 8
+lv_
+LV_
+
+M 100644 inline layering-architecture-missing/case/third_party/lvgl/LIFETIME_EXPORTS
+data 14
+lv_obj_delete
+
+M 100644 inline layering-architecture-missing/case/third_party/lvgl/LIFETIME_TYPES
+data 9
+lv_obj_t
+
+M 100644 inline layering-architecture-missing/case/third_party/lvgl/REGISTRATION_CALLS
+data 20
+lv_obj_add_event_cb
+
+M 100644 inline layering-architecture-missing/run
+data 97
+"$BIN/rigor" judge layering --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+M 100644 inline layering-architecture-missing/work/out.json
+data 5
+stale
+M 100644 inline layering-bad-toml/case/architecture.toml
+data 8
+[layers
+
+M 100644 inline layering-bad-toml/case/manifest.json
+data 162
+{"gate": "layering", "inputs": {"architecture": "architecture.toml", "facts": "facts", "policy": "policy/policy.toml", "third_party": "third_party"}, "schema": 1}
+M 100644 inline layering-big-integer-limit/case/architecture.toml
+data 4306
+x = 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
+
+M 100644 inline layering-composition-allowed/case/architecture.toml
+data 199
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[composition]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "composition"
+
+M 100644 inline layering-composition-denied-and-data/case/architecture.toml
+data 210
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "composition"
+[[edge]]
+from = "high"
+to = "low"
+kind = "data"
+
+M 100644 inline layering-composition-denied/case/architecture.toml
+data 162
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "composition"
+
+M 100644 inline layering-composition-not-table/case/architecture.toml
+data 172
+composition = []
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "pure"
+
+M 100644 inline layering-data-edge/case/architecture.toml
+data 155
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "data"
+
+M 100644 inline layering-edge-duplicate/case/architecture.toml
+data 251
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "pure"
+[[edge]]
+from = "high"
+to = "low"
+kind = "data"
+[[edge]]
+from = "high"
+to = "low"
+kind = "pure"
+
+M 100644 inline layering-edge-extra/case/architecture.toml
+data 163
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "pure"
+why = 1
+
+M 100644 inline layering-edge-from-list/case/architecture.toml
+data 157
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = ["high"]
+to = "low"
+kind = "pure"
+
+M 100644 inline layering-edge-from-missing/case/architecture.toml
+data 141
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+to = "low"
+kind = "pure"
+
+M 100644 inline layering-edge-from-number/case/architecture.toml
+data 152
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = 1.5
+to = "low"
+kind = "pure"
+
+M 100644 inline layering-edge-kind-missing/case/architecture.toml
+data 141
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+
+M 100644 inline layering-edge-kind/case/architecture.toml
+data 155
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "fast"
+
+M 100644 inline layering-edge-not-list/case/architecture.toml
+data 116
+edge = 1
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+
+M 100644 inline layering-edge-not-table/case/architecture.toml
+data 118
+edge = [1]
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+
+M 100644 inline layering-edge-port-empty/case/architecture.toml
+data 168
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "port"
+symbols = []
+
+M 100644 inline layering-edge-pure-symbols/case/architecture.toml
+data 171
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "pure"
+symbols = ["a"]
+
+M 100644 inline layering-edge-second-bad/case/architecture.toml
+data 200
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "pure"
+[[edge]]
+from = "x"
+to = "low"
+kind = "pure"
+
+M 100644 inline layering-edge-symbols-bad/case/architecture.toml
+data 173
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "port"
+symbols = ["a b"]
+
+M 100644 inline layering-edge-symbols-duplicate/case/architecture.toml
+data 176
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "port"
+symbols = ["a", "a"]
+
+M 100644 inline layering-edge-to-unknown/case/architecture.toml
+data 158
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "middle"
+kind = "pure"
+
+M 100644 inline layering-edge-upward/case/architecture.toml
+data 155
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "low"
+to = "high"
+kind = "pure"
+
+M 100644 inline layering-facts-null/case/manifest.json
+data 159
+{"gate": "layering", "inputs": {"architecture": "architecture.toml", "facts": null, "policy": "policy/policy.toml", "third_party": "third_party"}, "schema": 1}
+M 100644 inline layering-layer-extra/case/architecture.toml
+data 52
+[layers]
+order = ["a"]
+[layer.a]
+modules = []
+x = 1
+
+M 100644 inline layering-layer-not-table/case/architecture.toml
+data 37
+[layers]
+order = ["a"]
+[layer]
+a = 1
+
+M 100644 inline layering-layers-extra/case/architecture.toml
+data 31
+[layers]
+order = ["low"]
+x = 1
+
+M 100644 inline layering-modules-bad/case/architecture.toml
+data 70
+[layers]
+order = ["a"]
+[layer.a]
+modules = ["//x:y", "x:y", "//x:**"]
+
+M 100644 inline layering-modules-duplicate/case/architecture.toml
+data 62
+[layers]
+order = ["a"]
+[layer.a]
+modules = ["//x:*", "//x:*"]
+
+M 100644 inline layering-modules-missing/case/architecture.toml
+data 33
+[layers]
+order = ["a"]
+[layer.a]
+
+M 100644 inline layering-modules-patterns/case/architecture.toml
+data 106
+[layers]
+order = ["a"]
+[layer.a]
+modules = ["//x:y", "//x:*", "//x/**", "//:*", "///**", "//a.b/c+d:e-f"]
+
+M 100644 inline layering-nested-493/case/architecture.toml
+data 992
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline layering-nested-494/case/architecture.toml
+data 994
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline layering-no-architecture-with-facts/case/manifest.json
+data 147
+{"gate": "layering", "inputs": {"architecture": null, "facts": "facts", "policy": "policy/policy.toml", "third_party": "third_party"}, "schema": 1}
+M 100644 inline layering-no-architecture/case/manifest.json
+data 119
+{"gate": "layering", "inputs": {"architecture": null, "facts": null, "policy": null, "third_party": null}, "schema": 1}
+M 100644 inline layering-no-layers/case/architecture.toml
+data 25
+[layer.low]
+modules = []
+
+M 100644 inline layering-not-utf8/case/architecture.toml
+data 23
+[layers]
+order = ["ÿ"]
+
+M 100644 inline layering-order-bad/case/architecture.toml
+data 25
+[layers]
+order = ["a b"]
+
+M 100644 inline layering-order-duplicate/case/architecture.toml
+data 28
+[layers]
+order = ["a", "a"]
+
+M 100644 inline layering-order-empty/case/architecture.toml
+data 20
+[layers]
+order = []
+
+M 100644 inline layering-order-missing/case/architecture.toml
+data 9
+[layers]
+
+M 100644 inline layering-os-headers-adapter-label/case/architecture.toml
+data 186
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "//core:core"
+kind = "port"
+symbols = ["core_add"]
+
+M 100644 inline layering-os-headers-adapter-label/case/facts/000.json
+data 359
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [{"name": "unistd.h", "file": "core/core.c", "line": 3}], "undefined": [], "weak": []}]}
+M 100644 inline layering-os-headers-adapter-label/case/facts/001.json
+data 363
+{"deps": ["//core:core"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "a.o", "pragmas": [], "system_includes": [{"name": "fcntl.h", "file": "core/core.c", "line": 3}], "undefined": [], "weak": []}]}
+M 100644 inline layering-os-headers-adapter-layer/case/architecture.toml
+data 178
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "port"
+symbols = ["core_add"]
+
+M 100644 inline layering-os-headers/case/facts/000.json
+data 690
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [{"name": "sys/mman.h", "file": "core/core.c", "line": 4}, {"name": "stdio.h", "file": "core/core.c", "line": 3}, {"name": "pthread.h", "file": "core/core.c", "line": 1}, {"name": "unistd.h", "file": "a.c", "line": 1}, {"name": "X11/Xlib.h", "file": "core/core.c", "line": 3}, {"name": "sysx.h", "file": "core/core.c", "line": 3}, {"name": "pthread.h", "file": "core/core.c", "line": 1}], "undefined": [], "weak": []}]}
+M 100644 inline layering-policy-error/case/policy/policy.toml
+data 8
+[global
+
+M 100644 inline layering-port-and-data/case/architecture.toml
+data 239
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "port"
+symbols = ["core_add"]
+[[edge]]
+from = "//app:app"
+to = "//core:core"
+kind = "data"
+
+M 100644 inline layering-port-covers/case/architecture.toml
+data 238
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "port"
+symbols = ["core_add", "core_sub"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "data"
+
+M 100644 inline layering-stale/case/architecture.toml
+data 379
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core", "//old:*", "//old/**"]
+[layer.high]
+modules = ["//app/**", "//old:*"]
+[testkit]
+modules = ["//kit:*"]
+[composition]
+modules = ["//old:*", "//app:*"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "pure"
+[[edge]]
+from = "//app:app"
+to = "//gone:x"
+kind = "data"
+[[edge]]
+from = "//app:app"
+to = "low"
+kind = "data"
+
+M 100644 inline layering-tables-328/case/architecture.toml
+data 1974
+x = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+
+M 100644 inline layering-tables-329/case/architecture.toml
+data 1980
+x = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+
+M 100644 inline layering-tables-mismatch/case/architecture.toml
+data 46
+[layers]
+order = ["a"]
+[layer.b]
+modules = []
+
+M 100644 inline layering-tables-not-table/case/architecture.toml
+data 33
+layer = 1
+[layers]
+order = ["a"]
+
+M 100644 inline layering-testkit-bad/case/architecture.toml
+data 184
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "pure"
+[testkit]
+modules = ["core"]
+
+M 100644 inline layering-testkit-dep/case/architecture.toml
+data 187
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "pure"
+[testkit]
+modules = ["//kit:*"]
+
+M 100644 inline layering-testkit-dep/case/facts/001.json
+data 379
+{"deps": ["//core:core", "//kit:kit", "//core:core_test", "//misc:misc", "gate//ctest:ctest"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "a.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline layering-testkit-dep/case/facts/002.json
+data 100
+{"deps": [], "kind": "c_library", "label": "//kit:kit", "schema": 1, "system_libs": [], "units": []}
+M 100644 inline layering-testkit-dep/case/facts/003.json
+data 102
+{"deps": [], "kind": "c_library", "label": "//misc:misc", "schema": 1, "system_libs": [], "units": []}
+M 100644 inline layering-testkit-extra/case/architecture.toml
+data 171
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "pure"
+[testkit]
+x = 1
+
+M 100644 inline layering-third-party-error/case/manifest.json
+data 158
+{"gate": "layering", "inputs": {"architecture": "architecture.toml", "facts": "facts", "policy": "policy/policy.toml", "third_party": "nowhere"}, "schema": 1}
+M 100644 inline layering-top-extra/case/architecture.toml
+data 164
+zeta = 1
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "high"
+to = "low"
+kind = "pure"
+
+M 100644 inline layering-trusted-skipped/case/facts/003.json
+data 360
+{"deps": [], "kind": "c_library", "label": "gate//ctest:ctest", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "c.o", "pragmas": [], "system_includes": [{"name": "unistd.h", "file": "core/core.c", "line": 3}], "undefined": [], "weak": []}]}
+M 100644 inline layering-two-layers/case/architecture.toml
+data 107
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//core:*"]
+
+M 100644 inline layering-undeclared/case/architecture.toml
+data 107
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+
+M 100644 inline layering-ungoverned/case/facts/005.json
+data 113
+{"deps": ["//core:core"], "kind": "c_library", "label": "//kit:kit", "schema": 1, "system_libs": [], "units": []}
+M 100644 inline layering-ungoverned/case/facts/006.json
+data 122
+{"deps": [], "kind": "c_third_party", "label": "gate//third_party/lvgl:lvgl", "schema": 1, "system_libs": [], "units": []}
+M 100644 inline layering-ungoverned/case/facts/007.json
+data 104
+{"deps": [], "kind": "c_library", "label": "gate//rt:conv", "schema": 1, "system_libs": [], "units": []}
+M 100644 inline layering-upward-allowed-by-label/case/architecture.toml
+data 163
+[layers]
+order = ["low", "high"]
+[layer.low]
+modules = ["//core:core"]
+[layer.high]
+modules = ["//app/**"]
+[[edge]]
+from = "//core:core"
+to = "high"
+kind = "pure"
+
+M 100644 inline layering-upward-allowed-by-label/case/facts/000.json
+data 113
+{"deps": ["//app:lib"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": []}
+M 100644 inline layering-upward-allowed-by-label/case/facts/001.json
+data 100
+{"deps": [], "kind": "c_library", "label": "//app:lib", "schema": 1, "system_libs": [], "units": []}
+C "layering-architecture-missing/case/facts" layering-bad-toml/case/facts
+C "layering-architecture-missing/case/policy" layering-bad-toml/case/policy
+C "layering-architecture-missing/case/third_party" layering-bad-toml/case/third_party
+C "layering-architecture-missing/run" layering-bad-toml/run
+C "layering-architecture-missing/work" layering-bad-toml/work
+C "layering-architecture-missing/case/facts" layering-big-integer-limit/case/facts
+C "layering-bad-toml/case/manifest.json" layering-big-integer-limit/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-big-integer-limit/case/policy
+C "layering-architecture-missing/case/third_party" layering-big-integer-limit/case/third_party
+C "layering-architecture-missing/run" layering-big-integer-limit/run
+C "layering-architecture-missing/work" layering-big-integer-limit/work
+C "layering-architecture-missing/case/facts" layering-composition-allowed/case/facts
+C "layering-bad-toml/case/manifest.json" layering-composition-allowed/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-composition-allowed/case/policy
+C "layering-architecture-missing/case/third_party" layering-composition-allowed/case/third_party
+C "layering-architecture-missing/run" layering-composition-allowed/run
+C "layering-architecture-missing/work" layering-composition-allowed/work
+C "layering-architecture-missing/case/facts" layering-composition-denied-and-data/case/facts
+C "layering-bad-toml/case/manifest.json" layering-composition-denied-and-data/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-composition-denied-and-data/case/policy
+C "layering-architecture-missing/case/third_party" layering-composition-denied-and-data/case/third_party
+C "layering-architecture-missing/run" layering-composition-denied-and-data/run
+C "layering-architecture-missing/work" layering-composition-denied-and-data/work
+C "layering-architecture-missing/case/facts" layering-composition-denied/case/facts
+C "layering-bad-toml/case/manifest.json" layering-composition-denied/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-composition-denied/case/policy
+C "layering-architecture-missing/case/third_party" layering-composition-denied/case/third_party
+C "layering-architecture-missing/run" layering-composition-denied/run
+C "layering-architecture-missing/work" layering-composition-denied/work
+C "layering-architecture-missing/case/facts" layering-composition-not-table/case/facts
+C "layering-bad-toml/case/manifest.json" layering-composition-not-table/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-composition-not-table/case/policy
+C "layering-architecture-missing/case/third_party" layering-composition-not-table/case/third_party
+C "layering-architecture-missing/run" layering-composition-not-table/run
+C "layering-architecture-missing/work" layering-composition-not-table/work
+C "layering-architecture-missing/case/facts" layering-data-edge/case/facts
+C "layering-bad-toml/case/manifest.json" layering-data-edge/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-data-edge/case/policy
+C "layering-architecture-missing/case/third_party" layering-data-edge/case/third_party
+C "layering-architecture-missing/run" layering-data-edge/run
+C "layering-architecture-missing/work" layering-data-edge/work
+C "layering-architecture-missing/case/facts" layering-edge-duplicate/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-duplicate/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-duplicate/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-duplicate/case/third_party
+C "layering-architecture-missing/run" layering-edge-duplicate/run
+C "layering-architecture-missing/work" layering-edge-duplicate/work
+C "layering-architecture-missing/case/facts" layering-edge-extra/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-extra/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-extra/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-extra/case/third_party
+C "layering-architecture-missing/run" layering-edge-extra/run
+C "layering-architecture-missing/work" layering-edge-extra/work
+C "layering-architecture-missing/case/facts" layering-edge-from-list/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-from-list/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-from-list/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-from-list/case/third_party
+C "layering-architecture-missing/run" layering-edge-from-list/run
+C "layering-architecture-missing/work" layering-edge-from-list/work
+C "layering-architecture-missing/case/facts" layering-edge-from-missing/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-from-missing/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-from-missing/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-from-missing/case/third_party
+C "layering-architecture-missing/run" layering-edge-from-missing/run
+C "layering-architecture-missing/work" layering-edge-from-missing/work
+C "layering-architecture-missing/case/facts" layering-edge-from-number/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-from-number/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-from-number/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-from-number/case/third_party
+C "layering-architecture-missing/run" layering-edge-from-number/run
+C "layering-architecture-missing/work" layering-edge-from-number/work
+C "layering-architecture-missing/case/facts" layering-edge-kind-missing/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-kind-missing/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-kind-missing/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-kind-missing/case/third_party
+C "layering-architecture-missing/run" layering-edge-kind-missing/run
+C "layering-architecture-missing/work" layering-edge-kind-missing/work
+C "layering-architecture-missing/case/facts" layering-edge-kind/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-kind/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-kind/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-kind/case/third_party
+C "layering-architecture-missing/run" layering-edge-kind/run
+C "layering-architecture-missing/work" layering-edge-kind/work
+C "layering-architecture-missing/case/facts" layering-edge-not-list/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-not-list/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-not-list/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-not-list/case/third_party
+C "layering-architecture-missing/run" layering-edge-not-list/run
+C "layering-architecture-missing/work" layering-edge-not-list/work
+C "layering-architecture-missing/case/facts" layering-edge-not-table/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-not-table/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-not-table/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-not-table/case/third_party
+C "layering-architecture-missing/run" layering-edge-not-table/run
+C "layering-architecture-missing/work" layering-edge-not-table/work
+C "layering-architecture-missing/case/facts" layering-edge-port-empty/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-port-empty/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-port-empty/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-port-empty/case/third_party
+C "layering-architecture-missing/run" layering-edge-port-empty/run
+C "layering-architecture-missing/work" layering-edge-port-empty/work
+C "layering-architecture-missing/case/facts" layering-edge-pure-symbols/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-pure-symbols/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-pure-symbols/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-pure-symbols/case/third_party
+C "layering-architecture-missing/run" layering-edge-pure-symbols/run
+C "layering-architecture-missing/work" layering-edge-pure-symbols/work
+C "layering-architecture-missing/case/facts" layering-edge-second-bad/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-second-bad/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-second-bad/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-second-bad/case/third_party
+C "layering-architecture-missing/run" layering-edge-second-bad/run
+C "layering-architecture-missing/work" layering-edge-second-bad/work
+C "layering-architecture-missing/case/facts" layering-edge-symbols-bad/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-symbols-bad/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-symbols-bad/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-symbols-bad/case/third_party
+C "layering-architecture-missing/run" layering-edge-symbols-bad/run
+C "layering-architecture-missing/work" layering-edge-symbols-bad/work
+C "layering-architecture-missing/case/facts" layering-edge-symbols-duplicate/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-symbols-duplicate/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-symbols-duplicate/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-symbols-duplicate/case/third_party
+C "layering-architecture-missing/run" layering-edge-symbols-duplicate/run
+C "layering-architecture-missing/work" layering-edge-symbols-duplicate/work
+C "layering-architecture-missing/case/facts" layering-edge-to-unknown/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-to-unknown/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-to-unknown/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-to-unknown/case/third_party
+C "layering-architecture-missing/run" layering-edge-to-unknown/run
+C "layering-architecture-missing/work" layering-edge-to-unknown/work
+C "layering-architecture-missing/case/facts" layering-edge-upward/case/facts
+C "layering-bad-toml/case/manifest.json" layering-edge-upward/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-edge-upward/case/policy
+C "layering-architecture-missing/case/third_party" layering-edge-upward/case/third_party
+C "layering-architecture-missing/run" layering-edge-upward/run
+C "layering-architecture-missing/work" layering-edge-upward/work
+C "layering-architecture-missing/case/architecture.toml" layering-facts-null/case/architecture.toml
+C "layering-architecture-missing/case/facts" layering-facts-null/case/facts
+C "layering-architecture-missing/case/policy" layering-facts-null/case/policy
+C "layering-architecture-missing/case/third_party" layering-facts-null/case/third_party
+C "layering-architecture-missing/run" layering-facts-null/run
+C "layering-architecture-missing/work" layering-facts-null/work
+C "layering-architecture-missing/case/facts" layering-layer-extra/case/facts
+C "layering-bad-toml/case/manifest.json" layering-layer-extra/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-layer-extra/case/policy
+C "layering-architecture-missing/case/third_party" layering-layer-extra/case/third_party
+C "layering-architecture-missing/run" layering-layer-extra/run
+C "layering-architecture-missing/work" layering-layer-extra/work
+C "layering-architecture-missing/case/facts" layering-layer-not-table/case/facts
+C "layering-bad-toml/case/manifest.json" layering-layer-not-table/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-layer-not-table/case/policy
+C "layering-architecture-missing/case/third_party" layering-layer-not-table/case/third_party
+C "layering-architecture-missing/run" layering-layer-not-table/run
+C "layering-architecture-missing/work" layering-layer-not-table/work
+C "layering-architecture-missing/case/facts" layering-layers-extra/case/facts
+C "layering-bad-toml/case/manifest.json" layering-layers-extra/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-layers-extra/case/policy
+C "layering-architecture-missing/case/third_party" layering-layers-extra/case/third_party
+C "layering-architecture-missing/run" layering-layers-extra/run
+C "layering-architecture-missing/work" layering-layers-extra/work
+C "layering-architecture-missing/case/facts" layering-modules-bad/case/facts
+C "layering-bad-toml/case/manifest.json" layering-modules-bad/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-modules-bad/case/policy
+C "layering-architecture-missing/case/third_party" layering-modules-bad/case/third_party
+C "layering-architecture-missing/run" layering-modules-bad/run
+C "layering-architecture-missing/work" layering-modules-bad/work
+C "layering-architecture-missing/case/facts" layering-modules-duplicate/case/facts
+C "layering-bad-toml/case/manifest.json" layering-modules-duplicate/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-modules-duplicate/case/policy
+C "layering-architecture-missing/case/third_party" layering-modules-duplicate/case/third_party
+C "layering-architecture-missing/run" layering-modules-duplicate/run
+C "layering-architecture-missing/work" layering-modules-duplicate/work
+C "layering-architecture-missing/case/facts" layering-modules-missing/case/facts
+C "layering-bad-toml/case/manifest.json" layering-modules-missing/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-modules-missing/case/policy
+C "layering-architecture-missing/case/third_party" layering-modules-missing/case/third_party
+C "layering-architecture-missing/run" layering-modules-missing/run
+C "layering-architecture-missing/work" layering-modules-missing/work
+C "layering-architecture-missing/case/facts" layering-modules-patterns/case/facts
+C "layering-bad-toml/case/manifest.json" layering-modules-patterns/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-modules-patterns/case/policy
+C "layering-architecture-missing/case/third_party" layering-modules-patterns/case/third_party
+C "layering-architecture-missing/run" layering-modules-patterns/run
+C "layering-architecture-missing/work" layering-modules-patterns/work
+C "layering-architecture-missing/case/facts" layering-nested-493/case/facts
+C "layering-bad-toml/case/manifest.json" layering-nested-493/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-nested-493/case/policy
+C "layering-architecture-missing/case/third_party" layering-nested-493/case/third_party
+C "layering-architecture-missing/run" layering-nested-493/run
+C "layering-architecture-missing/work" layering-nested-493/work
+C "layering-architecture-missing/case/facts" layering-nested-494/case/facts
+C "layering-bad-toml/case/manifest.json" layering-nested-494/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-nested-494/case/policy
+C "layering-architecture-missing/case/third_party" layering-nested-494/case/third_party
+C "layering-architecture-missing/run" layering-nested-494/run
+C "layering-architecture-missing/work" layering-nested-494/work
+C "layering-architecture-missing/case/architecture.toml" layering-no-architecture-with-facts/case/architecture.toml
+C "layering-architecture-missing/case/facts" layering-no-architecture-with-facts/case/facts
+C "layering-architecture-missing/case/policy" layering-no-architecture-with-facts/case/policy
+C "layering-architecture-missing/case/third_party" layering-no-architecture-with-facts/case/third_party
+C "layering-architecture-missing/run" layering-no-architecture-with-facts/run
+C "layering-architecture-missing/work" layering-no-architecture-with-facts/work
+C "layering-architecture-missing/case/architecture.toml" layering-no-architecture/case/architecture.toml
+C "layering-architecture-missing/case/facts" layering-no-architecture/case/facts
+C "layering-architecture-missing/case/policy" layering-no-architecture/case/policy
+C "layering-architecture-missing/case/third_party" layering-no-architecture/case/third_party
+C "layering-architecture-missing/run" layering-no-architecture/run
+C "layering-architecture-missing/work" layering-no-architecture/work
+C "layering-architecture-missing/case/facts" layering-no-layers/case/facts
+C "layering-bad-toml/case/manifest.json" layering-no-layers/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-no-layers/case/policy
+C "layering-architecture-missing/case/third_party" layering-no-layers/case/third_party
+C "layering-architecture-missing/run" layering-no-layers/run
+C "layering-architecture-missing/work" layering-no-layers/work
+C "layering-architecture-missing/case/facts" layering-not-utf8/case/facts
+C "layering-bad-toml/case/manifest.json" layering-not-utf8/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-not-utf8/case/policy
+C "layering-architecture-missing/case/third_party" layering-not-utf8/case/third_party
+C "layering-architecture-missing/run" layering-not-utf8/run
+C "layering-architecture-missing/work" layering-not-utf8/work
+C "layering-architecture-missing/case/architecture.toml" layering-ok/case/architecture.toml
+C "layering-architecture-missing/case/facts" layering-ok/case/facts
+C "layering-bad-toml/case/manifest.json" layering-ok/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-ok/case/policy
+C "layering-architecture-missing/case/third_party" layering-ok/case/third_party
+C "layering-architecture-missing/run" layering-ok/run
+C "layering-architecture-missing/work" layering-ok/work
+C "layering-architecture-missing/case/facts" layering-order-bad/case/facts
+C "layering-bad-toml/case/manifest.json" layering-order-bad/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-order-bad/case/policy
+C "layering-architecture-missing/case/third_party" layering-order-bad/case/third_party
+C "layering-architecture-missing/run" layering-order-bad/run
+C "layering-architecture-missing/work" layering-order-bad/work
+C "layering-architecture-missing/case/facts" layering-order-duplicate/case/facts
+C "layering-bad-toml/case/manifest.json" layering-order-duplicate/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-order-duplicate/case/policy
+C "layering-architecture-missing/case/third_party" layering-order-duplicate/case/third_party
+C "layering-architecture-missing/run" layering-order-duplicate/run
+C "layering-architecture-missing/work" layering-order-duplicate/work
+C "layering-architecture-missing/case/facts" layering-order-empty/case/facts
+C "layering-bad-toml/case/manifest.json" layering-order-empty/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-order-empty/case/policy
+C "layering-architecture-missing/case/third_party" layering-order-empty/case/third_party
+C "layering-architecture-missing/run" layering-order-empty/run
+C "layering-architecture-missing/work" layering-order-empty/work
+C "layering-architecture-missing/case/facts" layering-order-missing/case/facts
+C "layering-bad-toml/case/manifest.json" layering-order-missing/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-order-missing/case/policy
+C "layering-architecture-missing/case/third_party" layering-order-missing/case/third_party
+C "layering-architecture-missing/run" layering-order-missing/run
+C "layering-architecture-missing/work" layering-order-missing/work
+C "layering-architecture-missing/case/facts/002.json" layering-os-headers-adapter-label/case/facts/002.json
+C "layering-architecture-missing/case/facts/003.json" layering-os-headers-adapter-label/case/facts/003.json
+C "layering-bad-toml/case/manifest.json" layering-os-headers-adapter-label/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-os-headers-adapter-label/case/policy
+C "layering-architecture-missing/case/third_party" layering-os-headers-adapter-label/case/third_party
+C "layering-architecture-missing/run" layering-os-headers-adapter-label/run
+C "layering-architecture-missing/work" layering-os-headers-adapter-label/work
+C "layering-os-headers-adapter-label/case/facts/000.json" layering-os-headers-adapter-layer/case/facts/000.json
+C "layering-architecture-missing/case/facts/001.json" layering-os-headers-adapter-layer/case/facts/001.json
+C "layering-architecture-missing/case/facts/002.json" layering-os-headers-adapter-layer/case/facts/002.json
+C "layering-architecture-missing/case/facts/003.json" layering-os-headers-adapter-layer/case/facts/003.json
+C "layering-bad-toml/case/manifest.json" layering-os-headers-adapter-layer/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-os-headers-adapter-layer/case/policy
+C "layering-architecture-missing/case/third_party" layering-os-headers-adapter-layer/case/third_party
+C "layering-architecture-missing/run" layering-os-headers-adapter-layer/run
+C "layering-architecture-missing/work" layering-os-headers-adapter-layer/work
+C "layering-architecture-missing/case/architecture.toml" layering-os-headers/case/architecture.toml
+C "layering-architecture-missing/case/facts/001.json" layering-os-headers/case/facts/001.json
+C "layering-architecture-missing/case/facts/002.json" layering-os-headers/case/facts/002.json
+C "layering-architecture-missing/case/facts/003.json" layering-os-headers/case/facts/003.json
+C "layering-bad-toml/case/manifest.json" layering-os-headers/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-os-headers/case/policy
+C "layering-architecture-missing/case/third_party" layering-os-headers/case/third_party
+C "layering-architecture-missing/run" layering-os-headers/run
+C "layering-architecture-missing/work" layering-os-headers/work
+C "layering-architecture-missing/case/architecture.toml" layering-policy-error/case/architecture.toml
+C "layering-architecture-missing/case/facts" layering-policy-error/case/facts
+C "layering-bad-toml/case/manifest.json" layering-policy-error/case/manifest.json
+C "layering-architecture-missing/case/third_party" layering-policy-error/case/third_party
+C "layering-architecture-missing/run" layering-policy-error/run
+C "layering-architecture-missing/work" layering-policy-error/work
+C "layering-architecture-missing/case/facts" layering-port-and-data/case/facts
+C "layering-bad-toml/case/manifest.json" layering-port-and-data/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-port-and-data/case/policy
+C "layering-architecture-missing/case/third_party" layering-port-and-data/case/third_party
+C "layering-architecture-missing/run" layering-port-and-data/run
+C "layering-architecture-missing/work" layering-port-and-data/work
+C "layering-architecture-missing/case/facts" layering-port-covers/case/facts
+C "layering-bad-toml/case/manifest.json" layering-port-covers/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-port-covers/case/policy
+C "layering-architecture-missing/case/third_party" layering-port-covers/case/third_party
+C "layering-architecture-missing/run" layering-port-covers/run
+C "layering-architecture-missing/work" layering-port-covers/work
+C "layering-os-headers-adapter-layer/case/architecture.toml" layering-port-edge/case/architecture.toml
+C "layering-architecture-missing/case/facts" layering-port-edge/case/facts
+C "layering-bad-toml/case/manifest.json" layering-port-edge/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-port-edge/case/policy
+C "layering-architecture-missing/case/third_party" layering-port-edge/case/third_party
+C "layering-architecture-missing/run" layering-port-edge/run
+C "layering-architecture-missing/work" layering-port-edge/work
+C "layering-architecture-missing/case/facts" layering-stale/case/facts
+C "layering-bad-toml/case/manifest.json" layering-stale/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-stale/case/policy
+C "layering-architecture-missing/case/third_party" layering-stale/case/third_party
+C "layering-architecture-missing/run" layering-stale/run
+C "layering-architecture-missing/work" layering-stale/work
+C "layering-architecture-missing/case/facts" layering-tables-328/case/facts
+C "layering-bad-toml/case/manifest.json" layering-tables-328/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-tables-328/case/policy
+C "layering-architecture-missing/case/third_party" layering-tables-328/case/third_party
+C "layering-architecture-missing/run" layering-tables-328/run
+C "layering-architecture-missing/work" layering-tables-328/work
+C "layering-architecture-missing/case/facts" layering-tables-329/case/facts
+C "layering-bad-toml/case/manifest.json" layering-tables-329/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-tables-329/case/policy
+C "layering-architecture-missing/case/third_party" layering-tables-329/case/third_party
+C "layering-architecture-missing/run" layering-tables-329/run
+C "layering-architecture-missing/work" layering-tables-329/work
+C "layering-architecture-missing/case/facts" layering-tables-mismatch/case/facts
+C "layering-bad-toml/case/manifest.json" layering-tables-mismatch/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-tables-mismatch/case/policy
+C "layering-architecture-missing/case/third_party" layering-tables-mismatch/case/third_party
+C "layering-architecture-missing/run" layering-tables-mismatch/run
+C "layering-architecture-missing/work" layering-tables-mismatch/work
+C "layering-architecture-missing/case/facts" layering-tables-not-table/case/facts
+C "layering-bad-toml/case/manifest.json" layering-tables-not-table/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-tables-not-table/case/policy
+C "layering-architecture-missing/case/third_party" layering-tables-not-table/case/third_party
+C "layering-architecture-missing/run" layering-tables-not-table/run
+C "layering-architecture-missing/work" layering-tables-not-table/work
+C "layering-architecture-missing/case/facts" layering-testkit-bad/case/facts
+C "layering-bad-toml/case/manifest.json" layering-testkit-bad/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-testkit-bad/case/policy
+C "layering-architecture-missing/case/third_party" layering-testkit-bad/case/third_party
+C "layering-architecture-missing/run" layering-testkit-bad/run
+C "layering-architecture-missing/work" layering-testkit-bad/work
+C "layering-architecture-missing/case/facts/000.json" layering-testkit-dep/case/facts/000.json
+C "layering-architecture-missing/case/facts/002.json" layering-testkit-dep/case/facts/004.json
+C "layering-architecture-missing/case/facts/003.json" layering-testkit-dep/case/facts/005.json
+C "layering-bad-toml/case/manifest.json" layering-testkit-dep/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-testkit-dep/case/policy
+C "layering-architecture-missing/case/third_party" layering-testkit-dep/case/third_party
+C "layering-architecture-missing/run" layering-testkit-dep/run
+C "layering-architecture-missing/work" layering-testkit-dep/work
+C "layering-architecture-missing/case/facts" layering-testkit-extra/case/facts
+C "layering-bad-toml/case/manifest.json" layering-testkit-extra/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-testkit-extra/case/policy
+C "layering-architecture-missing/case/third_party" layering-testkit-extra/case/third_party
+C "layering-architecture-missing/run" layering-testkit-extra/run
+C "layering-architecture-missing/work" layering-testkit-extra/work
+C "layering-architecture-missing/case/architecture.toml" layering-third-party-error/case/architecture.toml
+C "layering-architecture-missing/case/facts" layering-third-party-error/case/facts
+C "layering-architecture-missing/case/policy" layering-third-party-error/case/policy
+C "layering-architecture-missing/case/third_party" layering-third-party-error/case/third_party
+C "layering-architecture-missing/run" layering-third-party-error/run
+C "layering-architecture-missing/work" layering-third-party-error/work
+C "layering-architecture-missing/case/facts" layering-top-extra/case/facts
+C "layering-bad-toml/case/manifest.json" layering-top-extra/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-top-extra/case/policy
+C "layering-architecture-missing/case/third_party" layering-top-extra/case/third_party
+C "layering-architecture-missing/run" layering-top-extra/run
+C "layering-architecture-missing/work" layering-top-extra/work
+C "layering-architecture-missing/case/architecture.toml" layering-trusted-skipped/case/architecture.toml
+C "layering-architecture-missing/case/facts/000.json" layering-trusted-skipped/case/facts/000.json
+C "layering-architecture-missing/case/facts/001.json" layering-trusted-skipped/case/facts/001.json
+C "layering-architecture-missing/case/facts/002.json" layering-trusted-skipped/case/facts/002.json
+C "layering-bad-toml/case/manifest.json" layering-trusted-skipped/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-trusted-skipped/case/policy
+C "layering-architecture-missing/case/third_party" layering-trusted-skipped/case/third_party
+C "layering-architecture-missing/run" layering-trusted-skipped/run
+C "layering-architecture-missing/work" layering-trusted-skipped/work
+C "layering-architecture-missing/case/facts" layering-two-layers/case/facts
+C "layering-bad-toml/case/manifest.json" layering-two-layers/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-two-layers/case/policy
+C "layering-architecture-missing/case/third_party" layering-two-layers/case/third_party
+C "layering-architecture-missing/run" layering-two-layers/run
+C "layering-architecture-missing/work" layering-two-layers/work
+C "layering-architecture-missing/case/facts" layering-undeclared/case/facts
+C "layering-bad-toml/case/manifest.json" layering-undeclared/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-undeclared/case/policy
+C "layering-architecture-missing/case/third_party" layering-undeclared/case/third_party
+C "layering-architecture-missing/run" layering-undeclared/run
+C "layering-architecture-missing/work" layering-undeclared/work
+C "layering-testkit-dep/case/architecture.toml" layering-ungoverned/case/architecture.toml
+C "layering-architecture-missing/case/facts/000.json" layering-ungoverned/case/facts/000.json
+C "layering-architecture-missing/case/facts/001.json" layering-ungoverned/case/facts/001.json
+C "layering-testkit-dep/case/facts/003.json" layering-ungoverned/case/facts/002.json
+C "layering-architecture-missing/case/facts/002.json" layering-ungoverned/case/facts/003.json
+C "layering-architecture-missing/case/facts/003.json" layering-ungoverned/case/facts/004.json
+C "layering-bad-toml/case/manifest.json" layering-ungoverned/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-ungoverned/case/policy
+C "layering-architecture-missing/case/third_party" layering-ungoverned/case/third_party
+C "layering-architecture-missing/run" layering-ungoverned/run
+C "layering-architecture-missing/work" layering-ungoverned/work
+C "layering-architecture-missing/case/facts/002.json" layering-upward-allowed-by-label/case/facts/002.json
+C "layering-architecture-missing/case/facts/003.json" layering-upward-allowed-by-label/case/facts/003.json
+C "layering-bad-toml/case/manifest.json" layering-upward-allowed-by-label/case/manifest.json
+C "layering-architecture-missing/case/policy" layering-upward-allowed-by-label/case/policy
+C "layering-architecture-missing/case/third_party" layering-upward-allowed-by-label/case/third_party
+C "layering-architecture-missing/run" layering-upward-allowed-by-label/run
+C "layering-architecture-missing/work" layering-upward-allowed-by-label/work
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline layering-architecture-missing/exit
+data 2
+2
+
+M 100644 inline layering-architecture-missing/stderr
+data 101
+rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/nowhere.toml'
+
+M 100644 inline layering-architecture-missing/work/out.json
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/nowhere.toml'"},"status":"FAIL"}
+
+M 100644 inline layering-bad-toml/exit
+data 2
+2
+
+M 100644 inline layering-bad-toml/stderr
+data 139
+rigor: internal error: InternalError: architecture is not valid TOML: Expected ']' at the end of a table declaration (at line 1, column 8)
+
+M 100644 inline layering-bad-toml/work/out.json
+data 233
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture is not valid TOML: Expected ']' at the end of a table declaration (at line 1, column 8)"},"status":"FAIL"}
+
+M 100644 inline layering-big-integer-limit/exit
+data 2
+2
+
+M 100644 inline layering-big-integer-limit/stderr
+data 211
+rigor: internal error: InternalError: architecture is not valid TOML: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit
+
+M 100644 inline layering-big-integer-limit/work/out.json
+data 305
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture is not valid TOML: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit"},"status":"FAIL"}
+
+M 100644 inline layering-composition-allowed/exit
+data 2
+0
+
+M 100644 inline layering-composition-allowed/stdout
+data 27
+layering PASS (0 findings)
+
+M 100644 inline layering-composition-allowed/work/out.json
+data 85
+{"findings":[],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"PASS"}
+
+M 100644 inline layering-composition-denied-and-data/exit
+data 2
+1
+
+M 100644 inline layering-composition-denied-and-data/stdout
+data 27
+layering FAIL (1 findings)
+
+M 100644 inline layering-composition-denied-and-data/work/out.json
+data 233
+{"findings":[{"dep":"//core:core","kind":"composition","reason":"composition-not-permitted","rule":"edge-kind-violation","severity":"error","target":"//app:app"}],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"FAIL"}
+
+M 100644 inline layering-composition-denied/exit
+data 2
+1
+
+M 100644 inline layering-composition-denied/stdout
+data 27
+layering FAIL (1 findings)
+
+M 100644 inline layering-composition-denied/work/out.json
+data 233
+{"findings":[{"dep":"//core:core","kind":"composition","reason":"composition-not-permitted","rule":"edge-kind-violation","severity":"error","target":"//app:app"}],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"FAIL"}
+
+M 100644 inline layering-composition-not-table/exit
+data 2
+2
+
+M 100644 inline layering-composition-not-table/stderr
+data 95
+rigor: internal error: InternalError: architecture: [composition] may only contain ['modules']
+
+M 100644 inline layering-composition-not-table/work/out.json
+data 189
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [composition] may only contain ['modules']"},"status":"FAIL"}
+
+M 100644 inline layering-data-edge/exit
+data 2
+1
+
+M 100644 inline layering-data-edge/stdout
+data 27
+layering FAIL (2 findings)
+
+M 100644 inline layering-data-edge/work/out.json
+data 360
+{"findings":[{"dep":"//core:core","kind":"data","rule":"edge-kind-violation","severity":"error","symbol":"core_add","target":"//app:app","unit":"a.o"},{"dep":"//core:core","kind":"data","rule":"edge-kind-violation","severity":"error","symbol":"core_sub","target":"//app:app","unit":"a.o"}],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"FAIL"}
+
+M 100644 inline layering-edge-duplicate/exit
+data 2
+2
+
+M 100644 inline layering-edge-duplicate/stderr
+data 67
+rigor: internal error: InternalError: architecture: duplicate edge
+
+M 100644 inline layering-edge-duplicate/work/out.json
+data 161
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: duplicate edge"},"status":"FAIL"}
+
+M 100644 inline layering-edge-extra/exit
+data 2
+2
+
+M 100644 inline layering-edge-extra/stderr
+data 111
+rigor: internal error: InternalError: architecture: edge #1 may only contain ['from', 'kind', 'symbols', 'to']
+
+M 100644 inline layering-edge-extra/work/out.json
+data 205
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 may only contain ['from', 'kind', 'symbols', 'to']"},"status":"FAIL"}
+
+M 100644 inline layering-edge-from-list/exit
+data 2
+2
+
+M 100644 inline layering-edge-from-list/stderr
+data 118
+rigor: internal error: InternalError: architecture: edge #1 from must be a layer name or a module label, got ['high']
+
+M 100644 inline layering-edge-from-list/work/out.json
+data 212
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 from must be a layer name or a module label, got ['high']"},"status":"FAIL"}
+
+M 100644 inline layering-edge-from-missing/exit
+data 2
+2
+
+M 100644 inline layering-edge-from-missing/stderr
+data 114
+rigor: internal error: InternalError: architecture: edge #1 from must be a layer name or a module label, got None
+
+M 100644 inline layering-edge-from-missing/work/out.json
+data 208
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 from must be a layer name or a module label, got None"},"status":"FAIL"}
+
+M 100644 inline layering-edge-from-number/exit
+data 2
+2
+
+M 100644 inline layering-edge-from-number/stderr
+data 113
+rigor: internal error: InternalError: architecture: edge #1 from must be a layer name or a module label, got 1.5
+
+M 100644 inline layering-edge-from-number/work/out.json
+data 207
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 from must be a layer name or a module label, got 1.5"},"status":"FAIL"}
+
+M 100644 inline layering-edge-kind-missing/exit
+data 2
+2
+
+M 100644 inline layering-edge-kind-missing/stderr
+data 110
+rigor: internal error: InternalError: architecture: edge #1 kind must be one of data, pure, port, composition
+
+M 100644 inline layering-edge-kind-missing/work/out.json
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 kind must be one of data, pure, port, composition"},"status":"FAIL"}
+
+M 100644 inline layering-edge-kind/exit
+data 2
+2
+
+M 100644 inline layering-edge-kind/stderr
+data 110
+rigor: internal error: InternalError: architecture: edge #1 kind must be one of data, pure, port, composition
+
+M 100644 inline layering-edge-kind/work/out.json
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 kind must be one of data, pure, port, composition"},"status":"FAIL"}
+
+M 100644 inline layering-edge-not-list/exit
+data 2
+2
+
+M 100644 inline layering-edge-not-list/stderr
+data 88
+rigor: internal error: InternalError: architecture: [[edge]] must be an array of tables
+
+M 100644 inline layering-edge-not-list/work/out.json
+data 182
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [[edge]] must be an array of tables"},"status":"FAIL"}
+
+M 100644 inline layering-edge-not-table/exit
+data 2
+2
+
+M 100644 inline layering-edge-not-table/stderr
+data 111
+rigor: internal error: InternalError: architecture: edge #1 may only contain ['from', 'kind', 'symbols', 'to']
+
+M 100644 inline layering-edge-not-table/work/out.json
+data 205
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 may only contain ['from', 'kind', 'symbols', 'to']"},"status":"FAIL"}
+
+M 100644 inline layering-edge-port-empty/exit
+data 2
+2
+
+M 100644 inline layering-edge-port-empty/stderr
+data 129
+rigor: internal error: InternalError: architecture: edge #1: a port edge needs a non-empty `symbols`; no other kind may have one
+
+M 100644 inline layering-edge-port-empty/work/out.json
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1: a port edge needs a non-empty `symbols`; no other kind may have one"},"status":"FAIL"}
+
+M 100644 inline layering-edge-pure-symbols/exit
+data 2
+2
+
+M 100644 inline layering-edge-pure-symbols/stderr
+data 129
+rigor: internal error: InternalError: architecture: edge #1: a port edge needs a non-empty `symbols`; no other kind may have one
+
+M 100644 inline layering-edge-pure-symbols/work/out.json
+data 223
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1: a port edge needs a non-empty `symbols`; no other kind may have one"},"status":"FAIL"}
+
+M 100644 inline layering-edge-second-bad/exit
+data 2
+2
+
+M 100644 inline layering-edge-second-bad/stderr
+data 113
+rigor: internal error: InternalError: architecture: edge #2 from must be a layer name or a module label, got 'x'
+
+M 100644 inline layering-edge-second-bad/work/out.json
+data 207
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #2 from must be a layer name or a module label, got 'x'"},"status":"FAIL"}
+
+M 100644 inline layering-edge-symbols-bad/exit
+data 2
+2
+
+M 100644 inline layering-edge-symbols-bad/stderr
+data 98
+rigor: internal error: InternalError: architecture: edge #1 symbols must be a list of valid names
+
+M 100644 inline layering-edge-symbols-bad/work/out.json
+data 192
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 symbols must be a list of valid names"},"status":"FAIL"}
+
+M 100644 inline layering-edge-symbols-duplicate/exit
+data 2
+2
+
+M 100644 inline layering-edge-symbols-duplicate/stderr
+data 83
+rigor: internal error: InternalError: architecture: edge #1 symbols has duplicates
+
+M 100644 inline layering-edge-symbols-duplicate/work/out.json
+data 177
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 symbols has duplicates"},"status":"FAIL"}
+
+M 100644 inline layering-edge-to-unknown/exit
+data 2
+2
+
+M 100644 inline layering-edge-to-unknown/stderr
+data 116
+rigor: internal error: InternalError: architecture: edge #1 to must be a layer name or a module label, got 'middle'
+
+M 100644 inline layering-edge-to-unknown/work/out.json
+data 210
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1 to must be a layer name or a module label, got 'middle'"},"status":"FAIL"}
+
+M 100644 inline layering-edge-upward/exit
+data 2
+2
+
+M 100644 inline layering-edge-upward/stderr
+data 107
+rigor: internal error: InternalError: architecture: edge #1: low -> high points upward (a contract defect)
+
+M 100644 inline layering-edge-upward/work/out.json
+data 201
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: edge #1: low -> high points upward (a contract defect)"},"status":"FAIL"}
+
+M 100644 inline layering-facts-null/exit
+data 2
+2
+
+M 100644 inline layering-facts-null/stderr
+data 81
+rigor: internal error: InternalError: layering: the manifest leaves 'facts' null
+
+M 100644 inline layering-facts-null/work/out.json
+data 175
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: layering: the manifest leaves 'facts' null"},"status":"FAIL"}
+
+M 100644 inline layering-layer-extra/exit
+data 2
+2
+
+M 100644 inline layering-layer-extra/stderr
+data 91
+rigor: internal error: InternalError: architecture: [layer.a] may only contain ['modules']
+
+M 100644 inline layering-layer-extra/work/out.json
+data 185
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layer.a] may only contain ['modules']"},"status":"FAIL"}
+
+M 100644 inline layering-layer-not-table/exit
+data 2
+2
+
+M 100644 inline layering-layer-not-table/stderr
+data 91
+rigor: internal error: InternalError: architecture: [layer.a] may only contain ['modules']
+
+M 100644 inline layering-layer-not-table/work/out.json
+data 185
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layer.a] may only contain ['modules']"},"status":"FAIL"}
+
+M 100644 inline layering-layers-extra/exit
+data 2
+2
+
+M 100644 inline layering-layers-extra/stderr
+data 88
+rigor: internal error: InternalError: architecture: [layers] may only contain ['order']
+
+M 100644 inline layering-layers-extra/work/out.json
+data 182
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layers] may only contain ['order']"},"status":"FAIL"}
+
+M 100644 inline layering-modules-bad/exit
+data 2
+2
+
+M 100644 inline layering-modules-bad/stderr
+data 100
+rigor: internal error: InternalError: architecture: [layer.a] modules must be a list of valid names
+
+M 100644 inline layering-modules-bad/work/out.json
+data 194
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layer.a] modules must be a list of valid names"},"status":"FAIL"}
+
+M 100644 inline layering-modules-duplicate/exit
+data 2
+2
+
+M 100644 inline layering-modules-duplicate/stderr
+data 85
+rigor: internal error: InternalError: architecture: [layer.a] modules has duplicates
+
+M 100644 inline layering-modules-duplicate/work/out.json
+data 179
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layer.a] modules has duplicates"},"status":"FAIL"}
+
+M 100644 inline layering-modules-missing/exit
+data 2
+2
+
+M 100644 inline layering-modules-missing/stderr
+data 100
+rigor: internal error: InternalError: architecture: [layer.a] modules must be a list of valid names
+
+M 100644 inline layering-modules-missing/work/out.json
+data 194
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layer.a] modules must be a list of valid names"},"status":"FAIL"}
+
+M 100644 inline layering-modules-patterns/exit
+data 2
+1
+
+M 100644 inline layering-modules-patterns/stdout
+data 27
+layering FAIL (8 findings)
+
+M 100644 inline layering-modules-patterns/work/out.json
+data 706
+{"findings":[{"entry":"///**","rule":"contract-stale","severity":"error","where":"layer a"},{"entry":"//:*","rule":"contract-stale","severity":"error","where":"layer a"},{"entry":"//a.b/c+d:e-f","rule":"contract-stale","severity":"error","where":"layer a"},{"entry":"//x/**","rule":"contract-stale","severity":"error","where":"layer a"},{"entry":"//x:*","rule":"contract-stale","severity":"error","where":"layer a"},{"entry":"//x:y","rule":"contract-stale","severity":"error","where":"layer a"},{"rule":"ungoverned-module","severity":"error","target":"//app:app"},{"rule":"ungoverned-module","severity":"error","target":"//core:core"}],"gate":"layering","metadata":{"edges":0,"modules":0},"status":"FAIL"}
+
+M 100644 inline layering-nested-493/exit
+data 2
+2
+
+M 100644 inline layering-nested-493/stderr
+data 133
+rigor: internal error: InternalError: architecture: top level may only contain ['composition', 'edge', 'layer', 'layers', 'testkit']
+
+M 100644 inline layering-nested-493/work/out.json
+data 227
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: top level may only contain ['composition', 'edge', 'layer', 'layers', 'testkit']"},"status":"FAIL"}
+
+M 100644 inline layering-nested-494/exit
+data 2
+2
+
+M 100644 inline layering-nested-494/stderr
+data 72
+rigor: internal error: RecursionError: maximum recursion depth exceeded
+
+M 100644 inline layering-nested-494/work/out.json
+data 166
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+
+M 100644 inline layering-no-architecture-with-facts/exit
+data 2
+0
+
+M 100644 inline layering-no-architecture-with-facts/stdout
+data 27
+layering PASS (1 findings)
+
+M 100644 inline layering-no-architecture-with-facts/work/out.json
+data 108
+{"findings":[{"rule":"no-architecture","severity":"info"}],"gate":"layering","metadata":{},"status":"PASS"}
+
+M 100644 inline layering-no-architecture/exit
+data 2
+0
+
+M 100644 inline layering-no-architecture/stdout
+data 27
+layering PASS (1 findings)
+
+M 100644 inline layering-no-architecture/work/out.json
+data 108
+{"findings":[{"rule":"no-architecture","severity":"info"}],"gate":"layering","metadata":{},"status":"PASS"}
+
+M 100644 inline layering-no-layers/exit
+data 2
+2
+
+M 100644 inline layering-no-layers/stderr
+data 88
+rigor: internal error: InternalError: architecture: [layers] may only contain ['order']
+
+M 100644 inline layering-no-layers/work/out.json
+data 182
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layers] may only contain ['order']"},"status":"FAIL"}
+
+M 100644 inline layering-not-utf8/exit
+data 2
+2
+
+M 100644 inline layering-not-utf8/stderr
+data 74
+rigor: internal error: InternalError: @CASE@/architecture.toml: not UTF-8
+
+M 100644 inline layering-not-utf8/work/out.json
+data 168
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: @CASE@/architecture.toml: not UTF-8"},"status":"FAIL"}
+
+M 100644 inline layering-ok/exit
+data 2
+0
+
+M 100644 inline layering-ok/stdout
+data 27
+layering PASS (0 findings)
+
+M 100644 inline layering-ok/work/out.json
+data 85
+{"findings":[],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"PASS"}
+
+M 100644 inline layering-order-bad/exit
+data 2
+2
+
+M 100644 inline layering-order-bad/stderr
+data 97
+rigor: internal error: InternalError: architecture: [layers] order must be a list of valid names
+
+M 100644 inline layering-order-bad/work/out.json
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layers] order must be a list of valid names"},"status":"FAIL"}
+
+M 100644 inline layering-order-duplicate/exit
+data 2
+2
+
+M 100644 inline layering-order-duplicate/stderr
+data 82
+rigor: internal error: InternalError: architecture: [layers] order has duplicates
+
+M 100644 inline layering-order-duplicate/work/out.json
+data 176
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layers] order has duplicates"},"status":"FAIL"}
+
+M 100644 inline layering-order-empty/exit
+data 2
+2
+
+M 100644 inline layering-order-empty/stderr
+data 138
+rigor: internal error: InternalError: architecture: [layer.*] tables must be exactly the layers of [layers] order (and there must be one)
+
+M 100644 inline layering-order-empty/work/out.json
+data 232
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layer.*] tables must be exactly the layers of [layers] order (and there must be one)"},"status":"FAIL"}
+
+M 100644 inline layering-order-missing/exit
+data 2
+2
+
+M 100644 inline layering-order-missing/stderr
+data 97
+rigor: internal error: InternalError: architecture: [layers] order must be a list of valid names
+
+M 100644 inline layering-order-missing/work/out.json
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layers] order must be a list of valid names"},"status":"FAIL"}
+
+M 100644 inline layering-os-headers-adapter-label/exit
+data 2
+1
+
+M 100644 inline layering-os-headers-adapter-label/stdout
+data 27
+layering FAIL (1 findings)
+
+M 100644 inline layering-os-headers-adapter-label/work/out.json
+data 238
+{"findings":[{"file":"core/core.c","header":"fcntl.h","layer":"high","line":3,"rule":"os-header-outside-adapter","severity":"error","target":"//app:app","unit":"a.o"}],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"FAIL"}
+
+M 100644 inline layering-os-headers-adapter-layer/exit
+data 2
+0
+
+M 100644 inline layering-os-headers-adapter-layer/stdout
+data 27
+layering PASS (0 findings)
+
+M 100644 inline layering-os-headers-adapter-layer/work/out.json
+data 85
+{"findings":[],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"PASS"}
+
+M 100644 inline layering-os-headers/exit
+data 2
+1
+
+M 100644 inline layering-os-headers/stdout
+data 27
+layering FAIL (5 findings)
+
+M 100644 inline layering-os-headers/work/out.json
+data 887
+{"findings":[{"file":"a.c","header":"unistd.h","layer":"low","line":1,"rule":"os-header-outside-adapter","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","header":"X11/Xlib.h","layer":"low","line":3,"rule":"os-header-outside-adapter","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","header":"pthread.h","layer":"low","line":1,"rule":"os-header-outside-adapter","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","header":"pthread.h","layer":"low","line":1,"rule":"os-header-outside-adapter","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","header":"sys/mman.h","layer":"low","line":4,"rule":"os-header-outside-adapter","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"FAIL"}
+
+M 100644 inline layering-policy-error/exit
+data 2
+2
+
+M 100644 inline layering-policy-error/stderr
+data 152
+rigor: internal error: InternalError: @CASE@/policy/policy.toml is not valid TOML: Expected ']' at the end of a table declaration (at line 1, column 8)
+
+M 100644 inline layering-policy-error/work/out.json
+data 246
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: @CASE@/policy/policy.toml is not valid TOML: Expected ']' at the end of a table declaration (at line 1, column 8)"},"status":"FAIL"}
+
+M 100644 inline layering-port-and-data/exit
+data 2
+1
+
+M 100644 inline layering-port-and-data/stdout
+data 27
+layering FAIL (1 findings)
+
+M 100644 inline layering-port-and-data/work/out.json
+data 222
+{"findings":[{"dep":"//core:core","kind":"port","rule":"edge-kind-violation","severity":"error","symbol":"core_sub","target":"//app:app","unit":"a.o"}],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"FAIL"}
+
+M 100644 inline layering-port-covers/exit
+data 2
+0
+
+M 100644 inline layering-port-covers/stdout
+data 27
+layering PASS (0 findings)
+
+M 100644 inline layering-port-covers/work/out.json
+data 85
+{"findings":[],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"PASS"}
+
+M 100644 inline layering-port-edge/exit
+data 2
+1
+
+M 100644 inline layering-port-edge/stdout
+data 27
+layering FAIL (1 findings)
+
+M 100644 inline layering-port-edge/work/out.json
+data 222
+{"findings":[{"dep":"//core:core","kind":"port","rule":"edge-kind-violation","severity":"error","symbol":"core_sub","target":"//app:app","unit":"a.o"}],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"FAIL"}
+
+M 100644 inline layering-stale/exit
+data 2
+1
+
+M 100644 inline layering-stale/stdout
+data 27
+layering FAIL (6 findings)
+
+M 100644 inline layering-stale/work/out.json
+data 580
+{"findings":[{"entry":"//gone:x","rule":"contract-stale","severity":"error","where":"edge"},{"entry":"//kit:*","rule":"contract-stale","severity":"error","where":"testkit"},{"entry":"//old/**","rule":"contract-stale","severity":"error","where":"layer low"},{"entry":"//old:*","rule":"contract-stale","severity":"error","where":"composition"},{"entry":"//old:*","rule":"contract-stale","severity":"error","where":"layer high"},{"entry":"//old:*","rule":"contract-stale","severity":"error","where":"layer low"}],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"FAIL"}
+
+M 100644 inline layering-tables-328/exit
+data 2
+2
+
+M 100644 inline layering-tables-328/stderr
+data 133
+rigor: internal error: InternalError: architecture: top level may only contain ['composition', 'edge', 'layer', 'layers', 'testkit']
+
+M 100644 inline layering-tables-328/work/out.json
+data 227
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: top level may only contain ['composition', 'edge', 'layer', 'layers', 'testkit']"},"status":"FAIL"}
+
+M 100644 inline layering-tables-329/exit
+data 2
+2
+
+M 100644 inline layering-tables-329/stderr
+data 72
+rigor: internal error: RecursionError: maximum recursion depth exceeded
+
+M 100644 inline layering-tables-329/work/out.json
+data 166
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+
+M 100644 inline layering-tables-mismatch/exit
+data 2
+2
+
+M 100644 inline layering-tables-mismatch/stderr
+data 138
+rigor: internal error: InternalError: architecture: [layer.*] tables must be exactly the layers of [layers] order (and there must be one)
+
+M 100644 inline layering-tables-mismatch/work/out.json
+data 232
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layer.*] tables must be exactly the layers of [layers] order (and there must be one)"},"status":"FAIL"}
+
+M 100644 inline layering-tables-not-table/exit
+data 2
+2
+
+M 100644 inline layering-tables-not-table/stderr
+data 138
+rigor: internal error: InternalError: architecture: [layer.*] tables must be exactly the layers of [layers] order (and there must be one)
+
+M 100644 inline layering-tables-not-table/work/out.json
+data 232
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [layer.*] tables must be exactly the layers of [layers] order (and there must be one)"},"status":"FAIL"}
+
+M 100644 inline layering-testkit-bad/exit
+data 2
+2
+
+M 100644 inline layering-testkit-bad/stderr
+data 100
+rigor: internal error: InternalError: architecture: [testkit] modules must be a list of valid names
+
+M 100644 inline layering-testkit-bad/work/out.json
+data 194
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [testkit] modules must be a list of valid names"},"status":"FAIL"}
+
+M 100644 inline layering-testkit-dep/exit
+data 2
+1
+
+M 100644 inline layering-testkit-dep/stdout
+data 27
+layering FAIL (3 findings)
+
+M 100644 inline layering-testkit-dep/work/out.json
+data 414
+{"findings":[{"dep":"//core:core_test","from_layer":"high","rule":"undeclared-edge","severity":"error","target":"//app:app","to_layer":"testkit"},{"dep":"//kit:kit","from_layer":"high","rule":"undeclared-edge","severity":"error","target":"//app:app","to_layer":"testkit"},{"rule":"ungoverned-module","severity":"error","target":"//misc:misc"}],"gate":"layering","metadata":{"edges":4,"modules":2},"status":"FAIL"}
+
+M 100644 inline layering-testkit-extra/exit
+data 2
+2
+
+M 100644 inline layering-testkit-extra/stderr
+data 91
+rigor: internal error: InternalError: architecture: [testkit] may only contain ['modules']
+
+M 100644 inline layering-testkit-extra/work/out.json
+data 185
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: [testkit] may only contain ['modules']"},"status":"FAIL"}
+
+M 100644 inline layering-third-party-error/exit
+data 2
+2
+
+M 100644 inline layering-third-party-error/stderr
+data 86
+rigor: internal error: InternalError: third-party directory not found: @CASE@/nowhere
+
+M 100644 inline layering-third-party-error/work/out.json
+data 180
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: third-party directory not found: @CASE@/nowhere"},"status":"FAIL"}
+
+M 100644 inline layering-top-extra/exit
+data 2
+2
+
+M 100644 inline layering-top-extra/stderr
+data 133
+rigor: internal error: InternalError: architecture: top level may only contain ['composition', 'edge', 'layer', 'layers', 'testkit']
+
+M 100644 inline layering-top-extra/work/out.json
+data 227
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: top level may only contain ['composition', 'edge', 'layer', 'layers', 'testkit']"},"status":"FAIL"}
+
+M 100644 inline layering-trusted-skipped/exit
+data 2
+0
+
+M 100644 inline layering-trusted-skipped/stdout
+data 27
+layering PASS (0 findings)
+
+M 100644 inline layering-trusted-skipped/work/out.json
+data 85
+{"findings":[],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"PASS"}
+
+M 100644 inline layering-two-layers/exit
+data 2
+2
+
+M 100644 inline layering-two-layers/stderr
+data 105
+rigor: internal error: InternalError: architecture: //core:core is listed by two layers: ['low', 'high']
+
+M 100644 inline layering-two-layers/work/out.json
+data 199
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: architecture: //core:core is listed by two layers: ['low', 'high']"},"status":"FAIL"}
+
+M 100644 inline layering-undeclared/exit
+data 2
+1
+
+M 100644 inline layering-undeclared/stdout
+data 27
+layering FAIL (1 findings)
+
+M 100644 inline layering-undeclared/work/out.json
+data 208
+{"findings":[{"dep":"//core:core","from_layer":"high","rule":"undeclared-edge","severity":"error","target":"//app:app","to_layer":"low"}],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"FAIL"}
+
+M 100644 inline layering-ungoverned/exit
+data 2
+1
+
+M 100644 inline layering-ungoverned/stdout
+data 27
+layering FAIL (1 findings)
+
+M 100644 inline layering-ungoverned/work/out.json
+data 155
+{"findings":[{"rule":"ungoverned-module","severity":"error","target":"//misc:misc"}],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"FAIL"}
+
+M 100644 inline layering-upward-allowed-by-label/exit
+data 2
+1
+
+M 100644 inline layering-upward-allowed-by-label/stdout
+data 27
+layering FAIL (1 findings)
+
+M 100644 inline layering-upward-allowed-by-label/work/out.json
+data 204
+{"findings":[{"dep":"//app:lib","from_layer":"low","rule":"upward-edge","severity":"error","target":"//core:core","to_layer":"high"}],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"FAIL"}
+
+done

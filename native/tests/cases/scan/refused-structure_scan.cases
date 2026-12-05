@@ -1,0 +1,170 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline 255d11c7eb23/case/buck-out/v2/art/project/e2375fbe4e23c7fb/grade/product/gate-structure/__s_core_core_e8c011ea__/unit/core.c.json
+data 3000
+{"conversions":[],"declared_types":[{"file":"core/core.c","line":3,"name":"core_add","type":"int32_t","where":"return"},{"file":"core/core.c","line":3,"name":"core_add#param1","type":"int32_t","where":"param"},{"file":"core/core.c","line":3,"name":"core_add#param2","type":"int32_t","where":"param"},{"file":"core/core.c","line":5,"name":"core_sign","type":"int32_t","where":"return"},{"file":"core/core.c","line":5,"name":"core_sign#param1","type":"int32_t","where":"param"},{"file":"core/core.h","line":6,"name":"core_add","type":"int32_t","where":"return"},{"file":"core/core.h","line":6,"name":"core_add#param1","type":"int32_t","where":"param"},{"file":"core/core.h","line":6,"name":"core_add#param2","type":"int32_t","where":"param"},{"file":"core/core.h","line":7,"name":"core_sign","type":"int32_t","where":"return"},{"file":"core/core.h","line":7,"name":"core_sign#param1","type":"int32_t","where":"param"}],"files":[{"bytes":323,"lines":18,"longest_line":56,"path":"core/core.c"},{"bytes":134,"lines":9,"longest_line":39,"path":"core/core.h"}],"functions":[{"body_lines":1,"calls":[],"conversions":[],"cyclomatic":1,"end_line":3,"file":"core/core.c","indirect":[],"int_casts":[],"key":"core_add","line":3,"macro":false,"name":"core_add","nesting":0,"params":2,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"int ( int , int )","unions":[]},{"body_lines":9,"calls":[],"conversions":[],"cyclomatic":3,"end_line":13,"file":"core/core.c","indirect":[],"int_casts":[],"key":"core_sign","line":5,"macro":false,"name":"core_sign","nesting":1,"params":1,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":5,"static":false,"type":"int ( int )","unions":[]}],"gate_files":[],"int_casts":[],"names":[{"defined":true,"file":"core/core.c","kind":"object","line":3,"linkage":"none","name":"a","scope":"block"},{"defined":true,"file":"core/core.c","kind":"object","line":3,"linkage":"none","name":"b","scope":"block"},{"defined":true,"file":"core/core.c","kind":"function","line":3,"linkage":"external","name":"core_add","scope":"file"},{"defined":true,"file":"core/core.c","kind":"function","line":5,"linkage":"external","name":"core_sign","scope":"file"},{"defined":true,"file":"core/core.c","kind":"object","line":5,"linkage":"none","name":"value","scope":"block"},{"defined":true,"file":"core/core.h","kind":"object","line":6,"linkage":"none","name":"a","scope":"block"},{"defined":true,"file":"core/core.h","kind":"object","line":6,"linkage":"none","name":"b","scope":"block"},{"defined":false,"file":"core/core.h","kind":"function","line":6,"linkage":"external","name":"core_add","scope":"file"},{"defined":false,"file":"core/core.h","kind":"function","line":7,"linkage":"external","name":"core_sign","scope":"file"},{"defined":true,"file":"core/core.h","kind":"object","line":7,"linkage":"none","name":"value","scope":"block"}],"pointer_casts":[],"refs":[],"src":"core/core.c","unions":[]}
+
+M 100644 inline 255d11c7eb23/case/product/core/core.c
+data 323
+#include "core.h"
+
+int32_t core_add(int32_t a, int32_t b) { return a + b; }
+
+int32_t core_sign(int32_t value) {
+    if (value < 0) {
+        return -1;
+    }
+    if (value > 0) {
+        return 1;
+    }
+    return 0;
+}
+
+#define MSAN_FEATURE(x) (__has_feature(x))
+#if MSAN_FEATURE(memory_sanitizer)
+#include "msan.h"
+#endif
+
+M 100644 inline 255d11c7eb23/case/product/core/core.h
+data 134
+#ifndef CORE_H
+#define CORE_H
+
+#include <stdint.h>
+
+int32_t core_add(int32_t a, int32_t b);
+int32_t core_sign(int32_t value);
+
+#endif
+
+M 100644 inline 255d11c7eb23/case/product/core/evil.h
+data 26
+int core_msan_only(void);
+
+M 100644 inline 255d11c7eb23/case/product/core/msan.h
+data 20
+ #include "evil.h"
+
+M 100644 inline 255d11c7eb23/run
+data 707
+mkdir "$WORK/tmp"
+trap '' XFSZ
+env -i BUCK_SCRATCH_PATH=buck-out/v2/tmp/project/7f276032966f0cbb/c_structure TMPDIR="$WORK"/tmp "$BIN/rigor-scan" structure_scan combine --cscan unread --gate-cell gate --product-cell product --product-root ./product --label //core:core --kind c_library --out buck-out/v2/art/project/e2375fbe4e23c7fb/grade/product/gate-structure/__s_core_core_e8c011ea__/structure.json --src product/core/core.c --declared product/core/core.c --declared product/core/core.h --declared product/core/evil.h --declared product/core/msan.h buck-out/v2/art/project/e2375fbe4e23c7fb/grade/product/gate-structure/__s_core_core_e8c011ea__/unit/core.c.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 5df718007a3d/case/product/core/core.c
+data 323
+#include "core.h"
+
+int32_t core_add(int32_t a, int32_t b) { return a + b; }
+
+int32_t core_sign(int32_t value) {
+    if (value < 0) {
+        return -1;
+    }
+    if (value > 0) {
+        return 1;
+    }
+    return 0;
+}
+
+#define MSAN_FEATURE(x) (__has_feature(x))
+#if MSAN_FEATURE(memory_sanitizer)
+#include "evil.h"
+#endif
+
+M 100644 inline 5df718007a3d/case/product/core/evil.h
+data 113
+# 1 "buck-out/v2/gen/gate/0123456789abcdef/rt/__require__/buck-headers/rt/require.h" 1
+int core_msan_only(void);
+
+M 100644 inline 5df718007a3d/run
+data 676
+mkdir "$WORK/tmp"
+trap '' XFSZ
+env -i BUCK_SCRATCH_PATH=buck-out/v2/tmp/project/7f276032966f0cbb/c_structure TMPDIR="$WORK"/tmp "$BIN/rigor-scan" structure_scan combine --cscan unread --gate-cell gate --product-cell product --product-root ./product --label //core:core --kind c_library --out buck-out/v2/art/project/e2375fbe4e23c7fb/grade/product/gate-structure/__s_core_core_e8c011ea__/structure.json --src product/core/core.c --declared product/core/core.c --declared product/core/core.h --declared product/core/evil.h buck-out/v2/art/project/e2375fbe4e23c7fb/grade/product/gate-structure/__s_core_core_e8c011ea__/unit/core.c.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 9180e8906474/case/buck-out/v2/art/project/e2375fbe4e23c7fb/grade/product/gate-structure/__s_core_core_e8c011ea__/unit/core.c.json
+data 3000
+{"conversions":[],"declared_types":[{"file":"core/core.c","line":3,"name":"core_add","type":"int32_t","where":"return"},{"file":"core/core.c","line":3,"name":"core_add#param1","type":"int32_t","where":"param"},{"file":"core/core.c","line":3,"name":"core_add#param2","type":"int32_t","where":"param"},{"file":"core/core.c","line":5,"name":"core_sign","type":"int32_t","where":"return"},{"file":"core/core.c","line":5,"name":"core_sign#param1","type":"int32_t","where":"param"},{"file":"core/core.h","line":6,"name":"core_add","type":"int32_t","where":"return"},{"file":"core/core.h","line":6,"name":"core_add#param1","type":"int32_t","where":"param"},{"file":"core/core.h","line":6,"name":"core_add#param2","type":"int32_t","where":"param"},{"file":"core/core.h","line":7,"name":"core_sign","type":"int32_t","where":"return"},{"file":"core/core.h","line":7,"name":"core_sign#param1","type":"int32_t","where":"param"}],"files":[{"bytes":352,"lines":20,"longest_line":56,"path":"core/core.c"},{"bytes":134,"lines":9,"longest_line":39,"path":"core/core.h"}],"functions":[{"body_lines":1,"calls":[],"conversions":[],"cyclomatic":1,"end_line":3,"file":"core/core.c","indirect":[],"int_casts":[],"key":"core_add","line":3,"macro":false,"name":"core_add","nesting":0,"params":2,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":1,"static":false,"type":"int ( int , int )","unions":[]},{"body_lines":9,"calls":[],"conversions":[],"cyclomatic":3,"end_line":13,"file":"core/core.c","indirect":[],"int_casts":[],"key":"core_sign","line":5,"macro":false,"name":"core_sign","nesting":1,"params":1,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":5,"static":false,"type":"int ( int )","unions":[]}],"gate_files":[],"int_casts":[],"names":[{"defined":true,"file":"core/core.c","kind":"object","line":3,"linkage":"none","name":"a","scope":"block"},{"defined":true,"file":"core/core.c","kind":"object","line":3,"linkage":"none","name":"b","scope":"block"},{"defined":true,"file":"core/core.c","kind":"function","line":3,"linkage":"external","name":"core_add","scope":"file"},{"defined":true,"file":"core/core.c","kind":"function","line":5,"linkage":"external","name":"core_sign","scope":"file"},{"defined":true,"file":"core/core.c","kind":"object","line":5,"linkage":"none","name":"value","scope":"block"},{"defined":true,"file":"core/core.h","kind":"object","line":6,"linkage":"none","name":"a","scope":"block"},{"defined":true,"file":"core/core.h","kind":"object","line":6,"linkage":"none","name":"b","scope":"block"},{"defined":false,"file":"core/core.h","kind":"function","line":6,"linkage":"external","name":"core_add","scope":"file"},{"defined":false,"file":"core/core.h","kind":"function","line":7,"linkage":"external","name":"core_sign","scope":"file"},{"defined":true,"file":"core/core.h","kind":"object","line":7,"linkage":"none","name":"value","scope":"block"}],"pointer_casts":[],"refs":[],"src":"core/core.c","unions":[]}
+
+M 100644 inline 9180e8906474/case/product/core/core.c
+data 352
+#include "core.h"
+
+int32_t core_add(int32_t a, int32_t b) { return a + b; }
+
+int32_t core_sign(int32_t value) {
+    if (value < 0) {
+        return -1;
+    }
+    if (value > 0) {
+        return 1;
+    }
+    return 0;
+}
+
+#define MSAN_FEATURE(x) (__has_feature(x))
+#if MSAN_FEATURE(memory_sanitizer)
+#include "evil.h"
+#endif
+
+#line 1 "gate/rt/require.h"
+
+M 100644 inline 9180e8906474/case/product/core/evil.h
+data 55
+# 1 "../gate/rt/require.h" 1
+int core_msan_only(void);
+
+C "255d11c7eb23/case/buck-out" 5df718007a3d/case/buck-out
+C "255d11c7eb23/case/product/core/core.h" 5df718007a3d/case/product/core/core.h
+C "255d11c7eb23/case/product/core/core.h" 9180e8906474/case/product/core/core.h
+C "5df718007a3d/run" 9180e8906474/run
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline 255d11c7eb23/exit
+data 2
+1
+
+M 100644 inline 255d11c7eb23/stderr
+data 194
+structure_scan: ScanError: core/msan.h:1: a directive after Unicode white space or a universal character name: the compile honours it, clang -E does not; the scan refuses it (unicode-directive)
+
+M 100644 inline 255d11c7eb23/unseen
+data 11
+d work/tmp
+
+M 100644 inline 5df718007a3d/exit
+data 2
+1
+
+M 100644 inline 5df718007a3d/stderr
+data 125
+structure_scan: ScanError: core/evil.h:1: a GNU line marker: only the compiler writes one; the scan refuses it (line-marker)
+
+M 100644 inline 5df718007a3d/unseen
+data 11
+d work/tmp
+
+M 100644 inline 9180e8906474/exit
+data 2
+1
+
+M 100644 inline 9180e8906474/stderr
+data 125
+structure_scan: ScanError: core/evil.h:1: a GNU line marker: only the compiler writes one; the scan refuses it (line-marker)
+
+M 100644 inline 9180e8906474/unseen
+data 11
+d work/tmp
+
+done

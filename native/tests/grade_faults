@@ -1,0 +1,549 @@
+#!/bin/bash
+# native/tests/grade_faults OUT_DIR: whatever is missing, stale or forged between `rigor grade` and Buck2 must never end as PASS (docs/grade.md). The gate of
+# each case is a small repository whose tools/buck2 is native/tests/grade/buck2, which plays the fault. Needs no farm. Prints TAP.
+# shellcheck disable=SC2016 # the scripts in single quotes have their own $
+# shellcheck source=native/tests/grade/world
+. "$(dirname "$0")/grade/world"
+
+table='a process that stays|daemon-stays|LATE|still running in
+a process that stays below the tree|daemon-stays-below|LATE|still running in
+nothing wrong||PASS|
+a program failed|program-failed|PASS|
+nothing of the caller'"'"'s environment|sealed|PASS|
+a judge fails|fails:symbols|FAIL|
+a judge that may be absent did not run|not-judged:symbols|FAIL|symbols        NOT_RUN
+a judge of the first command did not run|not-judged:build|STOP|Buck2 did not judge build
+a judge of the second command did not run|not-judged:mutants|FAIL|mutants        NOT_RUN
+the witness judge did not run|not-judged:witness-tests|STOP|Buck2 did not judge witness-tests
+a judge stopped|internal:symbols|STOP|InternalError: grading stopped by an internal error: no
+the exit code says FAIL, the result PASS|wrong-code:symbols|STOP|disagrees with itself
+the exit code says that the judge stopped, the result PASS|stop-code:symbols|STOP|disagrees with itself
+an unknown exit code|odd-code:symbols|STOP|disagrees with itself
+a result of another gate|wrong-gate:symbols|STOP|disagrees with itself
+a status that is not that of the findings|wrong-status:symbols|STOP|disagrees with itself
+a PASS with an error among its findings|hidden-error:symbols|STOP|disagrees with itself
+a result with an unknown member|extra-member:symbols|STOP|has not the members of a result
+a result that is not JSON|broken-result:symbols|STOP|Expecting property name enclosed in double quotes
+a judgement without an exit code|no-exit:symbols|STOP|No such file
+a judgement without files|no-result-file:symbols|STOP|No such file
+a judgement with an exit code and no result|only-exit:symbols|STOP|has no result
+a judgement outside the outputs|elsewhere:symbols|STOP|is not in an output of Buck2
+a judgement in the product|in-product:symbols|STOP|is not in an output of Buck2
+metadata of the judge and of the driver|met-metadata:structure|STOP|both have the metadata exit_code
+metadata of the judge and of the driver, deeper|met-deeper:structure|STOP|both have the metadata exit_code
+metadata that is not an object|odd-driver|STOP|odd metadata for structure
+the first command fails|exit-first:3|STOP|`first` ended with exit 3: the farm is away
+the second command fails|exit-later:3|STOP|`later` ended with exit 3: the farm is away
+the first command fails after its answer|answered-exit-first:3|STOP|`first` ended with exit 3: the farm is away
+the second command fails after its answer|answered-exit-later:3|STOP|`later` ended with exit 3: the farm is away
+an answer to another plan|stale-plan|STOP|read another plan
+an answer that is not an object|odd-answer|STOP|did not answer with a JSON object
+a layout that is not one|odd-layout|STOP|odd layout
+a target does not load|broken-target|STOP|buck2 uquery failed: a select in deps
+a target does not load, and the layout gates need no build|broken-target fails:buckfiles|FAIL|mutants        NOT_RUN
+a package does not load, and everything else passes|broken-package|FAIL|mutants        NOT_RUN
+no layout of a product that loads|no-layout|STOP|buck2 uquery failed: no layout
+an answer that does not say what is broken|no-broken|STOP|what of the product does not load
+no event log|no-log|STOP|No such file
+no event log of the second try|log-of-first-try|STOP|No such file
+a cut event log|cut-log|STOP|first.json-lines, line 15: cut short
+an event log without its end|no-result|STOP|it is not whole
+an event log that goes on after its end|after-result|STOP|something after the result
+an event log without its start|no-header|STOP|no header
+an event log of another command|other-command|STOP|the command did not end well
+a command with errors|errors|STOP|the command did not end well
+an unknown span|unknown-span|STOP|the end of a span of an unknown kind
+an unknown event|unknown-event|STOP|an event of an unknown kind
+an unknown entry|unknown-entry|STOP|an entry of an unknown kind
+a span without an end|open-span|STOP|it is not whole
+an end without a span|end-without-start|STOP|more spans end than start
+the farm fails|farm-failed|STOP|lost the farm
+an action failed and ran no command|no-command|STOP|lost the farm
+an action that ended well and left an output out|no-output|STOP|lost the farm
+an output that cannot be fetched|not-fetched|STOP|lost the farm: cannot fetch buck-out/x
+an input archive changed after the driver wrote it|archive-changed|STOP|the plan'"'"'s archives are not the files
+a product file changed|product-changed|LATE|wrote into the product'"'"'s directory
+a product file written again with its bytes|product-rewritten|LATE|wrote into the product'"'"'s directory
+a product file written again in its place, with its bytes|product-rewritten-in-place|LATE|wrote into the product'"'"'s directory
+a file added to the product|product-grew|LATE|wrote into the product'"'"'s directory
+a directory added to the product|product-directory|LATE|wrote into the product'"'"'s directory
+a directory of the product is a link now|product-moved|LATE|wrote into the product'"'"'s directory
+a product file removed|product-shrank|LATE|wrote into the product'"'"'s directory'
+
+# An uncached grade: TWIST|END|TEXT, and what the one finding of the `toolchain` result has, as a JSON object. A wrong tree says this:
+differs='"rule": "toolchain-mismatch", "step": "verify", "exit_code": 3, "verifier_exit_code": 1, "first_difference": "lib/a b.so"'
+toolchain_table='a toolchain tree that differs|differs:jdk_verified|FAIL|toolchain      FAIL|{"manifest": "toolchains/jdk.manifest", '$differs'}
+two toolchain trees that differ|differs:ndk_verified differs:jdk_verified|FAIL||{"manifest": "toolchains/ndk.manifest", '$differs'}
+an archive that is not what its manifest says|unpacked-differently:ndk|FAIL|toolchain      FAIL|{"manifest": "toolchains/ndk.manifest", '$differs'}
+two archives, and one cannot be unpacked|not-unpacked:llvm unpacked-differently:jdk|FAIL||{"manifest": "toolchains/jdk.manifest", '$differs'}
+an archive that cannot be unpacked|not-unpacked:llvm|FAIL|toolchain      FAIL|{"step": "fetch", "exit_code": 3, "manifest": null, "first_difference": null, "verifier_exit_code": null}
+a verification from the cache|from-cache:llvm_verified|FAIL|toolchain      FAIL|{"step": "verify-served-from-cache", "exit_code": 0}
+a toolchain that cannot be fetched|fetch-fails|FAIL|toolchain      FAIL|{"step": "fetch", "exit_code": 3, "manifest": null}
+a verification that did not run|unverified:sysroot_verified|STOP|did not say that it verified the toolchain tree sysroot|
+a verification that is there twice|twice:sysroot_verified|STOP|did not say that it verified the toolchain tree sysroot|
+a tree that differs although Buck2 ends well|differs-and-says-nothing:ndk_verified|STOP|did not say that it verified the toolchain tree ndk|
+a verification without its messages|odd-verification:ndk_verified|STOP|an odd verification of a tree|
+a verification that is there too often|often:ndk_verified|STOP|an odd verification of a tree|
+the farm fails while the toolchain is verified|lost-farm:llvm_verified|STOP|the farm failed while the toolchain was verified|
+actions from the cache|cached-anyway|STOP|`first` of an uncached grade took actions from the cache|
+a cut log of the fetch|cut-fetch-log|STOP|cannot trust the Buck2 event log|
+a cut log of the verification|cut-verify-log|STOP|cannot trust the Buck2 event log|'
+
+# A grade that builds the witness tree, in a daemon of its own, uncached: TWIST|END|TEXT
+witness_table='a witness tree|daemon|PASS|
+a toolchain tree that differs in the daemon of the witness|witness-differs:jdk_verified|STOP|re-check failed after the toolchain gate
+an archive that is not what its manifest says, in the daemon of the witness|witness-unpacked-differently:jdk|STOP|re-check failed
+a verification from the cache in the daemon of the witness|witness-from-cache:jdk_verified|STOP|re-check failed after the toolchain gate
+a verification that did not run in the daemon of the witness|witness-unverified:jdk_verified|STOP|did not say that it verified'
+
+witness_files() { # witness_files [FILE TEXT]...: a witness for //core:core in given/witness, and a task and a policy that allow it
+  put given/witness/witness.toml $'product = "fake"\n\n[module."//core:core"]\norigin = "t"\nwritten_against = "'"$zeros"$'"\n'
+  put given/witness/files/core/core.c $'int core = 2;\n'
+  while [ "$#" -gt 0 ]; do put "given/witness/files/$1" "$2" && shift 2; done
+  put given/TASK.toml "$task"$'role = "audit"\n'
+  put given/policy.toml "$policy$core_module"
+}
+
+toolchain_case() { # toolchain_case NAME: a line of $toolchain_table
+  local twist end text finding
+  IFS='|' read -r _ twist end text finding < <(awk -F '|' -v name="$1" '$1 == name' <<< "$toolchain_table")
+  world "$twist"
+  grade --uncached
+  expect "$end" "$text"
+  [ -z "$finding" ] || jq -e --argjson want "$finding" '.findings | length == 1 and (.[0] as $found | $want | to_entries | all(.key as $key | ($found | has($key)) and
+    .value == $found[$key]))' "$w/work/results/toolchain.json" > /dev/null || fail "the finding is not $finding: $(cat "$w/work/results/toolchain.json")"
+}
+
+witness_case() { # witness_case NAME: a line of $witness_table
+  local twist end text
+  IFS='|' read -r _ twist end text < <(awk -F '|' -v name="$1" '$1 == name' <<< "$witness_table")
+  world "with-module $twist"
+  witness_files
+  grade --uncached --witness "$w/given/witness"
+  expect "$end" "$text"
+  [ -d "$w/work/tree-witness" ] || fail "no witness tree was assembled"
+  no_process_left
+}
+
+case_retried_once() {
+  world 'farm-failed-once not-judged:none'
+  grade
+  expect STOP '`first` lost the farm'
+  [ "$(tries first)" = 1 ] || fail "the first command was repeated"
+}
+
+case_later_is_retried() { # the farm failed once in the second command: one more try, which says why
+  world farm-failed-once:later
+  grade
+  expect PASS 'later: the farm failed, one more try: {"category":"judge"} {"Error":{"stage":"execute"}}'
+  [ "$(tries later)" = 2 ] || fail "the second command is not repeated once"
+}
+
+case_later_is_repeated() {
+  world exit-later:2
+  grade
+  expect STOP '`later` ended with exit 2'
+  [ "$(tries later)" = 2 ] || fail "the second command is not repeated once"
+}
+
+case_product_failures_are_not_repeated() {
+  world exit-later:1
+  grade
+  expect STOP '`later` ended with exit 1'
+  [ "$(tries later)" = 1 ] || fail "a failure of the product was repeated"
+}
+
+case_earlier_verdict() {
+  world ''
+  put verdict.json old
+  put verdict.json.sig old
+  grade --head ffffffffffffffffffffffffffffffffffffffff
+  expect STOP 'git rev-parse --verify failed'
+  [ ! -e "$w/verdict.json.sig" ] || fail "the signature of an earlier verdict stayed"
+}
+
+case_earlier_verdict_without_a_grade() {
+  world ''
+  put verdict.json old
+  rm "$w/given/TASK.toml"
+  grade
+  expect STOP TASK.toml
+}
+
+case_earlier_work() {
+  world ''
+  grade
+  expect PASS
+  mkdir -p "$w/work/tree/locked/deeper"
+  chmod 0 "$w/work/tree/locked/deeper" "$w/work/tree/locked"
+  retwist not-judged:symbols
+  grade
+  expect FAIL 'symbols        NOT_RUN'
+  [ ! -e "$w/work/tree/locked" ] || fail "a directory without permissions stays"
+}
+
+case_dirty_gate() {
+  world ''
+  put gate/tools/TWIST program-failed
+  grade --sign-key "$(key)"
+  expect 2:none 'uncommitted changes'
+  grade --sign-key "$(key)" --allow-dirty-gate
+  expect PASS 'left unsigned'
+  [ ! -e "$w/verdict.json.sig" ] || fail "a dirty gate signed"
+}
+
+hide_assume_unchanged() { in_git gate update-index --assume-unchanged gate/order.txt gate/allowed_signers gate/human_signers; }
+hide_skip_worktree() { in_git gate update-index --skip-worktree gate/order.txt gate/allowed_signers gate/human_signers; }
+hide_a_filter() { # git compares what a filter makes of a file, and here it makes the committed text of each
+  in_git gate config filter.same.clean 'git cat-file blob HEAD:%f'
+  put gate/.git/info/attributes $'gate/* filter=same\n'
+  touch -d @1 "$w/gate/gate/order.txt"
+}
+hide_another_worktree() {
+  cp -a "$w/gate" "$w/clean"
+  rm -rf "$w/clean/.git"
+  in_git clean --git-dir "$w/gate/.git" checkout -q -- gate
+  in_git gate config core.worktree "$w/clean"
+}
+hide_a_git_of_the_caller() { # it says that nothing changed, and shows the changed file for the one of the commit
+  put path/git '#!/bin/sh
+case "$*" in *status*) ;; *cat-file*) exec cat "'"$w/gate"'/${*##*:}" ;; *) exec /usr/bin/git "$@" ;; esac
+'
+  chmod +x "$w/path/git"
+}
+
+case_hidden_changes() { # the driver reads the order of the gates and the signers from files of the gate, so these must be those of the commit
+  local way name text
+  for way in assume_unchanged skip_worktree a_filter another_worktree a_git_of_the_caller; do
+    for name in order.txt allowed_signers human_signers; do
+      [ "$way/$name" != a_filter/order.txt ] || continue # git compares the sizes first
+      world fails:symbols
+      put gate/gate/allowed_signers $'a\n'
+      put gate/gate/human_signers $'a\n'
+      commit gate > /dev/null
+      text=$'b\n'
+      [ "$name" != order.txt ] || text=$(printf '%s\n' "${order[@]}" | grep -vx symbols)$'\n'
+      put "gate/gate/$name" "$text"
+      "hide_$way"
+      [ "$way" = a_git_of_the_caller ] || [ -z "$(in_git gate status --porcelain --untracked-files=no)" ] || fail "git shows $way, so this tests nothing"
+      PATH=$w/path:$PATH grade --sign-key "$(key)"
+      { [ "$code:$(overall)" = 2:none ] && [[ $said =~ (uncommitted changes|a change that git does not show: gate/$name) ]]; } || fail "$way, $name"
+      PATH=$w/path:$PATH grade --sign-key "$(key)" --allow-dirty-gate
+      [ ! -e "$w/verdict.json.sig" ] || fail "a dirty gate signed: $way, $name"
+    done
+  done
+}
+
+case_counted_actions() { # a result counts the actions of the event log on the platforms that the rules name for it, from the cache or not
+  local counts words
+  for counts in '|1|0' '--uncached|0|1'; do
+    world program-failed
+    read -ra words <<< "${counts%%|*}"
+    grade "${words[@]}"
+    jq -e --argjson cached "$(cut -d '|' -f 2 <<< "$counts")" --argjson executed "${counts##*|}" \
+      '.metadata | .cached_actions == $cached and .executed_actions == $executed' "$w/work/results/structure.json" > /dev/null ||
+      fail "not $counts: $(jq -c .metadata "$w/work/results/structure.json")"
+  done
+}
+
+case_toolchain_of_a_cached_grade() { # only an uncached grade verifies the toolchain, and the result says which it was
+  world ''
+  grade
+  expect PASS
+  jq -e '.metadata.verified == false and any(.findings[]; .rule == "toolchain-not-verified" and .reason == "cached grade")' \
+    "$w/work/results/toolchain.json" > /dev/null || fail "$(jq -c . "$w/work/results/toolchain.json")"
+}
+
+case_files_that_the_gate_does_not_commit() { # git shows no change of a file that it does not track
+  local name
+  for name in allowed_signers human_signers; do
+    world fails:symbols
+    in_git gate rm -q --cached "gate/$name"
+    in_git gate commit -q -m x
+    put "gate/gate/$name" $'b\n'
+    [ -z "$(in_git gate status --porcelain --untracked-files=no)" ] || fail "git shows $name, so this tests nothing"
+    grade --sign-key "$(key)"
+    expect LATE 'git cat-file blob failed (128): '
+    [[ $said = *"'gate/$name'"* ]] || fail "it does not name gate/$name"
+  done
+}
+
+case_moved_gate() { # gate/rigor says from which commit it built the program. A gate that has another one by now would get a verdict it did not give
+  world ''
+  RIGOR_GATE_COMMIT=$(in_git gate rev-parse HEAD) grade
+  expect PASS
+  RIGOR_GATE_COMMIT=$zeros grade
+  expect 2:none "this program is built from $zeros"
+}
+
+case_signed() {
+  world ''
+  grade --sign-key "$(key)"
+  expect PASS
+  [ -f "$w/verdict.json.sig" ] || fail "no signature"
+}
+
+case_not_signed() {
+  world product-changed
+  grade --sign-key "$(key)"
+  expect LATE "wrote into the product's directory"
+  [ ! -e "$w/verdict.json.sig" ] || fail "a grade that stopped signed"
+}
+
+case_no_key() {
+  world ''
+  grade --sign-key "$w/none"
+  expect 2:none 'signing failed: '
+}
+
+case_only_some() {
+  world not-judged:mutants
+  grade --only symbols
+  expect PASS
+  [ "$(jq -c '[.core.gates[].id]' "$w/verdict.json")" = '["clone","assemble","toolchain","buckfiles","symbols"]' ] || fail "other gates: $(cat "$w/verdict.json")"
+  grade --only symbols --sign-key "$(key)"
+  expect 2:none 'never signed'
+  grade --only symbol
+  expect 2:none 'want distinct known gate ids'
+  grade --only symbols,symbols
+  expect 2:none 'want distinct known gate ids'
+}
+
+case_unknown_gate() {
+  world ''
+  put gate/gate/order.txt $'clone\nnothing\n'
+  commit gate > /dev/null
+  grade
+  expect STOP 'unknown gate: nothing'
+}
+
+case_cell_names() { # the product is a cell beside the gate's own, and may not have the name of one
+  local name
+  for name in gate grade project toolchains prelude config cache Core 9 a-b a/b .. '' aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; do
+    world ''
+    grade --product-cell "$name"
+    expect 2:none "not a product cell name: $name"
+  done
+  world ''
+  grade --product-cell aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  expect PASS
+}
+
+case_worker_images() { # the gate pins one image for the workers. Without it nothing says which image judged, so there is no PASS
+  local lines good
+  good=$(digest_line "$a64")$'\n'
+  for lines in "$good" "$good$good" "$(digest_line "${a64%a}")"$'\n' "$(digest_line "${a64//a/A}")"$'\n' ''; do
+    world ''
+    buckconfig "$lines"
+    commit gate > /dev/null
+    grade
+    if [ "$lines" = "$good" ]; then
+      expect PASS
+      [ "$(jq -r .metadata.worker_image "$w/work/results/assemble.json")" = "sha256:$a64" ] || fail "another image"
+      grep -qxF "  worker_image_digest = sha256:$a64" "$w/work/tree/.buckconfig" || fail "the tree pins another image"
+    else
+      expect LATE "a PASS without every input bound: ['worker_image_sha256']"
+      [ "$(jq -r .metadata.worker_image "$w/work/results/assemble.json")" = null ] || fail "an image for: $lines"
+      grep -qx '  worker_image_digest = ' "$w/work/tree/.buckconfig" || fail "the tree pins an image for: $lines"
+    fi
+  done
+}
+
+case_sections_of_the_gate() { # the tree's .buckconfig takes the farm's sections from the gate's
+  local section text
+  world ''
+  grade
+  text=$(< "$w/work/tree/.buckconfig")
+  [[ $text = $'[cells]\n  project = .\n  product = product\n  gate = gate\n'* ]] || fail "the tree has other cells: $text"
+  [[ $text = *$'\n[buck2_re_client]\n  engine_address = grpc://none\n\n[http]\n  read_timeout_ms = 1\n\n'* ]] || fail "the tree has other sections: $text"
+  for section in buck2_re_client http; do
+    world ''
+    sed -i "s/^\[$section\]\$/[other]/" "$w/gate/.buckconfig"
+    commit gate > /dev/null
+    grade
+    expect STOP "gate .buckconfig has no section [$section]"
+    [ ! -e "$w/work/tree/.buckconfig" ] || fail "a tree without the section [$section]"
+  done
+}
+
+case_tools_of_the_gate() { # grade/tools has the programs of gate//native:programs but `rigor`, with their bytes, and Buck2 can run them
+  local name path tools
+  world ''
+  grade
+  expect PASS
+  tools=$w/work/tree/grade/tools
+  [ "$(ls "$tools")" = "$(printf '%s\n' BUCK "${programs[@]:1}" | LC_ALL=C sort)" ] || fail "other tools: $(ls "$tools")"
+  for name in "${programs[@]}"; do
+    path=$tools/$name
+    [ "$name" != rigor ] || path=$w/work/tree/grade/inputs/rigor
+    { [ -x "$path" ] && cmp -s "$path" "$w/gate/gate/programs/$name"; } || fail "$name"
+  done
+}
+
+case_other_programs() {
+  local change words
+  for change in 'rm rigor-scan' 'cp rigor more' 'mv po2c po3c' 'mv rigor other'; do
+    world ''
+    read -ra words <<< "$change"
+    (cd "$w/gate/gate/programs" && "${words[@]}")
+    [ -e "$w/$program" ] || program=gate/gate/programs/other
+    grade
+    expect STOP 'not the programs of the gate'
+    [ "$(tries first)" = 0 ] || fail "Buck2 was asked with other tools"
+  done
+}
+
+case_stops_there() { # no gate after one that stopped the grade has a result
+  world internal:symbols
+  grade
+  expect STOP 'grading stopped by an internal error: no'
+  [ "$(find "$w/work/results" -mindepth 1 -printf '%f\n' | sed 's/\..*//' | sort -u)" = "$(printf '%s\n' "${order[@]:0:8}" | sort)" ] || fail "other results: $(ls "$w/work/results")"
+}
+
+case_own_rules() {
+  world ''
+  ln -s /etc/passwd "$w/repo/core/link"
+  head=$(commit repo)
+  grade
+  expect FAIL 'assemble       FAIL'
+  jq -eR 'sub("^PLAN = "; "") | fromjson | fromjson | .build == false' "$w/work/tree/grade/inputs/plan.bzl" > /dev/null ||
+    fail "Buck2 builds a tree that is not the product's"
+}
+
+case_verified_toolchain() {
+  world ''
+  grade --uncached
+  expect PASS
+  jq -e --arg sum "$(sha256sum < "$w/work/tree/gate/toolchains/jdk.manifest" | cut -d ' ' -f 1)" '.metadata.verified == true and
+    .findings[0].rule == "toolchain-verified" and (.findings[0].manifests | length == 6 and .[5] == {path: "toolchains/jdk.manifest", sha256: $sum})' \
+    "$w/work/results/toolchain.json" > /dev/null || fail "$(cat "$w/work/results/toolchain.json")"
+}
+
+case_bad_path() { # a file whose name the gate does not write is not graded, so the product fails
+  world ''
+  printf 'int x;\n' > "$w/repo/core/"$'\xff'.c
+  head=$(commit repo)
+  grade
+  expect FAIL 'assemble       FAIL'
+}
+
+entry() { # entry MODE NAME OBJECT: an entry of a tree object
+  local hex=$3 bytes=''
+  while [ -n "$hex" ]; do bytes+="\\x${hex:0:2}" && hex=${hex:2}; done
+  printf '%s %s\0' "$1" "$2" && printf '%b' "$bytes"
+}
+
+case_dot_names() { # git hashes a tree that names . or .. without a word, and the checkout of the grade refuses it
+  local name blob core tree
+  for name in . ..; do
+    world ''
+    blob=$(in_git repo rev-parse HEAD:core/core.c)
+    core=$({ entry 100644 "$name" "$blob" && entry 100644 core.c "$blob"; } | in_git repo hash-object -w --literally -t tree --stdin)
+    tree=$(in_git repo ls-tree HEAD | sed "s/ [0-9a-f]*\tcore\$/ $core\tcore/" | in_git repo mktree)
+    head=$(in_git repo commit-tree "$tree" -p HEAD -m x)
+    in_git repo update-ref HEAD "$head"
+    grade
+    expect STOP "invalid path 'core/$name'"
+  done
+}
+
+case_odd_directories() {
+  local place
+  for place in 'core/x\y/notes.txt' 'core/x\y/BUCK' 'core/x\/deep/er/a.c'; do
+    world ''
+    put "repo/$place" x
+    head=$(commit repo)
+    grade
+    expect STOP "cannot read a directory with a backslash in its name: $place"
+    [ "$(tries first)" = 0 ] || fail "Buck2 was asked about a tree that is not whole"
+  done
+}
+
+case_odd_file() {
+  world ''
+  put 'repo/core/x\y.txt' x
+  head=$(commit repo)
+  grade
+  expect PASS
+  jq -e 'any(.metadata.manifest[]; .[0] == "core/x\\y.txt")' "$w/work/results/assemble.json" > /dev/null || fail "the file is not in the manifest"
+}
+
+forge() { # forge OBJECTS NAME KIND: other bytes, from stdin, under the name of a loose object. Git reads them without a word
+  local other
+  [ -d "$w/forger" ] || git init -q "$w/forger"
+  other=$(git -C "$w/forger" hash-object -w --literally -t "$3" --stdin)
+  chmod u+w "$1/${2:0:2}/${2:2}"
+  cp "$w/forger/.git/objects/${other:0:2}/${other:2}" "$1/${2:0:2}/${2:2}"
+}
+
+case_forged_objects() { # the grade reads its own clone, for which git hashes every object again
+  local revision kind name text
+  for revision in HEAD:core/core.c:blob HEAD~1:core/core.c:blob 'HEAD^{tree}:tree' HEAD:commit; do
+    kind=${revision##*:} revision=${revision%:*}
+    world ''
+    name=$(in_git repo rev-parse "$revision")
+    case $kind in
+      blob) text=$'int good;\n' ;;
+      tree) text='' ;;
+      commit) text=$(in_git repo cat-file commit HEAD | sed 's/^x$/y/')$'\n' ;;
+    esac
+    printf '%s' "$text" | forge "$w/repo/.git/objects" "$name" "$kind"
+    [ "$kind" = tree ] || [ "$(in_git repo cat-file "$kind" "$name")" = "${text%$'\n'}" ] || fail "git noticed, so this tests nothing"
+    grade
+    expect STOP 'git clone failed'
+  done
+}
+
+case_borrowed_objects() { # a repository whose objects are another's: the clone has its own, and a forged one is found there too
+  local name
+  world ''
+  mv "$w/repo/.git/objects" "$w/store"
+  put repo/.git/objects/info/alternates "$w/store"$'\n'
+  name=$(in_git repo rev-parse HEAD:core/core.c)
+  grade
+  expect PASS
+  [ ! -e "$w/work/src/.git/objects/info/alternates" ] || fail "the clone borrows its objects"
+  mv "$w/store" "$w/away"
+  [ "$(in_git work/src cat-file blob "$name")" = 'int core = 1;' ] || fail "the clone has not all objects"
+  mv "$w/away" "$w/store"
+  printf 'int good;\n' | forge "$w/store" "$name" blob
+  grade
+  expect STOP 'git clone failed'
+}
+
+case_odd_witness() {
+  world with-module
+  witness_files 'core/x\y/a.c' $'int a;\n'
+  put given/policy.toml "$policy"$'\n[module."//core:core"]\nimpl = ["core/**"]\nallow = []\nexports = []\n'
+  grade --witness "$w/given/witness"
+  expect STOP 'cannot read a directory with a backslash in its name: core/x\y/a.c'
+}
+
+sealed() { # the stand-in refuses what the caller of a grade has in its environment, also a name that bash does not take, and the grade passes
+  local given=(env -i "PATH=$PATH" "HOME=${root:?}/home" "TMPDIR=$root/tmp")
+  world sealed
+  "${given[@]}" bash "$w/gate/tools/buck2" kill || fail "the stand-in refuses the environment that the driver gives it"
+  code=0 && "${given[@]}" 'odd name=1' RIGOR_STRANGE=1 bash "$w/gate/tools/buck2" kill > "$w/said" 2>&1 || code=$?
+  heard
+  { [ "$code" = 1 ] && [ "$said" = $'got odd name RIGOR_STRANGE\n' ]; } || fail "the stand-in takes what the caller has, so this tests nothing"
+  RIGOR_STRANGE=1 grade
+  expect PASS
+}
+
+program_failed() { # an action whose program failed is the product's failure and not the farm's: the log has one, and the grade passes
+  world program-failed
+  grade
+  expect PASS
+  jq -e '.Event.data.SpanEnd.data.ActionExecution | select(.failed == true and (.commands[-1].status | has("Failure")))' \
+    "$w/work/commands/first.json-lines" > /dev/null || fail "the event log has no action whose program failed, so this tests nothing"
+}
+
+run_case() {
+  if awk -F '|' -v name="$1" '$1 == name { found = 1 } END { exit !found }' <<< "$toolchain_table"; then toolchain_case "$1"; return; fi
+  if awk -F '|' -v name="$1" '$1 == name { found = 1 } END { exit !found }' <<< "$witness_table"; then witness_case "$1"; return; fi
+  if [ "$1" = "nothing of the caller's environment" ]; then sealed; return; fi
+  if [ "$1" = "a program failed" ]; then program_failed; return; fi
+  twisted_case "$1"
+}
+all_cases() { listed; cut -d '|' -f 1 <<< "$toolchain_table"; cut -d '|' -f 1 <<< "$witness_table"; }
+test_main "$@"

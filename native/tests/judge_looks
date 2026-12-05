@@ -1,0 +1,74 @@
+#!/bin/bash
+# native/tests/judge_looks OUT_DIR: judgements of which one look at a file (native/tests/trace/failing.c: stat, open, readdir, read, ...) fails, in turn. What is there
+# must not count as absent: each ends with exit 2, or with the result of the judgement without a fault. The judgements are the golden cases, every tenth
+# recorded case and those with links, the command `buckfiles` on the products of the golden cases, and one mutant with `mutate_tool`, which may say 1 too.
+# native/tests/trace/sweep.c runs one judgement again and again. OUT_DIR is a release build of native/tools/cc_build.sh. Prints TAP.
+# shellcheck disable=SC1091,SC2016,SC2034 # texts in single quotes have their own $, and the `run` of a case uses CASE and WORK
+set -euo pipefail
+shopt -s inherit_errexit nullglob
+export LC_ALL=C
+here=$(dirname "$(realpath "$0")") least=1000
+
+sweep() { again=("$BIN/sweep" "$name" "$1" "$2" "$WORK" "$BIN/failing.so"); } # sweep ERRORS PART: what goes before a command. Files with PART in their names fail
+golden() { # golden MANIFEST: a case of native/tests/oracle/judges
+  local file gate root=${1%/manifests/*} outputs=()
+  gate=$(basename "$1" .json)
+  for file in "$root/outputs/$gate".*; do outputs+=(--output "${file##*/"$gate".}=$WORK/${file##*/}"); done
+  cd "$root"
+  sweep 2 "$root"
+  "${again[@]}" "$BIN/rigor" judge "$gate" --inputs "$1" --root "$root" --out "$WORK/out.json" "${outputs[@]}"
+}
+recorded() { # recorded CASE_DIRECTORY: its `run` starts a stand-in for rigor
+  local CASE=$1/case
+  mkdir -p "$CASE" "$WORK/bin"
+  sweep 2 "$CASE"
+  printf '#!/bin/bash\nexec %s "$@"\n' "$(printf '%q ' "${again[@]}" "$BIN/rigor")" > "$WORK/bin/rigor"
+  chmod +x "$WORK/bin/rigor"
+  cd "$CASE"
+  BIN=$WORK/bin
+  . "$1/run"
+}
+product() { # product VIEW: the check of the BUCK files as a command of its own
+  ln -s "$1" "$WORK/view"
+  : > "$WORK/labels"
+  cd "$WORK"
+  sweep 2 ''
+  "${again[@]}" "$BIN/rigor" buckfiles --root view --out out.json --allowed-labels labels --allowed-test-labels labels
+}
+mutant() { # the run of one mutant. The linker writes a test that writes its results
+  printf '#!/bin/sh\ncp "$0.test" "$2"\n' > "$WORK/linker"
+  printf '#!/bin/sh\necho '\''{"test": "a", "status": "fail"}'\'' > "$4"\nexit 1\n' > "$WORK/linker.test"
+  chmod +x "$WORK/linker" "$WORK/linker.test"
+  cd "$WORK"
+  sweep 12 ''
+  "${again[@]}" "$BIN/mutate_tool" linkrun --out "$WORK/out.json" -- "$WORK/linker"
+}
+
+if [ "$1" = one ]; then # one OUT_DIR SCRATCH NAME KIND [PLACE]
+  BIN=$2 name=$4
+  WORK=$(mktemp -d "$3/work.XXXXXX")
+  "$5" "${6-}"
+  exit
+fi
+BIN=$(realpath -- "$1")
+box=$(realpath "$(mktemp -d)")
+trap 'rm -rf -- "${box:?}"' EXIT
+each() { xargs -P "${JOBS:-6}" -d '\n' -I '{}' "$BASH" -c 'set -euo pipefail; '"$1" "$here" "$box" '{}'; } # each COMMAND: for each line, with $0 $1 $2
+printf '%s\n' "$here"/cases/judge/*.cases | each '"$0/replay" names "$2" | sed "s|\$| $2|" > "$1/${2##*/}"'
+sort "$box"/*.cases | awk 'NR % 10 == 1 || $1 ~ /link/' > "$box/chosen"
+awk '{ print $2 }' "$box/chosen" | sort -u | each 'awk -v c="$2" "\$2 == c { print \$1 }" "$1/chosen" | xargs -d "\n" "$0/replay" open "$2" "$1/open-${2##*/}"'
+(
+  cd "$here/oracle/judges"
+  for file in */manifests/*.json; do echo "$file golden $PWD/$file"; done
+  sed 's| .*/| |' "$box/chosen" | awk -v box="$box" '{ print $1, "recorded", box "/open-" $2 "/before/" $1 }'
+  for file in */tmp/product-view; do echo "$file product $PWD/$file"; done
+  echo 'linkrun mutant'
+) > "$box/items"
+for kind in golden recorded product mutant; do grep -q " $kind" "$box/items" || { echo "Bail out! there is no $kind judgement"; exit 2; }; done
+env -i PATH=/usr/bin:/bin LC_ALL=C TMPDIR="$box" xargs -P "${JOBS:-6}" -L 1 "$BASH" "$here/judge_looks" one "$BIN" "$box" < "$box/items" > "$box/tap" || true
+cat "$box/tap"
+echo "1..$(wc -l < "$box/items")"
+! grep -E '^ok - (linkrun|.*/product-view): an error' "$box/tap" || { echo "Bail out! this judgement should work"; exit 2; }
+awk -v least="$least" '$NF == "result" { sum += $(NF - 5) } END { print "# " sum + 0 " faults"; exit sum < least }' "$box/tap" ||
+  { echo "Bail out! these are too few faults to show anything"; exit 2; }
+[ "$(grep -c '^ok' "$box/tap")" = "$(wc -l < "$box/items")" ]

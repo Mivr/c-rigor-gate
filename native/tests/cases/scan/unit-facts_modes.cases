@@ -1,0 +1,64 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline test_facts_modes.ScanCase.test_the_script_skips_calls_in_vendor_headers.66/case/a.i
+data 190
+# 1 "a.c"
+int f(void) { return g(); }
+# 1 "buck-out/v2/art/gate/third_party/lvgl/__h__/0123456789abcdef/buck-headers/lvgl.h" 1
+static inline int inner(void) { return hidden(); }
+# 2 "a.c" 2
+
+M 100644 inline test_facts_modes.ScanCase.test_the_script_skips_calls_in_vendor_headers.66/run
+data 435
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:lib --cscan unread --vendor-marker /art/gate/third_party/ --unit a.c.o "$CASE"/a.i --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/calls.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline test_facts_modes.ScanCase.test_the_script_writes_a_calls_file.67/case/a.i
+data 38
+# 1 "a.c"
+int f(void) { return g(); }
+
+M 100644 inline test_facts_modes.ScanCase.test_the_script_writes_a_calls_file.67/run
+data 483
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:lib --cscan unread --system-root buck-out/v2/art/toolchains/0123456789abcdef/__sysroot__/tree/usr/include --unit a.c.o "$CASE"/a.i --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/calls.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline test_facts_modes.ScanCase.test_the_script_skips_calls_in_vendor_headers.66/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/calls.json
+data 138
+{"label":"//p:lib","schema":1,"units":[{"calls":[{"file":"a.c","line":1,"name":"f"},{"file":"a.c","line":1,"name":"g"}],"name":"a.c.o"}]}
+
+M 100644 inline test_facts_modes.ScanCase.test_the_script_skips_calls_in_vendor_headers.66/exit
+data 2
+0
+
+M 100644 inline test_facts_modes.ScanCase.test_the_script_skips_calls_in_vendor_headers.66/unseen
+data 11
+d work/tmp
+
+M 100644 inline test_facts_modes.ScanCase.test_the_script_writes_a_calls_file.67/case/buck-out/v2/gen/root/0123456789abcdef/p/__a_facts__/calls.json
+data 138
+{"label":"//p:lib","schema":1,"units":[{"calls":[{"file":"a.c","line":1,"name":"f"},{"file":"a.c","line":1,"name":"g"}],"name":"a.c.o"}]}
+
+M 100644 inline test_facts_modes.ScanCase.test_the_script_writes_a_calls_file.67/exit
+data 2
+0
+
+M 100644 inline test_facts_modes.ScanCase.test_the_script_writes_a_calls_file.67/unseen
+data 11
+d work/tmp
+
+done

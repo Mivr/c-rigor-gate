@@ -1,0 +1,264 @@
+#!/bin/bash
+# native/tests/replay_test: what must turn native/tests/replay red does, and for the reason it should, so a run that is green ran every case. Prints TAP.
+# shellcheck disable=SC2016 # the scripts of the tools in single quotes have their own $
+set -euo pipefail
+shopt -s inherit_errexit
+here=$(dirname "$(realpath "$0")")
+box=$(realpath "$(mktemp -d)")
+trap 'rm -rf -- "${box:?}"' EXIT
+number=0 failed=0
+mkdir -p "$box/bin" "$box/cases/small" "$box/first"
+cases=$box/cases/small/few.cases
+printf '#!/bin/sh\necho "$1"; cat word\necho "$PWD" >&2\necho made > "$2"\nexit 3\n' > "$box/bin/tool"
+chmod +x "$box/bin/tool"
+for name in one two three; do
+  mkdir -p "$box/first/before/$name/case/deep" "$box/first/before/$name/work"
+  echo "$name" > "$box/first/before/$name/case/word"
+  printf 'a file that is in every case, with more than 60 characters in it\n' | tee "$box/first/before/$name/case/deep/same" > "$box/first/before/$name/case/same"
+  echo "\"\$BIN/tool\" $name \"\$WORK/made\"" > "$box/first/before/$name/run"
+done
+# names and contents that git, sed or a file system may take for something else
+for name in 'a file' 'a"quote' $'a\nline' $'\xff' 'é' .gitignore .gitattributes; do echo '* text eol=crlf ident' > "$box/first/before/two/case/$name"; done
+printf 'one\r\ntwo\0\377$Id$' > "$box/first/before/two/case/bytes"
+ln -s nowhere "$box/first/before/two/case/link"
+cp "$box/bin/tool" "$box/first/before/two/case/program"
+cp -a "$box/first/before" "$box/first/after"
+for name in one two three; do
+  echo 3 > "$box/first/after/$name/exit"
+  printf '%s\n%s\n' "$name" "$name" > "$box/first/after/$name/stdout"
+  echo '@CASE@' > "$box/first/after/$name/stderr"
+  echo made > "$box/first/after/$name/work/made"
+done
+"$here/replay" close "$box/first" "$cases"
+
+check() { # check NAME EXIT TEXT COMMAND...: the command ends with EXIT and prints TEXT
+  local name=$1 want=$2 text=$3 said code=0
+  shift 3
+  said=$("$@" 2>&1) || code=$?
+  number=$((number + 1))
+  if [ "$code" = "$want" ] && [[ "$said" = *"$text"* ]]; then echo "ok $number - $name"; return; fi
+  failed=$((failed + 1))
+  echo "not ok $number - $name"
+  printf 'exit %s, expected %s with: %s\n%s\n' "$code" "$want" "$text" "$said" | sed 's/^/# /' >&2
+}
+replay() { "$here/replay" "$box/bin" "$cases" "$@"; }
+with_tool() { # with_tool TEXT [CASE...]: the program is another one
+  local code=0
+  mv "$box/bin/tool" "$box/tool"
+  [ -z "$1" ] || { printf '#!/bin/sh\n%s\n' "$1" > "$box/bin/tool"; chmod +x "$box/bin/tool"; }
+  replay "${@:2}" || code=$?
+  mv "$box/tool" "$box/bin/tool"
+  return "$code"
+}
+with_cases() { # with_cases COMMAND...: the command changes the stream on its standard input
+  local code=0
+  cp "$cases" "$box/kept"
+  "$@" < "$box/kept" > "$cases"
+  replay || code=$?
+  cp "$box/kept" "$cases"
+  return "$code"
+}
+with_counts() { # with_counts LINE...
+  local code=0
+  cp "$box/cases/counts" "$box/kept"
+  printf '%s\n' "$@" > "$box/cases/counts"
+  replay || code=$?
+  cp "$box/kept" "$box/cases/counts"
+  return "$code"
+}
+with_tree() { # with_tree COMMAND...: the command changes before and after, and the number of cases is right
+  rm -rf -- "${box:?}/tree"
+  "$here/replay" open "$cases" "$box/tree"
+  (cd "$box/tree" && "$@")
+  "$here/replay" "$box/bin" "$box/tree"
+}
+with_git() { # with_git ACTION: git fails when it is asked for it
+  mkdir -p "$box/git"
+  printf '#!/bin/sh\nfor word; do [ "$word" != %s ] || exit 1; done\nexec %s "$@"\n' "$1" "$(command -v git)" > "$box/git/git"
+  chmod +x "$box/git/git"
+  PATH=$box/git:$PATH replay
+}
+in_odd_place() { # the configuration, the umask, the locale and the directory of somebody else
+  mkdir -p "$box/home" "$box/a place"
+  printf '[core]\n autocrlf = true\n quotePath = false\n excludesFile = %s\n fileMode = false\n[diff]\n external = false\n noprefix = true\n[color]\n ui = always\n' \
+    "$box/home/ignored" > "$box/home/.gitconfig"
+  echo '*' > "$box/home/ignored"
+  (umask 077 && cd "$box/a place" && env HOME="$box/home" GIT_DIR=/nowhere GIT_INDEX_FILE=/nowhere LC_ALL=tr_TR.UTF-8 LANG=de_DE.UTF-8 TAR_OPTIONS=-x \
+    "$here/replay" "$box/bin" "$cases")
+}
+
+check 'all cases as recorded' 0 $'ok 1 - one\nok 2 - three\nok 3 - two\n1..3' replay
+check 'one case' 0 $'ok 1 - two\n1..1' replay two
+check 'somewhere else, with odd settings' 0 $'ok 3 - two\n1..3' in_odd_place
+check 'TMPDIR is the place for the run' 1 '/nowhere/' env TMPDIR=/nowhere "$here/replay" "$box/bin" "$cases"
+
+# the program
+check 'no program' 1 '+127' with_tool ''
+check 'a program that does nothing' 1 $'not ok 1 - one\n# one\n# $ "$BIN/tool" one "$WORK/made"' with_tool 'exit 3'
+check 'another exit code' 1 '+4' with_tool 'echo "$1"; cat word; echo "$PWD" >&2; echo made > "$2"; exit 4'
+check 'other words' 1 '+One' with_tool 'echo One; cat word; echo "$PWD" >&2; echo made > "$2"; exit 3'
+check 'nothing on stderr' 1 '-@CASE@' with_tool 'echo "$1"; cat word; echo made > "$2"; exit 3'
+check 'a file that is not written' 1 'deleted file' with_tool 'echo "$1"; cat word; echo "$PWD" >&2; exit 3'
+check 'a file with other bytes' 1 '\ No newline' with_tool 'echo "$1"; cat word; echo "$PWD" >&2; printf made > "$2"; exit 3'
+check 'a file too much' 1 'new file' with_tool 'echo "$1"; cat word; echo "$PWD" >&2; echo made > "$2"; echo x > x; exit 3'
+check 'a file that git would ignore' 1 '+ignored' with_tool 'echo "$1"; cat word; echo "$PWD" >&2; echo made > "$2"; echo x > .gitignore; echo ignored > x; exit 3'
+check 'an input that changes' 1 '+changed' with_tool 'echo "$1"; cat word; echo "$PWD" >&2; echo made > "$2"; echo changed > word; exit 3'
+check 'an input that can be run now' 1 'new mode 100755' with_tool 'echo "$1"; cat word; echo "$PWD" >&2; echo made > "$2"; chmod +x word; exit 3'
+check 'a link in place of a file' 1 'new file mode 120000' with_tool 'echo "$1"; cat word; echo "$PWD" >&2; ln -s word "$2"; exit 3'
+right='echo "$1"; cat word; echo "$PWD" >&2; echo made > "$2"'
+check 'a program that leaves nothing behind' 0 '1..3' with_tool "$right; mkdir x; rmdir x; exit 3"
+check 'an empty directory too much' 1 '+d case/x/y' with_tool "$right; mkdir -p x/y; exit 3"
+check 'a fifo' 1 '+p case/x' with_tool "$right; mkfifo x; exit 3"
+check 'what git takes for its own' 1 '+d case/.git' with_tool "$right; mkdir .git; echo x > .git/x; exit 3"
+check 'a file with another mode' 1 '+600 work/made' with_tool "$right; chmod 600 \"\$2\"; exit 3"
+check 'a file beside the cases' 2 'as recorded in no case: x' with_tool "$right; echo x > ../../x; exit 3"
+check 'a file beside the scratch tree' 2 'wrote beside the cases: x' with_tool "$right; echo x > ../../../x; exit 3"
+check 'a process left behind' 1 '+native/tests/replay: a process was left behind' with_tool "$right; sleep 30 & exit 3"
+check 'a process left behind that holds no file' 1 '+native/tests/replay: a process was left behind' with_tool "$right; sleep 30 > /dev/null 2>&1 & exit 3"
+check 'what the cases expect is read before they run' 0 '1..3' with_tool "$right; GIT_DIR=../../../git git update-ref -d refs/heads/after; exit 3"
+check 'a program that deletes everything' 1 'No such file' with_tool "$right; cd /; rm -r \"\${OLDPWD%/case}\"; exit 3"
+check 'a program without an end' 1 '+137' with_tool "$right; while :; do :; done" two
+check 'a program that is killed' 1 '+137' with_tool 'kill -9 $$'
+check 'a program that kills its shell' 1 'not ok 1 - one' with_tool 'kill -9 $PPID'
+check 'it fails in one case, which names itself' 1 $'ok 1 - one\nnot ok 2 - three' with_tool \
+  '[ "$1" != three ] || exit 1; echo "$1"; cat word; echo "$PWD" >&2; echo made > "$2"; exit 3'
+
+# the cases
+check 'an empty stream' 2 'git cannot import' with_cases true
+check 'a stream that is not one' 2 'git cannot import' with_cases echo hello
+check 'a stream without its last line' 2 'git cannot import' with_cases sed '$d'
+check 'half a stream' 2 'git cannot import' with_cases head -c 900
+check 'a stream without what comes after' 2 'has no run in after' with_cases sed '/^commit refs.heads.after$/,/^from /d'
+line=$(cat "$box/cases/counts") id=${line##* }
+check 'another number of cases' 2 "counts does not say: $line" with_counts "small/few.cases 4 $id"
+check 'a file of cases is not in counts' 2 "counts does not say: $line" with_counts "small/other.cases 3 $id"
+check 'a file of cases is missing' 2 'small/more.cases is in counts and not there' with_counts "$line" "small/more.cases 2 $id"
+check 'a stream that somebody changed' 2 'counts does not say: small/few.cases 3 ' with_cases sed '1a # a comment'
+check 'one case twice, and the last one counts' 2 'counts does not say: small/few.cases 3 ' with_cases sed '/^commit refs.heads.after$/i M 100644 inline one/run\ndata 5\ntrue'
+check 'something behind the end' 2 'counts does not say: small/few.cases 3 ' with_cases sed '$a more'
+check 'a case that cannot run' 2 'has no run in before' with_tree rm before/one/run
+check 'a case without an exit code' 2 'has no exit in after' with_tree rm after/one/exit
+check 'a case that has its answer' 2 'has its answer before it runs' with_tree cp after/one/exit before/one/exit
+check 'a case without an end' 2 'has no run in after' with_tree rm -r after/one
+check 'a case with an odd name' 2 'has an odd name' with_tree sh -c 'mv before/one "before/o ne"; mv after/one "after/o ne"'
+check 'no case at all' 2 'has no case' with_tree sh -c 'rm -r before/* after/*'
+check 'a case that starts no program' 2 'the run of a case has no' with_tree sh -c 'echo true | tee before/one/run > after/one/run'
+check 'a case that nobody has' 2 'there is no such case' replay four
+place_for() { mkdir -p "$box/$1" && TMPDIR=$box/$1 replay; }
+check 'a scratch directory with an odd name' 2 'has an odd name' place_for 'an odd one'
+check 'no scratch directory' 1 'nowhere' env TMPDIR="$box/nowhere" "$here/replay" "$box/bin" "$cases"
+lies() { # git finds no difference, and there is one
+  mkdir -p "$box/git"
+  printf '#!/bin/sh\nfor word; do [ "$word" != diff-index ] || exit 0; done\nexec %s "$@"\n' "$(command -v git)" > "$box/git/git"
+  chmod +x "$box/git/git"
+  PATH=$box/git:$PATH with_tool 'exit 3'
+}
+check 'git does not say what differs' 2 'as recorded in no case' lies
+check 'git hash-object fails' 2 'counts does not say' with_git hash-object
+check 'git fast-import fails' 2 'git cannot import' with_git fast-import
+for action in init ls-tree mktree read-tree ls-files add diff-index; do check "git $action fails" 1 '' with_git "$action"; done
+
+# changing them
+again() { rm -rf -- "${box:?}/again" && "$here/replay" open "$cases" "$box/again" && "$here/replay" close "$box/again" "$box/cases/small/again.cases"; }
+check 'open and close' 0 '' again
+some() { "$here/replay" open "$cases" "$box/some" "$@" && (cd "$box/some" && echo before/* after/*); }
+check 'open one case' 0 'before/two after/two' some two
+check 'open a case that is not there' 2 'there is no such case' "$here/replay" open "$cases" "$box/none" two four
+check 'the names' 0 $'one\nthree\ntwo' "$here/replay" names "$cases"
+check 'the stream is the same then' 0 '' cmp "$cases" "$box/cases/small/again.cases"
+check 'and so are the trees, without the empty directories' 0 '' eval 'find "$box/first" -type d -empty -delete; diff -r --no-dereference "$box/first" "$box/again"'
+check 'counts has both' 0 "small/again.cases 3 $id"$'\n'"small/few.cases 3 $id" cat "$box/cases/counts"
+cp -a "$box/again/before/one" "$box/again/before/four"
+cp -a "$box/again/after/one" "$box/again/after/four"
+echo '"$BIN/tool" four "$WORK/made"' > "$box/again/before/four/run"
+check 'a new case shows what it leaves' 0 $'-"$BIN/tool" one "$WORK/made"\n# +"$BIN/tool" four "$WORK/made"' "$here/replay" accept "$box/bin" "$box/again" four
+check 'and then it is as recorded' 0 '1..4' "$here/replay" "$box/bin" "$box/again"
+check 'a case behind another program' 3 $'+ cat word\ntwo' "$here/replay" try "$box/bin" "$cases" two sh -x
+
+# limits, and what is not in the case
+normal='echo "$1"; cat word; echo "$PWD" >&2; echo made > "$2"'
+with_seconds() { # with_seconds LINE TEXT: the case `one` has the file cpu with LINE, and the program is another one
+  rm -rf -- "${box:?}/tree"
+  "$here/replay" open "$cases" "$box/tree"
+  echo "$1" | tee "$box/tree/before/one/cpu" > "$box/tree/after/one/cpu"
+  mv "$box/bin/tool" "$box/tool"
+  printf '#!/bin/bash\n%s\n' "$2" > "$box/bin/tool"
+  chmod +x "$box/bin/tool"
+  "$here/replay" "$box/bin" "$box/tree" one || code=$?
+  mv "$box/tool" "$box/bin/tool"
+  return "${code-0}"
+}
+spin='[ "$1" != one ] || { end=$((SECONDS + 3)); while [ "$SECONDS" -lt "$end" ]; do :; done; }'
+check 'more than 2 s of the processor' 1 '+137' with_tool "[ \"\$1\" != one ] || while :; do :; done; $normal; exit 3"
+check 'a case with more' 0 'ok 1 - one' with_seconds '5 it spins for 3 s' "$spin; $normal; exit 3"
+check 'a file cpu without a reason' 2 'has no number of seconds and a reason' with_seconds '5' "$normal; exit 3"
+check 'a hang that takes no processor' 1 '+native/tests/replay: killed after 15 s on the clock' with_seconds '1 a test of the clock' 'sleep 100'
+check 'a process left behind away from the cases' 1 '+native/tests/replay: a process was left behind' with_tool "(cd / && exec sleep 100 < /dev/null > /dev/null 2>&1) & $normal; exit 3"
+check 'and in a session of its own' 1 '+native/tests/replay: a process was left behind' with_tool "(cd / && exec setsid sleep 100 < /dev/null > /dev/null 2>&1) & $normal; exit 3"
+check 'a process that ends soon after the program' 0 '1..3' with_tool "(sleep 0.05 < /dev/null > /dev/null 2>&1 &); $normal; exit 3"
+changed_while_it_runs() { # the program adds a command that empties the stream to the end of a copy of the replay that runs it
+  local code=0
+  cp "$here/replay" "$box/replay"
+  cp "$cases" "$box/kept"
+  mv "$box/bin/tool" "$box/tool"
+  printf '#!/bin/sh\necho ": > %s" >> %s\nexec %s "$@"\n' "$cases" "$box/replay" "$box/tool" > "$box/bin/tool"
+  chmod +x "$box/bin/tool"
+  "$box/replay" "$box/bin" "$cases" || code=$?
+  mv "$box/tool" "$box/bin/tool"
+  cmp "$box/kept" "$cases" || { cp "$box/kept" "$cases"; code=9; }
+  return "$code"
+}
+check 'a change to the replay while it runs' 0 '1..3' changed_while_it_runs
+
+mkdir -p "$box/starts/before/cc/case/inc" "$box/starts/before/cc/programs" "$box/starts/after/cc"
+cp "$here/cases/stand_in" "$box/starts/before/cc/case/gcc"
+echo -O2 > "$box/starts/before/cc/case/flags"
+printf '#!/bin/sh\nanswer=$1\nshift 2\necho "$@" > "$answer/stdout"\necho "$PWD is odd" > "$answer/stderr"\necho object > "$answer/wrote"\necho 1 > "$answer/exit"\n' > "$box/starts/before/cc/programs/real"
+chmod +x "$box/starts/before/cc/programs/real"
+printf '%s\n' 'mkdir "$WORK/tmp" && TMPDIR=$WORK/tmp "$BIN/tool"' 'code=$?' 'ls -A "$WORK/tmp" >&2' 'exit "$code"' | tee "$box/starts/before/cc/run" > "$box/starts/after/cc/run"
+echo 'not run' > "$box/starts/after/cc/exit"
+calls='mkdir "$TMPDIR/mutant-1234abcd"; echo "int x;" > "$TMPDIR/mutant-1234abcd/a.c"'
+with_start() { # with_start TEXT: the program of the case `cc` is another one
+  printf '#!/bin/sh\n%s\nrm -r "$TMPDIR"/*\n%s\n' "$1" "${2-}" > "$box/bin/tool"
+  chmod +x "$box/bin/tool"
+  "$here/replay" "${@:3}" "$box/bin" "$box/starts" cc
+}
+check 'the real program answers once' 0 'programs/' with_start "$calls; ./gcc @flags \"\$TMPDIR/mutant-1234abcd/a.c\" -o a.o" '' accept
+rm -r "$box/starts/before/cc/programs"
+cp -a "$box/starts/after/cc/programs" "$box/starts/before/cc/programs"
+rm "$box/starts/before/cc/programs/real" "$box/starts/after/cc/programs/real"
+check 'what it said' 0 $'@flags @WORK@/tmp/mutant-XXXXXX/a.c -o a.o\n@CASE@ is odd\nobject' cat "$box/starts/after/cc/stdout" "$box/starts/after/cc/stderr" "$box/starts/after/cc/case/a.o"
+check 'and then the case has the answer' 0 'ok 1 - cc' with_start "$calls; ./gcc @flags \"\$TMPDIR/mutant-1234abcd/a.c\" -o a.o"
+check 'another scratch directory' 0 'ok 1 - cc' with_start "${calls//1234abcd/ABCD_123}; ./gcc @flags \"\$TMPDIR/mutant-ABCD_123/a.c\" -o a.o"
+check 'another word' 1 'no answer in' with_start "$calls; ./gcc @flags -c \"\$TMPDIR/mutant-1234abcd/a.c\" -o a.o"
+check 'another argument file' 1 'no answer in' with_start "$calls; echo -O0 > flags; ./gcc @flags \"\$TMPDIR/mutant-1234abcd/a.c\" -o a.o; echo -O2 > flags"
+check 'another mutant' 1 'no answer in' with_start "${calls//int x/int y}; ./gcc @flags \"\$TMPDIR/mutant-1234abcd/a.c\" -o a.o"
+check 'a file left in the scratch directory' 1 '+left' with_start "$calls; ./gcc @flags \"\$TMPDIR/mutant-1234abcd/a.c\" -o a.o" 'touch "$TMPDIR/left"'
+
+# native/tests/changed, which knows only what is always wrong
+changed() { printf '#!/bin/sh\n%s\n' "$1" > "$box/bin/tool"; JOBS=1 "$here/changed" "$box/bin" "$box/cases/small/changed.cases" -- "${2-20}"; }
+changed2() { printf '#!/bin/sh\n%s\n' "$1" > "$box/bin/tool"; JOBS=1 "$here/changed" "$box/bin" "$box/cases/small/changed.cases" "$box/cases/other/changed.cases" -- 20; }
+mkdir -p "$box/json/before/one/case"
+printf '%s\n' 'mkdir "$WORK/tmp"' '"$BIN/tool" in.json out.json "$WORK/tmp"' > "$box/json/before/one/run"
+printf '%s\n' '{"a":[1,2.5e+30,"\\ud800",NaN],"b":{}}' > "$box/json/before/one/case/in.json"
+cp -a "$box/json/before" "$box/json/after"
+cp "$box/json/after/one/case/in.json" "$box/json/after/one/case/out.json"
+echo 0 > "$box/json/after/one/exit"
+"$here/replay" close "$box/json" "$box/cases/small/changed.cases"
+check 'changes that do no harm' 0 'changed: 20 of 20 runs, 20 with exit 1' changed 'echo no >&2; exit 1'
+check 'a signal' 1 ': exit code 139' changed 'kill -SEGV $$'
+check 'a report of a sanitizer' 1 ': exit code 86' changed '[ "$UBSAN_OPTIONS" != exitcode=86 ] || exit 86'
+check 'a report on stderr alone' 1 ': a report of a sanitizer' changed 'echo "x.c:1:2: runtime error: overflow" >&2; exit 1'
+check 'a refusal without a word' 1 ': refused without a message' changed 'exit 1'
+check 'something left behind' 1 ': the scratch directory is not empty' changed 'touch ../work/tmp/x'
+check 'a process left behind' 1 ': a process was left behind' changed 'sleep 100 &' 2
+check 'a result that is not JSON' 1 ': case/result.json is not one line of JSON' changed 'echo "{\"a\":1,}" > result.json'
+check 'half a result' 1 ': case/result.json is not one line of JSON' changed 'printf "{}" > result.json'
+mkdir -p "$box/cases/other"
+"$here/replay" close "$box/json" "$box/cases/other/changed.cases"
+check 'two collections with a stream of one name' 0 'changed: 20 of 20 runs, 20 with exit 1' changed2 'echo no >&2; exit 1'
+echo '{"a":[1}' > "$box/json/after/one/case/out.json"
+"$here/replay" close "$box/json" "$box/cases/small/changed.cases"
+check 'a recorded case that breaks the rules' 2 'a recorded case breaks the rules' changed 'exit 0'
+echo "1..$number"
+[ "$failed" = 0 ] || { echo "$failed failed"; exit 1; }

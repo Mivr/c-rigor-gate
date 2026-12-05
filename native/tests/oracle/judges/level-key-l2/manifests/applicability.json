@@ -1,0 +1,1 @@
+{"gate":"applicability","inputs":{"facts":"facts","plan":"judges/applicability.plan.json","policy":"inputs/product/policy.toml","structure":"structure-facts","third_party":"third_party"},"schema":1}

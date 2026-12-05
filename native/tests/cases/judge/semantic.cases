@@ -1,0 +1,655 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline semantic-attributes-allowed/case/facts/000.json
+data 471
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [{"name": "packed", "file": "core/core.c", "line": 3}, {"name": "__aligned__", "file": "core/core.c", "line": 3}, {"name": "cleanup", "file": "core/core.c", "line": 3}], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-attributes-allowed/case/facts/001.json
+data 346
+{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_test", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core_test.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-attributes-allowed/case/facts/002.json
+data 318
+{"deps": [], "kind": "c_library", "label": "gate//ctest:ctest", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["main"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "ctest.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-attributes-allowed/case/manifest.json
+data 138
+{"gate": "semantic-suppressions", "inputs": {"facts": "facts", "policy": "policy/policy.toml", "third_party": "third_party"}, "schema": 1}
+M 100644 inline semantic-attributes-allowed/case/policy/policy.toml
+data 150
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+allow_extensions = ["packed", "aligned"]
+
+M 100644 inline semantic-attributes-allowed/case/third_party/ALLOWED_LABELS
+data 28
+gate//third_party/lvgl:lvgl
+
+M 100644 inline semantic-attributes-allowed/case/third_party/ALLOWED_TEST_LABELS
+data 28
+gate//third_party/peer:peer
+
+M 100644 inline semantic-attributes-allowed/case/third_party/RESERVED_PREFIXES
+data 8
+lv_
+LV_
+
+M 100644 inline semantic-attributes-allowed/case/third_party/lvgl/LIFETIME_EXPORTS
+data 14
+lv_obj_delete
+
+M 100644 inline semantic-attributes-allowed/case/third_party/lvgl/LIFETIME_TYPES
+data 9
+lv_obj_t
+
+M 100644 inline semantic-attributes-allowed/case/third_party/lvgl/REGISTRATION_CALLS
+data 20
+lv_obj_add_event_cb
+
+M 100644 inline semantic-attributes-allowed/run
+data 110
+"$BIN/rigor" judge semantic-suppressions --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+M 100644 inline semantic-attributes-allowed/work/out.json
+data 5
+stale
+M 100644 inline semantic-attributes-test/case/facts/000.json
+data 305
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-attributes-test/case/facts/001.json
+data 411
+{"deps": [], "kind": "c_test", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [{"name": "packed", "file": "core/core.c", "line": 3}, {"name": "weak", "file": "core/core.c", "line": 3}], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-attributes-test/case/policy/policy.toml
+data 182
+[global]
+deny = ["kill", "setjmp", "longjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+exports = ["core_add"]
+[module."//core:core_test"]
+allow = []
+
+M 100644 inline semantic-attributes/case/facts/000.json
+data 1256
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [{"name": "packed", "file": "core/core.c", "line": 3}, {"name": "__packed__", "file": "core/core.c", "line": 3}, {"name": "aligned", "file": "core/core.c", "line": 3}, {"name": "__aligned", "file": "core/core.c", "line": 3}, {"name": "cleanup", "file": "core/core.c", "line": 3}, {"name": "noreturn", "file": "core/core.c", "line": 3}, {"name": "__noreturn__", "file": "core/core.c", "line": 3}, {"name": "no_sanitize", "file": "core/core.c", "line": 3}, {"name": "__no_sanitize__", "file": "core/core.c", "line": 3}, {"name": "weak", "file": "core/core.c", "line": 3}, {"name": "used", "file": "core/core.c", "line": 3}, {"name": "____", "file": "core/core.c", "line": 3}, {"name": "_____", "file": "core/core.c", "line": 3}, {"name": "__weak__x", "file": "core/core.c", "line": 3}, {"name": "__\u00e9__", "file": "core/core.c", "line": 3}, {"name": "visibility", "file": "core/core.c", "line": 3}, {"name": "unused", "file": "core/core.c", "line": 3}], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-builtins-allow-longjmp/case/facts/000.json
+data 432
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_longjmp", "file": "core/core.c", "line": 3}, {"name": "__builtin_setjmp", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-builtins-allow-longjmp/case/policy/policy.toml
+data 80
+[global]
+deny = ["setjmp"]
+[module."//core:core"]
+allow = ["longjmp", "setjmp"]
+
+M 100644 inline semantic-builtins-allowed/case/facts/000.json
+data 557
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_trap", "file": "core/core.c", "line": 3}, {"name": "__atomic_load_n", "file": "core/core.c", "line": 3}, {"name": "__builtin_setjmp", "file": "core/core.c", "line": 3}, {"name": "__builtin_longjmp", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-builtins-allowed/case/policy/policy.toml
+data 130
+[global]
+deny = ["setjmp"]
+[module."//core:core"]
+allow = ["memcpy"]
+allow_builtins = ["__builtin_trap"]
+deny_exempt = ["setjmp"]
+
+M 100644 inline semantic-builtins/case/facts/000.json
+data 1307
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "alloca", "file": "core/core.c", "line": 3}, {"name": "__alloca", "file": "core/core.c", "line": 3}, {"name": "_alloca", "file": "core/core.c", "line": 3}, {"name": "__builtin_alloca", "file": "core/core.c", "line": 3}, {"name": "__builtin_alloca_with_align", "file": "core/core.c", "line": 3}, {"name": "__builtin_trap", "file": "core/core.c", "line": 3}, {"name": "__builtin_offsetof", "file": "core/core.c", "line": 3}, {"name": "__builtin_add_overflow", "file": "core/core.c", "line": 3}, {"name": "__builtin_va_start", "file": "core/core.c", "line": 3}, {"name": "__builtin_expect", "file": "core/core.c", "line": 3}, {"name": "__sync_fetch_and_add", "file": "core/core.c", "line": 3}, {"name": "__atomic_load_n", "file": "core/core.c", "line": 3}, {"name": "__rdtsc", "file": "core/core.c", "line": 3}, {"name": "_mm_pause", "file": "core/core.c", "line": 3}, {"name": "__builtin_setjmp", "file": "core/core.c", "line": 3}, {"name": "__builtin_longjmp", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-forbidden/case/facts/000.json
+data 771
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "asm", "file": "core/core.c", "line": 3}, {"name": "__asm", "file": "core/core.c", "line": 3}, {"name": "__asm__", "file": "core/core.c", "line": 3}, {"name": "_Pragma", "file": "core/core.c", "line": 3}, {"name": "__pragma", "file": "core/core.c", "line": 3}, {"name": "rigor_require", "file": "core/core.c", "line": 3}, {"name": "#define rigor_require", "file": "core/core.c", "line": 3}, {"name": "#undef rigor_require", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-gate-trap-no-dep/case/facts/000.json
+data 380
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_trap", "file": "rt/require.h", "line": 3, "gate": true}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-gate-trap-not-gate/case/facts/000.json
+data 384
+{"deps": ["gate//rt:require"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_trap", "file": "rt/require.h", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-gate-trap/case/facts/000.json
+data 398
+{"deps": ["gate//rt:require"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_trap", "file": "rt/require.h", "line": 3, "gate": true}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-keywords-allowed/case/facts/000.json
+data 524
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "register", "file": "core/core.c", "line": 3}, {"name": "restrict", "file": "core/core.c", "line": 3}, {"name": "[static", "file": "core/core.c", "line": 3}, {"name": "typeof", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-keywords-allowed/case/policy/policy.toml
+data 157
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+allow_extensions = ["restrict", "static_array"]
+
+M 100644 inline semantic-keywords-gate-duplicate/case/facts/000.json
+data 446
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "_Noreturn", "file": "core/core.c", "line": 3, "gate": false}, {"name": "_Noreturn", "file": "core/core.c", "line": 3, "gate": true}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-keywords-gate-owned/case/facts/000.json
+data 503
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "_Noreturn", "file": "core/core.c", "line": 3, "gate": true}, {"name": "_Noreturn", "file": "core/core.c", "line": 4}, {"name": "_Noreturn", "file": "core/core.c", "line": 4, "gate": false}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-keywords-test/case/facts/000.json
+data 413
+{"deps": [], "kind": "c_test", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "register", "file": "core/core.c", "line": 3}, {"name": "_Noreturn", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-keywords-trusted/case/facts/002.json
+data 490
+{"deps": [], "kind": "c_library", "label": "gate//ctest:ctest", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "_Noreturn", "file": "core/core.c", "line": 3}, {"name": "#macro-shape X", "file": "core/core.c", "line": 3}, {"name": "__builtin_trap", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-keywords/case/facts/000.json
+data 872
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "register", "file": "core/core.c", "line": 3}, {"name": "restrict", "file": "core/core.c", "line": 3}, {"name": "__restrict", "file": "core/core.c", "line": 3}, {"name": "__restrict__", "file": "core/core.c", "line": 3}, {"name": "_Noreturn", "file": "core/core.c", "line": 3}, {"name": "typeof", "file": "core/core.c", "line": 3}, {"name": "__typeof", "file": "core/core.c", "line": 3}, {"name": "__typeof__", "file": "core/core.c", "line": 3}, {"name": "__auto_type", "file": "core/core.c", "line": 3}, {"name": "[static", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-macro-unknown/case/facts/000.json
+data 428
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "#define _GNU_SOURCE", "file": "core/core.c", "line": 3}, {"name": "#definefoo", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-macros/case/facts/000.json
+data 879
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "#define _GNU_SOURCE", "file": "core/core.c", "line": 3}, {"name": "#define _FORTIFY_SOURCE", "file": "core/core.c", "line": 3}, {"name": "#undef _POSIX_C_SOURCE", "file": "core/core.c", "line": 3}, {"name": "#undef X", "file": "core/core.c", "line": 3}, {"name": "#define ", "file": "core/core.c", "line": 3}, {"name": "#define  _GNU_SOURCE", "file": "core/core.c", "line": 3}, {"name": "#include <x.h>", "file": "core/core.c", "line": 3}, {"name": "#macro-shape X", "file": "core/core.c", "line": 3}, {"name": "#undef-product Y", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-no-module/case/facts/000.json
+data 479
+{"deps": [], "kind": "c_library", "label": "//x:y", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_trap", "file": "core/core.c", "line": 3}, {"name": "__builtin_setjmp", "file": "core/core.c", "line": 3}, {"name": "register", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-pragmas-and-lines/case/facts/000.json
+data 475
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [{"name": "x.h", "file": "core/core.c", "line": 3}, {"name": "y.h", "file": "core/core.c", "line": 100000000000000000000}], "mutable": [], "name": "core.c.o", "pragmas": [{"text": "GCC optimize", "file": "a.c", "line": 2}], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-third-party/case/facts/003.json
+data 370
+{"deps": [], "kind": "c_third_party", "label": "gate//third_party/lvgl:lvgl", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "asm", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "lv.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-third-party/case/facts/004.json
+data 122
+{"deps": [], "kind": "c_third_party", "label": "gate//third_party/peer:peer", "schema": 1, "system_libs": [], "units": []}
+M 100644 inline semantic-third-party/case/facts/005.json
+data 124
+{"deps": [], "kind": "c_third_party", "label": "gate//third_party/other:other", "schema": 1, "system_libs": [], "units": []}
+M 100644 inline semantic-third-party/case/facts/006.json
+data 105
+{"deps": [], "kind": "c_third_party", "label": "//vendor:x", "schema": 1, "system_libs": [], "units": []}
+M 100644 inline semantic-third-party/case/facts/007.json
+data 354
+{"deps": [], "kind": "c_library", "label": "gate//rt:require", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "asm", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "r.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-third-party/case/facts/008.json
+data 104
+{"deps": [], "kind": "c_library", "label": "gate//rt:conv", "schema": 1, "system_libs": [], "units": []}
+M 100644 inline semantic-third-party/case/facts/009.json
+data 350
+{"deps": [], "kind": "c_library", "label": "//rt:require", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "asm", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "r.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-units-count/case/facts/000.json
+data 700
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "a.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}, {"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "b.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}, {"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-unknown-identifier-unicode/case/facts/000.json
+data 360
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "\u00e9'\"", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-unknown-identifier/case/facts/000.json
+data 357
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "printf", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-vararg-test/case/facts/000.json
+data 430
+{"deps": [], "kind": "c_fuzz", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_va_start", "file": "core/core.c", "line": 3}, {"name": "__builtin_va_arg", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+C "semantic-attributes-allowed/case/facts/002.json" semantic-attributes-test/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-attributes-test/case/manifest.json
+C "semantic-attributes-allowed/case/third_party" semantic-attributes-test/case/third_party
+C "semantic-attributes-allowed/run" semantic-attributes-test/run
+C "semantic-attributes-allowed/work" semantic-attributes-test/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-attributes/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-attributes/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-attributes/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-attributes/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-attributes/case/third_party
+C "semantic-attributes-allowed/run" semantic-attributes/run
+C "semantic-attributes-allowed/work" semantic-attributes/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-builtins-allow-longjmp/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-builtins-allow-longjmp/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-builtins-allow-longjmp/case/manifest.json
+C "semantic-attributes-allowed/case/third_party" semantic-builtins-allow-longjmp/case/third_party
+C "semantic-attributes-allowed/run" semantic-builtins-allow-longjmp/run
+C "semantic-attributes-allowed/work" semantic-builtins-allow-longjmp/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-builtins-allowed/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-builtins-allowed/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-builtins-allowed/case/manifest.json
+C "semantic-attributes-allowed/case/third_party" semantic-builtins-allowed/case/third_party
+C "semantic-attributes-allowed/run" semantic-builtins-allowed/run
+C "semantic-attributes-allowed/work" semantic-builtins-allowed/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-builtins/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-builtins/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-builtins/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-builtins/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-builtins/case/third_party
+C "semantic-attributes-allowed/run" semantic-builtins/run
+C "semantic-attributes-allowed/work" semantic-builtins/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-forbidden/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-forbidden/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-forbidden/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-forbidden/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-forbidden/case/third_party
+C "semantic-attributes-allowed/run" semantic-forbidden/run
+C "semantic-attributes-allowed/work" semantic-forbidden/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-gate-trap-no-dep/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-gate-trap-no-dep/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-gate-trap-no-dep/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-gate-trap-no-dep/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-gate-trap-no-dep/case/third_party
+C "semantic-attributes-allowed/run" semantic-gate-trap-no-dep/run
+C "semantic-attributes-allowed/work" semantic-gate-trap-no-dep/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-gate-trap-not-gate/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-gate-trap-not-gate/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-gate-trap-not-gate/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-gate-trap-not-gate/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-gate-trap-not-gate/case/third_party
+C "semantic-attributes-allowed/run" semantic-gate-trap-not-gate/run
+C "semantic-attributes-allowed/work" semantic-gate-trap-not-gate/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-gate-trap/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-gate-trap/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-gate-trap/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-gate-trap/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-gate-trap/case/third_party
+C "semantic-attributes-allowed/run" semantic-gate-trap/run
+C "semantic-attributes-allowed/work" semantic-gate-trap/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-keywords-allowed/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-keywords-allowed/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-keywords-allowed/case/manifest.json
+C "semantic-attributes-allowed/case/third_party" semantic-keywords-allowed/case/third_party
+C "semantic-attributes-allowed/run" semantic-keywords-allowed/run
+C "semantic-attributes-allowed/work" semantic-keywords-allowed/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-keywords-gate-duplicate/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-keywords-gate-duplicate/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-keywords-gate-duplicate/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-keywords-gate-duplicate/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-keywords-gate-duplicate/case/third_party
+C "semantic-attributes-allowed/run" semantic-keywords-gate-duplicate/run
+C "semantic-attributes-allowed/work" semantic-keywords-gate-duplicate/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-keywords-gate-owned/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-keywords-gate-owned/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-keywords-gate-owned/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-keywords-gate-owned/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-keywords-gate-owned/case/third_party
+C "semantic-attributes-allowed/run" semantic-keywords-gate-owned/run
+C "semantic-attributes-allowed/work" semantic-keywords-gate-owned/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-keywords-test/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-keywords-test/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-keywords-test/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-keywords-test/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-keywords-test/case/third_party
+C "semantic-attributes-allowed/run" semantic-keywords-test/run
+C "semantic-attributes-allowed/work" semantic-keywords-test/work
+C "semantic-attributes-test/case/facts/000.json" semantic-keywords-trusted/case/facts/000.json
+C "semantic-attributes-allowed/case/facts/001.json" semantic-keywords-trusted/case/facts/001.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-keywords-trusted/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-keywords-trusted/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-keywords-trusted/case/third_party
+C "semantic-attributes-allowed/run" semantic-keywords-trusted/run
+C "semantic-attributes-allowed/work" semantic-keywords-trusted/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-keywords/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-keywords/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-keywords/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-keywords/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-keywords/case/third_party
+C "semantic-attributes-allowed/run" semantic-keywords/run
+C "semantic-attributes-allowed/work" semantic-keywords/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-macro-unknown/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-macro-unknown/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-macro-unknown/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-macro-unknown/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-macro-unknown/case/third_party
+C "semantic-attributes-allowed/run" semantic-macro-unknown/run
+C "semantic-attributes-allowed/work" semantic-macro-unknown/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-macros/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-macros/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-macros/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-macros/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-macros/case/third_party
+C "semantic-attributes-allowed/run" semantic-macros/run
+C "semantic-attributes-allowed/work" semantic-macros/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-no-module/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-no-module/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-no-module/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-no-module/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-no-module/case/third_party
+C "semantic-attributes-allowed/run" semantic-no-module/run
+C "semantic-attributes-allowed/work" semantic-no-module/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-pragmas-and-lines/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-pragmas-and-lines/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-pragmas-and-lines/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-pragmas-and-lines/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-pragmas-and-lines/case/third_party
+C "semantic-attributes-allowed/run" semantic-pragmas-and-lines/run
+C "semantic-attributes-allowed/work" semantic-pragmas-and-lines/work
+C "semantic-attributes-test/case/facts/000.json" semantic-third-party/case/facts/000.json
+C "semantic-attributes-allowed/case/facts/001.json" semantic-third-party/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-third-party/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-third-party/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-third-party/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-third-party/case/third_party
+C "semantic-attributes-allowed/run" semantic-third-party/run
+C "semantic-attributes-allowed/work" semantic-third-party/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-units-count/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-units-count/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-units-count/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-units-count/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-units-count/case/third_party
+C "semantic-attributes-allowed/run" semantic-units-count/run
+C "semantic-attributes-allowed/work" semantic-units-count/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-unknown-identifier-unicode/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-unknown-identifier-unicode/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-unknown-identifier-unicode/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-unknown-identifier-unicode/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-unknown-identifier-unicode/case/third_party
+C "semantic-attributes-allowed/run" semantic-unknown-identifier-unicode/run
+C "semantic-attributes-allowed/work" semantic-unknown-identifier-unicode/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-unknown-identifier/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-unknown-identifier/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-unknown-identifier/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-unknown-identifier/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-unknown-identifier/case/third_party
+C "semantic-attributes-allowed/run" semantic-unknown-identifier/run
+C "semantic-attributes-allowed/work" semantic-unknown-identifier/work
+C "semantic-attributes-allowed/case/facts/001.json" semantic-vararg-test/case/facts/001.json
+C "semantic-attributes-allowed/case/facts/002.json" semantic-vararg-test/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-vararg-test/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-vararg-test/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-vararg-test/case/third_party
+C "semantic-attributes-allowed/run" semantic-vararg-test/run
+C "semantic-attributes-allowed/work" semantic-vararg-test/work
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline semantic-attributes-allowed/exit
+data 2
+1
+
+M 100644 inline semantic-attributes-allowed/stdout
+data 40
+semantic-suppressions FAIL (1 findings)
+
+M 100644 inline semantic-attributes-allowed/work/out.json
+data 231
+{"findings":[{"file":"core/core.c","line":3,"name":"cleanup","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-attributes-test/exit
+data 2
+1
+
+M 100644 inline semantic-attributes-test/stdout
+data 40
+semantic-suppressions FAIL (1 findings)
+
+M 100644 inline semantic-attributes-test/work/out.json
+data 237
+{"findings":[{"file":"core/core.c","line":3,"name":"weak","rule":"forbidden-attribute","severity":"error","target":"//core:core_test","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-attributes/exit
+data 2
+1
+
+M 100644 inline semantic-attributes/stdout
+data 41
+semantic-suppressions FAIL (11 findings)
+
+M 100644 inline semantic-attributes/work/out.json
+data 1596
+{"findings":[{"file":"core/core.c","line":3,"name":"aligned","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"cleanup","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"no_sanitize","rule":"forbidden-attribute","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"no_sanitize","rule":"forbidden-attribute","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"noreturn","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"noreturn","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"packed","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"packed","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"used","rule":"forbidden-attribute","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"visibility","rule":"forbidden-attribute","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"weak","rule":"forbidden-attribute","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-builtins-allow-longjmp/exit
+data 2
+1
+
+M 100644 inline semantic-builtins-allow-longjmp/stdout
+data 40
+semantic-suppressions FAIL (1 findings)
+
+M 100644 inline semantic-builtins-allow-longjmp/work/out.json
+data 242
+{"findings":[{"file":"core/core.c","line":3,"name":"__builtin_setjmp","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-builtins-allowed/exit
+data 2
+1
+
+M 100644 inline semantic-builtins-allowed/stdout
+data 40
+semantic-suppressions FAIL (2 findings)
+
+M 100644 inline semantic-builtins-allowed/work/out.json
+data 387
+{"findings":[{"file":"core/core.c","line":3,"name":"__atomic_load_n","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_longjmp","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-builtins/exit
+data 2
+1
+
+M 100644 inline semantic-builtins/stdout
+data 41
+semantic-suppressions FAIL (14 findings)
+
+M 100644 inline semantic-builtins/work/out.json
+data 2084
+{"findings":[{"file":"core/core.c","line":3,"name":"__alloca","rule":"banned-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__atomic_load_n","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_alloca","rule":"banned-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_alloca_with_align","rule":"banned-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_expect","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_longjmp","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_setjmp","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_trap","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_va_start","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__rdtsc","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__sync_fetch_and_add","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"_alloca","rule":"banned-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"_mm_pause","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"alloca","rule":"banned-builtin","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-forbidden/exit
+data 2
+1
+
+M 100644 inline semantic-forbidden/stdout
+data 40
+semantic-suppressions FAIL (8 findings)
+
+M 100644 inline semantic-forbidden/work/out.json
+data 1194
+{"findings":[{"file":"core/core.c","line":3,"name":"#define rigor_require","rule":"reserved-identifier","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"#undef rigor_require","rule":"reserved-identifier","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"_Pragma","rule":"pragma-operator","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__asm","rule":"inline-asm","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__asm__","rule":"inline-asm","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__pragma","rule":"pragma-operator","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"asm","rule":"inline-asm","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"rigor_require","rule":"reserved-identifier","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-gate-trap-no-dep/exit
+data 2
+1
+
+M 100644 inline semantic-gate-trap-no-dep/stdout
+data 40
+semantic-suppressions FAIL (1 findings)
+
+M 100644 inline semantic-gate-trap-no-dep/work/out.json
+data 241
+{"findings":[{"file":"rt/require.h","line":3,"name":"__builtin_trap","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-gate-trap-not-gate/exit
+data 2
+1
+
+M 100644 inline semantic-gate-trap-not-gate/stdout
+data 40
+semantic-suppressions FAIL (1 findings)
+
+M 100644 inline semantic-gate-trap-not-gate/work/out.json
+data 241
+{"findings":[{"file":"rt/require.h","line":3,"name":"__builtin_trap","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-gate-trap/exit
+data 2
+0
+
+M 100644 inline semantic-gate-trap/stdout
+data 40
+semantic-suppressions PASS (0 findings)
+
+M 100644 inline semantic-gate-trap/work/out.json
+data 98
+{"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
+
+M 100644 inline semantic-keywords-allowed/exit
+data 2
+1
+
+M 100644 inline semantic-keywords-allowed/stdout
+data 40
+semantic-suppressions FAIL (2 findings)
+
+M 100644 inline semantic-keywords-allowed/work/out.json
+data 365
+{"findings":[{"file":"core/core.c","line":3,"name":"register","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"typeof","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-keywords-gate-duplicate/exit
+data 2
+0
+
+M 100644 inline semantic-keywords-gate-duplicate/stdout
+data 40
+semantic-suppressions PASS (0 findings)
+
+M 100644 inline semantic-keywords-gate-duplicate/work/out.json
+data 98
+{"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
+
+M 100644 inline semantic-keywords-gate-owned/exit
+data 2
+1
+
+M 100644 inline semantic-keywords-gate-owned/stdout
+data 40
+semantic-suppressions FAIL (2 findings)
+
+M 100644 inline semantic-keywords-gate-owned/work/out.json
+data 369
+{"findings":[{"file":"core/core.c","line":4,"name":"_Noreturn","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":4,"name":"_Noreturn","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-keywords-test/exit
+data 2
+0
+
+M 100644 inline semantic-keywords-test/stdout
+data 40
+semantic-suppressions PASS (0 findings)
+
+M 100644 inline semantic-keywords-test/work/out.json
+data 98
+{"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
+
+M 100644 inline semantic-keywords-trusted/exit
+data 2
+1
+
+M 100644 inline semantic-keywords-trusted/stdout
+data 40
+semantic-suppressions FAIL (1 findings)
+
+M 100644 inline semantic-keywords-trusted/work/out.json
+data 246
+{"findings":[{"file":"core/core.c","line":3,"name":"__builtin_trap","rule":"forbidden-builtin","severity":"error","target":"gate//ctest:ctest","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-keywords/exit
+data 2
+1
+
+M 100644 inline semantic-keywords/stdout
+data 41
+semantic-suppressions FAIL (10 findings)
+
+M 100644 inline semantic-keywords/work/out.json
+data 1456
+{"findings":[{"file":"core/core.c","line":3,"name":"[static","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"_Noreturn","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__auto_type","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__restrict","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__restrict__","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__typeof","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__typeof__","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"register","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"restrict","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"typeof","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-macro-unknown/exit
+data 2
+2
+
+M 100644 inline semantic-macro-unknown/stderr
+data 87
+rigor: internal error: InternalError: scanner reported unknown identifier '#definefoo'
+
+M 100644 inline semantic-macro-unknown/work/out.json
+data 194
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: scanner reported unknown identifier '#definefoo'"},"status":"FAIL"}
+
+M 100644 inline semantic-macros/exit
+data 2
+1
+
+M 100644 inline semantic-macros/stdout
+data 40
+semantic-suppressions FAIL (7 findings)
+
+M 100644 inline semantic-macros/work/out.json
+data 1089
+{"findings":[{"file":"core/core.c","line":3,"name":"#define  _GNU_SOURCE","rule":"reserved-macro","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"#define ","rule":"reserved-macro","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"#define _FORTIFY_SOURCE","rule":"reserved-macro","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"#include <x.h>","rule":"block-scope-include","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"#macro-shape X","rule":"macro-shape","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"#undef X","rule":"reserved-macro","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"#undef-product Y","rule":"undef-product-macro","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-no-module/exit
+data 2
+1
+
+M 100644 inline semantic-no-module/stdout
+data 40
+semantic-suppressions FAIL (3 findings)
+
+M 100644 inline semantic-no-module/work/out.json
+data 502
+{"findings":[{"file":"core/core.c","line":3,"name":"__builtin_setjmp","rule":"forbidden-builtin","severity":"error","target":"//x:y","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_trap","rule":"forbidden-builtin","severity":"error","target":"//x:y","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"register","rule":"guarded-feature","severity":"error","target":"//x:y","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-pragmas-and-lines/exit
+data 2
+1
+
+M 100644 inline semantic-pragmas-and-lines/stdout
+data 40
+semantic-suppressions FAIL (3 findings)
+
+M 100644 inline semantic-pragmas-and-lines/work/out.json
+data 497
+{"findings":[{"file":"a.c","line":2,"rule":"pragma","severity":"error","target":"//core:core","text":"GCC optimize","unit":"core.c.o"},{"file":"core/core.c","line":100000000000000000000,"name":"y.h","rule":"line-directive","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"x.h","rule":"line-directive","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-third-party/exit
+data 2
+1
+
+M 100644 inline semantic-third-party/stdout
+data 40
+semantic-suppressions FAIL (3 findings)
+
+M 100644 inline semantic-third-party/work/out.json
+data 389
+{"findings":[{"file":"core/core.c","line":3,"name":"asm","rule":"inline-asm","severity":"error","target":"//rt:require","unit":"r.o"},{"rule":"third-party-not-allowed","severity":"error","target":"//vendor:x"},{"rule":"third-party-not-allowed","severity":"error","target":"gate//third_party/other:other"}],"gate":"semantic-suppressions","metadata":{"targets":4,"units":4},"status":"FAIL"}
+
+M 100644 inline semantic-units-count/exit
+data 2
+0
+
+M 100644 inline semantic-units-count/stdout
+data 40
+semantic-suppressions PASS (0 findings)
+
+M 100644 inline semantic-units-count/work/out.json
+data 98
+{"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":5},"status":"PASS"}
+
+M 100644 inline semantic-unknown-identifier-unicode/exit
+data 2
+2
+
+M 100644 inline semantic-unknown-identifier-unicode/stderr
+data 82
+rigor: internal error: InternalError: scanner reported unknown identifier 'é\'"'
+
+M 100644 inline semantic-unknown-identifier-unicode/work/out.json
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: scanner reported unknown identifier '\u00e9\\'\"'"},"status":"FAIL"}
+
+M 100644 inline semantic-unknown-identifier/exit
+data 2
+2
+
+M 100644 inline semantic-unknown-identifier/stderr
+data 83
+rigor: internal error: InternalError: scanner reported unknown identifier 'printf'
+
+M 100644 inline semantic-unknown-identifier/work/out.json
+data 190
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: scanner reported unknown identifier 'printf'"},"status":"FAIL"}
+
+M 100644 inline semantic-vararg-test/exit
+data 2
+0
+
+M 100644 inline semantic-vararg-test/stdout
+data 40
+semantic-suppressions PASS (0 findings)
+
+M 100644 inline semantic-vararg-test/work/out.json
+data 98
+{"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
+
+done

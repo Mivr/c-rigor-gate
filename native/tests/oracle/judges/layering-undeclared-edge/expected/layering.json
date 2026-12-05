@@ -1,0 +1,1 @@
+{"findings":[{"dep":"//core:core","from_layer":"high","rule":"undeclared-edge","severity":"error","target":"//util:util","to_layer":"low"}],"gate":"layering","metadata":{"edges":1,"modules":2},"status":"FAIL"}

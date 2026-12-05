@@ -1,0 +1,2 @@
+{"id":"threads/run","status":"fail","asserts":0,"reason":"exited with status 66 before reporting; sanitizer output at util/thread_test.c:11 worker"}
+{"summary":{"total":1,"passed":0}}

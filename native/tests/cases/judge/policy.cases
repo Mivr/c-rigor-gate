@@ -1,0 +1,1907 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline policy-allow-duplicate/case/facts/000.json
+data 305
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline policy-allow-duplicate/case/facts/001.json
+data 346
+{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_test", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core_test.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline policy-allow-duplicate/case/facts/002.json
+data 318
+{"deps": [], "kind": "c_library", "label": "gate//ctest:ctest", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["main"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "ctest.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline policy-allow-duplicate/case/manifest.json
+data 138
+{"gate": "semantic-suppressions", "inputs": {"facts": "facts", "policy": "policy/policy.toml", "third_party": "third_party"}, "schema": 1}
+M 100644 inline policy-allow-duplicate/case/policy/policy.toml
+data 61
+[global]
+deny = []
+[module."//core:core"]
+allow = ["a", "a"]
+
+M 100644 inline policy-allow-duplicate/case/third_party/ALLOWED_LABELS
+data 28
+gate//third_party/lvgl:lvgl
+
+M 100644 inline policy-allow-duplicate/case/third_party/ALLOWED_TEST_LABELS
+data 28
+gate//third_party/peer:peer
+
+M 100644 inline policy-allow-duplicate/case/third_party/RESERVED_PREFIXES
+data 8
+lv_
+LV_
+
+M 100644 inline policy-allow-duplicate/case/third_party/lvgl/LIFETIME_EXPORTS
+data 14
+lv_obj_delete
+
+M 100644 inline policy-allow-duplicate/case/third_party/lvgl/LIFETIME_TYPES
+data 9
+lv_obj_t
+
+M 100644 inline policy-allow-duplicate/case/third_party/lvgl/REGISTRATION_CALLS
+data 20
+lv_obj_add_event_cb
+
+M 100644 inline policy-allow-duplicate/run
+data 110
+"$BIN/rigor" judge semantic-suppressions --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
+
+M 100644 inline policy-allow-duplicate/work/out.json
+data 5
+stale
+M 100644 inline policy-bad-module-label/case/policy/policy.toml
+data 125
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."core"]
+
+M 100644 inline policy-bad-toml/case/policy/policy.toml
+data 8
+[global
+
+M 100644 inline policy-bad-utf8/case/policy/policy.toml
+data 22
+[global]
+deny = ["ÿ"]
+
+M 100644 inline policy-big-integer-limit/case/policy/policy.toml
+data 4306
+x = 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
+
+M 100644 inline policy-builtins-unguarded/case/policy/policy.toml
+data 147
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+allow_builtins = ["__builtin_alloca"]
+
+M 100644 inline policy-cast-module-list/case/policy/policy.toml
+data 91
+[global]
+deny = []
+cast_module = ["//core:core"]
+[module."//core:core"]
+allow = ["memcpy"]
+
+M 100644 inline policy-cast-module-listed/case/policy/policy.toml
+data 89
+[global]
+deny = []
+cast_module = "//core:core"
+[module."//core:core"]
+allow = ["memcpy"]
+
+M 100644 inline policy-cast-module-number/case/policy/policy.toml
+data 77
+[global]
+deny = []
+cast_module = 1
+[module."//core:core"]
+allow = ["memcpy"]
+
+M 100644 inline policy-cast-module-table/case/policy/policy.toml
+data 78
+[global]
+deny = []
+cast_module = {}
+[module."//core:core"]
+allow = ["memcpy"]
+
+M 100644 inline policy-deny-bad/case/policy/policy.toml
+data 66
+[global]
+deny = ["a b"]
+[module."//core:core"]
+allow = ["memcpy"]
+
+M 100644 inline policy-deny-duplicate/case/policy/policy.toml
+data 69
+[global]
+deny = ["a", "a"]
+[module."//core:core"]
+allow = ["memcpy"]
+
+M 100644 inline policy-exempt-not-denied/case/policy/policy.toml
+data 147
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+deny_exempt = ["open", "kill", "abc"]
+
+M 100644 inline policy-exports-bad/case/policy/policy.toml
+data 123
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+exports = [1]
+
+M 100644 inline policy-extensions-bad/case/policy/policy.toml
+data 136
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+allow_extensions = ["asm"]
+
+M 100644 inline policy-global-extra/case/policy/policy.toml
+data 71
+[global]
+deny = []
+extra = 1
+[module."//core:core"]
+allow = ["memcpy"]
+
+M 100644 inline policy-guards-bool/case/policy/policy.toml
+data 123
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+guards = true
+
+M 100644 inline policy-guards-negative/case/policy/policy.toml
+data 121
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+guards = -1
+
+M 100644 inline policy-level-key/case/policy/policy.toml
+data 122
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+level = "L2"
+
+M 100644 inline policy-module-extra-key/case/policy/policy.toml
+data 118
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+zeta = 1
+
+M 100644 inline policy-module-flag/case/policy/policy.toml
+data 132
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+allow_mutable_data = 1
+
+M 100644 inline policy-module-not-dict/case/policy/policy.toml
+data 130
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module]
+"//x:y" = 1
+
+M 100644 inline policy-module-not-table/case/policy/policy.toml
+data 30
+[global]
+deny = []
+module = 1
+
+M 100644 inline policy-module-owns/case/policy/policy.toml
+data 133
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+owns_ui_objects = "yes"
+
+M 100644 inline policy-nested-494/case/policy/policy.toml
+data 994
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline policy-nested-495/case/policy/policy.toml
+data 996
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline policy-no-deny/case/policy/policy.toml
+data 64
+[global]
+trusted = []
+[module."//core:core"]
+allow = ["memcpy"]
+
+M 100644 inline policy-no-global/case/policy/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline policy-perf-bad-name/case/policy/policy.toml
+data 144
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.Lookup]
+
+M 100644 inline policy-perf-class/case/policy/policy.toml
+data 206
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(n^2)"
+sizes = [1, 2]
+seed = 1
+srcs = {"a.c" = "x"}
+
+M 100644 inline policy-perf-keys/case/policy/policy.toml
+data 159
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+
+M 100644 inline policy-perf-not-table/case/policy/policy.toml
+data 118
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+perf = 1
+
+M 100644 inline policy-perf-order/case/policy/policy.toml
+data 183
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.zz]
+x = 1
+[module."//core:core".perf.aa]
+y = 1
+
+M 100644 inline policy-perf-seed-big/case/policy/policy.toml
+data 223
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [1, 2]
+seed = 18446744073709551616
+srcs = {"a.c" = "x"}
+
+M 100644 inline policy-perf-seed-bool/case/policy/policy.toml
+data 207
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [1, 2]
+seed = true
+srcs = {"a.c" = "x"}
+
+M 100644 inline policy-perf-sizes-big/case/policy/policy.toml
+data 265
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [1, 99999999999999999999, 999999999999999999999]
+seed = 18446744073709551615
+srcs = {"a.c" = "x"}
+
+M 100644 inline policy-perf-sizes-eight/case/policy/policy.toml
+data 222
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [1, 2, 3, 4, 5, 6, 7, 8]
+seed = 1
+srcs = {"a.c" = "x"}
+
+M 100644 inline policy-perf-sizes-nine/case/policy/policy.toml
+data 225
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+seed = 1
+srcs = {"a.c" = "x"}
+
+M 100644 inline policy-perf-sizes-zero/case/policy/policy.toml
+data 204
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [0, 2]
+seed = 1
+srcs = {"a.c" = "x"}
+
+M 100644 inline policy-perf-sizes/case/policy/policy.toml
+data 204
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [2, 2]
+seed = 1
+srcs = {"a.c" = "x"}
+
+M 100644 inline policy-perf-src-blank/case/policy/policy.toml
+data 226
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [1, 2]
+seed = 1
+srcs = {"a.c" = " \t\n\u3000\u2028\u0085"}
+
+M 100644 inline policy-perf-src-colon/case/policy/policy.toml
+data 220
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [1, 2]
+seed = 1
+srcs = {"a:b.c" = "x", "@b.c" = "y"}
+
+M 100644 inline policy-perf-src-number/case/policy/policy.toml
+data 202
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [1, 2]
+seed = 1
+srcs = {"a.c" = 1}
+
+M 100644 inline policy-perf-src-path/case/policy/policy.toml
+data 209
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [1, 2]
+seed = 1
+srcs = {"a/../b.c" = "x"}
+
+M 100644 inline policy-perf-src-suffix/case/policy/policy.toml
+data 204
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [1, 2]
+seed = 1
+srcs = {"a.h" = "x"}
+
+M 100644 inline policy-perf-srcs-empty/case/policy/policy.toml
+data 193
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+[module."//core:core".perf.lookup]
+class = "O(1)"
+sizes = [1, 2]
+seed = 1
+srcs = {}
+
+M 100644 inline policy-ram-budget-bad-toml/case/policy/policy.toml
+data 182
+[global]
+deny = ["kill", "setjmp", "longjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+exports = ["core_add"]
+[module."//core:core_test"]
+allow = []
+
+M 100644 inline policy-ram-budget-bad-toml/case/policy/ram-budget.toml
+data 8
+[binary
+
+M 100644 inline policy-ram-budget-bad-utf8/case/policy/ram-budget.toml
+data 8
+x = "ÿ"
+
+M 100644 inline policy-ram-budget-big-integer-bad-utf8/case/policy/ram-budget.toml
+data 4314
+x = "ÿ"
+y = 11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111
+
+M 100644 inline policy-ram-budget-binary-list/case/policy/ram-budget.toml
+data 12
+binary = []
+
+M 100644 inline policy-ram-budget-directory/case/policy/ram-budget.toml/x
+data 0
+
+M 100644 inline policy-ram-budget-empty-tables-492/case/policy/ram-budget.toml
+data 991
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[{}]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline policy-ram-budget-empty-tables-493/case/policy/ram-budget.toml
+data 993
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[{}]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline policy-ram-budget-extra/case/policy/ram-budget.toml
+data 6
+x = 1
+
+M 100644 inline policy-ram-budget-keys/case/policy/ram-budget.toml
+data 39
+[binary."//a:b"]
+max_bytes = 8
+min = 1
+
+M 100644 inline policy-ram-budget-label/case/policy/ram-budget.toml
+data 30
+[binary."core"]
+max_bytes = 8
+
+M 100644 inline policy-ram-budget-negative/case/policy/ram-budget.toml
+data 32
+[binary."//a:b"]
+max_bytes = -8
+
+M 100644 inline policy-ram-budget-nested-493/case/policy/ram-budget.toml
+data 992
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline policy-ram-budget-strings-492/case/policy/ram-budget.toml
+data 992
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["s"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline policy-ram-budget-strings-493/case/policy/ram-budget.toml
+data 994
+x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["s"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+
+M 100644 inline policy-ram-budget-tables-328/case/policy/ram-budget.toml
+data 1974
+x = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+
+M 100644 inline policy-ram-budget-tables-329/case/policy/ram-budget.toml
+data 1980
+x = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+
+M 100644 inline policy-ram-budget/case/policy/ram-budget.toml
+data 37
+[binary."//core:core"]
+max_bytes = 8
+
+M 100644 inline policy-system-libs-bad/case/policy/policy.toml
+data 129
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+system_libs = ["z"]
+
+M 100644 inline policy-third-party-bad/case/policy/policy.toml
+data 132
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+third_party = ["lvgl"]
+
+M 100644 inline policy-top-extra/case/policy/policy.toml
+data 118
+zeta = 1
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+
+M 100644 inline policy-trusted-and-listed/case/policy/policy.toml
+data 96
+[global]
+deny = []
+trusted = ["//core:core", "//a:b"]
+[module."//core:core"]
+allow = ["memcpy"]
+
+M 100644 inline policy-trusted-bad/case/policy/policy.toml
+data 81
+[global]
+deny = []
+trusted = ["ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+
+M 100644 inline policy-unions-listed/case/policy/policy.toml
+data 92
+[global]
+deny = []
+allow_unions = ["//core:core"]
+[module."//core:core"]
+allow = ["memcpy"]
+
+M 100644 inline policy-unions-string/case/policy/policy.toml
+data 90
+[global]
+deny = []
+allow_unions = "//core:core"
+[module."//core:core"]
+allow = ["memcpy"]
+
+M 100644 inline policy-unions-unlisted/case/policy/policy.toml
+data 86
+[global]
+deny = []
+allow_unions = ["//x:y"]
+[module."//core:core"]
+allow = ["memcpy"]
+
+C "policy-allow-duplicate/case/facts" policy-bad-module-label/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-bad-module-label/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-bad-module-label/case/third_party
+C "policy-allow-duplicate/run" policy-bad-module-label/run
+C "policy-allow-duplicate/work" policy-bad-module-label/work
+C "policy-allow-duplicate/case/facts" policy-bad-toml/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-bad-toml/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-bad-toml/case/third_party
+C "policy-allow-duplicate/run" policy-bad-toml/run
+C "policy-allow-duplicate/work" policy-bad-toml/work
+C "policy-allow-duplicate/case/facts" policy-bad-utf8/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-bad-utf8/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-bad-utf8/case/third_party
+C "policy-allow-duplicate/run" policy-bad-utf8/run
+C "policy-allow-duplicate/work" policy-bad-utf8/work
+C "policy-allow-duplicate/case/facts" policy-big-integer-limit/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-big-integer-limit/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-big-integer-limit/case/third_party
+C "policy-allow-duplicate/run" policy-big-integer-limit/run
+C "policy-allow-duplicate/work" policy-big-integer-limit/work
+C "policy-allow-duplicate/case/facts" policy-builtins-unguarded/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-builtins-unguarded/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-builtins-unguarded/case/third_party
+C "policy-allow-duplicate/run" policy-builtins-unguarded/run
+C "policy-allow-duplicate/work" policy-builtins-unguarded/work
+C "policy-allow-duplicate/case/facts" policy-cast-module-list/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-cast-module-list/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-cast-module-list/case/third_party
+C "policy-allow-duplicate/run" policy-cast-module-list/run
+C "policy-allow-duplicate/work" policy-cast-module-list/work
+C "policy-allow-duplicate/case/facts" policy-cast-module-listed/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-cast-module-listed/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-cast-module-listed/case/third_party
+C "policy-allow-duplicate/run" policy-cast-module-listed/run
+C "policy-allow-duplicate/work" policy-cast-module-listed/work
+C "policy-allow-duplicate/case/facts" policy-cast-module-number/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-cast-module-number/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-cast-module-number/case/third_party
+C "policy-allow-duplicate/run" policy-cast-module-number/run
+C "policy-allow-duplicate/work" policy-cast-module-number/work
+C "policy-allow-duplicate/case/facts" policy-cast-module-table/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-cast-module-table/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-cast-module-table/case/third_party
+C "policy-allow-duplicate/run" policy-cast-module-table/run
+C "policy-allow-duplicate/work" policy-cast-module-table/work
+C "policy-allow-duplicate/case/facts" policy-deny-bad/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-deny-bad/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-deny-bad/case/third_party
+C "policy-allow-duplicate/run" policy-deny-bad/run
+C "policy-allow-duplicate/work" policy-deny-bad/work
+C "policy-allow-duplicate/case/facts" policy-deny-duplicate/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-deny-duplicate/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-deny-duplicate/case/third_party
+C "policy-allow-duplicate/run" policy-deny-duplicate/run
+C "policy-allow-duplicate/work" policy-deny-duplicate/work
+C "policy-allow-duplicate/case/facts" policy-exempt-not-denied/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-exempt-not-denied/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-exempt-not-denied/case/third_party
+C "policy-allow-duplicate/run" policy-exempt-not-denied/run
+C "policy-allow-duplicate/work" policy-exempt-not-denied/work
+C "policy-allow-duplicate/case/facts" policy-exports-bad/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-exports-bad/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-exports-bad/case/third_party
+C "policy-allow-duplicate/run" policy-exports-bad/run
+C "policy-allow-duplicate/work" policy-exports-bad/work
+C "policy-allow-duplicate/case/facts" policy-extensions-bad/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-extensions-bad/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-extensions-bad/case/third_party
+C "policy-allow-duplicate/run" policy-extensions-bad/run
+C "policy-allow-duplicate/work" policy-extensions-bad/work
+C "policy-allow-duplicate/case/facts" policy-global-extra/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-global-extra/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-global-extra/case/third_party
+C "policy-allow-duplicate/run" policy-global-extra/run
+C "policy-allow-duplicate/work" policy-global-extra/work
+C "policy-allow-duplicate/case/facts" policy-guards-bool/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-guards-bool/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-guards-bool/case/third_party
+C "policy-allow-duplicate/run" policy-guards-bool/run
+C "policy-allow-duplicate/work" policy-guards-bool/work
+C "policy-allow-duplicate/case/facts" policy-guards-negative/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-guards-negative/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-guards-negative/case/third_party
+C "policy-allow-duplicate/run" policy-guards-negative/run
+C "policy-allow-duplicate/work" policy-guards-negative/work
+C "policy-allow-duplicate/case/facts" policy-level-key/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-level-key/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-level-key/case/third_party
+C "policy-allow-duplicate/run" policy-level-key/run
+C "policy-allow-duplicate/work" policy-level-key/work
+C "policy-allow-duplicate/case/facts" policy-missing/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-missing/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-missing/case/third_party
+C "policy-allow-duplicate/run" policy-missing/run
+C "policy-allow-duplicate/work" policy-missing/work
+C "policy-allow-duplicate/case/facts" policy-module-extra-key/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-module-extra-key/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-module-extra-key/case/third_party
+C "policy-allow-duplicate/run" policy-module-extra-key/run
+C "policy-allow-duplicate/work" policy-module-extra-key/work
+C "policy-allow-duplicate/case/facts" policy-module-flag/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-module-flag/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-module-flag/case/third_party
+C "policy-allow-duplicate/run" policy-module-flag/run
+C "policy-allow-duplicate/work" policy-module-flag/work
+C "policy-allow-duplicate/case/facts" policy-module-not-dict/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-module-not-dict/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-module-not-dict/case/third_party
+C "policy-allow-duplicate/run" policy-module-not-dict/run
+C "policy-allow-duplicate/work" policy-module-not-dict/work
+C "policy-allow-duplicate/case/facts" policy-module-not-table/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-module-not-table/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-module-not-table/case/third_party
+C "policy-allow-duplicate/run" policy-module-not-table/run
+C "policy-allow-duplicate/work" policy-module-not-table/work
+C "policy-allow-duplicate/case/facts" policy-module-owns/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-module-owns/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-module-owns/case/third_party
+C "policy-allow-duplicate/run" policy-module-owns/run
+C "policy-allow-duplicate/work" policy-module-owns/work
+C "policy-allow-duplicate/case/facts" policy-nested-494/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-nested-494/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-nested-494/case/third_party
+C "policy-allow-duplicate/run" policy-nested-494/run
+C "policy-allow-duplicate/work" policy-nested-494/work
+C "policy-allow-duplicate/case/facts" policy-nested-495/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-nested-495/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-nested-495/case/third_party
+C "policy-allow-duplicate/run" policy-nested-495/run
+C "policy-allow-duplicate/work" policy-nested-495/work
+C "policy-allow-duplicate/case/facts" policy-no-deny/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-no-deny/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-no-deny/case/third_party
+C "policy-allow-duplicate/run" policy-no-deny/run
+C "policy-allow-duplicate/work" policy-no-deny/work
+C "policy-allow-duplicate/case/facts" policy-no-global/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-no-global/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-no-global/case/third_party
+C "policy-allow-duplicate/run" policy-no-global/run
+C "policy-allow-duplicate/work" policy-no-global/work
+C "policy-allow-duplicate/case/facts" policy-perf-bad-name/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-bad-name/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-bad-name/case/third_party
+C "policy-allow-duplicate/run" policy-perf-bad-name/run
+C "policy-allow-duplicate/work" policy-perf-bad-name/work
+C "policy-allow-duplicate/case/facts" policy-perf-class/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-class/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-class/case/third_party
+C "policy-allow-duplicate/run" policy-perf-class/run
+C "policy-allow-duplicate/work" policy-perf-class/work
+C "policy-allow-duplicate/case/facts" policy-perf-keys/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-keys/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-keys/case/third_party
+C "policy-allow-duplicate/run" policy-perf-keys/run
+C "policy-allow-duplicate/work" policy-perf-keys/work
+C "policy-allow-duplicate/case/facts" policy-perf-not-table/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-not-table/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-not-table/case/third_party
+C "policy-allow-duplicate/run" policy-perf-not-table/run
+C "policy-allow-duplicate/work" policy-perf-not-table/work
+C "policy-allow-duplicate/case/facts" policy-perf-order/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-order/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-order/case/third_party
+C "policy-allow-duplicate/run" policy-perf-order/run
+C "policy-allow-duplicate/work" policy-perf-order/work
+C "policy-allow-duplicate/case/facts" policy-perf-seed-big/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-seed-big/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-seed-big/case/third_party
+C "policy-allow-duplicate/run" policy-perf-seed-big/run
+C "policy-allow-duplicate/work" policy-perf-seed-big/work
+C "policy-allow-duplicate/case/facts" policy-perf-seed-bool/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-seed-bool/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-seed-bool/case/third_party
+C "policy-allow-duplicate/run" policy-perf-seed-bool/run
+C "policy-allow-duplicate/work" policy-perf-seed-bool/work
+C "policy-allow-duplicate/case/facts" policy-perf-sizes-big/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-sizes-big/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-sizes-big/case/third_party
+C "policy-allow-duplicate/run" policy-perf-sizes-big/run
+C "policy-allow-duplicate/work" policy-perf-sizes-big/work
+C "policy-allow-duplicate/case/facts" policy-perf-sizes-eight/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-sizes-eight/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-sizes-eight/case/third_party
+C "policy-allow-duplicate/run" policy-perf-sizes-eight/run
+C "policy-allow-duplicate/work" policy-perf-sizes-eight/work
+C "policy-allow-duplicate/case/facts" policy-perf-sizes-nine/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-sizes-nine/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-sizes-nine/case/third_party
+C "policy-allow-duplicate/run" policy-perf-sizes-nine/run
+C "policy-allow-duplicate/work" policy-perf-sizes-nine/work
+C "policy-allow-duplicate/case/facts" policy-perf-sizes-zero/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-sizes-zero/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-sizes-zero/case/third_party
+C "policy-allow-duplicate/run" policy-perf-sizes-zero/run
+C "policy-allow-duplicate/work" policy-perf-sizes-zero/work
+C "policy-allow-duplicate/case/facts" policy-perf-sizes/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-sizes/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-sizes/case/third_party
+C "policy-allow-duplicate/run" policy-perf-sizes/run
+C "policy-allow-duplicate/work" policy-perf-sizes/work
+C "policy-allow-duplicate/case/facts" policy-perf-src-blank/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-src-blank/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-src-blank/case/third_party
+C "policy-allow-duplicate/run" policy-perf-src-blank/run
+C "policy-allow-duplicate/work" policy-perf-src-blank/work
+C "policy-allow-duplicate/case/facts" policy-perf-src-colon/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-src-colon/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-src-colon/case/third_party
+C "policy-allow-duplicate/run" policy-perf-src-colon/run
+C "policy-allow-duplicate/work" policy-perf-src-colon/work
+C "policy-allow-duplicate/case/facts" policy-perf-src-number/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-src-number/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-src-number/case/third_party
+C "policy-allow-duplicate/run" policy-perf-src-number/run
+C "policy-allow-duplicate/work" policy-perf-src-number/work
+C "policy-allow-duplicate/case/facts" policy-perf-src-path/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-src-path/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-src-path/case/third_party
+C "policy-allow-duplicate/run" policy-perf-src-path/run
+C "policy-allow-duplicate/work" policy-perf-src-path/work
+C "policy-allow-duplicate/case/facts" policy-perf-src-suffix/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-src-suffix/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-src-suffix/case/third_party
+C "policy-allow-duplicate/run" policy-perf-src-suffix/run
+C "policy-allow-duplicate/work" policy-perf-src-suffix/work
+C "policy-allow-duplicate/case/facts" policy-perf-srcs-empty/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-perf-srcs-empty/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-perf-srcs-empty/case/third_party
+C "policy-allow-duplicate/run" policy-perf-srcs-empty/run
+C "policy-allow-duplicate/work" policy-perf-srcs-empty/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-bad-toml/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-bad-toml/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-bad-toml/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-bad-toml/run
+C "policy-allow-duplicate/work" policy-ram-budget-bad-toml/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-bad-utf8/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-bad-utf8/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-bad-utf8/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-bad-utf8/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-bad-utf8/run
+C "policy-allow-duplicate/work" policy-ram-budget-bad-utf8/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-big-integer-bad-utf8/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-big-integer-bad-utf8/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-big-integer-bad-utf8/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-big-integer-bad-utf8/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-big-integer-bad-utf8/run
+C "policy-allow-duplicate/work" policy-ram-budget-big-integer-bad-utf8/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-big-integer-limit/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-big-integer-limit/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-big-integer-limit/case/policy/policy.toml
+C "policy-big-integer-limit/case/policy/policy.toml" policy-ram-budget-big-integer-limit/case/policy/ram-budget.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-big-integer-limit/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-big-integer-limit/run
+C "policy-allow-duplicate/work" policy-ram-budget-big-integer-limit/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-binary-list/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-binary-list/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-binary-list/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-binary-list/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-binary-list/run
+C "policy-allow-duplicate/work" policy-ram-budget-binary-list/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-directory/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-directory/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-directory/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-directory/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-directory/run
+C "policy-allow-duplicate/work" policy-ram-budget-directory/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-empty-tables-492/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-empty-tables-492/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-empty-tables-492/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-empty-tables-492/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-empty-tables-492/run
+C "policy-allow-duplicate/work" policy-ram-budget-empty-tables-492/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-empty-tables-493/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-empty-tables-493/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-empty-tables-493/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-empty-tables-493/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-empty-tables-493/run
+C "policy-allow-duplicate/work" policy-ram-budget-empty-tables-493/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-extra/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-extra/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-extra/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-extra/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-extra/run
+C "policy-allow-duplicate/work" policy-ram-budget-extra/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-keys/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-keys/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-keys/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-keys/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-keys/run
+C "policy-allow-duplicate/work" policy-ram-budget-keys/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-label/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-label/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-label/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-label/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-label/run
+C "policy-allow-duplicate/work" policy-ram-budget-label/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-negative/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-negative/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-negative/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-negative/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-negative/run
+C "policy-allow-duplicate/work" policy-ram-budget-negative/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-nested-493/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-nested-493/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-nested-493/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-nested-493/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-nested-493/run
+C "policy-allow-duplicate/work" policy-ram-budget-nested-493/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-nested-494/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-nested-494/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-nested-494/case/policy/policy.toml
+C "policy-nested-494/case/policy/policy.toml" policy-ram-budget-nested-494/case/policy/ram-budget.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-nested-494/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-nested-494/run
+C "policy-allow-duplicate/work" policy-ram-budget-nested-494/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-strings-492/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-strings-492/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-strings-492/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-strings-492/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-strings-492/run
+C "policy-allow-duplicate/work" policy-ram-budget-strings-492/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-strings-493/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-strings-493/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-strings-493/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-strings-493/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-strings-493/run
+C "policy-allow-duplicate/work" policy-ram-budget-strings-493/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-tables-328/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-tables-328/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-tables-328/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-tables-328/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-tables-328/run
+C "policy-allow-duplicate/work" policy-ram-budget-tables-328/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget-tables-329/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget-tables-329/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget-tables-329/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget-tables-329/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget-tables-329/run
+C "policy-allow-duplicate/work" policy-ram-budget-tables-329/work
+C "policy-allow-duplicate/case/facts" policy-ram-budget/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-ram-budget/case/manifest.json
+C "policy-ram-budget-bad-toml/case/policy/policy.toml" policy-ram-budget/case/policy/policy.toml
+C "policy-allow-duplicate/case/third_party" policy-ram-budget/case/third_party
+C "policy-allow-duplicate/run" policy-ram-budget/run
+C "policy-allow-duplicate/work" policy-ram-budget/work
+C "policy-allow-duplicate/case/facts" policy-system-libs-bad/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-system-libs-bad/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-system-libs-bad/case/third_party
+C "policy-allow-duplicate/run" policy-system-libs-bad/run
+C "policy-allow-duplicate/work" policy-system-libs-bad/work
+C "policy-allow-duplicate/case/facts" policy-third-party-bad/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-third-party-bad/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-third-party-bad/case/third_party
+C "policy-allow-duplicate/run" policy-third-party-bad/run
+C "policy-allow-duplicate/work" policy-third-party-bad/work
+C "policy-allow-duplicate/case/facts" policy-top-extra/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-top-extra/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-top-extra/case/third_party
+C "policy-allow-duplicate/run" policy-top-extra/run
+C "policy-allow-duplicate/work" policy-top-extra/work
+C "policy-allow-duplicate/case/facts" policy-trusted-and-listed/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-trusted-and-listed/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-trusted-and-listed/case/third_party
+C "policy-allow-duplicate/run" policy-trusted-and-listed/run
+C "policy-allow-duplicate/work" policy-trusted-and-listed/work
+C "policy-allow-duplicate/case/facts" policy-trusted-bad/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-trusted-bad/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-trusted-bad/case/third_party
+C "policy-allow-duplicate/run" policy-trusted-bad/run
+C "policy-allow-duplicate/work" policy-trusted-bad/work
+C "policy-allow-duplicate/case/facts" policy-unions-listed/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-unions-listed/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-unions-listed/case/third_party
+C "policy-allow-duplicate/run" policy-unions-listed/run
+C "policy-allow-duplicate/work" policy-unions-listed/work
+C "policy-allow-duplicate/case/facts" policy-unions-string/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-unions-string/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-unions-string/case/third_party
+C "policy-allow-duplicate/run" policy-unions-string/run
+C "policy-allow-duplicate/work" policy-unions-string/work
+C "policy-allow-duplicate/case/facts" policy-unions-unlisted/case/facts
+C "policy-allow-duplicate/case/manifest.json" policy-unions-unlisted/case/manifest.json
+C "policy-allow-duplicate/case/third_party" policy-unions-unlisted/case/third_party
+C "policy-allow-duplicate/run" policy-unions-unlisted/run
+C "policy-allow-duplicate/work" policy-unions-unlisted/work
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline policy-allow-duplicate/exit
+data 2
+2
+
+M 100644 inline policy-allow-duplicate/stderr
+data 86
+rigor: internal error: InternalError: policy: module //core:core allow has duplicates
+
+M 100644 inline policy-allow-duplicate/work/out.json
+data 193
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core allow has duplicates"},"status":"FAIL"}
+
+M 100644 inline policy-bad-module-label/exit
+data 2
+2
+
+M 100644 inline policy-bad-module-label/stderr
+data 70
+rigor: internal error: InternalError: policy: bad module label 'core'
+
+M 100644 inline policy-bad-module-label/work/out.json
+data 177
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: bad module label 'core'"},"status":"FAIL"}
+
+M 100644 inline policy-bad-toml/exit
+data 2
+2
+
+M 100644 inline policy-bad-toml/stderr
+data 152
+rigor: internal error: InternalError: @CASE@/policy/policy.toml is not valid TOML: Expected ']' at the end of a table declaration (at line 1, column 8)
+
+M 100644 inline policy-bad-toml/work/out.json
+data 259
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/policy.toml is not valid TOML: Expected ']' at the end of a table declaration (at line 1, column 8)"},"status":"FAIL"}
+
+M 100644 inline policy-bad-utf8/exit
+data 2
+2
+
+M 100644 inline policy-bad-utf8/stderr
+data 155
+rigor: internal error: InternalError: @CASE@/policy/policy.toml is not valid TOML: 'utf-8' codec can't decode byte 0xff in position 18: invalid start byte
+
+M 100644 inline policy-bad-utf8/work/out.json
+data 262
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/policy.toml is not valid TOML: 'utf-8' codec can't decode byte 0xff in position 18: invalid start byte"},"status":"FAIL"}
+
+M 100644 inline policy-big-integer-limit/exit
+data 2
+2
+
+M 100644 inline policy-big-integer-limit/stderr
+data 224
+rigor: internal error: InternalError: @CASE@/policy/policy.toml is not valid TOML: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit
+
+M 100644 inline policy-big-integer-limit/work/out.json
+data 331
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/policy.toml is not valid TOML: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit"},"status":"FAIL"}
+
+M 100644 inline policy-builtins-unguarded/exit
+data 2
+2
+
+M 100644 inline policy-builtins-unguarded/stderr
+data 98
+rigor: internal error: InternalError: policy: //core:core allow_builtins names unguarded builtins
+
+M 100644 inline policy-builtins-unguarded/work/out.json
+data 205
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: //core:core allow_builtins names unguarded builtins"},"status":"FAIL"}
+
+M 100644 inline policy-cast-module-list/exit
+data 2
+2
+
+M 100644 inline policy-cast-module-list/stderr
+data 58
+rigor: internal error: TypeError: unhashable type: 'list'
+
+M 100644 inline policy-cast-module-list/work/out.json
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"TypeError: unhashable type: 'list'"},"status":"FAIL"}
+
+M 100644 inline policy-cast-module-listed/exit
+data 2
+0
+
+M 100644 inline policy-cast-module-listed/stdout
+data 40
+semantic-suppressions PASS (0 findings)
+
+M 100644 inline policy-cast-module-listed/work/out.json
+data 98
+{"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
+
+M 100644 inline policy-cast-module-number/exit
+data 2
+2
+
+M 100644 inline policy-cast-module-number/stderr
+data 93
+rigor: internal error: InternalError: policy: [global] cast_module must name a listed module
+
+M 100644 inline policy-cast-module-number/work/out.json
+data 200
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] cast_module must name a listed module"},"status":"FAIL"}
+
+M 100644 inline policy-cast-module-table/exit
+data 2
+2
+
+M 100644 inline policy-cast-module-table/stderr
+data 58
+rigor: internal error: TypeError: unhashable type: 'dict'
+
+M 100644 inline policy-cast-module-table/work/out.json
+data 165
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"TypeError: unhashable type: 'dict'"},"status":"FAIL"}
+
+M 100644 inline policy-deny-bad/exit
+data 2
+2
+
+M 100644 inline policy-deny-bad/stderr
+data 90
+rigor: internal error: InternalError: policy: [global] deny must be a list of valid names
+
+M 100644 inline policy-deny-bad/work/out.json
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] deny must be a list of valid names"},"status":"FAIL"}
+
+M 100644 inline policy-deny-duplicate/exit
+data 2
+2
+
+M 100644 inline policy-deny-duplicate/stderr
+data 75
+rigor: internal error: InternalError: policy: [global] deny has duplicates
+
+M 100644 inline policy-deny-duplicate/work/out.json
+data 182
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] deny has duplicates"},"status":"FAIL"}
+
+M 100644 inline policy-exempt-not-denied/exit
+data 2
+2
+
+M 100644 inline policy-exempt-not-denied/stderr
+data 121
+rigor: internal error: InternalError: policy: //core:core deny_exempt names symbols that are not denied: ['abc', 'open']
+
+M 100644 inline policy-exempt-not-denied/work/out.json
+data 228
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: //core:core deny_exempt names symbols that are not denied: ['abc', 'open']"},"status":"FAIL"}
+
+M 100644 inline policy-exports-bad/exit
+data 2
+2
+
+M 100644 inline policy-exports-bad/stderr
+data 103
+rigor: internal error: InternalError: policy: module //core:core exports must be a list of valid names
+
+M 100644 inline policy-exports-bad/work/out.json
+data 210
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core exports must be a list of valid names"},"status":"FAIL"}
+
+M 100644 inline policy-extensions-bad/exit
+data 2
+2
+
+M 100644 inline policy-extensions-bad/stderr
+data 197
+rigor: internal error: InternalError: policy: //core:core allow_extensions may only name ['register', 'restrict', 'noreturn', 'static_array', 'packed', 'aligned', 'cleanup', 'typeof', 'auto_type']
+
+M 100644 inline policy-extensions-bad/work/out.json
+data 304
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: //core:core allow_extensions may only name ['register', 'restrict', 'noreturn', 'static_array', 'packed', 'aligned', 'cleanup', 'typeof', 'auto_type']"},"status":"FAIL"}
+
+M 100644 inline policy-global-extra/exit
+data 2
+2
+
+M 100644 inline policy-global-extra/stderr
+data 123
+rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']
+
+M 100644 inline policy-global-extra/work/out.json
+data 230
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']"},"status":"FAIL"}
+
+M 100644 inline policy-guards-bool/exit
+data 2
+2
+
+M 100644 inline policy-guards-bool/stderr
+data 104
+rigor: internal error: InternalError: policy: module //core:core: guards must be a non-negative integer
+
+M 100644 inline policy-guards-bool/work/out.json
+data 211
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core: guards must be a non-negative integer"},"status":"FAIL"}
+
+M 100644 inline policy-guards-negative/exit
+data 2
+2
+
+M 100644 inline policy-guards-negative/stderr
+data 104
+rigor: internal error: InternalError: policy: module //core:core: guards must be a non-negative integer
+
+M 100644 inline policy-guards-negative/work/out.json
+data 211
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core: guards must be a non-negative integer"},"status":"FAIL"}
+
+M 100644 inline policy-level-key/exit
+data 2
+0
+
+M 100644 inline policy-level-key/stdout
+data 40
+semantic-suppressions PASS (0 findings)
+
+M 100644 inline policy-level-key/work/out.json
+data 98
+{"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
+
+M 100644 inline policy-missing/exit
+data 2
+2
+
+M 100644 inline policy-missing/stderr
+data 107
+rigor: internal error: FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/policy/policy.toml'
+
+M 100644 inline policy-missing/work/out.json
+data 214
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"FileNotFoundError: [Errno 2] No such file or directory: '@CASE@/policy/policy.toml'"},"status":"FAIL"}
+
+M 100644 inline policy-module-extra-key/exit
+data 2
+2
+
+M 100644 inline policy-module-extra-key/stderr
+data 294
+rigor: internal error: InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
+
+M 100644 inline policy-module-extra-key/work/out.json
+data 401
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
+
+M 100644 inline policy-module-flag/exit
+data 2
+2
+
+M 100644 inline policy-module-flag/stderr
+data 99
+rigor: internal error: InternalError: policy: //core:core allow_mutable_data must be true or false
+
+M 100644 inline policy-module-flag/work/out.json
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: //core:core allow_mutable_data must be true or false"},"status":"FAIL"}
+
+M 100644 inline policy-module-not-dict/exit
+data 2
+2
+
+M 100644 inline policy-module-not-dict/stderr
+data 288
+rigor: internal error: InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
+
+M 100644 inline policy-module-not-dict/work/out.json
+data 395
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
+
+M 100644 inline policy-module-not-table/exit
+data 2
+2
+
+M 100644 inline policy-module-not-table/stderr
+data 123
+rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']
+
+M 100644 inline policy-module-not-table/work/out.json
+data 230
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']"},"status":"FAIL"}
+
+M 100644 inline policy-module-owns/exit
+data 2
+2
+
+M 100644 inline policy-module-owns/stderr
+data 96
+rigor: internal error: InternalError: policy: //core:core owns_ui_objects must be true or false
+
+M 100644 inline policy-module-owns/work/out.json
+data 203
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: //core:core owns_ui_objects must be true or false"},"status":"FAIL"}
+
+M 100644 inline policy-nested-494/exit
+data 2
+2
+
+M 100644 inline policy-nested-494/stderr
+data 109
+rigor: internal error: InternalError: policy: top level may only contain ['global', 'module', 'sim', 'soak']
+
+M 100644 inline policy-nested-494/work/out.json
+data 216
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: top level may only contain ['global', 'module', 'sim', 'soak']"},"status":"FAIL"}
+
+M 100644 inline policy-nested-495/exit
+data 2
+2
+
+M 100644 inline policy-nested-495/stderr
+data 72
+rigor: internal error: RecursionError: maximum recursion depth exceeded
+
+M 100644 inline policy-nested-495/work/out.json
+data 179
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+
+M 100644 inline policy-no-deny/exit
+data 2
+2
+
+M 100644 inline policy-no-deny/stderr
+data 68
+rigor: internal error: InternalError: policy: [global] needs `deny`
+
+M 100644 inline policy-no-deny/work/out.json
+data 175
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] needs `deny`"},"status":"FAIL"}
+
+M 100644 inline policy-no-global/exit
+data 2
+2
+
+M 100644 inline policy-no-global/stderr
+data 123
+rigor: internal error: InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']
+
+M 100644 inline policy-no-global/work/out.json
+data 230
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] may only contain ['allow_unions', 'cast_module', 'deny', 'trusted']"},"status":"FAIL"}
+
+M 100644 inline policy-perf-bad-name/exit
+data 2
+2
+
+M 100644 inline policy-perf-bad-name/stderr
+data 121
+rigor: internal error: InternalError: policy: module //core:core perf Lookup: a perf target name matches [a-z][a-z0-9_]*
+
+M 100644 inline policy-perf-bad-name/work/out.json
+data 228
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf Lookup: a perf target name matches [a-z][a-z0-9_]*"},"status":"FAIL"}
+
+M 100644 inline policy-perf-class/exit
+data 2
+2
+
+M 100644 inline policy-perf-class/stderr
+data 132
+rigor: internal error: InternalError: policy: module //core:core perf lookup: class must be one of O(1), O(log n), O(n), O(n log n)
+
+M 100644 inline policy-perf-class/work/out.json
+data 239
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: class must be one of O(1), O(log n), O(n), O(n log n)"},"status":"FAIL"}
+
+M 100644 inline policy-perf-keys/exit
+data 2
+2
+
+M 100644 inline policy-perf-keys/stderr
+data 126
+rigor: internal error: InternalError: policy: module //core:core perf lookup: needs exactly the keys class, seed, sizes, srcs
+
+M 100644 inline policy-perf-keys/work/out.json
+data 233
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: needs exactly the keys class, seed, sizes, srcs"},"status":"FAIL"}
+
+M 100644 inline policy-perf-not-table/exit
+data 2
+2
+
+M 100644 inline policy-perf-not-table/stderr
+data 97
+rigor: internal error: InternalError: policy: module //core:core: perf must be a table of tables
+
+M 100644 inline policy-perf-not-table/work/out.json
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core: perf must be a table of tables"},"status":"FAIL"}
+
+M 100644 inline policy-perf-order/exit
+data 2
+2
+
+M 100644 inline policy-perf-order/stderr
+data 122
+rigor: internal error: InternalError: policy: module //core:core perf aa: needs exactly the keys class, seed, sizes, srcs
+
+M 100644 inline policy-perf-order/work/out.json
+data 229
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf aa: needs exactly the keys class, seed, sizes, srcs"},"status":"FAIL"}
+
+M 100644 inline policy-perf-seed-big/exit
+data 2
+2
+
+M 100644 inline policy-perf-seed-big/stderr
+data 104
+rigor: internal error: InternalError: policy: module //core:core perf lookup: seed must be in [0, 2^64)
+
+M 100644 inline policy-perf-seed-big/work/out.json
+data 211
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: seed must be in [0, 2^64)"},"status":"FAIL"}
+
+M 100644 inline policy-perf-seed-bool/exit
+data 2
+2
+
+M 100644 inline policy-perf-seed-bool/stderr
+data 104
+rigor: internal error: InternalError: policy: module //core:core perf lookup: seed must be in [0, 2^64)
+
+M 100644 inline policy-perf-seed-bool/work/out.json
+data 211
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: seed must be in [0, 2^64)"},"status":"FAIL"}
+
+M 100644 inline policy-perf-sizes-big/exit
+data 2
+0
+
+M 100644 inline policy-perf-sizes-big/stdout
+data 40
+semantic-suppressions PASS (0 findings)
+
+M 100644 inline policy-perf-sizes-big/work/out.json
+data 98
+{"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
+
+M 100644 inline policy-perf-sizes-eight/exit
+data 2
+0
+
+M 100644 inline policy-perf-sizes-eight/stdout
+data 40
+semantic-suppressions PASS (0 findings)
+
+M 100644 inline policy-perf-sizes-eight/work/out.json
+data 98
+{"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
+
+M 100644 inline policy-perf-sizes-nine/exit
+data 2
+2
+
+M 100644 inline policy-perf-sizes-nine/stderr
+data 128
+rigor: internal error: InternalError: policy: module //core:core perf lookup: sizes must be 2 to 8 increasing positive integers
+
+M 100644 inline policy-perf-sizes-nine/work/out.json
+data 235
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: sizes must be 2 to 8 increasing positive integers"},"status":"FAIL"}
+
+M 100644 inline policy-perf-sizes-zero/exit
+data 2
+2
+
+M 100644 inline policy-perf-sizes-zero/stderr
+data 128
+rigor: internal error: InternalError: policy: module //core:core perf lookup: sizes must be 2 to 8 increasing positive integers
+
+M 100644 inline policy-perf-sizes-zero/work/out.json
+data 235
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: sizes must be 2 to 8 increasing positive integers"},"status":"FAIL"}
+
+M 100644 inline policy-perf-sizes/exit
+data 2
+2
+
+M 100644 inline policy-perf-sizes/stderr
+data 128
+rigor: internal error: InternalError: policy: module //core:core perf lookup: sizes must be 2 to 8 increasing positive integers
+
+M 100644 inline policy-perf-sizes/work/out.json
+data 235
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: sizes must be 2 to 8 increasing positive integers"},"status":"FAIL"}
+
+M 100644 inline policy-perf-src-blank/exit
+data 2
+2
+
+M 100644 inline policy-perf-src-blank/stderr
+data 136
+rigor: internal error: InternalError: policy: module //core:core perf lookup: src 'a.c' must be non-empty text of at most 1048576 bytes
+
+M 100644 inline policy-perf-src-blank/work/out.json
+data 243
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: src 'a.c' must be non-empty text of at most 1048576 bytes"},"status":"FAIL"}
+
+M 100644 inline policy-perf-src-colon/exit
+data 2
+2
+
+M 100644 inline policy-perf-src-colon/stderr
+data 133
+rigor: internal error: InternalError: policy: module //core:core perf lookup: src 'a:b.c' must be a plain relative path ending in .c
+
+M 100644 inline policy-perf-src-colon/work/out.json
+data 240
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: src 'a:b.c' must be a plain relative path ending in .c"},"status":"FAIL"}
+
+M 100644 inline policy-perf-src-number/exit
+data 2
+2
+
+M 100644 inline policy-perf-src-number/stderr
+data 136
+rigor: internal error: InternalError: policy: module //core:core perf lookup: src 'a.c' must be non-empty text of at most 1048576 bytes
+
+M 100644 inline policy-perf-src-number/work/out.json
+data 243
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: src 'a.c' must be non-empty text of at most 1048576 bytes"},"status":"FAIL"}
+
+M 100644 inline policy-perf-src-path/exit
+data 2
+2
+
+M 100644 inline policy-perf-src-path/stderr
+data 150
+rigor: internal error: InternalError: policy: module //core:core perf lookup: src 'a/../b.c' must be a plain relative path ending in .c (dot segment)
+
+M 100644 inline policy-perf-src-path/work/out.json
+data 257
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: src 'a/../b.c' must be a plain relative path ending in .c (dot segment)"},"status":"FAIL"}
+
+M 100644 inline policy-perf-src-suffix/exit
+data 2
+2
+
+M 100644 inline policy-perf-src-suffix/stderr
+data 131
+rigor: internal error: InternalError: policy: module //core:core perf lookup: src 'a.h' must be a plain relative path ending in .c
+
+M 100644 inline policy-perf-src-suffix/work/out.json
+data 238
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: src 'a.h' must be a plain relative path ending in .c"},"status":"FAIL"}
+
+M 100644 inline policy-perf-srcs-empty/exit
+data 2
+2
+
+M 100644 inline policy-perf-srcs-empty/stderr
+data 119
+rigor: internal error: InternalError: policy: module //core:core perf lookup: srcs must be a table of file name = text
+
+M 100644 inline policy-perf-srcs-empty/work/out.json
+data 226
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core perf lookup: srcs must be a table of file name = text"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-bad-toml/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-bad-toml/stderr
+data 156
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Expected ']' at the end of a table declaration (at line 1, column 8)
+
+M 100644 inline policy-ram-budget-bad-toml/work/out.json
+data 263
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Expected ']' at the end of a table declaration (at line 1, column 8)"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-bad-utf8/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-bad-utf8/stderr
+data 114
+rigor: internal error: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 5: invalid start byte
+
+M 100644 inline policy-ram-budget-bad-utf8/work/out.json
+data 221
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 5: invalid start byte"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-big-integer-bad-utf8/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-big-integer-bad-utf8/stderr
+data 114
+rigor: internal error: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 5: invalid start byte
+
+M 100644 inline policy-ram-budget-big-integer-bad-utf8/work/out.json
+data 221
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 5: invalid start byte"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-big-integer-limit/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-big-integer-limit/stderr
+data 228
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit
+
+M 100644 inline policy-ram-budget-big-integer-limit/work/out.json
+data 335
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml is not valid TOML: Exceeds the limit (4300 digits) for integer string conversion: value has 4301 digits; use sys.set_int_max_str_digits() to increase the limit"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-binary-list/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-binary-list/stderr
+data 104
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: `binary` must be a table of tables
+
+M 100644 inline policy-ram-budget-binary-list/work/out.json
+data 211
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: `binary` must be a table of tables"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-directory/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-directory/stderr
+data 88
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: not a regular file
+
+M 100644 inline policy-ram-budget-directory/work/out.json
+data 195
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: not a regular file"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-empty-tables-492/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-empty-tables-492/stderr
+data 110
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: only a [binary."//x:y"] table is allowed
+
+M 100644 inline policy-ram-budget-empty-tables-492/work/out.json
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-empty-tables-493/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-empty-tables-493/stderr
+data 72
+rigor: internal error: RecursionError: maximum recursion depth exceeded
+
+M 100644 inline policy-ram-budget-empty-tables-493/work/out.json
+data 179
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-extra/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-extra/stderr
+data 110
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: only a [binary."//x:y"] table is allowed
+
+M 100644 inline policy-ram-budget-extra/work/out.json
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-keys/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-keys/stderr
+data 114
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: [binary.//a:b] must have exactly `max_bytes`
+
+M 100644 inline policy-ram-budget-keys/work/out.json
+data 221
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: [binary.//a:b] must have exactly `max_bytes`"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-label/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-label/stderr
+data 93
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: bad binary label 'core'
+
+M 100644 inline policy-ram-budget-label/work/out.json
+data 200
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: bad binary label 'core'"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-negative/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-negative/stderr
+data 119
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: max_bytes of //a:b must be a non-negative integer
+
+M 100644 inline policy-ram-budget-negative/work/out.json
+data 226
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: max_bytes of //a:b must be a non-negative integer"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-nested-493/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-nested-493/stderr
+data 110
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: only a [binary."//x:y"] table is allowed
+
+M 100644 inline policy-ram-budget-nested-493/work/out.json
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-nested-494/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-nested-494/stderr
+data 72
+rigor: internal error: RecursionError: maximum recursion depth exceeded
+
+M 100644 inline policy-ram-budget-nested-494/work/out.json
+data 179
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-strings-492/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-strings-492/stderr
+data 110
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: only a [binary."//x:y"] table is allowed
+
+M 100644 inline policy-ram-budget-strings-492/work/out.json
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-strings-493/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-strings-493/stderr
+data 72
+rigor: internal error: RecursionError: maximum recursion depth exceeded
+
+M 100644 inline policy-ram-budget-strings-493/work/out.json
+data 179
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-tables-328/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-tables-328/stderr
+data 110
+rigor: internal error: InternalError: @CASE@/policy/ram-budget.toml: only a [binary."//x:y"] table is allowed
+
+M 100644 inline policy-ram-budget-tables-328/work/out.json
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: @CASE@/policy/ram-budget.toml: only a [binary.\"//x:y\"] table is allowed"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget-tables-329/exit
+data 2
+2
+
+M 100644 inline policy-ram-budget-tables-329/stderr
+data 72
+rigor: internal error: RecursionError: maximum recursion depth exceeded
+
+M 100644 inline policy-ram-budget-tables-329/work/out.json
+data 179
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+
+M 100644 inline policy-ram-budget/exit
+data 2
+0
+
+M 100644 inline policy-ram-budget/stdout
+data 40
+semantic-suppressions PASS (0 findings)
+
+M 100644 inline policy-ram-budget/work/out.json
+data 98
+{"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
+
+M 100644 inline policy-system-libs-bad/exit
+data 2
+2
+
+M 100644 inline policy-system-libs-bad/stderr
+data 121
+rigor: internal error: InternalError: policy: //core:core system_libs may only name ['pthread', 'X11', 'android', 'log']
+
+M 100644 inline policy-system-libs-bad/work/out.json
+data 228
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: //core:core system_libs may only name ['pthread', 'X11', 'android', 'log']"},"status":"FAIL"}
+
+M 100644 inline policy-third-party-bad/exit
+data 2
+2
+
+M 100644 inline policy-third-party-bad/stderr
+data 107
+rigor: internal error: InternalError: policy: module //core:core third_party must be a list of valid names
+
+M 100644 inline policy-third-party-bad/work/out.json
+data 214
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core third_party must be a list of valid names"},"status":"FAIL"}
+
+M 100644 inline policy-top-extra/exit
+data 2
+2
+
+M 100644 inline policy-top-extra/stderr
+data 109
+rigor: internal error: InternalError: policy: top level may only contain ['global', 'module', 'sim', 'soak']
+
+M 100644 inline policy-top-extra/work/out.json
+data 216
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: top level may only contain ['global', 'module', 'sim', 'soak']"},"status":"FAIL"}
+
+M 100644 inline policy-trusted-and-listed/exit
+data 2
+2
+
+M 100644 inline policy-trusted-and-listed/stderr
+data 106
+rigor: internal error: InternalError: policy: a module cannot be both trusted and listed: ['//core:core']
+
+M 100644 inline policy-trusted-and-listed/work/out.json
+data 213
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: a module cannot be both trusted and listed: ['//core:core']"},"status":"FAIL"}
+
+M 100644 inline policy-trusted-bad/exit
+data 2
+2
+
+M 100644 inline policy-trusted-bad/stderr
+data 93
+rigor: internal error: InternalError: policy: [global] trusted must be a list of valid names
+
+M 100644 inline policy-trusted-bad/work/out.json
+data 200
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] trusted must be a list of valid names"},"status":"FAIL"}
+
+M 100644 inline policy-unions-listed/exit
+data 2
+0
+
+M 100644 inline policy-unions-listed/stdout
+data 40
+semantic-suppressions PASS (0 findings)
+
+M 100644 inline policy-unions-listed/work/out.json
+data 98
+{"findings":[],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"PASS"}
+
+M 100644 inline policy-unions-string/exit
+data 2
+2
+
+M 100644 inline policy-unions-string/stderr
+data 93
+rigor: internal error: InternalError: policy: [global] allow_unions must list listed modules
+
+M 100644 inline policy-unions-string/work/out.json
+data 200
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] allow_unions must list listed modules"},"status":"FAIL"}
+
+M 100644 inline policy-unions-unlisted/exit
+data 2
+2
+
+M 100644 inline policy-unions-unlisted/stderr
+data 93
+rigor: internal error: InternalError: policy: [global] allow_unions must list listed modules
+
+M 100644 inline policy-unions-unlisted/work/out.json
+data 200
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: [global] allow_unions must list listed modules"},"status":"FAIL"}
+
+done

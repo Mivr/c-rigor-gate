@@ -1,0 +1,82 @@
+#!/bin/bash
+# native/tests/oracle/trace OUT_DIR: every golden case once more, with each path that the judge gives to the C library written down (native/tests/trace/opens.c). A judge may
+# touch its manifest, what a role of the manifest names, and what is inside it. In the directory of the role `third_party` only the files that
+# the grade driver copies there (LISTS in rules/grade_open.bzl), and beside the policy only those it declares with it (POLICY). A file that
+# a judge finds by its place and nobody declares is absent in a grade, and the judge passes without it (rigor-c's design of the driver, https://github.com/Mivr/rigor-c/blob/main/docs/driver.md, row 8).
+# OUT_DIR is a release build of native/tools/cc_build.sh. Exit 0 when every case touches only what is declared.
+set -euo pipefail
+shopt -s inherit_errexit nullglob
+here=$(dirname "$(realpath "$0")")
+rules=${RULES:-$here/../../../rules/grade_open.bzl} cases=${CASES:-$here/judges}
+rigor=$(realpath "$1/rigor") opens=$(realpath "$1/opens.so")
+scratch=$(mktemp -d)
+trap 'rm -rf -- "${scratch:?}"' EXIT
+refuse() { echo "trace: $1" >&2; exit 1; }
+
+# The functions that take a path: covered by opens.so, or those that write or start something, which no judge needs but for its result.
+covered='access fopen fork lstat open openat opendir readlink stat'
+writers='chmod fchmodat mkdir mkdtemp mkstemp posix_spawnp execve rename rmdir symlink unlink unlinkat'
+harmless='abort bcmp ceil clock_gettime close closedir ctype_b_loc cxa_finalize dirfd dup2 environ errno_location _exit exit fchmod fclose fcntl fdopendir flock
+  ferror fflush floor fprintf fputc fputs free frexp fstat fwrite getcwd getenv getline gmon_start ioctl _ITM_deregisterTMCloneTable _ITM_registerTMCloneTable
+  kill ldexp libc_start_main log2 malloc memchr memcmp memcpy memmove memset nanosleep pipe poll posix_spawn_file_actions_adddup2
+  posix_spawn_file_actions_destroy posix_spawn_file_actions_init printf qsort read readdir setenv sigaction snprintf stack_chk_fail stack_fail stderr stdout strchr strcmp
+  strcspn strerror strlen strncmp strrchr strspn strstr strtod strtol sysv_signal signal vfprintf vsnprintf waitpid write putc putchar puts fread realloc calloc'
+imports=$(nm -D --undefined-only "$rigor" | awk '{ sub(/@.*/, "", $2); print $2 }' | sed -E 's/^__(isoc[0-9]+_)?//; s/(_chk|__)$//')
+[ -n "$imports" ] || refuse "nm finds no imports in $rigor"
+for name in $imports; do
+  grep -q -w -F -e "$name" <<< "$covered $writers $harmless" ||
+    refuse "rigor calls $name: if it takes a path, opens.so must cover it; say in this script what it is"
+done
+
+declared() { # declared NAME: the texts of the list NAME in the rules, one in a line
+  local line
+  line=$(grep -E "^$1 = \[" "$rules") || refuse "no list $1 in $rules"
+  grep -o '"[^"]*"' <<< "$line" | tr -d '"'
+}
+lists=$(declared LISTS) beside=$(declared POLICY)
+count=0 bad=0
+for manifest in "$cases"/*/manifests/*.json; do
+  root=$(dirname "$(dirname "$manifest")")
+  gate=$(basename "$manifest" .json)
+  log=$scratch/log
+  : > "$log"
+  code=0 outputs=()
+  for output in "$root/outputs/$gate".*; do outputs+=(--output "${output##*/"$gate".}=$scratch/result.json.${output##*/"$gate".}"); done
+  TRACE_OPENS=$log LD_PRELOAD=$opens "$rigor" judge "$gate" --inputs "$manifest" --root "$root" --out "$scratch/result.json" "${outputs[@]}" > "$scratch/said" 2>&1 || code=$?
+  cmp -s "$scratch/result.json" "$root/expected/$gate.json" || code="$code, another result"
+  [[ "$code" = [01] ]] || refuse "$root: $gate is not judged as expected, exit $code: $(tail -c 300 "$scratch/said")"
+  grep -q -F -x "open $manifest" "$log" || refuse "$root: $gate: the log does not even have the manifest, so it shows nothing"
+  {
+    jq -r '.inputs | to_entries[] | select(.value != null) | "role \(.key) \(.value | if type == "string" then . else error("a role that is no text") end)"' "$manifest"
+    awk '{ print "list", $0 }' <<< "$lists"
+    awk '{ print "beside", $0 }' <<< "$beside"
+    sed 's/^/log /' "$log"
+  } > "$scratch/facts"
+  awk -v root="$root" -v manifest="$manifest" -v out="$scratch/result.json" -v seen="$scratch/seen" '
+    function parent(path) { sub(/\/[^\/]*$/, "", path); return path }
+    function base(path) { sub(/.*\//, "", path); return path }
+    function allowed(path, how, role, place) {
+      if (path == manifest || path == out || index(path, out ".") == 1 || path == parent(out)) return 1
+      for (role in roles) {
+        place = roles[role]
+        if (path == place || (how == "lstat" && index(place, path "/") == 1)) return 1   # realpath looks at each directory above
+        if (role == "policy" && parent(path) == parent(place) && (base(path) in beside)) { print "beside " base(path) >> seen; return 1 }
+        if (index(path, place "/") != 1) continue
+        if (role != "third_party") return 1
+        if (base(path) in lists) { print "list " base(path) >> seen; return 1 }
+      }
+      return 0
+    }
+    $1 == "role" { roles[$2] = substr($3, 1, 1) == "/" ? $3 : root "/" $3 }
+    $1 == "list" { lists[$2] }
+    $1 == "beside" { beside[$2] }
+    $1 == "log" { path = $0; sub(/^log [^ ]* /, "", path); while (sub(/\/\.?\//, "/", path)); if (!allowed(path, $2)) { print "  " $2 " " path; bad = 1 } }
+    END { exit bad }' "$scratch/facts" > "$scratch/bad" || { echo "$(basename "$root"): $gate touches what its manifest does not name:"; sort -u "$scratch/bad"; bad=$((bad + 1)); }
+  count=$((count + 1))
+done
+[ "$count" -gt 0 ] || refuse "no cases"
+while read -r kind name; do
+  grep -q -x -F "$kind $name" "$scratch/seen" || { echo "no golden case touches $name, which the rules declare"; bad=$((bad + 1)); }
+done < <(awk '{ print "list", $0 }' <<< "$lists"; awk 'NR > 1 { print "beside", $0 }' <<< "$beside")
+echo "trace: $count judgements, $bad problems"
+[ "$bad" = 0 ]

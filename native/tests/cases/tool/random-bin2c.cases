@@ -1,0 +1,337 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline 1239/case/in.bin
+data 16
+8JföqÑtE¡ø%ÂF
+M 100644 inline 1239/run
+data 263
+mkdir "$WORK/tmp"
+mkdir -p dir
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/bin2c" --symbol x1 --max-bytes 1 -- --header o.c --src in.bin --out-h o.h --out-c a.h --nul
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1263/case/in.bin
+data 1
+é
+M 100644 inline 1263/run
+data 261
+mkdir "$WORK/tmp"
+mkdir -p dir
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/bin2c" --symbol ''"'"'' --max-bytes 300 --header a.h --src in.bin --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1363/case/in.bin
+data 1
+ƒ
+M 100644 inline 1363/run
+data 251
+mkdir "$WORK/tmp"
+mkdir -p dir
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/bin2c" --symbol a --max-bytes 300 --header a.h --src '' --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 1594/case/in.bin
+data 0
+
+M 100644 inline 1594/run
+data 262
+mkdir "$WORK/tmp"
+mkdir -p dir
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/bin2c" --symbol '"'"'"'' --max-bytes 100 --header a.h --src in.bin --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2294/case/in.bin
+data 211
+^»RÙ)CJG.D'=.‰£È¿yŽÍŒ[ƒ»Îòµ@ÀÁ§†óó2‚Pë›ž“÷Ö³a¹Pjáˆ|’ížqY’n¿=«	¦î* ³Ù¡I¶mÉåøèš›_¼6d‚Žº ^µ2.iB´!K>‘€‚Ë¼¥”Ï›¢ÑmQ-‰ÿwÁ}Íàˆ>xŸÀ*NäZžjèA„ÃÛ+{<÷	IÄr(•Î_âˆ0¤Ôµù(&%QyÌRÕgSbƒH¤ôd°æ¥(¾Þ4*GñŽAp=ƒ
+M 100644 inline 2294/run
+data 261
+mkdir "$WORK/tmp"
+mkdir -p dir
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/bin2c" --symbol '"'"'"'' --max-bytes 100 --header .. --src in.bin --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2725/case/in.bin
+data 1
+Þ
+M 100644 inline 2725/run
+data 252
+mkdir "$WORK/tmp"
+mkdir -p dir
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/bin2c" --symbol a --max-bytes 300 --header a.h --src dir --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2873/case/in.bin
+data 1
+
+M 100644 inline 2873/run
+data 341
+mkdir "$WORK/tmp"
+mkdir -p dir
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/bin2c" --symbol x1 --max-bytes 16777216 --header a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/b.h --src in.bin --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2883/run
+data 256
+mkdir "$WORK/tmp"
+mkdir -p dir
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/bin2c" --symbol int --max-bytes +1 --header pkg/a.h --src '' --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2912/run
+data 265
+mkdir "$WORK/tmp"
+mkdir -p dir
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/bin2c" --symbol a --max-bytes 300 --header $'\320\226.h' --src in.bin --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 2945/case/in.bin
+data 1
+?
+M 100644 inline 2945/run
+data 262
+mkdir "$WORK/tmp"
+mkdir -p dir
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/bin2c" --symbol CMD_PING --max-bytes 100 --header a.h --src in.bin --out-h o.h --out-c dir
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline 973/run
+data 253
+mkdir "$WORK/tmp"
+mkdir -p dir
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/bin2c" --symbol a --max-bytes 01 --header .. --src in.bin --out-h o.h --out-c o.c
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+C "1594/case" 2883/case
+C "1594/case" 2912/case
+C "1594/case" 973/case
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline 1239/exit
+data 2
+2
+
+M 100644 inline 1239/stderr
+data 217
+usage: bin2c [-h] --symbol SYMBOL --max-bytes MAX_BYTES --header HEADER --src
+             SRC [--nul] --out-h OUT_H --out-c OUT_C
+bin2c: error: the following arguments are required: --header, --src, --out-h, --out-c
+
+M 100644 inline 1239/unseen
+data 22
+d case/dir
+d work/tmp
+
+M 100644 inline 1263/exit
+data 2
+1
+
+M 100644 inline 1263/stderr
+data 71
+bin2c: error: symbol "'" is not a C identifier ([A-Za-z][A-Za-z0-9_]*)
+
+M 100644 inline 1263/unseen
+data 22
+d case/dir
+d work/tmp
+
+M 100644 inline 1363/exit
+data 2
+1
+
+M 100644 inline 1363/stderr
+data 55
+bin2c: error: : cannot read: No such file or directory
+
+M 100644 inline 1363/unseen
+data 22
+d case/dir
+d work/tmp
+
+M 100644 inline 1594/exit
+data 2
+1
+
+M 100644 inline 1594/stderr
+data 73
+bin2c: error: symbol '"\'' is not a C identifier ([A-Za-z][A-Za-z0-9_]*)
+
+M 100644 inline 1594/unseen
+data 22
+d case/dir
+d work/tmp
+
+M 100644 inline 2294/exit
+data 2
+1
+
+M 100644 inline 2294/stderr
+data 73
+bin2c: error: symbol '"\'' is not a C identifier ([A-Za-z][A-Za-z0-9_]*)
+
+M 100644 inline 2294/unseen
+data 22
+d case/dir
+d work/tmp
+
+M 100644 inline 2725/exit
+data 2
+1
+
+M 100644 inline 2725/stderr
+data 38
+bin2c: error: dir: not a regular file
+
+M 100644 inline 2725/unseen
+data 22
+d case/dir
+d work/tmp
+
+M 100644 inline 2873/case/o.c
+data 258
+/* Generated by bin2c.py from a checked-in binary file. Do not edit. */
+#include "a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/a/b.h"
+
+#include <stddef.h>
+
+const unsigned char x1[1] = {
+    0x05,
+};
+
+const size_t x1_len = 1;
+
+M 100644 inline 2873/case/o.h
+data 205
+/* Generated by bin2c.py from a checked-in binary file. Do not edit. */
+#ifndef C_EMBED_X1_H
+#define C_EMBED_X1_H
+
+#include <stddef.h>
+
+extern const unsigned char x1[];
+extern const size_t x1_len;
+
+#endif
+
+M 100644 inline 2873/exit
+data 2
+0
+
+M 100644 inline 2873/unseen
+data 22
+d case/dir
+d work/tmp
+
+M 100644 inline 2883/exit
+data 2
+1
+
+M 100644 inline 2883/stderr
+data 67
+bin2c: error: symbol 'int' is a C keyword or a standard macro name
+
+M 100644 inline 2883/unseen
+data 22
+d case/dir
+d work/tmp
+
+M 100644 inline 2912/exit
+data 2
+1
+
+M 100644 inline 2912/stderr
+data 49
+bin2c: error: 'Ð–.h' is not a plain include path
+
+M 100644 inline 2912/unseen
+data 22
+d case/dir
+d work/tmp
+
+M 100644 inline 2945/case/o.h
+data 229
+/* Generated by bin2c.py from a checked-in binary file. Do not edit. */
+#ifndef C_EMBED_CMD_PING_H
+#define C_EMBED_CMD_PING_H
+
+#include <stddef.h>
+
+extern const unsigned char CMD_PING[];
+extern const size_t CMD_PING_len;
+
+#endif
+
+M 100644 inline 2945/exit
+data 2
+1
+
+M 100644 inline 2945/stderr
+data 52
+IsADirectoryError: [Errno 21] Is a directory: 'dir'
+
+M 100644 inline 2945/unseen
+data 22
+d case/dir
+d work/tmp
+
+M 100644 inline 973/exit
+data 2
+1
+
+M 100644 inline 973/stderr
+data 47
+bin2c: error: '..' is not a plain include path
+
+M 100644 inline 973/unseen
+data 22
+d case/dir
+d work/tmp
+
+done

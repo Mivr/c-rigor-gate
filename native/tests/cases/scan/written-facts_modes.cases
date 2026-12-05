@@ -1,0 +1,563 @@
+feature done
+commit refs/heads/before
+committer cases <cases@localhost> 0 +0000
+data 0
+M 100644 inline unit-missing-root-elsewhere/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline unit-missing-root-elsewhere/run
+data 393
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root elsewhere --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --unit a.c.o gone.i
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline unit-missing-root/run
+data 385
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --unit a.c.o gone.i
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline unit-none-root-elsewhere/run
+data 373
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root elsewhere --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline unit-none-root/run
+data 365
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline unit-read-root-elsewhere/run
+data 390
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root elsewhere --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --unit a.c.o a.i
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline unit-read-root/run
+data 382
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --unit a.c.o a.i
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline unit-second-missing-root-elsewhere/run
+data 410
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root elsewhere --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --unit b.c.o gone.i --unit a.c.o a.i
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline unit-second-missing-root/run
+data 402
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --unit b.c.o gone.i --unit a.c.o a.i
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-marker-arabic-number/case/-a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-marker-arabic-number/case/a.i
+data 40
+# 1 "p/a.c"
+int f(void) { return g(); }
+
+M 100644 inline words-marker-arabic-number/run
+data 425
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --vendor-marker $'-\331\243' --vendor-marker $'-1.\331\243'
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-marker-attached/run
+data 405
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --vendor-marker=--unit --unit a.c.o a.i
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-marker-empty/run
+data 401
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --vendor-marker '' --unit a.c.o a.i
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-marker-help-of-two-words/run
+data 399
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --system-root '-h b' --unit a.c.o
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-marker-like-an-option/run
+data 384
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --vendor-marker -a
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-marker-negative-number/run
+data 426
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --vendor-marker -1.5 --vendor-marker -.5 --vendor-marker -12
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-marker-no-number/run
+data 385
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --vendor-marker -1.
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-marker-of-two-words/run
+data 388
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --vendor-marker '-a b'
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-separator-and-words/run
+data 380
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json -- --unit -- a
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-separator-last/run
+data 368
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-unit-attached/run
+data 382
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --unit=a.c.o a.i
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-unit-before-separator/run
+data 385
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --unit a.c.o -- a.i
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-unit-cut-short/run
+data 378
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --unit a.c.o
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-unit-like-an-option/run
+data 384
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --unit -a.c.o -a.i
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-unit-named-as-an-option/run
+data 384
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --unit --label a.i
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline words-unit-named-help/run
+data 379
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/rigor-scan" facts_modes scan --label //p:p --cscan unread --gate-cell gate --product-cell root --product-root . --out buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json --unit -h a.i
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+C "unit-missing-root-elsewhere/case" unit-missing-root/case
+C "unit-missing-root-elsewhere/case" unit-none-root-elsewhere/case
+C "unit-missing-root-elsewhere/case" unit-none-root/case
+C "unit-missing-root-elsewhere/case" unit-read-root-elsewhere/case
+C "unit-missing-root-elsewhere/case" unit-read-root/case
+C "unit-missing-root-elsewhere/case" unit-second-missing-root-elsewhere/case
+C "unit-missing-root-elsewhere/case" unit-second-missing-root/case
+C "words-marker-arabic-number/case" words-marker-attached/case
+C "words-marker-arabic-number/case" words-marker-empty/case
+C "words-marker-arabic-number/case" words-marker-help-of-two-words/case
+C "words-marker-arabic-number/case" words-marker-like-an-option/case
+C "words-marker-arabic-number/case" words-marker-negative-number/case
+C "words-marker-arabic-number/case" words-marker-no-number/case
+C "words-marker-arabic-number/case" words-marker-of-two-words/case
+C "words-marker-arabic-number/case" words-separator-and-words/case
+C "words-marker-arabic-number/case" words-separator-last/case
+C "words-marker-arabic-number/case" words-unit-attached/case
+C "words-marker-arabic-number/case" words-unit-before-separator/case
+C "words-marker-arabic-number/case" words-unit-cut-short/case
+C "words-marker-arabic-number/case" words-unit-like-an-option/case
+C "words-marker-arabic-number/case" words-unit-named-as-an-option/case
+C "words-marker-arabic-number/case" words-unit-named-help/case
+commit refs/heads/after
+committer cases <cases@localhost> 0 +0000
+data 0
+from refs/heads/before
+M 100644 inline unit-missing-root-elsewhere/exit
+data 2
+1
+
+M 100644 inline unit-missing-root-elsewhere/stderr
+data 65
+FileNotFoundError: [Errno 2] No such file or directory: 'gone.i'
+
+M 100644 inline unit-missing-root-elsewhere/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline unit-missing-root/exit
+data 2
+1
+
+M 100644 inline unit-missing-root/stderr
+data 65
+FileNotFoundError: [Errno 2] No such file or directory: 'gone.i'
+
+M 100644 inline unit-missing-root/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline unit-none-root-elsewhere/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
+data 40
+{"label":"//p:p","schema":1,"units":[]}
+
+M 100644 inline unit-none-root-elsewhere/exit
+data 2
+0
+
+M 100644 inline unit-none-root-elsewhere/unseen
+data 11
+d work/tmp
+
+M 100644 inline unit-none-root/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
+data 40
+{"label":"//p:p","schema":1,"units":[]}
+
+M 100644 inline unit-none-root/exit
+data 2
+0
+
+M 100644 inline unit-none-root/unseen
+data 11
+d work/tmp
+
+M 100644 inline unit-read-root-elsewhere/exit
+data 2
+1
+
+M 100644 inline unit-read-root-elsewhere/stderr
+data 104
+facts_modes: the cell root 'elsewhere' is neither the project root nor the directory of the cell 'root'
+
+M 100644 inline unit-read-root-elsewhere/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline unit-read-root/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
+data 140
+{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"a.c.o"}]}
+
+M 100644 inline unit-read-root/exit
+data 2
+0
+
+M 100644 inline unit-read-root/unseen
+data 11
+d work/tmp
+
+M 100644 inline unit-second-missing-root-elsewhere/exit
+data 2
+1
+
+M 100644 inline unit-second-missing-root-elsewhere/stderr
+data 104
+facts_modes: the cell root 'elsewhere' is neither the project root nor the directory of the cell 'root'
+
+M 100644 inline unit-second-missing-root-elsewhere/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline unit-second-missing-root/exit
+data 2
+1
+
+M 100644 inline unit-second-missing-root/stderr
+data 65
+FileNotFoundError: [Errno 2] No such file or directory: 'gone.i'
+
+M 100644 inline unit-second-missing-root/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline words-marker-arabic-number/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
+data 40
+{"label":"//p:p","schema":1,"units":[]}
+
+M 100644 inline words-marker-arabic-number/exit
+data 2
+0
+
+M 100644 inline words-marker-arabic-number/unseen
+data 11
+d work/tmp
+
+M 100644 inline words-marker-attached/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
+data 140
+{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"a.c.o"}]}
+
+M 100644 inline words-marker-attached/exit
+data 2
+0
+
+M 100644 inline words-marker-attached/unseen
+data 11
+d work/tmp
+
+M 100644 inline words-marker-empty/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
+data 140
+{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"a.c.o"}]}
+
+M 100644 inline words-marker-empty/exit
+data 2
+0
+
+M 100644 inline words-marker-empty/unseen
+data 11
+d work/tmp
+
+M 100644 inline words-marker-help-of-two-words/exit
+data 2
+2
+
+M 100644 inline words-marker-help-of-two-words/stderr
+data 71
+facts_modes scan: error: argument --system-root: expected one argument
+
+M 100644 inline words-marker-help-of-two-words/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline words-marker-like-an-option/exit
+data 2
+2
+
+M 100644 inline words-marker-like-an-option/stderr
+data 73
+facts_modes scan: error: argument --vendor-marker: expected one argument
+
+M 100644 inline words-marker-like-an-option/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline words-marker-negative-number/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
+data 40
+{"label":"//p:p","schema":1,"units":[]}
+
+M 100644 inline words-marker-negative-number/exit
+data 2
+0
+
+M 100644 inline words-marker-negative-number/unseen
+data 11
+d work/tmp
+
+M 100644 inline words-marker-no-number/exit
+data 2
+2
+
+M 100644 inline words-marker-no-number/stderr
+data 73
+facts_modes scan: error: argument --vendor-marker: expected one argument
+
+M 100644 inline words-marker-no-number/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline words-marker-of-two-words/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
+data 40
+{"label":"//p:p","schema":1,"units":[]}
+
+M 100644 inline words-marker-of-two-words/exit
+data 2
+0
+
+M 100644 inline words-marker-of-two-words/unseen
+data 11
+d work/tmp
+
+M 100644 inline words-separator-and-words/exit
+data 2
+2
+
+M 100644 inline words-separator-and-words/stderr
+data 64
+facts_modes scan: error: unrecognized arguments: -- --unit -- a
+
+M 100644 inline words-separator-and-words/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline words-separator-last/exit
+data 2
+2
+
+M 100644 inline words-separator-last/stderr
+data 52
+facts_modes scan: error: unrecognized arguments: --
+
+M 100644 inline words-separator-last/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline words-unit-attached/exit
+data 2
+2
+
+M 100644 inline words-unit-attached/stderr
+data 63
+facts_modes scan: error: argument --unit: expected 2 arguments
+
+M 100644 inline words-unit-attached/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline words-unit-before-separator/exit
+data 2
+2
+
+M 100644 inline words-unit-before-separator/stderr
+data 63
+facts_modes scan: error: argument --unit: expected 2 arguments
+
+M 100644 inline words-unit-before-separator/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline words-unit-cut-short/exit
+data 2
+2
+
+M 100644 inline words-unit-cut-short/stderr
+data 63
+facts_modes scan: error: argument --unit: expected 2 arguments
+
+M 100644 inline words-unit-cut-short/unseen
+data 68
+d case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__
+d work/tmp
+
+M 100644 inline words-unit-like-an-option/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
+data 141
+{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"-a.c.o"}]}
+
+M 100644 inline words-unit-like-an-option/exit
+data 2
+0
+
+M 100644 inline words-unit-like-an-option/unseen
+data 11
+d work/tmp
+
+M 100644 inline words-unit-named-as-an-option/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
+data 142
+{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"--label"}]}
+
+M 100644 inline words-unit-named-as-an-option/exit
+data 2
+0
+
+M 100644 inline words-unit-named-as-an-option/unseen
+data 11
+d work/tmp
+
+M 100644 inline words-unit-named-help/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/calls.json
+data 137
+{"label":"//p:p","schema":1,"units":[{"calls":[{"file":"p/a.c","line":1,"name":"f"},{"file":"p/a.c","line":1,"name":"g"}],"name":"-h"}]}
+
+M 100644 inline words-unit-named-help/exit
+data 2
+0
+
+M 100644 inline words-unit-named-help/unseen
+data 11
+d work/tmp
+
+done

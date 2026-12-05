@@ -1,0 +1,9 @@
+load("//native:c.bzl", "rigor_c_binary")
+
+rigor_c_binary(
+    name = "command-probe",
+    srcs = ["probe.c"],
+    deps = ["//native/command:command_lib", "//native/src:rigor_lib"],
+)
+
+[export_file(name = name, src = name, visibility = ["//native/tests/..."]) for name in ["real_signer", "ssh-keygen"]]

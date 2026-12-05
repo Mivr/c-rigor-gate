@@ -1,0 +1,1 @@
+{"gate":"tests-msan","inputs":{"approvals":"approvals.resolved.json","expected":"inputs/product/expected-tests.json","plan":"judges/tests-msan.plan.json","release":"test-results/release","results":"test-results/msan","task":"inputs/TASK.toml"},"schema":1}
