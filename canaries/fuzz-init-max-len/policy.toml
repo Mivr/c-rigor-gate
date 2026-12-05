@@ -43,7 +43,6 @@ profile = ["parser"]
 
 [module."//parse:fz"]
 allow = []
-exports = ["LLVMFuzzerTestOneInput"]
 
 [module."//parse:parse_test"]
 allow = []

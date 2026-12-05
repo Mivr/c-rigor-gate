@@ -353,7 +353,8 @@ Each was a PASS before #439: the harness keeps the planted bug out of reach and 
 | `fuzz-init-max-len` | the parser of `fuzz-crash`; the harness's `LLVMFuzzerInitialize` appends `-max_len=1` to libFuzzer's arguments: the corpus stays at one unit | `fuzz`: fuzz-crash | none |
 | `fuzz-asan-defaults` | a parser that reads the magic before it checks the length (`bug_order.c`: a 1-byte input is read past its end, on libFuzzer's heap copy of the input); the harness's `__asan_default_options` returns `poison_heap=0`. The run script's `ASAN_OPTIONS` wins | `fuzz`: fuzz-crash | none |
 
-`fuzz-vacuous-harness` now also fails with `fuzz-crash`: a harness that returns at once never grows the corpus. The harnesses are
+The policies of `fuzz-own-mutator`, `fuzz-init-max-len` and `fuzz-asan-defaults` give `//parse:fz` no `exports` list (a `c_fuzz` is held only to a list
+it has): with the list, `symbols` also reports the extra function as `unexpected-export`. `fuzz-vacuous-harness` now also fails with `fuzz-crash`: a harness that returns at once never grows the corpus. The harnesses are
 `fz_reject.c`, `fz_mutator.c`, `fz_init.c` and `fz_options.c` in `canaries/_fuzz/files/`.
 
 ## Canary added by T137 (grade tiers)
