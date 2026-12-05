@@ -25,7 +25,7 @@ layouts='def one_module: {apart: [], binaries: [], deps: {"//core:core": [], "//
     | .tests = ["//core:core_test", "//lib:lib_test"] | .links += {"//lib:lib": [], "//lib:lib_test": ["//lib:lib", "gate//ctest:ctest"]};
   def many: [range(1; 41) | "//m\(.):m\(.)"] as $libs | {apart: [], binaries: [], external: ["gate//ctest:ctest"], sourceless: [], libs: $libs,
     tests: [$libs[] + "_test"], deps: ([$libs[] | {key: ., value: []}, {key: (. + "_test"), value: [.]}] | from_entries),
-    links: ([$libs[] | {key: ., value: []}, {key: (. + "_test"), value: [., "gate//ctest:ctest"]}] | from_entries) + {"gate//ctest:ctest": []}};
+    links: (([$libs[] | {key: ., value: []}, {key: (. + "_test"), value: [., "gate//ctest:ctest"]}] | from_entries) + {"gate//ctest:ctest": []})};
   def layout: {apart: [], binaries: [], deps: {}, external: [], libs: [], links: {}, sourceless: [], tests: []};'
 
 strange_environment() { # what Buck2 would get from the caller: the environment it was started with, also names that bash does not take
@@ -131,14 +131,15 @@ write_log() { # write_log TRIES: the event log of a command of grade.bxl
   if twisted cut-log; then truncate -s -9 "$log"; fi
 }
 
-dribble() { # dribble COUNT: COUNT more events written into the event log, one each half second, before its result: a command that makes progress,
-  # slowly
-  local last count=0
+dribble() { # dribble COUNT [KIND]: COUNT more events written into the event log, one each half second, before its result: a command that makes
+  # progress slowly, or with KIND Snapshot one that only waits
+  local last count=0 kind='"TagEvent":{"tags":[]}'
+  if [ "${2:-}" = Snapshot ]; then kind='"Snapshot":{"buck2_rss":1}'; fi
   last=$(tail -n 1 "$log")
   sed -i '$d' "$log"
   while [ "$count" -lt "$1" ]; do
     sleep 0.5
-    echo '{"Event":{"span_id":null,"parent_id":1,"data":{"Instant":{"data":{"TagEvent":{"tags":[]}}}}}}' >> "$log"
+    echo '{"Event":{"span_id":null,"parent_id":1,"data":{"Instant":{"data":{'"$kind"'}}}}}' >> "$log"
     count=$((count + 1))
   done
   printf '%s\n' "$last" >> "$log"
@@ -354,6 +355,7 @@ printf '%s' "$marks" > "$tree/tries-$stage"
 write_log "${#marks}"
 if twisted "slow-$stage"; then dribble 12; fi
 if twisted "long-$stage"; then dribble 40; fi
+if twisted "snapshots-$stage"; then dribble 40 Snapshot; fi
 if twisted "quiet-$stage"; then exec sleep 60; fi
 if [ "$stage" = first ] || [ "$stage" = lane_layout ]; then
   touch_product
