@@ -18,7 +18,7 @@ rigor_c_library(
         check(
             name = name + "_check",
             binary = ":" + name,
-            args = ["tests"],
+            args = ["native/tests"],
             data = [kind + "_vectors.txt"] if kind else [],
         ),
     )
