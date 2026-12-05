@@ -136,8 +136,15 @@ case_quiet_first() { # a command whose event log stops growing is stopped at the
   local rigor=$out/rigor-quick
   world quiet-first
   grade
-  expect STOP 'made no progress for 3 seconds: its event log did not grow'
+  expect STOP 'made no progress for 3 seconds: its event log had no new event but snapshots'
   [ "$(tries first)" = 1 ] || fail "the first command was repeated"
+}
+
+case_snapshots_first() { # a command that only waits: Buck2 still writes a snapshot of its state every few seconds, and that is not progress
+  local rigor=$out/rigor-quick
+  world snapshots-first
+  grade
+  expect STOP 'made no progress for 3 seconds: its event log had no new event but snapshots'
 }
 
 case_slow_first() { # a command slower than the quiet limit that writes its event log all along is not stopped
@@ -218,7 +225,7 @@ case_modes_after_first() { # `first` judges up to the tests in release and san; 
   world ''
   grade
   expect PASS
-  [ "$(tries first)" = 1 ] && [ "$(tries modes)" = 1 ] || fail "first ran $(tries first) times and modes $(tries modes) times"
+  if [ "$(tries first)" != 1 ] || [ "$(tries modes)" != 1 ]; then fail "first ran $(tries first) times and modes $(tries modes) times"; fi
   jq -e '.judged | has("tests-stub") and (has("structure") | not)' "$w/work/commands/first.out" > /dev/null || fail "first judged the modes"
   jq -e '.judged | keys == ["applicability", "mode-divergence", "structure", "tests-msan", "tests-tsan"]' "$w/work/commands/modes.out" > /dev/null ||
     fail "modes judged $(jq -c '.judged | keys' "$w/work/commands/modes.out")"

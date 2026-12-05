@@ -4,6 +4,7 @@
 
 #include "child_path.h"
 #include "child_process.h"
+#include "child_watch.h"
 #include "file_io.h"
 #include "interrupts.h"
 #include "native_text.h"
@@ -15,7 +16,6 @@
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -23,20 +23,13 @@
 enum { READ_CHUNK = 1 << 16, MILLISECONDS = 1000, NANOSECONDS_PER_MILLISECOND = 1000000, FIRST_PAUSE = 100000, LONGEST_PAUSE = 50000000 };
 enum { STATUS_LOST = SIGKILL, INTERRUPT_MILLISECONDS = 200 };
 
-struct watch {
-    const char *path;
-    long long quiet_milliseconds;
-    long long quiet_deadline;
-    long long seen_size;
-};
-
 struct exchange {
     struct child_process child;
     struct text unsent;
     struct buffer received[CHILD_STREAM_COUNT];
     long long deadline;
     bool late;
-    struct watch *watch;
+    struct child_watch *watch;
 };
 
 static long long now(void)
@@ -134,23 +127,19 @@ static int serve(struct exchange *exchange, const struct pollfd *polls)
 
 static void notice_progress(struct exchange *exchange)
 {
-    struct watch *watch = exchange->watch;
-    struct stat facts;
-    if (watch == NULL || stat(watch->path, &facts) != 0 || (long long)facts.st_size == watch->seen_size) {
-        return;
+    if (exchange->watch != NULL) {
+        child_watch_notice(exchange->watch, now());
     }
-    watch->seen_size = (long long)facts.st_size;
-    watch->quiet_deadline = now() + watch->quiet_milliseconds;
 }
 
 static bool is_quiet_first(const struct exchange *exchange)
 {
-    return exchange->watch != NULL && exchange->watch->quiet_deadline < exchange->deadline;
+    return exchange->watch != NULL && child_watch_deadline(exchange->watch) < exchange->deadline;
 }
 
 static long long soonest(const struct exchange *exchange)
 {
-    return is_quiet_first(exchange) ? exchange->watch->quiet_deadline : exchange->deadline;
+    return is_quiet_first(exchange) ? child_watch_deadline(exchange->watch) : exchange->deadline;
 }
 
 static bool is_open(const struct exchange *exchange)
@@ -221,25 +210,15 @@ static bool refuse_late(struct arena *arena, const struct child_call *call, bool
     add_command(&message, call);
     buffer_add_string(&message, is_quiet ? " made no progress for " : " timed out after ");
     buffer_add_signed(&message, is_quiet ? call->quiet_seconds : call->timeout_seconds);
-    buffer_add_string(&message, is_quiet ? " seconds: its event log did not grow" : " seconds");
+    buffer_add_string(&message, is_quiet ? " seconds: its event log had no new event but snapshots" : " seconds");
     return failure_raise(failure, "TimeoutExpired", buffer_text(&message));
-}
-
-static struct watch *watch_of(struct arena *arena, const struct child_call *call)
-{
-    struct watch *watch = arena_allocate(arena, sizeof *watch);
-    watch->path = call->watched;
-    watch->quiet_milliseconds = (long long)call->quiet_seconds * MILLISECONDS;
-    watch->quiet_deadline = now() + watch->quiet_milliseconds;
-    watch->seen_size = -1;
-    return watch;
 }
 
 static void prepare(struct exchange *exchange, struct arena *arena, const struct child_call *call)
 {
     exchange->unsent = call->input == NULL ? text_of("") : *call->input;
     exchange->deadline = now() + (long long)call->timeout_seconds * MILLISECONDS;
-    exchange->watch = call->watched == NULL ? NULL : watch_of(arena, call);
+    exchange->watch = call->watched == NULL ? NULL : child_watch_start(arena, call->watched, (long long)call->quiet_seconds * MILLISECONDS, now());
     for (size_t i = 0; i < CHILD_STREAM_COUNT; i++) {
         buffer_start(&exchange->received[i], arena);
     }
