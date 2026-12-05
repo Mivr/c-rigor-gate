@@ -16,6 +16,7 @@ struct target_index {
     bool *reached;
     size_t *queue;
     const struct scope_modules *modules;
+    size_t application;
 };
 
 static int label_compare(const void *left, const void *right)
@@ -93,6 +94,40 @@ static bool is_binary(const struct target_index *index, size_t found)
     return kind != NULL && json_is_string(kind, "c_binary");
 }
 
+static bool refuse_foreign_core(struct judge_context *context, const struct scope_file *file, size_t application,
+                                const struct scope_module *module)
+{
+    struct buffer message;
+    buffer_start(&message, context->arena);
+    buffer_add_string(&message, "scopes: the binary ");
+    buffer_add_text(&message, file->binaries[application]);
+    buffer_add_string(&message, " of the application ");
+    buffer_add_text(&message, file->applications[application]);
+    buffer_add_string(&message, " reaches the host core package ");
+    buffer_add_text(&message, module->package);
+    buffer_add_string(&message, " of the application ");
+    buffer_add_text(&message, file->applications[file->scopes[module->scope].application_index]);
+    return judge_internal_error(context, buffer_text(&message));
+}
+
+static bool check_module(struct judge_context *context, const struct scope_file *file, const struct target_index *index,
+                         const struct scope_module *module)
+{
+    size_t application = index->application;
+    const struct scope *scope = module->scope < file->count ? &file->scopes[module->scope] : NULL;
+    if (scope == NULL || scope->kind != SCOPE_HOST_CORE) {
+        return true;
+    }
+    bool reached = module_reached(index, module);
+    if (scope->application_index == application && !reached) {
+        return refuse_unreached(context, file, application, module->package);
+    }
+    if (scope->application_index != application && reached) {
+        return refuse_foreign_core(context, file, application, module);
+    }
+    return true;
+}
+
 static bool check_application(struct judge_context *context, const struct scope_file *file, struct target_index *index, size_t application)
 {
     size_t found = find_target(index, file->binaries[application]);
@@ -100,15 +135,12 @@ static bool check_application(struct judge_context *context, const struct scope_
         return scopes_refuse(context, "the binary of an application is no c_binary target: ", file->binaries[application]);
     }
     reach_from(index, found);
-    for (size_t position = 0; position < index->modules->count; position++) {
-        const struct scope_module *module = &index->modules->items[position];
-        const struct scope *scope = module->scope < file->count ? &file->scopes[module->scope] : NULL;
-        bool owned = scope != NULL && scope->kind == SCOPE_HOST_CORE && scope->application_index == application;
-        if (owned && !module_reached(index, module)) {
-            return refuse_unreached(context, file, application, module->package);
-        }
+    index->application = application;
+    bool good = true;
+    for (size_t position = 0; good && position < index->modules->count; position++) {
+        good = check_module(context, file, index, &index->modules->items[position]);
     }
-    return true;
+    return good;
 }
 
 bool scopes_check_binaries(struct judge_context *context, const struct scope_file *file, const struct json_value *document,
