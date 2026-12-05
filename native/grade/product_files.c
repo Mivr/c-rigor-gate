@@ -68,7 +68,7 @@ const char *product_files_find(const struct grading *grading, const char *name)
 
 bool product_files_decoupling(const struct grading *grading, struct decoupling_config *config)
 {
-    const struct decoupling_product product = {grading->sources.product, 0};
+    const struct decoupling_product product = {grading->sources.product};
     struct failure problem;
     failure_clear(&problem);
     if (product_files_find(grading, "decoupling.toml") == NULL) {

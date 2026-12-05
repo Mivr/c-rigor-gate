@@ -10,7 +10,6 @@ struct oracle_inputs {
     const char *normalise;
     const char *excluded;
     const char *results;
-    size_t extra_frames;
 };
 
 bool oracle_load_inputs(struct oracle_run *run, const struct oracle_inputs *inputs);

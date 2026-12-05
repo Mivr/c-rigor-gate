@@ -35,6 +35,12 @@ required, are the table in `native/src/gates.c`. Common ones:
 
 The planner may call a judge's functions to decide what to build. The judge decides again from its files, so the findings are always the judge's.
 
+## Limits of the files a judge reads
+The gate sets the limits on what it reads (#422), so a result depends on the files alone:
+- A JSON document nests at most 10000 arrays and objects. One that nests deeper is not valid JSON: `Nesting deeper than 10000 levels`, with its line and column.
+- A TOML document nests at most 256 levels, the root table included: a table, a dotted key, an array and an inline table each add their levels. One that nests deeper, or a key of more than 256 parts, is not valid TOML: `Nesting deeper than 256 levels`. The same file gives the same answer in every judge and command that reads it.
+- A judge that reads such a file reports it as it reports any other file that is not valid JSON or TOML: as a finding of the file where the judge has one, else as an internal error that names the file.
+
 ## A judge in a grade
 `rules/grade_open.bzl` declares each judge as an action over its manifest (`rules/grade_judge.sh`). It runs on a worker that has nothing but the declared inputs, so a file that nobody declared is not there. The action writes the exit code, the log and the result, and succeeds for PASS, FAIL, NOT_RUN and an
 internal error alike, so the same inputs give the same cached judgement. Anything else fails the action, which Buck2 does not cache. What a cached judgement is worth: [trust.md](trust.md), "Judge results from the action cache".

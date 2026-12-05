@@ -1,12 +1,11 @@
 #include "ratchet_keys.h"
 
 #include "buffer.h"
+#include "document_limits.h"
 #include "pyrepr.h"
 #include "text_set.h"
 
 #include <string.h>
-
-enum { DEEPEST_LEVEL = 995, MESSAGE_LEVELS = 2 };
 
 struct leaf_walk {
     struct pyaccess access;
@@ -77,17 +76,9 @@ static void add_leaf(struct leaf_walk *walk, struct walked place, enum ratchet_d
     found->items[found->count++] = (struct ratchet_leaf){{parts, place.depth}, place.value, direction};
 }
 
-static bool too_deep(const struct leaf_walk *walk, size_t depth)
-{
-    return depth > DEEPEST_LEVEL && !pyaccess_raise(walk->access, "RecursionError", text_of("maximum recursion depth exceeded"));
-}
-
 static bool refuse_entry(const struct leaf_walk *walk, struct walked place, const char *after)
 {
     struct buffer message;
-    if (place.depth > 1 && too_deep(walk, place.depth + MESSAGE_LEVELS)) {
-        return false;
-    }
     buffer_start(&message, walk->access.arena);
     buffer_add_string(&message, "spec entry ");
     pyrepr_text(&message, ratchet_path_text(walk->access.arena, (struct ratchet_path){walk->parts, place.depth}));
@@ -131,7 +122,7 @@ static bool walk_spec(struct leaf_walk *walk, struct walked place)
     }
     for (size_t i = 0; i < place.value->count; i++) {
         walk->parts[place.depth] = place.value->members[i].key;
-        if (too_deep(walk, place.depth + 1) || !walk_spec(walk, (struct walked){place.value->members[i].value, place.depth + 1})) {
+        if (!walk_spec(walk, (struct walked){place.value->members[i].value, place.depth + 1})) {
             return false;
         }
     }
@@ -140,7 +131,7 @@ static bool walk_spec(struct leaf_walk *walk, struct walked place)
 
 bool ratchet_keys_spec(struct pyaccess access, const struct json_value *table, struct ratchet_leaves *spec)
 {
-    struct leaf_walk walk = {access, spec, arena_allocate(access.arena, (DEEPEST_LEVEL + 2) * sizeof(struct text))};
+    struct leaf_walk walk = {access, spec, arena_allocate(access.arena, (TOML_DEPTH_LIMIT + 1) * sizeof(struct text))};
     *spec = (struct ratchet_leaves){NULL, 0, 0};
     for (size_t i = 0; i < table->count; i++) {
         walk.parts[0] = table->members[i].key;
@@ -159,7 +150,7 @@ static bool walk_flat(struct leaf_walk *walk, struct walked place)
     }
     for (size_t i = 0; i < place.value->count; i++) {
         walk->parts[place.depth] = place.value->members[i].key;
-        if (too_deep(walk, place.depth + 1) || !walk_flat(walk, (struct walked){place.value->members[i].value, place.depth + 1})) {
+        if (!walk_flat(walk, (struct walked){place.value->members[i].value, place.depth + 1})) {
             return false;
         }
     }
@@ -182,7 +173,7 @@ bool ratchet_keys_flatten(struct pyaccess access, const struct json_value *table
                           struct ratchet_leaves *flat)
 {
     struct text_set roots;
-    struct leaf_walk walk = {access, flat, arena_allocate(access.arena, (DEEPEST_LEVEL + 2) * sizeof(struct text))};
+    struct leaf_walk walk = {access, flat, arena_allocate(access.arena, (TOML_DEPTH_LIMIT + 1) * sizeof(struct text))};
     nested_roots(access.arena, spec, &roots);
     *flat = (struct ratchet_leaves){NULL, 0, 0};
     for (size_t i = 0; i < table->count; i++) {

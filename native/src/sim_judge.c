@@ -11,13 +11,6 @@
 
 #include <string.h>
 
-enum sim_frames { TASK_FRAMES = 1, POLICY_FRAMES = 2, SPEC_FRAMES = 1 };
-
-struct sim_depth {
-    size_t policy;
-    size_t spec;
-};
-
 static bool compile_patterns(struct arena *arena, struct sim_patterns *patterns)
 {
     return regex_compile(arena, "[A-Za-z0-9_.-]*//[A-Za-z0-9_./+-]*:[A-Za-z0-9_.+-]+", &patterns->label) &&
@@ -83,10 +76,10 @@ static bool put_metadata(struct sim_run *run)
     return true;
 }
 
-static bool load_policy(struct sim_run *run, const struct sim_inputs *inputs, size_t frames)
+static bool load_policy(struct sim_run *run, const struct sim_inputs *inputs)
 {
     const struct json_value *table = NULL;
-    return sim_load_policy(run, inputs->policy, frames) &&
+    return sim_load_policy(run, inputs->policy) &&
            (inputs->applicability == NULL || applicability_table_load(run->context, inputs->applicability, &table)) &&
            sim_profile_modules(run, table);
 }
@@ -114,11 +107,11 @@ static bool load_salt(struct sim_run *run, const struct sim_inputs *inputs)
     return sim_fail(run->context, sim_word("--salt-id"), (struct sim_words){"", buffer_text(&why), ")"});
 }
 
-static bool run_gate(struct sim_run *run, const struct sim_inputs *inputs, struct sim_depth depth)
+static bool run_gate(struct sim_run *run, const struct sim_inputs *inputs)
 {
     struct judge_context *context = run->context;
     run->tier_value = inputs->tier;
-    return load_policy(run, inputs, depth.policy) && sim_load_spec(run, inputs->spec, depth.spec) && load_salt(run, inputs) &&
+    return load_policy(run, inputs) && sim_load_spec(run, inputs->spec) && load_salt(run, inputs) &&
            facts_load_directory(context->arena, inputs->facts, &run->facts, context->failure) && sim_load_results(run, inputs->results) &&
            load_regressions(run, inputs->regressions) && sim_judge_results(run) && put_metadata(run);
 }
@@ -126,7 +119,7 @@ static bool run_gate(struct sim_run *run, const struct sim_inputs *inputs, struc
 static bool without_targets(struct sim_run *run, bool *done)
 {
     const char *path = NULL;
-    if (!judge_path(run->context, "policy", &path) || !sim_load_policy(run, path, POLICY_FRAMES)) {
+    if (!judge_path(run->context, "policy", &path) || !sim_load_policy(run, path)) {
         return false;
     }
     *done = !run->policy.required;
@@ -143,10 +136,9 @@ static bool judge_targets(struct sim_run *run, const struct json_value *plan)
     struct sim_inputs inputs = {.applicability = judge_optional_path(context, "applicability"), .spec = judge_optional_path(context, "spec"),
                                 .salt = judge_optional_path(context, "salt"), .regressions = judge_optional_path(context, "regressions")};
     struct plan_rules rules = {"sim-not-run", "sim-build-failed"};
-    struct sim_depth depth = {POLICY_FRAMES + 1, SPEC_FRAMES};
     return judge_path(context, "policy", &inputs.policy) && judge_path(context, "facts", &inputs.facts) &&
            judge_path(context, "results", &inputs.results) && judge_plan_key(context, plan, "tier", &inputs.tier) &&
-           run_gate(run, &inputs, depth) && plan_failed_findings(context, plan, &rules);
+           run_gate(run, &inputs) && plan_failed_findings(context, plan, &rules);
 }
 
 static bool judge_plan(struct sim_run *run, const struct json_value *plan)
@@ -171,8 +163,7 @@ struct sim_run *sim_start(struct judge_context *context)
 bool sim_report(struct judge_context *context, const struct sim_inputs *inputs)
 {
     struct sim_run *run = sim_start(context);
-    struct sim_depth depth = {0, 0};
-    return run != NULL && run_gate(run, inputs, depth);
+    return run != NULL && run_gate(run, inputs);
 }
 
 bool sim_judge(struct judge_context *context)
@@ -181,7 +172,7 @@ bool sim_judge(struct judge_context *context)
     const char *path = NULL;
     struct json_value *plan = NULL;
     const struct json_value *query = NULL;
-    if (!role_judge_not_applicable(context, TASK_FRAMES, &not_applicable) || not_applicable) {
+    if (!role_judge_not_applicable(context, &not_applicable) || not_applicable) {
         json_put_literal(context->arena, context->result->metadata, "targets", json_new(context->arena, JSON_OBJECT));
         return not_applicable;
     }

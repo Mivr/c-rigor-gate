@@ -311,7 +311,7 @@ static bool load_scopes(struct judge_context *context, struct facts_inputs *inpu
 {
     const char *path = judge_optional_path(context, "scopes");
     inputs->scopes = NULL;
-    return path == NULL ? !context->failure->raised : judge_read_toml(context, path, 0, &inputs->scopes);
+    return path == NULL ? !context->failure->raised : judge_read_toml(context, path, &inputs->scopes);
 }
 
 static bool load_inputs(struct judge_context *context, struct facts_inputs *inputs, struct symbol_lists *lists)

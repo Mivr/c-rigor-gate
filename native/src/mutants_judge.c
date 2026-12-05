@@ -8,8 +8,6 @@
 
 #include <string.h>
 
-enum mutants_frames { TASK_FRAMES = 2, TARGET_FRAMES = 6, BUNDLE_FRAMES = 4, LISTED_FRAMES = 2 };
-
 struct label_filter label_filter_of(struct arena *arena, const struct json_value *container)
 {
     struct label_filter filter = {container, {NULL, 0}};
@@ -55,11 +53,11 @@ bool mutants_plan_layout(struct module_plan *plan, struct layout *layout)
            mutants_plan_layout_of(judge_access(plan->context), document, layout);
 }
 
-bool mutants_listed(struct judge_context *context, size_t extra_frames, struct text_set *listed)
+bool mutants_listed(struct judge_context *context, struct text_set *listed)
 {
-    struct grade_policy_source source = {NULL, extra_frames};
+    const char *path = NULL;
     struct json_value *document = NULL;
-    return judge_path(context, "policy", &source.path) && grade_policy_load(context, source, &document) &&
+    return judge_path(context, "policy", &path) && grade_policy_load(context, path, &document) &&
            grade_policy_labels(context, document, listed);
 }
 
@@ -74,14 +72,13 @@ struct json_value *mutants_target_map(struct arena *arena, const struct planned_
 
 static bool head_plan(struct module_plan *plan)
 {
-    struct perf_frames frames = {TARGET_FRAMES, BUNDLE_FRAMES};
     struct perf_bundle bundle;
     struct perf_targets targets;
     struct layout layout;
     struct text_set listed;
     struct plan_inputs inputs = {&layout, &listed, &targets};
-    return perf_targets_of(plan->context, frames, &bundle, &targets) && mutants_plan_layout(plan, &layout) &&
-           mutants_listed(plan->context, LISTED_FRAMES, &listed) && mutants_choose(plan->context, &inputs, &plan->modules);
+    return perf_targets_of(plan->context, &bundle, &targets) && mutants_plan_layout(plan, &layout) &&
+           mutants_listed(plan->context, &listed) && mutants_choose(plan->context, &inputs, &plan->modules);
 }
 
 bool mutants_planned(struct judge_context *context, struct planned_modules *modules)
@@ -145,7 +142,7 @@ bool mutants_judge(struct judge_context *context)
 {
     bool not_applicable = false;
     struct module_plan plan;
-    if (!role_judge_not_applicable(context, TASK_FRAMES, &not_applicable)) {
+    if (!role_judge_not_applicable(context, &not_applicable)) {
         return false;
     }
     if (not_applicable) {

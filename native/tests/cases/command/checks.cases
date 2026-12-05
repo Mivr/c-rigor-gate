@@ -1115,6 +1115,10 @@ M 100644 inline check-structure-policy-depth/case/policy.toml
 data 23
 [module."//core:core"]
 
+M 100644 inline check-structure-policy-depth/note
+data 487
+#422: the gate's own TOML limit. A TOML document nests at most 256 levels: the root table, and each table, dotted-key part, array and inline table under it. Every judge and command refuses a deeper one with the same text, `Nesting deeper than 256 levels`. This file nests deeper. Before, the limit was counted in the reader's call frames: it moved with the judge that read the file, and the answer was `maximum recursion depth exceeded` or, under that count, whatever the contents gave.
+
 M 100644 inline check-structure-policy-depth/run
 data 462
 . ../steps
@@ -8498,16 +8502,16 @@ data 370
 {"findings":[],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"PASS"}
 
 M 100644 inline check-structure-policy-depth/case/1.json
-data 370
-{"findings":[],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"PASS"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/policies/1.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline check-structure-policy-depth/case/2.json
-data 370
-{"findings":[],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"PASS"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/policies/2.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline check-structure-policy-depth/case/3.json
-data 167
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 206
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/policies/3.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline check-structure-policy-depth/exit
 data 2
@@ -8526,25 +8530,25 @@ M 100644 inline check-structure-policy-depth/work/1.out
 data 29
 structure: PASS (0 findings)
 
+M 100644 inline check-structure-policy-depth/work/2.err
+data 111
+rigor: internal error: InternalError: @CASE@/policies/1.toml is not valid TOML: Nesting deeper than 256 levels
+
 M 100644 inline check-structure-policy-depth/work/2.exit
 data 2
-0
+2
 
-M 100644 inline check-structure-policy-depth/work/2.out
-data 29
-structure: PASS (0 findings)
+M 100644 inline check-structure-policy-depth/work/3.err
+data 111
+rigor: internal error: InternalError: @CASE@/policies/2.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline check-structure-policy-depth/work/3.exit
 data 2
-0
-
-M 100644 inline check-structure-policy-depth/work/3.out
-data 29
-structure: PASS (0 findings)
+2
 
 M 100644 inline check-structure-policy-depth/work/4.err
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 111
+rigor: internal error: InternalError: @CASE@/policies/3.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline check-structure-policy-depth/work/4.exit
 data 2

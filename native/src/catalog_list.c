@@ -150,7 +150,7 @@ bool catalog_list_read(struct judge_context *context, const char *path, struct c
     static const char *const top_keys[] = {"catalog"};
     struct json_value *document = NULL;
     *list = (struct catalog_list){NULL, 0};
-    if (!judge_read_toml(context, path, 0, &document) || !only_keys(context, document, top_keys, 1)) {
+    if (!judge_read_toml(context, path, &document) || !only_keys(context, document, top_keys, 1)) {
         return false;
     }
     const struct json_value *items = json_get_literal(document, "catalog");

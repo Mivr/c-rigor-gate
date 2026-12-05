@@ -425,6 +425,10 @@ ssh-ed25519 Hw1pfSEuIL0HM5XYH850OqI58aoIRUJ2IIiI/UY6Ho4=
 c-rigor-gate-verdict
 7725b1ee1e05d1581ed8d02dbe86c73ef63af947beb84bfd7fa74966643c8e3d
 
+M 100644 inline verify-deep-unsigned/note
+data 321
+#422: the gate's own JSON limit is 10000 arrays and objects, and nothing else limits the depth of a document. This one nests less deeply, so it is now read and judged like any other. Before, a limit counted in call frames, of the reader or of a walk over the document, refused it with `maximum recursion depth exceeded`.
+
 M 100644 inline verify-deep-unsigned/run
 data 161
 . ../steps
@@ -1388,6 +1392,7 @@ C "verify-any-namespace/steps" verify-deep-unsigned/steps
 C "verify-any-namespace/case/bin" verify-deep/case/bin
 C "verify-any-namespace/case/keys" verify-deep/case/keys
 C "verify-approval-namespace/case/signers" verify-deep/case/signers
+C "verify-deep-unsigned/note" verify-deep/note
 C "verify-deep-unsigned/run" verify-deep/run
 C "verify-any-namespace/steps" verify-deep/steps
 C "verify-any-namespace/case/bin" verify-digest-number/case/bin
@@ -2156,13 +2161,14 @@ M 100644 inline verify-deep-unsigned/exit
 data 2
 0
 
-M 100644 inline verify-deep-unsigned/work/1.err
-data 122
-rigor: internal error: RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string
-
 M 100644 inline verify-deep-unsigned/work/1.exit
 data 2
-2
+1
+
+M 100644 inline verify-deep-unsigned/work/1.out
+data 130
+rigor verify: tier unknown
+rigor verify: REJECTED: signature is not valid for an allowed signer in namespace c-rigor-gate-verdict
 
 M 100644 inline verify-deep/case/calls.log
 data 327
@@ -2177,13 +2183,14 @@ M 100644 inline verify-deep/exit
 data 2
 0
 
-M 100644 inline verify-deep/work/1.err
-data 122
-rigor: internal error: RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string
-
 M 100644 inline verify-deep/work/1.exit
 data 2
-2
+1
+
+M 100644 inline verify-deep/work/1.out
+data 145
+rigor verify: tier unknown
+rigor verify: REJECTED: verdict is not valid JSON: Nesting deeper than 10000 levels: line 1 column 10001 (char 10000)
 
 M 100644 inline verify-digest-number/case/calls.log
 data 327

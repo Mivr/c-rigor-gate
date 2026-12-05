@@ -1970,6 +1970,10 @@ M 100644 inline fuzz-policy-depth-first-a1-493/case/policy.toml
 data 992
 x = [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[1]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
 
+M 100644 inline fuzz-policy-depth-first-a1-493/note
+data 487
+#422: the gate's own TOML limit. A TOML document nests at most 256 levels: the root table, and each table, dotted-key part, array and inline table under it. Every judge and command refuses a deeper one with the same text, `Nesting deeper than 256 levels`. This file nests deeper. Before, the limit was counted in the reader's call frames: it moved with the judge that read the file, and the answer was `maximum recursion depth exceeded` or, under that count, whatever the contents gave.
+
 M 100644 inline fuzz-policy-depth-first-a1-494/case/TASK.toml
 data 26
 id = "t"
@@ -4686,54 +4690,63 @@ C "fuzz-budget-above-tier/case/facts" fuzz-policy-depth-first-a1-494/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-policy-depth-first-a1-494/case/manifest.json
 C "fuzz-no-targets-but-required/case/plan.json" fuzz-policy-depth-first-a1-494/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-policy-depth-first-a1-494/case/results
+C "fuzz-policy-depth-first-a1-493/note" fuzz-policy-depth-first-a1-494/note
 C "fuzz-budget-above-tier/run" fuzz-policy-depth-first-a1-494/run
 C "fuzz-budget-above-tier/work" fuzz-policy-depth-first-a1-494/work
 C "fuzz-budget-above-tier/case/facts" fuzz-policy-depth-first-as-492/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-policy-depth-first-as-492/case/manifest.json
 C "fuzz-no-targets-but-required/case/plan.json" fuzz-policy-depth-first-as-492/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-policy-depth-first-as-492/case/results
+C "fuzz-policy-depth-first-a1-493/note" fuzz-policy-depth-first-as-492/note
 C "fuzz-budget-above-tier/run" fuzz-policy-depth-first-as-492/run
 C "fuzz-budget-above-tier/work" fuzz-policy-depth-first-as-492/work
 C "fuzz-budget-above-tier/case/facts" fuzz-policy-depth-first-as-493/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-policy-depth-first-as-493/case/manifest.json
 C "fuzz-no-targets-but-required/case/plan.json" fuzz-policy-depth-first-as-493/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-policy-depth-first-as-493/case/results
+C "fuzz-policy-depth-first-a1-493/note" fuzz-policy-depth-first-as-493/note
 C "fuzz-budget-above-tier/run" fuzz-policy-depth-first-as-493/run
 C "fuzz-budget-above-tier/work" fuzz-policy-depth-first-as-493/work
 C "fuzz-budget-above-tier/case/facts" fuzz-policy-depth-first-t-328/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-policy-depth-first-t-328/case/manifest.json
 C "fuzz-no-targets-but-required/case/plan.json" fuzz-policy-depth-first-t-328/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-policy-depth-first-t-328/case/results
+C "fuzz-policy-depth-first-a1-493/note" fuzz-policy-depth-first-t-328/note
 C "fuzz-budget-above-tier/run" fuzz-policy-depth-first-t-328/run
 C "fuzz-budget-above-tier/work" fuzz-policy-depth-first-t-328/work
 C "fuzz-budget-above-tier/case/facts" fuzz-policy-depth-first-t-329/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-policy-depth-first-t-329/case/manifest.json
 C "fuzz-no-targets-but-required/case/plan.json" fuzz-policy-depth-first-t-329/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-policy-depth-first-t-329/case/results
+C "fuzz-policy-depth-first-a1-493/note" fuzz-policy-depth-first-t-329/note
 C "fuzz-budget-above-tier/run" fuzz-policy-depth-first-t-329/run
 C "fuzz-budget-above-tier/work" fuzz-policy-depth-first-t-329/work
 C "fuzz-budget-above-tier/case/facts" fuzz-policy-depth-second-a1-492/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-policy-depth-second-a1-492/case/manifest.json
 C "fuzz-budget-above-tier/case/plan.json" fuzz-policy-depth-second-a1-492/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-policy-depth-second-a1-492/case/results
+C "fuzz-policy-depth-first-a1-493/note" fuzz-policy-depth-second-a1-492/note
 C "fuzz-budget-above-tier/run" fuzz-policy-depth-second-a1-492/run
 C "fuzz-budget-above-tier/work" fuzz-policy-depth-second-a1-492/work
 C "fuzz-budget-above-tier/case/facts" fuzz-policy-depth-second-a1-493/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-policy-depth-second-a1-493/case/manifest.json
 C "fuzz-budget-above-tier/case/plan.json" fuzz-policy-depth-second-a1-493/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-policy-depth-second-a1-493/case/results
+C "fuzz-policy-depth-first-a1-493/note" fuzz-policy-depth-second-a1-493/note
 C "fuzz-budget-above-tier/run" fuzz-policy-depth-second-a1-493/run
 C "fuzz-budget-above-tier/work" fuzz-policy-depth-second-a1-493/work
 C "fuzz-budget-above-tier/case/facts" fuzz-policy-depth-second-t-328/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-policy-depth-second-t-328/case/manifest.json
 C "fuzz-budget-above-tier/case/plan.json" fuzz-policy-depth-second-t-328/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-policy-depth-second-t-328/case/results
+C "fuzz-policy-depth-first-a1-493/note" fuzz-policy-depth-second-t-328/note
 C "fuzz-budget-above-tier/run" fuzz-policy-depth-second-t-328/run
 C "fuzz-budget-above-tier/work" fuzz-policy-depth-second-t-328/work
 C "fuzz-budget-above-tier/case/facts" fuzz-policy-depth-second-t-329/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-policy-depth-second-t-329/case/manifest.json
 C "fuzz-budget-above-tier/case/plan.json" fuzz-policy-depth-second-t-329/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-policy-depth-second-t-329/case/results
+C "fuzz-policy-depth-first-a1-493/note" fuzz-policy-depth-second-t-329/note
 C "fuzz-budget-above-tier/run" fuzz-policy-depth-second-t-329/run
 C "fuzz-budget-above-tier/work" fuzz-policy-depth-second-t-329/work
 C "fuzz-budget-above-tier/case/facts" fuzz-policy-directory/case/facts
@@ -5389,36 +5402,42 @@ C "fuzz-budget-above-tier/case/facts" fuzz-task-depth-a1-493/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-task-depth-a1-493/case/manifest.json
 C "fuzz-budget-above-tier/case/plan.json" fuzz-task-depth-a1-493/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-task-depth-a1-493/case/results
+C "fuzz-policy-depth-first-a1-493/note" fuzz-task-depth-a1-493/note
 C "fuzz-budget-above-tier/run" fuzz-task-depth-a1-493/run
 C "fuzz-budget-above-tier/work" fuzz-task-depth-a1-493/work
 C "fuzz-budget-above-tier/case/facts" fuzz-task-depth-a1-494/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-task-depth-a1-494/case/manifest.json
 C "fuzz-budget-above-tier/case/plan.json" fuzz-task-depth-a1-494/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-task-depth-a1-494/case/results
+C "fuzz-policy-depth-first-a1-493/note" fuzz-task-depth-a1-494/note
 C "fuzz-budget-above-tier/run" fuzz-task-depth-a1-494/run
 C "fuzz-budget-above-tier/work" fuzz-task-depth-a1-494/work
 C "fuzz-budget-above-tier/case/facts" fuzz-task-depth-as-492/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-task-depth-as-492/case/manifest.json
 C "fuzz-budget-above-tier/case/plan.json" fuzz-task-depth-as-492/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-task-depth-as-492/case/results
+C "fuzz-policy-depth-first-a1-493/note" fuzz-task-depth-as-492/note
 C "fuzz-budget-above-tier/run" fuzz-task-depth-as-492/run
 C "fuzz-budget-above-tier/work" fuzz-task-depth-as-492/work
 C "fuzz-budget-above-tier/case/facts" fuzz-task-depth-as-493/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-task-depth-as-493/case/manifest.json
 C "fuzz-budget-above-tier/case/plan.json" fuzz-task-depth-as-493/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-task-depth-as-493/case/results
+C "fuzz-policy-depth-first-a1-493/note" fuzz-task-depth-as-493/note
 C "fuzz-budget-above-tier/run" fuzz-task-depth-as-493/run
 C "fuzz-budget-above-tier/work" fuzz-task-depth-as-493/work
 C "fuzz-budget-above-tier/case/facts" fuzz-task-depth-t-328/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-task-depth-t-328/case/manifest.json
 C "fuzz-budget-above-tier/case/plan.json" fuzz-task-depth-t-328/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-task-depth-t-328/case/results
+C "fuzz-policy-depth-first-a1-493/note" fuzz-task-depth-t-328/note
 C "fuzz-budget-above-tier/run" fuzz-task-depth-t-328/run
 C "fuzz-budget-above-tier/work" fuzz-task-depth-t-328/work
 C "fuzz-budget-above-tier/case/facts" fuzz-task-depth-t-329/case/facts
 C "fuzz-budget-above-tier/case/manifest.json" fuzz-task-depth-t-329/case/manifest.json
 C "fuzz-budget-above-tier/case/plan.json" fuzz-task-depth-t-329/case/plan.json
 C "fuzz-cell-bad/case/results" fuzz-task-depth-t-329/case/results
+C "fuzz-policy-depth-first-a1-493/note" fuzz-task-depth-t-329/note
 C "fuzz-budget-above-tier/run" fuzz-task-depth-t-329/run
 C "fuzz-budget-above-tier/work" fuzz-task-depth-t-329/work
 C "fuzz-budget-above-tier/case/facts" fuzz-task-missing/case/facts
@@ -6696,123 +6715,123 @@ data 307
 
 M 100644 inline fuzz-policy-depth-first-a1-493/exit
 data 2
-0
+2
 
-M 100644 inline fuzz-policy-depth-first-a1-493/stdout
-data 23
-fuzz PASS (1 findings)
+M 100644 inline fuzz-policy-depth-first-a1-493/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-policy-depth-first-a1-493/work/out.json
-data 116
-{"findings":[{"rule":"no-fuzz-targets","severity":"info"}],"gate":"fuzz","metadata":{"targets":{}},"status":"PASS"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-policy-depth-first-a1-494/exit
 data 2
 2
 
 M 100644 inline fuzz-policy-depth-first-a1-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-policy-depth-first-a1-494/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-policy-depth-first-as-492/exit
 data 2
-0
+2
 
-M 100644 inline fuzz-policy-depth-first-as-492/stdout
-data 23
-fuzz PASS (1 findings)
+M 100644 inline fuzz-policy-depth-first-as-492/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-policy-depth-first-as-492/work/out.json
-data 116
-{"findings":[{"rule":"no-fuzz-targets","severity":"info"}],"gate":"fuzz","metadata":{"targets":{}},"status":"PASS"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-policy-depth-first-as-493/exit
 data 2
 2
 
 M 100644 inline fuzz-policy-depth-first-as-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-policy-depth-first-as-493/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-policy-depth-first-t-328/exit
 data 2
-0
+2
 
-M 100644 inline fuzz-policy-depth-first-t-328/stdout
-data 23
-fuzz PASS (1 findings)
+M 100644 inline fuzz-policy-depth-first-t-328/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-policy-depth-first-t-328/work/out.json
-data 116
-{"findings":[{"rule":"no-fuzz-targets","severity":"info"}],"gate":"fuzz","metadata":{"targets":{}},"status":"PASS"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-policy-depth-first-t-329/exit
 data 2
 2
 
 M 100644 inline fuzz-policy-depth-first-t-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-policy-depth-first-t-329/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-policy-depth-second-a1-492/exit
 data 2
-0
+2
 
-M 100644 inline fuzz-policy-depth-second-a1-492/stdout
-data 23
-fuzz PASS (0 findings)
+M 100644 inline fuzz-policy-depth-second-a1-492/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-policy-depth-second-a1-492/work/out.json
-data 181
-{"findings":[],"gate":"fuzz","metadata":{"required_modules":["//p:parse"],"targets":{"//p:fz":{"corpus_files":2,"phase":"budget","replayed":2,"runs_done":200000}}},"status":"PASS"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-policy-depth-second-a1-493/exit
 data 2
 2
 
 M 100644 inline fuzz-policy-depth-second-a1-493/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-policy-depth-second-a1-493/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-policy-depth-second-t-328/exit
 data 2
-0
+2
 
-M 100644 inline fuzz-policy-depth-second-t-328/stdout
-data 23
-fuzz PASS (0 findings)
+M 100644 inline fuzz-policy-depth-second-t-328/stderr
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-policy-depth-second-t-328/work/out.json
-data 181
-{"findings":[],"gate":"fuzz","metadata":{"required_modules":["//p:parse"],"targets":{"//p:fz":{"corpus_files":2,"phase":"budget","replayed":2,"runs_done":200000}}},"status":"PASS"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-policy-depth-second-t-329/exit
 data 2
 2
 
 M 100644 inline fuzz-policy-depth-second-t-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 107
+rigor: internal error: InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-policy-depth-second-t-329/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: @CASE@/policy.toml is not valid TOML: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-policy-directory/exit
 data 2
@@ -8103,72 +8122,72 @@ data 2
 2
 
 M 100644 inline fuzz-task-depth-a1-493/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-task-depth-a1-493/work/out.json
-data 153
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 161
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-task-depth-a1-494/exit
 data 2
 2
 
 M 100644 inline fuzz-task-depth-a1-494/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-task-depth-a1-494/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 161
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-task-depth-as-492/exit
 data 2
 2
 
 M 100644 inline fuzz-task-depth-as-492/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-task-depth-as-492/work/out.json
-data 153
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 161
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-task-depth-as-493/exit
 data 2
 2
 
 M 100644 inline fuzz-task-depth-as-493/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-task-depth-as-493/work/out.json
-data 153
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 161
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-task-depth-t-328/exit
 data 2
 2
 
 M 100644 inline fuzz-task-depth-t-328/stderr
-data 63
-rigor: internal error: InternalError: unknown contract keys: x
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-task-depth-t-328/work/out.json
-data 153
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"InternalError: unknown contract keys: x"},"status":"FAIL"}
+data 161
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-task-depth-t-329/exit
 data 2
 2
 
 M 100644 inline fuzz-task-depth-t-329/stderr
-data 72
-rigor: internal error: RecursionError: maximum recursion depth exceeded
+data 71
+rigor: internal error: TOMLDecodeError: Nesting deeper than 256 levels
 
 M 100644 inline fuzz-task-depth-t-329/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+data 161
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"fuzz","metadata":{"error":"TOMLDecodeError: Nesting deeper than 256 levels"},"status":"FAIL"}
 
 M 100644 inline fuzz-task-missing/exit
 data 2

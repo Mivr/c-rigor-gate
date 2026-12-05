@@ -24,7 +24,7 @@ struct judge_context {
 
 bool judge_path(struct judge_context *context, const char *role, const char **path);
 bool judge_read_json(struct judge_context *context, const char *path, struct json_value **document);
-bool judge_read_toml(struct judge_context *context, const char *path, size_t extra_frames, struct json_value **document);
+bool judge_read_toml(struct judge_context *context, const char *path, struct json_value **document);
 bool judge_internal_error(struct judge_context *context, struct text message);
 struct pyaccess judge_access(const struct judge_context *context);
 void judge_add_output(struct judge_context *context, const char *name, struct text bytes);

@@ -1,6 +1,7 @@
 #include "toml_read.h"
 
 #include "buffer.h"
+#include "document_limits.h"
 #include "toml_flags.h"
 #include "toml_nest.h"
 #include "toml_value.h"
@@ -156,6 +157,20 @@ static bool statements(struct document *document)
     }
 }
 
+static bool nests_within(const struct json_value *value, size_t room)
+{
+    bool container = value->kind == JSON_OBJECT || value->kind == JSON_ARRAY;
+    if (container && room == 0) {
+        return false;
+    }
+    for (size_t i = 0; container && i < value->count; i++) {
+        if (!nests_within(value->kind == JSON_OBJECT ? value->members[i].value : value->items[i], room - 1)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 static struct text without_carriage_returns(struct arena *arena, struct text input)
 {
     struct buffer out;
@@ -170,27 +185,17 @@ static struct text without_carriage_returns(struct arena *arena, struct text inp
 
 bool toml_parse(struct arena *arena, struct text input, struct json_value **result, struct failure *failure)
 {
-    struct toml_input plain = {input, 0};
-    return toml_parse_deeper(arena, plain, result, failure);
-}
-
-bool toml_parse_deeper(struct arena *arena, struct toml_input input, struct json_value **result, struct failure *failure)
-{
-    enum { JUDGE_FRAMES = 2 };
-    struct toml_input judged = {input.bytes, JUDGE_FRAMES + input.extra_frames};
-    return toml_parse_command(arena, judged, result, failure);
-}
-
-bool toml_parse_command(struct arena *arena, struct toml_input input, struct json_value **result, struct failure *failure)
-{
-    if (!utf8_require_valid(arena, input.bytes, failure)) {
+    if (!utf8_require_valid(arena, input, failure)) {
         return false;
     }
-    struct toml_reader reader = {arena, without_carriage_returns(arena, input.bytes), 0, failure, input.extra_frames};
+    struct toml_reader reader = {arena, without_carriage_returns(arena, input), 0, failure, 1};
     struct document document = {&reader, json_new(arena, JSON_OBJECT), {arena, NULL, NULL}, {NULL, 0}};
     toml_flags_start(&document.flags, arena);
     if (!statements(&document)) {
         return false;
+    }
+    if (!nests_within(document.root, TOML_DEPTH_LIMIT)) {
+        return toml_refuse_depth(failure);
     }
     *result = document.root;
     return true;

@@ -136,14 +136,14 @@ static void add_from_facts(struct fuzz_run *run, size_t declared)
     qsort(run->required.items, run->required.count, sizeof *run->required.items, compare_modules);
 }
 
-static bool policy_modules(struct fuzz_run *run, const char *path, size_t extra_frames, const struct json_value **modules)
+static bool policy_modules(struct fuzz_run *run, const char *path, const struct json_value **modules)
 {
     struct json_value *document = NULL;
     run->from_facts.count = 0;
     if (run->table != NULL) {
         run->from_facts = applicability_with_technique(run->context->arena, run->table, "fuzz");
     }
-    if (!grade_policy_load(run->context, (struct grade_policy_source){path, extra_frames}, &document)) {
+    if (!grade_policy_load(run->context, path, &document)) {
         return false;
     }
     *modules = json_get_literal(document, "module");
@@ -153,10 +153,10 @@ static bool policy_modules(struct fuzz_run *run, const char *path, size_t extra_
     return true;
 }
 
-bool fuzz_load_policy(struct fuzz_run *run, const char *path, size_t extra_frames)
+bool fuzz_load_policy(struct fuzz_run *run, const char *path)
 {
     const struct json_value *modules = NULL;
-    if (!policy_modules(run, path, extra_frames, &modules)) {
+    if (!policy_modules(run, path, &modules)) {
         return false;
     }
     size_t count = modules == NULL ? 0 : modules->count;

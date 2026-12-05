@@ -5,7 +5,7 @@
 #include "oracle.h"
 #include "role_judge.h"
 
-enum { FILE_FRAMES = 1, SHOWN_NAMES = 3 };
+enum { SHOWN_NAMES = 3 };
 
 static void put_count(struct oracle_run *run, const char *key, size_t count)
 {
@@ -153,9 +153,9 @@ static bool judge_replay(struct oracle_run *run)
 
 bool oracle_load_inputs(struct oracle_run *run, const struct oracle_inputs *inputs)
 {
-    return oracle_load_policy(run, inputs->policy, inputs->extra_frames) && oracle_load_bundle(run, inputs->bundle, inputs->extra_frames) &&
-           oracle_load_table(run, inputs->normalise, inputs->extra_frames) &&
-           oracle_load_excluded(run, inputs->excluded, inputs->extra_frames);
+    return oracle_load_policy(run, inputs->policy) && oracle_load_bundle(run, inputs->bundle) &&
+           oracle_load_table(run, inputs->normalise) &&
+           oracle_load_excluded(run, inputs->excluded);
 }
 
 bool oracle_report(struct judge_context *context, const struct oracle_inputs *inputs)
@@ -169,7 +169,7 @@ static bool judge_inputs(struct oracle_run *run)
 {
     struct judge_context *context = run->context;
     const struct oracle_inputs inputs = {judge_optional_path(context, "policy"), judge_optional_path(context, "bundle"),
-                                         judge_optional_path(context, "normalise"), judge_optional_path(context, "excluded"), NULL, FILE_FRAMES};
+                                         judge_optional_path(context, "normalise"), judge_optional_path(context, "excluded"), NULL};
     if (!oracle_load_inputs(run, &inputs)) {
         return false;
     }
@@ -185,7 +185,7 @@ bool oracle_judge(struct judge_context *context)
 {
     bool not_applicable = false;
     struct oracle_run *run = oracle_start(context);
-    if (run == NULL || !role_judge_not_applicable(context, FILE_FRAMES, &not_applicable)) {
+    if (run == NULL || !role_judge_not_applicable(context, &not_applicable)) {
         return false;
     }
     if (not_applicable) {

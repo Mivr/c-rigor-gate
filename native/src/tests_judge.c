@@ -23,7 +23,7 @@ bool tests_judge(struct judge_context *context)
     struct approval_set approvals;
     struct tests_inputs inputs = {&expected, NULL, &files, &approvals, false};
     const char *path = NULL;
-    if (!tests_gate_presence_only(context, 1, &inputs.presence_only) || !judge_path(context, "expected", &path) ||
+    if (!tests_gate_presence_only(context, &inputs.presence_only) || !judge_path(context, "expected", &path) ||
         !test_ids_load(context, path, &expected) || !load_previous(context, &previous, &inputs.previous)) {
         return false;
     }

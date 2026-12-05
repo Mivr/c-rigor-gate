@@ -19,7 +19,6 @@ struct perf_targets {
 
 struct perf_policy_source {
     const char *policy;
-    size_t policy_frames;
     const struct perf_bundle *bundle;
 };
 

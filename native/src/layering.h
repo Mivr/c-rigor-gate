@@ -30,7 +30,6 @@ struct architecture {
 
 struct layering_file {
     const char *path;
-    size_t extra_frames;
 };
 
 struct layering_reader {

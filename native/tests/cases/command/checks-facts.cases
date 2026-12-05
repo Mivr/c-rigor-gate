@@ -13592,6 +13592,10 @@ data 96
 M 100644 inline judged-modes-calls-call-line/case/modes/san/000.calls.json
 data 131
 {"label": "//core:core", "schema": 1, "units": [{"name": "core.c.o", "calls": [{"name": "a", "file": "core/core.c", "line": -1}]}]}
+M 100644 inline judged-modes-calls-deep/note
+data 308
+#422: the gate's own JSON limit. A JSON document nests at most 10000 arrays and objects; a deeper one is not valid JSON, `Nesting deeper than 10000 levels` with its line and column. This document nests deeper. Before, the limit was counted in call frames and the text was `maximum recursion depth exceeded`.
+
 M 100644 inline judged-modes-calls-deep/run
 data 192
 . ../steps
@@ -18300,8 +18304,8 @@ data 72
 sha256 13f86ea1e7edd116d18d4ba6c6fa114cd3c927516182d24259623874955d21d1
 
 M 100644 inline judged-modes-calls-deep/case/out.json
-data 223
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string"},"status":"FAIL"}
+data 255
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mode-divergence","metadata":{"error":"InternalError: @CASE@/modes/san/000.calls.json: not valid JSON: Nesting deeper than 10000 levels: line 1 column 10001 (char 10000)"},"status":"FAIL"}
 
 M 100644 inline judged-modes-calls-deep/exit
 data 2
@@ -18312,8 +18316,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-modes-calls-deep/work/1.err
-data 122
-rigor: internal error: RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string
+data 154
+rigor: internal error: InternalError: @CASE@/modes/san/000.calls.json: not valid JSON: Nesting deeper than 10000 levels: line 1 column 10001 (char 10000)
 
 M 100644 inline judged-modes-calls-deep/work/1.exit
 data 2
