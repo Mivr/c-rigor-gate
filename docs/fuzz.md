@@ -57,6 +57,35 @@ returns -1 for every input (libFuzzer keeps no input), ignores its input, or lim
 within a few runs: the smallest final corpus of the 15 harnesses of the fuzz trial was 3 units. The judge sees such a run as
 `fuzz-crash` with phase `budget` and no reproducer.
 
+## What a fuzz target may define and call (#449 change 1)
+
+The harness runs in the same process as libFuzzer and the sanitizers, so `symbols` holds every `c_fuzz` target to more
+than its policy says (`native/src/symbols_fuzz.c`):
+
+- **Exports.** A `c_fuzz` target without an `exports` list is held to `["LLVMFuzzerTestOneInput"]`. A static helper is no
+  export; a shared helper the target defines must be listed.
+- **Hooks, by prefix.** It defines no function whose name starts with one of these prefixes, listed in `exports` or not
+  (`fuzz-hook-defined`):
+  - `LLVMFuzzer`, other than `LLVMFuzzerTestOneInput` (`LLVMFuzzerInitialize`, `LLVMFuzzerCustomMutator`,
+    `LLVMFuzzerCustomCrossOver`, and any later one);
+  - `__`: every name the C standard reserves for the implementation, which is where the sanitizers, the coverage
+    instrumentation and the profile runtime put their callbacks and default options (`__asan_default_options`,
+    `__sanitizer_cov_trace_cmp4`, ...). A prefix also covers a hook nobody has met yet.
+- **A fixed list of calls.** Whatever `allow` and `deny_exempt` say, it references none of these (`denied-symbol`):
+  - ending the process or jumping out of the run: the `exit` family, `pthread_exit`, `syscall`, the `exec` and `spawn`
+    families, `system`, `popen`, `fork`, `clone`, sending a signal, `setjmp`/`longjmp`, `err`/`error`;
+  - code that runs at the end or on a signal: `atexit`, `at_quick_exit`, `on_exit`, `__cxa_atexit`, `signal`,
+    `sigaction`, `pthread_atfork`;
+  - output: `write` and its forms, the `stdio` output functions (`printf`, `fputs`, `fwrite`, `putc`, their wide,
+    `_unlocked` and `_chk` forms), `perror`, `warn`, `syslog`, `send`, `sendfile`, `splice`, and the objects `stdout` and
+    `stderr`;
+  - opening or copying a descriptor: `open`, `openat`, `creat`, `fopen`, `freopen`, `fdopen`, `fmemopen`, `opendir`,
+    `tmpfile`, `mkstemp`, `memfd_create`, `pipe`, `socket`, `dup`, `fcntl`, `ioctl`, `mmap`.
+
+  The corpus is the input: a harness that needs fixed data embeds it in the source or adds it to the corpus. `abort` and a
+  failed `assert` stay allowed; they end the run as a crash, which fails it. The exact list is `fixed_denied` in
+  `native/src/symbols_fuzz.c`.
+
 ## The judge: `rigor fuzz`
 
 ```
@@ -176,6 +205,8 @@ the cost is paid again only when the target's sources, dependencies or seeds cha
   (`fuzz-empty-corpus` is info only).
 - `fuzz-harness-no-call` checks that the harness references an exported symbol of the module, not that the call is
   meaningful or reachable from the input.
+- The fixed list and the hook prefixes hold the fuzz target's own objects. A product library it links is held to its own
+  policy; applying the fuzz target's fixed list to all product code linked into it is a later change of #449.
 - Long campaigns on idle farm capacity, a corpus store bound into the verdict by hash, and differential harnesses are a
   later nightly task.
 - A harness that hands the module only a few bytes of each input still grows the corpus and passes; only a minimum of
