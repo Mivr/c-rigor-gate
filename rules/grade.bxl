@@ -4,7 +4,7 @@ a judge that does not run fails the command. What the driver decided is in proje
 
 load("@gate//rules:grade_first.bzl", "judge_first")
 load("@gate//rules:grade_lane.bzl", _lane_layout = "lane_layout", _lane_mutants = "lane_mutants")
-load("@gate//rules:grade_later.bzl", "judge_later", "judge_witness")
+load("@gate//rules:grade_later.bzl", "judge_later", "judge_witness", "mutants_part")
 load("@gate//rules:grade_open.bzl", "close_grade", "open_grade")
 load("@gate//rules:grade_product.bzl", "read_layout")
 load("@project//grade/inputs:plan.bzl", "PLAN")
@@ -19,6 +19,9 @@ def _later(ctx):
     judge_later(grade)
     close_grade(grade)
 
+def _mutants(ctx):
+    mutants_part(ctx, json.decode(PLAN), ctx.cli_args.part)
+
 def _witness(ctx):
     grade = open_grade(ctx, json.decode(PLAN))
     judge_witness(grade)
@@ -32,6 +35,7 @@ def _mutants_of_lane(ctx):
 
 first = bxl_main(impl = _first, cli_args = {})
 later = bxl_main(impl = _later, cli_args = {})
+mutants = bxl_main(impl = _mutants, cli_args = {"part": cli_args.int()})
 witness = bxl_main(impl = _witness, cli_args = {})
 lane_layout = bxl_main(impl = _layout_of_lane, cli_args = {})
 lane_mutants = bxl_main(impl = _mutants_of_lane, cli_args = {})

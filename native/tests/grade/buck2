@@ -12,6 +12,7 @@ twist=" ${twists[*]} "
 twisted() { [[ $twist = *" $1 "* ]]; }
 all=" $*" && log=${all##* --event-log } && log=${log%% *}
 stage=${*: -1} && stage=${stage##*:}
+if [[ $all = *" -- --part "* ]]; then stage=${all%% -- --part *} && stage=${stage##*:}-${all##* --part }; fi
 helpers='def twisted($word): $twist | split(" ") | any(. == $word);
   def span($number; $name; $data): [{Event: {span_id: $number, data: {SpanStart: {data: {($name): {}}}}}},
     {Event: {span_id: $number, data: {SpanEnd: {data: {($name): $data}}}}}];'
@@ -22,6 +23,9 @@ layouts='def one_module: {apart: [], binaries: [], deps: {"//core:core": [], "//
     | .links += {"//gate-perf:walk": ["//core:core", "gate//ctest:perf"], "gate//ctest:perf": []};
   def modules: one_module | .deps += {"//lib:lib": [], "//lib:lib_test": ["//lib:lib"]} | .libs = ["//core:core", "//lib:lib"]
     | .tests = ["//core:core_test", "//lib:lib_test"] | .links += {"//lib:lib": [], "//lib:lib_test": ["//lib:lib", "gate//ctest:ctest"]};
+  def many: [range(1; 41) | "//m\(.):m\(.)"] as $libs | {apart: [], binaries: [], external: ["gate//ctest:ctest"], sourceless: [], libs: $libs,
+    tests: [$libs[] + "_test"], deps: ([$libs[] | {key: ., value: []}, {key: (. + "_test"), value: [.]}] | from_entries),
+    links: ([$libs[] | {key: ., value: []}, {key: (. + "_test"), value: [., "gate//ctest:ctest"]}] | from_entries) + {"gate//ctest:ctest": []}};
   def layout: {apart: [], binaries: [], deps: {}, external: [], libs: [], links: {}, sourceless: [], tests: []};'
 
 strange_environment() { # what Buck2 would get from the caller: the environment it was started with, also names that bash does not take
@@ -140,6 +144,24 @@ dribble() { # dribble COUNT: COUNT more events written into the event log, one e
   printf '%s\n' "$last" >> "$log"
 }
 
+part() { # one part of the mutants: it notes how many parts run beside it, and answers for its modules
+  local number=${stage#mutants-} size total chosen running
+  mkdir -p "$tree/running" && : > "$tree/running/$stage"
+  for _ in {1..50}; do # a while for the parts that start beside it
+    running=("$tree"/running/*)
+    [ "${#running[@]}" -lt 3 ] || break
+    sleep 0.02
+  done
+  echo "${#running[@]}" >> "$tree/at-once"
+  size=$(jq .modules_per_part <<< "$plan")
+  total=$(cat "$tree"/grade/*/gate-mutants/BUCK | grep -c '^c_mutants($')
+  chosen=$((total - (number - 1) * size))
+  [ "$chosen" -le "$size" ] || chosen=$size
+  if twisted "other-part:$stage"; then number=$((number + 1)); fi
+  rm "$tree/running/$stage"
+  jq -nc --argjson plan "$plan" --argjson number "$number" --argjson chosen "$chosen" '{built: $chosen, modules: $chosen, part: $number, plan: $plan.id}'
+}
+
 touch_product() { # what a command may do to the product's files
   local core=$tree/product/core
   if twisted product-changed; then echo 'int changed;' > "$core/core.c"; fi
@@ -219,6 +241,7 @@ judge_and_answer() { # judge_and_answer GATE...: the judgements of GATE..., writ
        | if $stage == "first" then .clean = if twisted("one-mode-built") then ["release"] else ["release", "san"] end
            | .layout = if twisted("odd-layout") then "odd" else layout end else . end
        | if twisted("with-module") and $stage == "first" then .layout = if twisted("two-modules") then modules else one_module end else . end
+       | if twisted("many-modules") and $stage == "first" then .layout = many else . end
        | if twisted("odd-layout") then .layout = {tests: [1]} else . end
        | if twisted("short-layout") then .layout = {tests: []} else . end
        | if twisted("no-layout") then .layout = null else . end
@@ -255,7 +278,7 @@ packed() { # packed CELL: each NAME.tar of the inputs unpacks, without a word of
   for archive in "$inputs"/*.tar; do
     name=${archive##*/} && name=${name%.tar} && source=
     case $name in
-      product) source=$tree/$1 && if [ "$stage" = later ] || [ "$stage" = lane_mutants ]; then source=$box/$name; fi ;;
+      product) source=$tree/$1 && if [ "$stage" = later ] || [ "$stage" = lane_mutants ] || [[ $stage = mutants-* ]]; then source=$box/$name; fi ;;
       gitfacts) source=$tree/../gitfacts ;;
       *) for ((i = 1; i < ${#caller[@]}; i++)); do if [ "${caller[i - 1]}" = "--$name" ]; then source=${caller[i]}; fi; done ;;
     esac
@@ -347,6 +370,10 @@ for word in "${twists[@]}"; do
 done
 if [[ $stage = lane_* ]]; then
   lane
+  exit 0
+fi
+if [[ $stage = mutants-* ]]; then
+  part
   exit 0
 fi
 if [ "$stage" = first ]; then
