@@ -43,7 +43,7 @@ bool tree_buck_run(const struct grading *grading, const struct buck_call *buck, 
     struct text *words = arena_allocate(grading->arena, (BEFORE + buck->count) * sizeof *words);
     memcpy(words, before, sizeof before);
     memcpy(words + BEFORE, buck->words, buck->count * sizeof *words);
-    struct tree_limits limits = tree_limits();
+    struct tree_limits limits = tree_limits(text_is(grading->options.tier, "merge"));
     struct child_call call = {words, BEFORE + buck->count, 0, NULL, NULL, limits.longest_seconds, event_log_of(grading, buck), limits.quiet_seconds};
     return child_run_or_refuse(grading->arena, &call, result, grading->failure);
 }

@@ -357,6 +357,7 @@ if twisted "slow-$stage"; then dribble 12; fi
 if twisted "long-$stage"; then dribble 40; fi
 if twisted "snapshots-$stage"; then dribble 40 Snapshot; fi
 if twisted "quiet-$stage"; then exec sleep 60; fi
+if twisted "pause-$stage"; then sleep 4.5; fi
 if [ "$stage" = first ] || [ "$stage" = lane_layout ]; then
   touch_product
   if twisted archive-changed && [ "$stage" = first ]; then change_archive; fi
