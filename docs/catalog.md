@@ -192,7 +192,7 @@ Findings, for each catalog in the order of the names; all are errors but `catalo
 | `entry-changed`, `entry-reordered`, `entry-removed` | an entry of the base has another hash, moved, or is gone |
 | `range-tightened` | an entry of the base has a range now that it had not, a higher low or a lower high (`part`, `field`, `low`, `high`). A range may widen or go |
 | `lock-stale` | the lock is not the lock of the scan byte for byte, is missing, or is not in the form |
-| `lock-not-extending-base` | the lock does not start with the base's lock: another first line, fewer entries, another entry line, or another chain at the base's length. Range lines are judged by `range-tightened` |
+| `lock-not-extending-base` | the lock does not start with the base's lock: another first line, fewer entries, or another entry line. The head of a lock is the chain of its entries, so the same entries give the base's chain. Range lines are judged by `range-tightened` |
 | `catalog-unlisted` | a `.h` or `.c` file of the head tree defines an `ev_catalog` and is not a listed source (`path`) |
 | `catalog-removed` (info) | a lock of the base whose path no catalog names |
 
@@ -205,6 +205,6 @@ Appending entries, and widening ranges, are the only changes of a catalog that p
   INTO` plants a fault in the first unit (the first `FROM` becomes `INTO`) and requires the finding `RULE` and no head:
   every rule has one. It also checks inputs the lexer refuses and a catalog of 4,096 entries.
 - `native/scan/catalog_tests/compile_check` compiles each `.confirm` vector, and each fault of `vectors/plants` planted in
-  one must fail with the assertion of its kind. Without a compiler it is skipped.
+  one must fail with the assertion of its kind. It needs a compiler (`CC`, else `cc`) and fails without one.
 - `native/tests/cases/judge/catalog.cases`: the judge, a case per finding, the green cases and the defects of its inputs.
 - `native/tests/cases/scan/catalog.cases`: `rigor-scan catalog_lock`.

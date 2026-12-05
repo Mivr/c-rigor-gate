@@ -168,7 +168,7 @@ static bool check_stale(struct comparing *comparing)
     return true;
 }
 
-static const char *extension_problem(struct arena *arena, const struct catalog_lock *head, const struct catalog_lock *base)
+static const char *extension_problem(const struct catalog_lock *head, const struct catalog_lock *base)
 {
     if (!text_equal(head->name, base->name) || !text_equal(head->scope, base->scope)) {
         return "the first line is not the base's";
@@ -181,14 +181,14 @@ static const char *extension_problem(struct arena *arena, const struct catalog_l
             return "an entry of the base is not the same";
         }
     }
-    return text_equal(catalog_lock_chain(arena, head, base->count), base->head) ? NULL : "the chain at the base length is not the base head";
+    return NULL;
 }
 
 static void check_extension(struct comparing *comparing)
 {
     struct arena *arena = comparing->run->context->arena;
     const struct catalog_sides *sides = comparing->sides;
-    const char *problem = sides->has_head && sides->has_base ? extension_problem(arena, &sides->head, &sides->base) : NULL;
+    const char *problem = sides->has_head && sides->has_base ? extension_problem(&sides->head, &sides->base) : NULL;
     if (problem == NULL) {
         return;
     }
