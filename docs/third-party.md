@@ -535,8 +535,9 @@ and no policy file writes one.
   and its heap frames are made from `malloc` for each match (a general context of their own, not the pattern's), with room for the
   pattern's own groups, and freed after it: a match takes nothing from the arena.
 - The options are `PCRE2_UTF | PCRE2_UCP | PCRE2_MATCH_INVALID_UTF`: `\w`, `\d`, `\s` and `\b` are Unicode's, as the recorded
-  vectors say, and a subject that is not UTF-8 is matched, not refused. `fullmatch` is `PCRE2_ANCHORED | PCRE2_ENDANCHORED`, `match`
-  is `PCRE2_ANCHORED`.
+  vectors say, and a subject that is not UTF-8 is matched, not refused. With `PCRE2_MATCH_INVALID_UTF` a byte that is not part of valid
+  UTF-8 never matches anything, not even `.`: no caller passes raw bytes today, and one that does must not rely on `.` crossing them.
+  `fullmatch` is `PCRE2_ANCHORED | PCRE2_ENDANCHORED`, `match` is `PCRE2_ANCHORED`.
 
 `native/tests/regex_vectors.txt` (28,889 vectors) and `native/tests/regex_limits` test it.
 
