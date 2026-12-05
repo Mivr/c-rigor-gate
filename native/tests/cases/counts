@@ -37,7 +37,7 @@ judge/perf.cases 206 d49fc67c310e774474040cf62df3f32f61ff989f
 judge/policy.cases 74 74bb846cacb34cddb76527e99ff424a00de316b7
 judge/semantic.cases 25 183e05634489c62f2c44544764a303160411b1db
 judge/sim.cases 416 3bcfa454e1165b14ae30b401ce2d847d8bb4eccf
-judge/struct.cases 178 e99da5a16756edf8e339204415ae486d9d230838
+judge/struct.cases 179 ec8f506e43b5359e588089b22434fc1c125ea588
 judge/stub.cases 38 27084f9d7c762b88ed19f070f7be5d3a0d2375b9
 judge/suppressions.cases 48 d90909030e78969b17837c2c3a12a5d6685cd2ba
 judge/symbols.cases 54 1d662aa5f84b69b6d6f954c6cbdd0a3e7d34bcba

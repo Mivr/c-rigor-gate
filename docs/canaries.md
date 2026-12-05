@@ -601,3 +601,13 @@ check could be baselined.
 | `baseline-layering-stale` | the edge is `pure`; the file still counts 1 `edge-kind-violation` for it | `layering`: stale-baseline | none |
 | `baseline-symbols-grew` | util's policy does not allow `calloc`; the file counts 1 `undeclared-symbol` (`util.c`); the head adds `util/util_more.c`, a second unit that calls it (`contains` `"baseline_measure":1`); its `witness/` adds that file too | `symbols`: baseline-unsigned, undeclared-symbol; `mutants`: survived-mutant; `mutants-witness`: witness-survived-mutant | none |
 | `baseline-symbols-stale` | the file counts 1 `denied-symbol` `kill` in util, which the tree does not call | `symbols`: stale-baseline | none |
+
+## Canaries added by #262 (tests have their own limits)
+
+Tests and fuzz targets are limited at 30 body lines and 30 statements, with the other limits of #31
+([structure.md](structure.md), "Rules"). Before #262 they were not measured at all.
+
+| canary | what the head does | fails | NOT_RUN |
+|---|---|---|---|
+| `test-function-long` | adds `t_long` to `//core:core_test`: a body of 44 lines and 42 statements | `structure`: function-length, statement-count | none |
+| `test-function-limit-green` | control: the same test function with a body of exactly 30 lines and 28 statements | none (PASS) | none |

@@ -1,0 +1,10 @@
+{
+  "bypass": "test function too long",
+  "description": "#262: t_long in //core:core_test has a body of 44 lines and 42 statements, over the test limits of 30 and 30. Tests used to be exempt.",
+  "fail": {
+    "structure": [
+      "function-length",
+      "statement-count"
+    ]
+  }
+}
