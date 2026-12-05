@@ -132,6 +132,10 @@ if [ "$sandbox" = bwrap ]; then
   check 'a file beside the cases, in the sandbox' 1 'Read-only file system' in_sandbox with_tool "$right; echo x > ../../x; exit 3"
   check 'a file at a path outside the scratch directory' 1 'Read-only file system' in_sandbox with_tool "$right; echo x > $box/outside; exit 3"
   check 'which is not there then' 0 '' test ! -e "$box/outside"
+  shared=/dev/shm/replay-test-$$
+  check 'a file in the shared memory of the sandbox' 0 '1..3' in_sandbox with_tool "$right; echo x > $shared; exit 3"
+  check 'which is gone then' 0 '' test ! -e "$shared"
+  rm -f "$shared"
   check 'what the cases expect cannot be changed' 1 'Read-only file system' in_sandbox with_tool "$right; GIT_DIR=../../../git git update-ref -d refs/heads/after; exit 3"
   check 'a program that deletes everything it can' 1 'deleted file' in_sandbox with_tool "$right; cd /; rm -rf \"\${OLDPWD%/case}\"; exit 3"
 else
