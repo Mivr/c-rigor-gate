@@ -2,7 +2,7 @@
 # native/tests/grade_choices OUT_DIR: what `rigor grade` asks Buck2 to judge in its second and third command, and over which witness, in a small product with
 # the stand-in for Buck2. A case is what differs from a product with one module that passes every gate, and the plans that the driver must write. They
 # follow the graph engine of c-rigor-gate at 64b6e93. The canaries that take the same choices are in rigor-c's design of the driver (https://github.com/Mivr/rigor-c/blob/main/docs/driver.md).
-# Prints TAP.
+# The cases that are functions check what of the product and of the gate reaches the grading tree and the input archives. Prints TAP.
 # shellcheck disable=SC2016 # the programs of jq in single quotes have their own $
 # shellcheck source=native/tests/grade/world
 . "$(dirname "$0")/grade/world"
@@ -10,7 +10,8 @@
 sim() { printf '\n[sim]\nrequired = true\ntarget = "//simw:sim"\nprofiles = %s\n[sim.soak_days]\nmerge = 0\nnightly = %d\n' "$1" "$2"; } # sim PROFILES DAYS
 cost=$'\n[module."//core:core".perf.add]\nclass = "O(n)"\nsizes = [200, 800]\nseed = 1\n[module."//core:core".perf.add.srcs]\n"add.c" = "int x;"\n'
 # NAME|TWIST|WHAT ELSE|the plans of `later` and `witness`, in jq. WHAT ELSE has `link`, `lib`, `head` or `other` (the witness has the head's file or
-# another one), `soak`, `profiles`, `cost`, `stops` (the grade ends with exit 2 after its plans, and only then), and words for the grade after `--`
+# another one), `soak`, `profiles`, `cost`, `apart` (decoupling.toml keeps the test apart), `stops` (the grade ends with exit 2 after its plans, and only
+# then), and words for the grade after `--`
 table='no witness|||{later: [$all, nothing]}
 a program did not build|fails:build||{later: [[$perf] + $witnesses, scope({head: false})]}
 a test fails in one mode|fails:tests-san||{later: [[$perf] + $witnesses, scope({head: false})]}
@@ -21,6 +22,7 @@ no table of the pure modules|not-judged:applicability||{later: [["sim", "oracle"
 no table, and the simulation needs it|not-judged:applicability|profiles|{later: [["oracle", $perf, "mutants"] + $witnesses, nothing]}
 a soak of the simulation||soak|{later: [$all, nothing + {soak: "//simw:sim"}]}
 a soak that this tier does not want||soak -- --tier merge|{later: [$all, nothing]}
+a test kept apart||apart|{later: [$all, nothing + {apart: ["//core:core_test"]}]}
 a cost to measure||cost|{later: [$all, nothing]}
 a cost to measure, and a test fails|fails:tests-release|cost|{later: [$witnesses, scope({head: false})]}
 only one gate||-- --only sim|{later: [["sim"], nothing]}
@@ -84,6 +86,7 @@ graded() { # graded TWIST WHAT_ELSE: the grade of the case
   [[ $else != *' cost '* ]] || text+=$cost
   put given/policy.toml "$text"
   [[ $else != *' kinds '* ]] || put given/decoupling.toml ''
+  [[ $else != *' apart '* ]] || put given/decoupling.toml $'[tests]\nintegration = ["//core:core_test"]\n'
   if [[ $else = *' lib '* ]]; then
     put given/product.toml "${product_toml/'"core/**"'/'"core/**", "lib/**"'}"
     put repo/lib/lib.c $'int lib;\n'
@@ -117,7 +120,8 @@ run_case() {
   graded "$twist" "$else"
   got=$(jq -cn --argjson later "$(plan_of "$w/work/tree/plan-later.json")" --argjson witness "$(plan_of "$w/work/tree-witness/plan-witness.json")" '
     {later: $later, witness: $witness} | with_entries(select(.value != null)
-      | .value |= [.gates, .witness + {layout: (.witness.layout != null)} + if .soak == null then {} else {soak: .soak} end])')
+      | .value |= [.gates, .witness + {layout: (.witness.layout != null)}
+        + if .soak == null then {} else {soak: .soak} end + if .apart == [] then {} else {apart: .apart} end])')
   jq -en --argjson got "$got" '["fuzz", "sim", "oracle", "perf", "mutants", "witness-tests", "mutants-witness"] as $all | $all[3] as $perf
     | $all[:5] as $built | $all[5:] as $witnesses | "//core:core" as $core | "//lib:lib" as $lib
     | def scope($given): {equals_head: false, head: true, judged: [], layout: false, same: []} + $given;
@@ -153,6 +157,46 @@ case_the_fuzz_tier() { # every command of grade.bxl names the grade's tier for t
     [ "$(jq -r .core.inputs.tier "$w/verdict.json")" = "$tier" ] || fail "the verdict holds another tier: $(jq -c .core.inputs.tier "$w/verdict.json")"
   done
 }
+
+case_a_path_that_the_gate_provides() { # a product file at a path that the gate always writes itself stays out of the tree, and the result says so
+  world ''
+  put repo/core/.buckconfig.local $'[x]\n'
+  head=$(commit repo)
+  grade
+  expect PASS
+  jq -e 'any(.findings[]; .rule == "ignored-by-gate" and .severity == "info" and .path == "core/.buckconfig.local")' \
+    "$w/work/results/assemble.json" > /dev/null ||
+    fail "no note of the path: $(jq -c .findings "$w/work/results/assemble.json")"
+  [ ! -e "$w/work/tree/grade/product/core/.buckconfig.local" ] || fail "the file reached the tree"
+}
+
+case_a_long_path() { # a path of more than 100 bytes is whole in the product's archive, and two packings of one tree are the same bytes
+  local long archive
+  long=core/$(printf 'd%.0s' {1..70})/$(printf 'f%.0s' {1..70}).txt
+  world ''
+  archive=$w/work/tree/grade/inputs/product.tar
+  put "repo/$long" $'long\n'
+  head=$(commit repo)
+  grade
+  expect PASS
+  tar --quoting-style=literal -tf "$archive" | grep -qxF "$long" || fail "the archive has no $long: $(tar -tvf "$archive")"
+  cp "$archive" "$w/first.tar"
+  rm -rf "$w/work"
+  grade
+  expect PASS
+  cmp -s "$w/first.tar" "$archive" || fail "two packings of one tree differ"
+}
+
+case_a_link_in_the_gate() { # a link in the gate commit is a link in the grading tree, to the same place
+  world ''
+  ln -s order.txt "$w/gate/gate/order-link"
+  commit gate > /dev/null
+  grade
+  expect PASS
+  [ -L "$w/work/tree/gate/gate/order-link" ] && [ "$(readlink "$w/work/tree/gate/gate/order-link")" = order.txt ] ||
+    fail "not the link of the gate: $(ls -l "$w/work/tree/gate/gate/order-link" 2>&1)"
+}
+
 
 rows() { awk '/^  / { line = line " " substr($0, 3); next } NR > 1 { print line } { line = $0 } END { print line }' <<< "$table"; } # the lines of $table
 all_cases() {
