@@ -132,7 +132,7 @@ tools/buck2 build --target-platforms toolchains//:linux_cov //examples/hello:hel
 ```
 
 `c_binary` and `c_test` are incompatible with `fuzz` (libFuzzer supplies `main`); `c_fuzz` is only built in `fuzz`.
-`c_fuzz` is a test that runs `-seed=1 -runs=200000` as a cacheable RE action (see "Fuzz runs" below); it fails when
+`c_fuzz` is a test that runs `-seed=1 -runs=2000000` (by default) as a cacheable RE action (see "Fuzz runs" below); it fails when
 the fuzzer finds a crash.
 
 ## The hardened release profile (T139, P003 §6, D5)
@@ -342,10 +342,10 @@ fatal settings `halt_on_error=1`, `abort_on_error=0`, `detect_leaks=1` (the comp
 
 ## Fuzz runs
 
-`c_fuzz(name = "fz")` defines `fz__bin` (the libFuzzer binary) and `fz` (rule `fuzz_run`, rules/fuzz.bzl). `fz` is a
+`c_fuzz(name = "fz")` defines `fz__bin` (the libFuzzer binary) and `fz` (rule `fuzz_run`, rules/fuzz_rule.bzl). `fz` is a
 build action on RE with the same hermetic symbolizer and the same fatal sanitizer options as `<name>_results`
 (`sanitizer_env_lines`, no `log_path`; reports stay on stderr), running `fz__bin -seed=1 -runs=N
--artifact_prefix=<scratch>/` (N: the `runs` of the target, default 200000; first it replays the corpus, see `docs/fuzz.md`). It always produces its outputs; `buck2 test` of `fz` only reads the verdict.
+-artifact_prefix=<scratch>/` (N: the `runs` of the target, default 2000000; first it replays the corpus, see `docs/fuzz.md`). It always produces its outputs; `buck2 test` of `fz` only reads the verdict.
 
 | Output | Command | Content |
 |---|---|---|

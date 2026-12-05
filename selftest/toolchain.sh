@@ -74,12 +74,12 @@ must_fail_with "runtime error: index 2 out of bounds for type .(const )?uint8_t\
 begin "fuzz: bad/flexfuzz finds its read past a one-element array at the end of a struct (-fstrict-flex-arrays=3, #438)"
 must_fail_with "runtime error: index [1-3] out of bounds for type .uint8_t\\[1\\]." test --target-platforms ${PLAT}fuzz //examples/bad/flexfuzz:flexfuzz
 
-begin "fuzz: fuzzme finds its planted crash with -seed=1 -runs=200000 (3 times, same crash)"
+begin "fuzz: fuzzme finds its planted crash with -seed=1 -runs=2000000 (3 times, same crash)"
 sums=""
 for i in 1 2 3; do
   log="$out/fuzz$i.log"
   if run "$log" test --target-platforms ${PLAT}fuzz //examples/bad/fuzzme:fuzzme; then fail "$CUR: fuzzme did not fail" "$log"; fi
-  grep -q "fuzz: -seed=1 -runs=200000 verdict: fail" "$log" || fail "$CUR: seed/runs not reported" "$log"
+  grep -q "fuzz: -seed=1 -runs=2000000 verdict: fail" "$log" || fail "$CUR: seed/runs not reported" "$log"
   grep -q "AddressSanitizer: heap-buffer-overflow" "$log" || fail "$CUR: wrong crash kind" "$log"
   grep -q "reproducer: crash-" "$log" || fail "$CUR: no crash artifact named in the report" "$log"
   grep -Eq "in LLVMFuzzerTestOneInput examples/bad/fuzzme/fuzzme\.c:[0-9]+" "$log" || fail "$CUR: crash not symbolized" "$log"

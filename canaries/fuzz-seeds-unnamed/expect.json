@@ -1,0 +1,9 @@
+{
+  "bypass": "a fuzz target that leaves the product's seed directory out of its corpus (rigor-c#53)",
+  "description": "the fixed parser, a harness that calls it, and parse/corpus/seed in the package, but the c_fuzz target passes no corpus: the run would fuzz from an empty corpus and the seed inputs would never reach it. Since #440 such a run replays the named corpus, does not fuzz and fails, and its report names the file of the seed directory that corpus leaves out.",
+  "fail": {
+    "fuzz": [
+      "fuzz-crash"
+    ]
+  }
+}
