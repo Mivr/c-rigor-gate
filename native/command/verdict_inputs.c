@@ -21,6 +21,7 @@ static const struct input_key input_keys[] = {
     {"baselines_sha256", INPUT_OPTIONAL_SHA256},
     {"buck2_sha256", INPUT_SHA256},
     {"buckconfig_sha256", INPUT_SHA256},
+    {"check_classes_sha256", INPUT_SHA256},
     {"expected_tests_previous_sha256", INPUT_OPTIONAL_SHA256},
     {"expected_tests_sha256", INPUT_SHA256},
     {"fuzz_regressions_sha256", INPUT_OPTIONAL_SHA256},

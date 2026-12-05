@@ -45,6 +45,7 @@ struct grading {
     struct verdict_sources sources;
     struct json_value *hashes;
     struct text order;
+    struct text check_classes;
     struct product_config product;
     struct text base;
     struct text head;

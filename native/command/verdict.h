@@ -15,7 +15,9 @@ struct gate_documents {
 
 bool verdict_parse_order(struct pyaccess access, struct text data, struct gate_order *order);
 bool verdict_load_results(struct pyaccess access, const char *directory, const struct gate_order *order, struct gate_documents *documents);
-bool verdict_core(struct pyaccess access, const struct gate_documents *documents, struct json_value **core);
+struct check_table;
+
+bool verdict_core(struct pyaccess access, const struct gate_documents *documents, const struct check_table *table, struct json_value **core);
 bool verdict_passes(const struct json_value *core);
 
 #endif
