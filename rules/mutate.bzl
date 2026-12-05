@@ -7,8 +7,8 @@ Pipeline (all on RE, release mode):
      from those objects and run (it must pass), and the objects are compared with the ones Buck2's
      own compile produced (the harness must reproduce the real build);
   3. `dynamic_output` over the mutant lists: one compile action per batch of at most `batch` mutants of
-     one source (T064; same command, the mutated copy of the source, one object and one record per
-     mutant), keyed on the specs of the batch and the source. The batches are formed by `_batches`;
+     one source (T064; same command with warnings off (`-w`, #430), the mutated copy of the source, one
+     object and one record per mutant), keyed on the specs of the batch and the source. The batches are formed by `_batches`;
   4. `dynamic_output` over the compile results: an object whose hash equals the baseline object or an
      earlier mutant's is a candidate for equivalent (TCE) or duplicate, a compile error is unviable;
      every other mutant is relinked into each test and run (one action per batch and test, each mutant in
@@ -239,6 +239,7 @@ def _compile_batch(cfg, actions, batch, specs, ident, extra = None):
             "--lenient",
             "--",
             cfg.prefix,
+            "-w",
             extra if extra else [],
         ),
         category = "mutant_compile_o0" if extra else "mutant_compile",

@@ -3279,6 +3279,121 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+M 100644 inline group-a-hang-in-a-group-of-its-own-ends-at-the-limit/case/base
+data 1
+
+
+M 100755 inline group-a-hang-in-a-group-of-its-own-ends-at-the-limit/case/bin
+data 117
+#!/bin/sh
+if grep -q '^hang$' "$0"; then perl -e 'setpgrp(0, 0); exec "sleep", "60"' & sleep 60; fi
+echo '{}' > "$4"
+
+M 100755 inline group-a-hang-in-a-group-of-its-own-ends-at-the-limit/case/ld
+data 46
+#!/bin/sh
+cat "$1" "$2" > "$4"; chmod +x "$4"
+
+M 100644 inline group-a-hang-in-a-group-of-its-own-ends-at-the-limit/case/m
+data 5
+hang
+
+M 100644 inline group-a-hang-in-a-group-of-its-own-ends-at-the-limit/note
+data 166
+#431: the gate at 64b6e93 killed only the process group of the test binary, so a process of the test in a group of its own kept running after the record was written.
+
+M 100644 inline group-a-hang-in-a-session-of-its-own-ends-at-the-limit/case/base
+data 1
+
+
+M 100755 inline group-a-hang-in-a-session-of-its-own-ends-at-the-limit/case/bin
+data 89
+#!/bin/sh
+if grep -q '^hang$' "$0"; then setsid sleep 60 & sleep 60; fi
+echo '{}' > "$4"
+
+M 100755 inline group-a-hang-in-a-session-of-its-own-ends-at-the-limit/case/ld
+data 46
+#!/bin/sh
+cat "$1" "$2" > "$4"; chmod +x "$4"
+
+M 100644 inline group-a-hang-in-a-session-of-its-own-ends-at-the-limit/case/m
+data 5
+hang
+
+M 100644 inline group-a-hang-in-a-session-of-its-own-ends-at-the-limit/note
+data 168
+#431: the gate at 64b6e93 killed only the process group of the test binary, so a process of the test in a session of its own kept running after the record was written.
+
+M 100644 inline group-a-starved-test-is-not-cut-at-the-limit/case/base
+data 1
+
+
+M 100755 inline group-a-starved-test-is-not-cut-at-the-limit/case/bin
+data 115
+#!/bin/sh
+if grep -q '^hang$' "$0"; then perl -e '1 while (times)[0] + (times)[1] < 2'; fi
+echo '{}' > "$4"
+exit 0
+
+M 100755 inline group-a-starved-test-is-not-cut-at-the-limit/case/ld
+data 46
+#!/bin/sh
+cat "$1" "$2" > "$4"; chmod +x "$4"
+
+M 100644 inline group-a-starved-test-is-not-cut-at-the-limit/case/m
+data 5
+hang
+
+M 100644 inline group-a-starved-test-is-not-cut-at-the-limit/cpu
+data 68
+12 three busy loops share one processor with the test for about 8 s
+
+M 100644 inline group-a-starved-test-is-not-cut-at-the-limit/note
+data 143
+#406: the gate at 64b6e93 cut a test at its limit on the clock, also when it spent most of it waiting for a processor, and recorded a timeout.
+
+M 100644 inline group-a-starved-test-is-not-cut-at-the-limit/run
+data 450
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+cpu=$(taskset -pc $$ | sed 's/.*: //; s/[,-].*//')
+hogs=""
+for n in 1 2 3; do taskset -c "$cpu" perl -e '1 while 1' & hogs="$hogs $!"; done
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp taskset -c "$cpu" "$BIN/mutate_tool" linkrun-batch --baseline 1 base --test t 1 bin --item 1 o.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+kill $hogs
+wait
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline group-a-test-runs-with-a-fixed-address-layout/case/base
+data 1
+
+
+M 100755 inline group-a-test-runs-with-a-fixed-address-layout/case/bin
+data 156
+#!/bin/sh
+echo '{}' > "$4"
+first=$(grep -F '[stack]' /proc/self/maps)
+second=$(grep -F '[stack]' /proc/self/maps)
+[ "$first" = "$second" ] && exit 0
+exit 1
+
+M 100755 inline group-a-test-runs-with-a-fixed-address-layout/case/ld
+data 46
+#!/bin/sh
+cat "$1" "$2" > "$4"; chmod +x "$4"
+
+M 100644 inline group-a-test-runs-with-a-fixed-address-layout/case/m
+data 5
+true
+
+M 100644 inline group-a-test-runs-with-a-fixed-address-layout/note
+data 166
+#427: the gate at 64b6e93 ran tests with the address layout chosen at random, so a mutant that reads memory it never wrote could give another kill class in each run.
+
 M 100755 inline group-baseline-count-0/case/bin
 data 65
 #!/bin/sh
@@ -8319,6 +8434,9 @@ C "compile-command-missing/case/spec.json" compiler-removes-nothing/case/spec.js
 C "compile-at-the-end/run" compiler-removes-nothing/run
 C "compile-command-missing/case/spec.json" compiler-status-2/case/spec.json
 C "compile-at-the-end/run" compiler-status-2/run
+C "group-a-hang-ends-at-the-limit-of-the-baseline/run" group-a-hang-in-a-group-of-its-own-ends-at-the-limit/run
+C "group-a-hang-ends-at-the-limit-of-the-baseline/run" group-a-hang-in-a-session-of-its-own-ends-at-the-limit/run
+C "group-a-hang-ends-at-the-limit-of-the-baseline/run" group-a-test-runs-with-a-fixed-address-layout/run
 C "group-baseline-count-0/case" group-baseline-count-1/case
 C "group-baseline-count-0/case" group-baseline-count-10/case
 C "group-baseline-count-0/case" group-baseline-count-11/case
@@ -11925,6 +12043,54 @@ data 2
 0
 
 M 100644 inline group-a-hang-ends-at-the-limit-of-the-baseline/unseen
+data 11
+d work/tmp
+
+M 100644 inline group-a-hang-in-a-group-of-its-own-ends-at-the-limit/case/o.json
+data 57
+{"runs":{"t":{"rc":-9,"results":null,"timed_out":true}}}
+
+M 100644 inline group-a-hang-in-a-group-of-its-own-ends-at-the-limit/exit
+data 2
+0
+
+M 100644 inline group-a-hang-in-a-group-of-its-own-ends-at-the-limit/unseen
+data 11
+d work/tmp
+
+M 100644 inline group-a-hang-in-a-session-of-its-own-ends-at-the-limit/case/o.json
+data 57
+{"runs":{"t":{"rc":-9,"results":null,"timed_out":true}}}
+
+M 100644 inline group-a-hang-in-a-session-of-its-own-ends-at-the-limit/exit
+data 2
+0
+
+M 100644 inline group-a-hang-in-a-session-of-its-own-ends-at-the-limit/unseen
+data 11
+d work/tmp
+
+M 100644 inline group-a-starved-test-is-not-cut-at-the-limit/case/o.json
+data 59
+{"runs":{"t":{"rc":0,"results":"{}\n","timed_out":false}}}
+
+M 100644 inline group-a-starved-test-is-not-cut-at-the-limit/exit
+data 2
+0
+
+M 100644 inline group-a-starved-test-is-not-cut-at-the-limit/unseen
+data 11
+d work/tmp
+
+M 100644 inline group-a-test-runs-with-a-fixed-address-layout/case/o.json
+data 59
+{"runs":{"t":{"rc":0,"results":"{}\n","timed_out":false}}}
+
+M 100644 inline group-a-test-runs-with-a-fixed-address-layout/exit
+data 2
+0
+
+M 100644 inline group-a-test-runs-with-a-fixed-address-layout/unseen
 data 11
 d work/tmp
 

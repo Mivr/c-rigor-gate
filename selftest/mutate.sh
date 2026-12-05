@@ -64,6 +64,11 @@ c_library(name = "uninit_kit", headers = ["uninit_kit.h"], deps = [":uninit"])
 c_test(name = "uninit_test", srcs = ["uninit_test.c"], deps = [":uninit", ":uninit_kit"])
 c_mutants(name = "uninit_mutants", module = ":uninit", tests = [":uninit_test"], deps = [":uninit_kit"])
 
+# #427: mutants that read heap memory they never wrote; their kill class must not change from run to run
+c_library(name = "layout", srcs = ["layout.c"], headers = ["layout.h"])
+c_test(name = "layout_test", srcs = ["layout_test.c"], deps = [":layout"])
+c_mutants(name = "layout_mutants", module = ":layout", tests = [":layout_test"])
+
 # T064: the same modules with batches of 1 (the old shape: one mutant per action) and of 3; the reports must be
 # byte-identical to the default build's (checked below)
 load("@gate//rules:mutate.bzl", "c_mutants_rule")
@@ -498,6 +503,110 @@ static void t_slots(ctest_t *t)
 }
 
 CTEST_SUITE("uninit", { "slots", t_slots })
+EOF
+# #427: a mutant that reads heap memory it never wrote. glibc keeps a pointer derived from the chunk's address in a freed
+# chunk, so the deleted call leaves a value that follows the address layout, and each function divides by a bit of it
+cat > layout.h <<'EOF'
+#ifndef LAYOUT_H
+#define LAYOUT_H
+int layout_first(int total);
+int layout_second(int total);
+int layout_third(int total);
+int layout_fourth(int total);
+#endif
+EOF
+cat > layout.c <<'EOF'
+#include "layout.h"
+
+#include <stdlib.h>
+
+static void *volatile layout_spare;
+
+static int *layout_cells(void)
+{
+    layout_spare = malloc(4 * sizeof(int));
+    free(layout_spare);
+    int *volatile fresh = malloc(4 * sizeof(int));
+    return fresh;
+}
+
+static void layout_fill(int *cells)
+{
+    cells[0] = 15;
+}
+
+static int layout_part(int total, int *cells, int bit)
+{
+    int parts = (cells[0] >> bit) & 1;
+    free(cells);
+    return total / parts;
+}
+
+int layout_first(int total)
+{
+    int *cells = layout_cells();
+    if (cells == NULL) {
+        return -1;
+    }
+    layout_fill(cells);
+    return layout_part(total, cells, 0);
+}
+
+int layout_second(int total)
+{
+    int *cells = layout_cells();
+    if (cells == NULL) {
+        return -1;
+    }
+    layout_fill(cells);
+    return layout_part(total, cells, 1);
+}
+
+int layout_third(int total)
+{
+    int *cells = layout_cells();
+    if (cells == NULL) {
+        return -1;
+    }
+    layout_fill(cells);
+    return layout_part(total, cells, 2);
+}
+
+int layout_fourth(int total)
+{
+    int *cells = layout_cells();
+    if (cells == NULL) {
+        return -1;
+    }
+    layout_fill(cells);
+    return layout_part(total, cells, 3);
+}
+EOF
+cat > layout_test.c <<'EOF'
+#include "ctest/ctest.h"
+#include "layout.h"
+
+static void t_first(ctest_t *t)
+{
+    CHECK_EQ_I64(t, layout_first(6), 6);
+}
+
+static void t_second(ctest_t *t)
+{
+    CHECK_EQ_I64(t, layout_second(6), 6);
+}
+
+static void t_third(ctest_t *t)
+{
+    CHECK_EQ_I64(t, layout_third(6), 6);
+}
+
+static void t_fourth(ctest_t *t)
+{
+    CHECK_EQ_I64(t, layout_fourth(6), 6);
+}
+
+CTEST_SUITE("layout", { "first", t_first }, { "second", t_second }, { "third", t_third }, { "fourth", t_fourth })
 EOF
 cat > attr.c <<'EOF'
 #include "attr.h"
@@ -1053,22 +1162,30 @@ echo "    failed in analysis: $(grep -m1 'provides neither a library nor headers
 begin "DETERMINISM: two cold-keyed grades of the same module give byte-identical reports (T034)"
 # A nonce in a string of the test (a comment would not change the object) re-keys every test link and run without
 # changing a byte the report records about the module, so every live mutant is run again; the uninit mutants read
-# garbage. The count of executed actions printed below shows it.
+# garbage. The layout mutants read heap memory whose bits follow the address layout: with the layout chosen at random, the
+# two builds of each of them agree only by chance (#427). The count of executed actions printed below shows it.
 det_build() {
-  local nonce="$1" dest="$2" log="$out/det_$1.log" p
-  sed -i "/^const char det_nonce\[\]/d" "$scratch/m/uninit_test.c"
-  sed -i "1i const char det_nonce[] = \"$nonce\";" "$scratch/m/uninit_test.c"
-  run "$log" build "$pkg:uninit_mutants" --show-full-output || fail "$CUR: buck2 build failed" "$log"
-  p="$(awk -v t="$pkg:uninit_mutants" 'index($1, t) {print $2}' "$log" | tail -1)"
-  [ -f "$p" ] || fail "$CUR: no report" "$log"
-  cp "$p" "$dest"
+  local nonce="$1" side="$2" log="$out/det_$1.log" p name
+  for name in uninit layout; do
+    sed -i "/^const char det_nonce\[\]/d" "$scratch/m/${name}_test.c"
+    sed -i "1i const char det_nonce[] = \"$nonce\";" "$scratch/m/${name}_test.c"
+  done
+  run "$log" build "$pkg:uninit_mutants" "$pkg:layout_mutants" --show-full-output || fail "$CUR: buck2 build failed" "$log"
+  for name in uninit layout; do
+    p="$(awk -v t="$pkg:${name}_mutants" 'index($1, t) {print $2}' "$log" | tail -1)"
+    [ -f "$p" ] || fail "$CUR: no report for $name" "$log"
+    cp "$p" "$out/det_${name}_$side.json"
+  done
   echo "    nonce $nonce: executed $(executed "$log") actions"
 }
 n1="$(date +%s%N)-a"; n2="$(date +%s%N)-b"
-det_build "$n1" "$out/det_a.json"
-det_build "$n2" "$out/det_b.json"
-cmp -s "$out/det_a.json" "$out/det_b.json" || fail "$CUR: the two reports differ" <(diff <(jq -S . "$out/det_a.json") <(jq -S . "$out/det_b.json"))
-echo "    reports identical: $(wc -c < "$out/det_a.json") bytes, sha256 $(sha256sum "$out/det_a.json" | cut -c1-16)"
+det_build "$n1" a
+det_build "$n2" b
+for name in uninit layout; do
+  a="$out/det_${name}_a.json" b="$out/det_${name}_b.json"
+  cmp -s "$a" "$b" || fail "$CUR: the two reports of $name differ" <(diff <(jq -S . "$a") <(jq -S . "$b"))
+  echo "    $name reports identical: $(wc -c < "$a") bytes, sha256 $(sha256sum "$a" | cut -c1-16)"
+done
 
 begin "RED/GREEN: a mutation the optimiser folds to the baseline object at -O2 is not equivalent unless it is at -O0 too (T051, B15)"
 cat >> "$scratch/m/BUCK" <<'EOF'
@@ -1112,7 +1229,7 @@ p="$(awk -v t="$pkg:fold_mutants" 'index($1, t) {print $2}' "$out/build_fold.log
 [ -f "$p" ] || fail "$CUR: no report for fold"
 echo "    built, executed $(executed "$out/build_fold.log") actions"
 mkdir -p "$out/only_fold"; cp "$p" "$out/only_fold/fold.json"
-if [ -n "${MUTATE_SAVE_RES:-}" ]; then cp "$p" "$MUTATE_SAVE_RES/fold.json"; cp "$out/det_a.json" "$MUTATE_SAVE_RES/det_a.json"; fi
+if [ -n "${MUTATE_SAVE_RES:-}" ]; then cp "$p" "$MUTATE_SAVE_RES/fold.json"; cp "$out/det_uninit_a.json" "$MUTATE_SAVE_RES/det_a.json"; cp "$out/det_layout_a.json" "$MUTATE_SAVE_RES/det_layout_a.json"; fi
 tool holds '.sources[0].baseline.hash as $o2 | .sources[0].baseline_o0.hash as $o0 | ($o2 | text) != ($o0 | text)
   and (first(.mutants[] | select(need("function") == "fold_flag" and need("original") == "7" and need("replacement") == "8")) | .compile.hash == $o2 and (.compile.o0.hash | text) != $o0 and (.runs | length) > 0)
   and (first(.mutants[] | select(need("function") == "fold_unit" and need("operator") == "arithmetic")) | .compile.hash == $o2 and .compile.o0.hash == $o0 and .runs == {})' "$out/only_fold/fold.json" ||
@@ -1128,6 +1245,51 @@ want='fold_flag|integer-literal|0'
 tool holds '[.metadata.modules[]] | length == 1 and (.[0] | (.tce.equivalent_o0 | number) > 0 and .tce.equivalent_o0 < (.tce.equivalent_o2 | number)
   and .verdicts.equivalent == .tce.equivalent_o0 and .verdicts["killed-assert"] >= 2 and .verdicts.survived == 1)' "$out/result.json" || fail "$CUR: tce metadata"
 echo "    the folded mutants ran at -O0: the INT_MAX check kills the ones that change the result, 1 -> 0 survives (it returns 3 like the optimised build); fold_unit stays equivalent"
+
+begin "RED/GREEN: a mutant that only leaves a variable unused compiles and runs, it is not unviable (#430)"
+cat >> "$scratch/m/BUCK" <<'EOF'
+
+c_library(name = "quiet", srcs = ["quiet.c"], headers = ["quiet.h"])
+c_test(name = "quiet_test", srcs = ["quiet_test.c"], deps = [":quiet"])
+c_mutants(name = "quiet_mutants", module = ":quiet", tests = [":quiet_test"])
+EOF
+printf '#ifndef QUIET_H\n#define QUIET_H\nint quiet_twice(int value);\n#endif\n' > "$scratch/m/quiet.h"
+# Deleting the call leaves `noted` unused: under the module's -Werror the mutant would not compile, and a test that
+# misses the deletion would never be seen. Mutants are compiled with warnings off.
+cat > "$scratch/m/quiet.c" <<'EOF'
+#include "quiet.h"
+
+static int quiet_seen;
+
+static void quiet_note(int value)
+{
+    quiet_seen = value;
+}
+
+int quiet_twice(int value)
+{
+    int noted = value * 2;
+    quiet_note(noted);
+    return quiet_seen;
+}
+EOF
+cat > "$scratch/m/quiet_test.c" <<'EOF'
+#include "ctest/ctest.h"
+#include "quiet.h"
+
+static void t_twice(ctest_t *t)
+{
+    CHECK_EQ_I64(t, quiet_twice(3), 6);
+}
+
+CTEST_SUITE("quiet", { "twice", t_twice })
+EOF
+run "$out/build_quiet.log" build "$pkg:quiet_mutants" --show-full-output || fail "$CUR: buck2 build failed" "$out/build_quiet.log"
+p="$(awk -v t="$pkg:quiet_mutants" 'index($1, t) {print $2}' "$out/build_quiet.log" | tail -1)"
+[ -f "$p" ] || fail "$CUR: no report for quiet"
+tool holds '(first(.mutants[] | select(need("function") == "quiet_twice" and need("replacement") == "(void)0")) | .compile.status != "unviable" and (.runs | length) > 0)
+  and all(.mutants[]; .compile | need("status") != "unviable")' "$p" || fail "$CUR: the deleted call is unviable or did not run" "$p"
+echo "    quiet_note(noted) -> (void)0 compiled with \`noted\` unused and ran; no mutant of the module is unviable"
 
 begin "RED/GREEN: a mutant that makes a real-directory test write forever is stopped by the resource limits and is killed (T097)"
 cat >> "$scratch/m/BUCK" <<'EOF'
