@@ -196,7 +196,7 @@ Its roles are all optional; without `catalogs` the result is PASS with the info 
 | Role | What |
 |---|---|
 | `catalogs` | the file above |
-| `scans` | a directory with, for each scope, `SCOPE/scan.json` (the scan of the release build's `.i`), `SCOPE/modes.json` (`{"schema": 1, "modes": {"release": true, "san": false, ...}}`: whether the scan in each build mode is the release one) and, for a scan without findings, `SCOPE/confirm.json` (`{"schema": 1, "modes": {MODE: {"compiled": BOOL, "message": TEXT or null}}}`: whether the check file compiled in each mode, and the first error) |
+| `scans` | a directory with, for each scope, a directory per graded build mode (`release`, which is required, `san`, `msan`, `tsan`, `android`): `SCOPE/MODE/scan.json`, the scan of that mode's `.i`, and, for a scan without findings, `SCOPE/MODE/confirm.json` (`{"schema": 1, "compiled": BOOL, "message": TEXT or null}`: whether the check file compiled in that mode, and the first error). The judge reads the release scan and compares the others with it byte for byte. Any other entry is an internal error |
 | `tree` | the head checkout of the product |
 | `gitfacts` | the git facts of the grade; the judge reads the listing of the head tree |
 | `base_locks` | `{"schema": 1, "locks": {LOCK: TEXT or null}}`: each lock at the merge base, or null where there was none |
@@ -206,7 +206,7 @@ Findings, for each catalog in the order of the scopes; all are errors but `catal
 | Rule | When |
 |---|---|
 | `entry-layout-rule` | a finding of the scan: `layout_rule`, `index`, `entry`, `field` and `detail` are the scan's |
-| `layout-not-confirmed` | the scan in a build mode is not the release one (`check` `scan-mode`), or the check file did not compile in a mode (`check` is the failed fact, or `compile`, and `subject` what it is about). The comparisons of the scan with the base and the lock are then skipped: the scan is not trusted |
+| `layout-not-confirmed` | the scan in a build mode is not the release one byte for byte (`check` `scan-mode`), or the check file did not compile in a mode (`check` is the failed fact: `size`, `alignment`, `offset`, `type`, `rows` or `byte-order`, or else `compile`; `subject` is what it is about). The comparisons of the scan with the base and the lock are then skipped: the scan is not trusted |
 | `entry-changed` | the entry at an index of the base has another hash (`base_hash`, `hash`) |
 | `entry-reordered` | the base's entry at `index` is now at `moved_to` |
 | `entry-removed` | the base's entry at `index` is gone; `reused_by` names the entry that took its index, if one did |

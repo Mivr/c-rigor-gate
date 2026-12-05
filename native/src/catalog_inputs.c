@@ -46,7 +46,7 @@ bool catalog_read_scan(struct catalog_run *run, const struct catalog_item *item,
 {
     struct json_value *scan = NULL;
     *sides = (struct catalog_sides){.item = item};
-    if (!catalog_read_side(run, item, "scan.json", &scan)) {
+    if (!catalog_read_side(run, item, "release/scan.json", &scan)) {
         return false;
     }
     const struct json_value *scope = json_get_literal(scan, "scope");

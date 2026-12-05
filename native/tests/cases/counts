@@ -21,7 +21,7 @@ judge/appl.cases 245 dab9b45d4eb62befc29a102afdf221a75d43c246
 judge/args.cases 10 c99e7c198096e96cf4b450cf082ee9b65a8ebd90
 judge/buckfiles.cases 154 4b214d27c03be20587774ca80b34903f67e93810
 judge/build.cases 41 c91337dd0fe1652fe1c927bc4d3955bf9940401b
-judge/catalog.cases 25 f07674e26c4e278b6b7fa4f4f4da7c3bfd8a4680
+judge/catalog.cases 29 ef6af87fcdc769f467dd58b8f847ea47568ed6e6
 judge/contract.cases 70 9b0ea311577f7c9748a6f99bca4878c2796b0ac0
 judge/decoupling.cases 302 588d2aed36836969ce4a16937a127fc1926c689d
 judge/facts.cases 87 b74a9e82e2469fe75a1e7fac82553fd673562586
