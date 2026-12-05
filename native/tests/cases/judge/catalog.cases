@@ -3,20 +3,20 @@ commit refs/heads/before
 committer cases <cases@localhost> 0 +0000
 data 0
 M 100644 inline catalog-append/case/base_locks.json
-data 342
-{"schema": 1, "locks": {"people/catalog.lock": "rigor-catalog-lock 1\nscope demo.people\nentry 0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\nentry 1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
+data 311
+{"schema": 1, "locks": {"people/catalog.lock": "lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
 
 M 100644 inline catalog-append/case/catalogs.toml
-data 119
+data 118
 [[catalog]]
-scope = "demo.people"
-header = "people/catalog.h"
+name = "demo.people"
+source = "people/catalog.c"
 target = "//people:catalog"
 lock = "people/catalog.lock"
 
 M 100644 inline catalog-append/case/gitfacts/gitfacts.json
 data 415
-{"base": null, "changed": [], "frozen": null, "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merge_base": "dddddddddddddddddddddddddddddddddddddddd", "tree": [{"blob": "1111111111111111111111111111111111111111", "kind": "blob", "mode": "100644", "path": "people/catalog.h"}, {"blob": "2222222222222222222222222222222222222222", "kind": "blob", "mode": "100644", "path": "people/catalog.lock"}], "version": 1}
+{"base": null, "changed": [], "frozen": null, "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merge_base": "dddddddddddddddddddddddddddddddddddddddd", "tree": [{"blob": "1111111111111111111111111111111111111111", "kind": "blob", "mode": "100644", "path": "people/catalog.c"}, {"blob": "2222222222222222222222222222222222222222", "kind": "blob", "mode": "100644", "path": "people/catalog.lock"}], "version": 1}
 
 M 100644 inline catalog-append/case/manifest.json
 data 165
@@ -27,21 +27,20 @@ data 49
 {"schema": 1, "compiled": true, "message": null}
 
 M 100644 inline catalog-append/case/scans/demo.people/release/scan.json
-data 1459
-{"descriptor":"people_catalog","entries":[{"alignment":4,"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","external":true,"fields":[{"name":"person","offset":0,"size":4,"type":"uint32_t"},{"name":"reserved","offset":4,"size":4,"type":"uint32_t"}],"fixed_size":8,"hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"layout":"added","layout_type":"added","name":"people.added","ranges":[],"tail":null},{"alignment":8,"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","external":false,"fields":[{"name":"when","offset":0,"size":8,"type":"uint64_t"}],"fixed_size":8,"hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"layout":"removed","layout_type":"removed","name":"people.removed","ranges":[],"tail":null},{"alignment":2,"chain":"05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562","external":false,"fields":[{"name":"kind","offset":0,"size":2,"type":"uint16_t"},{"name":"reserved","offset":2,"size":2,"type":"uint16_t"}],"fixed_size":4,"hash":"0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f","index":2,"layout":"renamed","layout_type":"renamed","name":"people.renamed","ranges":[],"tail":null}],"findings":[],"head":"05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562","length":3,"schema":2,"scope":"demo.people","source_sha256":"f8c00b0cb913b2e9096a19c236215e76905fcd80cfff270c0ccd77ad985d1fb3"}
+data 744
+{"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]},{"chain":"05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562","hash":"0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f","index":2,"name":"people.renamed","ranges":[]}],"findings":[],"head":"05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562","length":3,"name":"demo.people","schema":3,"scope":2}
 
-M 100644 inline catalog-append/case/tree/people/catalog.h
-data 58
-static const struct catalog_entry people_catalog[] = {
+M 100644 inline catalog-append/case/tree/people/catalog.c
+data 39
+const ev_catalog people_catalog = {
 };
 
 M 100644 inline catalog-append/case/tree/people/catalog.lock
-data 373
-rigor-catalog-lock 1
-scope demo.people
-entry 0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
-entry 1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
-entry 2 people.renamed 0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f
+data 337
+lock 1 demo.people 2
+0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
+1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
+2 people.renamed 0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f
 head 3 05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562
 
 M 100644 inline catalog-append/note
@@ -65,20 +64,19 @@ data 49
 {"schema": 1, "compiled": true, "message": null}
 
 M 100644 inline catalog-base-locks-missing/case/scans/demo.people/release/scan.json
-data 1038
-{"descriptor":"people_catalog","entries":[{"alignment":4,"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","external":true,"fields":[{"name":"person","offset":0,"size":4,"type":"uint32_t"},{"name":"reserved","offset":4,"size":4,"type":"uint32_t"}],"fixed_size":8,"hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"layout":"added","layout_type":"added","name":"people.added","ranges":[],"tail":null},{"alignment":8,"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","external":false,"fields":[{"name":"when","offset":0,"size":8,"type":"uint64_t"}],"fixed_size":8,"hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"layout":"removed","layout_type":"removed","name":"people.removed","ranges":[],"tail":null}],"findings":[],"head":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","length":2,"schema":2,"scope":"demo.people","source_sha256":"8f68317277084fbe8e6570c8078d7dceea21af15b3adc1e96ce6efd3349dfd03"}
+data 547
+{"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]}],"findings":[],"head":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","length":2,"name":"demo.people","schema":3,"scope":2}
 
-M 100644 inline catalog-base-locks-missing/case/tree/people/catalog.h
-data 58
-static const struct catalog_entry people_catalog[] = {
+M 100644 inline catalog-base-locks-missing/case/tree/people/catalog.c
+data 39
+const ev_catalog people_catalog = {
 };
 
 M 100644 inline catalog-base-locks-missing/case/tree/people/catalog.lock
-data 285
-rigor-catalog-lock 1
-scope demo.people
-entry 0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
-entry 1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
+data 255
+lock 1 demo.people 2
+0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
+1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
 head 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b
 
 M 100644 inline catalog-byte-order/case/base_locks.json
@@ -102,45 +100,43 @@ data 49
 {"schema": 1, "compiled": true, "message": null}
 
 M 100644 inline catalog-entry-changed/case/scans/demo.people/release/scan.json
-data 1093
-{"descriptor":"people_catalog","entries":[{"alignment":4,"chain":"f871deec0295df43edde07cc2a29a597814c6095ef9b9306062e80ec0e9c7b80","external":true,"fields":[{"name":"person","offset":0,"size":4,"type":"uint32_t"},{"name":"reserved","offset":4,"size":2,"type":"uint16_t"},{"name":"spare","offset":6,"size":2,"type":"uint16_t"}],"fixed_size":8,"hash":"8368960b1ff57d9941d54d33471354206a5298e13ffdf444b87e5f1cb98276f4","index":0,"layout":"added","layout_type":"added","name":"people.added","ranges":[],"tail":null},{"alignment":8,"chain":"8f9d663df3b3b8c5b2fcf176d04f0427f3e183151945e81da8549aed969286ab","external":false,"fields":[{"name":"when","offset":0,"size":8,"type":"uint64_t"}],"fixed_size":8,"hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"layout":"removed","layout_type":"removed","name":"people.removed","ranges":[],"tail":null}],"findings":[],"head":"8f9d663df3b3b8c5b2fcf176d04f0427f3e183151945e81da8549aed969286ab","length":2,"schema":2,"scope":"demo.people","source_sha256":"932ac8f3ebe77e147addac7deb6b84183dab7bb717cc0cd5ec68c96fea76ab9a"}
+data 547
+{"entries":[{"chain":"f871deec0295df43edde07cc2a29a597814c6095ef9b9306062e80ec0e9c7b80","hash":"8368960b1ff57d9941d54d33471354206a5298e13ffdf444b87e5f1cb98276f4","index":0,"name":"people.added","ranges":[]},{"chain":"8f9d663df3b3b8c5b2fcf176d04f0427f3e183151945e81da8549aed969286ab","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]}],"findings":[],"head":"8f9d663df3b3b8c5b2fcf176d04f0427f3e183151945e81da8549aed969286ab","length":2,"name":"demo.people","schema":3,"scope":2}
 
-M 100644 inline catalog-entry-changed/case/tree/people/catalog.h
-data 58
-static const struct catalog_entry people_catalog[] = {
+M 100644 inline catalog-entry-changed/case/tree/people/catalog.c
+data 39
+const ev_catalog people_catalog = {
 };
 
 M 100644 inline catalog-entry-changed/case/tree/people/catalog.lock
-data 285
-rigor-catalog-lock 1
-scope demo.people
-entry 0 people.added 8368960b1ff57d9941d54d33471354206a5298e13ffdf444b87e5f1cb98276f4
-entry 1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
+data 255
+lock 1 demo.people 2
+0 people.added 8368960b1ff57d9941d54d33471354206a5298e13ffdf444b87e5f1cb98276f4
+1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
 head 2 8f9d663df3b3b8c5b2fcf176d04f0427f3e183151945e81da8549aed969286ab
 
 M 100644 inline catalog-entry-removed-end/case/base_locks.json
-data 431
-{"schema": 1, "locks": {"people/catalog.lock": "rigor-catalog-lock 1\nscope demo.people\nentry 0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\nentry 1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nentry 2 people.renamed 0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f\nhead 3 05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562\n"}}
+data 394
+{"schema": 1, "locks": {"people/catalog.lock": "lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\n2 people.renamed 0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f\nhead 3 05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562\n"}}
 
 M 100644 inline catalog-entry-removed/case/scans/demo.people/release/confirm.json
 data 49
 {"schema": 1, "compiled": true, "message": null}
 
 M 100644 inline catalog-entry-removed/case/scans/demo.people/release/scan.json
-data 1096
-{"descriptor":"people_catalog","entries":[{"alignment":4,"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","external":true,"fields":[{"name":"person","offset":0,"size":4,"type":"uint32_t"},{"name":"reserved","offset":4,"size":4,"type":"uint32_t"}],"fixed_size":8,"hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"layout":"added","layout_type":"added","name":"people.added","ranges":[],"tail":null},{"alignment":2,"chain":"c8effc7463416745c6bf4d161e175ba429b19a7aba98c09cb620dc5f941fca02","external":false,"fields":[{"name":"kind","offset":0,"size":2,"type":"uint16_t"},{"name":"reserved","offset":2,"size":2,"type":"uint16_t"}],"fixed_size":4,"hash":"0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f","index":1,"layout":"renamed","layout_type":"renamed","name":"people.renamed","ranges":[],"tail":null}],"findings":[],"head":"c8effc7463416745c6bf4d161e175ba429b19a7aba98c09cb620dc5f941fca02","length":2,"schema":2,"scope":"demo.people","source_sha256":"c244e23219b8dfd45ab727680bac8c95b1d99a61abf0ff1e3fcd2b49731fad9f"}
+data 547
+{"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"c8effc7463416745c6bf4d161e175ba429b19a7aba98c09cb620dc5f941fca02","hash":"0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f","index":1,"name":"people.renamed","ranges":[]}],"findings":[],"head":"c8effc7463416745c6bf4d161e175ba429b19a7aba98c09cb620dc5f941fca02","length":2,"name":"demo.people","schema":3,"scope":2}
 
-M 100644 inline catalog-entry-removed/case/tree/people/catalog.h
-data 58
-static const struct catalog_entry people_catalog[] = {
+M 100644 inline catalog-entry-removed/case/tree/people/catalog.c
+data 39
+const ev_catalog people_catalog = {
 };
 
 M 100644 inline catalog-entry-removed/case/tree/people/catalog.lock
-data 285
-rigor-catalog-lock 1
-scope demo.people
-entry 0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
-entry 1 people.renamed 0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f
+data 255
+lock 1 demo.people 2
+0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
+1 people.renamed 0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f
 head 2 c8effc7463416745c6bf4d161e175ba429b19a7aba98c09cb620dc5f941fca02
 
 M 100644 inline catalog-entry-reordered/case/scans/demo.people/release/confirm.json
@@ -148,35 +144,34 @@ data 49
 {"schema": 1, "compiled": true, "message": null}
 
 M 100644 inline catalog-entry-reordered/case/scans/demo.people/release/scan.json
-data 1038
-{"descriptor":"people_catalog","entries":[{"alignment":8,"chain":"03f875dceae160ab54eb2a9fdfe598f2409aad585feff507911d82b1445a6048","external":false,"fields":[{"name":"when","offset":0,"size":8,"type":"uint64_t"}],"fixed_size":8,"hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":0,"layout":"removed","layout_type":"removed","name":"people.removed","ranges":[],"tail":null},{"alignment":4,"chain":"a3de105afa85e2592d449eb356b0491d78a9d4bcdec5322035d13bae85dc1474","external":true,"fields":[{"name":"person","offset":0,"size":4,"type":"uint32_t"},{"name":"reserved","offset":4,"size":4,"type":"uint32_t"}],"fixed_size":8,"hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":1,"layout":"added","layout_type":"added","name":"people.added","ranges":[],"tail":null}],"findings":[],"head":"a3de105afa85e2592d449eb356b0491d78a9d4bcdec5322035d13bae85dc1474","length":2,"schema":2,"scope":"demo.people","source_sha256":"19c884212894be5611a72e02641e0ed11b7ce4aa85652804a642fb3376c85036"}
+data 547
+{"entries":[{"chain":"03f875dceae160ab54eb2a9fdfe598f2409aad585feff507911d82b1445a6048","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":0,"name":"people.removed","ranges":[]},{"chain":"a3de105afa85e2592d449eb356b0491d78a9d4bcdec5322035d13bae85dc1474","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":1,"name":"people.added","ranges":[]}],"findings":[],"head":"a3de105afa85e2592d449eb356b0491d78a9d4bcdec5322035d13bae85dc1474","length":2,"name":"demo.people","schema":3,"scope":2}
 
-M 100644 inline catalog-entry-reordered/case/tree/people/catalog.h
-data 58
-static const struct catalog_entry people_catalog[] = {
+M 100644 inline catalog-entry-reordered/case/tree/people/catalog.c
+data 39
+const ev_catalog people_catalog = {
 };
 
 M 100644 inline catalog-entry-reordered/case/tree/people/catalog.lock
-data 285
-rigor-catalog-lock 1
-scope demo.people
-entry 0 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
-entry 1 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
+data 255
+lock 1 demo.people 2
+0 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
+1 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
 head 2 a3de105afa85e2592d449eb356b0491d78a9d4bcdec5322035d13bae85dc1474
 
 M 100644 inline catalog-layout-rule/case/scans/demo.people/release/scan.json
-data 1243
-{"descriptor":"people_catalog","entries":[{"alignment":4,"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","external":true,"fields":[{"name":"person","offset":0,"size":4,"type":"uint32_t"},{"name":"reserved","offset":4,"size":4,"type":"uint32_t"}],"fixed_size":8,"hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"layout":"added","layout_type":"added","name":"people.added","ranges":[],"tail":null},{"alignment":8,"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","external":false,"fields":[{"name":"when","offset":0,"size":8,"type":"uint64_t"}],"fixed_size":8,"hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"layout":"removed","layout_type":"removed","name":"people.removed","ranges":[],"tail":null},{"alignment":0,"chain":null,"external":false,"fields":[],"fixed_size":0,"hash":null,"index":2,"layout":"missing","layout_type":null,"name":"people.odd","ranges":[],"tail":null}],"findings":[{"detail":"missing","entry":"people.odd","field":null,"index":2,"rule":"layout-not-found"}],"head":null,"length":3,"schema":2,"scope":"demo.people","source_sha256":"98f493f1ff2eac9a72d1baae797a4d68fdbdd002810550e001feb58258462ac6"}
+data 644
+{"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]},{"chain":null,"hash":null,"index":2,"name":"people.odd","ranges":[]}],"findings":[{"detail":"missing","entry":"people.odd","field":null,"index":2,"rule":"layout-not-found"}],"head":null,"length":3,"name":"demo.people","schema":3,"scope":2}
 
 M 100644 inline catalog-list-outside/case/base_locks.json
 data 54
 {"schema": 1, "locks": {"people/catalog.lock": null}}
 
 M 100644 inline catalog-list-outside/case/catalogs.toml
-data 115
+data 114
 [[catalog]]
-scope = "demo.people"
-header = "people/catalog.h"
+name = "demo.people"
+source = "people/catalog.c"
 target = "//people:catalog"
 lock = "../catalog.lock"
 
@@ -185,15 +180,15 @@ data 54
 {"schema": 1, "locks": {"people/catalog.lock": null}}
 
 M 100644 inline catalog-list-two-scopes/case/catalogs.toml
-data 232
+data 230
 [[catalog]]
-scope = "demo.people"
-header = "people/catalog.h"
+name = "demo.people"
+source = "people/catalog.c"
 target = "//people:catalog"
 lock = "people/catalog.lock"
 [[catalog]]
-scope = "demo.people"
-header = "people/other.h"
+name = "demo.people"
+source = "people/other.c"
 target = "//people:other"
 lock = "people/other.lock"
 
@@ -202,10 +197,10 @@ data 54
 {"schema": 1, "locks": {"people/catalog.lock": null}}
 
 M 100644 inline catalog-list-unknown-key/case/catalogs.toml
-data 131
+data 130
 [[catalog]]
-scope = "demo.people"
-header = "people/catalog.h"
+name = "demo.people"
+source = "people/catalog.c"
 target = "//people:catalog"
 lock = "people/catalog.lock"
 owner = "x"
@@ -214,53 +209,55 @@ M 100644 inline catalog-lock-bad-chain/case/base_locks.json
 data 54
 {"schema": 1, "locks": {"people/catalog.lock": null}}
 
-M 100644 inline catalog-lock-bad-chain/case/tree/people/catalog.h
-data 58
-static const struct catalog_entry people_catalog[] = {
+M 100644 inline catalog-lock-bad-chain/case/tree/people/catalog.c
+data 39
+const ev_catalog people_catalog = {
 };
 
 M 100644 inline catalog-lock-bad-chain/case/tree/people/catalog.lock
-data 285
-rigor-catalog-lock 1
-scope demo.people
-entry 0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
-entry 1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
+data 255
+lock 1 demo.people 2
+0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
+1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
 head 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf2370000
 
 M 100644 inline catalog-lock-malformed/case/base_locks.json
 data 54
 {"schema": 1, "locks": {"people/catalog.lock": null}}
 
-M 100644 inline catalog-lock-malformed/case/tree/people/catalog.h
-data 58
-static const struct catalog_entry people_catalog[] = {
+M 100644 inline catalog-lock-malformed/case/tree/people/catalog.c
+data 39
+const ev_catalog people_catalog = {
 };
 
 M 100644 inline catalog-lock-malformed/case/tree/people/catalog.lock
-data 297
-rigor-catalog-lock 1
-scope demo.people
+data 267
+lock 1 demo.people 2
 # a comment
-entry 0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
-entry 1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
+0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
+1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
 head 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b
 
 M 100644 inline catalog-lock-missing/case/base_locks.json
 data 54
 {"schema": 1, "locks": {"people/catalog.lock": null}}
 
-M 100644 inline catalog-lock-missing/case/tree/people/catalog.h
-data 58
-static const struct catalog_entry people_catalog[] = {
+M 100644 inline catalog-lock-missing/case/tree/people/catalog.c
+data 39
+const ev_catalog people_catalog = {
 };
+
+M 100644 inline catalog-lock-other-first-line/case/base_locks.json
+data 311
+{"schema": 1, "locks": {"people/catalog.lock": "lock 1 demo.people 3\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
 
 M 100644 inline catalog-lock-unreadable/case/base_locks.json
 data 54
 {"schema": 1, "locks": {"people/catalog.lock": null}}
 
-M 100644 inline catalog-lock-unreadable/case/tree/people/catalog.h
-data 58
-static const struct catalog_entry people_catalog[] = {
+M 100644 inline catalog-lock-unreadable/case/tree/people/catalog.c
+data 39
+const ev_catalog people_catalog = {
 };
 
 M 100644 inline catalog-lock-unreadable/case/tree/people/catalog.lock/x
@@ -285,7 +282,7 @@ data 54
 
 M 100644 inline catalog-not-confirmed-compile/case/scans/demo.people/san/confirm.json
 data 94
-{"schema": 1, "compiled": false, "message": "people/catalog.h:3:1: error: unknown type name"}
+{"schema": 1, "compiled": false, "message": "people/catalog.c:3:1: error: unknown type name"}
 
 M 100644 inline catalog-not-confirmed/case/base_locks.json
 data 54
@@ -295,9 +292,81 @@ M 100644 inline catalog-not-confirmed/case/scans/demo.people/release/confirm.jso
 data 85
 {"schema": 1, "compiled": false, "message": "catalog: offset people.added.reserved"}
 
+M 100644 inline catalog-range-loosened/case/base_locks.json
+data 336
+{"schema": 1, "locks": {"people/catalog.lock": "lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\nrange field person 1 10\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
+
+M 100644 inline catalog-range-loosened/case/scans/demo.people/release/confirm.json
+data 49
+{"schema": 1, "compiled": true, "message": null}
+
+M 100644 inline catalog-range-loosened/case/scans/demo.people/release/scan.json
+data 798
+{"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[{"field":"person","high":"20","low":"0","part":"field"}]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]},{"chain":"05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562","hash":"0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f","index":2,"name":"people.renamed","ranges":[]}],"findings":[],"head":"05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562","length":3,"name":"demo.people","schema":3,"scope":2}
+M 100644 inline catalog-range-loosened/case/tree/people/catalog.c
+data 39
+const ev_catalog people_catalog = {
+};
+
+M 100644 inline catalog-range-loosened/case/tree/people/catalog.lock
+data 361
+lock 1 demo.people 2
+0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
+range field person 0 20
+1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
+2 people.renamed 0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f
+head 3 05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562
+
+M 100644 inline catalog-range-new/case/scans/demo.people/release/confirm.json
+data 49
+{"schema": 1, "compiled": true, "message": null}
+
+M 100644 inline catalog-range-new/case/scans/demo.people/release/scan.json
+data 850
+{"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[{"field":"person","high":"10","low":"0","part":"field"}]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]},{"chain":"05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562","hash":"0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f","index":2,"name":"people.renamed","ranges":[{"field":"kind","high":"3","low":"0","part":"field"}]}],"findings":[],"head":"05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562","length":3,"name":"demo.people","schema":3,"scope":2}
+M 100644 inline catalog-range-new/case/tree/people/catalog.c
+data 39
+const ev_catalog people_catalog = {
+};
+
+M 100644 inline catalog-range-new/case/tree/people/catalog.lock
+data 382
+lock 1 demo.people 2
+0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
+range field person 0 10
+1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
+2 people.renamed 0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f
+range field kind 0 3
+head 3 05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562
+
+M 100644 inline catalog-range-tightened/case/base_locks.json
+data 336
+{"schema": 1, "locks": {"people/catalog.lock": "lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\nrange field person 0 10\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
+
+M 100644 inline catalog-range-tightened/case/scans/demo.people/release/confirm.json
+data 49
+{"schema": 1, "compiled": true, "message": null}
+
+M 100644 inline catalog-range-tightened/case/scans/demo.people/release/scan.json
+data 798
+{"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[{"field":"person","high":"10","low":"1","part":"field"}]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]},{"chain":"05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562","hash":"0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f","index":2,"name":"people.renamed","ranges":[]}],"findings":[],"head":"05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562","length":3,"name":"demo.people","schema":3,"scope":2}
+M 100644 inline catalog-range-tightened/case/tree/people/catalog.c
+data 39
+const ev_catalog people_catalog = {
+};
+
+M 100644 inline catalog-range-tightened/case/tree/people/catalog.lock
+data 361
+lock 1 demo.people 2
+0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
+range field person 1 10
+1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
+2 people.renamed 0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f
+head 3 05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562
+
 M 100644 inline catalog-removed/case/base_locks.json
-data 369
-{"schema": 1, "locks": {"people/catalog.lock": null, "gone/catalog.lock": "rigor-catalog-lock 1\nscope demo.people\nentry 0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\nentry 1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
+data 338
+{"schema": 1, "locks": {"people/catalog.lock": null, "gone/catalog.lock": "lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
 
 M 100644 inline catalog-scan-other-scope/case/base_locks.json
 data 54
@@ -308,8 +377,8 @@ data 49
 {"schema": 1, "compiled": true, "message": null}
 
 M 100644 inline catalog-scan-other-scope/case/scans/demo.people/release/scan.json
-data 1037
-{"descriptor":"people_catalog","entries":[{"alignment":4,"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","external":true,"fields":[{"name":"person","offset":0,"size":4,"type":"uint32_t"},{"name":"reserved","offset":4,"size":4,"type":"uint32_t"}],"fixed_size":8,"hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"layout":"added","layout_type":"added","name":"people.added","ranges":[],"tail":null},{"alignment":8,"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","external":false,"fields":[{"name":"when","offset":0,"size":8,"type":"uint64_t"}],"fixed_size":8,"hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"layout":"removed","layout_type":"removed","name":"people.removed","ranges":[],"tail":null}],"findings":[],"head":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","length":2,"schema":2,"scope":"demo.other","source_sha256":"8f68317277084fbe8e6570c8078d7dceea21af15b3adc1e96ce6efd3349dfd03"}
+data 546
+{"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]}],"findings":[],"head":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","length":2,"name":"demo.other","schema":3,"scope":2}
 
 M 100644 inline catalog-scans-no-release/case/base_locks.json
 data 54
@@ -325,19 +394,19 @@ data 54
 
 M 100644 inline catalog-unlisted/case/gitfacts/gitfacts.json
 data 639
-{"base": null, "changed": [], "frozen": null, "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merge_base": "dddddddddddddddddddddddddddddddddddddddd", "tree": [{"blob": "1111111111111111111111111111111111111111", "kind": "blob", "mode": "100644", "path": "people/catalog.h"}, {"blob": "2222222222222222222222222222222222222222", "kind": "blob", "mode": "100644", "path": "people/catalog.lock"}, {"blob": "3333333333333333333333333333333333333333", "kind": "blob", "mode": "100644", "path": "other/extra.h"}, {"blob": "4444444444444444444444444444444444444444", "kind": "blob", "mode": "100644", "path": "other/use.c"}], "version": 1}
+{"base": null, "changed": [], "frozen": null, "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merge_base": "dddddddddddddddddddddddddddddddddddddddd", "tree": [{"blob": "1111111111111111111111111111111111111111", "kind": "blob", "mode": "100644", "path": "people/catalog.c"}, {"blob": "2222222222222222222222222222222222222222", "kind": "blob", "mode": "100644", "path": "people/catalog.lock"}, {"blob": "3333333333333333333333333333333333333333", "kind": "blob", "mode": "100644", "path": "other/extra.h"}, {"blob": "4444444444444444444444444444444444444444", "kind": "blob", "mode": "100644", "path": "other/use.c"}], "version": 1}
 
 M 100644 inline catalog-unlisted/case/tree/other/extra.h
-data 112
-/* static const struct catalog_entry ignored[] = { */
-static const struct catalog_entry other_catalog[2] = {
+data 73
+/* const ev_catalog ignored = { */
+const ev_catalog other_catalog = {
 };
 
 M 100644 inline catalog-unlisted/case/tree/other/use.c
-data 162
-const struct catalog_entry *first = &other_catalog[0];
-extern const struct catalog_entry other_catalog[];
-const char *text = "struct catalog_entry quoted[] = {";
+data 131
+const ev_catalog *first = &other_catalog;
+extern const ev_catalog other_catalog;
+const char *text = "const ev_catalog quoted = {";
 
 C "catalog-append/case/scans/demo.people/release" catalog-append/case/scans/demo.people/san
 C "catalog-append/case/catalogs.toml" catalog-base-locks-missing/case/catalogs.toml
@@ -457,6 +526,14 @@ C "catalog-entry-changed/case/tree" catalog-lock-not-extending/case/tree
 C "catalog-append/note" catalog-lock-not-extending/note
 C "catalog-append/run" catalog-lock-not-extending/run
 C "catalog-append/work" catalog-lock-not-extending/work
+C "catalog-append/case/catalogs.toml" catalog-lock-other-first-line/case/catalogs.toml
+C "catalog-append/case/gitfacts" catalog-lock-other-first-line/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-lock-other-first-line/case/manifest.json
+C "catalog-append/case/scans" catalog-lock-other-first-line/case/scans
+C "catalog-append/case/tree" catalog-lock-other-first-line/case/tree
+C "catalog-append/note" catalog-lock-other-first-line/note
+C "catalog-append/run" catalog-lock-other-first-line/run
+C "catalog-append/work" catalog-lock-other-first-line/work
 C "catalog-append/case/base_locks.json" catalog-lock-stale/case/base_locks.json
 C "catalog-append/case/catalogs.toml" catalog-lock-stale/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-lock-stale/case/gitfacts
@@ -511,6 +588,28 @@ C "catalog-base-locks-missing/case/tree" catalog-not-confirmed/case/tree
 C "catalog-append/note" catalog-not-confirmed/note
 C "catalog-append/run" catalog-not-confirmed/run
 C "catalog-append/work" catalog-not-confirmed/work
+C "catalog-append/case/catalogs.toml" catalog-range-loosened/case/catalogs.toml
+C "catalog-append/case/gitfacts" catalog-range-loosened/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-range-loosened/case/manifest.json
+C "catalog-range-loosened/case/scans/demo.people/release" catalog-range-loosened/case/scans/demo.people/san
+C "catalog-append/note" catalog-range-loosened/note
+C "catalog-append/run" catalog-range-loosened/run
+C "catalog-append/work" catalog-range-loosened/work
+C "catalog-append/case/base_locks.json" catalog-range-new/case/base_locks.json
+C "catalog-append/case/catalogs.toml" catalog-range-new/case/catalogs.toml
+C "catalog-append/case/gitfacts" catalog-range-new/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-range-new/case/manifest.json
+C "catalog-range-new/case/scans/demo.people/release" catalog-range-new/case/scans/demo.people/san
+C "catalog-append/note" catalog-range-new/note
+C "catalog-append/run" catalog-range-new/run
+C "catalog-append/work" catalog-range-new/work
+C "catalog-append/case/catalogs.toml" catalog-range-tightened/case/catalogs.toml
+C "catalog-append/case/gitfacts" catalog-range-tightened/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-range-tightened/case/manifest.json
+C "catalog-range-tightened/case/scans/demo.people/release" catalog-range-tightened/case/scans/demo.people/san
+C "catalog-append/note" catalog-range-tightened/note
+C "catalog-append/run" catalog-range-tightened/run
+C "catalog-append/work" catalog-range-tightened/work
 C "catalog-append/case/catalogs.toml" catalog-removed/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-removed/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-removed/case/manifest.json
@@ -690,12 +789,12 @@ data 2
 2
 
 M 100644 inline catalog-list-two-scopes/stderr
-data 104
-rigor: internal error: InternalError: catalog: two catalogs with one scope, header or lock: demo.people
+data 103
+rigor: internal error: InternalError: catalog: two catalogs with one name, source or lock: demo.people
 
 M 100644 inline catalog-list-two-scopes/work/out.json
-data 197
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: two catalogs with one scope, header or lock: demo.people"},"status":"FAIL"}
+data 196
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: two catalogs with one name, source or lock: demo.people"},"status":"FAIL"}
 
 M 100644 inline catalog-list-unknown-key/exit
 data 2
@@ -719,7 +818,7 @@ catalog FAIL (1 findings)
 
 M 100644 inline catalog-lock-bad-chain/work/out.json
 data 256
-{"findings":[{"catalog":"demo.people","detail":"not a lock: line 5: the head is not the chain of the entries","expected":null,"lock":"people/catalog.lock","rule":"lock-stale","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+{"findings":[{"catalog":"demo.people","detail":"not a lock: line 4: the head is not the chain of the entries","expected":null,"lock":"people/catalog.lock","rule":"lock-stale","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
 
 M 100644 inline catalog-lock-malformed/exit
 data 2
@@ -731,7 +830,7 @@ catalog FAIL (1 findings)
 
 M 100644 inline catalog-lock-malformed/work/out.json
 data 239
-{"findings":[{"catalog":"demo.people","detail":"not a lock: line 3: not the next entry line","expected":null,"lock":"people/catalog.lock","rule":"lock-stale","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+{"findings":[{"catalog":"demo.people","detail":"not a lock: line 2: not the next entry line","expected":null,"lock":"people/catalog.lock","rule":"lock-stale","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
 
 M 100644 inline catalog-lock-missing/exit
 data 2
@@ -754,8 +853,20 @@ data 26
 catalog FAIL (2 findings)
 
 M 100644 inline catalog-lock-not-extending/work/out.json
-data 496
-{"findings":[{"base_length":2,"catalog":"demo.people","detail":"an entry of the base is not the same","lock":"people/catalog.lock","rule":"lock-not-extending-base","severity":"error"},{"catalog":"demo.people","detail":"the lock is not the lock of the scan at line 3","expected":"entry 0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","lock":"people/catalog.lock","rule":"lock-stale","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+data 490
+{"findings":[{"base_length":2,"catalog":"demo.people","detail":"an entry of the base is not the same","lock":"people/catalog.lock","rule":"lock-not-extending-base","severity":"error"},{"catalog":"demo.people","detail":"the lock is not the lock of the scan at line 2","expected":"0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","lock":"people/catalog.lock","rule":"lock-stale","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+
+M 100644 inline catalog-lock-other-first-line/exit
+data 2
+1
+
+M 100644 inline catalog-lock-other-first-line/stdout
+data 26
+catalog FAIL (1 findings)
+
+M 100644 inline catalog-lock-other-first-line/work/out.json
+data 241
+{"findings":[{"base_length":2,"catalog":"demo.people","detail":"the first line is not the base's","lock":"people/catalog.lock","rule":"lock-not-extending-base","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
 
 M 100644 inline catalog-lock-stale/exit
 data 2
@@ -766,8 +877,8 @@ data 26
 catalog FAIL (1 findings)
 
 M 100644 inline catalog-lock-stale/work/out.json
-data 327
-{"findings":[{"catalog":"demo.people","detail":"the lock is not the lock of the scan at line 5","expected":"entry 2 people.renamed 0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f","lock":"people/catalog.lock","rule":"lock-stale","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+data 321
+{"findings":[{"catalog":"demo.people","detail":"the lock is not the lock of the scan at line 4","expected":"2 people.renamed 0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f","lock":"people/catalog.lock","rule":"lock-stale","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
 
 M 100644 inline catalog-lock-unreadable/exit
 data 2
@@ -840,6 +951,42 @@ catalog FAIL (1 findings)
 M 100644 inline catalog-not-confirmed/work/out.json
 data 217
 {"findings":[{"catalog":"demo.people","check":"offset","mode":"release","rule":"layout-not-confirmed","severity":"error","subject":"people.added.reserved"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+
+M 100644 inline catalog-range-loosened/exit
+data 2
+0
+
+M 100644 inline catalog-range-loosened/stdout
+data 26
+catalog PASS (0 findings)
+
+M 100644 inline catalog-range-loosened/work/out.json
+data 75
+{"findings":[],"gate":"catalog","metadata":{"catalogs":1},"status":"PASS"}
+
+M 100644 inline catalog-range-new/exit
+data 2
+1
+
+M 100644 inline catalog-range-new/stdout
+data 26
+catalog FAIL (1 findings)
+
+M 100644 inline catalog-range-new/work/out.json
+data 231
+{"findings":[{"catalog":"demo.people","entry":"people.added","field":"person","high":"10","index":0,"low":"0","part":"field","rule":"range-tightened","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+
+M 100644 inline catalog-range-tightened/exit
+data 2
+1
+
+M 100644 inline catalog-range-tightened/stdout
+data 26
+catalog FAIL (1 findings)
+
+M 100644 inline catalog-range-tightened/work/out.json
+data 231
+{"findings":[{"catalog":"demo.people","entry":"people.added","field":"person","high":"10","index":0,"low":"1","part":"field","rule":"range-tightened","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
 
 M 100644 inline catalog-removed/exit
 data 2

@@ -6,7 +6,7 @@
 enum { SIDE_SCHEMA = 1, CONFIRM_KEYS = 3 };
 
 static const char *const mode_names[] = {"release", "san", "msan", "tsan", "android"};
-static const char *const check_names[] = {"size", "alignment", "offset", "type", "rows", "byte-order"};
+static const char *const check_names[] = {"size", "alignment", "offset", "type", "value", "object", "member", "byte-order"};
 
 struct confirming {
     struct catalog_run *run;
@@ -28,7 +28,7 @@ static bool is_one_of(struct text word, const char *const *names, size_t count)
 static const char *mode_path(struct confirming *confirming, struct text mode, const char *name)
 {
     struct arena *arena = confirming->run->context->arena;
-    const char *scope = directory_join(arena, confirming->run->scans, confirming->sides->item->scope);
+    const char *scope = directory_join(arena, confirming->run->scans, confirming->sides->item->name);
     const char *place = directory_join(arena, scope, mode);
     return name == NULL ? place : directory_join(arena, place, text_of(name));
 }
@@ -36,7 +36,7 @@ static const char *mode_path(struct confirming *confirming, struct text mode, co
 static bool list_modes(struct confirming *confirming)
 {
     struct judge_context *context = confirming->run->context;
-    const char *scope = directory_join(context->arena, confirming->run->scans, confirming->sides->item->scope);
+    const char *scope = directory_join(context->arena, confirming->run->scans, confirming->sides->item->name);
     if (!directory_list(context->arena, scope, &confirming->modes, context->failure)) {
         return false;
     }
@@ -53,7 +53,7 @@ static bool list_modes(struct confirming *confirming)
 static struct json_value *not_confirmed(struct confirming *confirming, const char *check, struct text mode)
 {
     struct arena *arena = confirming->run->context->arena;
-    struct json_value *finding = catalog_judge_finding(confirming->run, "layout-not-confirmed", SEVERITY_ERROR, confirming->sides->item->scope);
+    struct json_value *finding = catalog_judge_finding(confirming->run, "layout-not-confirmed", SEVERITY_ERROR, confirming->sides->item->name);
     json_put_literal(arena, finding, "check", json_literal(arena, check));
     json_put_literal(arena, finding, "mode", json_string(arena, mode));
     confirming->trusted = false;

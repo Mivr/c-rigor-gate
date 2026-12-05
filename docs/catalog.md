@@ -1,239 +1,210 @@
-# Event catalogs: the layout scanner (#436) and the lock judge (#471)
+# Event catalogs: the scanner (#436, #507) and the lock judge (#471)
 
 A product built on events keeps the layout of every event kind in an append-only catalog: an entry never changes once
-added, and a catalog only grows. `rigor-scan catalog_scan` reads one catalog and computes, without the compiler, the
-layout of every entry, its hash and the chain head. `rigor-scan catalog_confirm` writes a check file from that scan, and
-the judge `catalog` checks the scan against the compiler, against the product's lock file and against the merge base.
-The judge is registered but not part of a grade yet: `gate/order.txt` and `rules/grade.bxl` do not name it, and the
-actions that would give it its inputs come with the wiring (after E1's).
+added, and a catalog only grows. `rigor-scan catalog_scan` reads the C definition of one catalog and computes, without
+the compiler, every entry's layout, its hash, its ranges and the chain head, and writes a check file that lets the
+compiler confirm each value it read. The judge `catalog` checks the scan against the compiler, the product's lock file
+and the merge base. The judge is registered but not part of a grade yet: `gate/order.txt` and `rules/grade.bxl` do not
+name it, and the actions that give it its inputs come with the wiring.
+
+The form (#507) is the small common one: the catalog is the product's own runtime data, `ev_field`, `ev_entry` and
+`ev_catalog` objects, and the gate reads them under spelling rules of its own. The entry hash (version 3) and the lock
+text (version 2) are the product's canonical texts, so the gate and the product compute the same bytes.
 
 It is not parity work: there is no earlier version to compare with.
 
-## The catalog source (proposal)
-A catalog is one C header of the product. Each entry is a struct for the fixed part of the event, and one row of a
-descriptor array gives what a struct cannot say:
+## The catalog source
+Every unit (a preprocessed `.c` file) that defines a catalog, one of its entries, field arrays or libraries is scanned
+together. The contract types are spelled exactly like this, once in each unit (`contract-form` otherwise):
 
 ```c
-typedef struct {
-    uint32_t person;
-    uint16_t name_length;
-    uint8_t kind;
-    uint8_t reserved;
-    uint8_t name[];
-} people_added;
-
-struct people_removed {
-    uint64_t when;
-    uint32_t person;
-    uint32_t reserved;
-};
-
-static const struct catalog_entry people_catalog[] = {
-    {.name = "people.added", .layout = "people_added", .external = 1, .tail_max = 200, .tail = "text",
-     .tail_count = "name_length", .ranges = {{"kind", 1, 4}}},
-    {.name = "people.removed", .layout = "people_removed", .external = 0},
-};
+typedef struct { const char *name; ev_scalar scalar; ev_role role; uint32_t offset; uint32_t count; _Bool bounded;
+                 int64_t low; int64_t high; } ev_field;
+typedef struct { const char *name; ev_border border; ev_use use; uint32_t fixed_bytes; const ev_field *fields;
+                 uint16_t field_count; ev_tail_form tail; uint32_t tail_max_bytes; uint32_t tail_record_bytes;
+                 const ev_field *tail_fields; uint16_t tail_field_count; } ev_entry;
+typedef struct ev_catalog ev_catalog;
+struct ev_catalog { const char *name; uint16_t scope; const ev_entry *const *entries; uint16_t entry_count;
+                    const ev_catalog *const *libraries; uint16_t library_count; };
 ```
 
-- **The descriptor** is the one array at file scope whose element type is named `catalog_entry` and that has an initializer. The product
-  defines `struct catalog_entry` (or a typedef of that name) itself; the scanner reads only the initializer. The order of
-  the rows is the order of the catalog.
-- **A row** uses designated initializers only, with literal values: `.name` (a string, `[a-z][a-z0-9_.]*`, at most 128
-  bytes, unique), `.layout` (a string: the tag or typedef name of the entry's struct), `.external` (0 or 1),
-  `.tail_max` (the largest number of tail elements, only for an entry with a tail), `.tail`, `.tail_record` and
-  `.tail_count` (below) and `.ranges` (optional: `{"field",
-  low, high}` for an integer field that is not an array). A literal is a string without escapes, or a decimal or hex
-  integer with an optional `u`/`l` suffix, a leading `-`, and at most one pair of parentheses around it (so a macro like
-  `#define MAX (200)` works). An enumerator, an expression or two joined strings are refused.
-- **The tail** is a flexible array member, the last field. Its row says what it holds:
-  - `.tail = "text"` or `"bytes"`: a `uint8_t` tail, UTF-8 text or opaque bytes;
-  - `.tail = "records"`: a tail of integers (`uint32_t items[]`, `int32_t points[][2]`), or of a record struct named by
-    `.tail_record` (`pair items[]` with `.tail_record = "pair"`). The record is a struct at file scope that follows the
-    layout rules, has no tail of its own and is used only as the tail;
-  - `.tail_count = "field"`: the unsigned integer field of the fixed part that holds the number of tail elements. Its
-    type must hold `.tail_max`.
+with the enumerators `EV_U8`..`EV_CHAR` (1..9), `EV_PLAIN`, `EV_RESERVED`, `EV_TAIL_PART`, `EV_TAIL_COUNT` (0..3),
+`EV_INTERNAL`, `EV_EXTERNAL` (1, 2), `EV_CONSUMED`, `EV_RECORDED_ONLY` (1, 2) and `EV_TAIL_NONE`, `EV_TAIL_TEXT`,
+`EV_TAIL_RECORDS` (0..2). An example:
 
-  An entry without a tail has none of the three keys.
+```c
+typedef struct { uint64_t order; uint16_t memo_bytes; uint8_t reserved[6]; } orders_placed;
+static const ev_field orders_placed_fields[] = {
+    {.name = "order", .scalar = EV_U64, .offset = offsetof(orders_placed, order), .count = 1},
+    {.name = "memo_bytes", .scalar = EV_U16, .role = EV_TAIL_PART, .offset = offsetof(orders_placed, memo_bytes), .count = 1,
+     .bounded = 1, .low = 0, .high = ORDERS_MEMO_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(orders_placed, reserved), .count = 6},
+};
+const ev_entry orders_placed_entry = {
+    .name = "orders.placed", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(orders_placed),
+    .fields = orders_placed_fields, .field_count = sizeof orders_placed_fields / sizeof orders_placed_fields[0],
+    .tail = EV_TAIL_TEXT, .tail_max_bytes = ORDERS_MEMO_MAX};
+static const ev_entry *const orders_entries[] = {&orders_placed_entry};
+const ev_catalog orders_catalog = {.name = "shop.orders", .scope = 2, .entries = orders_entries,
+                                   .entry_count = sizeof orders_entries / sizeof orders_entries[0]};
+```
 
-The scanner reads the preprocessed text (`clang -E`) of the header, so macros are expanded and the build decides the
-includes. It skips line markers and pragmas, and comments if there are any. A byte that is not visible ASCII outside a
-literal, a digraph (`<:`, `:>`, `<%`, `%>`, `%:`), a directive other than a line marker or a pragma, or a comment or
-literal that does not end, stops the scan (exit 1, `ScanError`).
+What the scanner reads:
+
+- **Objects**: at file scope, `[static] const ev_field NAME[] = {...};`, `[static] const ev_entry NAME = {...};`,
+  `[static] const ev_catalog NAME = {...};` and the lists `[static] const ev_entry *const NAME[] = {...};` and
+  `[static] const ev_catalog *const NAME[] = {...};`. A pointer is `&NAME` for an entry or a catalog, `NAME` for a field
+  array or a list, or `((void*)0)`. A name is looked up in the same unit first, else as the one non-static definition
+  in another unit; field arrays and lists must be in the unit that names them (`symbol-not-found`). Every other
+  file-scope use of a resolved name must be its definition or `extern const ev_entry NAME;` (or `ev_catalog`)
+  (`symbol-form`).
+- **Initializers**: all designated (`.member = value`) or all positional, not mixed (`initializer-form`). A value is a
+  string literal without escapes, an enumerator word of its member, a pointer as above, or an integer expression.
+- **Integer expressions**: decimal, hex and octal literals with `u`/`l` suffixes, enumerators of the unit, unary `-`,
+  binary `+ - *`, parentheses, `sizeof(T)` and `offsetof(T, a.b)` of a layout struct, and nothing else (`value-form`).
+  A value outside its member's type is `value-range`. A count is the idiom `sizeof x / sizeof x[0]` of its own array or
+  a number equal to that array's length (`count-mismatch`). The offset of a row is `offsetof(T, path)` (`offset-form`).
+
+The scanner reads preprocessed text (`clang -E`), so macros are expanded and the build decides the includes. It skips
+line markers and pragmas. A byte that is not visible ASCII outside a literal, a digraph, a directive other than a line
+marker or a pragma, or a comment or literal that does not end, stops the scan (exit 1, `ScanError`).
 
 ## Layout rules
-The layout rules leave nothing to the compiler, so the scanner can compute every offset itself. A broken rule is a finding
-with the rule's name; the judge reports it as `entry-layout-rule`.
+The struct of a part (the fixed part of an entry, or its tail record) leaves nothing to the compiler, so the scanner can
+compute every offset itself.
 
 | Rule | When |
 |---|---|
-| `not-fixed-width` | a field type other than `uint8_t`, `uint16_t`, `uint32_t`, `uint64_t`, `int8_t`, `int16_t`, `int32_t`, `int64_t` (`int`, `char`, `size_t`, ...) |
-| `floating` | `float`, `double`, `_Complex` |
-| `pointer` | a `*` in a declarator |
-| `bit-field` | a `:` in a declarator |
-| `nested-type` | a `struct`, `union` or `enum` field |
-| `qualifier` | `const`, `volatile`, `_Atomic`, `restrict` and storage classes |
-| `attribute` | `__attribute__`, `_Alignas`, `[[...]]` on the struct or a field |
-| `union` | the layout is a union |
-| `array-size` | an array size that is not one positive integer literal, or `[]` that is not the first dimension |
-| `declarator-form` | a declaration without a field name, or with anything after the name but array sizes |
-| `tail-not-last` | a flexible array member followed by another field |
-| `implicit-padding` | a field whose offset is not a multiple of its size, a fixed part whose size is not a multiple of its largest field, or a tail whose element is not aligned at the end of the fixed part. Padding must be explicit fields (`uint8_t reserved[3]`) |
-| `empty-fixed-part` | no field before the tail |
-| `too-large` | the 32-byte header, the fixed part and `tail_max` elements of the tail together are more than 65,536 bytes |
-| `tail-without-maximum` | a tail and no `.tail_max`, or 0 |
-| `maximum-without-tail` | a `.tail_max` and no tail |
-| `tail-kind` | a tail without `.tail`, or an unknown one; `text` or `bytes` for a tail that is not `uint8_t`; `records` for a `uint8_t` tail |
-| `tail-record` | `.tail_record` without `records`; a tail that is not of the record type; a record that is not readable, has a tail, or is used other than as the tail |
-| `tail-count` | no `.tail_count`, or a field that does not exist, is an array, is signed or cannot hold `.tail_max` |
-| `tail-key-without-tail` | `.tail`, `.tail_record` or `.tail_count` for an entry without a tail |
-| `type-redefined` | the header declares one of the eight integer type names itself (outside the system headers) |
+| `not-fixed-width` | a member type other than `uint8_t`..`uint64_t`, `int8_t`..`int64_t`, `char` or a layout struct |
+| `floating`, `union`, `pointer`, `bit-field` | `float`, `double`, `_Complex`; a union; a `*`; a `:` |
+| `nested-type`, `qualifier`, `attribute` | an `enum` member; `const`, `volatile`, `_Atomic`, storage classes; `__attribute__`, `_Alignas`, `[[...]]` |
+| `array-size` | an array size that does not evaluate to 1..65,536, `[]`, or a second dimension |
+| `struct-array` | an array of structs |
+| `declarator-form` | a declaration without a member name, or with anything after the name but one array size |
+| `implicit-padding` | a member whose offset is not a multiple of its alignment, or a struct whose size is not a multiple of its alignment |
+| `empty-struct`, `too-large` | no member; a struct of more than 65,536 bytes |
+| `layout-not-found`, `layout-ambiguous` | no struct of that tag or typedef name at file scope; two |
+| `type-redefined` | the unit declares one of the integer type names itself, outside the system headers |
 
-`_Static_assert` inside a struct is allowed and ignored. Field alignment is the size of the field's integer type, which
-is what every target the gate builds for does, and little-endian is assumed; the judge checks the scan against the
-compiler.
+Nested structs, named or inline, are flattened: a leaf is `a.b`. Alignment is the size of the scalar.
 
-## Descriptor rules
+## Entry and catalog rules
 | Rule | When |
 |---|---|
-| `descriptor-missing`, `descriptor-twice` | no array of `catalog_entry` with an initializer, or more than one |
-| `descriptor-form` | a row that is not a braced list, or a descriptor that is not at file scope |
-| `descriptor-not-designated` | a value without `.key =` |
-| `descriptor-unknown-key`, `descriptor-key-twice`, `descriptor-missing-key` | a key other than the five above, one given twice, or no `name`, `layout` or `external` |
-| `descriptor-not-literal`, `descriptor-not-boolean` | a value that is not a literal of its kind, or `external` other than 0 and 1 |
-| `name-form`, `name-twice` | an entry name outside the form, or used by an earlier row |
-| `layout-not-found`, `layout-ambiguous` | no struct of that tag or typedef name at file scope; two different ones, or one defined also inside a function or a parameter list |
-| `range-field` | a range of a field that does not exist, is an array or is the tail |
-| `range-reversed`, `range-outside-type`, `range-twice` | low above high, a bound outside the field's type, a field given twice |
-| `too-many-entries` | more than 65,536 rows (the index on the wire is 16 bits) |
+| `row-name`, `row-type`, `row-count` | a row whose name is no leaf of the struct, whose scalar is not the leaf's, or whose count is not its length |
+| `row-missing`, `rows-cover`, `rows-struct` | a leaf without a row; rows whose offsets do not follow each other to the struct's end; rows of two structs |
+| `field-name`, `field-twice`, `too-many-fields` | a row name outside `[a-z][a-z0-9_]*` words joined by dots; a name twice; more than 64 rows |
+| `scalar`, `alignment` | no scalar, or count 0; an offset that is not a multiple of the scalar |
+| `role`, `row-reserved-range` | reserved on a signed or `char` scalar; a tail part or count that is not `u8`/`u16`/`u32` with count 1 in the fixed part; a bounded reserved row |
+| `range` | a bounded `char` row, low above high, or a bound outside the scalar |
+| `entry-name`, `border` | an entry name of one word; a border or use not given |
+| `fixed-bytes`, `record-bytes` | `fixed_bytes` or `tail_record_bytes` not the size of the rows' struct |
+| `fixed-too-large`, `too-large` | a fixed part above 256 bytes; header (32), fixed part and `tail_max_bytes` together above 65,536 |
+| `tail` | the tail form does not hold: none (no maximum, no part or count row), text (a maximum and a part row), records (one count row, a maximum that is a multiple of the record); or a tail after a fixed part that is not a multiple of 8 |
+| `catalog-missing`, `catalog-twice` | no catalog of the given name, or two (a catalog the scanner cannot read counts) |
+| `catalog-scope`, `catalog-name` | a scope other than 0, 1..5, 15 or 16; a name not of its scope's form: `rt` for 0, two words for 1..5, `X.foreign` for 15, one word for 16 |
+| `entry-count`, `entry-twice` | no entry or more than 4,095; one name twice |
+| `library` | libraries on a catalog other than a subsystem one, more than 16, a library entry outside the library's prefix, or a subsystem entry outside its prefix that is not an entry of a listed library |
+| `contract-form` | the contract types are not spelled as above, once |
 
-## Entry hash and chain
-The entry hash is the SHA-256 of this text, one line per item, numbers in decimal:
+The judge reports each as `entry-layout-rule`, with `layout_rule` set to the rule.
+
+## Entry hash (version 3) and chain
+The entry hash is the SHA-256 of this text, each line ended by LF:
 
 ```
-catalog-entry 2
-name people.added
-field person uint32_t 0 4
-field name_length uint16_t 4 2
-field kind uint8_t 6 1
-field reserved uint8_t 7 1
-tail name uint8_t 200 text name_length
+entry orders.placed
+field order u64 0 8 plain
+field memo_bytes u16 8 2 part
+field reserved u8[6] 10 6 reserved
+tail text 32
 ```
 
-A field line is `field NAME TYPE OFFSET SIZE`, where `TYPE` is the integer type followed by the array sizes
-(`uint16_t[2][3]`). The last line is `tail NAME TYPE MAX KIND COUNT` or `tail none`; for a record tail, `TYPE` is the
-record's name and a line `record NAME TYPE OFFSET SIZE` follows for each field of the record. The name of the C struct, the descriptor's
-`external` and ranges, whitespace, comments and the spelling of the source are not part of it: a reformatted struct
-gives the same hash, and any change of a name, type, offset, size or tail (its kind, count field and record included)
-gives another. Version 1 of this text (#436) had no kind, count or record; no catalog was locked with it.
+A field line is `field NAME TYPE OFFSET SIZE ROLE`: `TYPE` is `u8`..`u64`, `i8`..`i64` or `char`, with `[N]` when the
+count is above 1; `SIZE` is the scalar's bytes times the count; `ROLE` is `plain`, `reserved`, `part` or `count`. Then
+`tail none`, `tail text MAX` or `tail records MAX RECORD_BYTES`, and for records a `record NAME TYPE OFFSET SIZE ROLE`
+line per record row. Names of C structs, ranges, border and use, and the spelling of the source are not part of it.
 
-The chain is `h(0) = SHA-256(scope)` and `h(n) = SHA-256(h(n-1) || entry hash(n))` over the 32-byte digests. The scope
-is given by the caller (`--scope`), not by the product.
+The chain is `h(0) = SHA-256(catalog name)` and `h(n) = SHA-256(h(n-1) || entry hash(n))` over the 32-byte digests.
 
 ## Output
 ```sh
-rigor-scan catalog_scan --scope club.people --in people.i --out people.json
+rigor-scan catalog_scan --name shop.orders --in orders.i [--in more.i ...] --out orders.json [--confirm DIR]
 ```
-One JSON document: `schema` (2), `scope`, `source_sha256` (of the input bytes), `descriptor` (the name of the descriptor
-array, or null), `length` (the rows), `head`, `entries` and `findings`. Each entry has `index`, `name`, `layout`,
-`layout_type` (the C type: the typedef name, or `struct TAG`), `external`, `fields` (`name`, `type`, `offset`, `size`),
-`fixed_size`, `alignment`, `tail` (`name`, `type`, `offset`, `element_size`, `max`, `kind`, `count_field` and `record`,
-which is null or the record's `type`, `size`, `alignment` and `fields`; or null for no tail), `ranges` (`field`, `min`,
-`max`, as decimal strings so that 64-bit bounds stay exact), `hash` and `chain`. A finding has `rule`, `index`, `entry`,
-`field` and `detail` (null where it does not apply).
+One JSON document: `schema` (3), `name`, `scope` (the number, or null), `length`, `head`, `entries` and `findings`. An
+entry has `index`, `name`, `hash`, `chain` and `ranges` (`part`: `field` or `record`, `field`, `low`, `high`, as decimal
+strings). A finding has `rule`, `index`, `entry`, `field` and `detail` (null where it does not apply). The document names
+no path, so the scans of one catalog in two build modes are the same bytes when the compiler agrees.
 
-**Fail closed.** An entry with any finding has no hash; from the first entry without a hash on, there is no chain value,
-and `head` is null. The output names no path and no line, so it is the same for a reformatted source. Exit 0 with findings,
-1 for an input it cannot read or scan, 2 for a wrong command line.
+**Fail closed.** An entry with a finding has no hash; from there on there is no chain value, and `head` is null if there is
+any finding. Exit 0 with findings, 1 for an input it cannot read or scan, 2 for a wrong command line.
 
-## The check file
-```sh
-rigor-scan catalog_confirm --scan people.json --in people.i --out confirm.c
+With `--confirm DIR` and no finding, the scanner writes `DIR/K.c` for the K-th unit: the unit followed by one
+`_Static_assert` per fact it read there: each value it evaluated, cast to its member's type (`catalog: value`), the type of
+each object (`object`), the size, alignment, offsets and member types of each struct (`size`, `alignment`, `offset`,
+`type`), and the order and types of the contract members (`member`). It is compiled as preprocessed C
+(`-x cpp-output`) for the target of every build mode.
+
+## The lock file (version 2)
 ```
-writes the input followed by one `_Static_assert` for each fact of the scan that the compiler can confirm: the number
-of rows of the descriptor, and the size, alignment, field offsets, field sizes and field types of every entry and
-record. A scan with any finding, or of another input (`source_sha256`), gets no check file (exit 1). A failed assertion
-names the fact (`catalog: offset people.added.kind`). The file uses no macro, so it is compiled as preprocessed C
-(`-x cpp-output`) for the target of every build mode; this is how the judge checks the scan against the compiler.
-
-## The lock file
-The product keeps one lock file per catalog, committed beside it. It is ASCII, one item per line, each line ended by LF,
-with no blank line, comment or trailing space:
-
-```
-rigor-catalog-lock 1
-scope club.people
-entry 0 people.added 3f2c...(64 hex digits)
-entry 1 people.removed 9a41...
+lock 1 shop.orders 2
+0 orders.placed 3f2c...(64 hex digits)
+range field memo_bytes 0 32
+1 orders.dropped 9a41...
 head 2 7be0...
 ```
 
-`entry INDEX NAME HASH` lists the entries in order, and `head LENGTH CHAIN` gives the chain at the end. A lock whose head
-is not the chain of its entries is not a lock. The product does not write it by hand:
-
-```sh
-rigor-scan catalog_lock --scan people.json --out subsystems/people/catalog.lock
-```
-
-writes the lock of a scan (exit 0). A scan with findings, or one whose head is not the chain of its entries, has no
-lock (exit 1, `ScanError`).
+The first line is `lock 1 NAME SCOPE` (`library` for 16). Each entry line `INDEX NAME HASH` is followed by its `range
+field|record NAME LOW HIGH` lines, fixed rows first. `head LENGTH CHAIN` ends it. Lines are at most 159 bytes. A lock whose
+head is not the chain of its entries is not a lock. `rigor-scan catalog_lock --scan orders.json --out orders.lock` writes
+the lock of a scan; a scan with findings has none (exit 1).
 
 ## The judge `catalog`
-The gate, not the product, lists the catalogs of a product in `products/<p>/catalogs.toml`:
+The gate lists the catalogs of a product in `products/<p>/catalogs.toml`:
 
 ```toml
 [[catalog]]
-scope = "club.people"                   # seeds the chain
-header = "subsystems/people/catalog.h"   # the catalog source
-target = "//subsystems/people:catalog"   # the library whose flags preprocess the header
-lock = "subsystems/people/catalog.lock"
+name = "shop.orders"                  # the catalog's name, which seeds the chain
+source = "shop/orders/catalog.c"      # the unit that defines it
+target = "//shop/orders:catalog"      # the library whose flags preprocess its units
+lock = "shop/orders/catalog.lock"
 ```
 
-A key other than these four, two catalogs with one scope, header or lock, a scope outside `[a-z0-9_.-]`, a header that is
-not a `.h` file, or a path outside the product is an internal error (exit 2), as for any defect of the gate's own files.
+A key other than these four, two catalogs with one name, source or lock, a name outside the form, a source that is not a
+`.c` file, or a path outside the product is an internal error (exit 2).
 
 Its roles are all optional; without `catalogs` the result is PASS with the info finding `not-applicable`.
 
 | Role | What |
 |---|---|
 | `catalogs` | the file above |
-| `scans` | a directory with, for each scope, a directory per graded build mode (`release`, which is required, `san`, `msan`, `tsan`, `android`): `SCOPE/MODE/scan.json`, the scan of that mode's `.i`, and, for a scan without findings, `SCOPE/MODE/confirm.json` (`{"schema": 1, "compiled": BOOL, "message": TEXT or null}`: whether the check file compiled in that mode, and the first error). The judge reads the release scan and compares the others with it byte for byte. Any other entry is an internal error |
+| `scans` | for each catalog name, a directory per graded build mode (`release`, required, `san`, `msan`, `tsan`, `android`): `NAME/MODE/scan.json`, and for a scan without findings `NAME/MODE/confirm.json` (`{"schema": 1, "compiled": BOOL, "message": TEXT or null}`). The judge reads the release scan and compares the others with it byte for byte |
 | `tree` | the head checkout of the product |
 | `gitfacts` | the git facts of the grade; the judge reads the listing of the head tree |
-| `base_locks` | `{"schema": 1, "locks": {LOCK: TEXT or null}}`: each lock at the merge base, or null where there was none |
+| `base_locks` | `{"schema": 1, "locks": {LOCK: TEXT or null}}`: each lock at the merge base, or null |
 
-Findings, for each catalog in the order of the scopes; all are errors but `catalog-removed`:
+Findings, for each catalog in the order of the names; all are errors but `catalog-removed`:
 
 | Rule | When |
 |---|---|
-| `entry-layout-rule` | a finding of the scan: `layout_rule`, `index`, `entry`, `field` and `detail` are the scan's |
-| `layout-not-confirmed` | the scan in a build mode is not the release one byte for byte (`check` `scan-mode`), or the check file did not compile in a mode (`check` is the failed fact: `size`, `alignment`, `offset`, `type`, `rows` or `byte-order`, or else `compile`; `subject` is what it is about). The comparisons of the scan with the base and the lock are then skipped: the scan is not trusted |
-| `entry-changed` | the entry at an index of the base has another hash (`base_hash`, `hash`) |
-| `entry-reordered` | the base's entry at `index` is now at `moved_to` |
-| `entry-removed` | the base's entry at `index` is gone; `reused_by` names the entry that took its index, if one did |
-| `lock-stale` | the lock is not the lock of the scan byte for byte (`detail` names the first line that differs, `expected` is that line of the right lock), or there is no lock (a symbolic link is none), or it is not in the form. A lock that is there but cannot be read is an internal error |
-| `lock-not-extending-base` | the lock does not start with the base's lock: another scope, fewer entries, another entry, or another chain at the base's length |
-| `catalog-unlisted` | a `.h` or `.c` file of the head tree defines an array of `catalog_entry` with an initializer, and no catalog lists it as its header (`path`) |
-| `catalog-removed` (info) | a lock of the base whose path no catalog of the list names |
+| `entry-layout-rule` | a finding of the scan |
+| `layout-not-confirmed` | a mode's scan is not the release one (`check` `scan-mode`), or the check file did not compile (`check` is the failed fact: `size`, `alignment`, `offset`, `type`, `value`, `object`, `member`, `byte-order`, or `compile`). The scan is then not trusted |
+| `entry-changed`, `entry-reordered`, `entry-removed` | an entry of the base has another hash, moved, or is gone |
+| `range-tightened` | an entry of the base has a range now that it had not, a higher low or a lower high (`part`, `field`, `low`, `high`). A range may widen or go |
+| `lock-stale` | the lock is not the lock of the scan byte for byte, is missing, or is not in the form |
+| `lock-not-extending-base` | the lock does not start with the base's lock: another first line, fewer entries, another entry line, or another chain at the base's length. Range lines are judged by `range-tightened` |
+| `catalog-unlisted` | a `.h` or `.c` file of the head tree defines an `ev_catalog` and is not a listed source (`path`) |
+| `catalog-removed` (info) | a lock of the base whose path no catalog names |
 
-An entry the scan could not hash ends the comparison with the base at its index, so a broken entry is reported once, as
-`entry-layout-rule`, and not again as `entry-changed`. Appending entries is the only change of a catalog that passes. No
-`catalog` finding can be baselined.
-
-The judge is not in a grade yet. The wiring writes its inputs: the preprocessed header in every build mode, the scans,
-the check file compiled in every mode, and the merge-base locks.
-
-## What it cannot see
-- The lowest `int64_t` value cannot be written as one literal, so a range cannot start there.
-- Only structs at file scope are layouts.
+Appending entries, and widening ranges, are the only changes of a catalog that pass. No `catalog` finding can be baselined.
 
 ## Tests
-- `native/scan/catalog_tests/catalog_test.c` (built as `catalog_cases`, run by `native/tools/test.sh`) scans every vector
-  of `native/scan/catalog_tests/vectors/cases.txt` and compares the result with the vector's `.json` byte for byte. A
-  `same` pair is one catalog formatted two ways and must give the same document but for `source_sha256`. A `confirm` line
-  compares the check file with the vector's `.confirm`, and an `unconfirmed` line checks that a scan with findings, or of
-  another input, gets none. It also checks inputs the lexer refuses and a catalog of 65,537 rows.
-- `native/scan/catalog_tests/compile_check` (run by `test.sh`) compiles each `.confirm` vector as preprocessed C after the
-  preprocessed `<stdint.h>`: it must compile, and must not once one offset in it is changed. Without a compiler it is skipped.
-- `native/tests/cases/judge/catalog.cases`: the judge, one case for each finding, the green cases (a new catalog, the same
-  one, an append) and the defects of its inputs.
+- `native/scan/catalog_tests/catalog_test.c` (`catalog_cases`, run by `native/tools/test.sh`) reads
+  `vectors/cases.txt`, tab-separated. `case NAME CATALOG UNITS` scans the units (each after `vectors/prelude.i`) and
+  compares the document with `NAME.json` and each unit's check file with `NAME.K.confirm`. `fault RULE CATALOG UNITS FROM
+  INTO` plants a fault in the first unit (the first `FROM` becomes `INTO`) and requires the finding `RULE` and no head:
+  every rule has one. It also checks inputs the lexer refuses and a catalog of 4,096 entries.
+- `native/scan/catalog_tests/compile_check` compiles each `.confirm` vector, and each fault of `vectors/plants` planted in
+  one must fail with the assertion of its kind. Without a compiler it is skipped.
+- `native/tests/cases/judge/catalog.cases`: the judge, a case per finding, the green cases and the defects of its inputs.
 - `native/tests/cases/scan/catalog.cases`: `rigor-scan catalog_lock`.

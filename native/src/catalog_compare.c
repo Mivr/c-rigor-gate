@@ -50,10 +50,24 @@ static size_t find_name(const struct comparing *comparing, struct text name)
 static struct json_value *entry_finding(struct comparing *comparing, const char *rule, size_t index, struct text name)
 {
     struct arena *arena = comparing->run->context->arena;
-    struct json_value *finding = catalog_judge_finding(comparing->run, rule, SEVERITY_ERROR, comparing->sides->item->scope);
+    struct json_value *finding = catalog_judge_finding(comparing->run, rule, SEVERITY_ERROR, comparing->sides->item->name);
     json_put_literal(arena, finding, "index", json_integer(arena, (long long)index));
     json_put_literal(arena, finding, "entry", json_string(arena, name));
     return finding;
+}
+
+static void compare_same_entry(struct comparing *comparing, size_t index, struct text name)
+{
+    struct arena *arena = comparing->run->context->arena;
+    const struct catalog_lock_entry *base = &comparing->sides->base.entries[index];
+    struct text hash = entry_text(comparing->entries->items[index], "hash");
+    if (text_equal(hash, base->hash)) {
+        catalog_ranges_compare(comparing->run, comparing->sides, index);
+        return;
+    }
+    struct json_value *finding = entry_finding(comparing, "entry-changed", index, name);
+    json_put_literal(arena, finding, "base_hash", json_string(arena, base->hash));
+    json_put_literal(arena, finding, "hash", json_string(arena, hash));
 }
 
 static void compare_base_entry(struct comparing *comparing, size_t index)
@@ -63,12 +77,7 @@ static void compare_base_entry(struct comparing *comparing, size_t index)
     const struct json_value *entries = comparing->entries;
     struct text name = index < entries->count ? entry_text(entries->items[index], "name") : text_of("");
     if (text_equal(name, base->name)) {
-        struct text hash = entry_text(entries->items[index], "hash");
-        if (!text_equal(hash, base->hash)) {
-            struct json_value *finding = entry_finding(comparing, "entry-changed", index, name);
-            json_put_literal(arena, finding, "base_hash", json_string(arena, base->hash));
-            json_put_literal(arena, finding, "hash", json_string(arena, hash));
-        }
+        compare_same_entry(comparing, index, name);
         return;
     }
     size_t moved = find_name(comparing, base->name);
@@ -112,7 +121,7 @@ static size_t first_other_line(struct text left, struct text right, size_t *offs
 static void stale(struct comparing *comparing, struct text detail, struct text expected)
 {
     struct arena *arena = comparing->run->context->arena;
-    struct json_value *finding = catalog_judge_finding(comparing->run, "lock-stale", SEVERITY_ERROR, comparing->sides->item->scope);
+    struct json_value *finding = catalog_judge_finding(comparing->run, "lock-stale", SEVERITY_ERROR, comparing->sides->item->name);
     json_put_literal(arena, finding, "lock", json_string(arena, comparing->sides->item->lock));
     json_put_literal(arena, finding, "detail", json_string(arena, detail));
     json_put_literal(arena, finding, "expected", expected.bytes == NULL ? json_new(arena, JSON_NULL) : json_string(arena, expected));
@@ -150,7 +159,7 @@ static bool check_stale(struct comparing *comparing)
     struct catalog_lock lock;
     struct text problem = {"", 0};
     if (!catalog_lock_of_scan(arena, sides->scan, &lock, &problem)) {
-        return catalog_refuse(comparing->run->context, "the scan has no lock: ", sides->item->scope);
+        return catalog_refuse(comparing->run->context, "the scan has no lock: ", sides->item->name);
     }
     struct text expected = catalog_lock_text(arena, &lock);
     if (!sides->has_head || !text_equal(sides->head_bytes, expected)) {
@@ -161,8 +170,8 @@ static bool check_stale(struct comparing *comparing)
 
 static const char *extension_problem(struct arena *arena, const struct catalog_lock *head, const struct catalog_lock *base)
 {
-    if (!text_equal(head->scope, base->scope)) {
-        return "the scope is not the base's";
+    if (!text_equal(head->name, base->name) || !text_equal(head->scope, base->scope)) {
+        return "the first line is not the base's";
     }
     if (head->count < base->count) {
         return "the lock has fewer entries than the base";
@@ -183,7 +192,7 @@ static void check_extension(struct comparing *comparing)
     if (problem == NULL) {
         return;
     }
-    struct json_value *finding = catalog_judge_finding(comparing->run, "lock-not-extending-base", SEVERITY_ERROR, sides->item->scope);
+    struct json_value *finding = catalog_judge_finding(comparing->run, "lock-not-extending-base", SEVERITY_ERROR, sides->item->name);
     json_put_literal(arena, finding, "lock", json_string(arena, sides->item->lock));
     json_put_literal(arena, finding, "detail", json_literal(arena, problem));
     json_put_literal(arena, finding, "base_length", json_integer(arena, (long long)sides->base.count));

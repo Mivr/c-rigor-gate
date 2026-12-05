@@ -2,6 +2,13 @@
 
 static const char *const attribute_words[] = {"__attribute__", "__attribute", "__declspec", "_Alignas", "alignas", "__packed"};
 
+struct layout_walk {
+    struct arena *arena;
+    const struct catalog_source *source;
+    struct list *layouts;
+    bool inner;
+};
+
 bool catalog_is_attribute(const struct catalog_source *source, size_t index)
 {
     if (catalog_token_is(source, index, "[") && catalog_token_is(source, index + 1, "[")) {
@@ -26,18 +33,18 @@ static size_t skip_attributes(const struct catalog_source *source, size_t index,
     return index;
 }
 
-static void add_layout(struct catalog_scan *scan, struct text name, struct catalog_layout shape)
+static void add_layout(struct layout_walk *walk, struct text name, struct catalog_layout shape)
 {
-    struct catalog_layout *layout = list_add(scan->work.arena, &scan->layouts, sizeof *layout);
+    struct catalog_layout *layout = list_add(walk->arena, walk->layouts, sizeof *layout);
     *layout = shape;
     layout->name = name;
 }
 
-static size_t add_typedef_names(struct catalog_scan *scan, size_t index, struct catalog_layout shape)
+static size_t add_typedef_names(struct layout_walk *walk, size_t index, struct catalog_layout shape)
 {
-    const struct catalog_source *source = &scan->source;
+    const struct catalog_source *source = walk->source;
     while (catalog_token_kind_is(source, index, CATALOG_NAME)) {
-        add_layout(scan, source->tokens[index].text, shape);
+        add_layout(walk, source->tokens[index].text, shape);
         index++;
         if (!catalog_token_is(source, index, ",") || !catalog_token_kind_is(source, index + 1, CATALOG_NAME)) {
             return index;
@@ -47,10 +54,10 @@ static size_t add_typedef_names(struct catalog_scan *scan, size_t index, struct 
     return index;
 }
 
-static size_t struct_at(struct catalog_scan *scan, size_t index, bool typedef_seen)
+static size_t struct_at(struct layout_walk *walk, size_t index, bool typedef_seen)
 {
-    const struct catalog_source *source = &scan->source;
-    struct catalog_layout shape = {{NULL, 0}, index, 0, 0, false, catalog_token_is(source, index, "union"), !scan->inner_walk, false};
+    const struct catalog_source *source = walk->source;
+    struct catalog_layout shape = {{NULL, 0}, index, 0, 0, false, catalog_token_is(source, index, "union"), !walk->inner, false};
     size_t place = skip_attributes(source, index + 1, &shape.has_attribute);
     struct text tag = {NULL, 0};
     if (catalog_token_kind_is(source, place, CATALOG_NAME)) {
@@ -66,9 +73,9 @@ static size_t struct_at(struct catalog_scan *scan, size_t index, bool typedef_se
     if (tag.length > 0) {
         struct catalog_layout tagged = shape;
         tagged.is_tag = true;
-        add_layout(scan, tag, tagged);
+        add_layout(walk, tag, tagged);
     }
-    return typedef_seen ? add_typedef_names(scan, place, shape) : place;
+    return typedef_seen ? add_typedef_names(walk, place, shape) : place;
 }
 
 struct walk_state {
@@ -105,9 +112,9 @@ static size_t parameters_end(const struct catalog_source *source, size_t open, c
     return index < source->count ? catalog_matching(source, index) + 1 : index;
 }
 
-static size_t top_level_step(struct catalog_scan *scan, size_t index, struct walk_state *state)
+static size_t top_level_step(struct layout_walk *walk, size_t index, struct walk_state *state)
 {
-    const struct catalog_source *source = &scan->source;
+    const struct catalog_source *source = walk->source;
     if (catalog_token_is(source, index, "typedef") || catalog_token_is(source, index, ";")) {
         state->typedef_seen = catalog_token_is(source, index, "typedef");
         state->initializer = false;
@@ -115,7 +122,7 @@ static size_t top_level_step(struct catalog_scan *scan, size_t index, struct wal
     }
     state->initializer = state->initializer || catalog_token_is(source, index, "=");
     if (catalog_token_is(source, index, "struct") || catalog_token_is(source, index, "union")) {
-        return struct_at(scan, index, state->typedef_seen);
+        return struct_at(walk, index, state->typedef_seen);
     }
     if (catalog_token_is(source, index, "(")) {
         return parameters_end(source, index, state);
@@ -124,10 +131,10 @@ static size_t top_level_step(struct catalog_scan *scan, size_t index, struct wal
     return opens ? catalog_matching(source, index) + 1 : index + 1;
 }
 
-static bool is_known_start(const struct catalog_scan *scan, size_t index)
+static bool is_known_start(const struct layout_walk *walk, size_t index)
 {
-    const struct catalog_layout *layouts = scan->layouts.items;
-    for (size_t i = 0; i < scan->layouts.count; i++) {
+    const struct catalog_layout *layouts = walk->layouts->items;
+    for (size_t i = 0; i < walk->layouts->count; i++) {
         if (layouts[i].start == index) {
             return true;
         }
@@ -147,35 +154,37 @@ static bool typedef_before(const struct catalog_source *source, size_t index)
     return false;
 }
 
-static void find_inner(struct catalog_scan *scan)
+static void find_inner(struct layout_walk *walk)
 {
-    const struct catalog_source *source = &scan->source;
-    scan->inner_walk = true;
+    const struct catalog_source *source = walk->source;
+    walk->inner = true;
     for (size_t index = 0; index < source->count; index++) {
         bool keyword = catalog_token_is(source, index, "struct") || catalog_token_is(source, index, "union");
-        if (keyword && !is_known_start(scan, index)) {
-            struct_at(scan, index, typedef_before(source, index));
+        if (keyword && !is_known_start(walk, index)) {
+            struct_at(walk, index, typedef_before(source, index));
         }
     }
-    scan->inner_walk = false;
 }
 
-void catalog_layouts_find(struct catalog_scan *scan)
+void catalog_layouts_find(struct catalog_scan *scan, size_t unit)
 {
+    struct catalog_unit *found = &scan->units[unit];
+    struct layout_walk walk = {scan->work.arena, &found->source, &found->layouts, false};
     struct walk_state state = {false, false};
     size_t index = 0;
-    while (index < scan->source.count) {
-        index = top_level_step(scan, index, &state);
+    while (index < found->source.count) {
+        index = top_level_step(&walk, index, &state);
     }
-    find_inner(scan);
+    find_inner(&walk);
 }
 
-const struct catalog_layout *catalog_layout_named(struct catalog_scan *scan, struct text name)
+const struct catalog_layout *catalog_layout_named(struct catalog_scan *scan, size_t unit, struct text name)
 {
-    const struct catalog_layout *layouts = scan->layouts.items;
+    const struct list *list = &scan->units[unit].layouts;
+    const struct catalog_layout *layouts = list->items;
     const struct catalog_layout *found = NULL;
     bool ambiguous = false;
-    for (size_t i = 0; i < scan->layouts.count; i++) {
+    for (size_t i = 0; i < list->count; i++) {
         if (text_equal(layouts[i].name, name)) {
             ambiguous = ambiguous || !layouts[i].file_scope || (found != NULL && found->body != layouts[i].body);
             found = &layouts[i];
@@ -188,24 +197,52 @@ const struct catalog_layout *catalog_layout_named(struct catalog_scan *scan, str
     return found;
 }
 
-void catalog_split(struct catalog_scan *scan, struct catalog_span within, const char *separator, struct list *parts)
+struct text catalog_layout_type(struct arena *arena, const struct catalog_layout *layout)
 {
-    const struct catalog_source *source = &scan->source;
+    return layout->is_tag ? text_concat(arena, text_of("struct "), layout->name) : layout->name;
+}
+
+struct split_job {
+    struct arena *arena;
+    const struct catalog_source *source;
+    const char *separator;
+    struct list *parts;
+};
+
+static void add_part(struct split_job *job, size_t start, size_t end)
+{
+    struct catalog_span *part = list_add(job->arena, job->parts, sizeof *part);
+    *part = (struct catalog_span){start, end};
+}
+
+static void split(struct split_job *job, struct catalog_span within)
+{
+    const struct catalog_source *source = job->source;
     size_t start = within.start;
     size_t index = within.start;
     while (index < within.end) {
         bool opens = catalog_token_is(source, index, "{") || catalog_token_is(source, index, "(") || catalog_token_is(source, index, "[");
-        if (catalog_token_is(source, index, separator)) {
-            struct catalog_span *part = list_add(scan->work.arena, parts, sizeof *part);
-            *part = (struct catalog_span){start, index};
+        if (catalog_token_is(source, index, job->separator)) {
+            add_part(job, start, index);
             start = index + 1;
         }
         index = opens ? catalog_matching(source, index) + 1 : index + 1;
     }
     if (start < within.end) {
-        struct catalog_span *part = list_add(scan->work.arena, parts, sizeof *part);
-        *part = (struct catalog_span){start, within.end};
+        add_part(job, start, within.end);
     }
+}
+
+void catalog_split_list(struct arena *arena, const struct catalog_source *source, struct catalog_span within, struct list *parts)
+{
+    struct split_job job = {arena, source, ",", parts};
+    split(&job, within);
+}
+
+void catalog_split_members(struct arena *arena, const struct catalog_source *source, struct catalog_span within, struct list *parts)
+{
+    struct split_job job = {arena, source, ";", parts};
+    split(&job, within);
 }
 
 bool catalog_is_group(const struct catalog_source *source, struct catalog_span span, const char *open)

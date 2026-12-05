@@ -6,8 +6,8 @@
 #include "judge.h"
 
 struct catalog_item {
-    struct text scope;
-    struct text header;
+    struct text name;
+    struct text source;
     struct text target;
     struct text lock;
 };
@@ -48,6 +48,7 @@ bool catalog_confirmed(struct catalog_run *run, const struct catalog_sides *side
 void catalog_scan_findings(struct catalog_run *run, const struct catalog_sides *sides);
 bool catalog_read_locks(struct catalog_run *run, struct catalog_sides *sides);
 bool catalog_compare(struct catalog_run *run, const struct catalog_sides *sides, bool trusted);
+void catalog_ranges_compare(struct catalog_run *run, const struct catalog_sides *sides, size_t index);
 bool catalog_unlisted(struct catalog_run *run);
 bool catalog_removed(struct catalog_run *run);
 
