@@ -537,6 +537,10 @@ data 48
 M 100644 inline judged-appl-structure-function-indirect-extra/case/structure/000.json
 data 605
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}, {"path": "core/core.h", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "core_add", "key": "core_add", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [{"file": "a", "line": 1, "to": "f"}], "refs": []}], "refs": []}]}
+M 100644 inline judged-appl-structure-function-indirect-extra/note
+data 234
+#263: structure facts may now carry `source` on an indirect call and `callback_slots` on a unit, and a policy module may hold `callbacks`, so the refusal lists the new key among the allowed ones. The gate at 64b6e93 had none of them.
+
 M 100644 inline judged-appl-structure-function-indirect-file/case/plan.json
 data 48
 {"sourced": ["//core:core", "//core:core_test"]}
@@ -1552,6 +1556,10 @@ data 921
 M 100644 inline judged-struct-indirect-across-modules/case/structure/001.json
 data 936
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "run", "key": "run", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [{"to": "step", "fp_args": false, "line": 4}], "indirect": [{"file": "core/core.c", "line": 9}], "refs": []}, {"name": "step", "key": "step", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [{"file": "core/core.c", "line": 3}, {"file": "core/core.c", "line": 2}], "refs": []}], "refs": [{"to": "on_tick", "file": "core/core.c", "line": 5}]}]}
+M 100644 inline judged-struct-indirect-across-modules/note
+data 271
+#263: a call through a function pointer that is not read from a const table with static storage, nor a declared callback, is fnptr-not-constant. These facts carry no `source`, so each such call is reported with the source `unknown`. The gate at 64b6e93 had no such rule.
+
 M 100644 inline judged-struct-indirect-bad-conversion-type/case/policy.toml
 data 23
 [module."//core:core"]
@@ -2534,6 +2542,7 @@ C "judged-appl-adapter-dep/case/bin" judged-appl-structure-unit-list/case/bin
 C "judged-appl-level-nan-negative/case/facts" judged-appl-structure-unit-list/case/facts
 C "judged-appl-adapter-dep/case/policy" judged-appl-structure-unit-list/case/policy
 C "judged-appl-adapter-dep/case/third_party" judged-appl-structure-unit-list/case/third_party
+C "judged-appl-structure-function-indirect-extra/note" judged-appl-structure-unit-list/note
 C "judged-appl-adapter-dep/run" judged-appl-structure-unit-list/run
 C "judged-appl-adapter-dep/steps" judged-appl-structure-unit-list/steps
 C "judged-appl-adapter-dep/case/bin" judged-appl-structure-unit-name-defined/case/bin
@@ -2783,6 +2792,7 @@ C "judged-appl-adapter-dep/steps" judged-policy-module-flag/steps
 C "judged-appl-adapter-dep/case/bin" judged-policy-module-not-dict/case/bin
 C "judged-appl-level-nan-negative/case/facts" judged-policy-module-not-dict/case/facts
 C "judged-appl-adapter-dep/case/third_party" judged-policy-module-not-dict/case/third_party
+C "judged-appl-structure-function-indirect-extra/note" judged-policy-module-not-dict/note
 C "judged-policy-allow-duplicate/run" judged-policy-module-not-dict/run
 C "judged-appl-adapter-dep/steps" judged-policy-module-not-dict/steps
 C "judged-appl-adapter-dep/case/bin" judged-policy-module-owns/case/bin
@@ -2995,22 +3005,27 @@ C "judged-struct-binary-same-main/run" judged-struct-indirect-callbacks/run
 C "judged-appl-adapter-dep/steps" judged-struct-indirect-callbacks/steps
 C "judged-appl-adapter-dep/case/bin" judged-struct-indirect-converted/case/bin
 C "judged-struct-duplicate-definition/case/plan.json" judged-struct-indirect-converted/case/plan.json
+C "judged-struct-indirect-across-modules/note" judged-struct-indirect-converted/note
 C "judged-struct-binary-same-main/run" judged-struct-indirect-converted/run
 C "judged-appl-adapter-dep/steps" judged-struct-indirect-converted/steps
 C "judged-appl-adapter-dep/case/bin" judged-struct-indirect-typed/case/bin
 C "judged-struct-duplicate-definition/case/plan.json" judged-struct-indirect-typed/case/plan.json
+C "judged-struct-indirect-across-modules/note" judged-struct-indirect-typed/note
 C "judged-struct-binary-same-main/run" judged-struct-indirect-typed/run
 C "judged-appl-adapter-dep/steps" judged-struct-indirect-typed/steps
 C "judged-appl-adapter-dep/case/bin" judged-struct-indirect-untypable-conversion/case/bin
 C "judged-struct-duplicate-definition/case/plan.json" judged-struct-indirect-untypable-conversion/case/plan.json
+C "judged-struct-indirect-across-modules/note" judged-struct-indirect-untypable-conversion/note
 C "judged-struct-binary-same-main/run" judged-struct-indirect-untypable-conversion/run
 C "judged-appl-adapter-dep/steps" judged-struct-indirect-untypable-conversion/steps
 C "judged-appl-adapter-dep/case/bin" judged-struct-indirect-untyped/case/bin
 C "judged-struct-duplicate-definition/case/plan.json" judged-struct-indirect-untyped/case/plan.json
+C "judged-struct-indirect-across-modules/note" judged-struct-indirect-untyped/note
 C "judged-struct-binary-same-main/run" judged-struct-indirect-untyped/run
 C "judged-appl-adapter-dep/steps" judged-struct-indirect-untyped/steps
 C "judged-appl-adapter-dep/case/bin" judged-struct-indirect-wild-and-unknown/case/bin
 C "judged-struct-duplicate-definition/case/plan.json" judged-struct-indirect-wild-and-unknown/case/plan.json
+C "judged-struct-indirect-across-modules/note" judged-struct-indirect-wild-and-unknown/note
 C "judged-struct-binary-same-main/run" judged-struct-indirect-wild-and-unknown/run
 C "judged-appl-adapter-dep/steps" judged-struct-indirect-wild-and-unknown/steps
 C "judged-appl-adapter-dep/case/bin" judged-struct-int-casts/case/bin
@@ -4875,16 +4890,16 @@ data 2
 2
 
 M 100644 inline judged-appl-structure-function-indirect-extra/case/guards.json
-data 234
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"guards","metadata":{"error":"InternalError: @CASE@/structure/000.json: indirect must be an object with the keys ['file', 'line'] and maybe ['type']"},"status":"FAIL"}
+data 244
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"guards","metadata":{"error":"InternalError: @CASE@/structure/000.json: indirect must be an object with the keys ['file', 'line'] and maybe ['source', 'type']"},"status":"FAIL"}
 
 M 100644 inline judged-appl-structure-function-indirect-extra/case/out.json
-data 240
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"policy-check","metadata":{"error":"InternalError: @CASE@/structure/000.json: indirect must be an object with the keys ['file', 'line'] and maybe ['type']"},"status":"FAIL"}
+data 250
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"policy-check","metadata":{"error":"InternalError: @CASE@/structure/000.json: indirect must be an object with the keys ['file', 'line'] and maybe ['source', 'type']"},"status":"FAIL"}
 
 M 100644 inline judged-appl-structure-function-indirect-extra/case/strict.json
-data 240
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"policy-check","metadata":{"error":"InternalError: @CASE@/structure/000.json: indirect must be an object with the keys ['file', 'line'] and maybe ['type']"},"status":"FAIL"}
+data 250
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"policy-check","metadata":{"error":"InternalError: @CASE@/structure/000.json: indirect must be an object with the keys ['file', 'line'] and maybe ['source', 'type']"},"status":"FAIL"}
 
 M 100644 inline judged-appl-structure-function-indirect-extra/exit
 data 2
@@ -4896,24 +4911,24 @@ d case/gate
 d case/keys
 
 M 100644 inline judged-appl-structure-function-indirect-extra/work/1.err
-data 142
-rigor: internal error: InternalError: @CASE@/structure/000.json: indirect must be an object with the keys ['file', 'line'] and maybe ['type']
+data 152
+rigor: internal error: InternalError: @CASE@/structure/000.json: indirect must be an object with the keys ['file', 'line'] and maybe ['source', 'type']
 
 M 100644 inline judged-appl-structure-function-indirect-extra/work/1.exit
 data 2
 2
 
 M 100644 inline judged-appl-structure-function-indirect-extra/work/2.err
-data 142
-rigor: internal error: InternalError: @CASE@/structure/000.json: indirect must be an object with the keys ['file', 'line'] and maybe ['type']
+data 152
+rigor: internal error: InternalError: @CASE@/structure/000.json: indirect must be an object with the keys ['file', 'line'] and maybe ['source', 'type']
 
 M 100644 inline judged-appl-structure-function-indirect-extra/work/2.exit
 data 2
 2
 
 M 100644 inline judged-appl-structure-function-indirect-extra/work/3.err
-data 142
-rigor: internal error: InternalError: @CASE@/structure/000.json: indirect must be an object with the keys ['file', 'line'] and maybe ['type']
+data 152
+rigor: internal error: InternalError: @CASE@/structure/000.json: indirect must be an object with the keys ['file', 'line'] and maybe ['source', 'type']
 
 M 100644 inline judged-appl-structure-function-indirect-extra/work/3.exit
 data 2
@@ -7305,16 +7320,16 @@ data 2
 2
 
 M 100644 inline judged-appl-structure-unit-list/case/guards.json
-data 339
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"guards","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
+data 357
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"guards","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['callback_slots', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
 
 M 100644 inline judged-appl-structure-unit-list/case/out.json
-data 345
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"policy-check","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
+data 363
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"policy-check","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['callback_slots', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
 
 M 100644 inline judged-appl-structure-unit-list/case/strict.json
-data 345
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"policy-check","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
+data 363
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"policy-check","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['callback_slots', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
 
 M 100644 inline judged-appl-structure-unit-list/exit
 data 2
@@ -7326,24 +7341,24 @@ d case/gate
 d case/keys
 
 M 100644 inline judged-appl-structure-unit-list/work/1.err
-data 247
-rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
+data 265
+rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['callback_slots', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
 
 M 100644 inline judged-appl-structure-unit-list/work/1.exit
 data 2
 2
 
 M 100644 inline judged-appl-structure-unit-list/work/2.err
-data 247
-rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
+data 265
+rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['callback_slots', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
 
 M 100644 inline judged-appl-structure-unit-list/work/2.exit
 data 2
 2
 
 M 100644 inline judged-appl-structure-unit-list/work/3.err
-data 247
-rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
+data 265
+rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['callback_slots', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
 
 M 100644 inline judged-appl-structure-unit-list/work/3.exit
 data 2
@@ -8974,8 +8989,8 @@ data 2
 2
 
 M 100644 inline judged-policy-module-not-dict/case/out.json
-data 395
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
+data 408
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
 
 M 100644 inline judged-policy-module-not-dict/exit
 data 2
@@ -8986,8 +9001,8 @@ data 12
 d case/keys
 
 M 100644 inline judged-policy-module-not-dict/work/1.err
-data 288
-rigor: internal error: InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
+data 301
+rigor: internal error: InternalError: policy: module //x:y may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
 
 M 100644 inline judged-policy-module-not-dict/work/1.exit
 data 2
@@ -9786,8 +9801,8 @@ structure: FAIL (3 findings)
   {"file":"core/x.hpp","module":"//core:core","rule":"included-non-header","severity":"error","source":"core/core.c"}
 
 M 100644 inline judged-struct-indirect-across-modules/case/out.json
-data 1080
-{"findings":[{"caller":"run","caller_file":"core/core.c","file":"core/core.c","function":"on_tick","line":3,"module":"//app:main","path":["on_tick","run"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:9 pointer"]},{"caller":"step","caller_file":"core/core.c","file":"core/core.c","function":"on_tick","line":3,"module":"//app:main","path":["on_tick","run","step"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:2 pointer","core/core.c:3 pointer"]},{"module":"//app:main","rule":"module-not-in-policy","severity":"error"}],"gate":"structure","metadata":{"address_taken":["//app:main on_tick@//app:main"],"calls":3,"functions":4,"indirect_sites":{"run":["core/core.c:9 pointer"],"step":["core/core.c:2 pointer","core/core.c:3 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:main":{"functions":2},"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+data 1496
+{"findings":[{"caller":"run","caller_file":"core/core.c","file":"core/core.c","function":"on_tick","line":3,"module":"//app:main","path":["on_tick","run"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:9 pointer"]},{"caller":"step","caller_file":"core/core.c","file":"core/core.c","function":"on_tick","line":3,"module":"//app:main","path":["on_tick","run","step"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:2 pointer","core/core.c:3 pointer"]},{"file":"core/core.c","function":"run","line":9,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"step","line":2,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"step","line":3,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"module":"//app:main","rule":"module-not-in-policy","severity":"error"}],"gate":"structure","metadata":{"address_taken":["//app:main on_tick@//app:main"],"calls":3,"functions":4,"indirect_sites":{"run":["core/core.c:9 pointer"],"step":["core/core.c:2 pointer","core/core.c:3 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//app:main":{"functions":2},"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline judged-struct-indirect-across-modules/exit
 data 2
@@ -9803,10 +9818,13 @@ data 2
 1
 
 M 100644 inline judged-struct-indirect-across-modules/work/1.out
-data 598
-structure: FAIL (3 findings)
+data 1020
+structure: FAIL (6 findings)
   {"caller":"run","caller_file":"core/core.c","file":"core/core.c","function":"on_tick","line":3,"module":"//app:main","path":["on_tick","run"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:9 pointer"]}
   {"caller":"step","caller_file":"core/core.c","file":"core/core.c","function":"on_tick","line":3,"module":"//app:main","path":["on_tick","run","step"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:2 pointer","core/core.c:3 pointer"]}
+  {"file":"core/core.c","function":"run","line":9,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
+  {"file":"core/core.c","function":"step","line":2,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
+  {"file":"core/core.c","function":"step","line":3,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
   {"module":"//app:main","rule":"module-not-in-policy","severity":"error"}
 
 M 100644 inline judged-struct-indirect-bad-conversion-type/case/out.json
@@ -9897,8 +9915,8 @@ structure: FAIL (3 findings)
   {"file":"core/core.c","function":"reg","line":8,"reason":"a function-pointer argument of a call into a vendored library that the scanner cannot name (library gate//third_party/lvgl:lvgl)","rule":"indirect-untyped-fallback","severity":"info","site":"callback:opaque_on"}
 
 M 100644 inline judged-struct-indirect-converted/case/out.json
-data 1677
-{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_b","line":3,"module":"//core:core","path":["cb_b","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"},{"file":"core/core.c","function":"disp","line":4,"reason":"a function pointer of this type is converted at core/core.c:12","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":5,"reason":"a function pointer of this type is converted at core/core.c:1","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a","//core:core cb_b"],"calls":4,"functions":4,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":4}},"typing":{"converted":["int ( ) (core/core.c:1)","int ( char * , enum ) (core/core.c:12)","int ( char * , int ) (core/core.c:13)","void ( long ) (core/core.c:12)"],"enabled":true,"untyped":null}},"status":"FAIL"}
+data 1955
+{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_b","line":3,"module":"//core:core","path":["cb_b","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":4,"reason":"a function pointer of this type is converted at core/core.c:12","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":5,"reason":"a function pointer of this type is converted at core/core.c:1","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a","//core:core cb_b"],"calls":4,"functions":4,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":4}},"typing":{"converted":["int ( ) (core/core.c:1)","int ( char * , enum ) (core/core.c:12)","int ( char * , int ) (core/core.c:13)","void ( long ) (core/core.c:12)"],"enabled":true,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline judged-struct-indirect-converted/exit
 data 2
@@ -9914,17 +9932,19 @@ data 2
 1
 
 M 100644 inline judged-struct-indirect-converted/work/1.out
-data 1116
-structure: FAIL (5 findings)
+data 1398
+structure: FAIL (7 findings)
   {"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]}
   {"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_b","line":3,"module":"//core:core","path":["cb_b","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]}
   {"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"}
+  {"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
   {"file":"core/core.c","function":"disp","line":4,"reason":"a function pointer of this type is converted at core/core.c:12","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}
+  {"file":"core/core.c","function":"disp","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
   {"file":"core/core.c","function":"disp","line":5,"reason":"a function pointer of this type is converted at core/core.c:1","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}
 
 M 100644 inline judged-struct-indirect-typed/case/out.json
-data 1372
-{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_b","line":3,"module":"//core:core","path":["cb_b","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_c","line":3,"module":"//core:core","path":["cb_c","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:5 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a","//core:core cb_b","//core:core cb_c"],"calls":4,"functions":4,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":4}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
+data 1650
+{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_b","line":3,"module":"//core:core","path":["cb_b","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_c","line":3,"module":"//core:core","path":["cb_c","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:5 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a","//core:core cb_b","//core:core cb_c"],"calls":4,"functions":4,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":4}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline judged-struct-indirect-typed/exit
 data 2
@@ -9940,16 +9960,18 @@ data 2
 1
 
 M 100644 inline judged-struct-indirect-typed/work/1.out
-data 929
-structure: FAIL (4 findings)
+data 1211
+structure: FAIL (6 findings)
   {"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer"]}
   {"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_b","line":3,"module":"//core:core","path":["cb_b","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]}
   {"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_c","line":3,"module":"//core:core","path":["cb_c","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:5 pointer"]}
   {"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"}
+  {"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
+  {"file":"core/core.c","function":"disp","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
 
 M 100644 inline judged-struct-indirect-untypable-conversion/case/out.json
-data 1322
-{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"},{"file":"core/core.c","function":"disp","line":4,"reason":"core/core.c:7: a union the scanner could not type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":5,"reason":"core/core.c:7: a union the scanner could not type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a"],"calls":4,"functions":4,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":4}},"typing":{"converted":["void ( char ) (core/core.c:2)"],"enabled":true,"untyped":"core/core.c:7: a union the scanner could not type"}},"status":"FAIL"}
+data 1600
+{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]},{"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":4,"reason":"core/core.c:7: a union the scanner could not type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":5,"reason":"core/core.c:7: a union the scanner could not type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}],"gate":"structure","metadata":{"address_taken":["//core:core cb_a"],"calls":4,"functions":4,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":4}},"typing":{"converted":["void ( char ) (core/core.c:2)"],"enabled":true,"untyped":"core/core.c:7: a union the scanner could not type"}},"status":"FAIL"}
 
 M 100644 inline judged-struct-indirect-untypable-conversion/exit
 data 2
@@ -9965,16 +9987,18 @@ data 2
 1
 
 M 100644 inline judged-struct-indirect-untypable-conversion/work/1.out
-data 839
-structure: FAIL (4 findings)
+data 1121
+structure: FAIL (6 findings)
   {"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","path":["cb_a","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer"]}
   {"cycle":["cb_a (core/core.c:3)","disp (core/core.c:3)","cb_a (core/core.c:3)"],"file":"core/core.c","function":"cb_a","line":3,"module":"//core:core","rule":"recursion","severity":"error"}
+  {"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
   {"file":"core/core.c","function":"disp","line":4,"reason":"core/core.c:7: a union the scanner could not type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}
+  {"file":"core/core.c","function":"disp","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
   {"file":"core/core.c","function":"disp","line":5,"reason":"core/core.c:7: a union the scanner could not type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}
 
 M 100644 inline judged-struct-indirect-untyped/case/out.json
-data 687
-{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb","line":3,"module":"//core:core","path":["cb","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 pointer","core/core.c:4 pointer"]}],"gate":"structure","metadata":{"address_taken":["//core:core cb"],"calls":1,"functions":2,"indirect_sites":{"disp":["core/core.c:3 pointer","core/core.c:4 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+data 1104
+{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb","line":3,"module":"//core:core","path":["cb","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 pointer","core/core.c:4 pointer"]},{"file":"core/core.c","function":"disp","line":3,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":["//core:core cb"],"calls":1,"functions":2,"indirect_sites":{"disp":["core/core.c:3 pointer","core/core.c:4 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline judged-struct-indirect-untyped/exit
 data 2
@@ -9990,13 +10014,16 @@ data 2
 1
 
 M 100644 inline judged-struct-indirect-untyped/work/1.out
-data 277
-structure: FAIL (1 findings)
+data 700
+structure: FAIL (4 findings)
   {"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb","line":3,"module":"//core:core","path":["cb","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:3 pointer","core/core.c:4 pointer"]}
+  {"file":"core/core.c","function":"disp","line":3,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
+  {"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
+  {"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
 
 M 100644 inline judged-struct-indirect-wild-and-unknown/case/out.json
-data 1310
-{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb","line":3,"module":"//core:core","path":["cb","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer","core/core.c:6 pointer","core/core.c:7 pointer"]},{"file":"core/core.c","function":"disp","line":4,"reason":"an unprototyped or variadic function pointer type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":5,"reason":"an unprototyped or variadic function pointer type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":6,"reason":"the type of the pointer is unknown","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}],"gate":"structure","metadata":{"address_taken":["//core:core cb"],"calls":1,"functions":2,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer","core/core.c:6 pointer","core/core.c:7 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
+data 1866
+{"findings":[{"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb","line":3,"module":"//core:core","path":["cb","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer","core/core.c:6 pointer","core/core.c:7 pointer"]},{"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":4,"reason":"an unprototyped or variadic function pointer type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":5,"reason":"an unprototyped or variadic function pointer type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":6,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"},{"file":"core/core.c","function":"disp","line":6,"reason":"the type of the pointer is unknown","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"},{"file":"core/core.c","function":"disp","line":7,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}],"gate":"structure","metadata":{"address_taken":["//core:core cb"],"calls":1,"functions":2,"indirect_sites":{"disp":["core/core.c:4 pointer","core/core.c:5 pointer","core/core.c:6 pointer","core/core.c:7 pointer"]},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":true,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline judged-struct-indirect-wild-and-unknown/exit
 data 2
@@ -10012,12 +10039,16 @@ data 2
 1
 
 M 100644 inline judged-struct-indirect-wild-and-unknown/work/1.out
-data 859
-structure: FAIL (4 findings)
+data 1423
+structure: FAIL (8 findings)
   {"caller":"disp","caller_file":"core/core.c","file":"core/core.c","function":"cb","line":3,"module":"//core:core","path":["cb","disp"],"rule":"indirect-cycle-possible","severity":"error","sites":["core/core.c:4 pointer","core/core.c:5 pointer","core/core.c:6 pointer","core/core.c:7 pointer"]}
+  {"file":"core/core.c","function":"disp","line":4,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
   {"file":"core/core.c","function":"disp","line":4,"reason":"an unprototyped or variadic function pointer type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}
+  {"file":"core/core.c","function":"disp","line":5,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
   {"file":"core/core.c","function":"disp","line":5,"reason":"an unprototyped or variadic function pointer type","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}
+  {"file":"core/core.c","function":"disp","line":6,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
   {"file":"core/core.c","function":"disp","line":6,"reason":"the type of the pointer is unknown","rule":"indirect-untyped-fallback","severity":"info","site":"pointer"}
+  {"file":"core/core.c","function":"disp","line":7,"module":"//core:core","rule":"fnptr-not-constant","severity":"error","source":"unknown"}
 
 M 100644 inline judged-struct-int-casts/case/out.json
 data 1105

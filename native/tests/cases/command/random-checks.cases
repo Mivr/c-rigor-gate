@@ -541,6 +541,10 @@ data 8
 lv_
 LV_
 
+M 100644 inline facts-1021/note
+data 234
+#263: structure facts may now carry `source` on an indirect call and `callback_slots` on a unit, and a policy module may hold `callbacks`, so the refusal lists the new key among the allowed ones. The gate at 64b6e93 had none of them.
+
 M 100644 inline facts-1032/case/facts/000.json
 data 384
 {"deps": ["gate//rt:require"], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "__builtin_trap", "file": "rt/require.h", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -6613,17 +6617,20 @@ C "buckfiles-1015/case/bin" symbols-1249/case/bin
 C "facts-1002/case/facts/001.json" symbols-1249/case/facts/003.json
 C "facts-1001/case/facts/002.json" symbols-1249/case/facts/004.json
 C "facts-1001/case/third_party" symbols-1249/case/third_party
+C "facts-1021/note" symbols-1249/note
 C "symbols-1035/run" symbols-1249/run
 C "buckfiles-1015/steps" symbols-1249/steps
 C "buckfiles-1015/case/bin" symbols-1250/case/bin
 C "facts-1054/case/facts" symbols-1250/case/facts
 C "facts-1001/case/third_party" symbols-1250/case/third_party
+C "facts-1021/note" symbols-1250/note
 C "symbols-1035/run" symbols-1250/run
 C "buckfiles-1015/steps" symbols-1250/steps
 C "buckfiles-1015/case/bin" symbols-1299/case/bin
 C "facts-1002/case/facts/001.json" symbols-1299/case/facts/002.json
 C "facts-1001/case/facts/002.json" symbols-1299/case/facts/003.json
 C "facts-1001/case/third_party" symbols-1299/case/third_party
+C "facts-1021/note" symbols-1299/note
 C "symbols-1035/run" symbols-1299/run
 C "buckfiles-1015/steps" symbols-1299/steps
 commit refs/heads/after
@@ -6876,8 +6883,8 @@ data 2
 2
 
 M 100644 inline facts-1021/case/out.json
-data 401
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
+data 414
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"semantic-suppressions","metadata":{"error":"InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
 
 M 100644 inline facts-1021/exit
 data 2
@@ -6888,8 +6895,8 @@ data 12
 d case/keys
 
 M 100644 inline facts-1021/work/1.err
-data 294
-rigor: internal error: InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
+data 307
+rigor: internal error: InternalError: policy: module //core:core may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
 
 M 100644 inline facts-1021/work/1.exit
 data 2
@@ -12066,8 +12073,8 @@ data 2
 2
 
 M 100644 inline symbols-1249/case/out.json
-data 385
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: policy: module //lib:lib may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
+data 398
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: policy: module //lib:lib may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
 
 M 100644 inline symbols-1249/exit
 data 2
@@ -12078,16 +12085,16 @@ data 12
 d case/keys
 
 M 100644 inline symbols-1249/work/1.err
-data 292
-rigor: internal error: InternalError: policy: module //lib:lib may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
+data 305
+rigor: internal error: InternalError: policy: module //lib:lib may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
 
 M 100644 inline symbols-1249/work/1.exit
 data 2
 2
 
 M 100644 inline symbols-1250/case/out.json
-data 392
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: policy: module //core:core_test may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
+data 405
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: policy: module //core:core_test may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
 
 M 100644 inline symbols-1250/exit
 data 2
@@ -12098,16 +12105,16 @@ data 12
 d case/keys
 
 M 100644 inline symbols-1250/work/1.err
-data 299
-rigor: internal error: InternalError: policy: module //core:core_test may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
+data 312
+rigor: internal error: InternalError: policy: module //core:core_test may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
 
 M 100644 inline symbols-1250/work/1.exit
 data 2
 2
 
 M 100644 inline symbols-1299/case/out.json
-data 387
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: policy: module //util:util may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
+data 400
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: policy: module //util:util may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']"},"status":"FAIL"}
 
 M 100644 inline symbols-1299/exit
 data 2
@@ -12118,8 +12125,8 @@ data 12
 d case/keys
 
 M 100644 inline symbols-1299/work/1.err
-data 294
-rigor: internal error: InternalError: policy: module //util:util may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
+data 307
+rigor: internal error: InternalError: policy: module //util:util may only contain ['allow', 'allow_builtins', 'allow_extensions', 'allow_mutable_data', 'callbacks', 'deny_exempt', 'exports', 'fuzz', 'fuzz_runs', 'guards', 'impl', 'level', 'owns_ui_objects', 'perf', 'profile', 'system_libs', 'third_party']
 
 M 100644 inline symbols-1299/work/1.exit
 data 2

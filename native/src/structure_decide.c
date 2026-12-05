@@ -112,5 +112,5 @@ bool structure_decide(struct structure_model *model, const struct structure_set 
     structure_fact_findings(model, policy);
     structure_name_findings(model);
     structure_integer_findings(model);
-    return true;
+    return structure_callback_findings(model, policy);
 }
