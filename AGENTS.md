@@ -40,5 +40,5 @@ These rules are mandatory. If a task conflicts with them, stop and report; do no
 - C17, compiled only through the `gate//rules` macros. No raw `cxx_*` rules, no `compiler_flags`.
 - Static memory or arenas handed in by the caller; no `malloc` outside the `core` arena module.
 - Clock, randomness, environment, filesystem and network are injected ports. Pure core, thin adapters.
-- Small functions (<= 50 lines), small files (<= 500 lines), no recursion, no VLAs, every return value checked.
+- Small functions and files, by the limit table of `docs/structure.md` (a body of at most 20 lines and 20 statements, 4 parameters, nesting 3, cyclomatic 10, files of 500 lines, lines of 160 characters), no recursion, no VLAs, every return value checked.
 - Tests go through the module's public header only. No `static` -> non-static just for tests.

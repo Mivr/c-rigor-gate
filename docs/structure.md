@@ -1,6 +1,7 @@
 # Recursion and size limits from the clang AST (T011, backlog B1 and B2)
 
-"No recursion, functions <= 50 lines, files <= 500 lines" used to be prompt-only rules. They are findings now.
+No recursion and small functions and files used to be prompt-only rules. They are findings now, with one table of limits
+for every graded module (section "Rules" below: a function body of at most 20 lines and 20 statements).
 `c_structure` (rules/structure.bzl) makes the facts on RE; `rigor structure` decides. Self-test:
 `selftest/structure.sh`. `rigor grade` runs it (gate `structure`, docs/grade.md): its script runs the rule for every module,
 so no BUCK file of a product defines a `c_structure` target.
