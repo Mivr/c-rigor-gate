@@ -11,14 +11,14 @@ static struct py_node *optional_child(struct py_parser *parser, struct py_node *
     return py_add(parser, node, child);
 }
 
-static struct py_node *weighted_star_expressions(struct py_parser *parser)
+static struct py_node *guarded_star_expressions(struct py_parser *parser)
 {
-    return py_weighted(parser, py_star_expressions, 2);
+    return py_guarded(parser, py_star_expressions);
 }
 
 static struct py_node *return_statement(struct py_parser *parser, size_t line)
 {
-    return optional_child(parser, py_new(parser, PY_RETURN, line), weighted_star_expressions);
+    return optional_child(parser, py_new(parser, PY_RETURN, line), guarded_star_expressions);
 }
 
 static struct py_node *raise_statement(struct py_parser *parser, size_t line)

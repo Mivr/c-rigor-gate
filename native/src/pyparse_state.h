@@ -36,6 +36,7 @@ struct py_parser {
     bool failed;
     bool undecided;
     long depth;
+    size_t deep_line;
     struct py_memo *memo;
 };
 
@@ -56,9 +57,9 @@ bool py_check_soft(const struct py_parser *parser, const char *text);
 bool py_take_kind(struct py_parser *parser, enum py_token_kind kind);
 const struct py_token *py_take_name(struct py_parser *parser);
 bool py_stopped(const struct py_parser *parser);
-bool py_enter(struct py_parser *parser, long weight);
-void py_leave(struct py_parser *parser, long weight);
-struct py_node *py_weighted(struct py_parser *parser, py_rule *rule, long weight);
+bool py_enter(struct py_parser *parser);
+void py_leave(struct py_parser *parser);
+struct py_node *py_guarded(struct py_parser *parser, py_rule *rule);
 struct py_node *py_fail(struct py_parser *parser, size_t mark);
 struct py_node *py_memoized(struct py_parser *parser, enum py_memo_rule rule, py_rule *parse);
 

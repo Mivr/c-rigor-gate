@@ -111,7 +111,11 @@ static int measure_indentation(struct py_tokenizer *tokenizer, struct indentatio
 
 static enum py_step indent_more(struct py_tokenizer *tokenizer, struct indentation found)
 {
-    if (tokenizer->indent + 1 >= PY_MAX_INDENT || found.alt_column <= tokenizer->alt_columns[tokenizer->indent]) {
+    if (tokenizer->indent >= PY_NESTING_LIMIT) {
+        tokenizer->deep_line = tokenizer->line;
+        return PY_STEP_ERROR;
+    }
+    if (found.alt_column <= tokenizer->alt_columns[tokenizer->indent]) {
         return PY_STEP_ERROR;
     }
     tokenizer->pending++;
@@ -298,11 +302,13 @@ bool py_tokenize(struct arena *arena, struct text source, struct py_tokens *toke
     tokenizer->at_line_start = true;
     while (tokenizer->count == 0 || tokenizer->tokens[tokenizer->count - 1].kind != PY_TOKEN_END) {
         if (next_token(tokenizer) == PY_STEP_ERROR) {
+            tokens->deep_line = tokenizer->deep_line;
             return false;
         }
     }
     tokens->items = tokenizer->tokens;
     tokens->count = tokenizer->count;
+    tokens->deep_line = 0;
     return true;
 }
 

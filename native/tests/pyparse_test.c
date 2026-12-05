@@ -68,12 +68,25 @@ static struct json_value *dump(struct arena *arena, const struct py_node *node, 
     return out;
 }
 
+static struct json_value *too_deep(struct arena *arena, size_t line)
+{
+    struct json_value *out = json_new(arena, JSON_ARRAY);
+    json_append(arena, out, json_string(arena, text_of("too deep")));
+    json_append(arena, out, json_integer(arena, (long long)line));
+    return out;
+}
+
 static bool parse_vector(struct arena *arena, struct text input, struct json_value **result, struct failure *failure)
 {
     struct py_node *module = NULL;
-    enum py_parse_result parsed = py_parse(arena, input, PY_AST_LIMIT, &module);
+    size_t deep_line = 0;
+    enum py_parse_result parsed = py_parse(arena, input, &module, &deep_line);
     if (parsed == PY_PARSE_UNDECIDED) {
         return failure_raise(failure, "NotImplementedError", text_of("a name rigor-c cannot decide"));
+    }
+    if (parsed == PY_PARSE_TOO_DEEP) {
+        *result = too_deep(arena, deep_line);
+        return true;
     }
     *result = parsed == PY_PARSE_OK ? dump(arena, module, true) : json_string(arena, text_of("error"));
     return true;

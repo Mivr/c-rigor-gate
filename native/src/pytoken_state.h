@@ -1,9 +1,10 @@
 #ifndef RIGOR_PYTOKEN_STATE_H
 #define RIGOR_PYTOKEN_STATE_H
 
+#include "pyast.h"
 #include "pytoken.h"
 
-enum { PY_MAX_LEVEL = 200, PY_MAX_INDENT = 100, PY_MAX_FSTRING_LEVEL = 150, PY_MAX_EXPR_NESTING = 3, PY_TAB_SIZE = 8 };
+enum { PY_MAX_FSTRING_LEVEL = 150, PY_MAX_EXPR_NESTING = 3, PY_TAB_SIZE = 8 };
 
 enum py_step { PY_STEP_TOKEN, PY_STEP_AGAIN, PY_STEP_ERROR };
 
@@ -26,10 +27,10 @@ struct py_tokenizer {
     size_t start;
     size_t start_line;
     int level;
-    char parens[PY_MAX_LEVEL];
+    char parens[PY_NESTING_LIMIT];
     int indent;
-    int columns[PY_MAX_INDENT + 1];
-    int alt_columns[PY_MAX_INDENT + 1];
+    int columns[PY_NESTING_LIMIT + 1];
+    int alt_columns[PY_NESTING_LIMIT + 1];
     int pending;
     bool at_line_start;
     bool blank_line;
@@ -39,6 +40,7 @@ struct py_tokenizer {
     struct py_token *tokens;
     size_t count;
     size_t capacity;
+    size_t deep_line;
 };
 
 int py_next_char(struct py_tokenizer *tokenizer);

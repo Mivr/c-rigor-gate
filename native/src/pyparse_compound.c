@@ -17,11 +17,11 @@ static struct py_node *block_body(struct py_parser *parser)
 
 bool py_block(struct py_parser *parser, struct py_list *list)
 {
-    if (!py_enter(parser, 4)) {
+    if (!py_enter(parser)) {
         return false;
     }
     struct py_node *holder = py_memoized(parser, PY_MEMO_BLOCK, block_body);
-    py_leave(parser, 4);
+    py_leave(parser);
     if (holder == NULL) {
         return false;
     }
@@ -53,8 +53,8 @@ static struct py_node *if_branch(struct py_parser *parser, const char *keyword);
 
 static struct py_node *if_statement(struct py_parser *parser, const char *keyword)
 {
-    struct py_node *node = py_enter(parser, 1) ? if_branch(parser, keyword) : NULL;
-    py_leave(parser, 1);
+    struct py_node *node = py_enter(parser) ? if_branch(parser, keyword) : NULL;
+    py_leave(parser);
     return node;
 }
 
@@ -198,7 +198,7 @@ struct py_node *py_loop_statement(struct py_parser *parser)
 
 static bool statement(struct py_parser *parser, struct py_list *list)
 {
-    if (!py_enter(parser, 1)) {
+    if (!py_enter(parser)) {
         return false;
     }
     struct py_node *node = py_compound_statement(parser);
@@ -208,7 +208,7 @@ static bool statement(struct py_parser *parser, struct py_list *list)
     } else if (!py_stopped(parser)) {
         found = py_simple_statements(parser, list);
     }
-    py_leave(parser, 1);
+    py_leave(parser);
     return found;
 }
 

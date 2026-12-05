@@ -101,23 +101,45 @@ static bool undecided(struct buck_walk *walk, struct text shown)
     return judge_internal_error(walk->context, buffer_text(&message));
 }
 
+struct text buck_too_deep_reason(struct arena *arena)
+{
+    struct buffer reason;
+    buffer_start(&reason, arena);
+    buffer_add_string(&reason, "nests deeper than ");
+    buffer_add_unsigned(&reason, PY_NESTING_LIMIT);
+    buffer_add_string(&reason, " levels");
+    return buffer_text(&reason);
+}
+
+static void too_deep_finding(struct buck_walk *walk, struct text shown, size_t line)
+{
+    struct arena *arena = walk->context->arena;
+    struct json_value *finding = judge_finding(walk->context, "parse-error", SEVERITY_ERROR);
+    json_put_literal(arena, finding, "path", json_string(arena, shown));
+    json_put_literal(arena, finding, "line", json_integer(arena, (long long)line));
+    json_put_literal(arena, finding, "reason", json_string(arena, buck_too_deep_reason(arena)));
+}
+
 static bool parse_buck(struct buck_walk *walk, const char *full, struct text shown)
 {
     struct arena *arena = walk->context->arena;
     struct text bytes;
+    size_t deep_line = 0;
     if (!file_read(arena, full, &bytes, walk->context->failure)) {
         return false;
     }
     struct py_node *module = NULL;
-    enum py_parse_result parsed = py_parse(arena, bytes, PY_AST_LIMIT - 1, &module);
+    enum py_parse_result parsed = py_parse(arena, bytes, &module, &deep_line);
     if (parsed == PY_PARSE_UNDECIDED) {
         return undecided(walk, shown);
     }
-    if (parsed == PY_PARSE_ERROR) {
+    if (parsed == PY_PARSE_TOO_DEEP) {
+        too_deep_finding(walk, shown, deep_line);
+    } else if (parsed == PY_PARSE_ERROR) {
         path_finding(walk, "parse-error", shown);
-        return true;
+    } else {
+        buck_statements(walk, shown, module);
     }
-    buck_statements(walk, shown, module);
     return true;
 }
 
