@@ -743,6 +743,16 @@ data 174
 M 100644 inline grade-manifest-numbers/case/results/assemble.json
 data 179
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [1, 2], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
+M 100644 inline grade-manifest-object-pair/case/request-1.json
+data 1707
+{"order": "clone\nassemble\nbuild\n", "order_file": "@CASE@/inputs/order.txt", "results": "@CASE@/results", "out": "@CASE@/verdict.json", "tree": "@CASE@/tree", "approvals": null, "resolved": "@CASE@/resolved.json", "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "gate_sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "gate_clean": true, "uncached": false, "product": "demo", "tier": "nightly", "inputs": {"task_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "product_toml_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "policy_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "expected_tests_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "expected_tests_previous_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "ram_budget_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "approvals_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "allowed_signers_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "order_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "witness_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "perf_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "fuzz_regressions_sha256": null, "sim_spec_sha256": null, "sim_regressions_sha256": null, "sim_salt_id": null, "oracle_sha256": null, "oracle_policy_sha256": null, "oracle_normalise_sha256": null, "oracle_excluded_sha256": null, "baselines_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
+M 100644 inline grade-manifest-object-pair/case/results/assemble.json
+data 191
+{"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": [{"x": 1, "y": 2}], "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
+M 100644 inline grade-manifest-object-pair/note
+data 329
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, so the object {"x": 1, "y": 2} was the pair of its keys, x and y, and the grade went on to `InternalError: the assemble manifest has no gate/toolchains/BUCK`.
+
 M 100644 inline grade-manifest-object/case/results/assemble.json
 data 444
 {"gate": "assemble", "status": "PASS", "findings": [], "metadata": {"manifest": {".buckconfig": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "gate/toolchains/BUCK": "d0e5da2b50e8dccdaa11e42a029e91310ca8b3ecc5209ddee69783e26de18f0e", "gate/tools/buck2.version": "1ac99b9c00c8778c176ccbd6ec15b14bc1f5886844d2919edb429deb5db1430f"}, "worker_image": "sha256:4444444444444444444444444444444444444444444444444444444444444444"}}
@@ -3982,6 +3992,12 @@ C "grade-bad-order/case/tree" grade-manifest-numbers/case/tree
 C "grade-bad-order/note" grade-manifest-numbers/note
 C "grade-bad-order/run" grade-manifest-numbers/run
 C "check-classes-bad-id/steps" grade-manifest-numbers/steps
+C "check-classes-bad-id/case/bin" grade-manifest-object-pair/case/bin
+C "check-classes-bad-id/case/results/build.json" grade-manifest-object-pair/case/results/build.json
+C "grade-bad-order/case/results/clone.json" grade-manifest-object-pair/case/results/clone.json
+C "grade-bad-order/case/tree" grade-manifest-object-pair/case/tree
+C "grade-bad-order/run" grade-manifest-object-pair/run
+C "check-classes-bad-id/steps" grade-manifest-object-pair/steps
 C "check-classes-bad-id/case/bin" grade-manifest-object/case/bin
 C "grade-buck-changed/case/request-1.json" grade-manifest-object/case/request-1.json
 C "check-classes-bad-id/case/results/build.json" grade-manifest-object/case/results/build.json
@@ -5292,8 +5308,8 @@ data 12
 d case/keys
 
 M 100644 inline grade-manifest-long-pair/work/1.err
-data 101
-rigor: internal error: ValueError: dictionary update sequence element #0 has length 3; 2 is required
+data 94
+rigor: internal error: InternalError: assemble manifest: entry 0 is not a [path, sha256] pair
 
 M 100644 inline grade-manifest-long-pair/work/1.exit
 data 2
@@ -5356,8 +5372,8 @@ data 12
 d case/keys
 
 M 100644 inline grade-manifest-null-pair/work/1.err
-data 101
-rigor: internal error: TypeError: cannot convert dictionary update sequence element #1 to a sequence
+data 94
+rigor: internal error: InternalError: assemble manifest: entry 1 is not a [path, sha256] pair
 
 M 100644 inline grade-manifest-null-pair/work/1.exit
 data 2
@@ -5404,10 +5420,26 @@ data 12
 d case/keys
 
 M 100644 inline grade-manifest-numbers/work/1.err
-data 101
-rigor: internal error: TypeError: cannot convert dictionary update sequence element #0 to a sequence
+data 94
+rigor: internal error: InternalError: assemble manifest: entry 0 is not a [path, sha256] pair
 
 M 100644 inline grade-manifest-numbers/work/1.exit
+data 2
+2
+
+M 100644 inline grade-manifest-object-pair/exit
+data 2
+0
+
+M 100644 inline grade-manifest-object-pair/unseen
+data 12
+d case/keys
+
+M 100644 inline grade-manifest-object-pair/work/1.err
+data 94
+rigor: internal error: InternalError: assemble manifest: entry 0 is not a [path, sha256] pair
+
+M 100644 inline grade-manifest-object-pair/work/1.exit
 data 2
 2
 
@@ -5443,8 +5475,8 @@ data 12
 d case/keys
 
 M 100644 inline grade-manifest-short-pair/work/1.err
-data 101
-rigor: internal error: ValueError: dictionary update sequence element #1 has length 1; 2 is required
+data 94
+rigor: internal error: InternalError: assemble manifest: entry 1 is not a [path, sha256] pair
 
 M 100644 inline grade-manifest-short-pair/work/1.exit
 data 2
@@ -5459,8 +5491,8 @@ data 12
 d case/keys
 
 M 100644 inline grade-manifest-text-pairs/work/1.err
-data 88
-rigor: internal error: InternalError: the assemble manifest has no gate/toolchains/BUCK
+data 94
+rigor: internal error: InternalError: assemble manifest: entry 0 is not a [path, sha256] pair
 
 M 100644 inline grade-manifest-text-pairs/work/1.exit
 data 2
@@ -5475,8 +5507,8 @@ data 12
 d case/keys
 
 M 100644 inline grade-manifest-text/work/1.err
-data 101
-rigor: internal error: ValueError: dictionary update sequence element #0 has length 1; 2 is required
+data 94
+rigor: internal error: InternalError: assemble manifest: entry 0 is not a [path, sha256] pair
 
 M 100644 inline grade-manifest-text/work/1.exit
 data 2

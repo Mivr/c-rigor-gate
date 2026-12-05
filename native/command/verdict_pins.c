@@ -29,32 +29,21 @@ static bool refuse(struct pyaccess access, const char *before, const char *middl
     return pyaccess_raise(access, "InternalError", buffer_text(&message));
 }
 
-static bool refuse_pair(struct pyaccess access, size_t index, const struct json_value *items)
+static bool refuse_pair(struct pyaccess access, size_t index)
 {
     struct buffer message;
     buffer_start(&message, access.arena);
-    buffer_add_string(&message, items == NULL ? "cannot convert dictionary update sequence element #" : "dictionary update sequence element #");
+    buffer_add_string(&message, "assemble manifest: entry ");
     buffer_add_unsigned(&message, index);
-    if (items == NULL) {
-        buffer_add_string(&message, " to a sequence");
-        return pyaccess_raise(access, "TypeError", buffer_text(&message));
-    }
-    buffer_add_string(&message, " has length ");
-    buffer_add_unsigned(&message, items->count);
-    buffer_add_string(&message, "; 2 is required");
-    return pyaccess_raise(access, "ValueError", buffer_text(&message));
+    buffer_add_string(&message, " is not a [path, sha256] pair");
+    return pyaccess_raise(access, "InternalError", buffer_text(&message));
 }
 
 static bool add_pair(struct pyaccess access, const struct json_value *given, size_t index, struct json_value *pairs)
 {
-    struct failure ignored;
-    failure_clear(&ignored);
-    const struct json_value *items = NULL;
-    if (!pyaccess_items((struct pyaccess){access.arena, &ignored}, given->items[index], &items)) {
-        return refuse_pair(access, index, NULL);
-    }
-    if (items->count != 2) {
-        return refuse_pair(access, index, items);
+    const struct json_value *items = given->items[index];
+    if (items->kind != JSON_ARRAY || items->count != 2) {
+        return refuse_pair(access, index);
     }
     if (!pyvalue_hashable(access, items->items[0])) {
         return false;

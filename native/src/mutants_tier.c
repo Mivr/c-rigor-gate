@@ -4,26 +4,14 @@
 #include "pyset.h"
 #include "pyvalue.h"
 
-static bool refuse_element(struct judge_context *context, size_t index, size_t length)
+static bool refuse_pair(struct judge_context *context, size_t index)
 {
     struct buffer message;
     buffer_start(&message, context->arena);
-    buffer_add_string(&message, "dictionary update sequence element #");
+    buffer_add_string(&message, "tier: entry ");
     buffer_add_unsigned(&message, index);
-    buffer_add_string(&message, " has length ");
-    buffer_add_unsigned(&message, length);
-    buffer_add_string(&message, "; 2 is required");
-    return failure_raise(context->failure, "ValueError", buffer_text(&message));
-}
-
-static bool refuse_item(struct judge_context *context, size_t index)
-{
-    struct buffer message;
-    buffer_start(&message, context->arena);
-    buffer_add_string(&message, "cannot convert dictionary update sequence element #");
-    buffer_add_unsigned(&message, index);
-    buffer_add_string(&message, " to a sequence");
-    return failure_raise(context->failure, "TypeError", buffer_text(&message));
+    buffer_add_string(&message, " is not a [key, value] pair");
+    return failure_raise(context->failure, "InternalError", buffer_text(&message));
 }
 
 static void put_entry(struct module_plan *plan, struct json_value *key, struct json_value *value)
@@ -43,12 +31,8 @@ static bool put_pairs(struct module_plan *plan, const struct json_value *tier)
     }
     for (size_t i = 0; i < pairs->count; i++) {
         const struct json_value *pair = pairs->items[i];
-        if (pair->kind != JSON_ARRAY && pair->kind != JSON_STRING && pair->kind != JSON_OBJECT) {
-            return refuse_item(plan->context, i);
-        }
-        pyaccess_items(access, pair, &pair);
-        if (pair->count != 2) {
-            return refuse_element(plan->context, i, pair->count);
+        if (pair->kind != JSON_ARRAY || pair->count != 2) {
+            return refuse_pair(plan->context, i);
         }
         if (!pyvalue_hashable(access, pair->items[0])) {
             return false;

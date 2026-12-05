@@ -6059,6 +6059,10 @@ data 44
 M 100644 inline mutants-tier-pair-long/case/plan.json
 data 494
 {"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": [["a", 1], ["a", 1, 2]], "product_cell": "product", "modules": ["//core:core", "//util:util"], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": []}
+M 100644 inline mutants-tier-pair-long/note
+data 260
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, and said `ValueError: dictionary update sequence element #1 has length 3; 2 is required`.
+
 M 100644 inline mutants-tier-pair-null/case/TASK.toml
 data 26
 id = "c"
@@ -6070,6 +6074,10 @@ data 44
 M 100644 inline mutants-tier-pair-null/case/plan.json
 data 477
 {"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": [null], "product_cell": "product", "modules": ["//core:core", "//util:util"], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": []}
+M 100644 inline mutants-tier-pair-null/note
+data 260
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, and said `TypeError: cannot convert dictionary update sequence element #0 to a sequence`.
+
 M 100644 inline mutants-tier-pair-number/case/TASK.toml
 data 26
 id = "c"
@@ -6081,6 +6089,25 @@ data 44
 M 100644 inline mutants-tier-pair-number/case/plan.json
 data 484
 {"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": [["a", 1], 5], "product_cell": "product", "modules": ["//core:core", "//util:util"], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": []}
+M 100644 inline mutants-tier-pair-number/note
+data 260
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, and said `TypeError: cannot convert dictionary update sequence element #1 to a sequence`.
+
+M 100644 inline mutants-tier-pair-object/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-tier-pair-object/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-tier-pair-object/case/plan.json
+data 499
+{"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": [["a", 1], {"k": 1, "v": 2}], "product_cell": "product", "modules": ["//core:core", "//util:util"], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": []}
+M 100644 inline mutants-tier-pair-object/note
+data 258
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, so the object {"k": 1, "v": 2} was the pair of its keys, k and v, and the judge passed.
+
 M 100644 inline mutants-tier-pair-short/case/TASK.toml
 data 26
 id = "c"
@@ -6092,6 +6119,10 @@ data 44
 M 100644 inline mutants-tier-pair-short/case/plan.json
 data 478
 {"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": [["a"]], "product_cell": "product", "modules": ["//core:core", "//util:util"], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": []}
+M 100644 inline mutants-tier-pair-short/note
+data 260
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, and said `ValueError: dictionary update sequence element #0 has length 1; 2 is required`.
+
 M 100644 inline mutants-tier-pair-unhashable/case/TASK.toml
 data 26
 id = "c"
@@ -6103,6 +6134,17 @@ data 44
 M 100644 inline mutants-tier-pair-unhashable/case/plan.json
 data 481
 {"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": [[[1], 2]], "product_cell": "product", "modules": ["//core:core", "//util:util"], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": []}
+M 100644 inline mutants-tier-pairs-lists/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-tier-pairs-lists/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-tier-pairs-lists/case/plan.json
+data 501
+{"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": [["a", 1], ["b", 2], ["a", 3]], "product_cell": "product", "modules": ["//core:core", "//util:util"], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": []}
 M 100644 inline mutants-tier-pairs/case/TASK.toml
 data 26
 id = "c"
@@ -6114,6 +6156,10 @@ data 44
 M 100644 inline mutants-tier-pairs/case/plan.json
 data 525
 {"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": [["a", 1], ["b", 2], ["a", 3], "xy", {"k": 1, "v": 2}], "product_cell": "product", "modules": ["//core:core", "//util:util"], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": []}
+M 100644 inline mutants-tier-pairs/note
+data 292
+#515: an entry of a list of pairs is a JSON list of two values; anything else is refused with the entry's index. The Python gate at 64b6e93 read the list as dict() does, so the string `xy` was the pair x, y and the object {"k": 1, "v": 2} the pair of its keys, k and v, and the judge passed.
+
 M 100644 inline mutants-tier-string/case/TASK.toml
 data 26
 id = "c"
@@ -8373,6 +8419,11 @@ C "mutants-apart/case/policy.toml" mutants-tier-pair-number/case/policy.toml
 C "mutants-apart/case/reports" mutants-tier-pair-number/case/reports
 C "mutants-account-all/run" mutants-tier-pair-number/run
 C "mutants-account-all/work" mutants-tier-pair-number/work
+C "mutants-account-all/case/manifest.json" mutants-tier-pair-object/case/manifest.json
+C "mutants-apart/case/policy.toml" mutants-tier-pair-object/case/policy.toml
+C "mutants-apart/case/reports" mutants-tier-pair-object/case/reports
+C "mutants-account-all/run" mutants-tier-pair-object/run
+C "mutants-account-all/work" mutants-tier-pair-object/work
 C "mutants-account-all/case/manifest.json" mutants-tier-pair-short/case/manifest.json
 C "mutants-apart/case/policy.toml" mutants-tier-pair-short/case/policy.toml
 C "mutants-apart/case/reports" mutants-tier-pair-short/case/reports
@@ -8383,6 +8434,11 @@ C "mutants-apart/case/policy.toml" mutants-tier-pair-unhashable/case/policy.toml
 C "mutants-apart/case/reports" mutants-tier-pair-unhashable/case/reports
 C "mutants-account-all/run" mutants-tier-pair-unhashable/run
 C "mutants-account-all/work" mutants-tier-pair-unhashable/work
+C "mutants-account-all/case/manifest.json" mutants-tier-pairs-lists/case/manifest.json
+C "mutants-apart/case/policy.toml" mutants-tier-pairs-lists/case/policy.toml
+C "mutants-apart/case/reports" mutants-tier-pairs-lists/case/reports
+C "mutants-account-all/run" mutants-tier-pairs-lists/run
+C "mutants-account-all/work" mutants-tier-pairs-lists/work
 C "mutants-account-all/case/manifest.json" mutants-tier-pairs/case/manifest.json
 C "mutants-apart/case/policy.toml" mutants-tier-pairs/case/policy.toml
 C "mutants-apart/case/reports" mutants-tier-pairs/case/reports
@@ -8391,6 +8447,7 @@ C "mutants-account-all/work" mutants-tier-pairs/work
 C "mutants-account-all/case/manifest.json" mutants-tier-string/case/manifest.json
 C "mutants-apart/case/policy.toml" mutants-tier-string/case/policy.toml
 C "mutants-apart/case/reports" mutants-tier-string/case/reports
+C "mutants-tier-pair-short/note" mutants-tier-string/note
 C "mutants-account-all/run" mutants-tier-string/run
 C "mutants-account-all/work" mutants-tier-string/work
 C "mutants-account-all/case/manifest.json" mutants-unviable-all/case/manifest.json
@@ -13931,48 +13988,60 @@ data 2
 2
 
 M 100644 inline mutants-tier-pair-long/stderr
-data 101
-rigor: internal error: ValueError: dictionary update sequence element #1 has length 3; 2 is required
+data 79
+rigor: internal error: InternalError: tier: entry 1 is not a [key, value] pair
 
 M 100644 inline mutants-tier-pair-long/work/out.json
-data 194
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"ValueError: dictionary update sequence element #1 has length 3; 2 is required"},"status":"FAIL"}
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: tier: entry 1 is not a [key, value] pair"},"status":"FAIL"}
 
 M 100644 inline mutants-tier-pair-null/exit
 data 2
 2
 
 M 100644 inline mutants-tier-pair-null/stderr
-data 101
-rigor: internal error: TypeError: cannot convert dictionary update sequence element #0 to a sequence
+data 79
+rigor: internal error: InternalError: tier: entry 0 is not a [key, value] pair
 
 M 100644 inline mutants-tier-pair-null/work/out.json
-data 194
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: cannot convert dictionary update sequence element #0 to a sequence"},"status":"FAIL"}
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: tier: entry 0 is not a [key, value] pair"},"status":"FAIL"}
 
 M 100644 inline mutants-tier-pair-number/exit
 data 2
 2
 
 M 100644 inline mutants-tier-pair-number/stderr
-data 101
-rigor: internal error: TypeError: cannot convert dictionary update sequence element #1 to a sequence
+data 79
+rigor: internal error: InternalError: tier: entry 1 is not a [key, value] pair
 
 M 100644 inline mutants-tier-pair-number/work/out.json
-data 194
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: cannot convert dictionary update sequence element #1 to a sequence"},"status":"FAIL"}
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: tier: entry 1 is not a [key, value] pair"},"status":"FAIL"}
+
+M 100644 inline mutants-tier-pair-object/exit
+data 2
+2
+
+M 100644 inline mutants-tier-pair-object/stderr
+data 79
+rigor: internal error: InternalError: tier: entry 1 is not a [key, value] pair
+
+M 100644 inline mutants-tier-pair-object/work/out.json
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: tier: entry 1 is not a [key, value] pair"},"status":"FAIL"}
 
 M 100644 inline mutants-tier-pair-short/exit
 data 2
 2
 
 M 100644 inline mutants-tier-pair-short/stderr
-data 101
-rigor: internal error: ValueError: dictionary update sequence element #0 has length 1; 2 is required
+data 79
+rigor: internal error: InternalError: tier: entry 0 is not a [key, value] pair
 
 M 100644 inline mutants-tier-pair-short/work/out.json
-data 194
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"ValueError: dictionary update sequence element #0 has length 1; 2 is required"},"status":"FAIL"}
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: tier: entry 0 is not a [key, value] pair"},"status":"FAIL"}
 
 M 100644 inline mutants-tier-pair-unhashable/exit
 data 2
@@ -13986,29 +14055,41 @@ M 100644 inline mutants-tier-pair-unhashable/work/out.json
 data 151
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"TypeError: unhashable type: 'list'"},"status":"FAIL"}
 
-M 100644 inline mutants-tier-pairs/exit
+M 100644 inline mutants-tier-pairs-lists/exit
 data 2
 0
 
-M 100644 inline mutants-tier-pairs/stdout
+M 100644 inline mutants-tier-pairs-lists/stdout
 data 26
 mutants PASS (0 findings)
 
+M 100644 inline mutants-tier-pairs-lists/work/out.json
+data 708
+{"findings":[],"gate":"mutants","metadata":{"a":3,"approvals_used":[],"b":2,"modules":{"//core:core":{"operators":{"arithmetic":2},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":2,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}},"//util:util":{"operators":{"arithmetic":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea","//util:util":"//gate-mutants:m_util_util_9908b1a3"}},"status":"PASS"}
+
+M 100644 inline mutants-tier-pairs/exit
+data 2
+2
+
+M 100644 inline mutants-tier-pairs/stderr
+data 79
+rigor: internal error: InternalError: tier: entry 3 is not a [key, value] pair
+
 M 100644 inline mutants-tier-pairs/work/out.json
-data 724
-{"findings":[],"gate":"mutants","metadata":{"a":3,"approvals_used":[],"b":2,"k":"v","modules":{"//core:core":{"operators":{"arithmetic":2},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":2,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}},"//util:util":{"operators":{"arithmetic":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea","//util:util":"//gate-mutants:m_util_util_9908b1a3"},"x":"y"},"status":"PASS"}
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: tier: entry 3 is not a [key, value] pair"},"status":"FAIL"}
 
 M 100644 inline mutants-tier-string/exit
 data 2
 2
 
 M 100644 inline mutants-tier-string/stderr
-data 101
-rigor: internal error: ValueError: dictionary update sequence element #0 has length 1; 2 is required
+data 79
+rigor: internal error: InternalError: tier: entry 0 is not a [key, value] pair
 
 M 100644 inline mutants-tier-string/work/out.json
-data 194
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"ValueError: dictionary update sequence element #0 has length 1; 2 is required"},"status":"FAIL"}
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: tier: entry 0 is not a [key, value] pair"},"status":"FAIL"}
 
 M 100644 inline mutants-unviable-all/exit
 data 2
