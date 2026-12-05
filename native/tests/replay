@@ -135,8 +135,8 @@ while (my $name = <STDIN>) {
     open STDIN, "<", "/dev/null" or die;
     open STDOUT, ">", "../stdout" or die;
     open STDERR, ">", "../stderr" or die;
-    my @inside = $sandbox ne "bwrap" ? () : ("bwrap", "--ro-bind", "/", "/", "--dev-bind", "/dev", "/dev", "--bind", "$case/case", "$case/case",
-      "--bind", "$case/work", "$case/work", "--bind-try", "$case/programs", "$case/programs", "--chdir", "$case/case", "--die-with-parent", "--");
+    my @inside = $sandbox ne "bwrap" ? () : ("bwrap", "--ro-bind", "/", "/", "--dev-bind", "/dev", "/dev", "--tmpfs", "/dev/shm", "--bind", "$case/case",
+      "$case/case", "--bind", "$case/work", "$case/work", "--bind-try", "$case/programs", "$case/programs", "--chdir", "$case/case", "--die-with-parent", "--");
     my @words = (@inside, $bash, "-c", q{CASE=$1 WORK=$2 BIN=$3; ulimit -t "$4"; shift 4; . ../run}, "play", "$case/case", "$case/work", $bin, $seconds);
     exec { $words[0] } @words or die;
   }
