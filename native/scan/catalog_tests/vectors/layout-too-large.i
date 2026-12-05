@@ -34,7 +34,7 @@ typedef struct {
 
 static const struct catalog_entry catalog[] = {
     {.name = "l.fixed", .layout = "lf", .external = 0},
-    {.name = "l.tail", .layout = "lt", .external = 0, .tail_max = 16375},
-    {.name = "l.elements", .layout = "lm", .external = 0, .tail_max = 70000},
+    {.name = "l.tail", .layout = "lt", .external = 0, .tail_max = 16375, .tail = "records", .tail_count = "count"},
+    {.name = "l.elements", .layout = "lm", .external = 0, .tail_max = 70000, .tail = "text", .tail_count = "count"},
     {.name = "l.exact", .layout = "lk", .external = 0},
 };

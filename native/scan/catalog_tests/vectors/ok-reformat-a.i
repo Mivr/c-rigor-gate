@@ -28,6 +28,6 @@ struct people_removed {
 };
 
 static const struct catalog_entry people_catalog[] = {
-    {.name = "people.added", .layout = "people_added", .external = 1, .tail_max = 200, .ranges = {{"kind", 1, 4}}},
+    {.name = "people.added", .layout = "people_added", .external = 1, .tail_max = 200, .tail = "text", .tail_count = "name_length", .ranges = {{"kind", 1, 4}}},
     {.name = "people.removed", .layout = "people_removed", .external = 0},
 };

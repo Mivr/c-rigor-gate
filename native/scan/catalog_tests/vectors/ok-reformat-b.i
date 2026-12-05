@@ -14,6 +14,6 @@ typedef struct { uint32_t person; uint16_t name_length; uint8_t kind , reserved 
     uint8_t name [ ] ; } people_added ;
 static const struct catalog_entry people_catalog [ ] =
 {
-    { .tail_max = (200) , .ranges = { { "kind" , 0x1 , 4u } , } , .external = 1 , .layout = "people_added" , .name = "people.added" } ,
+    { .tail_count = "name_length" , .tail_max = (200) , .tail = "text" , .ranges = { { "kind" , 0x1 , 4u } , } , .external = 1 , .layout = "people_added" , .name = "people.added" } ,
     { .external = 0 , .name = "people.removed" , .layout = "people_removed" }
 } ;

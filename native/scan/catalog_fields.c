@@ -148,7 +148,7 @@ static void read_declarators(struct catalog_scan *scan, struct catalog_span span
     catalog_split(scan, (struct catalog_span){span.start + 1, span.end}, ",", &parts);
     const struct catalog_span *spans = parts.items;
     for (size_t i = 0; i < parts.count; i++) {
-        struct declarator found = {{{"", 0}, element, element, element_size, 1, 0, 0, false, false}, NULL, {"", 0}, {"", 0}};
+        struct declarator found = {{{"", 0}, element, element, element_size, element_size, 1, 0, 0, false, false, false}, NULL, {"", 0}, {"", 0}};
         read_declarator(scan, spans[i], &found);
         keep_declarator(scan, entry, &found);
     }
@@ -159,7 +159,7 @@ static void read_declaration(struct catalog_scan *scan, struct catalog_span span
     const struct catalog_source *source = &scan->source;
     size_t element_size = 0;
     bool assertion = catalog_token_is(source, span.start, "_Static_assert") || catalog_token_is(source, span.start, "static_assert");
-    if (assertion || span.start == span.end) {
+    if (assertion || span.start == span.end || catalog_record_declaration(scan, span, entry)) {
         return;
     }
     bool known = catalog_token_kind_is(source, span.start, CATALOG_NAME) && catalog_element_size(source->tokens[span.start].text, &element_size);

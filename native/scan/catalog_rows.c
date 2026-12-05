@@ -4,9 +4,9 @@
 
 enum { QUOTE_ESCAPE = 92 };
 
-enum row_key { KEY_NAME, KEY_LAYOUT, KEY_EXTERNAL, KEY_TAIL_MAX, KEY_RANGES, KEY_COUNT };
+enum row_key { KEY_NAME, KEY_LAYOUT, KEY_EXTERNAL, KEY_TAIL_MAX, KEY_RANGES, KEY_TAIL, KEY_TAIL_RECORD, KEY_TAIL_COUNT, KEY_COUNT };
 
-static const char *const key_names[KEY_COUNT] = {"name", "layout", "external", "tail_max", "ranges"};
+static const char *const key_names[KEY_COUNT] = {"name", "layout", "external", "tail_max", "ranges", "tail", "tail_record", "tail_count"};
 
 struct row_members {
     struct catalog_span values[KEY_COUNT];
@@ -92,6 +92,13 @@ static void read_text_key(struct catalog_scan *scan, const struct row_members *m
     }
 }
 
+static void read_optional_text(struct catalog_scan *scan, const struct row_members *members, int key, struct text *value)
+{
+    if (members->given[key] && !catalog_literal_string(scan, members->values[key], value)) {
+        catalog_finding(scan, "descriptor-not-literal", text_of(key_names[key]), text_of(""));
+    }
+}
+
 static bool read_number_key(struct catalog_scan *scan, const struct row_members *members, int key, unsigned long long *value)
 {
     struct catalog_number number = {false, 0};
@@ -165,6 +172,9 @@ void catalog_row_read(struct catalog_scan *scan, struct catalog_span span, struc
     if (members.given[KEY_RANGES]) {
         catalog_ranges_read(scan, members.values[KEY_RANGES], row);
     }
+    read_optional_text(scan, &members, KEY_TAIL, &row->tail_kind);
+    read_optional_text(scan, &members, KEY_TAIL_RECORD, &row->tail_record);
+    read_optional_text(scan, &members, KEY_TAIL_COUNT, &row->tail_count);
 }
 
 static void range_read(struct catalog_scan *scan, struct catalog_span span, struct catalog_row *row)
