@@ -19,6 +19,7 @@ static const long long test_file_lines = 500;
 static const long long test_line_length = 160;
 
 struct test_function {
+    const struct structure *test;
     const struct structure_function *func;
     size_t sequence;
 };
@@ -44,7 +45,14 @@ static int compare_test_functions(const void *left, const void *right)
     const struct test_function *first = left;
     const struct test_function *second = right;
     int order = text_compare(first->func->key, second->func->key);
+    order = order != 0 ? order : text_compare(first->func->file, second->func->file);
+    order = order != 0 ? order : text_compare(first->test->label, second->test->label);
     return order != 0 ? order : (first->sequence > second->sequence) - (first->sequence < second->sequence);
+}
+
+static bool same_function(const struct test_function *left, const struct test_function *right)
+{
+    return text_equal(left->func->key, right->func->key) && text_equal(left->func->file, right->func->file);
 }
 
 static int compare_path_text(const void *wanted, const void *entry)
@@ -90,37 +98,6 @@ static void test_function_findings(struct structure_model *model, const struct s
     }
 }
 
-static size_t collect_functions(struct structure_model *model, const struct structure *test, struct test_function **found)
-{
-    size_t total = 0;
-    for (size_t i = 0; i < test->unit_count; i++) {
-        total += test->units[i].function_count;
-    }
-    *found = arena_allocate(model->arena, (total + 1) * sizeof **found);
-    size_t count = 0;
-    for (size_t i = 0; i < test->unit_count; i++) {
-        for (size_t j = 0; j < test->units[i].function_count; j++) {
-            const struct structure_function *func = &test->units[i].functions[j];
-            if (!is_product_file(model, func->file)) {
-                struct test_function entry = {func, count};
-                (*found)[count++] = entry;
-            }
-        }
-    }
-    qsort(*found, count, sizeof **found, compare_test_functions);
-    return count;
-}
-
-static void test_functions(struct structure_model *model, const struct structure *test)
-{
-    struct test_function *found = NULL;
-    size_t count = collect_functions(model, test, &found);
-    for (size_t i = 0; i < count; i++) {
-        if (i == 0 || !text_equal(found[i].func->key, found[i - 1].func->key)) {
-            test_function_findings(model, test, found[i].func);
-        }
-    }
-}
 
 static void test_file_over(struct structure_model *model, const struct structure *test, const struct structure_file *file, const char *rule)
 {
@@ -148,6 +125,7 @@ static int compare_test_files(const void *left, const void *right)
     const struct test_file *first = left;
     const struct test_file *second = right;
     int order = text_compare(first->file->path, second->file->path);
+    order = order != 0 ? order : text_compare(first->test->label, second->test->label);
     return order != 0 ? order : (first->sequence > second->sequence) - (first->sequence < second->sequence);
 }
 
@@ -193,12 +171,49 @@ static void test_files(struct structure_model *model, const struct structure_set
     }
 }
 
-void structure_test_findings(struct structure_model *model, const struct structure_set *set)
+static size_t test_function_total(const struct structure_set *set)
 {
+    size_t total = 0;
     for (size_t i = 0; i < set->count; i++) {
-        if (structure_is_exempt(&set->items[i])) {
-            test_functions(model, &set->items[i]);
+        for (size_t j = 0; structure_is_exempt(&set->items[i]) && j < set->items[i].unit_count; j++) {
+            total += set->items[i].units[j].function_count;
         }
     }
+    return total;
+}
+
+static void add_test_functions(const struct structure_model *model, const struct structure *test, struct test_function *found, size_t *count)
+{
+    for (size_t i = 0; i < test->unit_count; i++) {
+        for (size_t j = 0; j < test->units[i].function_count; j++) {
+            const struct structure_function *func = &test->units[i].functions[j];
+            if (!is_product_file(model, func->file)) {
+                struct test_function entry = {test, func, *count};
+                found[(*count)++] = entry;
+            }
+        }
+    }
+}
+
+static void test_functions(struct structure_model *model, const struct structure_set *set)
+{
+    struct test_function *found = arena_allocate(model->arena, (test_function_total(set) + 1) * sizeof *found);
+    size_t count = 0;
+    for (size_t i = 0; i < set->count; i++) {
+        if (structure_is_exempt(&set->items[i])) {
+            add_test_functions(model, &set->items[i], found, &count);
+        }
+    }
+    qsort(found, count, sizeof *found, compare_test_functions);
+    for (size_t i = 0; i < count; i++) {
+        if (i == 0 || !same_function(&found[i], &found[i - 1])) {
+            test_function_findings(model, found[i].test, found[i].func);
+        }
+    }
+}
+
+void structure_test_findings(struct structure_model *model, const struct structure_set *set)
+{
+    test_functions(model, set);
     test_files(model, set);
 }

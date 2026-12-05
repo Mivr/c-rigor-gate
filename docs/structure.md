@@ -177,8 +177,8 @@ findings are the same (`function-length`, `statement-count`, ... and `split-func
 | 30 | 500 | 4 | 3 | 10 | 30 | 160 |
 
 A test function or file is one that no graded module's unit reads: a function in a product header that a test includes
-is judged once, with the product table, under the product module. A test function is judged once per test, even when
-several of its units read it; a test file once, under the first test that reads it. Nothing else of this section applies to tests.
+is judged once, with the product table, under the product module. A test function (its key and file) and a test file are judged once, under the first test by label that reads
+them: a helper source that several tests compile is one finding. Nothing else of this section applies to tests.
 
 | Rule | When |
 |---|---|
