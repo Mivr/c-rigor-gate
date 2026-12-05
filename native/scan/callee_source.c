@@ -26,12 +26,86 @@ void lasting_open(struct unit_scan *scan)
     }
 }
 
-static bool const_at_top(struct text type)
+struct cursor {
+    struct text type;
+    size_t offset;
+    bool is_const;
+};
+
+static char peek(const struct cursor *cursor)
 {
-    if (!text_contains(type, "*")) {
+    return cursor->offset < cursor->type.length ? cursor->type.bytes[cursor->offset] : '\0';
+}
+
+static bool take_qualifier(struct cursor *cursor)
+{
+    static const char *const words[] = {"const", "volatile", "restrict"};
+    struct text rest = text_from(cursor->type, cursor->offset);
+    for (size_t i = 0; i < sizeof words / sizeof words[0]; i++) {
+        if (text_starts_with(rest, text_of(words[i]))) {
+            cursor->offset += text_of(words[i]).length;
+            cursor->is_const = cursor->is_const || i == 0;
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool read_stars(struct cursor *cursor)
+{
+    bool starred = false;
+    for (;;) {
+        char next = peek(cursor);
+        if (next == '*') {
+            starred = true;
+            cursor->is_const = false;
+        } else if (next != ' ' && !take_qualifier(cursor)) {
+            return starred;
+        }
+        cursor->offset += next == '*' || next == ' ' ? 1 : 0;
+    }
+}
+
+static bool skip_bounds(struct cursor *cursor)
+{
+    while (peek(cursor) == '[') {
+        cursor->offset = text_find(cursor->type, text_of("]"), cursor->offset);
+        if (cursor->offset == cursor->type.length) {
+            return false;
+        }
+        cursor->offset++;
+    }
+    return true;
+}
+
+static bool declarator_const(struct text type)
+{
+    struct cursor cursor = {type, text_find(type, text_of("("), 0), false};
+    while (peek(&cursor) == '(') {
+        cursor.offset++;
+        if (!read_stars(&cursor)) {
+            return false;
+        }
+    }
+    return skip_bounds(&cursor) && peek(&cursor) == ')' && cursor.is_const;
+}
+
+static bool object_const(struct text type)
+{
+    size_t star = type.length;
+    for (size_t i = 0; i < type.length; i++) {
+        star = type.bytes[i] == '*' ? i : star;
+    }
+    if (star == type.length) {
         return text_starts_with(type, text_of("const "));
     }
-    return text_contains(type, "*const)") || text_ends_with(type, text_of("*const"));
+    struct cursor cursor = {type, star, false};
+    return read_stars(&cursor) && skip_bounds(&cursor) && cursor.offset == type.length && cursor.is_const;
+}
+
+static bool const_at_top(struct text type)
+{
+    return text_contains(type, "(") ? declarator_const(type) : object_const(type);
 }
 
 static bool is_const(const struct node *node)
