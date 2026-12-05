@@ -9,7 +9,7 @@
 #   native/tests/replay close DIR CASES                     write DIR as CASES, and its line in `counts`
 #   native/tests/replay sandbox                             `bwrap` when each case runs in a sandbox of its own, `none` when bwrap cannot run here
 # A run takes such a DIR for CASES too. In the sandbox (bubblewrap) a case can write only to its `case`, `work` and `programs` (tests/cases/stand_in),
-# and everything else is read-only. REPLAY_SANDBOX=bwrap makes a run without it a bail out, REPLAY_SANDBOX=none runs without it.
+# and everything else is read-only; it has its own network (loopback only), IPC and /dev/shm. REPLAY_SANDBOX=bwrap makes a run without it a bail out, REPLAY_SANDBOX=none runs without it.
 # shellcheck disable=SC2016,SC2034 # the `run` of a case has its own $, and uses BIN, CASE and WORK
 { # bash reads a script while it runs it: this group is read whole first, so a change to this file cannot run a part of it in a replay that has started
 set -euo pipefail
@@ -20,7 +20,7 @@ export -n REPLAY REPLAY_SANDBOX TERM PWD OLDPWD SHLVL
 umask 022
 stop() { echo "Bail out! native/tests/replay: $1"; exit 2; }
 usage() { sed -n '4,11s/^#//p' "$0" >&2; exit 2; }
-sandbox_here() { if bwrap --ro-bind / / --dev-bind /dev /dev -- true > /dev/null 2>&1; then echo bwrap; else echo none; fi; }
+sandbox_here() { if bwrap --unshare-net --unshare-ipc --ro-bind / / --dev-bind /dev /dev --tmpfs /dev/shm -- true > /dev/null 2>&1; then echo bwrap; else echo none; fi; }
 store() { # store [WORK_TREE] GIT_ARGUMENT...: git in the scratch repository, without the configuration of the host
   GIT_DIR=$box/git GIT_WORK_TREE=$box/tree GIT_INDEX_FILE=$box/index GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ATTR_NOSYSTEM=1 \
     GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t \
@@ -135,8 +135,9 @@ while (my $name = <STDIN>) {
     open STDIN, "<", "/dev/null" or die;
     open STDOUT, ">", "../stdout" or die;
     open STDERR, ">", "../stderr" or die;
-    my @inside = $sandbox ne "bwrap" ? () : ("bwrap", "--ro-bind", "/", "/", "--dev-bind", "/dev", "/dev", "--tmpfs", "/dev/shm", "--bind", "$case/case",
-      "$case/case", "--bind", "$case/work", "$case/work", "--bind-try", "$case/programs", "$case/programs", "--chdir", "$case/case", "--die-with-parent", "--");
+    my @inside = $sandbox ne "bwrap" ? () : ("bwrap", "--unshare-net", "--unshare-ipc", "--ro-bind", "/", "/", "--dev-bind", "/dev", "/dev", 
+      "--tmpfs", "/dev/shm", "--bind", "$case/case", "$case/case", "--bind", "$case/work", "$case/work", "--bind-try", "$case/programs", "$case/programs",
+      "--chdir", "$case/case", "--die-with-parent", "--");
     my @words = (@inside, $bash, "-c", q{CASE=$1 WORK=$2 BIN=$3; ulimit -t "$4"; shift 4; . ../run}, "play", "$case/case", "$case/work", $bin, $seconds);
     exec { $words[0] } @words or die;
   }
