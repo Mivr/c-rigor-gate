@@ -7,16 +7,20 @@
 #   native/tests/replay open CASES DIR [CASE...]            write the two commits to DIR/before and DIR/after, or only these cases
 #   native/tests/replay accept OUT_DIR DIR CASE...          what these cases leave now becomes their DIR/after
 #   native/tests/replay close DIR CASES                     write DIR as CASES, and its line in `counts`
-# A run takes such a DIR for CASES too.
+#   native/tests/replay sandbox                             `bwrap` when each case runs in a sandbox of its own, `none` when bwrap cannot run here
+# A run takes such a DIR for CASES too. In the sandbox (bubblewrap) a case can write only to its `case`, `work` and `programs` (tests/cases/stand_in),
+# and everything else is read-only. REPLAY_SANDBOX=bwrap makes a run without it a bail out, REPLAY_SANDBOX=none runs without it.
 # shellcheck disable=SC2016,SC2034 # the `run` of a case has its own $, and uses BIN, CASE and WORK
 { # bash reads a script while it runs it: this group is read whole first, so a change to this file cannot run a part of it in a replay that has started
 set -euo pipefail
 shopt -s inherit_errexit
-[ "${REPLAY-}" = "$$" ] || exec env -i REPLAY="$$" PATH="$PATH" TMPDIR="${TMPDIR-/tmp}" TERM="${TERM-dumb}" LC_ALL=C "$BASH" "$0" "$@"
-export -n REPLAY TERM PWD OLDPWD SHLVL
+[ "${REPLAY-}" = "$$" ] || exec env -i REPLAY="$$" REPLAY_SANDBOX="${REPLAY_SANDBOX-}" PATH="$PATH" TMPDIR="${TMPDIR-/tmp}" TERM="${TERM-dumb}" LC_ALL=C \
+  "$BASH" "$0" "$@"
+export -n REPLAY REPLAY_SANDBOX TERM PWD OLDPWD SHLVL
 umask 022
 stop() { echo "Bail out! native/tests/replay: $1"; exit 2; }
-usage() { sed -n '4,10s/^#//p' "$0" >&2; exit 2; }
+usage() { sed -n '4,11s/^#//p' "$0" >&2; exit 2; }
+sandbox_here() { if bwrap --ro-bind / / --dev-bind /dev /dev -- true > /dev/null 2>&1; then echo bwrap; else echo none; fi; }
 store() { # store [WORK_TREE] GIT_ARGUMENT...: git in the scratch repository, without the configuration of the host
   GIT_DIR=$box/git GIT_WORK_TREE=$box/tree GIT_INDEX_FILE=$box/index GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ATTR_NOSYSTEM=1 \
     GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t \
@@ -111,7 +115,7 @@ left_behind() { # the processes that still work in the cases or hold one of thei
 }
 # shellcheck disable=SC2016 # perl has its own variables
 runner='use strict; use warnings; use POSIX (); use Config;
-my ($bash, $bin, $box) = @ARGV;
+my ($bash, $bin, $box, $sandbox) = @ARGV;
 my %prctl = ("x86_64-linux" => 157, "aarch64-linux" => 167); # what leaves its session and the cases comes back to this process, as a child
 my ($number) = grep { $Config{archname} =~ /^\Q$_\E/ } keys %prctl;
 syscall($prctl{$number}, 36, 1, 0, 0, 0) == 0 or die "native/tests/replay: prctl: $!\n" if defined $number;
@@ -131,7 +135,10 @@ while (my $name = <STDIN>) {
     open STDIN, "<", "/dev/null" or die;
     open STDOUT, ">", "../stdout" or die;
     open STDERR, ">", "../stderr" or die;
-    exec { $bash } $bash, "-c", q{CASE=$1 WORK=$2 BIN=$3; ulimit -t "$4"; shift 4; . ../run}, "play", "$case/case", "$case/work", $bin, $seconds or die;
+    my @inside = $sandbox ne "bwrap" ? () : ("bwrap", "--ro-bind", "/", "/", "--dev-bind", "/dev", "/dev", "--bind", "$case/case", "$case/case",
+      "--bind", "$case/work", "$case/work", "--bind-try", "$case/programs", "$case/programs", "--chdir", "$case/case", "--die-with-parent", "--");
+    my @words = (@inside, $bash, "-c", q{CASE=$1 WORK=$2 BIN=$3; ulimit -t "$4"; shift 4; . ../run}, "play", "$case/case", "$case/work", $bin, $seconds);
+    exec { $words[0] } @words or die;
   }
   local $SIG{ALRM} = sub { $late = 1; kill "KILL", -$pid };
   alarm 15 * $seconds;
@@ -160,12 +167,15 @@ while (my $name = <STDIN>) {
   print $file map { "native/tests/replay: $_\n" } @said;
 }'
 run() { # the chosen cases. The names of this run are taken out of what they write.
-  local file farm added beside
+  local file farm added beside sandbox
+  sandbox=none
+  [ "$REPLAY_SANDBOX" = none ] || sandbox=$(sandbox_here)
+  [ "$REPLAY_SANDBOX" != bwrap ] || [ "$sandbox" = bwrap ] || stop "REPLAY_SANDBOX=bwrap, and bwrap cannot make a sandbox here"
   recorded=$(store rev-parse --verify after)
   place
   beside=$(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | sort)
   farm=$(sed -E 's#(/buck-out/v2/[^/]+/[^/]+/)[0-9a-f]{16}/#\1~/#' <<< "$box") # the scanners write the configuration of a path of Buck2 as `~`
-  perl -e "$runner" "$BASH" "$BIN" "$box" < chosen || exit "$(($? == 2 ? 2 : 1))"
+  perl -e "$runner" "$BASH" "$BIN" "$box" "$sandbox" < chosen || exit "$(($? == 2 ? 2 : 1))"
   left_behind
   added=$(find . -mindepth 1 -maxdepth 1 -printf '%f\n' | sort | comm -13 <(echo "$beside") -)
   [ -z "$added" ] || stop "a case wrote beside the cases: ${added//$'\n'/ }"
@@ -219,8 +229,9 @@ choose() { # choose CASES [CASE...]: load them, and write the names of the cases
 }
 
 action=run
-case ${1-} in try | names | open | accept | close) action=$1; shift ;; esac
+case ${1-} in try | names | open | accept | close | sandbox) action=$1; shift ;; esac
 words=("$@")
+if [ "$action $#" = "sandbox 0" ]; then sandbox_here; exit 0; fi
 [ "$#" -ge 2 ] || [ "$action $#" = 'names 1' ] || usage
 first=$(realpath -m -- "$1") second=$(realpath -m -- "${2-.}")
 box=$(realpath "$(mktemp -d)")
@@ -247,6 +258,9 @@ case $action in
       chmod +x "bin/${file##*/}"
     done
     play "$3"
+    ;;
+  sandbox)
+    usage
     ;;
   names)
     load "$first"

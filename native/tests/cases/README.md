@@ -21,13 +21,15 @@ says in it comes from clang 19, what is right from the gate at `64b6e93`.
 A command case keeps its world in `case`: the inputs, keys, and repositories as `.git-saved`, which its `run` moves into place first. The `run`
 reads `steps` (a copy of `native/tests/command/steps`), starts each program with `r N`, which writes `work/N.exit`, `N.out` and `N.err`, and ends with
 `end`. The stand-ins of `ssh-keygen` and `git` in its `bin/` are copies of those in `native/tests/command`, and `calls.log` is what they were asked. A changed
-stand-in is copied into every case (`open`, copy, `close`); `real_signer` is red for a case with an older copy of `ssh-keygen`.
+stand-in is copied into every case (`open`, copy, `close`); `real_signer` is red for a case with an older copy of `ssh-keygen`. `same_steps` is red for a stream with
+another copy of `steps` (#448).
 
 A case is a directory:
 
 - `run`: the commands, in shell. They start in `case`. `$CASE` and `$WORK` are the full names of `case` and `work`, `$BIN` is the directory of the programs.
   One of them has to be `"$BIN/..."`. All of them together get 2 seconds of the processor, and 15 times as many on the clock (a case killed on the
-  clock says so on stderr). They run in a session of their own, and get only `PATH` and `LC_ALL=C`: anything else is set in `run`.
+  clock says so on stderr). They run in a session of their own, and get only `PATH` and `LC_ALL=C`: anything else is set in `run`. A case that
+  stops itself (SIGSTOP) is killed on the clock too.
 - `cpu`: in both commits, when a case needs more of the processor: the number of seconds, a space and why.
 - `case`, `work`: what it finds. An empty directory is made in `run`.
 - `exit`, `stdout`, `stderr`: only in `after`. The last two are there when something was written.
@@ -35,7 +37,7 @@ A case is a directory:
   and files whose mode is not 644 or 755. The content of a `.git` is not compared.
 - `note`: why the case expects something else than the gate at `64b6e93` did, in both commits. A case without it expects what that gate did.
 
-Everything below the directory is compared, also the files that the program should leave alone. A file written beside the cases in the scratch directory is red, and so is a process that a case leaves behind (it is stopped). What a program writes elsewhere is not seen. `@CASE@` and `@WORK@` stand for the two names, and `.rigor-XXXXXX` for the
+Everything below the directory is compared, also the files that the program should leave alone. Where bubblewrap can run (`native/tests/replay sandbox` says `bwrap`), each case runs in a sandbox of its own: it can write only to its `case`, `work` and `programs`, and a write anywhere else fails, so the case is red (#448). CI requires it with `REPLAY_SANDBOX=bwrap`. Without the sandbox, a file written beside the cases in the scratch directory is red, and what a program writes elsewhere is not seen. A process that a case leaves behind is red (it is stopped). `@CASE@` and `@WORK@` stand for the two names, and `.rigor-XXXXXX` for the
 name of a temporary file.
 
 A case of `tool` or `scan` may start other programs: the compiler, the linker, the test it links, `llvm-nm`. They are `native/tests/cases/stand_in`, and their answers

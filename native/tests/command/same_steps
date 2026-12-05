@@ -1,0 +1,34 @@
+#!/bin/bash
+# native/tests/command/same_steps [PROGRAMS] STEPS CASES...: every copy of `steps` in these command streams (native/tests/cases/command), before and
+# after, is the file STEPS (native/tests/command/steps), byte for byte. Prints TAP, a line for each stream, and names the cases whose copy differs.
+set -euo pipefail
+shopt -s inherit_errexit
+export LC_ALL=C GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+[ ! -d "${1-}" ] || shift # the directory of programs that script_check gives first: the copies need none
+[ "$#" -ge 2 ] || { sed -n '2s/^# //p' "$0" >&2; exit 2; }
+steps=$1
+shift
+scratch=$(realpath "$(mktemp -d)")
+trap 'rm -rf -- "${scratch:?}"' EXIT
+want=$(git hash-object --no-filters "$steps")
+copies() { # copies SIDE: `ID NAME` for each file `CASE/steps` of the side
+  git --git-dir="$scratch/git" ls-tree -r "$1" | awk -F '\t' '$2 ~ /^"?[^\/]*\/steps"?$/ { split($1, fields, " "); print fields[3], $2 }'
+}
+number=0 failed=0
+for cases in "$@"; do
+  number=$((number + 1))
+  rm -rf "$scratch/git"
+  git init -q --bare "$scratch/git"
+  git --git-dir="$scratch/git" fast-import --quiet --done < "$cases"
+  { copies before; copies after; } > "$scratch/copies"
+  wrong=$(awk -v want="$want" '$1 != want { sub(/^[^ ]* /, ""); print }' "$scratch/copies" | sort -u)
+  if [ -z "$wrong" ]; then
+    echo "ok $number - $(basename "$cases") ($(wc -l < "$scratch/copies") copies)"
+    continue
+  fi
+  failed=$((failed + 1))
+  echo "not ok $number - $(basename "$cases")"
+  sed 's/^/# another steps: /' <<< "$wrong"
+done
+echo "1..$number"
+[ "$failed" = 0 ]
