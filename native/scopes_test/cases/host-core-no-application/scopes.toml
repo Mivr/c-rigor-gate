@@ -1,0 +1,36 @@
+[[application]]
+name = "shop"
+
+[[application]]
+name = "kiosk"
+
+[[library]]
+name = "lib.base"
+paths = ["lib/base/**"]
+
+[[driver]]
+name = "lib.io"
+paths = ["lib/io/**"]
+
+[[system]]
+name = "store"
+paths = ["app/store/**"]
+
+[[subsystem]]
+name = "store.cart"
+system = "store"
+paths = ["app/store/cart/**"]
+
+[[subsystem]]
+name = "store.pay"
+system = "store"
+paths = ["app/store/pay/**"]
+
+[[host_core]]
+name = "shop.root"
+application = "shop"
+paths = ["lib/rt/**", "app/root"]
+
+[[host_core]]
+name = "kiosk.root"
+paths = ["kiosk/root"]

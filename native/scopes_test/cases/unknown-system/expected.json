@@ -1,1 +1,1 @@
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"scopes","metadata":{"error":"InternalError: scopes: a subsystem names an unknown system: store.pay"},"status":"FAIL"}
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"scopes","metadata":{"error":"InternalError: scopes: a subsystem or system part names an unknown system: store.pay"},"status":"FAIL"}

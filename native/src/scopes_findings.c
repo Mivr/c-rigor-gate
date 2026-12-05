@@ -68,42 +68,57 @@ static void count_modules(struct judge_context *context, const struct scope_file
     }
 }
 
-static void over_cap(struct judge_context *context, struct text name, enum scope_kind kind, struct cap_check check)
+static void over_cap(struct judge_context *context, struct text name, const char *kind, struct cap_check check)
 {
     if (check.count <= check.cap) {
         return;
     }
     struct json_value *finding = judge_finding(context, check.rule, SEVERITY_ERROR);
     json_put_text(context->arena, finding, "scope", name);
-    json_put_literal(context->arena, finding, "scope_kind", json_literal(context->arena, scopes_kind_name(kind)));
+    json_put_literal(context->arena, finding, "scope_kind", json_literal(context->arena, kind));
     put_number(context, finding, check.key, check.count);
     put_number(context, finding, "cap", check.cap);
 }
 
+static void core_findings(struct judge_context *context, const struct scope_file *file, const struct scope_tally *tally)
+{
+    for (size_t application = 0; application < file->application_count; application++) {
+        struct cap_check core = {"module-too-large", "code_lines", 0, file->caps[SCOPE_CAP_HOST_CORE_LINES]};
+        for (size_t index = 0; index < file->count; index++) {
+            const struct scope *scope = &file->scopes[index];
+            bool owned = scope->kind == SCOPE_HOST_CORE && scope->application_index == application;
+            core.count += owned ? tally->lines[index] : 0;
+        }
+        over_cap(context, file->applications[application], "application", core);
+    }
+}
+
 static void scope_findings(struct judge_context *context, const struct scope_file *file, const struct scope_tally *tally)
 {
-    struct cap_check core = {"module-too-large", "code_lines", 0, file->caps[SCOPE_CAP_HOST_CORE_LINES]};
     for (size_t index = 0; index < file->count; index++) {
         const struct scope *scope = &file->scopes[index];
         struct cap_check system = {"system-too-many-subsystems", "subsystems", tally->subsystems[index],
                                    file->caps[SCOPE_CAP_SYSTEM_SUBSYSTEMS]};
         struct cap_check subsystem = {"subsystem-too-many-modules", "modules", tally->modules[index],
                                       file->caps[SCOPE_CAP_SUBSYSTEM_MODULES]};
-        core.count += scope->kind == SCOPE_HOST_CORE ? tally->lines[index] : 0;
         if (scope->kind == SCOPE_SYSTEM) {
-            over_cap(context, scope->name, scope->kind, system);
+            over_cap(context, scope->name, scopes_kind_name(scope->kind), system);
         } else if (scope->kind == SCOPE_SUBSYSTEM) {
-            over_cap(context, scope->name, scope->kind, subsystem);
+            over_cap(context, scope->name, scopes_kind_name(scope->kind), subsystem);
         }
     }
-    over_cap(context, text_of("host_core"), SCOPE_HOST_CORE, core);
+    core_findings(context, file, tally);
 }
 
 static void put_metadata(struct judge_context *context, const struct scope_file *file, const struct scope_modules *modules,
                          const struct scope_tally *tally)
 {
     struct json_value *metadata = context->result->metadata;
-    json_put_text(context->arena, metadata, "application", file->application);
+    struct json_value *names = json_new(context->arena, JSON_ARRAY);
+    for (size_t index = 0; index < file->application_count; index++) {
+        json_append(context->arena, names, json_string(context->arena, file->applications[index]));
+    }
+    json_put_literal(context->arena, metadata, "applications", names);
     put_number(context, metadata, "modules", (long long)modules->count);
     put_number(context, metadata, "unscoped", tally->unscoped);
     put_number(context, metadata, "scopes", (long long)file->count);

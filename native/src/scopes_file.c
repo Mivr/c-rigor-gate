@@ -2,13 +2,15 @@
 
 #include "buffer.h"
 
-static const char *const kind_names[] = {"library", "driver", "host_core", "subsystem", "system"};
+static const char *const kind_names[] = {"library", "driver", "host_core", "subsystem", "system_part", "system"};
 static const char *const cap_names[] = {"system_subsystems", "subsystem_modules", "module_code_lines", "driver_code_lines",
                                         "host_core_code_lines"};
 static const long long cap_ceilings[] = {5, 20, 2000, 1000, 2500};
-static const char *const top_keys[] = {"application", "caps", "library", "driver", "host_core", "subsystem", "system"};
+static const char *const top_keys[] = {"application", "caps", "library", "driver", "host_core", "subsystem", "system_part",
+                                       "system"};
 static const char *const application_keys[] = {"name"};
-static const char *const scope_keys[] = {"name", "paths", "system"};
+static const char *const system_keys[] = {"name", "paths", "system"};
+static const char *const core_keys[] = {"name", "paths", "application"};
 
 bool scopes_refuse(struct judge_context *context, const char *before, struct text what)
 {
@@ -53,18 +55,36 @@ static bool only_keys(struct judge_context *context, const struct json_value *ta
     return true;
 }
 
+static bool read_one_application(struct judge_context *context, const struct json_value *application, struct scope_file *file)
+{
+    const struct json_value *name = application->kind == JSON_OBJECT ? json_get_literal(application, "name") : NULL;
+    if (name == NULL || name->kind != JSON_STRING || name->string.length == 0) {
+        return scopes_refuse(context, "every [[application]] needs a name", text_of(""));
+    }
+    for (size_t index = 0; index < file->application_count; index++) {
+        if (text_equal(file->applications[index], name->string)) {
+            return scopes_refuse(context, "two applications have the name ", name->string);
+        }
+    }
+    file->applications[file->application_count++] = name->string;
+    return only_keys(context, application, application_keys, 1);
+}
+
 static bool read_application(struct judge_context *context, const struct json_value *document, struct scope_file *file)
 {
     const struct json_value *application = json_get_literal(document, "application");
-    if (application == NULL || application->kind != JSON_OBJECT) {
-        return scopes_refuse(context, "the file needs an [application] table", text_of(""));
+    bool listed = application != NULL && application->kind == JSON_ARRAY && application->count > 0;
+    if (application == NULL || (application->kind != JSON_OBJECT && !listed)) {
+        return scopes_refuse(context, "the file needs an [application] table or [[application]] tables", text_of(""));
     }
-    const struct json_value *name = json_get_literal(application, "name");
-    if (name == NULL || name->kind != JSON_STRING || name->string.length == 0) {
-        return scopes_refuse(context, "[application] needs a name", text_of(""));
+    size_t count = listed ? application->count : 1;
+    file->applications = arena_allocate(context->arena, count * sizeof *file->applications);
+    file->application_count = 0;
+    bool good = true;
+    for (size_t index = 0; good && index < count; index++) {
+        good = read_one_application(context, listed ? application->items[index] : application, file);
     }
-    file->application = name->string;
-    return only_keys(context, application, application_keys, 1);
+    return good;
 }
 
 static bool read_cap(struct judge_context *context, const struct json_value *caps, size_t index, struct scope_file *file)
@@ -111,17 +131,30 @@ static bool read_paths(struct judge_context *context, const struct json_value *t
     return good;
 }
 
-static bool read_system_name(struct judge_context *context, const struct json_value *table, struct scope *scope)
+bool scopes_has_system(enum scope_kind kind)
 {
-    const struct json_value *system = json_get_literal(table, "system");
-    scope->system = text_of("");
-    if (scope->kind != SCOPE_SUBSYSTEM) {
-        return true;
+    return kind == SCOPE_SUBSYSTEM || kind == SCOPE_SYSTEM_PART;
+}
+
+static bool read_named(struct judge_context *context, const struct json_value *table, const char *key, struct text *name)
+{
+    const struct json_value *value = json_get_literal(table, key);
+    *name = text_of("");
+    if (value != NULL && (value->kind != JSON_STRING || value->string.length == 0)) {
+        return scopes_refuse(context, "a name of a table is a non-empty string: ", text_of(key));
     }
-    if (system == NULL || system->kind != JSON_STRING) {
-        return scopes_refuse(context, "a subsystem names its system: ", scope->name);
+    *name = value != NULL ? value->string : *name;
+    return true;
+}
+
+static bool read_links(struct judge_context *context, const struct json_value *table, struct scope *scope)
+{
+    if (!read_named(context, table, "system", &scope->system) || !read_named(context, table, "application", &scope->application)) {
+        return false;
     }
-    scope->system = system->string;
+    if (scopes_has_system(scope->kind) && scope->system.length == 0) {
+        return scopes_refuse(context, "a subsystem or system part names its system: ", scope->name);
+    }
     return true;
 }
 
@@ -136,9 +169,9 @@ static bool read_scope(struct judge_context *context, const struct json_value *t
     }
     scope->name = name->string;
     scope->kind = kind;
-    size_t key_count = kind == SCOPE_SUBSYSTEM ? 3 : 2;
-    return only_keys(context, table, scope_keys, key_count) && read_system_name(context, table, scope) &&
-           read_paths(context, table, scope);
+    const char *const *keys = kind == SCOPE_HOST_CORE ? core_keys : system_keys;
+    size_t key_count = kind == SCOPE_HOST_CORE || scopes_has_system(kind) ? 3 : 2;
+    return only_keys(context, table, keys, key_count) && read_links(context, table, scope) && read_paths(context, table, scope);
 }
 
 static size_t table_count(const struct json_value *document)
@@ -167,16 +200,41 @@ static bool read_kind(struct judge_context *context, const struct json_value *do
     return good;
 }
 
-static bool link_systems(struct judge_context *context, struct scope_file *file)
+static size_t application_of(const struct scope_file *file, struct text name)
+{
+    size_t index = 0;
+    while (index < file->application_count && !text_equal(file->applications[index], name)) {
+        index++;
+    }
+    return index;
+}
+
+static bool link_application(struct judge_context *context, const struct scope_file *file, struct scope *scope)
+{
+    bool single = file->application_count == 1 && scope->application.length == 0;
+    scope->application_index = single ? 0 : application_of(file, scope->application);
+    if (scope->kind != SCOPE_HOST_CORE || scope->application_index < file->application_count) {
+        return true;
+    }
+    if (scope->application.length == 0) {
+        return scopes_refuse(context, "with several applications a host_core table names its application: ", scope->name);
+    }
+    return scopes_refuse(context, "a host_core table names an unknown application: ", scope->name);
+}
+
+static bool link_scopes(struct judge_context *context, struct scope_file *file)
 {
     for (size_t index = 0; index < file->count; index++) {
         struct scope *scope = &file->scopes[index];
         scope->system_index = scopes_find(file, scope->system, SCOPE_SYSTEM);
-        if (scope->kind == SCOPE_SUBSYSTEM && scope->system_index == file->count) {
-            return scopes_refuse(context, "a subsystem names an unknown system: ", scope->name);
+        if (scopes_has_system(scope->kind) && scope->system_index == file->count) {
+            return scopes_refuse(context, "a subsystem or system part names an unknown system: ", scope->name);
         }
         if (scopes_find(file, scope->name, scope->kind) != index) {
             return scopes_refuse(context, "two tables of one kind have the name ", scope->name);
+        }
+        if (!link_application(context, file, scope)) {
+            return false;
         }
     }
     return true;
@@ -194,5 +252,5 @@ bool scopes_read_file(struct judge_context *context, const struct json_value *do
     for (size_t kind = 0; good && kind < SCOPE_KIND_COUNT; kind++) {
         good = read_kind(context, document, (enum scope_kind)kind, file);
     }
-    return good && link_systems(context, file);
+    return good && link_scopes(context, file);
 }

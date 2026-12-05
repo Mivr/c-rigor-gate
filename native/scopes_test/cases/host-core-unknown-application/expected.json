@@ -1,0 +1,1 @@
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"scopes","metadata":{"error":"InternalError: scopes: a host_core table names an unknown application: kiosk.root"},"status":"FAIL"}

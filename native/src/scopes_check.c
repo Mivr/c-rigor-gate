@@ -28,14 +28,16 @@ static bool inside_system(struct judge_context *context, const struct scope_file
                           struct path_parts parts[2])
 {
     const struct scope *scope = &file->scopes[module->scope];
-    if (scope->kind != SCOPE_SUBSYSTEM || matches_any(&file->scopes[scope->system_index], parts[0], parts[1])) {
+    if (!scopes_has_system(scope->kind) || matches_any(&file->scopes[scope->system_index], parts[0], parts[1])) {
         return true;
     }
     struct buffer message;
     buffer_start(&message, context->arena);
     buffer_add_string(&message, "scopes: the package ");
     buffer_add_text(&message, module->package);
-    buffer_add_string(&message, " of the subsystem ");
+    buffer_add_string(&message, " of the ");
+    buffer_add_string(&message, scopes_kind_name(scope->kind));
+    buffer_add_string(&message, " ");
     buffer_add_text(&message, scope->name);
     buffer_add_string(&message, " lies outside the paths of its system ");
     buffer_add_text(&message, scope->system);
