@@ -102,6 +102,7 @@ bool structure_decide(struct structure_model *model, const struct structure_set 
         return false;
     }
     structure_file_findings(model);
+    structure_test_findings(model, set);
     structure_build_sites(model);
     structure_build_taken(model);
     if (!structure_build_typing(model) || !structure_indirect_findings(model)) {

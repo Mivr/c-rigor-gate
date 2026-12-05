@@ -90,7 +90,7 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
 `DIR` holds one `*.json` per module (a stray file, a symlink, an empty directory, two files for one label or a
 malformed file is exit 2). The policy names the modules (`[module."//core:core"]`); its keys (`allow`, ...) are not
 ours and are ignored. There are no rigor levels (#31): every module the policy lists is graded against the one table
-below. Tests and fuzz targets (kind `c_test`, `c_fuzz`) must be present but are not graded.
+below. Tests and fuzz targets (kind `c_test`, `c_fuzz`) must be present; only the test table below applies to them.
 Exit 0 / 1 / 2 like every other gate; the result file is replaced by a FAIL on an internal error.
 
 ### Function types (T063): which call can reach which function
@@ -167,6 +167,18 @@ The function body is measured from the line of `{` to the line of `}`, both incl
 \* Not in the task's table. They close two ways round the line limits: a body or a file packed into few long lines.
 `statements` equals the line limit, so formatted code meets the line limit first. A function over a limit is judged
 once, even when several modules' units contain it (a function in a shared header).
+
+Tests and fuzz targets (`c_test`, `c_fuzz`) have their own table (#262, owner decision 2026-11-29). The rules and
+findings are the same (`function-length`, `statement-count`, ... and `split-function-body`), with the test's label as
+`module` and the test limit as `limit`:
+
+| function body | file | params | nesting | cyclomatic | statements | longest line |
+|---|---|---|---|---|---|---|
+| 30 | 500 | 4 | 3 | 10 | 30 | 160 |
+
+A test function or file is one that no graded module's unit reads: a function in a product header that a test includes
+is judged once, with the product table, under the product module. A test function is judged once per test, even when
+several of its units read it; a test file once, under the first test that reads it. Nothing else of this section applies to tests.
 
 | Rule | When |
 |---|---|

@@ -1776,6 +1776,26 @@ M 100644 inline struct-structure-twice/case/policy.toml
 data 23
 [module."//core:core"]
 
+M 100644 inline struct-test-limits/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-test-limits/case/structure/000.json
+data 760
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40},{"path":"core/core.h","lines":900,"bytes":30000,"longest_line":200}],"functions":[{"name":"f_core","key":"f_core","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]},{"name":"core_inline","key":"static:core/core.h:core_inline","static":false,"file":"core/core.h","line":3,"end_line":5,"body_lines":60,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":50,"calls":[],"indirect":[],"refs":[]}],"refs":[]}]}
+
+M 100644 inline struct-test-limits/case/structure/001.json
+data 2256
+{"schema":1,"label":"//core:core_test","kind":"c_test","deps":[],"srcs":["core/core_test.c","core/other_test.c"],"units":[{"src":"core/core_test.c","files":[{"path":"core/core_test.c","lines":501,"bytes":9000,"longest_line":161},{"path":"core/kit.h","lines":40,"bytes":900,"longest_line":60},{"path":"core/core.h","lines":900,"bytes":30000,"longest_line":200}],"functions":[{"name":"t_long","key":"t_long","static":false,"file":"core/core_test.c","line":10,"end_line":12,"body_lines":31,"split":false,"macro":false,"params":5,"nesting":4,"cyclomatic":11,"statements":31,"calls":[],"indirect":[],"refs":[]},{"name":"t_edge","key":"t_edge","static":false,"file":"core/core_test.c","line":50,"end_line":52,"body_lines":30,"split":false,"macro":false,"params":4,"nesting":3,"cyclomatic":10,"statements":30,"calls":[],"indirect":[],"refs":[]},{"name":"kit_fill","key":"static:core/kit.h:kit_fill","static":false,"file":"core/kit.h","line":3,"end_line":5,"body_lines":35,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":2,"calls":[],"indirect":[],"refs":[]},{"name":"t_split","key":"t_split","static":false,"file":"core/core_test.c","line":90,"end_line":92,"body_lines":null,"split":true,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]},{"name":"core_inline","key":"static:core/core.h:core_inline","static":false,"file":"core/core.h","line":3,"end_line":5,"body_lines":60,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":50,"calls":[],"indirect":[],"refs":[]}],"refs":[]},{"src":"core/other_test.c","files":[{"path":"core/other_test.c","lines":500,"bytes":9000,"longest_line":160},{"path":"core/kit.h","lines":40,"bytes":900,"longest_line":60}],"functions":[{"name":"kit_fill","key":"static:core/kit.h:kit_fill","static":false,"file":"core/kit.h","line":3,"end_line":5,"body_lines":35,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":2,"calls":[],"indirect":[],"refs":[]},{"name":"t_other","key":"t_other","static":false,"file":"core/other_test.c","line":5,"end_line":7,"body_lines":20,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":40,"calls":[],"indirect":[],"refs":[]}],"refs":[]}]}
+
+M 100644 inline struct-test-limits/case/structure/002.json
+data 737
+{"schema":1,"label":"//core:fuzz","kind":"c_fuzz","deps":[],"srcs":["core/fuzz.c"],"units":[{"src":"core/fuzz.c","files":[{"path":"core/fuzz.c","lines":200,"bytes":4000,"longest_line":120},{"path":"core/kit.h","lines":40,"bytes":900,"longest_line":60}],"functions":[{"name":"fz_entry","key":"fz_entry","static":false,"file":"core/fuzz.c","line":3,"end_line":5,"body_lines":30,"split":false,"macro":false,"params":2,"nesting":3,"cyclomatic":10,"statements":30,"calls":[],"indirect":[],"refs":[]},{"name":"fz_long","key":"fz_long","static":false,"file":"core/fuzz.c","line":40,"end_line":42,"body_lines":12,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":12,"calls":[],"indirect":[],"refs":[]}],"refs":[]}]}
+
+M 100644 inline struct-test-limits/note
+data 251
+Tests are limited too (#262, owner decision 2026-11-29): a c_test or c_fuzz function over 30 body lines or 30 statements, or over the other limits of #31, and a test file over 500 lines or 160 columns, is an error. The gate at 64b6e93 exempted tests.
+
 M 100644 inline struct-tree-missing/case/manifest.json
 data 137
 {"gate": "structure", "inputs": {"plan": "plan.json", "policy": "policy.toml", "structure": "structure", "tree": "nowhere"}, "schema": 1}
@@ -2532,6 +2552,10 @@ C "struct-built-missing/case/structure/000.json" struct-structure-twice/case/str
 C "struct-built-missing/case/structure/000.json" struct-structure-twice/case/structure/001.json
 C "struct-binary-same-main/run" struct-structure-twice/run
 C "struct-binary-same-main/work" struct-structure-twice/work
+C "struct-binary-same-main/case/manifest.json" struct-test-limits/case/manifest.json
+C "struct-recursion-test-exempt/case/plan.json" struct-test-limits/case/plan.json
+C "struct-binary-same-main/run" struct-test-limits/run
+C "struct-binary-same-main/work" struct-test-limits/work
 C "struct-consistency/case/plan.json" struct-tree-missing/case/plan.json
 C "struct-built-missing/case/structure" struct-tree-missing/case/structure
 C "struct-binary-same-main/run" struct-tree-missing/run
@@ -5182,6 +5206,22 @@ d case/tree
 M 100644 inline struct-structure-twice/work/out.json
 data 241
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: <structure policy> is not valid TOML: Cannot declare ('module', '//core:core') twice (at line 3, column 22)"},"status":"FAIL"}
+
+M 100644 inline struct-test-limits/exit
+data 2
+1
+
+M 100644 inline struct-test-limits/stdout
+data 29
+structure FAIL (14 findings)
+
+M 100644 inline struct-test-limits/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-test-limits/work/out.json
+data 2316
+{"findings":[{"file":"core/core.h","function":"core_inline","limit":20,"line":3,"module":"//core:core","rule":"function-length","severity":"error","value":60},{"file":"core/core.h","function":"core_inline","limit":20,"line":3,"module":"//core:core","rule":"statement-count","severity":"error","value":50},{"file":"core/core.h","limit":160,"module":"//core:core","rule":"line-length","severity":"error","value":200},{"file":"core/core.h","limit":500,"module":"//core:core","rule":"file-length","severity":"error","value":900},{"file":"core/core_test.c","function":"t_long","limit":10,"line":10,"module":"//core:core_test","rule":"cyclomatic-complexity","severity":"error","value":11},{"file":"core/core_test.c","function":"t_long","limit":3,"line":10,"module":"//core:core_test","rule":"nesting-depth","severity":"error","value":4},{"file":"core/core_test.c","function":"t_long","limit":30,"line":10,"module":"//core:core_test","rule":"function-length","severity":"error","value":31},{"file":"core/core_test.c","function":"t_long","limit":30,"line":10,"module":"//core:core_test","rule":"statement-count","severity":"error","value":31},{"file":"core/core_test.c","function":"t_long","limit":4,"line":10,"module":"//core:core_test","rule":"parameter-count","severity":"error","value":5},{"file":"core/core_test.c","function":"t_split","line":90,"module":"//core:core_test","rule":"split-function-body","severity":"error"},{"file":"core/core_test.c","limit":160,"module":"//core:core_test","rule":"line-length","severity":"error","value":161},{"file":"core/core_test.c","limit":500,"module":"//core:core_test","rule":"file-length","severity":"error","value":501},{"file":"core/kit.h","function":"kit_fill","limit":30,"line":3,"module":"//core:core_test","rule":"function-length","severity":"error","value":35},{"file":"core/other_test.c","function":"t_other","limit":30,"line":5,"module":"//core:core_test","rule":"statement-count","severity":"error","value":40}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-tree-missing/exit
 data 2
