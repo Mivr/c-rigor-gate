@@ -1,4 +1,5 @@
-"""The gates up to `tests-stub`: the evidence of every mode, built at once, and the judges that read it."""
+"""The gates up to `tests-stub`, in two commands: `first` builds the tests in release and san and the facts, and judges them; `modes`, once the
+tests built clean in both, builds the sanitizer modes and the structure, and judges those."""
 
 load("@gate//rules:grade_evidence.bzl", "TAIL", "build_evidence", "build_status", "index_text", "is_built", "is_clean", "results_files", "stderr_tail")
 load("@gate//rules:grade_open.bzl", "directory", "document", "given", "required", "unpacked")
@@ -63,16 +64,21 @@ def _targets(grade):
         symbols = facts + sorted([label + "_symbols" for label in trusted]) + [CTEST],
     )
 
-def _wanted(targets):
+def _wanted_first(targets):
+    """What `first` builds: the tests in release and san, the facts in release, and the android facts and libraries."""
     wanted = [("linux_" + mode, label, "") for mode in ["release", "san"] for label in targets.results]
-    wanted += [("linux_" + mode, label, "") for mode in ["msan", "tsan"] for label in targets.chosen[mode]]
-    wanted += [(RELEASE, label, "") for label in targets.symbols + [LIBC] + targets.structure]
+    wanted += [(RELEASE, label, "") for label in targets.symbols + [LIBC]]
+    if targets.android:
+        wanted += [(ANDROID, label, "") for label in targets.android + targets.shared + targets.checks + [LIBC_ANDROID]]
+    return wanted
+
+def _wanted_modes(targets):
+    """What `modes` builds beside that: the tests in msan and tsan, the structure, and the facts of the twins in every sanitizer mode."""
+    wanted = [("linux_" + mode, label, "") for mode in ["msan", "tsan"] for label in targets.chosen[mode]]
+    wanted += [(RELEASE, label, "") for label in targets.structure]
     wanted += [(RELEASE, label, "calls") for label in targets.facts]
     wanted += [("linux_" + mode, label, sub) for mode in SANITIZERS for label in targets.twins[mode] for sub in ["", "calls"]]
-    if targets.android:
-        android = targets.android + targets.shared + targets.checks + [LIBC_ANDROID] + targets.structure_android
-        wanted += [(ANDROID, label, "") for label in android]
-    return wanted
+    return wanted + [(ANDROID, label, "") for label in targets.structure_android]
 
 def _facts(grade, targets, found):
     """The facts directory of the fact gates, or None: one missing fact and none of them can judge."""
@@ -140,10 +146,16 @@ def judge_build(grade, status, results, name = "status"):
     broken = bool(grade.product.broken)
     return document(grade, name, {"modes": status if results and not broken else {}, "query": "failed" if broken else "ok", "targets": [] if broken else results})
 
+def _common(grade):
+    return {"approvals": required(grade, "approvals.resolved.json"), "expected": required(grade, "expected-tests.json"), "task": required(grade, "TASK.toml")}
+
+def _results(grade, targets, found, mode):
+    return directory(grade, "results-" + mode, results_files(found, "linux_" + mode, targets.results, lambda label: shown_label(grade.product, label)))
+
 def _judge_tests(grade, targets, found, clean):
     """`tests-release`, `tests-san` and `tests-stub` over the results of the modes that built clean."""
-    common = {"approvals": required(grade, "approvals.resolved.json"), "expected": required(grade, "expected-tests.json"), "task": required(grade, "TASK.toml")}
-    made = {mode: directory(grade, "results-" + mode, results_files(found, "linux_" + mode, targets.results, lambda label: shown_label(grade.product, label))) for mode in clean}
+    common = _common(grade)
+    made = {mode: _results(grade, targets, found, mode) for mode in clean}
     for mode in clean:
         grade.judge(grade, "tests-" + mode, common | {"previous": given(grade, "expected-tests.previous.json"), "results": made[mode]})
     grade.judge(grade, "tests-stub", {
@@ -153,9 +165,6 @@ def _judge_tests(grade, targets, found, clean):
         "san": made.get("san"),
         "task": common["task"],
     })
-    if len(clean) == 2:
-        for mode in ["msan", "tsan"]:
-            _judge_sanitizer(grade, targets, found, mode, common | {"release": made["release"]})
 
 def _judge_sanitizer(grade, targets, found, mode, roles):
     entry, chosen = None, targets.chosen[mode]
@@ -245,6 +254,12 @@ def _judge_modes(grade, targets, found):
     plan = {"built": built, "existing": targets.existing, "msan_blocked": targets.blocked if facts else [], "release": facts}
     grade.judge(grade, "mode-divergence", roles | {"plan": document(grade, "mode-divergence", plan)})
 
+def _clean(grade, targets, status):
+    return [mode for mode in status if targets.results and not grade.product.broken and is_clean(status[mode])]
+
+def _status(found, targets):
+    return {mode: build_status(found, "linux_" + mode, targets.results) for mode in ["release", "san"]}
+
 def judge_first(grade):
     """Build the evidence and declare every judge of this stage that has what it reads. Returns the modes that built clean."""
     if not grade.plan.get("build", True):
@@ -253,16 +268,28 @@ def judge_first(grade):
         _judge_tests(grade, None, {}, [])
         return []
     targets = _targets(grade)
-    found = build_evidence(grade.ctx, _wanted(targets))
+    found = build_evidence(grade.ctx, _wanted_first(targets))
     _judge_sources(grade)
     facts = _facts(grade, targets, found)
     _judge_facts(grade, targets, found, facts)
-    status = {mode: build_status(found, "linux_" + mode, targets.results) for mode in ["release", "san"]}
+    status = _status(found, targets)
     grade.judge(grade, "build", {"status": judge_build(grade, status, targets.results)})
     grade.driver["build"] = build_counts(grade, found, targets.results)
-    clean = [mode for mode in status if targets.results and not grade.product.broken and is_clean(status[mode])]
+    clean = _clean(grade, targets, status)
     _judge_tests(grade, targets, found, clean)
-    if len(clean) == 2:
-        _judge_structure(grade, targets, found, facts)
-        _judge_modes(grade, targets, found)
     return clean
+
+def judge_modes(grade):
+    """`structure`, `mode-divergence`, `applicability`, `tests-msan` and `tests-tsan`: only when the tests built clean in release and san, as
+    `first` found. The evidence of `first` is built already in this daemon, so it is read again here, not built."""
+    targets = _targets(grade)
+    found = build_evidence(grade.ctx, _wanted_first(targets))
+    if len(_clean(grade, targets, _status(found, targets))) != 2:
+        return
+    found.update(build_evidence(grade.ctx, _wanted_modes(targets)))
+    facts = _facts(grade, targets, found)
+    release = _results(grade, targets, found, "release")
+    for mode in ["msan", "tsan"]:
+        _judge_sanitizer(grade, targets, found, mode, _common(grade) | {"release": release})
+    _judge_structure(grade, targets, found, facts)
+    _judge_modes(grade, targets, found)

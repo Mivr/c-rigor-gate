@@ -33,13 +33,13 @@ static const struct gate_rule rules[] = {
     {"layering", STAGE_FIRST, true, {"toolchain", "assemble"}},
     {"decoupling", STAGE_FIRST, true, {"toolchain", "assemble", "buckfiles"}},
     {"build", STAGE_FIRST, false, {"toolchain", "assemble"}},
-    {"structure", STAGE_FIRST, false, {"toolchain", "assemble", "build"}},
-    {"mode-divergence", STAGE_FIRST, false, {"toolchain", "assemble", "build"}},
-    {"applicability", STAGE_FIRST, true, {NULL}},
+    {"structure", STAGE_MODES, false, {"toolchain", "assemble", "build"}},
+    {"mode-divergence", STAGE_MODES, false, {"toolchain", "assemble", "build"}},
+    {"applicability", STAGE_MODES, true, {NULL}},
     {"tests-release", STAGE_FIRST, true, {NULL}},
     {"tests-san", STAGE_FIRST, true, {NULL}},
-    {"tests-msan", STAGE_FIRST, true, {"toolchain"}},
-    {"tests-tsan", STAGE_FIRST, true, {"toolchain"}},
+    {"tests-msan", STAGE_MODES, true, {"toolchain"}},
+    {"tests-tsan", STAGE_MODES, true, {"toolchain"}},
     {"tests-stub", STAGE_FIRST, false, {NULL}},
     {"fuzz", STAGE_LATER, true, {NULL}},
     {"sim", STAGE_LATER, true, {NULL}},
@@ -171,11 +171,22 @@ static bool find_stage(struct grade *grade, const struct gate_rule *rule, enum g
     return strcmp(rule->gate, "mutants-witness") != 0 || build_witness_mutants(grade, stage);
 }
 
+static bool run_modes(struct grade *grade)
+{
+    const struct grading *grading = grade->grading;
+    struct json_value *plan = json_new(grading->arena, JSON_OBJECT);
+    const struct stage stage = {"modes", "tree", plan, grade->sim.words, grade->sim.count};
+    grade->is_modes_done = true;
+    json_put_literal(grading->arena, plan, "build", json_boolean(grading->arena, true));
+    return !grading_passed(grading, "build") || stage_run(grading, &stage, &grade->answers[STAGE_MODES]);
+}
+
 static bool take_staged(struct grade *grade, const struct gate_rule *rule, struct judgement *judgement)
 {
     enum grade_stage stage = rule->stage;
     judgement->was_run = false;
-    if (rule->stage != STAGE_FIRST && !grade->is_later_done && !later_run(grade)) {
+    if ((rule->stage == STAGE_MODES && !grade->is_modes_done && !run_modes(grade)) ||
+        (rule->stage == STAGE_LATER && !grade->is_later_done && !later_run(grade))) {
         return false;
     }
     return !is_due(grade, rule) || (find_stage(grade, rule, &stage) && read_from(grade, rule, stage, judgement));

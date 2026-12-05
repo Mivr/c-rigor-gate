@@ -7,7 +7,7 @@
 #include "stage.h"
 #include "untouched.h"
 
-enum grade_stage { STAGE_FIRST, STAGE_LATER, STAGE_WITNESS, STAGE_COUNT };
+enum grade_stage { STAGE_FIRST, STAGE_MODES, STAGE_LATER, STAGE_WITNESS, STAGE_COUNT };
 enum early_gate { EARLY_CLONE, EARLY_ASSEMBLE, EARLY_TOOLCHAIN, EARLY_COUNT };
 
 struct grade_problem {
@@ -42,6 +42,7 @@ struct grade {
     bool is_loaded;
     bool has_perf_targets;
     bool has_table;
+    bool is_modes_done;
     bool is_later_done;
     bool is_stopped;
     struct untouched_files *files[2];

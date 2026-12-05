@@ -214,6 +214,47 @@ case_quiet_part() { # a part whose event log stops growing is stopped, and so ar
   no_process_left
 }
 
+case_modes_after_first() { # `first` judges up to the tests in release and san; `modes` judges the sanitizer modes and the structure
+  world ''
+  grade
+  expect PASS
+  [ "$(tries first)" = 1 ] && [ "$(tries modes)" = 1 ] || fail "first ran $(tries first) times and modes $(tries modes) times"
+  jq -e '.judged | has("tests-stub") and (has("structure") | not)' "$w/work/commands/first.out" > /dev/null || fail "first judged the modes"
+  jq -e '.judged | keys == ["applicability", "mode-divergence", "structure", "tests-msan", "tests-tsan"]' "$w/work/commands/modes.out" > /dev/null ||
+    fail "modes judged $(jq -c '.judged | keys' "$w/work/commands/modes.out")"
+}
+
+case_no_modes_when_build_fails() { # a product whose tests do not build has no sanitizer modes to judge: no `modes`, and its gates do not run
+  world fails:build
+  grade
+  expect FAIL
+  [ "$(tries modes)" = 0 ] || fail "modes ran"
+  jq -e '[.core.gates[] | select(.id | IN("structure", "mode-divergence", "applicability", "tests-msan", "tests-tsan")) | .status] == [range(5) | "NOT_RUN"]' \
+    "$w/verdict.json" > /dev/null || fail "the gates of modes ran: $(jq -c '.core.gates' "$w/verdict.json")"
+}
+
+case_modes_is_retried() { # the farm failed once in `modes`: one more try, unlike `first`
+  world farm-failed-once:modes
+  grade
+  expect PASS 'modes: the farm failed, one more try'
+  [ "$(tries modes)" = 2 ] || fail "modes is not repeated once"
+}
+
+case_structure_not_judged_by_modes() {
+  world not-judged:structure
+  grade
+  expect STOP 'Buck2 did not judge structure'
+  [ "$(tries modes)" = 1 ] || fail "modes did not run"
+}
+
+case_quiet_modes() {
+  local rigor=$out/rigor-quick
+  world quiet-modes
+  grade
+  expect STOP 'made no progress for 3 seconds'
+  [ "$(tries modes)" = 1 ] || fail "modes was repeated"
+}
+
 case_later_is_retried() { # the farm failed once in the second command: one more try, which says why
   world farm-failed-once:later
   grade
