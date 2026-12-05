@@ -303,5 +303,59 @@ if run "$out/tier.bad.log" cquery --target-platforms "$PLAT" -c rigor.fuzz_tier=
 grep -q "rigor.fuzz_tier must be merge or nightly" "$out/tier.bad.log" || fail "$CUR: no message for an unknown tier" "$out/tier.bad.log"
 echo "  runs: 200000 (no tier, merge), 2000000 (nightly); declared 500000: 200000 (merge), 500000 (nightly)"
 
+begin "the time limit by tier: 600 s at merge and without a tier, 2700 s at nightly; rigor.fuzz_seconds lowers it and nothing raises it"
+# seconds <config...>: the `seconds` the rule of $pkg/tier:fz gets with those settings
+seconds() {
+  local log="$out/seconds.log"
+  run "$log" cquery --target-platforms "$PLAT" "$@" "$pkg/tier:fz" --output-attribute seconds || fail "$CUR: cquery seconds ($*)" "$log"
+  grep -o '"seconds": *[0-9]*' "$log" | grep -o '[0-9]*$'
+}
+[ "$(seconds)" = 600 ] || fail "$CUR: no tier: $(seconds)"
+[ "$(seconds -c rigor.fuzz_tier=merge)" = 600 ] || fail "$CUR: merge: $(seconds -c rigor.fuzz_tier=merge)"
+[ "$(seconds -c rigor.fuzz_tier=nightly)" = 2700 ] || fail "$CUR: nightly: $(seconds -c rigor.fuzz_tier=nightly)"
+[ "$(seconds -c rigor.fuzz_tier=merge -c rigor.fuzz_seconds=5)" = 5 ] || fail "$CUR: lowered to 5"
+for bad in "merge 601" "nightly 2701" "merge 0" "merge 5s"; do
+  read -r tier given <<< "$bad"
+  if run "$out/seconds.bad.log" cquery --target-platforms "$PLAT" -c "rigor.fuzz_tier=$tier" -c "rigor.fuzz_seconds=$given" "$pkg/tier:fz"; then
+    fail "$CUR: rigor.fuzz_seconds=$given loaded at $tier"
+  fi
+  grep -q "rigor.fuzz_seconds must be a whole number of seconds" "$out/seconds.bad.log" || fail "$CUR: no message for $given at $tier" "$out/seconds.bad.log"
+done
+echo "  seconds: 600 (no tier, merge), 2700 (nightly), 5 when lowered; 601 at merge, 2701 at nightly, 0 and 5s refused"
+
+begin "a run that reaches the time limit first stops there: the run passes, its report says so, and stats.json has the runs it did"
+mkdir -p "$scratch/slow"
+cat > "$scratch/slow/fz_fuzz.c" <<'SLOW'
+#include <stddef.h>
+#include <stdint.h>
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
+
+static volatile uint32_t g_sink;
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    uint32_t sum = 0;
+    for (size_t i = 0; i < size; i++) {
+        sum += data[i];
+    }
+    for (uint32_t i = 0; i < 300000; i++) {
+        g_sink = g_sink + i;
+    }
+    g_sink = sum;
+    return 0;
+}
+SLOW
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz")' '' 'c_fuzz(name = "fz", srcs = ["fz_fuzz.c"])' > "$scratch/slow/BUCK"
+slow=(-c rigor.fuzz_tier=merge -c rigor.fuzz_seconds=3)
+log="$out/slow.log"
+run "$log" build --target-platforms "$PLAT" "${slow[@]}" "$pkg/slow:fz[stats]" "$pkg/slow:fz[report]" "$pkg/slow:fz[verdict]" --show-output ||
+  fail "$CUR: build" "$log"
+slow_stats="$(out_of "$log" "slow:fz[stats]")"; slow_report="$(out_of "$log" "slow:fz[report]")"; slow_verdict="$(out_of "$log" "slow:fz[verdict]")"
+[ "$(cat "$slow_verdict")" = pass ] || fail "$CUR: verdict $(cat "$slow_verdict")" "$slow_report"
+grep -Eq '^time: the budget stopped at the limit of 3 s after [0-9]+ of 200000 runs$' "$slow_report" || fail "$CUR: the report does not say that it stopped on time" "$slow_report"
+done_runs="$(grep -o '"runs_done":[0-9]*' "$slow_stats" | grep -o '[0-9]*$')"
+{ [ -n "$done_runs" ] && [ "$done_runs" -gt 0 ] && [ "$done_runs" -lt 200000 ]; } || fail "$CUR: runs_done '$done_runs': $(cat "$slow_stats")"
+echo "  stopped after $done_runs of 200000 runs; the judge holds that against the policy's fuzz_runs (fuzz-short below it)"
+
 echo "elapsed ${SECONDS}s"
 echo "fuzz selftest: all $step steps passed"
