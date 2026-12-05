@@ -2,8 +2,6 @@
 
 #include "pytext.h"
 
-#include <stdlib.h>
-
 struct integer_type {
     const char *name;
     const char *first;
@@ -100,6 +98,16 @@ static void assert_integer(struct confirm *confirm, struct text element, struct 
     confirm_assert(confirm, check, "type", name);
 }
 
+static unsigned long long decimal_of(struct text digits)
+{
+    enum { DECIMAL_BASE = 10 };
+    unsigned long long value = 0;
+    for (size_t i = 0; i < digits.length && digits.bytes[i] >= '0' && digits.bytes[i] <= '9'; i++) {
+        value = value * DECIMAL_BASE + (unsigned long long)(digits.bytes[i] - '0');
+    }
+    return value;
+}
+
 static void assert_dimensions(struct confirm *confirm, const struct member *member, struct text spelling, size_t size)
 {
     size_t open = text_find(spelling, text_of("["), 0);
@@ -107,7 +115,7 @@ static void assert_dimensions(struct confirm *confirm, const struct member *memb
     size_t zeros = 0;
     while (open < spelling.length) {
         size_t close = text_find(spelling, text_of("]"), open);
-        unsigned long long dimension = strtoull(text_slice(spelling, open + 1, close).bytes, NULL, 10);
+        unsigned long long dimension = decimal_of(text_slice(spelling, open + 1, close));
         size = dimension == 0 ? 0 : size / (size_t)dimension;
         zeros++;
         assert_size(confirm, access_of(confirm, member, zeros), size, member->name);
