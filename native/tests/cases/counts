@@ -37,7 +37,7 @@ judge/perf.cases 206 d49fc67c310e774474040cf62df3f32f61ff989f
 judge/policy.cases 74 3665e2f24e4fdd12f20b14380c9cdccd6333a81d
 judge/semantic.cases 25 183e05634489c62f2c44544764a303160411b1db
 judge/sim.cases 416 3bcfa454e1165b14ae30b401ce2d847d8bb4eccf
-judge/struct.cases 185 c2333e6ccbd5b53a0a5c1a3463795fc95268d5bb
+judge/struct.cases 186 77aa2820abc45199f62e12108937c511193bdc9f
 judge/stub.cases 38 27084f9d7c762b88ed19f070f7be5d3a0d2375b9
 judge/suppressions.cases 48 d90909030e78969b17837c2c3a12a5d6685cd2ba
 judge/symbols.cases 54 1d662aa5f84b69b6d6f954c6cbdd0a3e7d34bcba
@@ -53,14 +53,14 @@ scan/probe.cases 7 9ab146e045cd86d782efbdd3a8bb3e528d85dfea
 scan/random-nm.cases 56 d2b71fe0a25a355e7de8526a884fdda5c5773747
 scan/random-objects.cases 117 f874e2f80625f952474ddabe2806d7e58a48b52b
 scan/random-probe.cases 4 0104585d0b6ead5907ce64676f3576dc09f58eeb
-scan/random-sources.cases 99 baf33df28e3137a2091e5e053231da6199ec6543
+scan/random-sources.cases 99 607d970898da8aec3022dce071a8c13c69b80483
 scan/random-text.cases 117 fba011ad3bd86898c077bcab577578cb626c68bf
-scan/random-trees.cases 176 02a1e4b56227a0e44aa9a61a435579a544f1849e
+scan/random-trees.cases 176 430bc67bc9a449180e5ff404456a354c2c6e6ebe
 scan/refused-structure_scan.cases 3 5d5e0d6813026f8aee5ffd8491accaff37a60806
 scan/unit-cscan.cases 338 4041b739c8d28395c1efd7735d9455a9352cd572
 scan/unit-facts_inert.cases 11 ef4b33f278044fb1b532542b2ad4715c12cddb17
 scan/unit-facts_modes.cases 2 c644146e9e8d5ef3c1d384e313c419e5f0a6b535
-scan/unit-structure_scan.cases 76 544a1a6e9a2cb62fafaea4e0db92cef0895447e2
+scan/unit-structure_scan.cases 76 45c200cb128bf36455400986a9343194f01ad99d
 scan/unit-tp_facts.cases 5 1bb21b10549ec16abe6d48223b6d93e52643772a
 scan/weakened.cases 11 d4f75b4f720dbc8b84dda239bb02cad1f75a568f
 scan/written-cscan.cases 6 1a5e3fe8f4575dd01d00b5060895dba63482f080

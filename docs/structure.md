@@ -181,11 +181,11 @@ field (`tag.field`), or a parameter, as the function and the parameter (`functio
 pointer read from a const table with static storage needs no entry; a call through a port (a field read through a pointer to
 const) or a parameter needs one; a call through anything else is `fnptr-not-constant` whatever the policy says. An entry of
 another form, or one that names a slot no unit of the module defines (`callback_slots` above), is a policy error (exit 2).
-A whole record, `clock_port.*`, declares every function-pointer field of the record at once. It is a slot only when each
-such field is const at the top (`int (*const now)(void)`), so a record with any field that code could reassign cannot be
-declared whole: naming it is a policy error (exit 2). `stale-callback` reports a `.*` entry when no call goes through any
-of its fields. A parameter or field declared as a pointer to a function typedef (`class_fn *in_class`, with
-`typedef int class_fn(int);` in the unit) is a slot like any other function pointer.
+A whole record, `clock_port.*`, declares every function-pointer field of a record the product defines at once: the
+declaration accepts the record as a port, and const comes from the access, as for one field. A record of the gate, the
+system or a vendored library has no such slot, and naming one is a policy error (exit 2). `stale-callback` reports a
+`.*` entry when no call goes through any of its fields. A parameter or field declared as a pointer to a function typedef
+(`class_fn *in_class`, with `typedef int class_fn(int);` in the unit) is a slot like any other function pointer.
 
 ### Rules (`native/src/structure_judge.c`; the limits are gate-owned)
 One table for every graded module (#31, owner decision 2026-11-29); there are no levels:

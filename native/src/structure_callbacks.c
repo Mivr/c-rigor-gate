@@ -18,7 +18,7 @@ static bool fail_entry(struct structure_model *model, const struct structure *mo
     buffer_add_string(&message, " callbacks names ");
     buffer_add_text(&message, entry);
     bool whole = text_ends_with(entry, text_of(".*"));
-    buffer_add_string(&message, whole ? ", which none of its units defines as a record whose function-pointer fields are all const"
+    buffer_add_string(&message, whole ? ", which none of its units defines as a record with function-pointer fields"
                                       : ", which none of its units defines (a struct tag and field, or a function and parameter)");
     return judge_internal_error(model->context, buffer_text(&message));
 }

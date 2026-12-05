@@ -69,7 +69,6 @@ static void record_slots(struct slot_walk *walk, const struct node *record, stru
 {
     bool owned = owner.length > 0 && is_product_record(record);
     size_t fields = 0;
-    bool all_const = true;
     for (size_t i = 0; i < record->inner_count; i++) {
         const struct node *child = record->inner[i];
         if (child != NULL && child->kind == KIND_RECORD) {
@@ -78,10 +77,9 @@ static void record_slots(struct slot_walk *walk, const struct node *record, stru
         if (owned && is_slot_field(walk, child)) {
             add_slot(walk, owner, '.', child->name);
             fields++;
-            all_const = all_const && callee_type_is_const(child);
         }
     }
-    if (fields > 0 && all_const) {
+    if (fields > 0) {
         add_slot(walk, owner, '.', text_of("*"));
     }
 }
