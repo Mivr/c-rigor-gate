@@ -8,8 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { VISIT_LIMIT = 988 };
-
 static const char perf_kit[] = "gate//ctest:perf";
 
 struct link_edge {
@@ -236,11 +234,20 @@ static bool sort_edges(const struct link_graph *graph, struct link_node *node)
     return true;
 }
 
+static bool refuse_cycle(const struct link_graph *graph, struct text label)
+{
+    struct buffer message;
+    buffer_start(&message, graph->context->arena);
+    buffer_add_string(&message, "the libraries depend on each other in a cycle through ");
+    buffer_add_text(&message, label);
+    return judge_internal_error(graph->context, buffer_text(&message));
+}
+
 static bool enter(struct link_graph *graph, size_t index)
 {
     struct link_node *node = node_at(graph, index);
-    if (graph->visits.length / sizeof(struct link_visit) >= VISIT_LIMIT || node->active == graph->generation) {
-        return failure_raise(graph->context->failure, "RecursionError", text_of("maximum recursion depth exceeded"));
+    if (node->active == graph->generation) {
+        return refuse_cycle(graph, node->label);
     }
     if (node->done == graph->generation) {
         return true;
