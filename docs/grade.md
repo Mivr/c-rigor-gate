@@ -235,11 +235,13 @@ Details: [witness.md](witness.md), "The stub judgement".
 
 ## Grade tiers: `--tier merge|nightly`
 `nightly` is the default and the whole grade. `merge` is the grade that a merge bot can afford. The tier is in the hashed part of the verdict, so a PASS of one tier cannot be taken for one of the other; `rigor verify --require-tier TIER` refuses it.
+Every command of `grade.bxl` gets `-c rigor.fuzz_tier=TIER`, which the fuzz rules read ([fuzz.md](fuzz.md)).
 
 | Gate | `nightly` | `merge` |
 |---|---|---|
 | `sim`: seeds | `[sim.seeds] nightly` of the policy (2000) | `[sim.seeds] merge` (200) |
 | `sim`: soak | `[sim.soak_days] nightly` days (400), or more when a capacity row needs them (`soak-too-short`) | none: `[sim.soak_days] merge` is 0 |
+| `fuzz`: budget and time limit | 2,000,000 runs, at most 2,700 s per target | 200,000 runs, at most 600 s per target |
 | every other gate | the same | the same |
 
 ## `--uncached`: grades that decide a merge
