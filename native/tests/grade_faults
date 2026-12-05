@@ -16,6 +16,8 @@ a judge of the first command did not run|not-judged:build|STOP|Buck2 did not jud
 a judge of the second command did not run|not-judged:mutants|FAIL|mutants        NOT_RUN
 the witness judge did not run|not-judged:witness-tests|STOP|Buck2 did not judge witness-tests
 a judge stopped|internal:symbols|STOP|InternalError: grading stopped by an internal error: no
+a judge stopped and names no error|stop-unnamed:symbols|STOP|the judgement of symbols ended with exit 2 and names no error
+a judge stopped and names an error without a kind|stop-kindless:symbols|STOP|the judgement of symbols names an error without a kind
 the exit code says FAIL, the result PASS|wrong-code:symbols|STOP|disagrees with itself
 the exit code says that the judge stopped, the result PASS|stop-code:symbols|STOP|disagrees with itself
 an unknown exit code|odd-code:symbols|STOP|disagrees with itself
@@ -55,6 +57,12 @@ a command with errors|errors|STOP|the command did not end well
 an unknown span|unknown-span|STOP|the end of a span of an unknown kind
 an unknown event|unknown-event|STOP|an event of an unknown kind
 an unknown entry|unknown-entry|STOP|an entry of an unknown kind
+an action without its commands|action-without-commands|STOP|an action without `commands` or `failed`
+a command that is not an object|odd-command|STOP|an odd command
+a materialization without a path|odd-materialization|STOP|an odd materialization
+the end of a span without data|end-without-data|STOP|the end of a span without data
+an event without data|event-without-data|STOP|an event without data
+a line that is not an object|not-an-object|STOP|not a JSON object
 a span without an end|open-span|STOP|it is not whole
 an end without a span|end-without-start|STOP|more spans end than start
 the farm fails|farm-failed|STOP|lost the farm
@@ -62,6 +70,7 @@ an action failed and ran no command|no-command|STOP|lost the farm
 an action that ended well and left an output out|no-output|STOP|lost the farm
 an output that cannot be fetched|not-fetched|STOP|lost the farm: cannot fetch buck-out/x
 an input archive changed after the driver wrote it|archive-changed|STOP|the plan'"'"'s archives are not the files
+an input archive that the driver did not pack|stray-archive|STOP|an input archive that the driver did not pack: stray.tar
 a product file changed|product-changed|LATE|wrote into the product'"'"'s directory
 a product file written again with its bytes|product-rewritten|LATE|wrote into the product'"'"'s directory
 a product file written again in its place, with its bytes|product-rewritten-in-place|LATE|wrote into the product'"'"'s directory
@@ -244,6 +253,36 @@ case_counted_actions() { # a result counts the actions of the event log on the p
       '.metadata | .cached_actions == $cached and .executed_actions == $executed' "$w/work/results/structure.json" > /dev/null ||
       fail "not $counts: $(jq -c .metadata "$w/work/results/structure.json")"
   done
+}
+
+case_nothing_to_do() { # a judge that found nothing to do has no counts of the driver's actions in its metadata, and one that did something has them
+  local gate
+  for gate in fuzz sim tests-tsan; do
+    world "driven:$gate"
+    grade
+    expect PASS
+    jq -e '.metadata | .exit_code == 0 and has("executed_actions") and has("cached_actions")' "$w/work/results/$gate.json" > /dev/null ||
+      fail "the driver's metadata of $gate is not there, so this tests nothing: $(jq -c .metadata "$w/work/results/$gate.json")"
+    world "driven:$gate idle:$gate"
+    grade
+    expect PASS
+    jq -e '.metadata | has("exit_code") or has("executed_actions") or has("cached_actions") | not' "$w/work/results/$gate.json" > /dev/null ||
+      fail "$gate had nothing to do: $(jq -c .metadata "$w/work/results/$gate.json")"
+  done
+}
+
+perf_target() { # perf_target NAME SOURCE: a perf target of //core:core whose one source, add.c, is SOURCE
+  printf '\n[module."//core:core".perf.%s]\nclass = "O(n)"\nsizes = [200, 800]\nseed = 1\n[module."//core:core".perf.%s.srcs]\n"add.c" = "%s"\n' "$1" "$1" "$2"
+}
+case_perf_sources_of_one_name() { # two perf targets may share a source file only when it has the same bytes in both
+  world ''
+  put given/policy.toml "$policy$core_module$(perf_target add 'int x;')$(perf_target sub 'int x;')"
+  grade
+  expect PASS
+  world ''
+  put given/policy.toml "$policy$core_module$(perf_target add 'int x;')$(perf_target sub 'int y;')"
+  grade
+  expect STOP 'perf sources: two different files are named add.c'
 }
 
 case_toolchain_of_a_cached_grade() { # only an uncached grade verifies the toolchain, and the result says which it was
