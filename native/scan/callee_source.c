@@ -5,7 +5,7 @@
 
 static void note_lasting(struct unit_scan *scan, const struct node *node, bool file_scope)
 {
-    bool lasting = (file_scope || node_is(node, NODE_STATIC)) && !node_is(node, NODE_EXTERN) && !node_is(node, NODE_THREAD);
+    bool lasting = (file_scope || node_is(node, NODE_STATIC) || node_is(node, NODE_EXTERN)) && !node_is(node, NODE_THREAD);
     if (node->kind == KIND_VARIABLE && node->identity != NAME_NONE && lasting) {
         id_map_add(scan->work.arena, &scan->lasting, node->identity, 0);
     }

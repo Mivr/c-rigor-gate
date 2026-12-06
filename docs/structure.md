@@ -77,8 +77,8 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
 * `calls[].fp_args`: the call passes a function, or a value of function-pointer type, along.
 * `indirect[].source` and `callback_slots` (#263, both optional for older facts): where a called function pointer comes from.
   `{"kind":"const-table"}`: a field or element of an object defined const, or a const function-pointer variable, with static storage
-  (file scope or `static`, defined in this unit: an `extern` declaration is not, its definition may not be const;
-  `_Thread_local` is not, as each thread's copy is writable memory, so it is `mutable`). A subscript is looked through
+  (file scope, `static`, or an `extern` declaration: a definition elsewhere that is not const is the
+  `declaration-type-mismatch` finding of #578, so the declaration's const holds; `_Thread_local` is not, as each thread's copy is writable memory, so it is `mutable`). A subscript is looked through
   only on an array itself, not on a pointer: `static const handler *const view = (const handler *)slots; view[0]()` reads
   the writable `slots`, so it is `mutable`. The index is not bounded here: an index past the table is the bounds check's
   job in the sanitizer build. The
