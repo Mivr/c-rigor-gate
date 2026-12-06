@@ -1031,5 +1031,9 @@ begin "the action cache refuses a client's writes (#366): selftest/cache_write.s
 bash "$root/selftest/cache_write.sh" > "$out/cache_write.log" 2>&1 || fail "$CUR" "$out/cache_write.log"
 sed 's/^/  /' "$out/cache_write.log"
 
+begin "the workers allow what the supervisor that isolates a product program needs (#540): selftest/isolate_probe.sh"
+"$root/selftest/isolate_probe.sh" > "$out/isolate_probe.log" 2>&1 || fail "$CUR" "$out/isolate_probe.log"
+sed 's/^/  /' "$out/isolate_probe.log"
+
 echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"
