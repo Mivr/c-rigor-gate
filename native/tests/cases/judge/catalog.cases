@@ -19,8 +19,8 @@ data 415
 {"base": null, "changed": [], "frozen": null, "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merge_base": "dddddddddddddddddddddddddddddddddddddddd", "tree": [{"blob": "1111111111111111111111111111111111111111", "kind": "blob", "mode": "100644", "path": "people/catalog.c"}, {"blob": "2222222222222222222222222222222222222222", "kind": "blob", "mode": "100644", "path": "people/catalog.lock"}], "version": 1}
 
 M 100644 inline catalog-append/case/manifest.json
-data 168
-{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":null},"schema":1}
+data 180
+{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":null,"plan":null},"schema":1}
 
 M 100644 inline catalog-append/case/scans/demo.people/release/confirm.json
 data 49
@@ -300,8 +300,8 @@ data 342
 {"schema":2,"locks":[{"name":"demo.people","path":"gone/catalog.lock","text":"lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}]}
 
 M 100644 inline catalog-lock-moved-approved/case/manifest.json
-data 189
-{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":"approvals.resolved.json"},"schema":1}
+data 201
+{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":"approvals.resolved.json","plan":null},"schema":1}
 
 M 100644 inline catalog-lock-moved-approved/note
 data 163
@@ -333,8 +333,28 @@ data 24
 {"schema":2,"locks":[]}
 
 M 100644 inline catalog-none/case/manifest.json
-data 133
-{"gate":"catalog","inputs":{"catalogs":null,"scans":null,"tree":null,"gitfacts":null,"base_locks":null,"approvals":null},"schema":1}
+data 145
+{"gate":"catalog","inputs":{"catalogs":null,"scans":null,"tree":null,"gitfacts":null,"base_locks":null,"approvals":null,"plan":null},"schema":1}
+
+M 100644 inline catalog-not-built-release/case/manifest.json
+data 187
+{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":null,"plan":"plan.json"},"schema":1}
+
+M 100644 inline catalog-not-built-release/case/plan.json
+data 44
+{"modes": ["release", "san"], "failed": []}
+
+M 100644 inline catalog-not-built-release/note
+data 189
+The gate at 64b6e93 had no catalog judge. What is right here is in docs/catalog.md: a mode of the plan without scans is catalog-not-built. Without the release scans nothing else is judged.
+
+M 100644 inline catalog-not-built/case/plan.json
+data 122
+{"modes": ["release", "san"], "failed": [{"catalog": "demo.people", "mode": "san", "message": "the san compile failed"}]}
+
+M 100644 inline catalog-not-built/note
+data 139
+The gate at 64b6e93 had no catalog judge. What is right here is in docs/catalog.md: a mode of the plan without scans is catalog-not-built.
 
 M 100644 inline catalog-not-confirmed-compile/case/base_locks.json
 data 24
@@ -351,6 +371,22 @@ data 24
 M 100644 inline catalog-not-confirmed/case/scans/demo.people/release/confirm.json
 data 85
 {"schema": 1, "compiled": false, "message": "catalog: offset people.added.reserved"}
+
+M 100644 inline catalog-plan-built/case/plan.json
+data 44
+{"modes": ["release", "san"], "failed": []}
+
+M 100644 inline catalog-plan-built/note
+data 122
+The gate at 64b6e93 had no catalog judge. What is right here is in docs/catalog.md: every mode of the plan has its scans.
+
+M 100644 inline catalog-plan-malformed/case/plan.json
+data 44
+{"modes": ["san", "release"], "failed": []}
+
+M 100644 inline catalog-plan-malformed/note
+data 114
+The gate at 64b6e93 had no catalog judge. What is right here is in docs/catalog.md: the plan names release first.
 
 M 100644 inline catalog-range-loosened/case/base_locks.json
 data 369
@@ -467,6 +503,14 @@ data 24
 M 100644 inline catalog-scans-unknown-mode/case/base_locks.json
 data 24
 {"schema":2,"locks":[]}
+
+M 100644 inline catalog-unlisted-outside/case/gitfacts/gitfacts.json
+data 489
+{"base":null,"changed":[],"frozen":null,"head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","merge_base":"dddddddddddddddddddddddddddddddddddddddd","tree":[{"blob":"1111111111111111111111111111111111111111","kind":"blob","mode":"100644","path":"people/catalog.c"},{"blob":"2222222222222222222222222222222222222222","kind":"blob","mode":"100644","path":"people/catalog.lock"},{"blob":"5555555555555555555555555555555555555555","kind":"blob","mode":"100644","path":"docs/old.c"}],"version":1}
+
+M 100644 inline catalog-unlisted-outside/note
+data 153
+The gate at 64b6e93 had no catalog judge. What is right here is in docs/catalog.md: a file of the head tree that the grade did not assemble is not read.
 
 M 100644 inline catalog-unlisted/case/base_locks.json
 data 24
@@ -704,6 +748,19 @@ C "catalog-append/work" catalog-new/work
 C "catalog-append/note" catalog-none/note
 C "catalog-append/run" catalog-none/run
 C "catalog-append/work" catalog-none/work
+C "catalog-append/case/base_locks.json" catalog-not-built-release/case/base_locks.json
+C "catalog-append/case/catalogs.toml" catalog-not-built-release/case/catalogs.toml
+C "catalog-append/case/gitfacts" catalog-not-built-release/case/gitfacts
+C "catalog-base-locks-missing/case/scans/demo.people/release" catalog-not-built-release/case/scans/demo.people/san
+C "catalog-base-locks-missing/case/tree" catalog-not-built-release/case/tree
+C "catalog-append/run" catalog-not-built-release/run
+C "catalog-append/case/base_locks.json" catalog-not-built/case/base_locks.json
+C "catalog-append/case/catalogs.toml" catalog-not-built/case/catalogs.toml
+C "catalog-append/case/gitfacts" catalog-not-built/case/gitfacts
+C "catalog-not-built-release/case/manifest.json" catalog-not-built/case/manifest.json
+C "catalog-base-locks-missing/case/scans/demo.people/release" catalog-not-built/case/scans/demo.people/release
+C "catalog-base-locks-missing/case/tree" catalog-not-built/case/tree
+C "catalog-append/run" catalog-not-built/run
 C "catalog-append/case/catalogs.toml" catalog-not-confirmed-compile/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-not-confirmed-compile/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-not-confirmed-compile/case/manifest.json
@@ -722,6 +779,20 @@ C "catalog-base-locks-missing/case/tree" catalog-not-confirmed/case/tree
 C "catalog-append/note" catalog-not-confirmed/note
 C "catalog-append/run" catalog-not-confirmed/run
 C "catalog-append/work" catalog-not-confirmed/work
+C "catalog-append/case/base_locks.json" catalog-plan-built/case/base_locks.json
+C "catalog-append/case/catalogs.toml" catalog-plan-built/case/catalogs.toml
+C "catalog-append/case/gitfacts" catalog-plan-built/case/gitfacts
+C "catalog-not-built-release/case/manifest.json" catalog-plan-built/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-plan-built/case/scans
+C "catalog-base-locks-missing/case/tree" catalog-plan-built/case/tree
+C "catalog-append/run" catalog-plan-built/run
+C "catalog-append/case/base_locks.json" catalog-plan-malformed/case/base_locks.json
+C "catalog-append/case/catalogs.toml" catalog-plan-malformed/case/catalogs.toml
+C "catalog-append/case/gitfacts" catalog-plan-malformed/case/gitfacts
+C "catalog-not-built-release/case/manifest.json" catalog-plan-malformed/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-plan-malformed/case/scans
+C "catalog-base-locks-missing/case/tree" catalog-plan-malformed/case/tree
+C "catalog-append/run" catalog-plan-malformed/run
 C "catalog-append/case/catalogs.toml" catalog-range-loosened/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-range-loosened/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-range-loosened/case/manifest.json
@@ -799,7 +870,7 @@ C "catalog-append/work" catalog-scan-other-scope/work
 C "catalog-append/case/catalogs.toml" catalog-scans-no-release/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-scans-no-release/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-scans-no-release/case/manifest.json
-C "catalog-base-locks-missing/case/scans/demo.people/release" catalog-scans-no-release/case/scans/demo.people/san
+C "catalog-not-built-release/case/scans" catalog-scans-no-release/case/scans
 C "catalog-base-locks-missing/case/tree" catalog-scans-no-release/case/tree
 C "catalog-append/note" catalog-scans-no-release/note
 C "catalog-append/run" catalog-scans-no-release/run
@@ -814,6 +885,12 @@ C "catalog-base-locks-missing/case/tree" catalog-scans-unknown-mode/case/tree
 C "catalog-append/note" catalog-scans-unknown-mode/note
 C "catalog-append/run" catalog-scans-unknown-mode/run
 C "catalog-append/work" catalog-scans-unknown-mode/work
+C "catalog-append/case/base_locks.json" catalog-unlisted-outside/case/base_locks.json
+C "catalog-append/case/catalogs.toml" catalog-unlisted-outside/case/catalogs.toml
+C "catalog-append/case/manifest.json" catalog-unlisted-outside/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-unlisted-outside/case/scans
+C "catalog-base-locks-missing/case/tree" catalog-unlisted-outside/case/tree
+C "catalog-append/run" catalog-unlisted-outside/run
 C "catalog-append/case/catalogs.toml" catalog-unlisted/case/catalogs.toml
 C "catalog-append/case/manifest.json" catalog-unlisted/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-unlisted/case/scans
@@ -1173,6 +1250,30 @@ M 100644 inline catalog-none/work/out.json
 data 106
 {"findings":[{"rule":"not-applicable","severity":"info"}],"gate":"catalog","metadata":{},"status":"PASS"}
 
+M 100644 inline catalog-not-built-release/exit
+data 2
+1
+
+M 100644 inline catalog-not-built-release/stdout
+data 26
+catalog FAIL (1 findings)
+
+M 100644 inline catalog-not-built-release/work/out.json
+data 178
+{"findings":[{"catalog":"demo.people","message":null,"mode":"release","rule":"catalog-not-built","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+
+M 100644 inline catalog-not-built/exit
+data 2
+1
+
+M 100644 inline catalog-not-built/stdout
+data 26
+catalog FAIL (1 findings)
+
+M 100644 inline catalog-not-built/work/out.json
+data 194
+{"findings":[{"catalog":"demo.people","message":"the san compile failed","mode":"san","rule":"catalog-not-built","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+
 M 100644 inline catalog-not-confirmed-compile/exit
 data 2
 1
@@ -1196,6 +1297,30 @@ catalog FAIL (1 findings)
 M 100644 inline catalog-not-confirmed/work/out.json
 data 217
 {"findings":[{"catalog":"demo.people","check":"offset","mode":"release","rule":"layout-not-confirmed","severity":"error","subject":"people.added.reserved"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+
+M 100644 inline catalog-plan-built/exit
+data 2
+0
+
+M 100644 inline catalog-plan-built/stdout
+data 26
+catalog PASS (0 findings)
+
+M 100644 inline catalog-plan-built/work/out.json
+data 75
+{"findings":[],"gate":"catalog","metadata":{"catalogs":1},"status":"PASS"}
+
+M 100644 inline catalog-plan-malformed/exit
+data 2
+2
+
+M 100644 inline catalog-plan-malformed/stderr
+data 123
+rigor: internal error: InternalError: catalog: the plan is not {modes: [release, ...], failed: [{catalog, mode, message}]}
+
+M 100644 inline catalog-plan-malformed/work/out.json
+data 216
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: the plan is not {modes: [release, ...], failed: [{catalog, mode, message}]}"},"status":"FAIL"}
 
 M 100644 inline catalog-range-loosened/exit
 data 2
@@ -1328,6 +1453,18 @@ rigor: internal error: InternalError: catalog: not a build mode of the scans: de
 M 100644 inline catalog-scans-unknown-mode/work/out.json
 data 177
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: not a build mode of the scans: debug"},"status":"FAIL"}
+
+M 100644 inline catalog-unlisted-outside/exit
+data 2
+0
+
+M 100644 inline catalog-unlisted-outside/stdout
+data 26
+catalog PASS (0 findings)
+
+M 100644 inline catalog-unlisted-outside/work/out.json
+data 75
+{"findings":[],"gate":"catalog","metadata":{"catalogs":1},"status":"PASS"}
 
 M 100644 inline catalog-unlisted/exit
 data 2

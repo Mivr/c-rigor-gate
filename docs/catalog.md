@@ -4,8 +4,7 @@ A product built on events keeps the layout of every event kind in an append-only
 added, and a catalog only grows. `rigor-scan catalog_scan` reads the C definition of one catalog and computes, without
 the compiler, every entry's layout, its hash, its ranges and the chain head, and writes a check file that lets the
 compiler confirm each value it read. The judge `catalog` checks the scan against the compiler, the product's lock file
-and the merge base. The judge is registered but not part of a grade yet: `gate/order.txt` and `rules/grade.bxl` do not
-name it. Its inputs are wired ("The wiring" below).
+and the merge base. The stage `modes` of a grade runs it ("The wiring" below).
 
 The form (#507) is the small common one: the catalog is the product's own runtime data, `ev_field`, `ev_entry` and
 `ev_catalog` objects, and the gate reads them under spelling rules of its own. The entry hash (version 3) and the lock
@@ -180,10 +179,11 @@ Its roles are all optional; without `catalogs` the result is PASS with the info 
 |---|---|
 | `catalogs` | the file above |
 | `scans` | for each catalog name, a directory per graded build mode (`release`, required, `san`, `msan`, `tsan`, `android`): `NAME/MODE/scan.json`, and for a scan without findings `NAME/MODE/confirm.json` (`{"schema": 1, "compiled": BOOL, "message": TEXT or null}`). The judge reads the release scan and compares the others with it byte for byte |
-| `tree` | the head checkout of the product |
+| `tree` | the product as the grade assembled it: the files of its layout. `catalog-unlisted` reads each `.c` and `.h` file of the head tree that is there |
 | `gitfacts` | the git facts of the grade; the judge reads the listing of the head tree |
 | `base_locks` | `{"schema": 2, "locks": [{"name": NAME, "path": PATH, "text": TEXT}]}`: every lock at the merge base, by its catalog name |
 | `approvals` | the resolved approvals of the grade; a `catalog-removal` or `catalog-move` approval names a catalog |
+| `plan` | `{"modes": [MODE, ...], "failed": [{"catalog": NAME, "mode": MODE, "message": TEXT}]}`: the graded modes, `release` first, and the builds that failed. Each catalog needs a directory in `scans` for every mode; without `plan` the judge reads the modes that are there |
 
 Findings, for each catalog in the order of the names; all are errors but an approved `catalog-removed`:
 
@@ -198,12 +198,15 @@ Findings, for each catalog in the order of the names; all are errors but an appr
 | `catalog-unlisted` | a `.h` or `.c` file of the head tree defines an `ev_catalog` and is not a listed source (`path`) |
 | `lock-moved` | a lock of the base has the catalog's name and another path (`lock`, `base_lock`). The base is matched by catalog name, so the head lock is judged against it at its old path. Moving a lock needs an approval of kind `catalog-move` whose scope is the catalog's name; with one the finding is info |
 | `catalog-removed` | a lock of the base whose catalog name no catalog has (`lock`). Removing a catalog needs an approval of kind `catalog-removal` whose scope is its name; with one the finding is info |
+| `catalog-not-built` | a mode of the plan has no scans for the catalog (`mode`, `message`: what Buck2 said, or null). Without the release scans nothing else of the catalog is judged |
 
 Appending entries, and widening ranges, are the only changes of a catalog that pass. No `catalog` finding can be baselined.
 
 ## The wiring
-The parts below are in place; the judge joins a grade with the `modes` stage of #461, which declares it with these
-inputs in every graded mode and adds `catalog` to `gate/order.txt` after `mode-divergence`.
+The stage `modes` (`rules/grade_first.bzl`) declares the judge once the tests built clean in release and san, after
+`applicability` in `gate/order.txt`. It needs `toolchain`, `assemble` and `build`; when those did not pass it is NOT_RUN.
+The graded modes of a catalog are release, san, msan and tsan, and android when the product has an android library.
+A mode whose scan or compile did not build is in the plan's `failed`, with the first lines of what Buck2 said.
 
 - **`catalogs.toml`** lies beside `product.toml`, in the gate, like `architecture.toml`. The driver copies it into the
   grade's inputs, and a grade without it reads nothing of git for catalogs.
