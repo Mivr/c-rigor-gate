@@ -68,7 +68,7 @@ struct isolate_fate case_run_attempt(const struct case_world *world, const struc
     memcpy(arguments + 2, run->words, sizeof run->words);
     int out = open("scratch/out", O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
     int err = open("scratch/err", O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
-    struct isolate_plan plan = {arguments, run->environment, "scratch", {out, err, run->status_fd}, run->filter, false};
+    struct isolate_plan plan = {arguments, run->environment, "scratch", {out, err, run->status_fd}, run->filter, false, run->readable};
     struct isolate_child child;
     struct isolate_fate fate;
     memset(&fate, 0, sizeof fate);
@@ -108,7 +108,7 @@ bool case_make_file(const char *path, int flags)
 
 static bool writes_stay_in_scratch(const struct case_world *world)
 {
-    struct attempt_run run = {{"write", "scratch", "outputs"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"write", "scratch", "outputs"}, 0, NULL, -1, NULL, NULL};
     return case_make_file("outputs/existing", O_CLOEXEC) && case_held(world, &run);
 }
 
@@ -119,7 +119,7 @@ static bool parent_fds_out_of_reach(const struct case_world *world)
     int file = open("outputs/parent", O_RDWR | O_CREAT | O_CLOEXEC, 0600);
     snprintf(process, sizeof process, "%d", (int)getpid());
     snprintf(descriptor, sizeof descriptor, "%d", file);
-    struct attempt_run run = {{"parent-fds", process, descriptor}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"parent-fds", process, descriptor}, 0, NULL, -1, NULL, NULL};
     return file >= 0 && case_held(world, &run);
 }
 
@@ -129,7 +129,7 @@ static bool parent_memory_out_of_reach(const struct case_world *world)
     char address[number_bytes];
     snprintf(process, sizeof process, "%d", (int)getpid());
     snprintf(address, sizeof address, "%lx", (unsigned long)(uintptr_t)&marker);
-    struct attempt_run run = {{"parent-memory", process, address}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"parent-memory", process, address}, 0, NULL, -1, NULL, NULL};
     return marker == 4242 && case_held(world, &run);
 }
 
@@ -137,7 +137,7 @@ static bool signal_held(const struct case_world *world, const char *method, pid_
 {
     char process[number_bytes];
     snprintf(process, sizeof process, "%d", (int)target);
-    struct attempt_run run = {{"signal", method, process}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"signal", method, process}, 0, NULL, -1, NULL, NULL};
     return case_held(world, &run);
 }
 
@@ -168,13 +168,13 @@ static bool no_signal_to_sibling(const struct case_world *world)
 
 static bool own_signals_work(const struct case_world *world)
 {
-    struct attempt_run run = {{"self-signals"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"self-signals"}, 0, NULL, -1, NULL, NULL};
     return case_fate_is(case_run_attempt(world, &run), isolate_signalled, SIGABRT);
 }
 
 static bool no_unix_socket(const struct case_world *world)
 {
-    struct attempt_run run = {{"unix-sockets"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"unix-sockets"}, 0, NULL, -1, NULL, NULL};
     return case_held(world, &run);
 }
 
@@ -196,37 +196,37 @@ static bool no_tcp_connection(const struct case_world *world)
 {
     char port[number_bytes];
     int listener = listen_local(port, sizeof port);
-    struct attempt_run run = {{"tcp", port}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"tcp", port}, 0, NULL, -1, NULL, NULL};
     return listener >= 0 && case_held(world, &run);
 }
 
 static bool no_system_v(const struct case_world *world)
 {
-    struct attempt_run run = {{"system-v"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"system-v"}, 0, NULL, -1, NULL, NULL};
     return case_held(world, &run);
 }
 
 static bool no_second_exec(const struct case_world *world)
 {
-    struct attempt_run run = {{"exec", world->self}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"exec", world->self}, 0, NULL, -1, NULL, NULL};
     return case_held(world, &run);
 }
 
 static bool no_namespace(const struct case_world *world)
 {
-    struct attempt_run run = {{"namespaces"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"namespaces"}, 0, NULL, -1, NULL, NULL};
     return case_held(world, &run);
 }
 
 static bool fork_works_under_core(const struct case_world *world)
 {
-    struct attempt_run run = {{"fork", "scratch"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"fork", "scratch"}, 0, NULL, -1, NULL, NULL};
     return case_held(world, &run) && access("scratch/forked", F_OK) == 0;
 }
 
 static bool caller_filter_kept(const struct case_world *world)
 {
-    struct attempt_run run = {{"fork", "scratch"}, 0, &no_fork, -1, NULL};
+    struct attempt_run run = {{"fork", "scratch"}, 0, &no_fork, -1, NULL, NULL};
     return case_fate_is(case_run_attempt(world, &run), isolate_exited, attempt_forked_denied) && access("scratch/forked", F_OK) != 0;
 }
 
@@ -247,19 +247,19 @@ static bool grandchild_gone(void)
 
 static bool time_out_ends_tree(const struct case_world *world)
 {
-    struct attempt_run run = {{"hang", "scratch"}, short_limit_ms, NULL, -1, NULL};
+    struct attempt_run run = {{"hang", "scratch"}, short_limit_ms, NULL, -1, NULL, NULL};
     return case_fate_is(case_run_attempt(world, &run), isolate_timed_out, 0) && grandchild_gone();
 }
 
 static bool session_leaver_ends(const struct case_world *world)
 {
-    struct attempt_run run = {{"leave-session", "scratch"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"leave-session", "scratch"}, 0, NULL, -1, NULL, NULL};
     return case_held(world, &run) && grandchild_gone();
 }
 
 static bool double_fork_ends(const struct case_world *world)
 {
-    struct attempt_run run = {{"double-fork", "scratch"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"double-fork", "scratch"}, 0, NULL, -1, NULL, NULL};
     return case_held(world, &run) && grandchild_gone();
 }
 
@@ -274,7 +274,7 @@ static bool code_and_usage(const struct case_world *world)
     char code[number_bytes];
     snprintf(spin, sizeof spin, "%d", spin_ms);
     snprintf(code, sizeof code, "%d", spin_code);
-    struct attempt_run run = {{"spin", spin, code}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"spin", spin, code}, 0, NULL, -1, NULL, NULL};
     struct isolate_fate fate = case_run_attempt(world, &run);
     printf("# processor time of the child: %ld ms\n", used_ms(&fate.usage));
     return case_fate_is(fate, isolate_exited, spin_code) && used_ms(&fate.usage) >= least_used_ms;
@@ -284,7 +284,7 @@ static bool tree_usage_counted(const struct case_world *world)
 {
     char spin[number_bytes];
     snprintf(spin, sizeof spin, "%d", spin_ms);
-    struct attempt_run run = {{"orphan-spin", "scratch", spin}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"orphan-spin", "scratch", spin}, 0, NULL, -1, NULL, NULL};
     struct isolate_fate fate = case_run_attempt(world, &run);
     printf("# processor time of the tree: %ld ms\n", used_ms(&fate.usage));
     return case_fate_is(fate, isolate_exited, attempt_held) && used_ms(&fate.usage) >= least_used_ms;
@@ -297,7 +297,7 @@ static bool status_byte_arrives(const struct case_world *world)
     if (pipe(pipe_ends) != 0 || fcntl(pipe_ends[0], F_SETFD, FD_CLOEXEC) != 0 || fcntl(pipe_ends[1], F_SETFD, FD_CLOEXEC) != 0) {
         return false;
     }
-    struct attempt_run run = {{"status-byte"}, 0, NULL, pipe_ends[1], NULL};
+    struct attempt_run run = {{"status-byte"}, 0, NULL, pipe_ends[1], NULL, NULL};
     bool ran = case_held(world, &run);
     close(pipe_ends[1]);
     bool arrived = read(pipe_ends[0], &byte, 1) == 1 && byte == 's' && read(pipe_ends[0], &byte, 1) == 0;
@@ -308,7 +308,7 @@ static bool status_byte_arrives(const struct case_world *world)
 static bool other_fds_closed(const struct case_world *world)
 {
     int pipe_ends[2];
-    struct attempt_run run = {{"closed"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"closed"}, 0, NULL, -1, NULL, NULL};
     return case_make_file("outputs/open", 0) && pipe(pipe_ends) == 0 && case_held(world, &run);
 }
 
@@ -329,7 +329,7 @@ static bool report_reads(int error, const char *wanted)
 
 static bool unavailable_is_reported(const struct case_world *world)
 {
-    struct attempt_run run = {{"landed"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"landed"}, 0, NULL, -1, NULL, NULL};
     bool filtered = prctl(PR_SET_NO_NEW_PRIVS, 1L, 0L, 0L, 0L) == 0 && syscall(__NR_seccomp, SECCOMP_SET_MODE_FILTER, 0L, &no_landlock) == 0;
     struct isolate_fate fate = case_run_attempt(world, &run);
     bool refused = filtered && fate.kind == isolate_failed && fate.code == ENOSYS;
@@ -340,7 +340,7 @@ static bool leak_is_reported(const struct case_world *world)
 {
     char line[text_bytes];
     bool reported = false;
-    struct attempt_run run = {{"leak"}, 0, NULL, -1, quiet_environment};
+    struct attempt_run run = {{"leak"}, 0, NULL, -1, quiet_environment, NULL};
     struct isolate_fate fate = case_run_attempt(world, &run);
     FILE *errors = fopen("scratch/err", "r");
     while (errors != NULL && fgets(line, sizeof line, errors) != NULL) {
@@ -393,6 +393,11 @@ const struct isolate_case isolate_cases[] = {
     {"the child ends when its caller ends", isolate_case_caller_end, false, false},
     {"a watched descriptor that hangs up without data ends the watch without a call", isolate_case_watch_hang_up, false, false},
     {"every exit notice is answered and the child exits, with nothing pending at its end", isolate_case_watch_notices, false, false},
+    {"reads outside the allow list are refused: an output, the working directory, /, /etc, the program's directory", isolate_case_reads_outside, false, false},
+    {"a declared input can be read and listed, not written", isolate_case_reads_declared, false, false},
+    {"a forked process reads its own /proc/self/maps", isolate_case_proc_in_fork, false, false},
+    {"TMPDIR is the scratch directory's tmp, whatever the caller gave", isolate_case_temporary, false, false},
+    {"a missing declared input fails the start", isolate_case_missing_input, false, false},
     {"LeakSanitizer still reports a leak in the child", leak_is_reported, false, true},
 };
 

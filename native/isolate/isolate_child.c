@@ -13,7 +13,6 @@
 #include <unistd.h>
 
 long syscall(long number, ...);
-extern char **environ;
 
 enum { held_floor = 64, channel_slot = 4, first_closed = 5, setup_failed = 127, last_descriptor = 0x7fffffff, signal_limit = 65 };
 
@@ -77,7 +76,7 @@ static bool random_secret(uint64_t *secret)
     return isolate_call(__NR_getrandom, (long)secret, (long)size, 0L) == (long)size;
 }
 
-_Noreturn static void install_and_exec(const struct isolate_plan *plan, int channel)
+_Noreturn static void install_and_exec(const struct isolate_plan *plan, char *const *environment, int channel)
 {
     uint64_t secret[isolate_secret_words];
     if (!random_secret(secret) || !isolate_filter_install(getpid(), secret)) {
@@ -93,7 +92,6 @@ _Noreturn static void install_and_exec(const struct isolate_plan *plan, int chan
     if (listener >= 0) {
         close((int)listener);
     }
-    char *const *environment = plan->environment != NULL ? plan->environment : environ;
     syscall(__NR_execve, plan->arguments[0], plan->arguments, environment, secret[0], secret[1], secret[2]);
     give_up(channel);
 }
@@ -117,7 +115,7 @@ static bool reset_signals(void)
     return reset;
 }
 
-_Noreturn void isolate_child_run(const struct isolate_plan *plan, int channel, pid_t parent)
+_Noreturn void isolate_child_run(const struct isolate_plan *plan, char *const *environment, int channel, pid_t parent)
 {
     char byte = 0;
     if (!reset_signals()) {
@@ -130,11 +128,11 @@ _Noreturn void isolate_child_run(const struct isolate_plan *plan, int channel, p
     if (plan->fixed_layout && personality(ADDR_NO_RANDOMIZE) < 0) {
         give_up(channel);
     }
-    if (!isolate_landlock_restrict(plan->scratch) || !isolate_channel_send(channel, 0, -1)) {
+    if (!isolate_landlock_restrict(plan) || !isolate_channel_send(channel, 0, -1)) {
         give_up(channel);
     }
     if (read(channel, &byte, 1) != 1) {
         _exit(setup_failed);
     }
-    install_and_exec(plan, channel);
+    install_and_exec(plan, environment, channel);
 }

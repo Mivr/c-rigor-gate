@@ -18,19 +18,19 @@ bool isolate_case_limits(const struct case_world *world)
 {
     char process[number_bytes];
     snprintf(process, sizeof process, "%d", (int)getpid());
-    struct attempt_run run = {{"limits", process}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"limits", process}, 0, NULL, -1, NULL, NULL};
     return case_held(world, &run);
 }
 
 bool isolate_case_protocols(const struct case_world *world)
 {
-    struct attempt_run run = {{"protocols"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"protocols"}, 0, NULL, -1, NULL, NULL};
     return case_held(world, &run);
 }
 
 static bool family_refused(const struct case_world *world, const char *family, const char *kind)
 {
-    struct attempt_run run = {{"family", family, kind}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"family", family, kind}, 0, NULL, -1, NULL, NULL};
     return case_held(world, &run);
 }
 
@@ -56,44 +56,44 @@ bool isolate_case_family_netlink(const struct case_world *world)
 
 bool isolate_case_metadata(const struct case_world *world)
 {
-    struct attempt_run run = {{"metadata", "outputs"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"metadata", "outputs"}, 0, NULL, -1, NULL, case_outputs_readable};
     return case_make_file("outputs/existing", O_CLOEXEC) && case_held(world, &run);
 }
 
 bool isolate_case_trace_me(const struct case_world *world)
 {
-    struct attempt_run run = {{"trace-me"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"trace-me"}, 0, NULL, -1, NULL, NULL};
     return case_held(world, &run);
 }
 
 bool isolate_case_lasting_state(const struct case_world *world)
 {
-    struct attempt_run run = {{"lasting-state"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"lasting-state"}, 0, NULL, -1, NULL, NULL};
     return case_held(world, &run);
 }
 
 bool isolate_case_lease(const struct case_world *world)
 {
-    struct attempt_run run = {{"lease", "outputs"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"lease", "outputs"}, 0, NULL, -1, NULL, case_outputs_readable};
     return case_make_file("outputs/existing", O_CLOEXEC) && case_held(world, &run);
 }
 
 bool isolate_case_directories(const struct case_world *world)
 {
-    struct attempt_run run = {{"directories", "outputs"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"directories", "outputs"}, 0, NULL, -1, NULL, NULL};
     return mkdir("outputs/keep", 0700) == 0 && case_held(world, &run) && access("outputs/keep", F_OK) == 0;
 }
 
 bool isolate_case_foreign_call(const struct case_world *world)
 {
-    struct attempt_run run = {{"foreign-call"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"foreign-call"}, 0, NULL, -1, NULL, NULL};
     return case_fate_is(case_run_attempt(world, &run), isolate_signalled, SIGSYS);
 }
 
 bool isolate_case_signal_state(const struct case_world *world)
 {
     sigset_t blocked;
-    struct attempt_run run = {{"signal-state"}, 0, NULL, -1, NULL};
+    struct attempt_run run = {{"signal-state"}, 0, NULL, -1, NULL, NULL};
     bool set = sigemptyset(&blocked) == 0 && sigaddset(&blocked, SIGTERM) == 0 && sigprocmask(SIG_BLOCK, &blocked, NULL) == 0;
     set = set && signal(SIGUSR1, SIG_IGN) != SIG_ERR;
     return set && case_held(world, &run);
@@ -102,7 +102,7 @@ bool isolate_case_signal_state(const struct case_world *world)
 _Noreturn static void start_and_leave(const struct case_world *world, int report)
 {
     const char *arguments[] = {world->self, "attempt", "pause", NULL};
-    struct isolate_plan plan = {arguments, NULL, "scratch", {-1, -1, -1}, NULL, false};
+    struct isolate_plan plan = {arguments, NULL, "scratch", {-1, -1, -1}, NULL, false, NULL};
     struct isolate_child child;
     pid_t started = isolate_start(&plan, &child) && isolate_go(&child) ? child.pid : 0;
     ssize_t written = write(report, &started, sizeof started);

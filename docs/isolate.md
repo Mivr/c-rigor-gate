@@ -10,7 +10,27 @@ no privilege.
 ## What the child may do
 
 - **Write** only below the scratch directory the caller names, and to `/dev/null`. Making, removing, renaming, linking or
-  truncating anything elsewhere is refused (Landlock). Reading is not restricted.
+  truncating anything elsewhere is refused (Landlock).
+- **Read and execute** only what its run needs (Landlock):
+  - its scratch directory, with every right;
+  - its program, the plan's `arguments[0]`, read and executed;
+  - the inputs the caller lists in `readable`, read and, for a directory, listed;
+  - the runtime libraries below `/lib`, `/lib64`, `/usr/lib` and `/usr/lib64`, read and executed (the loader is opened for
+    execution too), but not listed;
+  - `/etc/ld.so.cache`, and nothing else under `/etc`: no `passwd`, `localtime` or `resolv.conf`, and none of the
+    worker's own configuration;
+  - `/dev/null` (read and written), `/dev/zero` and `/dev/urandom`;
+  - `/proc`, read and listed: the sanitizers read `/proc/self/maps`, and a forked process's `/proc/self` is another
+    directory than the first process's;
+  - `/sys/devices/system/cpu`, read and listed, for the C library's and the sanitizers' count of CPUs.
+
+  Everything else is unreadable and unlistable: the caller's working directory and its files, `/`, the program's own
+  directory, other actions' directories and the worker's store. A missing system path of this list is skipped; a missing
+  scratch directory, program or declared input fails `isolate_start`, so a misspelled input is never silently dropped.
+  Landlock does not restrict `stat`, `access` or `readlink`: the child can learn whether a path exists and its size, mode
+  and times, never its content. The `cmdline`, `stat` and `status` files of other processes in `/proc` stay readable.
+- **Temporary files** go to `<scratch>/tmp`: the core makes the directory and sets `TMPDIR` to its absolute path in the
+  child's environment, replacing any `TMPDIR` the caller gave.
 - **Other processes:** no ptrace-mode access to any process outside its own tree, so no `/proc/<pid>/fd`, `/proc/<pid>/mem`,
   `pidfd_getfd`, `process_vm_readv` or `ptrace` on them (Landlock).
 - **Signals** only to itself and to its own process group: `kill` of 0, of its own pid or of its own group, `tgkill`,
@@ -61,9 +81,17 @@ listener of the caller's filter (seccomp user notification) comes back to the ca
    with the resource usage (`struct rusage`) of the whole tree: the child, every process it waited for, and every process
    that came back to the caller and was reaped there, those killed at the end included.
 
+`plan->readable` is a NULL-terminated list of files and directories the child may read (NULL for none). Each is opened by
+the child before it restricts itself, so a relative path is taken from the caller's working directory, which stays the
+child's.
+
 `fd 3` may be the write end of a pipe the caller reads: a status channel that a product's ordinary output cannot reach.
 
 ### What the caller must do
+
+- List in `readable` every input the product reads (its data, a fuzz corpus or dictionary) and pass paths the product
+  writes as paths below scratch (a fuzz target's `-artifact_prefix`, a perf run's `--out`). The working directory is
+  not writable and not readable.
 
 - Keep its own descriptors close-on-exec. The child closes them anyway; a caller that starts many children in a row must
   not hold an earlier child's descriptors open longer than it needs them.
@@ -100,7 +128,8 @@ that is red when the restriction is taken out;
 the others cover the time limit, a grandchild that left the session, a double fork, the exit code and the resource usage
 (the processor time of a process that left the child's tree counts),
 the status descriptor, the closed descriptors, a caller filter that denies fork, the reset signal state, the child's end
-when its caller ends, a 32-bit system call, the unavailable line, and, in a sanitized
+when its caller ends, a 32-bit system call, the unavailable line, the reads (refused outside the list, a declared input
+read but not written, `/proc/self/maps` from a forked process, `TMPDIR`, a missing input failing the start), and, in a sanitized
 build, LeakSanitizer's report from inside the child. Where two layers hold the same line (the signal scope of Landlock and
 the core's layer), each case is red only without both.
 

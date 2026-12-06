@@ -16,6 +16,7 @@ struct isolate_plan {
     int child_fds[isolate_child_fd_count];
     const struct sock_fprog *filter;
     bool fixed_layout;
+    const char *const *readable;
 };
 
 struct isolate_child {

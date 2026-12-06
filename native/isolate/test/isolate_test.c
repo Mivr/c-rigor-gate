@@ -42,6 +42,7 @@ static void remove_case_directory(unsigned index)
     }
     rmdir("outputs/dir");
     rmdir("outputs/keep");
+    rmdir("scratch/tmp");
     rmdir("scratch");
     rmdir("outputs");
     if (chdir(base_path) == 0) {

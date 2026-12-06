@@ -13,8 +13,9 @@ struct isolate_message {
     bool ended;
 };
 
-_Noreturn void isolate_child_run(const struct isolate_plan *plan, int channel, pid_t parent);
-bool isolate_landlock_restrict(const char *scratch);
+_Noreturn void isolate_child_run(const struct isolate_plan *plan, char *const *environment, int channel, pid_t parent);
+bool isolate_landlock_restrict(const struct isolate_plan *plan);
+char **isolate_environment_make(const struct isolate_plan *plan);
 bool isolate_filter_install(pid_t self, const uint64_t *secret);
 bool isolate_channel_send(int channel, int code, int descriptor);
 bool isolate_channel_receive(int channel, long time_limit_ms, struct isolate_message *message);

@@ -59,7 +59,7 @@ static struct isolate_fate watched_run(const struct case_world *world, const str
     char spin[spin_text_bytes];
     snprintf(spin, sizeof spin, "%d", short_spin_ms);
     const char *arguments[] = {world->self, "attempt", "spin", spin, "0", NULL};
-    struct isolate_plan plan = {arguments, NULL, "scratch", {-1, -1, -1}, filter, false};
+    struct isolate_plan plan = {arguments, NULL, "scratch", {-1, -1, -1}, filter, false, NULL};
     struct isolate_child child;
     struct isolate_fate fate;
     memset(&fate, 0, sizeof fate);
