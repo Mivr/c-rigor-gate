@@ -6,7 +6,7 @@ static const char *const call_keys[] = {"to", "fp_args", "line"};
 static const char *const vendor_keys[] = {"lib", "passes", "opaque"};
 static const char *const function_keys[] = {"name", "key", "static", "file", "line", "end_line", "body_lines", "split", "macro",
                                             "params", "nesting", "cyclomatic", "statements", "calls", "indirect", "refs"};
-static const char *const function_type_keys[] = {"type", "conversions", "pointer_casts", "int_casts", "unions", "side_effects", "plain_chars"};
+static const char *const function_type_keys[] = {"type", "conversions", "pointer_casts", "int_casts", "unions", "side_effects", "plain_chars", "extensions"};
 
 static bool vendor_extra(const struct facts_reader *reader, const struct json_value *entry, size_t *count)
 {
@@ -127,12 +127,13 @@ static bool function_facts(const struct facts_reader *reader, const struct json_
            structure_records(reader, json_get_literal(entry, "int_casts"), "int_casts", &parsed->int_casts) &&
            structure_records(reader, json_get_literal(entry, "unions"), "unions", &parsed->unions) &&
            structure_records(reader, json_get_literal(entry, "side_effects"), "side_effects", &parsed->side_effects) &&
-           structure_records(reader, json_get_literal(entry, "plain_chars"), "plain_chars", &parsed->plain_chars);
+           structure_records(reader, json_get_literal(entry, "plain_chars"), "plain_chars", &parsed->plain_chars) &&
+           structure_records(reader, json_get_literal(entry, "extensions"), "extensions", &parsed->extensions);
 }
 
 bool structure_parse_function(const struct facts_reader *reader, const struct json_value *entry, struct structure_function *parsed)
 {
-    struct key_spec spec = {{function_keys, 16}, {function_type_keys, 7}, "function"};
+    struct key_spec spec = {{function_keys, 16}, {function_type_keys, 8}, "function"};
     return structure_optional(reader, entry, &spec) && body_lines(reader, entry, parsed) &&
            parse_calls(reader, json_get_literal(entry, "calls"), parsed) && function_numbers(reader, entry, parsed) &&
            structure_sites(reader, json_get_literal(entry, "indirect"), false, &parsed->indirect) &&

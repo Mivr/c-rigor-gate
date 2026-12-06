@@ -4,7 +4,7 @@
 
 static const char *const file_keys[] = {"path", "lines", "bytes", "longest_line"};
 static const char *const unit_keys[] = {"src", "files", "functions", "refs"};
-static const char *const unit_optional_keys[] = {"conversions", "pointer_casts", "int_casts", "unions", "names", "declared_types", "gate_files"};
+static const char *const unit_optional_keys[] = {"conversions", "pointer_casts", "int_casts", "unions", "names", "declared_types", "gate_files", "extensions"};
 
 static bool parse_file(const struct facts_reader *reader, const struct json_value *entry, struct structure_file *file)
 {
@@ -108,6 +108,7 @@ static bool unit_facts(const struct facts_reader *reader, const struct json_valu
     return structure_conversions(reader, json_get_literal(entry, "conversions"), &unit->conversions) &&
            structure_records(reader, json_get_literal(entry, "pointer_casts"), "pointer_casts", &unit->pointer_casts) &&
            structure_records(reader, json_get_literal(entry, "unions"), "unions", &unit->unions) &&
+           structure_records(reader, json_get_literal(entry, "extensions"), "extensions", &unit->extensions) &&
            structure_records(reader, json_get_literal(entry, "names"), "names", &unit->names) &&
            structure_records(reader, json_get_literal(entry, "declared_types"), "declared_types", &unit->declared_types) &&
            gate_files(reader, json_get_literal(entry, "gate_files"), unit) &&
@@ -116,7 +117,7 @@ static bool unit_facts(const struct facts_reader *reader, const struct json_valu
 
 bool structure_parse_unit(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
 {
-    struct key_spec spec = {{unit_keys, 4}, {unit_optional_keys, 7}, "unit"};
+    struct key_spec spec = {{unit_keys, 4}, {unit_optional_keys, 8}, "unit"};
     return structure_optional(reader, entry, &spec) && parse_files(reader, json_get_literal(entry, "files"), unit) &&
            unit_source(reader, entry, unit) && parse_functions(reader, json_get_literal(entry, "functions"), unit) &&
            structure_sites(reader, json_get_literal(entry, "refs"), true, &unit->refs) && unit_facts(reader, entry, unit);

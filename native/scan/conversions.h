@@ -19,6 +19,7 @@ struct conversions {
     struct fact_rows pointer_casts;
     struct fact_rows integer_casts;
     struct fact_rows unions;
+    struct fact_rows extensions;
 };
 
 void conversions_open(struct conversions *conversions, struct unit_scan *scan);

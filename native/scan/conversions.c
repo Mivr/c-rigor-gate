@@ -2,6 +2,7 @@
 
 #include "cast_classes.h"
 #include "expressions.h"
+#include "extension_facts.h"
 #include "json_write.h"
 #include "pytext.h"
 #include "sites.h"
@@ -17,6 +18,7 @@ void conversions_open(struct conversions *conversions, struct unit_scan *scan)
     conversions->pointer_casts = empty;
     conversions->integer_casts = empty;
     conversions->unions = empty;
+    conversions->extensions = empty;
 }
 
 struct change {
@@ -227,6 +229,7 @@ static void note_record(struct conversions *conversions, struct node *node)
 
 void conversions_note(struct conversions *conversions, struct node *node)
 {
+    extension_note(&conversions->extensions, conversions->scan->files, node);
     if (node->kind == KIND_IMPLICIT_CAST || node->kind == KIND_EXPLICIT_CAST) {
         note_cast_expression(conversions, node);
     } else if (node->kind == KIND_VARIADIC_ARGUMENT) {
@@ -246,4 +249,7 @@ void conversions_put(const struct conversions *conversions, struct json_value *o
     json_put_literal(arena, object, "pointer_casts", fact_rows_unique_json(&conversions->pointer_casts));
     json_put_literal(arena, object, "int_casts", fact_rows_unique_json(&conversions->integer_casts));
     json_put_literal(arena, object, "unions", fact_rows_unique_json(&conversions->unions));
+    if (conversions->extensions.rows.count > 0) {
+        json_put_literal(arena, object, "extensions", fact_rows_unique_json(&conversions->extensions));
+    }
 }

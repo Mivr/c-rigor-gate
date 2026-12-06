@@ -26,6 +26,7 @@ static const char *const node_spellings[NODE_KIND_COUNT] = {
     [KIND_SUBSCRIPT] = "ArraySubscriptExpr",
     [KIND_DECLARATION_REFERENCE] = "DeclRefExpr",
     [KIND_STATEMENT_EXPRESSION] = "StmtExpr",
+    [KIND_ADDRESS_LABEL] = "AddrLabelExpr",
     [KIND_VARIADIC_ARGUMENT] = "VAArgExpr",
     [KIND_INTEGER_LITERAL] = "IntegerLiteral",
     [KIND_CHARACTER_LITERAL] = "CharacterLiteral",

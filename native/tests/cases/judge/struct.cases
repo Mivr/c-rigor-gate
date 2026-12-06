@@ -665,6 +665,40 @@ M 100644 inline struct-label-unicode/case/policy.toml
 data 23
 [module."//core:core"]
 
+M 100644 inline struct-language-extension-kind/case/plan.json
+data 160
+{"every": ["//core:core", "//core:core_test"], "header_only": [], "modules": ["//core:core", "//core:core_test"], "built": ["//core:core", "//core:core_test"]}
+
+M 100644 inline struct-language-extension-kind/case/policy.toml
+data 51
+[module."//core:core"]
+[module."//core:core_test"]
+
+M 100644 inline struct-language-extension-kind/case/structure/000.json
+data 902
+{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "extensions": [{"file": "core/core.c", "line": 1, "kind": "flexible-array"}, {"file": "core/core.c", "line": 2, "kind": "zero-length-array"}], "functions": [{"name": "f", "key": "f", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "extensions": [{"file": "core/core.c", "line": 4, "kind": "extension-operator"}, {"file": "core/core.c", "line": 4, "kind": "statement-expression"}, {"file": "core/core.c", "line": 5, "kind": "label-address"}, {"file": "core/core.c", "line": 5, "kind": "nested-function"}]}], "refs": []}]}
+
+M 100644 inline struct-language-extension-kind/case/structure/001.json
+data 596
+{"schema": 1, "label": "//core:core_test", "kind": "c_test", "deps": [], "srcs": ["core/core_test.c"], "units": [{"src": "core/core_test.c", "files": [{"path": "core/core_test.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "g", "key": "g", "static": false, "file": "core/core_test.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "extensions": [{"file": "core/core_test.c", "line": 4, "kind": "statement-expression"}]}], "refs": []}]}
+
+M 100644 inline struct-language-extension-kind/note
+data 129
+rigor-c only (#581): an extensions fact whose kind is not one of the six stops the judge. The gate at 64b6e93 had no such facts.
+
+M 100644 inline struct-language-extensions/case/policy.toml
+data 51
+[module."//core:core"]
+[module."//core:core_test"]
+
+M 100644 inline struct-language-extensions/case/structure/000.json
+data 900
+{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "extensions": [{"file": "core/core.c", "line": 1, "kind": "flexible-array"}, {"file": "core/core.c", "line": 2, "kind": "zero-length-array"}], "functions": [{"name": "f", "key": "f", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "extensions": [{"file": "core/core.c", "line": 4, "kind": "extension-operator"}, {"file": "core/core.c", "line": 4, "kind": "statement-expression"}, {"file": "core/core.c", "line": 5, "kind": "label-address"}, {"file": "core/core.c", "line": 5, "kind": "computed-goto"}]}], "refs": []}]}
+
+M 100644 inline struct-language-extensions/note
+data 180
+rigor-c only (#581): each fact extensions of a unit or a function is the error language-extension with its kind, in a library and in a test. The gate at 64b6e93 had no such facts.
+
 M 100644 inline struct-library-binary-hook/case/policy.toml
 data 23
 [module."//core:core"]
@@ -2267,6 +2301,14 @@ C "struct-binary-same-main/case/manifest.json" struct-label-unicode/case/manifes
 C "struct-built-missing/case/structure" struct-label-unicode/case/structure
 C "struct-binary-same-main/run" struct-label-unicode/run
 C "struct-binary-same-main/work" struct-label-unicode/work
+C "struct-binary-same-main/case/manifest.json" struct-language-extension-kind/case/manifest.json
+C "struct-binary-same-main/run" struct-language-extension-kind/run
+C "struct-binary-same-main/work" struct-language-extension-kind/work
+C "struct-binary-same-main/case/manifest.json" struct-language-extensions/case/manifest.json
+C "struct-language-extension-kind/case/plan.json" struct-language-extensions/case/plan.json
+C "struct-language-extension-kind/case/structure/001.json" struct-language-extensions/case/structure/001.json
+C "struct-binary-same-main/run" struct-language-extensions/run
+C "struct-binary-same-main/work" struct-language-extensions/work
 C "struct-binary-same-main/case/manifest.json" struct-library-binary-hook/case/manifest.json
 C "struct-indirect-across-modules/case/plan.json" struct-library-binary-hook/case/plan.json
 C "struct-binary-same-main/run" struct-library-binary-hook/run
@@ -3952,6 +3994,38 @@ d case/tree
 M 100644 inline struct-label-unicode/work/out.json
 data 165
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: policy: bad module '//\u00e9:x'"},"status":"FAIL"}
+
+M 100644 inline struct-language-extension-kind/exit
+data 2
+2
+
+M 100644 inline struct-language-extension-kind/stderr
+data 201
+rigor: internal error: InternalError: @CASE@/structure/000.json: extension kind must be one of statement-expression, label-address, computed-goto, extension-operator, zero-length-array, flexible-array
+
+M 100644 inline struct-language-extension-kind/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-language-extension-kind/work/out.json
+data 296
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: extension kind must be one of statement-expression, label-address, computed-goto, extension-operator, zero-length-array, flexible-array"},"status":"FAIL"}
+
+M 100644 inline struct-language-extensions/exit
+data 2
+1
+
+M 100644 inline struct-language-extensions/stdout
+data 28
+structure FAIL (7 findings)
+
+M 100644 inline struct-language-extensions/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-language-extensions/work/out.json
+data 1278
+{"findings":[{"file":"core/core.c","kind":"computed-goto","line":5,"module":"//core:core","rule":"language-extension","severity":"error"},{"file":"core/core.c","kind":"extension-operator","line":4,"module":"//core:core","rule":"language-extension","severity":"error"},{"file":"core/core.c","kind":"flexible-array","line":1,"module":"//core:core","rule":"language-extension","severity":"error"},{"file":"core/core.c","kind":"label-address","line":5,"module":"//core:core","rule":"language-extension","severity":"error"},{"file":"core/core.c","kind":"statement-expression","line":4,"module":"//core:core","rule":"language-extension","severity":"error"},{"file":"core/core.c","kind":"zero-length-array","line":2,"module":"//core:core","rule":"language-extension","severity":"error"},{"file":"core/core_test.c","kind":"statement-expression","line":4,"module":"//core:core_test","rule":"language-extension","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-library-binary-hook/exit
 data 2

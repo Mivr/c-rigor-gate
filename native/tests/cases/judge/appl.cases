@@ -4872,12 +4872,12 @@ data 2
 2
 
 M 100644 inline appl-structure-function-extra/stderr
-data 375
-rigor: internal error: InternalError: @CASE@/structure/000.json: function must be an object with the keys ['body_lines', 'calls', 'cyclomatic', 'end_line', 'file', 'indirect', 'key', 'line', 'macro', 'name', 'nesting', 'params', 'refs', 'split', 'statements', 'static'] and maybe ['conversions', 'int_casts', 'plain_chars', 'pointer_casts', 'side_effects', 'type', 'unions']
+data 389
+rigor: internal error: InternalError: @CASE@/structure/000.json: function must be an object with the keys ['body_lines', 'calls', 'cyclomatic', 'end_line', 'file', 'indirect', 'key', 'line', 'macro', 'name', 'nesting', 'params', 'refs', 'split', 'statements', 'static'] and maybe ['conversions', 'extensions', 'int_casts', 'plain_chars', 'pointer_casts', 'side_effects', 'type', 'unions']
 
 M 100644 inline appl-structure-function-extra/work/out.json
-data 474
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: function must be an object with the keys ['body_lines', 'calls', 'cyclomatic', 'end_line', 'file', 'indirect', 'key', 'line', 'macro', 'name', 'nesting', 'params', 'refs', 'split', 'statements', 'static'] and maybe ['conversions', 'int_casts', 'plain_chars', 'pointer_casts', 'side_effects', 'type', 'unions']"},"status":"FAIL"}
+data 488
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: function must be an object with the keys ['body_lines', 'calls', 'cyclomatic', 'end_line', 'file', 'indirect', 'key', 'line', 'macro', 'name', 'nesting', 'params', 'refs', 'split', 'statements', 'static'] and maybe ['conversions', 'extensions', 'int_casts', 'plain_chars', 'pointer_casts', 'side_effects', 'type', 'unions']"},"status":"FAIL"}
 
 M 100644 inline appl-structure-function-file/exit
 data 2
@@ -4980,12 +4980,12 @@ data 2
 2
 
 M 100644 inline appl-structure-function-list/stderr
-data 375
-rigor: internal error: InternalError: @CASE@/structure/000.json: function must be an object with the keys ['body_lines', 'calls', 'cyclomatic', 'end_line', 'file', 'indirect', 'key', 'line', 'macro', 'name', 'nesting', 'params', 'refs', 'split', 'statements', 'static'] and maybe ['conversions', 'int_casts', 'plain_chars', 'pointer_casts', 'side_effects', 'type', 'unions']
+data 389
+rigor: internal error: InternalError: @CASE@/structure/000.json: function must be an object with the keys ['body_lines', 'calls', 'cyclomatic', 'end_line', 'file', 'indirect', 'key', 'line', 'macro', 'name', 'nesting', 'params', 'refs', 'split', 'statements', 'static'] and maybe ['conversions', 'extensions', 'int_casts', 'plain_chars', 'pointer_casts', 'side_effects', 'type', 'unions']
 
 M 100644 inline appl-structure-function-list/work/out.json
-data 474
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: function must be an object with the keys ['body_lines', 'calls', 'cyclomatic', 'end_line', 'file', 'indirect', 'key', 'line', 'macro', 'name', 'nesting', 'params', 'refs', 'split', 'statements', 'static'] and maybe ['conversions', 'int_casts', 'plain_chars', 'pointer_casts', 'side_effects', 'type', 'unions']"},"status":"FAIL"}
+data 488
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: function must be an object with the keys ['body_lines', 'calls', 'cyclomatic', 'end_line', 'file', 'indirect', 'key', 'line', 'macro', 'name', 'nesting', 'params', 'refs', 'split', 'statements', 'static'] and maybe ['conversions', 'extensions', 'int_casts', 'plain_chars', 'pointer_casts', 'side_effects', 'type', 'unions']"},"status":"FAIL"}
 
 M 100644 inline appl-structure-function-macro/exit
 data 2
@@ -5004,12 +5004,12 @@ data 2
 2
 
 M 100644 inline appl-structure-function-missing/stderr
-data 375
-rigor: internal error: InternalError: @CASE@/structure/000.json: function must be an object with the keys ['body_lines', 'calls', 'cyclomatic', 'end_line', 'file', 'indirect', 'key', 'line', 'macro', 'name', 'nesting', 'params', 'refs', 'split', 'statements', 'static'] and maybe ['conversions', 'int_casts', 'plain_chars', 'pointer_casts', 'side_effects', 'type', 'unions']
+data 389
+rigor: internal error: InternalError: @CASE@/structure/000.json: function must be an object with the keys ['body_lines', 'calls', 'cyclomatic', 'end_line', 'file', 'indirect', 'key', 'line', 'macro', 'name', 'nesting', 'params', 'refs', 'split', 'statements', 'static'] and maybe ['conversions', 'extensions', 'int_casts', 'plain_chars', 'pointer_casts', 'side_effects', 'type', 'unions']
 
 M 100644 inline appl-structure-function-missing/work/out.json
-data 474
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: function must be an object with the keys ['body_lines', 'calls', 'cyclomatic', 'end_line', 'file', 'indirect', 'key', 'line', 'macro', 'name', 'nesting', 'params', 'refs', 'split', 'statements', 'static'] and maybe ['conversions', 'int_casts', 'plain_chars', 'pointer_casts', 'side_effects', 'type', 'unions']"},"status":"FAIL"}
+data 488
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: function must be an object with the keys ['body_lines', 'calls', 'cyclomatic', 'end_line', 'file', 'indirect', 'key', 'line', 'macro', 'name', 'nesting', 'params', 'refs', 'split', 'statements', 'static'] and maybe ['conversions', 'extensions', 'int_casts', 'plain_chars', 'pointer_casts', 'side_effects', 'type', 'unions']"},"status":"FAIL"}
 
 M 100644 inline appl-structure-function-name/exit
 data 2
@@ -5736,12 +5736,12 @@ data 2
 2
 
 M 100644 inline appl-structure-unit-extra/stderr
-data 247
-rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
+data 261
+rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
 
 M 100644 inline appl-structure-unit-extra/work/out.json
-data 346
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
+data 360
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
 
 M 100644 inline appl-structure-unit-file-bytes-true/exit
 data 2
@@ -5916,24 +5916,24 @@ data 2
 2
 
 M 100644 inline appl-structure-unit-list/stderr
-data 247
-rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
+data 261
+rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
 
 M 100644 inline appl-structure-unit-list/work/out.json
-data 346
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
+data 360
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
 
 M 100644 inline appl-structure-unit-missing-refs/exit
 data 2
 2
 
 M 100644 inline appl-structure-unit-missing-refs/stderr
-data 247
-rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
+data 261
+rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
 
 M 100644 inline appl-structure-unit-missing-refs/work/out.json
-data 346
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
+data 360
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
 
 M 100644 inline appl-structure-unit-name-defined/exit
 data 2

@@ -88,6 +88,7 @@ struct structure_function {
     struct structure_facts unions;
     struct structure_facts side_effects;
     struct structure_facts plain_chars;
+    struct structure_facts extensions;
 };
 
 struct structure_file {
@@ -107,6 +108,7 @@ struct structure_unit {
     struct structure_conversions conversions;
     struct structure_facts pointer_casts;
     struct structure_facts unions;
+    struct structure_facts extensions;
     struct structure_facts names;
     struct structure_facts declared_types;
     struct text *gate_files;
