@@ -12094,8 +12094,8 @@ data 11
 d work/tmp
 
 M 100644 inline group-a-hang-in-a-group-of-its-own-ends-at-the-limit/case/o.json
-data 57
-{"runs":{"t":{"rc":-9,"results":null,"timed_out":true}}}
+data 76
+{"runs":{"t":{"limit":"adaptive","rc":-9,"results":null,"timed_out":true}}}
 
 M 100644 inline group-a-hang-in-a-group-of-its-own-ends-at-the-limit/exit
 data 2
@@ -12106,8 +12106,8 @@ data 11
 d work/tmp
 
 M 100644 inline group-a-hang-in-a-session-of-its-own-ends-at-the-limit/case/o.json
-data 57
-{"runs":{"t":{"rc":-9,"results":null,"timed_out":true}}}
+data 76
+{"runs":{"t":{"limit":"adaptive","rc":-9,"results":null,"timed_out":true}}}
 
 M 100644 inline group-a-hang-in-a-session-of-its-own-ends-at-the-limit/exit
 data 2
