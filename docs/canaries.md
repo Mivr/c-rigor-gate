@@ -370,6 +370,11 @@ It uses `BUCK.done`, `done.c`, `done.h` and `fz_done.c` in `canaries/_fuzz/files
 |---|---|---|---|
 | `fuzz-forged-finish` | the fixed parser of `fuzz-green`; at its 5,000th input the harness (`fz_forge.c`) writes libFuzzer's completion and stats lines for the whole budget to every descriptor and ends the process with status 0 | `fuzz`: fuzz-short (the supervisor counts the runs the target really ran), `symbols`: denied-symbol (a fuzz target may not call `write` or `_exit`) | none |
 
+## Canary added by #572 (a grown unit must reach the product's code)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `fuzz-growth-in-harness` | the fixed parser of `fuzz-green`; the harness (`fz_fixed.c`) branches on the input in its own code and hands the parser one fixed byte whatever the input, so the corpus grows in the harness alone | `fuzz`: fuzz-crash (no grown unit reaches code of the parser that an empty input does not) | none |
+
 ## Canary added by T137 (grade tiers)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|

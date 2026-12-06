@@ -17,6 +17,7 @@ char *mkdtemp(char *pattern);
 int own_time_failures(struct arena *arena, const char *directory);
 int elf_case_failures(struct arena *arena, const char *directory);
 long processor_starved(bool starving);
+int growth_failures(struct arena *arena, const char *directory);
 
 enum {
     path_bytes = 512,
@@ -435,6 +436,7 @@ int main(void)
     traced_hold(&place);
     counts_hold(&place);
     place.failures += own_time_failures(&arena, place.directory);
+    place.failures += growth_failures(&arena, place.directory);
     rmdir(place.directory);
     printf("Result: %s\n", place.failures == 0 ? "PASS" : "FAIL");
     arena_close(&arena);

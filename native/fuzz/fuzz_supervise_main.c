@@ -2,6 +2,8 @@
 
 #include "tracer.h"
 
+#include "file_io.h"
+
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -13,7 +15,7 @@
 extern char **environ;
 char *realpath(const char *restrict path, char *restrict resolved);
 
-enum { fixed_arguments = 7, farm_exit = 75, usage_exit = 2, base_ten = 10, release_ms = 60000 };
+enum { fixed_arguments = 8, farm_exit = 75, usage_exit = 2, base_ten = 10, release_ms = 60000 };
 
 static bool parse_number(const char *text, unsigned long *value)
 {
@@ -43,6 +45,35 @@ static bool prepare(struct fuzz_setup *setup)
     setup->binary_real = real != NULL ? fuzz_joined(setup->arena, real, "", "") : NULL;
     free(real);
     return setup->output_fd >= 0 && setup->raw_fd >= 0 && setup->binary_real != NULL;
+}
+
+static size_t line_count(struct text contents)
+{
+    size_t lines = 1;
+    for (size_t i = 0; i < contents.length; i++) {
+        lines += contents.bytes[i] == '\n';
+    }
+    return lines;
+}
+
+static const char *const *list_load(struct arena *arena, const char *path)
+{
+    struct text contents;
+    if (file_try_read(arena, path, &contents) != 0) {
+        return NULL;
+    }
+    const char **list = arena_allocate(arena, (line_count(contents) + 1) * sizeof *list);
+    size_t used = 0;
+    size_t start = 0;
+    for (size_t i = 0; i <= contents.length; i++) {
+        if (i == contents.length || contents.bytes[i] == '\n') {
+            list[used] = i > start ? arena_copy(arena, contents.bytes + start, i - start) : NULL;
+            used += i > start;
+            start = i + 1;
+        }
+    }
+    list[used] = NULL;
+    return list;
 }
 
 static bool parse(int count, char **words, struct fuzz_setup *setup)
@@ -90,7 +121,8 @@ static int supervise(struct fuzz_setup *setup, int count, char **words)
     memset(&corpus, 0, sizeof corpus);
     memset(&tally, 0, sizeof tally);
     static struct fuzz_code code;
-    bool ready = prepare(setup) && fuzz_unnamed_load(setup, words[6], &corpus);
+    setup->harness_files = list_load(setup->arena, words[7]);
+    bool ready = setup->harness_files != NULL && prepare(setup) && fuzz_unnamed_load(setup, words[6], &corpus);
     if (!ready || !fuzz_corpus_load(setup, count - fixed_arguments, words + fixed_arguments, &corpus)) {
         fprintf(stderr, "fuzz_supervise: cannot prepare %s: %s\n", setup->work, strerror(errno));
         return 1;
@@ -112,7 +144,7 @@ int main(int count, char **words)
     struct fuzz_setup setup;
     memset(&setup, 0, sizeof setup);
     if (!parse(count, words, &setup)) {
-        fprintf(stderr, "usage: fuzz_supervise BINARY SYMBOLIZER WORK RUNS SECONDS UNNAMED [CORPUS...]\n");
+        fprintf(stderr, "usage: fuzz_supervise BINARY SYMBOLIZER WORK RUNS SECONDS UNNAMED HARNESS [CORPUS...]\n");
         return usage_exit;
     }
     arena_open(&arena);

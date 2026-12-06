@@ -51,7 +51,7 @@ outlast the grade (below, "The time limit, by tier"); such a run is the one case
 
 | Output | Content |
 |---|---|
-| `[verdict]` | `pass`, or `fail rc=<status>`, written after the target exited; `pass` needs exit 0, the supervisor's count of the runs, N at most the budget (fewer when the time limit came first), and at least one unit that the budget added to the corpus (below) |
+| `[verdict]` | `pass`, or `fail rc=<status>`, written after the target exited; `pass` needs exit 0, the supervisor's count of the runs, N at most the budget (fewer when the time limit came first), and at least one unit that the budget added to the corpus and that reaches code of the product an empty input does not (below) |
 | `[report]` | the symbolized report; with a corpus a line `replay: K of M corpus files`; after a stop on time a line `time: the budget stopped at the limit of S s after N of M runs` |
 | `[crash]` | the reproducer; empty on a pass. For a replay crash it is the corpus file itself (libFuzzer writes no artifact for it) |
 | `[stats]` | `stats.json`, exactly `runs_done`, `corpus_files`, `replayed`, `phase` (`replay` or `budget`, where it stopped), `reproducer_sha256` (empty on a pass), and `timeout` (only `true`, only when a unit ran past 60 s of its own time, #566). Nothing volatile |
@@ -70,6 +70,19 @@ returns -1 for every input (libFuzzer keeps no input), ignores its input, or lim
 `LLVMFuzzerCustomMutator`, or `-max_len=1` added in `LLVMFuzzerInitialize`) ends that way. An honest harness grows the corpus
 within a few runs: the smallest final corpus of the 15 harnesses of the fuzz trial was 3 units. The judge sees such a run as
 `fuzz-crash` with phase `budget` and no reproducer.
+
+**A grown unit must reach the product's code (#572).** Growth alone is not enough: a unit counts only if it reaches code of the
+product that an empty input does not. After a clean budget, the supervisor replays an empty input and then the grown units,
+in batches of 256 per process, each process under `native/isolate` with the supervisor as its tracer. It reads the
+instrumented blocks from the binary file (the compiler's PC table, `__sancov_pcs`), keeps those inside the binary's code,
+drops those the pinned `llvm-symbolizer` places in the harness's own source files (the `srcs` of the `c_fuzz`), and places a
+one-shot breakpoint at each; a process the target forks and a thread it starts are traced as well. The run passes only if
+some grown unit reaches a block the empty input did not; the replay stops at the first batch that does. Otherwise it fails
+(`fail rc=0`, and the report says `corpus: no unit the budget added reaches code of the product that an empty input does
+not`), which the judge sees as `fuzz-crash` with no reproducer: a harness whose own code grows the corpus while it hands the
+product the same input every time ends that way (canary `fuzz-growth-in-harness`). The replay shares the action's wall limit
+(below); a tracer that cannot attach gives the "unavailable" line. `fuzz_test` holds each rule with a fixture: a PC entry
+outside the code, one at the harness's code, a block reached only in a forked process and one reached only by a thread.
 
 ## The supervisor (#564)
 

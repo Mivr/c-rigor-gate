@@ -1,0 +1,8 @@
+load("@gate//rules:c.bzl", "c_library")
+
+c_library(
+    name = "sum",
+    srcs = ["sum.c"],
+    headers = ["sum.h"],
+    visibility = ["PUBLIC"],
+)

@@ -51,7 +51,7 @@ def _run_script(ctx: AnalysisContext):
         "run.sh",
         [
             "set -u",
-            'sup="$1"; bin="$2"; report="$3"; crash="$4"; verdict="$5"; stats="$6"; replayed_out="$7"; sym="$8"; runs="$9"; seconds="${10}"; unnamed="${11}"; shift 11',
+            'sup="$1"; bin="$2"; report="$3"; crash="$4"; verdict="$5"; stats="$6"; replayed_out="$7"; sym="$8"; runs="$9"; seconds="${10}"; unnamed="${11}"; harness="${12}"; shift 12',
             'here="$(cd "$(dirname "$report")" && pwd)"',
             'sym="$(cd "$(dirname "$sym")" && pwd)/$(basename "$sym")"',
             'cwd="$(pwd)"; work="$here/work"',
@@ -61,7 +61,7 @@ def _run_script(ctx: AnalysisContext):
             # The supervisor writes the verdict, the stats, the reproducer, the replayed list and the head of the report into
             # its work directory after every fuzz process is gone. Its exit 75 (the run outlasted the supervisor's own limit)
             # is the farm's; any other failure of the supervisor fails the action.
-            '"$sup" "$bin" "$sym" "$work" "$runs" "$seconds" "$unnamed" "$@" || exit $?',
+            '"$sup" "$bin" "$sym" "$work" "$runs" "$seconds" "$unnamed" "$harness" "$@" || exit $?',
             'cp "$work/verdict" "$verdict" && cp "$work/stats.json" "$stats" && cp "$work/crash" "$crash" && cp "$work/replayed.txt" "$replayed_out" || exit 1',
             "{",
             '  cat "$work/notes.txt"',
@@ -81,7 +81,7 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
     replayed = ctx.actions.declare_output("replayed.txt")
     ctx.actions.run(
         cmd_args(
-            ["/bin/sh", _run_script(ctx), ctx.attrs._supervisor[RunInfo], binary, report.as_output(), crash.as_output(), verdict.as_output(), stats.as_output(), replayed.as_output(), ctx.attrs._symbolizer[RunInfo], str(ctx.attrs.runs), str(ctx.attrs.seconds), ctx.actions.write("unnamed_seeds.txt", ctx.attrs.unnamed_seeds)],
+            ["/bin/sh", _run_script(ctx), ctx.attrs._supervisor[RunInfo], binary, report.as_output(), crash.as_output(), verdict.as_output(), stats.as_output(), replayed.as_output(), ctx.attrs._symbolizer[RunInfo], str(ctx.attrs.runs), str(ctx.attrs.seconds), ctx.actions.write("unnamed_seeds.txt", ctx.attrs.unnamed_seeds), ctx.actions.write("harness_srcs.txt", ctx.attrs.harness)],
             ctx.attrs.corpus,
         ),
         category = "fuzz_run",
@@ -125,6 +125,8 @@ fuzz_run = rule(
         "seconds": attrs.int(),
         # The files of the package's seed directories that `corpus` leaves out (the macro `fuzz_run`): the run fails while there are any.
         "unnamed_seeds": attrs.list(attrs.string(), default = []),
+        # The harness's own source files, by their paths in the cell: their blocks never count as code the units reach (#572).
+        "harness": attrs.list(attrs.string(), default = []),
         "_symbolizer": attrs.exec_dep(default = "toolchains//:llvm-symbolizer", providers = [RunInfo]),
         "_supervisor": attrs.exec_dep(default = "gate//native:fuzz_supervise", providers = [RunInfo]),
     },

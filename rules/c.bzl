@@ -577,6 +577,7 @@ def c_fuzz(name, srcs = [], deps = [], corpus = [], runs = None):
         name = name,
         binary = ":" + name + "__bin",
         corpus = corpus,
+        harness = [(native.package_name() + "/" if native.package_name() else "") + source for source in srcs if type(source) == "string" and not source.startswith(":")],
         runs = runs,
         target_compatible_with = _ONLY_FUZZ,
         visibility = grade_visibility([]),

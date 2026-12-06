@@ -286,15 +286,14 @@ cat > "$scratch/slow/fz_fuzz.c" <<'SLOW'
 #include <stddef.h>
 #include <stdint.h>
 
+#include "selftest/scratch_fuzz/sum/sum.h"
+
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
 static volatile uint32_t g_sink;
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    uint32_t sum = 0;
-    for (size_t i = 0; i < size; i++) {
-        sum += data[i];
-    }
+    uint32_t sum = sum_bytes(data, size);
     for (uint32_t i = 0; i < 300000; i++) {
         g_sink = g_sink + i;
     }
@@ -302,7 +301,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     return 0;
 }
 SLOW
-printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz")' '' 'c_fuzz(name = "fz", srcs = ["fz_fuzz.c"])' > "$scratch/slow/BUCK"
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz")' '' 'c_fuzz(name = "fz", srcs = ["fz_fuzz.c"], deps = ["//selftest/scratch_fuzz/sum:sum"])' > "$scratch/slow/BUCK"
 slow=(-c rigor.fuzz_tier=merge -c rigor.fuzz_seconds=3)
 log="$out/slow.log"
 run "$log" build --target-platforms "$PLAT" "${slow[@]}" "$pkg/slow:fz[stats]" "$pkg/slow:fz[report]" "$pkg/slow:fz[verdict]" --show-output ||
@@ -365,6 +364,36 @@ grep -q '"timeout":true' "$once_stats" || fail "$CUR: stats.json has no timeout:
 grep -Eq '"reproducer_sha256":"[0-9a-f]{64}"' "$once_stats" || fail "$CUR: the unit was not kept: $(cat "$once_stats")"
 grep -Eq '^timeout: a unit ran past the limit of 60 s; in the budget it ran [0-9]+ s of its own time' "$once_report" || fail "$CUR: the report does not say so" "$once_report"
 echo "  $(grep '^timeout:' "$once_report")"
+
+begin "a harness whose own code grows the corpus: no grown unit reaches code of the product that an empty input does not, and the run fails (#572)"
+mkdir -p "$scratch/alone"
+cat > "$scratch/alone/fz_fuzz.c" <<'ALONE'
+#include <stddef.h>
+#include <stdint.h>
+
+#include "selftest/scratch_fuzz/sum/sum.h"
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
+
+static const uint8_t g_fixed[1] = {7};
+static volatile uint32_t g_sink;
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    uint32_t seen = 0;
+    for (size_t i = 0; i < size; i++) {
+        seen += data[i] > 0x80U ? 1U : 0U;
+    }
+    g_sink = seen + sum_bytes(g_fixed, sizeof g_fixed);
+    return 0;
+}
+ALONE
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz")' '' 'c_fuzz(name = "fz", srcs = ["fz_fuzz.c"], deps = ["//selftest/scratch_fuzz/sum:sum"])' > "$scratch/alone/BUCK"
+log="$out/alone.log"
+run "$log" build --target-platforms "$PLAT" "$pkg/alone:fz[report]" "$pkg/alone:fz[verdict]" --show-output || fail "$CUR: build" "$log"
+alone_report="$(out_of "$log" "alone:fz[report]")"; alone_verdict="$(out_of "$log" "alone:fz[verdict]")"
+[ "$(cat "$alone_verdict")" = "fail rc=0" ] || fail "$CUR: verdict $(cat "$alone_verdict")" "$alone_report"
+grep -q '^corpus: no unit the budget added reaches code of the product that an empty input does not' "$alone_report" || fail "$CUR: the report does not say so" "$alone_report"
+echo "  $(grep '^corpus:' "$alone_report")"
 
 echo "elapsed ${SECONDS}s"
 echo "fuzz selftest: all $step steps passed"

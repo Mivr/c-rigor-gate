@@ -83,6 +83,10 @@ compile "isolate-" "$here"/isolate/*.c "$here"/isolate/test/*.c
 "$cc" $link -o "$out/isolate_test" "$out"/obj/isolate-*.o
 compile "fuzz-" "$here"/fuzz/*.c
 compile "fuzztest-" "$here"/fuzz/test/*.c
+fixture_cc="${FIXTURE_CC:-clang}"
+"$fixture_cc" -g -O1 -fsanitize-coverage=inline-8bit-counters,pc-table -pthread -o "$out/growth_fixture" "$here"/fuzz/test/fixture/*.c
+symbolizer="$(command -v llvm-symbolizer || ls -d /usr/lib/llvm-*/bin/llvm-symbolizer | sort -V | tail -1)"
+ln -sf "$symbolizer" "$out/llvm-symbolizer"
 isolate_library=""
 for source in "$here"/isolate/*.c; do
   isolate_library="$isolate_library $out/obj/isolate-$(basename "$source" .c).o"

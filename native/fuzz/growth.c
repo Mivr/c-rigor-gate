@@ -1,0 +1,139 @@
+#define _POSIX_C_SOURCE 200809L
+
+#include "growth.h"
+
+#include <dirent.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum { batch_units = 256, fixed_words = 4 };
+
+static const char asan_name[] = "ASAN_OPTIONS=";
+static const char leaks_off[] = "detect_leaks=0";
+
+struct unit_list {
+    const char **paths;
+    size_t count;
+};
+
+struct growth_run {
+    struct fuzz_setup traced;
+    struct fuzz_blocks blocks;
+    struct fuzz_hits empty;
+    struct fuzz_hits grown;
+    const char **arguments;
+    const char *prefix;
+};
+
+static char **traced_environment(struct arena *arena, char *const *environment)
+{
+    size_t count = 0;
+    bool found = false;
+    while (environment[count] != NULL) {
+        count++;
+    }
+    char **copy = arena_allocate(arena, (count + 2) * sizeof *copy);
+    for (size_t i = 0; i < count; i++) {
+        bool sanitizer = strncmp(environment[i], asan_name, sizeof asan_name - 1) == 0;
+        copy[i] = sanitizer ? fuzz_joined(arena, environment[i], ":", leaks_off) : environment[i];
+        found = found || sanitizer;
+    }
+    copy[count] = found ? NULL : fuzz_joined(arena, asan_name, leaks_off, "");
+    copy[count + 1] = NULL;
+    return copy;
+}
+
+static int visible(const struct dirent *entry)
+{
+    return entry->d_name[0] != '.';
+}
+
+static struct unit_list grown_units(const struct fuzz_setup *setup)
+{
+    char *directory = fuzz_path(setup->arena, setup->scratch, "grown");
+    struct dirent **names = NULL;
+    int found = scandir(directory, &names, visible, alphasort);
+    struct unit_list list = {NULL, found > 0 ? (size_t)found : 0};
+    list.paths = arena_allocate(setup->arena, (list.count + 1) * sizeof *list.paths);
+    for (size_t i = 0; i < list.count; i++) {
+        list.paths[i] = fuzz_path(setup->arena, directory, names[i]->d_name);
+        free(names[i]);
+    }
+    free(names);
+    return list;
+}
+
+static void hits_start(struct arena *arena, size_t count, struct fuzz_hits *hits)
+{
+    hits->count = count;
+    hits->reached = arena_allocate(arena, count + 1);
+    memset(hits->reached, 0, count + 1);
+}
+
+static bool growth_prepare(const struct fuzz_setup *setup, struct growth_run *run)
+{
+    run->traced = *setup;
+    run->traced.environment = traced_environment(setup->arena, setup->environment);
+    run->prefix = fuzz_joined(setup->arena, "-artifact_prefix=", setup->work, "/growth-");
+    run->arguments = arena_allocate(setup->arena, (batch_units + fixed_words + 1) * sizeof *run->arguments);
+    if (!fuzz_blocks_read(setup->arena, setup->binary_real, &run->blocks) || !fuzz_blocks_keep(setup, setup->harness_files, &run->blocks)) {
+        return false;
+    }
+    hits_start(setup->arena, run->blocks.count, &run->empty);
+    hits_start(setup->arena, run->blocks.count, &run->grown);
+    return true;
+}
+
+static bool batch_run(struct growth_run *run, const struct unit_list *units, size_t first, struct fuzz_hits *hits)
+{
+    const char **arguments = run->arguments;
+    size_t used = 0;
+    arguments[used++] = run->traced.binary;
+    arguments[used++] = "-runs=0";
+    arguments[used++] = "-rss_limit_mb=0";
+    arguments[used++] = run->prefix;
+    for (size_t i = first; i < units->count && i < first + batch_units; i++) {
+        arguments[used++] = units->paths[i];
+    }
+    arguments[used] = NULL;
+    return fuzz_trace_run(&run->traced, arguments, &run->blocks, hits);
+}
+
+static bool reached_new(const struct growth_run *run)
+{
+    for (size_t i = 0; i < run->blocks.count; i++) {
+        if (run->grown.reached[i] != 0 && run->empty.reached[i] == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static enum fuzz_growth failed(const struct fuzz_setup *setup)
+{
+    return fuzz_left_ms(setup) <= 1 ? fuzz_growth_late : fuzz_growth_unavailable;
+}
+
+enum fuzz_growth fuzz_growth_check(const struct fuzz_setup *setup)
+{
+    struct growth_run *run = arena_allocate(setup->arena, sizeof *run);
+    const char *empty_path = fuzz_path(setup->arena, setup->work, "growth-empty");
+    const char *empty_paths[] = {empty_path};
+    struct unit_list empty = {empty_paths, 1};
+    if (!growth_prepare(setup, run) || !fuzz_write(empty_path, (struct text){"", 0})) {
+        return fuzz_growth_unavailable;
+    }
+    if (!batch_run(run, &empty, 0, &run->empty)) {
+        return failed(setup);
+    }
+    struct unit_list grown = grown_units(setup);
+    for (size_t first = 0; first < grown.count; first += batch_units) {
+        if (!batch_run(run, &grown, first, &run->grown)) {
+            return failed(setup);
+        }
+        if (reached_new(run)) {
+            return fuzz_growth_new;
+        }
+    }
+    return fuzz_growth_none;
+}

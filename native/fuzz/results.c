@@ -36,7 +36,7 @@ static bool passed(const struct fuzz_setup *setup, const struct fuzz_corpus *cor
 {
     bool clean = tally->budget_ran && !tally->replay_phase && tally->code == 0 && corpus->unnamed == 0 && !tally->tampered;
     bool done = tally->count.read && (tally->count.runs >= setup->runs || timed_out(setup, tally));
-    return clean && tally->grown > 0 && done;
+    return clean && tally->grown > 0 && tally->reached_new && done;
 }
 
 static bool first_artifact(const struct fuzz_setup *setup, struct reproducer *found)
@@ -189,6 +189,8 @@ static struct text notes_text(const struct fuzz_setup *setup, const struct fuzz_
     add_line(&notes, tally->unchecked, "leak: the run ended without the gate's own leak check at libFuzzer's exit, so it has no leak verdict");
     add_line(&notes, tally->lingered, "runs: the target went on after libFuzzer's exit; the supervisor stopped it, and its runs do not count");
     add_line(&notes, tally->unit != NULL && tally->budget_ran && !tally->unit_timeout, "leak: a unit of the budget leaks memory when it runs alone");
+    bool none_new = budget_clean && tally->grown > 0 && tally->count.read && !tally->reached_new;
+    add_line(&notes, none_new, "corpus: no unit the budget added reaches code of the product that an empty input does not; a pass needs one that does");
     return buffer_text(&notes);
 }
 

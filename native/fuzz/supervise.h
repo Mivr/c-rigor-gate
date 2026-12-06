@@ -34,6 +34,7 @@ struct fuzz_setup {
     long deadline_ms;
     long release_ms;
     const char *const *readable;
+    const char *const *harness_files;
 };
 
 struct fuzz_entry {
@@ -70,6 +71,7 @@ struct fuzz_tally {
     size_t replayed;
     size_t failed;
     size_t grown;
+    bool reached_new;
     struct fuzz_count count;
     bool released;
     bool lingered;

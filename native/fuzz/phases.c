@@ -1,9 +1,10 @@
 #define _POSIX_C_SOURCE 200809L
 
-#include "tracer.h"
+#include "growth.h"
 
 #include "file_io.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -262,6 +263,21 @@ static void budget(const struct fuzz_setup *setup, const struct fuzz_corpus *cor
     }
 }
 
+static void growth(const struct fuzz_setup *setup, struct fuzz_tally *tally)
+{
+    if (tally->stop != fuzz_stop_none || tally->code != 0 || tally->grown == 0 || !tally->count.read) {
+        return;
+    }
+    enum fuzz_growth found = fuzz_growth_check(setup);
+    tally->reached_new = found == fuzz_growth_new;
+    if (found == fuzz_growth_late) {
+        tally->stop = fuzz_stop_farm;
+    } else if (found == fuzz_growth_unavailable) {
+        tally->stop = fuzz_stop_unavailable;
+        tally->error = errno;
+    }
+}
+
 long fuzz_deadline_ms(unsigned long seconds)
 {
     return now_ms() + (long)((seconds + margin_seconds) * milliseconds);
@@ -273,6 +289,7 @@ void fuzz_phases_run(const struct fuzz_setup *setup, const struct fuzz_corpus *c
     fuzz_replay(setup, corpus, tally);
     if (tally->stop == fuzz_stop_none && !tally->replay_phase && corpus->unnamed == 0) {
         budget(setup, corpus, tally);
+        growth(setup, tally);
     }
     fuzz_timeout_settle(tally);
 }

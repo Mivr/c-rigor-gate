@@ -107,22 +107,28 @@ static void kept_in_code(const struct code_ranges *ranges, struct fuzz_blocks *b
     blocks->count = unique;
 }
 
-bool fuzz_blocks_read(struct arena *arena, const char *binary, struct fuzz_blocks *blocks)
-{
+struct table_view {
     struct fuzz_elf elf;
     Elf64_Shdr table;
     struct code_ranges ranges;
-    if (!fuzz_elf_open(arena, binary, &elf) || !fuzz_elf_named(&elf, "__sancov_pcs", &table) || table.sh_size % entry_bytes != 0) {
+};
+
+bool fuzz_blocks_read(struct arena *arena, const char *binary, struct fuzz_blocks *blocks)
+{
+    struct table_view *view = arena_allocate(arena, sizeof *view);
+    struct fuzz_elf *elf = &view->elf;
+    Elf64_Shdr *table = &view->table;
+    if (!fuzz_elf_open(arena, binary, elf) || !fuzz_elf_named(elf, "__sancov_pcs", table) || table->sh_size % entry_bytes != 0) {
         return false;
     }
-    blocks->count = (size_t)(table.sh_size / entry_bytes);
+    blocks->count = (size_t)(table->sh_size / entry_bytes);
     blocks->addresses = arena_allocate(arena, (blocks->count + 1) * sizeof *blocks->addresses);
-    if (!table_values(&elf, &table, blocks->addresses, blocks->count)) {
+    if (!table_values(elf, table, blocks->addresses, blocks->count)) {
         return false;
     }
-    blocks->load_floor = load_floor(&elf);
-    code_ranges_read(&elf, &ranges);
-    kept_in_code(&ranges, blocks);
+    blocks->load_floor = load_floor(elf);
+    code_ranges_read(elf, &view->ranges);
+    kept_in_code(&view->ranges, blocks);
     return blocks->count > 0;
 }
 

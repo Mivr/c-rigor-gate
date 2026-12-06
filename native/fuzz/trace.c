@@ -196,6 +196,11 @@ static void on_exit_event(struct trace *trace, size_t index)
     tracee_remove(trace, index);
 }
 
+static bool new_tracee_event(int event)
+{
+    return event == PTRACE_EVENT_FORK || event == PTRACE_EVENT_VFORK || event == PTRACE_EVENT_CLONE;
+}
+
 static void on_stop(struct trace *trace, size_t index, int status)
 {
     int event = (status >> 16) & 0xff;
@@ -203,7 +208,7 @@ static void on_stop(struct trace *trace, size_t index, int status)
     if (event == PTRACE_EVENT_EXEC) {
         trace->failed = trace->tracees[index].thread != trace->main || !plant(trace) || trace->failed;
         resume(trace, index, 0);
-    } else if (event == PTRACE_EVENT_FORK || event == PTRACE_EVENT_VFORK || event == PTRACE_EVENT_CLONE) {
+    } else if (new_tracee_event(event)) {
         on_new_tracee(trace, index);
     } else if (event == PTRACE_EVENT_EXIT) {
         on_exit_event(trace, index);
@@ -285,36 +290,43 @@ static int child_signals(sigset_t *before)
     return signalfd(-1, &child_ended, SFD_CLOEXEC | SFD_NONBLOCK);
 }
 
-static bool traced_start(struct trace *trace, struct isolate_child *child, const struct isolate_plan *plan)
+struct trace_frame {
+    struct isolate_child child;
+    struct isolate_plan plan;
+    sigset_t before;
+};
+
+static bool traced_run(struct trace *trace, struct trace_frame *frame)
 {
-    if (!isolate_start(plan, child)) {
+    if (!isolate_start(&frame->plan, &frame->child)) {
         return false;
     }
-    trace->main = child->pid;
-    tracee_add(trace, child->pid, child->pid);
-    bool seized = tracing(PTRACE_SEIZE, child->pid, 0, trace_options) == 0;
-    return isolate_go(child) && seized;
+    trace->main = frame->child.pid;
+    tracee_add(trace, frame->child.pid, frame->child.pid);
+    bool seized = tracing(PTRACE_SEIZE, frame->child.pid, 0, trace_options) == 0;
+    if (!isolate_go(&frame->child)) {
+        return false;
+    }
+    struct isolate_watch watch = {trace->signals, trace_ready, trace};
+    struct isolate_fate fate = isolate_finish(&frame->child, fuzz_left_ms(trace->setup), &watch);
+    return seized && fate.kind != isolate_failed && fate.kind != isolate_timed_out;
 }
 
 bool fuzz_trace_run(const struct fuzz_setup *setup, const char *const *arguments, const struct fuzz_blocks *blocks, struct fuzz_hits *hits)
 {
     static struct trace trace;
-    struct isolate_child child;
-    sigset_t before;
+    static struct trace_frame frame;
     memset(&trace, 0, sizeof trace);
-    trace = (struct trace){.setup = setup, .blocks = blocks, .hits = hits, .signals = child_signals(&before)};
-    struct isolate_plan plan = {arguments, setup->environment, setup->scratch, {setup->output_fd, setup->raw_fd, -1}, NULL, true};
-    struct isolate_watch watch = {trace.signals, trace_ready, &trace};
-    bool started = trace.signals >= 0 && traced_start(&trace, &child, &plan);
-    struct isolate_fate fate;
-    memset(&fate, 0, sizeof fate);
-    fate.kind = isolate_failed;
-    if (started) {
-        fate = isolate_finish(&child, fuzz_left_ms(setup), &watch);
-    }
+    memset(&frame, 0, sizeof frame);
+    trace.setup = setup;
+    trace.blocks = blocks;
+    trace.hits = hits;
+    trace.signals = child_signals(&frame.before);
+    frame.plan = (struct isolate_plan){arguments, setup->environment, setup->scratch, {setup->output_fd, setup->raw_fd, -1}, NULL, true};
+    bool ran = trace.signals >= 0 && traced_run(&trace, &frame);
     if (trace.signals >= 0) {
         close(trace.signals);
     }
-    sigprocmask(SIG_SETMASK, &before, NULL);
-    return started && fate.kind != isolate_failed && fate.kind != isolate_timed_out && !trace.failed;
+    sigprocmask(SIG_SETMASK, &frame.before, NULL);
+    return ran && !trace.failed;
 }
