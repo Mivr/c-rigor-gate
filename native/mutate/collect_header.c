@@ -33,6 +33,18 @@ static bool read_record(struct work work, const struct json_value *object, const
     return true;
 }
 
+static bool objects_complete(struct work work, const struct header_objects *read)
+{
+    if (read->own->count == 0) {
+        return tool_exit_literal(work, "tool.py: a header mutant has no compiled objects");
+    }
+    bool lows = read->low->count == 0 || read->low->count == read->own->count;
+    if (read->base->count != read->own->count || read->base_low->count != read->low->count || !lows) {
+        return tool_exit_literal(work, "tool.py: an object of a header mutant lacks its baseline or its -O0 record");
+    }
+    return true;
+}
+
 static bool read_objects(struct work work, const struct json_value *objects, struct header_objects *read)
 {
     const char *const keys[] = {"info", "base", "o0", "base_o0"};
@@ -44,10 +56,7 @@ static bool read_objects(struct work work, const struct json_value *objects, str
             }
         }
     }
-    if (read->own->count == 0 || read->base->count != read->own->count) {
-        return tool_exit_literal(work, "tool.py: a header mutant has no compiled objects");
-    }
-    return true;
+    return objects_complete(work, read);
 }
 
 static struct text record_text(const struct json_value *record, const char *key)

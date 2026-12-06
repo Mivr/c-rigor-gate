@@ -170,6 +170,9 @@ def _header_merge(ctx, toolchain, gens: list, module_srcs: list) -> tuple:
     """One action per module (docs/mutate.md, "Header constants"): the constants of product headers that the module's functions read,
     each with the objects of the test links (the module, its tests, the libraries they link) that use it."""
     sources = {str(s.label.raw_target()).removesuffix("_csrc"): s[CSources].srcs for s in ctx.attrs.test_sources + ctx.attrs.dep_sources}
+    for d in ctx.attrs.deps + ctx.attrs.test_targets:
+        if d.label.cell == ctx.attrs.module.label.cell and str(d.label.raw_target()) not in sources:
+            fail("{}: {} of the product has no `_csrc` in test_sources or dep_sources: its objects could not be recompiled for a header mutant".format(ctx.label, d.label))
     pairs = [(ctx.attrs.module, module_srcs, "module")]
     pairs += [(t, sources.get(str(t.label.raw_target()), []), "test") for t in ctx.attrs.test_targets]
     pairs += [(d, sources.get(str(d.label.raw_target()), []), "dep") for d in ctx.attrs.deps]
