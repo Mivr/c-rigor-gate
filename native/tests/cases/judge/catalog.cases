@@ -19,8 +19,8 @@ data 415
 {"base": null, "changed": [], "frozen": null, "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merge_base": "dddddddddddddddddddddddddddddddddddddddd", "tree": [{"blob": "1111111111111111111111111111111111111111", "kind": "blob", "mode": "100644", "path": "people/catalog.c"}, {"blob": "2222222222222222222222222222222222222222", "kind": "blob", "mode": "100644", "path": "people/catalog.lock"}], "version": 1}
 
 M 100644 inline catalog-append/case/manifest.json
-data 197
-{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":null,"plan":null,"structure":null},"schema":1}
+data 204
+{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":null,"plan":null,"structure":"structure"},"schema":1}
 
 M 100644 inline catalog-append/case/scans/demo.people/release/confirm.json
 data 49
@@ -29,6 +29,10 @@ data 49
 M 100644 inline catalog-append/case/scans/demo.people/release/scan.json
 data 744
 {"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]},{"chain":"05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562","hash":"0cefcad835027c387bc010771837e176bfc0e3efb9a8aad28d61abb7cd58728f","index":2,"name":"people.renamed","ranges":[]}],"findings":[],"head":"05a194ffca69bb716a315b2e0d96915c5aa7487415991c424991aa1dce356562","length":3,"name":"demo.people","schema":3,"scope":2}
+
+M 100644 inline catalog-append/case/structure/0.json
+data 312
+{"schema":1,"label":"//people:catalog","kind":"c_library","deps":[],"srcs":["people/catalog.c"],"units":[{"src":"people/catalog.c","files":[{"path":"people/catalog.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"people/catalog.c","line":1,"object":"people_catalog"}]}]}
 
 M 100644 inline catalog-append/case/tree/people/catalog.c
 data 39
@@ -98,6 +102,38 @@ data 24
 M 100644 inline catalog-byte-order/case/scans/demo.people/san/confirm.json
 data 81
 {"schema": 1, "compiled": false, "message": "catalog: byte-order little-endian"}
+
+M 100644 inline catalog-cast/case/base_locks.json
+data 24
+{"schema":2,"locks":[]}
+
+M 100644 inline catalog-cast/case/gitfacts/gitfacts.json
+data 639
+{"base": null, "changed": [], "frozen": null, "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merge_base": "dddddddddddddddddddddddddddddddddddddddd", "tree": [{"blob": "1111111111111111111111111111111111111111", "kind": "blob", "mode": "100644", "path": "people/catalog.c"}, {"blob": "2222222222222222222222222222222222222222", "kind": "blob", "mode": "100644", "path": "people/catalog.lock"}, {"blob": "3333333333333333333333333333333333333333", "kind": "blob", "mode": "100644", "path": "other/extra.h"}, {"blob": "4444444444444444444444444444444444444444", "kind": "blob", "mode": "100644", "path": "other/use.c"}], "version": 1}
+
+M 100644 inline catalog-cast/case/structure/0.json
+data 331
+{"schema":1,"label":"//people:catalog","kind":"c_library","deps":[],"srcs":["people/catalog.c"],"units":[{"src":"people/catalog.c","files":[{"path":"people/catalog.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"people/catalog.c","line":1,"object":"people_catalog"}],"catalog_casts":[]}]}
+
+M 100644 inline catalog-cast/case/structure/1.json
+data 605
+{"schema":1,"label":"//other:other","kind":"c_library","deps":[],"srcs":["other/more.c","other/use.c"],"units":[{"src":"other/more.c","files":[{"path":"other/more.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalog_casts":[{"file":"other/raw.h","kind":"cast","line":3,"type":"const ev_catalog *"},{"file":"other/more.c","kind":"size","line":5,"type":"ev_catalog"}]},{"src":"other/use.c","files":[{"path":"other/use.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalog_casts":[{"file":"other/raw.h","kind":"cast","line":3,"type":"const ev_catalog *"}]}]}
+
+M 100644 inline catalog-cast/case/tree/other/extra.h
+data 73
+/* const ev_catalog ignored = { */
+const ev_catalog other_catalog = {
+};
+
+M 100644 inline catalog-cast/case/tree/other/use.c
+data 131
+const ev_catalog *first = &other_catalog;
+extern const ev_catalog other_catalog;
+const char *text = "const ev_catalog quoted = {";
+
+M 100644 inline catalog-cast/note
+data 216
+#516: each row of a unit's catalog_casts is a catalog-cast finding with its path, line, kind and type: bytes made into a catalog are a catalog no catalogs.toml lists. A row of a header two units read is one finding.
 
 M 100644 inline catalog-confirm-malformed/case/base_locks.json
 data 24
@@ -183,32 +219,12 @@ M 100644 inline catalog-every-definition-listed/case/base_locks.json
 data 24
 {"schema":2,"locks":[]}
 
-M 100644 inline catalog-every-definition-listed/case/gitfacts/gitfacts.json
-data 639
-{"base": null, "changed": [], "frozen": null, "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merge_base": "dddddddddddddddddddddddddddddddddddddddd", "tree": [{"blob": "1111111111111111111111111111111111111111", "kind": "blob", "mode": "100644", "path": "people/catalog.c"}, {"blob": "2222222222222222222222222222222222222222", "kind": "blob", "mode": "100644", "path": "people/catalog.lock"}, {"blob": "3333333333333333333333333333333333333333", "kind": "blob", "mode": "100644", "path": "other/extra.h"}, {"blob": "4444444444444444444444444444444444444444", "kind": "blob", "mode": "100644", "path": "other/use.c"}], "version": 1}
-
-M 100644 inline catalog-every-definition-listed/case/manifest.json
-data 204
-{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":null,"plan":null,"structure":"structure"},"schema":1}
-
 M 100644 inline catalog-every-definition-listed/case/structure/0.json
 data 311
 {"schema":1,"label":"//people:catalog","kind":"c_library","deps":[],"srcs":["people/catalog.c"],"units":[{"src":"people/catalog.c","files":[{"path":"people/catalog.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"people/catalog.c","line":1,"object":"people_catalog"}]}]}
 M 100644 inline catalog-every-definition-listed/case/structure/1.json
 data 232
 {"schema":1,"label":"//other:other","kind":"c_library","deps":[],"srcs":["other/use.c"],"units":[{"src":"other/use.c","files":[{"path":"other/use.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[]}]}
-
-M 100644 inline catalog-every-definition-listed/case/tree/other/extra.h
-data 73
-/* const ev_catalog ignored = { */
-const ev_catalog other_catalog = {
-};
-
-M 100644 inline catalog-every-definition-listed/case/tree/other/use.c
-data 131
-const ev_catalog *first = &other_catalog;
-extern const ev_catalog other_catalog;
-const char *text = "const ev_catalog quoted = {";
 
 M 100644 inline catalog-every-definition-listed/note
 data 250
@@ -270,6 +286,10 @@ name = "demo.people"
 source = "people/other.c"
 target = "//people:other"
 lock = "people/other.lock"
+
+M 100644 inline catalog-list-two-scopes/case/structure/1.json
+data 300
+{"schema":1,"label":"//people:other","kind":"c_library","deps":[],"srcs":["people/other.c"],"units":[{"src":"people/other.c","files":[{"path":"people/other.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"people/other.c","line":1,"object":"people_other"}]}]}
 
 M 100644 inline catalog-list-unknown-key/case/base_locks.json
 data 24
@@ -347,8 +367,8 @@ data 342
 {"schema":2,"locks":[{"name":"demo.people","path":"gone/catalog.lock","text":"lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}]}
 
 M 100644 inline catalog-lock-moved-approved/case/manifest.json
-data 218
-{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":"approvals.resolved.json","plan":null,"structure":null},"schema":1}
+data 225
+{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":"approvals.resolved.json","plan":null,"structure":"structure"},"schema":1}
 
 M 100644 inline catalog-lock-moved-approved/note
 data 163
@@ -384,8 +404,8 @@ data 162
 {"gate":"catalog","inputs":{"catalogs":null,"scans":null,"tree":null,"gitfacts":null,"base_locks":null,"approvals":null,"plan":null,"structure":null},"schema":1}
 
 M 100644 inline catalog-not-built-release/case/manifest.json
-data 204
-{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":null,"plan":"plan.json","structure":null},"schema":1}
+data 211
+{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":null,"plan":"plan.json","structure":"structure"},"schema":1}
 
 M 100644 inline catalog-not-built-release/case/plan.json
 data 44
@@ -556,8 +576,13 @@ data 24
 {"schema":2,"locks":[]}
 
 M 100644 inline catalog-structure-empty/note
-data 271
-#516: catalog-unlisted reads the objects each unit defines that hold an ev_catalog (`catalogs` of the structure files, by the type clang resolved), not the text of the tree. A product with no module of sources has an empty structure directory: no definition, no finding.
+data 136
+#516: the structure role fails closed. catalogs.toml lists a catalog, so an empty structure directory is an internal error, not a pass.
+
+M 100644 inline catalog-structure-empty/run
+data 120
+mkdir "$CASE/structure"
+"$BIN/rigor" judge catalog --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
 
 M 100644 inline catalog-structure-malformed/case/base_locks.json
 data 24
@@ -571,6 +596,46 @@ M 100644 inline catalog-structure-malformed/note
 data 276
 #516: catalog-unlisted reads the objects each unit defines that hold an ev_catalog (`catalogs` of the structure files, by the type clang resolved), not the text of the tree. A catalog definition without its object is a malformed structure file: an internal error, not a pass.
 
+M 100644 inline catalog-structure-missing/note
+data 114
+#516: the structure role fails closed. A structure role that names no directory is an internal error, not a pass.
+
+M 100644 inline catalog-structure-null/case/base_locks.json
+data 24
+{"schema":2,"locks":[]}
+
+M 100644 inline catalog-structure-null/case/manifest.json
+data 197
+{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":null,"plan":null,"structure":null},"schema":1}
+
+M 100644 inline catalog-structure-null/note
+data 179
+#516: the structure role fails closed. catalogs.toml lists a catalog, so some module has sources and the grade has structure files to give: a null structure is an internal error.
+
+M 100644 inline catalog-unlisted-fixture-library/case/base_locks.json
+data 24
+{"schema":2,"locks":[]}
+
+M 100644 inline catalog-unlisted-fixture-library/case/structure/1.json
+data 597
+{"schema":1,"label":"//people/tests:fixture","kind":"c_library","deps":[],"srcs":["people/tests/fixture.c","tests/shared.c"],"units":[{"src":"people/tests/fixture.c","files":[{"path":"people/tests/fixture.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"people/tests/fixture.c","line":1,"object":"fixture_catalog"}],"catalog_casts":[]},{"src":"tests/shared.c","files":[{"path":"tests/shared.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"tests/shared.c","line":1,"object":"shared_catalog"}],"catalog_casts":[]}]}
+
+M 100644 inline catalog-unlisted-fixture-library/note
+data 399
+#516: test code may define its own catalogs: catalog-unlisted and catalog-cast skip the units of a c_test, a c_fuzz, and a c_library whose units are all under a tests/ directory (a fixture library), as the kind rules decide it. Product code cannot reach such modules. A c_library whose units are all under a tests/ directory, at the top or deeper, is a fixture library: its catalogs are no finding.
+
+M 100644 inline catalog-unlisted-fuzz-module/case/base_locks.json
+data 24
+{"schema":2,"locks":[]}
+
+M 100644 inline catalog-unlisted-fuzz-module/case/structure/1.json
+data 451
+{"schema":1,"label":"//people:people_fuzz","kind":"c_fuzz","deps":[],"srcs":["people/fuzz/people_fuzz.c"],"units":[{"src":"people/fuzz/people_fuzz.c","files":[{"path":"people/fuzz/people_fuzz.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"people/fuzz/people_fuzz.c","line":1,"object":"fuzz_catalog"}],"catalog_casts":[{"file":"people/fuzz/people_fuzz.c","kind":"cast","line":4,"type":"const ev_entry *"}]}]}
+
+M 100644 inline catalog-unlisted-fuzz-module/note
+data 344
+#516: test code may define its own catalogs: catalog-unlisted and catalog-cast skip the units of a c_test, a c_fuzz, and a c_library whose units are all under a tests/ directory (a fixture library), as the kind rules decide it. Product code cannot reach such modules. A c_fuzz that defines a catalog and casts bytes to an ev_entry: no finding.
+
 M 100644 inline catalog-unlisted-outside/case/gitfacts/gitfacts.json
 data 489
 {"base":null,"changed":[],"frozen":null,"head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","merge_base":"dddddddddddddddddddddddddddddddddddddddd","tree":[{"blob":"1111111111111111111111111111111111111111","kind":"blob","mode":"100644","path":"people/catalog.c"},{"blob":"2222222222222222222222222222222222222222","kind":"blob","mode":"100644","path":"people/catalog.lock"},{"blob":"5555555555555555555555555555555555555555","kind":"blob","mode":"100644","path":"docs/old.c"}],"version":1}
@@ -578,6 +643,34 @@ data 489
 M 100644 inline catalog-unlisted-outside/note
 data 153
 The gate at 64b6e93 had no catalog judge. What is right here is in docs/catalog.md: a file of the head tree that the grade did not assemble is not read.
+
+M 100644 inline catalog-unlisted-product-beside-tests/case/base_locks.json
+data 24
+{"schema":2,"locks":[]}
+
+M 100644 inline catalog-unlisted-product-beside-tests/case/structure/1.json
+data 407
+{"schema":1,"label":"//aaa:aaa_test","kind":"c_test","deps":[],"srcs":["aaa/tests/aaa_test.c"],"units":[{"src":"aaa/tests/aaa_test.c","files":[{"path":"aaa/tests/aaa_test.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"other/extra.h","line":1,"object":"other_catalog"}],"catalog_casts":[{"file":"other/raw.h","kind":"cast","line":3,"type":"const ev_catalog *"}]}]}
+
+M 100644 inline catalog-unlisted-product-beside-tests/case/structure/2.json
+data 578
+{"schema":1,"label":"//other:other","kind":"c_library","deps":[],"srcs":["other/more.c","other/tests/helper.c"],"units":[{"src":"other/more.c","files":[{"path":"other/more.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"other/extra.h","line":1,"object":"other_catalog"}],"catalog_casts":[{"file":"other/raw.h","kind":"cast","line":3,"type":"const ev_catalog *"}]},{"src":"other/tests/helper.c","files":[{"path":"other/tests/helper.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[],"catalog_casts":[]}]}
+
+M 100644 inline catalog-unlisted-product-beside-tests/note
+data 432
+#516: test code may define its own catalogs: catalog-unlisted and catalog-cast skip the units of a c_test, a c_fuzz, and a c_library whose units are all under a tests/ directory (a fixture library), as the kind rules decide it. Product code cannot reach such modules. A c_library with one unit under tests/ and one outside is product code. Its unlisted catalog and its cast are findings, though a c_test read the same header first.
+
+M 100644 inline catalog-unlisted-test-module/case/base_locks.json
+data 24
+{"schema":2,"locks":[]}
+
+M 100644 inline catalog-unlisted-test-module/case/structure/1.json
+data 370
+{"schema":1,"label":"//people:people_test","kind":"c_test","deps":[],"srcs":["people/tests/people_test.c"],"units":[{"src":"people/tests/people_test.c","files":[{"path":"people/tests/people_test.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"people/tests/people_test.c","line":1,"object":"test_catalog"}],"catalog_casts":[]}]}
+
+M 100644 inline catalog-unlisted-test-module/note
+data 336
+#516: test code may define its own catalogs: catalog-unlisted and catalog-cast skip the units of a c_test, a c_fuzz, and a c_library whose units are all under a tests/ directory (a fixture library), as the kind rules decide it. Product code cannot reach such modules. A c_test that defines a catalog no catalogs.toml lists: no finding.
 
 M 100644 inline catalog-unlisted/case/base_locks.json
 data 24
@@ -596,6 +689,7 @@ C "catalog-append/case/catalogs.toml" catalog-base-locks-missing/case/catalogs.t
 C "catalog-append/case/gitfacts" catalog-base-locks-missing/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-base-locks-missing/case/manifest.json
 C "catalog-base-locks-missing/case/scans/demo.people/release" catalog-base-locks-missing/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-base-locks-missing/case/structure
 C "catalog-append/run" catalog-base-locks-missing/run
 C "catalog-append/work" catalog-base-locks-missing/work
 C "catalog-append/case/catalogs.toml" catalog-base-locks-no-schema/case/catalogs.toml
@@ -610,15 +704,22 @@ C "catalog-append/case/gitfacts" catalog-byte-order/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-byte-order/case/manifest.json
 C "catalog-base-locks-missing/case/scans/demo.people/release" catalog-byte-order/case/scans/demo.people/release
 C "catalog-base-locks-missing/case/scans/demo.people/release/scan.json" catalog-byte-order/case/scans/demo.people/san/scan.json
+C "catalog-append/case/structure" catalog-byte-order/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-byte-order/case/tree
 C "catalog-append/note" catalog-byte-order/note
 C "catalog-append/run" catalog-byte-order/run
 C "catalog-append/work" catalog-byte-order/work
+C "catalog-append/case/catalogs.toml" catalog-cast/case/catalogs.toml
+C "catalog-append/case/manifest.json" catalog-cast/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-cast/case/scans
+C "catalog-base-locks-missing/case/tree/people" catalog-cast/case/tree/people
+C "catalog-append/run" catalog-cast/run
 C "catalog-append/case/catalogs.toml" catalog-confirm-malformed/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-confirm-malformed/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-confirm-malformed/case/manifest.json
 C "catalog-base-locks-missing/case/scans/demo.people/release" catalog-confirm-malformed/case/scans/demo.people/release
 C "catalog-base-locks-missing/case/scans/demo.people/release/scan.json" catalog-confirm-malformed/case/scans/demo.people/san/scan.json
+C "catalog-append/case/structure" catalog-confirm-malformed/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-confirm-malformed/case/tree
 C "catalog-append/note" catalog-confirm-malformed/note
 C "catalog-append/run" catalog-confirm-malformed/run
@@ -637,6 +738,7 @@ C "catalog-append/case/catalogs.toml" catalog-entry-changed/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-entry-changed/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-entry-changed/case/manifest.json
 C "catalog-entry-changed/case/scans/demo.people/release" catalog-entry-changed/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-entry-changed/case/structure
 C "catalog-append/note" catalog-entry-changed/note
 C "catalog-append/run" catalog-entry-changed/run
 C "catalog-append/work" catalog-entry-changed/work
@@ -644,6 +746,7 @@ C "catalog-append/case/catalogs.toml" catalog-entry-removed-end/case/catalogs.to
 C "catalog-append/case/gitfacts" catalog-entry-removed-end/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-entry-removed-end/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-entry-removed-end/case/scans
+C "catalog-append/case/structure" catalog-entry-removed-end/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-entry-removed-end/case/tree
 C "catalog-append/note" catalog-entry-removed-end/note
 C "catalog-append/run" catalog-entry-removed-end/run
@@ -653,6 +756,7 @@ C "catalog-append/case/catalogs.toml" catalog-entry-removed/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-entry-removed/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-entry-removed/case/manifest.json
 C "catalog-entry-removed/case/scans/demo.people/release" catalog-entry-removed/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-entry-removed/case/structure
 C "catalog-append/note" catalog-entry-removed/note
 C "catalog-append/run" catalog-entry-removed/run
 C "catalog-append/work" catalog-entry-removed/work
@@ -661,18 +765,22 @@ C "catalog-append/case/catalogs.toml" catalog-entry-reordered/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-entry-reordered/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-entry-reordered/case/manifest.json
 C "catalog-entry-reordered/case/scans/demo.people/release" catalog-entry-reordered/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-entry-reordered/case/structure
 C "catalog-append/note" catalog-entry-reordered/note
 C "catalog-append/run" catalog-entry-reordered/run
 C "catalog-append/work" catalog-entry-reordered/work
 C "catalog-append/case/catalogs.toml" catalog-every-definition-listed/case/catalogs.toml
+C "catalog-cast/case/gitfacts" catalog-every-definition-listed/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-every-definition-listed/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-every-definition-listed/case/scans
-C "catalog-base-locks-missing/case/tree/people" catalog-every-definition-listed/case/tree/people
+C "catalog-cast/case/tree" catalog-every-definition-listed/case/tree
 C "catalog-append/run" catalog-every-definition-listed/run
 C "catalog-append/case/base_locks.json" catalog-layout-rule/case/base_locks.json
 C "catalog-append/case/catalogs.toml" catalog-layout-rule/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-layout-rule/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-layout-rule/case/manifest.json
 C "catalog-layout-rule/case/scans/demo.people/release" catalog-layout-rule/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-layout-rule/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-layout-rule/case/tree
 C "catalog-append/note" catalog-layout-rule/note
 C "catalog-append/run" catalog-layout-rule/run
@@ -680,6 +788,7 @@ C "catalog-append/work" catalog-layout-rule/work
 C "catalog-append/case/gitfacts" catalog-list-not-lock/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-list-not-lock/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-list-not-lock/case/scans
+C "catalog-append/case/structure" catalog-list-not-lock/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-list-not-lock/case/tree
 C "catalog-append/note" catalog-list-not-lock/note
 C "catalog-append/run" catalog-list-not-lock/run
@@ -687,6 +796,7 @@ C "catalog-append/work" catalog-list-not-lock/work
 C "catalog-append/case/gitfacts" catalog-list-outside/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-list-outside/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-list-outside/case/scans
+C "catalog-append/case/structure" catalog-list-outside/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-list-outside/case/tree
 C "catalog-append/note" catalog-list-outside/note
 C "catalog-append/run" catalog-list-outside/run
@@ -694,6 +804,7 @@ C "catalog-append/work" catalog-list-outside/work
 C "catalog-append/case/gitfacts" catalog-list-tests/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-list-tests/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-list-tests/case/scans
+C "catalog-append/case/structure" catalog-list-tests/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-list-tests/case/tree
 C "catalog-append/note" catalog-list-tests/note
 C "catalog-append/run" catalog-list-tests/run
@@ -701,6 +812,7 @@ C "catalog-append/work" catalog-list-tests/work
 C "catalog-append/case/gitfacts" catalog-list-two-scopes/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-list-two-scopes/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-list-two-scopes/case/scans
+C "catalog-append/case/structure/0.json" catalog-list-two-scopes/case/structure/0.json
 C "catalog-base-locks-missing/case/tree" catalog-list-two-scopes/case/tree
 C "catalog-append/note" catalog-list-two-scopes/note
 C "catalog-append/run" catalog-list-two-scopes/run
@@ -708,20 +820,22 @@ C "catalog-append/work" catalog-list-two-scopes/work
 C "catalog-append/case/gitfacts" catalog-list-unknown-key/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-list-unknown-key/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-list-unknown-key/case/scans
+C "catalog-append/case/structure" catalog-list-unknown-key/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-list-unknown-key/case/tree
 C "catalog-append/note" catalog-list-unknown-key/note
 C "catalog-append/run" catalog-list-unknown-key/run
 C "catalog-append/work" catalog-list-unknown-key/work
 C "catalog-append/case/catalogs.toml" catalog-listed-source-defines-one/case/catalogs.toml
-C "catalog-every-definition-listed/case/gitfacts" catalog-listed-source-defines-one/case/gitfacts
-C "catalog-every-definition-listed/case/manifest.json" catalog-listed-source-defines-one/case/manifest.json
+C "catalog-cast/case/gitfacts" catalog-listed-source-defines-one/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-listed-source-defines-one/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-listed-source-defines-one/case/scans
-C "catalog-every-definition-listed/case/tree" catalog-listed-source-defines-one/case/tree
+C "catalog-cast/case/tree" catalog-listed-source-defines-one/case/tree
 C "catalog-append/run" catalog-listed-source-defines-one/run
 C "catalog-append/case/catalogs.toml" catalog-lock-bad-chain/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-lock-bad-chain/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-lock-bad-chain/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-lock-bad-chain/case/scans
+C "catalog-append/case/structure" catalog-lock-bad-chain/case/structure
 C "catalog-append/note" catalog-lock-bad-chain/note
 C "catalog-append/run" catalog-lock-bad-chain/run
 C "catalog-append/work" catalog-lock-bad-chain/work
@@ -729,6 +843,7 @@ C "catalog-append/case/catalogs.toml" catalog-lock-malformed/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-lock-malformed/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-lock-malformed/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-lock-malformed/case/scans
+C "catalog-append/case/structure" catalog-lock-malformed/case/structure
 C "catalog-append/note" catalog-lock-malformed/note
 C "catalog-append/run" catalog-lock-malformed/run
 C "catalog-append/work" catalog-lock-malformed/work
@@ -736,12 +851,14 @@ C "catalog-append/case/catalogs.toml" catalog-lock-missing/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-lock-missing/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-lock-missing/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-lock-missing/case/scans
+C "catalog-append/case/structure" catalog-lock-missing/case/structure
 C "catalog-append/note" catalog-lock-missing/note
 C "catalog-append/run" catalog-lock-missing/run
 C "catalog-append/work" catalog-lock-missing/work
 C "catalog-append/case/catalogs.toml" catalog-lock-moved-approved/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-lock-moved-approved/case/gitfacts
 C "catalog-base-locks-missing/case/scans" catalog-lock-moved-approved/case/scans
+C "catalog-append/case/structure" catalog-lock-moved-approved/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-lock-moved-approved/case/tree
 C "catalog-append/run" catalog-lock-moved-approved/run
 C "catalog-append/work" catalog-lock-moved-approved/work
@@ -751,6 +868,7 @@ C "catalog-append/case/catalogs.toml" catalog-lock-moved-changed/case/catalogs.t
 C "catalog-append/case/gitfacts" catalog-lock-moved-changed/case/gitfacts
 C "catalog-lock-moved-approved/case/manifest.json" catalog-lock-moved-changed/case/manifest.json
 C "catalog-entry-changed/case/scans" catalog-lock-moved-changed/case/scans
+C "catalog-append/case/structure" catalog-lock-moved-changed/case/structure
 C "catalog-entry-changed/case/tree" catalog-lock-moved-changed/case/tree
 C "catalog-lock-moved-approved/note" catalog-lock-moved-changed/note
 C "catalog-append/run" catalog-lock-moved-changed/run
@@ -760,6 +878,7 @@ C "catalog-append/case/catalogs.toml" catalog-lock-moved/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-lock-moved/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-lock-moved/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-lock-moved/case/scans
+C "catalog-append/case/structure" catalog-lock-moved/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-lock-moved/case/tree
 C "catalog-base-locks-missing/note" catalog-lock-moved/note
 C "catalog-append/run" catalog-lock-moved/run
@@ -769,6 +888,7 @@ C "catalog-append/case/catalogs.toml" catalog-lock-not-extending/case/catalogs.t
 C "catalog-append/case/gitfacts" catalog-lock-not-extending/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-lock-not-extending/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-lock-not-extending/case/scans
+C "catalog-append/case/structure" catalog-lock-not-extending/case/structure
 C "catalog-entry-changed/case/tree" catalog-lock-not-extending/case/tree
 C "catalog-append/note" catalog-lock-not-extending/note
 C "catalog-append/run" catalog-lock-not-extending/run
@@ -777,6 +897,7 @@ C "catalog-append/case/catalogs.toml" catalog-lock-other-first-line/case/catalog
 C "catalog-append/case/gitfacts" catalog-lock-other-first-line/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-lock-other-first-line/case/manifest.json
 C "catalog-append/case/scans" catalog-lock-other-first-line/case/scans
+C "catalog-append/case/structure" catalog-lock-other-first-line/case/structure
 C "catalog-append/case/tree" catalog-lock-other-first-line/case/tree
 C "catalog-append/note" catalog-lock-other-first-line/note
 C "catalog-append/run" catalog-lock-other-first-line/run
@@ -786,6 +907,7 @@ C "catalog-append/case/catalogs.toml" catalog-lock-stale/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-lock-stale/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-lock-stale/case/manifest.json
 C "catalog-append/case/scans" catalog-lock-stale/case/scans
+C "catalog-append/case/structure" catalog-lock-stale/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-lock-stale/case/tree
 C "catalog-append/note" catalog-lock-stale/note
 C "catalog-append/run" catalog-lock-stale/run
@@ -794,6 +916,7 @@ C "catalog-append/case/catalogs.toml" catalog-lock-unreadable/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-lock-unreadable/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-lock-unreadable/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-lock-unreadable/case/scans
+C "catalog-append/case/structure" catalog-lock-unreadable/case/structure
 C "catalog-append/note" catalog-lock-unreadable/note
 C "catalog-append/run" catalog-lock-unreadable/run
 C "catalog-append/work" catalog-lock-unreadable/work
@@ -802,6 +925,7 @@ C "catalog-append/case/gitfacts" catalog-mode-differs/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-mode-differs/case/manifest.json
 C "catalog-base-locks-missing/case/scans/demo.people/release" catalog-mode-differs/case/scans/demo.people/release
 C "catalog-append/case/scans/demo.people/release" catalog-mode-differs/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-mode-differs/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-mode-differs/case/tree
 C "catalog-append/note" catalog-mode-differs/note
 C "catalog-append/run" catalog-mode-differs/run
@@ -810,6 +934,7 @@ C "catalog-append/case/catalogs.toml" catalog-new/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-new/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-new/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-new/case/scans
+C "catalog-append/case/structure" catalog-new/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-new/case/tree
 C "catalog-append/note" catalog-new/note
 C "catalog-append/run" catalog-new/run
@@ -821,6 +946,7 @@ C "catalog-append/case/base_locks.json" catalog-not-built-release/case/base_lock
 C "catalog-append/case/catalogs.toml" catalog-not-built-release/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-not-built-release/case/gitfacts
 C "catalog-base-locks-missing/case/scans/demo.people/release" catalog-not-built-release/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-not-built-release/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-not-built-release/case/tree
 C "catalog-append/run" catalog-not-built-release/run
 C "catalog-append/case/base_locks.json" catalog-not-built/case/base_locks.json
@@ -828,6 +954,7 @@ C "catalog-append/case/catalogs.toml" catalog-not-built/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-not-built/case/gitfacts
 C "catalog-not-built-release/case/manifest.json" catalog-not-built/case/manifest.json
 C "catalog-base-locks-missing/case/scans/demo.people/release" catalog-not-built/case/scans/demo.people/release
+C "catalog-append/case/structure" catalog-not-built/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-not-built/case/tree
 C "catalog-append/run" catalog-not-built/run
 C "catalog-append/case/catalogs.toml" catalog-not-confirmed-compile/case/catalogs.toml
@@ -835,6 +962,7 @@ C "catalog-append/case/gitfacts" catalog-not-confirmed-compile/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-not-confirmed-compile/case/manifest.json
 C "catalog-base-locks-missing/case/scans/demo.people/release" catalog-not-confirmed-compile/case/scans/demo.people/release
 C "catalog-base-locks-missing/case/scans/demo.people/release/scan.json" catalog-not-confirmed-compile/case/scans/demo.people/san/scan.json
+C "catalog-append/case/structure" catalog-not-confirmed-compile/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-not-confirmed-compile/case/tree
 C "catalog-append/note" catalog-not-confirmed-compile/note
 C "catalog-append/run" catalog-not-confirmed-compile/run
@@ -844,6 +972,7 @@ C "catalog-append/case/gitfacts" catalog-not-confirmed/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-not-confirmed/case/manifest.json
 C "catalog-base-locks-missing/case/scans/demo.people/release/scan.json" catalog-not-confirmed/case/scans/demo.people/release/scan.json
 C "catalog-base-locks-missing/case/scans/demo.people/release" catalog-not-confirmed/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-not-confirmed/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-not-confirmed/case/tree
 C "catalog-append/note" catalog-not-confirmed/note
 C "catalog-append/run" catalog-not-confirmed/run
@@ -853,6 +982,7 @@ C "catalog-append/case/catalogs.toml" catalog-plan-built/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-plan-built/case/gitfacts
 C "catalog-not-built-release/case/manifest.json" catalog-plan-built/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-plan-built/case/scans
+C "catalog-append/case/structure" catalog-plan-built/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-plan-built/case/tree
 C "catalog-append/run" catalog-plan-built/run
 C "catalog-append/case/base_locks.json" catalog-plan-malformed/case/base_locks.json
@@ -860,12 +990,14 @@ C "catalog-append/case/catalogs.toml" catalog-plan-malformed/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-plan-malformed/case/gitfacts
 C "catalog-not-built-release/case/manifest.json" catalog-plan-malformed/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-plan-malformed/case/scans
+C "catalog-append/case/structure" catalog-plan-malformed/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-plan-malformed/case/tree
 C "catalog-append/run" catalog-plan-malformed/run
 C "catalog-append/case/catalogs.toml" catalog-range-loosened/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-range-loosened/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-range-loosened/case/manifest.json
 C "catalog-range-loosened/case/scans/demo.people/release" catalog-range-loosened/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-range-loosened/case/structure
 C "catalog-append/note" catalog-range-loosened/note
 C "catalog-append/run" catalog-range-loosened/run
 C "catalog-append/work" catalog-range-loosened/work
@@ -874,6 +1006,7 @@ C "catalog-append/case/catalogs.toml" catalog-range-new/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-range-new/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-range-new/case/manifest.json
 C "catalog-range-new/case/scans/demo.people/release" catalog-range-new/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-range-new/case/structure
 C "catalog-append/note" catalog-range-new/note
 C "catalog-append/run" catalog-range-new/run
 C "catalog-append/work" catalog-range-new/work
@@ -881,6 +1014,7 @@ C "catalog-append/case/catalogs.toml" catalog-range-tightened/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-range-tightened/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-range-tightened/case/manifest.json
 C "catalog-range-tightened/case/scans/demo.people/release" catalog-range-tightened/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-range-tightened/case/structure
 C "catalog-append/note" catalog-range-tightened/note
 C "catalog-append/run" catalog-range-tightened/run
 C "catalog-append/work" catalog-range-tightened/work
@@ -888,6 +1022,7 @@ C "catalog-append/case/catalogs.toml" catalog-removed-approved/case/catalogs.tom
 C "catalog-append/case/gitfacts" catalog-removed-approved/case/gitfacts
 C "catalog-lock-moved-approved/case/manifest.json" catalog-removed-approved/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-removed-approved/case/scans
+C "catalog-append/case/structure" catalog-removed-approved/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-removed-approved/case/tree
 C "catalog-base-locks-missing/note" catalog-removed-approved/note
 C "catalog-append/run" catalog-removed-approved/run
@@ -897,6 +1032,7 @@ C "catalog-append/case/catalogs.toml" catalog-removed/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-removed/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-removed/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-removed/case/scans
+C "catalog-append/case/structure" catalog-removed/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-removed/case/tree
 C "catalog-base-locks-missing/note" catalog-removed/note
 C "catalog-append/run" catalog-removed/run
@@ -906,6 +1042,7 @@ C "catalog-append/case/catalogs.toml" catalog-same/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-same/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-same/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-same/case/scans
+C "catalog-append/case/structure" catalog-same/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-same/case/tree
 C "catalog-append/note" catalog-same/note
 C "catalog-append/run" catalog-same/run
@@ -932,6 +1069,7 @@ C "catalog-append/case/catalogs.toml" catalog-scan-other-scope/case/catalogs.tom
 C "catalog-append/case/gitfacts" catalog-scan-other-scope/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-scan-other-scope/case/manifest.json
 C "catalog-scan-other-scope/case/scans/demo.people/release" catalog-scan-other-scope/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-scan-other-scope/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-scan-other-scope/case/tree
 C "catalog-append/note" catalog-scan-other-scope/note
 C "catalog-append/run" catalog-scan-other-scope/run
@@ -940,6 +1078,7 @@ C "catalog-append/case/catalogs.toml" catalog-scans-no-release/case/catalogs.tom
 C "catalog-append/case/gitfacts" catalog-scans-no-release/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-scans-no-release/case/manifest.json
 C "catalog-not-built-release/case/scans" catalog-scans-no-release/case/scans
+C "catalog-append/case/structure" catalog-scans-no-release/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-scans-no-release/case/tree
 C "catalog-append/note" catalog-scans-no-release/note
 C "catalog-append/run" catalog-scans-no-release/run
@@ -950,34 +1089,70 @@ C "catalog-append/case/manifest.json" catalog-scans-unknown-mode/case/manifest.j
 C "catalog-base-locks-missing/case/scans/demo.people/release" catalog-scans-unknown-mode/case/scans/demo.people/debug
 C "catalog-base-locks-missing/case/scans/demo.people/release" catalog-scans-unknown-mode/case/scans/demo.people/release
 C "catalog-base-locks-missing/case/scans/demo.people/release" catalog-scans-unknown-mode/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-scans-unknown-mode/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-scans-unknown-mode/case/tree
 C "catalog-append/note" catalog-scans-unknown-mode/note
 C "catalog-append/run" catalog-scans-unknown-mode/run
 C "catalog-append/work" catalog-scans-unknown-mode/work
 C "catalog-append/case/catalogs.toml" catalog-structure-empty/case/catalogs.toml
-C "catalog-every-definition-listed/case/gitfacts" catalog-structure-empty/case/gitfacts
-C "catalog-every-definition-listed/case/manifest.json" catalog-structure-empty/case/manifest.json
+C "catalog-cast/case/gitfacts" catalog-structure-empty/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-structure-empty/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-structure-empty/case/scans
-C "catalog-every-definition-listed/case/tree" catalog-structure-empty/case/tree
-C "catalog-append/run" catalog-structure-empty/run
+C "catalog-cast/case/tree" catalog-structure-empty/case/tree
 C "catalog-append/case/catalogs.toml" catalog-structure-malformed/case/catalogs.toml
-C "catalog-every-definition-listed/case/gitfacts" catalog-structure-malformed/case/gitfacts
-C "catalog-every-definition-listed/case/manifest.json" catalog-structure-malformed/case/manifest.json
+C "catalog-cast/case/gitfacts" catalog-structure-malformed/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-structure-malformed/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-structure-malformed/case/scans
-C "catalog-every-definition-listed/case/tree" catalog-structure-malformed/case/tree
+C "catalog-cast/case/tree" catalog-structure-malformed/case/tree
 C "catalog-append/run" catalog-structure-malformed/run
+C "catalog-structure-empty/case" catalog-structure-missing/case
+C "catalog-append/run" catalog-structure-missing/run
+C "catalog-append/case/catalogs.toml" catalog-structure-null/case/catalogs.toml
+C "catalog-cast/case/gitfacts" catalog-structure-null/case/gitfacts
+C "catalog-base-locks-missing/case/scans" catalog-structure-null/case/scans
+C "catalog-cast/case/tree" catalog-structure-null/case/tree
+C "catalog-append/run" catalog-structure-null/run
+C "catalog-append/case/catalogs.toml" catalog-unlisted-fixture-library/case/catalogs.toml
+C "catalog-cast/case/gitfacts" catalog-unlisted-fixture-library/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-unlisted-fixture-library/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-unlisted-fixture-library/case/scans
+C "catalog-cast/case/structure/0.json" catalog-unlisted-fixture-library/case/structure/0.json
+C "catalog-cast/case/tree" catalog-unlisted-fixture-library/case/tree
+C "catalog-append/run" catalog-unlisted-fixture-library/run
+C "catalog-append/case/catalogs.toml" catalog-unlisted-fuzz-module/case/catalogs.toml
+C "catalog-cast/case/gitfacts" catalog-unlisted-fuzz-module/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-unlisted-fuzz-module/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-unlisted-fuzz-module/case/scans
+C "catalog-cast/case/structure/0.json" catalog-unlisted-fuzz-module/case/structure/0.json
+C "catalog-cast/case/tree" catalog-unlisted-fuzz-module/case/tree
+C "catalog-append/run" catalog-unlisted-fuzz-module/run
 C "catalog-append/case/base_locks.json" catalog-unlisted-outside/case/base_locks.json
 C "catalog-append/case/catalogs.toml" catalog-unlisted-outside/case/catalogs.toml
 C "catalog-append/case/manifest.json" catalog-unlisted-outside/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-unlisted-outside/case/scans
+C "catalog-append/case/structure" catalog-unlisted-outside/case/structure
 C "catalog-base-locks-missing/case/tree" catalog-unlisted-outside/case/tree
 C "catalog-append/run" catalog-unlisted-outside/run
+C "catalog-append/case/catalogs.toml" catalog-unlisted-product-beside-tests/case/catalogs.toml
+C "catalog-cast/case/gitfacts" catalog-unlisted-product-beside-tests/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-unlisted-product-beside-tests/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-unlisted-product-beside-tests/case/scans
+C "catalog-cast/case/structure/0.json" catalog-unlisted-product-beside-tests/case/structure/0.json
+C "catalog-cast/case/tree" catalog-unlisted-product-beside-tests/case/tree
+C "catalog-append/run" catalog-unlisted-product-beside-tests/run
+C "catalog-append/case/catalogs.toml" catalog-unlisted-test-module/case/catalogs.toml
+C "catalog-cast/case/gitfacts" catalog-unlisted-test-module/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-unlisted-test-module/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-unlisted-test-module/case/scans
+C "catalog-cast/case/structure/0.json" catalog-unlisted-test-module/case/structure/0.json
+C "catalog-cast/case/tree" catalog-unlisted-test-module/case/tree
+C "catalog-append/run" catalog-unlisted-test-module/run
 C "catalog-append/case/catalogs.toml" catalog-unlisted/case/catalogs.toml
-C "catalog-every-definition-listed/case/gitfacts" catalog-unlisted/case/gitfacts
-C "catalog-every-definition-listed/case/manifest.json" catalog-unlisted/case/manifest.json
+C "catalog-cast/case/gitfacts" catalog-unlisted/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-unlisted/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-unlisted/case/scans
 C "catalog-every-definition-listed/case/structure/0.json" catalog-unlisted/case/structure/0.json
-C "catalog-every-definition-listed/case/tree" catalog-unlisted/case/tree
+C "catalog-cast/case/tree" catalog-unlisted/case/tree
 C "catalog-append/run" catalog-unlisted/run
 C "catalog-append/work" catalog-unlisted/work
 commit refs/heads/after
@@ -1031,6 +1206,18 @@ catalog FAIL (1 findings)
 M 100644 inline catalog-byte-order/work/out.json
 data 209
 {"findings":[{"catalog":"demo.people","check":"byte-order","mode":"san","rule":"layout-not-confirmed","severity":"error","subject":"little-endian"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+
+M 100644 inline catalog-cast/exit
+data 2
+1
+
+M 100644 inline catalog-cast/stdout
+data 26
+catalog FAIL (2 findings)
+
+M 100644 inline catalog-cast/work/out.json
+data 297
+{"findings":[{"kind":"cast","line":3,"path":"other/raw.h","rule":"catalog-cast","severity":"error","type":"const ev_catalog *"},{"kind":"size","line":5,"path":"other/more.c","rule":"catalog-cast","severity":"error","type":"ev_catalog"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
 
 M 100644 inline catalog-confirm-malformed/exit
 data 2
@@ -1562,15 +1749,19 @@ data 177
 
 M 100644 inline catalog-structure-empty/exit
 data 2
-0
+2
 
-M 100644 inline catalog-structure-empty/stdout
-data 26
-catalog PASS (0 findings)
+M 100644 inline catalog-structure-empty/stderr
+data 101
+rigor: internal error: InternalError: catalog: structure is empty, but catalogs.toml lists a catalog
+
+M 100644 inline catalog-structure-empty/unseen
+data 17
+d case/structure
 
 M 100644 inline catalog-structure-empty/work/out.json
-data 75
-{"findings":[],"gate":"catalog","metadata":{"catalogs":1},"status":"PASS"}
+data 194
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: structure is empty, but catalogs.toml lists a catalog"},"status":"FAIL"}
 
 M 100644 inline catalog-structure-malformed/exit
 data 2
@@ -1584,6 +1775,54 @@ M 100644 inline catalog-structure-malformed/work/out.json
 data 242
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: @CASE@/structure/0.json: catalog definition must be an object with exactly the keys ['file', 'line', 'object']"},"status":"FAIL"}
 
+M 100644 inline catalog-structure-missing/exit
+data 2
+2
+
+M 100644 inline catalog-structure-missing/stderr
+data 76
+rigor: internal error: InternalError: catalog: structure names no directory
+
+M 100644 inline catalog-structure-missing/work/out.json
+data 169
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: structure names no directory"},"status":"FAIL"}
+
+M 100644 inline catalog-structure-null/exit
+data 2
+2
+
+M 100644 inline catalog-structure-null/stderr
+data 100
+rigor: internal error: InternalError: catalog: structure is null, but catalogs.toml lists a catalog
+
+M 100644 inline catalog-structure-null/work/out.json
+data 193
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: structure is null, but catalogs.toml lists a catalog"},"status":"FAIL"}
+
+M 100644 inline catalog-unlisted-fixture-library/exit
+data 2
+0
+
+M 100644 inline catalog-unlisted-fixture-library/stdout
+data 26
+catalog PASS (0 findings)
+
+M 100644 inline catalog-unlisted-fixture-library/work/out.json
+data 75
+{"findings":[],"gate":"catalog","metadata":{"catalogs":1},"status":"PASS"}
+
+M 100644 inline catalog-unlisted-fuzz-module/exit
+data 2
+0
+
+M 100644 inline catalog-unlisted-fuzz-module/stdout
+data 26
+catalog PASS (0 findings)
+
+M 100644 inline catalog-unlisted-fuzz-module/work/out.json
+data 75
+{"findings":[],"gate":"catalog","metadata":{"catalogs":1},"status":"PASS"}
+
 M 100644 inline catalog-unlisted-outside/exit
 data 2
 0
@@ -1593,6 +1832,30 @@ data 26
 catalog PASS (0 findings)
 
 M 100644 inline catalog-unlisted-outside/work/out.json
+data 75
+{"findings":[],"gate":"catalog","metadata":{"catalogs":1},"status":"PASS"}
+
+M 100644 inline catalog-unlisted-product-beside-tests/exit
+data 2
+1
+
+M 100644 inline catalog-unlisted-product-beside-tests/stdout
+data 26
+catalog FAIL (2 findings)
+
+M 100644 inline catalog-unlisted-product-beside-tests/work/out.json
+data 284
+{"findings":[{"kind":"cast","line":3,"path":"other/raw.h","rule":"catalog-cast","severity":"error","type":"const ev_catalog *"},{"object":"other_catalog","path":"other/extra.h","rule":"catalog-unlisted","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+
+M 100644 inline catalog-unlisted-test-module/exit
+data 2
+0
+
+M 100644 inline catalog-unlisted-test-module/stdout
+data 26
+catalog PASS (0 findings)
+
+M 100644 inline catalog-unlisted-test-module/work/out.json
 data 75
 {"findings":[],"gate":"catalog","metadata":{"catalogs":1},"status":"PASS"}
 

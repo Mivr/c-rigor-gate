@@ -91,11 +91,15 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
   is not it). The facts carry no verdict; the judge decides.
 * `catalogs` (#516, only in a unit that has one): every object of the unit that holds an `ev_catalog`, as
   `{"file","line","object"}`, for the `catalog` judge's `catalog-unlisted` (docs/catalog.md). It is a variable definition
-  (not an `extern` declaration) whose type resolves to `struct ev_catalog`: through typedefs and arrays, and through the
-  members of a named struct or union. It is also any brace initializer that clang types as an `ev_catalog`, listed under the
-  object it initializes, or under the function for a compound literal in a body. The type is the one clang gives after
-  preprocessing. Pointers and parameters define no catalog. Places in the toolchain's or the gate's own files are not the
-  product's.
+  (not an `extern` declaration) whose type resolves to `struct ev_catalog`: through typedefs, arrays and `__typeof__`, and
+  through the members of a struct or union, with a tag or without. It is also any brace initializer that clang types as an
+  `ev_catalog`, listed under the object it initializes, or under the function for a compound literal in a body. The type is
+  the one clang gives after preprocessing. Pointers and parameters define no catalog. Places in the toolchain's or the
+  gate's own files are not the product's.
+* `catalog_casts` (#516, only in a unit that has one): `{"file","line","kind","type"}` for the `catalog` judge's
+  `catalog-cast`. `kind` is `cast` for a conversion to a pointer to a type that holds an `ev_catalog` or an `ev_entry` from
+  another pointer or an integer (not from a null pointer constant), and `size` for a `sizeof` or `_Alignof` of a type that
+  holds an `ev_catalog` outside the initializer of a catalog definition. `type` is the type converted to or measured.
 * Every line number is computed from the byte `offset` of the dump and the bytes of the real file, and checked
   against the dump's own `line`; a disagreement, an offset outside the file, a dump that never names the source
   (blind) or a function definition the walk did not account for fails the build.

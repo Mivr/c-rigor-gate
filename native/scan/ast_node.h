@@ -48,6 +48,8 @@ struct node {
     struct text value;
     struct text type;
     struct text desugared_type;
+    struct text argument_type;
+    struct text argument_desugared;
     struct node *referenced;
     struct node *cleanup;
     struct node **inner;

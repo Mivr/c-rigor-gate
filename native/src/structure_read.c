@@ -257,3 +257,22 @@ bool structure_is_exempt(const struct structure *structure)
 {
     return text_is(structure->kind, "c_test") || text_is(structure->kind, "c_fuzz");
 }
+
+static bool under_tests(struct text path)
+{
+    bool inside = text_starts_with(path, text_of("tests/"));
+    for (size_t i = 0; !inside && i < path.length; i++) {
+        struct text rest = {path.bytes + i, path.length - i};
+        inside = path.bytes[i] == '/' && text_starts_with(rest, text_of("/tests/"));
+    }
+    return inside;
+}
+
+bool structure_is_test_only(const struct structure *structure)
+{
+    bool fixture = text_is(structure->kind, "c_library") && structure->unit_count > 0;
+    for (size_t i = 0; fixture && i < structure->unit_count; i++) {
+        fixture = under_tests(structure->units[i].src);
+    }
+    return fixture || structure_is_exempt(structure);
+}
