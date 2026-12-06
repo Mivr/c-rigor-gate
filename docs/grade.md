@@ -329,7 +329,8 @@ c_embed(name = "font", src = "NotoSans-Regular.ttf", symbol = "ui_font_ttf", max
 The properties that need one product graded in several ways. What one product must fail is the business of the canaries ([canaries.md](canaries.md)).
 - **cold** (a new nonce, so every action runs), then at the same time: **warm** (nothing runs, all 23 judges come from the cache, the same `core_sha256`, the signature verifies under the verdict's namespace only), **hostile** environment (the same `core_sha256`), **uncached** (nothing comes from the cache, the judges
   included), **internal error** (exit 2), both tiers, a pure implementation change, a strong witness, a witness that equals the head, an export that the policy does not list, the fuzz gate with its corpus and budget, and the role `test-author` in seven forms, among them a stub that passes in one mode only.
-- **toolchain mismatch**, the five canaries under three **cell names**, and `selftest/mutants_cache.sh` and `selftest/mutants_lane.sh`.
+- At the same time as those, from the cold run on: **toolchain mismatch**, the five canaries under three **cell names**, and `selftest/mutants_cache.sh` and
+  `selftest/mutants_lane.sh`. Their output is printed after the checks of the parallel steps, in this order.
 - After all of it the gate checkout is unchanged and no daemon is left.
 
 ## Grading a whole product
