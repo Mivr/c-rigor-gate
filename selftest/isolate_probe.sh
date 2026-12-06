@@ -83,21 +83,49 @@ awk -F'\t' '{ split($3, kv, "="); key = kv[1]; value = substr($3, length(key) + 
     if (!(($1, $2) in counted)) { counted[$1, $2] = 1; runs[$1]++ } }
   END { for (slot in seen) { split(slot, part, "\t"); printf "worker %s (%d runs)\t%s =%s\n", part[1], runs[part[1]], part[2], seen[slot] } }' "$out/all" | sort
 
-required='landlock_setup=0 landlock_write_scratch=0 notify_listener=0 notify_ready=0 notify_received=0 notify_read_child=0 notify_continue=0
-  notify_exit=7 personality_fixed_layout=0 probe_exit=0'
-denied='landlock_write_outputs landlock_proc_parent_fd landlock_pidfd_getfd_parent landlock_proc_parent_mem landlock_vm_read_parent
-  landlock_ptrace_parent'
-bad=0
-for pair in $required; do
-  key="${pair%%=*}"; want="${pair#*=}"
-  n="$(awk -F'\t' -v k="$key" -v w="$want" 'index($3, k "=") == 1 && substr($3, length(k) + 2) == w { c++ } END { print c + 0 }' "$out/all")"
-  [ "$n" = "$runs" ] || { echo "MISSING: $key=$want on $n of $runs runs" >&2; bad=1; }
-done
-for key in $denied; do
-  n="$(awk -F'\t' -v k="$key" 'index($3, k "=") == 1 && substr($3, length(k) + 2) + 0 > 0 { c++ } END { print c + 0 }' "$out/all")"
-  [ "$n" = "$runs" ] || { echo "MISSING: $key denied on $n of $runs runs" >&2; bad=1; }
-done
-n="$(awk -F'\t' 'index($3, "landlock_abi=") == 1 && substr($3, 14) + 0 >= 1 { c++ } END { print c + 0 }' "$out/all")"
-[ "$n" = "$runs" ] || { echo "MISSING: Landlock on $n of $runs runs" >&2; bad=1; }
-[ "$bad" = 0 ] || fail "a worker lacks what the supervisor needs (above)"
+# The facts the supervisor needs, one a line: KEY, then `is VALUE` (the value), `denied` (a positive errno) or `at-least N`.
+cat > "$out/needed" <<'END'
+landlock_abi	at-least	1
+landlock_setup	is	0
+landlock_write_scratch	is	0
+landlock_write_outputs	denied	-
+landlock_proc_parent_fd	denied	-
+landlock_pidfd_getfd_parent	denied	-
+landlock_proc_parent_mem	denied	-
+landlock_vm_read_parent	denied	-
+landlock_ptrace_parent	denied	-
+notify_listener	is	0
+notify_ready	is	0
+notify_received	is	0
+notify_read_child	is	0
+notify_continue	is	0
+notify_exit	is	7
+personality_fixed_layout	is	0
+probe_exit	is	0
+END
+# Each MISSING line names the fact and every worker that lacks it on any of its runs, with the worker's kernel. A run without the key lacks it.
+awk -F'\t' '
+  NR == FNR { kind[$1] = $2; want[$1] = $3; facts[++count] = $1; next }
+  {
+    split($3, pair, "="); key = pair[1]; value = substr($3, length(key) + 2)
+    if (!(($1, $2) in seen)) { seen[$1, $2] = 1; runs[$1]++ }
+    if (key == "kernel") kernel[$1] = value
+    if (!(key in kind)) next
+    numeric = value ~ /^-?[0-9]+$/
+    good = kind[key] == "is" ? value == want[key] : kind[key] == "denied" ? numeric && value + 0 > 0 : numeric && value + 0 >= want[key] + 0
+    if (good) held[$1, key]++
+  }
+  END {
+    for (i = 1; i <= count; i++) {
+      key = facts[i]; text = ""
+      for (worker in runs) {
+        if (held[worker, key] + 0 == runs[worker]) continue
+        text = text (text == "" ? "" : "; ") sprintf("worker %s (kernel %s) on %d of %d runs", worker, (worker in kernel) ? kernel[worker] : "unknown", held[worker, key] + 0, runs[worker])
+      }
+      name = kind[key] == "is" ? key "=" want[key] : kind[key] == "denied" ? key " denied" : key " at least " want[key]
+      if (text != "") { print "MISSING: " name ": " text; bad = 1 }
+    }
+    exit bad
+  }' "$out/needed" "$out/all" >&2 ||
+  fail "the farm's workers named above lack what the supervisor needs: a worker problem to fix on the farm, not a fault of the change under test"
 echo "isolate probe: every run has what the supervisor needs"
