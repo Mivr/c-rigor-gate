@@ -113,9 +113,23 @@ static void dep_findings(const struct symbols_target *target, const struct kind_
     }
 }
 
+static void fixture_findings(const struct symbols_target *target)
+{
+    const struct text_set *deps = &target->facts->deps;
+    for (size_t index = 0; index < deps->count; index++) {
+        const struct kind_entry *dep = symbols_kinds_find(target->kinds, deps->items[index]);
+        if (dep != NULL && dep->fixture) {
+            kind_finding(target, "test-only-reached", "dep", deps->items[index]);
+        }
+    }
+}
+
 void symbols_kind_findings(const struct symbols_target *target)
 {
     const struct kind_entry *entry = symbols_kinds_find(target->kinds, target->facts->label);
+    if (entry != NULL && !entry->exempt && !entry->sim_only) {
+        fixture_findings(target);
+    }
     if (entry == NULL || entry->kind == KIND_NONE) {
         return;
     }
