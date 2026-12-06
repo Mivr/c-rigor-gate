@@ -26,6 +26,8 @@ struct structure_node {
     size_t *modules;
     size_t module_count;
     struct structure_ident *idents;
+    const struct structure_function **defined;
+    size_t *defined_modules;
     size_t ident_count;
 };
 

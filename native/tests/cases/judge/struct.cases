@@ -119,6 +119,18 @@ data 23
 M 100644 inline struct-duplicate-definition/case/structure/000.json
 data 1245
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/a.c", "core/b.c"], "units": [{"src": "core/a.c", "files": [{"path": "core/a.c", "lines": 10, "bytes": 100, "longest_line": 40}, {"path": "core/x.h", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "dup", "key": "dup", "static": false, "file": "core/x.h", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}, {"src": "core/b.c", "files": [{"path": "core/b.c", "lines": 10, "bytes": 100, "longest_line": 40}, {"path": "core/x.h", "lines": 600, "bytes": 100, "longest_line": 40}], "functions": [{"name": "dup", "key": "dup", "static": false, "file": "core/b.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 7, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}, {"name": "dup", "key": "dup", "static": false, "file": "core/x.h", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline struct-duplicate-each-measured/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-duplicate-each-measured/case/structure/001.json
+data 506
+{"schema": 1, "label": "//util:util", "kind": "c_library", "deps": [], "srcs": ["util/fixture.c"], "units": [{"src": "util/fixture.c", "files": [{"path": "util/fixture.c", "lines": 40, "bytes": 800, "longest_line": 40}], "functions": [{"name": "same", "key": "same", "static": false, "file": "util/fixture.c", "line": 7, "end_line": 29, "body_lines": 23, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 21, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+
+M 100644 inline struct-duplicate-each-measured/note
+data 185
+#585: each definition of a function defined twice is measured; the second, in another module, is over the length and statement limits and is reported at its own file and line; new case
+
 M 100644 inline struct-every-dict/case/plan.json
 data 102
 {"every": {"//core:core": 1}, "header_only": [], "modules": ["//core:core"], "built": ["//core:core"]}
@@ -2022,6 +2034,10 @@ C "struct-binary-same-main/case/manifest.json" struct-duplicate-definition/case/
 C "struct-consistency/case/plan.json" struct-duplicate-definition/case/plan.json
 C "struct-binary-same-main/run" struct-duplicate-definition/run
 C "struct-binary-same-main/work" struct-duplicate-definition/work
+C "struct-binary-same-main/case/manifest.json" struct-duplicate-each-measured/case/manifest.json
+C "struct-duplicate-across-modules/case/plan.json" struct-duplicate-each-measured/case/plan.json
+C "struct-duplicate-across-modules/case/structure/000.json" struct-duplicate-each-measured/case/structure/000.json
+C "struct-binary-same-main/run" struct-duplicate-each-measured/run
 C "struct-binary-same-main/case/manifest.json" struct-every-dict/case/manifest.json
 C "struct-built-missing/case/structure" struct-every-dict/case/structure
 C "struct-binary-same-main/run" struct-every-dict/run
@@ -2889,15 +2905,31 @@ data 2
 
 M 100644 inline struct-duplicate-definition/stdout
 data 28
-structure FAIL (1 findings)
+structure FAIL (2 findings)
 
 M 100644 inline struct-duplicate-definition/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-duplicate-definition/work/out.json
-data 477
-{"findings":[{"function":"dup","locations":["core/b.c:3","core/x.h:3"],"rule":"duplicate-definition","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+data 610
+{"findings":[{"file":"core/b.c","function":"dup","limit":4,"line":3,"module":"//core:core","rule":"parameter-count","severity":"error","value":7},{"function":"dup","locations":["core/b.c:3","core/x.h:3"],"rule":"duplicate-definition","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-duplicate-each-measured/exit
+data 2
+1
+
+M 100644 inline struct-duplicate-each-measured/stdout
+data 28
+structure FAIL (3 findings)
+
+M 100644 inline struct-duplicate-each-measured/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-duplicate-each-measured/work/out.json
+data 801
+{"findings":[{"file":"util/fixture.c","function":"same","limit":20,"line":7,"module":"//util:util","rule":"function-length","severity":"error","value":23},{"file":"util/fixture.c","function":"same","limit":20,"line":7,"module":"//util:util","rule":"statement-count","severity":"error","value":21},{"function":"same","locations":["core/core.c:2","util/fixture.c:7"],"rule":"duplicate-definition","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-every-dict/exit
 data 2

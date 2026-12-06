@@ -12,6 +12,13 @@ struct node_record {
     size_t sequence;
 };
 
+struct definition_record {
+    struct structure_ident ident;
+    const struct structure_function *func;
+    size_t module;
+    size_t order;
+};
+
 struct file_record {
     const struct structure_file *fact;
     size_t module;
@@ -105,28 +112,54 @@ static int compare_idents(const void *left, const void *right)
     return order != 0 ? order : structure_line_compare(first->line, second->line);
 }
 
+static int compare_definitions(const void *left, const void *right)
+{
+    const struct definition_record *first = left;
+    const struct definition_record *second = right;
+    int order = compare_idents(&first->ident, &second->ident);
+    return order != 0 ? order : (first->order > second->order) - (first->order < second->order);
+}
+
+static struct definition_record *sorted_definitions(struct arena *arena, const struct node_record *records, size_t count)
+{
+    struct definition_record *definitions = arena_allocate(arena, count * sizeof *definitions);
+    for (size_t i = 0; i < count; i++) {
+        struct definition_record definition = {{records[i].func->file, records[i].func->line}, records[i].func, records[i].module, i};
+        definitions[i] = definition;
+    }
+    qsort(definitions, count, sizeof *definitions, compare_definitions);
+    return definitions;
+}
+
+static void group_definitions(struct structure_model *model, const struct node_record *records, size_t count, struct structure_node *node)
+{
+    struct definition_record *definitions = sorted_definitions(model->arena, records, count);
+    node->idents = arena_allocate(model->arena, count * sizeof *node->idents);
+    node->defined = arena_allocate(model->arena, count * sizeof *node->defined);
+    node->defined_modules = arena_allocate(model->arena, count * sizeof *node->defined_modules);
+    node->ident_count = 0;
+    for (size_t i = 0; i < count; i++) {
+        if (node->ident_count == 0 || compare_idents(&node->idents[node->ident_count - 1], &definitions[i].ident) != 0) {
+            node->idents[node->ident_count] = definitions[i].ident;
+            node->defined[node->ident_count] = definitions[i].func;
+            node->defined_modules[node->ident_count++] = definitions[i].module;
+        }
+    }
+}
+
 static void group_node(struct structure_model *model, const struct node_record *records, size_t count, struct structure_node *node)
 {
     node->handle = records[0].handle;
     node->func = records[0].func;
     node->name = json_string(model->arena, node->func->name);
     node->modules = arena_allocate(model->arena, count * sizeof *node->modules);
-    node->idents = arena_allocate(model->arena, count * sizeof *node->idents);
     node->module_count = 0;
     for (size_t i = 0; i < count; i++) {
         if (node->module_count == 0 || node->modules[node->module_count - 1] != records[i].module) {
             node->modules[node->module_count++] = records[i].module;
         }
-        struct structure_ident ident = {records[i].func->file, records[i].func->line};
-        node->idents[i] = ident;
     }
-    qsort(node->idents, count, sizeof *node->idents, compare_idents);
-    node->ident_count = 0;
-    for (size_t i = 0; i < count; i++) {
-        if (node->ident_count == 0 || compare_idents(&node->idents[node->ident_count - 1], &node->idents[i]) != 0) {
-            node->idents[node->ident_count++] = node->idents[i];
-        }
-    }
+    group_definitions(model, records, count, node);
 }
 
 static void build_nodes(struct structure_model *model)
