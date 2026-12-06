@@ -239,13 +239,13 @@ static void put_targets(struct judge_context *context, const struct sanitizer_pl
     json_put_literal(arena, context->result->metadata, "targets", targets);
 }
 
-static bool judge_results(struct judge_context *context, const struct text_set *wanted)
+static bool judge_results(struct judge_context *context, const struct text_set *wanted, bool presence_only)
 {
     struct results_files files;
     struct approval_set approvals;
-    struct tests_inputs inputs = {wanted, NULL, &files, &approvals, false};
+    struct tests_inputs inputs = {wanted, NULL, &files, &approvals, presence_only};
     const char *path = NULL;
-    if (!tests_gate_presence_only(context, 0, &inputs.presence_only) || !judge_path(context, "results", &path) ||
+    if (!judge_path(context, "results", &path) ||
         !results_parse_directory(context->arena, path, &files, context->failure) ||
         !tests_gate_load_approvals(context, &approvals)) {
         return false;
@@ -258,14 +258,16 @@ static bool judge_chosen(struct judge_context *context, const struct sanitizer_p
     struct text_set expected;
     const char *path = NULL;
     size_t found = 0;
-    if (!judge_path(context, "expected", &path) || !test_ids_load(context, path, &expected)) {
+    bool presence_only = false;
+    if (!tests_gate_presence_only(context, 0, &presence_only) || !judge_path(context, "expected", &path) ||
+        !test_ids_load(context, path, &expected)) {
         return false;
     }
     struct text_set wanted = wanted_ids(context->arena, plan, &expected);
     if (!built_findings(context, plan, &found)) {
         return false;
     }
-    return found > 0 || judge_results(context, &wanted);
+    return found > 0 || judge_results(context, &wanted, presence_only);
 }
 
 bool sanitizer_tests_judge(struct judge_context *context)

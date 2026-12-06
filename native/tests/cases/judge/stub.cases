@@ -28,6 +28,10 @@ data 121
 {"id": "a/new", "status": "fail", "asserts": 2, "reason": "1 of 2 checks failed"}
 {"summary": {"total": 1, "passed": 0}}
 
+M 100644 inline stub-after-summary/note
+data 254
+#424: tests-stub reports the problems of a results file, as the tests gates do: the record after the summary is line-after-summary, and the summary's counts no longer match the records (summary-mismatch). The gate at 64b6e93 dropped the record silently.
+
 M 100644 inline stub-after-summary/run
 data 99
 "$BIN/rigor" judge tests-stub --inputs "$CASE/manifest.json" --out "$WORK/out.json" --root "$CASE"
@@ -80,6 +84,10 @@ not json
 {"id": "a/new", "status": "fail", "asserts": 2, "reason": "no checks executed"}
 {"summary": {"total": 9, "passed": 0}}
 
+M 100644 inline stub-bad-lines/note
+data 206
+#424: tests-stub reports every malformed line of a results file (one malformed-line finding each) and the summary that does not match the records. The gate at 64b6e93 skipped the lines silently and passed.
+
 M 100644 inline stub-bad-summary/case/TASK.toml
 data 47
 id = "t"
@@ -96,6 +104,10 @@ M 100644 inline stub-bad-summary/case/results/release/t.jsonl
 data 122
 {"summary": {"total": -1, "passed": 0}}
 {"id": "a/new", "status": "pass", "asserts": 2, "reason": "1 of 2 checks failed"}
+
+M 100644 inline stub-bad-summary/note
+data 104
+#424: tests-stub reports a malformed summary and the missing summary. The gate at 64b6e93 ignored both.
 
 M 100644 inline stub-bad-task/case/TASK.toml
 data 20
@@ -127,6 +139,10 @@ data 124
 {"id": "a/new", "status": "pass", "asserts": 2, "reason": "1 of 2 checks failed"}
 {"summary": {"total": 1, "passed": 1}}
 
+
+M 100644 inline stub-blank-lines/note
+data 146
+#424: tests-stub reports blank lines (not-json) and the line after the summary, as the tests gates do. The gate at 64b6e93 skipped them silently.
 
 M 100644 inline stub-crlf/case/TASK.toml
 data 47
@@ -278,6 +294,27 @@ data 121
 M 100644 inline stub-files/case/results/release/d.jsonl/x
 data 0
 
+M 100644 inline stub-garbage/case/TASK.toml
+data 47
+id = "t"
+allowed = ["**"]
+role = "test-author"
+
+M 100644 inline stub-garbage/case/expected-tests.json
+data 27
+{"ids": ["a/old", "a/new"]}
+M 100644 inline stub-garbage/case/previous-tests.json
+data 18
+{"ids": ["a/old"]}
+M 100644 inline stub-garbage/case/results/release/t.jsonl
+data 36
+PK garbage
+  not a results file
+
+M 100644 inline stub-garbage/note
+data 175
+#424 (new): a results file that is not JSON lines at all gives a malformed-line finding per line and missing-summary; it never passes. The gate at 64b6e93 skipped every line.
+
 M 100644 inline stub-implementer/case/TASK.toml
 data 22
 id = "t"
@@ -325,6 +362,10 @@ data 7851
 {"id": "a/g", "status": "fail", "asserts": 2, "reason": ""}
 {"id": "a/h", "status": "fail", "asserts": 2, "reason": "1 of 2 checks failed"}
 {"summary": {"total": 8, "passed": 0}}
+
+M 100644 inline stub-kinds/note
+data 233
+#424: the reason patterns of tests-stub end at the end of the text (\Z), so a reason "no checks executed" followed by a newline is no longer no-checks but other. The gate at 64b6e93 used $, which also matches before a final newline.
 
 M 100644 inline stub-missing/case/TASK.toml
 data 47
@@ -583,6 +624,51 @@ data 129
 {"summary": {"total": 0, "passed": 0}, "x": 1}
 {"id": "a/new", "status": "pass", "asserts": 2, "reason": "1 of 2 checks failed"}
 
+M 100644 inline stub-summary-extra/note
+data 184
+#424: a line with a summary key and another key is a malformed line (summary-keys), and the file then has no summary (missing-summary). The gate at 64b6e93 ignored both in tests-stub.
+
+M 100644 inline stub-summary-mismatch/case/TASK.toml
+data 47
+id = "t"
+allowed = ["**"]
+role = "test-author"
+
+M 100644 inline stub-summary-mismatch/case/expected-tests.json
+data 27
+{"ids": ["a/old", "a/new"]}
+M 100644 inline stub-summary-mismatch/case/previous-tests.json
+data 18
+{"ids": ["a/old"]}
+M 100644 inline stub-summary-mismatch/case/results/release/t.jsonl
+data 121
+{"id": "a/new", "status": "fail", "asserts": 2, "reason": "1 of 2 checks failed"}
+{"summary": {"total": 2, "passed": 1}}
+
+M 100644 inline stub-summary-mismatch/note
+data 142
+#424 (new): a summary whose counts do not match the records is summary-mismatch in tests-stub too. The gate at 64b6e93 ignored it and passed.
+
+M 100644 inline stub-summary-missing/case/TASK.toml
+data 47
+id = "t"
+allowed = ["**"]
+role = "test-author"
+
+M 100644 inline stub-summary-missing/case/expected-tests.json
+data 27
+{"ids": ["a/old", "a/new"]}
+M 100644 inline stub-summary-missing/case/previous-tests.json
+data 18
+{"ids": ["a/old"]}
+M 100644 inline stub-summary-missing/case/results/release/t.jsonl
+data 82
+{"id": "a/new", "status": "fail", "asserts": 2, "reason": "1 of 2 checks failed"}
+
+M 100644 inline stub-summary-missing/note
+data 126
+#424 (new): a results file without a summary is missing-summary in tests-stub too. The gate at 64b6e93 ignored it and passed.
+
 M 100644 inline stub-task-nested-494/case/TASK.toml
 data 1041
 id = "t"
@@ -685,6 +771,10 @@ C "stub-files/case/results/release/.jsonl" stub-files/case/results/release/c.txt
 C "stub-after-summary/case/results/san" stub-files/case/results/san
 C "stub-after-summary/run" stub-files/run
 C "stub-after-summary/work" stub-files/work
+C "stub-after-summary/case/manifest.json" stub-garbage/case/manifest.json
+C "stub-after-summary/case/results/san" stub-garbage/case/results/san
+C "stub-after-summary/run" stub-garbage/run
+C "stub-after-summary/work" stub-garbage/work
 C "stub-after-summary/case/manifest.json" stub-implementer/case/manifest.json
 C "stub-audit/case/results" stub-implementer/case/results
 C "stub-after-summary/run" stub-implementer/run
@@ -751,6 +841,14 @@ C "stub-after-summary/case/manifest.json" stub-summary-extra/case/manifest.json
 C "stub-after-summary/case/results/san" stub-summary-extra/case/results/san
 C "stub-after-summary/run" stub-summary-extra/run
 C "stub-after-summary/work" stub-summary-extra/work
+C "stub-after-summary/case/manifest.json" stub-summary-mismatch/case/manifest.json
+C "stub-after-summary/case/results/san" stub-summary-mismatch/case/results/san
+C "stub-after-summary/run" stub-summary-mismatch/run
+C "stub-after-summary/work" stub-summary-mismatch/work
+C "stub-after-summary/case/manifest.json" stub-summary-missing/case/manifest.json
+C "stub-after-summary/case/results/san" stub-summary-missing/case/results/san
+C "stub-after-summary/run" stub-summary-missing/run
+C "stub-after-summary/work" stub-summary-missing/work
 C "stub-after-summary/case/manifest.json" stub-task-nested-494/case/manifest.json
 C "stub-audit/case/results" stub-task-nested-494/case/results
 C "stub-after-summary/run" stub-task-nested-494/run
@@ -773,11 +871,11 @@ data 2
 
 M 100644 inline stub-after-summary/stdout
 data 29
-tests-stub FAIL (1 findings)
+tests-stub FAIL (3 findings)
 
 M 100644 inline stub-after-summary/work/out.json
-data 362
-{"findings":[{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"pass"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
+data 635
+{"findings":[{"counted_passed":1,"counted_total":1,"file":"t.jsonl","mode":"release","rule":"summary-mismatch","severity":"error","summary_passed":0,"summary_total":0},{"file":"t.jsonl","line":3,"mode":"release","reason":"line-after-summary","rule":"malformed-line","severity":"error"},{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"pass"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
 
 M 100644 inline stub-audit/exit
 data 2
@@ -793,15 +891,15 @@ data 138
 
 M 100644 inline stub-bad-lines/exit
 data 2
-0
+1
 
 M 100644 inline stub-bad-lines/stdout
-data 29
-tests-stub PASS (0 findings)
+data 30
+tests-stub FAIL (14 findings)
 
 M 100644 inline stub-bad-lines/work/out.json
-data 267
-{"findings":[],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":1,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"PASS"}
+data 1843
+{"findings":[{"counted_passed":0,"counted_total":1,"file":"t.jsonl","mode":"release","rule":"summary-mismatch","severity":"error","summary_passed":0,"summary_total":9},{"file":"t.jsonl","line":1,"mode":"release","reason":"bad-reason","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":10,"mode":"release","reason":"not-json","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":11,"mode":"release","reason":"bad-reason","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":12,"mode":"release","reason":"not-json","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":13,"mode":"release","reason":"not-json","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":2,"mode":"release","reason":"bad-asserts","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":3,"mode":"release","reason":"bad-asserts","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":4,"mode":"release","reason":"bad-status","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":5,"mode":"release","reason":"bad-id","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":6,"mode":"release","reason":"test-keys","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":7,"mode":"release","reason":"test-keys","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":8,"mode":"release","reason":"not-json","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":9,"mode":"release","reason":"not-object","rule":"malformed-line","severity":"error"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":1,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
 
 M 100644 inline stub-bad-summary/exit
 data 2
@@ -809,11 +907,11 @@ data 2
 
 M 100644 inline stub-bad-summary/stdout
 data 29
-tests-stub FAIL (1 findings)
+tests-stub FAIL (3 findings)
 
 M 100644 inline stub-bad-summary/work/out.json
-data 362
-{"findings":[{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"pass"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
+data 553
+{"findings":[{"file":"t.jsonl","line":1,"mode":"release","reason":"bad-summary","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","mode":"release","rule":"missing-summary","severity":"error"},{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"pass"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
 
 M 100644 inline stub-bad-task/exit
 data 2
@@ -833,11 +931,11 @@ data 2
 
 M 100644 inline stub-blank-lines/stdout
 data 29
-tests-stub FAIL (1 findings)
+tests-stub FAIL (4 findings)
 
 M 100644 inline stub-blank-lines/work/out.json
-data 362
-{"findings":[{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"pass"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
+data 696
+{"findings":[{"file":"t.jsonl","line":1,"mode":"release","reason":"not-json","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":2,"mode":"release","reason":"not-json","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":5,"mode":"release","reason":"line-after-summary","rule":"malformed-line","severity":"error"},{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"pass"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
 
 M 100644 inline stub-crlf/exit
 data 2
@@ -971,6 +1069,18 @@ M 100644 inline stub-files/work/out.json
 data 362
 {"findings":[{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"skip"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
 
+M 100644 inline stub-garbage/exit
+data 2
+1
+
+M 100644 inline stub-garbage/stdout
+data 29
+tests-stub FAIL (4 findings)
+
+M 100644 inline stub-garbage/work/out.json
+data 635
+{"findings":[{"file":"t.jsonl","line":1,"mode":"release","reason":"not-json","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","line":2,"mode":"release","reason":"not-json","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","mode":"release","rule":"missing-summary","severity":"error"},{"id":"a/new","mode":"release","rule":"missing-test","severity":"error"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
+
 M 100644 inline stub-implementer/exit
 data 2
 0
@@ -993,7 +1103,7 @@ tests-stub PASS (1 findings)
 
 M 100644 inline stub-kinds/work/out.json
 data 376
-{"findings":[{"id":"a/b","mode":"release","rule":"stub-timeout","severity":"info"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":1,"crash":2,"no-checks":1,"other":3,"timeout":2},"san":{"check":1,"crash":4,"no-checks":0,"other":3,"timeout":0}},"new_count":8,"new_ids":["a/a","a/b","a/c","a/d","a/e","a/f","a/g","a/h"],"role":"test-author"},"status":"PASS"}
+{"findings":[{"id":"a/b","mode":"release","rule":"stub-timeout","severity":"info"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":1,"crash":2,"no-checks":0,"other":4,"timeout":2},"san":{"check":1,"crash":4,"no-checks":0,"other":3,"timeout":0}},"new_count":8,"new_ids":["a/a","a/b","a/c","a/d","a/e","a/f","a/g","a/h"],"role":"test-author"},"status":"PASS"}
 
 M 100644 inline stub-missing/exit
 data 2
@@ -1177,11 +1287,35 @@ data 2
 
 M 100644 inline stub-summary-extra/stdout
 data 29
-tests-stub FAIL (1 findings)
+tests-stub FAIL (3 findings)
 
 M 100644 inline stub-summary-extra/work/out.json
-data 362
-{"findings":[{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"pass"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
+data 554
+{"findings":[{"file":"t.jsonl","line":1,"mode":"release","reason":"summary-keys","rule":"malformed-line","severity":"error"},{"file":"t.jsonl","mode":"release","rule":"missing-summary","severity":"error"},{"id":"a/new","mode":"release","rule":"test-passes-on-stub","severity":"error","status":"pass"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":0,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
+
+M 100644 inline stub-summary-mismatch/exit
+data 2
+1
+
+M 100644 inline stub-summary-mismatch/stdout
+data 29
+tests-stub FAIL (1 findings)
+
+M 100644 inline stub-summary-mismatch/work/out.json
+data 421
+{"findings":[{"counted_passed":0,"counted_total":1,"file":"t.jsonl","mode":"release","rule":"summary-mismatch","severity":"error","summary_passed":1,"summary_total":2}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
+
+M 100644 inline stub-summary-missing/exit
+data 2
+1
+
+M 100644 inline stub-summary-missing/stdout
+data 29
+tests-stub FAIL (1 findings)
+
+M 100644 inline stub-summary-missing/work/out.json
+data 346
+{"findings":[{"file":"t.jsonl","mode":"release","rule":"missing-summary","severity":"error"}],"gate":"tests-stub","metadata":{"fail_kinds":{"release":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0},"san":{"check":1,"crash":0,"no-checks":0,"other":0,"timeout":0}},"new_count":1,"new_ids":["a/new"],"role":"test-author"},"status":"FAIL"}
 
 M 100644 inline stub-task-nested-494/exit
 data 2

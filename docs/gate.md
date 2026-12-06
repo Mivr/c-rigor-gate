@@ -101,6 +101,12 @@ Rules: `missing-test`, `duplicate-test`, `test-not-pass`, `no-assertions`,
 `summary-mismatch`, `no-results`, `expected-empty`, `test-removed` (id in `previous` but not in
 `expected`; covered by a `test-removal` approval whose scope is the test id), and the
 informational `unexpected-test`.
+Every results file must parse completely (#424): each malformed line is one `malformed-line` finding, a file has exactly
+one summary and nothing after it (every later line is `line-after-summary`, a second well-formed summary
+`second-summary`), and the summary's counts must match the records. `tests-stub` reports the same findings, with the
+`mode` of the file. The reasons that `tests-stub` sorts into kinds (`N of M checks failed`, `timeout after N s`,
+`no checks executed`) end at `;` or at the very end of the text, not before a final newline. `tests-msan` and `tests-tsan`
+read the task contract before the build check, so a bad contract is an internal error even when the build failed.
 
 ### `ratchet --old O.toml --new N.toml --spec S.toml [--approvals DIR --repo R --head H]`
 Old and new are flat TOML: a number or a list of strings per key. The spec has one table per key
