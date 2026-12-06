@@ -8,8 +8,7 @@ def _cov_report_impl(ctx: AnalysisContext) -> list[Provider]:
     binary = ctx.attrs.test[DefaultInfo].default_outputs[0]
     report = ctx.actions.declare_output("report.txt")
     detail = ctx.actions.declare_output("detail.txt")
-    script = ctx.actions.write(
-        "run.sh",
+    script = "\n".join(
         [
             "set -eu",
             'bin="$1"; profdata="$2"; cov="$3"; report="$4"; detail="$5"',
@@ -20,11 +19,10 @@ def _cov_report_impl(ctx: AnalysisContext) -> list[Provider]:
             '"$cov" report "$bin" -instr-profile="$merged" -show-branch-summary -show-mcdc-summary > "$report"',
             '"$cov" show "$bin" -instr-profile="$merged" -show-branches=count -show-mcdc > "$detail"',
         ],
-        is_executable = True,
     )
     ctx.actions.run(
         cmd_args(
-            ["/bin/sh", script, binary, ctx.attrs._profdata[RunInfo], ctx.attrs._cov[RunInfo], report.as_output(), detail.as_output()],
+            ["/bin/sh", "-c", script, "run.sh", binary, ctx.attrs._profdata[RunInfo], ctx.attrs._cov[RunInfo], report.as_output(), detail.as_output()],
         ),
         category = "cov_report",
     )

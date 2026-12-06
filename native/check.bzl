@@ -2,9 +2,9 @@
 
 def _check_impl(ctx: AnalysisContext) -> list[Provider]:
     log = ctx.actions.declare_output(ctx.label.name + ".log")
-    script = ctx.actions.write("run.sh", ['set -eu', 'out="$1"; shift', '"$@" > "$out"'], is_executable = True)
+    script = "\n".join(['set -eu', 'out="$1"; shift', '"$@" > "$out"'])
     ctx.actions.run(
-        cmd_args("/bin/sh", script, log.as_output(), ctx.attrs.binary[RunInfo], ctx.attrs.args, hidden = ctx.attrs.data),
+        cmd_args("/bin/sh", "-c", script, "run.sh", log.as_output(), ctx.attrs.binary[RunInfo], ctx.attrs.args, hidden = ctx.attrs.data),
         category = "check",
         identifier = ctx.label.name,
     )
@@ -22,9 +22,9 @@ check = rule(
 def _script_check_impl(ctx: AnalysisContext) -> list[Provider]:
     log = ctx.actions.declare_output(ctx.label.name + ".log")
     programs = ctx.actions.symlinked_dir("programs", {name: dep[DefaultInfo].default_outputs[0] for name, dep in ctx.attrs.programs.items()})
-    script = ctx.actions.write("run.sh", ['set -eu', 'out="$1"; shift', 'export TMPDIR="$(dirname "$out")"', '"$@" > "$out" || { cat "$out" >&2; exit 1; }'], is_executable = True)
+    script = "\n".join(['set -eu', 'out="$1"; shift', 'export TMPDIR="$(dirname "$out")"', '"$@" > "$out" || { cat "$out" >&2; exit 1; }'])
     ctx.actions.run(
-        cmd_args("/bin/sh", script, log.as_output(), ctx.attrs.script, programs, ctx.attrs.args, hidden = ctx.attrs.data),
+        cmd_args("/bin/sh", "-c", script, "run.sh", log.as_output(), ctx.attrs.script, programs, ctx.attrs.args, hidden = ctx.attrs.data),
         category = "script_check",
         identifier = ctx.label.name,
     )

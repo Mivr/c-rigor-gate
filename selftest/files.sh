@@ -172,6 +172,20 @@ none
 grep -x '[a-z_0-9]*' "$out/kinds" | sort -u > "$out/used-kinds"
 same "$out/used-kinds" "$out/listed-kinds"
 
+begin "the rules pass their scripts to the shell as text, so no product process can reach them (#542)"
+# A shell started on a script file holds it open while the commands it starts run. Only these start one, on a script of this
+# repository, in actions that run no product code: the checks of an Android library and an APK, the unpacking of a third-party
+# archive, and the judges.
+printf '%s\n' 'rules/android.bzl bash ctx.attrs._check' 'rules/apk.bzl bash ctx.attrs._check' 'rules/apk.bzl bash ctx.attrs._java' \
+  'rules/apk.bzl bash ctx.attrs._lab' 'rules/apk.bzl bash ctx.attrs._pack' 'rules/grade_open.bzl /bin/sh grade.wrapper' \
+  'rules/third_party.bzl bash ctx.attrs._unpack' > "$out/shell-files"
+for file in $(git ls-files 'rules/*.bzl' 'native/*.bzl'); do
+  tr '\n' ' ' < "$file" | grep -oE '"(/bin/)?(ba)?sh",[[:space:]]*[^],)[:space:]]+' | grep -vE ',[[:space:]]*"-c"$' | sed -E "s|^\"([^\"]+)\",[[:space:]]*|$file \1 |"
+done | sort > "$out/shells"
+same "$out/shell-files" "$out/shells"
+git grep -n 'is_executable = True' -- 'rules/*.bzl' 'native/*.bzl' > "$out/left"
+none
+
 begin "sim/inv/wire_consts.h has the constants of policy/sim_constants.toml"
 awk '/^\[[A-Z0-9_]+\]$/ { name = substr($0, 2, length($0) - 2) } /^value = / { print name, $3 }' policy/sim_constants.toml | sort > "$out/policy"
 sed -nE 's/^    WIRE_([A-Z_0-9]+) = (0x[0-9A-Fa-f]+|[0-9]+),$/\1 \2/p' sim/inv/wire_consts.h | sort > "$out/header"

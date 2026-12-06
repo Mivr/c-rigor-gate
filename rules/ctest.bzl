@@ -45,8 +45,7 @@ def _ctest_results_impl(ctx: AnalysisContext) -> list[Provider]:
     binary = ctx.attrs.test[DefaultInfo].default_outputs[0]
     results = ctx.actions.declare_output("results.jsonl")
     san_report = ctx.actions.declare_output("san_report.txt")
-    script = ctx.actions.write(
-        "run.sh",
+    script = "\n".join(
         [
             "set -u",
             'bin="$1"; out="$2"; report="$3"; sym="$4"',
@@ -66,10 +65,9 @@ def _ctest_results_impl(ctx: AnalysisContext) -> list[Provider]:
             '[ -s "$out" ] || { echo "ctest: no results written" >&2; exit 1; }',
             '[ -f "$report" ] || { echo "ctest: no sanitizer report written" >&2; exit 1; }',
         ],
-        is_executable = True,
     )
     ctx.actions.run(
-        cmd_args(["/bin/sh", script, binary, results.as_output(), san_report.as_output(), ctx.attrs._symbolizer[RunInfo]]),
+        cmd_args(["/bin/sh", "-c", script, "run.sh", binary, results.as_output(), san_report.as_output(), ctx.attrs._symbolizer[RunInfo]]),
         category = "ctest_results",
     )
     return [DefaultInfo(
