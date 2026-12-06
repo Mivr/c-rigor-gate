@@ -60,6 +60,7 @@ an end without a span|end-without-start|STOP|more spans end than start
 the farm fails|farm-failed|STOP|lost the farm
 an action failed and ran no command|no-command|STOP|lost the farm
 an action that ended well and left an output out|no-output|STOP|lost the farm
+a gate program ran out of time|timed-out:judge|STOP|lost the farm
 an output that cannot be fetched|not-fetched|STOP|lost the farm: cannot fetch buck-out/x
 an input archive changed after the driver wrote it|archive-changed|STOP|the plan'"'"'s archives are not the files
 a product file changed|product-changed|LATE|wrote into the product'"'"'s directory
@@ -679,6 +680,25 @@ sealed() { # the stand-in refuses what the caller of a grade has in its environm
   { [ "$code" = 1 ] && [ "$said" = $'got odd name RIGOR_STRANGE\n' ]; } || fail "the stand-in takes what the caller has, so this tests nothing"
   RIGOR_STRANGE=1 grade
   expect PASS
+}
+
+out_of_time() { # out_of_time CATEGORY: an action of that kind ran out of time on the farm; unless only the gate's programs run in it, it is the product's failure
+  world "timed-out:$1"
+  grade
+  expect PASS
+  jq -e --arg kind "$1" '.Event.data.SpanEnd.data.ActionExecution | select(.name.category == $kind and (.commands[-1].status | has("Timeout")))' \
+    "$w/work/commands/first.json-lines" > /dev/null || fail "the event log has no action of $1 that ran out of time, so this tests nothing"
+}
+
+case_a_test_that_runs_out_of_time_is_the_products() { out_of_time ctest_results; }
+
+case_an_action_of_an_unknown_kind_that_runs_out_of_time_is_the_products() { out_of_time something_new; }
+
+case_a_gate_program_that_runs_out_of_time_once_is_retried() { # in `modes`, like another failure of the farm
+  world timed-out-once:modes
+  grade
+  expect PASS 'modes: the farm failed, one more try'
+  [ "$(tries modes)" = 2 ] || fail "modes is not repeated once"
 }
 
 program_failed() { # an action whose program failed is the product's failure and not the farm's: the log has one, and the grade passes

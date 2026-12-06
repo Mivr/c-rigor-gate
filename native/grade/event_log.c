@@ -21,6 +21,9 @@ static const char *const known_ends[] = {
     "LoadPackage", "MatchDepFiles", "Materialization", "ReUpload",
     "ResolveQueries", "SpanCancelled"};
 
+static const char *const gate_only_kinds[] = {"bin2c", "c_calls", "c_facts", "c_structure", "enum2c", "judge", "mutant_list", "mutant_perf_report",
+                                             "mutant_report", "original_hash", "po2c", "sim_merge", "sim_report", "third_party_symbols", "third_party_tree"};
+
 enum { KNOWN_ENDS = sizeof known_ends / sizeof known_ends[0], VERIFICATIONS = 16 };
 
 struct log_reader {
@@ -71,10 +74,21 @@ static bool is_cache_hit(const struct json_value *command)
     return hit != NULL && hit->kind == JSON_TRUE;
 }
 
-static bool is_programs_failure(const struct json_value *command)
+static bool is_gate_only(const struct json_value *action)
+{
+    const struct json_value *name = json_get_literal(action, "name");
+    const struct json_value *kind = name == NULL || name->kind != JSON_OBJECT ? NULL : json_get_literal(name, "category");
+    bool gate_only = false;
+    for (size_t i = 0; kind != NULL && kind->kind == JSON_STRING && i < sizeof gate_only_kinds / sizeof gate_only_kinds[0]; i++) {
+        gate_only = gate_only || text_is(kind->string, gate_only_kinds[i]);
+    }
+    return gate_only;
+}
+
+static bool is_programs_failure(const struct json_value *action, const struct json_value *command)
 {
     const struct json_member *status = command == NULL ? NULL : only_member(json_get_literal(command, "status"));
-    return status != NULL && (text_is(status->key, "Failure") || text_is(status->key, "Timeout"));
+    return status != NULL && (text_is(status->key, "Failure") || (text_is(status->key, "Timeout") && !is_gate_only(action)));
 }
 
 static bool note_farm_failure(struct log_reader *reader, const struct json_value *action, const struct json_value *command)
@@ -188,7 +202,7 @@ static bool read_action(struct log_reader *reader, const struct json_value *acti
         return refuse(reader, "an odd command");
     }
     count_command(reader, action, last);
-    if (failed->kind == JSON_TRUE && !is_programs_failure(last) && !note_farm_failure(reader, action, last)) {
+    if (failed->kind == JSON_TRUE && !is_programs_failure(action, last) && !note_farm_failure(reader, action, last)) {
         return false;
     }
     return keep_verification(reader, action, last);

@@ -264,11 +264,19 @@ probe lengths do not depend on the load (or declare O(log n)).
 
 **Findings of the `perf` gate** (after the test gates, before `mutants`):
 `perf-class-exceeded` (error: `module`, `target`, `class`, `counter`, `n1`, `n2`; the counts, `ratio` and `limit` are in the metadata, `targets.<label>.exceeded`, because a count can move by a few instructions between workers),
-`perf-counter-unavailable` (error: the counter could not be read on the worker, so there is no verdict without counts),
+`perf-counter-unavailable` (error: the counter could not be read in the run of the product, so there is no verdict without counts),
 `perf-record-bad` (error: `status` of the first record that is not `ok`, or fewer than two records),
 `perf-build-failed` (error). No perf targets: PASS with info `no-perf-targets`. The step writes `gate-perf/` into the
 scaffold of the grading tree (#362), builds the targets in `toolchains//:linux_release` (`--no-remote-cache` with
 `--uncached`) and removes it again. Metadata: the summarised records of every target, the `exceeded` evidence and the `cpu` of the run.
+
+**The probe of the counter (#533).** Before the harness, the same action runs `gate//ctest/probe:perf_probe`, a program of the gate with no
+product code: it opens the same counter, counts a fixed loop and writes one line, `{"probe":"perf_event_open","errno":0}` or
+`{"probe":"unavailable","errno":N}` (with `"why"` when the event was time-sliced or counted nothing). That line comes first in `perf.jsonl`.
+When the records say `unavailable` and so does the probe, the worker cannot count: that is the farm's failure, not a finding, and the judge stops
+with exit 2 (an internal error), so the grade is exit 2 and can be run again. When the probe counted and the records did not, the product's
+own process lost the counter, and `perf-counter-unavailable` stands. Records without a probe line are read as before. The same holds for the
+baseline and the mutant runs of perf kills.
 
 **Perf kills.** The same targets run for the mutants that survive the tests: `docs/mutate.md`, "Perf kills".
 Canary `perf-class-exceeded`: an O(n^2) driver declared O(n) (`canaries/perf-class-exceeded/policy.toml`), red in

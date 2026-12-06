@@ -14,8 +14,7 @@ struct perf_state {
 
 static struct perf_records records_of(const struct json_value *list)
 {
-    struct perf_records records = {list->items, list->count};
-    return records;
+    return perf_records_of(list->items, list->count);
 }
 
 static struct json_value *target_finding(struct perf_state *state, const char *rule, const struct perf_class *class)
@@ -44,14 +43,18 @@ static void baseline_finding(struct perf_state *state, const struct perf_class *
     }
 }
 
-static void unusable_baseline(struct perf_state *state, const struct perf_class *class, const struct perf_records *records)
+static bool unusable_baseline(struct perf_state *state, const struct perf_class *class, const struct perf_records *records)
 {
     struct arena *arena = state->run->context->arena;
     if (perf_usable(records) == PERF_UNAVAILABLE) {
+        if (state->survivors > 0 && !perf_worker_counts(judge_access(state->run->context), records)) {
+            return false;
+        }
         baseline_finding(state, class, "perf-counter-unavailable", text_of(""));
-        return;
+        return true;
     }
     baseline_finding(state, class, "perf-baseline-bad", buffer_wrapped(arena, "not ok (", perf_status_of(arena, records)->string, ")"));
+    return true;
 }
 
 static bool judge_baseline(struct perf_state *state, const struct perf_class *class, const struct json_value *target)
@@ -59,8 +62,7 @@ static bool judge_baseline(struct perf_state *state, const struct perf_class *cl
     struct perf_records records = records_of(json_get_literal(target, "baseline"));
     struct json_value *exceeded = NULL;
     if (perf_usable(&records) != PERF_USABLE) {
-        unusable_baseline(state, class, &records);
-        return true;
+        return unusable_baseline(state, class, &records);
     }
     if (!perf_exceeded(judge_access(state->run->context), class->cost_class, &records, &exceeded)) {
         return false;
@@ -120,7 +122,7 @@ static bool mutant_kill(struct perf_state *state, const struct perf_class *class
         return true;
     }
     if (perf_usable(&records) != PERF_USABLE) {
-        return true;
+        return perf_usable(&records) != PERF_UNAVAILABLE || perf_worker_counts(judge_access(state->run->context), &records);
     }
     if (!perf_exceeded(judge_access(state->run->context), class->cost_class, &records, &exceeded)) {
         return false;
