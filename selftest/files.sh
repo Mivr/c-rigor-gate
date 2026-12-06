@@ -132,7 +132,7 @@ begin "each fact scanner gets the second run, the product's root and the reserve
 for rule in c_facts c_san_facts c_android_facts c_msan_facts c_tsan_facts; do
   grep -q "^$rule = rule(impl = _facts_impl, " rules/facts.bzl || fail "$rule is not a rule of _facts_impl"
 done
-for text in 'cmd.add("--inert", name, _inert_run(ctx, name, preprocessed, command, markers))' 'ctx.actions.run(cmd, category = "c_inert", identifier = name)' \
+for text in 'cmd.add("--inert", name, inert)' '"--first-run",' 'calls_cmd.add("--unit", name, first_runs[name])' 'ctx.actions.run(cmd, category = "c_inert", identifier = name)' \
   '"_reserved_prefixes": attrs.source(default = "gate//third_party:RESERVED_PREFIXES")' 'cmd.add("--reserved-prefixes", ctx.attrs._reserved_prefixes)' '"--product-root",'; do
   grep -qF -- "$text" rules/facts.bzl || fail "rules/facts.bzl has no $text"
 done
