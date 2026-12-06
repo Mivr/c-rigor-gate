@@ -37,10 +37,13 @@ The one selftest without Buck2 and without the farm: it needs `bash`, `git` and 
 The C programs have tests of their own, which need neither Buck2 nor the farm. `.github/workflows/native.yml` runs them on every push, with the runner's gcc (release) and clang (ASan, UBSan, LSan):
 
 ```sh
-native/tools/cc_build.sh release out/release    # or san; the flags of native/c.bzl, with any C17 compiler
+native/tools/cc_build.sh release out/release    # or san; the flags read from native/c.bzl, and the pinned clang major when installed
 native/tools/style out/release                   # no comments, short functions, ...; native/tools/style_test for its red tests
 native/tools/test.sh out/release                 # everything below
 ```
+`cc_build.sh` reads its compile and link flags from `native/c.bzl` (`cc_build.sh flags release` and `cc_build.sh link release` print them), so the local build and the Buck2 build cannot drift apart. It reads strictly: every line of `SEALED_HEAD`, `_COMPILE_BY_MODE` and `_LINK_BY_MODE` must be one flag or one mode in the form it knows, and `_SAN` one string. A comment, a blank line or a second list joined with `+` makes it refuse to build (exit 2), rather than skip a flag the Buck2 build has. `selftest/files.sh` checks the rest: `_compile_flags` adds nothing to `SEALED_HEAD`, and there are exactly the two modes. Without `CC` it builds with the major version of the pinned toolchain's clang (`bin/clang-19` in `toolchains/BUCK`) when that is installed, since another version gives other warnings: clang 19 refuses a file without a final newline under `-Wpedantic`, and clang 22 accepts it. Without it, `cc` builds and the script says so (#559).
+It still compiles against the host's headers and C library, not the farm's glibc 2.31 sysroot with `-nostdinc`, so a call that the older glibc lacks passes here and fails on the farm; that is later work in #559.
+
 - The readers, the regular expressions, the Unicode tables and the integers against recorded vectors (`native/tests/*_test.c`, `native/tests/vectors.sums`).
 - The recorded cases of the judges, the scanners, the generators and the commands, one stream per file (`native/tests/cases/`, replayed by `native/tests/replay`; [native/tests/cases/README.md](../native/tests/cases/README.md) says how to add or change one), and inputs changed at random (`native/tests/changed`).
 - The golden cases of the judges, in a plain and in a hostile environment (`native/tests/oracle/run`), and the paths each judge looks at (`native/tests/oracle/trace`).
