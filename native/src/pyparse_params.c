@@ -18,8 +18,6 @@ struct param {
     struct py_node *value;
 };
 
-enum param_frames { LAMBDA_DEFAULT_FRAMES = 4, FUNCTION_DEFAULT_FRAMES = 11 };
-
 enum param_default { DEFAULT_NONE, DEFAULT_REQUIRED, DEFAULT_OPTIONAL };
 
 static bool param_end(struct py_parser *parser, const struct param_parts *parts)
@@ -54,10 +52,9 @@ static struct py_node *arg(struct py_parser *parser, const struct param_parts *p
     return value == NULL ? node : py_add(parser, node, value);
 }
 
-static struct py_node *default_value(struct py_parser *parser, const struct param_parts *parts)
+static struct py_node *default_value(struct py_parser *parser)
 {
-    long frames = parts->lambda ? LAMBDA_DEFAULT_FRAMES : FUNCTION_DEFAULT_FRAMES;
-    return py_take_op(parser, "=") ? py_weighted(parser, py_expression, frames) : NULL;
+    return py_take_op(parser, "=") ? py_guarded(parser, py_expression) : NULL;
 }
 
 static bool param(struct py_parser *parser, const struct param_parts *parts, enum param_default wanted, struct param *found)
@@ -67,7 +64,7 @@ static bool param(struct py_parser *parser, const struct param_parts *parts, enu
     found->arg = arg(parser, parts, false);
     if (found->arg != NULL && wanted != DEFAULT_NONE) {
         size_t before = parser->position;
-        found->value = default_value(parser, parts);
+        found->value = default_value(parser);
         if (found->value == NULL) {
             parser->position = before;
         }
@@ -237,12 +234,12 @@ struct py_node *py_lambda(struct py_parser *parser)
 {
     size_t mark = parser->position;
     size_t line = py_line(parser);
-    if (!py_take_keyword(parser, "lambda") || !py_enter(parser, 1)) {
+    if (!py_take_keyword(parser, "lambda") || !py_enter(parser)) {
         return py_fail(parser, mark);
     }
     struct py_node *arguments = py_parameters(parser, true);
     struct py_node *body = py_take_op(parser, ":") ? py_tail_expression(parser) : NULL;
-    py_leave(parser, 1);
+    py_leave(parser);
     if (arguments == NULL || body == NULL) {
         return py_fail(parser, mark);
     }

@@ -66,11 +66,11 @@ static struct py_node *star_target_body(struct py_parser *parser)
 
 struct py_node *py_star_target(struct py_parser *parser)
 {
-    if (!py_enter(parser, 1)) {
+    if (!py_enter(parser)) {
         return NULL;
     }
     struct py_node *node = py_memoized(parser, PY_MEMO_STAR_TARGET, star_target_body);
-    py_leave(parser, 1);
+    py_leave(parser);
     return node;
 }
 
@@ -78,7 +78,7 @@ static struct py_node *star_targets(struct py_parser *parser);
 
 struct py_node *py_star_targets(struct py_parser *parser)
 {
-    return py_weighted(parser, star_targets, 1);
+    return py_guarded(parser, star_targets);
 }
 
 static struct py_node *star_targets(struct py_parser *parser)

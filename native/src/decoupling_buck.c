@@ -5,26 +5,28 @@
 
 #include <string.h>
 
-enum { STRINGS_DEPTH_LIMIT = 988, GLOB_DEPTH_LIMIT = 979, FIRST_FILE_HEIGHT = PY_AST_LIMIT - 3 };
-
 struct buck_reader {
     struct arena *arena;
     struct failure *failure;
     const struct buck_file *file;
-    size_t extra_frames;
     const struct py_node *call;
     struct text kind;
 };
 
-static bool fail(const struct buck_reader *reader, size_t line, const char *why)
+static bool fail_text(const struct buck_reader *reader, size_t line, struct text why)
 {
     struct buffer message;
     buffer_start(&message, reader->arena);
     buffer_add_text(&message, reader->file->path);
     buffer_add_string(&message, ": line ");
     buffer_add_unsigned(&message, line);
-    buffer_add_string(&message, why);
+    buffer_add_text(&message, why);
     return failure_raise(reader->failure, "InternalError", buffer_text(&message));
+}
+
+static bool fail(const struct buck_reader *reader, size_t line, const char *why)
+{
+    return fail_text(reader, line, text_of(why));
 }
 
 static bool strings(const struct buck_reader *reader, const struct py_node *node, struct text_list *list)
@@ -109,14 +111,11 @@ static bool add_glob(const struct buck_reader *reader, const struct py_node *arg
     return true;
 }
 
-static bool add_files(const struct buck_reader *reader, const struct py_node *node, size_t depth, struct buffer *found)
+static bool add_files(const struct buck_reader *reader, const struct py_node *node, struct buffer *found)
 {
     struct text_list names;
-    if (depth + reader->extra_frames > (is_glob(node) ? GLOB_DEPTH_LIMIT : STRINGS_DEPTH_LIMIT)) {
-        return failure_raise(reader->failure, "RecursionError", text_of("maximum recursion depth exceeded"));
-    }
     if (node->kind == PY_BIN_OP && node->detail == PY_ADD) {
-        return add_files(reader, node->items[0], depth + 1, found) && add_files(reader, node->items[1], depth + 1, found);
+        return add_files(reader, node->items[0], found) && add_files(reader, node->items[1], found);
     }
     if (is_glob(node)) {
         return add_glob(reader, node->items[1], found);
@@ -146,7 +145,7 @@ static bool files(const struct buck_reader *reader, const char *name, struct tex
     const struct py_node *value = decoupling_is_generated(reader->kind) ? NULL : value_of(reader, name);
     struct buffer found;
     buffer_start(&found, reader->arena);
-    if (value != NULL && !add_files(reader, value, 1, &found)) {
+    if (value != NULL && !add_files(reader, value, &found)) {
         return false;
     }
     *list = (struct text_list){(struct text *)(void *)found.bytes, found.length / sizeof(struct text)};
@@ -249,9 +248,12 @@ static bool read_statement(struct buck_reader *reader, const struct py_node *sta
     return true;
 }
 
-static bool parse_failure(const struct buck_reader *reader, enum py_parse_result parsed)
+static bool parse_failure(const struct buck_reader *reader, enum py_parse_result parsed, size_t deep_line)
 {
     struct text path = reader->file->path;
+    if (parsed == PY_PARSE_TOO_DEEP) {
+        return fail_text(reader, deep_line, buffer_wrapped(reader->arena, " ", buck_too_deep_reason(reader->arena), ""));
+    }
     struct text message = parsed == PY_PARSE_UNDECIDED
                               ? buffer_wrapped(reader->arena, "decoupling: cannot decide whether a \\N{...} name in ", path, " is known to Python")
                               : buffer_wrapped(reader->arena, "", path, ": not a build file the gate can read");
@@ -271,18 +273,18 @@ static bool read_statements(struct buck_reader *reader, const struct py_node *mo
 bool decoupling_buck_targets(struct arena *arena, const struct decoupling_tree *tree, const struct buck_file *file,
                              struct buffer *targets)
 {
-    struct buck_reader reader = {arena, tree->failure, file, tree->extra_frames, NULL, {"", 0}};
+    struct buck_reader reader = {arena, tree->failure, file, NULL, {"", 0}};
     struct arena scratch;
     struct text bytes;
     struct py_node *module = NULL;
+    size_t deep_line = 0;
     if (!tree->read(tree->state, file->path, &bytes)) {
         return false;
     }
     arena_open(&scratch);
     bool named = memchr(file->path.bytes, '\0', file->path.length) == NULL;
-    size_t height = tree->builds_read ? PY_AST_LIMIT : FIRST_FILE_HEIGHT;
-    enum py_parse_result parsed = named ? py_parse(&scratch, bytes, height, &module) : PY_PARSE_ERROR;
-    bool valid = parsed == PY_PARSE_OK ? read_statements(&reader, module, targets) : parse_failure(&reader, parsed);
+    enum py_parse_result parsed = named ? py_parse(&scratch, bytes, &module, &deep_line) : PY_PARSE_ERROR;
+    bool valid = parsed == PY_PARSE_OK ? read_statements(&reader, module, targets) : parse_failure(&reader, parsed, deep_line);
     arena_close(&scratch);
     return valid;
 }

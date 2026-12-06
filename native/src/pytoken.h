@@ -36,6 +36,7 @@ struct py_token {
 struct py_tokens {
     struct py_token *items;
     size_t count;
+    size_t deep_line;
 };
 
 bool py_source_prepare(struct arena *arena, struct text bytes, struct text *source);

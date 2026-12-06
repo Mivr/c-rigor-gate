@@ -56,7 +56,8 @@ static bool fstring_punctuation(struct py_tokenizer *tokenizer, int character, b
 
 static bool open_bracket(struct py_tokenizer *tokenizer, int character)
 {
-    if (tokenizer->level >= PY_MAX_LEVEL) {
+    if (tokenizer->level >= PY_NESTING_LIMIT) {
+        tokenizer->deep_line = tokenizer->line;
         return false;
     }
     tokenizer->parens[tokenizer->level++] = (char)character;

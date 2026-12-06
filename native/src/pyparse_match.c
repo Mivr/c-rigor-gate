@@ -317,11 +317,11 @@ static struct py_node *closed_pattern_body(struct py_parser *parser)
 
 static struct py_node *closed_pattern(struct py_parser *parser)
 {
-    if (!py_enter(parser, 1)) {
+    if (!py_enter(parser)) {
         return NULL;
     }
     struct py_node *node = py_memoized(parser, PY_MEMO_CLOSED_PATTERN, closed_pattern_body);
-    py_leave(parser, 1);
+    py_leave(parser);
     return node;
 }
 
