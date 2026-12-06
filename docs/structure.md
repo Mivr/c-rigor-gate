@@ -271,8 +271,8 @@ the list and the values only shrink ([baselines.md](baselines.md), #35). `recurs
 * Memory (#589, #594): the judge parses each structure file in an arena of its own, copies the facts the rules read
   (`native/src/structure_keep.c`), and closes that arena before the next file. A closed arena is fenced: its pages are
   replaced by inaccessible ones, so the memory goes back to the system and a fact the copy missed faults at its first
-  read in every build. `structure_keep_test` reads every kept field back after the fence, and checks that no file's
-  arena is still open after a load, one that succeeds and one that fails. Two limits come from the fence, and both are
+  read in every build. `structure_keep_test` reads every kept field back after the fence. For a load that succeeds and
+  for one that fails, it checks that each file was parsed in a fenced arena and that the load leaves none of them open. Two limits come from the fence, and both are
   exit 2: each fenced block stays one mapping for the life of the process (`vm.max_map_count`, 65,530 by default;
   3,856 on a 3,392-module product), and each file reserves at least 16 MB of address space, which matters only under
   an address-space limit (`ulimit -v`). `native/src/arena.c` includes `<linux/mman.h>` for `MAP_ANONYMOUS`, which the

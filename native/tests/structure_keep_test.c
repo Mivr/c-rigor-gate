@@ -185,9 +185,12 @@ static bool closed_after(struct arena *arena, const char *tests, const char *tre
 {
     struct structure_set set;
     struct failure failure;
+    size_t open = arena_fenced_bytes();
+    size_t opened = arena_fenced_blocks();
     failure_clear(&failure);
     bool loaded = structure_load_directory(arena, directory_join(arena, tests, text_of(tree)), &set, &failure);
-    return loaded == loads && arena_fenced_bytes() == 0;
+    bool fenced = arena_fenced_blocks() - opened >= 2;
+    return fenced && loaded == loads && arena_fenced_bytes() == open;
 }
 
 static int check(const char *name, bool right)
@@ -220,8 +223,10 @@ int main(int argc, char **argv)
     }
     arena_open(&arena);
     failed += check("every kept structure field reads back after the files' arenas are fenced", walks_back(&arena, argv[1]));
-    failed += check("no file's arena stays open after a load", closed_after(&arena, argv[1], "structure_keep/tree", true));
-    failed += check("no file's arena stays open after a load that fails", closed_after(&arena, argv[1], "structure_keep/broken", false));
+    failed += check("a load parses each file in a fenced arena and closes it", closed_after(&arena, argv[1], "structure_keep/tree", true));
+    failed += check("a load that fails also parses each file in a fenced arena and closes it",
+                    closed_after(&arena, argv[1], "structure_keep/broken", false));
+    failed += check("no fenced arena is open after the loads", arena_fenced_bytes() == 0);
     arena_close(&arena);
     return failed == 0 ? 0 : 1;
 }
