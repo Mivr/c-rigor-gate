@@ -8,9 +8,11 @@ struct arena_block;
 
 struct arena {
     struct arena_block *newest;
+    bool fenced;
 };
 
 void arena_open(struct arena *arena);
+void arena_open_fenced(struct arena *arena);
 void arena_close(struct arena *arena);
 void arena_clear(struct arena *arena);
 void *arena_allocate(struct arena *arena, size_t size);

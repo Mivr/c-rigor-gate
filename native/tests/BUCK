@@ -25,6 +25,19 @@ rigor_c_library(
     for kind, name in [("json", "json_test"), ("toml", "toml_test"), ("regex", "regex_test"), ("pyparse", "pyparse_test"), ("unicode", "unicode_test"), ("pyint", "pyint_test"), ("entropy", "entropy_test"), ("code_lines", "code_lines_test"), ("", "look_test"), ("", "sha256_test"), ("", "archive_test"), ("", "arena_test")]
 ]
 
+rigor_c_binary(
+    name = "structure_keep_test",
+    srcs = ["structure_keep_test.c"],
+    deps = ["//native/src:rigor_lib"],
+)
+
+check(
+    name = "structure_keep_test_check",
+    binary = ":structure_keep_test",
+    args = ["native/tests"],
+    data = ["structure_keep/tree/a.json", "structure_keep/tree/b.json", "structure_keep/walk.txt"],
+)
+
 TOOLS = {name: "//native/{}:{}".format(package, name) for package, names in {"generate": ["bin2c", "enum2c", "po2c", "sim_merge"], "mutate": ["mutate_gen", "mutate_tool"]}.items() for name in names}
 
 SCANNERS = {"rigor-scan": "//native/scan:rigor-scan", "scan-probe": "//native/tests/scan:scan-probe"}

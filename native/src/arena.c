@@ -1,12 +1,16 @@
+#define _POSIX_C_SOURCE 200809L
+
 #include "arena.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
+#include <linux/mman.h>
 
 #include <sanitizer/asan_interface.h>
 
-enum { ARENA_BLOCK_SIZE = 1 << 20, ARENA_ALIGNMENT = 16, OUT_OF_MEMORY_EXIT = 2 };
+enum { ARENA_BLOCK_SIZE = 1 << 20, FENCED_BLOCK_SIZE = 1 << 24, ARENA_ALIGNMENT = 16, OUT_OF_MEMORY_EXIT = 2 };
 
 struct arena_block {
     struct arena_block *previous;
@@ -15,26 +19,54 @@ struct arena_block {
     _Alignas(ARENA_ALIGNMENT) unsigned char bytes[];
 };
 
+static _Noreturn void out_of_memory(void)
+{
+    fputs("rigor: internal error: MemoryError: out of memory\n", stderr);
+    exit(OUT_OF_MEMORY_EXIT);
+}
+
 void arena_open(struct arena *arena)
 {
     arena->newest = NULL;
+    arena->fenced = false;
+}
+
+void arena_open_fenced(struct arena *arena)
+{
+    arena->newest = NULL;
+    arena->fenced = true;
+}
+
+static void fence(struct arena_block *block)
+{
+    size_t length = sizeof *block + block->capacity;
+    if (mmap(block, length, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == MAP_FAILED) {
+        out_of_memory();
+    }
+}
+
+static void release_newest(struct arena *arena)
+{
+    struct arena_block *previous = arena->newest->previous;
+    if (arena->fenced) {
+        fence(arena->newest);
+    } else {
+        free(arena->newest);
+    }
+    arena->newest = previous;
 }
 
 void arena_close(struct arena *arena)
 {
     while (arena->newest != NULL) {
-        struct arena_block *previous = arena->newest->previous;
-        free(arena->newest);
-        arena->newest = previous;
+        release_newest(arena);
     }
 }
 
 void arena_clear(struct arena *arena)
 {
     while (arena->newest != NULL && arena->newest->previous != NULL) {
-        struct arena_block *previous = arena->newest->previous;
-        free(arena->newest);
-        arena->newest = previous;
+        release_newest(arena);
     }
     if (arena->newest != NULL) {
         ASAN_POISON_MEMORY_REGION(arena->newest->bytes, arena->newest->used);
@@ -42,13 +74,23 @@ void arena_clear(struct arena *arena)
     }
 }
 
+static struct arena_block *new_block(const struct arena *arena, size_t capacity)
+{
+    size_t length = sizeof(struct arena_block) + capacity;
+    if (!arena->fenced) {
+        return malloc(length);
+    }
+    void *mapped = mmap(NULL, length, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    return mapped == MAP_FAILED ? NULL : mapped;
+}
+
 static struct arena_block *add_block(struct arena *arena, size_t size)
 {
-    size_t capacity = size > ARENA_BLOCK_SIZE ? 2 * size : ARENA_BLOCK_SIZE;
-    struct arena_block *block = malloc(sizeof *block + capacity);
+    size_t least = arena->fenced ? FENCED_BLOCK_SIZE : ARENA_BLOCK_SIZE;
+    size_t capacity = size > least ? 2 * size : least;
+    struct arena_block *block = new_block(arena, capacity);
     if (block == NULL) {
-        fputs("rigor: internal error: MemoryError: out of memory\n", stderr);
-        exit(OUT_OF_MEMORY_EXIT);
+        out_of_memory();
     }
     block->previous = arena->newest;
     block->used = 0;
