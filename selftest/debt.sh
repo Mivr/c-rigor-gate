@@ -105,4 +105,11 @@ debt --batch 1 shapes twin
 grep -q '^duplicate-definition	.*shapes_twin' "$scratch/out" || fail "$CUR: no duplicate-definition" "$scratch/out"
 [ -z "$(grep -v '^count' "$scratch/out" | sort | uniq -d)" ] || fail "$CUR: a finding is listed twice" "$scratch/out"
 
+begin "with --policy and --batch 1, a policy module is without facts only when no run has it: the module of another run is not"
+printf '[module."//shapes:shapes"]\n\n[module."//twin:twin"]\n\n[module."//gone:gone"]\n' > "$scratch/policy.toml"
+debt --batch 1 --policy "$scratch/policy.toml" shapes twin
+[ "$(code)" = 1 ] || fail "$CUR: exit $(code)" "$scratch/out"
+[ "$(grep -c '^policy-module-without-facts	' "$scratch/out")" = 1 ] || fail "$CUR: not one policy-module-without-facts" "$scratch/out"
+grep -q '^policy-module-without-facts	//gone:gone	' "$scratch/out" || fail "$CUR: //gone:gone is not without facts" "$scratch/out"
+
 echo "ALL CHECKS PASSED ($step)"
