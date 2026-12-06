@@ -147,6 +147,10 @@ data 63
 M 100644 inline tests-approvals-problem-dict-keys/case/expected-tests.json
 data 23
 {"ids": ["a/x", "a/y"]}
+M 100644 inline tests-approvals-problem-dict-keys/note
+data 271
+Approval problems must be a list of findings, each an object with a string rule and severity (#421). The gate at 64b6e93 copied any JSON value into the result: a string became its characters, an object its keys, and items after the first error finding went in unchecked.
+
 M 100644 inline tests-approvals-problem-error-first/case/TASK.toml
 data 26
 id = "t"
@@ -742,6 +746,10 @@ data 23
 M 100644 inline tests-msan-blockers-list-no-labels/case/plan.json
 data 125
 {"attributes": {}, "blockers": [], "build": {"exit_code": 0, "outcomes": [["root//a:a_results", "built"]], "startup": false}}
+M 100644 inline tests-msan-blockers-list-no-labels/note
+data 322
+The msan and tsan plan is read with JSON types (#421): blockers are read for msan only and must be an object, and the build exit_code must be an integer. The gate at 64b6e93 required blockers for tsan too, ended in an exception that named no input for blockers of another type, and counted a string "0" as a failed build.
+
 M 100644 inline tests-msan-blockers-list-no-labels/run
 data 116
 mkdir -p release
@@ -1406,6 +1414,10 @@ data 23
 M 100644 inline tests-removal-other-kind/case/previous-tests.json
 data 26
 {"ids": ["a/x", "a/gone"]}
+M 100644 inline tests-removal-other-kind/note
+data 300
+Each field of a resolved approval (kind, scope, reason, repo_sha, stem) must be a string (#421). The gate at 64b6e93 took any JSON type: stems 1, 1.0 and true counted as one, a list stem ended in an exception that named no input, and an approval whose kind or scope was not a string was passed over.
+
 M 100644 inline tests-removal-scope-types/case/TASK.toml
 data 26
 id = "t"
@@ -1902,14 +1914,17 @@ C "tests-after-summary/run" tests-approvals-problem-dict-keys/run
 C "tests-after-summary/work" tests-approvals-problem-dict-keys/work
 C "tests-after-summary/case/manifest.json" tests-approvals-problem-error-first/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-approvals-problem-error-first/case/results
+C "tests-approvals-problem-dict-keys/note" tests-approvals-problem-error-first/note
 C "tests-after-summary/run" tests-approvals-problem-error-first/run
 C "tests-after-summary/work" tests-approvals-problem-error-first/work
 C "tests-after-summary/case/manifest.json" tests-approvals-problem-no-severity/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-approvals-problem-no-severity/case/results
+C "tests-approvals-problem-dict-keys/note" tests-approvals-problem-no-severity/note
 C "tests-after-summary/run" tests-approvals-problem-no-severity/run
 C "tests-after-summary/work" tests-approvals-problem-no-severity/work
 C "tests-after-summary/case/manifest.json" tests-approvals-problem-string/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-approvals-problem-string/case/results
+C "tests-approvals-problem-dict-keys/note" tests-approvals-problem-string/note
 C "tests-after-summary/run" tests-approvals-problem-string/run
 C "tests-after-summary/work" tests-approvals-problem-string/work
 C "tests-after-summary/case/manifest.json" tests-approvals-problems-info/case/manifest.json
@@ -1918,14 +1933,17 @@ C "tests-after-summary/run" tests-approvals-problems-info/run
 C "tests-after-summary/work" tests-approvals-problems-info/work
 C "tests-after-summary/case/manifest.json" tests-approvals-problems-null/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-approvals-problems-null/case/results
+C "tests-approvals-problem-dict-keys/note" tests-approvals-problems-null/note
 C "tests-after-summary/run" tests-approvals-problems-null/run
 C "tests-after-summary/work" tests-approvals-problems-null/work
 C "tests-after-summary/case/manifest.json" tests-approvals-problems-number/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-approvals-problems-number/case/results
+C "tests-approvals-problem-dict-keys/note" tests-approvals-problems-number/note
 C "tests-after-summary/run" tests-approvals-problems-number/run
 C "tests-after-summary/work" tests-approvals-problems-number/work
 C "tests-after-summary/case/manifest.json" tests-approvals-problems-string/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-approvals-problems-string/case/results
+C "tests-approvals-problem-dict-keys/note" tests-approvals-problems-string/note
 C "tests-after-summary/run" tests-approvals-problems-string/run
 C "tests-after-summary/work" tests-approvals-problems-string/work
 C "tests-after-summary/case/manifest.json" tests-approvals-problems/case/manifest.json
@@ -2066,6 +2084,7 @@ C "tests-after-summary/work" tests-msan-blockers-list-no-labels/work
 C "tests-msan-all-blocked/case/manifest.json" tests-msan-blockers-list/case/manifest.json
 C "tests-msan-all-blocked/case/release" tests-msan-blockers-list/case/release
 C "tests-msan-all-blocked/case/results" tests-msan-blockers-list/case/results
+C "tests-msan-blockers-list-no-labels/note" tests-msan-blockers-list/note
 C "tests-msan-all-blocked/run" tests-msan-blockers-list/run
 C "tests-after-summary/work" tests-msan-blockers-list/work
 C "tests-msan-all-blocked/case/manifest.json" tests-msan-build-exit-only/case/manifest.json
@@ -2096,6 +2115,7 @@ C "tests-after-summary/work" tests-msan-build-odd-outcome/work
 C "tests-msan-all-blocked/case/manifest.json" tests-msan-exit-float-zero/case/manifest.json
 C "tests-msan-all-blocked/case/release" tests-msan-exit-float-zero/case/release
 C "tests-msan-all-blocked/case/results" tests-msan-exit-float-zero/case/results
+C "tests-msan-blockers-list-no-labels/note" tests-msan-exit-float-zero/note
 C "tests-msan-all-blocked/run" tests-msan-exit-float-zero/run
 C "tests-after-summary/work" tests-msan-exit-float-zero/work
 C "tests-msan-all-blocked/case/manifest.json" tests-msan-expected-bad/case/manifest.json
@@ -2190,6 +2210,7 @@ C "tests-after-summary/work" tests-msan-results-empty/work
 C "tests-msan-all-blocked/case/manifest.json" tests-msan-startup-string-zero/case/manifest.json
 C "tests-msan-all-blocked/case/release" tests-msan-startup-string-zero/case/release
 C "tests-msan-all-blocked/case/results" tests-msan-startup-string-zero/case/results
+C "tests-msan-blockers-list-no-labels/note" tests-msan-startup-string-zero/note
 C "tests-msan-all-blocked/run" tests-msan-startup-string-zero/run
 C "tests-after-summary/work" tests-msan-startup-string-zero/work
 C "tests-msan-all-blocked/case/manifest.json" tests-msan-startup/case/manifest.json
@@ -2263,34 +2284,42 @@ C "tests-after-summary/run" tests-removal-other-kind/run
 C "tests-after-summary/work" tests-removal-other-kind/work
 C "tests-previous-invalid/case/manifest.json" tests-removal-scope-types/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-removal-scope-types/case/results
+C "tests-removal-other-kind/note" tests-removal-scope-types/note
 C "tests-after-summary/run" tests-removal-scope-types/run
 C "tests-after-summary/work" tests-removal-scope-types/work
 C "tests-previous-invalid/case/manifest.json" tests-removal-stem-bool/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-removal-stem-bool/case/results
+C "tests-removal-other-kind/note" tests-removal-stem-bool/note
 C "tests-after-summary/run" tests-removal-stem-bool/run
 C "tests-after-summary/work" tests-removal-stem-bool/work
 C "tests-previous-invalid/case/manifest.json" tests-removal-stem-dict/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-removal-stem-dict/case/results
+C "tests-removal-other-kind/note" tests-removal-stem-dict/note
 C "tests-after-summary/run" tests-removal-stem-dict/run
 C "tests-after-summary/work" tests-removal-stem-dict/work
 C "tests-previous-invalid/case/manifest.json" tests-removal-stem-list/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-removal-stem-list/case/results
+C "tests-removal-other-kind/note" tests-removal-stem-list/note
 C "tests-after-summary/run" tests-removal-stem-list/run
 C "tests-after-summary/work" tests-removal-stem-list/work
 C "tests-previous-invalid/case/manifest.json" tests-removal-stem-null/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-removal-stem-null/case/results
+C "tests-removal-other-kind/note" tests-removal-stem-null/note
 C "tests-after-summary/run" tests-removal-stem-null/run
 C "tests-after-summary/work" tests-removal-stem-null/work
 C "tests-previous-invalid/case/manifest.json" tests-removal-stems-big/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-removal-stems-big/case/results
+C "tests-removal-other-kind/note" tests-removal-stems-big/note
 C "tests-after-summary/run" tests-removal-stems-big/run
 C "tests-after-summary/work" tests-removal-stems-big/work
 C "tests-previous-invalid/case/manifest.json" tests-removal-stems-equal/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-removal-stems-equal/case/results
+C "tests-removal-other-kind/note" tests-removal-stems-equal/note
 C "tests-after-summary/run" tests-removal-stems-equal/run
 C "tests-after-summary/work" tests-removal-stems-equal/work
 C "tests-previous-invalid/case/manifest.json" tests-removal-stems-numbers/case/manifest.json
 C "tests-approvals-error-false/case/results" tests-removal-stems-numbers/case/results
+C "tests-removal-other-kind/note" tests-removal-stems-numbers/note
 C "tests-after-summary/run" tests-removal-stems-numbers/run
 C "tests-after-summary/work" tests-removal-stems-numbers/work
 C "tests-previous-invalid/case/manifest.json" tests-removed/case/manifest.json
@@ -2358,6 +2387,7 @@ C "tests-after-summary/work" tests-tsan-build-null-no-threads/work
 C "tests-tsan-attributes-ascending/case/manifest.json" tests-tsan-no-blockers/case/manifest.json
 C "tests-msan-all-blocked/case/release" tests-tsan-no-blockers/case/release
 C "tests-msan-all-blocked/case/results" tests-tsan-no-blockers/case/results
+C "tests-msan-blockers-list-no-labels/note" tests-tsan-no-blockers/note
 C "tests-tsan-attributes-ascending/run" tests-tsan-no-blockers/run
 C "tests-after-summary/work" tests-tsan-no-blockers/work
 C "tests-tsan-attributes-ascending/case/manifest.json" tests-tsan-no-threads/case/manifest.json
@@ -2519,48 +2549,48 @@ data 2
 2
 
 M 100644 inline tests-approvals-problem-dict-keys/stderr
-data 77
-rigor: internal error: TypeError: string indices must be integers, not 'str'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline tests-approvals-problem-dict-keys/work/out.json
-data 176
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"TypeError: string indices must be integers, not 'str'"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline tests-approvals-problem-error-first/exit
 data 2
-1
+2
 
-M 100644 inline tests-approvals-problem-error-first/stdout
-data 32
-tests-release FAIL (3 findings)
+M 100644 inline tests-approvals-problem-error-first/stderr
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline tests-approvals-problem-error-first/work/out.json
-data 161
-{"findings":["ab",3,{"severity":"error"}],"gate":"tests-release","metadata":{"approvals_used":[],"expected_count":2,"result_files":["t.jsonl"]},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline tests-approvals-problem-no-severity/exit
 data 2
 2
 
 M 100644 inline tests-approvals-problem-no-severity/stderr
-data 44
-rigor: internal error: KeyError: 'severity'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline tests-approvals-problem-no-severity/work/out.json
-data 143
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"KeyError: 'severity'"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline tests-approvals-problem-string/exit
 data 2
 2
 
 M 100644 inline tests-approvals-problem-string/stderr
-data 77
-rigor: internal error: TypeError: string indices must be integers, not 'str'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline tests-approvals-problem-string/work/out.json
-data 176
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"TypeError: string indices must be integers, not 'str'"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline tests-approvals-problems-info/exit
 data 2
@@ -2579,36 +2609,36 @@ data 2
 2
 
 M 100644 inline tests-approvals-problems-null/stderr
-data 68
-rigor: internal error: TypeError: 'NoneType' object is not iterable
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline tests-approvals-problems-null/work/out.json
-data 167
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"TypeError: 'NoneType' object is not iterable"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline tests-approvals-problems-number/exit
 data 2
 2
 
 M 100644 inline tests-approvals-problems-number/stderr
-data 63
-rigor: internal error: TypeError: 'int' object is not iterable
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline tests-approvals-problems-number/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"TypeError: 'int' object is not iterable"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline tests-approvals-problems-string/exit
 data 2
-0
+2
 
-M 100644 inline tests-approvals-problems-string/stdout
-data 32
-tests-release PASS (0 findings)
+M 100644 inline tests-approvals-problems-string/stderr
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline tests-approvals-problems-string/work/out.json
-data 134
-{"findings":[],"gate":"tests-release","metadata":{"approvals_used":[],"expected_count":2,"result_files":["t.jsonl"]},"status":"PASS"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline tests-approvals-problems/exit
 data 2
@@ -2996,19 +3026,19 @@ data 283
 
 M 100644 inline tests-msan-blockers-list-no-labels/exit
 data 2
-0
+2
 
-M 100644 inline tests-msan-blockers-list-no-labels/stdout
-data 29
-tests-msan PASS (1 findings)
+M 100644 inline tests-msan-blockers-list-no-labels/stderr
+data 76
+rigor: internal error: InternalError: plan.json: blockers must be an object
 
 M 100644 inline tests-msan-blockers-list-no-labels/unseen
 data 15
 d case/release
 
 M 100644 inline tests-msan-blockers-list-no-labels/work/out.json
-data 136
-{"findings":[{"rule":"no-msan-targets","severity":"info"}],"gate":"tests-msan","metadata":{"mode":"msan","targets":[]},"status":"PASS"}
+data 172
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-msan","metadata":{"error":"InternalError: plan.json: blockers must be an object"},"status":"FAIL"}
 
 M 100644 inline tests-msan-blockers-list/exit
 data 2
@@ -3016,11 +3046,11 @@ data 2
 
 M 100644 inline tests-msan-blockers-list/stderr
 data 76
-rigor: internal error: AttributeError: 'list' object has no attribute 'get'
+rigor: internal error: InternalError: plan.json: blockers must be an object
 
 M 100644 inline tests-msan-blockers-list/work/out.json
 data 172
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-msan","metadata":{"error":"AttributeError: 'list' object has no attribute 'get'"},"status":"FAIL"}
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-msan","metadata":{"error":"InternalError: plan.json: blockers must be an object"},"status":"FAIL"}
 
 M 100644 inline tests-msan-build-exit-only/exit
 data 2
@@ -3084,15 +3114,15 @@ data 165
 
 M 100644 inline tests-msan-exit-float-zero/exit
 data 2
-0
+2
 
-M 100644 inline tests-msan-exit-float-zero/stdout
-data 29
-tests-msan PASS (0 findings)
+M 100644 inline tests-msan-exit-float-zero/stderr
+data 95
+rigor: internal error: InternalError: plan.json: the exit_code of the build must be an integer
 
 M 100644 inline tests-msan-exit-float-zero/work/out.json
-data 213
-{"findings":[],"gate":"tests-msan","metadata":{"approvals_used":[],"exit_code":0.0,"expected_count":2,"mode":"msan","result_files":["t.jsonl"],"targets":["root//a:a_results","root//b:b_results"]},"status":"PASS"}
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-msan","metadata":{"error":"InternalError: plan.json: the exit_code of the build must be an integer"},"status":"FAIL"}
 
 M 100644 inline tests-msan-expected-bad/exit
 data 2
@@ -3320,15 +3350,15 @@ data 350
 
 M 100644 inline tests-msan-startup-string-zero/exit
 data 2
-1
+2
 
-M 100644 inline tests-msan-startup-string-zero/stdout
-data 29
-tests-msan FAIL (1 findings)
+M 100644 inline tests-msan-startup-string-zero/stderr
+data 95
+rigor: internal error: InternalError: plan.json: the exit_code of the build must be an integer
 
 M 100644 inline tests-msan-startup-string-zero/work/out.json
-data 324
-{"findings":[{"mode":"msan","prerequisite":"the RE worker must allow personality(ADDR_NO_RANDOMIZE) (docs/toolchain.md, The farm prerequisite)","rule":"sanitizer-startup","severity":"error"}],"gate":"tests-msan","metadata":{"exit_code":"0","mode":"msan","targets":["root//a:a_results","root//b:b_results"]},"status":"FAIL"}
+data 191
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-msan","metadata":{"error":"InternalError: plan.json: the exit_code of the build must be an integer"},"status":"FAIL"}
 
 M 100644 inline tests-msan-startup/exit
 data 2
@@ -3540,111 +3570,111 @@ data 138
 
 M 100644 inline tests-removal-other-kind/exit
 data 2
-1
+2
 
-M 100644 inline tests-removal-other-kind/stdout
-data 32
-tests-release FAIL (1 findings)
+M 100644 inline tests-removal-other-kind/stderr
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: kind must be a string
 
 M 100644 inline tests-removal-other-kind/work/out.json
-data 190
-{"findings":[{"id":"a/gone","rule":"test-removed","severity":"error"}],"gate":"tests-release","metadata":{"approvals_used":[],"expected_count":2,"result_files":["t.jsonl"]},"status":"FAIL"}
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: kind must be a string"},"status":"FAIL"}
 
 M 100644 inline tests-removal-scope-types/exit
 data 2
-1
+2
 
-M 100644 inline tests-removal-scope-types/stdout
-data 32
-tests-release FAIL (1 findings)
+M 100644 inline tests-removal-scope-types/stderr
+data 106
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: scope must be a string
 
 M 100644 inline tests-removal-scope-types/work/out.json
-data 190
-{"findings":[{"id":"a/gone","rule":"test-removed","severity":"error"}],"gate":"tests-release","metadata":{"approvals_used":[],"expected_count":2,"result_files":["t.jsonl"]},"status":"FAIL"}
+data 205
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: scope must be a string"},"status":"FAIL"}
 
 M 100644 inline tests-removal-stem-bool/exit
 data 2
-0
+2
 
-M 100644 inline tests-removal-stem-bool/stdout
-data 32
-tests-release PASS (0 findings)
+M 100644 inline tests-removal-stem-bool/stderr
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: stem must be a string
 
 M 100644 inline tests-removal-stem-bool/work/out.json
-data 135
-{"findings":[],"gate":"tests-release","metadata":{"approvals_used":[1],"expected_count":2,"result_files":["t.jsonl"]},"status":"PASS"}
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: stem must be a string"},"status":"FAIL"}
 
 M 100644 inline tests-removal-stem-dict/exit
 data 2
 2
 
 M 100644 inline tests-removal-stem-dict/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'dict'
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: stem must be a string
 
 M 100644 inline tests-removal-stem-dict/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"TypeError: unhashable type: 'dict'"},"status":"FAIL"}
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: stem must be a string"},"status":"FAIL"}
 
 M 100644 inline tests-removal-stem-list/exit
 data 2
 2
 
 M 100644 inline tests-removal-stem-list/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'list'
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: stem must be a string
 
 M 100644 inline tests-removal-stem-list/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"TypeError: unhashable type: 'list'"},"status":"FAIL"}
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: stem must be a string"},"status":"FAIL"}
 
 M 100644 inline tests-removal-stem-null/exit
 data 2
-0
+2
 
-M 100644 inline tests-removal-stem-null/stdout
-data 32
-tests-release PASS (0 findings)
+M 100644 inline tests-removal-stem-null/stderr
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: stem must be a string
 
 M 100644 inline tests-removal-stem-null/work/out.json
-data 138
-{"findings":[],"gate":"tests-release","metadata":{"approvals_used":[null],"expected_count":2,"result_files":["t.jsonl"]},"status":"PASS"}
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: stem must be a string"},"status":"FAIL"}
 
 M 100644 inline tests-removal-stems-big/exit
 data 2
-0
+2
 
-M 100644 inline tests-removal-stems-big/stdout
-data 32
-tests-release PASS (0 findings)
+M 100644 inline tests-removal-stems-big/stderr
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: stem must be a string
 
 M 100644 inline tests-removal-stems-big/work/out.json
-data 197
-{"findings":[],"gate":"tests-release","metadata":{"approvals_used":[1000000000000000000000000000000,1000000000000000000000000000001],"expected_count":2,"result_files":["t.jsonl"]},"status":"PASS"}
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: stem must be a string"},"status":"FAIL"}
 
 M 100644 inline tests-removal-stems-equal/exit
 data 2
-0
+2
 
-M 100644 inline tests-removal-stems-equal/stdout
-data 32
-tests-release PASS (0 findings)
+M 100644 inline tests-removal-stems-equal/stderr
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: stem must be a string
 
 M 100644 inline tests-removal-stems-equal/work/out.json
-data 138
-{"findings":[],"gate":"tests-release","metadata":{"approvals_used":[true],"expected_count":2,"result_files":["t.jsonl"]},"status":"PASS"}
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: stem must be a string"},"status":"FAIL"}
 
 M 100644 inline tests-removal-stems-numbers/exit
 data 2
-0
+2
 
-M 100644 inline tests-removal-stems-numbers/stdout
-data 32
-tests-release PASS (0 findings)
+M 100644 inline tests-removal-stems-numbers/stderr
+data 105
+rigor: internal error: InternalError: approvals.resolved.json: malformed approval: stem must be a string
 
 M 100644 inline tests-removal-stems-numbers/work/out.json
-data 137
-{"findings":[],"gate":"tests-release","metadata":{"approvals_used":[1,2],"expected_count":2,"result_files":["t.jsonl"]},"status":"PASS"}
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-release","metadata":{"error":"InternalError: approvals.resolved.json: malformed approval: stem must be a string"},"status":"FAIL"}
 
 M 100644 inline tests-removed/exit
 data 2
@@ -3856,15 +3886,15 @@ data 138
 
 M 100644 inline tests-tsan-no-blockers/exit
 data 2
-2
+0
 
-M 100644 inline tests-tsan-no-blockers/stderr
-data 44
-rigor: internal error: KeyError: 'blockers'
+M 100644 inline tests-tsan-no-blockers/stdout
+data 29
+tests-tsan PASS (1 findings)
 
 M 100644 inline tests-tsan-no-blockers/work/out.json
-data 140
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"tests-tsan","metadata":{"error":"KeyError: 'blockers'"},"status":"FAIL"}
+data 246
+{"findings":[{"id":"a/x","rule":"unexpected-test","severity":"info"}],"gate":"tests-tsan","metadata":{"approvals_used":[],"exit_code":0,"expected_count":1,"mode":"tsan","result_files":["t.jsonl"],"targets":["root//b:b_results"]},"status":"PASS"}
 
 M 100644 inline tests-tsan-no-threads/exit
 data 2

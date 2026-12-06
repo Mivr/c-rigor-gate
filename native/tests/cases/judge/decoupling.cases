@@ -2199,6 +2199,16 @@ M 100644 inline decoupling-library-in-tests/case/tree/itest/all.c
 data 29
 #include "parts/cart/cart.h"
 
+M 100644 inline decoupling-manifest-path-surrogate/case/baseline.toml
+data 0
+
+M 100644 inline decoupling-manifest-path-surrogate/case/manifest.json
+data 208
+{"gate": "decoupling", "inputs": {"architecture": null, "baseline": "baseline.toml", "config": "config\ud800.toml", "facts": "facts", "gitfacts": "gitfacts", "plan": "plan.json", "tree": "tree"}, "schema": 1}
+M 100644 inline decoupling-manifest-path-surrogate/note
+data 254
+decoupling-baseline-empty with "\ud800" in the config path of the manifest. A manifest path that is not valid UTF-8 (a lone surrogate) is refused by role (#421). The gate at 64b6e93 ended in an exception that named no role, with the absolute path in it.
+
 M 100644 inline decoupling-missing-export/case/tree/parts/cart/BUCK
 data 310
 load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_enum")
@@ -5356,6 +5366,13 @@ C "decoupling-architecture-a1-493/case/tree/main" decoupling-library-in-tests/ca
 C "decoupling-architecture-a1-493/case/tree/parts" decoupling-library-in-tests/case/tree/parts
 C "decoupling-architecture-a1-493/run" decoupling-library-in-tests/run
 C "decoupling-architecture-a1-493/work" decoupling-library-in-tests/work
+C "decoupling-baseline-a1-493/case/config.toml" decoupling-manifest-path-surrogate/case/config.toml
+C "decoupling-architecture-a1-493/case/facts" decoupling-manifest-path-surrogate/case/facts
+C "decoupling-architecture-a1-493/case/gitfacts" decoupling-manifest-path-surrogate/case/gitfacts
+C "decoupling-architecture-a1-493/case/plan.json" decoupling-manifest-path-surrogate/case/plan.json
+C "decoupling-architecture-a1-493/case/tree" decoupling-manifest-path-surrogate/case/tree
+C "decoupling-architecture-a1-493/run" decoupling-manifest-path-surrogate/run
+C "decoupling-architecture-a1-493/work" decoupling-manifest-path-surrogate/work
 C "decoupling-baseline-a1-493/case/config.toml" decoupling-missing-export/case/config.toml
 C "decoupling-architecture-a1-493/case/facts" decoupling-missing-export/case/facts
 C "decoupling-architecture-a1-493/case/gitfacts" decoupling-missing-export/case/gitfacts
@@ -8900,6 +8917,18 @@ decoupling FAIL (3 findings)
 M 100644 inline decoupling-library-in-tests/work/out.json
 data 1194
 {"findings":[{"baseline_sha256":null,"config_sha256":"66706a5afbf24a56a8f2c4cfccf752bf215871989682af638251b8cd063b2755","rule":"decoupling-inputs","severity":"info"},{"entry":"//itest:data","rule":"library-in-test-package","severity":"error","target":"//itest:data"},{"entry":"//itest:kit","rule":"library-in-test-package","severity":"error","target":"//itest:kit"}],"gate":"decoupling","metadata":{"fan_out":{"modules":7,"per_module":{"//contracts/clock:clock":[3,2],"//contracts/clock:fake":[0,1],"//itest:data":[0,0],"//itest:kit":[0,0],"//lib/base:base":[2,2],"//lib/base:color":[1,0],"//parts/cart:cart":[1,2]},"tests_relinked_max":2,"tests_relinked_sum":7},"frozen":["//contracts/clock:clock"],"rules":{"contract-has-behaviour":{"new":0,"stale":0,"violations":0},"library-in-test-package":{"new":2,"stale":0,"violations":2},"missing-export":{"new":0,"stale":0,"violations":0},"needless-export":{"new":0,"stale":0,"violations":0},"unit-test-links-component":{"new":0,"stale":0,"violations":0},"unleveled-test":{"new":0,"stale":0,"violations":0},"unused-dep":{"new":0,"stale":0,"violations":0}},"targets":11,"tests":{"integration":1,"simulation":0,"unit":1,"unleveled":0}},"status":"FAIL"}
+
+M 100644 inline decoupling-manifest-path-surrogate/exit
+data 2
+2
+
+M 100644 inline decoupling-manifest-path-surrogate/stderr
+data 114
+rigor: internal error: InternalError: decoupling: role 'config' must be a path in UTF-8, without a lone surrogate
+
+M 100644 inline decoupling-manifest-path-surrogate/work/out.json
+data 210
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"decoupling","metadata":{"error":"InternalError: decoupling: role 'config' must be a path in UTF-8, without a lone surrogate"},"status":"FAIL"}
 
 M 100644 inline decoupling-missing-export/exit
 data 2

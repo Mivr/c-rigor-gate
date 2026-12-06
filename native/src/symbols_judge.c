@@ -249,22 +249,11 @@ static bool judge_products(struct judge_context *context, struct symbols_inputs 
     return symbols_ram_findings(context, &inputs->split, &inputs->given->policy);
 }
 
-static bool has_test(const struct facts_set *facts)
-{
-    for (size_t i = 0; i < facts->count; i++) {
-        if (text_is(facts->items[i].kind, "c_test")) {
-            return true;
-        }
-    }
-    return false;
-}
-
 static bool thread_findings(struct judge_context *context, const struct facts_set *facts)
 {
     struct json_value *threads = NULL;
     const char *path = NULL;
-    return !has_test(facts) ||
-           (judge_path(context, "threads", &path) && judge_read_json(context, path, &threads) && symbols_thread_findings(context, facts, threads));
+    return judge_path(context, "threads", &path) && judge_read_json(context, path, &threads) && symbols_thread_findings(context, facts, threads);
 }
 
 static bool load_android(struct judge_context *context, struct symbol_lists *lists)

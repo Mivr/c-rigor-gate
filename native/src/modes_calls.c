@@ -49,7 +49,7 @@ static bool is_call(const struct json_value *call)
         return false;
     }
     return json_get_literal(call, "name")->kind == JSON_STRING && json_get_literal(call, "file")->kind == JSON_STRING &&
-           json_is_natural(json_get_literal(call, "line"));
+           facts_is_number(json_get_literal(call, "line"));
 }
 
 static bool unit_shape(const struct json_value *unit)

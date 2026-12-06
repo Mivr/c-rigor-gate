@@ -3456,6 +3456,10 @@ data 52
 M 100644 inline witness-tests-problem-list/case/expected-tests.json
 data 33
 {"ids": ["core/add", "util/sum"]}
+M 100644 inline witness-tests-problem-list/note
+data 271
+Approval problems must be a list of findings, each an object with a string rule and severity (#421). The gate at 64b6e93 copied any JSON value into the result: a string became its characters, an object its keys, and items after the first error finding went in unchecked.
+
 M 100644 inline witness-tests-problem-no-rule/case/TASK.toml
 data 26
 id = "t"
@@ -5486,6 +5490,7 @@ C "witness-apart-dict/case/policy.toml" witness-tests-problem-no-rule/case/polic
 C "witness-apart-dict/case/results" witness-tests-problem-no-rule/case/results
 C "witness-apart-dict/case/status.json" witness-tests-problem-no-rule/case/status.json
 C "witness-apart-dict/case/witness" witness-tests-problem-no-rule/case/witness
+C "witness-tests-problem-list/note" witness-tests-problem-no-rule/note
 C "witness-apart-dict/run" witness-tests-problem-no-rule/run
 C "witness-apart-dict/work" witness-tests-problem-no-rule/work
 C "witness-apart-dict/case/gitfacts" witness-tests-problem-no-severity/case/gitfacts
@@ -5495,6 +5500,7 @@ C "witness-apart-dict/case/policy.toml" witness-tests-problem-no-severity/case/p
 C "witness-apart-dict/case/results" witness-tests-problem-no-severity/case/results
 C "witness-apart-dict/case/status.json" witness-tests-problem-no-severity/case/status.json
 C "witness-apart-dict/case/witness" witness-tests-problem-no-severity/case/witness
+C "witness-tests-problem-list/note" witness-tests-problem-no-severity/note
 C "witness-apart-dict/run" witness-tests-problem-no-severity/run
 C "witness-apart-dict/work" witness-tests-problem-no-severity/work
 C "witness-apart-dict/case/gitfacts" witness-tests-problem-null/case/gitfacts
@@ -5504,6 +5510,7 @@ C "witness-apart-dict/case/policy.toml" witness-tests-problem-null/case/policy.t
 C "witness-apart-dict/case/results" witness-tests-problem-null/case/results
 C "witness-apart-dict/case/status.json" witness-tests-problem-null/case/status.json
 C "witness-apart-dict/case/witness" witness-tests-problem-null/case/witness
+C "witness-tests-problem-list/note" witness-tests-problem-null/note
 C "witness-apart-dict/run" witness-tests-problem-null/run
 C "witness-apart-dict/work" witness-tests-problem-null/work
 C "witness-apart-dict/case/gitfacts" witness-tests-problem-number/case/gitfacts
@@ -5513,6 +5520,7 @@ C "witness-apart-dict/case/policy.toml" witness-tests-problem-number/case/policy
 C "witness-apart-dict/case/results" witness-tests-problem-number/case/results
 C "witness-apart-dict/case/status.json" witness-tests-problem-number/case/status.json
 C "witness-apart-dict/case/witness" witness-tests-problem-number/case/witness
+C "witness-tests-problem-list/note" witness-tests-problem-number/note
 C "witness-apart-dict/run" witness-tests-problem-number/run
 C "witness-apart-dict/work" witness-tests-problem-number/work
 C "witness-apart-dict/case/gitfacts" witness-tests-problem-renamed/case/gitfacts
@@ -5531,6 +5539,7 @@ C "witness-apart-dict/case/policy.toml" witness-tests-problem-rule-dict/case/pol
 C "witness-apart-dict/case/results" witness-tests-problem-rule-dict/case/results
 C "witness-apart-dict/case/status.json" witness-tests-problem-rule-dict/case/status.json
 C "witness-apart-dict/case/witness" witness-tests-problem-rule-dict/case/witness
+C "witness-tests-problem-list/note" witness-tests-problem-rule-dict/note
 C "witness-apart-dict/run" witness-tests-problem-rule-dict/run
 C "witness-apart-dict/work" witness-tests-problem-rule-dict/work
 C "witness-apart-dict/case/gitfacts" witness-tests-problem-rule-list/case/gitfacts
@@ -5540,6 +5549,7 @@ C "witness-apart-dict/case/policy.toml" witness-tests-problem-rule-list/case/pol
 C "witness-apart-dict/case/results" witness-tests-problem-rule-list/case/results
 C "witness-apart-dict/case/status.json" witness-tests-problem-rule-list/case/status.json
 C "witness-apart-dict/case/witness" witness-tests-problem-rule-list/case/witness
+C "witness-tests-problem-list/note" witness-tests-problem-rule-list/note
 C "witness-apart-dict/run" witness-tests-problem-rule-list/run
 C "witness-apart-dict/work" witness-tests-problem-rule-list/work
 C "witness-apart-dict/case/gitfacts" witness-tests-problem-rule-null/case/gitfacts
@@ -5549,6 +5559,7 @@ C "witness-apart-dict/case/policy.toml" witness-tests-problem-rule-null/case/pol
 C "witness-apart-dict/case/results" witness-tests-problem-rule-null/case/results
 C "witness-apart-dict/case/status.json" witness-tests-problem-rule-null/case/status.json
 C "witness-apart-dict/case/witness" witness-tests-problem-rule-null/case/witness
+C "witness-tests-problem-list/note" witness-tests-problem-rule-null/note
 C "witness-apart-dict/run" witness-tests-problem-rule-null/run
 C "witness-apart-dict/work" witness-tests-problem-rule-null/work
 C "witness-apart-dict/case/gitfacts" witness-tests-problem-rule-number/case/gitfacts
@@ -5558,6 +5569,7 @@ C "witness-apart-dict/case/policy.toml" witness-tests-problem-rule-number/case/p
 C "witness-apart-dict/case/results" witness-tests-problem-rule-number/case/results
 C "witness-apart-dict/case/status.json" witness-tests-problem-rule-number/case/status.json
 C "witness-apart-dict/case/witness" witness-tests-problem-rule-number/case/witness
+C "witness-tests-problem-list/note" witness-tests-problem-rule-number/note
 C "witness-apart-dict/run" witness-tests-problem-rule-number/run
 C "witness-apart-dict/work" witness-tests-problem-rule-number/work
 C "witness-apart-dict/case/gitfacts" witness-tests-problem-string/case/gitfacts
@@ -5567,6 +5579,7 @@ C "witness-apart-dict/case/policy.toml" witness-tests-problem-string/case/policy
 C "witness-apart-dict/case/results" witness-tests-problem-string/case/results
 C "witness-apart-dict/case/status.json" witness-tests-problem-string/case/status.json
 C "witness-apart-dict/case/witness" witness-tests-problem-string/case/witness
+C "witness-tests-problem-list/note" witness-tests-problem-string/note
 C "witness-apart-dict/run" witness-tests-problem-string/run
 C "witness-apart-dict/work" witness-tests-problem-string/work
 C "witness-apart-dict/case/gitfacts" witness-tests-problems-empty-string/case/gitfacts
@@ -5576,6 +5589,7 @@ C "witness-apart-dict/case/policy.toml" witness-tests-problems-empty-string/case
 C "witness-apart-dict/case/results" witness-tests-problems-empty-string/case/results
 C "witness-apart-dict/case/status.json" witness-tests-problems-empty-string/case/status.json
 C "witness-apart-dict/case/witness" witness-tests-problems-empty-string/case/witness
+C "witness-tests-problem-list/note" witness-tests-problems-empty-string/note
 C "witness-apart-dict/run" witness-tests-problems-empty-string/run
 C "witness-apart-dict/work" witness-tests-problems-empty-string/work
 C "witness-apart-dict/case/gitfacts" witness-tests-problems-number/case/gitfacts
@@ -5585,6 +5599,7 @@ C "witness-apart-dict/case/policy.toml" witness-tests-problems-number/case/polic
 C "witness-apart-dict/case/results" witness-tests-problems-number/case/results
 C "witness-apart-dict/case/status.json" witness-tests-problems-number/case/status.json
 C "witness-apart-dict/case/witness" witness-tests-problems-number/case/witness
+C "witness-tests-problem-list/note" witness-tests-problems-number/note
 C "witness-apart-dict/run" witness-tests-problems-number/run
 C "witness-apart-dict/work" witness-tests-problems-number/work
 C "witness-apart-dict/case/gitfacts" witness-tests-problems-string/case/gitfacts
@@ -5594,6 +5609,7 @@ C "witness-apart-dict/case/policy.toml" witness-tests-problems-string/case/polic
 C "witness-apart-dict/case/results" witness-tests-problems-string/case/results
 C "witness-apart-dict/case/status.json" witness-tests-problems-string/case/status.json
 C "witness-apart-dict/case/witness" witness-tests-problems-string/case/witness
+C "witness-tests-problem-list/note" witness-tests-problems-string/note
 C "witness-apart-dict/run" witness-tests-problems-string/run
 C "witness-apart-dict/work" witness-tests-problems-string/work
 C "witness-apart-dict/case/gitfacts" witness-tests-results-missing/case/gitfacts
@@ -8299,60 +8315,60 @@ data 2
 2
 
 M 100644 inline witness-tests-problem-list/stderr
-data 83
-rigor: internal error: TypeError: list indices must be integers or slices, not str
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline witness-tests-problem-list/work/out.json
-data 182
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TypeError: list indices must be integers or slices, not str"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline witness-tests-problem-no-rule/exit
 data 2
 2
 
 M 100644 inline witness-tests-problem-no-rule/stderr
-data 40
-rigor: internal error: KeyError: 'rule'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline witness-tests-problem-no-rule/work/out.json
-data 139
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"KeyError: 'rule'"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline witness-tests-problem-no-severity/exit
 data 2
 2
 
 M 100644 inline witness-tests-problem-no-severity/stderr
-data 44
-rigor: internal error: KeyError: 'severity'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline witness-tests-problem-no-severity/work/out.json
-data 143
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"KeyError: 'severity'"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline witness-tests-problem-null/exit
 data 2
 2
 
 M 100644 inline witness-tests-problem-null/stderr
-data 73
-rigor: internal error: TypeError: 'NoneType' object is not subscriptable
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline witness-tests-problem-null/work/out.json
-data 172
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TypeError: 'NoneType' object is not subscriptable"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline witness-tests-problem-number/exit
 data 2
 2
 
 M 100644 inline witness-tests-problem-number/stderr
-data 68
-rigor: internal error: TypeError: 'int' object is not subscriptable
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline witness-tests-problem-number/work/out.json
-data 167
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TypeError: 'int' object is not subscriptable"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline witness-tests-problem-renamed/exit
 data 2
@@ -8371,96 +8387,96 @@ data 2
 2
 
 M 100644 inline witness-tests-problem-rule-dict/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'dict'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline witness-tests-problem-rule-dict/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TypeError: unhashable type: 'dict'"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline witness-tests-problem-rule-list/exit
 data 2
 2
 
 M 100644 inline witness-tests-problem-rule-list/stderr
-data 58
-rigor: internal error: TypeError: unhashable type: 'list'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline witness-tests-problem-rule-list/work/out.json
-data 157
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TypeError: unhashable type: 'list'"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline witness-tests-problem-rule-null/exit
 data 2
-1
+2
 
-M 100644 inline witness-tests-problem-rule-null/stdout
-data 32
-witness-tests FAIL (4 findings)
+M 100644 inline witness-tests-problem-rule-null/stderr
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline witness-tests-problem-rule-null/work/out.json
-data 817
-{"findings":[{"judged":["//core:core"],"modules":["//core:core"],"role":"implementer","rule":"witness-scope","severity":"info"},{"mode":"release","nested":{"a":"\ud800","b":[1,1180591620717411303424]},"rule":null,"severity":"error"},{"mode":"san","nested":{"a":"\ud800","b":[1,1180591620717411303424]},"rule":null,"severity":"error"},{"rule":"witness-manifest","severity":"info","sha256":"abababababababababababababababababababababababababababababababab"}],"gate":"witness-tests","metadata":{"build":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["root//core:core_test_results","root//util:util_test_results"]},"equals_head":false,"judged":["//core:core"],"manifest_sha256":"abababababababababababababababababababababababababababababababab","role":"implementer","scope":["//core:core"]},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline witness-tests-problem-rule-number/exit
 data 2
-0
+2
 
-M 100644 inline witness-tests-problem-rule-number/stdout
-data 32
-witness-tests PASS (4 findings)
+M 100644 inline witness-tests-problem-rule-number/stderr
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline witness-tests-problem-rule-number/work/out.json
-data 709
-{"findings":[{"judged":["//core:core"],"modules":["//core:core"],"role":"implementer","rule":"witness-scope","severity":"info"},{"mode":"release","rule":1.5,"severity":["error"]},{"mode":"san","rule":1.5,"severity":["error"]},{"rule":"witness-manifest","severity":"info","sha256":"abababababababababababababababababababababababababababababababab"}],"gate":"witness-tests","metadata":{"build":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["root//core:core_test_results","root//util:util_test_results"]},"equals_head":false,"judged":["//core:core"],"manifest_sha256":"abababababababababababababababababababababababababababababababab","role":"implementer","scope":["//core:core"]},"status":"PASS"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline witness-tests-problem-string/exit
 data 2
 2
 
 M 100644 inline witness-tests-problem-string/stderr
-data 77
-rigor: internal error: TypeError: string indices must be integers, not 'str'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline witness-tests-problem-string/work/out.json
-data 176
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TypeError: string indices must be integers, not 'str'"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline witness-tests-problems-empty-string/exit
 data 2
-0
+2
 
-M 100644 inline witness-tests-problems-empty-string/stdout
-data 32
-witness-tests PASS (2 findings)
+M 100644 inline witness-tests-problems-empty-string/stderr
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline witness-tests-problems-empty-string/work/out.json
-data 611
-{"findings":[{"judged":["//core:core"],"modules":["//core:core"],"role":"implementer","rule":"witness-scope","severity":"info"},{"rule":"witness-manifest","severity":"info","sha256":"abababababababababababababababababababababababababababababababab"}],"gate":"witness-tests","metadata":{"build":{"release":{"exit_code":0},"san":{"exit_code":0},"targets":["root//core:core_test_results","root//util:util_test_results"]},"equals_head":false,"judged":["//core:core"],"manifest_sha256":"abababababababababababababababababababababababababababababababab","role":"implementer","scope":["//core:core"]},"status":"PASS"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline witness-tests-problems-number/exit
 data 2
 2
 
 M 100644 inline witness-tests-problems-number/stderr
-data 63
-rigor: internal error: TypeError: 'int' object is not iterable
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline witness-tests-problems-number/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TypeError: 'int' object is not iterable"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline witness-tests-problems-string/exit
 data 2
 2
 
 M 100644 inline witness-tests-problems-string/stderr
-data 77
-rigor: internal error: TypeError: string indices must be integers, not 'str'
+data 126
+rigor: internal error: InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity
 
 M 100644 inline witness-tests-problems-string/work/out.json
-data 176
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"TypeError: string indices must be integers, not 'str'"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"witness-tests","metadata":{"error":"InternalError: approvals.resolved.json: problems must be a list of findings with a rule and a severity"},"status":"FAIL"}
 
 M 100644 inline witness-tests-results-missing/exit
 data 2
