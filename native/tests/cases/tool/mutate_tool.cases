@@ -4784,6 +4784,73 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+M 100644 inline header-merge-enum-system/case/a.c
+data 48
+#include "h.h"
+int f(int x) { return x > LOW; }
+
+M 100644 inline header-merge-enum-system/case/a.d
+data 13
+a.o: a.c h.h
+
+M 100644 inline header-merge-enum-system/case/args
+data 9
+-std=c17
+
+M 100755 inline header-merge-enum-system/case/cc
+data 55
+#!/bin/sh
+sed "s|@PWD@|$PWD|g" "$(basename "$3" .c).d"
+
+M 100644 inline header-merge-enum-system/case/h.h
+data 30
+enum level { LOW = 3, HIGH };
+
+M 100644 inline header-merge-enum-system/case/hi.c
+data 44
+#include "h.h"
+int g(void) { return HIGH; }
+
+M 100644 inline header-merge-enum-system/case/hi.d
+data 15
+hi.o: hi.c h.h
+
+M 100644 inline header-merge-enum-system/case/lists/a.c.json
+data 129
+{"file":"a.c","header_constants":[{"begin":19,"end":20,"file":"h.h","function":"f","name":"LOW","uses":["level","LOW","HIGH"]}]}
+
+M 100644 inline header-merge-enum-system/case/none.c
+data 41
+#include "h.h"
+int n(void) { return 0; }
+
+M 100644 inline header-merge-enum-system/case/none.d
+data 19
+none.o: none.c h.h
+
+M 100644 inline header-merge-enum-system/case/spec.json
+data 243
+{"lists":["lists/a.c.json"],"objects":[{"target":"//m:m","src":"a.c","argsfile":"args"},{"target":"//m:t","src":"hi.c","argsfile":"args"},{"target":"//m:t","src":"none.c","argsfile":"args"},{"target":"//m:t","src":"sys.c","argsfile":"args"}]}
+
+M 100644 inline header-merge-enum-system/case/sys.c
+data 61
+#include "h.h"
+#include "/sys/s.h"
+int s(void) { return 1; }
+
+M 100644 inline header-merge-enum-system/case/sys.d
+data 31
+sys.o: sys.c h.h @PWD@/sys/s.h
+
+M 100644 inline header-merge-enum-system/case/sys/s.h
+data 37
+int s_high(void);
+#define S_TOP HIGH
+
+M 100644 inline header-merge-enum-system/note
+data 300
+header constants: an enumerator is used by an object that names any word of its uses (hi.c names only HIGH, which is LOW + 1); an object that includes the header and names none is not (none.c); a header by an absolute path is not the product's and is not read, though it names HIGH (sys.c); new case
+
 M 100644 inline header-merge-header-unseen/case/args
 data 9
 -std=c17
@@ -4982,8 +5049,8 @@ data 47
 int t(void) { return H_LIMIT; }
 
 M 100644 inline header-merge-uses/note
-data 376
-header constants: the merge of a module's lists keeps each constant once (a header tree path and ./h.h are one header), and lists the objects that use it: the name in the source or in another product header, a second use in its own header (an array bound: every includer), or a ## in a product file; a header of another cell (ctest) and a system header are not read; new case
+data 477
+header constants: the merge of a module's lists keeps each constant once (a header tree path and ./h.h are one header), and lists the objects that use it: the name in the source or in another product header, a second use in its own header (an array bound: every includer), or a ## in a product file; a header of another cell (ctest) and a system header are not read; each constant carries uses, the words whose use is a use of it (lists without uses: the name alone); new case
 
 M 100644 inline help/run
 data 178
@@ -9050,6 +9117,7 @@ C "hash-empty/run" hash-missing/run
 C "hash-empty/case" hash-separator/case
 C "hash-empty/run" hash/run
 C "header-merge-compiler-fails/case/buck-out/v2/gen/product/abc/buck-headers/h.h" header-merge-compiler-fails/case/h.h
+C "header-merge-compiler-fails/run" header-merge-enum-system/run
 C "header-merge-compiler-fails/case/b.c" header-merge-header-unseen/case/b.c
 C "header-merge-compiler-fails/case/buck-out" header-merge-header-unseen/case/buck-out
 C "header-merge-compiler-fails/case/buck-out/v2/gen/product/abc/buck-headers/h.h" header-merge-header-unseen/case/h.h
@@ -14127,6 +14195,18 @@ M 100644 inline header-merge-compiler-fails/unseen
 data 11
 d work/tmp
 
+M 100644 inline header-merge-enum-system/case/out.json
+data 231
+{"constants":[{"begin":19,"end":20,"file":"h.h","function":"f","k":2,"literal":"3","name":"LOW","objects":[{"src":"a.c","target":"//m:m"},{"src":"hi.c","target":"//m:t"}],"source":"a.c","uses":["level","LOW","HIGH"]}],"objects":4}
+
+M 100644 inline header-merge-enum-system/exit
+data 2
+0
+
+M 100644 inline header-merge-enum-system/unseen
+data 11
+d work/tmp
+
 M 100644 inline header-merge-header-unseen/exit
 data 2
 1
@@ -14164,8 +14244,8 @@ data 11
 d work/tmp
 
 M 100644 inline header-merge-uses/case/out.json
-data 676
-{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":3,"literal":"40","name":"H_LIMIT","objects":[{"src":"b.c","target":"//m:m"},{"src":"pasted.c","target":"//m:m"},{"src":"test.c","target":"//m:t"}],"source":"b.c"},{"begin":49,"end":53,"file":"h.h","function":"f","k":2,"literal":"0x0F","name":"h_mask","objects":[{"src":"b.c","target":"//m:m"},{"src":"pasted.c","target":"//m:m"}],"source":"b.c"},{"begin":71,"end":72,"file":"h.h","function":"f","k":4,"literal":"8","name":"H_SIZE","objects":[{"src":"b.c","target":"//m:m"},{"src":"other.c","target":"//m:m"},{"src":"pasted.c","target":"//m:m"},{"src":"test.c","target":"//m:t"}],"source":"b.c"}],"objects":4}
+data 731
+{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":3,"literal":"40","name":"H_LIMIT","objects":[{"src":"b.c","target":"//m:m"},{"src":"pasted.c","target":"//m:m"},{"src":"test.c","target":"//m:t"}],"source":"b.c","uses":["H_LIMIT"]},{"begin":49,"end":53,"file":"h.h","function":"f","k":2,"literal":"0x0F","name":"h_mask","objects":[{"src":"b.c","target":"//m:m"},{"src":"pasted.c","target":"//m:m"}],"source":"b.c","uses":["h_mask"]},{"begin":71,"end":72,"file":"h.h","function":"f","k":4,"literal":"8","name":"H_SIZE","objects":[{"src":"b.c","target":"//m:m"},{"src":"other.c","target":"//m:m"},{"src":"pasted.c","target":"//m:m"},{"src":"test.c","target":"//m:t"}],"source":"b.c","uses":["H_SIZE"]}],"objects":4}
 
 M 100644 inline header-merge-uses/exit
 data 2

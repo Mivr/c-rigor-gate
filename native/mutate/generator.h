@@ -64,6 +64,7 @@ struct header_read {
     size_t end;
     struct text name;
     struct text function;
+    struct json_value *uses;
 };
 
 struct pasted_token {

@@ -3558,6 +3558,946 @@ int f(int a) { return a + 1; }
 M 100644 inline header-elsewhere/case/ast.json
 data 1991
 {"kind": "TranslationUnitDecl", "inner": [{"kind": "FunctionDecl", "name": "f", "loc": {"offset": 0, "file": "a.c", "tokLen": 1}, "range": {"begin": {"offset": 0, "tokLen": 1}, "end": {"offset": 29, "tokLen": 1}}, "type": {"qualType": "int (int)"}, "inner": [{"kind": "ParmVarDecl", "name": "a"}, {"kind": "CompoundStmt", "range": {"begin": {"offset": 13, "tokLen": 1}, "end": {"offset": 29, "tokLen": 1}}, "inner": [{"kind": "ReturnStmt", "range": {"begin": {"offset": 15, "tokLen": 1}, "end": {"offset": 26, "tokLen": 1}}, "inner": [{"opcode": "+", "type": {"qualType": "int"}, "kind": "BinaryOperator", "range": {"begin": {"offset": 22, "tokLen": 1}, "end": {"offset": 26, "tokLen": 1}}, "inner": [{"type": {"qualType": "int"}, "kind": "DeclRefExpr", "range": {"begin": {"offset": 22, "tokLen": 1}, "end": {"offset": 22, "tokLen": 1}}, "inner": []}, {"value": "1", "type": {"qualType": "int"}, "kind": "IntegerLiteral", "range": {"begin": {"offset": 26, "tokLen": 1}, "end": {"offset": 26, "tokLen": 1}}, "inner": []}]}]}]}]}, {"kind": "FunctionDecl", "name": "h", "loc": {"offset": 0, "file": "/elsewhere/p.h", "tokLen": 1}, "range": {"begin": {"offset": 0, "tokLen": 1}, "end": {"offset": 29, "tokLen": 1}}, "type": {"qualType": "int (int)"}, "inner": [{"kind": "CompoundStmt", "range": {"begin": {"offset": 13, "tokLen": 1}, "end": {"offset": 29, "tokLen": 1}}, "inner": [{"kind": "ReturnStmt", "range": {"begin": {"offset": 15, "tokLen": 1}, "end": {"offset": 26, "tokLen": 1}}, "inner": [{"opcode": "+", "type": {"qualType": "int"}, "kind": "BinaryOperator", "range": {"begin": {"offset": 22, "tokLen": 1}, "end": {"offset": 26, "tokLen": 1}}, "inner": [{"type": {"qualType": "int"}, "kind": "DeclRefExpr", "range": {"begin": {"offset": 22, "tokLen": 1}, "end": {"offset": 22, "tokLen": 1}}, "inner": []}, {"value": "1", "type": {"qualType": "int"}, "kind": "IntegerLiteral", "range": {"begin": {"offset": 26, "tokLen": 1}, "end": {"offset": 26, "tokLen": 1}}, "inner": []}]}]}]}]}]}
+M 100644 inline header-enum-uses/case/ast.json
+data 23593
+{
+  "id": "0x6421010c7de8",
+  "kind": "TranslationUnitDecl",
+  "loc": {},
+  "range": {
+    "begin": {},
+    "end": {}
+  },
+  "inner": [
+    {
+      "id": "0x6421010c8638",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__int128_t",
+      "type": {
+        "qualType": "__int128"
+      },
+      "inner": [
+        {
+          "id": "0x6421010c83b0",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "__int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x6421010c86a8",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__uint128_t",
+      "type": {
+        "qualType": "unsigned __int128"
+      },
+      "inner": [
+        {
+          "id": "0x6421010c83d0",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "unsigned __int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x6421010c89b0",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__NSConstantString",
+      "type": {
+        "qualType": "struct __NSConstantString_tag"
+      },
+      "inner": [
+        {
+          "id": "0x6421010c8780",
+          "kind": "RecordType",
+          "type": {
+            "qualType": "struct __NSConstantString_tag"
+          },
+          "decl": {
+            "id": "0x6421010c8700",
+            "kind": "RecordDecl",
+            "name": "__NSConstantString_tag"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x6421010c8a58",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_ms_va_list",
+      "type": {
+        "qualType": "char *"
+      },
+      "inner": [
+        {
+          "id": "0x6421010c8a10",
+          "kind": "PointerType",
+          "type": {
+            "qualType": "char *"
+          },
+          "inner": [
+            {
+              "id": "0x6421010c7e90",
+              "kind": "BuiltinType",
+              "type": {
+                "qualType": "char"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x6421010c8d40",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_va_list",
+      "type": {
+        "qualType": "struct __va_list_tag[1]"
+      },
+      "inner": [
+        {
+          "id": "0x6421010c8cf0",
+          "kind": "ConstantArrayType",
+          "type": {
+            "qualType": "struct __va_list_tag[1]"
+          },
+          "size": 1,
+          "inner": [
+            {
+              "id": "0x6421010c8b30",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "struct __va_list_tag"
+              },
+              "decl": {
+                "id": "0x6421010c8ab0",
+                "kind": "RecordDecl",
+                "name": "__va_list_tag"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x64210112a9e0",
+      "kind": "EnumDecl",
+      "loc": {
+        "offset": 5,
+        "file": "m/e.h",
+        "line": 1,
+        "col": 6,
+        "tokLen": 5,
+        "includedFrom": {
+          "file": "m/a.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 0,
+          "col": 1,
+          "tokLen": 4,
+          "includedFrom": {
+            "file": "m/a.c"
+          }
+        },
+        "end": {
+          "offset": 27,
+          "col": 28,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "m/a.c"
+          }
+        }
+      },
+      "name": "level",
+      "inner": [
+        {
+          "id": "0x64210112aae0",
+          "kind": "EnumConstantDecl",
+          "loc": {
+            "offset": 13,
+            "col": 14,
+            "tokLen": 3,
+            "includedFrom": {
+              "file": "m/a.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 13,
+              "col": 14,
+              "tokLen": 3,
+              "includedFrom": {
+                "file": "m/a.c"
+              }
+            },
+            "end": {
+              "offset": 19,
+              "col": 20,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "m/a.c"
+              }
+            }
+          },
+          "isReferenced": true,
+          "name": "LOW",
+          "type": {
+            "qualType": "int"
+          },
+          "inner": [
+            {
+              "id": "0x64210112aac0",
+              "kind": "ConstantExpr",
+              "range": {
+                "begin": {
+                  "offset": 19,
+                  "col": 20,
+                  "tokLen": 1,
+                  "includedFrom": {
+                    "file": "m/a.c"
+                  }
+                },
+                "end": {
+                  "offset": 19,
+                  "col": 20,
+                  "tokLen": 1,
+                  "includedFrom": {
+                    "file": "m/a.c"
+                  }
+                }
+              },
+              "type": {
+                "qualType": "int"
+              },
+              "valueCategory": "prvalue",
+              "value": "3",
+              "inner": [
+                {
+                  "id": "0x64210112aaa0",
+                  "kind": "IntegerLiteral",
+                  "range": {
+                    "begin": {
+                      "offset": 19,
+                      "col": 20,
+                      "tokLen": 1,
+                      "includedFrom": {
+                        "file": "m/a.c"
+                      }
+                    },
+                    "end": {
+                      "offset": 19,
+                      "col": 20,
+                      "tokLen": 1,
+                      "includedFrom": {
+                        "file": "m/a.c"
+                      }
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "value": "3"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "0x64210112ab38",
+          "kind": "EnumConstantDecl",
+          "loc": {
+            "offset": 22,
+            "col": 23,
+            "tokLen": 4,
+            "includedFrom": {
+              "file": "m/a.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 22,
+              "col": 23,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "m/a.c"
+              }
+            },
+            "end": {
+              "offset": 22,
+              "col": 23,
+              "tokLen": 4,
+              "includedFrom": {
+                "file": "m/a.c"
+              }
+            }
+          },
+          "name": "HIGH",
+          "type": {
+            "qualType": "int"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x64210112ab90",
+      "kind": "EnumDecl",
+      "loc": {
+        "offset": 38,
+        "line": 2,
+        "col": 9,
+        "tokLen": 4,
+        "includedFrom": {
+          "file": "m/a.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 38,
+          "col": 9,
+          "tokLen": 4,
+          "includedFrom": {
+            "file": "m/a.c"
+          }
+        },
+        "end": {
+          "offset": 60,
+          "col": 31,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "m/a.c"
+          }
+        }
+      },
+      "inner": [
+        {
+          "id": "0x64210112ac90",
+          "kind": "EnumConstantDecl",
+          "loc": {
+            "offset": 45,
+            "col": 16,
+            "tokLen": 3,
+            "includedFrom": {
+              "file": "m/a.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 45,
+              "col": 16,
+              "tokLen": 3,
+              "includedFrom": {
+                "file": "m/a.c"
+              }
+            },
+            "end": {
+              "offset": 51,
+              "col": 22,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "m/a.c"
+              }
+            }
+          },
+          "isReferenced": true,
+          "name": "RED",
+          "type": {
+            "qualType": "int"
+          },
+          "inner": [
+            {
+              "id": "0x64210112ac70",
+              "kind": "ConstantExpr",
+              "range": {
+                "begin": {
+                  "offset": 51,
+                  "col": 22,
+                  "tokLen": 1,
+                  "includedFrom": {
+                    "file": "m/a.c"
+                  }
+                },
+                "end": {
+                  "offset": 51,
+                  "col": 22,
+                  "tokLen": 1,
+                  "includedFrom": {
+                    "file": "m/a.c"
+                  }
+                }
+              },
+              "type": {
+                "qualType": "int"
+              },
+              "valueCategory": "prvalue",
+              "value": "1",
+              "inner": [
+                {
+                  "id": "0x64210112ac50",
+                  "kind": "IntegerLiteral",
+                  "range": {
+                    "begin": {
+                      "offset": 51,
+                      "col": 22,
+                      "tokLen": 1,
+                      "includedFrom": {
+                        "file": "m/a.c"
+                      }
+                    },
+                    "end": {
+                      "offset": 51,
+                      "col": 22,
+                      "tokLen": 1,
+                      "includedFrom": {
+                        "file": "m/a.c"
+                      }
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "value": "1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "0x64210112ace8",
+          "kind": "EnumConstantDecl",
+          "loc": {
+            "offset": 54,
+            "col": 25,
+            "tokLen": 5,
+            "includedFrom": {
+              "file": "m/a.c"
+            }
+          },
+          "range": {
+            "begin": {
+              "offset": 54,
+              "col": 25,
+              "tokLen": 5,
+              "includedFrom": {
+                "file": "m/a.c"
+              }
+            },
+            "end": {
+              "offset": 54,
+              "col": 25,
+              "tokLen": 5,
+              "includedFrom": {
+                "file": "m/a.c"
+              }
+            }
+          },
+          "name": "GREEN",
+          "type": {
+            "qualType": "int"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x64210112ad98",
+      "kind": "TypedefDecl",
+      "loc": {
+        "offset": 62,
+        "col": 33,
+        "tokLen": 6,
+        "includedFrom": {
+          "file": "m/a.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 30,
+          "col": 1,
+          "tokLen": 7,
+          "includedFrom": {
+            "file": "m/a.c"
+          }
+        },
+        "end": {
+          "offset": 62,
+          "col": 33,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "m/a.c"
+          }
+        }
+      },
+      "name": "colour",
+      "type": {
+        "desugaredQualType": "colour",
+        "qualType": "enum colour"
+      },
+      "inner": [
+        {
+          "id": "0x64210112ad40",
+          "kind": "ElaboratedType",
+          "type": {
+            "qualType": "enum colour"
+          },
+          "ownedTagDecl": {
+            "id": "0x64210112ab90",
+            "kind": "EnumDecl",
+            "name": ""
+          },
+          "inner": [
+            {
+              "id": "0x64210112ac30",
+              "kind": "EnumType",
+              "type": {
+                "qualType": "colour"
+              },
+              "decl": {
+                "id": "0x64210112ab90",
+                "kind": "EnumDecl",
+                "name": ""
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x64210112ae20",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 87,
+        "line": 3,
+        "col": 18,
+        "tokLen": 5,
+        "includedFrom": {
+          "file": "m/a.c"
+        }
+      },
+      "range": {
+        "begin": {
+          "offset": 70,
+          "col": 1,
+          "tokLen": 6,
+          "includedFrom": {
+            "file": "m/a.c"
+          }
+        },
+        "end": {
+          "offset": 95,
+          "col": 26,
+          "tokLen": 1,
+          "includedFrom": {
+            "file": "m/a.c"
+          }
+        }
+      },
+      "isUsed": true,
+      "name": "LIMIT",
+      "mangledName": "LIMIT",
+      "type": {
+        "qualType": "const int"
+      },
+      "storageClass": "static",
+      "init": "c",
+      "inner": [
+        {
+          "id": "0x64210112aed0",
+          "kind": "IntegerLiteral",
+          "range": {
+            "begin": {
+              "offset": 95,
+              "col": 26,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "m/a.c"
+              }
+            },
+            "end": {
+              "offset": 95,
+              "col": 26,
+              "tokLen": 1,
+              "includedFrom": {
+                "file": "m/a.c"
+              }
+            }
+          },
+          "type": {
+            "qualType": "int"
+          },
+          "valueCategory": "prvalue",
+          "value": "9"
+        }
+      ]
+    },
+    {
+      "id": "0x64210112afd8",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 20,
+        "file": "m/a.c",
+        "line": 3,
+        "col": 5,
+        "tokLen": 4
+      },
+      "range": {
+        "begin": {
+          "offset": 16,
+          "col": 1,
+          "tokLen": 3
+        },
+        "end": {
+          "offset": 68,
+          "line": 6,
+          "col": 1,
+          "tokLen": 1
+        }
+      },
+      "name": "pick",
+      "mangledName": "pick",
+      "type": {
+        "qualType": "int (int)"
+      },
+      "inner": [
+        {
+          "id": "0x64210112af08",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 29,
+            "line": 3,
+            "col": 14,
+            "tokLen": 1
+          },
+          "range": {
+            "begin": {
+              "offset": 25,
+              "col": 10,
+              "tokLen": 3
+            },
+            "end": {
+              "offset": 29,
+              "col": 14,
+              "tokLen": 1
+            }
+          },
+          "isUsed": true,
+          "name": "x",
+          "type": {
+            "qualType": "int"
+          }
+        },
+        {
+          "id": "0x64210112b198",
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 32,
+              "line": 4,
+              "col": 1,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 68,
+              "line": 6,
+              "col": 1,
+              "tokLen": 1
+            }
+          },
+          "inner": [
+            {
+              "id": "0x64210112b188",
+              "kind": "ReturnStmt",
+              "range": {
+                "begin": {
+                  "offset": 38,
+                  "line": 5,
+                  "col": 5,
+                  "tokLen": 6
+                },
+                "end": {
+                  "offset": 61,
+                  "col": 28,
+                  "tokLen": 5
+                }
+              },
+              "inner": [
+                {
+                  "id": "0x64210112b158",
+                  "kind": "ConditionalOperator",
+                  "range": {
+                    "begin": {
+                      "offset": 45,
+                      "col": 12,
+                      "tokLen": 1
+                    },
+                    "end": {
+                      "offset": 61,
+                      "col": 28,
+                      "tokLen": 5
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "inner": [
+                    {
+                      "id": "0x64210112b0e0",
+                      "kind": "BinaryOperator",
+                      "range": {
+                        "begin": {
+                          "offset": 45,
+                          "col": 12,
+                          "tokLen": 1
+                        },
+                        "end": {
+                          "offset": 49,
+                          "col": 16,
+                          "tokLen": 3
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "prvalue",
+                      "opcode": ">",
+                      "inner": [
+                        {
+                          "id": "0x64210112b0c8",
+                          "kind": "ImplicitCastExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 45,
+                              "col": 12,
+                              "tokLen": 1
+                            },
+                            "end": {
+                              "offset": 45,
+                              "col": 12,
+                              "tokLen": 1
+                            }
+                          },
+                          "type": {
+                            "qualType": "int"
+                          },
+                          "valueCategory": "prvalue",
+                          "castKind": "LValueToRValue",
+                          "inner": [
+                            {
+                              "id": "0x64210112b088",
+                              "kind": "DeclRefExpr",
+                              "range": {
+                                "begin": {
+                                  "offset": 45,
+                                  "col": 12,
+                                  "tokLen": 1
+                                },
+                                "end": {
+                                  "offset": 45,
+                                  "col": 12,
+                                  "tokLen": 1
+                                }
+                              },
+                              "type": {
+                                "qualType": "int"
+                              },
+                              "valueCategory": "lvalue",
+                              "referencedDecl": {
+                                "id": "0x64210112af08",
+                                "kind": "ParmVarDecl",
+                                "name": "x",
+                                "type": {
+                                  "qualType": "int"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "0x64210112b0a8",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 49,
+                              "col": 16,
+                              "tokLen": 3
+                            },
+                            "end": {
+                              "offset": 49,
+                              "col": 16,
+                              "tokLen": 3
+                            }
+                          },
+                          "type": {
+                            "qualType": "int"
+                          },
+                          "valueCategory": "prvalue",
+                          "referencedDecl": {
+                            "id": "0x64210112aae0",
+                            "kind": "EnumConstantDecl",
+                            "name": "LOW",
+                            "type": {
+                              "qualType": "int"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x64210112b100",
+                      "kind": "DeclRefExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 55,
+                          "col": 22,
+                          "tokLen": 3
+                        },
+                        "end": {
+                          "offset": 55,
+                          "col": 22,
+                          "tokLen": 3
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "prvalue",
+                      "referencedDecl": {
+                        "id": "0x64210112ac90",
+                        "kind": "EnumConstantDecl",
+                        "name": "RED",
+                        "type": {
+                          "qualType": "int"
+                        }
+                      }
+                    },
+                    {
+                      "id": "0x64210112b140",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 61,
+                          "col": 28,
+                          "tokLen": 5
+                        },
+                        "end": {
+                          "offset": 61,
+                          "col": 28,
+                          "tokLen": 5
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "LValueToRValue",
+                      "inner": [
+                        {
+                          "id": "0x64210112b120",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 61,
+                              "col": 28,
+                              "tokLen": 5
+                            },
+                            "end": {
+                              "offset": 61,
+                              "col": 28,
+                              "tokLen": 5
+                            }
+                          },
+                          "type": {
+                            "qualType": "const int"
+                          },
+                          "valueCategory": "lvalue",
+                          "referencedDecl": {
+                            "id": "0x64210112ae20",
+                            "kind": "VarDecl",
+                            "name": "LIMIT",
+                            "type": {
+                              "qualType": "const int"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+M 100644 inline header-enum-uses/case/m/a.c
+data 70
+#include "e.h"
+
+int pick(int x)
+{
+    return x > LOW ? RED : LIMIT;
+}
+
+M 100644 inline header-enum-uses/case/m/e.h
+data 98
+enum level { LOW = 3, HIGH };
+typedef enum { RED = 1, GREEN } colour;
+static const int LIMIT = 9;
+
+M 100644 inline header-enum-uses/note
+data 283
+header constants: each constant of a header lists in uses the words whose use is a use of it: an enumerator every name of its enum, the enum's tag and a typedef that owns the enum (an implicit enumerator, HIGH = LOW + 1, changes with LOW); a const object only its own name; new case
+
+M 100644 inline header-enum-uses/run
+data 389
+mkdir "$WORK/tmp"
+mkdir -p buck-out/v2/art/root/0123456789abcdef/m/__a_mutants__/gen
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_gen" --src m/a.c --out buck-out/v2/art/root/0123456789abcdef/m/__a_mutants__/gen/a.c.json --cscan unread --product-cell root --product-root . --ast ast.json
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 M 100644 inline header-function/case/a.c
 data 31
 int f(int a) { return a + 1; }
@@ -22527,8 +23467,8 @@ audit_result_t audit_scan(const uint8_t *bytes, uint32_t len, int allow_torn, au
 }
 
 M 100644 inline real-mutant_list-audit.c-07bcc5e9/note
-data 247
-header constants: the list names each constant defined in a product header with a literal value that a mutated function reads (header_constants: file, literal span, name, first function); nothing else changes; the gate at 64b6e93 had no such list
+data 368
+header constants: the list names each constant defined in a product header with a literal value that a mutated function reads (header_constants: file, literal span, name, first function, and uses: the words whose use is a use of the constant, for an enumerator every name of its enum and its tag or typedef); nothing else changes; the gate at 64b6e93 had no such list
 
 M 100644 inline real-mutant_list-audit.c-07bcc5e9/run
 data 603
@@ -107680,6 +108620,18 @@ data 46
 d case/buck-out/v2/art/product/gen
 d work/tmp
 
+M 100644 inline header-enum-uses/case/buck-out/v2/art/root/0123456789abcdef/m/__a_mutants__/gen/a.c.json
+data 1597
+{"definitions":1,"file":"m/a.c","functions":[{"line":3,"name":"pick"}],"header_constants":[{"begin":19,"end":20,"file":"m/e.h","function":"pick","name":"LOW","uses":["level","LOW","HIGH"]},{"begin":51,"end":52,"file":"m/e.h","function":"pick","name":"RED","uses":["RED","GREEN","colour"]},{"begin":95,"end":96,"file":"m/e.h","function":"pick","name":"LIMIT","uses":["LIMIT"]}],"hidden":[],"mutants":[{"begin_offset":32,"end_offset":69,"file":"m/a.c","function":"pick","id":"a2a0c7448193c5ad","line":4,"operator":"function-body","original":"{\n    return x > LOW ? RED : LIMIT;\n}","replacement":"{ (void)x; return 0; }"},{"begin_offset":45,"end_offset":66,"file":"m/a.c","function":"pick","id":"abac69bdd3db3c80","line":5,"operator":"return-value","original":"x > LOW ? RED : LIMIT","replacement":"((void)(x > LOW ? RED : LIMIT), (int)0)"},{"begin_offset":47,"end_offset":48,"file":"m/a.c","function":"pick","id":"c1d8035112423b94","line":5,"operator":"relational","original":">","replacement":"<="},{"begin_offset":47,"end_offset":48,"file":"m/a.c","function":"pick","id":"e2fe9c915e1c2b2a","line":5,"operator":"relational","original":">","replacement":">="},{"begin_offset":49,"end_offset":52,"file":"m/a.c","function":"pick","id":"79111dfc1a61bb69","line":5,"operator":"enum-constant","original":"LOW","replacement":"HIGH"},{"begin_offset":55,"end_offset":58,"file":"m/a.c","function":"pick","id":"daf013a175a11853","line":5,"operator":"enum-constant","original":"RED","replacement":"GREEN"}],"schema":1,"sha256":"b6549d5e2f0d67a74c02e68c1f01e6ed7867705382ab728bd3639a2efc7f9c6d","skipped":[]}
+
+M 100644 inline header-enum-uses/exit
+data 2
+0
+
+M 100644 inline header-enum-uses/unseen
+data 11
+d work/tmp
+
 M 100644 inline header-function/case/buck-out/v2/art/product/gen/o.json
 data 927
 {"definitions":2,"file":"a.c","functions":[{"line":1,"name":"f"}],"hidden":[],"mutants":[{"begin_offset":13,"end_offset":30,"file":"a.c","function":"f","id":"66e67ddf212d5d4c","line":1,"operator":"function-body","original":"{ return a + 1; }","replacement":"{ (void)a; return 0; }"},{"begin_offset":22,"end_offset":27,"file":"a.c","function":"f","id":"88aaeba88ed31770","line":1,"operator":"return-value","original":"a + 1","replacement":"((void)(a + 1), (int)0)"},{"begin_offset":24,"end_offset":25,"file":"a.c","function":"f","id":"ecabfe118e5fefc8","line":1,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":26,"end_offset":27,"file":"a.c","function":"f","id":"5d72ad6d67d40c3e","line":1,"operator":"integer-literal","original":"1","replacement":"0"}],"schema":1,"sha256":"cf42c004bc9542bf069210032e0af24e0f5285c9d3a5d723db5889834e221835","skipped":[{"file":"inc/p.h","name":"h","reason":"header"}]}
@@ -108162,8 +109114,8 @@ data 11
 d work/tmp
 
 M 100644 inline real-mutant_list-audit.c-07bcc5e9/case/buck-out/v2/art/root/e2375fbe4e23c7fb/sim/inv/__audit_mutants__/gen/audit.c.json
-data 23978
-{"definitions":3,"file":"sim/inv/audit.c","functions":[{"line":15,"name":"line_byte"},{"line":32,"name":"take_line"},{"line":50,"name":"audit_scan"}],"header_constants":[{"begin":743,"end":744,"file":"buck-out/v2/art/root/sim/inv/__audit__/5100d83359316772/buck-headers/sim/inv/audit.h","function":"take_line","name":"AUDIT_OK"}],"hidden":[],"mutants":[{"begin_offset":409,"end_offset":924,"file":"sim/inv/audit.c","function":"line_byte","id":"4937ba075fa4b583","line":15,"operator":"function-body","original":"{\n    static const char key[] = \"\\\"seq\\\":\";\n    if (l->ended != 0) {\n        return;\n    }\n    if (l->matched < sizeof key - 1U) {\n        /* The key has one `\"`, at its start: a mismatch can only restart on another `\"`. */\n        l->matched = c == (uint8_t)key[l->matched] ? l->matched + 1U : (c == (uint8_t)key[0] ? 1U : 0U);\n    } else if (c >= (uint8_t)'0' && c <= (uint8_t)'9') {\n        l->value = l->value * 10U + (uint64_t)(c - (uint8_t)'0');\n        l->digits++;\n    } else {\n        l->ended = 1;\n    }\n}","replacement":"{ (void)l; (void)c; }"},{"begin_offset":461,"end_offset":474,"file":"sim/inv/audit.c","function":"line_byte","id":"67a04fce858bd105","line":17,"operator":"condition","original":"l->ended != 0","replacement":"!(l->ended != 0)"},{"begin_offset":470,"end_offset":472,"file":"sim/inv/audit.c","function":"line_byte","id":"2e1d999959c87659","line":17,"operator":"relational","original":"!=","replacement":"=="},{"begin_offset":473,"end_offset":474,"file":"sim/inv/audit.c","function":"line_byte","id":"f270fd6825f8a20b","line":17,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":508,"end_offset":536,"file":"sim/inv/audit.c","function":"line_byte","id":"343b74cd193af8dc","line":20,"operator":"condition","original":"l->matched < sizeof key - 1U","replacement":"!(l->matched < sizeof key - 1U)"},{"begin_offset":519,"end_offset":520,"file":"sim/inv/audit.c","function":"line_byte","id":"99aae26e50754ebc","line":20,"operator":"relational","original":"<","replacement":"<="},{"begin_offset":519,"end_offset":520,"file":"sim/inv/audit.c","function":"line_byte","id":"3f602658e6e088cd","line":20,"operator":"relational","original":"<","replacement":">="},{"begin_offset":532,"end_offset":533,"file":"sim/inv/audit.c","function":"line_byte","id":"f5d092eda193983c","line":20,"operator":"arithmetic","original":"-","replacement":"+"},{"begin_offset":534,"end_offset":536,"file":"sim/inv/audit.c","function":"line_byte","id":"e93bf7713dd39dd6","line":20,"operator":"integer-literal","original":"1U","replacement":"0U"},{"begin_offset":656,"end_offset":658,"file":"sim/inv/audit.c","function":"line_byte","id":"b24a26ad548c1bb3","line":22,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":697,"end_offset":698,"file":"sim/inv/audit.c","function":"line_byte","id":"1d62ef80e9fe8632","line":22,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":699,"end_offset":701,"file":"sim/inv/audit.c","function":"line_byte","id":"a76ad0c163ad1505","line":22,"operator":"integer-literal","original":"1U","replacement":"0U"},{"begin_offset":707,"end_offset":709,"file":"sim/inv/audit.c","function":"line_byte","id":"8eae455a90054ad9","line":22,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":723,"end_offset":724,"file":"sim/inv/audit.c","function":"line_byte","id":"7803e82383afdd67","line":22,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":728,"end_offset":730,"file":"sim/inv/audit.c","function":"line_byte","id":"8e03691e1b603498","line":22,"operator":"integer-literal","original":"1U","replacement":"0U"},{"begin_offset":733,"end_offset":735,"file":"sim/inv/audit.c","function":"line_byte","id":"a829bfb8930b5cc7","line":22,"operator":"integer-literal","original":"0U","replacement":"1U"},{"begin_offset":753,"end_offset":791,"file":"sim/inv/audit.c","function":"line_byte","id":"6a6b8873875a050c","line":23,"operator":"condition","original":"c >= (uint8_t)'0' && c <= (uint8_t)'9'","replacement":"!(c >= (uint8_t)'0' && c <= (uint8_t)'9')"},{"begin_offset":755,"end_offset":757,"file":"sim/inv/audit.c","function":"line_byte","id":"9fde7347a038ef92","line":23,"operator":"relational","original":">=","replacement":"<"},{"begin_offset":755,"end_offset":757,"file":"sim/inv/audit.c","function":"line_byte","id":"3917c0c0d8a1709c","line":23,"operator":"relational","original":">=","replacement":">"},{"begin_offset":767,"end_offset":770,"file":"sim/inv/audit.c","function":"line_byte","id":"0bfa792790073680","line":23,"operator":"char-literal","original":"'0'","replacement":"('0' + 1)"},{"begin_offset":771,"end_offset":773,"file":"sim/inv/audit.c","function":"line_byte","id":"e5e13c38f62864d5","line":23,"operator":"logical","original":"&&","replacement":"||"},{"begin_offset":776,"end_offset":778,"file":"sim/inv/audit.c","function":"line_byte","id":"d78907ff2f476498","line":23,"operator":"relational","original":"<=","replacement":"<"},{"begin_offset":776,"end_offset":778,"file":"sim/inv/audit.c","function":"line_byte","id":"09f0599345a5417e","line":23,"operator":"relational","original":"<=","replacement":">"},{"begin_offset":788,"end_offset":791,"file":"sim/inv/audit.c","function":"line_byte","id":"51d8018420802901","line":23,"operator":"char-literal","original":"'9'","replacement":"('9' + 1)"},{"begin_offset":823,"end_offset":824,"file":"sim/inv/audit.c","function":"line_byte","id":"bd251014526fe4c9","line":24,"operator":"arithmetic","original":"*","replacement":"/"},{"begin_offset":825,"end_offset":828,"file":"sim/inv/audit.c","function":"line_byte","id":"0a1ef024ecde4c88","line":24,"operator":"integer-literal","original":"10U","replacement":"11U"},{"begin_offset":829,"end_offset":830,"file":"sim/inv/audit.c","function":"line_byte","id":"76fdaade9fba7ae5","line":24,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":844,"end_offset":845,"file":"sim/inv/audit.c","function":"line_byte","id":"28231b2a5c8a572c","line":24,"operator":"arithmetic","original":"-","replacement":"+"},{"begin_offset":855,"end_offset":858,"file":"sim/inv/audit.c","function":"line_byte","id":"20b0e54ad0a068d3","line":24,"operator":"char-literal","original":"'0'","replacement":"('0' + 1)"},{"begin_offset":878,"end_offset":880,"file":"sim/inv/audit.c","function":"line_byte","id":"f8e19357a6034a19","line":25,"operator":"increment","original":"++","replacement":"--"},{"begin_offset":914,"end_offset":915,"file":"sim/inv/audit.c","function":"line_byte","id":"6ee2903d422fb2f5","line":27,"operator":"integer-literal","original":"1","replacement":"0"},{"begin_offset":1102,"end_offset":1572,"file":"sim/inv/audit.c","function":"take_line","id":"380e61f1dd1cd7d8","line":32,"operator":"function-body","original":"{\n    line_t l = {0};\n    for (const uint8_t *p = line; p != line + n; p++) {\n        line_byte(&l, *p);\n    }\n    if (line[0] != (uint8_t)'{' || line[n - 1U] != (uint8_t)'}' || l.digits < 1U || l.digits > SEQ_MAX_DIGITS) {\n        return AUDIT_FORMAT;\n    }\n    if (out->lines == 0U) {\n        out->first_seq = l.value;\n    } else if (l.value != out->last_seq + 1U) {\n        return AUDIT_GAP;\n    }\n    out->last_seq = l.value;\n    out->lines++;\n    return AUDIT_OK;\n}","replacement":"{ (void)line; (void)n; (void)out; return 0; }"},{"begin_offset":1120,"end_offset":1121,"file":"sim/inv/audit.c","function":"take_line","id":"e6a3c8c1c31e1055","line":33,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1158,"end_offset":1171,"file":"sim/inv/audit.c","function":"take_line","id":"24177af69b068155","line":34,"operator":"condition","original":"p != line + n","replacement":"!(p != line + n)"},{"begin_offset":1160,"end_offset":1162,"file":"sim/inv/audit.c","function":"take_line","id":"261da5720b0246a4","line":34,"operator":"relational","original":"!=","replacement":"=="},{"begin_offset":1174,"end_offset":1176,"file":"sim/inv/audit.c","function":"take_line","id":"ea43dbec72556ec1","line":34,"operator":"increment","original":"++","replacement":"--"},{"begin_offset":1188,"end_offset":1205,"file":"sim/inv/audit.c","function":"take_line","id":"33f2f786d4b97c4c","line":35,"operator":"statement-deletion","original":"line_byte(&l, *p)","replacement":"(void)0"},{"begin_offset":1226,"end_offset":1227,"file":"sim/inv/audit.c","function":"take_line","id":"fbdcd80e9c51fc75","line":37,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1229,"end_offset":1231,"file":"sim/inv/audit.c","function":"take_line","id":"f06ec24701a1ab5b","line":37,"operator":"relational","original":"!=","replacement":"=="},{"begin_offset":1241,"end_offset":1244,"file":"sim/inv/audit.c","function":"take_line","id":"924cd5fc786184a2","line":37,"operator":"char-literal","original":"'{'","replacement":"('{' + 1)"},{"begin_offset":1245,"end_offset":1247,"file":"sim/inv/audit.c","function":"take_line","id":"44c046bd9985bca5","line":37,"operator":"logical","original":"||","replacement":"&&"},{"begin_offset":1255,"end_offset":1256,"file":"sim/inv/audit.c","function":"take_line","id":"02a479256461c406","line":37,"operator":"arithmetic","original":"-","replacement":"+"},{"begin_offset":1257,"end_offset":1259,"file":"sim/inv/audit.c","function":"take_line","id":"c994672c5fb9d943","line":37,"operator":"integer-literal","original":"1U","replacement":"0U"},{"begin_offset":1261,"end_offset":1263,"file":"sim/inv/audit.c","function":"take_line","id":"92aa5b985f55f312","line":37,"operator":"relational","original":"!=","replacement":"=="},{"begin_offset":1273,"end_offset":1276,"file":"sim/inv/audit.c","function":"take_line","id":"8d75880e329524d1","line":37,"operator":"char-literal","original":"'}'","replacement":"('}' + 1)"},{"begin_offset":1277,"end_offset":1279,"file":"sim/inv/audit.c","function":"take_line","id":"29f6e4e02608ab8a","line":37,"operator":"logical","original":"||","replacement":"&&"},{"begin_offset":1289,"end_offset":1290,"file":"sim/inv/audit.c","function":"take_line","id":"11b371d238a88ab7","line":37,"operator":"relational","original":"<","replacement":"<="},{"begin_offset":1289,"end_offset":1290,"file":"sim/inv/audit.c","function":"take_line","id":"a898a43e70672315","line":37,"operator":"relational","original":"<","replacement":">="},{"begin_offset":1291,"end_offset":1293,"file":"sim/inv/audit.c","function":"take_line","id":"746c1c818fb09270","line":37,"operator":"integer-literal","original":"1U","replacement":"0U"},{"begin_offset":1294,"end_offset":1296,"file":"sim/inv/audit.c","function":"take_line","id":"759b93bed33d96ef","line":37,"operator":"logical","original":"||","replacement":"&&"},{"begin_offset":1306,"end_offset":1307,"file":"sim/inv/audit.c","function":"take_line","id":"cc5001b77b9a563f","line":37,"operator":"relational","original":">","replacement":"<="},{"begin_offset":1306,"end_offset":1307,"file":"sim/inv/audit.c","function":"take_line","id":"82f9b9be0b84a631","line":37,"operator":"relational","original":">","replacement":">="},{"begin_offset":1341,"end_offset":1353,"file":"sim/inv/audit.c","function":"take_line","id":"9ba6ff5e9c2c53c6","line":38,"operator":"return-value","original":"AUDIT_FORMAT","replacement":"((void)(AUDIT_FORMAT), (audit_result_t)0)"},{"begin_offset":1341,"end_offset":1353,"file":"sim/inv/audit.c","function":"take_line","id":"56bcc6d70cb89031","line":38,"operator":"enum-constant","original":"AUDIT_FORMAT","replacement":"AUDIT_GAP"},{"begin_offset":1369,"end_offset":1385,"file":"sim/inv/audit.c","function":"take_line","id":"f944e5acfe2e6c43","line":40,"operator":"condition","original":"out->lines == 0U","replacement":"!(out->lines == 0U)"},{"begin_offset":1380,"end_offset":1382,"file":"sim/inv/audit.c","function":"take_line","id":"5009c93ef844d3bb","line":40,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":1383,"end_offset":1385,"file":"sim/inv/audit.c","function":"take_line","id":"00d84be4599f25d9","line":40,"operator":"integer-literal","original":"0U","replacement":"1U"},{"begin_offset":1438,"end_offset":1467,"file":"sim/inv/audit.c","function":"take_line","id":"b0ae02110d7d0f8d","line":42,"operator":"condition","original":"l.value != out->last_seq + 1U","replacement":"!(l.value != out->last_seq + 1U)"},{"begin_offset":1446,"end_offset":1448,"file":"sim/inv/audit.c","function":"take_line","id":"9e3e21ca9b9cdcc4","line":42,"operator":"relational","original":"!=","replacement":"=="},{"begin_offset":1463,"end_offset":1464,"file":"sim/inv/audit.c","function":"take_line","id":"8480ba667bb90bdb","line":42,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":1465,"end_offset":1467,"file":"sim/inv/audit.c","function":"take_line","id":"6672f6743347c1fd","line":42,"operator":"integer-literal","original":"1U","replacement":"0U"},{"begin_offset":1486,"end_offset":1495,"file":"sim/inv/audit.c","function":"take_line","id":"ba27f8fe136aa108","line":43,"operator":"return-value","original":"AUDIT_GAP","replacement":"((void)(AUDIT_GAP), (audit_result_t)0)"},{"begin_offset":1486,"end_offset":1495,"file":"sim/inv/audit.c","function":"take_line","id":"291bc094ea296367","line":43,"operator":"enum-constant","original":"AUDIT_GAP","replacement":"AUDIT_OK"},{"begin_offset":1546,"end_offset":1548,"file":"sim/inv/audit.c","function":"take_line","id":"c802cb6bef6c95eb","line":46,"operator":"increment","original":"++","replacement":"--"},{"begin_offset":1561,"end_offset":1569,"file":"sim/inv/audit.c","function":"take_line","id":"136b05ed753018a4","line":47,"operator":"return-value","original":"AUDIT_OK","replacement":"((void)(AUDIT_OK), (audit_result_t)0)"},{"begin_offset":1561,"end_offset":1569,"file":"sim/inv/audit.c","function":"take_line","id":"8a9957dd7813770f","line":47,"operator":"enum-constant","original":"AUDIT_OK","replacement":"AUDIT_FORMAT"},{"begin_offset":1671,"end_offset":2383,"file":"sim/inv/audit.c","function":"audit_scan","id":"95c657e83d4db2ed","line":50,"operator":"function-body","original":"{\n    if (out == NULL) {\n        return AUDIT_FORMAT;\n    }\n    *out = (audit_scan_t){0, 0, 0, 0};\n    if (bytes == NULL && len > 0U) {\n        return AUDIT_FORMAT;\n    }\n    uint32_t start = 0;\n    for (uint32_t i = 0; i < len; i++) {\n        if (bytes[i] == (uint8_t)'\\n') {\n            if (i == start) {\n                return AUDIT_FORMAT; /* an empty line */\n            }\n            audit_result_t r = take_line(bytes + start, i - start, out);\n            if (r != AUDIT_OK) {\n                return r;\n            }\n            start = i + 1U;\n        }\n    }\n    if (start < len) {\n        if (!allow_torn) {\n            return AUDIT_FORMAT;\n        }\n        out->torn = 1;\n    }\n    return AUDIT_OK;\n}","replacement":"{ (void)bytes; (void)len; (void)allow_torn; (void)out; return 0; }"},{"begin_offset":1681,"end_offset":1692,"file":"sim/inv/audit.c","function":"audit_scan","id":"37e54ea4a3fed5e9","line":51,"operator":"condition","original":"out == NULL","replacement":"!(out == NULL)"},{"begin_offset":1685,"end_offset":1687,"file":"sim/inv/audit.c","function":"audit_scan","id":"b510be4112b84bcf","line":51,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":1711,"end_offset":1723,"file":"sim/inv/audit.c","function":"audit_scan","id":"1611deb2d74e32f8","line":52,"operator":"return-value","original":"AUDIT_FORMAT","replacement":"((void)(AUDIT_FORMAT), (audit_result_t)0)"},{"begin_offset":1711,"end_offset":1723,"file":"sim/inv/audit.c","function":"audit_scan","id":"027d19ea71ae486b","line":52,"operator":"enum-constant","original":"AUDIT_FORMAT","replacement":"AUDIT_GAP"},{"begin_offset":1757,"end_offset":1758,"file":"sim/inv/audit.c","function":"audit_scan","id":"a62ee36ef43dd389","line":54,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1760,"end_offset":1761,"file":"sim/inv/audit.c","function":"audit_scan","id":"8a5b2dd639acc18c","line":54,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1763,"end_offset":1764,"file":"sim/inv/audit.c","function":"audit_scan","id":"03ef41b02e901374","line":54,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1766,"end_offset":1767,"file":"sim/inv/audit.c","function":"audit_scan","id":"a9b10e9fa295eca2","line":54,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1778,"end_offset":1803,"file":"sim/inv/audit.c","function":"audit_scan","id":"108349d8d0b15d70","line":55,"operator":"condition","original":"bytes == NULL && len > 0U","replacement":"!(bytes == NULL && len > 0U)"},{"begin_offset":1784,"end_offset":1786,"file":"sim/inv/audit.c","function":"audit_scan","id":"3ac7e6de2ccef71d","line":55,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":1792,"end_offset":1794,"file":"sim/inv/audit.c","function":"audit_scan","id":"3999bea67279511a","line":55,"operator":"logical","original":"&&","replacement":"||"},{"begin_offset":1799,"end_offset":1800,"file":"sim/inv/audit.c","function":"audit_scan","id":"2b270bdb580ab314","line":55,"operator":"relational","original":">","replacement":"<="},{"begin_offset":1799,"end_offset":1800,"file":"sim/inv/audit.c","function":"audit_scan","id":"0dea66f9de5b7185","line":55,"operator":"relational","original":">","replacement":">="},{"begin_offset":1801,"end_offset":1803,"file":"sim/inv/audit.c","function":"audit_scan","id":"14a6f394893044b8","line":55,"operator":"integer-literal","original":"0U","replacement":"1U"},{"begin_offset":1822,"end_offset":1834,"file":"sim/inv/audit.c","function":"audit_scan","id":"36a1397cdc4843fe","line":56,"operator":"return-value","original":"AUDIT_FORMAT","replacement":"((void)(AUDIT_FORMAT), (audit_result_t)0)"},{"begin_offset":1822,"end_offset":1834,"file":"sim/inv/audit.c","function":"audit_scan","id":"91eab78c4d25f561","line":56,"operator":"enum-constant","original":"AUDIT_FORMAT","replacement":"AUDIT_GAP"},{"begin_offset":1863,"end_offset":1864,"file":"sim/inv/audit.c","function":"audit_scan","id":"5fea076f644608dc","line":58,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1888,"end_offset":1889,"file":"sim/inv/audit.c","function":"audit_scan","id":"2fa5ce7fc6642861","line":59,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1891,"end_offset":1898,"file":"sim/inv/audit.c","function":"audit_scan","id":"1cd1ab31625c9ff3","line":59,"operator":"condition","original":"i < len","replacement":"!(i < len)"},{"begin_offset":1893,"end_offset":1894,"file":"sim/inv/audit.c","function":"audit_scan","id":"5543ab5583842237","line":59,"operator":"relational","original":"<","replacement":"<="},{"begin_offset":1893,"end_offset":1894,"file":"sim/inv/audit.c","function":"audit_scan","id":"b50152288afcdcd7","line":59,"operator":"relational","original":"<","replacement":">="},{"begin_offset":1901,"end_offset":1903,"file":"sim/inv/audit.c","function":"audit_scan","id":"03ae03110ae2a404","line":59,"operator":"increment","original":"++","replacement":"--"},{"begin_offset":1919,"end_offset":1944,"file":"sim/inv/audit.c","function":"audit_scan","id":"4a57c9ea4e8beef3","line":60,"operator":"condition","original":"bytes[i] == (uint8_t)'\\n'","replacement":"!(bytes[i] == (uint8_t)'\\n')"},{"begin_offset":1928,"end_offset":1930,"file":"sim/inv/audit.c","function":"audit_scan","id":"0812a4e9ecfe93f7","line":60,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":1940,"end_offset":1944,"file":"sim/inv/audit.c","function":"audit_scan","id":"209a968467705154","line":60,"operator":"char-literal","original":"'\\n'","replacement":"('\\n' + 1)"},{"begin_offset":1964,"end_offset":1974,"file":"sim/inv/audit.c","function":"audit_scan","id":"13a95ec5949b6001","line":61,"operator":"condition","original":"i == start","replacement":"!(i == start)"},{"begin_offset":1966,"end_offset":1968,"file":"sim/inv/audit.c","function":"audit_scan","id":"a46d6cb373ee9371","line":61,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":2001,"end_offset":2013,"file":"sim/inv/audit.c","function":"audit_scan","id":"925399a7c28b4180","line":62,"operator":"return-value","original":"AUDIT_FORMAT","replacement":"((void)(AUDIT_FORMAT), (audit_result_t)0)"},{"begin_offset":2001,"end_offset":2013,"file":"sim/inv/audit.c","function":"audit_scan","id":"4c7ba9053efc8eb7","line":62,"operator":"enum-constant","original":"AUDIT_FORMAT","replacement":"AUDIT_GAP"},{"begin_offset":2107,"end_offset":2108,"file":"sim/inv/audit.c","function":"audit_scan","id":"4c928e8ff4fadba7","line":64,"operator":"arithmetic","original":"-","replacement":"+"},{"begin_offset":2138,"end_offset":2151,"file":"sim/inv/audit.c","function":"audit_scan","id":"f65b2e322c01e814","line":65,"operator":"condition","original":"r != AUDIT_OK","replacement":"!(r != AUDIT_OK)"},{"begin_offset":2140,"end_offset":2142,"file":"sim/inv/audit.c","function":"audit_scan","id":"11409082c0a87129","line":65,"operator":"relational","original":"!=","replacement":"=="},{"begin_offset":2143,"end_offset":2151,"file":"sim/inv/audit.c","function":"audit_scan","id":"c094d9eb6875f8b5","line":65,"operator":"enum-constant","original":"AUDIT_OK","replacement":"AUDIT_FORMAT"},{"begin_offset":2178,"end_offset":2179,"file":"sim/inv/audit.c","function":"audit_scan","id":"5853ebb9f6650640","line":66,"operator":"return-value","original":"r","replacement":"((void)(r), (audit_result_t)0)"},{"begin_offset":2217,"end_offset":2218,"file":"sim/inv/audit.c","function":"audit_scan","id":"f5e3b0d0adb65dad","line":68,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":2219,"end_offset":2221,"file":"sim/inv/audit.c","function":"audit_scan","id":"b4d13cfeedf3de99","line":68,"operator":"integer-literal","original":"1U","replacement":"0U"},{"begin_offset":2247,"end_offset":2258,"file":"sim/inv/audit.c","function":"audit_scan","id":"0f2ff7e5dd1d487a","line":71,"operator":"condition","original":"start < len","replacement":"!(start < len)"},{"begin_offset":2253,"end_offset":2254,"file":"sim/inv/audit.c","function":"audit_scan","id":"4a02e8bd445d09e8","line":71,"operator":"relational","original":"<","replacement":"<="},{"begin_offset":2253,"end_offset":2254,"file":"sim/inv/audit.c","function":"audit_scan","id":"e1f074f9155910a6","line":71,"operator":"relational","original":"<","replacement":">="},{"begin_offset":2274,"end_offset":2275,"file":"sim/inv/audit.c","function":"audit_scan","id":"9fdefe32e539dda1","line":72,"operator":"not-removal","original":"!","replacement":""},{"begin_offset":2274,"end_offset":2285,"file":"sim/inv/audit.c","function":"audit_scan","id":"30f4c709b2e32aaa","line":72,"operator":"condition","original":"!allow_torn","replacement":"!(!allow_torn)"},{"begin_offset":2308,"end_offset":2320,"file":"sim/inv/audit.c","function":"audit_scan","id":"cbce0766b614b88a","line":73,"operator":"return-value","original":"AUDIT_FORMAT","replacement":"((void)(AUDIT_FORMAT), (audit_result_t)0)"},{"begin_offset":2308,"end_offset":2320,"file":"sim/inv/audit.c","function":"audit_scan","id":"e7f62ed4b32f4ca3","line":73,"operator":"enum-constant","original":"AUDIT_FORMAT","replacement":"AUDIT_GAP"},{"begin_offset":2352,"end_offset":2353,"file":"sim/inv/audit.c","function":"audit_scan","id":"33d5dbd9e095011d","line":75,"operator":"integer-literal","original":"1","replacement":"0"},{"begin_offset":2372,"end_offset":2380,"file":"sim/inv/audit.c","function":"audit_scan","id":"179ed40f17a96141","line":77,"operator":"return-value","original":"AUDIT_OK","replacement":"((void)(AUDIT_OK), (audit_result_t)0)"},{"begin_offset":2372,"end_offset":2380,"file":"sim/inv/audit.c","function":"audit_scan","id":"be6a80c40e36db2c","line":77,"operator":"enum-constant","original":"AUDIT_OK","replacement":"AUDIT_FORMAT"}],"schema":1,"sha256":"e8f98bf60fea60da0f8773273fdd16a1d2c416615c247c7611ee30fea25a79bf","skipped":[]}
+data 24042
+{"definitions":3,"file":"sim/inv/audit.c","functions":[{"line":15,"name":"line_byte"},{"line":32,"name":"take_line"},{"line":50,"name":"audit_scan"}],"header_constants":[{"begin":743,"end":744,"file":"buck-out/v2/art/root/sim/inv/__audit__/5100d83359316772/buck-headers/sim/inv/audit.h","function":"take_line","name":"AUDIT_OK","uses":["AUDIT_OK","AUDIT_FORMAT","AUDIT_GAP","audit_result_t"]}],"hidden":[],"mutants":[{"begin_offset":409,"end_offset":924,"file":"sim/inv/audit.c","function":"line_byte","id":"4937ba075fa4b583","line":15,"operator":"function-body","original":"{\n    static const char key[] = \"\\\"seq\\\":\";\n    if (l->ended != 0) {\n        return;\n    }\n    if (l->matched < sizeof key - 1U) {\n        /* The key has one `\"`, at its start: a mismatch can only restart on another `\"`. */\n        l->matched = c == (uint8_t)key[l->matched] ? l->matched + 1U : (c == (uint8_t)key[0] ? 1U : 0U);\n    } else if (c >= (uint8_t)'0' && c <= (uint8_t)'9') {\n        l->value = l->value * 10U + (uint64_t)(c - (uint8_t)'0');\n        l->digits++;\n    } else {\n        l->ended = 1;\n    }\n}","replacement":"{ (void)l; (void)c; }"},{"begin_offset":461,"end_offset":474,"file":"sim/inv/audit.c","function":"line_byte","id":"67a04fce858bd105","line":17,"operator":"condition","original":"l->ended != 0","replacement":"!(l->ended != 0)"},{"begin_offset":470,"end_offset":472,"file":"sim/inv/audit.c","function":"line_byte","id":"2e1d999959c87659","line":17,"operator":"relational","original":"!=","replacement":"=="},{"begin_offset":473,"end_offset":474,"file":"sim/inv/audit.c","function":"line_byte","id":"f270fd6825f8a20b","line":17,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":508,"end_offset":536,"file":"sim/inv/audit.c","function":"line_byte","id":"343b74cd193af8dc","line":20,"operator":"condition","original":"l->matched < sizeof key - 1U","replacement":"!(l->matched < sizeof key - 1U)"},{"begin_offset":519,"end_offset":520,"file":"sim/inv/audit.c","function":"line_byte","id":"99aae26e50754ebc","line":20,"operator":"relational","original":"<","replacement":"<="},{"begin_offset":519,"end_offset":520,"file":"sim/inv/audit.c","function":"line_byte","id":"3f602658e6e088cd","line":20,"operator":"relational","original":"<","replacement":">="},{"begin_offset":532,"end_offset":533,"file":"sim/inv/audit.c","function":"line_byte","id":"f5d092eda193983c","line":20,"operator":"arithmetic","original":"-","replacement":"+"},{"begin_offset":534,"end_offset":536,"file":"sim/inv/audit.c","function":"line_byte","id":"e93bf7713dd39dd6","line":20,"operator":"integer-literal","original":"1U","replacement":"0U"},{"begin_offset":656,"end_offset":658,"file":"sim/inv/audit.c","function":"line_byte","id":"b24a26ad548c1bb3","line":22,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":697,"end_offset":698,"file":"sim/inv/audit.c","function":"line_byte","id":"1d62ef80e9fe8632","line":22,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":699,"end_offset":701,"file":"sim/inv/audit.c","function":"line_byte","id":"a76ad0c163ad1505","line":22,"operator":"integer-literal","original":"1U","replacement":"0U"},{"begin_offset":707,"end_offset":709,"file":"sim/inv/audit.c","function":"line_byte","id":"8eae455a90054ad9","line":22,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":723,"end_offset":724,"file":"sim/inv/audit.c","function":"line_byte","id":"7803e82383afdd67","line":22,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":728,"end_offset":730,"file":"sim/inv/audit.c","function":"line_byte","id":"8e03691e1b603498","line":22,"operator":"integer-literal","original":"1U","replacement":"0U"},{"begin_offset":733,"end_offset":735,"file":"sim/inv/audit.c","function":"line_byte","id":"a829bfb8930b5cc7","line":22,"operator":"integer-literal","original":"0U","replacement":"1U"},{"begin_offset":753,"end_offset":791,"file":"sim/inv/audit.c","function":"line_byte","id":"6a6b8873875a050c","line":23,"operator":"condition","original":"c >= (uint8_t)'0' && c <= (uint8_t)'9'","replacement":"!(c >= (uint8_t)'0' && c <= (uint8_t)'9')"},{"begin_offset":755,"end_offset":757,"file":"sim/inv/audit.c","function":"line_byte","id":"9fde7347a038ef92","line":23,"operator":"relational","original":">=","replacement":"<"},{"begin_offset":755,"end_offset":757,"file":"sim/inv/audit.c","function":"line_byte","id":"3917c0c0d8a1709c","line":23,"operator":"relational","original":">=","replacement":">"},{"begin_offset":767,"end_offset":770,"file":"sim/inv/audit.c","function":"line_byte","id":"0bfa792790073680","line":23,"operator":"char-literal","original":"'0'","replacement":"('0' + 1)"},{"begin_offset":771,"end_offset":773,"file":"sim/inv/audit.c","function":"line_byte","id":"e5e13c38f62864d5","line":23,"operator":"logical","original":"&&","replacement":"||"},{"begin_offset":776,"end_offset":778,"file":"sim/inv/audit.c","function":"line_byte","id":"d78907ff2f476498","line":23,"operator":"relational","original":"<=","replacement":"<"},{"begin_offset":776,"end_offset":778,"file":"sim/inv/audit.c","function":"line_byte","id":"09f0599345a5417e","line":23,"operator":"relational","original":"<=","replacement":">"},{"begin_offset":788,"end_offset":791,"file":"sim/inv/audit.c","function":"line_byte","id":"51d8018420802901","line":23,"operator":"char-literal","original":"'9'","replacement":"('9' + 1)"},{"begin_offset":823,"end_offset":824,"file":"sim/inv/audit.c","function":"line_byte","id":"bd251014526fe4c9","line":24,"operator":"arithmetic","original":"*","replacement":"/"},{"begin_offset":825,"end_offset":828,"file":"sim/inv/audit.c","function":"line_byte","id":"0a1ef024ecde4c88","line":24,"operator":"integer-literal","original":"10U","replacement":"11U"},{"begin_offset":829,"end_offset":830,"file":"sim/inv/audit.c","function":"line_byte","id":"76fdaade9fba7ae5","line":24,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":844,"end_offset":845,"file":"sim/inv/audit.c","function":"line_byte","id":"28231b2a5c8a572c","line":24,"operator":"arithmetic","original":"-","replacement":"+"},{"begin_offset":855,"end_offset":858,"file":"sim/inv/audit.c","function":"line_byte","id":"20b0e54ad0a068d3","line":24,"operator":"char-literal","original":"'0'","replacement":"('0' + 1)"},{"begin_offset":878,"end_offset":880,"file":"sim/inv/audit.c","function":"line_byte","id":"f8e19357a6034a19","line":25,"operator":"increment","original":"++","replacement":"--"},{"begin_offset":914,"end_offset":915,"file":"sim/inv/audit.c","function":"line_byte","id":"6ee2903d422fb2f5","line":27,"operator":"integer-literal","original":"1","replacement":"0"},{"begin_offset":1102,"end_offset":1572,"file":"sim/inv/audit.c","function":"take_line","id":"380e61f1dd1cd7d8","line":32,"operator":"function-body","original":"{\n    line_t l = {0};\n    for (const uint8_t *p = line; p != line + n; p++) {\n        line_byte(&l, *p);\n    }\n    if (line[0] != (uint8_t)'{' || line[n - 1U] != (uint8_t)'}' || l.digits < 1U || l.digits > SEQ_MAX_DIGITS) {\n        return AUDIT_FORMAT;\n    }\n    if (out->lines == 0U) {\n        out->first_seq = l.value;\n    } else if (l.value != out->last_seq + 1U) {\n        return AUDIT_GAP;\n    }\n    out->last_seq = l.value;\n    out->lines++;\n    return AUDIT_OK;\n}","replacement":"{ (void)line; (void)n; (void)out; return 0; }"},{"begin_offset":1120,"end_offset":1121,"file":"sim/inv/audit.c","function":"take_line","id":"e6a3c8c1c31e1055","line":33,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1158,"end_offset":1171,"file":"sim/inv/audit.c","function":"take_line","id":"24177af69b068155","line":34,"operator":"condition","original":"p != line + n","replacement":"!(p != line + n)"},{"begin_offset":1160,"end_offset":1162,"file":"sim/inv/audit.c","function":"take_line","id":"261da5720b0246a4","line":34,"operator":"relational","original":"!=","replacement":"=="},{"begin_offset":1174,"end_offset":1176,"file":"sim/inv/audit.c","function":"take_line","id":"ea43dbec72556ec1","line":34,"operator":"increment","original":"++","replacement":"--"},{"begin_offset":1188,"end_offset":1205,"file":"sim/inv/audit.c","function":"take_line","id":"33f2f786d4b97c4c","line":35,"operator":"statement-deletion","original":"line_byte(&l, *p)","replacement":"(void)0"},{"begin_offset":1226,"end_offset":1227,"file":"sim/inv/audit.c","function":"take_line","id":"fbdcd80e9c51fc75","line":37,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1229,"end_offset":1231,"file":"sim/inv/audit.c","function":"take_line","id":"f06ec24701a1ab5b","line":37,"operator":"relational","original":"!=","replacement":"=="},{"begin_offset":1241,"end_offset":1244,"file":"sim/inv/audit.c","function":"take_line","id":"924cd5fc786184a2","line":37,"operator":"char-literal","original":"'{'","replacement":"('{' + 1)"},{"begin_offset":1245,"end_offset":1247,"file":"sim/inv/audit.c","function":"take_line","id":"44c046bd9985bca5","line":37,"operator":"logical","original":"||","replacement":"&&"},{"begin_offset":1255,"end_offset":1256,"file":"sim/inv/audit.c","function":"take_line","id":"02a479256461c406","line":37,"operator":"arithmetic","original":"-","replacement":"+"},{"begin_offset":1257,"end_offset":1259,"file":"sim/inv/audit.c","function":"take_line","id":"c994672c5fb9d943","line":37,"operator":"integer-literal","original":"1U","replacement":"0U"},{"begin_offset":1261,"end_offset":1263,"file":"sim/inv/audit.c","function":"take_line","id":"92aa5b985f55f312","line":37,"operator":"relational","original":"!=","replacement":"=="},{"begin_offset":1273,"end_offset":1276,"file":"sim/inv/audit.c","function":"take_line","id":"8d75880e329524d1","line":37,"operator":"char-literal","original":"'}'","replacement":"('}' + 1)"},{"begin_offset":1277,"end_offset":1279,"file":"sim/inv/audit.c","function":"take_line","id":"29f6e4e02608ab8a","line":37,"operator":"logical","original":"||","replacement":"&&"},{"begin_offset":1289,"end_offset":1290,"file":"sim/inv/audit.c","function":"take_line","id":"11b371d238a88ab7","line":37,"operator":"relational","original":"<","replacement":"<="},{"begin_offset":1289,"end_offset":1290,"file":"sim/inv/audit.c","function":"take_line","id":"a898a43e70672315","line":37,"operator":"relational","original":"<","replacement":">="},{"begin_offset":1291,"end_offset":1293,"file":"sim/inv/audit.c","function":"take_line","id":"746c1c818fb09270","line":37,"operator":"integer-literal","original":"1U","replacement":"0U"},{"begin_offset":1294,"end_offset":1296,"file":"sim/inv/audit.c","function":"take_line","id":"759b93bed33d96ef","line":37,"operator":"logical","original":"||","replacement":"&&"},{"begin_offset":1306,"end_offset":1307,"file":"sim/inv/audit.c","function":"take_line","id":"cc5001b77b9a563f","line":37,"operator":"relational","original":">","replacement":"<="},{"begin_offset":1306,"end_offset":1307,"file":"sim/inv/audit.c","function":"take_line","id":"82f9b9be0b84a631","line":37,"operator":"relational","original":">","replacement":">="},{"begin_offset":1341,"end_offset":1353,"file":"sim/inv/audit.c","function":"take_line","id":"9ba6ff5e9c2c53c6","line":38,"operator":"return-value","original":"AUDIT_FORMAT","replacement":"((void)(AUDIT_FORMAT), (audit_result_t)0)"},{"begin_offset":1341,"end_offset":1353,"file":"sim/inv/audit.c","function":"take_line","id":"56bcc6d70cb89031","line":38,"operator":"enum-constant","original":"AUDIT_FORMAT","replacement":"AUDIT_GAP"},{"begin_offset":1369,"end_offset":1385,"file":"sim/inv/audit.c","function":"take_line","id":"f944e5acfe2e6c43","line":40,"operator":"condition","original":"out->lines == 0U","replacement":"!(out->lines == 0U)"},{"begin_offset":1380,"end_offset":1382,"file":"sim/inv/audit.c","function":"take_line","id":"5009c93ef844d3bb","line":40,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":1383,"end_offset":1385,"file":"sim/inv/audit.c","function":"take_line","id":"00d84be4599f25d9","line":40,"operator":"integer-literal","original":"0U","replacement":"1U"},{"begin_offset":1438,"end_offset":1467,"file":"sim/inv/audit.c","function":"take_line","id":"b0ae02110d7d0f8d","line":42,"operator":"condition","original":"l.value != out->last_seq + 1U","replacement":"!(l.value != out->last_seq + 1U)"},{"begin_offset":1446,"end_offset":1448,"file":"sim/inv/audit.c","function":"take_line","id":"9e3e21ca9b9cdcc4","line":42,"operator":"relational","original":"!=","replacement":"=="},{"begin_offset":1463,"end_offset":1464,"file":"sim/inv/audit.c","function":"take_line","id":"8480ba667bb90bdb","line":42,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":1465,"end_offset":1467,"file":"sim/inv/audit.c","function":"take_line","id":"6672f6743347c1fd","line":42,"operator":"integer-literal","original":"1U","replacement":"0U"},{"begin_offset":1486,"end_offset":1495,"file":"sim/inv/audit.c","function":"take_line","id":"ba27f8fe136aa108","line":43,"operator":"return-value","original":"AUDIT_GAP","replacement":"((void)(AUDIT_GAP), (audit_result_t)0)"},{"begin_offset":1486,"end_offset":1495,"file":"sim/inv/audit.c","function":"take_line","id":"291bc094ea296367","line":43,"operator":"enum-constant","original":"AUDIT_GAP","replacement":"AUDIT_OK"},{"begin_offset":1546,"end_offset":1548,"file":"sim/inv/audit.c","function":"take_line","id":"c802cb6bef6c95eb","line":46,"operator":"increment","original":"++","replacement":"--"},{"begin_offset":1561,"end_offset":1569,"file":"sim/inv/audit.c","function":"take_line","id":"136b05ed753018a4","line":47,"operator":"return-value","original":"AUDIT_OK","replacement":"((void)(AUDIT_OK), (audit_result_t)0)"},{"begin_offset":1561,"end_offset":1569,"file":"sim/inv/audit.c","function":"take_line","id":"8a9957dd7813770f","line":47,"operator":"enum-constant","original":"AUDIT_OK","replacement":"AUDIT_FORMAT"},{"begin_offset":1671,"end_offset":2383,"file":"sim/inv/audit.c","function":"audit_scan","id":"95c657e83d4db2ed","line":50,"operator":"function-body","original":"{\n    if (out == NULL) {\n        return AUDIT_FORMAT;\n    }\n    *out = (audit_scan_t){0, 0, 0, 0};\n    if (bytes == NULL && len > 0U) {\n        return AUDIT_FORMAT;\n    }\n    uint32_t start = 0;\n    for (uint32_t i = 0; i < len; i++) {\n        if (bytes[i] == (uint8_t)'\\n') {\n            if (i == start) {\n                return AUDIT_FORMAT; /* an empty line */\n            }\n            audit_result_t r = take_line(bytes + start, i - start, out);\n            if (r != AUDIT_OK) {\n                return r;\n            }\n            start = i + 1U;\n        }\n    }\n    if (start < len) {\n        if (!allow_torn) {\n            return AUDIT_FORMAT;\n        }\n        out->torn = 1;\n    }\n    return AUDIT_OK;\n}","replacement":"{ (void)bytes; (void)len; (void)allow_torn; (void)out; return 0; }"},{"begin_offset":1681,"end_offset":1692,"file":"sim/inv/audit.c","function":"audit_scan","id":"37e54ea4a3fed5e9","line":51,"operator":"condition","original":"out == NULL","replacement":"!(out == NULL)"},{"begin_offset":1685,"end_offset":1687,"file":"sim/inv/audit.c","function":"audit_scan","id":"b510be4112b84bcf","line":51,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":1711,"end_offset":1723,"file":"sim/inv/audit.c","function":"audit_scan","id":"1611deb2d74e32f8","line":52,"operator":"return-value","original":"AUDIT_FORMAT","replacement":"((void)(AUDIT_FORMAT), (audit_result_t)0)"},{"begin_offset":1711,"end_offset":1723,"file":"sim/inv/audit.c","function":"audit_scan","id":"027d19ea71ae486b","line":52,"operator":"enum-constant","original":"AUDIT_FORMAT","replacement":"AUDIT_GAP"},{"begin_offset":1757,"end_offset":1758,"file":"sim/inv/audit.c","function":"audit_scan","id":"a62ee36ef43dd389","line":54,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1760,"end_offset":1761,"file":"sim/inv/audit.c","function":"audit_scan","id":"8a5b2dd639acc18c","line":54,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1763,"end_offset":1764,"file":"sim/inv/audit.c","function":"audit_scan","id":"03ef41b02e901374","line":54,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1766,"end_offset":1767,"file":"sim/inv/audit.c","function":"audit_scan","id":"a9b10e9fa295eca2","line":54,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1778,"end_offset":1803,"file":"sim/inv/audit.c","function":"audit_scan","id":"108349d8d0b15d70","line":55,"operator":"condition","original":"bytes == NULL && len > 0U","replacement":"!(bytes == NULL && len > 0U)"},{"begin_offset":1784,"end_offset":1786,"file":"sim/inv/audit.c","function":"audit_scan","id":"3ac7e6de2ccef71d","line":55,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":1792,"end_offset":1794,"file":"sim/inv/audit.c","function":"audit_scan","id":"3999bea67279511a","line":55,"operator":"logical","original":"&&","replacement":"||"},{"begin_offset":1799,"end_offset":1800,"file":"sim/inv/audit.c","function":"audit_scan","id":"2b270bdb580ab314","line":55,"operator":"relational","original":">","replacement":"<="},{"begin_offset":1799,"end_offset":1800,"file":"sim/inv/audit.c","function":"audit_scan","id":"0dea66f9de5b7185","line":55,"operator":"relational","original":">","replacement":">="},{"begin_offset":1801,"end_offset":1803,"file":"sim/inv/audit.c","function":"audit_scan","id":"14a6f394893044b8","line":55,"operator":"integer-literal","original":"0U","replacement":"1U"},{"begin_offset":1822,"end_offset":1834,"file":"sim/inv/audit.c","function":"audit_scan","id":"36a1397cdc4843fe","line":56,"operator":"return-value","original":"AUDIT_FORMAT","replacement":"((void)(AUDIT_FORMAT), (audit_result_t)0)"},{"begin_offset":1822,"end_offset":1834,"file":"sim/inv/audit.c","function":"audit_scan","id":"91eab78c4d25f561","line":56,"operator":"enum-constant","original":"AUDIT_FORMAT","replacement":"AUDIT_GAP"},{"begin_offset":1863,"end_offset":1864,"file":"sim/inv/audit.c","function":"audit_scan","id":"5fea076f644608dc","line":58,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1888,"end_offset":1889,"file":"sim/inv/audit.c","function":"audit_scan","id":"2fa5ce7fc6642861","line":59,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":1891,"end_offset":1898,"file":"sim/inv/audit.c","function":"audit_scan","id":"1cd1ab31625c9ff3","line":59,"operator":"condition","original":"i < len","replacement":"!(i < len)"},{"begin_offset":1893,"end_offset":1894,"file":"sim/inv/audit.c","function":"audit_scan","id":"5543ab5583842237","line":59,"operator":"relational","original":"<","replacement":"<="},{"begin_offset":1893,"end_offset":1894,"file":"sim/inv/audit.c","function":"audit_scan","id":"b50152288afcdcd7","line":59,"operator":"relational","original":"<","replacement":">="},{"begin_offset":1901,"end_offset":1903,"file":"sim/inv/audit.c","function":"audit_scan","id":"03ae03110ae2a404","line":59,"operator":"increment","original":"++","replacement":"--"},{"begin_offset":1919,"end_offset":1944,"file":"sim/inv/audit.c","function":"audit_scan","id":"4a57c9ea4e8beef3","line":60,"operator":"condition","original":"bytes[i] == (uint8_t)'\\n'","replacement":"!(bytes[i] == (uint8_t)'\\n')"},{"begin_offset":1928,"end_offset":1930,"file":"sim/inv/audit.c","function":"audit_scan","id":"0812a4e9ecfe93f7","line":60,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":1940,"end_offset":1944,"file":"sim/inv/audit.c","function":"audit_scan","id":"209a968467705154","line":60,"operator":"char-literal","original":"'\\n'","replacement":"('\\n' + 1)"},{"begin_offset":1964,"end_offset":1974,"file":"sim/inv/audit.c","function":"audit_scan","id":"13a95ec5949b6001","line":61,"operator":"condition","original":"i == start","replacement":"!(i == start)"},{"begin_offset":1966,"end_offset":1968,"file":"sim/inv/audit.c","function":"audit_scan","id":"a46d6cb373ee9371","line":61,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":2001,"end_offset":2013,"file":"sim/inv/audit.c","function":"audit_scan","id":"925399a7c28b4180","line":62,"operator":"return-value","original":"AUDIT_FORMAT","replacement":"((void)(AUDIT_FORMAT), (audit_result_t)0)"},{"begin_offset":2001,"end_offset":2013,"file":"sim/inv/audit.c","function":"audit_scan","id":"4c7ba9053efc8eb7","line":62,"operator":"enum-constant","original":"AUDIT_FORMAT","replacement":"AUDIT_GAP"},{"begin_offset":2107,"end_offset":2108,"file":"sim/inv/audit.c","function":"audit_scan","id":"4c928e8ff4fadba7","line":64,"operator":"arithmetic","original":"-","replacement":"+"},{"begin_offset":2138,"end_offset":2151,"file":"sim/inv/audit.c","function":"audit_scan","id":"f65b2e322c01e814","line":65,"operator":"condition","original":"r != AUDIT_OK","replacement":"!(r != AUDIT_OK)"},{"begin_offset":2140,"end_offset":2142,"file":"sim/inv/audit.c","function":"audit_scan","id":"11409082c0a87129","line":65,"operator":"relational","original":"!=","replacement":"=="},{"begin_offset":2143,"end_offset":2151,"file":"sim/inv/audit.c","function":"audit_scan","id":"c094d9eb6875f8b5","line":65,"operator":"enum-constant","original":"AUDIT_OK","replacement":"AUDIT_FORMAT"},{"begin_offset":2178,"end_offset":2179,"file":"sim/inv/audit.c","function":"audit_scan","id":"5853ebb9f6650640","line":66,"operator":"return-value","original":"r","replacement":"((void)(r), (audit_result_t)0)"},{"begin_offset":2217,"end_offset":2218,"file":"sim/inv/audit.c","function":"audit_scan","id":"f5e3b0d0adb65dad","line":68,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":2219,"end_offset":2221,"file":"sim/inv/audit.c","function":"audit_scan","id":"b4d13cfeedf3de99","line":68,"operator":"integer-literal","original":"1U","replacement":"0U"},{"begin_offset":2247,"end_offset":2258,"file":"sim/inv/audit.c","function":"audit_scan","id":"0f2ff7e5dd1d487a","line":71,"operator":"condition","original":"start < len","replacement":"!(start < len)"},{"begin_offset":2253,"end_offset":2254,"file":"sim/inv/audit.c","function":"audit_scan","id":"4a02e8bd445d09e8","line":71,"operator":"relational","original":"<","replacement":"<="},{"begin_offset":2253,"end_offset":2254,"file":"sim/inv/audit.c","function":"audit_scan","id":"e1f074f9155910a6","line":71,"operator":"relational","original":"<","replacement":">="},{"begin_offset":2274,"end_offset":2275,"file":"sim/inv/audit.c","function":"audit_scan","id":"9fdefe32e539dda1","line":72,"operator":"not-removal","original":"!","replacement":""},{"begin_offset":2274,"end_offset":2285,"file":"sim/inv/audit.c","function":"audit_scan","id":"30f4c709b2e32aaa","line":72,"operator":"condition","original":"!allow_torn","replacement":"!(!allow_torn)"},{"begin_offset":2308,"end_offset":2320,"file":"sim/inv/audit.c","function":"audit_scan","id":"cbce0766b614b88a","line":73,"operator":"return-value","original":"AUDIT_FORMAT","replacement":"((void)(AUDIT_FORMAT), (audit_result_t)0)"},{"begin_offset":2308,"end_offset":2320,"file":"sim/inv/audit.c","function":"audit_scan","id":"e7f62ed4b32f4ca3","line":73,"operator":"enum-constant","original":"AUDIT_FORMAT","replacement":"AUDIT_GAP"},{"begin_offset":2352,"end_offset":2353,"file":"sim/inv/audit.c","function":"audit_scan","id":"33d5dbd9e095011d","line":75,"operator":"integer-literal","original":"1","replacement":"0"},{"begin_offset":2372,"end_offset":2380,"file":"sim/inv/audit.c","function":"audit_scan","id":"179ed40f17a96141","line":77,"operator":"return-value","original":"AUDIT_OK","replacement":"((void)(AUDIT_OK), (audit_result_t)0)"},{"begin_offset":2372,"end_offset":2380,"file":"sim/inv/audit.c","function":"audit_scan","id":"be6a80c40e36db2c","line":77,"operator":"enum-constant","original":"AUDIT_OK","replacement":"AUDIT_FORMAT"}],"schema":1,"sha256":"e8f98bf60fea60da0f8773273fdd16a1d2c416615c247c7611ee30fea25a79bf","skipped":[]}
 
 M 100644 inline real-mutant_list-audit.c-07bcc5e9/exit
 data 2
@@ -108282,8 +109234,8 @@ data 11
 d work/tmp
 
 M 100644 inline real-mutant_list-lit.c-84baad3e/case/buck-out/v2/art/root/e2375fbe4e23c7fb/selftest/scratch_mut/m/__lit_mutants__/gen/lit.c.json
-data 6443
-{"definitions":4,"file":"selftest/scratch_mut/m/lit.c","functions":[{"line":5,"name":"lit_get"},{"line":14,"name":"lit_check"},{"line":25,"name":"lit_name"},{"line":27,"name":"lit_letter"}],"header_constants":[{"begin":69,"end":70,"file":"selftest/scratch_mut/m/lit.h","function":"lit_check","name":"LIT_ERR_LOW"},{"begin":87,"end":88,"file":"selftest/scratch_mut/m/lit.h","function":"lit_check","name":"LIT_ERR_HIGH"},{"begin":52,"end":53,"file":"selftest/scratch_mut/m/lit.h","function":"lit_check","name":"LIT_OK"}],"hidden":[],"mutants":[{"begin_offset":65,"end_offset":140,"file":"selftest/scratch_mut/m/lit.c","function":"lit_get","id":"a7d7b98ea483e141","line":6,"operator":"function-body","original":"{\n    int v = 0;\n    if (p != NULL) {\n        v = *p;\n    }\n    return v;\n}","replacement":"{ (void)p; return 0; }"},{"begin_offset":79,"end_offset":80,"file":"selftest/scratch_mut/m/lit.c","function":"lit_get","id":"b47dd5ca8ba65305","line":7,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":90,"end_offset":99,"file":"selftest/scratch_mut/m/lit.c","function":"lit_get","id":"a7ed27dd099f42d7","line":8,"operator":"condition","original":"p != NULL","replacement":"!(p != NULL)"},{"begin_offset":92,"end_offset":94,"file":"selftest/scratch_mut/m/lit.c","function":"lit_get","id":"9cd4c68828206076","line":8,"operator":"relational","original":"!=","replacement":"=="},{"begin_offset":136,"end_offset":137,"file":"selftest/scratch_mut/m/lit.c","function":"lit_get","id":"2e64f2e58b9e619d","line":11,"operator":"return-value","original":"v","replacement":"((void)(v), (int)0)"},{"begin_offset":170,"end_offset":295,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"a928ffd1c5b27b00","line":15,"operator":"function-body","original":"{\n    if (v < 0) {\n        return LIT_ERR_LOW;\n    }\n    if (v > 9) {\n        return LIT_ERR_HIGH;\n    }\n    return LIT_OK;\n}","replacement":"{ (void)v; return 0; }"},{"begin_offset":180,"end_offset":185,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"c286343a940e88bb","line":16,"operator":"condition","original":"v < 0","replacement":"!(v < 0)"},{"begin_offset":182,"end_offset":183,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"5c6864b7b753a1f7","line":16,"operator":"relational","original":"<","replacement":"<="},{"begin_offset":182,"end_offset":183,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"031306ca8fbdb41f","line":16,"operator":"relational","original":"<","replacement":">="},{"begin_offset":184,"end_offset":185,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"ffdfc02311042a04","line":16,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":204,"end_offset":215,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"8197abd863f636da","line":17,"operator":"return-value","original":"LIT_ERR_LOW","replacement":"((void)(LIT_ERR_LOW), (lit_status)0)"},{"begin_offset":204,"end_offset":215,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"3844395f185d00d6","line":17,"operator":"enum-constant","original":"LIT_ERR_LOW","replacement":"LIT_ERR_HIGH"},{"begin_offset":231,"end_offset":236,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"5832b2f9d675361e","line":19,"operator":"condition","original":"v > 9","replacement":"!(v > 9)"},{"begin_offset":233,"end_offset":234,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"5608bdb09105fbbd","line":19,"operator":"relational","original":">","replacement":"<="},{"begin_offset":233,"end_offset":234,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"b71bfafcb581b836","line":19,"operator":"relational","original":">","replacement":">="},{"begin_offset":235,"end_offset":236,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"d4c32e6f4e5dd7eb","line":19,"operator":"integer-literal","original":"9","replacement":"10"},{"begin_offset":255,"end_offset":267,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"f1c3123fa0be01f0","line":20,"operator":"return-value","original":"LIT_ERR_HIGH","replacement":"((void)(LIT_ERR_HIGH), (lit_status)0)"},{"begin_offset":255,"end_offset":267,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"99b71540689b9641","line":20,"operator":"enum-constant","original":"LIT_ERR_HIGH","replacement":"LIT_OK"},{"begin_offset":286,"end_offset":292,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"4a13e1828fb9230e","line":22,"operator":"return-value","original":"LIT_OK","replacement":"((void)(LIT_OK), (lit_status)0)"},{"begin_offset":286,"end_offset":292,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"fcd5ac3c796132b0","line":22,"operator":"enum-constant","original":"LIT_OK","replacement":"LIT_ERR_LOW"},{"begin_offset":324,"end_offset":341,"file":"selftest/scratch_mut/m/lit.c","function":"lit_name","id":"a0ad014ef3b75a7b","line":25,"operator":"function-body","original":"{ return \"lit\"; }","replacement":"{ return 0; }"},{"begin_offset":333,"end_offset":338,"file":"selftest/scratch_mut/m/lit.c","function":"lit_name","id":"dfc5b4de78167325","line":25,"operator":"string-literal","original":"\"lit\"","replacement":"\"\""},{"begin_offset":333,"end_offset":338,"file":"selftest/scratch_mut/m/lit.c","function":"lit_name","id":"6bc5712575018871","line":25,"operator":"return-value","original":"\"lit\"","replacement":"((void)(\"lit\"), (const char *)0)"},{"begin_offset":334,"end_offset":335,"file":"selftest/scratch_mut/m/lit.c","function":"lit_name","id":"95181ffd248f24fb","line":25,"operator":"string-literal","original":"l","replacement":"m"},{"begin_offset":365,"end_offset":380,"file":"selftest/scratch_mut/m/lit.c","function":"lit_letter","id":"12e5b5fdb9549337","line":27,"operator":"function-body","original":"{ return 'q'; }","replacement":"{ return 0; }"},{"begin_offset":374,"end_offset":377,"file":"selftest/scratch_mut/m/lit.c","function":"lit_letter","id":"3f658d6c1866c4f2","line":27,"operator":"char-literal","original":"'q'","replacement":"('q' + 1)"},{"begin_offset":374,"end_offset":377,"file":"selftest/scratch_mut/m/lit.c","function":"lit_letter","id":"33146a02b34ea3b4","line":27,"operator":"return-value","original":"'q'","replacement":"((void)('q'), (char)0)"}],"schema":1,"sha256":"32388023902203bf1c096f1ff75d22527f2b64926ad834f67f960f0231bc9978","skipped":[]}
+data 6623
+{"definitions":4,"file":"selftest/scratch_mut/m/lit.c","functions":[{"line":5,"name":"lit_get"},{"line":14,"name":"lit_check"},{"line":25,"name":"lit_name"},{"line":27,"name":"lit_letter"}],"header_constants":[{"begin":69,"end":70,"file":"selftest/scratch_mut/m/lit.h","function":"lit_check","name":"LIT_ERR_LOW","uses":["LIT_OK","LIT_ERR_LOW","LIT_ERR_HIGH","lit_status"]},{"begin":87,"end":88,"file":"selftest/scratch_mut/m/lit.h","function":"lit_check","name":"LIT_ERR_HIGH","uses":["LIT_OK","LIT_ERR_LOW","LIT_ERR_HIGH","lit_status"]},{"begin":52,"end":53,"file":"selftest/scratch_mut/m/lit.h","function":"lit_check","name":"LIT_OK","uses":["LIT_OK","LIT_ERR_LOW","LIT_ERR_HIGH","lit_status"]}],"hidden":[],"mutants":[{"begin_offset":65,"end_offset":140,"file":"selftest/scratch_mut/m/lit.c","function":"lit_get","id":"a7d7b98ea483e141","line":6,"operator":"function-body","original":"{\n    int v = 0;\n    if (p != NULL) {\n        v = *p;\n    }\n    return v;\n}","replacement":"{ (void)p; return 0; }"},{"begin_offset":79,"end_offset":80,"file":"selftest/scratch_mut/m/lit.c","function":"lit_get","id":"b47dd5ca8ba65305","line":7,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":90,"end_offset":99,"file":"selftest/scratch_mut/m/lit.c","function":"lit_get","id":"a7ed27dd099f42d7","line":8,"operator":"condition","original":"p != NULL","replacement":"!(p != NULL)"},{"begin_offset":92,"end_offset":94,"file":"selftest/scratch_mut/m/lit.c","function":"lit_get","id":"9cd4c68828206076","line":8,"operator":"relational","original":"!=","replacement":"=="},{"begin_offset":136,"end_offset":137,"file":"selftest/scratch_mut/m/lit.c","function":"lit_get","id":"2e64f2e58b9e619d","line":11,"operator":"return-value","original":"v","replacement":"((void)(v), (int)0)"},{"begin_offset":170,"end_offset":295,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"a928ffd1c5b27b00","line":15,"operator":"function-body","original":"{\n    if (v < 0) {\n        return LIT_ERR_LOW;\n    }\n    if (v > 9) {\n        return LIT_ERR_HIGH;\n    }\n    return LIT_OK;\n}","replacement":"{ (void)v; return 0; }"},{"begin_offset":180,"end_offset":185,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"c286343a940e88bb","line":16,"operator":"condition","original":"v < 0","replacement":"!(v < 0)"},{"begin_offset":182,"end_offset":183,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"5c6864b7b753a1f7","line":16,"operator":"relational","original":"<","replacement":"<="},{"begin_offset":182,"end_offset":183,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"031306ca8fbdb41f","line":16,"operator":"relational","original":"<","replacement":">="},{"begin_offset":184,"end_offset":185,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"ffdfc02311042a04","line":16,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":204,"end_offset":215,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"8197abd863f636da","line":17,"operator":"return-value","original":"LIT_ERR_LOW","replacement":"((void)(LIT_ERR_LOW), (lit_status)0)"},{"begin_offset":204,"end_offset":215,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"3844395f185d00d6","line":17,"operator":"enum-constant","original":"LIT_ERR_LOW","replacement":"LIT_ERR_HIGH"},{"begin_offset":231,"end_offset":236,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"5832b2f9d675361e","line":19,"operator":"condition","original":"v > 9","replacement":"!(v > 9)"},{"begin_offset":233,"end_offset":234,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"5608bdb09105fbbd","line":19,"operator":"relational","original":">","replacement":"<="},{"begin_offset":233,"end_offset":234,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"b71bfafcb581b836","line":19,"operator":"relational","original":">","replacement":">="},{"begin_offset":235,"end_offset":236,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"d4c32e6f4e5dd7eb","line":19,"operator":"integer-literal","original":"9","replacement":"10"},{"begin_offset":255,"end_offset":267,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"f1c3123fa0be01f0","line":20,"operator":"return-value","original":"LIT_ERR_HIGH","replacement":"((void)(LIT_ERR_HIGH), (lit_status)0)"},{"begin_offset":255,"end_offset":267,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"99b71540689b9641","line":20,"operator":"enum-constant","original":"LIT_ERR_HIGH","replacement":"LIT_OK"},{"begin_offset":286,"end_offset":292,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"4a13e1828fb9230e","line":22,"operator":"return-value","original":"LIT_OK","replacement":"((void)(LIT_OK), (lit_status)0)"},{"begin_offset":286,"end_offset":292,"file":"selftest/scratch_mut/m/lit.c","function":"lit_check","id":"fcd5ac3c796132b0","line":22,"operator":"enum-constant","original":"LIT_OK","replacement":"LIT_ERR_LOW"},{"begin_offset":324,"end_offset":341,"file":"selftest/scratch_mut/m/lit.c","function":"lit_name","id":"a0ad014ef3b75a7b","line":25,"operator":"function-body","original":"{ return \"lit\"; }","replacement":"{ return 0; }"},{"begin_offset":333,"end_offset":338,"file":"selftest/scratch_mut/m/lit.c","function":"lit_name","id":"dfc5b4de78167325","line":25,"operator":"string-literal","original":"\"lit\"","replacement":"\"\""},{"begin_offset":333,"end_offset":338,"file":"selftest/scratch_mut/m/lit.c","function":"lit_name","id":"6bc5712575018871","line":25,"operator":"return-value","original":"\"lit\"","replacement":"((void)(\"lit\"), (const char *)0)"},{"begin_offset":334,"end_offset":335,"file":"selftest/scratch_mut/m/lit.c","function":"lit_name","id":"95181ffd248f24fb","line":25,"operator":"string-literal","original":"l","replacement":"m"},{"begin_offset":365,"end_offset":380,"file":"selftest/scratch_mut/m/lit.c","function":"lit_letter","id":"12e5b5fdb9549337","line":27,"operator":"function-body","original":"{ return 'q'; }","replacement":"{ return 0; }"},{"begin_offset":374,"end_offset":377,"file":"selftest/scratch_mut/m/lit.c","function":"lit_letter","id":"3f658d6c1866c4f2","line":27,"operator":"char-literal","original":"'q'","replacement":"('q' + 1)"},{"begin_offset":374,"end_offset":377,"file":"selftest/scratch_mut/m/lit.c","function":"lit_letter","id":"33146a02b34ea3b4","line":27,"operator":"return-value","original":"'q'","replacement":"((void)('q'), (char)0)"}],"schema":1,"sha256":"32388023902203bf1c096f1ff75d22527f2b64926ad834f67f960f0231bc9978","skipped":[]}
 
 M 100644 inline real-mutant_list-lit.c-84baad3e/exit
 data 2
