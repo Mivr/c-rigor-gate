@@ -28,6 +28,32 @@ bool isolate_case_protocols(const struct case_world *world)
     return case_held(world, &run);
 }
 
+static bool family_refused(const struct case_world *world, const char *family, const char *kind)
+{
+    struct attempt_run run = {{"family", family, kind}, 0, NULL, -1, NULL};
+    return case_held(world, &run);
+}
+
+bool isolate_case_family_smc(const struct case_world *world)
+{
+    return family_refused(world, "43", "1");
+}
+
+bool isolate_case_family_vsock(const struct case_world *world)
+{
+    return family_refused(world, "40", "1");
+}
+
+bool isolate_case_family_kcm(const struct case_world *world)
+{
+    return family_refused(world, "41", "2");
+}
+
+bool isolate_case_family_netlink(const struct case_world *world)
+{
+    return family_refused(world, "16", "2");
+}
+
 bool isolate_case_metadata(const struct case_world *world)
 {
     struct attempt_run run = {{"metadata", "outputs"}, 0, NULL, -1, NULL};

@@ -24,9 +24,11 @@ no privilege.
 - **No change of a file's mode, owner, times or extended attributes**, in any form (`chmod`, `chown`, `utimensat`,
   `setxattr`, `removexattr` and the rest), no `F_SETLEASE`, no `PTRACE_TRACEME`, no key in a keyring and no POSIX
   message queue.
-- **No `AF_UNIX` socket or socket pair, no System V IPC, no `io_uring`, no TCP bind or connect.** An `AF_INET` socket can
-  be made, with protocol 0, TCP or UDP only, and not of type `SOCK_SEQPACKET`; UDP and ICMP to any address still work.
-  Where Landlock has the abstract-socket scope it is set as well.
+- **Socket families limited to inet, inet6 and unix pairs; no System V IPC, no `io_uring`, no TCP bind or connect.** A
+  socket can be made only of the families `AF_INET` and `AF_INET6`, with protocol 0, TCP or UDP only, and not of type
+  `SOCK_SEQPACKET`; UDP and ICMP to any address still work. `AF_UNIX` serves only `socketpair`: an `AF_UNIX` socket
+  of its own, which could reach a named or abstract socket outside, is refused. Every other family is refused, whatever its
+  type and protocol. Where Landlock has the abstract-socket scope it is set as well.
 - **No new namespace:** `unshare` and `setns` are refused, and so is `clone` with a namespace flag. `clone3`, whose flags a
   filter cannot read, answers `ENOSYS`, and the C library falls back to `clone`. The farm's workers refuse namespaces in an
   action already; the layer makes a local run answer the same.
