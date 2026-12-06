@@ -252,19 +252,21 @@ A `named-constant` mutant edits the source file only. A constant defined in a pr
 (an enumerator, or a const object at file scope) and read by a mutated function is listed instead, so that its mutants can
 edit the header. Header mutants recompile every object in the test link that includes the header and uses the constant.
 1. `mutate_gen` writes `header_constants` into the source's list, only when there is one: `file` (as the compiler read
-   it), `begin` and `end` (the literal in the header, outside any macro), `name`, and `function`, the first function of
-   the source that reads it. A header of the toolchain (`--system-root`) is not listed.
+   it), `begin` and `end` (the literal in the header, outside any macro), `name`, `uses` (its words, below) and
+   `function`, the first function of the source that reads it. A header of the toolchain (`--system-root`) is not listed.
 2. `mutate_tool header-merge` (one action per module, `mutant_header_merge`) merges the lists: a constant is kept once,
    by its header and name; the header is the same whether the compiler read it through a Buck2 header tree (the path after
    its last `buck-headers/`) or from the product's directories. It runs the compile command of every object of the test
    links (the module's sources, its tests' sources, the sources of the libraries they link) with `-M`, and reads the
    product headers each one includes (a header tree of another cell, and an absolute path, are not the product's).
-3. An object uses a constant when it includes the header and the constant's name appears as a word in its source or in
-   another product header it includes, when the name appears more than once in the header itself (an array bound, a
-   macro: every object that includes it uses it), or when any of those files has a `##` (a pasted name cannot be told).
+3. The words of a constant (`uses` in the list) are its name; for an enumerator, every name of its enum, the enum's tag
+   and a typedef that owns the enum (an implicit enumerator is the one before it plus one, so `HIGH` in `enum { LOW = 3,
+   HIGH }` changes with `LOW`). An object uses a constant when it includes the header and one of its words appears in its
+   source or in another product header it includes, when one appears more than once in the header itself (an array bound,
+   a macro: every object that includes it uses it), or when any of those files has a `##` (a pasted name cannot be told).
    Anything else compiles to the same bytes with any value.
 4. The report carries `header_constants`: `objects` (how many objects were listed) and `constants`, each with `file`,
-   `begin`, `end`, `literal`, `name`, `function`, `source`, `objects` (the `target` and `src` of each user) and `k`
+   `begin`, `end`, `literal`, `name`, `function`, `source`, `uses`, `objects` (the `target` and `src` of each user) and `k`
    (their count). `rigor mutants` checks its shape and adds to the module's summary `header_constants`:
    `constants` and `recompiles` (the sum of `k`). The verdict does not change.
 

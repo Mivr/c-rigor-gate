@@ -28,6 +28,7 @@ struct merge_constant {
     struct text source;
     struct text path;
     struct text literal;
+    struct json_value *uses;
     size_t begin;
     size_t end;
     size_t defining;
@@ -62,6 +63,17 @@ static size_t number(const struct json_value *object, const char *key)
     return value != NULL && value->kind == JSON_INTEGER && value->integer >= 0 ? (size_t)value->integer : 0;
 }
 
+static struct json_value *constant_words(struct arena *arena, const struct json_value *entry)
+{
+    struct json_value *uses = json_get_literal(entry, "uses");
+    if (uses != NULL && uses->kind == JSON_ARRAY) {
+        return uses;
+    }
+    struct json_value *own = json_new(arena, JSON_ARRAY);
+    json_append(arena, own, json_string(arena, member(entry, "name")));
+    return own;
+}
+
 static void add_constant(struct merge *merge, const struct json_value *entry, struct text source)
 {
     struct arena *arena = merge->work.arena;
@@ -75,6 +87,7 @@ static void add_constant(struct merge *merge, const struct json_value *entry, st
     *constant = (struct merge_constant){.reading = reading, .name = member(entry, "name"), .function = member(entry, "function"), .source = source};
     constant->begin = number(entry, "begin");
     constant->end = number(entry, "end");
+    constant->uses = constant_words(arena, entry);
 }
 
 static bool read_lists(struct merge *merge, const struct json_value *lists)
@@ -170,9 +183,19 @@ static bool resolve(struct merge *merge, struct merge_constant *constant)
 }
 
 struct word_rule {
-    struct text name;
+    const struct json_value *words;
     size_t least;
 };
+
+static bool any_word_beyond(const struct json_value *index, struct word_rule rule)
+{
+    bool beyond = header_word_count(index, text_of("##")) > 0;
+    for (size_t i = 0; i < rule.words->count && !beyond; i++) {
+        const struct json_value *word = rule.words->items[i];
+        beyond = word->kind == JSON_STRING && header_word_count(index, word->string) > rule.least;
+    }
+    return beyond;
+}
 
 static bool file_uses(struct merge *merge, struct text path, struct word_rule rule, bool *uses)
 {
@@ -180,7 +203,7 @@ static bool file_uses(struct merge *merge, struct text path, struct word_rule ru
     if (!header_file_words(&merge->files, path, &words)) {
         return false;
     }
-    *uses = header_word_count(words, rule.name) > rule.least || header_word_count(words, text_of("##")) > 0;
+    *uses = any_word_beyond(words, rule);
     return true;
 }
 
@@ -189,7 +212,7 @@ static bool object_uses(struct merge *merge, const struct merge_object *object, 
     size_t header = position_of(object, constant->reading);
     *uses = false;
     for (size_t i = 0; header < object->paths.count && i < object->paths.count && !*uses; i++) {
-        struct word_rule rule = {constant->name, i == header ? 1 : 0};
+        struct word_rule rule = {constant->uses, i == header ? 1 : 0};
         if (!file_uses(merge, list_text(&object->paths, i), rule, uses)) {
             return false;
         }
@@ -236,6 +259,7 @@ static bool render_constant(struct merge *merge, const struct merge_constant *co
     json_put_text(arena, entry, "name", constant->name);
     json_put_text(arena, entry, "function", constant->function);
     json_put_text(arena, entry, "source", constant->source);
+    json_put_literal(arena, entry, "uses", constant->uses);
     json_put_literal(arena, entry, "k", json_integer(arena, (long long)users->count));
     json_put_literal(arena, entry, "objects", users);
     json_append(arena, rendered, entry);
