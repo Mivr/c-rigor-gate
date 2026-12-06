@@ -1,0 +1,31 @@
+no-entry	entry 'counts.gone' is no entry of the catalog scans	--handle	counts.gone
+handled-twice	entry 'counts.add' is handled twice	--handle	counts.add	--handle	counts.add
+emit-twice	emit 'counts.added:2' is listed twice for one handler	--handle	counts.add counts.added:1 counts.added:2
+most-zero	emit 'counts.added:0' is not ENTRY:MOST with MOST from 1 to 65535	--handle	counts.add counts.added:0
+most-high	emit 'counts.added:65536' is not ENTRY:MOST with MOST from 1 to 65535	--handle	counts.add counts.added:65536
+most-missing	emit 'counts.added' is not ENTRY:MOST with MOST from 1 to 65535	--handle	counts.add counts.added
+empty-word	wiring 'counts.add  counts.added:1' has an empty word: words are separated by one blank	--handle	counts.add  counts.added:1
+library-entry	entry 'roll.gone' has no kind here (a library entry): list it as a slot	--catalog	@library	--handle	rt.started roll.gone:1
+open-unknown	open slot '*answer' is not in the slot list	--handle	counts.add *answer:1
+open-handled	entry '*answer' is no entry of the catalog scans	--slot	*answer	--handle	*answer
+open-name	open slot '*Answer' is not '*' and a word of [a-z][a-z0-9_]*	--slot	*Answer
+slot-unknown	slot 'counts.gone' is no entry of the catalog scans	--slot	counts.gone
+slot-twice	slot 'counts.add' is listed twice	--slot	counts.add	--slot	counts.add
+slot-name	slot 'roll_present' has the name of another slot	--slot	*roll_present	--slot	roll.present	--handle	rt.started
+selector-state	selector 'counts.totals' needs the module's state type (--state)	--selector	counts.totals totals counter_totals
+selector-twice	selector 'counts.book' or its member is listed twice	--state	counter_state	--selector	counts.totals totals counter_totals	--selector	counts.book totals counter_book
+selector-short	selector 'counts.totals totals' is not NAME MEMBER TYPE [ENTRY ...]	--state	counter_state	--selector	counts.totals totals
+selector-name	selector 'totals' is not words of [a-z][a-z0-9_]* joined by dots	--state	counter_state	--selector	totals totals counter_totals
+selector-type	selector type 'int' is not a C identifier	--state	counter_state	--selector	counts.totals totals int
+fold-twice	fold 'counts.added' is listed twice for one selector	--state	counter_state	--selector	counts.totals totals counter_totals counts.added counts.added
+read-twice	read 'counts.book counter_book totals' names a selector or a word twice	--handle	rt.started	--read	counts.totals counter_totals totals	--read	counts.book counter_book totals
+read-short	read 'counts.totals counter_totals' is not SELECTOR TYPE WORD	--handle	rt.started	--read	counts.totals counter_totals
+nothing	module 'counts.counter' handles nothing and has no selector	--read	counts.totals counter_totals totals
+same-word	entry 'add.now' has the same word in this module as another entry	--catalog	@tally	--handle	counts.add_now add.now:1
+two-kinds	entry 'counts.add' has two kinds in the catalog scans	--catalog	@other	--handle	rt.started
+two-forms	entry 'counts.added' is written differently in two catalog scans	--catalog	@forms	--handle	rt.started
+schema	catalog scan '@old' is not a catalog scan of schema 4	--catalog	@old	--handle	rt.started
+findings	catalog scan '@findings' has findings: the catalog does not scan	--catalog	@findings	--handle	rt.started
+state-type	state 'counter state' is not a C identifier	--state	counter state	--handle	rt.started
+scope-slots	catalog scan '@slots' has a scope other than 0 to 5, 15 or 16 (a catalog of scope 14 would take the kinds of the slots)	--catalog	@slots	--handle	rt.started
+open-word	open slot 'added' has the word of an entry of this module	--slot	*added	--handle	counts.add counts.added:1 *added:1

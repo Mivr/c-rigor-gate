@@ -1,0 +1,143 @@
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "counts/counter_glue.h"
+
+enum {
+    COUNTER_KIND_ADD = 1 * EV_SCOPE_KINDS + 0,
+    COUNTER_KIND_STARTED = 0 * EV_SCOPE_KINDS + 1,
+    COUNTER_KIND_ADDED = 1 * EV_SCOPE_KINDS + 1,
+    COUNTER_KIND_REFUSED = 1 * EV_SCOPE_KINDS + 2
+};
+
+_Static_assert(sizeof(counts_add) == 24, "counts.add: the fixed part is 24 bytes");
+_Static_assert(1 != EV_SCOPE_SLOT, "counts.add: its scope is not that of the slots");
+_Static_assert(0 < EV_SCOPE_KINDS, "counts.add: its index is within its scope");
+_Static_assert(1 * EV_SCOPE_KINDS + 0 < EV_NO_KIND, "counts.add: its kind is below EV_NO_KIND");
+_Static_assert(sizeof(ev_started) == 8, "rt.started: the fixed part is 8 bytes");
+_Static_assert(0 != EV_SCOPE_SLOT, "rt.started: its scope is not that of the slots");
+_Static_assert(1 < EV_SCOPE_KINDS, "rt.started: its index is within its scope");
+_Static_assert(0 * EV_SCOPE_KINDS + 1 < EV_NO_KIND, "rt.started: its kind is below EV_NO_KIND");
+_Static_assert(sizeof(counts_added) == 24, "counts.added: the fixed part is 24 bytes");
+_Static_assert(1 != EV_SCOPE_SLOT, "counts.added: its scope is not that of the slots");
+_Static_assert(1 < EV_SCOPE_KINDS, "counts.added: its index is within its scope");
+_Static_assert(1 * EV_SCOPE_KINDS + 1 < EV_NO_KIND, "counts.added: its kind is below EV_NO_KIND");
+_Static_assert(sizeof(counts_refused) == 16, "counts.refused: the fixed part is 16 bytes");
+_Static_assert(1 != EV_SCOPE_SLOT, "counts.refused: its scope is not that of the slots");
+_Static_assert(2 < EV_SCOPE_KINDS, "counts.refused: its index is within its scope");
+_Static_assert(1 * EV_SCOPE_KINDS + 2 < EV_NO_KIND, "counts.refused: its kind is below EV_NO_KIND");
+_Static_assert(sizeof(roll_present) == 16, "roll.present: the fixed part is 16 bytes");
+_Static_assert(EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1 < EV_NO_KIND && 2 <= EV_SCOPE_KINDS, "the slots have kinds of their own");
+
+static void counter_thunk_add(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    counts_add event;
+    memcpy(&event, payload, sizeof event);
+    counter_on_add(view, head, &event, out);
+}
+
+static void counter_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    counter_on_started(view, head, &event, out);
+}
+
+static void counter_totals_thunk_added(void *state, const ev_head *head, const unsigned char *payload) {
+    counts_added event;
+    memcpy(&event, payload, sizeof event);
+    counter_totals_on_added(state, head, &event);
+}
+
+static void counter_totals_thunk_add(void *state, const ev_head *head, const unsigned char *payload) {
+    counts_add event;
+    memcpy(&event, payload, sizeof event);
+    uint32_t fixed = sizeof event;
+    ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};
+    counter_totals_on_add(state, head, &event, tail);
+}
+
+static const ev_entry *const counter_slots[] = {&roll_present_entry, NULL};
+
+static const ev_emit counter_add_emits[] = {
+    {.kind = COUNTER_KIND_ADDED, .most = 1, .entry = &counts_added_entry},
+    {.kind = COUNTER_KIND_REFUSED, .most = 2, .entry = &counts_refused_entry},
+    {.kind = COUNTER_SLOT_ROLL_PRESENT, .most = 1, .entry = &roll_present_entry},
+    {.kind = COUNTER_SLOT_ANSWER, .most = 3, .entry = NULL},
+};
+
+static const ev_handler counter_handlers[] = {
+    {.kind = COUNTER_KIND_ADD, .least = sizeof(counts_add), .entry = &counts_add_entry, .handle = counter_thunk_add,
+     .emits = counter_add_emits, .emit_count = sizeof counter_add_emits / sizeof counter_add_emits[0]},
+    {.kind = COUNTER_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .handle = counter_thunk_started},
+};
+
+static const ev_fold counter_totals_folds[] = {
+    {.kind = COUNTER_KIND_ADDED, .least = sizeof(counts_added), .entry = &counts_added_entry, .fold = counter_totals_thunk_added},
+    {.kind = COUNTER_KIND_ADD, .least = sizeof(counts_add), .entry = &counts_add_entry, .fold = counter_totals_thunk_add},
+};
+
+static const ev_selector counter_selectors[] = {
+    {.name = "counts.totals", .offset = offsetof(counter_state, totals), .bytes = sizeof(counter_totals),
+     .folds = counter_totals_folds, .fold_count = sizeof counter_totals_folds / sizeof counter_totals_folds[0]},
+    {.name = "counts.book", .offset = offsetof(counter_state, book), .bytes = sizeof(counter_book)},
+    {.name = "counts.spare", .offset = offsetof(counter_state, spare), .bytes = sizeof(counter_book)},
+};
+
+static const ev_read counter_reads[] = {
+    {.selector = "counts.spare", .bytes = sizeof(counter_book)},
+    {.selector = "counts.totals", .bytes = sizeof(counter_totals)},
+    {.selector = "counts.book", .bytes = sizeof(counter_book)},
+};
+
+const ev_module counter_module = {
+    .name = "counts.counter",
+    .handlers = counter_handlers,
+    .handler_count = sizeof counter_handlers / sizeof counter_handlers[0],
+    .reads = counter_reads,
+    .read_count = sizeof counter_reads / sizeof counter_reads[0],
+    .selectors = counter_selectors,
+    .selector_count = sizeof counter_selectors / sizeof counter_selectors[0],
+    .slots = counter_slots,
+    .slot_count = sizeof counter_slots / sizeof counter_slots[0],
+    .state_bytes = sizeof(counter_state),
+    .scratch_bytes = sizeof(counter_scratch),
+};
+
+const counter_book *counter_read_spare(const ev_view *view) {
+    return ev_view_state(view, 0, sizeof(counter_book));
+}
+
+const counter_totals *counter_read_totals(const ev_view *view) {
+    return ev_view_state(view, 1, sizeof(counter_totals));
+}
+
+const counter_book *counter_read_book(const ev_view *view) {
+    return ev_view_state(view, 2, sizeof(counter_book));
+}
+
+bool counter_emit_added(ev_out *out, const counts_added *event) {
+    unsigned char *payload = ev_reserve(out, COUNTER_KIND_ADDED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+bool counter_emit_refused(ev_out *out, const counts_refused *event) {
+    unsigned char *payload = ev_reserve(out, COUNTER_KIND_REFUSED, sizeof *event);
+    if (payload == NULL) return false;
+    memcpy(payload, event, sizeof *event);
+    ev_commit(out);
+    return true;
+}
+
+unsigned char *counter_emit_roll_present(ev_out *out, const roll_present *event, uint32_t tail_bytes) {
+    unsigned char *payload = ev_reserve(out, COUNTER_SLOT_ROLL_PRESENT, tail_bytes > UINT32_MAX - 16u ? UINT32_MAX : 16u + tail_bytes);
+    if (payload == NULL) return NULL;
+    memcpy(payload, event, sizeof *event);
+    return payload + sizeof *event;
+}
+
+unsigned char *counter_emit_answer(ev_out *out, const ev_view *view, uint32_t bytes) {
+    return ev_reserve(out, ev_view_kind(view, 1), bytes);
+}

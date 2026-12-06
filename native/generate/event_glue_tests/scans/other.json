@@ -1,0 +1,2 @@
+{"schema": 4, "name": "tally.other", "scope": 3, "length": 1, "head": "00", "findings": [], "entries": [
+ {"index": 0, "name": "counts.add", "hash": "f", "chain": "f", "ranges": [], "object": "counts_add_entry", "layout": "counts_add", "fixed_bytes": 24, "tail": "text"}]}

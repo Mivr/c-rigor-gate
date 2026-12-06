@@ -1,0 +1,1 @@
+{"schema": 4, "name": "tally.bad", "scope": 1, "length": 0, "head": null, "findings": [{"rule": "fixed-bytes", "index": 0, "entry": "tally.x", "field": null, "detail": null}], "entries": []}

@@ -1,0 +1,2 @@
+{"schema": 4, "name": "roll", "scope": 16, "length": 1, "head": "00", "findings": [], "entries": [
+ {"index": 0, "name": "roll.gone", "hash": "f", "chain": "f", "ranges": [], "object": "roll_gone_entry", "layout": "roll_gone", "fixed_bytes": 8, "tail": "none"}]}
