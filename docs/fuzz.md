@@ -31,29 +31,41 @@ stricter). The sanitizer reads `ASAN_OPTIONS` after the harness's defaults, so t
    (independent of file names). A crash here is a regression, and the replay stops at it. The replay runs with
    `-rss_limit_mb=0`: libFuzzer's memory watch thread can report a leak that does not exist when the process ends at the same
    moment (15 of 4,000 runs in the fuzz trial of 2026-12-02, none without the thread).
-2. **budget**: `-seed=1 -runs=N -max_total_time=S`, seeded with the corpus (S below). libFuzzer only *fuzzes* when it is given a corpus directory
-   (files alone are executed once and nothing is fuzzed), so the action copies the corpus into a private directory of the
-   scratch space, which is thrown away: new units are never kept (a nightly campaign will store them, later). The budget
+2. **budget**: `-seed=1 -runs=N -max_total_time=S`, seeded with the corpus (S below). The action copies the corpus files into the scratch space
+   under their sha256 and passes them as `-seed_inputs=@<list>`, not as a corpus directory: libFuzzer reads a corpus
+   directory again every second (`-reload=1`), so what it fuzzes would depend on the clock. New units are never kept
+   (a nightly campaign will store them, later). The budget
    runs with `-close_fd_mask=3` (#526): the target's standard output and error go nowhere, and libFuzzer writes its own
    lines and the sanitizer's report to its own copy of the error stream.
+
+Both phases run under `setarch -R` (`personality(ADDR_NO_RANDOMIZE)`): libFuzzer puts pointer values and code addresses
+into its compare tables, so with address randomisation the same command finds other inputs, or another crash, from one
+run to the next. With both, the same binary, corpus and budget gave the same verdict, report and reproducer in every
+repeat measured (on one kind of worker; between kernels or machines with other memory limits it is not measured). The worker
+must allow the call (docs/toolchain.md, "The farm prerequisite"); when `setarch -R` fails the action fails, with no
+verdict. Self-test: `selftest/fuzz.sh` fuzzes a target whose crash input holds two bytes of the C library's load
+address; two cold runs must give the same reproducer.
 
 The budget is a number of runs, so the action is deterministic and cacheable. The time limit S only stops a run that would
 outlast the grade (below, "The time limit, by tier"); such a run is the one case where the result depends on the worker's speed.
 
 | Output | Content |
 |---|---|
-| `[verdict]` | `pass`, or `fail rc=<status>`, written after the target exited; `pass` needs exit 0, libFuzzer's `Done N runs` with N at most the budget (fewer when the time limit came first), and a corpus of more than one unit at the end of the budget (below) |
+| `[verdict]` | `pass`, or `fail rc=<status>`, written after the target exited; `pass` needs exit 0, libFuzzer's `Done N runs` with N at most the budget (fewer when the time limit came first), and at least one unit that the budget added to the corpus (below) |
 | `[report]` | the symbolized report; with a corpus a line `replay: K of M corpus files`; after a stop on time a line `time: the budget stopped at the limit of S s after N of M runs` |
 | `[crash]` | the reproducer; empty on a pass. For a replay crash it is the corpus file itself (libFuzzer writes no artifact for it) |
 | `[stats]` | `stats.json`, exactly `runs_done`, `corpus_files`, `replayed`, `phase` (`replay` or `budget`, where it stopped), `reproducer_sha256` (empty on a pass). Nothing volatile |
 | `[replayed]` | the sha256 of every corpus file replayed without a crash, sorted, one per line (the judge needs it for regression inputs) |
 
-`runs_done` is libFuzzer's `stat::number_of_executed_units` of the budget run (also printed after a crash; a fixed seed
-makes it the same on every run); 0 when the replay stopped.
+`runs_done` is the budget for a pass; for a failed budget run it is libFuzzer's `stat::number_of_executed_units` (also printed
+after a crash; a fixed seed makes it the same on every run); 0 when the replay stopped.
 
-**The corpus must grow.** The last `DONE` status line of the budget run gives the size of libFuzzer's corpus. A run whose corpus
-is not larger than one unit fails (`fail rc=0`, and the report says `corpus: N unit(s) at the end of the budget`), even if it
-completed its runs: the fuzzer never found a second input that does something different, so it fuzzed nothing. A harness that
+**The corpus must grow.** The budget run writes each unit it adds to the corpus into a fresh directory that it does not read
+again (`-reload=0`), named by the sha1 of its bytes; the run script counts the files whose name matches. A run that added none
+fails (`fail rc=0`, and the report says `corpus: the budget added no unit to it`), even if it completed its runs: the fuzzer
+never found an input that does something different, so it fuzzed nothing. Nothing the target prints counts: its code runs in
+the same process as libFuzzer and can print any line, so the count is never read from the log (canary `fuzz-output-trusted`),
+and `runs_done` of a pass is the budget. A harness that
 returns -1 for every input (libFuzzer keeps no input), ignores its input, or limits the fuzzer to one kind of input (its own
 `LLVMFuzzerCustomMutator`, or `-max_len=1` added in `LLVMFuzzerInitialize`) ends that way. An honest harness grows the corpus
 within a few runs: the smallest final corpus of the 15 harnesses of the fuzz trial was 3 units. The judge sees such a run as
@@ -243,5 +255,5 @@ the cost is paid again only when the target's sources, dependencies or seeds cha
 - A harness that hands the module only a few bytes of each input still grows the corpus and passes; only a minimum of
   coverage of the module would stop it, and none is measured yet.
 - The canaries of this gate are `fuzz-crash`, `fuzz-missing`, `fuzz-vacuous-harness` (`fuzz-harness-no-call`),
-  `fuzz-regression-dropped`, `fuzz-regression-crashes`, `fuzz-budget-lowered`, `fuzz-harness-rejects-all`, `fuzz-own-mutator`,
+  `fuzz-regression-dropped`, `fuzz-regression-crashes`, `fuzz-budget-lowered`, `fuzz-harness-rejects-all`, `fuzz-output-trusted`, `fuzz-own-mutator`,
   `fuzz-init-max-len` and `fuzz-asan-defaults`, with the controls `fuzz-green` and `fuzz-corpus-replayed` (`docs/canaries.md`).

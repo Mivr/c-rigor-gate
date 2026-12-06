@@ -96,6 +96,18 @@ cmp -s "$out/clean.1" "$clean_report2" || fail "$CUR: clean report differs betwe
 cmp -s "$out/cleanc.1" "$clean_crash2" || fail "$CUR: clean crash output differs between cold runs"
 echo "  cold/cold: reports and crash inputs byte-identical (heap, ubsan, clean)"
 
+begin "a crash behind the load address repeats: two cold runs give the same report and reproducer (setarch -R)"
+build_out aslr_report "$pkg/aslr:fz[report]"; build_out aslr_crash "$pkg/aslr:fz[crash]"
+grep -q "AddressSanitizer: heap-buffer-overflow" "$aslr_report" || fail "$CUR: the fuzzer did not find the crash" "$aslr_report"
+cp "$aslr_report" "$out/aslr.1"; cp "$aslr_crash" "$out/aslrc.1"
+printf 'const char fuzz_scratch_nonce[] = "%s";\n' "$(date +%s%N)-$$-aslr" >> "$scratch/aslr/fz_fuzz.c"
+build_out aslr_report2 "$pkg/aslr:fz[report]"
+"${B[@]}" log what-ran 2>/dev/null | strip_ansi | grep -q 'fuzz_run' || fail "$CUR: the second cold run did not execute the fuzz action"
+build_out aslr_crash2 "$pkg/aslr:fz[crash]"
+cmp -s "$out/aslrc.1" "$aslr_crash2" || fail "$CUR: the reproducer differs between cold runs: $(od -An -tx1 -N3 "$out/aslrc.1") against $(od -An -tx1 -N3 "$aslr_crash2")"
+cmp -s "$out/aslr.1" "$aslr_report2" || fail "$CUR: the report differs between cold runs: $(diff "$out/aslr.1" "$aslr_report2" | head -5)"
+echo "  cold/cold: the same reproducer $(od -An -tx1 -N3 "$aslr_crash2")"
+
 begin "a warm rebuild executes 0 actions"
 run "$out/warm.log" build --target-platforms "$PLAT" "$pkg/heap:fz[report]" "$pkg/ubsan:fz[report]" "$pkg/clean:fz[report]" "$pkg/heap:fz[crash]" "$pkg/ubsan:fz[crash]" "$pkg/clean:fz[crash]" || fail "$CUR" "$out/warm.log"
 n="$(executed)"
