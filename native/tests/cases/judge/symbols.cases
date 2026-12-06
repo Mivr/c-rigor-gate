@@ -965,17 +965,146 @@ M 100644 inline symbols-kinds-driver-reached/note
 data 73
 #483 (G2): a library with a dep on a driver: driver-reached-from-module.
 
-M 100644 inline symbols-kinds-fixture-reached/case/facts/005.json
-data 441
-{"deps":["//lib/base:base","//lib/mod/http:http","//lib/rt/contract:contract","//sys/one/alpha:alphafx"],"kind":"c_library","label":"//sys/one/alpha:alpha","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["alpha_step"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"alpha.c.o.c.o","pragmas":[],"system_includes":[],"undefined":["base_sum","contract_rows","http_serve","memcmp"],"weak":[]}]}
+M 100644 inline symbols-kinds-fixture-chain/case/facts/005.json
+data 415
+{"deps":["//lib/base:base","//lib/mod/http:http","//lib/rt/contract:contract"],"kind":"c_library","label":"//sys/one/alpha:alpha","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["alpha_step"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"alpha.c.o.c.o","pragmas":[],"system_includes":[],"undefined":["base_sum","contract_rows","http_serve","memcmp"],"weak":[]}]}
 
-M 100644 inline symbols-kinds-fixture-reached/case/facts/008.json
+M 100644 inline symbols-kinds-fixture-chain/case/facts/008.json
 data 468
 {"deps": ["//lib/io/clock:clock", "//lib/mod/http:http", "//lib/rt/host:host", "//sys/one/alpha:alpha"], "kind": "c_binary", "label": "//app/root:root", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["root_start"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "root.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["alpha_step", "clock_now", "host_run", "http_serve"], "weak": []}]}
 
-M 100644 inline symbols-kinds-fixture-reached/case/facts/010.json
+M 100644 inline symbols-kinds-fixture-chain/case/facts/010.json
 data 330
 {"deps": [], "kind": "c_library", "label": "//lib/mod/http:http", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["http_serve"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "http.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline symbols-kinds-fixture-chain/case/facts/011.json
+data 321
+{"deps":["//lib/sim/relay:relay"],"kind":"c_library","label":"//sys/two/system:system","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["two_events"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"system.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline symbols-kinds-fixture-chain/case/facts/012.json
+data 312
+{"deps":["//sys/one/alpha:alphafx"],"kind":"c_library","label":"//lib/sim/relay:relay","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"relay.c.o.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline symbols-kinds-fixture-chain/case/facts/013.json
+data 130
+{"deps":["//sys/one/alpha:alphafx"],"kind":"c_library","label":"//sys/one/alpha:alphahdr","schema":1,"system_libs":[],"units":[]}
+
+M 100644 inline symbols-kinds-fixture-chain/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-fixture-chain/case/policy/policy.toml
+data 912
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+
+[module."//app/root:root"]
+exports = ["root_start"]
+
+[module."//lib/base:base"]
+allow = ["memcpy", "strlen"]
+exports = ["base_sum"]
+
+[module."//lib/io/clock:clock"]
+allow = ["clock_gettime"]
+allow_mutable_data = true
+exports = ["clock_now"]
+
+[module."//lib/rt/contract:contract"]
+exports = ["contract_rows"]
+
+[module."//lib/rt/host:host"]
+allow = ["memset"]
+exports = ["host_run"]
+
+[module."//lib/sim/fake:fake"]
+exports = ["fake_clock"]
+
+[module."//sys/one/alpha:alpha"]
+allow = ["memcmp"]
+exports = ["alpha_step"]
+
+[module."//sys/one/alpha:alpha_test"]
+allow = []
+
+[module."//sys/one/alpha:alphafx"]
+exports = ["alphafx_make"]
+
+[module."//lib/mod/http:http"]
+exports = ["http_serve"]
+
+[module."//sys/two/system:system"]
+exports = ["two_events"]
+
+[module."//lib/sim/relay:relay"]
+exports = []
+
+[module."//sys/one/alpha:alphahdr"]
+exports = []
+
+M 100644 inline symbols-kinds-fixture-chain/case/policy/scopes.toml
+data 666
+[application]
+name = "shop"
+binary = "//app:app"
+
+[[library]]
+name = "lib.base"
+paths = ["lib/base", "lib/rt/**", "lib/sim/**"]
+
+[[driver]]
+name = "lib.io"
+paths = ["lib/io/**"]
+
+[[host_core]]
+name = "app"
+paths = ["app/**"]
+
+[[system]]
+name = "one"
+paths = ["sys/one/**"]
+
+[[subsystem]]
+name = "one.main"
+system = "one"
+paths = ["sys/one/alpha/**"]
+
+[kinds]
+data = ["lib/rt/contract"]
+host_only = ["lib/rt/host"]
+sim_only = ["lib/sim/**"]
+
+[[generic_module]]
+name = "mod.http"
+paths = ["lib/mod/http/**"]
+catalog = "lib/mod/http/catalog"
+
+[[system]]
+name = "two"
+paths = ["sys/two/**"]
+
+[[system_part]]
+name = "two.system"
+system = "two"
+paths = ["sys/two/system"]
+
+M 100644 inline symbols-kinds-fixture-chain/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-fixture-chain/note
+data 332
+#555: a fixture reached through a middle target. The system part (//sys/two/system) reaches the fixture alphafx only through the sim-only library relay; relay itself depends on it directly. Both are test-only-reached. The header-only alphahdr has no unit and is not reported; a product that reached the fixture through it would be.
+
+M 100644 inline symbols-kinds-fixture-reached/case/facts/005.json
+data 441
+{"deps":["//lib/base:base","//lib/mod/http:http","//lib/rt/contract:contract","//sys/one/alpha:alphafx"],"kind":"c_library","label":"//sys/one/alpha:alpha","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["alpha_step"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"alpha.c.o.c.o","pragmas":[],"system_includes":[],"undefined":["base_sum","contract_rows","http_serve","memcmp"],"weak":[]}]}
 
 M 100644 inline symbols-kinds-fixture-reached/case/facts/011.json
 data 298
@@ -1035,58 +1164,33 @@ exports = ["http_serve"]
 [module."//sys/two/system:system"]
 exports = ["two_events"]
 
-M 100644 inline symbols-kinds-fixture-reached/case/policy/scopes.toml
-data 666
-[application]
-name = "shop"
-binary = "//app:app"
-
-[[library]]
-name = "lib.base"
-paths = ["lib/base", "lib/rt/**", "lib/sim/**"]
-
-[[driver]]
-name = "lib.io"
-paths = ["lib/io/**"]
-
-[[host_core]]
-name = "app"
-paths = ["app/**"]
-
-[[system]]
-name = "one"
-paths = ["sys/one/**"]
-
-[[subsystem]]
-name = "one.main"
-system = "one"
-paths = ["sys/one/alpha/**"]
-
-[kinds]
-data = ["lib/rt/contract"]
-host_only = ["lib/rt/host"]
-sim_only = ["lib/sim/**"]
-
-[[generic_module]]
-name = "mod.http"
-paths = ["lib/mod/http/**"]
-catalog = "lib/mod/http/catalog"
-
-[[system]]
-name = "two"
-paths = ["sys/two/**"]
-
-[[system_part]]
-name = "two.system"
-system = "two"
-paths = ["sys/two/system"]
-
 M 100644 inline symbols-kinds-fixture-reached/case/threads.json
 data 51
 {"declared": {"//sys/one/alpha:alpha_test": false}}
 M 100644 inline symbols-kinds-fixture-reached/note
-data 191
-#555: a product library (alpha) depends on a test-only library, its fixture alphafx (all its units under tests/): test-only-reached. A test may depend on a fixture; a product target may not.
+data 265
+#555: a product library (alpha) depends on a test-only library, its fixture alphafx (all its units under tests/): test-only-reached. The host core root reaches the fixture through alpha and is reported too. A test may depend on a fixture; a product target may not.
+
+M 100644 inline symbols-kinds-fixture-unscoped/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-fixture-unscoped/case/manifest.json
+data 214
+{"gate":"symbols","inputs":{"facts":"facts","libc":"libc.symbols","libc_android":null,"policy":"policy/policy.toml","ram_budget":null,"scopes":null,"third_party":"third_party","threads":"threads.json"},"schema":1}
+
+M 100644 inline symbols-kinds-fixture-unscoped/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-fixture-unscoped/note
+data 167
+#555: the chain of symbols-kinds-fixture-chain without a scopes file. A fixture is found from the facts alone, so test-only-reached holds for products without scopes.
 
 M 100644 inline symbols-kinds-generic-instanced/case/facts/005.json
 data 454
@@ -3010,6 +3114,17 @@ C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-driver-reached/ca
 C "symbols-kinds-data-driver/case/policy/policy.toml" symbols-kinds-driver-reached/case/policy/policy.toml
 C "symbols-android-missing/case/third_party" symbols-kinds-driver-reached/case/third_party
 C "symbols-android-missing/run" symbols-kinds-driver-reached/run
+C "symbols-kinds-data-driver/case/facts/000.json" symbols-kinds-fixture-chain/case/facts/000.json
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-fixture-chain/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-fixture-chain/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-fixture-chain/case/facts/003.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-fixture-chain/case/facts/004.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-fixture-chain/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-fixture-chain/case/facts/007.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-fixture-chain/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-fixture-chain/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-kinds-fixture-chain/case/third_party
+C "symbols-android-missing/run" symbols-kinds-fixture-chain/run
 C "symbols-kinds-data-driver/case/facts/000.json" symbols-kinds-fixture-reached/case/facts/000.json
 C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-fixture-reached/case/facts/001.json
 C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-fixture-reached/case/facts/002.json
@@ -3017,10 +3132,17 @@ C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-fixture-reached/
 C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-fixture-reached/case/facts/004.json
 C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-fixture-reached/case/facts/006.json
 C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-fixture-reached/case/facts/007.json
+C "symbols-kinds-fixture-chain/case/facts/008.json" symbols-kinds-fixture-reached/case/facts/008.json
+C "symbols-kinds-fixture-chain/case/facts/010.json" symbols-kinds-fixture-reached/case/facts/010.json
 C "symbols-android-missing/case/facts/002.json" symbols-kinds-fixture-reached/case/facts/099.json
 C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-fixture-reached/case/manifest.json
+C "symbols-kinds-fixture-chain/case/policy/scopes.toml" symbols-kinds-fixture-reached/case/policy/scopes.toml
 C "symbols-android-missing/case/third_party" symbols-kinds-fixture-reached/case/third_party
 C "symbols-android-missing/run" symbols-kinds-fixture-reached/run
+C "symbols-kinds-fixture-chain/case/facts" symbols-kinds-fixture-unscoped/case/facts
+C "symbols-kinds-fixture-chain/case/policy/policy.toml" symbols-kinds-fixture-unscoped/case/policy/policy.toml
+C "symbols-android-missing/case/third_party" symbols-kinds-fixture-unscoped/case/third_party
+C "symbols-android-missing/run" symbols-kinds-fixture-unscoped/run
 C "symbols-kinds-data-driver/case/facts/000.json" symbols-kinds-generic-instanced/case/facts/000.json
 C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-generic-instanced/case/facts/001.json
 C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-generic-instanced/case/facts/002.json
@@ -3028,7 +3150,7 @@ C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-generic-instance
 C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-generic-instanced/case/facts/004.json
 C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-generic-instanced/case/facts/006.json
 C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-generic-instanced/case/facts/007.json
-C "symbols-kinds-fixture-reached/case/facts/008.json" symbols-kinds-generic-instanced/case/facts/008.json
+C "symbols-kinds-fixture-chain/case/facts/008.json" symbols-kinds-generic-instanced/case/facts/008.json
 C "symbols-android-missing/case/facts/002.json" symbols-kinds-generic-instanced/case/facts/099.json
 C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-generic-instanced/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-kinds-generic-instanced/case/third_party
@@ -3041,7 +3163,7 @@ C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-generic-reaches-
 C "symbols-kinds-generic-instanced/case/facts/005.json" symbols-kinds-generic-reaches-generic/case/facts/005.json
 C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-generic-reaches-generic/case/facts/006.json
 C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-generic-reaches-generic/case/facts/007.json
-C "symbols-kinds-fixture-reached/case/facts/008.json" symbols-kinds-generic-reaches-generic/case/facts/008.json
+C "symbols-kinds-fixture-chain/case/facts/008.json" symbols-kinds-generic-reaches-generic/case/facts/008.json
 C "symbols-kinds-generic-instanced/case/facts/011.json" symbols-kinds-generic-reaches-generic/case/facts/011.json
 C "symbols-kinds-generic-instanced/case/facts/012.json" symbols-kinds-generic-reaches-generic/case/facts/012.json
 C "symbols-kinds-generic-instanced/case/facts/013.json" symbols-kinds-generic-reaches-generic/case/facts/013.json
@@ -3058,7 +3180,7 @@ C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-generic-reaches-
 C "symbols-kinds-generic-instanced/case/facts/005.json" symbols-kinds-generic-reaches-host-core/case/facts/005.json
 C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-generic-reaches-host-core/case/facts/006.json
 C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-generic-reaches-host-core/case/facts/007.json
-C "symbols-kinds-fixture-reached/case/facts/008.json" symbols-kinds-generic-reaches-host-core/case/facts/008.json
+C "symbols-kinds-fixture-chain/case/facts/008.json" symbols-kinds-generic-reaches-host-core/case/facts/008.json
 C "symbols-kinds-generic-instanced/case/facts/011.json" symbols-kinds-generic-reaches-host-core/case/facts/011.json
 C "symbols-kinds-generic-instanced/case/facts/012.json" symbols-kinds-generic-reaches-host-core/case/facts/012.json
 C "symbols-kinds-generic-instanced/case/facts/013.json" symbols-kinds-generic-reaches-host-core/case/facts/013.json
@@ -3075,7 +3197,7 @@ C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-generic-reaches-
 C "symbols-kinds-generic-instanced/case/facts/005.json" symbols-kinds-generic-reaches-system/case/facts/005.json
 C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-generic-reaches-system/case/facts/006.json
 C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-generic-reaches-system/case/facts/007.json
-C "symbols-kinds-fixture-reached/case/facts/008.json" symbols-kinds-generic-reaches-system/case/facts/008.json
+C "symbols-kinds-fixture-chain/case/facts/008.json" symbols-kinds-generic-reaches-system/case/facts/008.json
 C "symbols-kinds-generic-instanced/case/facts/011.json" symbols-kinds-generic-reaches-system/case/facts/011.json
 C "symbols-kinds-generic-instanced/case/facts/012.json" symbols-kinds-generic-reaches-system/case/facts/012.json
 C "symbols-kinds-generic-instanced/case/facts/013.json" symbols-kinds-generic-reaches-system/case/facts/013.json
@@ -3139,8 +3261,8 @@ C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-module-called/ca
 C "symbols-kinds-generic-instanced/case/facts/005.json" symbols-kinds-module-called/case/facts/005.json
 C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-module-called/case/facts/006.json
 C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-module-called/case/facts/007.json
-C "symbols-kinds-fixture-reached/case/facts/008.json" symbols-kinds-module-called/case/facts/008.json
-C "symbols-kinds-fixture-reached/case/facts/010.json" symbols-kinds-module-called/case/facts/010.json
+C "symbols-kinds-fixture-chain/case/facts/008.json" symbols-kinds-module-called/case/facts/008.json
+C "symbols-kinds-fixture-chain/case/facts/010.json" symbols-kinds-module-called/case/facts/010.json
 C "symbols-android-missing/case/facts/002.json" symbols-kinds-module-called/case/facts/099.json
 C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-module-called/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-kinds-module-called/case/third_party
@@ -3209,8 +3331,8 @@ C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-system-part-shar
 C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-system-part-shared/case/facts/004.json
 C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-system-part-shared/case/facts/006.json
 C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-system-part-shared/case/facts/007.json
-C "symbols-kinds-fixture-reached/case/facts/008.json" symbols-kinds-system-part-shared/case/facts/008.json
-C "symbols-kinds-fixture-reached/case/facts/010.json" symbols-kinds-system-part-shared/case/facts/010.json
+C "symbols-kinds-fixture-chain/case/facts/008.json" symbols-kinds-system-part-shared/case/facts/008.json
+C "symbols-kinds-fixture-chain/case/facts/010.json" symbols-kinds-system-part-shared/case/facts/010.json
 C "symbols-android-missing/case/facts/002.json" symbols-kinds-system-part-shared/case/facts/099.json
 C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-system-part-shared/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-kinds-system-part-shared/case/third_party
@@ -3222,8 +3344,8 @@ C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-system-reaches-o
 C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-system-reaches-other-system/case/facts/004.json
 C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-system-reaches-other-system/case/facts/006.json
 C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-system-reaches-other-system/case/facts/007.json
-C "symbols-kinds-fixture-reached/case/facts/008.json" symbols-kinds-system-reaches-other-system/case/facts/008.json
-C "symbols-kinds-fixture-reached/case/facts/010.json" symbols-kinds-system-reaches-other-system/case/facts/010.json
+C "symbols-kinds-fixture-chain/case/facts/008.json" symbols-kinds-system-reaches-other-system/case/facts/008.json
+C "symbols-kinds-fixture-chain/case/facts/010.json" symbols-kinds-system-reaches-other-system/case/facts/010.json
 C "symbols-kinds-fixture-reached/case/facts/011.json" symbols-kinds-system-reaches-other-system/case/facts/011.json
 C "symbols-android-missing/case/facts/002.json" symbols-kinds-system-reaches-other-system/case/facts/099.json
 C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-system-reaches-other-system/case/manifest.json
@@ -3881,17 +4003,41 @@ M 100644 inline symbols-kinds-driver-reached/work/out.json
 data 293
 {"findings":[{"dep":"//lib/io/clock:clock","rule":"driver-reached-from-module","severity":"error","target":"//lib/base:base"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":10,"units":9},"status":"FAIL"}
 
+M 100644 inline symbols-kinds-fixture-chain/exit
+data 2
+1
+
+M 100644 inline symbols-kinds-fixture-chain/stdout
+data 26
+symbols FAIL (3 findings)
+
+M 100644 inline symbols-kinds-fixture-chain/work/out.json
+data 521
+{"findings":[{"dep":"//lib/sim/relay:relay","rule":"sim-only-reached","severity":"error","target":"//sys/two/system:system"},{"dep":"//sys/one/alpha:alphafx","rule":"test-only-reached","severity":"error","target":"//lib/sim/relay:relay"},{"dep":"//sys/one/alpha:alphafx","rule":"test-only-reached","severity":"error","target":"//sys/two/system:system"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":14,"units":12},"status":"FAIL"}
+
 M 100644 inline symbols-kinds-fixture-reached/exit
 data 2
 1
 
 M 100644 inline symbols-kinds-fixture-reached/stdout
 data 26
-symbols FAIL (1 findings)
+symbols FAIL (2 findings)
 
 M 100644 inline symbols-kinds-fixture-reached/work/out.json
-data 294
-{"findings":[{"dep":"//sys/one/alpha:alphafx","rule":"test-only-reached","severity":"error","target":"//sys/one/alpha:alpha"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":12,"units":11},"status":"FAIL"}
+data 401
+{"findings":[{"dep":"//sys/one/alpha:alphafx","rule":"test-only-reached","severity":"error","target":"//app/root:root"},{"dep":"//sys/one/alpha:alphafx","rule":"test-only-reached","severity":"error","target":"//sys/one/alpha:alpha"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":12,"units":11},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-fixture-unscoped/exit
+data 2
+1
+
+M 100644 inline symbols-kinds-fixture-unscoped/stdout
+data 26
+symbols FAIL (2 findings)
+
+M 100644 inline symbols-kinds-fixture-unscoped/work/out.json
+data 409
+{"findings":[{"dep":"//sys/one/alpha:alphafx","rule":"test-only-reached","severity":"error","target":"//lib/sim/relay:relay"},{"dep":"//sys/one/alpha:alphafx","rule":"test-only-reached","severity":"error","target":"//sys/two/system:system"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":14,"units":12},"status":"FAIL"}
 
 M 100644 inline symbols-kinds-generic-instanced/exit
 data 2
