@@ -7305,16 +7305,16 @@ data 2
 2
 
 M 100644 inline judged-appl-structure-unit-list/case/guards.json
-data 353
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"guards","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
+data 376
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"guards","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'reserved_macro_uses', 'unions']"},"status":"FAIL"}
 
 M 100644 inline judged-appl-structure-unit-list/case/out.json
-data 359
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"policy-check","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
+data 382
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"policy-check","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'reserved_macro_uses', 'unions']"},"status":"FAIL"}
 
 M 100644 inline judged-appl-structure-unit-list/case/strict.json
-data 359
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"policy-check","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
+data 382
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"policy-check","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'reserved_macro_uses', 'unions']"},"status":"FAIL"}
 
 M 100644 inline judged-appl-structure-unit-list/exit
 data 2
@@ -7326,24 +7326,24 @@ d case/gate
 d case/keys
 
 M 100644 inline judged-appl-structure-unit-list/work/1.err
-data 261
-rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
+data 284
+rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'reserved_macro_uses', 'unions']
 
 M 100644 inline judged-appl-structure-unit-list/work/1.exit
 data 2
 2
 
 M 100644 inline judged-appl-structure-unit-list/work/2.err
-data 261
-rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
+data 284
+rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'reserved_macro_uses', 'unions']
 
 M 100644 inline judged-appl-structure-unit-list/work/2.exit
 data 2
 2
 
 M 100644 inline judged-appl-structure-unit-list/work/3.err
-data 261
-rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
+data 284
+rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['conversions', 'declared_types', 'extensions', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'reserved_macro_uses', 'unions']
 
 M 100644 inline judged-appl-structure-unit-list/work/3.exit
 data 2

@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum fact_group { GROUP_POINTER, GROUP_INTEGER, GROUP_UNION, GROUP_EFFECT, GROUP_CHAR, GROUP_EXTENSION };
+enum fact_group { GROUP_POINTER, GROUP_INTEGER, GROUP_UNION, GROUP_EFFECT, GROUP_CHAR, GROUP_EXTENSION, GROUP_MACRO };
 
 struct fact_row {
     const struct structure *owner;
@@ -63,6 +63,8 @@ static void add_fact(struct fact_rows *rows, const struct structure *structure, 
         row.extra[0] = text_of(text_is(fact->kind, "multiple") ? "multiple-side-effects" : "side-effect-in-condition");
     } else if (rows->group == GROUP_EXTENSION) {
         row.extra[0] = fact->kind;
+    } else if (rows->group == GROUP_MACRO) {
+        row.extra[0] = fact->name;
     }
     add_row(rows, row);
 }
@@ -72,8 +74,8 @@ static const struct structure_facts *unit_facts(const struct structure_unit *uni
     if (group == GROUP_POINTER) {
         return &unit->pointer_casts;
     }
-    if (group == GROUP_EXTENSION) {
-        return &unit->extensions;
+    if (group == GROUP_EXTENSION || group == GROUP_MACRO) {
+        return group == GROUP_EXTENSION ? &unit->extensions : &unit->macro_uses;
     }
     return group == GROUP_INTEGER ? &unit->int_casts : group == GROUP_UNION ? &unit->unions : NULL;
 }
@@ -81,7 +83,7 @@ static const struct structure_facts *unit_facts(const struct structure_unit *uni
 static const struct structure_facts *function_facts(const struct structure_function *func, enum fact_group group)
 {
     const struct structure_facts *all[] = {&func->pointer_casts, &func->int_casts, &func->unions, &func->side_effects, &func->plain_chars,
-                                                &func->extensions};
+                                                &func->extensions, NULL};
     return all[group];
 }
 
@@ -103,7 +105,7 @@ static void add_unit(struct fact_rows *rows, const struct structure *structure, 
 
 static void collect_exempt(struct fact_rows *rows)
 {
-    for (size_t i = 0; rows->group == GROUP_EXTENSION && i < rows->set->count; i++) {
+    for (size_t i = 0; rows->group >= GROUP_EXTENSION && i < rows->set->count; i++) {
         const struct structure *structure = &rows->set->items[i];
         for (size_t j = 0; structure_is_exempt(structure) && j < structure->unit_count; j++) {
             add_unit(rows, structure, &structure->units[j]);
@@ -134,7 +136,8 @@ static int compare_rows(const void *left, const void *right)
 
 static void emit(struct structure_model *model, const struct fact_rows *rows, const struct fact_row *row)
 {
-    static const char *const rules[] = {"pointer-cast", "unchecked-narrowing-cast", NULL, NULL, "plain-char-arithmetic", "language-extension"};
+    static const char *const rules[] = {"pointer-cast", "unchecked-narrowing-cast", NULL, NULL, "plain-char-arithmetic", "language-extension",
+                                        "reserved-macro-use"};
     const char *rule = rules[rows->group] != NULL ? rules[rows->group] : row->extra[0].bytes;
     struct json_value *finding = structure_finding(model, rule, SEVERITY_ERROR);
     structure_put(model, finding, "module", row->owner->label);
@@ -146,6 +149,8 @@ static void emit(struct structure_model *model, const struct fact_rows *rows, co
         structure_put(model, finding, "target", row->extra[2]);
     } else if (rows->group == GROUP_EXTENSION) {
         structure_put(model, finding, "kind", row->extra[0]);
+    } else if (rows->group == GROUP_MACRO) {
+        structure_put(model, finding, "name", row->extra[0]);
     }
 }
 
@@ -167,7 +172,7 @@ static void group_findings(struct structure_model *model, enum fact_group group,
 
 void structure_fact_findings(struct structure_model *model, const struct structure_set *set, const struct structure_policy *policy)
 {
-    for (int group = GROUP_POINTER; group <= GROUP_EXTENSION; group++) {
+    for (int group = GROUP_POINTER; group <= GROUP_MACRO; group++) {
         group_findings(model, (enum fact_group)group, set, policy);
     }
 }

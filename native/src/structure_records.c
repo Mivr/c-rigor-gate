@@ -31,6 +31,7 @@ static const char *const name_keys[] = {"file", "line", "name", "kind", "scope",
 static const char *const type_keys[] = {"file", "line", "name", "where", "type"};
 static const char *const char_keys[] = {"file", "line", "context"};
 static const char *const extension_keys[] = {"file", "line", "kind"};
+static const char *const macro_use_keys[] = {"file", "line", "name"};
 static const char *const pointer_kinds[] = {"byte-to-object", "unrelated-object", "function-pointer", "pointer-to-integer",
                                             "integer-to-pointer", "unknown-pointer"};
 static const char *const int_kinds[] = {"narrowing", "float-to-int", "to-enum", "to-bool", "unknown-int"};
@@ -76,6 +77,10 @@ static const struct record_step extension_steps[] = {
     {STEP_CHOICE_LIST, "kind", "extension kind", FIELD_KIND, extension_kinds, 6}, {STEP_TEXT, "file", "extension file", FIELD_FILE, NULL, 0},
     {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0}};
 
+static const struct record_step macro_use_steps[] = {
+    {STEP_TEXT, "file", "reserved macro use file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0},
+    {STEP_TEXT, "name", "reserved macro use name", FIELD_NAME, NULL, 0}};
+
 static const struct record_spec specs[] = {
     {"pointer_casts", "pointer cast", cast_keys, 5, pointer_steps, 5},
     {"int_casts", "integer cast", cast_keys, 5, int_steps, 5},
@@ -85,6 +90,7 @@ static const struct record_spec specs[] = {
     {"declared_types", "declared type", type_keys, 5, type_steps, 5},
     {"plain_chars", "plain char", char_keys, 3, char_steps, 3},
     {"extensions", "extension", extension_keys, 3, extension_steps, 3},
+    {"reserved_macro_uses", "reserved macro use", macro_use_keys, 3, macro_use_steps, 3},
 };
 
 static struct text *field_of(struct structure_fact *fact, enum field field)

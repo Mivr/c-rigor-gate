@@ -109,6 +109,7 @@ struct structure_unit {
     struct structure_facts pointer_casts;
     struct structure_facts unions;
     struct structure_facts extensions;
+    struct structure_facts macro_uses;
     struct structure_facts names;
     struct structure_facts declared_types;
     struct text *gate_files;

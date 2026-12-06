@@ -1791,6 +1791,36 @@ data 23
 M 100644 inline struct-reserved-identifiers/case/structure/000.json
 data 3308
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "f_core", "key": "f_core", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": [], "names": [{"file": "core/core.c", "line": 3, "name": "__x", "kind": "object", "scope": "block", "linkage": "none", "defined": false}, {"file": "core/core.c", "line": 3, "name": "_Big", "kind": "member", "scope": "member", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_small", "kind": "type", "scope": "file", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_local", "kind": "object", "scope": "block", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_ext", "kind": "object", "scope": "block", "linkage": "external", "defined": false}, {"file": "core/core.c", "line": 7, "name": "strdup2", "kind": "function", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 8, "name": "memo", "kind": "function", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "isx", "kind": "function", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "tox", "kind": "object", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "E1", "kind": "function", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "EX", "kind": "function", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "Ex", "kind": "function", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "str", "kind": "function", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "string_ok", "kind": "function", "scope": "file", "linkage": "external", "defined": false}, {"file": "core/core.c", "line": 3, "name": "strx", "kind": "function", "scope": "file", "linkage": "internal", "defined": true}, {"file": "core/core.c", "line": 3, "name": "isy", "kind": "type", "scope": "file", "linkage": "external", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_", "kind": "function", "scope": "block", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_\u00c4x", "kind": "function", "scope": "block", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_\u00e4x", "kind": "function", "scope": "block", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_\u01c5", "kind": "function", "scope": "block", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 3, "name": "_1", "kind": "function", "scope": "block", "linkage": "none", "defined": true}, {"file": "core/core.c", "line": 1, "name": "__x", "kind": "function", "scope": "file", "linkage": "external", "defined": true}]}]}
+M 100644 inline struct-reserved-macro-use-name/case/policy.toml
+data 51
+[module."//core:core"]
+[module."//core:core_test"]
+
+M 100644 inline struct-reserved-macro-use-name/case/structure/000.json
+data 675
+{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "reserved_macro_uses": [{"file": "core/core.c", "line": 1, "name": 7}, {"file": "core/core.c", "line": 2, "name": "_POSIX_FAKE"}, {"file": "core/core.c", "line": 2, "name": "_POSIX_FAKE"}], "functions": [{"name": "f", "key": "f", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+
+M 100644 inline struct-reserved-macro-use-name/case/structure/001.json
+data 598
+{"schema": 1, "label": "//core:core_test", "kind": "c_test", "deps": [], "srcs": ["core/core_test.c"], "units": [{"src": "core/core_test.c", "files": [{"path": "core/core_test.c", "lines": 10, "bytes": 100, "longest_line": 40}], "reserved_macro_uses": [{"file": "core/core_test.c", "line": 4, "name": "__VENDOR_FLAG"}], "functions": [{"name": "g", "key": "g", "static": false, "file": "core/core_test.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+
+M 100644 inline struct-reserved-macro-use-name/note
+data 131
+rigor-c only (#581): a reserved_macro_uses fact whose name is not a string stops the judge. The gate at 64b6e93 had no such facts.
+
+M 100644 inline struct-reserved-macro-use/case/policy.toml
+data 51
+[module."//core:core"]
+[module."//core:core_test"]
+
+M 100644 inline struct-reserved-macro-use/case/structure/000.json
+data 684
+{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "reserved_macro_uses": [{"file": "core/core.c", "line": 1, "name": "__CONCAT"}, {"file": "core/core.c", "line": 2, "name": "_POSIX_FAKE"}, {"file": "core/core.c", "line": 2, "name": "_POSIX_FAKE"}], "functions": [{"name": "f", "key": "f", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+
+M 100644 inline struct-reserved-macro-use/note
+data 213
+rigor-c only (#581): each fact reserved_macro_uses of a unit is the error reserved-macro-use with its name, once per module, file, line and name, in a library and in a test. The gate at 64b6e93 had no such facts.
+
 M 100644 inline struct-self-recursion/case/policy.toml
 data 23
 [module."//core:core"]
@@ -2643,6 +2673,15 @@ C "struct-binary-same-main/case/manifest.json" struct-reserved-identifiers/case/
 C "struct-consistency/case/plan.json" struct-reserved-identifiers/case/plan.json
 C "struct-binary-same-main/run" struct-reserved-identifiers/run
 C "struct-binary-same-main/work" struct-reserved-identifiers/work
+C "struct-binary-same-main/case/manifest.json" struct-reserved-macro-use-name/case/manifest.json
+C "struct-language-extension-kind/case/plan.json" struct-reserved-macro-use-name/case/plan.json
+C "struct-binary-same-main/run" struct-reserved-macro-use-name/run
+C "struct-binary-same-main/work" struct-reserved-macro-use-name/work
+C "struct-binary-same-main/case/manifest.json" struct-reserved-macro-use/case/manifest.json
+C "struct-language-extension-kind/case/plan.json" struct-reserved-macro-use/case/plan.json
+C "struct-reserved-macro-use-name/case/structure/001.json" struct-reserved-macro-use/case/structure/001.json
+C "struct-binary-same-main/run" struct-reserved-macro-use/run
+C "struct-binary-same-main/work" struct-reserved-macro-use/work
 C "struct-binary-same-main/case/manifest.json" struct-self-recursion/case/manifest.json
 C "struct-consistency/case/plan.json" struct-self-recursion/case/plan.json
 C "struct-binary-same-main/run" struct-self-recursion/run
@@ -5221,6 +5260,38 @@ d case/tree
 M 100644 inline struct-reserved-identifiers/work/out.json
 data 1920
 {"findings":[{"clashes":"EX","file":"core/core.c","line":3,"module":"//core:core","name":"Ex","rule":"identifier-collision","severity":"error"},{"clashes":"Ex","file":"core/core.c","line":3,"module":"//core:core","name":"EX","rule":"identifier-collision","severity":"error"},{"file":"core/core.c","line":1,"module":"//core:core","name":"__x","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"E1","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"EX","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"_Big","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"_\u00c4x","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"_ext","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"_small","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"isx","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":3,"module":"//core:core","name":"tox","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":7,"module":"//core:core","name":"strdup2","rule":"reserved-identifier","severity":"error"},{"file":"core/core.c","line":8,"module":"//core:core","name":"memo","rule":"reserved-identifier","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-reserved-macro-use-name/exit
+data 2
+2
+
+M 100644 inline struct-reserved-macro-use-name/stderr
+data 116
+rigor: internal error: InternalError: @CASE@/structure/000.json: reserved macro use name must be a non-empty string
+
+M 100644 inline struct-reserved-macro-use-name/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-reserved-macro-use-name/work/out.json
+data 211
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: reserved macro use name must be a non-empty string"},"status":"FAIL"}
+
+M 100644 inline struct-reserved-macro-use/exit
+data 2
+1
+
+M 100644 inline struct-reserved-macro-use/stdout
+data 28
+structure FAIL (3 findings)
+
+M 100644 inline struct-reserved-macro-use/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-reserved-macro-use/work/out.json
+data 747
+{"findings":[{"file":"core/core.c","line":1,"module":"//core:core","name":"__CONCAT","rule":"reserved-macro-use","severity":"error"},{"file":"core/core.c","line":2,"module":"//core:core","name":"_POSIX_FAKE","rule":"reserved-macro-use","severity":"error"},{"file":"core/core_test.c","line":4,"module":"//core:core_test","name":"__VENDOR_FLAG","rule":"reserved-macro-use","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-self-recursion/exit
 data 2

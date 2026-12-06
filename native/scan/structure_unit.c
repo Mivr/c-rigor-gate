@@ -23,6 +23,7 @@ enum unit_option {
     SCANNER,
     PRODUCT_CELL,
     PRODUCT_ROOT,
+    DEFINES,
     OPTION_COUNT
 };
 
@@ -38,6 +39,7 @@ static const struct option option_table[OPTION_COUNT] = {
     [SCANNER] = {"--cscan", 1, true, {NULL, 0, 0}},
     [PRODUCT_CELL] = {"--product-cell", 1, true, {NULL, 0, 0}},
     [PRODUCT_ROOT] = {"--product-root", 1, true, {NULL, 0, 0}},
+    [DEFINES] = {"--defines", 1, false, {NULL, 0, 0}},
 };
 
 struct dump {
@@ -99,6 +101,12 @@ static bool read_include_list(struct work work, const char *path, struct text *i
     return file_read(work.arena, path, include_text, work.failure) && utf8_require_valid(work.arena, *include_text, work.failure);
 }
 
+static bool read_defines(struct work work, const char *path, struct unit_request *request)
+{
+    request->has_defines = path != NULL;
+    return path == NULL || file_read(work.arena, path, &request->defines, work.failure);
+}
+
 static bool read_request(struct work work, const struct option *options, struct list *command, struct unit_request *request)
 {
     struct dump dump = {{NULL, 0}, {NULL, 0}};
@@ -117,7 +125,7 @@ static bool read_request(struct work work, const struct option *options, struct 
     }
     request->document = document;
     request->include_text = dump.include_text;
-    return true;
+    return read_defines(work, option_string(&options[DEFINES]), request);
 }
 
 static bool scan_unit(struct work work, const struct option *options, struct list *command)

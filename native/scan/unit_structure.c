@@ -3,6 +3,7 @@
 #include "declarations.h"
 #include "layout_text.h"
 #include "paths.h"
+#include "reserved_macros.h"
 #include "text_set.h"
 #include "unit_checks.h"
 
@@ -126,5 +127,5 @@ bool unit_structure(struct unit_scan *scan, const struct unit_request *request, 
     struct text_set read = read_names(arena, layout_normpath(arena, request->source_path), &included.names);
     *facts = json_new(arena, JSON_OBJECT);
     return check_read_files(scan->files, &read) && read_dump(scan, request->document) && scan_functions(scan, *facts) &&
-           finish_unit(scan, &included, *facts);
+           finish_unit(scan, &included, *facts) && (!request->has_defines || reserved_macro_uses(scan->files, request->defines, *facts));
 }

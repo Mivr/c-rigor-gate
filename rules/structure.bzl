@@ -55,6 +55,15 @@ def _objects(dep: Dependency, pic: bool = False) -> dict[str, Artifact]:
         return {name[:-len(".pic.o")] + ".o": unit[DefaultInfo].default_outputs[0] for name, unit in every.items() if name.endswith(".pic.o")}
     return {name: unit[DefaultInfo].default_outputs[0] for name, unit in every.items() if not name.endswith(".pic.o")}
 
+def _preprocessed(dep: Dependency, pic: bool = False) -> dict[str, Artifact]:
+    """The `clang -E -dD` text of each unit, by the plain object's name (#581): the macros and the files that define them."""
+    every = dep[DefaultInfo].sub_targets["objects"][DefaultInfo].sub_targets
+    found = {}
+    for name, unit in every.items():
+        if name.endswith(".pic.o") == pic:
+            found[name[:-len(".pic.o")] + ".o" if pic else name] = unit[DefaultInfo].sub_targets["preprocessed"][DefaultInfo].default_outputs[0]
+    return found
+
 def _without_sources(ctx) -> dict[str, bool]:
     return {str(dep.label.raw_target()).removesuffix("_csrc"): True for dep in ctx.attrs.dep_sources if not dep[CSources].srcs}
 
@@ -79,6 +88,7 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     if len(srcs) == 0:
         fail("{}: the module has no sources".format(ctx.label))
     objects = _objects(ctx.attrs.module, ctx.attrs.pic)
+    preprocessed = _preprocessed(ctx.attrs.module, ctx.attrs.pic)
     wanted = sorted([s.short_path + ".o" for s in srcs])
     if sorted(objects.keys()) != wanted:
         fail("{}: srcs {} do not match the objects the module compiles {}".format(ctx.label, wanted, sorted(objects.keys())))
@@ -129,6 +139,10 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
                 # The module's cell directory as Buck2 renders it (#402): the scanner names its sources product-relative.
                 "--product-root",
                 ctx.attrs.module.label.cell_root,
+                # The unit's `clang -E -dD` text (#581): a reserved name a header defines is `reserved-macro-use` where the
+                # product's own text spells it.
+                "--defines",
+                preprocessed[src.short_path + ".o"],
                 "--",
                 prefix,
             ),
