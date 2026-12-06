@@ -45,10 +45,12 @@ The one selftest without Buck2 and without the farm: it needs `bash`, `git` and 
 The C programs have tests of their own, which need neither Buck2 nor the farm. `.github/workflows/native.yml` runs them on every push, with the runner's gcc (release) and clang (ASan, UBSan, LSan):
 
 ```sh
-native/tools/cc_build.sh release out/release    # or san; the flags of native/c.bzl, with any C17 compiler
+native/tools/cc_build.sh release out/release    # or san; the flags read from native/c.bzl, and the pinned clang major when installed
 native/tools/style out/release                   # no comments, short functions, ...; native/tools/style_test for its red tests
 native/tools/test.sh out/release                 # everything below
 ```
+`cc_build.sh` reads its flags from `native/c.bzl` (`cc_build.sh flags release` prints them), and `selftest/files.sh` checks that `native/c.bzl` still has the form it reads, so the local build and the Buck2 build cannot drift apart. Without `CC` it builds with the major version of the pinned toolchain's clang (`bin/clang-19` in `toolchains/BUCK`) when that is installed, since another version gives other warnings: clang 19 refuses a file without a final newline under `-Wpedantic`, and clang 22 accepts it. Without it, `cc` builds and the script says so (#559).
+
 - The readers, the regular expressions, the Unicode tables and the integers against recorded vectors (`native/tests/*_test.c`, `native/tests/vectors.sums`).
 - The recorded cases of the judges, the scanners, the generators and the commands, one stream per file (`native/tests/cases/`, replayed by `native/tests/replay`; [native/tests/cases/README.md](../native/tests/cases/README.md) says how to add or change one), and inputs changed at random (`native/tests/changed`).
 - The golden cases of the judges, in a plain and in a hostile environment (`native/tests/oracle/run`), and the paths each judge looks at (`native/tests/oracle/trace`).

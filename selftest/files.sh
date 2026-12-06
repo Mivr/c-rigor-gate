@@ -104,6 +104,17 @@ grep '^_SYSTEM_LIBS = \[' rules/c.bzl | strings > "$out/rule"
 grep '^const char \*const facts_system_libs\[\]' native/src/facts.c | strings > "$out/c"
 same "$out/rule" "$out/c"
 
+begin "native/tools/cc_build.sh builds with the flags of native/c.bzl, read from it (#559)"
+{ grep -c '^    return select(_COMPILE_BY_MODE) + SEALED_HEAD$' native/c.bzl; awk '/^_COMPILE_BY_MODE = \{/ { on = 1; next } on && /^\}/ { exit } on' native/c.bzl | grep -oE '^    "[^"]+": \[' | sort; } > "$out/rule"
+printf '%s\n' 1 '    "DEFAULT": [' '    "toolchains//:san": [' > "$out/known"
+same "$out/rule" "$out/known"
+for mode in release san; do
+  sh native/tools/cc_build.sh flags "$mode" | tr ' ' '\n' | grep -xE -e '-Werror|-Wframe-larger-than=512|-std=c17' | sort | tr '\n' ' '
+  echo
+done > "$out/flags"
+printf '%s\n' '-Werror -Wframe-larger-than=512 -std=c17 ' '-Werror -Wframe-larger-than=512 -std=c17 ' > "$out/known"
+same "$out/flags" "$out/known"
+
 begin "the budgets of rules/fuzz.bzl are those of the C: what the policy demands by default, and the maximum"
 numbers rules/fuzz.bzl FUZZ_POLICY_RUNS FUZZ_MAX_RUNS | sed "s/^FUZZ_POLICY_RUNS /FUZZ_DEFAULT_RUNS /" > "$out/rule"
 numbers native/src/fuzz.h FUZZ_DEFAULT_RUNS FUZZ_MAX_RUNS > "$out/c"
