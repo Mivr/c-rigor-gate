@@ -105,6 +105,14 @@ static bool gate_files(const struct facts_reader *reader, const struct json_valu
     return true;
 }
 
+static bool event_facts(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
+{
+    return structure_records(reader, json_get_literal(entry, "catalogs"), "catalogs", &unit->catalogs) &&
+           structure_records(reader, json_get_literal(entry, "catalog_casts"), "catalog_casts", &unit->catalog_casts) &&
+           structure_records(reader, json_get_literal(entry, "contract_uses"), "contract_uses", &unit->contract_uses) &&
+           structure_records(reader, json_get_literal(entry, "linked"), "linked", &unit->linked);
+}
+
 static bool unit_facts(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
 {
     return structure_conversions(reader, json_get_literal(entry, "conversions"), &unit->conversions) &&
@@ -113,11 +121,7 @@ static bool unit_facts(const struct facts_reader *reader, const struct json_valu
            structure_records(reader, json_get_literal(entry, "names"), "names", &unit->names) &&
            structure_records(reader, json_get_literal(entry, "declared_types"), "declared_types", &unit->declared_types) &&
            gate_files(reader, json_get_literal(entry, "gate_files"), unit) &&
-           structure_records(reader, json_get_literal(entry, "int_casts"), "int_casts", &unit->int_casts) &&
-           structure_records(reader, json_get_literal(entry, "catalogs"), "catalogs", &unit->catalogs) &&
-           structure_records(reader, json_get_literal(entry, "catalog_casts"), "catalog_casts", &unit->catalog_casts) &&
-           structure_records(reader, json_get_literal(entry, "contract_uses"), "contract_uses", &unit->contract_uses) &&
-           structure_records(reader, json_get_literal(entry, "linked"), "linked", &unit->linked);
+           structure_records(reader, json_get_literal(entry, "int_casts"), "int_casts", &unit->int_casts) && event_facts(reader, entry, unit);
 }
 
 static bool is_newer_key(struct text key)

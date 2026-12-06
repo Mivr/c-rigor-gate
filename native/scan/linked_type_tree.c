@@ -43,11 +43,12 @@ const struct ctype *ctype_qualified(struct arena *arena, const struct ctype *typ
 
 const struct ctype *ctype_unqualified(struct arena *arena, const struct ctype *type)
 {
-    if (type->qualifiers == 0) {
+    unsigned kept = type->qualifiers & QUALIFIER_ATOMIC;
+    if (type->qualifiers == kept) {
         return type;
     }
     struct ctype *copy = copied(arena, type);
-    copy->qualifiers = 0;
+    copy->qualifiers = kept;
     return copy;
 }
 
