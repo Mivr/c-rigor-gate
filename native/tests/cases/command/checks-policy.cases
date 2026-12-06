@@ -9702,8 +9702,8 @@ structure: FAIL (7 findings)
   {"module":"//core:core","rule":"policy-module-without-facts","severity":"error"}
 
 M 100644 inline judged-struct-duplicate-definition/case/out.json
-data 477
-{"findings":[{"function":"dup","locations":["core/b.c:3","core/x.h:3"],"rule":"duplicate-definition","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+data 610
+{"findings":[{"file":"core/b.c","function":"dup","limit":4,"line":3,"module":"//core:core","rule":"parameter-count","severity":"error","value":7},{"function":"dup","locations":["core/b.c:3","core/x.h:3"],"rule":"duplicate-definition","severity":"error"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline judged-struct-duplicate-definition/exit
 data 2
@@ -9719,8 +9719,9 @@ data 2
 1
 
 M 100644 inline judged-struct-duplicate-definition/work/1.out
-data 139
-structure: FAIL (1 findings)
+data 274
+structure: FAIL (2 findings)
+  {"file":"core/b.c","function":"dup","limit":4,"line":3,"module":"//core:core","rule":"parameter-count","severity":"error","value":7}
   {"function":"dup","locations":["core/b.c:3","core/x.h:3"],"rule":"duplicate-definition","severity":"error"}
 
 M 100644 inline judged-struct-identifier-collisions/case/out.json

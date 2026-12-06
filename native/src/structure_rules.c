@@ -62,54 +62,72 @@ struct limit {
     long long value;
 };
 
-static void over(struct structure_model *model, size_t node, struct limit limit, struct json_value *value)
+struct definition {
+    const struct structure_function *func;
+    size_t module;
+};
+
+static void put_definition(struct structure_model *model, struct json_value *finding, struct definition definition)
 {
-    const char *rule = limit.rule;
+    structure_put(model, finding, "module", model->graded[definition.module]->label);
+    structure_put(model, finding, "function", definition.func->name);
+    structure_put(model, finding, "file", definition.func->file);
+    structure_put_value(model, finding, "line", definition.func->line);
+}
+
+static void over(struct structure_model *model, struct definition definition, struct limit limit, struct json_value *value)
+{
     struct json_value *bound = json_integer(model->arena, limit.value);
     if (json_integer_compare(value, bound) <= 0) {
         return;
     }
-    struct json_value *finding = structure_finding(model, rule, SEVERITY_ERROR);
+    struct json_value *finding = structure_finding(model, limit.rule, SEVERITY_ERROR);
     structure_put_value(model, finding, "value", value);
     structure_put_value(model, finding, "limit", bound);
-    structure_put_who(model, finding, node);
+    put_definition(model, finding, definition);
 }
 
-static void plain_finding(struct structure_model *model, size_t node, const char *rule)
+static void plain_finding(struct structure_model *model, struct definition definition, const char *rule)
 {
-    structure_put_who(model, structure_finding(model, rule, SEVERITY_ERROR), node);
+    put_definition(model, structure_finding(model, rule, SEVERITY_ERROR), definition);
 }
 
-static void function_findings(struct structure_model *model, size_t node)
+static void function_findings(struct structure_model *model, struct definition definition)
 {
-    const struct structure_function *func = model->nodes[node].func;
+    const struct structure_function *func = definition.func;
     if (func->split) {
-        plain_finding(model, node, "split-function-body");
+        plain_finding(model, definition, "split-function-body");
     } else {
-        over(model, node, (struct limit){"function-length", 20}, func->body_lines);
+        over(model, definition, (struct limit){"function-length", 20}, func->body_lines);
     }
-    over(model, node, (struct limit){"parameter-count", 4}, func->params);
-    over(model, node, (struct limit){"nesting-depth", 3}, func->nesting);
-    over(model, node, (struct limit){"cyclomatic-complexity", 10}, func->cyclomatic);
-    over(model, node, (struct limit){"statement-count", 20}, func->statements);
+    over(model, definition, (struct limit){"parameter-count", 4}, func->params);
+    over(model, definition, (struct limit){"nesting-depth", 3}, func->nesting);
+    over(model, definition, (struct limit){"cyclomatic-complexity", 10}, func->cyclomatic);
+    over(model, definition, (struct limit){"statement-count", 20}, func->statements);
     if (func->macro) {
-        plain_finding(model, node, "macro-defined-function");
+        plain_finding(model, definition, "macro-defined-function");
     }
 }
 
-static bool variadic_finding(struct structure_model *model, size_t node)
+static bool variadic_finding(struct structure_model *model, struct definition definition)
 {
-    const struct structure_function *func = model->nodes[node].func;
+    const struct structure_function *func = definition.func;
     bool variadic = false;
     if (func->type == NULL || !structure_type_variadic(model, *func->type, &variadic)) {
         return func->type == NULL;
     }
     if (variadic) {
         struct json_value *finding = structure_finding(model, "variadic-definition", SEVERITY_ERROR);
-        structure_put_who(model, finding, node);
+        put_definition(model, finding, definition);
         structure_put(model, finding, "type", *func->type);
     }
     return true;
+}
+
+static struct definition definition_of(const struct structure_model *model, size_t node, size_t index)
+{
+    const struct structure_node *entry = &model->nodes[node];
+    return (struct definition){entry->defined[index], entry->defined_modules[index]};
 }
 
 bool structure_function_findings(struct structure_model *model)
@@ -118,11 +136,15 @@ bool structure_function_findings(struct structure_model *model)
         if (model->nodes[i].ident_count > 1) {
             duplicate_finding(model, i);
         }
-        function_findings(model, i);
+        for (size_t j = 0; j < model->nodes[i].ident_count; j++) {
+            function_findings(model, definition_of(model, i, j));
+        }
     }
     for (size_t i = 0; i < model->node_count; i++) {
-        if (!variadic_finding(model, i)) {
-            return false;
+        for (size_t j = 0; j < model->nodes[i].ident_count; j++) {
+            if (!variadic_finding(model, definition_of(model, i, j))) {
+                return false;
+            }
         }
     }
     return true;

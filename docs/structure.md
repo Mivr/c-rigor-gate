@@ -170,7 +170,9 @@ One table for every graded module (#31, owner decision 2026-11-29); there are no
 The function body is measured from the line of `{` to the line of `}`, both included.
 \* Not in the task's table. They close two ways round the line limits: a body or a file packed into few long lines.
 `statements` equals the line limit, so formatted code meets the line limit first. A function over a limit is judged
-once, even when several modules' units contain it (a function in a shared header).
+once, even when several modules' units contain it (a function in a shared header). A function defined at more than one
+place (`duplicate-definition`) is judged at each definition, under the module that holds it, so no body hides behind
+another of the same name (#585).
 
 Tests and fuzz targets (`c_test`, `c_fuzz`) have their own table (#262, owner decision 2026-11-29). The rules and
 findings are the same (`function-length`, `statement-count`, ... and `split-function-body`), with the test's label as
