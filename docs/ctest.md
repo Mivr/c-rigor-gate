@@ -161,9 +161,9 @@ True)`. Three things change, and nothing else:
   AddressSanitizer's fake stack;
 - it has no msan results target: MemorySanitizer reports every read of stack the test did not write. The `tests-msan`
   verdict lists it in `metadata.real_stack` with these settings and `msan: skipped (real_stack)`, and reports it as the
-  info `real-stack-test` (fields `target`, the test, and `module`, its package). A package whose every `c_test` is
-  `real_stack` is the error `real-stack-only` (field `module`): msan would cover nothing there, so each such package keeps
-  at least one plain test.
+  info `real-stack-test` (fields `target`, the test, and `module`, its package). A package with a `real_stack`
+  test and no test that msan runs (every other one is `real_stack` or `msan-not-applicable`) is the error `real-stack-only`
+  (field `module`): msan would cover nothing there, so each such package keeps at least one plain test that msan runs.
 
 A threaded `real_stack` test keeps its tsan result. `real_stack` is a parameter of `c_test` only: `c_fuzz`, `c_sim`,
 `c_library` and the rest refuse it as an unknown parameter.

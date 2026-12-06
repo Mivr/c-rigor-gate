@@ -191,7 +191,7 @@ static bool only_real_stack(const struct sanitizer_plan *plan, size_t index)
 {
     for (size_t other = 0; other < plan->count; other++) {
         bool earlier = other < index && real_stack_of(plan, other);
-        if (same_package(plan, index, other) && (earlier || !real_stack_of(plan, other))) {
+        if (same_package(plan, index, other) && (earlier || plan->chosen[other])) {
             return false;
         }
     }
