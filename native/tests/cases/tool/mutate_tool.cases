@@ -3246,6 +3246,41 @@ M 100644 inline compiler-status-2/case/f.c
 data 15
 int f = 1 + 1;
 
+M 100644 inline group-a-a-process-left-behind-ends-with-the-binary/case/base
+data 1
+
+
+M 100755 inline group-a-a-process-left-behind-ends-with-the-binary/case/bin
+data 105
+#!/bin/sh
+if grep -q '^hang$' "$0"; then setsid sh -c 'sleep 2; touch late' & fi
+echo '{}' > "$4"
+exit 0
+
+M 100755 inline group-a-a-process-left-behind-ends-with-the-binary/case/ld
+data 46
+#!/bin/sh
+cat "$1" "$2" > "$4"; chmod +x "$4"
+
+M 100644 inline group-a-a-process-left-behind-ends-with-the-binary/case/m
+data 5
+hang
+
+M 100644 inline group-a-a-process-left-behind-ends-with-the-binary/note
+data 200
+#431: the gate at 64b6e93 killed only the process group of the test binary, so a process of the test in a session of its own outlived a binary that ended by itself, and kept writing after the record.
+
+M 100644 inline group-a-a-process-left-behind-ends-with-the-binary/run
+data 284
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --baseline 1 base --test t 1 bin --item 1 o.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+sleep 3
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 M 100644 inline group-a-hang-ends-at-the-limit-of-the-baseline/case/base
 data 1
 
@@ -12031,6 +12066,18 @@ no
 tool.py: the compiler failed with status 2
 
 M 100644 inline compiler-status-2/unseen
+data 11
+d work/tmp
+
+M 100644 inline group-a-a-process-left-behind-ends-with-the-binary/case/o.json
+data 59
+{"runs":{"t":{"rc":0,"results":"{}\n","timed_out":false}}}
+
+M 100644 inline group-a-a-process-left-behind-ends-with-the-binary/exit
+data 2
+0
+
+M 100644 inline group-a-a-process-left-behind-ends-with-the-binary/unseen
 data 11
 d work/tmp
 

@@ -302,7 +302,7 @@ static void on_response(wire_t *w, const uint8_t *bytes, size_t len) {
     wire_resp_t r;
     uint8_t pending = w->pend_fn;
     w->pend_fn = (uint8_t)WIRE_FN_NONE;
-    (void)wire_decode_response(bytes, len, &r); /* a frame that does not decode leaves r.fn at WIRE_FN_NONE */
+    (void)wire_decode_response(bytes, len, &r);
     if (r.fn != WIRE_FN_READ_COILS || pending != (uint8_t)WIRE_FN_READ_COILS) {
         return;
     }
