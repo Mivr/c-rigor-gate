@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The structure debt of a product checkout, without Buck2 (docs/debt.md). Run it from the product's root:
-#   RIGOR_GATE_DIR=GATE RIGOR_CLANG=CLANG RIGOR_SYSROOT=ROOT tools/debt.sh [OPTION]... PACKAGE...
+#   RIGOR_GATE_DIR=GATE RIGOR_CLANG=CLANG RIGOR_SYSROOT=ROOT bash tools/debt.sh [OPTION]... PACKAGE...
 # It reads the BUCK files below each PACKAGE (tools/debt_buck.awk), scans every C source of a c_library, c_binary, c_test or c_fuzz
 # with the gate's `rigor-scan structure_scan unit` and the release flags of rules/c.bzl, combines the units of each target, and judges the
 # targets with `rigor judge structure`, some modules at a time. Each finding gets a key without its line, so it survives code that moves.
@@ -18,6 +18,7 @@
 # the root of the pinned mbedTLS sources (only for a product that includes them).
 # Output: one line per finding, `RULE<TAB>MODULE<TAB>FILE:LINE<TAB>NAME<TAB>DETAIL`, then a count per rule. Exit 0: no error finding beyond
 # the baseline; 1: some (a source that does not scan is the error finding `unit-not-scanned`); 2: the tool could not run.
+if [ -z "${BASH_VERSION:-}" ]; then echo "debt.sh: run it with bash: bash tools/debt.sh [OPTION]... PACKAGE..." >&2; exit 2; fi
 set -euo pipefail
 export LC_ALL=C
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
