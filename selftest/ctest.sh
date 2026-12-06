@@ -39,8 +39,8 @@ build_out() {
 # --------------------------------------------------------------------------------------
 # Test sources. Each package is one c_test with one suite.
 # --------------------------------------------------------------------------------------
-mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,limits,timing_sleep,timing_work,timing_self,timing_farm}
-for d in basic checks order badname dup san fds limits timing_sleep timing_work timing_self timing_farm; do
+mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,limits,timing_sleep,timing_work,timing_self,timing_farm,timing_escape,timing_orphans}
+for d in basic checks order badname dup san fds limits timing_sleep timing_work timing_self timing_farm timing_escape timing_orphans; do
   printf 'load("@gate//rules:c.bzl", "c_test")\nc_test(name = "t", srcs = ["t.c"])\n' > "$scratch/$d/BUCK"
 done
 
@@ -398,6 +398,121 @@ cat > "$scratch/timing_farm/t.c" <<'C'
 
 int main(void) { return 3; }
 C
+cat > "$scratch/timing_escape/t.c" <<'C'
+#include <unistd.h>
+#include "ctest/ctest.h"
+
+static volatile unsigned long g_spin;
+
+static void t_escapes(ctest_t *t) {
+    CHECK(t, 1);
+    for (int i = 0; i < 31; i++) {
+        if (fork() == 0) {
+            (void)setsid();
+            for (;;) {
+                g_spin = g_spin + 1;
+            }
+        }
+    }
+    for (;;) {
+        g_spin = g_spin + 1;
+    }
+}
+
+CTEST_SUITE("timing_escape", { "escapes", t_escapes })
+C
+cat > "$scratch/timing_orphans/t.c" <<'C'
+#include <sys/resource.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include "ctest/ctest.h"
+
+static volatile unsigned long g_spin;
+
+static long cpu_ms(void) {
+    struct rusage u;
+    if (getrusage(RUSAGE_SELF, &u) != 0) {
+        return -1;
+    }
+    return (long)(u.ru_utime.tv_sec + u.ru_stime.tv_sec) * 1000 + (long)(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1000;
+}
+
+static void spin_for(long ms) {
+    long until = cpu_ms() + ms;
+    while (cpu_ms() < until) {
+        g_spin = g_spin + 1;
+    }
+}
+
+static void t_orphans(ctest_t *t) {
+    CHECK(t, 1);
+    for (;;) {
+        pid_t middle = fork();
+        if (middle == 0) {
+            for (int i = 0; i < 31; i++) {
+                if (fork() == 0) {
+                    spin_for(200);
+                    _exit(0);
+                }
+            }
+            _exit(0);
+        }
+        spin_for(200);
+        (void)waitpid(middle, NULL, WNOHANG);
+    }
+}
+
+CTEST_SUITE("timing_orphans", { "orphans", t_orphans })
+C
+# A copy of ctest with the binary's limits scaled down (30 s of own time, 60 s of wall time), and two binaries on it: a suite
+# whose tests sleep 9 s each, and a suite whose tests need 1 s of CPU each.
+mkdir -p "$scratch/timing_scaled/ctest"
+cp ctest/ctest.c ctest/ctest.h ctest/sanlog.c ctest/sanlog.h ctest/traps.c ctest/traps.h ctest/waits.c ctest/waits.h "$scratch/timing_scaled/ctest/"
+sed -i 's/BINARY_OWN_S = 900,/BINARY_OWN_S = 30,/; s/FARM_BINARY_S = 1800,/FARM_BINARY_S = 60,/' "$scratch/timing_scaled/ctest/ctest.c"
+printf 'load("@gate//rules:c.bzl", "c_library")\nc_library(name = "ctest", srcs = ["ctest.c", "sanlog.c", "traps.c", "waits.c"], headers = ["ctest.h", "sanlog.h", "traps.h", "waits.h"], visibility = ["PUBLIC"])\n' \
+  > "$scratch/timing_scaled/ctest/BUCK"
+printf 'load("@gate//rules:c.bzl", "c_binary")\nc_binary(name = "slow", srcs = ["slow.c"], deps = ["//%s/timing_scaled/ctest:ctest"])\nc_binary(name = "starved", srcs = ["starved.c"], deps = ["//%s/timing_scaled/ctest:ctest"])\n' \
+  "$scratch" "$scratch" > "$scratch/timing_scaled/BUCK"
+cat > "$scratch/timing_scaled/slow.c" <<C
+#include <unistd.h>
+#include "$scratch/timing_scaled/ctest/ctest.h"
+
+static void t_one(ctest_t *t) { (void)sleep(9); CHECK(t, 1); }
+static void t_two(ctest_t *t) { (void)sleep(9); CHECK(t, 1); }
+static void t_three(ctest_t *t) { (void)sleep(9); CHECK(t, 1); }
+static void t_four(ctest_t *t) { (void)sleep(9); CHECK(t, 1); }
+static void t_five(ctest_t *t) { (void)sleep(9); CHECK(t, 1); }
+
+CTEST_SUITE("slow", { "one", t_one }, { "two", t_two }, { "three", t_three }, { "four", t_four }, { "five", t_five })
+C
+cat > "$scratch/timing_scaled/starved.c" <<C
+#include <sys/resource.h>
+#include "$scratch/timing_scaled/ctest/ctest.h"
+
+static volatile unsigned long g_spin;
+
+static long cpu_ms(void) {
+    struct rusage u;
+    if (getrusage(RUSAGE_SELF, &u) != 0) {
+        return -1;
+    }
+    return (long)(u.ru_utime.tv_sec + u.ru_stime.tv_sec) * 1000 + (long)(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1000;
+}
+
+static void works_1s(ctest_t *t) {
+    long ms;
+    while ((ms = cpu_ms()) >= 0 && ms < 1000) {
+        g_spin = g_spin + 1;
+    }
+    CHECK(t, ms >= 1000);
+}
+
+static void t_one(ctest_t *t) { works_1s(t); }
+static void t_two(ctest_t *t) { works_1s(t); }
+static void t_three(ctest_t *t) { works_1s(t); }
+
+CTEST_SUITE("starved", { "one", t_one }, { "two", t_two }, { "three", t_three })
+C
 
 # --------------------------------------------------------------------------------------
 # Expectations. Each case: id -> status, asserts, and the regular expression that is the whole reason
@@ -528,9 +643,15 @@ jq -e -s '.[0] | .id == "timing_sleep/sleeps" and .status == "fail" and .reason 
   fail "$CUR: a test that sleeps does not time out after 10 s" "$sleep_res"
 must_fail_with 'the farm starved a test; this run is not kept' build --target-platforms "${PLAT}release" "$pkg/timing_farm:t_results"
 grep -Eiq 'exit code:? *75\b' "$out/$step.log" || fail "$CUR: the results action did not exit 75" "$out/$step.log"
-for name in work self; do
+for name in work self escape orphans; do
   run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/timing_$name:t" --show-output || fail "$CUR: timing_$name" "$out/bin.log"
   printf -v "${name}_bin" '%s' "$root/$(out_of "$out/bin.log" t)"
+done
+grep -q 'BINARY_OWN_S = 30,' "$scratch/timing_scaled/ctest/ctest.c" && grep -q 'FARM_BINARY_S = 60,' "$scratch/timing_scaled/ctest/ctest.c" ||
+  fail "$CUR: the binary's limits of ctest.c are not where the scaled copy expects them"
+for name in slow starved; do
+  run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/timing_scaled:$name" --show-output || fail "$CUR: timing_scaled:$name" "$out/bin.log"
+  printf -v "scaled_${name}_bin" '%s' "$root/$(out_of "$out/bin.log" "timing_scaled:$name")"
 done
 # load CPU COUNT: COUNT busy shells on CPU, their pids in $loads
 loads=()
@@ -538,13 +659,18 @@ load() { for _ in $(seq "$2"); do taskset -c "$1" bash -c 'while :; do :; done' 
 # on CPU NAME BIN: runs BIN on CPU in a directory of its own; its exit code, results and stderr go to $out/NAME.*
 on() { local d; d="$(mktemp -d)"; ( cd "$d" && taskset -c "$1" "$3" --out "$out/$2.jsonl" > /dev/null 2> "$out/$2.err"; echo $? > "$out/$2.rc" ); rm -rf "$d"; }
 last=$(($(nproc) - 1))
-[ "$last" -ge 3 ] || fail "$CUR: these checks need 4 processors"
+[ "$last" -ge 6 ] || fail "$CUR: these checks need 7 processors"
 load "$last" 7
 load "$((last - 1))" 31
+load "$((last - 5))" 31
 on "$last" loaded "$work_bin" & a=$!
 on "$((last - 1))" starved "$work_bin" & b=$!
 on "$((last - 2))" itself "$self_bin" & c=$!
-wait "$a" "$b" "$c"
+on "$((last - 3))" escape "$escape_bin" & d=$!
+on "$((last - 4))" orphans "$orphans_bin" & e=$!
+on "$((last - 5))" suite_starved "$scaled_starved_bin" & f=$!
+on "$((last - 6))" slow "$scaled_slow_bin" & g=$!
+wait "$a" "$b" "$c" "$d" "$e" "$f" "$g"
 kill "${loads[@]}" 2> /dev/null
 wait "${loads[@]}" 2> /dev/null
 # 4 s of CPU behind 7 busy shells is about 32 s of wall time: the test's own time is about 4 s, and it passes.
@@ -558,7 +684,34 @@ wait "${loads[@]}" 2> /dev/null
 [ "$(cat "$out/itself.rc")" = 1 ] &&
   jq -e -s '.[0].status == "fail" and (.[0].reason | test("^timeout: its own processes used [0-9]+ s of CPU while it waited for one$"))' "$out/itself.jsonl" > /dev/null ||
   fail "$CUR: a test that starves itself is not its own failure" "$out/itself.err"
+own_reason='^timeout: its own processes used [0-9]+ s of CPU while it waited for one$'
+# 31 busy processes of its own that left its session: still its own, and none of them outlives it.
+[ "$(cat "$out/escape.rc")" = 1 ] &&
+  jq -e -s --arg re "$own_reason" '.[0].status == "fail" and (.[0].reason | test($re))' "$out/escape.jsonl" > /dev/null ||
+  fail "$CUR: a test whose busy processes left its session is not its own failure" "$out/escape.err"
+left=0
+for cmdline in /proc/[0-9]*/cmdline; do
+  [ "$(tr '\0' '\n' < "$cmdline" 2> /dev/null | head -1)" = "$escape_bin" ] && left=$((left + 1))
+done
+[ "$left" = 0 ] || fail "$CUR: $left processes of a test outlived it"
+# Busy processes that ended and were reaped by the runner: their CPU counts too.
+[ "$(cat "$out/orphans.rc")" = 1 ] &&
+  jq -e -s --arg re "$own_reason" '.[0].status == "fail" and (.[0].reason | test($re))' "$out/orphans.jsonl" > /dev/null ||
+  fail "$CUR: a test that starves itself with processes that end is not its own failure" "$out/orphans.err"
+# The binary's limits, scaled down: tests that sleep 9 s each use 30 s of own time in the fourth; the results of the first
+# three are kept, the fourth timed out, the fifth did not run, and it is the product's failure.
+[ "$(cat "$out/slow.rc")" = 1 ] && jq -e -s '
+    (map(select(.status == "pass")) | length) == 3 and
+    (map(select(.reason == "timeout: the binary'"'"'s tests used 30 s of own time together")) | length) == 1 and
+    (map(select(.reason == "not run: the binary'"'"'s tests used 30 s of own time together")) | length) == 1 and
+    .[-1].summary.total == 5' "$out/slow.jsonl" > /dev/null ||
+  fail "$CUR: a suite over the binary's own time is not the product's failure with its results kept" "$out/slow.err"
+# Tests that need 1 s of CPU each behind 31 busy shells: at 60 s of wall time the binary is the farm's.
+[ "$(cat "$out/suite_starved.rc")" = 3 ] && [ ! -s "$out/suite_starved.jsonl" ] &&
+  grep -Eq "^ctest: farm: starved/[a-z]+ the binary's tests waited [0-9]+ s for a CPU in 6[0-9] s of wall time" "$out/suite_starved.err" ||
+  fail "$CUR: a starved suite is not the farm's at the binary's bound" "$out/suite_starved.err"
 echo "  loaded: pass; starved: $(cut -c1-120 "$out/starved.err"); itself: $(jq -r -s '.[0].reason' "$out/itself.jsonl")"
+echo "  escape: $(jq -r -s ".[0].reason" "$out/escape.jsonl"); orphans: $(jq -r -s ".[0].reason" "$out/orphans.jsonl"); suite: $(cut -c1-100 "$out/suite_starved.err")"
 
 begin "san: heap overflow, use-after-free, UBSan overflow, leak and SIGSEGV are fails naming file:line function (RE, hermetic llvm-symbolizer)"
 build_out san_res san "$pkg/san:t_results"
