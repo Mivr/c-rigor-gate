@@ -53,5 +53,7 @@ bool grade_keep_problem(const struct grade *grade, const char *gate, struct grad
 bool grade_raise(const struct grade *grade, const struct grade_problem *problem);
 bool grade_wants(const struct grade *grade, const char *gate);
 bool grade_all_passed(const struct grade *grade, const char *const *gates, size_t count);
+bool grade_needs_build(const struct grade *grade);
+void grade_put_selection(const struct grade *grade, struct json_value *plan);
 
 #endif

@@ -43,6 +43,26 @@ an odd build file, and no kinds of modules|fails:buckfiles||[]
 a program did not build|fails:build|kinds|["structure", "mode-divergence", "applicability"]'
 first='["semantic-suppressions", "symbols", "layering", "decoupling", "build", "structure", "mode-divergence", "applicability"]'
 
+# NAME|WORDS of the grade|the plan of `first`, in jq: with `--only` it names the gates, and it builds nothing when no gate reads a build
+first_table='every gate||.build == true and has("only") == false
+gates that build nothing|--only suppressions,contract|.build == false and .only == ["assemble", "buckfiles", "clone", "contract", "suppressions", "toolchain"]
+a gate of the facts|--only symbols|.build == true and .only == ["assemble", "buckfiles", "clone", "symbols", "toolchain"]
+a gate of the modes|--only tests-msan|.build == true and (["build", "tests-msan", "tests-release", "tests-san"] - .only) == []'
+
+first_plan() { # first_plan NAME: a line of $first_table
+  local words want
+  IFS='|' read -r _ words want < <(awk -F '|' -v name="$1" '$1 == name' <<< "$first_table")
+  [ -n "$want" ] || fail "no case $1"
+  graded '' "${words:+-- $words}"
+  jq -e "$want" "$w/work/tree/plan-first.json" > /dev/null || fail "want $want, got $(plan_of "$w/work/tree/plan-first.json")"
+}
+
+case_the_plan_of_modes_names_the_gates() { # `modes` too builds only what the gates it was given read
+  graded '' '-- --only tests-msan'
+  jq -e '(["tests-msan"] - .only) == [] and (["tests-tsan", "structure"] - .only) != []' "$w/work/tree/plan-modes.json" > /dev/null ||
+    fail "modes: $(plan_of "$w/work/tree/plan-modes.json")"
+}
+
 not_run() { # not_run NAME: a line of $not_run_table
   local twist else want got
   IFS='|' read -r _ twist else want < <(awk -F '|' -v name="$1" '$1 == name' <<< "$not_run_table")
@@ -91,6 +111,7 @@ plan_of() { if [ -f "$1" ]; then cat "$1"; else echo null; fi; } # plan_of FILE:
 run_case() {
   local twist else want got
   if [[ $1 = 'not run: '* ]]; then not_run "${1#not run: }"; return; fi
+  if [[ $1 = 'first: '* ]]; then first_plan "${1#first: }"; return; fi
   IFS='|' read -r _ twist else want < <(rows | awk -F '|' -v name="$1" '$1 == name')
   [ -n "$want" ] || fail "no case $1"
   graded "$twist" "$else"
@@ -114,5 +135,5 @@ case_the_packages_of_the_gate() { # the driver writes the packages of perf and m
 }
 
 rows() { awk '/^  / { line = line " " substr($0, 3); next } NR > 1 { print line } { line = $0 } END { print line }' <<< "$table"; } # the lines of $table
-all_cases() { rows | cut -d '|' -f 1 && cut -d '|' -f 1 <<< "$not_run_table" | sed 's/^/not run: /' && echo 'the packages of the gate'; }
+all_cases() { rows | cut -d '|' -f 1 && cut -d '|' -f 1 <<< "$not_run_table" | sed 's/^/not run: /' && cut -d '|' -f 1 <<< "$first_table" | sed 's/^/first: /' && printf '%s\n' 'the packages of the gate' 'the plan of modes names the gates'; }
 test_main "$@"
