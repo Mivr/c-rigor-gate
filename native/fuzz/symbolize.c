@@ -249,6 +249,9 @@ static void add_stripped(const struct rendering *rendering, struct text value)
     if (prefix.length > 0 && value.length >= prefix.length && memcmp(value.bytes, prefix.bytes, prefix.length) == 0) {
         value = slice(value, prefix.length, value.length);
     }
+    if (value.length > 2 && memcmp(value.bytes, "./", 2) == 0) {
+        value = slice(value, 2, value.length);
+    }
     buffer_add_text(rendering->out, value);
 }
 
