@@ -1,1 +1,1 @@
-{"gate":"symbols","inputs":{"facts":"facts","libc":"libc.symbols","libc_android":null,"policy":"inputs/product/policy.toml","ram_budget":null,"third_party":"third_party","threads":"judges/symbols.threads.json"},"schema":1}
+{"gate":"symbols","inputs":{"facts":"facts","libc":"libc.symbols","libc_android":null,"policy":"inputs/product/policy.toml","ram_budget":null,"scopes":null,"third_party":"third_party","threads":"judges/symbols.threads.json"},"schema":1}

@@ -4,15 +4,16 @@
 
 #include <string.h>
 
-static const char *const kind_names[] = {"library", "driver", "host_core", "subsystem", "system_part", "system"};
+static const char *const kind_names[] = {"library", "driver", "host_core", "subsystem", "system_part", "generic_module", "system"};
 static const char *const cap_names[] = {"system_subsystems", "subsystem_modules", "module_code_lines", "driver_code_lines",
                                         "host_core_code_lines", "system_part_modules"};
 static const long long cap_ceilings[] = {5, 20, 2000, 1000, 2500, 5};
-static const char *const top_keys[] = {"application", "caps", "library", "driver", "host_core", "subsystem", "system_part",
-                                       "system"};
+static const char *const top_keys[] = {"application", "caps", "kinds", "library", "driver", "host_core", "subsystem", "system_part",
+                                       "generic_module", "system"};
 static const char *const application_keys[] = {"name", "binary"};
 static const char *const system_keys[] = {"name", "paths", "system"};
 static const char *const core_keys[] = {"name", "paths", "application"};
+static const char *const generic_keys[] = {"name", "paths", "catalog"};
 
 bool scopes_refuse(struct judge_context *context, const char *before, struct text what)
 {
@@ -47,7 +48,7 @@ static bool is_known(struct text key, const char *const *keys, size_t count)
     return known;
 }
 
-static bool only_keys(struct judge_context *context, const struct json_value *table, const char *const *keys, size_t count)
+bool scopes_only_keys(struct judge_context *context, const struct json_value *table, const char *const *keys, size_t count)
 {
     for (size_t index = 0; index < table->count; index++) {
         if (!is_known(table->members[index].key, keys, count)) {
@@ -85,7 +86,7 @@ static bool read_one_application(struct judge_context *context, const struct jso
             return scopes_refuse(context, "two applications have the name ", name->string);
         }
     }
-    if (!only_keys(context, application, application_keys, 2) || !read_binary(context, application, file, name->string)) {
+    if (!scopes_only_keys(context, application, application_keys, 2) || !read_binary(context, application, file, name->string)) {
         return false;
     }
     file->applications[file->application_count++] = name->string;
@@ -132,7 +133,7 @@ static bool read_caps(struct judge_context *context, const struct json_value *do
         return scopes_refuse(context, "[caps] must be a table", text_of(""));
     }
     caps = caps != NULL ? caps : empty;
-    bool good = only_keys(context, caps, cap_names, SCOPE_CAP_COUNT);
+    bool good = scopes_only_keys(context, caps, cap_names, SCOPE_CAP_COUNT);
     for (size_t index = 0; good && index < SCOPE_CAP_COUNT; index++) {
         good = read_cap(context, caps, index, file);
     }
@@ -183,6 +184,12 @@ static bool read_links(struct judge_context *context, const struct json_value *t
     return true;
 }
 
+static const char *const *keys_of(enum scope_kind kind, size_t *count)
+{
+    *count = kind == SCOPE_HOST_CORE || kind == SCOPE_GENERIC_MODULE || scopes_has_system(kind) ? 3 : 2;
+    return kind == SCOPE_HOST_CORE ? core_keys : kind == SCOPE_GENERIC_MODULE ? generic_keys : system_keys;
+}
+
 static bool read_scope(struct judge_context *context, const struct json_value *table, enum scope_kind kind, struct scope *scope)
 {
     if (table->kind != JSON_OBJECT) {
@@ -194,9 +201,10 @@ static bool read_scope(struct judge_context *context, const struct json_value *t
     }
     scope->name = name->string;
     scope->kind = kind;
-    const char *const *keys = kind == SCOPE_HOST_CORE ? core_keys : system_keys;
-    size_t key_count = kind == SCOPE_HOST_CORE || scopes_has_system(kind) ? 3 : 2;
-    return only_keys(context, table, keys, key_count) && read_links(context, table, scope) && read_paths(context, table, scope);
+    size_t key_count = 0;
+    const char *const *keys = keys_of(kind, &key_count);
+    return scopes_only_keys(context, table, keys, key_count) && read_links(context, table, scope) && read_paths(context, table, scope) &&
+           (kind != SCOPE_GENERIC_MODULE || scopes_read_catalog(context, table, scope));
 }
 
 static size_t table_count(const struct json_value *document)
@@ -336,8 +344,8 @@ struct judge_context *context, const struct json_value *document, struct scope_f
     }
     file->scopes = arena_allocate(context->arena, (table_count(document) + 1) * sizeof *file->scopes);
     file->count = 0;
-    bool good = only_keys(context, document, top_keys, sizeof top_keys / sizeof top_keys[0]) &&
-                read_application(context, document, file) && read_caps(context, document, file);
+    bool good = scopes_only_keys(context, document, top_keys, sizeof top_keys / sizeof top_keys[0]) &&
+                read_application(context, document, file) && read_caps(context, document, file) && scopes_read_lists(context, document, file);
     for (size_t kind = 0; good && kind < SCOPE_KIND_COUNT; kind++) {
         good = read_kind(context, document, (enum scope_kind)kind, file);
     }

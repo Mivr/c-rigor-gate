@@ -95,6 +95,7 @@ static bool run(struct command *command, int *exit_code)
         return refuse(command, "rigor facts needs --gate, --facts and --policy (or --modes)");
     }
     struct facts_inputs *inputs = arena_allocate(command_arena(command), sizeof *inputs);
+    inputs->scopes = NULL;
     return load_inputs(command, inputs) &&
            (strcmp(gate, gates[0]) == 0 ? semantic_decide(&command->context, inputs) : judge_symbols(command, inputs)) &&
            gate_report_finish(command, exit_code);
