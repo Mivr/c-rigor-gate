@@ -2,8 +2,30 @@
 
 #include "float_format.h"
 #include "json_write.h"
-#include "unicode_printable.h"
 #include "utf8.h"
+
+#include <limits.h>
+
+struct code_point_range {
+    unsigned long first;
+    unsigned long last;
+};
+
+static const struct code_point_range hidden_ranges[] = {
+    {0x80, 0xA0},     {0xAD, 0xAD},     {0x61C, 0x61C},   {0x1680, 0x1680}, {0x180E, 0x180E},   {0x2000, 0x200F},   {0x2028, 0x202F},
+    {0x205F, 0x206F}, {0x3000, 0x3000}, {0xD800, 0xDFFF}, {0xFDD0, 0xFDEF}, {0xFEFF, 0xFEFF},   {0xFFF9, 0xFFFB},   {0xFFFE, 0xFFFF},
+    {0xE0000, 0xE007F}, {0x110000, ULONG_MAX},
+};
+
+static bool is_hidden(unsigned long code_point)
+{
+    for (size_t i = 0; i < sizeof hidden_ranges / sizeof hidden_ranges[0]; i++) {
+        if (code_point >= hidden_ranges[i].first && code_point <= hidden_ranges[i].last) {
+            return true;
+        }
+    }
+    return false;
+}
 
 static bool contains_byte(struct text value, char wanted)
 {
@@ -82,7 +104,7 @@ static size_t add_special(struct buffer *out, struct text value, size_t offset, 
     unsigned long code_point = utf8_decode(value, offset, &length);
     if (code_point < 0x80) {
         add_ascii(out, (char)code_point, quote);
-    } else if (unicode_is_printable(code_point)) {
+    } else if (!is_hidden(code_point)) {
         buffer_add(out, value.bytes + offset, length);
     } else {
         add_escaped(out, code_point);
