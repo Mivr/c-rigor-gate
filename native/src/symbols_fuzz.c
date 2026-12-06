@@ -3,6 +3,7 @@
 static const char fuzz_kind[] = "c_fuzz";
 static const char entry_point[] = "LLVMFuzzerTestOneInput";
 static const char *const hook_prefixes[] = {"LLVMFuzzer", "__"};
+static const char *const denied_prefixes[] = {"__sanitizer_", "__asan_", "__ubsan_", "__msan_", "__lsan_", "__tsan_"};
 
 static const char *const fixed_denied[] = {
     "exit", "_exit", "_Exit", "quick_exit", "pthread_exit", "thrd_exit", "syscall", "execl", "execle", "execlp", "execv",
@@ -31,6 +32,8 @@ static const char *const fixed_denied[] = {
     "mprotect", "pkey_mprotect", "mremap", "madvise", "posix_madvise", "ptrace", "prctl", "process_vm_writev",
     "process_vm_readv", "pidfd_open", "pidfd_send_signal", "pidfd_getfd", "getcontext", "setcontext", "swapcontext",
     "makecontext",
+    "unlink", "unlinkat", "remove", "getppid", "environ", "__environ", "getenv", "secure_getenv", "setenv", "putenv", "unsetenv",
+    "clearenv",
 };
 
 bool symbols_fuzz_target(struct text kind)
@@ -48,6 +51,9 @@ bool symbols_fuzz_denied(struct text symbol)
     bool denied = false;
     for (size_t index = 0; index < sizeof fixed_denied / sizeof fixed_denied[0]; index++) {
         denied = denied || text_is(symbol, fixed_denied[index]);
+    }
+    for (size_t index = 0; index < sizeof denied_prefixes / sizeof denied_prefixes[0]; index++) {
+        denied = denied || text_starts_with(symbol, text_of(denied_prefixes[index]));
     }
     return denied;
 }

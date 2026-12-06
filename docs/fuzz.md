@@ -92,11 +92,17 @@ than its policy says (`native/src/symbols_fuzz.c`):
     `mknod`, their `at` forms, and `ftruncate`;
   - changing memory or another process: `mprotect`, `pkey_mprotect`, `mremap`, `madvise`, `posix_madvise`, `ptrace`,
     `prctl`, `process_vm_readv`, `process_vm_writev`, the `pidfd_` calls, and `getcontext`, `setcontext`, `swapcontext`,
-    `makecontext`.
+    `makecontext`;
+  - removing a file: `unlink`, `unlinkat`, `remove`;
+  - the process's surroundings: `getppid`, and the environment (`environ`, `__environ`, `getenv`, `secure_getenv`, `setenv`,
+    `putenv`, `unsetenv`, `clearenv`);
+  - by prefix, the interfaces of the sanitizer runtimes: every name that starts with `__sanitizer_`, `__asan_`, `__ubsan_`,
+    `__msan_`, `__lsan_` or `__tsan_`. The `symbols` gate reads the objects of the release mode, which carry no
+    instrumentation, so only the product's own code can reference them.
 
   The corpus is the input: a harness that needs fixed data embeds it in the source or adds it to the corpus. `abort` and a
-  failed `assert` stay allowed; they end the run as a crash, which fails it. The exact list is `fixed_denied` in
-  `native/src/symbols_fuzz.c`.
+  failed `assert` stay allowed; they end the run as a crash, which fails it. The exact list is `fixed_denied` and
+  `denied_prefixes` in `native/src/symbols_fuzz.c`.
 
 ## The judge: `rigor fuzz`
 

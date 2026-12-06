@@ -433,6 +433,43 @@ M 100644 inline symbols-fuzz-fixed-deny/note
 data 368
 #449 change 1: a c_fuzz target may not reference the gate's fixed list (ending the process, exit and signal handlers, output, opening files), whatever its policy allows. Since #526 the library it links, //core:core, is held to the same list: fwrite and stderr, which its policy allows, are denied-symbol too. The gate at 64b6e93 let allow and deny_exempt permit them.
 
+M 100644 inline symbols-fuzz-fixed-environment/case/facts/000.json
+data 324
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["getenv"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-environment/case/facts/001.json
+data 457
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["__environ", "clearenv", "core_add", "environ", "getenv", "getppid", "putenv", "secure_getenv", "setenv", "unsetenv"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-environment/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-fuzz-fixed-environment/case/policy/policy.toml
+data 313
+[global]
+deny = ["exit", "kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["getenv"]
+exports = ["core_add"]
+[module."//core:fz"]
+allow = ["__environ", "clearenv", "environ", "getenv", "getppid", "putenv", "secure_getenv", "setenv", "unsetenv"]
+exports = ["LLVMFuzzerTestOneInput"]
+
+M 100644 inline symbols-fuzz-fixed-environment/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-fixed-environment/note
+data 308
+#526: the gate's fixed list for fuzz binaries also holds the parent's process id and the environment. The c_fuzz target //core:fz references each of them and the library it links, //core:core, references getenv; both policies allow them, and each is denied-symbol. The gate at 64b6e93 let allow permit them.
+
 M 100644 inline symbols-fuzz-fixed-lookup/case/facts/000.json
 data 323
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["dlsym"], "weak": []}]}
@@ -543,6 +580,80 @@ data 41
 M 100644 inline symbols-fuzz-fixed-paths/note
 data 302
 #526: the gate's fixed list for fuzz binaries also holds making or changing a file by its path. The c_fuzz target //core:fz references each of them and the library it links, //core:core, references rename; both policies allow them, and each is denied-symbol. The gate at 64b6e93 let allow permit them.
+
+M 100644 inline symbols-fuzz-fixed-removal/case/facts/000.json
+data 324
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["unlink"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-removal/case/facts/001.json
+data 383
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add", "remove", "unlink", "unlinkat"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-removal/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-fuzz-fixed-removal/case/policy/policy.toml
+data 239
+[global]
+deny = ["exit", "kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["unlink"]
+exports = ["core_add"]
+[module."//core:fz"]
+allow = ["remove", "unlink", "unlinkat"]
+exports = ["LLVMFuzzerTestOneInput"]
+
+M 100644 inline symbols-fuzz-fixed-removal/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-fixed-removal/note
+data 280
+#526: the gate's fixed list for fuzz binaries also holds removing a file. The c_fuzz target //core:fz references each of them and the library it links, //core:core, references unlink; both policies allow them, and each is denied-symbol. The gate at 64b6e93 let allow permit them.
+
+M 100644 inline symbols-fuzz-fixed-sanitizer/case/facts/000.json
+data 347
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["__sanitizer_print_stack_trace"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-sanitizer/case/facts/001.json
+data 517
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["__asan_poison_memory_region", "__errno_location", "__lsan_disable", "__msan_unpoison", "__sanitizer_set_report_fd", "__tsan_acquire", "__ubsan_handle_add_overflow", "core_add"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-sanitizer/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-fuzz-fixed-sanitizer/case/policy/policy.toml
+data 396
+[global]
+deny = ["exit", "kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["__sanitizer_print_stack_trace"]
+exports = ["core_add"]
+[module."//core:fz"]
+allow = ["__asan_poison_memory_region", "__errno_location", "__lsan_disable", "__msan_unpoison", "__sanitizer_set_report_fd", "__tsan_acquire", "__ubsan_handle_add_overflow"]
+exports = ["LLVMFuzzerTestOneInput"]
+
+M 100644 inline symbols-fuzz-fixed-sanitizer/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-fixed-sanitizer/note
+data 467
+#526: the gate's fixed list for fuzz binaries also holds, by prefix, the interfaces of the sanitizer runtimes: __sanitizer_, __asan_, __ubsan_, __msan_, __lsan_ and __tsan_. The c_fuzz target //core:fz references one of each and the library it links, //core:core, references __sanitizer_print_stack_trace; both policies allow them, and each is denied-symbol. __errno_location, allowed too, starts with __ and is no finding. The gate at 64b6e93 let allow permit them.
 
 M 100644 inline symbols-fuzz-hooks/case/facts/001.json
 data 449
@@ -1549,6 +1660,10 @@ C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-deny/case/fac
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-deny/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-deny/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-deny/run
+C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-environment/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-environment/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-environment/case/third_party
+C "symbols-android-missing/run" symbols-fuzz-fixed-environment/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-lookup/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-lookup/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-lookup/case/third_party
@@ -1561,6 +1676,14 @@ C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-paths/case/fa
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-paths/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-paths/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-paths/run
+C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-removal/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-removal/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-removal/case/third_party
+C "symbols-android-missing/run" symbols-fuzz-fixed-removal/run
+C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-sanitizer/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-sanitizer/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-sanitizer/case/third_party
+C "symbols-android-missing/run" symbols-fuzz-fixed-sanitizer/run
 C "symbols-exports-test-listed/case/facts/000.json" symbols-fuzz-hooks/case/facts/000.json
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-hooks/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-hooks/case/manifest.json
@@ -2073,6 +2196,18 @@ M 100644 inline symbols-fuzz-fixed-deny/work/out.json
 data 932
 {"findings":[{"rule":"denied-symbol","severity":"error","symbol":"_exit","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"atexit","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"exit","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fopen","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fwrite","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fwrite","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"stderr","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"stderr","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
 
+M 100644 inline symbols-fuzz-fixed-environment/exit
+data 2
+1
+
+M 100644 inline symbols-fuzz-fixed-environment/stdout
+data 27
+symbols FAIL (10 findings)
+
+M 100644 inline symbols-fuzz-fixed-environment/work/out.json
+data 1161
+{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"__environ","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"clearenv","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"environ","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"getenv","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"getenv","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"getppid","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"putenv","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"secure_getenv","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"setenv","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"unsetenv","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
 M 100644 inline symbols-fuzz-fixed-lookup/exit
 data 2
 1
@@ -2108,6 +2243,30 @@ symbols FAIL (19 findings)
 M 100644 inline symbols-fuzz-fixed-paths/work/out.json
 data 2105
 {"findings":[{"rule":"denied-symbol","severity":"error","symbol":"ftruncate","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"ftruncate64","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"link","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"linkat","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mkdir","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mkdirat","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mkdtemp","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mkfifo","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mkfifoat","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mknod","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mknodat","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"rename","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"rename","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"renameat","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"renameat2","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"symlink","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"symlinkat","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"truncate","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"truncate64","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-fuzz-fixed-removal/exit
+data 2
+1
+
+M 100644 inline symbols-fuzz-fixed-removal/stdout
+data 26
+symbols FAIL (4 findings)
+
+M 100644 inline symbols-fuzz-fixed-removal/work/out.json
+data 523
+{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"remove","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"unlink","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"unlink","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"unlinkat","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-fuzz-fixed-sanitizer/exit
+data 2
+1
+
+M 100644 inline symbols-fuzz-fixed-sanitizer/stdout
+data 26
+symbols FAIL (7 findings)
+
+M 100644 inline symbols-fuzz-fixed-sanitizer/work/out.json
+data 942
+{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"__asan_poison_memory_region","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__lsan_disable","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__msan_unpoison","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__sanitizer_print_stack_trace","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__sanitizer_set_report_fd","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__tsan_acquire","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__ubsan_handle_add_overflow","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
 
 M 100644 inline symbols-fuzz-hooks/exit
 data 2
