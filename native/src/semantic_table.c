@@ -21,8 +21,8 @@ static const char *const forbidden_attributes[] = {
     "visibility", "naked"};
 static const char *const guarded_attributes[] = {"packed", "aligned", "cleanup", "noreturn"};
 static const struct keyword_entry forbidden_identifiers[] = {
-    {"asm", "inline-asm"}, {"__asm", "inline-asm"}, {"__asm__", "inline-asm"}, {"goto", "goto"}, {"_Pragma", "pragma-operator"},
-    {"__pragma", "pragma-operator"}};
+    {"asm", "inline-asm"}, {"__asm", "inline-asm"}, {"__asm__", "inline-asm"}, {"goto", "goto"}, {"&&", "goto"}, {"_Pragma", "pragma-operator"},
+    {"__pragma", "pragma-operator"}, {"__extension__", "extension-keyword"}};
 static const char *const builtin_prefixes[] = {"__builtin_", "__sync_", "__atomic_", "__c11_atomic_", "__opencl_atomic_",
                                                "__hip_atomic_", "__scoped_atomic_"};
 static const char *const builtin_names[] = {"alloca", "__alloca", "_alloca", "__arithmetic_fence", "__rdtsc",

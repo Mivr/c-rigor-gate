@@ -3,6 +3,7 @@
 
 #include "attribute_tracker.h"
 #include "escape_tracker.h"
+#include "extension_tracker.h"
 #include "file_scope_names.h"
 #include "guard_tracker.h"
 #include "scanned_files.h"
@@ -39,6 +40,7 @@ struct collector {
     struct place place;
     long brace_depth;
     unsigned previous;
+    struct extension_tracker extensions;
     unsigned previous_system;
     unsigned pending_call;
     struct attribute_tracker attributes;

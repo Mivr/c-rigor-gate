@@ -100,6 +100,18 @@ deny_exempt = ["setjmp"]
 M 100644 inline semantic-builtins/case/facts/000.json
 data 1307
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "alloca", "file": "core/core.c", "line": 3}, {"name": "__alloca", "file": "core/core.c", "line": 3}, {"name": "_alloca", "file": "core/core.c", "line": 3}, {"name": "__builtin_alloca", "file": "core/core.c", "line": 3}, {"name": "__builtin_alloca_with_align", "file": "core/core.c", "line": 3}, {"name": "__builtin_trap", "file": "core/core.c", "line": 3}, {"name": "__builtin_offsetof", "file": "core/core.c", "line": 3}, {"name": "__builtin_add_overflow", "file": "core/core.c", "line": 3}, {"name": "__builtin_va_start", "file": "core/core.c", "line": 3}, {"name": "__builtin_expect", "file": "core/core.c", "line": 3}, {"name": "__sync_fetch_and_add", "file": "core/core.c", "line": 3}, {"name": "__atomic_load_n", "file": "core/core.c", "line": 3}, {"name": "__rdtsc", "file": "core/core.c", "line": 3}, {"name": "_mm_pause", "file": "core/core.c", "line": 3}, {"name": "__builtin_setjmp", "file": "core/core.c", "line": 3}, {"name": "__builtin_longjmp", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-extension-keyword/case/facts/000.json
+data 326
+{"deps":[],"kind":"c_library","label":"//core:core","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"name":"__extension__","file":"core/core.c","line":2}],"line_directives":[],"mutable":[],"name":"core.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline semantic-extension-keyword/case/facts/001.json
+data 371
+{"deps":["//core:core","gate//ctest:ctest"],"kind":"c_test","label":"//core:core_test","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"name":"__extension__","file":"core/core_test.c","line":6}],"line_directives":[],"mutable":[],"name":"core_test.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline semantic-extension-keyword/note
+data 175
+__extension__ spelled at the start of a product declaration (#581) is reported as extension-keyword, in a library and in a c_test alike. The gate at 64b6e93 had no such rule.
+
 M 100644 inline semantic-forbidden/case/facts/000.json
 data 771
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "asm", "file": "core/core.c", "line": 3}, {"name": "__asm", "file": "core/core.c", "line": 3}, {"name": "__asm__", "file": "core/core.c", "line": 3}, {"name": "_Pragma", "file": "core/core.c", "line": 3}, {"name": "__pragma", "file": "core/core.c", "line": 3}, {"name": "rigor_require", "file": "core/core.c", "line": 3}, {"name": "#define rigor_require", "file": "core/core.c", "line": 3}, {"name": "#undef rigor_require", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -151,6 +163,18 @@ data 490
 M 100644 inline semantic-keywords/case/facts/000.json
 data 872
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "register", "file": "core/core.c", "line": 3}, {"name": "restrict", "file": "core/core.c", "line": 3}, {"name": "__restrict", "file": "core/core.c", "line": 3}, {"name": "__restrict__", "file": "core/core.c", "line": 3}, {"name": "_Noreturn", "file": "core/core.c", "line": 3}, {"name": "typeof", "file": "core/core.c", "line": 3}, {"name": "__typeof", "file": "core/core.c", "line": 3}, {"name": "__typeof__", "file": "core/core.c", "line": 3}, {"name": "__auto_type", "file": "core/core.c", "line": 3}, {"name": "[static", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+M 100644 inline semantic-label-address/case/facts/000.json
+data 315
+{"deps":[],"kind":"c_library","label":"//core:core","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"name":"&&","file":"core/core.c","line":4}],"line_directives":[],"mutable":[],"name":"core.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline semantic-label-address/case/facts/001.json
+data 360
+{"deps":["//core:core","gate//ctest:ctest"],"kind":"c_test","label":"//core:core_test","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"name":"&&","file":"core/core_test.c","line":9}],"line_directives":[],"mutable":[],"name":"core_test.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline semantic-label-address/note
+data 143
+A label address (the fact &&, #581) is reported under the goto rule, in a library and in a c_test alike. The gate at 64b6e93 had no such rule.
+
 M 100644 inline semantic-macro-unknown/case/facts/000.json
 data 428
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [{"name": "#define _GNU_SOURCE", "file": "core/core.c", "line": 3}, {"name": "#definefoo", "file": "core/core.c", "line": 3}], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -227,6 +251,11 @@ C "semantic-attributes-test/case/policy" semantic-builtins/case/policy
 C "semantic-attributes-allowed/case/third_party" semantic-builtins/case/third_party
 C "semantic-attributes-allowed/run" semantic-builtins/run
 C "semantic-attributes-allowed/work" semantic-builtins/work
+C "semantic-attributes-allowed/case/facts/002.json" semantic-extension-keyword/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-extension-keyword/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-extension-keyword/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-extension-keyword/case/third_party
+C "semantic-attributes-allowed/run" semantic-extension-keyword/run
 C "semantic-attributes-allowed/case/facts/001.json" semantic-forbidden/case/facts/001.json
 C "semantic-attributes-allowed/case/facts/002.json" semantic-forbidden/case/facts/002.json
 C "semantic-attributes-allowed/case/manifest.json" semantic-forbidden/case/manifest.json
@@ -301,6 +330,11 @@ C "semantic-attributes-test/case/policy" semantic-keywords/case/policy
 C "semantic-attributes-allowed/case/third_party" semantic-keywords/case/third_party
 C "semantic-attributes-allowed/run" semantic-keywords/run
 C "semantic-attributes-allowed/work" semantic-keywords/work
+C "semantic-attributes-allowed/case/facts/002.json" semantic-label-address/case/facts/002.json
+C "semantic-attributes-allowed/case/manifest.json" semantic-label-address/case/manifest.json
+C "semantic-attributes-test/case/policy" semantic-label-address/case/policy
+C "semantic-attributes-allowed/case/third_party" semantic-label-address/case/third_party
+C "semantic-attributes-allowed/run" semantic-label-address/run
 C "semantic-attributes-allowed/case/facts/001.json" semantic-macro-unknown/case/facts/001.json
 C "semantic-attributes-allowed/case/facts/002.json" semantic-macro-unknown/case/facts/002.json
 C "semantic-attributes-allowed/case/manifest.json" semantic-macro-unknown/case/manifest.json
@@ -441,6 +475,18 @@ M 100644 inline semantic-builtins/work/out.json
 data 2084
 {"findings":[{"file":"core/core.c","line":3,"name":"__alloca","rule":"banned-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__atomic_load_n","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_alloca","rule":"banned-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_alloca_with_align","rule":"banned-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_expect","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_longjmp","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_setjmp","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_trap","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__builtin_va_start","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__rdtsc","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__sync_fetch_and_add","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"_alloca","rule":"banned-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"_mm_pause","rule":"forbidden-builtin","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"alloca","rule":"banned-builtin","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
 
+M 100644 inline semantic-extension-keyword/exit
+data 2
+1
+
+M 100644 inline semantic-extension-keyword/stdout
+data 40
+semantic-suppressions FAIL (2 findings)
+
+M 100644 inline semantic-extension-keyword/work/out.json
+data 396
+{"findings":[{"file":"core/core.c","line":2,"name":"__extension__","rule":"extension-keyword","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core_test.c","line":6,"name":"__extension__","rule":"extension-keyword","severity":"error","target":"//core:core_test","unit":"core_test.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
 M 100644 inline semantic-forbidden/exit
 data 2
 1
@@ -572,6 +618,18 @@ semantic-suppressions FAIL (10 findings)
 M 100644 inline semantic-keywords/work/out.json
 data 1456
 {"findings":[{"file":"core/core.c","line":3,"name":"[static","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"_Noreturn","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__auto_type","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__restrict","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__restrict__","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__typeof","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"__typeof__","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"register","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"restrict","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core.c","line":3,"name":"typeof","rule":"guarded-feature","severity":"error","target":"//core:core","unit":"core.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
+
+M 100644 inline semantic-label-address/exit
+data 2
+1
+
+M 100644 inline semantic-label-address/stdout
+data 40
+semantic-suppressions FAIL (2 findings)
+
+M 100644 inline semantic-label-address/work/out.json
+data 348
+{"findings":[{"file":"core/core.c","line":4,"name":"&&","rule":"goto","severity":"error","target":"//core:core","unit":"core.c.o"},{"file":"core/core_test.c","line":9,"name":"&&","rule":"goto","severity":"error","target":"//core:core_test","unit":"core_test.c.o"}],"gate":"semantic-suppressions","metadata":{"targets":3,"units":3},"status":"FAIL"}
 
 M 100644 inline semantic-macro-unknown/exit
 data 2

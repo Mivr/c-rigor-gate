@@ -667,6 +667,32 @@ void f(void) { alloca(1); __alloca(1); _alloca(1); _mm_lfence(); __rdtsc(); }
 M 100644 inline test_cscan_builtins.FamilyCase.test_exact_names_without_a_prefix.45/case/a.o
 data 0
 
+M 100644 inline test_cscan_builtins.FamilyCase.test_extension_keyword_is_watched.45c/case/a.i
+data 584
+# 1 "a.c"
+__extension__ typedef long long wide_t;
+struct holder { int k;
+__extension__ union { int a; int b; }; };
+const char *text = "__extension__";
+int f(int v) { ((v > 0) ? (void) (0) : __assert_fail ("v > 0", "a.c", 4, __extension__ __PRETTY_FUNCTION__));
+int low = (__extension__ ({ int r = v; r; }));
+int one = __extension__ ({ int x = 1; x; });
+{ __extension__ int inner = 2; low += inner; }
+low += 1;
+__extension__ ({ low; });
+return low + one; }
+# 1 "buck-out/v2/gen/gate/0123456789abcdef/rt/__require__/rt/g.h" 1
+__extension__ typedef int gate_t;
+# 13 "a.c" 2
+int g(void);
+
+M 100644 inline test_cscan_builtins.FamilyCase.test_extension_keyword_is_watched.45c/case/a.o
+data 0
+
+M 100644 inline test_cscan_builtins.FamilyCase.test_extension_keyword_is_watched.45c/note
+data 449
+__extension__ at the start of a declaration (#581) is recorded: at file scope, as a struct member and inside a block. Where it begins an expression, as in assert's __PRETTY_FUNCTION__, a toolchain macro's ({ }) or a statement that opens with ( after it, it is not: the scanner sees the expanded text and cannot tell a toolchain macro's spelling from the product's there. Nor in a gate header, nor in a string. The gate at 64b6e93 did not record it.
+
 M 100644 inline test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/case/a.i
 data 164
 # 1 "a.c"
@@ -680,6 +706,27 @@ data 0
 M 100644 inline test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/note
 data 156
 goto is a watched name (#263): the scanner records each goto, direct or computed, for the forbidden-identifier rule. The gate at 64b6e93 did not record it.
+
+M 100644 inline test_cscan_builtins.FamilyCase.test_label_address_is_watched.45b/case/a.i
+data 502
+# 1 "a.c"
+int f(int v) { static void *const t[] = {&&one, &&two}; void *p = v ? &&one : &&two; (void)p; one: return t[0] != 0; two: return 2; }
+int g(int a, int b) { int x[2] = {a, b}; return (a) && b || f(a) && b || x[1] && b || a && b; }
+const char *s = "&&one";
+void *h(void) { return &&done; done: return 0; }
+int k(int a, int b) { return a++ && b || a-- && b || 1 && b; }
+long m(long a) { return a ||
+&&lab; lab: return a &&
+&&lab2; lab2: return a +
+&&lab3 -
+(long)&&lab4; lab3: lab4: return 0; }
+
+M 100644 inline test_cscan_builtins.FamilyCase.test_label_address_is_watched.45b/case/a.o
+data 0
+
+M 100644 inline test_cscan_builtins.FamilyCase.test_label_address_is_watched.45b/note
+data 446
+A label address (unary &&, #581) is recorded as the fact && for the goto rule wherever it stands as an operand: an initialiser, a conditional, a return, after || or &&. The logical && after a name, a literal, a parenthesis, a subscript, ++ or -- is not. After a cast's ) it is not recorded either (lab4): the scanner cannot tell a cast from a parenthesised operand; the AST rule of the second PR covers it. The gate at 64b6e93 did not record it.
 
 M 100644 inline test_cscan_builtins.FamilyCase.test_near_misses_are_not_builtins.46/case/a.i
 data 142
@@ -14957,9 +15004,15 @@ C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/
 C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/case/nm" test_cscan_builtins.FamilyCase.test_exact_names_without_a_prefix.45/case/nm
 C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/programs" test_cscan_builtins.FamilyCase.test_exact_names_without_a_prefix.45/programs
 C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/run" test_cscan_builtins.FamilyCase.test_exact_names_without_a_prefix.45/run
+C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/case/nm" test_cscan_builtins.FamilyCase.test_extension_keyword_is_watched.45c/case/nm
+C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/programs" test_cscan_builtins.FamilyCase.test_extension_keyword_is_watched.45c/programs
+C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/run" test_cscan_builtins.FamilyCase.test_extension_keyword_is_watched.45c/run
 C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/case/nm" test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/case/nm
 C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/programs" test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/programs
 C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/run" test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/run
+C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/case/nm" test_cscan_builtins.FamilyCase.test_label_address_is_watched.45b/case/nm
+C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/programs" test_cscan_builtins.FamilyCase.test_label_address_is_watched.45b/programs
+C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/run" test_cscan_builtins.FamilyCase.test_label_address_is_watched.45b/run
 C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/case/nm" test_cscan_builtins.FamilyCase.test_near_misses_are_not_builtins.46/case/nm
 C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/programs" test_cscan_builtins.FamilyCase.test_near_misses_are_not_builtins.46/programs
 C "test_cscan.ScanCase.test_a_flagless_marker_is_only_the_compilers_first_one.0/run" test_cscan_builtins.FamilyCase.test_near_misses_are_not_builtins.46/run
@@ -16470,6 +16523,18 @@ M 100644 inline test_cscan_builtins.FamilyCase.test_exact_names_without_a_prefix
 data 11
 d work/tmp
 
+M 100644 inline test_cscan_builtins.FamilyCase.test_extension_keyword_is_watched.45c/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
+data 608
+{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"a.c","gate":false,"line":1,"name":"__extension__"},{"file":"a.c","gate":false,"line":3,"name":"__extension__"},{"file":"a.c","gate":false,"line":8,"name":"__extension__"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"stored":[{"file":"a.c","line":3,"name":"member __extension__"},{"file":"a.c","line":1,"name":"object __extension__"},{"file":"a.c","line":2,"name":"object holder"}],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline test_cscan_builtins.FamilyCase.test_extension_keyword_is_watched.45c/exit
+data 2
+0
+
+M 100644 inline test_cscan_builtins.FamilyCase.test_extension_keyword_is_watched.45c/unseen
+data 11
+d work/tmp
+
 M 100644 inline test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
 data 364
 {"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"a.c","gate":false,"line":1,"name":"goto"},{"file":"a.c","gate":false,"line":2,"name":"goto"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
@@ -16479,6 +16544,18 @@ data 2
 0
 
 M 100644 inline test_cscan_builtins.FamilyCase.test_goto_is_watched.45a/unseen
+data 11
+d work/tmp
+
+M 100644 inline test_cscan_builtins.FamilyCase.test_label_address_is_watched.45b/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/facts.json
+data 507
+{"deps":[],"kind":"c_library","label":"//p:p","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":[],"guards":[],"identifiers":[{"file":"a.c","gate":false,"line":1,"name":"&&"},{"file":"a.c","gate":false,"line":4,"name":"&&"},{"file":"a.c","gate":false,"line":7,"name":"&&"},{"file":"a.c","gate":false,"line":8,"name":"&&"},{"file":"a.c","gate":false,"line":9,"name":"&&"}],"line_directives":[],"mutable":[],"name":"a.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline test_cscan_builtins.FamilyCase.test_label_address_is_watched.45b/exit
+data 2
+0
+
+M 100644 inline test_cscan_builtins.FamilyCase.test_label_address_is_watched.45b/unseen
 data 11
 d work/tmp
 

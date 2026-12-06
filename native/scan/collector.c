@@ -20,6 +20,10 @@ void collector_open(struct collector *collector, struct work work, struct names 
     collector->guards.names = names;
     collector->stores.names = names;
     collector->escapes.names = names;
+    collector->extensions.names = names;
+    collector->extensions.arena = work.arena;
+    collector->extensions.facts = &collector->identifiers;
+    collector->extensions.gate_facts = &collector->gate_identifiers;
 }
 
 static void note_declared(struct collector *collector, unsigned name, bool vendor)
@@ -82,6 +86,7 @@ static void note_call(struct collector *collector, struct token token)
 
 static void scan_product_token(struct collector *collector, struct token token, bool gate)
 {
+    extension_tracker_feed(&collector->extensions, token, gate, &collector->place);
     if (attribute_tracker_feed(&collector->attributes, token)) {
         note_fact(collector, &collector->attribute_facts, token.name);
     }

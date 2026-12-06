@@ -11,7 +11,7 @@ static const uint64_t hash_multiplier = 0x9E3779B97F4A7C15u;
 static const char *const fixed_spellings[FIXED_NAME_COUNT] = {
     "",       "(",      ")",       "[",    "]",    "{",      "}",      "{}",   ";",  ",",   "=",     "*",       "&",
     "->",     ".",      "static",  "extern", "typedef", "enum", "void", "return", "sizeof", "else", "do", "asm", "__asm", "__asm__",
-    "__extension__", "rigor_require", "[static",
+    "__extension__", "rigor_require", "[static", "&&",
 };
 
 struct word_class {
