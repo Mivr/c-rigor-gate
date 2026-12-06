@@ -339,6 +339,18 @@ case_earlier_work() {
   [ ! -e "$w/work/tree/locked" ] || fail "a directory without permissions stays"
 }
 
+case_earlier_daemon_that_stays() { # a process of an earlier grade that `buck2 kill` does not end stops the next grade before it removes anything
+  world daemon-stays
+  grade
+  expect LATE 'still running in'
+  [ -n "$(left)" ] || fail "the first grade left no process to find"
+  put work/tree/earlier ''
+  retwist ''
+  grade
+  expect LATE "still running in $w/work/tree after"
+  [ -e "$w/work/tree/earlier" ] || fail "the next grade removed the earlier tree with a process still in it"
+}
+
 case_dirty_gate() {
   world ''
   put gate/tools/TWIST program-failed

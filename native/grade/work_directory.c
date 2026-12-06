@@ -19,10 +19,15 @@ static const char *const made[] = {"results", "commands", "judges", "home", "tmp
 
 enum { CLEARED_COUNT = sizeof cleared / sizeof cleared[0], MADE_COUNT = sizeof made / sizeof made[0] };
 
-static bool stop_earlier_daemons(const struct grading *grading)
+static bool stop_earlier_daemon(const struct grading *grading, const char *tree)
 {
     size_t left = 0;
-    return tree_daemon_stop(grading, "tree", &left) && tree_daemon_stop(grading, "tree-witness", &left);
+    return tree_daemon_stop(grading, tree, &left) && tree_daemon_require_stopped(grading, tree, left);
+}
+
+static bool stop_earlier_daemons(const struct grading *grading)
+{
+    return stop_earlier_daemon(grading, "tree") && stop_earlier_daemon(grading, "tree-witness");
 }
 
 bool work_directory_open(const struct grading *grading)
