@@ -4456,6 +4456,298 @@ exit "$code"
 M 100644 inline hash/case/x
 data 3
 abc
+M 100644 inline header-merge-compiler-fails/case/args
+data 9
+-std=c17
+
+M 100644 inline header-merge-compiler-fails/case/b.c
+data 105
+#include "h.h"
+int f(int x) { struct box b = {{0}}; (void)b; return x > H_LIMIT ? x & h_mask : H_SIZE; }
+
+M 100644 inline header-merge-compiler-fails/case/b.d
+data 34
+b.o: b.c h.h /usr/include/stdio.h
+
+M 100644 inline header-merge-compiler-fails/case/buck-out/v2/gen/product/abc/buck-headers/h.h
+data 111
+enum { H_LIMIT = 40 };
+static const int h_mask = 0x0F;
+enum { H_SIZE = 8 };
+struct box { char name[H_SIZE]; };
+
+M 100644 inline header-merge-compiler-fails/case/buck-out/v2/gen/root/def/buck-headers/ctest/ctest.h
+data 51
+#define CTEST_JOIN(a, b) a##b
+int ctest_run(void);
+
+M 100755 inline header-merge-compiler-fails/case/cc
+data 48
+#!/bin/sh
+echo "fatal: no such file" >&2
+exit 1
+
+M 100644 inline header-merge-compiler-fails/case/lists/b.c.json
+data 1374
+{"definitions":1,"file":"b.c","functions":[{"line":2,"name":"f"}],"header_constants":[{"begin":17,"end":19,"file":"./h.h","function":"f","name":"H_LIMIT"},{"begin":49,"end":53,"file":"./h.h","function":"f","name":"h_mask"},{"begin":71,"end":72,"file":"./h.h","function":"f","name":"H_SIZE"}],"hidden":[],"mutants":[{"begin_offset":28,"end_offset":104,"file":"b.c","function":"f","id":"d5e6882e65433b68","line":2,"operator":"function-body","original":"{ struct box b = {{0}}; (void)b; return x > H_LIMIT ? x & h_mask : H_SIZE; }","replacement":"{ (void)x; return 0; }"},{"begin_offset":68,"end_offset":101,"file":"b.c","function":"f","id":"3718aa7a0604922f","line":2,"operator":"return-value","original":"x > H_LIMIT ? x & h_mask : H_SIZE","replacement":"((void)(x > H_LIMIT ? x & h_mask : H_SIZE), (int)0)"},{"begin_offset":70,"end_offset":71,"file":"b.c","function":"f","id":"b9b66e12e885be7a","line":2,"operator":"relational","original":">","replacement":"<="},{"begin_offset":70,"end_offset":71,"file":"b.c","function":"f","id":"32bd8ee410305f7f","line":2,"operator":"relational","original":">","replacement":">="},{"begin_offset":84,"end_offset":85,"file":"b.c","function":"f","id":"3d4f4a4f24fdd57d","line":2,"operator":"arithmetic","original":"&","replacement":"|"}],"schema":1,"sha256":"98c66c1094df36add3c7a128b5b1ffc87afb28a9701a16257c32e93691be4fea","skipped":[]}
+
+M 100644 inline header-merge-compiler-fails/case/lists/other.c.json
+data 148
+{"file":"other.c","header_constants":[{"begin":17,"end":19,"file":"buck-out/v2/gen/product/abc/buck-headers/h.h","function":"g","name":"H_LIMIT"}]}
+
+M 100644 inline header-merge-compiler-fails/case/other.c
+data 46
+#include "h.h"
+int g(int x) { return x + 1; }
+
+M 100644 inline header-merge-compiler-fails/case/other.d
+data 25
+other.o: other.c \
+  h.h
+
+M 100644 inline header-merge-compiler-fails/case/paste.h
+data 25
+#define PASTE(a, b) a##b
+
+M 100644 inline header-merge-compiler-fails/case/pasted.c
+data 60
+#include "h.h"
+#include "paste.h"
+int p(void) { return 0; }
+
+M 100644 inline header-merge-compiler-fails/case/pasted.d
+data 33
+pasted.o: pasted.c ./h.h paste.h
+
+M 100644 inline header-merge-compiler-fails/case/spec.json
+data 270
+{"lists":["lists/b.c.json","lists/other.c.json"],"objects":[{"target":"//m:m","src":"b.c","argsfile":"args"},{"target":"//m:m","src":"other.c","argsfile":"args"},{"target":"//m:m","src":"pasted.c","argsfile":"args"},{"target":"//m:t","src":"test.c","argsfile":"args"}]}
+
+M 100644 inline header-merge-compiler-fails/case/test.c
+data 47
+#include "h.h"
+int t(void) { return H_LIMIT; }
+
+M 100644 inline header-merge-compiler-fails/case/test.d
+data 116
+test.o: test.c buck-out/v2/gen/product/abc/buck-headers/h.h \
+  buck-out/v2/gen/root/def/buck-headers/ctest/ctest.h
+
+M 100644 inline header-merge-compiler-fails/note
+data 111
+header constants: a compiler that fails to list an object's headers fails the merge, nothing written; new case
+
+M 100644 inline header-merge-compiler-fails/run
+data 264
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" header-merge --spec spec.json --out out.json --product-cell product --product-root . -- ./cc
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline header-merge-header-unseen/case/args
+data 9
+-std=c17
+
+M 100644 inline header-merge-header-unseen/case/b.d
+data 34
+b.o: b.c h.h /usr/include/stdio.h
+
+M 100755 inline header-merge-header-unseen/case/cc
+data 38
+#!/bin/sh
+cat "$(basename "$3" .c).d"
+
+M 100644 inline header-merge-header-unseen/case/lists/b.c.json
+data 1375
+{"definitions":1,"file":"b.c","functions":[{"line":2,"name":"f"}],"header_constants":[{"begin":17,"end":19,"file":"gone.h","function":"f","name":"H_LIMIT"},{"begin":49,"end":53,"file":"./h.h","function":"f","name":"h_mask"},{"begin":71,"end":72,"file":"./h.h","function":"f","name":"H_SIZE"}],"hidden":[],"mutants":[{"begin_offset":28,"end_offset":104,"file":"b.c","function":"f","id":"d5e6882e65433b68","line":2,"operator":"function-body","original":"{ struct box b = {{0}}; (void)b; return x > H_LIMIT ? x & h_mask : H_SIZE; }","replacement":"{ (void)x; return 0; }"},{"begin_offset":68,"end_offset":101,"file":"b.c","function":"f","id":"3718aa7a0604922f","line":2,"operator":"return-value","original":"x > H_LIMIT ? x & h_mask : H_SIZE","replacement":"((void)(x > H_LIMIT ? x & h_mask : H_SIZE), (int)0)"},{"begin_offset":70,"end_offset":71,"file":"b.c","function":"f","id":"b9b66e12e885be7a","line":2,"operator":"relational","original":">","replacement":"<="},{"begin_offset":70,"end_offset":71,"file":"b.c","function":"f","id":"32bd8ee410305f7f","line":2,"operator":"relational","original":">","replacement":">="},{"begin_offset":84,"end_offset":85,"file":"b.c","function":"f","id":"3d4f4a4f24fdd57d","line":2,"operator":"arithmetic","original":"&","replacement":"|"}],"schema":1,"sha256":"98c66c1094df36add3c7a128b5b1ffc87afb28a9701a16257c32e93691be4fea","skipped":[]}
+
+M 100644 inline header-merge-header-unseen/case/other.c
+data 46
+#include "h.h"
+int g(int x) { return x + 1; }
+
+M 100644 inline header-merge-header-unseen/case/other.d
+data 25
+other.o: other.c \
+  h.h
+
+M 100644 inline header-merge-header-unseen/case/paste.h
+data 25
+#define PASTE(a, b) a##b
+
+M 100644 inline header-merge-header-unseen/case/pasted.c
+data 60
+#include "h.h"
+#include "paste.h"
+int p(void) { return 0; }
+
+M 100644 inline header-merge-header-unseen/case/pasted.d
+data 33
+pasted.o: pasted.c ./h.h paste.h
+
+M 100644 inline header-merge-header-unseen/case/test.c
+data 47
+#include "h.h"
+int t(void) { return H_LIMIT; }
+
+M 100644 inline header-merge-header-unseen/note
+data 122
+header constants: a constant whose header no object of the test links includes fails the merge, nothing written; new case
+
+M 100644 inline header-merge-literal-outside/case/args
+data 9
+-std=c17
+
+M 100644 inline header-merge-literal-outside/case/b.d
+data 34
+b.o: b.c h.h /usr/include/stdio.h
+
+M 100755 inline header-merge-literal-outside/case/cc
+data 38
+#!/bin/sh
+cat "$(basename "$3" .c).d"
+
+M 100644 inline header-merge-literal-outside/case/lists/b.c.json
+data 1375
+{"definitions":1,"file":"b.c","functions":[{"line":2,"name":"f"}],"header_constants":[{"begin":17,"end":999,"file":"./h.h","function":"f","name":"H_LIMIT"},{"begin":49,"end":53,"file":"./h.h","function":"f","name":"h_mask"},{"begin":71,"end":72,"file":"./h.h","function":"f","name":"H_SIZE"}],"hidden":[],"mutants":[{"begin_offset":28,"end_offset":104,"file":"b.c","function":"f","id":"d5e6882e65433b68","line":2,"operator":"function-body","original":"{ struct box b = {{0}}; (void)b; return x > H_LIMIT ? x & h_mask : H_SIZE; }","replacement":"{ (void)x; return 0; }"},{"begin_offset":68,"end_offset":101,"file":"b.c","function":"f","id":"3718aa7a0604922f","line":2,"operator":"return-value","original":"x > H_LIMIT ? x & h_mask : H_SIZE","replacement":"((void)(x > H_LIMIT ? x & h_mask : H_SIZE), (int)0)"},{"begin_offset":70,"end_offset":71,"file":"b.c","function":"f","id":"b9b66e12e885be7a","line":2,"operator":"relational","original":">","replacement":"<="},{"begin_offset":70,"end_offset":71,"file":"b.c","function":"f","id":"32bd8ee410305f7f","line":2,"operator":"relational","original":">","replacement":">="},{"begin_offset":84,"end_offset":85,"file":"b.c","function":"f","id":"3d4f4a4f24fdd57d","line":2,"operator":"arithmetic","original":"&","replacement":"|"}],"schema":1,"sha256":"98c66c1094df36add3c7a128b5b1ffc87afb28a9701a16257c32e93691be4fea","skipped":[]}
+
+M 100644 inline header-merge-literal-outside/case/other.c
+data 46
+#include "h.h"
+int g(int x) { return x + 1; }
+
+M 100644 inline header-merge-literal-outside/case/other.d
+data 25
+other.o: other.c \
+  h.h
+
+M 100644 inline header-merge-literal-outside/case/paste.h
+data 25
+#define PASTE(a, b) a##b
+
+M 100644 inline header-merge-literal-outside/case/pasted.c
+data 60
+#include "h.h"
+#include "paste.h"
+int p(void) { return 0; }
+
+M 100644 inline header-merge-literal-outside/case/pasted.d
+data 33
+pasted.o: pasted.c ./h.h paste.h
+
+M 100644 inline header-merge-literal-outside/case/test.c
+data 47
+#include "h.h"
+int t(void) { return H_LIMIT; }
+
+M 100644 inline header-merge-literal-outside/note
+data 105
+header constants: a literal span that lies outside its header fails the merge, nothing written; new case
+
+M 100644 inline header-merge-none/case/args
+data 9
+-std=c17
+
+M 100644 inline header-merge-none/case/b.d
+data 34
+b.o: b.c h.h /usr/include/stdio.h
+
+M 100755 inline header-merge-none/case/cc
+data 33
+#!/bin/sh
+echo called >&2
+exit 1
+
+M 100644 inline header-merge-none/case/lists/b.c.json
+data 1148
+{"definitions":1,"file":"b.c","functions":[{"line":2,"name":"f"}],"hidden":[],"mutants":[{"begin_offset":28,"end_offset":104,"file":"b.c","function":"f","id":"d5e6882e65433b68","line":2,"operator":"function-body","original":"{ struct box b = {{0}}; (void)b; return x > H_LIMIT ? x & h_mask : H_SIZE; }","replacement":"{ (void)x; return 0; }"},{"begin_offset":68,"end_offset":101,"file":"b.c","function":"f","id":"3718aa7a0604922f","line":2,"operator":"return-value","original":"x > H_LIMIT ? x & h_mask : H_SIZE","replacement":"((void)(x > H_LIMIT ? x & h_mask : H_SIZE), (int)0)"},{"begin_offset":70,"end_offset":71,"file":"b.c","function":"f","id":"b9b66e12e885be7a","line":2,"operator":"relational","original":">","replacement":"<="},{"begin_offset":70,"end_offset":71,"file":"b.c","function":"f","id":"32bd8ee410305f7f","line":2,"operator":"relational","original":">","replacement":">="},{"begin_offset":84,"end_offset":85,"file":"b.c","function":"f","id":"3d4f4a4f24fdd57d","line":2,"operator":"arithmetic","original":"&","replacement":"|"}],"schema":1,"sha256":"98c66c1094df36add3c7a128b5b1ffc87afb28a9701a16257c32e93691be4fea","skipped":[]}
+
+M 100644 inline header-merge-none/case/lists/other.c.json
+data 19
+{"file":"other.c"}
+
+M 100644 inline header-merge-none/case/other.c
+data 46
+#include "h.h"
+int g(int x) { return x + 1; }
+
+M 100644 inline header-merge-none/case/other.d
+data 25
+other.o: other.c \
+  h.h
+
+M 100644 inline header-merge-none/case/paste.h
+data 25
+#define PASTE(a, b) a##b
+
+M 100644 inline header-merge-none/case/pasted.c
+data 60
+#include "h.h"
+#include "paste.h"
+int p(void) { return 0; }
+
+M 100644 inline header-merge-none/case/pasted.d
+data 33
+pasted.o: pasted.c ./h.h paste.h
+
+M 100644 inline header-merge-none/case/test.c
+data 47
+#include "h.h"
+int t(void) { return H_LIMIT; }
+
+M 100644 inline header-merge-none/note
+data 114
+header constants: lists without header constants give an empty merge, and the compiler is never started; new case
+
+M 100644 inline header-merge-uses/case/args
+data 9
+-std=c17
+
+M 100644 inline header-merge-uses/case/b.d
+data 34
+b.o: b.c h.h /usr/include/stdio.h
+
+M 100755 inline header-merge-uses/case/cc
+data 38
+#!/bin/sh
+cat "$(basename "$3" .c).d"
+
+M 100644 inline header-merge-uses/case/other.c
+data 46
+#include "h.h"
+int g(int x) { return x + 1; }
+
+M 100644 inline header-merge-uses/case/other.d
+data 25
+other.o: other.c \
+  h.h
+
+M 100644 inline header-merge-uses/case/paste.h
+data 25
+#define PASTE(a, b) a##b
+
+M 100644 inline header-merge-uses/case/pasted.c
+data 60
+#include "h.h"
+#include "paste.h"
+int p(void) { return 0; }
+
+M 100644 inline header-merge-uses/case/pasted.d
+data 33
+pasted.o: pasted.c ./h.h paste.h
+
+M 100644 inline header-merge-uses/case/test.c
+data 47
+#include "h.h"
+int t(void) { return H_LIMIT; }
+
+M 100644 inline header-merge-uses/note
+data 376
+header constants: the merge of a module's lists keeps each constant once (a header tree path and ./h.h are one header), and lists the objects that use it: the name in the source or in another product header, a second use in its own header (an array bound: every includer), or a ## in a product file; a header of another cell (ctest) and a system header are not read; new case
+
 M 100644 inline help/run
 data 178
 mkdir "$WORK/tmp"
@@ -8517,6 +8809,34 @@ C "group-baseline-count-0/case" group-unknown/case
 C "hash-empty/run" hash-missing/run
 C "hash-empty/case" hash-separator/case
 C "hash-empty/run" hash/run
+C "header-merge-compiler-fails/case/buck-out/v2/gen/product/abc/buck-headers/h.h" header-merge-compiler-fails/case/h.h
+C "header-merge-compiler-fails/case/b.c" header-merge-header-unseen/case/b.c
+C "header-merge-compiler-fails/case/buck-out" header-merge-header-unseen/case/buck-out
+C "header-merge-compiler-fails/case/buck-out/v2/gen/product/abc/buck-headers/h.h" header-merge-header-unseen/case/h.h
+C "header-merge-compiler-fails/case/lists/other.c.json" header-merge-header-unseen/case/lists/other.c.json
+C "header-merge-compiler-fails/case/spec.json" header-merge-header-unseen/case/spec.json
+C "header-merge-compiler-fails/case/test.d" header-merge-header-unseen/case/test.d
+C "header-merge-compiler-fails/run" header-merge-header-unseen/run
+C "header-merge-compiler-fails/case/b.c" header-merge-literal-outside/case/b.c
+C "header-merge-compiler-fails/case/buck-out" header-merge-literal-outside/case/buck-out
+C "header-merge-compiler-fails/case/buck-out/v2/gen/product/abc/buck-headers/h.h" header-merge-literal-outside/case/h.h
+C "header-merge-compiler-fails/case/lists/other.c.json" header-merge-literal-outside/case/lists/other.c.json
+C "header-merge-compiler-fails/case/spec.json" header-merge-literal-outside/case/spec.json
+C "header-merge-compiler-fails/case/test.d" header-merge-literal-outside/case/test.d
+C "header-merge-compiler-fails/run" header-merge-literal-outside/run
+C "header-merge-compiler-fails/case/b.c" header-merge-none/case/b.c
+C "header-merge-compiler-fails/case/buck-out" header-merge-none/case/buck-out
+C "header-merge-compiler-fails/case/buck-out/v2/gen/product/abc/buck-headers/h.h" header-merge-none/case/h.h
+C "header-merge-compiler-fails/case/spec.json" header-merge-none/case/spec.json
+C "header-merge-compiler-fails/case/test.d" header-merge-none/case/test.d
+C "header-merge-compiler-fails/run" header-merge-none/run
+C "header-merge-compiler-fails/case/b.c" header-merge-uses/case/b.c
+C "header-merge-compiler-fails/case/buck-out" header-merge-uses/case/buck-out
+C "header-merge-compiler-fails/case/buck-out/v2/gen/product/abc/buck-headers/h.h" header-merge-uses/case/h.h
+C "header-merge-compiler-fails/case/lists" header-merge-uses/case/lists
+C "header-merge-compiler-fails/case/spec.json" header-merge-uses/case/spec.json
+C "header-merge-compiler-fails/case/test.d" header-merge-uses/case/test.d
+C "header-merge-compiler-fails/run" header-merge-uses/run
 C "group-baseline-count-0/case/ld" normalise_reason-0/case/ld
 C "group-baseline-count-0/case/ld" normalise_reason-1/case/ld
 C "normalise_reason-0/run" normalise_reason-1/run
@@ -13467,6 +13787,67 @@ data 2
 0
 
 M 100644 inline hash/unseen
+data 11
+d work/tmp
+
+M 100644 inline header-merge-compiler-fails/exit
+data 2
+1
+
+M 100644 inline header-merge-compiler-fails/stderr
+data 84
+fatal: no such file
+tool.py: the compiler failed listing the headers, with status 1
+
+M 100644 inline header-merge-compiler-fails/unseen
+data 11
+d work/tmp
+
+M 100644 inline header-merge-header-unseen/exit
+data 2
+1
+
+M 100644 inline header-merge-header-unseen/stderr
+data 71
+tool.py: no object of the test links includes the header of a constant
+
+M 100644 inline header-merge-header-unseen/unseen
+data 11
+d work/tmp
+
+M 100644 inline header-merge-literal-outside/exit
+data 2
+1
+
+M 100644 inline header-merge-literal-outside/stderr
+data 54
+tool.py: a constant's literal lies outside its header
+
+M 100644 inline header-merge-literal-outside/unseen
+data 11
+d work/tmp
+
+M 100644 inline header-merge-none/case/out.json
+data 29
+{"constants":[],"objects":0}
+
+M 100644 inline header-merge-none/exit
+data 2
+0
+
+M 100644 inline header-merge-none/unseen
+data 11
+d work/tmp
+
+M 100644 inline header-merge-uses/case/out.json
+data 676
+{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":3,"literal":"40","name":"H_LIMIT","objects":[{"src":"b.c","target":"//m:m"},{"src":"pasted.c","target":"//m:m"},{"src":"test.c","target":"//m:t"}],"source":"b.c"},{"begin":49,"end":53,"file":"h.h","function":"f","k":2,"literal":"0x0F","name":"h_mask","objects":[{"src":"b.c","target":"//m:m"},{"src":"pasted.c","target":"//m:m"}],"source":"b.c"},{"begin":71,"end":72,"file":"h.h","function":"f","k":4,"literal":"8","name":"H_SIZE","objects":[{"src":"b.c","target":"//m:m"},{"src":"other.c","target":"//m:m"},{"src":"pasted.c","target":"//m:m"},{"src":"test.c","target":"//m:t"}],"source":"b.c"}],"objects":4}
+
+M 100644 inline header-merge-uses/exit
+data 2
+0
+
+M 100644 inline header-merge-uses/unseen
 data 11
 d work/tmp
 

@@ -20,20 +20,38 @@ static const struct ast_node *literal_inside(const struct ast_node *node)
     while (node != NULL && !ast_is(node, "IntegerLiteral")) {
         node = is_see_through(node) && node->child_count == 1 ? &node->children[0] : NULL;
     }
-    return node != NULL && node->span.known ? node : NULL;
+    return node;
 }
 
-static void note_constant(struct work work, const struct ast_node *node, struct json_value *constants)
+static struct json_value *place_of(struct work work, struct span span)
+{
+    struct json_value *place = json_new(work.arena, JSON_ARRAY);
+    json_append(work.arena, place, json_integer(work.arena, (long long)span.begin));
+    json_append(work.arena, place, json_integer(work.arena, (long long)span.end));
+    return place;
+}
+
+static struct json_value *header_place(struct work work, const struct ast_node *node, const struct ast_place *outside)
+{
+    struct span span = {true, outside->offset, outside->offset + outside->length};
+    struct json_value *place = place_of(work, span);
+    json_append(work.arena, place, json_string(work.arena, outside->file));
+    json_append(work.arena, place, json_string(work.arena, member_text(node->json, "name")));
+    return place;
+}
+
+static void note_constant(struct work work, const struct ast_node *node, const struct declared *declared)
 {
     const struct ast_node *literal = node->child_count == 0 ? NULL : literal_inside(&node->children[node->child_count - 1]);
     struct text declaration = member_text(node->json, "id");
     if (literal == NULL || declaration.length == 0) {
         return;
     }
-    struct json_value *place = json_new(work.arena, JSON_ARRAY);
-    json_append(work.arena, place, json_integer(work.arena, (long long)literal->span.begin));
-    json_append(work.arena, place, json_integer(work.arena, (long long)literal->span.end));
-    json_put(work.arena, constants, declaration, place);
+    if (literal->span.known) {
+        json_put(work.arena, declared->constants, declaration, place_of(work, literal->span));
+    } else if (literal->outside != NULL) {
+        json_put(work.arena, declared->header_constants, declaration, header_place(work, node, literal->outside));
+    }
 }
 
 static bool is_const_object(const struct ast_node *node)
@@ -51,7 +69,7 @@ static void note_enumerators(struct work work, const struct ast_node *node, cons
         if (!ast_is(member, "EnumConstantDecl")) {
             continue;
         }
-        note_constant(work, member, declared->constants);
+        note_constant(work, member, declared);
         first = first == NULL ? member : first;
         if (last != NULL) {
             name_table_set(work.arena, declared->successors, ast_text(work, last->json, "id"), ast_text(work, member->json, "name"));
@@ -108,10 +126,11 @@ void declared_read(struct work work, const struct ast_node *root, struct declare
     declared->successors = json_new(work.arena, JSON_OBJECT);
     declared->typedefs = json_new(work.arena, JSON_OBJECT);
     declared->constants = json_new(work.arena, JSON_OBJECT);
+    declared->header_constants = json_new(work.arena, JSON_OBJECT);
     walk(work, root, declared);
     for (size_t i = 0; i < root->child_count; i++) {
         if (is_const_object(&root->children[i])) {
-            note_constant(work, &root->children[i], declared->constants);
+            note_constant(work, &root->children[i], declared);
         }
     }
 }
