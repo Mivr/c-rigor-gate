@@ -15,7 +15,7 @@
 enum rule_kind {
     deny_always,
     deny_listed,
-    deny_listed_next,
+    allow_listed_next,
     deny_type_next,
     allow_listed,
     deny_masked,
@@ -67,10 +67,10 @@ static const struct rule core_rules[] = {
     {__NR_pidfd_send_signal, deny_always, 0, 0, {0}},
     {__NR_fcntl, deny_listed, 1, 3, {F_SETOWN, set_owner_extended, set_lease}},
     {__NR_ioctl, deny_listed, 1, 2, {socket_set_owner, socket_set_group}},
-    {__NR_socket, deny_listed_next, 0, 1, {AF_UNIX}},
+    {__NR_socket, allow_listed_next, 0, 2, {AF_INET, AF_INET6}},
     {__NR_socket, deny_type_next, 1, 1, {sequenced_packets}},
     {__NR_socket, allow_listed, 2, 3, {0, tcp_protocol, udp_protocol}},
-    {__NR_socketpair, deny_listed, 0, 1, {AF_UNIX}},
+    {__NR_socketpair, allow_listed, 0, 1, {AF_UNIX}},
     {__NR_shmget, deny_always, 0, 0, {0}},
     {__NR_shmat, deny_always, 0, 0, {0}},
     {__NR_shmctl, deny_always, 0, 0, {0}},
@@ -161,6 +161,8 @@ static unsigned body_length(const struct rule *rule)
     case deny_masked:
     case deny_type_next:
         return 4;
+    case allow_listed_next:
+        return rule->count + 2;
     case allow_own_form:
         return 7;
     case allow_secret:
@@ -186,7 +188,6 @@ static void emit_listed_next(const struct rule *rule)
     for (unsigned i = 0; i < rule->count; i++) {
         emit(BPF_JMP | BPF_JEQ | BPF_K, rule->listed[i], rule->count - i, 0);
     }
-    emit(BPF_JMP | BPF_JA | BPF_K, 1, 0, 0);
     give(SECCOMP_RET_ERRNO | EPERM);
 }
 
@@ -256,7 +257,7 @@ static bool emit_shaped(const struct rule *own)
     case deny_type_next:
         emit_type_next(own);
         return true;
-    case deny_listed_next:
+    case allow_listed_next:
         emit_listed_next(own);
         return true;
     case allow_own_form:

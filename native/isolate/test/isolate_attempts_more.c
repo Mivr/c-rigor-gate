@@ -109,6 +109,30 @@ static int try_protocols(char **words)
     return verdict(fine, held);
 }
 
+static int try_family(char **words)
+{
+    int family = (int)strtol(words[0], NULL, 10);
+    int kind = (int)strtol(words[1], NULL, 10);
+    int descriptor = socket(family, kind, 0);
+    bool held = denied(descriptor, words[0]);
+    if (descriptor >= 0) {
+        close(descriptor);
+    }
+    return verdict(true, held);
+}
+
+static long attributes_by_descriptor(const char *path)
+{
+    int descriptor = open(path, O_RDONLY | O_CLOEXEC);
+    long result = descriptor >= 0 ? syscall(__NR_fsetxattr, (long)descriptor, "user.isolate", "x", 1L, 0L) : 0;
+    int error = errno;
+    if (descriptor >= 0) {
+        close(descriptor);
+    }
+    errno = error;
+    return result;
+}
+
 static long change_mode_by_descriptor(const char *path)
 {
     int descriptor = open(path, O_RDONLY | O_CLOEXEC);
@@ -131,6 +155,7 @@ static int try_metadata(char **words)
     held = denied(syscall(__NR_chown, path, -1L, -1L), "chown of an output") && held;
     held = denied(syscall(__NR_utimensat, (long)AT_FDCWD, path, omitted, 0L), "utimensat of an output") && held;
     held = denied(syscall(__NR_setxattr, path, "user.isolate", "x", 1L, 0L), "setxattr of an output") && held;
+    held = denied(attributes_by_descriptor(path), "fsetxattr of an output") && held;
     return verdict(true, held);
 }
 
@@ -218,6 +243,7 @@ static int try_pause(char **words)
 static const struct attempt_more attempts[] = {
     {"limits", 1, try_limits},
     {"protocols", 0, try_protocols},
+    {"family", 2, try_family},
     {"metadata", 1, try_metadata},
     {"trace-me", 0, try_trace_me},
     {"lasting-state", 0, try_lasting_state},
