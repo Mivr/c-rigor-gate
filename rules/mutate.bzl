@@ -7,7 +7,7 @@ Pipeline (all on RE, release mode):
      from those objects and run (it must pass), and the objects are compared with the ones Buck2's
      own compile produced (the harness must reproduce the real build);
   3. `dynamic_output` over the mutant lists: one compile action per batch of at most `batch` mutants of
-     one source (T064; same command with warnings off (`-w`, #430), the mutated copy of the source, one
+     one source (T064; same command with the unused warnings not errors (`_QUIET_UNUSED`, #430), the mutated copy of the source, one
      object and one record per mutant), keyed on the specs of the batch and the source. The batches are formed by `_batches`;
   4. `dynamic_output` over the compile results: an object whose hash equals the baseline object or an
      earlier mutant's is a candidate for equivalent (TCE) or duplicate, a compile error is unviable;
@@ -148,6 +148,20 @@ def _compile_prefix(ctx, headers, toolchain):
 
 _DEFAULT_BATCH = 16
 
+# A mutant is compiled with the module's command, but what a deleted statement or call leaves unused stays a warning
+# (#430 item 2): it is not an error under the sealed -Werror, so such a mutant runs. Every other warning stays an error, so a
+# mutant that is not valid C (a pointer compared with 1, a constant that does not fit its type) is still unviable.
+_QUIET_UNUSED = [
+    "-Wno-error=unused-variable",
+    "-Wno-error=unused-but-set-variable",
+    "-Wno-error=unused-parameter",
+    "-Wno-error=unused-but-set-parameter",
+    "-Wno-error=unused-function",
+    "-Wno-error=unused-const-variable",
+    "-Wno-error=unused-value",
+    "-Wno-error=unused-label",
+]
+
 # Stop at the first kill (T121). A mutant's tests run in a fixed order (`_test_order`), in groups of at most
 # `_GROUP_TESTS` tests; the runs of a mutant stop at the first one that fails a check ("assert"): its later runs are
 # skipped and say which test killed it. A crash does not stop the runs, because the verdict is killed-assert when ANY
@@ -239,7 +253,7 @@ def _compile_batch(cfg, actions, batch, specs, ident, extra = None):
             "--lenient",
             "--",
             cfg.prefix,
-            "-w",
+            _QUIET_UNUSED,
             extra if extra else [],
         ),
         category = "mutant_compile_o0" if extra else "mutant_compile",
