@@ -1,0 +1,2 @@
+{"schema": 4, "name": "tally.forms", "scope": null, "length": 1, "head": "00", "findings": [], "entries": [
+ {"index": 0, "name": "counts.added", "hash": "f", "chain": "f", "ranges": [], "object": "counts_added_entry", "layout": "counts_added_v2", "fixed_bytes": 24, "tail": "none"}]}

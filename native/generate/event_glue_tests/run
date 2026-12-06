@@ -1,0 +1,86 @@
+#!/bin/sh
+# native/generate/event_glue_tests/run OUT_DIR: the glue that event_glue writes for the module of this directory is the expected
+# text, compiles under strict flags with the module's handlers, and does what native/generate/event_glue_tests/harness.c checks;
+# a struct changed behind the scan and an emit that the wiring does not declare fail the build; every line of `refusals` is refused.
+set -eu
+out="$(cd "$1" && pwd)"
+here="$(cd "$(dirname "$0")" && pwd)"
+compiler="${CC:-cc}"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+tab="$(printf '\t')"
+flags="-std=c17 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wcast-qual -Wmissing-prototypes
+  -Wmissing-variable-declarations -Wshadow -Wstrict-prototypes -Wundef -Werror"
+failed=0
+say() { echo "$*"; }
+fail() { echo "not ok - $*"; failed=1; }
+
+glue() { # glue TREE [ARG...]: event_glue on the counts module into TREE
+  tree=$1
+  shift
+  mkdir -p "$tree/counts"
+  "$out/event_glue" --module counts.counter --prefix counter --header counts/counter_glue.h --include ev/ev_contract.h \
+    --include counts/counts_catalog.h --include counts/counter.h --catalog "$here/scans/counts.json" --catalog "$here/scans/rt.json" \
+    --out-h "$tree/counts/counter_glue.h" --out-c "$tree/counter_glue.c" "$@"
+}
+
+wired() { # wired TREE [ARG...]: glue with the wiring of the file `wiring`, one argument per tab, then ARG...
+  tree=$1
+  shift
+  set -f
+  old_ifs=$IFS
+  IFS="$tab"
+  # shellcheck disable=SC2046 # the words of the file are split at tabs on purpose
+  set -- "$tree" $(tr '\n' '\t' < "$here/wiring") "$@"
+  IFS=$old_ifs
+  set +f
+  glue "$@"
+}
+
+build() { # build TREE: the glue, the catalog, the handlers and the harness, linked
+  # shellcheck disable=SC2086 # the flags are words
+  "$compiler" $flags -I"$1" -I"$here" -o "$1/harness" "$1/counter_glue.c" "$here/counts/counts_catalog.c" "$here/counts/counter_on.c" \
+    "$here/harness.c" 2>&1
+}
+
+wired "$work/good"
+cmp -s "$work/good/counts/counter_glue.h" "$here/counts/counter_glue.h" || fail "the generated header is not counts/counter_glue.h"
+cmp -s "$work/good/counter_glue.c" "$here/counter_glue.c.expected" || fail "the generated source is not counter_glue.c.expected"
+if said="$(build "$work/good")"; then
+  "$work/good/harness" || fail "the harness"
+else
+  fail "the glue does not build: $said"
+fi
+
+mkdir -p "$work/struct/counts"
+sed 's/    int64_t total;/    int64_t total;\n    uint64_t extra;/' "$here/counts/counts_catalog.h" > "$work/struct/counts/counts_catalog.h"
+cmp -s "$work/struct/counts/counts_catalog.h" "$here/counts/counts_catalog.h" && fail "the struct plant changed nothing"
+wired "$work/struct"
+cp "$here/counts/counter.h" "$work/struct/counts/"
+said="$(build "$work/struct")" && fail "a struct changed behind the scan builds"
+case "$said" in *"counts.added: the fixed part is 24 bytes"*) say "ok - a struct changed behind the scan fails its assertion" ;;
+  *) fail "a struct changed behind the scan fails, but not on its assertion: $said" ;; esac
+
+glue "$work/undeclared" --state counter_state --slot roll.present --slot '*answer' --handle 'counts.add counts.refused:1' \
+  --handle rt.started --selector 'counts.totals totals counter_totals counts.added counts.add' --selector 'counts.book book counter_book' \
+  --read 'counts.totals counter_totals totals' --read 'counts.book counter_book book'
+said="$(build "$work/undeclared")" && fail "an emit that the wiring does not declare builds"
+case "$said" in *counter_emit_added*) say "ok - an emit that the wiring does not declare fails the build" ;;
+  *) fail "an undeclared emit fails, but not on its name: $said" ;; esac
+
+while IFS="$tab" read -r name message rest; do
+  set -f
+  old_ifs=$IFS
+  IFS="$tab"
+  # shellcheck disable=SC2086 # the arguments of a line are split at tabs on purpose
+  set -- $(printf '%s' "$rest" | sed "s|@\([a-z]*\)|$here/scans/\1.json|g")
+  IFS=$old_ifs
+  set +f
+  expected="event_glue: error: $(printf '%s' "$message" | sed "s|@\([a-z]*\)|$here/scans/\1.json|g")"
+  code=0
+  said="$(glue "$work/refused-$name" "$@" 2>&1)" || code=$?
+  [ "$code" = 1 ] && [ "$said" = "$expected" ] || fail "refusal $name: exit $code, said: $said"
+done < "$here/refusals"
+
+[ "$failed" = 0 ] && echo "event_glue_tests: ok"
+exit "$failed"

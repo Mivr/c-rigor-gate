@@ -1,0 +1,167 @@
+#include "counts/counter_glue.h"
+#include "counts/counter_probe.h"
+
+#include <stdio.h>
+#include <string.h>
+
+enum { AREA_BYTES = 64, ANSWER_KIND = 777, TAIL_BYTES = 5 };
+
+typedef struct {
+    ev_out out;
+    uint16_t kind;
+    uint32_t length;
+    uint32_t commits;
+    unsigned char area[AREA_BYTES];
+} fake_out;
+
+static unsigned char *fake_reserve(ev_out *out, uint16_t kind, uint32_t len)
+{
+    fake_out *fake = out->host;
+    fake->kind = kind;
+    fake->length = len;
+    return len <= AREA_BYTES ? fake->area : NULL;
+}
+
+static void fake_commit(ev_out *out)
+{
+    fake_out *fake = out->host;
+    fake->commits++;
+}
+
+static void fake_start(fake_out *fake)
+{
+    memset(fake, 0, sizeof *fake);
+    fake->out = (ev_out){.reserve = fake_reserve, .commit = fake_commit, .host = fake};
+}
+
+static bool add_row(const ev_handler *row)
+{
+    bool add = row->kind == 1 * EV_SCOPE_KINDS && row->least == sizeof(counts_add) && row->entry == &counts_add_entry;
+    bool emits = row->emit_count == 4 && row->emits[1].most == 2 && row->emits[3].entry == NULL;
+    return add && emits;
+}
+
+static bool handler_rows(void)
+{
+    const ev_handler *row = &counter_module.handlers[0];
+    bool slots = row->emits[2].kind == EV_SCOPE_SLOT * EV_SCOPE_KINDS && row->emits[3].kind == EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1;
+    bool started = counter_module.handlers[1].kind == 1 && counter_module.handlers[1].emit_count == 0;
+    return add_row(row) && slots && started && counter_module.handler_count == 2;
+}
+
+static bool descriptor(void)
+{
+    bool sizes = counter_module.state_bytes == sizeof(counter_state) && counter_module.scratch_bytes == sizeof(counter_scratch);
+    bool counts = counter_module.read_count == 2 && counter_module.selector_count == 2 && counter_module.slot_count == 2;
+    bool slots = counter_module.slots[0] == &roll_present_entry && counter_module.slots[1] == NULL;
+    bool selector = counter_module.selectors[1].offset == offsetof(counter_state, book) && counter_module.selectors[1].fold_count == 0;
+    return sizes && counts && slots && selector && strcmp(counter_module.name, "counts.counter") == 0;
+}
+
+static bool handler_call(void)
+{
+    fake_out fake;
+    counter_totals totals = {.total = {40}};
+    ev_view_read reads[] = {{.state = &totals, .bytes = sizeof totals}};
+    ev_view view = {.reads = reads, .read_count = 1};
+    counts_add event = {.ticket = 9, .counter = 3, .amount = 2};
+    counts_added added;
+    unsigned char payload[sizeof event];
+    fake_start(&fake);
+    memcpy(payload, &event, sizeof event);
+    counter_module.handlers[0].handle(&view, &(ev_head){.len = sizeof event}, payload, &fake.out);
+    memcpy(&added, fake.area, sizeof added);
+    bool kind = fake.kind == 1 * EV_SCOPE_KINDS + 1 && fake.length == sizeof added && fake.commits == 1;
+    return counter_seen.ticket == 9 && kind && added.total == 42 && added.counter == 3;
+}
+
+static bool fold_tail(void)
+{
+    counter_state state = {.totals = {.changes = 0}};
+    unsigned char payload[sizeof(counts_add) + 3] = {0};
+    ev_head head = {.len = sizeof payload};
+    counter_module.selectors[0].folds[1].fold(&state.totals, &head, payload);
+    bool tail = counter_seen.tail_length == 3 && counter_seen.tail_start == payload + sizeof(counts_add);
+    return tail && state.totals.changes == 1;
+}
+
+static bool emit_tail(void)
+{
+    fake_out fake;
+    roll_present event = {.starts = 7};
+    fake_start(&fake);
+    unsigned char *tail = counter_emit_roll_present(&fake.out, &event, TAIL_BYTES);
+    bool first = tail == fake.area + sizeof event && fake.length == sizeof event + TAIL_BYTES && fake.commits == 0;
+    bool slot = fake.kind == EV_SCOPE_SLOT * EV_SCOPE_KINDS;
+    unsigned char *none = counter_emit_roll_present(&fake.out, &event, UINT32_MAX - 3);
+    return first && slot && none == NULL && fake.length == UINT32_MAX;
+}
+
+static bool emit_plain(void)
+{
+    fake_out fake;
+    counts_refused event = {.ticket = 5, .reason = 2};
+    counts_refused copied;
+    fake_start(&fake);
+    bool sent = counter_emit_refused(&fake.out, &event);
+    memcpy(&copied, fake.area, sizeof copied);
+    bool kind = fake.kind == 1 * EV_SCOPE_KINDS + 2 && fake.length == sizeof event && fake.commits == 1;
+    return sent && kind && copied.ticket == 5 && copied.reason == 2;
+}
+
+static bool emit_open_slot(void)
+{
+    fake_out fake;
+    uint16_t slots[] = {EV_SCOPE_KINDS, ANSWER_KIND};
+    ev_view view = {.slots = slots, .slot_count = 2};
+    fake_start(&fake);
+    unsigned char *payload = counter_emit_slot(&fake.out, &view, 1, TAIL_BYTES);
+    bool answer = payload == fake.area && fake.kind == ANSWER_KIND && fake.length == TAIL_BYTES;
+    (void)counter_emit_slot(&fake.out, &view, 2, TAIL_BYTES);
+    return answer && fake.kind == EV_NO_KIND;
+}
+
+static bool reads(void)
+{
+    counter_book book = {.seen = 4};
+    counter_totals totals = {.changes = 1};
+    ev_view_read rows[] = {{.state = &totals, .bytes = sizeof totals}, {.state = &book, .bytes = sizeof book}};
+    ev_view view = {.reads = rows, .read_count = 2};
+    ev_view wrong = {.reads = rows + 1, .read_count = 1};
+    bool found = counter_read_totals(&view) == &totals && counter_read_book(&view) == &book;
+    return found && counter_read_totals(&wrong) == NULL && counter_read_book(&wrong) == NULL;
+}
+
+static bool started(void)
+{
+    fake_out fake;
+    ev_started event = {.starts = 3};
+    unsigned char payload[sizeof event];
+    fake_start(&fake);
+    memcpy(payload, &event, sizeof event);
+    counter_module.handlers[1].handle(&(ev_view){.read_count = 0}, &(ev_head){.len = sizeof event}, payload, &fake.out);
+    return counter_seen.starts == 3 && fake.commits == 0;
+}
+
+typedef struct {
+    const char *name;
+    bool (*check)(void);
+} harness_case;
+
+int main(void)
+{
+    static const harness_case cases[] = {
+        {"handler-rows", handler_rows}, {"descriptor", descriptor}, {"handler-call", handler_call}, {"fold-tail", fold_tail},
+        {"emit-tail", emit_tail},       {"emit-plain", emit_plain}, {"emit-open-slot", emit_open_slot}, {"reads", reads},
+        {"started", started},
+    };
+    size_t count = sizeof cases / sizeof cases[0];
+    int failed = 0;
+    printf("1..%zu\n", count);
+    for (size_t i = 0; i < count; i++) {
+        bool passed = cases[i].check();
+        failed += passed ? 0 : 1;
+        printf("%s %zu - %s\n", passed ? "ok" : "not ok", i + 1, cases[i].name);
+    }
+    return failed == 0 ? 0 : 1;
+}

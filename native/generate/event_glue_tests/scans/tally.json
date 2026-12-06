@@ -1,0 +1,3 @@
+{"schema": 4, "name": "tally.more", "scope": 2, "length": 2, "head": "00", "findings": [], "entries": [
+ {"index": 0, "name": "counts.add_now", "hash": "f", "chain": "f", "ranges": [], "object": "counts_add_now_entry", "layout": "counts_add_now", "fixed_bytes": 8, "tail": "none"},
+ {"index": 1, "name": "add.now", "hash": "f", "chain": "f", "ranges": [], "object": "add_now_entry", "layout": "add_now", "fixed_bytes": 8, "tail": "none"}]}

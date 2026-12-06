@@ -19,6 +19,7 @@ prove -j "${JOBS:-6}" -e "$here/tests/replay $out" $(ls -S "$here"/tests/cases/j
 wait "$beside" || code=1
 wait "$signer" || code=1
 [ "$code" = 0 ]
+"$here/generate/event_glue_tests/run" "$out" > "$out/event_glue_tests.tap" || { grep -v "^ok" "$out/event_glue_tests.tap"; exit 1; }
 tools=$(mktemp)
 trap 'rm -f "$tools"' EXIT
 { # the generators and the scanners beside the programs below, which use one processor
