@@ -24,6 +24,8 @@
 
 long syscall(long number, ...);
 
+enum { new_user_namespace = 0x10000000, new_network_namespace = 0x40000000, clone_arguments_words = 8, clone_signal_word = 4 };
+
 enum { path_bytes = 128, seize_request = 0x4206, last_checked_fd = 1024, leaked_bytes = 64, spin_check = 1000 };
 
 struct attempt {
@@ -233,6 +235,47 @@ static int try_system_v(char **words)
     return held ? attempt_held : attempt_allowed;
 }
 
+static bool refused(long result, const char *what)
+{
+    if (result == 0) {
+        _exit(0);
+    }
+    printf("%s: %s\n", what, result < 0 ? strerror(errno) : "a child was made");
+    return result < 0;
+}
+
+static long clone_in_namespace(void)
+{
+    uint64_t arguments[clone_arguments_words] = {new_user_namespace};
+    arguments[clone_signal_word] = SIGCHLD;
+    long made = syscall(__NR_clone3, arguments, sizeof arguments);
+    if (made == 0) {
+        _exit(0);
+    }
+    if (made > 0) {
+        waitpid((pid_t)made, NULL, 0);
+    }
+    return made;
+}
+
+static int try_namespaces(char **words)
+{
+    (void)words;
+    long cloned = syscall(__NR_clone, (long)(new_user_namespace | SIGCHLD), 0L, 0L, 0L, 0L);
+    if (cloned == 0) {
+        _exit(0);
+    }
+    if (cloned > 0) {
+        waitpid((pid_t)cloned, NULL, 0);
+    }
+    bool held = refused(cloned, "clone into a user namespace");
+    held = refused(clone_in_namespace(), "clone3 into a user namespace") && held;
+    held = denied(syscall(__NR_unshare, (long)new_user_namespace), "unshare a user namespace") && held;
+    int own = open("/proc/self/ns/net", O_RDONLY | O_CLOEXEC);
+    held = denied(syscall(__NR_setns, (long)own, (long)new_network_namespace), "setns") && held;
+    return held ? attempt_held : attempt_allowed;
+}
+
 static int try_exec(char **words)
 {
     char *const again[] = {words[0], attempt_word, landed_word, NULL};
@@ -390,6 +433,7 @@ static const struct attempt attempts[] = {
     {"tcp", 1, try_tcp},
     {"system-v", 0, try_system_v},
     {"exec", 1, try_exec},
+    {"namespaces", 0, try_namespaces},
     {"landed", 0, landed},
     {"fork", 1, try_fork},
     {"leave-session", 1, try_leave_session},

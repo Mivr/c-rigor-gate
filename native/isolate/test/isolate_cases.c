@@ -219,6 +219,12 @@ static bool no_second_exec(const struct case_world *world)
     return held(world, &run);
 }
 
+static bool no_namespace(const struct case_world *world)
+{
+    struct attempt_run run = {{"namespaces"}, 0, NULL, -1, NULL};
+    return held(world, &run);
+}
+
 static bool fork_works_under_core(const struct case_world *world)
 {
     struct attempt_run run = {{"fork", "scratch"}, 0, NULL, -1, NULL};
@@ -357,6 +363,7 @@ const struct isolate_case isolate_cases[] = {
     {"no TCP connection", no_tcp_connection, false, false},
     {"no System V IPC", no_system_v, false, false},
     {"the named program is the only exec", no_second_exec, false, false},
+    {"no new namespace: unshare, setns, and clone or clone3 with a namespace flag", no_namespace, false, false},
     {"the core alone lets the child fork and the forked process work", fork_works_under_core, false, false},
     {"a filter of the caller that denies fork is kept", caller_filter_kept, false, false},
     {"a time-out ends the child and its grandchild", time_out_ends_tree, false, false},

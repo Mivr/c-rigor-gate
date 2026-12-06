@@ -18,12 +18,15 @@ no privilege.
   Where the kernel's Landlock has the signal scope (ABI 6 and later) it is set as well.
 - **No `AF_UNIX` socket or socket pair, no System V IPC, no `io_uring`, no TCP bind or connect.** An `AF_INET` socket can
   be made. Where Landlock has the abstract-socket scope it is set as well.
+- **No new namespace:** `unshare` and `setns` are refused, and so is `clone` with a namespace flag. `clone3`, whose flags a
+  filter cannot read, answers `ENOSYS`, and the C library falls back to `clone`. The farm's workers refuse namespaces in an
+  action already; the layer makes a local run answer the same.
 - **One program:** the one the caller names is the child's first exec and its only one. The core execs nothing before it,
   and every later `execve` or `execveat`, by the child or anything it forks, is refused. A sanitizer that would start its
   symbolizer must be told not to (`symbolize=0` in its options); otherwise its report ends early.
 - A process of another CPU architecture's system call table is ended at its first call.
 
-The restrictions on signals, sockets, IPC and exec are the core's seccomp layer, built in the child after the fork, so it
+The restrictions on signals, sockets, IPC, namespaces and exec are the core's seccomp layer, built in the child after the fork, so it
 knows its own pid. The caller can add a filter of its own, installed after the core's; it can only restrict further. The
 listener of the caller's filter (seccomp user notification) comes back to the caller.
 
