@@ -49,7 +49,7 @@ static bool object_paired(const struct json_value *entry)
 {
     bool own = json_get_literal(entry, "info") != NULL;
     bool low = json_get_literal(entry, "o0") != NULL;
-    return own == (json_get_literal(entry, "base") != NULL) && low == (json_get_literal(entry, "base_o0") != NULL);
+    return own && json_get_literal(entry, "base") != NULL && low == (json_get_literal(entry, "base_o0") != NULL);
 }
 
 static bool read_objects(struct work work, const struct json_value *objects, struct header_objects *read)
