@@ -12,7 +12,7 @@
 #include <sys/syscall.h>
 #include <sys/utsname.h>
 
-enum rule_kind { deny_always, deny_listed, allow_self, allow_self_or_group, allow_secret };
+enum rule_kind { deny_always, deny_listed, deny_masked, unknown_call, allow_self, allow_self_or_group, allow_secret };
 
 enum {
     listed_capacity = 3,
@@ -20,6 +20,7 @@ enum {
     secret_halves = 6,
     foreign_numbers = 0x40000000,
     number_offset = 0,
+    namespace_flags = 0x7e020000,
     set_owner_extended = 15,
     socket_set_owner = 0x8901,
     socket_set_group = 0x8902,
@@ -58,6 +59,10 @@ static const struct rule core_rules[] = {
     {__NR_io_uring_setup, deny_always, 0, 0, {0}},
     {__NR_io_uring_enter, deny_always, 0, 0, {0}},
     {__NR_io_uring_register, deny_always, 0, 0, {0}},
+    {__NR_unshare, deny_always, 0, 0, {0}},
+    {__NR_setns, deny_always, 0, 0, {0}},
+    {__NR_clone, deny_masked, 0, 1, {namespace_flags}},
+    {__NR_clone3, unknown_call, 0, 0, {0}},
     {__NR_execveat, deny_always, 0, 0, {0}},
     {__NR_execve, allow_secret, 0, 0, {0}},
 };
@@ -90,8 +95,11 @@ static uint32_t argument_offset(unsigned argument, unsigned half)
 
 static unsigned body_length(const struct rule *rule)
 {
-    if (rule->kind == deny_always) {
+    if (rule->kind == deny_always || rule->kind == unknown_call) {
         return 1;
+    }
+    if (rule->kind == deny_masked) {
+        return 4;
     }
     return rule->kind == allow_secret ? secret_halves * 2 + 2 : rule->count + 3;
 }
@@ -116,6 +124,14 @@ static void emit_secret(const uint64_t *secret)
     give(SECCOMP_RET_ERRNO | EPERM);
 }
 
+static void emit_masked(const struct rule *rule)
+{
+    load(argument_offset(rule->argument, 0));
+    emit(BPF_JMP | BPF_JSET | BPF_K, rule->listed[0], 0, 1);
+    give(SECCOMP_RET_ERRNO | EPERM);
+    give(SECCOMP_RET_ALLOW);
+}
+
 static struct rule with_self(const struct rule *rule, pid_t self)
 {
     struct rule own = *rule;
@@ -132,8 +148,10 @@ static void emit_rule(const struct rule *rule, pid_t self, const uint64_t *secre
     struct rule own = own_pid ? with_self(rule, self) : *rule;
     load(number_offset);
     emit(BPF_JMP | BPF_JEQ | BPF_K, (uint32_t)own.number, 0, body_length(&own));
-    if (own.kind == deny_always) {
-        give(SECCOMP_RET_ERRNO | EPERM);
+    if (own.kind == deny_always || own.kind == unknown_call) {
+        give(SECCOMP_RET_ERRNO | (own.kind == deny_always ? EPERM : ENOSYS));
+    } else if (own.kind == deny_masked) {
+        emit_masked(&own);
     } else if (own.kind == allow_secret) {
         emit_secret(secret);
     } else if (own_pid) {
