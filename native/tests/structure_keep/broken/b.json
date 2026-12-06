@@ -1,0 +1,2 @@
+{"schema": 1, "label": "//p:c", "kind": "c_test", "deps": [], "srcs": ["p/c.c"], "units": [{
+  "src": "p/c.c", "files": [{"path": "p/c.c", "lines": -1, "bytes": 20, "longest_line": 19}], "functions": [], "refs": []}]}
