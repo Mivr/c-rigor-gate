@@ -732,7 +732,9 @@ case_base_locks() { # every lock at the merge base by its catalog name: regular 
   file=$w/work/base_locks.json
   grade
   expect PASS
-  [ ! -e "$file" ] && [ ! -e "$w/work/tree/grade/inputs/base_locks.json" ] && [ ! -e "$w/work/tree/grade/product/gate-catalogs" ] || fail "base locks or catalog targets without catalogs.toml"
+  if [ -e "$file" ] || [ -e "$w/work/tree/grade/inputs/base_locks.json" ] || [ -e "$w/work/tree/grade/product/gate-catalogs" ]; then
+    fail "base locks or catalog targets without catalogs.toml"
+  fi
   put repo/core/a.lock $'lock 1 shop.c0 2\nhead 0 x\n'
   put repo/core/dir.lock/inside x
   ln -s a.lock "$w/repo/core/link.lock"
