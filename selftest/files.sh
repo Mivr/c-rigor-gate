@@ -105,14 +105,22 @@ grep '^const char \*const facts_system_libs\[\]' native/src/facts.c | strings > 
 same "$out/rule" "$out/c"
 
 begin "native/tools/cc_build.sh builds with the flags of native/c.bzl, read from it (#559)"
-{ grep -c '^    return select(_COMPILE_BY_MODE) + SEALED_HEAD$' native/c.bzl; awk '/^_COMPILE_BY_MODE = \{/ { on = 1; next } on && /^\}/ { exit } on' native/c.bzl | grep -oE '^    "[^"]+": \[' | sort; } > "$out/rule"
-printf '%s\n' 1 '    "DEFAULT": [' '    "toolchains//:san": [' > "$out/known"
+{
+  awk '$0 == "def _compile_flags():" { on = 1 } on && $0 == "" { exit } on' native/c.bzl
+  for block in _COMPILE_BY_MODE _LINK_BY_MODE; do
+    awk -v block="$block" '$0 == block " = {" { on = 1; next } on && $0 == "}" { exit } on' native/c.bzl | grep -oE '^    "[^"]+": \[' | sort
+  done
+} > "$out/rule"
+printf '%s\n' 'def _compile_flags():' '    return select(_COMPILE_BY_MODE) + SEALED_HEAD' '    "DEFAULT": [' '    "toolchains//:san": [' \
+  '    "DEFAULT": [' '    "toolchains//:san": [' > "$out/known"
 same "$out/rule" "$out/known"
 for mode in release san; do
-  sh native/tools/cc_build.sh flags "$mode" | tr ' ' '\n' | grep -xE -e '-Werror|-Wframe-larger-than=512|-std=c17' | sort | tr '\n' ' '
+  { sh native/tools/cc_build.sh flags "$mode" && sh native/tools/cc_build.sh link "$mode"; } | tr ' ' '\n' |
+    grep -xE -e '-Werror|-Wframe-larger-than=512|-std=c17|-lm|-fsanitize=.*' | sort | tr '\n' ' '
   echo
 done > "$out/flags"
-printf '%s\n' '-Werror -Wframe-larger-than=512 -std=c17 ' '-Werror -Wframe-larger-than=512 -std=c17 ' > "$out/known"
+printf '%s\n' '-Werror -Wframe-larger-than=512 -lm -std=c17 ' \
+  '-Werror -Wframe-larger-than=512 -fsanitize=address,undefined,leak -fsanitize=address,undefined,leak -lm -std=c17 ' > "$out/known"
 same "$out/flags" "$out/known"
 
 begin "the budgets of rules/fuzz.bzl are those of the C: what the policy demands by default, and the maximum"
