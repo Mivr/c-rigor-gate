@@ -627,6 +627,19 @@ forge() { # forge OBJECTS NAME KIND: other bytes, from stdin, under the name of 
   cp "$w/forger/.git/objects/${other:0:2}/${other:2}" "$1/${2:0:2}/${2:2}"
 }
 
+case_none_cell_stays_out() { # none/** is the path of the tree's cell `none`: a product file there never reaches the tree, whatever the layout says
+  world ''
+  put given/product.toml "${product_toml/'"core/**"'/'"core/**", "none/**"'}"
+  put repo/none/BUCK 'genrule(name = "x", out = "x", cmd = "touch $OUT")'$'\n'
+  put repo/none/x.c $'int x;\n'
+  head=$(commit repo)
+  grade
+  expect PASS
+  ! jq -e '.product_paths[] | select(startswith("none/"))' "$w/work/tree/grade/inputs/product-paths.json" > /dev/null ||
+    fail "the product paths name none/: $(cat "$w/work/tree/grade/inputs/product-paths.json")"
+  if [ -e "$w/work/tree/none/BUCK" ] || [ -e "$w/work/tree/product/none" ]; then fail "a file of none/ reached the tree"; fi
+}
+
 case_forged_objects() { # the grade reads its own clone, for which git hashes every object again
   local revision kind name text
   for revision in HEAD:core/core.c:blob HEAD~1:core/core.c:blob 'HEAD^{tree}:tree' HEAD:commit; do

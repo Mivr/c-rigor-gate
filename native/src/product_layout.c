@@ -9,7 +9,7 @@
 #include <string.h>
 
 static const char *const always_excluded[] = {"**/.buckconfig*", "**/.buckconfig*/**", "**/.buckroot", "**/*.bzl", "tools/**",
-                                              "third_party/**", "toolchains/**", "prelude/**", "gate/**", "**/.git*",
+                                              "third_party/**", "toolchains/**", "prelude/**", "gate/**", "none/**", "**/.git*",
                                               "**/.git*/**", "**/buck-out", "**/buck-out/**"};
 static const char *const build_names[] = {"buck", "targets", "package"};
 static const char *const code_extensions[] = {"c", "h", "inc", "def", "cc", "cpp", "cxx", "c++", "hpp", "hh", "hxx",
