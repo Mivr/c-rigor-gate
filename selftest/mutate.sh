@@ -79,6 +79,8 @@ load("@gate//rules:mutate.bzl", "c_mutants_rule")
         module_src = ":{}_mutsrc".format(m),
         test_targets = [":{}_test".format(m)],
         deps = [":uninit_kit"] if m == "uninit" else [],
+        test_sources = [":{}_test_csrc".format(m)],
+        dep_sources = [":uninit_kit_csrc"] if m == "uninit" else [],
         link_flags = [],
         batch = n,
         target_compatible_with = ["toolchains//:release"],

@@ -287,7 +287,8 @@ edit the header. Header mutants recompile every object in the test link that inc
    baselines (`mutant_compile_header_o0`), as for the module's mutants. A mutant that differs at `-O2`, or a candidate
    that differs at `-O0`, is run against every test in `mutant_run` batches. Each run links the module's objects (the
    recompiled ones in place of their own), the recompiled objects of the libraries before the archives, and a `--swap`
-   for each recompiled test object. The other objects of the link stay as they are.
+   for each recompiled test object. The other objects of the link stay as they are. Header mutants get no perf runs
+   (`perf = [...]`): a header mutant that only a perf target would kill survives (a missed kill, never a wrong one).
 8. `mutate_tool collect` adds the header mutants to the flat `mutants` list, with `operator` `header-constant`. `file`,
    `function` and `line` are those of the source and function that read the constant. `compile` combines the records of
    the mutant's objects: the first failed status, or a hash over all of their hashes, and the same at `-O0`. `header`
