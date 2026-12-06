@@ -119,6 +119,7 @@ def _judge_facts(grade, targets, found, facts):
             "libc": found[(RELEASE, LIBC, "")],
             "libc_android": found[(ANDROID, LIBC_ANDROID, "")] if targets.android else None,
             "ram_budget": grade.budget,
+            "scopes": grade.inputs.get("scopes.toml"),
             "threads": document(grade, "threads", threads),
         })
     if architecture == None or facts:

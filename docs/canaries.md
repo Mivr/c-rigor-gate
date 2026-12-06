@@ -357,6 +357,16 @@ Since #449 change 1, `symbols` also fails `fuzz-own-mutator`, `fuzz-init-max-len
 target defines no function whose name starts with `LLVMFuzzer` or `__` but its entry point, whatever its `exports` list says. `fuzz-vacuous-harness` now also fails with `fuzz-crash`: a harness that returns at once never grows the corpus. The harnesses are
 `fz_reject.c`, `fz_mutator.c`, `fz_init.c` and `fz_options.c` in `canaries/_fuzz/files/`.
 
+## Canaries added by #483 (module kinds of `symbols`)
+The base product with a `scopes.toml` beside `product.toml` (docs/scopes.md); `symbols` gives each target the kind of its package
+(docs/product-checks.md, "Module kinds").
+| canary | change | fails | NOT_RUN |
+|---|---|---|---|
+| `kinds-green` (control) | core is a library, util a driver that calls it and `calloc` | nothing | none |
+| `kinds-module-imports` | util is a module of a subsystem; its policy table allows `calloc` | `symbols`: module-imports-outside-allowlist | none |
+| `kinds-module-called` | core is a module of a subsystem, util a driver that calls `core_add` | `symbols`: module-called-directly | none |
+| `kinds-driver-reached` | core is a driver, util a library that depends on it and calls `calloc` | `symbols`: driver-reached-from-module, module-imports-outside-allowlist | none |
+
 ## Canary added by T137 (grade tiers)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|

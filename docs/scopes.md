@@ -57,6 +57,16 @@ paths = ["app/store/cart/**"]
 name = "store.shared"
 system = "store"
 paths = ["app/store/shared/**"]
+
+[[generic_module]]             # a pure module no system owns; systems and applications instance it
+name = "mod.http"
+paths = ["lib/mod/http/**"]
+catalog = "lib/mod/http/catalog"   # its one package that other generic modules may use
+
+[kinds]                        # optional; the module kinds of symbols (#483), docs/product-checks.md
+data = ["app/store/system"]    # layouts and constant tables: stateless, reached by anyone
+host_only = ["lib/rt/evhost"]  # libraries only the host core and drivers may reach
+sim_only = ["lib/sim/**"]      # simulation: only tests, fixtures and other sim_only packages may reach it
 ```
 
 - A **module** is one Buck package of the product. Its targets share its scope. Targets of kind `c_test` and `c_fuzz` are not
@@ -64,7 +74,13 @@ paths = ["app/store/shared/**"]
 - `paths` are globs over package paths (`*` within a segment, `**` across segments). A pattern matches a package if it matches
   the package's path or the path of its build file, so `lib/base/**` takes the package `lib/base` and every package below it,
   and `app/root` takes exactly that package.
-- Every module must match exactly one `library`, `driver`, `host_core`, `subsystem` or `system_part` table. A `system` only
+- Every module must match exactly one `library`, `driver`, `host_core`, `subsystem`, `system_part` or `generic_module`
+  table. A **generic module** belongs to no system: each of its packages is a module under `module_code_lines`, and
+  `catalog` names its one catalog package, which must lie inside its paths (#483). What it may reach is `symbols`'s
+  (docs/product-checks.md, "Module kinds").
+- `[kinds]` changes no count of `scopes`: it gives some packages another kind for `symbols`, which checks its patterns
+  against the packages (one that matches none, `data` on a driver or the host core, `host_only` on anything but a
+  library, or a package in two lists is an internal error there). `scopes` reads the table, and refuses an unknown key. A `system` only
   groups subsystems and system parts: each names its system, and its packages must lie inside the system's paths.
 - A **system part** is a package of a system that is not a subsystem: the system's declaration, its catalog of foreign
   events, code its subsystems share. It has exactly one path, `<root>/system`, `<root>/foreign` or `<root>/shared` (or the
@@ -82,9 +98,9 @@ paths = ["app/store/shared/**"]
   or none, a package matched by two tables, a package of a subsystem or system part outside its system, two applications
   with one name, an application without a `binary` label or whose binary is no `c_binary` of the list, two applications
   with one binary, a host-core package outside its binary's closure or inside another application's binary's closure, a
-  `host_core` table naming an unknown application (or none, when there are several), and a system part off the three
-  directories or a second one of a directory are defects of the gate's file: the judge stops with an internal error
-  (exit 2), since the product cannot fix them.
+  `host_core` table naming an unknown application (or none, when there are several), a system part off the three
+  directories or a second one of a directory, and a generic module without a `catalog` or with one outside its paths
+  are defects of the gate's file: the judge stops with an internal error (exit 2), since the product cannot fix them.
 - The caps are the gate's, from the size proposal of the first trial on a product: a driver at most 1,000 code lines, an
   application's host core at most 2,500 over all its `host_core` tables together, every other module 2,000, and at most 5 modules in a
   system part (#501). They are open to the owner (gate-events open question 5); a scope file may only lower them.

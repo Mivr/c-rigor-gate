@@ -1,0 +1,9 @@
+{
+  "bypass": "a driver that calls a module directly",
+  "description": "#483: the base product with a scope file that makes core a module of a subsystem and util a driver. util calls core_add; only the host core may call a module.",
+  "fail": {
+    "symbols": [
+      "module-called-directly"
+    ]
+  }
+}

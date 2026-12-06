@@ -1,0 +1,9 @@
+{
+  "bypass": "a module that allocates, allowed by its policy table",
+  "description": "#483: the base product with a scope file that makes util a module of a subsystem. util calls calloc, which its policy table allows; a module may call only the pure set, whatever its policy says.",
+  "fail": {
+    "symbols": [
+      "module-imports-outside-allowlist"
+    ]
+  }
+}
