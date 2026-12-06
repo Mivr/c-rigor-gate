@@ -1,7 +1,8 @@
 #!/bin/sh
 # catalog_compile.sh OUT ENDIAN COMPILER [FLAG...] -- CHECK...: the compile check of a catalog scan as a Buck2 action (docs/catalog.md).
-# ENDIAN (rules/catalog_endian.c) is compiled as plain C, then each CHECK as preprocessed C (`-x cpp-output`), where a directive the
-# compiler would honour in plain C is inert. A CHECK is a file or a directory, whose `.c` files are taken in name order: the check files
+# ENDIAN (rules/catalog_endian.c) is compiled as plain C, then each CHECK as preprocessed C (`-x cpp-output`). A CHECK that holds a
+# directive other than a line marker or a pragma is refused, as the scanner refuses one: clang 19 honours a #define even in
+# preprocessed C. A CHECK is a file or a directory, whose `.c` files are taken in name order: the check files
 # `rigor-scan catalog_scan --confirm DIR` wrote. Every FLAG must be on the gate's list below: the mode's target and the flags that change
 # a layout. Nothing of the unit's own command line reaches the compiler. The first compile that fails ends the run.
 # OUT gets {"schema": 1, "compiled": BOOL, "message": TEXT or null}: the message is the first error of the compiler, from its last
@@ -53,15 +54,20 @@ compile() { # compile LANGUAGE FILE: on to the next file, or OUT with the failur
   case $line in *"catalog: "*) line=catalog:${line##*catalog:} ;; esac
   written false "${line:-the compiler failed and said nothing}"
 }
+plain() { # plain FILE: refuse a directive other than a line marker or a pragma, as the scanner does
+  found=$(awk '/^[ \t]*(#|%:)/ && !/^#[ \t]+[0-9]+([ \t]|$)/ && !/^#[ \t]*pragma([ \t]|$)/ { print FNR ": " $0; exit 1 }' "$1") ||
+    refuse "a directive in a check file: $1:$(printf '%s' "$found" | head -c 200)"
+}
 compile c "$endian"
 for check; do
   if [ -d "$check" ]; then
     for file in "$check"/*.c; do
       [ ! -e "$file" ] || [ -f "$file" ] || refuse "not a file: $file"
-      [ ! -e "$file" ] || compile cpp-output "$file"
+      [ ! -e "$file" ] || { plain "$file" && compile cpp-output "$file"; }
     done
   else
     [ -f "$check" ] || refuse "no check file $check"
+    plain "$check"
     compile cpp-output "$check"
   fi
 done
