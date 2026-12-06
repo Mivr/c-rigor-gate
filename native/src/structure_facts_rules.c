@@ -85,7 +85,7 @@ static bool is_fixture(const struct structure *structure)
             return false;
         }
     }
-    return structure->unit_count > 0;
+    return structure->unit_count > 0 && text_is(structure->kind, "c_library");
 }
 
 static const struct structure_facts *unit_facts(const struct structure_unit *unit, const struct structure *structure, enum fact_group group)
