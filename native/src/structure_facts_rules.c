@@ -66,13 +66,25 @@ static void add_fact(struct fact_rows *rows, size_t module, const struct structu
     add_row(rows, row);
 }
 
+static bool under_tests(struct text path)
+{
+    struct text directory = text_of("tests/");
+    for (size_t i = 0; i + directory.length <= path.length; i++) {
+        struct text rest = {path.bytes + i, path.length - i};
+        if ((i == 0 || path.bytes[i - 1] == '/') && text_starts_with(rest, directory)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static const struct structure_facts *unit_facts(const struct structure_unit *unit, enum fact_group group)
 {
     if (group == GROUP_POINTER) {
         return &unit->pointer_casts;
     }
     if (group == GROUP_LITERAL) {
-        return &unit->magic_literals;
+        return under_tests(unit->src) ? NULL : &unit->magic_literals;
     }
     return group == GROUP_INTEGER ? &unit->int_casts : group == GROUP_UNION ? &unit->unions : NULL;
 }

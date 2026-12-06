@@ -795,6 +795,28 @@ data 23
 M 100644 inline struct-limits-over/case/structure/000.json
 data 487
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 501, "bytes": 9, "longest_line": 161}], "functions": [{"name": "f", "key": "f", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 21, "split": false, "macro": false, "params": 5, "nesting": 4, "cyclomatic": 11, "statements": 21, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
+M 100644 inline struct-magic-literal-tests-exempt/case/plan.json
+data 142
+{"every": ["//core:core", "//core:kit"], "header_only": [], "modules": ["//core:core", "//core:kit"], "built": ["//core:core", "//core:kit"]}
+
+M 100644 inline struct-magic-literal-tests-exempt/case/policy.toml
+data 46
+[module."//core:core"]
+
+[module."//core:kit"]
+
+M 100644 inline struct-magic-literal-tests-exempt/case/structure/000.json
+data 1093
+{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c", "core/contests/near.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "core_add", "key": "core_add", "static": false, "file": "core/core.c", "line": 2, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": [], "magic_literals": [{"file": "core/core.c", "line": 3, "value": "7"}]}, {"src": "core/contests/near.c", "files": [{"path": "core/contests/near.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "core_near", "key": "core_near", "static": false, "file": "core/contests/near.c", "line": 2, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 1, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": [], "magic_literals": [{"file": "core/contests/near.c", "line": 3, "value": "9"}]}]}
+
+M 100644 inline struct-magic-literal-tests-exempt/case/structure/001.json
+data 654
+{"schema": 1, "label": "//core:kit", "kind": "c_library", "deps": [], "srcs": ["core/tests/kit.c"], "units": [{"src": "core/tests/kit.c", "files": [{"path": "core/tests/kit.c", "lines": 40, "bytes": 800, "longest_line": 40}], "functions": [{"name": "kit_make", "key": "kit_make", "static": false, "file": "core/tests/kit.c", "line": 4, "end_line": 26, "body_lines": 23, "split": false, "macro": false, "params": 1, "nesting": 0, "cyclomatic": 1, "statements": 5, "calls": [], "indirect": [], "refs": []}], "refs": [], "magic_literals": [{"file": "core/tests/kit.c", "line": 6, "value": "42"}, {"file": "core/tests/kit.c", "line": 9, "value": "1000"}]}]}
+
+M 100644 inline struct-magic-literal-tests-exempt/note
+data 245
+#269 owner decision 2026-12-06: a unit under a tests/ directory (a test kit library) is not judged for magic-literal, but its function over the length limit is still reported; real code and a near-miss directory (contests/) are judged; new case
+
 M 100644 inline struct-magic-literal/case/plan.json
 data 192
 {"every":["//core:core","//util:util","//core:core_test"],"header_only":[],"modules":["//core:core","//util:util","//core:core_test"],"built":["//core:core","//util:util","//core:core_test"]}
@@ -2415,6 +2437,8 @@ C "struct-atomic-nested-deep/case/manifest.json" struct-limits-over/case/manifes
 C "struct-atomic-nested-deep/case/plan.json" struct-limits-over/case/plan.json
 C "struct-binary-same-main/run" struct-limits-over/run
 C "struct-binary-same-main/work" struct-limits-over/work
+C "struct-atomic-nested-deep/case/manifest.json" struct-magic-literal-tests-exempt/case/manifest.json
+C "struct-binary-same-main/run" struct-magic-literal-tests-exempt/run
 C "struct-atomic-nested-deep/case/manifest.json" struct-magic-literal/case/manifest.json
 C "struct-binary-same-main/run" struct-magic-literal/run
 C "struct-binary-same-main/work" struct-magic-literal/work
@@ -4215,6 +4239,22 @@ d case/tree
 M 100644 inline struct-limits-over/work/out.json
 data 1269
 {"findings":[{"file":"core/core.c","function":"f","limit":10,"line":3,"module":"//core:core","rule":"cyclomatic-complexity","severity":"error","value":11},{"file":"core/core.c","function":"f","limit":20,"line":3,"module":"//core:core","rule":"function-length","severity":"error","value":21},{"file":"core/core.c","function":"f","limit":20,"line":3,"module":"//core:core","rule":"statement-count","severity":"error","value":21},{"file":"core/core.c","function":"f","limit":3,"line":3,"module":"//core:core","rule":"nesting-depth","severity":"error","value":4},{"file":"core/core.c","function":"f","limit":4,"line":3,"module":"//core:core","rule":"parameter-count","severity":"error","value":5},{"file":"core/core.c","limit":160,"module":"//core:core","rule":"line-length","severity":"error","value":161},{"file":"core/core.c","limit":500,"module":"//core:core","rule":"file-length","severity":"error","value":501}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":1,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-magic-literal-tests-exempt/exit
+data 2
+1
+
+M 100644 inline struct-magic-literal-tests-exempt/stdout
+data 28
+structure FAIL (3 findings)
+
+M 100644 inline struct-magic-literal-tests-exempt/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-magic-literal-tests-exempt/work/out.json
+data 772
+{"findings":[{"file":"core/contests/near.c","line":3,"module":"//core:core","rule":"magic-literal","severity":"error","value":"9"},{"file":"core/core.c","line":3,"module":"//core:core","rule":"magic-literal","severity":"error","value":"7"},{"file":"core/tests/kit.c","function":"kit_make","limit":20,"line":4,"module":"//core:kit","rule":"function-length","severity":"error","value":23}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":3,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2},"//core:kit":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-magic-literal/exit
 data 2
