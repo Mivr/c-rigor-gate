@@ -1,0 +1,10 @@
+{
+  "bypass": "a library that reaches a driver",
+  "description": "#483: the base product with a scope file that makes core a driver and util a library. util depends on core; a library does no I/O and may not reach a driver. util also calls calloc, which a library may not.",
+  "fail": {
+    "symbols": [
+      "driver-reached-from-module",
+      "module-imports-outside-allowlist"
+    ]
+  }
+}

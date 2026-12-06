@@ -42,7 +42,7 @@ static bool has_reserved_prefix(const struct symbols_target *target, struct text
     return false;
 }
 
-static struct text_set referenced(struct arena *arena, const struct facts_unit *unit)
+struct text_set symbols_unit_references(struct arena *arena, const struct facts_unit *unit)
 {
     struct text *names = arena_allocate(arena, (unit->libc_calls.count + 1) * sizeof *names);
     for (size_t i = 0; i < unit->libc_calls.count; i++) {
@@ -77,7 +77,7 @@ static void unit_findings(const struct symbols_target *target, const struct fact
     for (size_t i = 0; i < unit->weak.count; i++) {
         unit_finding(target, "weak-symbol", unit, unit->weak.items[i]);
     }
-    struct text_set references = referenced(arena, unit);
+    struct text_set references = symbols_unit_references(arena, unit);
     struct text_set foreign = text_set_minus(arena, &references, &target->own);
     for (size_t i = 0; i < foreign.count; i++) {
         reference_finding(target, unit, foreign.items[i]);
@@ -89,7 +89,7 @@ static struct text_set used_symbols(const struct symbols_target *target)
     struct arena *arena = target->context->arena;
     struct text_set used = {NULL, 0};
     for (size_t i = 0; i < target->facts->unit_count; i++) {
-        struct text_set references = referenced(arena, &target->facts->units[i]);
+        struct text_set references = symbols_unit_references(arena, &target->facts->units[i]);
         used = text_set_join(arena, &used, &references);
     }
     return text_set_minus(arena, &used, &target->own);
@@ -226,7 +226,7 @@ static void put_site(struct judge_context *context, struct json_value *finding, 
 static void lifetime_unit(const struct symbols_target *target, const struct facts_unit *unit)
 {
     struct arena *arena = target->context->arena;
-    struct text_set references = referenced(arena, unit);
+    struct text_set references = symbols_unit_references(arena, unit);
     struct text_set ending = text_set_meet(arena, &references, &target->third->lifetime_exports);
     for (size_t i = 0; i < ending.count; i++) {
         unit_finding(target, "third-party-lifetime-call", unit, ending.items[i]);
@@ -293,4 +293,5 @@ void symbols_target_findings(const struct symbols_target *target)
     system_lib_side(target, "system-lib-not-allowed", &target->facts->system_libs, &target->module->system_libs);
     system_lib_side(target, "system-lib-not-declared", &target->module->system_libs, &target->facts->system_libs);
     per_unit_rules(target);
+    symbols_kind_findings(target);
 }

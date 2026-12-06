@@ -376,6 +376,16 @@ with `denied-symbol`: its harness `fz_claim.c` prints with `fputs`, which is on 
 
 It uses `BUCK.done`, `done.c`, `done.h` and `fz_done.c` in `canaries/_fuzz/files/`.
 
+## Canaries added by #483 (module kinds of `symbols`)
+The base product with a `scopes.toml` beside `product.toml` (docs/scopes.md); `symbols` gives each target the kind of its package
+(docs/product-checks.md, "Module kinds").
+| canary | change | fails | NOT_RUN |
+|---|---|---|---|
+| `kinds-green` (control) | core is a library, util a driver that calls it and `calloc` | nothing | none |
+| `kinds-module-imports` | util is a module of a subsystem; its policy table allows `calloc` | `symbols`: module-imports-outside-allowlist | none |
+| `kinds-module-called` | core is a module of a subsystem, util a driver that calls `core_add` | `symbols`: module-called-directly | none |
+| `kinds-driver-reached` | core is a driver, util a library that depends on it and calls `calloc` | `symbols`: driver-reached-from-module, module-imports-outside-allowlist | none |
+
 ## Canary added by T137 (grade tiers)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|

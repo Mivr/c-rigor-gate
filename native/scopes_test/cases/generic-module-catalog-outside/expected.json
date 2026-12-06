@@ -1,0 +1,1 @@
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"scopes","metadata":{"error":"InternalError: scopes: the catalog of a generic module must lie inside its paths: mod.http"},"status":"FAIL"}

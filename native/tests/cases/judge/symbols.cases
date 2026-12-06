@@ -22,8 +22,8 @@ pthread_create
 open
 
 M 100644 inline symbols-android-missing/case/manifest.json
-data 230
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": "nowhere.symbols", "policy": "policy/policy.toml", "ram_budget": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+data 246
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": "nowhere.symbols", "policy": "policy/policy.toml", "ram_budget": null, "scopes": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-android-missing/case/policy/policy.toml
 data 182
 [global]
@@ -88,8 +88,8 @@ pthread_create
 open
 
 M 100644 inline symbols-android-without-list/case/manifest.json
-data 217
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+data 233
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": null, "scopes": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-android-without-list/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
@@ -114,8 +114,8 @@ pthread_create
 open
 
 M 100644 inline symbols-android/case/manifest.json
-data 230
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": "android.symbols", "policy": "policy/policy.toml", "ram_budget": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+data 246
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": "android.symbols", "policy": "policy/policy.toml", "ram_budget": null, "scopes": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-android/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
@@ -451,6 +451,9 @@ setjmp
 pthread_create
 open
 
+M 100644 inline symbols-fuzz-fixed-environment/case/manifest.json
+data 217
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-fuzz-fixed-environment/case/policy/policy.toml
 data 313
 [global]
@@ -783,6 +786,1247 @@ M 100644 inline symbols-fuzz-linked/note
 data 388
 #526: every product object linked into a fuzz binary is held to the fixed list of #449 change 1, whatever its policy allows: //core:core, a direct dep of the c_fuzz target, and //core:wire, reached through it, also where a c_test links them. //app:app, which no fuzz target links, keeps what its policy allows, and the trusted ctest is not held. The gate at 64b6e93 held only the policy.
 
+M 100644 inline symbols-kinds-data-driver/case/facts/000.json
+data 342
+{"deps": [], "kind": "c_library", "label": "//lib/base:base", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["base_sum"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "base.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["memcpy", "strlen"], "weak": []}]}
+
+M 100644 inline symbols-kinds-data-driver/case/facts/001.json
+data 412
+{"deps": [], "kind": "c_library", "label": "//lib/io/clock:clock", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "clock_last", "size": 8, "section": "bss", "local": true}], "defined": ["clock_now"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "clock.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["clock_gettime"], "weak": []}]}
+
+M 100644 inline symbols-kinds-data-driver/case/facts/002.json
+data 335
+{"deps": [], "kind": "c_library", "label": "//lib/rt/host:host", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["host_run"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "host.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["memset"], "weak": []}]}
+
+M 100644 inline symbols-kinds-data-driver/case/facts/003.json
+data 414
+{"deps": [], "kind": "c_library", "label": "//lib/rt/contract:contract", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "contract_rows", "size": 16, "section": "ro", "local": false}], "defined": ["contract_rows"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "contract.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline symbols-kinds-data-driver/case/facts/004.json
+data 363
+{"deps": ["//lib/io/clock:clock"], "kind": "c_library", "label": "//lib/sim/fake:fake", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["fake_clock"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fake.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["clock_now"], "weak": []}]}
+
+M 100644 inline symbols-kinds-data-driver/case/facts/005.json
+data 417
+{"deps": ["//lib/base:base", "//lib/rt/contract:contract"], "kind": "c_library", "label": "//sys/one/alpha:alpha", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["alpha_step"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "alpha.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["base_sum", "contract_rows", "memcmp"], "weak": []}]}
+
+M 100644 inline symbols-kinds-data-driver/case/facts/006.json
+data 456
+{"deps": ["//lib/rt/host:host", "//sys/one/alpha:alpha", "//sys/one/alpha:alphafx"], "kind": "c_test", "label": "//sys/one/alpha:alpha_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["alpha_test_run"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "alpha_test.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["alpha_step", "alphafx_make", "host_run"], "weak": []}]}
+
+M 100644 inline symbols-kinds-data-driver/case/facts/007.json
+data 412
+{"deps": ["//lib/rt/host:host", "//lib/sim/fake:fake"], "kind": "c_library", "label": "//sys/one/alpha:alphafx", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["alphafx_make"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "tests/alphafx.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["fake_clock", "host_run"], "weak": []}]}
+
+M 100644 inline symbols-kinds-data-driver/case/facts/008.json
+data 431
+{"deps": ["//lib/io/clock:clock", "//lib/rt/host:host", "//sys/one/alpha:alpha"], "kind": "c_binary", "label": "//app/root:root", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["root_start"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "root.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["alpha_step", "clock_now", "host_run"], "weak": []}]}
+
+M 100644 inline symbols-kinds-data-driver/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-data-driver/case/manifest.json
+data 249
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": null, "scopes": "policy/scopes.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+M 100644 inline symbols-kinds-data-driver/case/policy/policy.toml
+data 697
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+
+[module."//app/root:root"]
+exports = ["root_start"]
+
+[module."//lib/base:base"]
+allow = ["memcpy", "strlen"]
+exports = ["base_sum"]
+
+[module."//lib/io/clock:clock"]
+allow = ["clock_gettime"]
+allow_mutable_data = true
+exports = ["clock_now"]
+
+[module."//lib/rt/contract:contract"]
+exports = ["contract_rows"]
+
+[module."//lib/rt/host:host"]
+allow = ["memset"]
+exports = ["host_run"]
+
+[module."//lib/sim/fake:fake"]
+exports = ["fake_clock"]
+
+[module."//sys/one/alpha:alpha"]
+allow = ["memcmp"]
+exports = ["alpha_step"]
+
+[module."//sys/one/alpha:alpha_test"]
+allow = []
+
+[module."//sys/one/alpha:alphafx"]
+exports = ["alphafx_make"]
+
+M 100644 inline symbols-kinds-data-driver/case/policy/scopes.toml
+data 450
+[application]
+name = "shop"
+binary = "//app:app"
+
+[[library]]
+name = "lib.base"
+paths = ["lib/base", "lib/rt/**", "lib/sim/**"]
+
+[[driver]]
+name = "lib.io"
+paths = ["lib/io/**"]
+
+[[host_core]]
+name = "app"
+paths = ["app/**"]
+
+[[system]]
+name = "one"
+paths = ["sys/one/**"]
+
+[[subsystem]]
+name = "one.main"
+system = "one"
+paths = ["sys/one/**"]
+
+[kinds]
+data = ["lib/rt/contract", "lib/io/clock"]
+host_only = ["lib/rt/host"]
+sim_only = ["lib/sim/**"]
+
+M 100644 inline symbols-kinds-data-driver/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-data-driver/note
+data 81
+#483 (G2): [kinds] data naming a driver's package is an internal error (exit 2).
+
+M 100644 inline symbols-kinds-driver-reached/case/facts/000.json
+data 377
+{"deps": ["//lib/io/clock:clock"], "kind": "c_library", "label": "//lib/base:base", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["base_sum"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "base.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["clock_now", "memcpy", "strlen"], "weak": []}]}
+
+M 100644 inline symbols-kinds-driver-reached/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-driver-reached/case/policy/scopes.toml
+data 434
+[application]
+name = "shop"
+binary = "//app:app"
+
+[[library]]
+name = "lib.base"
+paths = ["lib/base", "lib/rt/**", "lib/sim/**"]
+
+[[driver]]
+name = "lib.io"
+paths = ["lib/io/**"]
+
+[[host_core]]
+name = "app"
+paths = ["app/**"]
+
+[[system]]
+name = "one"
+paths = ["sys/one/**"]
+
+[[subsystem]]
+name = "one.main"
+system = "one"
+paths = ["sys/one/**"]
+
+[kinds]
+data = ["lib/rt/contract"]
+host_only = ["lib/rt/host"]
+sim_only = ["lib/sim/**"]
+
+M 100644 inline symbols-kinds-driver-reached/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-driver-reached/note
+data 73
+#483 (G2): a library with a dep on a driver: driver-reached-from-module.
+
+M 100644 inline symbols-kinds-generic-instanced/case/facts/005.json
+data 454
+{"deps": ["//lib/base:base", "//lib/mod/http:http", "//lib/rt/contract:contract"], "kind": "c_library", "label": "//sys/one/alpha:alpha", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["alpha_step"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "alpha.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["base_sum", "contract_rows", "http_serve", "memcmp"], "weak": []}]}
+
+M 100644 inline symbols-kinds-generic-instanced/case/facts/008.json
+data 468
+{"deps": ["//lib/io/clock:clock", "//lib/mod/http:http", "//lib/rt/host:host", "//sys/one/alpha:alpha"], "kind": "c_binary", "label": "//app/root:root", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["root_start"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "root.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["alpha_step", "clock_now", "host_run", "http_serve"], "weak": []}]}
+
+M 100644 inline symbols-kinds-generic-instanced/case/facts/010.json
+data 419
+{"deps":["//lib/base:base","//lib/mod/clock/catalog:catalog","//lib/mod/http/catalog:catalog"],"kind":"c_library","label":"//lib/mod/http:http","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["http_serve"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"http.c.o.c.o","pragmas":[],"system_includes":[],"undefined":["base_sum","clock_events","http_events"],"weak":[]}]}
+
+M 100644 inline symbols-kinds-generic-instanced/case/facts/011.json
+data 307
+{"deps":[],"kind":"c_library","label":"//lib/mod/http/catalog:catalog","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["http_events"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"catalog.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline symbols-kinds-generic-instanced/case/facts/012.json
+data 299
+{"deps":[],"kind":"c_library","label":"//lib/mod/clock:clock","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["mod_clock_tick"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"clock.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline symbols-kinds-generic-instanced/case/facts/013.json
+data 309
+{"deps":[],"kind":"c_library","label":"//lib/mod/clock/catalog:catalog","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["clock_events"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"catalog.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline symbols-kinds-generic-instanced/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-generic-instanced/case/policy/policy.toml
+data 957
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+
+[module."//app/root:root"]
+exports = ["root_start"]
+
+[module."//lib/base:base"]
+allow = ["memcpy", "strlen"]
+exports = ["base_sum"]
+
+[module."//lib/io/clock:clock"]
+allow = ["clock_gettime"]
+allow_mutable_data = true
+exports = ["clock_now"]
+
+[module."//lib/rt/contract:contract"]
+exports = ["contract_rows"]
+
+[module."//lib/rt/host:host"]
+allow = ["memset"]
+exports = ["host_run"]
+
+[module."//lib/sim/fake:fake"]
+exports = ["fake_clock"]
+
+[module."//sys/one/alpha:alpha"]
+allow = ["memcmp"]
+exports = ["alpha_step"]
+
+[module."//sys/one/alpha:alpha_test"]
+allow = []
+
+[module."//sys/one/alpha:alphafx"]
+exports = ["alphafx_make"]
+
+[module."//lib/mod/http:http"]
+exports = ["http_serve"]
+
+[module."//lib/mod/http/catalog:catalog"]
+exports = ["http_events"]
+
+[module."//lib/mod/clock:clock"]
+exports = ["mod_clock_tick"]
+
+[module."//lib/mod/clock/catalog:catalog"]
+exports = ["clock_events"]
+
+M 100644 inline symbols-kinds-generic-instanced/case/policy/scopes.toml
+data 635
+[application]
+name = "shop"
+binary = "//app:app"
+
+[[library]]
+name = "lib.base"
+paths = ["lib/base", "lib/rt/**", "lib/sim/**"]
+
+[[driver]]
+name = "lib.io"
+paths = ["lib/io/**"]
+
+[[host_core]]
+name = "app"
+paths = ["app/**"]
+
+[[system]]
+name = "one"
+paths = ["sys/one/**"]
+
+[[subsystem]]
+name = "one.main"
+system = "one"
+paths = ["sys/one/**"]
+
+[kinds]
+data = ["lib/rt/contract"]
+host_only = ["lib/rt/host"]
+sim_only = ["lib/sim/**"]
+
+[[generic_module]]
+name = "mod.http"
+paths = ["lib/mod/http/**"]
+catalog = "lib/mod/http/catalog"
+
+[[generic_module]]
+name = "mod.clock"
+paths = ["lib/mod/clock/**"]
+catalog = "lib/mod/clock/catalog"
+
+M 100644 inline symbols-kinds-generic-instanced/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-generic-instanced/note
+data 203
+#483 (G2): generic modules ([[generic_module]]): a subsystem instances one by calling it directly, and the generic module uses a library, its own catalog and the catalog of another generic module. PASS.
+
+M 100644 inline symbols-kinds-generic-reaches-generic/case/facts/010.json
+data 443
+{"deps":["//lib/base:base","//lib/mod/clock/catalog:catalog","//lib/mod/http/catalog:catalog","//lib/mod/clock:clock"],"kind":"c_library","label":"//lib/mod/http:http","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["http_serve"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"http.c.o.c.o","pragmas":[],"system_includes":[],"undefined":["base_sum","clock_events","http_events"],"weak":[]}]}
+
+M 100644 inline symbols-kinds-generic-reaches-generic/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-generic-reaches-generic/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-generic-reaches-generic/note
+data 132
+#483 (G2): a generic module depends on a package of another generic module that is not its catalog: generic-module-reaches-outside.
+
+M 100644 inline symbols-kinds-generic-reaches-host-core/case/facts/010.json
+data 437
+{"deps":["//lib/base:base","//lib/mod/clock/catalog:catalog","//lib/mod/http/catalog:catalog","//app/root:root"],"kind":"c_library","label":"//lib/mod/http:http","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["http_serve"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"http.c.o.c.o","pragmas":[],"system_includes":[],"undefined":["base_sum","clock_events","http_events"],"weak":[]}]}
+
+M 100644 inline symbols-kinds-generic-reaches-host-core/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-generic-reaches-host-core/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-generic-reaches-host-core/note
+data 99
+#483 (G2): a generic module depends on a package of the host core: generic-module-reaches-outside.
+
+M 100644 inline symbols-kinds-generic-reaches-system/case/facts/010.json
+data 443
+{"deps":["//lib/base:base","//lib/mod/clock/catalog:catalog","//lib/mod/http/catalog:catalog","//sys/one/alpha:alpha"],"kind":"c_library","label":"//lib/mod/http:http","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["http_serve"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"http.c.o.c.o","pragmas":[],"system_includes":[],"undefined":["base_sum","clock_events","http_events"],"weak":[]}]}
+
+M 100644 inline symbols-kinds-generic-reaches-system/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-generic-reaches-system/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-generic-reaches-system/note
+data 94
+#483 (G2): a generic module depends on a package of a system: generic-module-reaches-outside.
+
+M 100644 inline symbols-kinds-green/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-green/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-green/note
+data 444
+#483 (G2): a product of every kind that keeps the rules: a module that uses a library, a data package and the pure set; a driver with I/O and state; the host core that calls the module, the driver and a host_only library; a test and a fixture (a library whose sources lie under tests/) that reach a host_only library and a sim_only package; a sim_only package that reaches the driver. PASS. The gate at 64b6e93 had no kinds and no role scopes.
+
+M 100644 inline symbols-kinds-host-only-module/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-host-only-module/case/policy/scopes.toml
+data 451
+[application]
+name = "shop"
+binary = "//app:app"
+
+[[library]]
+name = "lib.base"
+paths = ["lib/base", "lib/rt/**", "lib/sim/**"]
+
+[[driver]]
+name = "lib.io"
+paths = ["lib/io/**"]
+
+[[host_core]]
+name = "app"
+paths = ["app/**"]
+
+[[system]]
+name = "one"
+paths = ["sys/one/**"]
+
+[[subsystem]]
+name = "one.main"
+system = "one"
+paths = ["sys/one/**"]
+
+[kinds]
+data = ["lib/rt/contract"]
+host_only = ["lib/rt/host", "sys/one/alpha"]
+sim_only = ["lib/sim/**"]
+
+M 100644 inline symbols-kinds-host-only-module/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-host-only-module/note
+data 99
+#483 (G2): [kinds] host_only naming a package that is not a library is an internal error (exit 2).
+
+M 100644 inline symbols-kinds-host-only/case/facts/005.json
+data 451
+{"deps": ["//lib/base:base", "//lib/rt/contract:contract", "//lib/rt/host:host"], "kind": "c_library", "label": "//sys/one/alpha:alpha", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["alpha_step"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "alpha.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["base_sum", "contract_rows", "host_run", "memcmp"], "weak": []}]}
+
+M 100644 inline symbols-kinds-host-only/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-host-only/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-host-only/note
+data 190
+#483 (G2): a module (its library target) with a dep on a host_only library: host-only-reached. The module's own test and its fixture reach the same library and get nothing (the green case).
+
+M 100644 inline symbols-kinds-imports/case/facts/000.json
+data 351
+{"deps": [], "kind": "c_library", "label": "//lib/base:base", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["base_sum"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "base.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["fopen", "memcpy", "strlen"], "weak": []}]}
+
+M 100644 inline symbols-kinds-imports/case/facts/005.json
+data 470
+{"deps": ["//lib/base:base", "//lib/rt/contract:contract"], "kind": "c_library", "label": "//sys/one/alpha:alpha", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["alpha_step"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "alpha.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["__errno_location", "base_sum", "contract_rows", "malloc", "memcmp", "snprintf", "strcoll"], "weak": []}]}
+
+M 100644 inline symbols-kinds-imports/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-imports/case/policy/policy.toml
+data 759
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+
+[module."//app/root:root"]
+exports = ["root_start"]
+
+[module."//lib/base:base"]
+allow = ["fopen", "memcpy", "strlen"]
+exports = ["base_sum"]
+
+[module."//lib/io/clock:clock"]
+allow = ["clock_gettime"]
+allow_mutable_data = true
+exports = ["clock_now"]
+
+[module."//lib/rt/contract:contract"]
+exports = ["contract_rows"]
+
+[module."//lib/rt/host:host"]
+allow = ["memset"]
+exports = ["host_run"]
+
+[module."//lib/sim/fake:fake"]
+exports = ["fake_clock"]
+
+[module."//sys/one/alpha:alpha"]
+allow = ["__errno_location", "malloc", "memcmp", "snprintf", "strcoll"]
+exports = ["alpha_step"]
+
+[module."//sys/one/alpha:alpha_test"]
+allow = []
+
+[module."//sys/one/alpha:alphafx"]
+exports = ["alphafx_make"]
+
+M 100644 inline symbols-kinds-imports/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-imports/note
+data 278
+#483 (G2): a module that calls malloc, snprintf, strcoll (locale) and __errno_location (errno), and a library that calls fopen, each allowed by its policy table: module-imports-outside-allowlist for each, with scope_kind module and library. The policy's allow does not lift it.
+
+M 100644 inline symbols-kinds-library-state/case/facts/000.json
+data 411
+{"deps": [], "kind": "c_library", "label": "//lib/base:base", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "base_cache", "size": 64, "section": "data", "local": false}], "defined": ["base_sum"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "base.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["memcpy", "strlen"], "weak": []}]}
+
+M 100644 inline symbols-kinds-library-state/case/facts/003.json
+data 486
+{"deps": [], "kind": "c_library", "label": "//lib/rt/contract:contract", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "contract_rows", "size": 16, "section": "ro", "local": false}, {"name": "contract_count", "size": 4, "section": "bss", "local": true}], "defined": ["contract_rows"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "contract.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline symbols-kinds-library-state/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-library-state/case/policy/policy.toml
+data 749
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+
+[module."//app/root:root"]
+exports = ["root_start"]
+
+[module."//lib/base:base"]
+allow_mutable_data = true
+allow = ["memcpy", "strlen"]
+exports = ["base_sum"]
+
+[module."//lib/io/clock:clock"]
+allow = ["clock_gettime"]
+allow_mutable_data = true
+exports = ["clock_now"]
+
+[module."//lib/rt/contract:contract"]
+allow_mutable_data = true
+exports = ["contract_rows"]
+
+[module."//lib/rt/host:host"]
+allow = ["memset"]
+exports = ["host_run"]
+
+[module."//lib/sim/fake:fake"]
+exports = ["fake_clock"]
+
+[module."//sys/one/alpha:alpha"]
+allow = ["memcmp"]
+exports = ["alpha_step"]
+
+[module."//sys/one/alpha:alpha_test"]
+allow = []
+
+[module."//sys/one/alpha:alphafx"]
+exports = ["alphafx_make"]
+
+M 100644 inline symbols-kinds-library-state/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-library-state/note
+data 196
+#483 (G2): a library with a writable object and a data package with a bss object, both with allow_mutable_data = true: library-has-state for each. The data package's read-only table is not state.
+
+M 100644 inline symbols-kinds-module-called/case/facts/010.json
+data 330
+{"deps": [], "kind": "c_library", "label": "//lib/mod/http:http", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["http_serve"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "http.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline symbols-kinds-module-called/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-module-called/case/policy/policy.toml
+data 754
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+
+[module."//app/root:root"]
+exports = ["root_start"]
+
+[module."//lib/base:base"]
+allow = ["memcpy", "strlen"]
+exports = ["base_sum"]
+
+[module."//lib/io/clock:clock"]
+allow = ["clock_gettime"]
+allow_mutable_data = true
+exports = ["clock_now"]
+
+[module."//lib/rt/contract:contract"]
+exports = ["contract_rows"]
+
+[module."//lib/rt/host:host"]
+allow = ["memset"]
+exports = ["host_run"]
+
+[module."//lib/sim/fake:fake"]
+exports = ["fake_clock"]
+
+[module."//sys/one/alpha:alpha"]
+allow = ["memcmp"]
+exports = ["alpha_step"]
+
+[module."//sys/one/alpha:alpha_test"]
+allow = []
+
+[module."//sys/one/alpha:alphafx"]
+exports = ["alphafx_make"]
+
+[module."//lib/mod/http:http"]
+exports = ["http_serve"]
+
+M 100644 inline symbols-kinds-module-called/case/policy/scopes.toml
+data 519
+[application]
+name = "shop"
+binary = "//app:app"
+
+[[library]]
+name = "lib.base"
+paths = ["lib/base", "lib/rt/**", "lib/sim/**"]
+
+[[driver]]
+name = "lib.io"
+paths = ["lib/io/**"]
+
+[[host_core]]
+name = "app"
+paths = ["app/**"]
+
+[[system]]
+name = "one"
+paths = ["sys/one/**", "lib/mod/**"]
+
+[[subsystem]]
+name = "one.main"
+system = "one"
+paths = ["sys/one/**"]
+
+[kinds]
+data = ["lib/rt/contract"]
+host_only = ["lib/rt/host"]
+sim_only = ["lib/sim/**"]
+
+[[subsystem]]
+name = "one.http"
+system = "one"
+paths = ["lib/mod/**"]
+
+M 100644 inline symbols-kinds-module-called/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-module-called/note
+data 139
+#483 (G2): a subsystem calls another subsystem of its system directly: module-called-directly. The host core calls both, which is allowed.
+
+M 100644 inline symbols-kinds-module-state/case/facts/005.json
+data 483
+{"deps": ["//lib/base:base", "//lib/rt/contract:contract"], "kind": "c_library", "label": "//sys/one/alpha:alpha", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "alpha_seen", "size": 4, "section": "bss", "local": true}], "defined": ["alpha_step"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "alpha.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["base_sum", "contract_rows", "memcmp"], "weak": []}]}
+
+M 100644 inline symbols-kinds-module-state/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-module-state/case/policy/policy.toml
+data 723
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+
+[module."//app/root:root"]
+exports = ["root_start"]
+
+[module."//lib/base:base"]
+allow = ["memcpy", "strlen"]
+exports = ["base_sum"]
+
+[module."//lib/io/clock:clock"]
+allow = ["clock_gettime"]
+allow_mutable_data = true
+exports = ["clock_now"]
+
+[module."//lib/rt/contract:contract"]
+exports = ["contract_rows"]
+
+[module."//lib/rt/host:host"]
+allow = ["memset"]
+exports = ["host_run"]
+
+[module."//lib/sim/fake:fake"]
+exports = ["fake_clock"]
+
+[module."//sys/one/alpha:alpha"]
+allow_mutable_data = true
+allow = ["memcmp"]
+exports = ["alpha_step"]
+
+[module."//sys/one/alpha:alpha_test"]
+allow = []
+
+[module."//sys/one/alpha:alphafx"]
+exports = ["alphafx_make"]
+
+M 100644 inline symbols-kinds-module-state/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-module-state/note
+data 162
+#483 (G2): a module with a static object, and allow_mutable_data = true in its policy table: module-has-state. mutable-data stays quiet, as the policy allows it.
+
+M 100644 inline symbols-kinds-no-scopes/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-no-scopes/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-no-scopes/note
+data 145
+#483 (G2): the green product with the role scopes null: no kind rule applies, and the result is the one of a product without a scope file. PASS.
+
+M 100644 inline symbols-kinds-not-a-fixture/case/facts/007.json
+data 410
+{"deps": ["//lib/rt/host:host", "//lib/sim/fake:fake"], "kind": "c_library", "label": "//sys/one/alpha:alphafx", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["alphafx_make"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "src/alphafx.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["fake_clock", "host_run"], "weak": []}]}
+
+M 100644 inline symbols-kinds-not-a-fixture/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-not-a-fixture/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-not-a-fixture/note
+data 294
+#483 (G2): a library of the module's package that only its test uses, but whose sources are not under tests/: it is product code, a module of the subsystem, so its deps on a host_only and a sim_only package are findings. A fixture is a c_library whose sources all lie under a tests/ directory.
+
+M 100644 inline symbols-kinds-sim-only/case/facts/008.json
+data 468
+{"deps": ["//lib/io/clock:clock", "//lib/rt/host:host", "//lib/sim/fake:fake", "//sys/one/alpha:alpha"], "kind": "c_binary", "label": "//app/root:root", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["root_start"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "root.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["alpha_step", "clock_now", "fake_clock", "host_run"], "weak": []}]}
+
+M 100644 inline symbols-kinds-sim-only/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-sim-only/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-sim-only/note
+data 163
+#483 (G2): the host core with a dep on a sim_only package: sim-only-reached. Only tests, fixtures, code without a scope and other sim_only packages may reach one.
+
+M 100644 inline symbols-kinds-string-functions/case/facts/005.json
+data 487
+{"deps": ["//lib/base:base", "//lib/rt/contract:contract"], "kind": "c_library", "label": "//sys/one/alpha:alpha", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["alpha_step"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "alpha.c.o.c.o", "pragmas": [], "system_includes": [], "undefined": ["base_sum", "bcmp", "contract_rows", "memchr", "memcmp", "memmove", "strchr", "strcmp", "strlen", "strncmp"], "weak": []}]}
+
+M 100644 inline symbols-kinds-string-functions/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-string-functions/case/policy/policy.toml
+data 767
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+
+[module."//app/root:root"]
+exports = ["root_start"]
+
+[module."//lib/base:base"]
+allow = ["memcpy", "strlen"]
+exports = ["base_sum"]
+
+[module."//lib/io/clock:clock"]
+allow = ["clock_gettime"]
+allow_mutable_data = true
+exports = ["clock_now"]
+
+[module."//lib/rt/contract:contract"]
+exports = ["contract_rows"]
+
+[module."//lib/rt/host:host"]
+allow = ["memset"]
+exports = ["host_run"]
+
+[module."//lib/sim/fake:fake"]
+exports = ["fake_clock"]
+
+[module."//sys/one/alpha:alpha"]
+allow = ["bcmp", "memchr", "memcmp", "memmove", "strchr", "strcmp", "strlen", "strncmp"]
+exports = ["alpha_step"]
+
+[module."//sys/one/alpha:alpha_test"]
+allow = []
+
+[module."//sys/one/alpha:alphafx"]
+exports = ["alphafx_make"]
+
+M 100644 inline symbols-kinds-string-functions/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-string-functions/note
+data 343
+#483 (G2): a module that calls memchr, bcmp, memmove and the read-only string functions strlen, strcmp, strncmp and strchr: all are in the gate's set (owner's answer to Q1). PASS. They are separate lines of pure_set in native/src/symbols_kinds.c, so taking out the NUL-scanning ones makes this case fail with module-imports-outside-allowlist.
+
+M 100644 inline symbols-kinds-system-part-shared/case/facts/005.json
+data 455
+{"deps":["//lib/base:base","//lib/mod/http:http","//lib/rt/contract:contract","//sys/one/shared:shared"],"kind":"c_library","label":"//sys/one/alpha:alpha","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["alpha_step"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"alpha.c.o.c.o","pragmas":[],"system_includes":[],"undefined":["base_sum","contract_rows","http_serve","memcmp","shared_fold"],"weak":[]}]}
+
+M 100644 inline symbols-kinds-system-part-shared/case/facts/011.json
+data 299
+{"deps":[],"kind":"c_library","label":"//sys/one/shared:shared","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["shared_fold"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"shared.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline symbols-kinds-system-part-shared/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-system-part-shared/case/policy/policy.toml
+data 816
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+
+[module."//app/root:root"]
+exports = ["root_start"]
+
+[module."//lib/base:base"]
+allow = ["memcpy", "strlen"]
+exports = ["base_sum"]
+
+[module."//lib/io/clock:clock"]
+allow = ["clock_gettime"]
+allow_mutable_data = true
+exports = ["clock_now"]
+
+[module."//lib/rt/contract:contract"]
+exports = ["contract_rows"]
+
+[module."//lib/rt/host:host"]
+allow = ["memset"]
+exports = ["host_run"]
+
+[module."//lib/sim/fake:fake"]
+exports = ["fake_clock"]
+
+[module."//sys/one/alpha:alpha"]
+allow = ["memcmp"]
+exports = ["alpha_step"]
+
+[module."//sys/one/alpha:alpha_test"]
+allow = []
+
+[module."//sys/one/alpha:alphafx"]
+exports = ["alphafx_make"]
+
+[module."//lib/mod/http:http"]
+exports = ["http_serve"]
+
+[module."//sys/one/shared:shared"]
+exports = ["shared_fold"]
+
+M 100644 inline symbols-kinds-system-part-shared/case/policy/scopes.toml
+data 618
+[application]
+name = "shop"
+binary = "//app:app"
+
+[[library]]
+name = "lib.base"
+paths = ["lib/base", "lib/rt/**", "lib/sim/**"]
+
+[[driver]]
+name = "lib.io"
+paths = ["lib/io/**"]
+
+[[host_core]]
+name = "app"
+paths = ["app/**"]
+
+[[system]]
+name = "one"
+paths = ["sys/one/**"]
+
+[[subsystem]]
+name = "one.main"
+system = "one"
+paths = ["sys/one/alpha/**"]
+
+[kinds]
+data = ["lib/rt/contract"]
+host_only = ["lib/rt/host"]
+sim_only = ["lib/sim/**"]
+
+[[generic_module]]
+name = "mod.http"
+paths = ["lib/mod/http/**"]
+catalog = "lib/mod/http/catalog"
+
+[[system_part]]
+name = "one.shared"
+system = "one"
+paths = ["sys/one/shared"]
+
+M 100644 inline symbols-kinds-system-part-shared/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-system-part-shared/note
+data 111
+#483 (G2): a subsystem calls the shared part of its own system directly, and instances a generic module. PASS.
+
+M 100644 inline symbols-kinds-system-reaches-other-system/case/facts/005.json
+data 441
+{"deps":["//lib/base:base","//lib/mod/http:http","//lib/rt/contract:contract","//sys/two/system:system"],"kind":"c_library","label":"//sys/one/alpha:alpha","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["alpha_step"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"alpha.c.o.c.o","pragmas":[],"system_includes":[],"undefined":["base_sum","contract_rows","http_serve","memcmp"],"weak":[]}]}
+
+M 100644 inline symbols-kinds-system-reaches-other-system/case/facts/011.json
+data 298
+{"deps":[],"kind":"c_library","label":"//sys/two/system:system","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["two_events"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"system.c.o","pragmas":[],"system_includes":[],"undefined":[],"weak":[]}]}
+
+M 100644 inline symbols-kinds-system-reaches-other-system/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-system-reaches-other-system/case/policy/policy.toml
+data 815
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+
+[module."//app/root:root"]
+exports = ["root_start"]
+
+[module."//lib/base:base"]
+allow = ["memcpy", "strlen"]
+exports = ["base_sum"]
+
+[module."//lib/io/clock:clock"]
+allow = ["clock_gettime"]
+allow_mutable_data = true
+exports = ["clock_now"]
+
+[module."//lib/rt/contract:contract"]
+exports = ["contract_rows"]
+
+[module."//lib/rt/host:host"]
+allow = ["memset"]
+exports = ["host_run"]
+
+[module."//lib/sim/fake:fake"]
+exports = ["fake_clock"]
+
+[module."//sys/one/alpha:alpha"]
+allow = ["memcmp"]
+exports = ["alpha_step"]
+
+[module."//sys/one/alpha:alpha_test"]
+allow = []
+
+[module."//sys/one/alpha:alphafx"]
+exports = ["alphafx_make"]
+
+[module."//lib/mod/http:http"]
+exports = ["http_serve"]
+
+[module."//sys/two/system:system"]
+exports = ["two_events"]
+
+M 100644 inline symbols-kinds-system-reaches-other-system/case/policy/scopes.toml
+data 666
+[application]
+name = "shop"
+binary = "//app:app"
+
+[[library]]
+name = "lib.base"
+paths = ["lib/base", "lib/rt/**", "lib/sim/**"]
+
+[[driver]]
+name = "lib.io"
+paths = ["lib/io/**"]
+
+[[host_core]]
+name = "app"
+paths = ["app/**"]
+
+[[system]]
+name = "one"
+paths = ["sys/one/**"]
+
+[[subsystem]]
+name = "one.main"
+system = "one"
+paths = ["sys/one/alpha/**"]
+
+[kinds]
+data = ["lib/rt/contract"]
+host_only = ["lib/rt/host"]
+sim_only = ["lib/sim/**"]
+
+[[generic_module]]
+name = "mod.http"
+paths = ["lib/mod/http/**"]
+catalog = "lib/mod/http/catalog"
+
+[[system]]
+name = "two"
+paths = ["sys/two/**"]
+
+[[system_part]]
+name = "two.system"
+system = "two"
+paths = ["sys/two/system"]
+
+M 100644 inline symbols-kinds-system-reaches-other-system/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-system-reaches-other-system/note
+data 158
+#483 (G2): a subsystem of system one depends on the declaration part of system two: system-reaches-other-system. Only the application wires systems together.
+
+M 100644 inline symbols-kinds-two-lists/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-two-lists/case/policy/scopes.toml
+data 450
+[application]
+name = "shop"
+binary = "//app:app"
+
+[[library]]
+name = "lib.base"
+paths = ["lib/base", "lib/rt/**", "lib/sim/**"]
+
+[[driver]]
+name = "lib.io"
+paths = ["lib/io/**"]
+
+[[host_core]]
+name = "app"
+paths = ["app/**"]
+
+[[system]]
+name = "one"
+paths = ["sys/one/**"]
+
+[[subsystem]]
+name = "one.main"
+system = "one"
+paths = ["sys/one/**"]
+
+[kinds]
+data = ["lib/rt/contract", "lib/sim/fake"]
+host_only = ["lib/rt/host"]
+sim_only = ["lib/sim/**"]
+
+M 100644 inline symbols-kinds-two-lists/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-two-lists/note
+data 96
+#483 (G2): a package in two lists of [kinds] (data and sim_only) is an internal error (exit 2).
+
+M 100644 inline symbols-kinds-unknown-key/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-unknown-key/case/policy/scopes.toml
+data 446
+[application]
+name = "shop"
+binary = "//app:app"
+
+[[library]]
+name = "lib.base"
+paths = ["lib/base", "lib/rt/**", "lib/sim/**"]
+
+[[driver]]
+name = "lib.io"
+paths = ["lib/io/**"]
+
+[[host_core]]
+name = "app"
+paths = ["app/**"]
+
+[[system]]
+name = "one"
+paths = ["sys/one/**"]
+
+[[subsystem]]
+name = "one.main"
+system = "one"
+paths = ["sys/one/**"]
+
+[kinds]
+data = ["lib/rt/contract"]
+host_only = ["lib/rt/host"]
+sim_only = ["lib/sim/**"]
+shared = []
+
+M 100644 inline symbols-kinds-unknown-key/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-unknown-key/note
+data 68
+#483 (G2): an unknown key in [kinds] is an internal error (exit 2).
+
+M 100644 inline symbols-kinds-unused-pattern/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-kinds-unused-pattern/case/policy/scopes.toml
+data 446
+[application]
+name = "shop"
+binary = "//app:app"
+
+[[library]]
+name = "lib.base"
+paths = ["lib/base", "lib/rt/**", "lib/sim/**"]
+
+[[driver]]
+name = "lib.io"
+paths = ["lib/io/**"]
+
+[[host_core]]
+name = "app"
+paths = ["app/**"]
+
+[[system]]
+name = "one"
+paths = ["sys/one/**"]
+
+[[subsystem]]
+name = "one.main"
+system = "one"
+paths = ["sys/one/**"]
+
+[kinds]
+data = ["lib/rt/contract", "lib/none"]
+host_only = ["lib/rt/host"]
+sim_only = ["lib/sim/**"]
+
+M 100644 inline symbols-kinds-unused-pattern/case/threads.json
+data 51
+{"declared": {"//sys/one/alpha:alpha_test": false}}
+M 100644 inline symbols-kinds-unused-pattern/note
+data 106
+#483 (G2): a pattern of [kinds] that matches no package is an internal error of the gate's file (exit 2).
+
 M 100644 inline symbols-level-key/case/libc.symbols
 data 51
 memcpy
@@ -844,8 +2088,8 @@ pthread_create
 open
 
 M 100644 inline symbols-libc-missing/case/manifest.json
-data 212
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "nowhere", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+data 228
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "nowhere", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": null, "scopes": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-libc-missing/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
@@ -1067,8 +2311,8 @@ pthread_create
 open
 
 M 100644 inline symbols-ram-budget-elsewhere/case/manifest.json
-data 230
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": "budget/ram.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+data 246
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": "budget/ram.toml", "scopes": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-ram-budget-elsewhere/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
@@ -1090,8 +2334,8 @@ pthread_create
 open
 
 M 100644 inline symbols-ram-budget-named-missing/case/manifest.json
-data 237
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": "policy/ram-budget.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+data 253
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": "policy/ram-budget.toml", "scopes": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-ram-budget-named-missing/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
@@ -1157,8 +2401,8 @@ pthread_create
 open
 
 M 100644 inline symbols-ram-role-missing/case/manifest.json
-data 197
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+data 213
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "scopes": null, "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-ram-role-missing/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
@@ -1695,31 +2939,30 @@ C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-deny/case
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-deny/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-deny/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-environment/case/facts/002.json
-C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-environment/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-environment/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-environment/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-lookup/case/facts/002.json
-C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-lookup/case/manifest.json
+C "symbols-fuzz-fixed-environment/case/manifest.json" symbols-fuzz-fixed-lookup/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-lookup/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-lookup/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-memory/case/facts/002.json
-C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-memory/case/manifest.json
+C "symbols-fuzz-fixed-environment/case/manifest.json" symbols-fuzz-fixed-memory/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-memory/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-memory/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-paths/case/facts/002.json
-C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-paths/case/manifest.json
+C "symbols-fuzz-fixed-environment/case/manifest.json" symbols-fuzz-fixed-paths/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-paths/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-paths/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-removal/case/facts/002.json
-C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-removal/case/manifest.json
+C "symbols-fuzz-fixed-environment/case/manifest.json" symbols-fuzz-fixed-removal/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-removal/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-removal/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-sanitizer/case/facts/002.json
-C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-sanitizer/case/manifest.json
+C "symbols-fuzz-fixed-environment/case/manifest.json" symbols-fuzz-fixed-sanitizer/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-sanitizer/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-sanitizer/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-hooks-linked/case/facts/002.json
-C "symbols-android-without-list/case/manifest.json" symbols-fuzz-hooks-linked/case/manifest.json
+C "symbols-fuzz-fixed-environment/case/manifest.json" symbols-fuzz-hooks-linked/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-hooks-linked/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-hooks-linked/run
 C "symbols-exports-test-listed/case/facts/000.json" symbols-fuzz-hooks/case/facts/000.json
@@ -1727,9 +2970,245 @@ C "symbols-android-missing/case/facts/002.json" symbols-fuzz-hooks/case/facts/00
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-hooks/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-hooks/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-hooks/run
-C "symbols-android-without-list/case/manifest.json" symbols-fuzz-linked/case/manifest.json
+C "symbols-fuzz-fixed-environment/case/manifest.json" symbols-fuzz-linked/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-linked/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-linked/run
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-data-driver/case/facts/099.json
+C "symbols-android-missing/case/third_party" symbols-kinds-data-driver/case/third_party
+C "symbols-android-missing/run" symbols-kinds-data-driver/run
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-driver-reached/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-driver-reached/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-driver-reached/case/facts/003.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-driver-reached/case/facts/004.json
+C "symbols-kinds-data-driver/case/facts/005.json" symbols-kinds-driver-reached/case/facts/005.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-driver-reached/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-driver-reached/case/facts/007.json
+C "symbols-kinds-data-driver/case/facts/008.json" symbols-kinds-driver-reached/case/facts/008.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-driver-reached/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-driver-reached/case/manifest.json
+C "symbols-kinds-data-driver/case/policy/policy.toml" symbols-kinds-driver-reached/case/policy/policy.toml
+C "symbols-android-missing/case/third_party" symbols-kinds-driver-reached/case/third_party
+C "symbols-android-missing/run" symbols-kinds-driver-reached/run
+C "symbols-kinds-data-driver/case/facts/000.json" symbols-kinds-generic-instanced/case/facts/000.json
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-generic-instanced/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-generic-instanced/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-generic-instanced/case/facts/003.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-generic-instanced/case/facts/004.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-generic-instanced/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-generic-instanced/case/facts/007.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-generic-instanced/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-generic-instanced/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-kinds-generic-instanced/case/third_party
+C "symbols-android-missing/run" symbols-kinds-generic-instanced/run
+C "symbols-kinds-data-driver/case/facts/000.json" symbols-kinds-generic-reaches-generic/case/facts/000.json
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-generic-reaches-generic/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-generic-reaches-generic/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-generic-reaches-generic/case/facts/003.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-generic-reaches-generic/case/facts/004.json
+C "symbols-kinds-generic-instanced/case/facts/005.json" symbols-kinds-generic-reaches-generic/case/facts/005.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-generic-reaches-generic/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-generic-reaches-generic/case/facts/007.json
+C "symbols-kinds-generic-instanced/case/facts/008.json" symbols-kinds-generic-reaches-generic/case/facts/008.json
+C "symbols-kinds-generic-instanced/case/facts/011.json" symbols-kinds-generic-reaches-generic/case/facts/011.json
+C "symbols-kinds-generic-instanced/case/facts/012.json" symbols-kinds-generic-reaches-generic/case/facts/012.json
+C "symbols-kinds-generic-instanced/case/facts/013.json" symbols-kinds-generic-reaches-generic/case/facts/013.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-generic-reaches-generic/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-generic-reaches-generic/case/manifest.json
+C "symbols-kinds-generic-instanced/case/policy" symbols-kinds-generic-reaches-generic/case/policy
+C "symbols-android-missing/case/third_party" symbols-kinds-generic-reaches-generic/case/third_party
+C "symbols-android-missing/run" symbols-kinds-generic-reaches-generic/run
+C "symbols-kinds-data-driver/case/facts/000.json" symbols-kinds-generic-reaches-host-core/case/facts/000.json
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-generic-reaches-host-core/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-generic-reaches-host-core/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-generic-reaches-host-core/case/facts/003.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-generic-reaches-host-core/case/facts/004.json
+C "symbols-kinds-generic-instanced/case/facts/005.json" symbols-kinds-generic-reaches-host-core/case/facts/005.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-generic-reaches-host-core/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-generic-reaches-host-core/case/facts/007.json
+C "symbols-kinds-generic-instanced/case/facts/008.json" symbols-kinds-generic-reaches-host-core/case/facts/008.json
+C "symbols-kinds-generic-instanced/case/facts/011.json" symbols-kinds-generic-reaches-host-core/case/facts/011.json
+C "symbols-kinds-generic-instanced/case/facts/012.json" symbols-kinds-generic-reaches-host-core/case/facts/012.json
+C "symbols-kinds-generic-instanced/case/facts/013.json" symbols-kinds-generic-reaches-host-core/case/facts/013.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-generic-reaches-host-core/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-generic-reaches-host-core/case/manifest.json
+C "symbols-kinds-generic-instanced/case/policy" symbols-kinds-generic-reaches-host-core/case/policy
+C "symbols-android-missing/case/third_party" symbols-kinds-generic-reaches-host-core/case/third_party
+C "symbols-android-missing/run" symbols-kinds-generic-reaches-host-core/run
+C "symbols-kinds-data-driver/case/facts/000.json" symbols-kinds-generic-reaches-system/case/facts/000.json
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-generic-reaches-system/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-generic-reaches-system/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-generic-reaches-system/case/facts/003.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-generic-reaches-system/case/facts/004.json
+C "symbols-kinds-generic-instanced/case/facts/005.json" symbols-kinds-generic-reaches-system/case/facts/005.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-generic-reaches-system/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-generic-reaches-system/case/facts/007.json
+C "symbols-kinds-generic-instanced/case/facts/008.json" symbols-kinds-generic-reaches-system/case/facts/008.json
+C "symbols-kinds-generic-instanced/case/facts/011.json" symbols-kinds-generic-reaches-system/case/facts/011.json
+C "symbols-kinds-generic-instanced/case/facts/012.json" symbols-kinds-generic-reaches-system/case/facts/012.json
+C "symbols-kinds-generic-instanced/case/facts/013.json" symbols-kinds-generic-reaches-system/case/facts/013.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-generic-reaches-system/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-generic-reaches-system/case/manifest.json
+C "symbols-kinds-generic-instanced/case/policy" symbols-kinds-generic-reaches-system/case/policy
+C "symbols-android-missing/case/third_party" symbols-kinds-generic-reaches-system/case/third_party
+C "symbols-android-missing/run" symbols-kinds-generic-reaches-system/run
+C "symbols-kinds-data-driver/case/facts" symbols-kinds-green/case/facts
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-green/case/manifest.json
+C "symbols-kinds-driver-reached/case/policy" symbols-kinds-green/case/policy
+C "symbols-android-missing/case/third_party" symbols-kinds-green/case/third_party
+C "symbols-android-missing/run" symbols-kinds-green/run
+C "symbols-kinds-data-driver/case/facts" symbols-kinds-host-only-module/case/facts
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-host-only-module/case/manifest.json
+C "symbols-kinds-data-driver/case/policy/policy.toml" symbols-kinds-host-only-module/case/policy/policy.toml
+C "symbols-android-missing/case/third_party" symbols-kinds-host-only-module/case/third_party
+C "symbols-android-missing/run" symbols-kinds-host-only-module/run
+C "symbols-kinds-data-driver/case/facts/000.json" symbols-kinds-host-only/case/facts/000.json
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-host-only/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-host-only/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-host-only/case/facts/003.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-host-only/case/facts/004.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-host-only/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-host-only/case/facts/007.json
+C "symbols-kinds-data-driver/case/facts/008.json" symbols-kinds-host-only/case/facts/008.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-host-only/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-host-only/case/manifest.json
+C "symbols-kinds-driver-reached/case/policy" symbols-kinds-host-only/case/policy
+C "symbols-android-missing/case/third_party" symbols-kinds-host-only/case/third_party
+C "symbols-android-missing/run" symbols-kinds-host-only/run
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-imports/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-imports/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-imports/case/facts/003.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-imports/case/facts/004.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-imports/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-imports/case/facts/007.json
+C "symbols-kinds-data-driver/case/facts/008.json" symbols-kinds-imports/case/facts/008.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-imports/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-imports/case/manifest.json
+C "symbols-kinds-driver-reached/case/policy/scopes.toml" symbols-kinds-imports/case/policy/scopes.toml
+C "symbols-android-missing/case/third_party" symbols-kinds-imports/case/third_party
+C "symbols-android-missing/run" symbols-kinds-imports/run
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-library-state/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-library-state/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-library-state/case/facts/004.json
+C "symbols-kinds-data-driver/case/facts/005.json" symbols-kinds-library-state/case/facts/005.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-library-state/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-library-state/case/facts/007.json
+C "symbols-kinds-data-driver/case/facts/008.json" symbols-kinds-library-state/case/facts/008.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-library-state/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-library-state/case/manifest.json
+C "symbols-kinds-driver-reached/case/policy/scopes.toml" symbols-kinds-library-state/case/policy/scopes.toml
+C "symbols-android-missing/case/third_party" symbols-kinds-library-state/case/third_party
+C "symbols-android-missing/run" symbols-kinds-library-state/run
+C "symbols-kinds-data-driver/case/facts/000.json" symbols-kinds-module-called/case/facts/000.json
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-module-called/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-module-called/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-module-called/case/facts/003.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-module-called/case/facts/004.json
+C "symbols-kinds-generic-instanced/case/facts/005.json" symbols-kinds-module-called/case/facts/005.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-module-called/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-module-called/case/facts/007.json
+C "symbols-kinds-generic-instanced/case/facts/008.json" symbols-kinds-module-called/case/facts/008.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-module-called/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-module-called/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-kinds-module-called/case/third_party
+C "symbols-android-missing/run" symbols-kinds-module-called/run
+C "symbols-kinds-data-driver/case/facts/000.json" symbols-kinds-module-state/case/facts/000.json
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-module-state/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-module-state/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-module-state/case/facts/003.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-module-state/case/facts/004.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-module-state/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-module-state/case/facts/007.json
+C "symbols-kinds-data-driver/case/facts/008.json" symbols-kinds-module-state/case/facts/008.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-module-state/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-module-state/case/manifest.json
+C "symbols-kinds-driver-reached/case/policy/scopes.toml" symbols-kinds-module-state/case/policy/scopes.toml
+C "symbols-android-missing/case/third_party" symbols-kinds-module-state/case/third_party
+C "symbols-android-missing/run" symbols-kinds-module-state/run
+C "symbols-kinds-data-driver/case/facts" symbols-kinds-no-scopes/case/facts
+C "symbols-android-without-list/case/manifest.json" symbols-kinds-no-scopes/case/manifest.json
+C "symbols-kinds-driver-reached/case/policy" symbols-kinds-no-scopes/case/policy
+C "symbols-android-missing/case/third_party" symbols-kinds-no-scopes/case/third_party
+C "symbols-android-missing/run" symbols-kinds-no-scopes/run
+C "symbols-kinds-data-driver/case/facts/000.json" symbols-kinds-not-a-fixture/case/facts/000.json
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-not-a-fixture/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-not-a-fixture/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-not-a-fixture/case/facts/003.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-not-a-fixture/case/facts/004.json
+C "symbols-kinds-data-driver/case/facts/005.json" symbols-kinds-not-a-fixture/case/facts/005.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-not-a-fixture/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/008.json" symbols-kinds-not-a-fixture/case/facts/008.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-not-a-fixture/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-not-a-fixture/case/manifest.json
+C "symbols-kinds-driver-reached/case/policy" symbols-kinds-not-a-fixture/case/policy
+C "symbols-android-missing/case/third_party" symbols-kinds-not-a-fixture/case/third_party
+C "symbols-android-missing/run" symbols-kinds-not-a-fixture/run
+C "symbols-kinds-data-driver/case/facts/000.json" symbols-kinds-sim-only/case/facts/000.json
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-sim-only/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-sim-only/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-sim-only/case/facts/003.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-sim-only/case/facts/004.json
+C "symbols-kinds-data-driver/case/facts/005.json" symbols-kinds-sim-only/case/facts/005.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-sim-only/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-sim-only/case/facts/007.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-sim-only/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-sim-only/case/manifest.json
+C "symbols-kinds-driver-reached/case/policy" symbols-kinds-sim-only/case/policy
+C "symbols-android-missing/case/third_party" symbols-kinds-sim-only/case/third_party
+C "symbols-android-missing/run" symbols-kinds-sim-only/run
+C "symbols-kinds-data-driver/case/facts/000.json" symbols-kinds-string-functions/case/facts/000.json
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-string-functions/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-string-functions/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-string-functions/case/facts/003.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-string-functions/case/facts/004.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-string-functions/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-string-functions/case/facts/007.json
+C "symbols-kinds-data-driver/case/facts/008.json" symbols-kinds-string-functions/case/facts/008.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-string-functions/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-string-functions/case/manifest.json
+C "symbols-kinds-driver-reached/case/policy/scopes.toml" symbols-kinds-string-functions/case/policy/scopes.toml
+C "symbols-android-missing/case/third_party" symbols-kinds-string-functions/case/third_party
+C "symbols-android-missing/run" symbols-kinds-string-functions/run
+C "symbols-kinds-data-driver/case/facts/000.json" symbols-kinds-system-part-shared/case/facts/000.json
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-system-part-shared/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-system-part-shared/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-system-part-shared/case/facts/003.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-system-part-shared/case/facts/004.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-system-part-shared/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-system-part-shared/case/facts/007.json
+C "symbols-kinds-generic-instanced/case/facts/008.json" symbols-kinds-system-part-shared/case/facts/008.json
+C "symbols-kinds-module-called/case/facts/010.json" symbols-kinds-system-part-shared/case/facts/010.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-system-part-shared/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-system-part-shared/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-kinds-system-part-shared/case/third_party
+C "symbols-android-missing/run" symbols-kinds-system-part-shared/run
+C "symbols-kinds-data-driver/case/facts/000.json" symbols-kinds-system-reaches-other-system/case/facts/000.json
+C "symbols-kinds-data-driver/case/facts/001.json" symbols-kinds-system-reaches-other-system/case/facts/001.json
+C "symbols-kinds-data-driver/case/facts/002.json" symbols-kinds-system-reaches-other-system/case/facts/002.json
+C "symbols-kinds-data-driver/case/facts/003.json" symbols-kinds-system-reaches-other-system/case/facts/003.json
+C "symbols-kinds-data-driver/case/facts/004.json" symbols-kinds-system-reaches-other-system/case/facts/004.json
+C "symbols-kinds-data-driver/case/facts/006.json" symbols-kinds-system-reaches-other-system/case/facts/006.json
+C "symbols-kinds-data-driver/case/facts/007.json" symbols-kinds-system-reaches-other-system/case/facts/007.json
+C "symbols-kinds-generic-instanced/case/facts/008.json" symbols-kinds-system-reaches-other-system/case/facts/008.json
+C "symbols-kinds-module-called/case/facts/010.json" symbols-kinds-system-reaches-other-system/case/facts/010.json
+C "symbols-android-missing/case/facts/002.json" symbols-kinds-system-reaches-other-system/case/facts/099.json
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-system-reaches-other-system/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-kinds-system-reaches-other-system/case/third_party
+C "symbols-android-missing/run" symbols-kinds-system-reaches-other-system/run
+C "symbols-kinds-data-driver/case/facts" symbols-kinds-two-lists/case/facts
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-two-lists/case/manifest.json
+C "symbols-kinds-data-driver/case/policy/policy.toml" symbols-kinds-two-lists/case/policy/policy.toml
+C "symbols-android-missing/case/third_party" symbols-kinds-two-lists/case/third_party
+C "symbols-android-missing/run" symbols-kinds-two-lists/run
+C "symbols-kinds-data-driver/case/facts" symbols-kinds-unknown-key/case/facts
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-unknown-key/case/manifest.json
+C "symbols-kinds-data-driver/case/policy/policy.toml" symbols-kinds-unknown-key/case/policy/policy.toml
+C "symbols-android-missing/case/third_party" symbols-kinds-unknown-key/case/third_party
+C "symbols-android-missing/run" symbols-kinds-unknown-key/run
+C "symbols-kinds-data-driver/case/facts" symbols-kinds-unused-pattern/case/facts
+C "symbols-kinds-data-driver/case/manifest.json" symbols-kinds-unused-pattern/case/manifest.json
+C "symbols-kinds-data-driver/case/policy/policy.toml" symbols-kinds-unused-pattern/case/policy/policy.toml
+C "symbols-android-missing/case/third_party" symbols-kinds-unused-pattern/case/third_party
+C "symbols-android-missing/run" symbols-kinds-unused-pattern/run
 C "symbols-android-missing/case/facts" symbols-level-key/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-level-key/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-level-key/case/third_party
@@ -2342,6 +3821,270 @@ M 100644 inline symbols-fuzz-linked/work/out.json
 data 515
 {"findings":[{"rule":"denied-symbol","severity":"error","symbol":"_exit","target":"//core:wire","unit":"wire.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fputs","target":"//core:wire","unit":"wire.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"stdout","target":"//core:wire","unit":"wire.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"write","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":6,"units":5},"status":"FAIL"}
 
+M 100644 inline symbols-kinds-data-driver/exit
+data 2
+2
+
+M 100644 inline symbols-kinds-data-driver/stderr
+data 129
+rigor: internal error: InternalError: scopes: [kinds] data names a package of a driver or of the host core: //lib/io/clock:clock
+
+M 100644 inline symbols-kinds-data-driver/work/out.json
+data 222
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: scopes: [kinds] data names a package of a driver or of the host core: //lib/io/clock:clock"},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-driver-reached/exit
+data 2
+1
+
+M 100644 inline symbols-kinds-driver-reached/stdout
+data 26
+symbols FAIL (1 findings)
+
+M 100644 inline symbols-kinds-driver-reached/work/out.json
+data 293
+{"findings":[{"dep":"//lib/io/clock:clock","rule":"driver-reached-from-module","severity":"error","target":"//lib/base:base"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":10,"units":9},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-generic-instanced/exit
+data 2
+0
+
+M 100644 inline symbols-kinds-generic-instanced/stdout
+data 26
+symbols PASS (0 findings)
+
+M 100644 inline symbols-kinds-generic-instanced/work/out.json
+data 182
+{"findings":[],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":14,"units":13},"status":"PASS"}
+
+M 100644 inline symbols-kinds-generic-reaches-generic/exit
+data 2
+1
+
+M 100644 inline symbols-kinds-generic-reaches-generic/stdout
+data 26
+symbols FAIL (1 findings)
+
+M 100644 inline symbols-kinds-generic-reaches-generic/work/out.json
+data 303
+{"findings":[{"dep":"//lib/mod/clock:clock","rule":"generic-module-reaches-outside","severity":"error","target":"//lib/mod/http:http"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":14,"units":13},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-generic-reaches-host-core/exit
+data 2
+1
+
+M 100644 inline symbols-kinds-generic-reaches-host-core/stdout
+data 26
+symbols FAIL (1 findings)
+
+M 100644 inline symbols-kinds-generic-reaches-host-core/work/out.json
+data 297
+{"findings":[{"dep":"//app/root:root","rule":"generic-module-reaches-outside","severity":"error","target":"//lib/mod/http:http"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":14,"units":13},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-generic-reaches-system/exit
+data 2
+1
+
+M 100644 inline symbols-kinds-generic-reaches-system/stdout
+data 26
+symbols FAIL (1 findings)
+
+M 100644 inline symbols-kinds-generic-reaches-system/work/out.json
+data 303
+{"findings":[{"dep":"//sys/one/alpha:alpha","rule":"generic-module-reaches-outside","severity":"error","target":"//lib/mod/http:http"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":14,"units":13},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-green/exit
+data 2
+0
+
+M 100644 inline symbols-kinds-green/stdout
+data 26
+symbols PASS (0 findings)
+
+M 100644 inline symbols-kinds-green/work/out.json
+data 181
+{"findings":[],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":10,"units":9},"status":"PASS"}
+
+M 100644 inline symbols-kinds-host-only-module/exit
+data 2
+2
+
+M 100644 inline symbols-kinds-host-only-module/stderr
+data 125
+rigor: internal error: InternalError: scopes: [kinds] host_only names a package that is not a library: //sys/one/alpha:alpha
+
+M 100644 inline symbols-kinds-host-only-module/work/out.json
+data 218
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: scopes: [kinds] host_only names a package that is not a library: //sys/one/alpha:alpha"},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-host-only/exit
+data 2
+1
+
+M 100644 inline symbols-kinds-host-only/stdout
+data 26
+symbols FAIL (1 findings)
+
+M 100644 inline symbols-kinds-host-only/work/out.json
+data 288
+{"findings":[{"dep":"//lib/rt/host:host","rule":"host-only-reached","severity":"error","target":"//sys/one/alpha:alpha"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":10,"units":9},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-imports/exit
+data 2
+1
+
+M 100644 inline symbols-kinds-imports/stdout
+data 26
+symbols FAIL (5 findings)
+
+M 100644 inline symbols-kinds-imports/work/out.json
+data 981
+{"findings":[{"rule":"module-imports-outside-allowlist","scope_kind":"library","severity":"error","symbol":"fopen","target":"//lib/base:base","unit":"base.c.o.c.o"},{"rule":"module-imports-outside-allowlist","scope_kind":"module","severity":"error","symbol":"__errno_location","target":"//sys/one/alpha:alpha","unit":"alpha.c.o.c.o"},{"rule":"module-imports-outside-allowlist","scope_kind":"module","severity":"error","symbol":"malloc","target":"//sys/one/alpha:alpha","unit":"alpha.c.o.c.o"},{"rule":"module-imports-outside-allowlist","scope_kind":"module","severity":"error","symbol":"snprintf","target":"//sys/one/alpha:alpha","unit":"alpha.c.o.c.o"},{"rule":"module-imports-outside-allowlist","scope_kind":"module","severity":"error","symbol":"strcoll","target":"//sys/one/alpha:alpha","unit":"alpha.c.o.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":10,"units":9},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-library-state/exit
+data 2
+1
+
+M 100644 inline symbols-kinds-library-state/stdout
+data 26
+symbols FAIL (2 findings)
+
+M 100644 inline symbols-kinds-library-state/work/out.json
+data 439
+{"findings":[{"rule":"library-has-state","severity":"error","symbol":"base_cache","target":"//lib/base:base","unit":"base.c.o.c.o"},{"rule":"library-has-state","severity":"error","symbol":"contract_count","target":"//lib/rt/contract:contract","unit":"contract.c.o.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":76,"third_party":0,"total":76,"unmeasured":[]}},"targets":10,"units":9},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-module-called/exit
+data 2
+1
+
+M 100644 inline symbols-kinds-module-called/stdout
+data 26
+symbols FAIL (1 findings)
+
+M 100644 inline symbols-kinds-module-called/work/out.json
+data 320
+{"findings":[{"module":"//lib/mod/http:http","rule":"module-called-directly","severity":"error","symbol":"http_serve","target":"//sys/one/alpha:alpha"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":11,"units":10},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-module-state/exit
+data 2
+1
+
+M 100644 inline symbols-kinds-module-state/stdout
+data 26
+symbols FAIL (1 findings)
+
+M 100644 inline symbols-kinds-module-state/work/out.json
+data 307
+{"findings":[{"rule":"module-has-state","severity":"error","symbol":"alpha_seen","target":"//sys/one/alpha:alpha","unit":"alpha.c.o.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":12,"third_party":0,"total":12,"unmeasured":[]}},"targets":10,"units":9},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-no-scopes/exit
+data 2
+0
+
+M 100644 inline symbols-kinds-no-scopes/stdout
+data 26
+symbols PASS (0 findings)
+
+M 100644 inline symbols-kinds-no-scopes/work/out.json
+data 181
+{"findings":[],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":10,"units":9},"status":"PASS"}
+
+M 100644 inline symbols-kinds-not-a-fixture/exit
+data 2
+1
+
+M 100644 inline symbols-kinds-not-a-fixture/stdout
+data 26
+symbols FAIL (2 findings)
+
+M 100644 inline symbols-kinds-not-a-fixture/work/out.json
+data 400
+{"findings":[{"dep":"//lib/rt/host:host","rule":"host-only-reached","severity":"error","target":"//sys/one/alpha:alphafx"},{"dep":"//lib/sim/fake:fake","rule":"sim-only-reached","severity":"error","target":"//sys/one/alpha:alphafx"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":10,"units":9},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-sim-only/exit
+data 2
+1
+
+M 100644 inline symbols-kinds-sim-only/stdout
+data 26
+symbols FAIL (1 findings)
+
+M 100644 inline symbols-kinds-sim-only/work/out.json
+data 282
+{"findings":[{"dep":"//lib/sim/fake:fake","rule":"sim-only-reached","severity":"error","target":"//app/root:root"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":10,"units":9},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-string-functions/exit
+data 2
+0
+
+M 100644 inline symbols-kinds-string-functions/stdout
+data 26
+symbols PASS (0 findings)
+
+M 100644 inline symbols-kinds-string-functions/work/out.json
+data 181
+{"findings":[],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":10,"units":9},"status":"PASS"}
+
+M 100644 inline symbols-kinds-system-part-shared/exit
+data 2
+0
+
+M 100644 inline symbols-kinds-system-part-shared/stdout
+data 26
+symbols PASS (0 findings)
+
+M 100644 inline symbols-kinds-system-part-shared/work/out.json
+data 182
+{"findings":[],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":12,"units":11},"status":"PASS"}
+
+M 100644 inline symbols-kinds-system-reaches-other-system/exit
+data 2
+1
+
+M 100644 inline symbols-kinds-system-reaches-other-system/stdout
+data 26
+symbols FAIL (1 findings)
+
+M 100644 inline symbols-kinds-system-reaches-other-system/work/out.json
+data 304
+{"findings":[{"dep":"//sys/two/system:system","rule":"system-reaches-other-system","severity":"error","target":"//sys/one/alpha:alpha"}],"gate":"symbols","metadata":{"libraries":0,"ram":{"//app/root:root":{"product":8,"third_party":0,"total":8,"unmeasured":[]}},"targets":12,"units":11},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-two-lists/exit
+data 2
+2
+
+M 100644 inline symbols-kinds-two-lists/stderr
+data 111
+rigor: internal error: InternalError: scopes: [kinds] names a package in two of its lists: //lib/sim/fake:fake
+
+M 100644 inline symbols-kinds-two-lists/work/out.json
+data 204
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: scopes: [kinds] names a package in two of its lists: //lib/sim/fake:fake"},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-unknown-key/exit
+data 2
+2
+
+M 100644 inline symbols-kinds-unknown-key/stderr
+data 65
+rigor: internal error: InternalError: scopes: unknown key shared
+
+M 100644 inline symbols-kinds-unknown-key/work/out.json
+data 158
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: scopes: unknown key shared"},"status":"FAIL"}
+
+M 100644 inline symbols-kinds-unused-pattern/exit
+data 2
+2
+
+M 100644 inline symbols-kinds-unused-pattern/stderr
+data 96
+rigor: internal error: InternalError: scopes: a pattern of [kinds] matches no package: lib/none
+
+M 100644 inline symbols-kinds-unused-pattern/work/out.json
+data 189
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: scopes: a pattern of [kinds] matches no package: lib/none"},"status":"FAIL"}
+
 M 100644 inline symbols-level-key/exit
 data 2
 1
@@ -2587,12 +4330,12 @@ data 2
 2
 
 M 100644 inline symbols-ram-role-missing/stderr
-data 224
-rigor: internal error: InternalError: symbols: roles ['facts', 'libc', 'libc_android', 'policy', 'third_party', 'threads'], the judge takes ['facts', 'libc', 'libc_android', 'policy', 'ram_budget', 'third_party', 'threads']
+data 244
+rigor: internal error: InternalError: symbols: roles ['facts', 'libc', 'libc_android', 'policy', 'scopes', 'third_party', 'threads'], the judge takes ['facts', 'libc', 'libc_android', 'policy', 'ram_budget', 'scopes', 'third_party', 'threads']
 
 M 100644 inline symbols-ram-role-missing/work/out.json
-data 317
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: symbols: roles ['facts', 'libc', 'libc_android', 'policy', 'third_party', 'threads'], the judge takes ['facts', 'libc', 'libc_android', 'policy', 'ram_budget', 'third_party', 'threads']"},"status":"FAIL"}
+data 337
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"symbols","metadata":{"error":"InternalError: symbols: roles ['facts', 'libc', 'libc_android', 'policy', 'scopes', 'third_party', 'threads'], the judge takes ['facts', 'libc', 'libc_android', 'policy', 'ram_budget', 'scopes', 'third_party', 'threads']"},"status":"FAIL"}
 
 M 100644 inline symbols-ram/exit
 data 2

@@ -15,7 +15,8 @@ Exit 0 is PASS, 1 is FAIL, 1 without a result file is NOT_RUN, 2 is an internal 
 The manifest is JSON:
 ```json
 {"schema": 1, "gate": "symbols", "inputs": {"facts": "/w/facts", "libc": "/w/libc.symbols", "libc_android": null,
- "policy": "/w/policy.toml", "ram_budget": null, "third_party": "/w/third_party", "threads": "/w/symbols.threads.json"}}
+ "policy": "/w/policy.toml", "ram_budget": null, "scopes": null, "third_party": "/w/third_party",
+ "threads": "/w/symbols.threads.json"}}
 ```
 A role names a file or a directory. The roles must be exactly those of the judge, and only an optional one may be `null`. A relative path is taken from `--root` (the working directory by default). A manifest that does not fit is an internal error. The roles of every judge, and which are
 required, are the table in `native/src/gates.c`. Common ones:
@@ -25,6 +26,7 @@ required, are the table in `native/src/gates.c`. Common ones:
 | `task` | `TASK.toml`. The judge reads the role in it: in `test-author` the gates `fuzz`, `sim`, `oracle`, `perf` and `mutants` are not applicable. |
 | `policy`, `product`, `expected`, `previous`, ... | the gate-owned files of the product. |
 | `ram_budget` | `ram-budget.toml` of `symbols`, or `null` when the product has none. A judge reads no file that its manifest does not name, also none beside another role (#432). |
+| `scopes` | `scopes.toml` of `symbols` (the module kinds, #483), or `null` when the product has none: then no kind rule applies. |
 | `gitfacts`, `approvals` | what `clone` read from git and verified ([grade.md](grade.md), "Git facts and resolved approvals") |
 | `plan`, `status`, `threads` | what the planner learned from Buck2: the targets, the modes, what was built and what was not |
 | `facts`, `structure`, `results`, `reports`, ... | the evidence, as a directory |
