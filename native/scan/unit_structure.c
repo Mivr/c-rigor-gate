@@ -88,7 +88,7 @@ static void put_names(struct unit_scan *scan, const struct text_set *paths, stru
     json_put_literal(arena, facts, "names", declared_names(scan->files, scan->ast.root));
     json_put_literal(arena, facts, "declared_types", declared_types(scan->files, scan->ast.root));
     json_put_literal(arena, facts, "gate_files", gate_file_names(scan->files, paths));
-    struct json_value *literals = magic_literal_facts(scan->files, scan->ast.root);
+    struct json_value *literals = magic_literal_facts(scan->files, scan->ast.root, paths);
     if (literals->count > 0) {
         json_put_literal(arena, facts, "magic_literals", literals);
     }
