@@ -21,6 +21,7 @@ begin() { step=$((step + 1)); echo "[$step] $1"; CUR="$1"; }
 strip_ansi() { sed 's/\x1b\[[0-9;]*m//g'; }
 run() { local log="$1"; shift; "${B[@]}" "$@" 2>&1 | strip_ansi > "$log"; return "${PIPESTATUS[0]}"; }
 must_pass() { local log="$out/$step.log"; run "$log" "$@" || fail "$CUR: buck2 $* failed" "$log"; }
+must_fail_with() { local re="$1" log="$out/$step.log"; shift; if run "$log" "$@"; then fail "$CUR: buck2 $* succeeded" "$log"; fi; grep -Eq "$re" "$log" || fail "$CUR: not /$re/" "$log"; }
 # out_of <log> <target-fragment>: path printed by --show-output for that target
 out_of() { awk -v t="$2" 'index($1, t) && /buck-out/ {print $2}' "$1" | tail -1; }
 # build_out <var> <platform-mode> <target>: builds, sets $var to the output file
@@ -35,8 +36,8 @@ build_out() {
 # --------------------------------------------------------------------------------------
 # Test sources. Each package is one c_test with one suite.
 # --------------------------------------------------------------------------------------
-mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,limits}
-for d in basic checks order badname dup san fds limits; do
+mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,limits,timing_sleep,timing_work,timing_self,timing_farm}
+for d in basic checks order badname dup san fds limits timing_sleep timing_work timing_self timing_farm; do
   printf 'load("@gate//rules:c.bzl", "c_test")\nc_test(name = "t", srcs = ["t.c"])\n' > "$scratch/$d/BUCK"
 done
 
@@ -333,6 +334,68 @@ CTEST_SUITE("limits",
     { "scratch_is_private_and_empty", t_scratch_is_private_and_empty })
 C
 
+# Time limits (#563): a test that sleeps, a test that needs 4 s of CPU, a test that keeps itself waiting with busy processes of
+# its own, and a binary that says the farm starved it.
+cat > "$scratch/timing_sleep/t.c" <<'C'
+#include <unistd.h>
+#include "ctest/ctest.h"
+
+static void t_sleeps(ctest_t *t) { CHECK(t, 1); for (;;) { (void)sleep(30); } }
+
+CTEST_SUITE("timing_sleep", { "sleeps", t_sleeps })
+C
+cat > "$scratch/timing_work/t.c" <<'C'
+#include <sys/resource.h>
+#include "ctest/ctest.h"
+
+static volatile unsigned long g_spin;
+
+static long cpu_ms(void) {
+    struct rusage u;
+    if (getrusage(RUSAGE_SELF, &u) != 0) {
+        return -1;
+    }
+    return (long)(u.ru_utime.tv_sec + u.ru_stime.tv_sec) * 1000 + (long)(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1000;
+}
+
+static void t_works_4s(ctest_t *t) {
+    long ms;
+    while ((ms = cpu_ms()) >= 0 && ms < 4000) {
+        g_spin = g_spin + 1;
+    }
+    CHECK(t, ms >= 4000);
+}
+
+CTEST_SUITE("timing_work", { "works_4s", t_works_4s })
+C
+cat > "$scratch/timing_self/t.c" <<'C'
+#include <unistd.h>
+#include "ctest/ctest.h"
+
+static volatile unsigned long g_spin;
+
+static void t_starves_itself(ctest_t *t) {
+    CHECK(t, 1);
+    for (int i = 0; i < 31; i++) {
+        if (fork() == 0) {
+            for (;;) {
+                g_spin = g_spin + 1;
+            }
+        }
+    }
+    for (;;) {
+        g_spin = g_spin + 1;
+    }
+}
+
+CTEST_SUITE("timing_self", { "starves_itself", t_starves_itself })
+C
+cat > "$scratch/timing_farm/t.c" <<'C'
+#include "ctest/ctest.h"
+
+int main(void) { return 3; }
+C
+
 # --------------------------------------------------------------------------------------
 # Expectations. Each case: id -> status, asserts, and the regular expression that is the whole reason
 # --------------------------------------------------------------------------------------
@@ -451,6 +514,44 @@ echo "  local run of the whole limits suite (all seven tests): $((took / 1000000
 leftover="$(ls -A "${TMPDIR:-/tmp}" | grep -c '^ctest\.' || true)"
 [ "$leftover" = 0 ] || fail "$CUR: $leftover ctest.* scratch directories left in ${TMPDIR:-/tmp}"
 rm -rf "$limdir"
+
+begin "time limits (#563): sleeping uses a test's own time, waiting for a CPU does not; a starved test is the farm's, one that starves itself is not"
+build_out sleep_res release "$pkg/timing_sleep:t_results"
+jq -e -s '.[0] | .id == "timing_sleep/sleeps" and .status == "fail" and .reason == "timeout after 10 s"' "$sleep_res" > /dev/null ||
+  fail "$CUR: a test that sleeps does not time out after 10 s" "$sleep_res"
+must_fail_with 'the farm starved a test; this run is not kept' build --target-platforms "${PLAT}release" "$pkg/timing_farm:t_results"
+grep -Eiq 'exit code:? *75\b' "$out/$step.log" || fail "$CUR: the results action did not exit 75" "$out/$step.log"
+for name in work self; do
+  run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/timing_$name:t" --show-output || fail "$CUR: timing_$name" "$out/bin.log"
+  printf -v "${name}_bin" '%s' "$root/$(out_of "$out/bin.log" t)"
+done
+# load CPU COUNT: COUNT busy shells on CPU, their pids in $loads
+loads=()
+load() { for _ in $(seq "$2"); do taskset -c "$1" bash -c 'while :; do :; done' & loads+=($!); done; }
+# on CPU NAME BIN: runs BIN on CPU in a directory of its own; its exit code, results and stderr go to $out/NAME.*
+on() { local d; d="$(mktemp -d)"; ( cd "$d" && taskset -c "$1" "$3" --out "$out/$2.jsonl" > /dev/null 2> "$out/$2.err"; echo $? > "$out/$2.rc" ); rm -rf "$d"; }
+last=$(($(nproc) - 1))
+[ "$last" -ge 3 ] || fail "$CUR: these checks need 4 processors"
+load "$last" 7
+load "$((last - 1))" 31
+on "$last" loaded "$work_bin" & a=$!
+on "$((last - 1))" starved "$work_bin" & b=$!
+on "$((last - 2))" itself "$self_bin" & c=$!
+wait "$a" "$b" "$c"
+kill "${loads[@]}" 2> /dev/null
+wait "${loads[@]}" 2> /dev/null
+# 4 s of CPU behind 7 busy shells is about 32 s of wall time: the test's own time is about 4 s, and it passes.
+[ "$(cat "$out/loaded.rc")" = 0 ] && jq -e -s '.[0].status == "pass"' "$out/loaded.jsonl" > /dev/null ||
+  fail "$CUR: a test that waited for a CPU did not pass" "$out/loaded.err"
+# Behind 31 it would need about 128 s: at 120 s it is the farm's, exit 3 and no results.
+[ "$(cat "$out/starved.rc")" = 3 ] && [ ! -s "$out/starved.jsonl" ] &&
+  grep -Eq '^ctest: farm: timing_work/works_4s waited [0-9]+ s for a CPU in 1[2-9][0-9] s of wall time' "$out/starved.err" ||
+  fail "$CUR: a starved test is not the farm's" "$out/starved.err"
+# 31 busy processes of its own: it waits as long, but its own processes used the CPU, so it is the product's failure.
+[ "$(cat "$out/itself.rc")" = 1 ] &&
+  jq -e -s '.[0].status == "fail" and (.[0].reason | test("^timeout: its own processes used [0-9]+ s of CPU while it waited for one$"))' "$out/itself.jsonl" > /dev/null ||
+  fail "$CUR: a test that starves itself is not its own failure" "$out/itself.err"
+echo "  loaded: pass; starved: $(cut -c1-120 "$out/starved.err"); itself: $(jq -r -s '.[0].reason' "$out/itself.jsonl")"
 
 begin "san: heap overflow, use-after-free, UBSan overflow, leak and SIGSEGV are fails naming file:line function (RE, hermetic llvm-symbolizer)"
 build_out san_res san "$pkg/san:t_results"

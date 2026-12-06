@@ -14,7 +14,8 @@ Checks: `CHECK`, `CHECK_EQ_I64`, `CHECK_EQ_U64`, `CHECK_EQ_STR` (NUL-terminated,
 
 Binary: `<bin> [--seed N] [--out FILE] [--san-log PREFIX --san-report FILE]` (default seed 1, default output stdout;
 the two `--san-*` options go together, see "Sanitizer reports"). Exit 0 all passed,
-1 some test failed, 2 usage/framework error (bad option, bad or duplicate test name, no tests, I/O error).
+1 some test failed, 2 usage/framework error (bad option, bad or duplicate test name, no tests, I/O error), 3 the farm starved a
+test (see "Time limits"; no results are written).
 Test and suite names must match `[a-z0-9_]+` (<= 64 chars) and be unique.
 
 ## `CHECK_TRAPS(t, expression)` (T128)
@@ -48,8 +49,8 @@ failed count, first failure) into an anonymous shared page, then `exit(0)`s. The
 written last (magic set), carries the nonce, `failed == 0`, `asserts >= 1`, and the child exited 0.
 Everything else is `fail` with a reason: `exit()`/`_exit()` before returning ("exited without reporting"),
 non-zero exit before or after reporting (this is how ASan/LSan/UBSan failures surface), death by signal,
-zero checks ("no checks executed"), invalid report, and a fixed **10 s timeout** ("timeout after 10 s";
-the process group is SIGKILLed). Order is shuffled by `--seed` (splitmix64 Fisher-Yates).
+zero checks ("no checks executed"), invalid report, and a fixed **10 s of own time** ("timeout after 10 s";
+the process group is SIGKILLed; see "Time limits"). Order is shuffled by `--seed` (splitmix64 Fisher-Yates).
 
 No file descriptor owned by the parent reaches a test: there is no pipe (the report is shared memory) and
 the results file is **not opened until every child has finished**; the lines are kept in a fixed 1 MiB
@@ -87,9 +88,34 @@ already fails. In `san`, SIGSEGV/SIGABRT/SIGILL/SIGBUS/SIGFPE are handled by ASa
 stack and exits with status 1, so such a death reads `exited with status 1 ...; AddressSanitizer: SEGV at ...`
 rather than `killed by signal N`. In `release` there is no sanitizer, so a signal death stays `killed by signal N`.
 
+## Time limits (#563)
+A test has 10 s of **own time**: the wall time since its fork, less the time it waited for a CPU. Linux keeps that wait per
+thread (`run_delay`, the second field of `/proc/<pid>/task/<tid>/schedstat`); every 20 ms the runner takes the longest
+wait of the test's threads, and before it calls a test out of time it also looks at every process of the test's group. A
+test that a loaded worker keeps waiting does not use its time up; a test that computes, sleeps, blocks or deadlocks does, on
+every run, and its "timeout after 10 s" is a cached failure like any other. `RLIMIT_CPU` (20 s per test process, below)
+bounds the processor time.
+
+Two **farm bounds** in wall time end a run the farm, not the product, is to blame for: 120 s for one test, 900 s for the
+whole binary. At one of them the runner sums the processor time of the test's process group (with the children they
+reaped):
+- 20 s or more: the test kept itself waiting, for example with busy processes forked onto one CPU, and it fails as its own
+  ("timeout: its own processes used N s of CPU while it waited for one");
+- less: the farm starved it. The runner writes no results, prints
+  `ctest: farm: SUITE/TEST waited N s for a CPU in M s of wall time; ...` and exits 3, so the build keeps nothing of the run.
+
+On a worker that does not report the wait (no `schedstat`), the runner cannot tell waiting from working: any test that
+reaches 10 s there is the farm's (exit 3).
+
+Not covered: time blocked on I/O counts as the test's own, so heavy disk use on a contended disk still depends on load;
+processor time itself grows a little on a loaded worker, so a test close to the 20 s `RLIMIT_CPU` can come out either way;
+the 3 s of `CHECK_TRAPS` (above) is still wall time.
+
 ## `<name>_results` (rules/ctest.bzl)
 A build action on RE: `<bin> --seed 1 --out results.jsonl`. It succeeds when the binary ran (exit 0 or 1)
-and wrote a non-empty file, so failures are in the file; it fails on exit 2, a signal, or no file.
+and wrote a non-empty file, so failures are in the file; it fails on exit 2, a signal, or no file. On exit 3 (the farm
+starved a test) it fails with exit 75 and the runner's `ctest: farm: ...` line: a failed action is not cached, and the grade
+reads exit 75 of `ctest_results` as the farm's failure (retried once, then exit 2; docs/validation.md), never as the product's.
 Built in `release` and `san` (incompatible in `cov`/`fuzz`). A verdict is cached until an input changes.
 The action also declares the pinned `llvm-symbolizer` as an input and sets (identical in every mode, ignored when
 there is no sanitizer): `ASAN_SYMBOLIZER_PATH` and `LLVM_SYMBOLIZER_PATH` to it, and, with `$common` =
@@ -114,7 +140,7 @@ same in release, san, cov and every mutant run (a mutant run is the same binary)
 | Limit | Value | Effect |
 |---|---|---|
 | `RLIMIT_FSIZE` | 64 MiB per file | a write past it fails with `EFBIG` (`SIGXFSZ` is ignored), so the test's own check fails |
-| `RLIMIT_CPU` | 20 s per test process (the runner itself: 600 s) | an infinite loop dies by `SIGXCPU` (`killed by signal 24`); twice the 10 s wall timeout, so two busy threads still pass |
+| `RLIMIT_CPU` | 20 s per test process (the runner itself: 600 s) | an infinite loop dies by `SIGXCPU` (`killed by signal 24`); twice the 10 s of own time, so two busy threads still pass |
 | `RLIMIT_NOFILE` | 256 | a leaking loop of opens fails with `EMFILE` |
 | `RLIMIT_CORE` | 0 | no core file |
 | scratch quota | 256 MiB (apparent size) and 4096 entries per test | many files, each under 64 MiB, cannot add up |
