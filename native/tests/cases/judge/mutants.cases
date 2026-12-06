@@ -1625,6 +1625,26 @@ data 23
 M 100644 inline mutants-harness-mismatch/case/reports/000.json
 data 2132
 {"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 2, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000002"}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}]}
+M 100644 inline mutants-header-baselines/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-header-baselines/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-header-baselines/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-header-baselines/case/reports/000.json
+data 5084
+{"schema":1,"label":"//gate-mutants:m_core_core_e8c011ea","tests":["core__core_test"],"sources":[{"file":"core/core.c","sha256":"0000000000000000000000000000000000000000000000000000000000000000","definitions":1,"functions":[{"name":"add","line":1}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"baseline_o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"original":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"baseline_runs":{"core__core_test":{"rc":0,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":1,"compile":{"status":"ok","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":2,"compile":{"status":"ok","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}},"runs":{}},{"id":"00000000000000a1","file":"core/core.c","begin_offset":17,"end_offset":19,"original":"40","replacement":"41","operator":"header-constant","function":"add","line":1,"compile":{"status":"ok","hash":"1111111111111111111111111111111111111111111111111111111111111111"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}},"header":{"file":"h.h","name":"H_LIMIT","k":3,"baseline":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","baseline_o0":""}},{"id":"00000000000000a2","file":"core/core.c","begin_offset":17,"end_offset":19,"original":"40","replacement":"39","operator":"header-constant","function":"add","line":1,"compile":{"status":"ok","hash":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","o0":{"status":"ok","hash":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}},"runs":{},"header":{"file":"h.h","name":"H_LIMIT","k":3,"baseline":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","baseline_o0":""}},{"id":"00000000000000a3","file":"core/core.c","begin_offset":71,"end_offset":72,"original":"8","replacement":"9","operator":"header-constant","function":"add","line":1,"compile":{"status":"ok","hash":"3333333333333333333333333333333333333333333333333333333333333333"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}},"header":{"file":"h.h","name":"H_SIZE","k":4,"baseline":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","baseline_o0":""}},{"id":"00000000000000a4","file":"core/core.c","begin_offset":71,"end_offset":72,"original":"8","replacement":"7","operator":"header-constant","function":"add","line":1,"compile":{"status":"ok","hash":"4444444444444444444444444444444444444444444444444444444444444444"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}},"header":{"file":"h.h","name":"H_SIZE","k":4,"baseline":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","baseline_o0":""}}],"header_constants":{"objects":4,"constants":[{"file":"h.h","begin":17,"end":19,"literal":"40","name":"H_LIMIT","function":"add","source":"core/core.c","k":3,"objects":[],"mutants":[{"id":"00000000000000a1","replacement":"41"},{"id":"00000000000000a2","replacement":"39"}]},{"file":"h.h","begin":71,"end":72,"literal":"8","name":"H_SIZE","function":"add","source":"core/core.c","k":4,"objects":[],"mutants":[{"id":"00000000000000a3","replacement":"9"},{"id":"00000000000000a4","replacement":"7"}]}]}}
+
+M 100644 inline mutants-header-baselines/note
+data 120
+header mutants: a header mutant compiled at -O0 whose header record gives no -O0 baseline is refused (exit 2); new case
+
 M 100644 inline mutants-header-constants-extra-key/case/TASK.toml
 data 26
 id = "c"
@@ -1678,12 +1698,52 @@ data 23
 [module."//core:core"]
 
 M 100644 inline mutants-header-constants/case/reports/000.json
-data 2199
-{"schema":1,"label":"//gate-mutants:m_core_core_e8c011ea","tests":["core__core_test"],"sources":[{"file":"core/core.c","sha256":"0000000000000000000000000000000000000000000000000000000000000000","definitions":1,"functions":[{"name":"add","line":1}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"baseline_o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"original":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"baseline_runs":{"core__core_test":{"rc":0,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":1,"compile":{"status":"ok","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":2,"compile":{"status":"ok","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}},"runs":{}}],"header_constants":{"objects":4,"constants":[{"file":"h.h","begin":17,"end":19,"literal":"40","name":"H_LIMIT","function":"f","source":"b.c","k":3,"objects":[]},{"file":"h.h","begin":71,"end":72,"literal":"8","name":"H_SIZE","function":"f","source":"b.c","k":4,"objects":[]}]}}
+data 5148
+{"schema":1,"label":"//gate-mutants:m_core_core_e8c011ea","tests":["core__core_test"],"sources":[{"file":"core/core.c","sha256":"0000000000000000000000000000000000000000000000000000000000000000","definitions":1,"functions":[{"name":"add","line":1}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"baseline_o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"original":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"baseline_runs":{"core__core_test":{"rc":0,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":1,"compile":{"status":"ok","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":2,"compile":{"status":"ok","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}},"runs":{}},{"id":"00000000000000a1","file":"core/core.c","begin_offset":17,"end_offset":19,"original":"40","replacement":"41","operator":"header-constant","function":"add","line":1,"compile":{"status":"ok","hash":"1111111111111111111111111111111111111111111111111111111111111111"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}},"header":{"file":"h.h","name":"H_LIMIT","k":3,"baseline":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","baseline_o0":""}},{"id":"00000000000000a2","file":"core/core.c","begin_offset":17,"end_offset":19,"original":"40","replacement":"39","operator":"header-constant","function":"add","line":1,"compile":{"status":"ok","hash":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","o0":{"status":"ok","hash":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}},"runs":{},"header":{"file":"h.h","name":"H_LIMIT","k":3,"baseline":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","baseline_o0":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}},{"id":"00000000000000a3","file":"core/core.c","begin_offset":71,"end_offset":72,"original":"8","replacement":"9","operator":"header-constant","function":"add","line":1,"compile":{"status":"ok","hash":"3333333333333333333333333333333333333333333333333333333333333333"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}},"header":{"file":"h.h","name":"H_SIZE","k":4,"baseline":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","baseline_o0":""}},{"id":"00000000000000a4","file":"core/core.c","begin_offset":71,"end_offset":72,"original":"8","replacement":"7","operator":"header-constant","function":"add","line":1,"compile":{"status":"ok","hash":"4444444444444444444444444444444444444444444444444444444444444444"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}},"header":{"file":"h.h","name":"H_SIZE","k":4,"baseline":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","baseline_o0":""}}],"header_constants":{"objects":4,"constants":[{"file":"h.h","begin":17,"end":19,"literal":"40","name":"H_LIMIT","function":"add","source":"core/core.c","k":3,"objects":[],"mutants":[{"id":"00000000000000a1","replacement":"41"},{"id":"00000000000000a2","replacement":"39"}]},{"file":"h.h","begin":71,"end":72,"literal":"8","name":"H_SIZE","function":"add","source":"core/core.c","k":4,"objects":[],"mutants":[{"id":"00000000000000a3","replacement":"9"},{"id":"00000000000000a4","replacement":"7"}]}]}}
 
 M 100644 inline mutants-header-constants/note
-data 193
-header constants: a report with header_constants gives the module's summary their count and the objects they recompile in all (constants 2, recompiles 7); the verdict does not change; new case
+data 347
+header constants: a report with header_constants gives the module's summary their count and the objects they recompile in all (constants 2, recompiles 7); its header mutants are judged like the module's against the baseline of the objects they recompile: three killed, one equivalent at -O2 and -O0 (no run needed); changed for the header mutants
+
+M 100644 inline mutants-header-missing/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-header-missing/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-header-missing/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-header-missing/case/reports/000.json
+data 4434
+{"schema":1,"label":"//gate-mutants:m_core_core_e8c011ea","tests":["core__core_test"],"sources":[{"file":"core/core.c","sha256":"0000000000000000000000000000000000000000000000000000000000000000","definitions":1,"functions":[{"name":"add","line":1}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"baseline_o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"original":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"baseline_runs":{"core__core_test":{"rc":0,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":1,"compile":{"status":"ok","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":2,"compile":{"status":"ok","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}},"runs":{}},{"id":"00000000000000a1","file":"core/core.c","begin_offset":17,"end_offset":19,"original":"40","replacement":"41","operator":"header-constant","function":"add","line":1,"compile":{"status":"ok","hash":"1111111111111111111111111111111111111111111111111111111111111111"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}},"header":{"file":"h.h","name":"H_LIMIT","k":3,"baseline":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","baseline_o0":""}},{"id":"00000000000000a2","file":"core/core.c","begin_offset":17,"end_offset":19,"original":"40","replacement":"39","operator":"header-constant","function":"add","line":1,"compile":{"status":"ok","hash":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","o0":{"status":"ok","hash":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}},"runs":{},"header":{"file":"h.h","name":"H_LIMIT","k":3,"baseline":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","baseline_o0":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}},{"id":"00000000000000a3","file":"core/core.c","begin_offset":71,"end_offset":72,"original":"8","replacement":"9","operator":"header-constant","function":"add","line":1,"compile":{"status":"ok","hash":"3333333333333333333333333333333333333333333333333333333333333333"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}},"header":{"file":"h.h","name":"H_SIZE","k":4,"baseline":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","baseline_o0":""}}],"header_constants":{"objects":4,"constants":[{"file":"h.h","begin":17,"end":19,"literal":"40","name":"H_LIMIT","function":"add","source":"core/core.c","k":3,"objects":[],"mutants":[{"id":"00000000000000a1","replacement":"41"},{"id":"00000000000000a2","replacement":"39"}]},{"file":"h.h","begin":71,"end":72,"literal":"8","name":"H_SIZE","function":"add","source":"core/core.c","k":4,"objects":[],"mutants":[{"id":"00000000000000a3","replacement":"9"},{"id":"00000000000000a4","replacement":"7"}]}]}}
+
+M 100644 inline mutants-header-missing/note
+data 107
+header mutants: a mutant of a header constant that the report does not carry is refused (exit 2); new case
+
+M 100644 inline mutants-header-unknown/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-header-unknown/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-header-unknown/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-header-unknown/case/reports/000.json
+data 5104
+{"schema":1,"label":"//gate-mutants:m_core_core_e8c011ea","tests":["core__core_test"],"sources":[{"file":"core/core.c","sha256":"0000000000000000000000000000000000000000000000000000000000000000","definitions":1,"functions":[{"name":"add","line":1}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"baseline_o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"original":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"baseline_runs":{"core__core_test":{"rc":0,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":1,"compile":{"status":"ok","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}},{"id":"0000000000000002","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":2,"compile":{"status":"ok","hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}},"runs":{}},{"id":"00000000000000a1","file":"core/core.c","begin_offset":17,"end_offset":19,"original":"40","replacement":"41","operator":"header-constant","function":"add","line":1,"compile":{"status":"ok","hash":"1111111111111111111111111111111111111111111111111111111111111111"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}},"header":{"file":"h.h","name":"H_LIMIT","k":3,"baseline":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","baseline_o0":""}},{"id":"00000000000000a2","file":"core/core.c","begin_offset":17,"end_offset":19,"original":"40","replacement":"39","operator":"header-constant","function":"add","line":1,"compile":{"status":"ok","hash":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","o0":{"status":"ok","hash":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}},"runs":{},"header":{"file":"h.h","name":"H_LIMIT","k":3,"baseline":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","baseline_o0":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}},{"id":"00000000000000a3","file":"core/core.c","begin_offset":71,"end_offset":72,"original":"8","replacement":"9","operator":"header-constant","function":"add","line":1,"compile":{"status":"ok","hash":"3333333333333333333333333333333333333333333333333333333333333333"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}},"header":{"file":"h.h","name":"H_SIZE","k":4,"baseline":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","baseline_o0":""}},{"id":"00000000000000a4","file":"core/core.c","begin_offset":71,"end_offset":72,"original":"8","replacement":"7","operator":"header-constant","function":"add","line":1,"compile":{"status":"ok","hash":"4444444444444444444444444444444444444444444444444444444444444444"},"runs":{"core__core_test":{"rc":1,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}},"header":{"file":"h.h","name":"H_SIZE","k":4,"baseline":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","baseline_o0":""}}],"header_constants":{"objects":4,"constants":[{"file":"h.h","begin":17,"end":19,"literal":"40","name":"H_LIMIT","function":"add","source":"core/core.c","k":3,"objects":[],"mutants":[{"id":"00000000000000a1","replacement":"41"},{"id":"00000000000000a2","replacement":"39"}]},{"file":"h.h","begin":71,"end":72,"literal":"8","name":"H_SIZE","function":"add","source":"core/core.c","k":4,"objects":[],"mutants":[{"id":"00000000000000a3","replacement":"9"}]}]}}
+
+M 100644 inline mutants-header-unknown/note
+data 111
+header mutants: a header mutant that is not one of the header constants' mutants is refused (exit 2); new case
 
 M 100644 inline mutants-hidden-defined-in/case/TASK.toml
 data 26
@@ -6794,6 +6854,9 @@ C "mutants-account-all/case/manifest.json" mutants-harness-mismatch/case/manifes
 C "mutants-account-all/case/plan.json" mutants-harness-mismatch/case/plan.json
 C "mutants-account-all/run" mutants-harness-mismatch/run
 C "mutants-account-all/work" mutants-harness-mismatch/work
+C "mutants-account-all/case/manifest.json" mutants-header-baselines/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-header-baselines/case/plan.json
+C "mutants-account-all/run" mutants-header-baselines/run
 C "mutants-account-all/case/manifest.json" mutants-header-constants-extra-key/case/manifest.json
 C "mutants-account-all/case/plan.json" mutants-header-constants-extra-key/case/plan.json
 C "mutants-account-all/run" mutants-header-constants-extra-key/run
@@ -6806,6 +6869,12 @@ C "mutants-account-all/case/manifest.json" mutants-header-constants/case/manifes
 C "mutants-account-all/case/plan.json" mutants-header-constants/case/plan.json
 C "mutants-account-all/run" mutants-header-constants/run
 C "mutants-account-all/work" mutants-header-constants/work
+C "mutants-account-all/case/manifest.json" mutants-header-missing/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-header-missing/case/plan.json
+C "mutants-account-all/run" mutants-header-missing/run
+C "mutants-account-all/case/manifest.json" mutants-header-unknown/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-header-unknown/case/plan.json
+C "mutants-account-all/run" mutants-header-unknown/run
 C "mutants-account-all/case/manifest.json" mutants-hidden-defined-in/case/manifest.json
 C "mutants-account-all/case/plan.json" mutants-hidden-defined-in/case/plan.json
 C "mutants-account-all/run" mutants-hidden-defined-in/run
@@ -9932,6 +10001,18 @@ M 100644 inline mutants-harness-mismatch/work/out.json
 data 505
 {"findings":[{"file":"core/core.c","module":"//core:core","rule":"harness-mismatch","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":2},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":2,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
 
+M 100644 inline mutants-header-baselines/exit
+data 2
+2
+
+M 100644 inline mutants-header-baselines/stderr
+data 109
+rigor: internal error: InternalError: @CASE@/reports/000.json: mutant 00000000000000a2 header: bad baselines
+
+M 100644 inline mutants-header-baselines/work/out.json
+data 202
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: mutant 00000000000000a2 header: bad baselines"},"status":"FAIL"}
+
 M 100644 inline mutants-header-constants-extra-key/exit
 data 2
 2
@@ -9965,8 +10046,32 @@ data 26
 mutants PASS (0 findings)
 
 M 100644 inline mutants-header-constants/work/out.json
-data 465
-{"findings":[],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"header_constants":{"constants":2,"recompiles":7},"operators":{"arithmetic":2},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":1,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"PASS"}
+data 485
+{"findings":[],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"header_constants":{"constants":2,"recompiles":7},"operators":{"arithmetic":2,"header-constant":4},"survivors":[],"tce":{"equivalent_o0":1,"equivalent_o2":1},"total":6,"verdicts":{"duplicate":1,"equivalent":1,"killed-assert":4,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"PASS"}
+
+M 100644 inline mutants-header-missing/exit
+data 2
+2
+
+M 100644 inline mutants-header-missing/stderr
+data 123
+rigor: internal error: InternalError: @CASE@/reports/000.json: a mutant of the header constants is missing from the report
+
+M 100644 inline mutants-header-missing/work/out.json
+data 216
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: a mutant of the header constants is missing from the report"},"status":"FAIL"}
+
+M 100644 inline mutants-header-unknown/exit
+data 2
+2
+
+M 100644 inline mutants-header-unknown/stderr
+data 114
+rigor: internal error: InternalError: @CASE@/reports/000.json: a header mutant is not one of the header constants
+
+M 100644 inline mutants-header-unknown/work/out.json
+data 207
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: a header mutant is not one of the header constants"},"status":"FAIL"}
 
 M 100644 inline mutants-hidden-defined-in/exit
 data 2

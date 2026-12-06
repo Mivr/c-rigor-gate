@@ -39,6 +39,7 @@ struct merge_constant {
 };
 
 struct merge_object {
+    size_t index;
     struct text target;
     struct text source;
     struct list paths;
@@ -139,7 +140,7 @@ static bool add_object(struct merge *merge, const struct json_value *entry)
         return false;
     }
     struct merge_object *object = list_add(arena, &merge->objects, sizeof *object);
-    *object = (struct merge_object){.target = member(entry, "target"), .source = member(entry, "src")};
+    *object = (struct merge_object){.index = merge->objects.count - 1, .target = member(entry, "target"), .source = member(entry, "src")};
     list_add_text(arena, &object->paths, object->source);
     list_add_text(arena, &object->readings, header_reading(arena, &merge->place, object->source));
     struct list found = header_dependencies(arena, rule);
@@ -233,6 +234,7 @@ static struct json_value *object_entry(struct arena *arena, const struct merge_o
             json_append(arena, paths, json_string(arena, list_text(&object->paths, i)));
         }
     }
+    json_put_literal(arena, entry, "object", json_integer(arena, (long long)object->index));
     json_put_text(arena, entry, "target", object->target);
     json_put_text(arena, entry, "src", object->source);
     json_put_literal(arena, entry, "paths", paths);

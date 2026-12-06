@@ -1,5 +1,6 @@
 #include "collect.h"
 
+#include "collect_header.h"
 #include "json_files.h"
 #include "pyrepr.h"
 #include "pyvalue.h"
@@ -84,7 +85,7 @@ static bool check_members(struct work work, const struct json_value *value)
     return value->kind == JSON_OBJECT || is_empty || pyaccess_raise_typed(json_access(work), "'", value, "' object is not iterable");
 }
 
-static bool add_runs(struct work work, const struct json_value *paths, struct json_value *runs)
+bool collect_runs(struct work work, const struct json_value *paths, struct json_value *runs)
 {
     struct json_value *files = NULL;
     const struct json_value *items = NULL;
@@ -131,7 +132,7 @@ static bool add_mutant(struct collecting *collecting, const struct json_value *e
     if (!paths_of(work, extra, mutant, &paths)) {
         return false;
     }
-    if (!get_file(work, paths, "info", &compiled) || !add_low_level(work, paths, compiled) || !add_runs(work, paths, runs)) {
+    if (!get_file(work, paths, "info", &compiled) || !add_low_level(work, paths, compiled) || !collect_runs(work, paths, runs)) {
         return false;
     }
     json_set_literal(work.arena, mutant, "compile", compiled);
@@ -224,7 +225,7 @@ static bool collect_header_constants(struct work work, const struct json_value *
         return false;
     }
     json_put_literal(work.arena, report, "header_constants", merged);
-    return true;
+    return collect_header_mutants(work, manifest, merged, report);
 }
 
 bool collect_report(struct work work, const char *manifest_path, const char *out)

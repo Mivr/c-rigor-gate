@@ -34,6 +34,9 @@ struct mutant {
     struct object_digest object;
     bool has_low;
     struct object_digest low;
+    const struct json_value *header;
+    struct text header_base;
+    struct text header_base_low;
 };
 
 struct mutant_report {
@@ -96,6 +99,7 @@ bool mutants_report_digest(const struct report_reader *reader, const struct json
 bool mutants_report_run(const struct report_reader *reader, const struct json_value *run, struct report_part part);
 bool mutants_report_sources(const struct report_reader *reader, const struct json_value *entries);
 bool mutants_report_mutants(const struct report_reader *reader, const struct json_value *entries);
+struct text mutant_baseline(const struct mutant_report *report, const struct mutant *mutant);
 bool mutants_report_compile(struct arena *arena, struct report_patterns *patterns);
 bool mutants_report_open(struct judge_context *context, const struct report_place *place, struct text name, struct report_file *file);
 bool mutants_load_reports(struct judge_context *context, const char *directory, struct mutant_reports *reports);
