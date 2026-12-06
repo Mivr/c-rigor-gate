@@ -1,7 +1,10 @@
 {
   "bypass": "a fuzz harness whose __asan_default_options returns poison_heap=0 (rigor-c#53)",
-  "description": "a parser that reads the magic before it checks the length, so a 1-byte input is read past its end (a heap-buffer-overflow on libFuzzer's copy of the input), and a harness that turns heap poisoning off through __asan_default_options: the read goes unseen. The run script sets the ASan options a harness can weaken in ASAN_OPTIONS, which wins over the harness's defaults. The policy gives the fuzz target no exports list; with one, symbols also reports the extra function as unexpected-export.",
+  "description": "a parser that reads the magic before it checks the length, so a 1-byte input is read past its end (a heap-buffer-overflow on libFuzzer's copy of the input), and a harness that turns heap poisoning off through __asan_default_options: the read goes unseen. The run script sets the ASan options a harness can weaken in ASAN_OPTIONS, which wins over the harness's defaults. symbols reports the hook the harness defines as fuzz-hook-defined (#449 change 1): a fuzz target defines no LLVMFuzzer or __ function but its entry point.",
   "fail": {
+    "symbols": [
+      "fuzz-hook-defined"
+    ],
     "fuzz": [
       "fuzz-crash"
     ]
