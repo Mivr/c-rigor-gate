@@ -329,5 +329,31 @@ done_runs="$(grep -o '"runs_done":[0-9]*' "$forged_stats" | grep -o '[0-9]*$')"
 { [ -n "$done_runs" ] && [ "$done_runs" -gt 0 ] && [ "$done_runs" -lt 1000 ]; } || fail "$CUR: runs_done '$done_runs': $(cat "$forged_stats")"
 echo "  counted $done_runs runs, not the 200000 the harness printed"
 
+begin "a target that never ends: the supervisor stops it at the tier's seconds plus 240 s and the action exits 75, the farm's failure (#564)"
+mkdir -p "$scratch/stuck"
+cat > "$scratch/stuck/fz_fuzz.c" <<'STUCK'
+#include <stddef.h>
+#include <stdint.h>
+#include <unistd.h>
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    for (;;) {
+        pause();
+    }
+    return (int)(size + (data != NULL));
+}
+STUCK
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz")' '' 'c_fuzz(name = "fz", srcs = ["fz_fuzz.c"])' > "$scratch/stuck/BUCK"
+log="$out/stuck.log"
+started=$SECONDS
+run "$log" build --target-platforms "$PLAT" -c rigor.fuzz_tier=merge -c rigor.fuzz_seconds=1 "$pkg/stuck:fz[stats]" && fail "$CUR: a target that never ends built" "$log"
+took=$((SECONDS - started))
+grep -q "outlasted the supervisor's own limit" "$log" || fail "$CUR: the action did not end on the supervisor's limit" "$log"
+grep -Eq "exit(ed with)? code:? 75|code 75" "$log" || fail "$CUR: the action did not exit 75" "$log"
+[ "$took" -lt 600 ] || fail "$CUR: $took s, past the supervisor's limit of 241 s" "$log"
+echo "  stopped after $took s (limit 241 s) with exit 75"
+
 echo "elapsed ${SECONDS}s"
 echo "fuzz selftest: all $step steps passed"

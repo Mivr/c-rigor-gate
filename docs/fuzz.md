@@ -87,8 +87,9 @@ report.
   `fuzz-forged-finish`).
 - **No exec after the target's own:** the sanitizers run with `symbolize=0`, and the supervisor symbolizes the report after
   the run with the pinned `llvm-symbolizer`, in the format the sanitizer would have printed.
-- **Time:** each process has the supervisor's own wall limit, above libFuzzer's (the tier's seconds and libFuzzer's 1,200 s
-  for one input, plus 120 s). Reaching it is the farm's failure: the action exits 75 and has no result.
+- **Time:** the whole action, replay and budget, has one wall limit of the supervisor: the tier's seconds plus 240 s (840 s at
+  merge, 2,940 s at nightly), under the quiet limit of a grade (900 s and 3,600 s). Reaching it is the farm's failure: the
+  action exits 75 and has no result, never a grade internal-error. `selftest/fuzz.sh` holds it with a target that never ends.
 - **A set-up failure** (no Landlock, a refused filter) gives the "unavailable" line (`"why":"isolate"`) and judge exit 2.
 
 ## What a fuzz target may define and call (#449 change 1)

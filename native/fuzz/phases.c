@@ -4,13 +4,21 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 
-enum { unit_seconds = 1200, margin_seconds = 120, milliseconds = 1000, signal_base = 128, flag_bytes = 64, budget_words = 12 };
+enum { margin_seconds = 240, milliseconds = 1000, nanoseconds_per_millisecond = 1000000, least_ms = 1, signal_base = 128, flag_bytes = 64, budget_words = 12 };
 
-static long limit_ms(const struct fuzz_setup *setup, bool counted)
+static long now_ms(void)
 {
-    unsigned long seconds = unit_seconds + margin_seconds + (counted ? setup->seconds : 0);
-    return (long)(seconds * milliseconds);
+    struct timespec time;
+    clock_gettime(CLOCK_MONOTONIC, &time);
+    return (long)time.tv_sec * milliseconds + time.tv_nsec / nanoseconds_per_millisecond;
+}
+
+static long limit_ms(const struct fuzz_setup *setup)
+{
+    long left = setup->deadline_ms - now_ms();
+    return left > least_ms ? left : least_ms;
 }
 
 bool fuzz_child_run(const struct fuzz_setup *setup, const char *const *arguments, bool counted, struct fuzz_outcome *outcome)
@@ -25,7 +33,7 @@ bool fuzz_child_run(const struct fuzz_setup *setup, const char *const *arguments
     }
     struct fuzz_exit_watch watch = {child.listener, setup->binary_real, &setup->layout, &outcome->count};
     struct isolate_watch looking = {child.listener, fuzz_exit_ready, &watch};
-    outcome->fate = isolate_finish(&child, limit_ms(setup, counted), counted ? &looking : NULL);
+    outcome->fate = isolate_finish(&child, limit_ms(setup), counted ? &looking : NULL);
     outcome->error = child.error;
     return outcome->fate.kind != isolate_failed;
 }
@@ -104,6 +112,11 @@ static void budget(const struct fuzz_setup *setup, const struct fuzz_corpus *cor
         tally->stop = fuzz_stop_layout;
     }
     tally->grown = fuzz_grown_count(setup);
+}
+
+long fuzz_deadline_ms(unsigned long seconds)
+{
+    return now_ms() + (long)((seconds + margin_seconds) * milliseconds);
 }
 
 void fuzz_phases_run(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally)

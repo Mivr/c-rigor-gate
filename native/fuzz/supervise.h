@@ -36,6 +36,7 @@ struct fuzz_setup {
     char **environment;
     int output_fd;
     int raw_fd;
+    long deadline_ms;
 };
 
 struct fuzz_entry {
@@ -88,6 +89,7 @@ bool fuzz_child_run(const struct fuzz_setup *setup, const char *const *arguments
 bool fuzz_corpus_load(const struct fuzz_setup *setup, int count, char **paths, struct fuzz_corpus *corpus);
 bool fuzz_unnamed_load(const struct fuzz_setup *setup, const char *path, struct fuzz_corpus *corpus);
 size_t fuzz_grown_count(const struct fuzz_setup *setup);
+long fuzz_deadline_ms(unsigned long seconds);
 void fuzz_phases_run(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally);
 bool fuzz_results_write(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, const struct fuzz_tally *tally);
 bool fuzz_results_unavailable(const struct fuzz_setup *setup, const char *why, int error);

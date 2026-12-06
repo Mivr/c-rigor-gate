@@ -125,6 +125,7 @@ static int supervise(struct fuzz_setup *setup, int count, char **words)
         tally.stop = fuzz_stop_layout;
         return finish(setup, &corpus, &tally);
     }
+    setup->deadline_ms = fuzz_deadline_ms(setup->seconds);
     fuzz_phases_run(setup, &corpus, &tally);
     return finish(setup, &corpus, &tally);
 }
