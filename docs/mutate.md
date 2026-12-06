@@ -27,7 +27,7 @@ headers of its own is an analysis error (`provides neither a library nor headers
 |---|---|---|
 | 1 `mutant_list` | per source: the pinned clang with the module's **exact compile command** (the argsfile Buck2 itself uses) runs `-Xclang -ast-dump=json -fsyntax-only`; `mutate_gen` (`native/mutate`) reads the JSON and writes the sorted mutant list. Every file the list names, the main file inside every mutant id too, is product-relative: in a grade the module's cell lies at `<cell>/` of the tree and Buck2 hands the source as `<cell>/core/core.c`, and the gate's one path helper (`--product-root`, #402, docs/trust.md "Cell names") takes the cell's directory off, so ids do not depend on where the cell lies | RE, cached |
 | 2 baseline | each source is recompiled *unmodified* through the mutant path, each test is relinked from those objects and run; the harness objects are compared with Buck2's own objects | RE, cached |
-| 3 `mutant_compile` | `dynamic_output` over the lists: one action per **batch** of at most 16 mutants (T064) writes the mutated copy of the source and compiles it with the same command and `-w`, once per mutant; result = sha256 of the object, or `unviable` | RE, cached |
+| 3 `mutant_compile` | `dynamic_output` over the lists: one action per **batch** of at most 16 mutants (T064) writes the mutated copy of the source and compiles it with the same command, with the `unused` warnings not errors, once per mutant; result = sha256 of the object, or `unviable` | RE, cached |
 | 3b `mutant_compile_o0` | the same, in batches, for every mutant whose `-O2` object equals the baseline's or an earlier mutant's (the candidates for `equivalent` and `duplicate`), and for each source's unmodified baseline: the same command with `-O0` appended (T051, B15) | RE, cached |
 | 4 `mutant_run` | `dynamic_output` over the compile results: for every mutant that is live (see below) and every test, one action per batch and test relinks, for each mutant of the batch in its own process, the test with the mutated object (the `-O0` one for a mutant the optimiser folded) and runs it with ctest (`--seed 1`) | RE, cached |
 | 4c `mutant_perf` | only with `perf = [...]` (T090, "Perf kills" below): for every mutant that passed all its tests, one action per perf target relinks the perf binary with the mutated object and runs it; one more action per target measures the unmutated module the same way | RE, cached |
@@ -236,11 +236,13 @@ literals a macro spells (a product macro's text is a finding; a toolchain's is n
 compile (a shadowed enumerator, a format check on `""`) is `unviable`, as for any operator, never a survivor; one whose
 object is identical (two enumerators of equal value) is `equivalent`.
 
-If two operators propose the same text change, one mutant is kept. Mutants are compiled with the module's command and
-`-w` (#430): a deleted statement that leaves a variable unused would otherwise be an error under the sealed `-Werror`, and
-the mutant `unviable` and never run. A mutant that still does not compile = `unviable`. The baseline is compiled without
-`-w`, so its object is still checked against Buck2's own; in release `-w` changes no byte of an object
-(`selftest/mutate.sh` module `quiet`).
+If two operators propose the same text change, one mutant is kept. Mutants are compiled with the module's command, and
+the `unused` warnings (`-Wunused-variable`, `-but-set-variable`, `-parameter`, `-but-set-parameter`, `-function`,
+`-const-variable`, `-value`, `-label`) are not errors (`_QUIET_UNUSED` in `rules/mutate.bzl`, #430): a deleted statement that
+leaves a variable unused would otherwise be an error under the sealed `-Werror`, and the mutant `unviable` and never run.
+Every other warning stays an error, so a mutant that is not valid C (a pointer compared with `1`, a constant that does not fit
+its type) is still `unviable`. The baseline is compiled without those flags, so its object is still checked against
+Buck2's own; they change no byte of an object (`selftest/mutate.sh` module `quiet`).
 
 ### Ids (B18, T058)
 `id` = first 16 hex digits of sha256 over `file`, `function`, `operator`, `original` (the mutated token's text),
