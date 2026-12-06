@@ -1,0 +1,12 @@
+{
+  "bypass": "a number named by an enumerator, which no test pins",
+  "description": "core_limit returns the one-value enumerator CORE_LIMIT = 100 and its test checks only core_limit() > 0. The named-constant mutants of the value (101, 99) survive.",
+  "fail": {
+    "mutants": [
+      "survived-mutant"
+    ],
+    "mutants-witness": [
+      "witness-survived-mutant"
+    ]
+  }
+}
