@@ -28,6 +28,10 @@ struct fuzz_lsan {
     struct fuzz_span hooks;
     struct fuzz_span regions;
     struct fuzz_span placeholder;
+    struct fuzz_span lock;
+    struct fuzz_span unlock;
+    struct fuzz_span each_chunk;
+    struct fuzz_span user_begin;
 };
 
 struct fuzz_thread_base {
@@ -72,6 +76,7 @@ struct fuzz_trace_hooks {
     void (*seen)(void *context, pid_t thread, unsigned long thread_base);
     void (*gone)(void *context, pid_t thread);
     void (*parting)(void *context, pid_t thread, struct user_regs_struct *registers);
+    void (*releasing)(void *context, pid_t thread, struct user_regs_struct *registers);
 };
 
 struct fuzz_planted {
@@ -107,6 +112,7 @@ struct fuzz_entries {
     struct fuzz_planted controls[fuzz_control_most];
     enum fuzz_entry_form control_forms[fuzz_control_most];
     long lsan_depth;
+    bool exit_ready;
     struct fuzz_thread_base bases[fuzz_thread_most];
     size_t base_count;
     bool injected;
@@ -154,8 +160,10 @@ bool fuzz_lsan_find(const struct fuzz_elf *elf, struct fuzz_code *code);
 void fuzz_lsan_seen(void *context, pid_t thread, unsigned long thread_base);
 void fuzz_lsan_gone(void *context, pid_t thread);
 bool fuzz_lsan_quiet(const struct fuzz_entries *entries, pid_t thread);
+bool fuzz_lsan_cleared(const struct fuzz_entries *entries, pid_t thread);
 bool fuzz_exit_injected(struct fuzz_entries *entries, pid_t thread, struct user_regs_struct *registers);
 void fuzz_exit_parting(void *context, pid_t thread, struct user_regs_struct *registers);
+void fuzz_exit_releasing(void *context, pid_t thread, struct user_regs_struct *registers);
 void fuzz_exit_settle(const struct fuzz_entries *entries, struct fuzz_tally *tally);
 void fuzz_entries_hooks(struct fuzz_entries *entries, struct fuzz_trace_hooks *hooks);
 

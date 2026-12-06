@@ -18,6 +18,8 @@ char *mkdtemp(char *pattern);
 
 enum {
     path_bytes = 512,
+    gate_leak_exit = 23,
+    exit_rounds = 50,
     long_input = 1000000,
     symbol_value = 0x1234,
     symbol_slots = 4,
@@ -316,7 +318,9 @@ static void fixture_cleared(struct test_place *place, const char *mode, const st
     for (size_t i = 0; i < entries->leaks; i++) {
         unlink(entries->leak_paths[i]);
     }
-    rmdir(fuzz_path(place->arena, work, "scratch"));
+    const char *scratch = fuzz_path(place->arena, work, "scratch");
+    rmdir(fuzz_path(place->arena, scratch, "tmp"));
+    rmdir(scratch);
     rmdir(work);
 }
 
@@ -378,9 +382,24 @@ static void exit_holds(struct test_place *place, const char *mode, bool injected
     struct fuzz_outcome outcome;
     bool ran = fixture_traced(place, mode, &entries, &outcome);
     struct fuzz_tally tally = settled(&entries, &outcome);
-    bool failed = tally.code != 0 && tally.unchecked != injected && entries.injected == injected;
+    bool code = injected ? tally.code == gate_leak_exit : tally.code != 0;
+    bool failed = code && tally.unchecked != injected && entries.injected == injected;
     report(place, ran && !entries.tampered && failed, what);
     fixture_cleared(place, mode, &entries);
+}
+
+static void exit_repeated(struct test_place *place, const char *mode, int code, const char *what)
+{
+    static struct fuzz_entries entries;
+    struct fuzz_outcome outcome;
+    int held = 0;
+    for (int round = 0; round < exit_rounds; round++) {
+        bool ran = fixture_traced(place, mode, &entries, &outcome);
+        struct fuzz_tally tally = settled(&entries, &outcome);
+        held += ran && entries.injected && !entries.tampered && tally.code == code && !tally.unchecked ? 1 : 0;
+        fixture_cleared(place, mode, &entries);
+    }
+    report(place, held == exit_rounds, what);
 }
 
 static void traced_hold(struct test_place *place)
@@ -398,6 +417,9 @@ static void traced_hold(struct test_place *place)
     tamper_holds(place, "hookset", "an allocation hook that is not libFuzzer's, set without its control, is tampering");
     exit_holds(place, "leakexit", true, "the gate's own leak check at libFuzzer's exit finds a leak, and the run fails");
     exit_holds(place, "exitearly", false, "a process that ends before libFuzzer's exit callback has no leak verdict, and fails");
+    exit_holds(place, "window", true, "a block the leak checker was told to skip while a call ran is checked at the exit, and the run fails");
+    exit_repeated(place, "held", 0, "at the exit every other thread is stopped before the check, and stays, still, with its stack (50 runs)");
+    exit_repeated(place, "racer", gate_leak_exit, "a thread that marks a block to be skipped is stopped before the marks are cleared (50 runs)");
 }
 
 static bool place_open

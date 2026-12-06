@@ -3,6 +3,7 @@
 #include "tracer.h"
 
 #include <linux/ptrace.h>
+#include <errno.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -103,49 +104,105 @@ static void resume(struct tracer *tracer, size_t index, int signal)
     tracee->running = tracing(request, tracee->thread, 0, signal) == 0;
 }
 
-static void part_thread(struct tracer *tracer, const struct tracee *tracee, bool trapped)
+static bool mask_full(pid_t thread)
 {
-    struct user_regs_struct registers;
-    unsigned long blocked = ~0UL;
-    tracing(PTRACE_SETSIGMASK, tracee->thread, sizeof blocked, (long)&blocked);
-    if (!trapped && tracing(PTRACE_GETREGS, tracee->thread, 0, (long)&registers) == 0) {
-        tracer->hooks->parting(tracer->hooks->context, tracee->thread, &registers);
-        tracing(PTRACE_SETREGS, tracee->thread, 0, (long)&registers);
-    }
+    unsigned long mask = 0;
+    unsigned long kept = (1UL << (SIGKILL - 1)) | (1UL << (SIGSTOP - 1));
+    return tracing(PTRACE_GETSIGMASK, thread, sizeof mask, (long)&mask) == 0 && (mask | kept) == ~0UL;
 }
 
-static void detach_stopped(struct tracer *tracer, struct tracee *tracee, bool trapped)
+static bool registers_hold(pid_t thread, const struct user_regs_struct *wanted)
 {
-    struct user_regs_struct registers;
+    static struct user_regs_struct now;
+    bool read = tracing(PTRACE_GETREGS, thread, 0, (long)&now) == 0;
+    return read && now.rip == wanted->rip && now.orig_rax == wanted->orig_rax && now.rsp == wanted->rsp;
+}
+
+static bool part_thread(struct tracer *tracer, const struct tracee *tracee, bool trapped)
+{
+    static struct user_regs_struct registers;
+    unsigned long blocked = ~0UL;
+    bool masked = tracing(PTRACE_SETSIGMASK, tracee->thread, sizeof blocked, (long)&blocked) == 0 && mask_full(tracee->thread);
+    if (trapped) {
+        return masked;
+    }
+    if (tracing(PTRACE_GETREGS, tracee->thread, 0, (long)&registers) != 0) {
+        return false;
+    }
+    tracer->hooks->parting(tracer->hooks->context, tracee->thread, &registers);
+    bool set = tracing(PTRACE_SETREGS, tracee->thread, 0, (long)&registers) == 0;
+    return masked && set && registers_hold(tracee->thread, &registers);
+}
+
+static int pending_signal(struct tracer *tracer, const struct tracee *tracee)
+{
+    static struct user_regs_struct registers;
     int signal = WIFSTOPPED(tracee->status) && (tracee->status >> 16) == 0 ? WSTOPSIG(tracee->status) : 0;
     if (signal == SIGTRAP && !tracee->stepping && tracing(PTRACE_GETREGS, tracee->thread, 0, (long)&registers) == 0) {
         enum fuzz_trap action = tracer->hooks->trapped(tracer->hooks->context, tracee->thread, &registers);
         signal = action == fuzz_trap_foreign ? SIGTRAP : 0;
         tracing(PTRACE_SETREGS, tracee->thread, 0, (long)&registers);
     }
-    signal = signal == SIGTRAP && tracee->stepping ? 0 : signal;
+    return signal == SIGTRAP && tracee->stepping ? 0 : signal;
+}
+
+static bool detach_stopped(struct tracer *tracer, struct tracee *tracee, bool trapped)
+{
+    int signal = pending_signal(tracer, tracee);
+    bool parted = true;
     if (tracee->process == tracer->main) {
         signal = 0;
-        part_thread(tracer, tracee, trapped);
+        parted = part_thread(tracer, tracee, trapped);
     }
-    tracing(PTRACE_DETACH, tracee->thread, 0, signal);
+    return tracing(PTRACE_DETACH, tracee->thread, 0, signal) == 0 && parted;
+}
+
+static bool stop_one(struct tracee *tracee)
+{
+    if (!tracee->running) {
+        return true;
+    }
+    if (tracing(PTRACE_INTERRUPT, tracee->thread, 0, 0) != 0) {
+        return errno == ESRCH;
+    }
+    tracee->running = false;
+    return waitpid(tracee->thread, &tracee->status, all_waits) == tracee->thread;
+}
+
+static bool trapped_released(struct tracer *tracer, const struct tracee *tracee)
+{
+    static struct user_regs_struct registers;
+    if (tracing(PTRACE_GETREGS, tracee->thread, 0, (long)&registers) != 0) {
+        return false;
+    }
+    tracer->hooks->releasing(tracer->hooks->context, tracee->thread, &registers);
+    return tracing(PTRACE_SETREGS, tracee->thread, 0, (long)&registers) == 0;
+}
+
+static bool others_parted(struct tracer *tracer, size_t trapped, bool stopping)
+{
+    bool held = true;
+    for (size_t i = 0; i < tracer->count; i++) {
+        struct tracee *tracee = &tracer->tracees[i];
+        bool ended = !stopping && (WIFEXITED(tracee->status) || WIFSIGNALED(tracee->status));
+        bool done = i == trapped || ended || (stopping ? stop_one(tracee) : detach_stopped(tracer, tracee, false));
+        held = held && (done || tracee->process != tracer->main);
+    }
+    return held;
 }
 
 static void release_all(struct tracer *tracer, size_t trapped)
 {
+    struct tracee *tracee = &tracer->tracees[trapped];
     tracer->released = true;
-    for (size_t i = 0; i < tracer->count; i++) {
-        struct tracee *tracee = &tracer->tracees[i];
-        bool interrupted = tracee->running && tracing(PTRACE_INTERRUPT, tracee->thread, 0, 0) == 0;
-        if (interrupted && waitpid(tracee->thread, &tracee->status, all_waits) != tracee->thread) {
-            continue;
-        }
-        if (i == trapped) {
-            tracee->status = 0;
-            tracee->stepping = false;
-        }
-        detach_stopped(tracer, tracee, i == trapped);
+    bool held = others_parted(tracer, trapped, true) && trapped_released(tracer, tracee);
+    held = others_parted(tracer, trapped, false) && held;
+    if (!held) {
+        kill(tracer->main, SIGKILL);
     }
+    tracee->status = 0;
+    tracee->stepping = false;
+    detach_stopped(tracer, tracee, true);
     tracer->count = 0;
 }
 

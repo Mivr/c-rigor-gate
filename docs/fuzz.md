@@ -101,16 +101,21 @@ report.
   supervisor reads, at the addresses of the pinned runtime's symbols, every thread's leak-checker disable counter, the
   list of root regions and the allocation hook slots. A disable counter other than libFuzzer's own leak recheck sets, a
   root region, or a hook that is not libFuzzer's is tampering.
-- **The leak verdict at the exit is the gate's own.** At libFuzzer's exit callback, while every thread is still stopped,
-  the supervisor blocks all signals, ends the other threads, and has the process run LeakSanitizer's check and exit with
+- **The leak verdict at the exit is the gate's own.** At libFuzzer's exit callback the supervisor first stops every other
+  thread of the process (a thread it cannot stop ends the run); only then does it read and clear the leak checker's
+  state. It blocks all signals, holds the other threads in a loop that never ends and keeps their registers (their
+  stacks and registers are still scanned; each one's registers and signal mask are read back before it is let go, or the
+  run ends), and only then lets the trapped thread run LeakSanitizer's check and exit with
   a code that says what it found; no code of the target runs after that point. Only that code, in a process where the
   supervisor set it up, counts: a process that ends any other way, for example before the exit callback, has no leak
   verdict and fails (`fail rc=71`, note "the run ended without the gate's own leak check"); a leak fails with `rc=23`.
+  Before that check the supervisor sets every thread's disable counter to 0 and empties the root regions, and the process
+  clears the mark the allocator keeps on each live block that tells the leak checker to skip it, so a block allocated
+  while the checker was off is checked like any other. The kept units' leak replays end the same way.
   The sanitizers run with the gate's options and no suppressions file; the harness may not define the sanitizers' default
   options or suppressions (rule `symbols`, `fuzz-hook-defined`).
 - **Known limits of in-process checks.** The checks above read the state at call boundaries and the frames at one
-  moment, inside a process the harness shares. A change made and undone within one call, a mark the allocator keeps per
-  block, or a frame chain built to match libFuzzer's own is outside what they see.
+  moment, inside a process the harness shares. A frame chain built to match libFuzzer's own is outside what they see.
   Nothing the target prints counts: a harness that prints libFuzzer's lines for a finished budget and ends the run early is `fuzz-short` (canary
   `fuzz-forged-finish`).
 - **No exec after the target's own:** the sanitizers run with `symbolize=0`, and the supervisor symbolizes the report after

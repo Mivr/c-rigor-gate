@@ -11,6 +11,10 @@ static const char counter_symbol[] = "_ZN6__lsan15disable_counterE";
 static const char hooks_symbol[] = "_ZN11__sanitizerL7MFHooksE";
 static const char regions_symbol[] = "_ZZN6__lsanL20GetRootRegionsLockedEvE7regions";
 static const char placeholder_symbol[] = "_ZZN6__lsanL20GetRootRegionsLockedEvE11placeholder";
+static const char lock_symbol[] = "_ZN6__lsan13LockAllocatorEv";
+static const char unlock_symbol[] = "_ZN6__lsan15UnlockAllocatorEv";
+static const char each_chunk_symbol[] = "_ZN6__lsan12ForEachChunkEPFvmPvES0_";
+static const char user_begin_symbol[] = "_ZN6__lsan12GetUserBeginEm";
 
 static unsigned long rounded(unsigned long value, unsigned long alignment)
 {
@@ -32,6 +36,12 @@ static bool tls_block(const struct fuzz_elf *elf, unsigned long *block)
     return false;
 }
 
+static bool runtime_found(const struct fuzz_elf *elf, struct fuzz_lsan *lsan)
+{
+    bool locks = fuzz_elf_symbol(elf, lock_symbol, &lsan->lock) && fuzz_elf_symbol(elf, unlock_symbol, &lsan->unlock);
+    return locks && fuzz_elf_symbol(elf, each_chunk_symbol, &lsan->each_chunk) && fuzz_elf_symbol(elf, user_begin_symbol, &lsan->user_begin);
+}
+
 bool fuzz_lsan_find(const struct fuzz_elf *elf, struct fuzz_code *code)
 {
     struct fuzz_lsan *lsan = &code->lsan;
@@ -39,7 +49,8 @@ bool fuzz_lsan_find(const struct fuzz_elf *elf, struct fuzz_code *code)
     bool counter = fuzz_elf_object(elf, counter_symbol, STT_TLS, &lsan->counter) && tls_block(elf, &lsan->tls_block);
     bool hooks = fuzz_elf_object(elf, hooks_symbol, STT_OBJECT, &lsan->hooks) && lsan->hooks.size <= hook_slot_most * sizeof(unsigned long);
     bool regions = fuzz_elf_object(elf, regions_symbol, STT_OBJECT, &lsan->regions);
-    return counter && hooks && regions && fuzz_elf_object(elf, placeholder_symbol, STT_OBJECT, &lsan->placeholder);
+    bool placeholder = fuzz_elf_object(elf, placeholder_symbol, STT_OBJECT, &lsan->placeholder);
+    return counter && hooks && regions && placeholder && runtime_found(elf, lsan);
 }
 
 void fuzz_lsan_seen(void *context, pid_t thread, unsigned long thread_base)
@@ -109,4 +120,25 @@ static bool regions_clear(const struct fuzz_entries *entries, pid_t thread)
 bool fuzz_lsan_quiet(const struct fuzz_entries *entries, pid_t thread)
 {
     return counters_clear(entries, thread) && hooks_clear(entries, thread) && regions_clear(entries, thread);
+}
+
+static bool counter_zeroed(pid_t thread, unsigned long address)
+{
+    unsigned long word = 0;
+    if (!fuzz_word_read(thread, address, &word)) {
+        return false;
+    }
+    int32_t zero = 0;
+    memcpy(&word, &zero, sizeof zero);
+    return fuzz_word_write(thread, address, word);
+}
+
+bool fuzz_lsan_cleared(const struct fuzz_entries *entries, pid_t thread)
+{
+    const struct fuzz_lsan *lsan = &entries->code->lsan;
+    bool cleared = fuzz_word_write(thread, entries->base + lsan->regions.address, 0);
+    for (size_t i = 0; cleared && i < entries->base_count; i++) {
+        cleared = counter_zeroed(thread, entries->bases[i].base - lsan->tls_block + lsan->counter.address);
+    }
+    return cleared;
 }

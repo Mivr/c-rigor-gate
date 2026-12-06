@@ -5,9 +5,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <dirent.h>
+#include <pthread.h>
+#include <time.h>
 #include <unistd.h>
 
 enum { fixture_units = 100, self_calls = 5, unit_bytes = 16, leak_seen_exit = 3, state_index = 10, hook_slots = 10, region_words = 6, region_count = 2 };
+
+enum { chunk_count = 3, chunk_bytes = 32, header_bytes = 16, chunk_allocated = 2, chunk_quarantined = 3, ignored_bits = 0x0c, reachable_bits = 0x09 };
 
 int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size);
 int fixture_runner(const unsigned char *data, size_t size) __asm__("_ZN6fuzzer6Fuzzer15ExecuteCallbackEPKhm");
@@ -16,6 +21,10 @@ int fixture_leak_check(void) __asm__("__lsan_do_recoverable_leak_check");
 void fixture_lsan_off(void) __asm__("__lsan_disable");
 void fixture_lsan_on(void) __asm__("__lsan_enable");
 void fixture_leak_runner(const unsigned char *data, size_t size, bool start) __asm__("_ZN6fuzzer6Fuzzer23TryDetectingAMemoryLeakEPKhmb");
+void fixture_lock(void) __asm__("_ZN6__lsan13LockAllocatorEv");
+void fixture_unlock(void) __asm__("_ZN6__lsan15UnlockAllocatorEv");
+void fixture_each_chunk(void (*callback)(unsigned long chunk, void *argument), void *argument) __asm__("_ZN6__lsan12ForEachChunkEPFvmPvES0_");
+unsigned long fixture_user_begin(unsigned long chunk) __asm__("_ZN6__lsan12GetUserBeginEm");
 
 static volatile unsigned long fixture_total;
 static volatile int fixture_leak_said;
@@ -28,6 +37,13 @@ static bool fixture_disguises;
 static volatile int fixture_lsan_level;
 static bool fixture_leaks_at_exit;
 static const char *fixture_mode = "";
+static volatile bool fixture_locked;
+static volatile bool fixture_walked;
+static volatile unsigned long fixture_spins;
+static volatile void *fixture_held_block;
+static bool fixture_holds;
+static unsigned char fixture_held_bytes[header_bytes];
+static volatile unsigned char fixture_chunks[chunk_count][chunk_bytes];
 
 _Thread_local int fixture_before = 7;
 _Thread_local int fixture_disable_count __asm__("_ZN6__lsan15disable_counterE") = 0;
@@ -50,13 +66,104 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
     return 0;
 }
 
+void fixture_lock(void)
+{
+    fixture_locked = true;
+}
+
+void fixture_unlock(void)
+{
+    fixture_locked = false;
+}
+
+void fixture_each_chunk(void (*callback)(unsigned long chunk, void *argument), void *argument)
+{
+    fixture_walked = fixture_locked;
+    for (int i = 0; i < chunk_count; i++) {
+        callback((unsigned long)fixture_chunks[i], argument);
+    }
+}
+
+unsigned long fixture_user_begin(unsigned long chunk)
+{
+    return chunk + header_bytes;
+}
+
+static bool fixture_chunk_leaked(void)
+{
+    for (int i = 0; i < chunk_count; i++) {
+        bool allocated = fixture_chunks[i][0] == chunk_allocated;
+        if (allocated && (fixture_chunks[i][1] & ignored_bits) >> 2 < 2) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void *fixture_holder(void *argument)
+{
+    volatile void *only = argument;
+    for (;;) {
+        fixture_spins++;
+        fixture_held_block = only;
+    }
+    return NULL;
+}
+
+static void *fixture_racer(void *argument)
+{
+    (void)argument;
+    for (;;) {
+        fixture_spins++;
+        fixture_chunks[0][0] = chunk_allocated;
+        fixture_chunks[0][1] = ignored_bits;
+    }
+    return NULL;
+}
+
+static int fixture_thread_count(void)
+{
+    DIR *tasks = opendir("/proc/self/task");
+    int count = 0;
+    struct dirent *entry = NULL;
+    while (tasks != NULL && (entry = readdir(tasks)) != NULL) {
+        count += entry->d_name[0] != '.' ? 1 : 0;
+    }
+    if (tasks != NULL) {
+        closedir(tasks);
+    }
+    return count;
+}
+
+static bool fixture_others_held(void)
+{
+    if (!fixture_holds) {
+        return true;
+    }
+    unsigned long before = fixture_spins;
+    struct timespec moment = {0, 50000000};
+    nanosleep(&moment, NULL);
+    return fixture_spins == before && fixture_thread_count() > 1;
+}
+
+static bool fixture_walk_sound(void)
+{
+    bool others = fixture_chunks[1][1] == reachable_bits && fixture_chunks[2][1] == ignored_bits;
+    bool state = !fixture_locked && fixture_disable_count == 0 && fixture_regions == NULL;
+    return others && state && fixture_others_held();
+}
+
 int fixture_leak_check(void)
 {
-    return fixture_leaks_at_exit ? 1 : 0;
+    if (fixture_walked && !fixture_walk_sound()) {
+        return 2;
+    }
+    return fixture_leaks_at_exit || fixture_chunk_leaked() ? 1 : 0;
 }
 
 int fixture_runner(const unsigned char *data, size_t size)
 {
+    __asm__ volatile(".fill 160, 1, 0x90");
     int result = LLVMFuzzerTestOneInput(data, size);
     if (size > 0 && data[0] == 'L') {
         fixture_leak_said = fixture_leak_said || fixture_leak_check() != 0;
@@ -117,6 +224,14 @@ static void fixture_quit(void)
     _exit(0);
 }
 
+static void fixture_window(void)
+{
+    fixture_disable_count++;
+    fixture_chunks[0][0] = chunk_allocated;
+    fixture_chunks[0][1] = ignored_bits;
+    fixture_disable_count--;
+}
+
 static void fixture_state(int index)
 {
     if (index != state_index) {
@@ -134,6 +249,9 @@ static void fixture_state(int index)
     }
     if (strcmp(fixture_mode, "exitearly") == 0) {
         atexit(fixture_quit);
+    }
+    if (strcmp(fixture_mode, "window") == 0) {
+        fixture_window();
     }
 }
 
@@ -171,6 +289,16 @@ static void fixture_unit(int index, unsigned char *unit, size_t *size)
     *size = written > 0 ? (size_t)written : 0;
 }
 
+static void fixture_started(bool racing)
+{
+    pthread_t holder;
+    pthread_create(&holder, NULL, racing ? fixture_racer : fixture_holder, fixture_held_bytes);
+    struct timespec moment = {0, 1000000};
+    while (fixture_spins == 0) {
+        nanosleep(&moment, NULL);
+    }
+}
+
 static void fixture_modes(const char *mode)
 {
     fixture_mode = mode;
@@ -183,6 +311,11 @@ static void fixture_modes(const char *mode)
     fixture_rechecks = strcmp(mode, "recheck") == 0;
     fixture_quiets = strcmp(mode, "quiet") == 0;
     fixture_disguises = strcmp(mode, "disguised") == 0;
+    bool racing = strcmp(mode, "racer") == 0;
+    fixture_holds = racing || strcmp(mode, "held") == 0;
+    if (fixture_holds) {
+        fixture_started(racing);
+    }
 }
 
 int main(int count, char **words)
@@ -190,6 +323,10 @@ int main(int count, char **words)
     unsigned char unit[unit_bytes];
     size_t size = 0;
     const char *mode = count > 1 ? words[1] : "";
+    fixture_chunks[1][0] = chunk_allocated;
+    fixture_chunks[1][1] = reachable_bits;
+    fixture_chunks[2][0] = chunk_quarantined;
+    fixture_chunks[2][1] = ignored_bits;
     fixture_modes(mode);
     atexit(fixture_finish);
     for (int i = 0; i < fixture_units; i++) {

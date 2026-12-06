@@ -200,8 +200,7 @@ static enum fuzz_trap on_finish(struct fuzz_entries *entries, pid_t thread, stru
     bool all = restored(thread, &entries->entry) && restored(thread, &entries->finish) && restored(thread, &entries->leak_check);
     all = all && (!entries->back_planted || restored(thread, &entries->back_site));
     all = all && fuzz_controls_restored(entries, thread);
-    entries->tampered = entries->tampered || !fuzz_lsan_quiet(entries, thread);
-    entries->injected = all && fuzz_exit_injected(entries, thread, registers);
+    entries->exit_ready = all;
     entries->failed = !all || entries->failed;
     entries->released = true;
     entries->released_ms = clock_ms();
@@ -305,4 +304,5 @@ void fuzz_entries_hooks(struct fuzz_entries *entries, struct fuzz_trace_hooks *h
     hooks->seen = fuzz_lsan_seen;
     hooks->gone = fuzz_lsan_gone;
     hooks->parting = fuzz_exit_parting;
+    hooks->releasing = fuzz_exit_releasing;
 }
