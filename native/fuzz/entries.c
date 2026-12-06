@@ -29,7 +29,7 @@ static long clock_ms(void)
     return (long)time.tv_sec * milliseconds + time.tv_nsec / nanoseconds_per_millisecond;
 }
 
-static bool plant(pid_t process, unsigned long address, struct fuzz_planted *planted)
+bool fuzz_plant(pid_t process, unsigned long address, struct fuzz_planted *planted)
 {
     unsigned long word_at = address & ~(unsigned long)(word_bytes - 1);
     unsigned shift = (unsigned)(address - word_at) * byte_bits;
@@ -41,7 +41,7 @@ static bool plant(pid_t process, unsigned long address, struct fuzz_planted *pla
     return fuzz_word_write(process, word_at, planted->trapped);
 }
 
-static enum fuzz_entry_form entry_form(pid_t process, unsigned long address)
+enum fuzz_entry_form fuzz_form_of(pid_t process, unsigned long address)
 {
     static const unsigned char frame_push = 0x55;
     static const unsigned char branch_mark[] = {0xf3, 0x0f, 0x1e, 0xfa};
@@ -60,10 +60,11 @@ static bool entries_placed(void *context, pid_t process)
     struct fuzz_entries *entries = context;
     unsigned long start = fuzz_mapped_start(process, entries->setup->binary_real);
     entries->base = start - entries->code->floor;
-    entries->form = start != 0 ? entry_form(process, entries->base + entries->code->entry.address) : fuzz_entry_step;
-    bool planted = start != 0 && plant(process, entries->base + entries->code->entry.address, &entries->entry);
-    planted = planted && plant(process, entries->base + entries->code->finish.address, &entries->finish);
-    return planted && plant(process, entries->base + entries->code->leak_check.address, &entries->leak_check);
+    entries->form = start != 0 ? fuzz_form_of(process, entries->base + entries->code->entry.address) : fuzz_entry_step;
+    bool planted = start != 0 && fuzz_plant(process, entries->base + entries->code->entry.address, &entries->entry);
+    planted = planted && fuzz_plant(process, entries->base + entries->code->finish.address, &entries->finish);
+    planted = planted && fuzz_plant(process, entries->base + entries->code->leak_check.address, &entries->leak_check);
+    return planted && fuzz_controls_planted(entries, process);
 }
 
 static bool inside(const struct fuzz_entries *entries, const struct fuzz_span *span, unsigned long address)
@@ -99,26 +100,32 @@ static void copy_unit(struct fuzz_entries *entries, pid_t thread, const struct u
     entries->unit_length = size;
 }
 
-static enum fuzz_trap past_entry(struct fuzz_entries *entries, pid_t thread, unsigned long address, struct user_regs_struct *registers)
+enum fuzz_trap fuzz_past_trap(struct fuzz_entries *entries, pid_t thread, struct fuzz_trap_site site, struct user_regs_struct *registers)
 {
-    registers->rip = address;
+    registers->rip = site.address;
     if (entries->released) {
         return fuzz_trap_resume;
     }
-    if (entries->form == fuzz_entry_frame) {
+    if (site.form == fuzz_entry_frame) {
         unsigned long top = (unsigned long)registers->rsp - word_bytes;
         entries->failed = !fuzz_word_write(thread, top, (unsigned long)registers->rbp) || entries->failed;
         registers->rsp = top;
-        registers->rip = address + 1;
+        registers->rip = site.address + 1;
         return fuzz_trap_resume;
     }
-    if (entries->form == fuzz_entry_mark) {
-        registers->rip = address + mark_bytes;
+    if (site.form == fuzz_entry_mark) {
+        registers->rip = site.address + mark_bytes;
         return fuzz_trap_resume;
     }
-    entries->stepping = &entries->entry;
-    entries->failed = !restored(thread, &entries->entry) || entries->failed;
+    entries->stepping = site.planted;
+    entries->failed = !restored(thread, site.planted) || entries->failed;
     return fuzz_trap_step;
+}
+
+static enum fuzz_trap past_entry(struct fuzz_entries *entries, pid_t thread, unsigned long address, struct user_regs_struct *registers)
+{
+    struct fuzz_trap_site site = {&entries->entry, entries->form, address};
+    return fuzz_past_trap(entries, thread, site, registers);
 }
 
 static bool keeps_result(pid_t thread, unsigned long address)
@@ -139,14 +146,18 @@ static bool return_site_planted(struct fuzz_entries *entries, pid_t thread, cons
     }
     entries->back_site_address = back;
     entries->back_moves = keeps_result(thread, back);
-    entries->back_planted = plant(thread, back, &entries->back_site);
+    entries->back_planted = fuzz_plant(thread, back, &entries->back_site);
     return entries->back_planted;
 }
 
-static bool foreign_entry(const struct fuzz_entries *entries, pid_t thread, const struct user_regs_struct *registers)
+static bool foreign_entry(struct fuzz_entries *entries, pid_t thread, const struct user_regs_struct *registers)
 {
     bool other_thread = entries->fuzz_thread != 0 && thread != entries->fuzz_thread;
-    return entries->open || other_thread || !called_by_runner(entries, thread, registers);
+    if (entries->open || other_thread || !called_by_runner(entries, thread, registers)) {
+        return true;
+    }
+    bool chained = fuzz_chain_holds(entries, thread, (unsigned long)registers->rbp);
+    return !chained || !fuzz_controls_quiet(entries, entries->runner_caller);
 }
 
 static enum fuzz_trap on_entry(struct fuzz_entries *entries, pid_t thread, unsigned long address, struct user_regs_struct *registers)
@@ -187,6 +198,7 @@ static enum fuzz_trap on_finish(struct fuzz_entries *entries, pid_t thread)
 {
     bool all = restored(thread, &entries->entry) && restored(thread, &entries->finish) && restored(thread, &entries->leak_check);
     all = all && (!entries->back_planted || restored(thread, &entries->back_site));
+    all = all && fuzz_controls_restored(entries, thread);
     entries->failed = !all || entries->failed;
     entries->released = true;
     entries->released_ms = clock_ms();
@@ -252,7 +264,7 @@ static enum fuzz_trap entries_trapped(void *context, pid_t thread, struct user_r
         return rewound(address, registers, entries->released ? fuzz_trap_resume : on_finish(entries, thread));
     }
     if (address != entries->base + entries->code->leak_check.address) {
-        return fuzz_trap_foreign;
+        return fuzz_control_trapped(entries, thread, address, registers);
     }
     return entries->released ? rewound(address, registers, fuzz_trap_resume) : on_leak_check(entries, thread, registers);
 }

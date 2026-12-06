@@ -353,6 +353,28 @@ static void tamper_holds(struct test_place *place, const char *mode, const char 
     fixture_cleared(place, mode, &entries);
 }
 
+static void recheck_holds(struct test_place *place)
+{
+    static struct fuzz_entries entries;
+    struct fuzz_outcome outcome;
+    bool ran = fixture_traced(place, "recheck", &entries, &outcome);
+    bool counted = ran && !entries.tampered && entries.counted == fixture_units + 1 && entries.lsan_depth == 0;
+    report(place, counted, "libFuzzer's leak recheck runs the unit again with the leak checker off, and the run counts");
+    fixture_cleared(place, "recheck", &entries);
+}
+
+static void traced_hold(struct test_place *place)
+{
+    plain_holds(place);
+    linger_holds(place);
+    tamper_holds(place, "nested", "a call of the entry point through libFuzzer's runner while a call is open is tampering");
+    tamper_holds(place, "selfcall", "a call of the entry point that is not libFuzzer's runner's is tampering");
+    tamper_holds(place, "hooked", "a call of libFuzzer's runner that libFuzzer's own calls from main did not make is tampering");
+    tamper_holds(place, "disguised", "a call from a function of a C file that has a name of libFuzzer is tampering");
+    tamper_holds(place, "quiet", "a call of a sanitizer control that libFuzzer did not make is tampering");
+    recheck_holds(place);
+}
+
 static bool place_open
 (struct test_place *place)
 {
@@ -375,10 +397,7 @@ int main(void)
     elf_plans_hold(&place);
     rendering_holds(&place);
     environment_holds(&place);
-    plain_holds(&place);
-    linger_holds(&place);
-    tamper_holds(&place, "nested", "a call of the entry point through libFuzzer's runner while a call is open is tampering");
-    tamper_holds(&place, "selfcall", "a call of the entry point that is not libFuzzer's runner's is tampering");
+    traced_hold(&place);
     rmdir(place.directory);
     printf("Result: %s\n", place.failures == 0 ? "PASS" : "FAIL");
     arena_close(&arena);

@@ -118,6 +118,10 @@ bool fuzz_code_find(struct arena *arena, const char *binary, struct fuzz_code *c
         return false;
     }
     code->floor = fuzz_elf_load_floor(&elf);
-    bool found = fuzz_elf_symbol(&elf, entry_symbol, &code->entry) && fuzz_elf_symbol(&elf, caller_symbol, &code->caller);
+    code->ceiling = fuzz_elf_load_ceiling(&elf);
+    code->elf = elf;
+    fuzz_controls_find(&elf, code);
+    bool found = fuzz_functions_read(arena, &elf, code) && fuzz_elf_symbol(&elf, entry_symbol, &code->entry);
+    found = found && fuzz_elf_symbol(&elf, caller_symbol, &code->caller);
     return found && fuzz_elf_symbol(&elf, finish_symbol, &code->finish) && fuzz_elf_symbol(&elf, leak_check_symbol, &code->leak_check);
 }

@@ -90,7 +90,13 @@ report.
   fails the run with that unit as the reproducer. LeakSanitizer's own check at the exit still covers the whole run, and a
   leak it finds fails the run too. libFuzzer calls `LLVMFuzzerTestOneInput` from one thread, one call at a time, and only
   from its runner; the supervisor traps the return from each call too, and a call while another is open, from another
-  thread or from anywhere else fails the run: `stats.json` has `"tamper": true` and the judge reports `fuzz-tamper`.
+  thread or from anywhere else fails the run: `stats.json` has `"tamper": true` and the judge reports `fuzz-tamper`. A
+  counted call must also come down libFuzzer's own calls from `main`: at each call the supervisor walks the frames, and
+  each return address must follow a direct call, in a function of libFuzzer, of the frame's function, up to `main`,
+  which libc calls. A call that any other code made is tampering too. The sanitizer's controls (`__lsan_disable`,
+  `__lsan_enable`, `__lsan_ignore_object`, the root regions, `__sanitizer_install_malloc_and_free_hooks`, the death and
+  report callbacks, the report path) are traced as well: a call that does not come from libFuzzer, or that turns the
+  leak checker off outside libFuzzer's leak recheck, is tampering.
   Nothing the target prints counts: a harness that prints libFuzzer's lines for a finished budget and ends the run early is `fuzz-short` (canary
   `fuzz-forged-finish`).
 - **No exec after the target's own:** the sanitizers run with `symbolize=0`, and the supervisor symbolizes the report after
