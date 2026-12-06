@@ -69,6 +69,8 @@ the farm fails|farm-failed|STOP|lost the farm
 an action failed and ran no command|no-command|STOP|lost the farm
 an action that ended well and left an output out|no-output|STOP|lost the farm
 a gate program ran out of time|timed-out:judge|STOP|lost the farm
+a test the farm starved (exit 75)|starved:ctest_results|STOP|lost the farm
+a mutant run the farm starved (exit 75)|starved:mutant_run|STOP|lost the farm
 an output that cannot be fetched|not-fetched|STOP|lost the farm: cannot fetch buck-out/x
 an input archive changed after the driver wrote it|archive-changed|STOP|the plan'"'"'s archives are not the files
 an input archive that the driver did not pack|stray-archive|STOP|an input archive that the driver did not pack: stray.tar
@@ -1035,6 +1037,14 @@ out_of_time() { # out_of_time CATEGORY: an action of that kind ran out of time o
 case_a_test_that_runs_out_of_time_is_the_products() { out_of_time ctest_results; }
 
 case_an_action_of_an_unknown_kind_that_runs_out_of_time_is_the_products() { out_of_time something_new; }
+
+case_an_exit_75_of_another_kind_is_the_products() { # only a test or a mutant run says by exit 75 that the farm starved it (#563)
+  world "starved:c_compile"
+  grade
+  expect PASS
+  jq -e '.Event.data.SpanEnd.data.ActionExecution | select(.name.category == "c_compile" and .commands[-1].details.signed_exit_code == 75)' \
+    "$w/work/commands/first.json-lines" > /dev/null || fail "the event log has no compile that exited 75, so this tests nothing"
+}
 
 case_a_gate_program_that_runs_out_of_time_once_is_retried() { # in `modes`, like another failure of the farm
   world timed-out-once:modes
