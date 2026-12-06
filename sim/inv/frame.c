@@ -82,11 +82,11 @@ static wire_fn_t response_fn(const uint8_t *bytes, size_t len) {
 }
 
 int wire_decode_response(const uint8_t *bytes, size_t len, wire_resp_t *out) {
-    if (bytes == NULL || out == NULL) {
+    if (out == NULL) {
         return 0;
     }
     *out = (wire_resp_t){WIRE_FN_NONE, 0, 0, 0};
-    if (!crc_ok(bytes, len)) {
+    if (bytes == NULL || !crc_ok(bytes, len)) {
         return 0;
     }
     out->fn = response_fn(bytes, len);
