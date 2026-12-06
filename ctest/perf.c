@@ -15,6 +15,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <gnu/libc-version.h>
 #include <linux/perf_event.h>
 
 #define REPS 7
@@ -192,6 +193,7 @@ static int child_main(int wfd, uint64_t seed, size_t n) {
 
 /* ---- records ---- */
 typedef struct { const char *name; uint64_t seed; FILE *out; char cpu[96]; } ctx_t;
+static char g_tunables[512];
 
 static void emit(const ctx_t *c, size_t n, const char *status, const rec_t *r, int sig, int code) {
     (void)fprintf(c->out, "{\"name\":\"%s\",\"seed\":%llu,\"n\":%zu,\"status\":\"%s\"", c->name,
@@ -210,6 +212,7 @@ static void emit(const ctx_t *c, size_t n, const char *status, const rec_t *r, i
         (void)fprintf(c->out, ",\"libc_bytes\":%llu,\"result\":%llu,\"wall_ns_median\":%llu",
                       (unsigned long long)r->bytes, (unsigned long long)r->result, (unsigned long long)r->wall_median);
         (void)fprintf(c->out, ",\"cpu\":\"%s\"", c->cpu);
+        (void)fprintf(c->out, ",\"glibc\":\"%s\",\"glibc_tunables\":\"%s\"", gnu_get_libc_version(), g_tunables);
         (void)fprintf(c->out, ",\"reps\":[");
         for (int i = 0; i < REPS; i++) { (void)fprintf(c->out, "%s%llu", i ? "," : "", (unsigned long long)r->reps[i]); }
         (void)fprintf(c->out, "]");
@@ -234,6 +237,15 @@ static void one_size(const ctx_t *c, size_t n) {
     (void)close(p[0]);
 }
 
+/* A JSON-safe copy: stops at a newline, quotes, backslashes and control bytes become '_'. */
+static void clean_copy(char *out, size_t cap, const char *src) {
+    size_t k = 0;
+    for (; src != NULL && *src != '\0' && *src != '\n' && k + 1 < cap; src++) {
+        out[k++] = (*src == '"' || *src == '\\' || (unsigned char)*src < 0x20) ? '_' : *src;
+    }
+    out[k] = '\0';
+}
+
 static void cpu_model(char *out, size_t cap) {
     FILE *f = fopen("/proc/cpuinfo", "r");
     out[0] = '\0';
@@ -242,11 +254,9 @@ static void cpu_model(char *out, size_t cap) {
     while (fgets(line, sizeof line, f) != NULL) {
         if (strncmp(line, "model name", 10) == 0) {
             char *c = strchr(line, ':');
-            size_t k = 0;
             if (c == NULL) { break; }
             for (c++; *c == ' '; c++) { }
-            for (; *c != '\0' && *c != '\n' && k + 1 < cap; c++) { out[k++] = (*c == '"' || *c == '\\') ? '_' : *c; }
-            out[k] = '\0';
+            clean_copy(out, cap, c);
             break;
         }
     }
@@ -282,6 +292,7 @@ int main(int argc, char **argv) {
     }
     if (c.name == NULL || out == NULL || k == 0 || (argc % 2) == 0) { return 2; }
     cpu_model(c.cpu, sizeof c.cpu);
+    clean_copy(g_tunables, sizeof g_tunables, getenv("GLIBC_TUNABLES"));
     c.out = fopen(out, "w");
     if (c.out == NULL) { return 2; }
     for (int i = 0; i < k; i++) { one_size(&c, sizes[i]); }
