@@ -18,7 +18,7 @@ covered='access fopen fork lstat open openat opendir readlink stat'
 writers='chmod fchmodat mkdir mkdtemp mkstemp posix_spawnp execve rename rmdir symlink unlink unlinkat'
 harmless='abort bcmp ceil clock_gettime close closedir ctype_b_loc cxa_finalize dirfd dup2 environ errno_location _exit exit fchmod fclose fcntl fdopendir flock
   ferror fflush floor fprintf fputc fputs free frexp fstat fwrite getcwd getenv getline gmon_start ioctl _ITM_deregisterTMCloneTable _ITM_registerTMCloneTable
-  getpid kill ldexp libc_start_main log2 prctl sigaddset sigemptyset sigprocmask sigtimedwait sscanf syscall malloc memchr memcmp memcpy memmove memset nanosleep pipe poll posix_spawn_file_actions_adddup2
+  getpid kill ldexp libc_start_main log2 prctl sigaddset sigemptyset sigprocmask sigtimedwait sscanf syscall malloc memchr memcmp memcpy memmove memset mmap nanosleep pipe poll posix_spawn_file_actions_adddup2
   posix_spawn_file_actions_destroy posix_spawn_file_actions_init printf qsort pread read readdir setenv sigaction snprintf stack_chk_fail stack_fail stderr stdout strchr strcmp
   strcspn strerror strlen strncmp strrchr strspn strstr strtod strtol sysv_signal signal vfprintf vsnprintf waitpid write putc putchar puts fread realloc calloc'
 imports=$(nm -D --undefined-only "$rigor" | awk '{ sub(/@.*/, "", $2); print $2 }' | sed -E 's/^__(isoc[0-9]+_)?//; s/(_chk|__)$//')
