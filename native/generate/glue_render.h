@@ -13,7 +13,7 @@ void glue_add_kind(struct glue_text text, const struct glue_use *use);
 void glue_add_count(struct glue_text text, const char *field, struct text table, const char *separator);
 void glue_add_line(struct glue_text text, const char *first, struct text middle, const char *last);
 void glue_used_entries(const struct glue_module *module, struct list *entries);
-void glue_emitted(const struct glue_module *module, struct list *uses, bool *open);
+void glue_emitted(const struct glue_module *module, struct list *uses);
 struct text glue_render_header(const struct glue_module *module);
 struct text glue_render_source(const struct glue_module *module);
 void glue_render_tables(struct glue_text text);

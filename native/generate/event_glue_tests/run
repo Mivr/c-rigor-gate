@@ -1,7 +1,8 @@
 #!/bin/sh
 # native/generate/event_glue_tests/run OUT_DIR: the glue that event_glue writes for the module of this directory is the expected
 # text, compiles under strict flags with the module's handlers, and does what native/generate/event_glue_tests/harness.c checks;
-# a struct changed behind the scan and an emit that the wiring does not declare fail the build; every line of `refusals` is refused.
+# each assertion of the glue fails the build when it should, an emit that the wiring does not declare fails the build, and every
+# line of `refusals` is refused.
 set -eu
 out="$(cd "$1" && pwd)"
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -12,6 +13,8 @@ tab="$(printf '\t')"
 flags="-std=c17 -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wcast-qual -Wmissing-prototypes
   -Wmissing-variable-declarations -Wshadow -Wstrict-prototypes -Wundef -Werror"
 failed=0
+counts_scan="$here/scans/counts.json"
+wiring="$here/wiring"
 say() { echo "$*"; }
 fail() { echo "not ok - $*"; failed=1; }
 
@@ -20,7 +23,7 @@ glue() { # glue TREE [ARG...]: event_glue on the counts module into TREE
   shift
   mkdir -p "$tree/counts"
   "$out/event_glue" --module counts.counter --prefix counter --header counts/counter_glue.h --include ev/ev_contract.h \
-    --include counts/counts_catalog.h --include counts/counter.h --catalog "$here/scans/counts.json" --catalog "$here/scans/rt.json" \
+    --include counts/counts_catalog.h --include counts/counter.h --catalog "$counts_scan" --catalog "$here/scans/rt.json" \
     --out-h "$tree/counts/counter_glue.h" --out-c "$tree/counter_glue.c" "$@"
 }
 
@@ -31,7 +34,7 @@ wired() { # wired TREE [ARG...]: glue with the wiring of the file `wiring`, one 
   old_ifs=$IFS
   IFS="$tab"
   # shellcheck disable=SC2046 # the words of the file are split at tabs on purpose
-  set -- "$tree" $(tr '\n' '\t' < "$here/wiring") "$@"
+  set -- "$tree" $(tr '\n' '\t' < "$wiring") "$@"
   IFS=$old_ifs
   set +f
   glue "$@"
@@ -52,14 +55,42 @@ else
   fail "the glue does not build: $said"
 fi
 
+asserted() { # asserted TREE WHAT: the build of TREE fails on the assertion WHAT
+  if said="$(build "$1")"; then
+    fail "$2: it builds"
+    return
+  fi
+  case "$said" in *"$2"*) say "ok - $2" ;; *) fail "$2: the build fails, but not on it: $said" ;; esac
+}
+
 mkdir -p "$work/struct/counts"
 sed 's/    int64_t total;/    int64_t total;\n    uint64_t extra;/' "$here/counts/counts_catalog.h" > "$work/struct/counts/counts_catalog.h"
 cmp -s "$work/struct/counts/counts_catalog.h" "$here/counts/counts_catalog.h" && fail "the struct plant changed nothing"
 wired "$work/struct"
-cp "$here/counts/counter.h" "$work/struct/counts/"
-said="$(build "$work/struct")" && fail "a struct changed behind the scan builds"
-case "$said" in *"counts.added: the fixed part is 24 bytes"*) say "ok - a struct changed behind the scan fails its assertion" ;;
-  *) fail "a struct changed behind the scan fails, but not on its assertion: $said" ;; esac
+asserted "$work/struct" "counts.added: the fixed part is 24 bytes"
+
+mkdir -p "$work/slots/ev"
+sed 's/EV_SCOPE_SLOT = 14/EV_SCOPE_SLOT = 1/' "$here/ev/ev_contract.h" > "$work/slots/ev/ev_contract.h"
+cmp -s "$work/slots/ev/ev_contract.h" "$here/ev/ev_contract.h" && fail "the slot scope plant changed nothing"
+wired "$work/slots"
+asserted "$work/slots" "counts.add: its scope is not that of the slots"
+
+counts_scan="$here/scans/high.json"
+wired "$work/high"
+asserted "$work/high" "counts.add: its index is within its scope"
+counts_scan="$here/scans/last.json"
+wired "$work/last"
+asserted "$work/last" "counts.add: its kind is below EV_NO_KIND"
+counts_scan="$here/scans/counts.json"
+
+sed 's/ \*answer:3//' "$here/wiring" > "$work/no-answer"
+cmp -s "$work/no-answer" "$here/wiring" && fail "the open slot plant changed nothing"
+wiring="$work/no-answer"
+wired "$work/no-answer-glue"
+wiring="$here/wiring"
+said="$(build "$work/no-answer-glue")" && fail "an emit to an open slot that no handler declares builds"
+case "$said" in *counter_emit_answer*) say "ok - an emit to an open slot that no handler declares fails the build" ;;
+  *) fail "an undeclared open slot fails, but not on its name: $said" ;; esac
 
 glue "$work/undeclared" --state counter_state --slot roll.present --slot '*answer' --handle 'counts.add counts.refused:1' \
   --handle rt.started --selector 'counts.totals totals counter_totals counts.added counts.add' --selector 'counts.book book counter_book' \

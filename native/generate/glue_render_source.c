@@ -33,6 +33,34 @@ static void add_kinds(struct glue_text text, const struct list *entries)
     buffer_add_string(text.out, any ? "\n};\n" : "");
 }
 
+static void add_kind_asserts(struct glue_text text, const struct glue_entry *entry)
+{
+    buffer_add_string(text.out, "_Static_assert(");
+    buffer_add_signed(text.out, entry->scope);
+    glue_add_line(text, " != EV_SCOPE_SLOT, \"", entry->name, ": its scope is not that of the slots\");\n");
+    buffer_add_string(text.out, "_Static_assert(");
+    buffer_add_signed(text.out, entry->index);
+    glue_add_line(text, " < EV_SCOPE_KINDS, \"", entry->name, ": its index is within its scope\");\n");
+    buffer_add_string(text.out, "_Static_assert(");
+    buffer_add_signed(text.out, entry->scope);
+    buffer_add_string(text.out, " * EV_SCOPE_KINDS + ");
+    buffer_add_signed(text.out, entry->index);
+    glue_add_line(text, " < EV_NO_KIND, \"", entry->name, ": its kind is below EV_NO_KIND\");\n");
+}
+
+static void add_slot_asserts(struct glue_text text)
+{
+    size_t count = text.module->slots.count;
+    if (count == 0) {
+        return;
+    }
+    buffer_add_string(text.out, "_Static_assert(EV_SCOPE_SLOT * EV_SCOPE_KINDS + ");
+    buffer_add_unsigned(text.out, count - 1);
+    buffer_add_string(text.out, " < EV_NO_KIND && ");
+    buffer_add_unsigned(text.out, count);
+    buffer_add_string(text.out, " <= EV_SCOPE_KINDS, \"the slots have kinds of their own\");\n");
+}
+
 static void add_asserts(struct glue_text text, const struct list *entries)
 {
     const struct glue_entry *const *items = entries->items;
@@ -43,7 +71,11 @@ static void add_asserts(struct glue_text text, const struct list *entries)
         glue_add_line(text, ", \"", items[i]->name, ": the fixed part is ");
         buffer_add_signed(text.out, items[i]->fixed_bytes);
         buffer_add_string(text.out, " bytes\");\n");
+        if (!is_slotted(text.module, items[i])) {
+            add_kind_asserts(text, items[i]);
+        }
     }
+    add_slot_asserts(text);
 }
 
 static void add_copy(struct glue_text text, const struct glue_entry *entry)
@@ -135,18 +167,27 @@ static void add_emit(struct glue_text text, const struct glue_use *use)
     buffer_add_string(text.out, "    return payload + sizeof *event;\n}\n");
 }
 
+static void add_open_emit(struct glue_text text, const struct glue_use *use)
+{
+    buffer_add_string(text.out, "\nunsigned char *");
+    glue_add_prefix(text, "_emit_");
+    glue_add_line(text, "", use->slot->name, "(ev_out *out, const ev_view *view, uint32_t bytes) {\n");
+    buffer_add_string(text.out, "    return ev_reserve(out, ev_view_kind(view, ");
+    buffer_add_unsigned(text.out, use->slot_index);
+    buffer_add_string(text.out, "), bytes);\n}\n");
+}
+
 static void add_emits(struct glue_text text)
 {
     struct list uses = {0};
-    bool open = false;
-    glue_emitted(text.module, &uses, &open);
+    glue_emitted(text.module, &uses);
     for (size_t i = 0; i < uses.count; i++) {
-        add_emit(text, ((const struct glue_use *const *)uses.items)[i]);
-    }
-    if (open) {
-        buffer_add_string(text.out, "\nunsigned char *");
-        glue_add_prefix(text, "_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes) {\n");
-        buffer_add_string(text.out, "    return ev_reserve(out, ev_view_kind(view, slot), bytes);\n}\n");
+        const struct glue_use *use = ((const struct glue_use *const *)uses.items)[i];
+        if (use->entry == NULL) {
+            add_open_emit(text, use);
+            continue;
+        }
+        add_emit(text, use);
     }
 }
 

@@ -1,0 +1,5 @@
+{"schema": 4, "name": "tally.counts", "scope": 1, "length": 4, "head": "00", "findings": [], "entries": [
+ {"index": 5000, "name": "counts.add", "hash": "a", "chain": "a", "ranges": [], "object": "counts_add_entry", "layout": "counts_add", "fixed_bytes": 24, "tail": "text"},
+ {"index": 1, "name": "counts.added", "hash": "b", "chain": "b", "ranges": [], "object": "counts_added_entry", "layout": "counts_added", "fixed_bytes": 24, "tail": "none"},
+ {"index": 2, "name": "counts.refused", "hash": "c", "chain": "c", "ranges": [], "object": "counts_refused_entry", "layout": "counts_refused", "fixed_bytes": 16, "tail": "none"},
+ {"index": 3, "name": "roll.present", "hash": "d", "chain": "d", "ranges": [], "object": "roll_present_entry", "layout": "roll_present", "fixed_bytes": 16, "tail": "text"}]}

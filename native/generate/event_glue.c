@@ -97,6 +97,20 @@ static bool check_names(const struct glue_module *module)
     return module->scratch.length == 0 || glue_state_type(module, "scratch", module->scratch);
 }
 
+static bool check_open_words(const struct glue_module *module, const struct list *entries)
+{
+    const struct glue_slot *slots = module->slots.items;
+    const struct glue_entry *const *items = entries->items;
+    for (size_t i = 0; i < module->slots.count; i++) {
+        for (size_t j = 0; slots[i].entry == NULL && j < entries->count; j++) {
+            if (text_equal(slots[i].name, glue_entry_word(module, items[j]))) {
+                return glue_refuse(module, "open slot", slots[i].name, "has the word of an entry of this module");
+            }
+        }
+    }
+    return true;
+}
+
 static bool check_words(const struct glue_module *module)
 {
     struct list entries = {0};
@@ -112,7 +126,7 @@ static bool check_words(const struct glue_module *module)
     if (module->handlers.count == 0 && module->selectors.count == 0) {
         return glue_refuse(module, "module", module->name, "handles nothing and has no selector");
     }
-    return true;
+    return check_open_words(module, &entries);
 }
 
 static bool check_slot_names(const struct glue_module *module)

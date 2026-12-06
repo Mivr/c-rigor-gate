@@ -20,6 +20,7 @@ typedef struct {
 typedef struct {
     counter_totals totals;
     counter_book book;
+    counter_book spare;
 } counter_state;
 
 typedef struct {

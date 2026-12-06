@@ -49,22 +49,27 @@ static void add_reads(struct glue_text text)
     }
 }
 
+static void add_emit(struct glue_text text, const struct glue_use *use)
+{
+    if (use->entry == NULL) {
+        buffer_add_string(text.out, "unsigned char *");
+        glue_add_prefix(text, "_emit_");
+        glue_add_line(text, "", use->slot->name, "(ev_out *out, const ev_view *view, uint32_t bytes);\n");
+        return;
+    }
+    bool tail = use->entry->tail != GLUE_TAIL_NONE;
+    buffer_add_string(text.out, tail ? "unsigned char *" : "bool ");
+    glue_add_prefix(text, "_emit_");
+    buffer_add_text(text.out, glue_entry_word(text.module, use->entry));
+    glue_add_line(text, "(ev_out *out, const ", use->entry->layout, tail ? " *event, uint32_t tail_bytes);\n" : " *event);\n");
+}
+
 static void add_emits(struct glue_text text)
 {
     struct list uses = {0};
-    bool open = false;
-    glue_emitted(text.module, &uses, &open);
+    glue_emitted(text.module, &uses);
     for (size_t i = 0; i < uses.count; i++) {
-        const struct glue_use *use = ((const struct glue_use *const *)uses.items)[i];
-        bool tail = use->entry->tail != GLUE_TAIL_NONE;
-        buffer_add_string(text.out, tail ? "unsigned char *" : "bool ");
-        glue_add_prefix(text, "_emit_");
-        buffer_add_text(text.out, glue_entry_word(text.module, use->entry));
-        glue_add_line(text, "(ev_out *out, const ", use->entry->layout, tail ? " *event, uint32_t tail_bytes);\n" : " *event);\n");
-    }
-    if (open) {
-        buffer_add_string(text.out, "unsigned char *");
-        glue_add_prefix(text, "_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes);\n");
+        add_emit(text, ((const struct glue_use *const *)uses.items)[i]);
     }
 }
 

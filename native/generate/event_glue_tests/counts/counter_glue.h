@@ -15,12 +15,13 @@ enum {
 
 extern const ev_module counter_module;
 
+const counter_book *counter_read_spare(const ev_view *view);
 const counter_totals *counter_read_totals(const ev_view *view);
 const counter_book *counter_read_book(const ev_view *view);
 bool counter_emit_added(ev_out *out, const counts_added *event);
 bool counter_emit_refused(ev_out *out, const counts_refused *event);
 unsigned char *counter_emit_roll_present(ev_out *out, const roll_present *event, uint32_t tail_bytes);
-unsigned char *counter_emit_slot(ev_out *out, const ev_view *view, uint16_t slot, uint32_t bytes);
+unsigned char *counter_emit_answer(ev_out *out, const ev_view *view, uint32_t bytes);
 
 void counter_on_add(const ev_view *view, const ev_head *head, const counts_add *event, ev_out *out);
 void counter_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);

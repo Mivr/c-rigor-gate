@@ -49,14 +49,18 @@ nothing is written: see `native/generate/event_glue_tests/refusals` for each ref
 parse is exit 2.
 
 ## What it reads of a catalog scan
-The generator reads the JSON of `rigor-scan catalog_scan` ([catalog.md](catalog.md)): `schema` (4), `scope` (a number, or null
-for a library catalog), `head`, `findings`, and for each entry `index`, `name`, and the four fields schema 4 adds: `object` (the
-C name of its `ev_entry`), `layout` (the struct of its fixed part), `fixed_bytes` and `tail` (`none`, `text` or `records`). A
-scan with findings, or without a head, is refused: glue is generated only for a catalog that scans. Until G4b the scanner writes
+The generator reads the JSON of `rigor-scan catalog_scan` ([catalog.md](catalog.md)): `schema` (4), `scope`, `head`, `findings`,
+and for each entry `index`, `name`, and the four fields schema 4 adds: `object` (the C name of its `ev_entry`), `layout` (the
+struct of its fixed part, a typedef name or `struct NAME`), `fixed_bytes` and `tail` (`none`, `text` or `records`). A scan with
+findings, or without a head, is refused: glue is generated only for a catalog that scans. Until G4b the scanner writes
 schema 3, and the generator's tests use scans written by hand.
 
-An entry's kind is `scope * EV_SCOPE_KINDS + index`. An entry of a library catalog has no kind of its own, so a module names it
-only through a slot (`EV_SCOPE_SLOT * EV_SCOPE_KINDS + i`), and the runtime relocates it.
+The scope of a catalog that gives its entries kinds is 0 (the runtime), 1 to 5 (a subsystem) or 15 (foreign); 16 is a library
+catalog. Any other scope is refused: 14 is the scope of the slots, and a catalog of that scope would give its entries the kinds of
+the slots. An entry's kind is `scope * EV_SCOPE_KINDS + index`. An entry of a library catalog has no kind of its own, so a
+module names it only through a slot (`EV_SCOPE_SLOT * EV_SCOPE_KINDS + i`), and the runtime relocates it. The generator does not
+know the contract's numbers, so the generated source asserts them for each kind it uses: the scope is not `EV_SCOPE_SLOT`, the
+index is below `EV_SCOPE_KINDS`, and the kind is below `EV_NO_KIND`; and the slots' kinds are below `EV_NO_KIND` too.
 
 ## What it writes
 The header holds the slot enum, the descriptor's declaration, the read accessors and emit functions, and the declarations of the
@@ -64,7 +68,7 @@ handlers and folds the author writes. The source holds, in this order:
 
 - an enum of the absolute kinds it uses;
 - `_Static_assert(sizeof(T) == N, ...)` for every struct the glue copies, with `N` from the scan, so a module compiled with
-  another layout than the scanner computed does not build;
+  another layout than the scanner computed does not build, and the assertions of each kind above;
 - one thunk per handler and per fold, which copies the fixed part into a local of the entry's struct with `memcpy`, and for a
   fold of an entry with a tail also passes the tail as an `ev_bytes`;
 - the tables: slots, the emits of each handler, handlers, the folds of each selector, selectors, reads, and the descriptor
@@ -73,7 +77,9 @@ handlers and folds the author writes. The source holds, in this order:
 - one emit function per kind emitted. Without a tail it reserves the fixed part, copies, commits and returns `bool`. With a tail
   it reserves the fixed part and the tail, copies the fixed part and returns the tail for the author to fill and commit. A tail
   so long that the sum would pass `UINT32_MAX` asks the runtime for `UINT32_MAX` bytes, which it refuses, instead of wrapping.
-  An open slot gets `<prefix>_emit_slot`.
+  An open slot that an emit row names gets `<prefix>_emit_<NAME>(out, view, bytes)`, which reserves `bytes` of the kind the
+  system bound to that slot, for the author to fill and commit. A slot that no emit row names has no function. Which handler may
+  emit which kind is in each handler's emits table, and the runtime checks it on every reserve, as it does for hand-written glue.
 
 The names of the generated functions use the word of an entry. That word is its name without the first word when the first
 word is that of the module or `rt`, and otherwise the whole name, with dots made underscores. So `counts.added` in the module
@@ -98,9 +104,12 @@ its own, `counts.counter`:
 - the glue builds under `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wcast-qual` and the other flags of the script,
   with `-Werror`, linked with the author's handlers (`counts/counter_on.c`) and `harness.c`. The harness checks the rows of every
   table, a handler and a fold with a tail called through the tables, every kind of emit function (the tail at `UINT32_MAX`
-  included), and the accessors;
-- a struct changed behind the scan fails the build on its assertion;
-- a handler that calls an emit function the wiring does not declare fails the build;
+  included, and an open slot), and the accessors. The reads are listed in another order than the selectors, and two of them have
+  one type, so an accessor that reads the wrong row is caught even where the size check of `ev_view_state` cannot see it;
+- each assertion fails the build when it should: a struct changed behind the scan, a contract whose `EV_SCOPE_SLOT` is the
+  scope of a catalog, an index of 5,000 with 4,096 kinds per scope, and the kind 15 * 4,096 + 4,095, which is `EV_NO_KIND`;
+- a handler that calls an emit function the wiring does not declare fails the build, and so does one that calls the function
+  of an open slot that no emit row names;
 - every line of `refusals` is refused with its message.
 
 The contract header of the tests (`ev/ev_contract.h`) is the gate's own copy of the shapes, not a product's file.
