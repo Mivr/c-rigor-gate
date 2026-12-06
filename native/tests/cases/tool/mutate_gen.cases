@@ -689,6 +689,10 @@ int chars(int x) {
     return a == '\n' || x == '\x41';
 }
 
+M 100644 inline generate-10/note
+data 204
+named constants: a graded function that reads a file-scope const or an enumerator with a literal value gets the named-constant mutants n+1 and n-1 of that literal; the gate at 64b6e93 had no such mutants
+
 M 100644 inline generate-10/run
 data 356
 mkdir "$WORK/tmp"
@@ -1273,6 +1277,2280 @@ data 3
 M 100644 inline generate-9/case/ast.json
 data 13
 {"inner": []}
+M 100644 inline generate-named-constants/case/a.c
+data 515
+enum { LIMIT = 100 };
+enum mode { MODE_A = 3, MODE_B, MODE_C = 0x10 };
+static const int threshold = 250;
+static const unsigned long mask = 0xF0UL;
+static const int negative = -5;
+static int mutable_value = 7;
+static const int unused_const = 9;
+enum { BASE = 0, TEN = 10 };
+
+int over(int x)
+{
+    return x > LIMIT && x < threshold;
+}
+
+int pick(int x)
+{
+    if (x == MODE_C) {
+        return (int)(mask & 0x1u) + negative + mutable_value;
+    }
+    return x > LIMIT ? MODE_A : x + BASE + TEN > 0 ? MODE_B : MODE_C;
+}
+
+M 100644 inline generate-named-constants/case/ast.json
+data 73981
+{
+  "id": "0x5f1345679ad8",
+  "kind": "TranslationUnitDecl",
+  "loc": {},
+  "range": {
+    "begin": {},
+    "end": {}
+  },
+  "inner": [
+    {
+      "id": "0x5f134567a328",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__int128_t",
+      "type": {
+        "qualType": "__int128"
+      },
+      "inner": [
+        {
+          "id": "0x5f134567a0a0",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "__int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5f134567a398",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__uint128_t",
+      "type": {
+        "qualType": "unsigned __int128"
+      },
+      "inner": [
+        {
+          "id": "0x5f134567a0c0",
+          "kind": "BuiltinType",
+          "type": {
+            "qualType": "unsigned __int128"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5f134567a6a0",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__NSConstantString",
+      "type": {
+        "qualType": "struct __NSConstantString_tag"
+      },
+      "inner": [
+        {
+          "id": "0x5f134567a470",
+          "kind": "RecordType",
+          "type": {
+            "qualType": "struct __NSConstantString_tag"
+          },
+          "decl": {
+            "id": "0x5f134567a3f0",
+            "kind": "RecordDecl",
+            "name": "__NSConstantString_tag"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0x5f134567a748",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_ms_va_list",
+      "type": {
+        "qualType": "char *"
+      },
+      "inner": [
+        {
+          "id": "0x5f134567a700",
+          "kind": "PointerType",
+          "type": {
+            "qualType": "char *"
+          },
+          "inner": [
+            {
+              "id": "0x5f1345679b80",
+              "kind": "BuiltinType",
+              "type": {
+                "qualType": "char"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5f134567aa30",
+      "kind": "TypedefDecl",
+      "loc": {},
+      "range": {
+        "begin": {},
+        "end": {}
+      },
+      "isImplicit": true,
+      "name": "__builtin_va_list",
+      "type": {
+        "qualType": "struct __va_list_tag[1]"
+      },
+      "inner": [
+        {
+          "id": "0x5f134567a9e0",
+          "kind": "ConstantArrayType",
+          "type": {
+            "qualType": "struct __va_list_tag[1]"
+          },
+          "size": 1,
+          "inner": [
+            {
+              "id": "0x5f134567a820",
+              "kind": "RecordType",
+              "type": {
+                "qualType": "struct __va_list_tag"
+              },
+              "decl": {
+                "id": "0x5f134567a7a0",
+                "kind": "RecordDecl",
+                "name": "__va_list_tag"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5f13456dc8f0",
+      "kind": "EnumDecl",
+      "loc": {
+        "offset": 0,
+        "file": "a.c",
+        "line": 1,
+        "col": 1,
+        "tokLen": 4
+      },
+      "range": {
+        "begin": {
+          "offset": 0,
+          "col": 1,
+          "tokLen": 4
+        },
+        "end": {
+          "offset": 19,
+          "col": 20,
+          "tokLen": 1
+        }
+      },
+      "inner": [
+        {
+          "id": "0x5f13456dc9f0",
+          "kind": "EnumConstantDecl",
+          "loc": {
+            "offset": 7,
+            "col": 8,
+            "tokLen": 5
+          },
+          "range": {
+            "begin": {
+              "offset": 7,
+              "col": 8,
+              "tokLen": 5
+            },
+            "end": {
+              "offset": 15,
+              "col": 16,
+              "tokLen": 3
+            }
+          },
+          "isReferenced": true,
+          "name": "LIMIT",
+          "type": {
+            "qualType": "int"
+          },
+          "inner": [
+            {
+              "id": "0x5f13456dc9d0",
+              "kind": "ConstantExpr",
+              "range": {
+                "begin": {
+                  "offset": 15,
+                  "col": 16,
+                  "tokLen": 3
+                },
+                "end": {
+                  "offset": 15,
+                  "col": 16,
+                  "tokLen": 3
+                }
+              },
+              "type": {
+                "qualType": "int"
+              },
+              "valueCategory": "prvalue",
+              "value": "100",
+              "inner": [
+                {
+                  "id": "0x5f13456dc9b0",
+                  "kind": "IntegerLiteral",
+                  "range": {
+                    "begin": {
+                      "offset": 15,
+                      "col": 16,
+                      "tokLen": 3
+                    },
+                    "end": {
+                      "offset": 15,
+                      "col": 16,
+                      "tokLen": 3
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "value": "100"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5f13456dca48",
+      "kind": "EnumDecl",
+      "loc": {
+        "offset": 27,
+        "line": 2,
+        "col": 6,
+        "tokLen": 4
+      },
+      "range": {
+        "begin": {
+          "offset": 22,
+          "col": 1,
+          "tokLen": 4
+        },
+        "end": {
+          "offset": 68,
+          "col": 47,
+          "tokLen": 1
+        }
+      },
+      "name": "mode",
+      "inner": [
+        {
+          "id": "0x5f13456dcb50",
+          "kind": "EnumConstantDecl",
+          "loc": {
+            "offset": 34,
+            "col": 13,
+            "tokLen": 6
+          },
+          "range": {
+            "begin": {
+              "offset": 34,
+              "col": 13,
+              "tokLen": 6
+            },
+            "end": {
+              "offset": 43,
+              "col": 22,
+              "tokLen": 1
+            }
+          },
+          "isReferenced": true,
+          "name": "MODE_A",
+          "type": {
+            "qualType": "int"
+          },
+          "inner": [
+            {
+              "id": "0x5f13456dcb30",
+              "kind": "ConstantExpr",
+              "range": {
+                "begin": {
+                  "offset": 43,
+                  "col": 22,
+                  "tokLen": 1
+                },
+                "end": {
+                  "offset": 43,
+                  "col": 22,
+                  "tokLen": 1
+                }
+              },
+              "type": {
+                "qualType": "int"
+              },
+              "valueCategory": "prvalue",
+              "value": "3",
+              "inner": [
+                {
+                  "id": "0x5f13456dcb10",
+                  "kind": "IntegerLiteral",
+                  "range": {
+                    "begin": {
+                      "offset": 43,
+                      "col": 22,
+                      "tokLen": 1
+                    },
+                    "end": {
+                      "offset": 43,
+                      "col": 22,
+                      "tokLen": 1
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "value": "3"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "0x5f13456dcba8",
+          "kind": "EnumConstantDecl",
+          "loc": {
+            "offset": 46,
+            "col": 25,
+            "tokLen": 6
+          },
+          "range": {
+            "begin": {
+              "offset": 46,
+              "col": 25,
+              "tokLen": 6
+            },
+            "end": {
+              "offset": 46,
+              "col": 25,
+              "tokLen": 6
+            }
+          },
+          "isReferenced": true,
+          "name": "MODE_B",
+          "type": {
+            "qualType": "int"
+          }
+        },
+        {
+          "id": "0x5f13456dcc40",
+          "kind": "EnumConstantDecl",
+          "loc": {
+            "offset": 54,
+            "col": 33,
+            "tokLen": 6
+          },
+          "range": {
+            "begin": {
+              "offset": 54,
+              "col": 33,
+              "tokLen": 6
+            },
+            "end": {
+              "offset": 63,
+              "col": 42,
+              "tokLen": 4
+            }
+          },
+          "isReferenced": true,
+          "name": "MODE_C",
+          "type": {
+            "qualType": "int"
+          },
+          "inner": [
+            {
+              "id": "0x5f13456dcc20",
+              "kind": "ConstantExpr",
+              "range": {
+                "begin": {
+                  "offset": 63,
+                  "col": 42,
+                  "tokLen": 4
+                },
+                "end": {
+                  "offset": 63,
+                  "col": 42,
+                  "tokLen": 4
+                }
+              },
+              "type": {
+                "qualType": "int"
+              },
+              "valueCategory": "prvalue",
+              "value": "16",
+              "inner": [
+                {
+                  "id": "0x5f13456dcc00",
+                  "kind": "IntegerLiteral",
+                  "range": {
+                    "begin": {
+                      "offset": 63,
+                      "col": 42,
+                      "tokLen": 4
+                    },
+                    "end": {
+                      "offset": 63,
+                      "col": 42,
+                      "tokLen": 4
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "value": "16"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5f13456dccb0",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 88,
+        "line": 3,
+        "col": 18,
+        "tokLen": 9
+      },
+      "range": {
+        "begin": {
+          "offset": 71,
+          "col": 1,
+          "tokLen": 6
+        },
+        "end": {
+          "offset": 100,
+          "col": 30,
+          "tokLen": 3
+        }
+      },
+      "isUsed": true,
+      "name": "threshold",
+      "mangledName": "threshold",
+      "type": {
+        "qualType": "const int"
+      },
+      "storageClass": "static",
+      "init": "c",
+      "inner": [
+        {
+          "id": "0x5f13456dcd60",
+          "kind": "IntegerLiteral",
+          "range": {
+            "begin": {
+              "offset": 100,
+              "col": 30,
+              "tokLen": 3
+            },
+            "end": {
+              "offset": 100,
+              "col": 30,
+              "tokLen": 3
+            }
+          },
+          "type": {
+            "qualType": "int"
+          },
+          "valueCategory": "prvalue",
+          "value": "250"
+        }
+      ]
+    },
+    {
+      "id": "0x5f13456dcd98",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 132,
+        "line": 4,
+        "col": 28,
+        "tokLen": 4
+      },
+      "range": {
+        "begin": {
+          "offset": 105,
+          "col": 1,
+          "tokLen": 6
+        },
+        "end": {
+          "offset": 139,
+          "col": 35,
+          "tokLen": 6
+        }
+      },
+      "isUsed": true,
+      "name": "mask",
+      "mangledName": "mask",
+      "type": {
+        "qualType": "const unsigned long"
+      },
+      "storageClass": "static",
+      "init": "c",
+      "inner": [
+        {
+          "id": "0x5f13456dce00",
+          "kind": "IntegerLiteral",
+          "range": {
+            "begin": {
+              "offset": 139,
+              "col": 35,
+              "tokLen": 6
+            },
+            "end": {
+              "offset": 139,
+              "col": 35,
+              "tokLen": 6
+            }
+          },
+          "type": {
+            "qualType": "unsigned long"
+          },
+          "valueCategory": "prvalue",
+          "value": "240"
+        }
+      ]
+    },
+    {
+      "id": "0x5f13456dce38",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 164,
+        "line": 5,
+        "col": 18,
+        "tokLen": 8
+      },
+      "range": {
+        "begin": {
+          "offset": 147,
+          "col": 1,
+          "tokLen": 6
+        },
+        "end": {
+          "offset": 176,
+          "col": 30,
+          "tokLen": 1
+        }
+      },
+      "isUsed": true,
+      "name": "negative",
+      "mangledName": "negative",
+      "type": {
+        "qualType": "const int"
+      },
+      "storageClass": "static",
+      "init": "c",
+      "inner": [
+        {
+          "id": "0x5f13456dcec0",
+          "kind": "UnaryOperator",
+          "range": {
+            "begin": {
+              "offset": 175,
+              "col": 29,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 176,
+              "col": 30,
+              "tokLen": 1
+            }
+          },
+          "type": {
+            "qualType": "int"
+          },
+          "valueCategory": "prvalue",
+          "isPostfix": false,
+          "opcode": "-",
+          "inner": [
+            {
+              "id": "0x5f13456dcea0",
+              "kind": "IntegerLiteral",
+              "range": {
+                "begin": {
+                  "offset": 176,
+                  "col": 30,
+                  "tokLen": 1
+                },
+                "end": {
+                  "offset": 176,
+                  "col": 30,
+                  "tokLen": 1
+                }
+              },
+              "type": {
+                "qualType": "int"
+              },
+              "valueCategory": "prvalue",
+              "value": "5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5f13456dcef0",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 190,
+        "line": 6,
+        "col": 12,
+        "tokLen": 13
+      },
+      "range": {
+        "begin": {
+          "offset": 179,
+          "col": 1,
+          "tokLen": 6
+        },
+        "end": {
+          "offset": 206,
+          "col": 28,
+          "tokLen": 1
+        }
+      },
+      "isUsed": true,
+      "name": "mutable_value",
+      "mangledName": "mutable_value",
+      "type": {
+        "qualType": "int"
+      },
+      "storageClass": "static",
+      "init": "c",
+      "inner": [
+        {
+          "id": "0x5f13456dcf58",
+          "kind": "IntegerLiteral",
+          "range": {
+            "begin": {
+              "offset": 206,
+              "col": 28,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 206,
+              "col": 28,
+              "tokLen": 1
+            }
+          },
+          "type": {
+            "qualType": "int"
+          },
+          "valueCategory": "prvalue",
+          "value": "7"
+        }
+      ]
+    },
+    {
+      "id": "0x5f13456dcf90",
+      "kind": "VarDecl",
+      "loc": {
+        "offset": 226,
+        "line": 7,
+        "col": 18,
+        "tokLen": 12
+      },
+      "range": {
+        "begin": {
+          "offset": 209,
+          "col": 1,
+          "tokLen": 6
+        },
+        "end": {
+          "offset": 241,
+          "col": 33,
+          "tokLen": 1
+        }
+      },
+      "name": "unused_const",
+      "mangledName": "unused_const",
+      "type": {
+        "qualType": "const int"
+      },
+      "storageClass": "static",
+      "init": "c",
+      "inner": [
+        {
+          "id": "0x5f13456dcff8",
+          "kind": "IntegerLiteral",
+          "range": {
+            "begin": {
+              "offset": 241,
+              "col": 33,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 241,
+              "col": 33,
+              "tokLen": 1
+            }
+          },
+          "type": {
+            "qualType": "int"
+          },
+          "valueCategory": "prvalue",
+          "value": "9"
+        }
+      ]
+    },
+    {
+      "id": "0x5f13456dd018",
+      "kind": "EnumDecl",
+      "loc": {
+        "offset": 244,
+        "line": 8,
+        "col": 1,
+        "tokLen": 4
+      },
+      "range": {
+        "begin": {
+          "offset": 244,
+          "col": 1,
+          "tokLen": 4
+        },
+        "end": {
+          "offset": 270,
+          "col": 27,
+          "tokLen": 1
+        }
+      },
+      "inner": [
+        {
+          "id": "0x5f13456dd120",
+          "kind": "EnumConstantDecl",
+          "loc": {
+            "offset": 251,
+            "col": 8,
+            "tokLen": 4
+          },
+          "range": {
+            "begin": {
+              "offset": 251,
+              "col": 8,
+              "tokLen": 4
+            },
+            "end": {
+              "offset": 258,
+              "col": 15,
+              "tokLen": 1
+            }
+          },
+          "isReferenced": true,
+          "name": "BASE",
+          "type": {
+            "qualType": "int"
+          },
+          "inner": [
+            {
+              "id": "0x5f13456dd100",
+              "kind": "ConstantExpr",
+              "range": {
+                "begin": {
+                  "offset": 258,
+                  "col": 15,
+                  "tokLen": 1
+                },
+                "end": {
+                  "offset": 258,
+                  "col": 15,
+                  "tokLen": 1
+                }
+              },
+              "type": {
+                "qualType": "int"
+              },
+              "valueCategory": "prvalue",
+              "value": "0",
+              "inner": [
+                {
+                  "id": "0x5f13456dd0e0",
+                  "kind": "IntegerLiteral",
+                  "range": {
+                    "begin": {
+                      "offset": 258,
+                      "col": 15,
+                      "tokLen": 1
+                    },
+                    "end": {
+                      "offset": 258,
+                      "col": 15,
+                      "tokLen": 1
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "value": "0"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "0x5f13456dd1b8",
+          "kind": "EnumConstantDecl",
+          "loc": {
+            "offset": 261,
+            "col": 18,
+            "tokLen": 3
+          },
+          "range": {
+            "begin": {
+              "offset": 261,
+              "col": 18,
+              "tokLen": 3
+            },
+            "end": {
+              "offset": 267,
+              "col": 24,
+              "tokLen": 2
+            }
+          },
+          "isReferenced": true,
+          "name": "TEN",
+          "type": {
+            "qualType": "int"
+          },
+          "inner": [
+            {
+              "id": "0x5f13456dd198",
+              "kind": "ConstantExpr",
+              "range": {
+                "begin": {
+                  "offset": 267,
+                  "col": 24,
+                  "tokLen": 2
+                },
+                "end": {
+                  "offset": 267,
+                  "col": 24,
+                  "tokLen": 2
+                }
+              },
+              "type": {
+                "qualType": "int"
+              },
+              "valueCategory": "prvalue",
+              "value": "10",
+              "inner": [
+                {
+                  "id": "0x5f13456dd178",
+                  "kind": "IntegerLiteral",
+                  "range": {
+                    "begin": {
+                      "offset": 267,
+                      "col": 24,
+                      "tokLen": 2
+                    },
+                    "end": {
+                      "offset": 267,
+                      "col": 24,
+                      "tokLen": 2
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "value": "10"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5f13456dd2f8",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 278,
+        "line": 10,
+        "col": 5,
+        "tokLen": 4
+      },
+      "range": {
+        "begin": {
+          "offset": 274,
+          "col": 1,
+          "tokLen": 3
+        },
+        "end": {
+          "offset": 331,
+          "line": 13,
+          "col": 1,
+          "tokLen": 1
+        }
+      },
+      "name": "over",
+      "mangledName": "over",
+      "type": {
+        "qualType": "int (int)"
+      },
+      "inner": [
+        {
+          "id": "0x5f13456dd228",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 287,
+            "line": 10,
+            "col": 14,
+            "tokLen": 1
+          },
+          "range": {
+            "begin": {
+              "offset": 283,
+              "col": 10,
+              "tokLen": 3
+            },
+            "end": {
+              "offset": 287,
+              "col": 14,
+              "tokLen": 1
+            }
+          },
+          "isUsed": true,
+          "name": "x",
+          "type": {
+            "qualType": "int"
+          }
+        },
+        {
+          "id": "0x5f13456dd538",
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 290,
+              "line": 11,
+              "col": 1,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 331,
+              "line": 13,
+              "col": 1,
+              "tokLen": 1
+            }
+          },
+          "inner": [
+            {
+              "id": "0x5f13456dd528",
+              "kind": "ReturnStmt",
+              "range": {
+                "begin": {
+                  "offset": 296,
+                  "line": 12,
+                  "col": 5,
+                  "tokLen": 6
+                },
+                "end": {
+                  "offset": 320,
+                  "col": 29,
+                  "tokLen": 9
+                }
+              },
+              "inner": [
+                {
+                  "id": "0x5f13456dd4b0",
+                  "kind": "BinaryOperator",
+                  "range": {
+                    "begin": {
+                      "offset": 303,
+                      "col": 12,
+                      "tokLen": 1
+                    },
+                    "end": {
+                      "offset": 320,
+                      "col": 29,
+                      "tokLen": 9
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "opcode": "&&",
+                  "inner": [
+                    {
+                      "id": "0x5f13456dd400",
+                      "kind": "BinaryOperator",
+                      "range": {
+                        "begin": {
+                          "offset": 303,
+                          "col": 12,
+                          "tokLen": 1
+                        },
+                        "end": {
+                          "offset": 307,
+                          "col": 16,
+                          "tokLen": 5
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "prvalue",
+                      "opcode": ">",
+                      "inner": [
+                        {
+                          "id": "0x5f13456dd3e8",
+                          "kind": "ImplicitCastExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 303,
+                              "col": 12,
+                              "tokLen": 1
+                            },
+                            "end": {
+                              "offset": 303,
+                              "col": 12,
+                              "tokLen": 1
+                            }
+                          },
+                          "type": {
+                            "qualType": "int"
+                          },
+                          "valueCategory": "prvalue",
+                          "castKind": "LValueToRValue",
+                          "inner": [
+                            {
+                              "id": "0x5f13456dd3a8",
+                              "kind": "DeclRefExpr",
+                              "range": {
+                                "begin": {
+                                  "offset": 303,
+                                  "col": 12,
+                                  "tokLen": 1
+                                },
+                                "end": {
+                                  "offset": 303,
+                                  "col": 12,
+                                  "tokLen": 1
+                                }
+                              },
+                              "type": {
+                                "qualType": "int"
+                              },
+                              "valueCategory": "lvalue",
+                              "referencedDecl": {
+                                "id": "0x5f13456dd228",
+                                "kind": "ParmVarDecl",
+                                "name": "x",
+                                "type": {
+                                  "qualType": "int"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "0x5f13456dd3c8",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 307,
+                              "col": 16,
+                              "tokLen": 5
+                            },
+                            "end": {
+                              "offset": 307,
+                              "col": 16,
+                              "tokLen": 5
+                            }
+                          },
+                          "type": {
+                            "qualType": "int"
+                          },
+                          "valueCategory": "prvalue",
+                          "referencedDecl": {
+                            "id": "0x5f13456dc9f0",
+                            "kind": "EnumConstantDecl",
+                            "name": "LIMIT",
+                            "type": {
+                              "qualType": "int"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x5f13456dd490",
+                      "kind": "BinaryOperator",
+                      "range": {
+                        "begin": {
+                          "offset": 316,
+                          "col": 25,
+                          "tokLen": 1
+                        },
+                        "end": {
+                          "offset": 320,
+                          "col": 29,
+                          "tokLen": 9
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "prvalue",
+                      "opcode": "<",
+                      "inner": [
+                        {
+                          "id": "0x5f13456dd460",
+                          "kind": "ImplicitCastExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 316,
+                              "col": 25,
+                              "tokLen": 1
+                            },
+                            "end": {
+                              "offset": 316,
+                              "col": 25,
+                              "tokLen": 1
+                            }
+                          },
+                          "type": {
+                            "qualType": "int"
+                          },
+                          "valueCategory": "prvalue",
+                          "castKind": "LValueToRValue",
+                          "inner": [
+                            {
+                              "id": "0x5f13456dd420",
+                              "kind": "DeclRefExpr",
+                              "range": {
+                                "begin": {
+                                  "offset": 316,
+                                  "col": 25,
+                                  "tokLen": 1
+                                },
+                                "end": {
+                                  "offset": 316,
+                                  "col": 25,
+                                  "tokLen": 1
+                                }
+                              },
+                              "type": {
+                                "qualType": "int"
+                              },
+                              "valueCategory": "lvalue",
+                              "referencedDecl": {
+                                "id": "0x5f13456dd228",
+                                "kind": "ParmVarDecl",
+                                "name": "x",
+                                "type": {
+                                  "qualType": "int"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "0x5f13456dd478",
+                          "kind": "ImplicitCastExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 320,
+                              "col": 29,
+                              "tokLen": 9
+                            },
+                            "end": {
+                              "offset": 320,
+                              "col": 29,
+                              "tokLen": 9
+                            }
+                          },
+                          "type": {
+                            "qualType": "int"
+                          },
+                          "valueCategory": "prvalue",
+                          "castKind": "LValueToRValue",
+                          "inner": [
+                            {
+                              "id": "0x5f13456dd440",
+                              "kind": "DeclRefExpr",
+                              "range": {
+                                "begin": {
+                                  "offset": 320,
+                                  "col": 29,
+                                  "tokLen": 9
+                                },
+                                "end": {
+                                  "offset": 320,
+                                  "col": 29,
+                                  "tokLen": 9
+                                }
+                              },
+                              "type": {
+                                "qualType": "const int"
+                              },
+                              "valueCategory": "lvalue",
+                              "referencedDecl": {
+                                "id": "0x5f13456dccb0",
+                                "kind": "VarDecl",
+                                "name": "threshold",
+                                "type": {
+                                  "qualType": "const int"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "0x5f13456dd600",
+      "kind": "FunctionDecl",
+      "loc": {
+        "offset": 338,
+        "line": 15,
+        "col": 5,
+        "tokLen": 4
+      },
+      "range": {
+        "begin": {
+          "offset": 334,
+          "col": 1,
+          "tokLen": 3
+        },
+        "end": {
+          "offset": 513,
+          "line": 21,
+          "col": 1,
+          "tokLen": 1
+        }
+      },
+      "name": "pick",
+      "mangledName": "pick",
+      "type": {
+        "qualType": "int (int)"
+      },
+      "inner": [
+        {
+          "id": "0x5f13456dd568",
+          "kind": "ParmVarDecl",
+          "loc": {
+            "offset": 347,
+            "line": 15,
+            "col": 14,
+            "tokLen": 1
+          },
+          "range": {
+            "begin": {
+              "offset": 343,
+              "col": 10,
+              "tokLen": 3
+            },
+            "end": {
+              "offset": 347,
+              "col": 14,
+              "tokLen": 1
+            }
+          },
+          "isUsed": true,
+          "name": "x",
+          "type": {
+            "qualType": "int"
+          }
+        },
+        {
+          "id": "0x5f13456dec48",
+          "kind": "CompoundStmt",
+          "range": {
+            "begin": {
+              "offset": 350,
+              "line": 16,
+              "col": 1,
+              "tokLen": 1
+            },
+            "end": {
+              "offset": 513,
+              "line": 21,
+              "col": 1,
+              "tokLen": 1
+            }
+          },
+          "inner": [
+            {
+              "id": "0x5f13456de9e8",
+              "kind": "IfStmt",
+              "range": {
+                "begin": {
+                  "offset": 356,
+                  "line": 17,
+                  "col": 5,
+                  "tokLen": 2
+                },
+                "end": {
+                  "offset": 441,
+                  "line": 19,
+                  "col": 5,
+                  "tokLen": 1
+                }
+              },
+              "inner": [
+                {
+                  "id": "0x5f13456dd708",
+                  "kind": "BinaryOperator",
+                  "range": {
+                    "begin": {
+                      "offset": 360,
+                      "line": 17,
+                      "col": 9,
+                      "tokLen": 1
+                    },
+                    "end": {
+                      "offset": 365,
+                      "col": 14,
+                      "tokLen": 6
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "opcode": "==",
+                  "inner": [
+                    {
+                      "id": "0x5f13456dd6f0",
+                      "kind": "ImplicitCastExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 360,
+                          "col": 9,
+                          "tokLen": 1
+                        },
+                        "end": {
+                          "offset": 360,
+                          "col": 9,
+                          "tokLen": 1
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "prvalue",
+                      "castKind": "LValueToRValue",
+                      "inner": [
+                        {
+                          "id": "0x5f13456dd6b0",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 360,
+                              "col": 9,
+                              "tokLen": 1
+                            },
+                            "end": {
+                              "offset": 360,
+                              "col": 9,
+                              "tokLen": 1
+                            }
+                          },
+                          "type": {
+                            "qualType": "int"
+                          },
+                          "valueCategory": "lvalue",
+                          "referencedDecl": {
+                            "id": "0x5f13456dd568",
+                            "kind": "ParmVarDecl",
+                            "name": "x",
+                            "type": {
+                              "qualType": "int"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x5f13456dd6d0",
+                      "kind": "DeclRefExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 365,
+                          "col": 14,
+                          "tokLen": 6
+                        },
+                        "end": {
+                          "offset": 365,
+                          "col": 14,
+                          "tokLen": 6
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "prvalue",
+                      "referencedDecl": {
+                        "id": "0x5f13456dcc40",
+                        "kind": "EnumConstantDecl",
+                        "name": "MODE_C",
+                        "type": {
+                          "qualType": "int"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "0x5f13456de9d0",
+                  "kind": "CompoundStmt",
+                  "range": {
+                    "begin": {
+                      "offset": 373,
+                      "col": 22,
+                      "tokLen": 1
+                    },
+                    "end": {
+                      "offset": 441,
+                      "line": 19,
+                      "col": 5,
+                      "tokLen": 1
+                    }
+                  },
+                  "inner": [
+                    {
+                      "id": "0x5f13456de9c0",
+                      "kind": "ReturnStmt",
+                      "range": {
+                        "begin": {
+                          "offset": 383,
+                          "line": 18,
+                          "col": 9,
+                          "tokLen": 6
+                        },
+                        "end": {
+                          "offset": 422,
+                          "col": 48,
+                          "tokLen": 13
+                        }
+                      },
+                      "inner": [
+                        {
+                          "id": "0x5f13456dd8c8",
+                          "kind": "BinaryOperator",
+                          "range": {
+                            "begin": {
+                              "offset": 390,
+                              "col": 16,
+                              "tokLen": 1
+                            },
+                            "end": {
+                              "offset": 422,
+                              "col": 48,
+                              "tokLen": 13
+                            }
+                          },
+                          "type": {
+                            "qualType": "int"
+                          },
+                          "valueCategory": "prvalue",
+                          "opcode": "+",
+                          "inner": [
+                            {
+                              "id": "0x5f13456dd870",
+                              "kind": "BinaryOperator",
+                              "range": {
+                                "begin": {
+                                  "offset": 390,
+                                  "col": 16,
+                                  "tokLen": 1
+                                },
+                                "end": {
+                                  "offset": 411,
+                                  "col": 37,
+                                  "tokLen": 8
+                                }
+                              },
+                              "type": {
+                                "qualType": "int"
+                              },
+                              "valueCategory": "prvalue",
+                              "opcode": "+",
+                              "inner": [
+                                {
+                                  "id": "0x5f13456dd810",
+                                  "kind": "CStyleCastExpr",
+                                  "range": {
+                                    "begin": {
+                                      "offset": 390,
+                                      "col": 16,
+                                      "tokLen": 1
+                                    },
+                                    "end": {
+                                      "offset": 407,
+                                      "col": 33,
+                                      "tokLen": 1
+                                    }
+                                  },
+                                  "type": {
+                                    "qualType": "int"
+                                  },
+                                  "valueCategory": "prvalue",
+                                  "castKind": "IntegralCast",
+                                  "inner": [
+                                    {
+                                      "id": "0x5f13456dd7f0",
+                                      "kind": "ParenExpr",
+                                      "range": {
+                                        "begin": {
+                                          "offset": 395,
+                                          "col": 21,
+                                          "tokLen": 1
+                                        },
+                                        "end": {
+                                          "offset": 407,
+                                          "col": 33,
+                                          "tokLen": 1
+                                        }
+                                      },
+                                      "type": {
+                                        "qualType": "unsigned long"
+                                      },
+                                      "valueCategory": "prvalue",
+                                      "inner": [
+                                        {
+                                          "id": "0x5f13456dd798",
+                                          "kind": "BinaryOperator",
+                                          "range": {
+                                            "begin": {
+                                              "offset": 396,
+                                              "col": 22,
+                                              "tokLen": 4
+                                            },
+                                            "end": {
+                                              "offset": 403,
+                                              "col": 29,
+                                              "tokLen": 4
+                                            }
+                                          },
+                                          "type": {
+                                            "qualType": "unsigned long"
+                                          },
+                                          "valueCategory": "prvalue",
+                                          "opcode": "&",
+                                          "inner": [
+                                            {
+                                              "id": "0x5f13456dd768",
+                                              "kind": "ImplicitCastExpr",
+                                              "range": {
+                                                "begin": {
+                                                  "offset": 396,
+                                                  "col": 22,
+                                                  "tokLen": 4
+                                                },
+                                                "end": {
+                                                  "offset": 396,
+                                                  "col": 22,
+                                                  "tokLen": 4
+                                                }
+                                              },
+                                              "type": {
+                                                "qualType": "unsigned long"
+                                              },
+                                              "valueCategory": "prvalue",
+                                              "castKind": "LValueToRValue",
+                                              "inner": [
+                                                {
+                                                  "id": "0x5f13456dd728",
+                                                  "kind": "DeclRefExpr",
+                                                  "range": {
+                                                    "begin": {
+                                                      "offset": 396,
+                                                      "col": 22,
+                                                      "tokLen": 4
+                                                    },
+                                                    "end": {
+                                                      "offset": 396,
+                                                      "col": 22,
+                                                      "tokLen": 4
+                                                    }
+                                                  },
+                                                  "type": {
+                                                    "qualType": "const unsigned long"
+                                                  },
+                                                  "valueCategory": "lvalue",
+                                                  "referencedDecl": {
+                                                    "id": "0x5f13456dcd98",
+                                                    "kind": "VarDecl",
+                                                    "name": "mask",
+                                                    "type": {
+                                                      "qualType": "const unsigned long"
+                                                    }
+                                                  }
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "id": "0x5f13456dd780",
+                                              "kind": "ImplicitCastExpr",
+                                              "range": {
+                                                "begin": {
+                                                  "offset": 403,
+                                                  "col": 29,
+                                                  "tokLen": 4
+                                                },
+                                                "end": {
+                                                  "offset": 403,
+                                                  "col": 29,
+                                                  "tokLen": 4
+                                                }
+                                              },
+                                              "type": {
+                                                "qualType": "unsigned long"
+                                              },
+                                              "valueCategory": "prvalue",
+                                              "castKind": "IntegralCast",
+                                              "inner": [
+                                                {
+                                                  "id": "0x5f13456dd748",
+                                                  "kind": "IntegerLiteral",
+                                                  "range": {
+                                                    "begin": {
+                                                      "offset": 403,
+                                                      "col": 29,
+                                                      "tokLen": 4
+                                                    },
+                                                    "end": {
+                                                      "offset": 403,
+                                                      "col": 29,
+                                                      "tokLen": 4
+                                                    }
+                                                  },
+                                                  "type": {
+                                                    "qualType": "unsigned int"
+                                                  },
+                                                  "valueCategory": "prvalue",
+                                                  "value": "1"
+                                                }
+                                              ]
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "0x5f13456dd858",
+                                  "kind": "ImplicitCastExpr",
+                                  "range": {
+                                    "begin": {
+                                      "offset": 411,
+                                      "col": 37,
+                                      "tokLen": 8
+                                    },
+                                    "end": {
+                                      "offset": 411,
+                                      "col": 37,
+                                      "tokLen": 8
+                                    }
+                                  },
+                                  "type": {
+                                    "qualType": "int"
+                                  },
+                                  "valueCategory": "prvalue",
+                                  "castKind": "LValueToRValue",
+                                  "inner": [
+                                    {
+                                      "id": "0x5f13456dd838",
+                                      "kind": "DeclRefExpr",
+                                      "range": {
+                                        "begin": {
+                                          "offset": 411,
+                                          "col": 37,
+                                          "tokLen": 8
+                                        },
+                                        "end": {
+                                          "offset": 411,
+                                          "col": 37,
+                                          "tokLen": 8
+                                        }
+                                      },
+                                      "type": {
+                                        "qualType": "const int"
+                                      },
+                                      "valueCategory": "lvalue",
+                                      "referencedDecl": {
+                                        "id": "0x5f13456dce38",
+                                        "kind": "VarDecl",
+                                        "name": "negative",
+                                        "type": {
+                                          "qualType": "const int"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "id": "0x5f13456dd8b0",
+                              "kind": "ImplicitCastExpr",
+                              "range": {
+                                "begin": {
+                                  "offset": 422,
+                                  "col": 48,
+                                  "tokLen": 13
+                                },
+                                "end": {
+                                  "offset": 422,
+                                  "col": 48,
+                                  "tokLen": 13
+                                }
+                              },
+                              "type": {
+                                "qualType": "int"
+                              },
+                              "valueCategory": "prvalue",
+                              "castKind": "LValueToRValue",
+                              "inner": [
+                                {
+                                  "id": "0x5f13456dd890",
+                                  "kind": "DeclRefExpr",
+                                  "range": {
+                                    "begin": {
+                                      "offset": 422,
+                                      "col": 48,
+                                      "tokLen": 13
+                                    },
+                                    "end": {
+                                      "offset": 422,
+                                      "col": 48,
+                                      "tokLen": 13
+                                    }
+                                  },
+                                  "type": {
+                                    "qualType": "int"
+                                  },
+                                  "valueCategory": "lvalue",
+                                  "referencedDecl": {
+                                    "id": "0x5f13456dcef0",
+                                    "kind": "VarDecl",
+                                    "name": "mutable_value",
+                                    "type": {
+                                      "qualType": "int"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "0x5f13456dec38",
+              "kind": "ReturnStmt",
+              "range": {
+                "begin": {
+                  "offset": 447,
+                  "line": 20,
+                  "col": 5,
+                  "tokLen": 6
+                },
+                "end": {
+                  "offset": 505,
+                  "col": 63,
+                  "tokLen": 6
+                }
+              },
+              "inner": [
+                {
+                  "id": "0x5f13456dec08",
+                  "kind": "ConditionalOperator",
+                  "range": {
+                    "begin": {
+                      "offset": 454,
+                      "col": 12,
+                      "tokLen": 1
+                    },
+                    "end": {
+                      "offset": 505,
+                      "col": 63,
+                      "tokLen": 6
+                    }
+                  },
+                  "type": {
+                    "qualType": "int"
+                  },
+                  "valueCategory": "prvalue",
+                  "inner": [
+                    {
+                      "id": "0x5f13456dea60",
+                      "kind": "BinaryOperator",
+                      "range": {
+                        "begin": {
+                          "offset": 454,
+                          "col": 12,
+                          "tokLen": 1
+                        },
+                        "end": {
+                          "offset": 458,
+                          "col": 16,
+                          "tokLen": 5
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "prvalue",
+                      "opcode": ">",
+                      "inner": [
+                        {
+                          "id": "0x5f13456dea48",
+                          "kind": "ImplicitCastExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 454,
+                              "col": 12,
+                              "tokLen": 1
+                            },
+                            "end": {
+                              "offset": 454,
+                              "col": 12,
+                              "tokLen": 1
+                            }
+                          },
+                          "type": {
+                            "qualType": "int"
+                          },
+                          "valueCategory": "prvalue",
+                          "castKind": "LValueToRValue",
+                          "inner": [
+                            {
+                              "id": "0x5f13456dea08",
+                              "kind": "DeclRefExpr",
+                              "range": {
+                                "begin": {
+                                  "offset": 454,
+                                  "col": 12,
+                                  "tokLen": 1
+                                },
+                                "end": {
+                                  "offset": 454,
+                                  "col": 12,
+                                  "tokLen": 1
+                                }
+                              },
+                              "type": {
+                                "qualType": "int"
+                              },
+                              "valueCategory": "lvalue",
+                              "referencedDecl": {
+                                "id": "0x5f13456dd568",
+                                "kind": "ParmVarDecl",
+                                "name": "x",
+                                "type": {
+                                  "qualType": "int"
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        {
+                          "id": "0x5f13456dea28",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 458,
+                              "col": 16,
+                              "tokLen": 5
+                            },
+                            "end": {
+                              "offset": 458,
+                              "col": 16,
+                              "tokLen": 5
+                            }
+                          },
+                          "type": {
+                            "qualType": "int"
+                          },
+                          "valueCategory": "prvalue",
+                          "referencedDecl": {
+                            "id": "0x5f13456dc9f0",
+                            "kind": "EnumConstantDecl",
+                            "name": "LIMIT",
+                            "type": {
+                              "qualType": "int"
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "id": "0x5f13456dea80",
+                      "kind": "DeclRefExpr",
+                      "range": {
+                        "begin": {
+                          "offset": 466,
+                          "col": 24,
+                          "tokLen": 6
+                        },
+                        "end": {
+                          "offset": 466,
+                          "col": 24,
+                          "tokLen": 6
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "prvalue",
+                      "referencedDecl": {
+                        "id": "0x5f13456dcb50",
+                        "kind": "EnumConstantDecl",
+                        "name": "MODE_A",
+                        "type": {
+                          "qualType": "int"
+                        }
+                      }
+                    },
+                    {
+                      "id": "0x5f13456debd8",
+                      "kind": "ConditionalOperator",
+                      "range": {
+                        "begin": {
+                          "offset": 475,
+                          "col": 33,
+                          "tokLen": 1
+                        },
+                        "end": {
+                          "offset": 505,
+                          "col": 63,
+                          "tokLen": 6
+                        }
+                      },
+                      "type": {
+                        "qualType": "int"
+                      },
+                      "valueCategory": "prvalue",
+                      "inner": [
+                        {
+                          "id": "0x5f13456deb78",
+                          "kind": "BinaryOperator",
+                          "range": {
+                            "begin": {
+                              "offset": 475,
+                              "col": 33,
+                              "tokLen": 1
+                            },
+                            "end": {
+                              "offset": 492,
+                              "col": 50,
+                              "tokLen": 1
+                            }
+                          },
+                          "type": {
+                            "qualType": "int"
+                          },
+                          "valueCategory": "prvalue",
+                          "opcode": ">",
+                          "inner": [
+                            {
+                              "id": "0x5f13456deb38",
+                              "kind": "BinaryOperator",
+                              "range": {
+                                "begin": {
+                                  "offset": 475,
+                                  "col": 33,
+                                  "tokLen": 1
+                                },
+                                "end": {
+                                  "offset": 486,
+                                  "col": 44,
+                                  "tokLen": 3
+                                }
+                              },
+                              "type": {
+                                "qualType": "int"
+                              },
+                              "valueCategory": "prvalue",
+                              "opcode": "+",
+                              "inner": [
+                                {
+                                  "id": "0x5f13456deaf8",
+                                  "kind": "BinaryOperator",
+                                  "range": {
+                                    "begin": {
+                                      "offset": 475,
+                                      "col": 33,
+                                      "tokLen": 1
+                                    },
+                                    "end": {
+                                      "offset": 479,
+                                      "col": 37,
+                                      "tokLen": 4
+                                    }
+                                  },
+                                  "type": {
+                                    "qualType": "int"
+                                  },
+                                  "valueCategory": "prvalue",
+                                  "opcode": "+",
+                                  "inner": [
+                                    {
+                                      "id": "0x5f13456deae0",
+                                      "kind": "ImplicitCastExpr",
+                                      "range": {
+                                        "begin": {
+                                          "offset": 475,
+                                          "col": 33,
+                                          "tokLen": 1
+                                        },
+                                        "end": {
+                                          "offset": 475,
+                                          "col": 33,
+                                          "tokLen": 1
+                                        }
+                                      },
+                                      "type": {
+                                        "qualType": "int"
+                                      },
+                                      "valueCategory": "prvalue",
+                                      "castKind": "LValueToRValue",
+                                      "inner": [
+                                        {
+                                          "id": "0x5f13456deaa0",
+                                          "kind": "DeclRefExpr",
+                                          "range": {
+                                            "begin": {
+                                              "offset": 475,
+                                              "col": 33,
+                                              "tokLen": 1
+                                            },
+                                            "end": {
+                                              "offset": 475,
+                                              "col": 33,
+                                              "tokLen": 1
+                                            }
+                                          },
+                                          "type": {
+                                            "qualType": "int"
+                                          },
+                                          "valueCategory": "lvalue",
+                                          "referencedDecl": {
+                                            "id": "0x5f13456dd568",
+                                            "kind": "ParmVarDecl",
+                                            "name": "x",
+                                            "type": {
+                                              "qualType": "int"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "id": "0x5f13456deac0",
+                                      "kind": "DeclRefExpr",
+                                      "range": {
+                                        "begin": {
+                                          "offset": 479,
+                                          "col": 37,
+                                          "tokLen": 4
+                                        },
+                                        "end": {
+                                          "offset": 479,
+                                          "col": 37,
+                                          "tokLen": 4
+                                        }
+                                      },
+                                      "type": {
+                                        "qualType": "int"
+                                      },
+                                      "valueCategory": "prvalue",
+                                      "referencedDecl": {
+                                        "id": "0x5f13456dd120",
+                                        "kind": "EnumConstantDecl",
+                                        "name": "BASE",
+                                        "type": {
+                                          "qualType": "int"
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "0x5f13456deb18",
+                                  "kind": "DeclRefExpr",
+                                  "range": {
+                                    "begin": {
+                                      "offset": 486,
+                                      "col": 44,
+                                      "tokLen": 3
+                                    },
+                                    "end": {
+                                      "offset": 486,
+                                      "col": 44,
+                                      "tokLen": 3
+                                    }
+                                  },
+                                  "type": {
+                                    "qualType": "int"
+                                  },
+                                  "valueCategory": "prvalue",
+                                  "referencedDecl": {
+                                    "id": "0x5f13456dd1b8",
+                                    "kind": "EnumConstantDecl",
+                                    "name": "TEN",
+                                    "type": {
+                                      "qualType": "int"
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "id": "0x5f13456deb58",
+                              "kind": "IntegerLiteral",
+                              "range": {
+                                "begin": {
+                                  "offset": 492,
+                                  "col": 50,
+                                  "tokLen": 1
+                                },
+                                "end": {
+                                  "offset": 492,
+                                  "col": 50,
+                                  "tokLen": 1
+                                }
+                              },
+                              "type": {
+                                "qualType": "int"
+                              },
+                              "valueCategory": "prvalue",
+                              "value": "0"
+                            }
+                          ]
+                        },
+                        {
+                          "id": "0x5f13456deb98",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 496,
+                              "col": 54,
+                              "tokLen": 6
+                            },
+                            "end": {
+                              "offset": 496,
+                              "col": 54,
+                              "tokLen": 6
+                            }
+                          },
+                          "type": {
+                            "qualType": "int"
+                          },
+                          "valueCategory": "prvalue",
+                          "referencedDecl": {
+                            "id": "0x5f13456dcba8",
+                            "kind": "EnumConstantDecl",
+                            "name": "MODE_B",
+                            "type": {
+                              "qualType": "int"
+                            }
+                          }
+                        },
+                        {
+                          "id": "0x5f13456debb8",
+                          "kind": "DeclRefExpr",
+                          "range": {
+                            "begin": {
+                              "offset": 505,
+                              "col": 63,
+                              "tokLen": 6
+                            },
+                            "end": {
+                              "offset": 505,
+                              "col": 63,
+                              "tokLen": 6
+                            }
+                          },
+                          "type": {
+                            "qualType": "int"
+                          },
+                          "valueCategory": "prvalue",
+                          "referencedDecl": {
+                            "id": "0x5f13456dcc40",
+                            "kind": "EnumConstantDecl",
+                            "name": "MODE_C",
+                            "type": {
+                              "qualType": "int"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+M 100644 inline generate-named-constants/note
+data 209
+named constants: enumerators and file-scope consts with a literal value read by a function get n+1 and n-1 at the definition; a mutable object, an unread const and a value without a literal get none; new case
+
 M 100644 inline header-elsewhere/case/a.c
 data 31
 int f(int a) { return a + 1; }
@@ -104064,6 +106342,7 @@ C "generate-4/run" generate-7/run
 C "generate-29/case/product/lib/lib/a.c" generate-8/case/a.c
 C "generate-6/run" generate-8/run
 C "generate-6/run" generate-9/run
+C "generate-6/run" generate-named-constants/run
 C "ast-cut/run" header-elsewhere/run
 C "ast-cut/run" header-function/run
 C "header-function/case" header-of-the-toolchain/case
@@ -105022,8 +107301,8 @@ data 11
 d work/tmp
 
 M 100644 inline generate-10/case/buck-out/v2/art/product/gen/o.json
-data 18069
-{"definitions":13,"file":"literals.c","functions":[{"line":13,"name":"null_guard"},{"line":17,"name":"wrapped_stmt"},{"line":21,"name":"limit"},{"line":22,"name":"product_null"},{"line":23,"name":"swallowed"},{"line":24,"name":"flag"},{"line":25,"name":"check"},{"line":30,"name":"pick"},{"line":35,"name":"name"},{"line":36,"name":"prod"},{"line":37,"name":"strings"},{"line":45,"name":"deprecated_fn"},{"line":46,"name":"chars"}],"hidden":[{"defined_in":"<operator > not found between its operands>","function":"swallowed","line":0,"macro":"?"}],"mutants":[{"begin_offset":312,"end_offset":385,"file":"literals.c","function":"null_guard","id":"a5ea97295b409f62","line":13,"operator":"function-body","original":"{\n    if (a == SYS_NULL || b == SYS_NULL) { return -1; }\n    return *a;\n}","replacement":"{ (void)a; (void)b; return 0; }"},{"begin_offset":322,"end_offset":352,"file":"literals.c","function":"null_guard","id":"9e191a528dbb6576","line":14,"operator":"condition","original":"a == SYS_NULL || b == SYS_NULL","replacement":"!(a == SYS_NULL || b == SYS_NULL)"},{"begin_offset":324,"end_offset":326,"file":"literals.c","function":"null_guard","id":"ae1e24ea25b60c7b","line":14,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":336,"end_offset":338,"file":"literals.c","function":"null_guard","id":"8141a2d4abca1fd3","line":14,"operator":"logical","original":"||","replacement":"&&"},{"begin_offset":341,"end_offset":343,"file":"literals.c","function":"null_guard","id":"08f10d068e22a477","line":14,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":363,"end_offset":365,"file":"literals.c","function":"null_guard","id":"68daee3e23102e9a","line":14,"operator":"return-value","original":"-1","replacement":"((void)(-1), (int)0)"},{"begin_offset":364,"end_offset":365,"file":"literals.c","function":"null_guard","id":"0cf5ee3caea7de6c","line":14,"operator":"integer-literal","original":"1","replacement":"0"},{"begin_offset":380,"end_offset":382,"file":"literals.c","function":"null_guard","id":"b524132f124aa089","line":15,"operator":"return-value","original":"*a","replacement":"((void)(*a), (int)0)"},{"begin_offset":417,"end_offset":476,"file":"literals.c","function":"wrapped_stmt","id":"4ee35e66931e2b9b","line":17,"operator":"function-body","original":"{\n    if (a == SYS_NULL) return SYS_ID(5);\n    return *a;\n}","replacement":"{ (void)a; return 0; }"},{"begin_offset":427,"end_offset":440,"file":"literals.c","function":"wrapped_stmt","id":"89c1b1f467924bff","line":18,"operator":"condition","original":"a == SYS_NULL","replacement":"!(a == SYS_NULL)"},{"begin_offset":429,"end_offset":431,"file":"literals.c","function":"wrapped_stmt","id":"632932bb277c6f3c","line":18,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":456,"end_offset":457,"file":"literals.c","function":"wrapped_stmt","id":"7f35631506e2e456","line":18,"operator":"return-value","original":"5","replacement":"0"},{"begin_offset":471,"end_offset":473,"file":"literals.c","function":"wrapped_stmt","id":"c040f3842c600e70","line":19,"operator":"return-value","original":"*a","replacement":"((void)(*a), (int)0)"},{"begin_offset":494,"end_offset":536,"file":"literals.c","function":"limit","id":"0cea4ffb8379bb81","line":21,"operator":"function-body","original":"{ while (x < SYS_MAX) { x++; } return x; }","replacement":"{ (void)x; return 0; }"},{"begin_offset":503,"end_offset":514,"file":"literals.c","function":"limit","id":"bdaf08ebb115627b","line":21,"operator":"condition","original":"x < SYS_MAX","replacement":"!(x < SYS_MAX)"},{"begin_offset":505,"end_offset":506,"file":"literals.c","function":"limit","id":"213419bb697b6d4a","line":21,"operator":"relational","original":"<","replacement":"<="},{"begin_offset":505,"end_offset":506,"file":"literals.c","function":"limit","id":"a93e619250f8eb32","line":21,"operator":"relational","original":"<","replacement":">="},{"begin_offset":519,"end_offset":521,"file":"literals.c","function":"limit","id":"e9609ee3a67f4f60","line":21,"operator":"increment","original":"++","replacement":"--"},{"begin_offset":532,"end_offset":533,"file":"literals.c","function":"limit","id":"7af7945a4f3b947a","line":21,"operator":"return-value","original":"x","replacement":"((void)(x), (int)0)"},{"begin_offset":568,"end_offset":614,"file":"literals.c","function":"product_null","id":"2eee224440612b35","line":22,"operator":"function-body","original":"{ if (IS_NULLP(a)) { return -1; } return *a; }","replacement":"{ (void)a; return 0; }"},{"begin_offset":596,"end_offset":598,"file":"literals.c","function":"product_null","id":"dee3181cb42de9b0","line":22,"operator":"return-value","original":"-1","replacement":"((void)(-1), (int)0)"},{"begin_offset":597,"end_offset":598,"file":"literals.c","function":"product_null","id":"dc3086c6eae3a08e","line":22,"operator":"integer-literal","original":"1","replacement":"0"},{"begin_offset":609,"end_offset":611,"file":"literals.c","function":"product_null","id":"b11a394912ca2e5c","line":22,"operator":"return-value","original":"*a","replacement":"((void)(*a), (int)0)"},{"begin_offset":636,"end_offset":682,"file":"literals.c","function":"swallowed","id":"8e523fcb8f2060bd","line":23,"operator":"function-body","original":"{ if (SYS_ID(x) > 3) { return 1; } return 0; }","replacement":"{ (void)x; return 0; }"},{"begin_offset":654,"end_offset":655,"file":"literals.c","function":"swallowed","id":"e382500591728aaa","line":23,"operator":"integer-literal","original":"3","replacement":"4"},{"begin_offset":666,"end_offset":667,"file":"literals.c","function":"swallowed","id":"3f5b51b083fda8a6","line":23,"operator":"integer-literal","original":"1","replacement":"0"},{"begin_offset":678,"end_offset":679,"file":"literals.c","function":"swallowed","id":"ed6decef5833804c","line":23,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":699,"end_offset":744,"file":"literals.c","function":"flag","id":"3cd4084a20c7507e","line":24,"operator":"function-body","original":"{ if (x) return SYS_TRUE; return SYS_FALSE; }","replacement":"{ (void)x; return 0; }"},{"begin_offset":705,"end_offset":706,"file":"literals.c","function":"flag","id":"4e55d2c62624f32e","line":24,"operator":"condition","original":"x","replacement":"!(x)"},{"begin_offset":715,"end_offset":723,"file":"literals.c","function":"flag","id":"c370a4d55949451e","line":24,"operator":"return-value","original":"SYS_TRUE","replacement":"0"},{"begin_offset":732,"end_offset":741,"file":"literals.c","function":"flag","id":"bbca321ad22506c2","line":24,"operator":"return-value","original":"SYS_FALSE","replacement":"1"},{"begin_offset":765,"end_offset":852,"file":"literals.c","function":"check","id":"f2e4a9ef07cdbd2a","line":25,"operator":"function-body","original":"{\n    if (x < 0) return ERR_RANGE;\n    if (x > 9) { return ERR_NULL; }\n    return OK;\n}","replacement":"{ (void)x; return 0; }"},{"begin_offset":775,"end_offset":780,"file":"literals.c","function":"check","id":"1c0f7463f8f62e70","line":26,"operator":"condition","original":"x < 0","replacement":"!(x < 0)"},{"begin_offset":777,"end_offset":778,"file":"literals.c","function":"check","id":"c8c34ee3111a23d0","line":26,"operator":"relational","original":"<","replacement":"<="},{"begin_offset":777,"end_offset":778,"file":"literals.c","function":"check","id":"aa8ec1be946c8907","line":26,"operator":"relational","original":"<","replacement":">="},{"begin_offset":779,"end_offset":780,"file":"literals.c","function":"check","id":"4906034726dce9d9","line":26,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":789,"end_offset":798,"file":"literals.c","function":"check","id":"9af8cba7cce39a3d","line":26,"operator":"return-value","original":"ERR_RANGE","replacement":"((void)(ERR_RANGE), (status)0)"},{"begin_offset":789,"end_offset":798,"file":"literals.c","function":"check","id":"c5e2f40d81065fc1","line":26,"operator":"enum-constant","original":"ERR_RANGE","replacement":"ERR_NULL"},{"begin_offset":808,"end_offset":813,"file":"literals.c","function":"check","id":"6c5d788a076ea683","line":27,"operator":"condition","original":"x > 9","replacement":"!(x > 9)"},{"begin_offset":810,"end_offset":811,"file":"literals.c","function":"check","id":"43488217d1c9f8a6","line":27,"operator":"relational","original":">","replacement":"<="},{"begin_offset":810,"end_offset":811,"file":"literals.c","function":"check","id":"19e2c43372928c06","line":27,"operator":"relational","original":">","replacement":">="},{"begin_offset":812,"end_offset":813,"file":"literals.c","function":"check","id":"4e4b8f1ee2bebcd2","line":27,"operator":"integer-literal","original":"9","replacement":"10"},{"begin_offset":824,"end_offset":832,"file":"literals.c","function":"check","id":"d2e48dc3f8502e17","line":27,"operator":"return-value","original":"ERR_NULL","replacement":"((void)(ERR_NULL), (status)0)"},{"begin_offset":824,"end_offset":832,"file":"literals.c","function":"check","id":"fd14fe697ab0d742","line":27,"operator":"enum-constant","original":"ERR_NULL","replacement":"OK"},{"begin_offset":847,"end_offset":849,"file":"literals.c","function":"check","id":"891fe95100f973d6","line":28,"operator":"return-value","original":"OK","replacement":"((void)(OK), (status)0)"},{"begin_offset":847,"end_offset":849,"file":"literals.c","function":"check","id":"ce29dd9189b7b81e","line":28,"operator":"enum-constant","original":"OK","replacement":"ERR_RANGE"},{"begin_offset":876,"end_offset":1021,"file":"literals.c","function":"pick","id":"9e019dd11fda5ec0","line":30,"operator":"function-body","original":"{\n    switch (c) { case RED: return 1; case GREEN: return 2; default: break; }\n    enum color d = BLUE;\n    return sink(\"x\") + (c == d) + ONLY;\n}","replacement":"{ (void)c; return 0; }"},{"begin_offset":912,"end_offset":913,"file":"literals.c","function":"pick","id":"e901f6a5b1c1e845","line":31,"operator":"integer-literal","original":"1","replacement":"0"},{"begin_offset":934,"end_offset":935,"file":"literals.c","function":"pick","id":"311e776b53f1495c","line":31,"operator":"return-value","original":"2","replacement":"0"},{"begin_offset":934,"end_offset":935,"file":"literals.c","function":"pick","id":"64d2d2f8852c3eda","line":31,"operator":"integer-literal","original":"2","replacement":"3"},{"begin_offset":974,"end_offset":978,"file":"literals.c","function":"pick","id":"c7e9f53d1611a97f","line":32,"operator":"enum-constant","original":"BLUE","replacement":"RED"},{"begin_offset":991,"end_offset":1018,"file":"literals.c","function":"pick","id":"4467ef1fcbf5a08b","line":33,"operator":"return-value","original":"sink(\"x\") + (c == d) + ONLY","replacement":"((void)(sink(\"x\") + (c == d) + ONLY), (int)0)"},{"begin_offset":996,"end_offset":999,"file":"literals.c","function":"pick","id":"04accebe9bde79c2","line":33,"operator":"string-literal","original":"\"x\"","replacement":"\"\""},{"begin_offset":997,"end_offset":998,"file":"literals.c","function":"pick","id":"492de384f0e12955","line":33,"operator":"string-literal","original":"x","replacement":"y"},{"begin_offset":1001,"end_offset":1002,"file":"literals.c","function":"pick","id":"e7445bee55b9ba7c","line":33,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":1006,"end_offset":1008,"file":"literals.c","function":"pick","id":"fd040b99302777c0","line":33,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":1012,"end_offset":1013,"file":"literals.c","function":"pick","id":"63c520aca4ce72af","line":33,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":1046,"end_offset":1083,"file":"literals.c","function":"name","id":"d475543e6c928a61","line":35,"operator":"function-body","original":"{ if (x) return \"range\"; return \"\"; }","replacement":"{ (void)x; return 0; }"},{"begin_offset":1052,"end_offset":1053,"file":"literals.c","function":"name","id":"b7ca4e82f34cba11","line":35,"operator":"condition","original":"x","replacement":"!(x)"},{"begin_offset":1062,"end_offset":1069,"file":"literals.c","function":"name","id":"60fc1d5d84c77490","line":35,"operator":"string-literal","original":"\"range\"","replacement":"\"\""},{"begin_offset":1062,"end_offset":1069,"file":"literals.c","function":"name","id":"866d4d3912173084","line":35,"operator":"return-value","original":"\"range\"","replacement":"((void)(\"range\"), (const char *)0)"},{"begin_offset":1063,"end_offset":1064,"file":"literals.c","function":"name","id":"6f873d074e01e42a","line":35,"operator":"string-literal","original":"r","replacement":"s"},{"begin_offset":1078,"end_offset":1080,"file":"literals.c","function":"name","id":"ffd921da4176ee5b","line":35,"operator":"return-value","original":"\"\"","replacement":"((void)(\"\"), (const char *)0)"},{"begin_offset":1107,"end_offset":1128,"file":"literals.c","function":"prod","id":"10cdc645494483dd","line":36,"operator":"function-body","original":"{ return PROD_NAME; }","replacement":"{ return 0; }"},{"begin_offset":1147,"end_offset":1381,"file":"literals.c","function":"strings","id":"1c8240d6b955237f","line":37,"operator":"function-body","original":"{\n    char buf[] = \"unsized\";\n    char fixed[8] = \"ab\";\n    _Static_assert(sizeof(\"abc\") == 4, \"msg\");\n    char w[sizeof(\"xy\")];\n    (void)w; (void)buf; (void)fixed;\n    return sink(\"!bang\") + sink(\"\\tesc\") + sink(\"hello\" \" world\");\n}","replacement":"{ return 0; }"},{"begin_offset":1197,"end_offset":1201,"file":"literals.c","function":"strings","id":"3bdf7f9009d1908c","line":39,"operator":"string-literal","original":"\"ab\"","replacement":"\"\""},{"begin_offset":1198,"end_offset":1199,"file":"literals.c","function":"strings","id":"a1a83e4ca4f6417a","line":39,"operator":"string-literal","original":"a","replacement":"b"},{"begin_offset":1324,"end_offset":1378,"file":"literals.c","function":"strings","id":"1224f1a36db1ddc3","line":43,"operator":"return-value","original":"sink(\"!bang\") + sink(\"\\tesc\") + sink(\"hello\" \" world\")","replacement":"((void)(sink(\"!bang\") + sink(\"\\tesc\") + sink(\"hello\" \" world\")), (int)0)"},{"begin_offset":1329,"end_offset":1336,"file":"literals.c","function":"strings","id":"578f0f4a546b97c3","line":43,"operator":"string-literal","original":"\"!bang\"","replacement":"\"\""},{"begin_offset":1338,"end_offset":1339,"file":"literals.c","function":"strings","id":"8030742ada1f5b15","line":43,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":1345,"end_offset":1352,"file":"literals.c","function":"strings","id":"859b02a973f85428","line":43,"operator":"string-literal","original":"\"\\tesc\"","replacement":"\"\""},{"begin_offset":1354,"end_offset":1355,"file":"literals.c","function":"strings","id":"514ba0616aca47e6","line":43,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":1361,"end_offset":1377,"file":"literals.c","function":"strings","id":"6fd5f5fade3cb123","line":43,"operator":"string-literal","original":"\"hello\" \" world\"","replacement":"\"\""},{"begin_offset":1362,"end_offset":1363,"file":"literals.c","function":"strings","id":"e562961b90abcb93","line":43,"operator":"string-literal","original":"h","replacement":"i"},{"begin_offset":1441,"end_offset":1465,"file":"literals.c","function":"deprecated_fn","id":"928d278d3886c078","line":45,"operator":"function-body","original":"{ return sink(\"kept\"); }","replacement":"{ return 0; }"},{"begin_offset":1450,"end_offset":1462,"file":"literals.c","function":"deprecated_fn","id":"312ec3e0a163d62a","line":45,"operator":"return-value","original":"sink(\"kept\")","replacement":"((void)(sink(\"kept\")), (int)0)"},{"begin_offset":1455,"end_offset":1461,"file":"literals.c","function":"deprecated_fn","id":"580093479bd9af89","line":45,"operator":"string-literal","original":"\"kept\"","replacement":"\"\""},{"begin_offset":1456,"end_offset":1457,"file":"literals.c","function":"deprecated_fn","id":"cbf054f874767810","line":45,"operator":"string-literal","original":"k","replacement":"l"},{"begin_offset":1483,"end_offset":1596,"file":"literals.c","function":"chars","id":"4da8ee127c1c9c63","line":46,"operator":"function-body","original":"{\n    char a = 'a';\n    switch (x) { case 'q': return 3; default: break; }\n    return a == '\\n' || x == '\\x41';\n}","replacement":"{ (void)x; return 0; }"},{"begin_offset":1498,"end_offset":1501,"file":"literals.c","function":"chars","id":"dc61bf205b82b012","line":47,"operator":"char-literal","original":"'a'","replacement":"('a' + 1)"},{"begin_offset":1537,"end_offset":1538,"file":"literals.c","function":"chars","id":"c2965ce9c89449bf","line":48,"operator":"return-value","original":"3","replacement":"0"},{"begin_offset":1537,"end_offset":1538,"file":"literals.c","function":"chars","id":"d66083d359bd89bf","line":48,"operator":"integer-literal","original":"3","replacement":"4"},{"begin_offset":1569,"end_offset":1593,"file":"literals.c","function":"chars","id":"2b1367a09e35d8d6","line":49,"operator":"return-value","original":"a == '\\n' || x == '\\x41'","replacement":"((void)(a == '\\n' || x == '\\x41'), (int)0)"},{"begin_offset":1571,"end_offset":1573,"file":"literals.c","function":"chars","id":"31a80ca3786f5113","line":49,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":1574,"end_offset":1578,"file":"literals.c","function":"chars","id":"cb8ab676e9145650","line":49,"operator":"char-literal","original":"'\\n'","replacement":"('\\n' + 1)"},{"begin_offset":1579,"end_offset":1581,"file":"literals.c","function":"chars","id":"224e73794cc10efd","line":49,"operator":"logical","original":"||","replacement":"&&"},{"begin_offset":1584,"end_offset":1586,"file":"literals.c","function":"chars","id":"aeb7d49780f206a0","line":49,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":1587,"end_offset":1593,"file":"literals.c","function":"chars","id":"fb32d42024879e0a","line":49,"operator":"char-literal","original":"'\\x41'","replacement":"('\\x41' + 1)"}],"schema":1,"sha256":"6f538123cdc488e4283f848fced4e866a9eb97bf80c96a4b48b983c3da078929","skipped":[]}
+data 18924
+{"definitions":13,"file":"literals.c","functions":[{"line":13,"name":"null_guard"},{"line":17,"name":"wrapped_stmt"},{"line":21,"name":"limit"},{"line":22,"name":"product_null"},{"line":23,"name":"swallowed"},{"line":24,"name":"flag"},{"line":25,"name":"check"},{"line":30,"name":"pick"},{"line":35,"name":"name"},{"line":36,"name":"prod"},{"line":37,"name":"strings"},{"line":45,"name":"deprecated_fn"},{"line":46,"name":"chars"}],"hidden":[{"defined_in":"<operator > not found between its operands>","function":"swallowed","line":0,"macro":"?"}],"mutants":[{"begin_offset":161,"end_offset":162,"file":"literals.c","function":"check","id":"ff29f6e1f3aa0c8b","line":8,"operator":"named-constant","original":"0","replacement":"1"},{"begin_offset":176,"end_offset":177,"file":"literals.c","function":"check","id":"e13b65a6691c44bb","line":8,"operator":"named-constant","original":"1","replacement":"0"},{"begin_offset":176,"end_offset":177,"file":"literals.c","function":"check","id":"16eeef1d4ae81fe2","line":8,"operator":"named-constant","original":"1","replacement":"2"},{"begin_offset":190,"end_offset":191,"file":"literals.c","function":"check","id":"d7f96aa18d46e4bd","line":8,"operator":"named-constant","original":"2","replacement":"1"},{"begin_offset":190,"end_offset":191,"file":"literals.c","function":"check","id":"b23352f542a1ea02","line":8,"operator":"named-constant","original":"2","replacement":"3"},{"begin_offset":312,"end_offset":385,"file":"literals.c","function":"null_guard","id":"a5ea97295b409f62","line":13,"operator":"function-body","original":"{\n    if (a == SYS_NULL || b == SYS_NULL) { return -1; }\n    return *a;\n}","replacement":"{ (void)a; (void)b; return 0; }"},{"begin_offset":322,"end_offset":352,"file":"literals.c","function":"null_guard","id":"9e191a528dbb6576","line":14,"operator":"condition","original":"a == SYS_NULL || b == SYS_NULL","replacement":"!(a == SYS_NULL || b == SYS_NULL)"},{"begin_offset":324,"end_offset":326,"file":"literals.c","function":"null_guard","id":"ae1e24ea25b60c7b","line":14,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":336,"end_offset":338,"file":"literals.c","function":"null_guard","id":"8141a2d4abca1fd3","line":14,"operator":"logical","original":"||","replacement":"&&"},{"begin_offset":341,"end_offset":343,"file":"literals.c","function":"null_guard","id":"08f10d068e22a477","line":14,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":363,"end_offset":365,"file":"literals.c","function":"null_guard","id":"68daee3e23102e9a","line":14,"operator":"return-value","original":"-1","replacement":"((void)(-1), (int)0)"},{"begin_offset":364,"end_offset":365,"file":"literals.c","function":"null_guard","id":"0cf5ee3caea7de6c","line":14,"operator":"integer-literal","original":"1","replacement":"0"},{"begin_offset":380,"end_offset":382,"file":"literals.c","function":"null_guard","id":"b524132f124aa089","line":15,"operator":"return-value","original":"*a","replacement":"((void)(*a), (int)0)"},{"begin_offset":417,"end_offset":476,"file":"literals.c","function":"wrapped_stmt","id":"4ee35e66931e2b9b","line":17,"operator":"function-body","original":"{\n    if (a == SYS_NULL) return SYS_ID(5);\n    return *a;\n}","replacement":"{ (void)a; return 0; }"},{"begin_offset":427,"end_offset":440,"file":"literals.c","function":"wrapped_stmt","id":"89c1b1f467924bff","line":18,"operator":"condition","original":"a == SYS_NULL","replacement":"!(a == SYS_NULL)"},{"begin_offset":429,"end_offset":431,"file":"literals.c","function":"wrapped_stmt","id":"632932bb277c6f3c","line":18,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":456,"end_offset":457,"file":"literals.c","function":"wrapped_stmt","id":"7f35631506e2e456","line":18,"operator":"return-value","original":"5","replacement":"0"},{"begin_offset":471,"end_offset":473,"file":"literals.c","function":"wrapped_stmt","id":"c040f3842c600e70","line":19,"operator":"return-value","original":"*a","replacement":"((void)(*a), (int)0)"},{"begin_offset":494,"end_offset":536,"file":"literals.c","function":"limit","id":"0cea4ffb8379bb81","line":21,"operator":"function-body","original":"{ while (x < SYS_MAX) { x++; } return x; }","replacement":"{ (void)x; return 0; }"},{"begin_offset":503,"end_offset":514,"file":"literals.c","function":"limit","id":"bdaf08ebb115627b","line":21,"operator":"condition","original":"x < SYS_MAX","replacement":"!(x < SYS_MAX)"},{"begin_offset":505,"end_offset":506,"file":"literals.c","function":"limit","id":"213419bb697b6d4a","line":21,"operator":"relational","original":"<","replacement":"<="},{"begin_offset":505,"end_offset":506,"file":"literals.c","function":"limit","id":"a93e619250f8eb32","line":21,"operator":"relational","original":"<","replacement":">="},{"begin_offset":519,"end_offset":521,"file":"literals.c","function":"limit","id":"e9609ee3a67f4f60","line":21,"operator":"increment","original":"++","replacement":"--"},{"begin_offset":532,"end_offset":533,"file":"literals.c","function":"limit","id":"7af7945a4f3b947a","line":21,"operator":"return-value","original":"x","replacement":"((void)(x), (int)0)"},{"begin_offset":568,"end_offset":614,"file":"literals.c","function":"product_null","id":"2eee224440612b35","line":22,"operator":"function-body","original":"{ if (IS_NULLP(a)) { return -1; } return *a; }","replacement":"{ (void)a; return 0; }"},{"begin_offset":596,"end_offset":598,"file":"literals.c","function":"product_null","id":"dee3181cb42de9b0","line":22,"operator":"return-value","original":"-1","replacement":"((void)(-1), (int)0)"},{"begin_offset":597,"end_offset":598,"file":"literals.c","function":"product_null","id":"dc3086c6eae3a08e","line":22,"operator":"integer-literal","original":"1","replacement":"0"},{"begin_offset":609,"end_offset":611,"file":"literals.c","function":"product_null","id":"b11a394912ca2e5c","line":22,"operator":"return-value","original":"*a","replacement":"((void)(*a), (int)0)"},{"begin_offset":636,"end_offset":682,"file":"literals.c","function":"swallowed","id":"8e523fcb8f2060bd","line":23,"operator":"function-body","original":"{ if (SYS_ID(x) > 3) { return 1; } return 0; }","replacement":"{ (void)x; return 0; }"},{"begin_offset":654,"end_offset":655,"file":"literals.c","function":"swallowed","id":"e382500591728aaa","line":23,"operator":"integer-literal","original":"3","replacement":"4"},{"begin_offset":666,"end_offset":667,"file":"literals.c","function":"swallowed","id":"3f5b51b083fda8a6","line":23,"operator":"integer-literal","original":"1","replacement":"0"},{"begin_offset":678,"end_offset":679,"file":"literals.c","function":"swallowed","id":"ed6decef5833804c","line":23,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":699,"end_offset":744,"file":"literals.c","function":"flag","id":"3cd4084a20c7507e","line":24,"operator":"function-body","original":"{ if (x) return SYS_TRUE; return SYS_FALSE; }","replacement":"{ (void)x; return 0; }"},{"begin_offset":705,"end_offset":706,"file":"literals.c","function":"flag","id":"4e55d2c62624f32e","line":24,"operator":"condition","original":"x","replacement":"!(x)"},{"begin_offset":715,"end_offset":723,"file":"literals.c","function":"flag","id":"c370a4d55949451e","line":24,"operator":"return-value","original":"SYS_TRUE","replacement":"0"},{"begin_offset":732,"end_offset":741,"file":"literals.c","function":"flag","id":"bbca321ad22506c2","line":24,"operator":"return-value","original":"SYS_FALSE","replacement":"1"},{"begin_offset":765,"end_offset":852,"file":"literals.c","function":"check","id":"f2e4a9ef07cdbd2a","line":25,"operator":"function-body","original":"{\n    if (x < 0) return ERR_RANGE;\n    if (x > 9) { return ERR_NULL; }\n    return OK;\n}","replacement":"{ (void)x; return 0; }"},{"begin_offset":775,"end_offset":780,"file":"literals.c","function":"check","id":"1c0f7463f8f62e70","line":26,"operator":"condition","original":"x < 0","replacement":"!(x < 0)"},{"begin_offset":777,"end_offset":778,"file":"literals.c","function":"check","id":"c8c34ee3111a23d0","line":26,"operator":"relational","original":"<","replacement":"<="},{"begin_offset":777,"end_offset":778,"file":"literals.c","function":"check","id":"aa8ec1be946c8907","line":26,"operator":"relational","original":"<","replacement":">="},{"begin_offset":779,"end_offset":780,"file":"literals.c","function":"check","id":"4906034726dce9d9","line":26,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":789,"end_offset":798,"file":"literals.c","function":"check","id":"9af8cba7cce39a3d","line":26,"operator":"return-value","original":"ERR_RANGE","replacement":"((void)(ERR_RANGE), (status)0)"},{"begin_offset":789,"end_offset":798,"file":"literals.c","function":"check","id":"c5e2f40d81065fc1","line":26,"operator":"enum-constant","original":"ERR_RANGE","replacement":"ERR_NULL"},{"begin_offset":808,"end_offset":813,"file":"literals.c","function":"check","id":"6c5d788a076ea683","line":27,"operator":"condition","original":"x > 9","replacement":"!(x > 9)"},{"begin_offset":810,"end_offset":811,"file":"literals.c","function":"check","id":"43488217d1c9f8a6","line":27,"operator":"relational","original":">","replacement":"<="},{"begin_offset":810,"end_offset":811,"file":"literals.c","function":"check","id":"19e2c43372928c06","line":27,"operator":"relational","original":">","replacement":">="},{"begin_offset":812,"end_offset":813,"file":"literals.c","function":"check","id":"4e4b8f1ee2bebcd2","line":27,"operator":"integer-literal","original":"9","replacement":"10"},{"begin_offset":824,"end_offset":832,"file":"literals.c","function":"check","id":"d2e48dc3f8502e17","line":27,"operator":"return-value","original":"ERR_NULL","replacement":"((void)(ERR_NULL), (status)0)"},{"begin_offset":824,"end_offset":832,"file":"literals.c","function":"check","id":"fd14fe697ab0d742","line":27,"operator":"enum-constant","original":"ERR_NULL","replacement":"OK"},{"begin_offset":847,"end_offset":849,"file":"literals.c","function":"check","id":"891fe95100f973d6","line":28,"operator":"return-value","original":"OK","replacement":"((void)(OK), (status)0)"},{"begin_offset":847,"end_offset":849,"file":"literals.c","function":"check","id":"ce29dd9189b7b81e","line":28,"operator":"enum-constant","original":"OK","replacement":"ERR_RANGE"},{"begin_offset":876,"end_offset":1021,"file":"literals.c","function":"pick","id":"9e019dd11fda5ec0","line":30,"operator":"function-body","original":"{\n    switch (c) { case RED: return 1; case GREEN: return 2; default: break; }\n    enum color d = BLUE;\n    return sink(\"x\") + (c == d) + ONLY;\n}","replacement":"{ (void)c; return 0; }"},{"begin_offset":912,"end_offset":913,"file":"literals.c","function":"pick","id":"e901f6a5b1c1e845","line":31,"operator":"integer-literal","original":"1","replacement":"0"},{"begin_offset":934,"end_offset":935,"file":"literals.c","function":"pick","id":"311e776b53f1495c","line":31,"operator":"return-value","original":"2","replacement":"0"},{"begin_offset":934,"end_offset":935,"file":"literals.c","function":"pick","id":"64d2d2f8852c3eda","line":31,"operator":"integer-literal","original":"2","replacement":"3"},{"begin_offset":974,"end_offset":978,"file":"literals.c","function":"pick","id":"c7e9f53d1611a97f","line":32,"operator":"enum-constant","original":"BLUE","replacement":"RED"},{"begin_offset":991,"end_offset":1018,"file":"literals.c","function":"pick","id":"4467ef1fcbf5a08b","line":33,"operator":"return-value","original":"sink(\"x\") + (c == d) + ONLY","replacement":"((void)(sink(\"x\") + (c == d) + ONLY), (int)0)"},{"begin_offset":996,"end_offset":999,"file":"literals.c","function":"pick","id":"04accebe9bde79c2","line":33,"operator":"string-literal","original":"\"x\"","replacement":"\"\""},{"begin_offset":997,"end_offset":998,"file":"literals.c","function":"pick","id":"492de384f0e12955","line":33,"operator":"string-literal","original":"x","replacement":"y"},{"begin_offset":1001,"end_offset":1002,"file":"literals.c","function":"pick","id":"e7445bee55b9ba7c","line":33,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":1006,"end_offset":1008,"file":"literals.c","function":"pick","id":"fd040b99302777c0","line":33,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":1012,"end_offset":1013,"file":"literals.c","function":"pick","id":"63c520aca4ce72af","line":33,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":1046,"end_offset":1083,"file":"literals.c","function":"name","id":"d475543e6c928a61","line":35,"operator":"function-body","original":"{ if (x) return \"range\"; return \"\"; }","replacement":"{ (void)x; return 0; }"},{"begin_offset":1052,"end_offset":1053,"file":"literals.c","function":"name","id":"b7ca4e82f34cba11","line":35,"operator":"condition","original":"x","replacement":"!(x)"},{"begin_offset":1062,"end_offset":1069,"file":"literals.c","function":"name","id":"60fc1d5d84c77490","line":35,"operator":"string-literal","original":"\"range\"","replacement":"\"\""},{"begin_offset":1062,"end_offset":1069,"file":"literals.c","function":"name","id":"866d4d3912173084","line":35,"operator":"return-value","original":"\"range\"","replacement":"((void)(\"range\"), (const char *)0)"},{"begin_offset":1063,"end_offset":1064,"file":"literals.c","function":"name","id":"6f873d074e01e42a","line":35,"operator":"string-literal","original":"r","replacement":"s"},{"begin_offset":1078,"end_offset":1080,"file":"literals.c","function":"name","id":"ffd921da4176ee5b","line":35,"operator":"return-value","original":"\"\"","replacement":"((void)(\"\"), (const char *)0)"},{"begin_offset":1107,"end_offset":1128,"file":"literals.c","function":"prod","id":"10cdc645494483dd","line":36,"operator":"function-body","original":"{ return PROD_NAME; }","replacement":"{ return 0; }"},{"begin_offset":1147,"end_offset":1381,"file":"literals.c","function":"strings","id":"1c8240d6b955237f","line":37,"operator":"function-body","original":"{\n    char buf[] = \"unsized\";\n    char fixed[8] = \"ab\";\n    _Static_assert(sizeof(\"abc\") == 4, \"msg\");\n    char w[sizeof(\"xy\")];\n    (void)w; (void)buf; (void)fixed;\n    return sink(\"!bang\") + sink(\"\\tesc\") + sink(\"hello\" \" world\");\n}","replacement":"{ return 0; }"},{"begin_offset":1197,"end_offset":1201,"file":"literals.c","function":"strings","id":"3bdf7f9009d1908c","line":39,"operator":"string-literal","original":"\"ab\"","replacement":"\"\""},{"begin_offset":1198,"end_offset":1199,"file":"literals.c","function":"strings","id":"a1a83e4ca4f6417a","line":39,"operator":"string-literal","original":"a","replacement":"b"},{"begin_offset":1324,"end_offset":1378,"file":"literals.c","function":"strings","id":"1224f1a36db1ddc3","line":43,"operator":"return-value","original":"sink(\"!bang\") + sink(\"\\tesc\") + sink(\"hello\" \" world\")","replacement":"((void)(sink(\"!bang\") + sink(\"\\tesc\") + sink(\"hello\" \" world\")), (int)0)"},{"begin_offset":1329,"end_offset":1336,"file":"literals.c","function":"strings","id":"578f0f4a546b97c3","line":43,"operator":"string-literal","original":"\"!bang\"","replacement":"\"\""},{"begin_offset":1338,"end_offset":1339,"file":"literals.c","function":"strings","id":"8030742ada1f5b15","line":43,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":1345,"end_offset":1352,"file":"literals.c","function":"strings","id":"859b02a973f85428","line":43,"operator":"string-literal","original":"\"\\tesc\"","replacement":"\"\""},{"begin_offset":1354,"end_offset":1355,"file":"literals.c","function":"strings","id":"514ba0616aca47e6","line":43,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":1361,"end_offset":1377,"file":"literals.c","function":"strings","id":"6fd5f5fade3cb123","line":43,"operator":"string-literal","original":"\"hello\" \" world\"","replacement":"\"\""},{"begin_offset":1362,"end_offset":1363,"file":"literals.c","function":"strings","id":"e562961b90abcb93","line":43,"operator":"string-literal","original":"h","replacement":"i"},{"begin_offset":1441,"end_offset":1465,"file":"literals.c","function":"deprecated_fn","id":"928d278d3886c078","line":45,"operator":"function-body","original":"{ return sink(\"kept\"); }","replacement":"{ return 0; }"},{"begin_offset":1450,"end_offset":1462,"file":"literals.c","function":"deprecated_fn","id":"312ec3e0a163d62a","line":45,"operator":"return-value","original":"sink(\"kept\")","replacement":"((void)(sink(\"kept\")), (int)0)"},{"begin_offset":1455,"end_offset":1461,"file":"literals.c","function":"deprecated_fn","id":"580093479bd9af89","line":45,"operator":"string-literal","original":"\"kept\"","replacement":"\"\""},{"begin_offset":1456,"end_offset":1457,"file":"literals.c","function":"deprecated_fn","id":"cbf054f874767810","line":45,"operator":"string-literal","original":"k","replacement":"l"},{"begin_offset":1483,"end_offset":1596,"file":"literals.c","function":"chars","id":"4da8ee127c1c9c63","line":46,"operator":"function-body","original":"{\n    char a = 'a';\n    switch (x) { case 'q': return 3; default: break; }\n    return a == '\\n' || x == '\\x41';\n}","replacement":"{ (void)x; return 0; }"},{"begin_offset":1498,"end_offset":1501,"file":"literals.c","function":"chars","id":"dc61bf205b82b012","line":47,"operator":"char-literal","original":"'a'","replacement":"('a' + 1)"},{"begin_offset":1537,"end_offset":1538,"file":"literals.c","function":"chars","id":"c2965ce9c89449bf","line":48,"operator":"return-value","original":"3","replacement":"0"},{"begin_offset":1537,"end_offset":1538,"file":"literals.c","function":"chars","id":"d66083d359bd89bf","line":48,"operator":"integer-literal","original":"3","replacement":"4"},{"begin_offset":1569,"end_offset":1593,"file":"literals.c","function":"chars","id":"2b1367a09e35d8d6","line":49,"operator":"return-value","original":"a == '\\n' || x == '\\x41'","replacement":"((void)(a == '\\n' || x == '\\x41'), (int)0)"},{"begin_offset":1571,"end_offset":1573,"file":"literals.c","function":"chars","id":"31a80ca3786f5113","line":49,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":1574,"end_offset":1578,"file":"literals.c","function":"chars","id":"cb8ab676e9145650","line":49,"operator":"char-literal","original":"'\\n'","replacement":"('\\n' + 1)"},{"begin_offset":1579,"end_offset":1581,"file":"literals.c","function":"chars","id":"224e73794cc10efd","line":49,"operator":"logical","original":"||","replacement":"&&"},{"begin_offset":1584,"end_offset":1586,"file":"literals.c","function":"chars","id":"aeb7d49780f206a0","line":49,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":1587,"end_offset":1593,"file":"literals.c","function":"chars","id":"fb32d42024879e0a","line":49,"operator":"char-literal","original":"'\\x41'","replacement":"('\\x41' + 1)"}],"schema":1,"sha256":"6f538123cdc488e4283f848fced4e866a9eb97bf80c96a4b48b983c3da078929","skipped":[]}
 
 M 100644 inline generate-10/exit
 data 2
@@ -105368,6 +107647,18 @@ data 2
 0
 
 M 100644 inline generate-9/unseen
+data 11
+d work/tmp
+
+M 100644 inline generate-named-constants/case/buck-out/v2/art/product/gen/o.json
+data 8027
+{"definitions":2,"file":"a.c","functions":[{"line":10,"name":"over"},{"line":15,"name":"pick"}],"hidden":[],"mutants":[{"begin_offset":15,"end_offset":18,"file":"a.c","function":"over","id":"9db6cd33a14de6eb","line":1,"operator":"named-constant","original":"100","replacement":"101"},{"begin_offset":15,"end_offset":18,"file":"a.c","function":"over","id":"47a24877c141397c","line":1,"operator":"named-constant","original":"100","replacement":"99"},{"begin_offset":43,"end_offset":44,"file":"a.c","function":"pick","id":"14bd838666b87874","line":2,"operator":"named-constant","original":"3","replacement":"2"},{"begin_offset":43,"end_offset":44,"file":"a.c","function":"pick","id":"7f32b2b64d10b40e","line":2,"operator":"named-constant","original":"3","replacement":"4"},{"begin_offset":63,"end_offset":67,"file":"a.c","function":"pick","id":"216ce23b8c782e1b","line":2,"operator":"named-constant","original":"0x10","replacement":"0x11"},{"begin_offset":63,"end_offset":67,"file":"a.c","function":"pick","id":"e666c8a5d9adc452","line":2,"operator":"named-constant","original":"0x10","replacement":"0xf"},{"begin_offset":100,"end_offset":103,"file":"a.c","function":"over","id":"8ffe201fda95e819","line":3,"operator":"named-constant","original":"250","replacement":"249"},{"begin_offset":100,"end_offset":103,"file":"a.c","function":"over","id":"9d193fa2715a8e22","line":3,"operator":"named-constant","original":"250","replacement":"251"},{"begin_offset":139,"end_offset":145,"file":"a.c","function":"pick","id":"dbed12c78d2660f4","line":4,"operator":"named-constant","original":"0xF0UL","replacement":"0xefUL"},{"begin_offset":139,"end_offset":145,"file":"a.c","function":"pick","id":"0d33ff9f03adfb03","line":4,"operator":"named-constant","original":"0xF0UL","replacement":"0xf1UL"},{"begin_offset":176,"end_offset":177,"file":"a.c","function":"pick","id":"a01bcefae7db417d","line":5,"operator":"named-constant","original":"5","replacement":"4"},{"begin_offset":176,"end_offset":177,"file":"a.c","function":"pick","id":"126f1565db303517","line":5,"operator":"named-constant","original":"5","replacement":"6"},{"begin_offset":258,"end_offset":259,"file":"a.c","function":"pick","id":"c39fb363324dbd5e","line":8,"operator":"named-constant","original":"0","replacement":"1"},{"begin_offset":267,"end_offset":269,"file":"a.c","function":"pick","id":"56bc19351ebebaf0","line":8,"operator":"named-constant","original":"10","replacement":"11"},{"begin_offset":267,"end_offset":269,"file":"a.c","function":"pick","id":"7f1f025a8f494819","line":8,"operator":"named-constant","original":"10","replacement":"9"},{"begin_offset":290,"end_offset":332,"file":"a.c","function":"over","id":"6d1c2c56ab0f7733","line":11,"operator":"function-body","original":"{\n    return x > LIMIT && x < threshold;\n}","replacement":"{ (void)x; return 0; }"},{"begin_offset":303,"end_offset":329,"file":"a.c","function":"over","id":"721575e4a60f3900","line":12,"operator":"return-value","original":"x > LIMIT && x < threshold","replacement":"((void)(x > LIMIT && x < threshold), (int)0)"},{"begin_offset":305,"end_offset":306,"file":"a.c","function":"over","id":"7b942e666cca307b","line":12,"operator":"relational","original":">","replacement":"<="},{"begin_offset":305,"end_offset":306,"file":"a.c","function":"over","id":"8977eddcc2699ca0","line":12,"operator":"relational","original":">","replacement":">="},{"begin_offset":313,"end_offset":315,"file":"a.c","function":"over","id":"894f49d0c08c0018","line":12,"operator":"logical","original":"&&","replacement":"||"},{"begin_offset":318,"end_offset":319,"file":"a.c","function":"over","id":"22ace3aa8ea17638","line":12,"operator":"relational","original":"<","replacement":"<="},{"begin_offset":318,"end_offset":319,"file":"a.c","function":"over","id":"02553215c67f012d","line":12,"operator":"relational","original":"<","replacement":">="},{"begin_offset":350,"end_offset":514,"file":"a.c","function":"pick","id":"648aa25d449cebae","line":16,"operator":"function-body","original":"{\n    if (x == MODE_C) {\n        return (int)(mask & 0x1u) + negative + mutable_value;\n    }\n    return x > LIMIT ? MODE_A : x + BASE + TEN > 0 ? MODE_B : MODE_C;\n}","replacement":"{ (void)x; return 0; }"},{"begin_offset":360,"end_offset":371,"file":"a.c","function":"pick","id":"3862ff97df05f878","line":17,"operator":"condition","original":"x == MODE_C","replacement":"!(x == MODE_C)"},{"begin_offset":362,"end_offset":364,"file":"a.c","function":"pick","id":"cf7b89ccdc767f66","line":17,"operator":"relational","original":"==","replacement":"!="},{"begin_offset":365,"end_offset":371,"file":"a.c","function":"pick","id":"2a8fa497eab91857","line":17,"operator":"enum-constant","original":"MODE_C","replacement":"MODE_A"},{"begin_offset":390,"end_offset":435,"file":"a.c","function":"pick","id":"9d11dfb1205ea2ad","line":18,"operator":"return-value","original":"(int)(mask & 0x1u) + negative + mutable_value","replacement":"((void)((int)(mask & 0x1u) + negative + mutable_value), (int)0)"},{"begin_offset":401,"end_offset":402,"file":"a.c","function":"pick","id":"62a4c557f99f7663","line":18,"operator":"arithmetic","original":"&","replacement":"|"},{"begin_offset":403,"end_offset":407,"file":"a.c","function":"pick","id":"9797f096e2b93485","line":18,"operator":"integer-literal","original":"0x1u","replacement":"0x2u"},{"begin_offset":409,"end_offset":410,"file":"a.c","function":"pick","id":"f5cb43b3dbd62aed","line":18,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":420,"end_offset":421,"file":"a.c","function":"pick","id":"720dd537072ca489","line":18,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":454,"end_offset":511,"file":"a.c","function":"pick","id":"2d897d18bdd65779","line":20,"operator":"return-value","original":"x > LIMIT ? MODE_A : x + BASE + TEN > 0 ? MODE_B : MODE_C","replacement":"((void)(x > LIMIT ? MODE_A : x + BASE + TEN > 0 ? MODE_B : MODE_C), (int)0)"},{"begin_offset":456,"end_offset":457,"file":"a.c","function":"pick","id":"a1090498dd708c74","line":20,"operator":"relational","original":">","replacement":"<="},{"begin_offset":456,"end_offset":457,"file":"a.c","function":"pick","id":"34869684f3d6741c","line":20,"operator":"relational","original":">","replacement":">="},{"begin_offset":466,"end_offset":472,"file":"a.c","function":"pick","id":"3f1e00739753734b","line":20,"operator":"enum-constant","original":"MODE_A","replacement":"MODE_B"},{"begin_offset":477,"end_offset":478,"file":"a.c","function":"pick","id":"b84f6d42eec7d41f","line":20,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":479,"end_offset":483,"file":"a.c","function":"pick","id":"3a9f118a5a8386ed","line":20,"operator":"enum-constant","original":"BASE","replacement":"TEN"},{"begin_offset":484,"end_offset":485,"file":"a.c","function":"pick","id":"0e8f3ff85a02441e","line":20,"operator":"arithmetic","original":"+","replacement":"-"},{"begin_offset":486,"end_offset":489,"file":"a.c","function":"pick","id":"90646b08be5ac181","line":20,"operator":"enum-constant","original":"TEN","replacement":"BASE"},{"begin_offset":490,"end_offset":491,"file":"a.c","function":"pick","id":"4bc3a34e5e833a2b","line":20,"operator":"relational","original":">","replacement":"<="},{"begin_offset":490,"end_offset":491,"file":"a.c","function":"pick","id":"01a778027d5f23ee","line":20,"operator":"relational","original":">","replacement":">="},{"begin_offset":492,"end_offset":493,"file":"a.c","function":"pick","id":"ef804ca8bb84031b","line":20,"operator":"integer-literal","original":"0","replacement":"1"},{"begin_offset":496,"end_offset":502,"file":"a.c","function":"pick","id":"f1e2dc6ec6533568","line":20,"operator":"enum-constant","original":"MODE_B","replacement":"MODE_C"},{"begin_offset":505,"end_offset":511,"file":"a.c","function":"pick","id":"e76b6bca86929582","line":20,"operator":"enum-constant","original":"MODE_C","replacement":"MODE_A"}],"schema":1,"sha256":"713d7e27f751e01d63335af986367e3682c6eb9b48503b8f091deeb5a6ea585c","skipped":[]}
+
+M 100644 inline generate-named-constants/exit
+data 2
+0
+
+M 100644 inline generate-named-constants/unseen
 data 11
 d work/tmp
 
