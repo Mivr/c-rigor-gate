@@ -45,6 +45,10 @@ native/tools/test.sh out/release                 # everything below
 - The recorded cases of the judges, the scanners, the generators and the commands, one stream per file (`native/tests/cases/`, replayed by `native/tests/replay`; [native/tests/cases/README.md](../native/tests/cases/README.md) says how to add or change one), and inputs changed at random (`native/tests/changed`).
 - The golden cases of the judges, in a plain and in a hostile environment (`native/tests/oracle/run`), and the paths each judge looks at (`native/tests/oracle/trace`).
 - The grade driver with a stand-in for Buck2 (`native/tests/grade_faults`, `grade_runs`, `grade_choices`, `grade_looks`, `lane_faults`) and a judge whose looks at files fail (`native/tests/judge_looks`).
+- Every judge on hostile inputs under a limit of processor time (`native/tests/judge_scale`, inputs made by `native/tests/scale/make`, #426): for each
+  input file of each gate a line of 1,000,000 characters, 100,000 entries and 100,000 levels of nesting, and the inputs of #426 (typedef names with
+  several spellings each, 20,000 colliding names, 80,000 nested `_Atomic(`, lines of 1,000,000 characters that start many matches, 50,000 approved
+  suppressions, 25,000 tests with 25,000 deps on them). Each judgement must end within 5 seconds of the processor with exit 0, 1 or 2.
 
 What was right comes from the gate at `64b6e93`, recorded once; a new or changed case is written by a person. The replay and the random changes are perl, like `prove`, and `selftest/files.txt` names them. The same job runs the red tests of the canary pack (`selftest/canary/test`), of `selftest/tool.sh` (`selftest/tool_test`) and of `gate/rigor` (`selftest/rigor_test`). `native/tests/BUCK` has the same tests as Buck2 targets. `selftest/driver/` has the tests of the grade driver that need the farm, by hand.
 

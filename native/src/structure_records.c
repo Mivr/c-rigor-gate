@@ -4,6 +4,7 @@
 #include "pyrepr.h"
 
 enum step_kind { STEP_CHOICE_REPR, STEP_CHOICE_LIST, STEP_FLAG, STEP_TEXT, STEP_STRING, STEP_LINE };
+enum { SPELLING_LIMIT = 16384 };
 enum field { FIELD_NONE, FIELD_FILE, FIELD_KIND, FIELD_NAME, FIELD_FROM, FIELD_TARGET, FIELD_SCOPE, FIELD_LINKAGE };
 
 struct record_step {
@@ -12,7 +13,7 @@ struct record_step {
     const char *what;
     enum field field;
     const char *const *choices;
-    size_t choice_count;
+    size_t bound;
 };
 
 struct record_spec {
@@ -64,7 +65,7 @@ static const struct record_step name_steps[] = {
 static const struct record_step type_steps[] = {
     {STEP_CHOICE_LIST, "where", "declared type where", FIELD_KIND, type_wheres, 5}, {STEP_TEXT, "file", "type file", FIELD_FILE, NULL, 0},
     {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0}, {STEP_STRING, "name", "type name", FIELD_NAME, NULL, 0},
-    {STEP_TEXT, "type", "type", FIELD_TARGET, NULL, 0}};
+    {STEP_TEXT, "type", "type", FIELD_TARGET, NULL, SPELLING_LIMIT}};
 static const struct record_step char_steps[] = {
     {STEP_CHOICE_LIST, "context", "plain char context", FIELD_KIND, char_contexts, 5},
     {STEP_TEXT, "file", "plain char file", FIELD_FILE, NULL, 0}, {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0}};
@@ -95,7 +96,7 @@ static bool choice_fails(const struct facts_reader *reader, const struct record_
         return facts_fail_text(reader, buffer_text(&message));
     }
     buffer_add_string(&message, " must be one of ");
-    for (size_t i = 0; i < step->choice_count; i++) {
+    for (size_t i = 0; i < step->bound; i++) {
         buffer_add_string(&message, i > 0 ? ", " : "");
         buffer_add_string(&message, step->choices[i]);
     }
@@ -105,12 +106,22 @@ static bool choice_fails(const struct facts_reader *reader, const struct record_
 static bool run_choice(const struct facts_reader *reader, const struct record_step *step, const struct json_value *value,
                        struct structure_fact *fact)
 {
-    struct name_list choices = {step->choices, step->choice_count};
+    struct name_list choices = {step->choices, step->bound};
     if (value->kind != JSON_STRING || !pycheck_name_in(value->string, choices)) {
         return choice_fails(reader, step, value);
     }
     *field_of(fact, step->field) = value->string;
     return true;
+}
+
+static bool run_text(const struct facts_reader *reader, const struct record_step *step, struct json_value *value,
+                     struct structure_fact *fact)
+{
+    struct text *spelling = field_of(fact, step->field);
+    if (!structure_text(reader, value, step->what, spelling)) {
+        return false;
+    }
+    return step->bound == 0 || spelling->length <= step->bound || facts_fail_with(reader, step->what, " is longer than 16384 bytes");
 }
 
 static bool run_step(const struct facts_reader *reader, const struct record_step *step, struct json_value *value,
@@ -124,7 +135,7 @@ static bool run_step(const struct facts_reader *reader, const struct record_step
         fact->flag = value->kind == JSON_TRUE;
         return value->kind == JSON_TRUE || value->kind == JSON_FALSE || facts_fail(reader, step->what);
     case STEP_TEXT:
-        return structure_text(reader, value, step->what, field_of(fact, step->field));
+        return run_text(reader, step, value, fact);
     case STEP_STRING:
         *field_of(fact, step->field) = value->string;
         return value->kind == JSON_STRING || facts_fail_with(reader, step->what, " must be a string");

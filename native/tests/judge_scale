@@ -1,0 +1,71 @@
+#!/bin/bash
+# native/tests/judge_scale OUT_DIR [LIMIT]: every judge on hostile inputs (#426), each run with a limit of LIMIT seconds of the processor (default 5).
+# The inputs are copies of the golden cases of native/tests/oracle/judges, changed by native/tests/scale/make: for each input file of each gate a line
+# of 1,000,000 characters, 100,000 entries and 100,000 levels of nesting, and the inputs of the table of #426. A judgement passes when it ends in time
+# with exit 0, 1 or 2 and a result. OUT_DIR is a release build of native/tools/cc_build.sh. Prints TAP, with the seconds of each judgement.
+set -euo pipefail
+shopt -s inherit_errexit nullglob
+export LC_ALL=C
+here=$(dirname "$(realpath "$0")")
+rigor=$(realpath -- "$1")/rigor limit=${2:-5}
+judges=$here/oracle/judges make=$here/scale/make
+box=$(realpath "$(mktemp -d)")
+trap 'rm -rf -- "${box:?}"' EXIT
+number=0 failed=0
+TIMEFORMAT=%U+%S
+
+judge() { # judge NAME GATE: runs the judgement in $box/work, prints one TAP line
+  local name=$1 gate=$2 code=0 took file options=()
+  for file in "$box/work/outputs/$gate".*; do options+=(--output "${file##*/"$gate".}=$box/made-${file##*/}"); done
+  took=$( { time (ulimit -t "$limit"; cd "$box/work" && "$rigor" judge "$gate" --inputs "manifests/$gate.json" --root . \
+    --out "$box/result" "${options[@]}" > "$box/said" 2>&1 < /dev/null); } 2>&1) || code=$?
+  took=$(echo "$took" | tail -1)
+  number=$((number + 1))
+  if [ "$code" -le 2 ] && [ -s "$box/result" ]; then
+    echo "ok $number - $name ($took s, exit $code)"
+  else
+    failed=$((failed + 1))
+    echo "not ok $number - $name ($took s, exit $code)"
+    head -c 300 "$box/said" | sed 's/^/# /'
+  fi
+  rm -f "$box/result" "$box"/made-*
+}
+
+fresh() { # fresh CASE: a copy of the golden case in $box/work
+  rm -rf -- "${box:?}/work"
+  cp -r "$judges/$1" "$box/work"
+}
+
+richest() { # richest GATE: the golden case whose manifest of GATE names the most inputs
+  local manifest
+  for manifest in "$judges"/*/manifests/"$1".json; do
+    echo "$(jq '[.inputs[] | select(. != null)] | length' "$manifest") $(basename "$(dirname "$(dirname "$manifest")")")"
+  done | sort -k1,1nr -k2,2 | head -1 | cut -d' ' -f2
+}
+
+input_files() { # input_files CASE GATE: the files that the manifest of GATE names, one per line
+  local path
+  jq -r '.inputs[] | select(. != null)' "$judges/$1/manifests/$2.json" | while IFS= read -r path; do
+    if [ -d "$judges/$1/$path" ]; then (cd "$judges/$1" && find "$path" -type f | sort); elif [ -f "$judges/$1/$path" ]; then echo "$path"; fi
+  done
+}
+
+for gate in $(cd "$judges" && find . -mindepth 3 -maxdepth 3 -path "./*/manifests/*.json" | sed 's#.*/##; s#\.json$##' | sort -u); do
+  case=$(richest "$gate")
+  while IFS= read -r file; do
+    for form in line wide deep; do
+      fresh "$case"
+      "$make" form "$box/work/$file" "$form"
+      judge "$gate: $form in $case/$file" "$gate"
+    done
+  done < <(input_files "$case" "$gate")
+done
+
+for variant in $("$make" variants); do
+  fresh control
+  "$make" case "$box/work" "$variant"
+  judge "${variant%%-*}: $variant" "${variant%%-*}"
+done
+
+echo "1..$number"
+[ "$failed" = 0 ]

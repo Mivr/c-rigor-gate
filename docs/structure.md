@@ -80,7 +80,8 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
   declarations the function type, so the return type, of the first one, while each parameter keeps its own spelling)
   of every struct or union member, file-scope object, typedef, and the return type and
   parameters of every function with external linkage: `{"file","line","name","where","type"}`, `where` one of `member`,
-  `object`, `param`, `return`, `typedef`, a parameter named `<function>#param<N>`. Declarations of the toolchain's headers, of
+  `object`, `param`, `return`, `typedef`, a parameter named `<function>#param<N>`. A `type` of more than 16,384 bytes is exit 2: stripping
+  nested `_Atomic(...)` costs time in the square of its length (#426). Declarations of the toolchain's headers, of
   gate-owned third-party libraries and of the gate's own header trees are not the product's. `gate_files` lists the include
   names (`rt/platform.h`) of the files the compiler read from the gate's own header trees (`--gate-marker`, computed from
   `gate//rt:require` and `gate//ctest:ctest` like `rules/facts.bzl`; never from a file name, so a product's own `rt/platform.h`
