@@ -4,7 +4,8 @@
 #include <string.h>
 
 static const char *const mutant_keys[] = {"id",       "file",     "begin_offset", "end_offset", "original", "replacement",
-                                          "operator", "function", "line",         "compile",    "runs"};
+                                          "operator", "function", "line",         "compile",    "runs",     "header"};
+static const char *const mutant_header_keys[] = {"file", "name", "k", "baseline", "baseline_o0"};
 static const char *const digest_keys[] = {"status", "hash"};
 static const char *const compile_keys[] = {"status", "hash", "detail", "o0"};
 
@@ -64,9 +65,27 @@ static bool read_fields(const struct report_reader *reader, struct mutant *mutan
            mutants_report_field(reader, item, "original") && mutants_report_field(reader, item, "replacement");
 }
 
+static bool read_header(const struct report_reader *reader, struct mutant *mutant)
+{
+    struct report_part part = {"mutant ", mutant->ident, " header"};
+    struct name_list keys = {mutant_header_keys, sizeof mutant_header_keys / sizeof mutant_header_keys[0]};
+    mutant->header = json_get_literal(mutant->document, "header");
+    if (mutant->header == NULL) {
+        return true;
+    }
+    if (!mutants_report_exact(reader, mutant->header, keys, part) ||
+        !mutants_report_text(reader, json_get_literal(mutant->header, "baseline"), part, &mutant->header_base) ||
+        !mutants_report_text(reader, json_get_literal(mutant->header, "baseline_o0"), part, &mutant->header_base_low)) {
+        return false;
+    }
+    bool lows = mutant->header_base_low.length > 0;
+    bool fits = regex_fullmatch(&reader->patterns->hash, mutant->header_base) && (!lows || regex_fullmatch(&reader->patterns->hash, mutant->header_base_low));
+    return (fits && lows == mutant->has_low) || mutants_report_fail(reader, part, ": bad baselines");
+}
+
 static bool read_mutant(const struct report_reader *reader, const struct json_value *item, struct mutant *mutant)
 {
-    struct name_list keys = {mutant_keys, sizeof mutant_keys / sizeof mutant_keys[0]};
+    struct name_list keys = {mutant_keys, sizeof mutant_keys / sizeof mutant_keys[0] - (json_get_literal(item, "header") == NULL ? 1 : 0)};
     memset(mutant, 0, sizeof *mutant);
     mutant->document = item;
     if (!mutants_report_exact(reader, item, keys, mutants_report_part_of("mutant")) ||
@@ -76,7 +95,8 @@ static bool read_mutant(const struct report_reader *reader, const struct json_va
     if (!regex_fullmatch(&reader->patterns->ident, mutant->ident)) {
         return mutants_report_refuse_value(reader, "bad mutant id ", json_get_literal(item, "id"));
     }
-    return read_compile(reader, json_get_literal(item, "compile"), mutant) && read_runs(reader, mutant) && read_fields(reader, mutant);
+    return read_compile(reader, json_get_literal(item, "compile"), mutant) && read_runs(reader, mutant) && read_fields(reader, mutant) &&
+           read_header(reader, mutant);
 }
 
 static int compare_mutants(const void *left, const void *right)
@@ -135,4 +155,9 @@ bool mutants_report_mutants(const struct report_reader *reader, const struct jso
         }
     }
     return distinct_mutants(reader) && place_mutants(reader);
+}
+
+struct text mutant_baseline(const struct mutant_report *report, const struct mutant *mutant)
+{
+    return mutant->header != NULL ? mutant->header_base : report->sources[mutant->source].baseline.hash;
 }

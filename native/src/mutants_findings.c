@@ -223,7 +223,7 @@ static struct json_value *folded_counts(struct module_run *run)
     size_t equivalent = 0;
     for (size_t i = 0; i < run->report->mutant_count; i++) {
         const struct mutant *mutant = &run->report->mutants[i];
-        if (mutant->object.compiled && text_equal(mutant->object.hash, run->report->sources[mutant->source].baseline.hash)) {
+        if (mutant->object.compiled && text_equal(mutant->object.hash, mutant_baseline(run->report, mutant))) {
             folded++;
             equivalent += run->verdicts[i].kind == VERDICT_EQUIVALENT ? 1 : 0;
         }

@@ -180,8 +180,21 @@ static bool derive_mutant(struct derive_state *state, size_t index)
     if (!seen) {
         json_put(state->run->context->arena, state->seen, key, state->same);
     }
-    bool folded = seen || text_equal(mutant->object.hash, state->run->report->sources[mutant->source].baseline.hash);
+    bool folded = seen || text_equal(mutant->object.hash, mutant_baseline(state->run->report, mutant));
     return folded ? folded_verdict(state, index) : first_verdict(state, index);
+}
+
+static void header_baselines(struct derive_state *state)
+{
+    struct arena *arena = state->run->context->arena;
+    const struct mutant_report *report = state->run->report;
+    for (size_t i = 0; i < report->mutant_count; i++) {
+        const struct mutant *mutant = &report->mutants[i];
+        struct text key = object_key(arena, mutant->header_base, mutant->header_base_low, mutant->file);
+        if (mutant->header != NULL && mutant->header_base_low.length > 0 && json_get(state->same, key) == NULL) {
+            json_put(arena, state->same, key, json_new(arena, JSON_NULL));
+        }
+    }
 }
 
 static void start_state(struct derive_state *state)
@@ -211,6 +224,7 @@ bool module_derive(struct module_run *run)
     run->verdicts = arena_allocate(run->context->arena, size);
     memset(run->verdicts, 0, size);
     start_state(&state);
+    header_baselines(&state);
     for (size_t i = 0; i < run->report->mutant_count; i++) {
         if (!derive_mutant(&state, i)) {
             return false;

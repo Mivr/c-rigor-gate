@@ -43,15 +43,33 @@ static void add_objects(struct arena *arena, struct list *words, const struct ob
     }
 }
 
-static struct list fill_slots(struct arena *arena, const struct list *command, const struct group_test *test, const struct object_list *objects)
+static const char *swapped(const struct group_item *item, const char *object)
+{
+    const struct object_swap *swaps = item->swaps.items;
+    for (size_t i = 0; i < item->swaps.count; i++) {
+        if (text_is(text_of(object), swaps[i].original)) {
+            return swaps[i].replacement;
+        }
+    }
+    return object;
+}
+
+static void add_test_objects(struct arena *arena, struct list *words, const struct object_list *objects, const struct group_item *item)
+{
+    for (size_t i = 0; i < objects->count; i++) {
+        list_add_text(arena, words, text_of(swapped(item, objects->objects[i])));
+    }
+}
+
+static struct list fill_slots(struct arena *arena, const struct list *command, const struct group_test *test, const struct group_item *item)
 {
     struct list words = {NULL, 0, 0};
     for (size_t i = 0; i < command->count; i++) {
         struct text word = list_text(command, i);
         if (text_is(word, test_slot)) {
-            add_objects(arena, &words, &test->objects);
+            add_test_objects(arena, &words, &test->objects, item);
         } else if (text_is(word, object_slot)) {
-            add_objects(arena, &words, objects);
+            add_objects(arena, &words, &item->objects);
         } else {
             list_add_text(arena, &words, word);
         }
@@ -59,11 +77,11 @@ static struct list fill_slots(struct arena *arena, const struct list *command, c
     return words;
 }
 
-static bool link_and_run(const struct batch *batch, const struct group_test *test, const struct object_list *objects, struct test_run *run)
+static bool link_and_run(const struct batch *batch, const struct group_test *test, const struct group_item *item, struct test_run *run)
 {
     struct arena scratch;
     struct work work = item_work_open(batch->work, &scratch);
-    struct list words = fill_slots(work.arena, batch->command, test, objects);
+    struct list words = fill_slots(work.arena, batch->command, test, item);
     run->command = &words;
     run->kept = batch->work.arena;
     bool done = test_run(work, run);
@@ -82,7 +100,8 @@ static bool find_limit(const struct batch *batch, const struct group_test *test,
         return true;
     }
     struct test_run run = {.limit = test_run_longest};
-    if (!link_and_run(batch, test, &batch->group.baseline, &run)) {
+    struct group_item baseline = {.objects = batch->group.baseline};
+    if (!link_and_run(batch, test, &baseline, &run)) {
         return false;
     }
     *limit = test_run_adaptive_limit(run.wall, run.timed_out);
@@ -103,7 +122,7 @@ static bool run_test(const struct batch *batch, const struct group_item *item, s
         return false;
     }
     struct test_run run = {.limit = batch->limits[number]};
-    bool done = link_and_run(batch, &tests[number], &item->objects, &run);
+    bool done = link_and_run(batch, &tests[number], item, &run);
     *record = done ? test_run_record(&run) : NULL;
     return done;
 }

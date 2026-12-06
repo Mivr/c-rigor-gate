@@ -65,7 +65,8 @@ static struct json_value *own_word(struct work work, const struct ast_node *node
 static bool is_const_object(const struct ast_node *node)
 {
     struct text type = member_text(ast_member(node->json, "type"), "qualType");
-    return ast_is(node, "VarDecl") && (text_starts_with(type, text_of("const ")) || text_ends_with(type, text_of(" const")));
+    bool pointed = text_contains(type, "*");
+    return ast_is(node, "VarDecl") && !pointed && (text_starts_with(type, text_of("const ")) || text_ends_with(type, text_of(" const")));
 }
 
 static struct json_value *enum_words(struct work work, const struct ast_node *node, const struct declared *declared)

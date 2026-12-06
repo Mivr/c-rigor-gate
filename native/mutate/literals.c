@@ -1,61 +1,16 @@
 #include "literals.h"
 
 #include "latin1.h"
+#include "literal_steps.h"
 #include "pytext.h"
 
 #include <string.h>
 
 enum { LARGEST_DECIMAL_DIGITS = 4300, LAST_PRINTABLE = 0x7E };
 
-struct integer_literal {
-    bool hexadecimal;
-    struct text digits;
-    struct text suffix;
-};
-
-static size_t count_of(struct text value, const char *set)
-{
-    size_t count = 0;
-    while (count < value.length && value.bytes[count] != '\0' && strchr(set, value.bytes[count]) != NULL) {
-        count++;
-    }
-    return count;
-}
-
-static bool split_literal(struct text value, struct integer_literal *literal)
-{
-    bool prefixed = text_starts_with(value, text_of("0x")) || text_starts_with(value, text_of("0X"));
-    literal->hexadecimal = prefixed && count_of(text_from(value, 2), "0123456789abcdefABCDEF") > 0;
-    struct text rest = literal->hexadecimal ? text_from(value, 2) : value;
-    size_t digits = count_of(rest, literal->hexadecimal ? "0123456789abcdefABCDEF" : "0123456789");
-    if (!literal->hexadecimal && rest.length > 0 && rest.bytes[0] == '0') {
-        digits = 1;
-    }
-    literal->digits = text_slice(rest, 0, digits);
-    literal->suffix = text_from(rest, digits);
-    return digits > 0 && count_of(literal->suffix, "uUlL") == literal->suffix.length;
-}
-
 static bool is_small(struct text digits, char value)
 {
-    return count_of(digits, "0") + 1 == digits.length && digits.bytes[digits.length - 1] == value;
-}
-
-static struct text increment(struct arena *arena, struct text digits, char last)
-{
-    char *next = arena_allocate(arena, digits.length + 1);
-    next[0] = '0';
-    for (size_t i = 0; i < digits.length; i++) {
-        char digit = digits.bytes[i];
-        next[i + 1] = (char)(digit >= 'A' && digit <= 'F' ? digit - 'A' + 'a' : digit);
-    }
-    size_t place = digits.length;
-    while (next[place] == last) {
-        next[place--] = '0';
-    }
-    next[place] = (char)(next[place] == '9' ? 'a' : next[place] + 1);
-    struct text all = {next, digits.length + 1};
-    return text_from(all, count_of(all, "0"));
+    return literal_count_of(digits, "0") + 1 == digits.length && digits.bytes[digits.length - 1] == value;
 }
 
 static bool refuse_digits(struct work work, size_t count)
@@ -72,7 +27,7 @@ void literals_integer(struct generator *generator, const struct function_scope *
 {
     struct integer_literal literal;
     struct arena *arena = generator->work.arena;
-    if (!split_literal(source_slice(&generator->source, span), &literal)) {
+    if (!literal_split(source_slice(&generator->source, span), &literal)) {
         return;
     }
     if (!literal.hexadecimal && literal.digits.length > LARGEST_DECIMAL_DIGITS) {
@@ -81,7 +36,7 @@ void literals_integer(struct generator *generator, const struct function_scope *
     }
     struct text next = text_of("0");
     if (literal.hexadecimal || !is_small(literal.digits, '1')) {
-        next = increment(arena, literal.digits, literal.hexadecimal ? 'f' : '9');
+        next = literal_increment(arena, literal.digits, literal.hexadecimal ? 'f' : '9');
     }
     next = text_concat(arena, literal.hexadecimal ? text_concat(arena, text_of("0x"), next) : next, literal.suffix);
     generator_add(generator, function, (struct change){MUTATION_INTEGER_LITERAL, span, next});
@@ -133,30 +88,6 @@ void literals_enumerator(struct generator *generator, const struct function_scop
     }
 }
 
-static struct text decrement(struct arena *arena, struct text digits, char last)
-{
-    char *next = arena_allocate(arena, digits.length);
-    for (size_t i = 0; i < digits.length; i++) {
-        char digit = digits.bytes[i];
-        next[i] = (char)(digit >= 'A' && digit <= 'F' ? digit - 'A' + 'a' : digit);
-    }
-    size_t place = digits.length - 1;
-    while (next[place] == '0') {
-        next[place--] = last;
-    }
-    next[place] = (char)(next[place] == 'a' ? '9' : next[place] - 1);
-    struct text all = {next, digits.length};
-    size_t zeros = count_of(all, "0");
-    return text_from(all, zeros == all.length ? zeros - 1 : zeros);
-}
-
-static void add_named(struct generator *generator, const struct function_scope *function, struct span span, const struct text *parts)
-{
-    struct arena *arena = generator->work.arena;
-    struct text written = text_concat(arena, text_concat(arena, parts[0], parts[1]), parts[2]);
-    generator_add(generator, function, (struct change){MUTATION_NAMED_CONSTANT, span, written});
-}
-
 static void note_header_read(struct generator *generator, const struct function_scope *function, const struct json_value *place)
 {
     struct arena *arena = generator->work.arena;
@@ -179,21 +110,17 @@ void literals_named_constant(struct generator *generator, const struct function_
     const struct json_value *target = ast_object(generator->work, node->json, "referencedDecl");
     struct text declaration = ast_text(generator->work, target, "id");
     const struct json_value *place = json_get(generator->declared.constants, declaration);
-    struct integer_literal literal;
+    struct named_steps steps;
     note_header_read(generator, function, json_get(generator->declared.header_constants, declaration));
     if (place == NULL || place->count != 2) {
         return;
     }
     struct span span = {true, (size_t)place->items[0]->integer, (size_t)place->items[1]->integer};
-    if (!split_literal(source_slice(&generator->source, span), &literal) || literal.digits.length > LARGEST_DECIMAL_DIGITS) {
+    if (!literal_named_steps(generator->work.arena, source_slice(&generator->source, span), &steps)) {
         return;
     }
-    char last = literal.hexadecimal ? 'f' : '9';
-    struct text prefix = text_of(literal.hexadecimal ? "0x" : "");
-    const struct text raised[] = {prefix, increment(generator->work.arena, literal.digits, last), literal.suffix};
-    add_named(generator, function, span, raised);
-    if (count_of(literal.digits, "0") < literal.digits.length) {
-        const struct text lowered[] = {prefix, decrement(generator->work.arena, literal.digits, last), literal.suffix};
-        add_named(generator, function, span, lowered);
+    generator_add(generator, function, (struct change){MUTATION_NAMED_CONSTANT, span, steps.raised});
+    if (steps.lowers) {
+        generator_add(generator, function, (struct change){MUTATION_NAMED_CONSTANT, span, steps.lowered});
     }
 }

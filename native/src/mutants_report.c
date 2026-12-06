@@ -107,6 +107,41 @@ static bool read_header_constants(const struct report_reader *reader, const stru
     return true;
 }
 
+static bool list_header_ids(const struct report_reader *reader, struct json_value *listed)
+{
+    struct arena *arena = reader->context->arena;
+    const struct json_value *constants = reader->report->header_constants;
+    for (size_t i = 0; constants != NULL && i < constants->count; i++) {
+        const struct json_value *mutants = json_get_literal(constants->items[i], "mutants");
+        if (mutants == NULL || mutants->kind != JSON_ARRAY) {
+            return mutants_report_refuse(reader, "a header constant has no list of mutants");
+        }
+        for (size_t j = 0; j < mutants->count; j++) {
+            const struct json_value *identity = json_get_literal(mutants->items[j], "id");
+            json_put(arena, listed, identity != NULL && identity->kind == JSON_STRING ? identity->string : text_of(""), json_new(arena, JSON_TRUE));
+        }
+    }
+    return true;
+}
+
+static bool check_header_mutants(const struct report_reader *reader)
+{
+    const struct mutant_report *report = reader->report;
+    struct json_value *listed = json_new(reader->context->arena, JSON_OBJECT);
+    size_t found = 0;
+    if (!list_header_ids(reader, listed)) {
+        return false;
+    }
+    for (size_t i = 0; i < report->mutant_count; i++) {
+        bool named = report->mutants[i].header != NULL && json_get(listed, report->mutants[i].ident) != NULL;
+        found += named ? 1 : 0;
+        if (report->mutants[i].header != NULL && !named) {
+            return mutants_report_refuse(reader, "a header mutant is not one of the header constants");
+        }
+    }
+    return found == listed->count || mutants_report_refuse(reader, "a mutant of the header constants is missing from the report");
+}
+
 static bool read_report(const struct report_reader *reader, const struct json_value *document)
 {
     bool header = json_get_literal(document, "header_constants") != NULL;
@@ -120,7 +155,7 @@ static bool read_report(const struct report_reader *reader, const struct json_va
     if (sources->kind != JSON_ARRAY || mutants->kind != JSON_ARRAY) {
         return mutants_report_refuse(reader, "sources and mutants must be lists");
     }
-    return mutants_report_sources(reader, sources) && mutants_report_mutants(reader, mutants);
+    return mutants_report_sources(reader, sources) && mutants_report_mutants(reader, mutants) && check_header_mutants(reader);
 }
 
 bool mutants_report_compile(struct arena *arena, struct report_patterns *patterns)
