@@ -430,8 +430,8 @@ M 100644 inline symbols-fuzz-fixed-deny/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
 M 100644 inline symbols-fuzz-fixed-deny/note
-data 229
-#449 change 1: a c_fuzz target may not reference the gate's fixed list (ending the process, exit and signal handlers, output, opening files), whatever its policy allows. The gate at 64b6e93 let allow and deny_exempt permit them.
+data 368
+#449 change 1: a c_fuzz target may not reference the gate's fixed list (ending the process, exit and signal handlers, output, opening files), whatever its policy allows. Since #526 the library it links, //core:core, is held to the same list: fwrite and stderr, which its policy allows, are denied-symbol too. The gate at 64b6e93 let allow and deny_exempt permit them.
 
 M 100644 inline symbols-fuzz-hooks/case/facts/001.json
 data 449
@@ -463,6 +463,69 @@ data 41
 M 100644 inline symbols-fuzz-hooks/note
 data 226
 #449 change 1: a c_fuzz target defines no function whose name starts with LLVMFuzzer (but the entry point) or __, listed or not. The gate at 64b6e93 accepted any listed name, and reported an unlisted one as unexpected-export.
+
+M 100644 inline symbols-fuzz-linked/case/facts/000.json
+data 314
+{"deps":["//core:wire"],"kind":"c_library","label":"//core:core","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["core_add"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"core.c.o","pragmas":[],"system_includes":[],"undefined":["core_wire","write"],"weak":[]}]}
+
+M 100644 inline symbols-fuzz-linked/case/facts/001.json
+data 307
+{"deps":[],"kind":"c_library","label":"//core:wire","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["core_wire"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"wire.c.o","pragmas":[],"system_includes":[],"undefined":["_exit","fputs","stdout"],"weak":[]}]}
+
+M 100644 inline symbols-fuzz-linked/case/facts/002.json
+data 337
+{"deps":["//core:core","gate//ctest:ctest"],"kind":"c_fuzz","label":"//core:fz","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["LLVMFuzzerTestOneInput"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"fz_fuzz.c.o","pragmas":[],"system_includes":[],"undefined":["core_add"],"weak":[]}]}
+
+M 100644 inline symbols-fuzz-linked/case/facts/003.json
+data 295
+{"deps":[],"kind":"c_library","label":"//app:app","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["app_log"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"app.c.o","pragmas":[],"system_includes":[],"undefined":["fwrite","stderr"],"weak":[]}]}
+
+M 100644 inline symbols-fuzz-linked/case/facts/004.json
+data 328
+{"deps":["//core:core","gate//ctest:ctest"],"kind":"c_test","label":"//core:core_test","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["main"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"core_test.c.o","pragmas":[],"system_includes":[],"undefined":["core_add"],"weak":[]}]}
+
+M 100644 inline symbols-fuzz-linked/case/facts/005.json
+data 297
+{"deps":[],"kind":"c_library","label":"gate//ctest:ctest","schema":1,"system_libs":[],"units":[{"attributes":[],"data":[],"defined":["ctest_run"],"guards":[],"identifiers":[],"line_directives":[],"mutable":[],"name":"ctest.c.o","pragmas":[],"system_includes":[],"undefined":["write"],"weak":[]}]}
+
+M 100644 inline symbols-fuzz-linked/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-fuzz-linked/case/policy/policy.toml
+data 446
+[global]
+deny = ["_exit", "exit", "kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["write"]
+exports = ["core_add"]
+[module."//core:wire"]
+allow = ["fputs", "stdout"]
+deny_exempt = ["_exit"]
+exports = ["core_wire"]
+[module."//app:app"]
+allow = ["fwrite", "stderr"]
+exports = ["app_log"]
+[module."//core:fz"]
+allow = []
+exports = ["LLVMFuzzerTestOneInput"]
+[module."//core:core_test"]
+allow = []
+exports = ["main"]
+
+M 100644 inline symbols-fuzz-linked/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-linked/note
+data 388
+#526: every product object linked into a fuzz binary is held to the fixed list of #449 change 1, whatever its policy allows: //core:core, a direct dep of the c_fuzz target, and //core:wire, reached through it, also where a c_test links them. //app:app, which no fuzz target links, keeps what its policy allows, and the trusted ctest is not held. The gate at 64b6e93 held only the policy.
 
 M 100644 inline symbols-level-key/case/libc.symbols
 data 51
@@ -1380,6 +1443,9 @@ C "symbols-android-missing/case/facts/002.json" symbols-fuzz-hooks/case/facts/00
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-hooks/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-hooks/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-hooks/run
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-linked/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-fuzz-linked/case/third_party
+C "symbols-android-missing/run" symbols-fuzz-linked/run
 C "symbols-android-missing/case/facts" symbols-level-key/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-level-key/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-level-key/case/third_party
@@ -1878,11 +1944,11 @@ data 2
 
 M 100644 inline symbols-fuzz-fixed-deny/stdout
 data 26
-symbols FAIL (6 findings)
+symbols FAIL (8 findings)
 
 M 100644 inline symbols-fuzz-fixed-deny/work/out.json
-data 726
-{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"_exit","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"atexit","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"exit","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fopen","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fwrite","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"stderr","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+data 932
+{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"_exit","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"atexit","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"exit","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fopen","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fwrite","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fwrite","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"stderr","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"stderr","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
 
 M 100644 inline symbols-fuzz-hooks/exit
 data 2
@@ -1895,6 +1961,18 @@ symbols FAIL (4 findings)
 M 100644 inline symbols-fuzz-hooks/work/out.json
 data 596
 {"findings":[{"rule":"fuzz-hook-defined","severity":"error","symbol":"LLVMFuzzerCustomMutator","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"LLVMFuzzerInitialize","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"__asan_default_options","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"__xsan_unmet_hook","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-fuzz-linked/exit
+data 2
+1
+
+M 100644 inline symbols-fuzz-linked/stdout
+data 26
+symbols FAIL (4 findings)
+
+M 100644 inline symbols-fuzz-linked/work/out.json
+data 515
+{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"_exit","target":"//core:wire","unit":"wire.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fputs","target":"//core:wire","unit":"wire.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"stdout","target":"//core:wire","unit":"wire.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"write","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":6,"units":5},"status":"FAIL"}
 
 M 100644 inline symbols-level-key/exit
 data 2

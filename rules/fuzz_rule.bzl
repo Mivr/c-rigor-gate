@@ -77,6 +77,7 @@ def _run_script(ctx: AnalysisContext):
             '  replayed=$((replayed + 1)); echo "${line%% *}" >> "$replayed_out"',
             'done < "$work/manifest"',
             # 2. budget: -seed=1 -runs=N seeded with the corpus.
+            # -close_fd_mask=3: the target's standard output and error go nowhere; libFuzzer writes its report to its own copy.
             # libFuzzer fuzzes only when it is given a corpus *directory* (files alone are executed once, nothing is
             # fuzzed), and it writes new units into it: a private copy in the scratch directory, thrown away.
             "set --",
@@ -86,7 +87,7 @@ def _run_script(ctx: AnalysisContext):
             '  set -- "$work/seed"',
             "fi",
             'if [ "$phase" = budget ] && [ "$nunnamed" -eq 0 ]; then',
-            '  "$bin" -seed=1 -runs="$runs" -print_final_stats=1 -artifact_prefix="$work/" "$@" >>"$work/stdout.txt" 2>>"$raw" || rc=$?',
+            '  "$bin" -seed=1 -runs="$runs" -close_fd_mask=3 -print_final_stats=1 -artifact_prefix="$work/" "$@" >>"$work/stdout.txt" 2>>"$raw" || rc=$?',
             "fi",
             # The verdict is written here, after the target exited: nothing the target or its log says
             # can change it. A clean run needs exit 0, libFuzzer's own completion line, and a corpus that grew beyond one unit

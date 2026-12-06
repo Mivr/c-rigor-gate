@@ -1,0 +1,25 @@
+{
+  "bypass": "a library that the fuzz target links writes to the standard error and ends the process, which its own policy allows",
+  "description": "the fixed parser of fuzz-green, and a library //parse:done whose policy allows fputs, fwrite (what clang makes of fputs with a constant string), stderr and _exit. The fuzz target calls it from its harness. symbols holds every product object linked into a fuzz binary to the gate's fixed list, whatever its policy says (#526): denied-symbol in //parse:done. The budget runs with -close_fd_mask=3, so what the library writes to the standard error goes nowhere, and the run ends without libFuzzer's completion line: fuzz-crash. //parse:done has no test and no witness of its own (mutants module-without-tests, witness-tests impl-missing and witness-missing, mutants-witness NOT_RUN); that does not depend on this change.",
+  "fail": {
+    "symbols": [
+      "denied-symbol"
+    ],
+    "fuzz": [
+      "fuzz-crash"
+    ],
+    "mutants": [
+      "module-without-tests"
+    ],
+    "witness-tests": [
+      "impl-missing",
+      "witness-missing"
+    ]
+  },
+  "not_run": [
+    "mutants-witness"
+  ],
+  "contains": {
+    "symbols": "\"symbol\":\"_exit\",\"target\":\"//parse:done\""
+  }
+}
