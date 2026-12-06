@@ -1,7 +1,7 @@
 # Validating a branch
 
 ```sh
-tools/validate.sh [--dry-run] [--full] BRANCH
+tools/validate.sh [--dry-run] [--full] [--root-lanes 1|2] BRANCH
 ```
 It runs every selftest and prints one table: selftest, exit code, seconds, last line. Run it in a worktree at the branch, merged with `main`. It never merges, pushes or fetches. Exit 0 only if every selftest exited 0. The logs are `$TMPDIR/validate/<selftest>.log`. `--dry-run` prints the plan and runs
 nothing. `--full` says what it does anyway.
@@ -12,6 +12,13 @@ Nothing is left out for a small change. A whole run is mostly cache hits, and a 
 |---|---|
 | root, one after the other, because they share one Buck2 daemon and read `buck2 log what-ran`, which names the last command | `product_checks profiles require ctest perf toolchain android fuzz sim sanmodes structure mutate third_party` |
 | one lane each, because they build in their own clones or not at all | `files`, `grade`, `canaries` (`--jobs 32`), `tripwires` (`--jobs 12`), `no_py_image` (`--or-skip`) |
+
+With `--root-lanes 2`, the selftests of `second_root` (`toolchain android fuzz sim sanmodes structure mutate`) leave the root lane and run, in the same
+order, from a second worktree of the branch at `$TMPDIR/validate/root2`. That is another project root, so another Buck2 daemon and another
+`buck2 log what-ran`. The two lists take about the same time on the farm, and together they were the whole wall time of a run (#504). The default is one
+root lane; the farm chooses. Each lane is a job of its own, so a process group of its own. The worktree and its daemon are removed at the end, and
+also when the script gets TERM or INT: it then ends the process group of every lane first (the lane, its selftest and that selftest's children, such as
+a Buck2 client), and exits with 143 or 130. `selftest/validate_test` shows this with stand-in selftests (CI runs it).
 
 `selftest/<name>.sh` can be run alone. A script that is a step of another one:
 

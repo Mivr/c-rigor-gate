@@ -1,0 +1,99 @@
+#!/bin/bash
+# selftest/validate_test: tools/validate.sh --root-lanes 2 leaves no second worktree and no Buck2 daemon of it behind, whether it ends, gets TERM or
+# gets INT in the middle of a run. It runs a copy of the script in a scratch repository whose selftests and tools/buck2 are stand-ins. Prints TAP.
+set -euo pipefail
+shopt -s inherit_errexit
+here=$(dirname "$(realpath "$0")")
+work=$(mktemp -d)
+cleanup() { # a broken validate.sh may start more stand-ins while they are stopped: stop them until no new one comes
+  local pid seen=-1 now tries=0
+  now=$(cat "$work/started" "$work/daemons" 2> /dev/null | wc -l)
+  while [ "$now" != "$seen" ] && [ "$tries" -lt 50 ]; do
+    seen=$now tries=$((tries + 1))
+    cat "$work/started" "$work/daemons" 2> /dev/null | while read -r pid; do kill "$pid" 2> /dev/null || true; done
+    sleep 0.2
+    now=$(cat "$work/started" "$work/daemons" 2> /dev/null | wc -l)
+  done
+  rm -rf -- "${work:?}"
+}
+trap cleanup EXIT
+number=0 failed=0
+check() { # check NAME COMMAND...: the command succeeds
+  local name=$1
+  shift
+  number=$((number + 1))
+  if "$@"; then echo "ok $number - $name"; return; fi
+  failed=$((failed + 1))
+  echo "not ok $number - $name"
+}
+
+repo=$work/repo
+mkdir -p "$repo/tools" "$repo/selftest" "$work/tmp"
+cp "$here/../tools/validate.sh" "$repo/tools/validate.sh"
+cat > "$repo/tools/buck2" <<'EOF'
+#!/bin/bash
+if [ "$1" = kill ] && [ -r daemon.pid ]; then
+  kill "$(< daemon.pid)"
+  echo "kill $PWD" >> "$WORK/buck2.log"
+fi
+EOF
+cat > "$repo/selftest/stand-in.sh" <<'EOF'
+#!/bin/bash
+echo "$$" >> "$WORK/started"
+if [ "$(basename "$0")" = "$DAEMON_OF" ]; then
+  setsid sleep 300 &
+  echo "$!" > daemon.pid
+  echo "$!" >> "$WORK/daemons"
+  touch "$WORK/root2-busy"
+fi
+sleep "$NAP" &
+nap=$!
+echo "$nap" >> "$WORK/started"
+wait "$nap"
+EOF
+names=$(sed -nE 's/^(root_lane|other_lanes)=\((.*)\)$/\2/p' "$repo/tools/validate.sh")
+for name in $names; do cp "$repo/selftest/stand-in.sh" "$repo/selftest/$name.sh"; done
+chmod +x "$repo/tools/"* "$repo/selftest/"*
+first_second=$(sed -nE 's/^second_root=\(([^ )]*).*$/\1/p' "$repo/tools/validate.sh")
+git -C "$repo" init -q
+git -C "$repo" add -A
+git -C "$repo" -c user.name=t -c user.email=t@invalid commit -q -m stand-ins
+export WORK=$work DAEMON_OF=$first_second.sh
+
+alive() { kill -0 "$1" 2> /dev/null; }
+nothing_left() { # nothing_left: no second worktree, its daemon stopped by `buck2 kill` in it, and no selftest still running
+  local pid
+  [ ! -e "$work/tmp/validate/root2" ] || return 1
+  [ "$(git -C "$repo" worktree list --porcelain | grep -c '^worktree ')" = 1 ] || return 1
+  grep -qx "kill $work/tmp/validate/root2" "$work/buck2.log" || return 1
+  for pid in $(tail -n "+$from" "$work/started"); do ! alive "$pid" || return 1; done
+}
+run() { # run SIGNAL NAP: validate.sh as a job of its own (so SIGINT is not ignored); SIGNAL comes once the second worktree is busy; exit in $code
+  local pid waited=0
+  code=0
+  rm -f "$work/buck2.log" "$work/root2-busy"
+  touch "$work/started"
+  from=$(($(wc -l < "$work/started") + 1))
+  set -m
+  (cd "$repo" && NAP=$2 TMPDIR=$work/tmp exec tools/validate.sh --root-lanes 2 HEAD) > "$work/out" 2>&1 &
+  pid=$!
+  set +m
+  if [ "$1" != none ]; then
+    while [ ! -e "$work/root2-busy" ] && [ "$waited" -lt 200 ]; do sleep 0.1; waited=$((waited + 1)); done
+    sleep 0.5
+    kill -s "$1" "$pid"
+  fi
+  wait "$pid" || code=$?
+}
+
+run none 0
+check "an ended run removes the second worktree and stops its daemon" test "$code" = 0
+check "  and leaves nothing" nothing_left
+run TERM 300
+check "TERM in the middle of a run: exit 143" test "$code" = 143
+check "  the second worktree is removed, its daemon and every selftest are stopped" nothing_left
+run INT 300
+check "INT in the middle of a run: exit 130" test "$code" = 130
+check "  the second worktree is removed, its daemon and every selftest are stopped" nothing_left
+echo "1..$number"
+[ "$failed" = 0 ]
