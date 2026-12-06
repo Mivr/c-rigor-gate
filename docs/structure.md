@@ -109,7 +109,8 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
   parameter's own qualifiers dropped and a parameter of array or function type written as the pointer it is (C17
   6.7.6.3), the qualifiers of a return type dropped (C17 6.7.6.3), attributes kept as written (a vector type is not its
   element), and `()` kept apart from `(void)`. `null` when the scanner cannot read the type: a `typeof`, a name it does not
-  know, an array whose size is not a number. `defined` as in `names`. Decided by `declaration-type-mismatch`.
+  know, an array whose size is not a number. `defined` as in `names`, and a function with `alias` is defined (an asm label
+  does not rename a row: such a declaration stays under its C name). Decided by `declaration-type-mismatch`.
 * Every line number is computed from the byte `offset` of the dump and the bytes of the real file, and checked
   against the dump's own `line`; a disagreement, an offset outside the file, a dump that never names the source
   (blind) or a function definition the walk did not account for fails the build.

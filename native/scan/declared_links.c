@@ -33,6 +33,17 @@ struct link_walk {
     struct list stack;
 };
 
+static bool defines(const struct node *node)
+{
+    for (size_t i = 0; i < node->inner_count; i++) {
+        const struct node *child = node->inner[i];
+        if (child != NULL && child->kind == KIND_ALIAS_ATTRIBUTE && node_is(child, NODE_HAS_ALIAS)) {
+            return true;
+        }
+    }
+    return declared_definition(node);
+}
+
 static void add_link(struct link_walk *walk, const struct node *node)
 {
     struct arena *arena = walk->facts.arena;
@@ -42,7 +53,7 @@ static void add_link(struct link_walk *walk, const struct node *node)
     struct row_key key;
     json_put_literal(arena, fact, "name", json_string(arena, node->name));
     json_put_literal(arena, fact, "kind", json_literal(arena, node->kind == KIND_FUNCTION ? "function" : "object"));
-    json_put_literal(arena, fact, "defined", json_boolean(arena, declared_definition(node)));
+    json_put_literal(arena, fact, "defined", json_boolean(arena, defines(node)));
     json_put_literal(arena, fact, "type", type.length > 0 ? json_string(arena, type) : json_new(arena, JSON_NULL));
     site_key(&key, arena, &site);
     row_key_text(&key, node->name);

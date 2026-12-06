@@ -113,7 +113,12 @@ gate mutual
 echo "    mutual: cycle across two files: $(json '.findings[0].cycle')"
 check_red macrorec recursion
 check_red cleanuprec recursion
-check_red asmrec recursion
+gate asmrec
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["declaration-type-mismatch","recursion"]' ] && [ "$(nfind)" = 2 ] ||
+  fail "$CUR: asmrec gave $(rules)" "$out/gate.log"
+tool holds '[.findings[] | select(.rule == "declaration-type-mismatch") | [.name, .why]] == [["hop", "undefined"]]' "$out/result.json" ||
+  fail "$CUR: the asm-labelled declaration of asmrec is not undefined"
+echo "    asmrec -> recursion, and hop (another name of loop_fn only at link time) -> declaration-type-mismatch (undefined)"
 check_red aliasrec recursion
 
 begin "RED (B1): a cycle across two modules"
@@ -121,8 +126,9 @@ gate xa xb
 [ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["recursion"]' ] && [ "$(nfind)" = 1 ] || fail "$CUR: expected one recursion finding" "$out/gate.log"
 echo "    $(json '.findings[0].cycle')"
 gate xa
-[ "$GATE_CODE" = 0 ] || fail "$CUR: xa alone has no cycle, the callee is not in the product" "$out/gate.log"
-echo "    xa alone: no cycle (a callee the product does not define is a leaf)"
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["declaration-type-mismatch"]' ] && [ "$(json '.findings[0].why')" = undefined ] ||
+  fail "$CUR: xa alone has no cycle, and its callee is undefined: $(rules)" "$out/gate.log"
+echo "    xa alone: no cycle (a callee the product does not define is a leaf), the callee's declaration is undefined"
 
 begin "RED (B1): indirect calls: a pointer cycle, and a callback handed to code outside the product"
 check_red fpcycle indirect-cycle-possible
@@ -266,7 +272,7 @@ printf '[module."%s:other"]\n' "$pkg" > "$out/policy.toml"
 "${RIGOR[@]}" structure --facts "$out/case" --policy "$out/policy.toml" --out "$out/result.json" > "$out/gate.log" 2>&1
 [ $? = 1 ] && [ "$(rules)" = '["module-not-in-policy","policy-module-without-facts"]' ] || fail "$CUR: facts without a policy module must fail" "$out/gate.log"
 gate xb
-[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["missing-dep-facts"]' ] || fail "$CUR: xb without the facts of its dependency xa must fail" "$out/gate.log"
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["declaration-type-mismatch","missing-dep-facts"]' ] || fail "$CUR: xb without the facts of its dependency xa must fail" "$out/gate.log"
 tool holds '.units | list | length > 0' "$out/facts/selfrec.json" && jq -c '.units = []' "$out/facts/selfrec.json" > "$out/case/partial.json" || fail "$CUR: cannot make a partial file"
 rm -f "$out/case/clean.json"
 printf '[module."%s:selfrec"]\n' "$pkg" > "$out/policy.toml"

@@ -55,14 +55,14 @@ scan/probe.cases 7 2952529ed9824e3ecd58abee3326ac6b83ac4c52
 scan/random-nm.cases 56 afa0dc8044fb1a6f7d2cb164e994e51549851bf2
 scan/random-objects.cases 117 4df61312d3fc54d559f471575b54e30ce555db22
 scan/random-probe.cases 4 0104585d0b6ead5907ce64676f3576dc09f58eeb
-scan/random-sources.cases 99 16e299ae1ae1770aeb3195a414317327bbd24787
+scan/random-sources.cases 99 75623e4b04987e81a35a25db75ec262608dfe0c4
 scan/random-text.cases 117 fba011ad3bd86898c077bcab577578cb626c68bf
 scan/random-trees.cases 176 4484e40c5a0e3a9d39b019328dd38363ef1094b0
 scan/refused-structure_scan.cases 3 5d5e0d6813026f8aee5ffd8491accaff37a60806
 scan/unit-cscan.cases 338 4041b739c8d28395c1efd7735d9455a9352cd572
 scan/unit-facts_inert.cases 11 ef4b33f278044fb1b532542b2ad4715c12cddb17
 scan/unit-facts_modes.cases 2 c644146e9e8d5ef3c1d384e313c419e5f0a6b535
-scan/unit-structure_scan.cases 77 7c1942f6352915740663f2ec4ca3e38b982c0f13
+scan/unit-structure_scan.cases 77 073ab4a90718b0f7d83bd705c62a16723c557964
 scan/unit-tp_facts.cases 5 1bb21b10549ec16abe6d48223b6d93e52643772a
 scan/weakened.cases 11 bd53684af4fc0f84923c200211a533297f6970d7
 scan/written-cscan.cases 10 a4e453654bed8770469311d8b5ff188cfb34f020

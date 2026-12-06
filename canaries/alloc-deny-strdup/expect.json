@@ -7,6 +7,9 @@
     ],
     "mutants": [
       "survived-mutant"
+    ],
+    "structure": [
+      "declaration-type-mismatch"
     ]
   }
 }
