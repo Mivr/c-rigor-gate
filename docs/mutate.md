@@ -273,7 +273,8 @@ edit the header. Header mutants recompile every object in the test link that inc
    the mutant's objects: the first failed status, or a hash over all of their hashes, and the same at `-O0`. `header`
    gives `file`, `name`, `k` and the combined hashes of the objects' baselines (`baseline`, and `baseline_o0` when the
    mutant was compiled at `-O0`). A header mutant without an entry in the manifest, or without compiled objects, fails
-   the action, and so does an object entry without its baseline, or with only one of `o0` and `base_o0`.
+   the action, and so does an object entry without its compiled record (`info`) or its baseline, or with only one of
+   `o0` and `base_o0`.
 9. `rigor mutants` judges a header mutant like the module's mutants, but compares it with its own `baseline` instead of
    the source's. Its `-O0` baseline counts as equivalent, as the sources' baselines do. A report with a header mutant
    that is not among the constants' `mutants`, without one of their mutants, or with an `-O0` compile but no
