@@ -115,17 +115,23 @@ static bool unit_facts(const struct facts_reader *reader, const struct json_valu
            structure_records(reader, json_get_literal(entry, "int_casts"), "int_casts", &unit->int_casts) &&
            structure_records(reader, json_get_literal(entry, "catalogs"), "catalogs", &unit->catalogs) &&
            structure_records(reader, json_get_literal(entry, "catalog_casts"), "catalog_casts", &unit->catalog_casts) &&
-           structure_records(reader, json_get_literal(entry, "contract_uses"), "contract_uses", &unit->contract_uses);
+           structure_records(reader, json_get_literal(entry, "contract_uses"), "contract_uses", &unit->contract_uses) &&
+           structure_records(reader, json_get_literal(entry, "linked"), "linked", &unit->linked);
 }
 
-static const struct json_value *without_uses(struct arena *arena, const struct json_value *entry)
+static bool is_newer_key(struct text key)
 {
-    if (entry->kind != JSON_OBJECT || json_get_literal(entry, "contract_uses") == NULL) {
+    return text_is(key, "contract_uses") || text_is(key, "linked");
+}
+
+static const struct json_value *without_newer(struct arena *arena, const struct json_value *entry)
+{
+    if (entry->kind != JSON_OBJECT) {
         return entry;
     }
     struct json_value *kept = json_new(arena, JSON_OBJECT);
     for (size_t i = 0; i < entry->count; i++) {
-        if (!text_is(entry->members[i].key, "contract_uses")) {
+        if (!is_newer_key(entry->members[i].key)) {
             json_put(arena, kept, entry->members[i].key, entry->members[i].value);
         }
     }
@@ -135,7 +141,7 @@ static const struct json_value *without_uses(struct arena *arena, const struct j
 bool structure_parse_unit(const struct facts_reader *reader, const struct json_value *entry, struct structure_unit *unit)
 {
     struct key_spec spec = {{unit_keys, 4}, {unit_optional_keys, 9}, "unit"};
-    return structure_optional(reader, without_uses(reader->arena, entry), &spec) && parse_files(reader, json_get_literal(entry, "files"), unit) &&
+    return structure_optional(reader, without_newer(reader->arena, entry), &spec) && parse_files(reader, json_get_literal(entry, "files"), unit) &&
            unit_source(reader, entry, unit) && parse_functions(reader, json_get_literal(entry, "functions"), unit) &&
            structure_sites(reader, json_get_literal(entry, "refs"), true, &unit->refs) && unit_facts(reader, entry, unit);
 }

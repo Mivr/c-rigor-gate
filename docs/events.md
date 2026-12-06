@@ -183,6 +183,10 @@ What is a `use`, besides those:
 own could hand the runtime's commit a table of their choice. So the only `ev_out` and `ev_view` a module sees are those its
 handlers are given. A handle is a token: whatever turns it into bytes, an integer or another type would let an author read its
 table and call the runtime past the glue, and a handle kept in a struct could be copied out as bytes without converting it.
+A call of a function that returns a handle pointer is none of these. One way past needs no use in a judged file at all: a
+judged file declares `f(ev_out *)` and calls it, and another unit defines `f(struct mirror *)` and reads the table through it.
+`declaration-type-mismatch` (docs/structure.md) closes it for every declaration of the product, as the mismatch is undefined
+behaviour in any case.
 
 Measured on a product of 105 modules with hand-written glue (835 author sources; its contract is two headers, the runtime's
 functions and its tables), every file of its units judged: 100 uses. 83 are the runtime's own events (`ev_started`,

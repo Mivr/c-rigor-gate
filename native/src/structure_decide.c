@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-static size_t graded_index(const struct structure_model *model, struct text label)
+size_t structure_graded_index(const struct structure_model *model, struct text label)
 {
     size_t low = 0;
     size_t high = model->graded_count;
@@ -41,7 +41,7 @@ static bool closure_reads_platform(const struct structure_model *model, size_t r
             return true;
         }
         for (size_t i = 0; i < structure->deps.count; i++) {
-            size_t dep = graded_index(model, structure->deps.items[i]);
+            size_t dep = structure_graded_index(model, structure->deps.items[i]);
             if (dep < model->graded_count && seen[dep] != root + 1) {
                 seen[dep] = root + 1;
                 work[count++] = dep;
@@ -113,5 +113,6 @@ bool structure_decide(struct structure_model *model, const struct structure_set 
     structure_fact_findings(model, policy);
     structure_name_findings(model);
     structure_integer_findings(model);
+    structure_link_findings(model);
     return true;
 }

@@ -125,6 +125,30 @@ M 100644 inline struct-contract-uses/note
 data 237
 rigor-c only (#573, G4d): the gate at 64b6e93 had no contract_uses. raw-contract-call per use of a unit, two equal uses as one finding; the kinds of the G4d fixes (array, field, global, indirection, offset, typeof, union) as the others.
 
+M 100644 inline struct-declaration-type-mismatch/case/plan.json
+data 183
+{"every":["//core:core","//util:util","//alone:alone"],"header_only":[],"modules":["//core:core","//util:util","//alone:alone"],"built":["//core:core","//util:util","//alone:alone"]}
+
+M 100644 inline struct-declaration-type-mismatch/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline struct-declaration-type-mismatch/case/structure/000.json
+data 3082
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c","core/other.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f","key":"f","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"contract_uses":[],"linked":[{"file":"core/core.h","line":2,"name":"far_take","kind":"function","defined":false,"type":"unsigned_char * ( struct ev_out * )"},{"file":"core/core.h","line":3,"name":"same","kind":"function","defined":false,"type":"int ( int )"},{"file":"core/core.h","line":4,"name":"table","kind":"object","defined":false,"type":"int [ ]"},{"file":"core/core.h","line":5,"name":"count","kind":"object","defined":false,"type":"long"},{"file":"core/core.h","line":6,"name":"orphan","kind":"function","defined":false,"type":"void ( void )"},{"file":"core/core.h","line":7,"name":"unread","kind":"object","defined":false,"type":null},{"file":"core/core.h","line":8,"name":"made","kind":"object","defined":false,"type":"void ( void )"},{"file":"core/core.h","line":9,"name":"sized","kind":"object","defined":false,"type":"int [ 2 ]"},{"file":"core/core.h","line":10,"name":"twice","kind":"function","defined":false,"type":"int ( int )"},{"file":"core/core.c","line":10,"name":"twice","kind":"function","defined":true,"type":"int ( int )"},{"file":"core/core.c","line":11,"name":"main","kind":"function","defined":true,"type":"int ( void )"}]},{"src":"core/other.c","files":[{"path":"core/other.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f","key":"f","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"contract_uses":[],"linked":[{"file":"core/core.h","line":2,"name":"far_take","kind":"function","defined":false,"type":"unsigned_char * ( struct ev_out * )"},{"file":"core/core.h","line":3,"name":"same","kind":"function","defined":false,"type":"int ( int )"},{"file":"core/core.h","line":4,"name":"table","kind":"object","defined":false,"type":"int [ ]"},{"file":"core/core.h","line":5,"name":"count","kind":"object","defined":false,"type":"long"},{"file":"core/core.h","line":6,"name":"orphan","kind":"function","defined":false,"type":"void ( void )"},{"file":"core/core.h","line":7,"name":"unread","kind":"object","defined":false,"type":null},{"file":"core/core.h","line":8,"name":"made","kind":"object","defined":false,"type":"void ( void )"},{"file":"core/core.h","line":9,"name":"sized","kind":"object","defined":false,"type":"int [ 2 ]"},{"file":"core/core.h","line":10,"name":"twice","kind":"function","defined":false,"type":"int ( int )"},{"file":"core/core.c","line":10,"name":"twice","kind":"function","defined":true,"type":"int ( int )"},{"file":"core/core.c","line":11,"name":"main","kind":"function","defined":true,"type":"int ( void )"}]}]}
+
+M 100644 inline struct-declaration-type-mismatch/case/structure/001.json
+data 1513
+{"schema":1,"label":"//util:util","kind":"c_library","deps":["//core:core"],"srcs":["util/util.c"],"units":[{"src":"util/util.c","files":[{"path":"util/util.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f_util","key":"f_util","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"linked":[{"file":"util/util.c","line":2,"name":"far_take","kind":"function","defined":true,"type":"unsigned_char * ( struct mirror * )"},{"file":"util/util.c","line":3,"name":"same","kind":"function","defined":true,"type":"int ( int )"},{"file":"util/util.c","line":4,"name":"table","kind":"object","defined":true,"type":"int [ 4 ]"},{"file":"util/util.c","line":5,"name":"count","kind":"object","defined":true,"type":"int"},{"file":"util/util.c","line":6,"name":"unread","kind":"object","defined":true,"type":"int"},{"file":"util/util.c","line":7,"name":"made","kind":"function","defined":true,"type":"void ( void )"},{"file":"util/util.c","line":8,"name":"sized","kind":"object","defined":true,"type":"int [ 4 ]"},{"file":"util/util.c","line":9,"name":"twice","kind":"function","defined":true,"type":"int ( void )"},{"file":"util/util.c","line":10,"name":"main","kind":"function","defined":true,"type":"int ( int , char * * )"},{"file":"core/core.h","line":2,"name":"far_take","kind":"function","defined":false,"type":"unsigned_char * ( struct ev_out * )"}]}]}
+
+M 100644 inline struct-declaration-type-mismatch/case/structure/002.json
+data 438
+{"schema":1,"label":"//alone:alone","kind":"c_library","deps":[],"srcs":["alone/alone.c"],"units":[{"src":"alone/alone.c","files":[{"path":"alone/alone.c","lines":10,"bytes":100,"longest_line":40}],"functions":[],"refs":[],"linked":[{"file":"alone/alone.c","line":2,"name":"far_take","kind":"function","defined":true,"type":"int ( void )"},{"file":"alone/alone.c","line":3,"name":"count","kind":"object","defined":true,"type":"char"}]}]}
+
+M 100644 inline struct-declaration-type-mismatch/note
+data 732
+rigor-c only (#578): the gate at 64b6e93 had no linked declarations. A declaration with external linkage whose canonical type is not that of a definition of its name, in any unit of the product: one finding per module, place and definition. An unsized array declared against a sized definition, a declaration with no definition and one whose type the scanner could not read are not findings. Two definitions of one name are not compared with each other, as two programs may each define main; a declaration is compared with each definition that a program links with it: util depends on core, so they are linked, and alone, which neither depends on nor is depended on, defines far_take and count with other types and is not compared.
+
 M 100644 inline struct-duplicate-across-modules/case/policy.toml
 data 23
 [module."//core:core"]
@@ -2013,6 +2037,9 @@ C "struct-contract-use-kind/case/plan.json" struct-contract-uses/case/plan.json
 C "struct-consistency/case/structure/001.json" struct-contract-uses/case/structure/001.json
 C "struct-binary-same-main/run" struct-contract-uses/run
 C "struct-binary-same-main/work" struct-contract-uses/work
+C "struct-binary-same-main/case/manifest.json" struct-declaration-type-mismatch/case/manifest.json
+C "struct-binary-same-main/run" struct-declaration-type-mismatch/run
+C "struct-binary-same-main/work" struct-declaration-type-mismatch/work
 C "struct-binary-same-main/case/manifest.json" struct-duplicate-across-modules/case/manifest.json
 C "struct-contract-use-kind/case/plan.json" struct-duplicate-across-modules/case/plan.json
 C "struct-binary-same-main/run" struct-duplicate-across-modules/run
@@ -2893,6 +2920,22 @@ d case/tree
 M 100644 inline struct-contract-uses/work/out.json
 data 1741
 {"findings":[{"file":"core/core.c","line":2,"module":"//core:core","name":"ev_out","rule":"raw-contract-call","severity":"error","use":"object"},{"file":"core/core.c","line":4,"module":"//core:core","name":"ev_reserve","rule":"raw-contract-call","severity":"error","use":"call"},{"file":"core/core.c","line":5,"module":"//core:core","name":"ev_out **","rule":"raw-contract-call","severity":"error","use":"indirection"},{"file":"core/core.c","line":6,"module":"//core:core","name":"ev_out","rule":"raw-contract-call","severity":"error","use":"offset"},{"file":"core/core.c","line":7,"module":"//core:core","name":"typeof (out)","rule":"raw-contract-call","severity":"error","use":"typeof"},{"file":"core/core.c","line":8,"module":"//core:core","name":"ev_out *[2]","rule":"raw-contract-call","severity":"error","use":"array"},{"file":"core/core.c","line":9,"module":"//core:core","name":"ev_out *","rule":"raw-contract-call","severity":"error","use":"global"},{"file":"core/core.h","line":7,"module":"//core:core","name":"host","rule":"raw-contract-call","severity":"error","use":"member"},{"file":"core/core.h","line":8,"module":"//core:core","name":"ev_out *","rule":"raw-contract-call","severity":"error","use":"union"},{"file":"core/core.h","line":9,"module":"//core:core","name":"ev_out *","rule":"raw-contract-call","severity":"error","use":"field"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-declaration-type-mismatch/exit
+data 2
+1
+
+M 100644 inline struct-declaration-type-mismatch/stdout
+data 28
+structure FAIL (6 findings)
+
+M 100644 inline struct-declaration-type-mismatch/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-declaration-type-mismatch/work/out.json
+data 2165
+{"findings":[{"definition_file":"util/util.c","definition_kind":"function","definition_line":2,"definition_type":"unsigned_char * ( struct mirror * )","file":"core/core.h","kind":"function","line":2,"module":"//core:core","name":"far_take","rule":"declaration-type-mismatch","severity":"error","type":"unsigned_char * ( struct ev_out * )"},{"definition_file":"util/util.c","definition_kind":"function","definition_line":2,"definition_type":"unsigned_char * ( struct mirror * )","file":"core/core.h","kind":"function","line":2,"module":"//util:util","name":"far_take","rule":"declaration-type-mismatch","severity":"error","type":"unsigned_char * ( struct ev_out * )"},{"definition_file":"util/util.c","definition_kind":"function","definition_line":7,"definition_type":"void ( void )","file":"core/core.h","kind":"object","line":8,"module":"//core:core","name":"made","rule":"declaration-type-mismatch","severity":"error","type":"void ( void )"},{"definition_file":"util/util.c","definition_kind":"function","definition_line":9,"definition_type":"int ( void )","file":"core/core.h","kind":"function","line":10,"module":"//core:core","name":"twice","rule":"declaration-type-mismatch","severity":"error","type":"int ( int )"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":5,"definition_type":"int","file":"core/core.h","kind":"object","line":5,"module":"//core:core","name":"count","rule":"declaration-type-mismatch","severity":"error","type":"long"},{"definition_file":"util/util.c","definition_kind":"object","definition_line":8,"definition_type":"int [ 4 ]","file":"core/core.h","kind":"object","line":9,"module":"//core:core","name":"sized","rule":"declaration-type-mismatch","severity":"error","type":"int [ 2 ]"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//alone:alone":{"functions":0},"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-duplicate-across-modules/exit
 data 2

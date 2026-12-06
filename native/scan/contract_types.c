@@ -149,13 +149,22 @@ enum contract_holding contract_type_holding(const struct contract_names *names, 
     return only_bounds(&cursor, token) ? CONTRACT_HOLDS_ARRAY : CONTRACT_HOLDS_NONE;
 }
 
+static bool is_function_pointer(struct type_cursor *cursor)
+{
+    struct text token = next_meaningful(cursor);
+    while (text_is(token, "*")) {
+        token = next_meaningful(cursor);
+    }
+    return text_is(token, ")") && text_is(next_meaningful(cursor), "(");
+}
+
 static bool points_on(struct type_cursor *cursor)
 {
     struct text token = next_meaningful(cursor);
-    if (text_is(token, "(")) {
-        token = next_meaningful(cursor);
+    if (!text_is(token, "(")) {
+        return text_is(token, "*");
     }
-    return text_is(token, "*");
+    return text_is(next_meaningful(cursor), "*") && !is_function_pointer(cursor);
 }
 
 bool contract_type_reaches_handle(const struct contract_names *names, struct text type)

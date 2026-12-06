@@ -87,6 +87,7 @@ static void put_names(struct unit_scan *scan, const struct text_set *paths, stru
     json_put_literal(arena, facts, "files", file_facts(scan->files, paths));
     json_put_literal(arena, facts, "names", declared_names(scan->files, scan->ast.root));
     json_put_literal(arena, facts, "declared_types", declared_types(scan->files, scan->ast.root));
+    json_put_literal(arena, facts, "linked", declared_links(scan));
     json_put_literal(arena, facts, "gate_files", gate_file_names(scan->files, paths));
     struct catalog_facts catalogs = defined_catalogs(scan);
     if (catalogs.catalogs->count > 0) {

@@ -12,5 +12,6 @@ struct unit_request {
 
 bool unit_structure(struct unit_scan *scan, const struct unit_request *request, struct json_value **facts);
 bool scan_functions(struct unit_scan *scan, struct json_value *facts);
+struct json_value *declared_links(struct unit_scan *scan);
 
 #endif
