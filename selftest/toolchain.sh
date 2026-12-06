@@ -334,7 +334,7 @@ done
 [ "$seen" -gt 0 ] || fail "$CUR: no command"
 echo "checked $seen action commands"
 
-begin "every compile and link action of native/ gets exactly the flags of native/tools/cc_build.sh, release and san (#561); a per-file flag is red"
+begin "every compile and link action of native/ gets exactly the flags of native/tools/cc_build.sh, release and san (#561); a per-file flag is red, whatever its shape, and so is a toolchain path with .."
 # flag_actions PLATFORM SCOPE TARGET...: the C actions of TARGET... (and their deps) on PLATFORM, compared by selftest/cc_build_flags.jq
 flag_actions() {
   local platform="$1" scope="$2" mode="${1#linux_}"; shift 2
@@ -354,12 +354,26 @@ for platform in linux_release linux_san; do
   jq -r '"\(.compiles) compiles and \(.links) links"' "$out/flags.result"
 done
 mkdir -p "$scratch"
-printf 'load("//native:c.bzl", "rigor_c_library")\nrigor_c_library(name = "x", srcs = ["a.c", ("b.c", ["-w"])])\n' > "$scratch/BUCK"
-printf 'int scratch_a(void);\nint scratch_a(void) { return 1; }\n' > "$scratch/a.c"
-printf 'int scratch_b(void);\nint scratch_b(void) { return 2; }\n' > "$scratch/b.c"
+# Per-file flags, two of them in the shape of the toolchain's own arguments (lane 2): each must be the one difference of its file.
+cat > "$scratch/BUCK" <<'BUCK'
+load("//native:c.bzl", "rigor_c_library")
+rigor_c_library(name = "x", srcs = ["a.c", ("b.c", ["-w"]), ("c.c", ["-isystem", "buck-out/v2/art/toolchains/x"]), ("d.c", ["-nostdinc"])])
+BUCK
+for name in a b c d; do printf 'int scratch_%s(void);\nint scratch_%s(void) { return 1; }\n' "$name" "$name" > "$scratch/$name.c"; done
 flag_actions linux_release 'root//selftest/scratch:' //selftest/scratch:x
-jq -e '.compiles == 2 and ([.wrong[] | [.file, .left[-1]]] == [["selftest/scratch/b.c", "-w"]])' "$out/flags.result" > /dev/null ||
-  fail "$CUR: the per-file flag of b.c is not the one difference" "$out/flags.result"
+sh native/tools/cc_build.sh flags release | jq -R 'split(" ")' > "$out/compile.json"
+jq -e --slurpfile compile "$out/compile.json" '.compiles == 4 and ([.wrong[] | {file, left}] | sort_by(.file)) == [
+    {file: "selftest/scratch/b.c", left: ($compile[0] + ["-w"])},
+    {file: "selftest/scratch/c.c", left: ($compile[0] + ["-isystem", "buck-out/v2/art/toolchains/x"])},
+    {file: "selftest/scratch/d.c", left: ($compile[0] + ["-nostdinc"])}]' "$out/flags.result" > /dev/null ||
+  fail "$CUR: the per-file flags of b.c, c.c and d.c are not the three differences" "$out/flags.result"
+# The toolchain's own arguments are left out only where the wrapper puts them, and only with their own paths: one `..` makes a.c wrong.
+jq '(.[] | select(.category == "c_compile" and (.cmd | endswith("selftest/scratch/a.c]"))) | .cmd) |= sub("/usr/include, -o, "; "/usr/include/../../../../native/src, -o, ")' \
+  "$out/flags.json" > "$out/flags_dots.json"
+jq --arg scope 'root//selftest/scratch:' --argjson compile "$(cat "$out/compile.json")" --argjson link '[]' -f selftest/cc_build_flags.jq "$out/flags_dots.json" > "$out/flags_dots.result" ||
+  fail "$CUR: the actions with a .. could not be compared" "$out/flags_dots.result"
+jq -e '[.wrong[] | select(.left == null) | .file] == ["selftest/scratch/a.c"]' "$out/flags_dots.result" > /dev/null ||
+  fail "$CUR: a .. in a path of the toolchain's -isystem is not wrong" "$out/flags_dots.result"
 rm -rf "$scratch"
 
 begin "warm: a second build executes 0 actions"
