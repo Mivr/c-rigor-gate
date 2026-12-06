@@ -334,6 +334,34 @@ done
 [ "$seen" -gt 0 ] || fail "$CUR: no command"
 echo "checked $seen action commands"
 
+begin "every compile and link action of native/ gets exactly the flags of native/tools/cc_build.sh, release and san (#561); a per-file flag is red"
+# flag_actions PLATFORM SCOPE TARGET...: the C actions of TARGET... (and their deps) on PLATFORM, compared by selftest/cc_build_flags.jq
+flag_actions() {
+  local platform="$1" scope="$2" mode="${1#linux_}"; shift 2
+  "${B[@]}" aquery --target-platforms "toolchains//:$platform" "deps(set($*))" --output-all-attributes > "$out/flags.json" 2> "$out/flags.log" ||
+    fail "$CUR: aquery failed" "$out/flags.log"
+  jq --arg scope "$scope" --argjson compile "$(sh native/tools/cc_build.sh flags "$mode" | jq -R 'split(" ")')" \
+    --argjson link "$(sh native/tools/cc_build.sh link "$mode" | jq -R 'split(" ")')" -f selftest/cc_build_flags.jq "$out/flags.json" > "$out/flags.result" ||
+    fail "$CUR: the actions could not be compared" "$out/flags.result"
+}
+packages="$(git ls-files 'native/*BUCK' ':!native/tests/oracle' | sed 's#^#//#; s#/BUCK$#:#' | tr '\n' ' ')"
+for platform in linux_release linux_san; do
+  must_pass cquery --target-platforms "toolchains//:$platform" "kind('cxx_(library|binary)', set($packages))"
+  mapfile -t targets < <(grep -o '^root//native/[^ ]*' "$out/$step.log" | sed 's/^root//' | sort -u)
+  [ "${#targets[@]}" -gt 20 ] || fail "$CUR: these are not all the C targets of native/" "$out/$step.log"
+  flag_actions "$platform" 'root//native/' "${targets[@]}"
+  jq -e '.compiles > 400 and .links > 15 and .wrong == []' "$out/flags.result" > /dev/null || fail "$CUR: $platform" "$out/flags.result"
+  jq -r '"\(.compiles) compiles and \(.links) links"' "$out/flags.result"
+done
+mkdir -p "$scratch"
+printf 'load("//native:c.bzl", "rigor_c_library")\nrigor_c_library(name = "x", srcs = ["a.c", ("b.c", ["-w"])])\n' > "$scratch/BUCK"
+printf 'int scratch_a(void);\nint scratch_a(void) { return 1; }\n' > "$scratch/a.c"
+printf 'int scratch_b(void);\nint scratch_b(void) { return 2; }\n' > "$scratch/b.c"
+flag_actions linux_release 'root//selftest/scratch:' //selftest/scratch:x
+jq -e '.compiles == 2 and ([.wrong[] | [.file, .left[-1]]] == [["selftest/scratch/b.c", "-w"]])' "$out/flags.result" > /dev/null ||
+  fail "$CUR: the per-file flag of b.c is not the one difference" "$out/flags.result"
+rm -rf "$scratch"
+
 begin "warm: a second build executes 0 actions"
 must_pass build //examples/hello:hello
 must_pass build //examples/hello:hello
