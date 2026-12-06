@@ -19,5 +19,7 @@ struct text glue_render_source(const struct glue_module *module);
 void glue_render_tables(struct glue_text text);
 void glue_render_bounds(struct glue_text text);
 void glue_render_open_emit(struct glue_text text, const struct glue_use *use);
+void glue_render_counters(struct glue_text text);
+void glue_render_resets(struct glue_text text, const struct glue_handler *handler);
 
 #endif

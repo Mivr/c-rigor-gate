@@ -93,9 +93,12 @@ static void add_handler_thunks(struct glue_text text)
         glue_add_prefix(text, "_thunk_");
         glue_add_line(text, "", word, "(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {\n");
         add_copy(text, handlers[i].use.entry);
+        glue_render_resets(text, &handlers[i]);
         buffer_add_string(text.out, "    ");
         glue_add_prefix(text, "_on_");
-        glue_add_line(text, "", word, "(view, head, &event, out);\n}\n");
+        glue_add_line(text, "", word, "(view, head, &event, out);\n");
+        glue_render_resets(text, NULL);
+        buffer_add_string(text.out, "}\n");
     }
 }
 
@@ -191,6 +194,7 @@ static struct text render_body(const struct glue_module *module)
     glue_used_entries(module, &entries);
     add_kinds(text, &entries);
     add_asserts(text, &entries);
+    glue_render_counters(text);
     add_handler_thunks(text);
     add_fold_thunks(text);
     glue_render_tables(text);

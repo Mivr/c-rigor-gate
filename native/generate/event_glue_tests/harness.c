@@ -163,19 +163,43 @@ static bool last_bound(void)
     return unbound && bound && !counter_last_bound(&view);
 }
 
-static bool peers_emit(void)
+static uint32_t peers_sent(fake_out *fake, const uint32_t *plan, uint32_t count)
 {
-    fake_out fake;
     uint16_t slots[] = {EV_SCOPE_KINDS, ANSWER_KIND, PEER_KIND, EV_NO_KIND, PEER_KIND + 2, PEER_KIND + 3};
     ev_view view = {.slots = slots, .slot_count = 6};
+    counts_add event = {.ticket = 1};
+    unsigned char payload[sizeof event];
+    fake_start(fake);
+    memcpy(payload, &event, sizeof event);
+    memcpy(counter_seen.peer_plan, plan, count * sizeof *plan);
+    counter_seen.peer_count = count;
+    counter_module.handlers[0].handle(&view, &(ev_head){.len = sizeof event}, payload, &fake->out);
+    counter_seen.peer_count = 0;
+    return counter_seen.peer_sent;
+}
+
+static bool peers_emit(void)
+{
+    static const uint32_t third[] = {2};
+    static const uint32_t unbound[] = {1};
+    static const uint32_t outside[] = {3, UINT32_MAX};
+    fake_out fake;
+    bool sent = peers_sent(&fake, third, 1) == 1 && fake.kind == PEER_KIND + 2 && fake.length == 1;
+    bool none = peers_sent(&fake, unbound, 1) == 1 && fake.kind == EV_NO_KIND;
+    bool refused = peers_sent(&fake, outside, 2) == 0 && fake.kind == 1 * EV_SCOPE_KINDS + 1;
+    return sent && none && refused && fake.length == sizeof(counts_added);
+}
+
+static bool peers_most(void)
+{
+    static const uint32_t spread[] = {0, 2, 0, 2};
+    static const uint32_t refused[] = {7, 0, 0, 0};
+    fake_out fake;
+    bool total = peers_sent(&fake, spread, 4) == 2 && peers_sent(&fake, spread + 2, 2) == 2 && peers_sent(&fake, refused, 4) == 2;
+    uint16_t slots[] = {EV_SCOPE_KINDS, ANSWER_KIND, PEER_KIND};
+    ev_view view = {.slots = slots, .slot_count = 3};
     fake_start(&fake);
-    unsigned char *payload = counter_peers_emit(&fake.out, &view, 2, TAIL_BYTES);
-    bool sent = payload == fake.area && fake.kind == PEER_KIND + 2 && fake.length == TAIL_BYTES;
-    (void)counter_peers_emit(&fake.out, &view, 1, TAIL_BYTES);
-    bool unbound = fake.kind == EV_NO_KIND;
-    fake_start(&fake);
-    bool refused = counter_peers_emit(&fake.out, &view, 3, TAIL_BYTES) == NULL && counter_peers_emit(&fake.out, &view, UINT32_MAX, 1) == NULL;
-    return sent && unbound && refused && fake.kind == 0 && fake.length == 0;
+    return total && counter_peers_emit(&fake.out, &view, 0, 1) == NULL && fake.length == 0;
 }
 
 static bool read_rows(void)
@@ -219,8 +243,8 @@ int main(void)
     static const harness_case cases[] = {
         {"handler-rows", handler_rows}, {"descriptor", descriptor}, {"handler-call", handler_call}, {"fold-tail", fold_tail},
         {"emit-tail", emit_tail},       {"emit-plain", emit_plain}, {"emit-open-slot", emit_open_slot}, {"slot-bound", slot_bound},
-        {"peers-bound", peers_bound},   {"last-bound", last_bound}, {"peers-emit", peers_emit}, {"read-rows", read_rows},   {"read-sizes", read_sizes},
-        {"started", started},
+        {"peers-bound", peers_bound},   {"last-bound", last_bound}, {"peers-emit", peers_emit}, {"peers-most", peers_most},
+        {"read-rows", read_rows},       {"read-sizes", read_sizes}, {"started", started},
     };
     size_t count = sizeof cases / sizeof cases[0];
     int failed = 0;

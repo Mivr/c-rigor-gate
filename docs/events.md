@@ -42,12 +42,14 @@ event_glue --module counts.counter --prefix counter --header counts/counter_glue
 - `--slot`, in slot order: an entry, `*NAME` for an open slot, whose entry the system binds, or `*NAME[LENGTH]` for an array of
   LENGTH open slots (1 to 4,096), which takes LENGTH slot positions in a row.
 - `--handle ENTRY [EMIT:MOST ...]`: a kind the module handles and each kind its handler may emit, with the most per call (1 to
-  65,535). An emit is an entry or `*NAME` of an open slot; `*NAME` of an array gives every slot of the array that most.
+  65,535). An emit is an entry or `*NAME` of an open slot; `*NAME` of an array gives each slot of the array that most in the emits table,
+  and its `_emit` (below) keeps one count for the whole array: a handler call may emit that most in all, across all its slots.
 - `--selector NAME MEMBER TYPE [ENTRY ...]`: a selector of the state: its name, the member of the state type it is, the
   member's type, and the entries folded into it. With no entry the selector is constant.
 - `--read SELECTOR TYPE WORD`: a selector the module reads, its type, and the word of its accessor.
 
-The words of a wiring value are separated by one blank. Every bad input is refused, `event_glue: error: ...` and exit 1, and
+The words of a wiring value are separated by one blank. Two generated functions or tables with one name (a slot `*read` and a
+read whose word is `bound` both spell `<prefix>_read_bound`) are refused too, before anything is written. Every bad input is refused, `event_glue: error: ...` and exit 1, and
 nothing is written: see `native/generate/event_glue_tests/refusals` for each refusal and its message. A command line it cannot
 parse is exit 2.
 
@@ -86,8 +88,14 @@ handlers and folds the author writes. The source holds, in this order:
 - one `<prefix>_<NAME>_bound(view)` per slot, which says whether the system bound a kind to it, and for an array
   `<prefix>_<NAME>_bound(view, index)` and, when an emit row names it, `<prefix>_<NAME>_emit(out, view, index, bytes)`. Both
   check `index` against the array's length first: out of range, `_bound` is false and `_emit` returns `NULL` without a call of
-  the contract. In range, they read the slot `position + index` as the single slot does. A module that routes to one of several
-  slots chosen at run time, possibly unbound, so needs no contract function such as `ev_view_kind` (G4e).
+  the contract. In range, they read the slot `position + index` as the single slot does. The handler's thunk sets the array's
+  count to the most of its emit row (0 for a handler with none) before the call and back to 0 after it, and `_emit` returns
+  `NULL` once the count is spent, so a reserve outside a handler call fails too; a reserve the contract refuses does not
+  spend it. The emits table still gives each slot of the array the row's most, so the one count is the glue's alone: it
+  holds because a module reserves only through the glue (a call of `ev_reserve` in its own files is a `call` of the
+  contract, `raw-contract-call`). The count is a static of the glue, so the glue relies on the runtime calling one module's
+  handlers one at a time, never from two threads at once and never one inside another. A module that routes to one of
+  several slots chosen at run time, possibly unbound, so needs no contract function such as `ev_view_kind` (G4e).
 
 The names of the generated functions use the word of an entry. That word is its name without the first word when the first
 word is that of the module or `rt`, and otherwise the whole name, with dots made underscores. So `counts.added` in the module
@@ -229,7 +237,8 @@ its own, `counts.counter`:
   table, a handler and a fold with a tail called through the tables, every kind of emit function (the tail at `UINT32_MAX`
   included, and an open slot), the `_bound` of each slot (bound, unbound, and a view with fewer slots), the array `peers[3]`'s
   `_bound` and `_emit` (a bound index, an unbound one, and 3 and `UINT32_MAX` out of range, refused with no call of the contract
-  though the view has a kind there), and the accessors. The open slot `last` follows the array, so a slot placed by its row
+  though the view has a kind there), the array's one count (a handler that emits to slots 0 and 2 and again to 0 sends two, the
+  most of its row; a refused index spends nothing; each call starts afresh; after a call `_emit` returns `NULL`), and the accessors. The open slot `last` follows the array, so a slot placed by its row
   instead of its position is caught. The reads are listed in another order than the selectors, and two of them have
   one type, so an accessor that reads the wrong row is caught even where the size check of `ev_view_state` cannot see it;
 - each assertion fails the build when it should: a struct changed behind the scan, a contract whose `EV_SCOPE_SLOT` is the

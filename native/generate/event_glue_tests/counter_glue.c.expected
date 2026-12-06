@@ -37,6 +37,9 @@
 #ifdef EV_SCOPE_SLOT
 #error "EV_SCOPE_SLOT is a macro, and the glue spells it"
 #endif
+#ifdef area
+#error "area is a macro, and the glue spells it"
+#endif
 #ifdef book
 #error "book is a macro, and the glue spells it"
 #endif
@@ -84,6 +87,9 @@
 #endif
 #ifdef counter_peers_emit
 #error "counter_peers_emit is a macro, and the glue spells it"
+#endif
+#ifdef counter_peers_left
+#error "counter_peers_left is a macro, and the glue spells it"
 #endif
 #ifdef counter_read_book
 #error "counter_read_book is a macro, and the glue spells it"
@@ -355,16 +361,22 @@ _Static_assert(1 * EV_SCOPE_KINDS + 2 < EV_NO_KIND, "counts.refused: its kind is
 _Static_assert(sizeof(roll_present) == 16, "roll.present: the fixed part is 16 bytes");
 _Static_assert(EV_SCOPE_SLOT * EV_SCOPE_KINDS + 5 < EV_NO_KIND && 6 <= EV_SCOPE_KINDS, "the slots have kinds of their own");
 
+static uint32_t counter_peers_left;
+
 static void counter_thunk_add(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     counts_add event;
     memcpy(&event, payload, sizeof event);
+    counter_peers_left = 2u;
     counter_on_add(view, head, &event, out);
+    counter_peers_left = 0u;
 }
 
 static void counter_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     ev_started event;
     memcpy(&event, payload, sizeof event);
+    counter_peers_left = 0u;
     counter_on_started(view, head, &event, out);
+    counter_peers_left = 0u;
 }
 
 static void counter_totals_thunk_added(void *state, const ev_head *head, const unsigned char *payload) {
@@ -489,5 +501,8 @@ unsigned char *counter_emit_answer(ev_out *out, const ev_view *view, uint32_t by
 
 unsigned char *counter_peers_emit(ev_out *out, const ev_view *view, uint32_t index, uint32_t bytes) {
     if (index >= 3u) return NULL;
-    return ev_reserve(out, ev_view_kind(view, (uint16_t)(2u + index)), bytes);
+    if (counter_peers_left == 0u) return NULL;
+    unsigned char *area = ev_reserve(out, ev_view_kind(view, (uint16_t)(2u + index)), bytes);
+    if (area != NULL) counter_peers_left--;
+    return area;
 }
