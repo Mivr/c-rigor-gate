@@ -189,18 +189,29 @@ judged file declares `f(ev_out *)` and calls it, and another unit defines `f(str
 behaviour in any case.
 
 A work record is a struct type with a handle pointer among its members, named by a tag or a typedef, whose every use in the
-unit keeps the handle where the handler's frame keeps it: its objects are automatic locals only (no `static`, no file scope, no
-array, no member of another struct or union, no compound literal); it is never copied by value (no assignment, no
-initialisation from another object, no parameter or return value of the type); a pointer to it is only the address of a local
-of the type, given as it is to a parameter of the same pointer type (no conversion to or from another pointer, no arithmetic,
-no index, no pointer kept in a variable, no pointer to a pointer); and its handle members are written only from a handle
-parameter or local, a null pointer or a member left out of an initialiser. The handle members of a work record are not
-`field`; every other struct keeps the `field` use. A typedef of a struct with no tag is read by its typedef names; a struct with
-neither is never a work record.
+unit keeps the handle where the handler's frame keeps it. Its uses are an allow-list. Its objects are automatic locals and
+parameters of the type or of a pointer to it, and a local is initialised only by an initialiser list. Every expression of the
+type, or of a pointer to it, is only one of these:
+- the base of a member access (`state.m`, `ref->m`, `(*ref).m`), where the member is not taken with `&`, and an array member
+  is not decayed or indexed;
+- `&` of a local or a parameter of the type, or `*` of a pointer to it;
+- an argument of a function called by its name, at the position of a declared parameter of the same type (by value) or the
+  same pointer type (by pointer), so never in the variadic part of a call;
+- a conversion to the same type or pointer (qualifiers aside), or to `void`.
+
+Anything else breaks the record: a `static`, an `extern` or a file-scope object, an array, a member of another struct or union
+(also a pointer member), a compound literal, an assignment of the record or of a pointer to it (to a parameter as well), an
+initialisation from another object, a return value, a conversion of the record's or a member's address to another pointer
+(`char *`, `void *` and `memcpy` or `memset` included), arithmetic, an index, a pointer kept in a variable or a typedef, and a
+pointer to a pointer. Its handle members are written, by assignment or initialiser, only from a handle parameter or local, a
+null pointer or a member left out; an initialiser's items are matched to the members as clang matches them, so an unnamed
+bit-field takes none. The handle members of a work record are not `field`; every other struct keeps the `field` use. A struct
+with no tag is read by the typedef that names it; a struct with neither is never a work record.
 
 Measured on a product of 105 modules with hand-written glue (835 author sources; its contract is two headers, the runtime's
 functions and its tables), every file of its units judged: 100 uses. 83 are the runtime's own events (`ev_started`,
-`ev_step_refused`) and their members, whose types belong in a catalog. 16 are a handle kept in an author's struct (`field`). One
+`ev_step_refused`) and their members, whose types belong in a catalog. 16 are a handle kept in an author's struct (`field`); 2 of them are work records (above), and the other 14 keep, copy or
+share the struct, or take the address of one of its members. One
 is a call of `ev_view_kind`, which slot arrays (G4e) replace. The 345 declarations of catalog entries and catalogs in the
 catalogs' headers, and the 120 of `ev_module` in the modules' headers, are the allowed declarations.
 

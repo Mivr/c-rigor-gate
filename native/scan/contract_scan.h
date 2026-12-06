@@ -15,7 +15,8 @@ struct contract_scan {
     struct contract_names names;
     struct fact_rows found;
     struct list records;
-    struct id_map voided;
+    struct id_map function_rows;
+    struct list functions;
 };
 
 typedef void contract_visit(struct contract_scan *contract, const struct node *node);
