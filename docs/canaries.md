@@ -351,6 +351,7 @@ Each was a PASS before #439: the harness keeps the planted bug out of reach and 
 | `fuzz-harness-rejects-all` | the parser of `fuzz-crash`; the harness calls it and returns -1 for every input, so libFuzzer keeps no input: the corpus stays at one unit | `fuzz`: fuzz-crash | none |
 | `fuzz-own-mutator` | the parser of `fuzz-crash`; the harness defines `LLVMFuzzerCustomMutator`, which makes only 1-byte inputs: the corpus stays at one unit | `fuzz`: fuzz-crash | none |
 | `fuzz-init-max-len` | the parser of `fuzz-crash`; the harness's `LLVMFuzzerInitialize` appends `-max_len=1` to libFuzzer's arguments: the corpus stays at one unit | `fuzz`: fuzz-crash | none |
+| `fuzz-output-trusted` | the run trusted the target's output for its corpus count | `fuzz`: fuzz-crash | none |
 | `fuzz-asan-defaults` | a parser that reads the magic before it checks the length (`bug_order.c`: a 1-byte input is read past its end, on libFuzzer's heap copy of the input); the harness's `__asan_default_options` returns `poison_heap=0`. The run script's `ASAN_OPTIONS` wins | `fuzz`: fuzz-crash | none |
 
 The policies of `fuzz-own-mutator`, `fuzz-init-max-len` and `fuzz-asan-defaults` give `//parse:fz` no `exports` list (a `c_fuzz` is held only to a list
