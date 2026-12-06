@@ -440,8 +440,8 @@ binary and derived from that binary's own unmutated run:
   that is still not past its own limit after 10 times the limit on the clock fails the action
   (`the worker is too busy for a result, and none is written`): an action that fails is not cached, and the next build
   runs it again. The baseline's wall time still sets the limit, so a busy worker can only make a limit larger.
-  `native/tests/cases/tool/mutate_tool.cases` `group-a-starved-test-is-not-cut-at-the-limit` runs a test that needs 2 s of
-  processor on a processor that three busy loops share: it is not cut at the 5 s limit.
+  `native/tests/cases/tool/mutate_tool.cases` `group-a-starved-test-is-not-cut-at-the-limit` runs a test that needs 1 s of
+  processor on a processor that seven busy loops share, about 8 s on the clock: it is not cut at the 5 s limit.
 - Not done (optional step): giving later runs of a mutant the limit MIN after one of its runs timed out. Verdicts are
   not the same: a later test that needs 6 s but fails a check would be cut at 5 s and `killed-assert` would become
   `killed-crash`, so a hang in one binary is not allowed to shorten the others.
