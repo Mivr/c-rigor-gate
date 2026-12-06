@@ -62,8 +62,10 @@ instructions at most (counter skid, see below), so the median is stable. `selfte
 sources differ in a comment, so compile, link and run all re-execute) and requires identical `n`, `input_len`,
 `libc_bytes` and `result`, and `instructions` by the rule below (the nonce is a string constant in each `.c` file, so the
 binary differs and the perf run really executes again). R011 measured identical ratios across 10 actions on two farm workers.
-Counts are from the same binary; a different CPU model or libc build may shift absolute counts by a small
-constant, never the ratio.
+Counts are from the same binary. On one CPU model they move by a few instructions at most. A different CPU model can change
+both the counts and their ratio: the C library picks its bulk routines (`memmove`, `memcpy`, ...) by processor, so the same
+binary runs different code for the same work. `libc_bytes`, `result` and `input_len` do not depend on the processor
+(measured below, "Across CPU families").
 
 **Mixed farm (T130, B35).** Measured 2026-11-10, uncached runs of the selftest fixtures (each run builds a binary
 that has not run before, so it executes on whichever worker is free). The record carries, as metadata, the
@@ -106,7 +108,7 @@ data (a few dozen executions) had not reached. Per CPU model and per fixture (on
 | `quad` 3000 | 21452986 | 21452986 | 21452988 | 2 | 2.9 ms | 36 | 670 |
 | `quad` 12000 | 342312025 | 342312029 | 342312143 | 118 | 45.8 ms | 342 | 10462 |
 
-Between models (not measured; the rule below does not need the numbers): none.
+Between models: not measured in T136. See "Across CPU families" below.
 
 The spread is a few instructions per timer tick that lands in the window (2 to 3 per wall millisecond at the maximum,
 a heavy tail: for `mmove` 40000 the median deviation is 1, the 99th percentile 46), so it grows with the time of the
@@ -116,20 +118,35 @@ relative spread (1.1e-5). **The bound is
 166 against 52; `lin` 20000: 19 against 3, 6 times), and still 3000 times smaller than the 10 % margin of the complexity
 classes, so it cannot hide a class change. `libc_bytes`, `result` and `input_len` stay exactly equal.
 
-**The rule** for two runs of the same measurement:
-- **same `cpu` string**: every `instructions` within that bound, `libc_bytes` equal;
-- **different `cpu` strings** (or a record without `cpu`, which is never the same model): raw counts are not compared.
-  Per counter, the complexity class (the smallest class that allows the count at the last size) must be the same, and
-  the ratio between the first and last size must agree within 1.10, the judge's own margin.
+**Across CPU families (#531).** Measured 2026-12-06 on the farm, `selftest/perf.sh` fixture `mmove`, the same binary, two
+cold runs that landed on two processor families:
 
-Only the identity check of `selftest/perf.sh` compares two runs. A verdict never does: `perf-class-exceeded` and
-`killed-perf` read the records of one `perf.jsonl` (one action, so one CPU model), one count per size, and judge the
-ratio. The findings carry no counts (see "Findings of the `perf` gate"), so they are byte-identical whichever worker ran the action.
+| `cpu` | `instructions` n = 10000 | n = 40000 | ratio | class of `instructions` | `libc_bytes` n = 10000, 40000 | `result` |
+|---|---|---|---|---|---|---|
+| `AMD Ryzen 9 7950X 16-Core Processor` | 484618 | 1635879 | 3.38 | O(n) | 50005000, 800020000 | 98, 97 |
+| `Intel(R) Xeon(R) CPU E5-2690 v4 @ 2.60GHz` | 3584208 | 4915474 | 1.37 | O(log n) | 50005000, 800020000 | 98, 97 |
+
+The instruction counts differ sevenfold, and so do their growth and their class. `n`, `input_len`, `result` and
+`libc_bytes` are equal.
+
+**The rule** for two runs of the same measurement:
+- **always**: `n`, `input_len`, `result` and `libc_bytes` equal at each size (what the program decided);
+- **same `cpu` string**: also every `instructions` within that bound;
+- **different `cpu` strings** (or a record without `cpu`, which is never the same model): `instructions` is not compared,
+  neither its counts nor its ratio nor its class. `selftest/perf.sh` keeps the two records above and checks that they
+  agree, and that they stop agreeing when one `libc_bytes` is one byte more.
+
+Only the identity check of `selftest/perf.sh` compares two runs. A verdict reads the records of one `perf.jsonl` (one
+action, so one CPU model), one count per size, and judges the ratio: `perf-class-exceeded` and `killed-perf` never mix
+two models within one target. The findings carry no counts (see "Findings of the `perf` gate"). They do depend on the
+model that ran the action, though: the class of `instructions` of a function whose work is in the C library's bulk
+routines can differ between the two families above, so a cached record or a grade from a worker of the other family can
+give another verdict for the same code. Making the verdict independent of the worker is open (#531).
 
 ## libc bulk bytes: the wrap list and its limits
 
 Instruction counts are blind to bulk libc work (a quadratic `memmove` compaction has an instruction ratio of about
-1.4 and a wall ratio of about 24). The rule links with `-Wl,--wrap=` for `memcpy`, `memmove`, `memset`, `memcmp`,
+1.4 on the Xeon above and 3.4 on the Ryzen, and a wall ratio of about 24). The rule links with `-Wl,--wrap=` for `memcpy`, `memmove`, `memset`, `memcmp`,
 `strlen` and `strnlen`; `ctest/perf.c` defines the `__wrap_` functions, which add `len` (for `strlen`/`strnlen`, the
 returned length) while a counted `perf_run` is active and then call the real function.
 

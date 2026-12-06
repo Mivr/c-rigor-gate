@@ -182,30 +182,41 @@ for c in a b; do
   done
 done
 
-# Two cold runs agree (docs/perf.md, "Determinism"): everything but `instructions` is equal. On one CPU model a count may differ by 16 and by
-# 1/32768 of itself. Between two models only what the judge reads is compared: the smallest class that allows the last count, and the ratio
-# between the sizes within 1.10.
+# Two cold runs agree (docs/perf.md, "Determinism"): what the program decides (`n`, `input_len`, `result`, `libc_bytes`) is equal. On one CPU
+# model `instructions` may also differ by 16 and by 1/32768 of itself. Between two models `instructions` is not compared at all: the C library
+# picks its `memmove` by processor, so the count and its growth with `n` both change (#531).
 AGREE='def bound($a; $b): 16 + ([$a, $b] | max / 32768 | floor);
 def counts_agree($a; $b): ($a | number) - ($b | number) | fabs <= bound($a; $b);
-def limit($class; $c; $k; $grown): ({"O(1)": 1.10, "O(log n)": (1 + ($k | log2) / 4), "O(n)": (1.10 * $k), "O(n log n)": (1.10 * $k * $grown)}[$class] * $c | floor) + 16
-  | if $class == "O(log n)" then [., $c + ([64, ($c / 10 | floor)] | max) + 16] | max else . end;
-def class_of($field): . as [$first, $last] | ($last.n / $first.n) as $k | (($last.n | log2) / ([$first.n, 2] | max | log2)) as $grown
-  | first(("O(1)", "O(log n)", "O(n)", "O(n log n)") | select(($last[$field] | number) <= limit(.; $first[$field] | number; $k; $grown)), "none");
-def ratios_agree($a; $b; $field): ([$a[1][$field] * $b[0][$field], $b[1][$field] * $a[0][$field]] | sort) as [$low, $high]
-  | if $a[0][$field] == 0 or $b[0][$field] == 0 then $a[0][$field] == $b[0][$field] and ($a[1][$field] == 0) == ($b[1][$field] == 0) else $high * 100 <= $low * 110 end;
-def runs_agree($a; $b): ($a + $b | all(.status == "ok" and .counter == "perf_event_open")) and ($a | map(.n)) == ($b | map(.n)) and ($a | length) == 2 and $a[0].n < $a[1].n
-  and if ($a[0].cpu // "") != "" and $a[0].cpu == $b[0].cpu
-    then all(0, 1; counts_agree($a[.].instructions; $b[.].instructions) and ($a[.].libc_bytes | number) == ($b[.].libc_bytes | number))
-    else all("instructions", "libc_bytes"; . as $field | ($a | class_of($field)) == ($b | class_of($field)) and ratios_agree($a; $b; $field)) end;
+def decisions: map([(.n | number), (.input_len | number), .result, (.libc_bytes | number)]);
+def same_cpu($a; $b): ($a[0].cpu // "") != "" and $a[0].cpu == $b[0].cpu;
+def runs_agree($a; $b): ($a + $b | all(.status == "ok" and .counter == "perf_event_open")) and ($a | length) == 2 and $a[0].n < $a[1].n
+  and ($a | decisions) == ($b | decisions)
+  and if same_cpu($a; $b) then all(0, 1; counts_agree($a[.].instructions; $b[.].instructions)) else true end;
 '
 # The rule itself, on made-up counts: one instruction apart agrees, far apart and just past the bound does not, and so on.
 echo null > "$out/null.json"
-tool holds "$AGREE"'def run($cpu; $i1; $i2): [{n: 1000, instructions: $i1}, {n: 4000, instructions: $i2}] | map(. + {status: "ok", counter: "perf_event_open", libc_bytes: 0, cpu: $cpu});
+tool holds "$AGREE"'def run($cpu; $i1; $i2): [{n: 1000, instructions: $i1}, {n: 4000, instructions: $i2}]
+    | map(. + {status: "ok", counter: "perf_event_open", input_len: .n, result: 7, libc_bytes: (.n * 3), cpu: $cpu});
   counts_agree(342312029; 342312028) and (counts_agree(342312029; 342312029 * 2) | not) and counts_agree(115051; 115051 + bound(115051; 115051))
   and (counts_agree(115051; 115051 + bound(115051; 115051) + 1) | not)
   and runs_agree(run("X"; 100000; 400000); run("X"; 100000; 400010)) and (runs_agree(run("X"; 100000; 400000); run("X"; 100000; 401000)) | not)
-  and runs_agree(run("X"; 100000; 400000); run("Y"; 90000; 370000)) and (runs_agree(run("X"; 100000; 400000); run("Y"; 100000; 1600000)) | not)' "$out/null.json" ||
+  and runs_agree(run("X"; 100000; 400000); run("Y"; 90000; 370000)) and runs_agree(run("X"; 100000; 400000); run("Y"; 700000; 950000))
+  and runs_agree(run("X"; 100000; 400000); run(null; 100000; 1600000)) and runs_agree(run(null; 100000; 400000); run(null; 100000; 1600000))
+  and all(run("X"; 100000; 400000), run("Y"; 100000; 400000) | (.[1].libc_bytes += 1), (.[0].result = 8), (.[1].input_len += 1), (.[1].n = 5000), (.[0].status = "crash");
+    runs_agree(run("X"; 100000; 400000); .) | not)' "$out/null.json" ||
   fail "the rule for two runs does not say what it should on made-up counts"
+
+# Two cold runs of `mmove` measured on the farm (#531), one on each of two processor families. The instruction counts and their ratio differ
+# (3.38 against 1.37, the classes O(n) and O(log n)); everything the program decided is equal. They agree. With one byte more given to the C
+# library in one run, they do not.
+cat > "$out/families.json" <<'J'
+[[{"name":"mmove_p","seed":7,"n":10000,"status":"ok","counter":"perf_event_open","errno":0,"input_len":10000,"instructions":484618,"libc_bytes":50005000,"result":98,"wall_ns_median":371706,"cpu":"AMD Ryzen 9 7950X 16-Core Processor","reps":[486180,484618,484620,484618,484618,484620,484618]},
+  {"name":"mmove_p","seed":7,"n":40000,"status":"ok","counter":"perf_event_open","errno":0,"input_len":40000,"instructions":1635879,"libc_bytes":800020000,"result":97,"wall_ns_median":5635277,"cpu":"AMD Ryzen 9 7950X 16-Core Processor","reps":[1637446,1635879,1635877,1635879,1635880,1635880,1635878]}],
+ [{"name":"mmove_p","seed":7,"n":10000,"status":"ok","counter":"perf_event_open","errno":0,"input_len":10000,"instructions":3584208,"libc_bytes":50005000,"result":98,"wall_ns_median":943625,"cpu":"Intel(R) Xeon(R) CPU E5-2690 v4 @ 2.60GHz","reps":[3585773,3584208,3584208,3584208,3584208,3584208,3584208]},
+  {"name":"mmove_p","seed":7,"n":40000,"status":"ok","counter":"perf_event_open","errno":0,"input_len":40000,"instructions":4915474,"libc_bytes":800020000,"result":97,"wall_ns_median":16774117,"cpu":"Intel(R) Xeon(R) CPU E5-2690 v4 @ 2.60GHz","reps":[4917048,4915477,4915473,4915474,4915474,4915474,4915474]}]]
+J
+tool holds "$AGREE"'runs_agree(.[0]; .[1]) and (.[1][1].libc_bytes += 1 | runs_agree(.[0]; .[1]) | not)' "$out/families.json" ||
+  fail "the rule for two runs on two processor families" "$out/families.json"
 
 # records NAME: both runs of a fixture as one JSON document, [[record, record], [record, record]]
 records() { jq -s -c . "$out/a.$1.jsonl" > "$out/a.json" && jq -s -c . "$out/b.$1.jsonl" > "$out/b.json" && jq -s -c . "$out/a.json" "$out/b.json" > "$out/$1.json"; }
