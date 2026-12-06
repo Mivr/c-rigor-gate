@@ -73,7 +73,10 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
   the expansion site is measured).
 * `nesting`: depth of control statements (`if for while do switch`; `else if` is flat) and of bare blocks and
   statement expressions; the body is depth 0. `cyclomatic`: 1 + `if for while do case ?: && || goto`.
-  `statements`: statements in the body, nested ones included (an unbraced `if (x) f();` counts both).
+  `statements`: statements in the body, nested ones included (an unbraced `if (x) f();` counts both). The statement
+  that follows a `case`, `default` or label counts too, whatever it is (`case 1: f();` counts both; #544); a block there
+  counts its statements, as the block of an `if` does. A case value and an attribute (`__attribute__((fallthrough));`
+  counts its empty statement) are not statements.
 * `calls[].fp_args`: the call passes a function, or a value of function-pointer type, along.
 * `declared_types` and `gate_files` (T047, both optional for older facts): the scanner records, per unit, the type as the
   product spelled it (clang's `qualType`, typedefs not resolved; for a redeclared function clang gives the later
