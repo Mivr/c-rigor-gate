@@ -100,6 +100,18 @@ static bool render_hidden(struct generator *generator, const struct file_names *
     return true;
 }
 
+static struct json_value *header_read_object(struct arena *arena, const struct header_read *read, struct text file)
+{
+    struct json_value *object = json_new(arena, JSON_OBJECT);
+    put_text(arena, object, "file", file);
+    put_size(arena, object, "begin", read->begin);
+    put_size(arena, object, "end", read->end);
+    put_text(arena, object, "name", read->name);
+    put_text(arena, object, "function", read->function);
+    json_put_literal(arena, object, "uses", read->uses);
+    return object;
+}
+
 static bool render_header_reads(const struct generator *generator, const struct file_names *names, struct json_value *rendered)
 {
     struct arena *arena = generator->work.arena;
@@ -113,13 +125,7 @@ static bool render_header_reads(const struct generator *generator, const struct 
         if (!file_names_show(generator->work, names, reads[i].file, &file)) {
             return false;
         }
-        struct json_value *object = json_new(arena, JSON_OBJECT);
-        put_text(arena, object, "file", file);
-        put_size(arena, object, "begin", reads[i].begin);
-        put_size(arena, object, "end", reads[i].end);
-        put_text(arena, object, "name", reads[i].name);
-        put_text(arena, object, "function", reads[i].function);
-        json_append(arena, rendered, object);
+        json_append(arena, rendered, header_read_object(arena, &reads[i], file));
     }
     return true;
 }

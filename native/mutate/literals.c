@@ -170,7 +170,8 @@ static void note_header_read(struct generator *generator, const struct function_
     }
     json_put(arena, generator->header_seen, key, json_new(arena, JSON_TRUE));
     struct header_read *read = list_add(arena, &generator->header_reads, sizeof *read);
-    *read = (struct header_read){place->items[2]->string, (size_t)place->items[0]->integer, (size_t)place->items[1]->integer, name, function->name};
+    *read = (struct header_read){place->items[2]->string, (size_t)place->items[0]->integer, (size_t)place->items[1]->integer, name, function->name,
+                                 place->items[4]};
 }
 
 void literals_named_constant(struct generator *generator, const struct function_scope *function, const struct ast_node *node)
