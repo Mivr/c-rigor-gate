@@ -91,6 +91,7 @@ static bool write_verdict(const struct grading *grading, int *exit_code)
         .facts = {grading->hashes, grading_path(grading, "tree"), grading->gate.commit, grading->product.name, grading->options.tier,
                   grading->gate.clean, grading->options.uncached},
         .order = grading->order,
+        .check_classes = grading->check_classes,
         .head = grading->head,
         .approvals = grading->sources.approvals,
         .resolved = grading_path(grading, "approvals.resolved.json")};

@@ -8,6 +8,10 @@ list those checks are drawn from.
 | [catalog.md](catalog.md) | 538 classes of non-functional problem in 31 families, each with the rule that removes it by construction or the cheapest check that detects it, and the evidence behind it. `catalog.csv` is the same rows as data. |
 | [gate-status.md](gate-status.md) | For every class: covered, partial, gap or outside the gate on `main` at `b100f9c`, and the issues that close it. `gate-status.csv` is the same as data. |
 
+Which gate covers which class is `gate/check-classes.toml`: each gate names its kind of evidence and the classes it claims, and every verdict
+carries them as `core.checks` and `core.classes` ([grade.md](../grade.md), "The checks and the classes they cover"). `selftest/check_classes.sh`
+checks that every id there is a row of `catalog.csv`.
+
 Class ids such as `MEM-18` are stable, and everything is linked by them:
 
 - a class's definition is at `catalog.md#mem-18`, and its id there links to its status row;

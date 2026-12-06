@@ -5,15 +5,16 @@
 #include "files.h"
 #include "native_text.h"
 #include "verdict_check.h"
+#include "verdict_grade.h"
 #include "verdict_inputs.h"
 #include "verdict_lines.h"
 #include "verdict_write.h"
 
-enum { VERDICT_ORDER, VERDICT_RESULTS, VERDICT_OUT, VERDICT_OPTIONS };
+enum { VERDICT_ORDER, VERDICT_CHECK_CLASSES, VERDICT_RESULTS, VERDICT_OUT, VERDICT_OPTIONS };
 enum { VERIFY_VERDICT, VERIFY_SIGNATURE, VERIFY_ALLOWED, VERIFY_EXPECTED, VERIFY_UNCACHED = VERIFY_EXPECTED + EXPECT_COUNT, VERIFY_TIER, VERIFY_OPTIONS };
 
 static const struct option_spec verdict_options[] = {
-    {"--order", OPTION_VALUE, 1, true}, {"--results", OPTION_VALUE, 1, true}, {"--out", OPTION_VALUE, 1, true}};
+    {"--order", OPTION_VALUE, 1, true}, {"--check-classes", OPTION_VALUE, 1, true}, {"--results", OPTION_VALUE, 1, true}, {"--out", OPTION_VALUE, 1, true}};
 static const struct option_spec verify_options[] = {
     {"--verdict", OPTION_VALUE, 1, true},
     {"--signature", OPTION_VALUE, 1, false},
@@ -31,7 +32,9 @@ static const struct option_spec verify_options[] = {
     {"--require-uncached", OPTION_FLAG, 0, false},
     {"--require-tier", OPTION_VALUE, 1, false}};
 
-static const struct option_parser verdict_parser = {"rigor verdict", "usage: rigor verdict [-h] --order ORDER --results RESULTS --out OUT\n",
+static const struct option_parser verdict_parser = {"rigor verdict",
+                                                    "usage: rigor verdict [-h] --order ORDER --check-classes CHECK_CLASSES\n"
+                                                    "                     --results RESULTS --out OUT\n",
                                                     verdict_options, VERDICT_OPTIONS};
 static const struct option_parser verify_parser = {"rigor verify",
                                                    "usage: rigor verify [-h] --verdict VERDICT [--signature SIGNATURE]\n"
@@ -54,13 +57,13 @@ static bool run_verdict(struct command *command, int *exit_code)
     struct pyaccess access = judge_access(&command->context);
     struct verdict_place place = {command_option(command, VERDICT_ORDER), command_option(command, VERDICT_RESULTS),
                                   command_option(command, VERDICT_OUT)};
-    struct text data;
-    struct gate_order order;
+    struct verdict_grade grade = {.place = place};
     struct gate_documents documents;
     struct json_value *core = NULL;
     command->result_path = place.out;
-    if (!file_read(access.arena, place.order_file, &data, access.failure) || !verdict_parse_order(access, data, &order) ||
-        !verdict_load_results(access, place.results, &order, &documents) || !verdict_core(access, &documents, &core)) {
+    if (!file_read(access.arena, place.order_file, &grade.order, access.failure) ||
+        !file_read(access.arena, command_option(command, VERDICT_CHECK_CLASSES), &grade.check_classes, access.failure) ||
+        !verdict_grade_core(access, &grade, &documents, &core)) {
         return false;
     }
     *exit_code = verdict_passes(core) ? EXIT_PASS : EXIT_FAIL;

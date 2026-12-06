@@ -1,5 +1,6 @@
 #include "verdict_grade.h"
 
+#include "check_classes.h"
 #include "cli.h"
 #include "pyrepr.h"
 #include "verdict_unused.h"
@@ -42,14 +43,20 @@ static bool bind_grade(struct command *command, const struct verdict_grade *grad
     return require_inputs(command, core, inputs);
 }
 
+bool verdict_grade_core(struct pyaccess access, const struct verdict_grade *grade, struct gate_documents *documents, struct json_value **core)
+{
+    struct gate_order *order = arena_allocate(access.arena, sizeof *order);
+    struct check_table table;
+    return verdict_parse_order(access, grade->order, order) && verdict_load_results(access, grade->place.results, order, documents) &&
+           check_classes_parse(access, grade->check_classes, order, &table) && verdict_core(access, documents, &table, core);
+}
+
 bool verdict_grade_write(struct command *command, const struct verdict_grade *grade, int *exit_code)
 {
     struct pyaccess access = judge_access(&command->context);
-    struct gate_order order;
     struct gate_documents documents;
     struct json_value *core = NULL;
-    if (!verdict_parse_order(access, grade->order, &order) || !verdict_load_results(access, grade->place.results, &order, &documents) ||
-        !verdict_core(access, &documents, &core) || !bind_grade(command, grade, &documents, core) ||
+    if (!verdict_grade_core(access, grade, &documents, &core) || !bind_grade(command, grade, &documents, core) ||
         !verdict_write(command, &grade->place, &documents, core)) {
         return false;
     }

@@ -8,11 +8,13 @@ struct verdict_grade {
     struct verdict_place place;
     struct verdict_facts facts;
     struct text order;
+    struct text check_classes;
     struct text head;
     const char *approvals;
     const char *resolved;
 };
 
+bool verdict_grade_core(struct pyaccess access, const struct verdict_grade *grade, struct gate_documents *documents, struct json_value **core);
 bool verdict_grade_write(struct command *command, const struct verdict_grade *grade, int *exit_code);
 
 #endif
