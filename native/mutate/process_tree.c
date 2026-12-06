@@ -2,6 +2,8 @@
 
 #include "process_tree.h"
 
+#include "waits.h"
+
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -15,7 +17,7 @@
 
 enum { LINE_BYTES = 256, PATH_BYTES = 64 };
 
-static const double nanoseconds = 1e9;
+static const double milliseconds = 1e3;
 
 struct process_entry {
     pid_t process;
@@ -26,7 +28,6 @@ struct process_entry {
 struct tree_visit {
     pid_t session;
     pid_t self;
-    double waited;
 };
 
 static bool read_line(const char *path, char *line, size_t size)
@@ -85,36 +86,6 @@ static void each_process(void (*visit)(const struct process_entry *, struct tree
     closedir(stream);
 }
 
-static double task_waited(pid_t process, pid_t task)
-{
-    char path[PATH_BYTES];
-    char line[LINE_BYTES];
-    double running = 0;
-    double waiting = 0;
-    snprintf(path, sizeof path, "/proc/%d/task/%d/schedstat", (int)process, (int)task);
-    if (!read_line(path, line, sizeof line) || sscanf(line, "%lf %lf", &running, &waiting) != 2) {
-        return 0;
-    }
-    return waiting / nanoseconds;
-}
-
-static void add_waited(const struct process_entry *entry, struct tree_visit *context)
-{
-    char path[PATH_BYTES];
-    snprintf(path, sizeof path, "/proc/%d/task", (int)entry->process);
-    DIR *stream = entry->session == context->session ? opendir(path) : NULL;
-    if (stream == NULL) {
-        return;
-    }
-    struct dirent *found = NULL;
-    while ((found = readdir(stream)) != NULL) {
-        pid_t task = numeric_name(found->d_name);
-        double waited = task > 0 ? task_waited(entry->process, task) : 0;
-        context->waited = waited > context->waited ? waited : context->waited;
-    }
-    closedir(stream);
-}
-
 static void kill_member(const struct process_entry *entry, struct tree_visit *context)
 {
     bool member = entry->session == context->session || entry->parent == context->self;
@@ -128,16 +99,35 @@ void process_tree_adopt(void)
     prctl(PR_SET_CHILD_SUBREAPER, 1L, 0L, 0L, 0L);
 }
 
-double process_tree_waited(pid_t session)
+static double ended_waits(const char *path)
 {
-    struct tree_visit context = {session, getpid(), 0};
-    each_process(add_waited, &context);
-    return context.waited;
+    char line[LINE_BYTES];
+    char *end = NULL;
+    if (path == NULL || !read_line(path, line, sizeof line)) {
+        return 0;
+    }
+    long long value = strtoll(line, &end, 10);
+    return end != line && value > 0 ? (double)value / milliseconds : 0;
+}
+
+double process_tree_waited(pid_t runner, const char *ended)
+{
+    int64_t waited = 0;
+    int64_t processor = 0;
+    ctest_tree_usage(runner, &waited, &processor);
+    return ended_waits(ended) + (double)waited / milliseconds;
+}
+
+double process_tree_processor(void)
+{
+    int64_t waited = 0;
+    int64_t processor = 0;
+    return ctest_tree_usage(getpid(), &waited, &processor) == 0 ? (double)processor / milliseconds : 0;
 }
 
 void process_tree_kill(pid_t session)
 {
-    struct tree_visit context = {session, getpid(), 0};
+    struct tree_visit context = {session, getpid()};
     kill(-session, SIGKILL);
     each_process(kill_member, &context);
 }

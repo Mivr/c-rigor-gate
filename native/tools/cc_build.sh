@@ -24,7 +24,7 @@ compile() {
   export cc flags sealed here out prefix
   # shellcheck disable=SC2016 # the script of sh has its own variables
   printf '%s\n' "$@" | xargs -P "${JOBS:-6}" -I '{}' sh -c \
-    '"$cc" $flags $sealed -I"$here/src" -I"$here/scan" -I"$here/command" -I"$here/grade" -I"$here/generate" -I"$here/mutate" -c "$1" -o "$out/obj/$prefix$(basename "$1" .c).o"' sh '{}' ||
+    '"$cc" $flags $sealed -I"$here/src" -I"$here/scan" -I"$here/command" -I"$here/grade" -I"$here/generate" -I"$here/mutate" -I"$here/../ctest" -c "$1" -o "$out/obj/$prefix$(basename "$1" .c).o"' sh '{}' ||
     { echo "cc_build.sh: compilation failed" >&2; exit 1; }
 }
 compile "" "$here"/src/*.c
@@ -60,7 +60,8 @@ quick_objects="$(echo "$grade_objects" | tr ' ' '\n' | grep -v '/grade-tree_limi
 # shellcheck disable=SC2086
 "$cc" $flags $sealed $link -I"$here/src" -I"$here/command" -o "$out/command-probe" "$here/tests/command/probe.c" $command_objects $scan_library_objects \
   $library_objects -lm
-tool_objects=""
+compile "ctest-" "$here/../ctest/waits.c"
+tool_objects="$out/obj/ctest-waits.o"
 tool_mains=""
 for directory in generate mutate; do
   sources=""

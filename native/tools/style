@@ -37,8 +37,8 @@ measure() { # measure TREE [FLAG...] < FILES: rigor-scan writes only to a path l
   local -a flags=("${@:2}")
   (mkdir -p "$out" && cd "$out" && mkdir -p "${directories[@]}")
   xargs -0 -r -P "${JOBS:-6}" -I '{}' "$scanner" structure_scan unit --label "//:$1" --src "$1/{}" --out "$out/{}.json" --cscan none \
-    --product-cell root --product-root . --system-root /usr/include --system-root "$headers" \
-    -- "$compiler" -std=c17 "${flags[@]}" "${directories[@]/#/-Itree/}" 2> errors || { grep -vE '^\.+ ' errors >&2; exit 1; }
+    --product-cell root --product-root . --system-root /usr/include --system-root "$headers" --system-root "$root/../ctest" \
+    -- "$compiler" -std=c17 "${flags[@]}" "${directories[@]/#/-Itree/}" -isystem "$root/../ctest" 2> errors || { grep -vE '^\.+ ' errors >&2; exit 1; }
 }
 { grep -zv '^tests/trace/' files || true; } | measure tree
 { grep -z '^tests/trace/' files || true; } | measure tree -D_GNU_SOURCE

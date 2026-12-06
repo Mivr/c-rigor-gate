@@ -13,7 +13,8 @@ Checks: `CHECK`, `CHECK_EQ_I64`, `CHECK_EQ_U64`, `CHECK_EQ_STR` (NUL-terminated,
 (file:line, values) and the test continues. No skip, no expected-failure.
 
 Binary: `<bin> [--seed N] [--out FILE] [--san-log PREFIX --san-report FILE]` (default seed 1, default output stdout;
-the two `--san-*` options go together, see "Sanitizer reports"). Exit 0 all passed,
+the two `--san-*` options go together, see "Sanitizer reports"; the environment variable `CTEST_WAITS_FILE`, see "Time
+limits"). Exit 0 all passed,
 1 some test failed, 2 usage/framework error (bad option, bad or duplicate test name, no tests, I/O error), 3 the farm starved a
 test (see "Time limits"; no results are written).
 Test and suite names must match `[a-z0-9_]+` (<= 64 chars) and be unique.
@@ -121,6 +122,13 @@ test's processes (live ones, the children they reaped, and those the runner reap
 
 On a worker that does not report the wait (no `schedstat`), the runner cannot tell waiting from working: any test that
 reaches 10 s there, and a binary that reaches 900 s, is the farm's (exit 3).
+
+`CTEST_WAITS_FILE=FILE` (#568): after each test the runner puts in FILE (a new file, by rename) how long the tests that have ended
+waited for a CPU together, in ms, followed by a newline: the same sum it takes off the binary's 900 s. A runner around the
+binary takes that off its own clock (an environment variable, so that the command of the binary is unchanged; the runner
+removes it before the tests start): mutate's limit for a mutant's run (docs/mutate.md, "A busy worker does not make a
+timeout"). A test can write the file too; that only moves such a limit on, and the run then ends at its farm bound (no
+result), never as a pass.
 
 Not covered: time blocked on I/O counts as the test's own, so heavy disk use on a contended disk still depends on load;
 processor time itself grows a little on a loaded worker, so a test close to the 20 s `RLIMIT_CPU` can come out either way;

@@ -679,8 +679,8 @@ done
 # load CPU COUNT: COUNT busy shells on CPU, their pids in $loads
 loads=()
 load() { for _ in $(seq "$2"); do taskset -c "$1" bash -c 'while :; do :; done' & loads+=($!); done; }
-# on CPU NAME BIN: runs BIN on CPU in a directory of its own; its exit code, results and stderr go to $out/NAME.*
-on() { local d; d="$(mktemp -d)"; ( cd "$d" && taskset -c "$1" "$3" --out "$out/$2.jsonl" > /dev/null 2> "$out/$2.err"; echo $? > "$out/$2.rc" ); rm -rf "$d"; }
+# on CPU NAME BIN: runs BIN on CPU in a directory of its own; its exit code, results, waits and stderr go to $out/NAME.*
+on() { local d; d="$(mktemp -d)"; ( cd "$d" && taskset -c "$1" env CTEST_WAITS_FILE="$out/$2.waits" "$3" --out "$out/$2.jsonl" > /dev/null 2> "$out/$2.err"; echo $? > "$out/$2.rc" ); rm -rf "$d"; }
 last=$(($(nproc) - 1))
 [ "$last" -ge 6 ] || fail "$CUR: these checks need 7 processors"
 load "$last" 7
@@ -699,6 +699,12 @@ wait "${loads[@]}" 2> /dev/null
 # 4 s of CPU behind 7 busy shells is about 32 s of wall time: the test's own time is about 4 s, and it passes.
 [ "$(cat "$out/loaded.rc")" = 0 ] && jq -e -s '.[0].status == "pass"' "$out/loaded.jsonl" > /dev/null ||
   fail "$CUR: a test that waited for a CPU did not pass" "$out/loaded.err"
+# CTEST_WAITS_FILE (#568): the runner wrote how long the ended test waited, most of the 32 s; a test that sleeps does not wait.
+waited=$(cat "$out/loaded.waits" 2> /dev/null || true)
+[[ "$waited" =~ ^[0-9]+$ ]] && [ "$waited" -ge 20000 ] && [ "$waited" -le 40000 ] ||
+  fail "$CUR: CTEST_WAITS_FILE says the loaded test waited \"$waited\" ms"
+waited=$(cat "$out/slow.waits" 2> /dev/null || true)
+[[ "$waited" =~ ^[0-9]+$ ]] && [ "$waited" -lt 2000 ] || fail "$CUR: CTEST_WAITS_FILE says tests that sleep waited \"$waited\" ms"
 # Behind 31 it would need about 128 s: at 120 s it is the farm's, exit 3 and no results.
 [ "$(cat "$out/starved.rc")" = 3 ] && [ ! -s "$out/starved.jsonl" ] &&
   grep -Eq '^ctest: farm: timing_work/works_4s waited [0-9]+ s for a CPU in 1[2-9][0-9] s of wall time' "$out/starved.err" ||

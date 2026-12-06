@@ -48,6 +48,7 @@ enum {
     SCRATCH_BYTES = 256 << 20, /* total bytes (apparent size) under one test's private $TMPDIR */
     SCRATCH_ENTRIES = 4096,    /* total entries under it */
     SCRATCH_PATH_CAP = 4096,
+    WAITS_PATH_CAP = 4096,
     SCRATCH_POLL_MS = 20,
     SCRUB_FRAMES = 64 /* x 256 bytes */
 };
@@ -98,6 +99,9 @@ static int64_t g_binary_own;    /* ms, the own time of the tests that have ended
 static int g_binary_over;       /* 1 once the tests have used BINARY_OWN_S of own time together */
 static pid_t g_runner;          /* this process: a subreaper, so every process a test starts stays under it */
 static int64_t g_reaped_cpu;    /* ms, CPU of the current test's orphans that the runner reaped */
+static const char *g_waits_out;  /* CTEST_WAITS_FILE: where the waits of the ended tests go, for a runner around the binary */
+static char g_waits_path[WAITS_PATH_CAP];
+static char g_waits_next[WAITS_PATH_CAP];
 static char g_farm_why[FARM_WHY_CAP]; /* why the farm, not the test, ran out of time */
 static char g_own_why[REASON_CAP];    /* why a test that the farm did not starve is out of time */
 static uint64_t g_scratch_entries;
@@ -335,6 +339,21 @@ static int write_file(const char *path, const char *buf, size_t len) {
         rc = -1;
     }
     return rc;
+}
+
+/* CTEST_WAITS_FILE: g_binary_waited (ms) in a new file put in place by rename, after each test, so that a runner around the binary
+ * can take the waits of the tests that have ended off its own clock (mutate's limit, #568). 0 = written or not asked for. */
+static int report_waits(void) {
+    char text[32];
+    int len;
+    if (g_waits_out == NULL) {
+        return 0;
+    }
+    len = snprintf(text, sizeof text, "%" PRId64 "\n", g_binary_waited);
+    if (len <= 0 || write_file(g_waits_next, text, (size_t)len) != 0) {
+        return -1;
+    }
+    return rename(g_waits_next, g_waits_out);
 }
 
 static int write_out(const char *path) {
@@ -755,6 +774,9 @@ static int run_one(const char *suite, const ctest_case_t *c, result_t *res) {
     g_binary_waited += timing.waited;
     g_binary_own += own_ms(&timing, now_ms());
     scratch_drop();
+    if (report_waits() != 0) {
+        return -1;
+    }
     if (wt < 0) {
         return -1;
     }
@@ -919,6 +941,14 @@ int ctest_run(int argc, char **argv, const char *suite, const ctest_case_t *case
     g_san_log = o.san_log;
     ctest_traps_set_san_log(o.san_log);
     g_san_report = o.san_report;
+    g_waits_out = getenv("CTEST_WAITS_FILE");
+    if (g_waits_out != NULL && (snprintf(g_waits_path, sizeof g_waits_path, "%s", g_waits_out) >= (int)sizeof g_waits_path ||
+                                snprintf(g_waits_next, sizeof g_waits_next, "%s.next", g_waits_out) >= (int)sizeof g_waits_next)) {
+        (void)fputs("ctest: the path of CTEST_WAITS_FILE is too long\n", stderr);
+        return 2;
+    }
+    g_waits_out = g_waits_out == NULL ? NULL : g_waits_path;
+    (void)unsetenv("CTEST_WAITS_FILE"); /* the tests do not see it */
     shuffle(n, o.seed);
     g_runner = getpid();
     if (prctl(PR_SET_CHILD_SUBREAPER, 1L, 0L, 0L, 0L) != 0) {

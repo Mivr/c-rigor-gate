@@ -13,3 +13,13 @@ c_library(
     headers = ["perf.h"],
     visibility = ["PUBLIC"],
 )
+
+export_file(
+    name = "waits.c",
+    visibility = ["//native/..."],
+)
+
+export_file(
+    name = "waits.h",
+    visibility = ["//native/..."],
+)

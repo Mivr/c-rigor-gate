@@ -23,6 +23,11 @@ bool tool_exit_farm(struct work work, const char *message)
     return !work.failure->raised && work_fail_literal(work, farm_kind, message);
 }
 
+bool tool_exit_farm_message(struct work work, const struct buffer *message)
+{
+    return !work.failure->raised && work_fail(work, farm_kind, message);
+}
+
 bool tool_exit_status(struct work work, const char *before, int status)
 {
     struct buffer message;

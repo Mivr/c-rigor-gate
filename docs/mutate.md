@@ -434,14 +434,26 @@ binary and derived from that binary's own unmutated run:
   of the mutant (a livelock or a runaway loop), which is what `killed-crash` already says for a timeout; it cannot make a
   failed-check kill out of anything, and a survivor can only become `killed-crash` (never `killed-assert`), and only when
   a run was slower than 20x its baseline. A mutant that fails a check still is `killed-assert`, whatever else timed out.
-- A busy worker does not make a timeout (#406). A timeout is a record and is cached, so the limit counts only the time the
-  binary ran or did not want to run: at the limit the tool reads how long each thread of the binary's session waited
-  for a processor (`/proc/<pid>/task/<tid>/schedstat`, the most of them) and moves the limit on by that much. A binary
-  that is still not past its own limit after 10 times the limit on the clock fails the action
-  (`the worker is too busy for a result, and none is written`): an action that fails is not cached, and the next build
-  runs it again. The baseline's wall time still sets the limit, so a busy worker can only make a limit larger.
+- A busy worker does not make a timeout (#406, #568). A timeout is a record and is cached, so the limit counts only the
+  time the binary ran or did not want to run, as ctest counts its own time (docs/ctest.md, "Time limits"). At the limit
+  the tool takes off the clock how long the binary's tests waited for a processor, and moves the limit on by that much:
+  the tests that have ended, from the sum the binary writes after each test (`CTEST_WAITS_FILE`, a file in the run's
+  scratch directory), and the test that runs, from the longest wait of any thread of any process under the binary
+  (`/proc/<pid>/task/<tid>/schedstat`), whatever its session. The tool is the subreaper of the run, so a process that
+  leaves its session or loses its parent stays under it. Own time is never less than **half the processor time** of the
+  processes under the binary (live ones and those they reaped): a binary that keeps itself waiting (busy processes
+  forked onto one processor) has a long wait in every process, and only their processor time shows that it is busy, so
+  it is a timeout like any other. A binary that is still not past its own limit after 10 times the limit on the clock
+  fails the action as the farm's (exit 75, `the worker is too busy for a result, and none is written`): an action that
+  fails is not cached, and the next build runs it again. On a worker that does not say how long a thread waits (no
+  `schedstat`), the tool cannot tell a hang from its load, and any run that reaches its limit fails the action in the
+  same way. The baseline's wall time still sets the limit, so a busy worker can only make a limit larger.
   `native/tests/cases/tool/mutate_tool.cases` `group-a-starved-test-is-not-cut-at-the-limit` runs a test that needs 1 s of
   processor on a processor that seven busy loops share, about 8 s on the clock: it is not cut at the 5 s limit.
+  `group-a-tests-that-waited-in-turn-are-not-cut` runs three tests of 1 s each behind busy loops, one after another,
+  `group-a-starved-test-in-a-session-of-its-own-is-not-cut` one that runs in a session of its own,
+  `group-a-test-that-starves-itself-is-a-timeout` one that starts twelve busy loops on its processor (a timeout after
+  about 14 s), and `group-a-starved-test-past-ten-times-its-limit-is-the-farms` one behind 31 busy loops (the farm's, exit 75).
 - Not done (optional step): giving later runs of a mutant the limit MIN after one of its runs timed out. Verdicts are
   not the same: a later test that needs 6 s but fails a check would be cut at 5 s and `killed-assert` would become
   `killed-crash`, so a hang in one binary is not allowed to shorten the others.

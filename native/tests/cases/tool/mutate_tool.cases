@@ -3360,6 +3360,49 @@ M 100644 inline group-a-hang-in-a-session-of-its-own-ends-at-the-limit/note
 data 168
 #431: the gate at 64b6e93 killed only the process group of the test binary, so a process of the test in a session of its own kept running after the record was written.
 
+M 100644 inline group-a-starved-test-in-a-session-of-its-own-is-not-cut/case/base
+data 1
+
+
+M 100755 inline group-a-starved-test-in-a-session-of-its-own-is-not-cut/case/bin
+data 132
+#!/bin/sh
+if grep -q '^hang$' "$0"; then setsid sh -c '(ulimit -t 2; while :; do :; done) 2> /dev/null'; fi
+echo '{}' > "$4"
+exit 0
+
+M 100755 inline group-a-starved-test-in-a-session-of-its-own-is-not-cut/case/ld
+data 46
+#!/bin/sh
+cat "$1" "$2" > "$4"; chmod +x "$4"
+
+M 100644 inline group-a-starved-test-in-a-session-of-its-own-is-not-cut/case/m
+data 5
+hang
+
+M 100644 inline group-a-starved-test-in-a-session-of-its-own-is-not-cut/cpu
+data 68
+12 three busy loops share one processor with the test for about 8 s
+
+M 100644 inline group-a-starved-test-in-a-session-of-its-own-is-not-cut/note
+data 262
+#568: the gate at #470 read the waits of the test's session only. A test whose work starts a session of its own (setsid) and needs 2 s of a processor that three busy loops share was cut at the 5 s limit. Every process under the run counts, whatever its session.
+
+M 100644 inline group-a-starved-test-in-a-session-of-its-own-is-not-cut/run
+data 458
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+cpu=$(taskset -pc $$ | sed 's/.*: //; s/[,-].*//')
+hogs=""
+for n in 1 2 3; do taskset -c "$cpu" sh -c 'while :; do :; done' & hogs="$hogs $!"; done
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp taskset -c "$cpu" "$BIN/mutate_tool" linkrun-batch --baseline 1 base --test t 1 bin --item 1 o.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+kill $hogs
+wait
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 M 100644 inline group-a-starved-test-is-not-cut-at-the-limit/case/base
 data 1
 
@@ -3403,6 +3446,50 @@ wait
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+M 100644 inline group-a-starved-test-past-ten-times-its-limit-is-the-farms/case/base
+data 1
+
+
+M 100755 inline group-a-starved-test-past-ten-times-its-limit-is-the-farms/case/bin
+data 117
+#!/bin/sh
+if grep -q '^hang$' "$0"; then (ulimit -t 2; while :; do :; done) 2> /dev/null; fi
+echo '{}' > "$4"
+exit 0
+
+M 100755 inline group-a-starved-test-past-ten-times-its-limit-is-the-farms/case/ld
+data 46
+#!/bin/sh
+cat "$1" "$2" > "$4"; chmod +x "$4"
+
+M 100644 inline group-a-starved-test-past-ten-times-its-limit-is-the-farms/case/m
+data 5
+hang
+
+M 100644 inline group-a-starved-test-past-ten-times-its-limit-is-the-farms/cpu
+data 66
+55 31 busy loops share one processor with the test for about 50 s
+
+M 100644 inline group-a-starved-test-past-ten-times-its-limit-is-the-farms/note
+data 412
+#568: a test that needs 2 s of a processor that 31 busy loops share would end after about 64 s. At 10 times its 5 s limit it has used less than 2 s of its own time, and its processes less than twice the limit of processor time: the worker is too busy, and the action fails as the farm's (exit 75), so nothing of it is cached. Recorded cases may exit only 0, 1 or 2, so the run says the 75 on stderr and exits 0.
+
+M 100644 inline group-a-starved-test-past-ten-times-its-limit-is-the-farms/run
+data 549
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+cpu=$(taskset -pc $$ | sed 's/.*: //; s/[,-].*//')
+hogs=""
+for n in $(seq 31); do taskset -c "$cpu" sh -c 'while :; do :; done' & hogs="$hogs $!"; done
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp taskset -c "$cpu" "$BIN/mutate_tool" linkrun-batch --baseline 1 base --test t 1 bin --item 1 o.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+[ "$code" != 75 ] || { echo "exit 75: the farm's, so nothing is cached" >&2; code=0; }
+kill $hogs
+wait
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 M 100644 inline group-a-test-runs-with-a-fixed-address-layout/case/base
 data 1
 
@@ -3428,6 +3515,83 @@ true
 M 100644 inline group-a-test-runs-with-a-fixed-address-layout/note
 data 166
 #427: the gate at 64b6e93 ran tests with the address layout chosen at random, so a mutant that reads memory it never wrote could give another kill class in each run.
+
+M 100644 inline group-a-test-that-starves-itself-is-a-timeout/case/base
+data 1
+
+
+M 100755 inline group-a-test-that-starves-itself-is-a-timeout/case/bin
+data 162
+#!/bin/sh
+if grep -q '^hang$' "$0"; then
+  for loop in 1 2 3 4 5 6 7 8 9 10 11 12; do setsid sh -c 'while :; do :; done' & done
+  wait
+fi
+echo '{}' > "$4"
+exit 0
+
+M 100755 inline group-a-test-that-starves-itself-is-a-timeout/case/ld
+data 46
+#!/bin/sh
+cat "$1" "$2" > "$4"; chmod +x "$4"
+
+M 100644 inline group-a-test-that-starves-itself-is-a-timeout/case/m
+data 5
+hang
+
+M 100644 inline group-a-test-that-starves-itself-is-a-timeout/cpu
+data 114
+20 twelve busy loops of the test share one processor until half their processor time is the 5 s limit, about 14 s
+
+M 100644 inline group-a-test-that-starves-itself-is-a-timeout/note
+data 406
+#568: a test that starts twelve busy loops on one processor waits for it behind its own processes, so the clock less its waits stays under the limit; the gate at #470 called the worker too busy at 10 times the limit. Its own time is never less than half the processor time of its processes, which reaches the limit after about 14 s: it is the test's timeout, also when the loops left its session (setsid).
+
+M 100644 inline group-a-test-that-starves-itself-is-a-timeout/run
+data 345
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+cpu=$(taskset -pc $$ | sed 's/.*: //; s/[,-].*//')
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp taskset -c "$cpu" "$BIN/mutate_tool" linkrun-batch --baseline 1 base --test t 1 bin --item 1 o.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline group-a-tests-that-waited-in-turn-are-not-cut/case/base
+data 1
+
+
+M 100755 inline group-a-tests-that-waited-in-turn-are-not-cut/case/bin
+data 379
+#!/bin/sh
+if grep -q '^hang$' "$0"; then
+  ended=0
+  for turn in 1 2 3; do
+    waited=$(sh -c 'while read -r ran waited slices < /proc/self/schedstat && [ "$ran" -lt 1000000000 ]; do :; done; echo "$waited"')
+    ended=$((ended + waited / 1000000))
+    echo "$ended" > "$CTEST_WAITS_FILE.next" && mv "$CTEST_WAITS_FILE.next" "$CTEST_WAITS_FILE"
+  done
+fi
+echo '{}' > "$4"
+exit 0
+
+M 100755 inline group-a-tests-that-waited-in-turn-are-not-cut/case/ld
+data 46
+#!/bin/sh
+cat "$1" "$2" > "$4"; chmod +x "$4"
+
+M 100644 inline group-a-tests-that-waited-in-turn-are-not-cut/case/m
+data 5
+hang
+
+M 100644 inline group-a-tests-that-waited-in-turn-are-not-cut/cpu
+data 80
+16 three busy loops share one processor with three tests in turn for about 12 s
+
+M 100644 inline group-a-tests-that-waited-in-turn-are-not-cut/note
+data 312
+#568: a binary's tests run one after another, and the gate at #470 counted only the wait of the one running: three tests that each needed 1 s of a processor shared with three busy loops were cut at the 5 s limit. The binary says how long its ended tests waited (CTEST_WAITS_FILE), and that is off the clock too.
 
 M 100755 inline group-baseline-count-0/case/bin
 data 65
@@ -8472,6 +8636,7 @@ C "compile-at-the-end/run" compiler-status-2/run
 C "group-a-hang-ends-at-the-limit-of-the-baseline/run" group-a-hang-in-a-group-of-its-own-ends-at-the-limit/run
 C "group-a-hang-ends-at-the-limit-of-the-baseline/run" group-a-hang-in-a-session-of-its-own-ends-at-the-limit/run
 C "group-a-hang-ends-at-the-limit-of-the-baseline/run" group-a-test-runs-with-a-fixed-address-layout/run
+C "group-a-starved-test-in-a-session-of-its-own-is-not-cut/run" group-a-tests-that-waited-in-turn-are-not-cut/run
 C "group-baseline-count-0/case" group-baseline-count-1/case
 C "group-baseline-count-0/case" group-baseline-count-10/case
 C "group-baseline-count-0/case" group-baseline-count-11/case
@@ -12117,6 +12282,18 @@ M 100644 inline group-a-hang-in-a-session-of-its-own-ends-at-the-limit/unseen
 data 11
 d work/tmp
 
+M 100644 inline group-a-starved-test-in-a-session-of-its-own-is-not-cut/case/o.json
+data 59
+{"runs":{"t":{"rc":0,"results":"{}\n","timed_out":false}}}
+
+M 100644 inline group-a-starved-test-in-a-session-of-its-own-is-not-cut/exit
+data 2
+0
+
+M 100644 inline group-a-starved-test-in-a-session-of-its-own-is-not-cut/unseen
+data 11
+d work/tmp
+
 M 100644 inline group-a-starved-test-is-not-cut-at-the-limit/case/o.json
 data 59
 {"runs":{"t":{"rc":0,"results":"{}\n","timed_out":false}}}
@@ -12129,6 +12306,19 @@ M 100644 inline group-a-starved-test-is-not-cut-at-the-limit/unseen
 data 11
 d work/tmp
 
+M 100644 inline group-a-starved-test-past-ten-times-its-limit-is-the-farms/exit
+data 2
+0
+
+M 100644 inline group-a-starved-test-past-ten-times-its-limit-is-the-farms/stderr
+data 191
+tool.py: a test ran 10 times its limit of 5 s and spent most of it waiting for a processor: the worker is too busy for a result, and none is written
+exit 75: the farm's, so nothing is cached
+
+M 100644 inline group-a-starved-test-past-ten-times-its-limit-is-the-farms/unseen
+data 11
+d work/tmp
+
 M 100644 inline group-a-test-runs-with-a-fixed-address-layout/case/o.json
 data 59
 {"runs":{"t":{"rc":0,"results":"{}\n","timed_out":false}}}
@@ -12138,6 +12328,30 @@ data 2
 0
 
 M 100644 inline group-a-test-runs-with-a-fixed-address-layout/unseen
+data 11
+d work/tmp
+
+M 100644 inline group-a-test-that-starves-itself-is-a-timeout/case/o.json
+data 76
+{"runs":{"t":{"limit":"adaptive","rc":-9,"results":null,"timed_out":true}}}
+
+M 100644 inline group-a-test-that-starves-itself-is-a-timeout/exit
+data 2
+0
+
+M 100644 inline group-a-test-that-starves-itself-is-a-timeout/unseen
+data 11
+d work/tmp
+
+M 100644 inline group-a-tests-that-waited-in-turn-are-not-cut/case/o.json
+data 59
+{"runs":{"t":{"rc":0,"results":"{}\n","timed_out":false}}}
+
+M 100644 inline group-a-tests-that-waited-in-turn-are-not-cut/exit
+data 2
+0
+
+M 100644 inline group-a-tests-that-waited-in-turn-are-not-cut/unseen
 data 11
 d work/tmp
 

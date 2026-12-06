@@ -5,6 +5,7 @@
 #include "file_io.h"
 #include "process.h"
 #include "process_tree.h"
+#include "waits.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -19,6 +20,8 @@ extern char **environ;
 
 static const double nanoseconds = 1e9;
 static const double starved_factor = 10;
+static const double processor_factor = 2;
+static const char waits_variable[] = "CTEST_WAITS_FILE";
 static const double recheck_seconds = 0.25;
 
 static double now(void)
@@ -95,14 +98,23 @@ static bool has_ended(pid_t process, int *status)
     return ended == process || (ended < 0 && errno == ECHILD);
 }
 
+static double own_time(pid_t process, const struct timed_process *timed, double elapsed, double *waited)
+{
+    *waited = process_tree_waited(process, timed->waits);
+    double busy = process_tree_processor() / processor_factor;
+    return elapsed - *waited > busy ? elapsed - *waited : busy;
+}
+
 static bool past_limit(pid_t process, struct timed_process *timed, double elapsed, double *allowance)
 {
-    double waited = process_tree_waited(process);
-    if (elapsed - waited >= timed->limit) {
+    timed->blind = !ctest_waits_available();
+    double waited = 0;
+    if (timed->blind || own_time(process, timed, elapsed, &waited) >= timed->limit) {
+        timed->starved = timed->blind;
         return true;
     }
-    timed->starved = elapsed >= timed->limit * starved_factor;
     *allowance = waited + recheck_seconds;
+    timed->starved = elapsed >= timed->limit * starved_factor;
     return timed->starved;
 }
 
@@ -133,6 +145,16 @@ static void wait_until(pid_t process, const sigset_t *child, struct timed_proces
     timed->status = WIFSIGNALED(status) ? -WTERMSIG(status) : WEXITSTATUS(status);
 }
 
+static int start_with_waits(const char *const *arguments, const sigset_t *mask, pid_t *child, const char *waits)
+{
+    if (waits != NULL) {
+        setenv(waits_variable, waits, 1);
+    }
+    int problem = start(arguments, mask, child);
+    unsetenv(waits_variable);
+    return problem;
+}
+
 bool timed_process_run(struct work work, const char *const *arguments, struct timed_process *process)
 {
     sigset_t ended;
@@ -142,7 +164,7 @@ bool timed_process_run(struct work work, const char *const *arguments, struct ti
     sigprocmask(SIG_BLOCK, &ended, &before);
     pid_t child = 0;
     process_tree_adopt();
-    int problem = start(arguments, &before, &child);
+    int problem = start_with_waits(arguments, &before, &child, process->waits);
     if (problem == 0) {
         wait_until(child, &ended, process);
     }

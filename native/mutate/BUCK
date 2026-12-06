@@ -1,10 +1,16 @@
 load("//native:c.bzl", "rigor_c_binary", "rigor_c_library")
 
 rigor_c_library(
+    name = "waits",
+    srcs = ["//ctest:waits.c"],
+    headers = {"waits.h": "//ctest:waits.h"},
+)
+
+rigor_c_library(
     name = "mutate_lib",
     srcs = glob(["*.c"], exclude = ["*_main.c"]),
     headers = glob(["*.h"]),
-    deps = ["//native/generate:generate_lib", "//native/scan:scan_lib", "//native/src:rigor_lib"],
+    deps = [":waits", "//native/generate:generate_lib", "//native/scan:scan_lib", "//native/src:rigor_lib"],
 )
 
 [

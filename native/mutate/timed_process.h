@@ -5,9 +5,11 @@
 
 struct timed_process {
     double limit;
+    const char *waits;
     int status;
     bool timed_out;
     bool starved;
+    bool blind;
     double wall;
 };
 
