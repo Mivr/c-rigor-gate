@@ -2990,6 +2990,287 @@ int f = 1 + 1;
 M 100644 inline compile-from-the-end/case/spec.json
 data 69
 {"begin": -7, "end": -2, "original": "1 + 1", "replacement": "1 - 1"}
+M 100644 inline compile-header-baseline-fails/case/args
+data 16
+-std=c17
+-Itree
+
+M 100644 inline compile-header-baseline-fails/case/b.c
+data 47
+#include "h.h"
+int f(void) { return H_LIMIT; }
+
+M 100644 inline compile-header-baseline-fails/case/broken.c
+data 36
+int broken(void) { return BROKEN; }
+
+M 100755 inline compile-header-baseline-fails/case/cc
+data 656
+#!/bin/sh
+all="$*" out='' overlay='' src=''
+while [ $# -gt 0 ]; do
+  case $1 in -o) out=$2; shift ;; -ivfsoverlay) overlay=$2; shift ;; -c) src=$2; shift ;; esac
+  shift
+done
+scratch() { sed "s|$TMPDIR/mutant-[A-Za-z0-9]*|SCRATCH|g; s|$PWD|CWD|g"; }
+{
+  echo "$all" | scratch
+  if [ -n "$overlay" ]; then
+    scratch < "$overlay"; echo
+    cat "$(tr ',' '\n' < "$overlay" | sed -n 's/.*"external-contents": *"\([^"]*\)".*/\1/p' | head -n 1)"
+  fi
+  cat "$src"
+} > "$out"
+if grep -q BROKEN "$out"; then echo "h.h:1:18: error: use of undeclared identifier 'BROKEN'" >&2; exit 1; fi
+if grep -q CRASH "$out"; then echo "the compiler crashed" >&2; exit 139; fi
+
+M 100644 inline compile-header-baseline-fails/case/h.h
+data 46
+enum { H_LIMIT = 40 };
+enum { H_MASK = 0x0 };
+
+M 100644 inline compile-header-baseline-fails/case/specs.json
+data 109
+{"mutants": [{"id": "up", "begin": 17, "end": 19, "original": "41", "replacement": "42", "paths": ["h.h"]}]}
+
+M 100644 inline compile-header-baseline-fails/case/t.c
+data 46
+#include "h.h"
+int g(void) { return H_MASK; }
+
+M 100644 inline compile-header-baseline-fails/case/targs
+data 13
+-std=c17
+-I.
+
+M 120000 inline compile-header-baseline-fails/case/tree/h.h
+data 6
+../h.h
+M 100644 inline compile-header-baseline-fails/note
+data 111
+header mutants: a baseline object (id -) the compiler rejects fails the action; it is never unviable; new case
+
+M 100644 inline compile-header-baseline-fails/run
+data 253
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile-header --specs specs.json --item - broken.c args b0.o b0.json -- ./cc -O0
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline compile-header-crash/case/args
+data 16
+-std=c17
+-Itree
+
+M 100644 inline compile-header-crash/case/b.c
+data 47
+#include "h.h"
+int f(void) { return H_LIMIT; }
+
+M 100644 inline compile-header-crash/case/h.h
+data 46
+enum { H_LIMIT = 40 };
+enum { H_MASK = 0x0 };
+
+M 100644 inline compile-header-crash/case/specs.json
+data 115
+{"mutants": [{"id": "crash", "begin": 17, "end": 19, "original": "40", "replacement": "CRASH", "paths": ["h.h"]}]}
+
+M 100644 inline compile-header-crash/case/t.c
+data 46
+#include "h.h"
+int g(void) { return H_MASK; }
+
+M 100644 inline compile-header-crash/case/targs
+data 13
+-std=c17
+-I.
+
+M 100644 inline compile-header-crash/note
+data 127
+header mutants: a compiler that fails with a status above 1 fails the action rather than calling the mutant unviable; new case
+
+M 100644 inline compile-header-crash/run
+data 252
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile-header --specs specs.json --item crash b.c args b1.o b1.json -- ./cc -O0
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline compile-header-no-path/case/args
+data 16
+-std=c17
+-Itree
+
+M 100644 inline compile-header-no-path/case/b.c
+data 47
+#include "h.h"
+int f(void) { return H_LIMIT; }
+
+M 100644 inline compile-header-no-path/case/h.h
+data 46
+enum { H_LIMIT = 40 };
+enum { H_MASK = 0x0 };
+
+M 100644 inline compile-header-no-path/case/specs.json
+data 203
+{"mutants": [{"id": "up", "begin": 17, "end": 19, "original": "40", "replacement": "41", "paths": []}, {"id": "odd", "begin": 17, "end": 19, "original": "40", "replacement": "41", "paths": ["h.h", 7]}]}
+
+M 100644 inline compile-header-no-path/case/t.c
+data 46
+#include "h.h"
+int g(void) { return H_MASK; }
+
+M 100644 inline compile-header-no-path/case/targs
+data 13
+-std=c17
+-I.
+
+M 100644 inline compile-header-no-path/note
+data 119
+header mutants: a mutant without a path of its header, or with a path that is not a string, fails the action; new case
+
+M 100644 inline compile-header-no-path/run
+data 282
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile-header --specs specs.json --item up b.c args b1.o b1.json --item odd b.c args b2.o b2.json -- ./cc -O0
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline compile-header-overlay/case/args
+data 16
+-std=c17
+-Itree
+
+M 100644 inline compile-header-overlay/case/b.c
+data 47
+#include "h.h"
+int f(void) { return H_LIMIT; }
+
+M 100644 inline compile-header-overlay/case/h.h
+data 46
+enum { H_LIMIT = 40 };
+enum { H_MASK = 0x0 };
+
+M 100644 inline compile-header-overlay/case/specs.json
+data 335
+{"mutants": [{"id": "up", "begin": 17, "end": 19, "original": "40", "replacement": "41", "paths": ["h.h", "tree/h.h", "./h.h"]}, {"id": "same", "begin": 17, "end": 19, "original": "40", "replacement": "40", "paths": ["h.h"]}, {"id": "broken", "begin": 17, "end": 19, "original": "40", "replacement": "BROKEN", "paths": ["tree/h.h"]}]}
+
+M 100644 inline compile-header-overlay/case/t.c
+data 46
+#include "h.h"
+int g(void) { return H_MASK; }
+
+M 100644 inline compile-header-overlay/case/targs
+data 13
+-std=c17
+-I.
+
+M 100644 inline compile-header-overlay/note
+data 465
+header mutants: compile-header compiles an unchanged source with its own argsfile, the extra flags after it, and an overlay that maps every path of the header (relative, through a header tree, with ./) to the mutated copy by absolute name, with use-external-names false so the object does not name the copy; - is the baseline (no overlay); a mutant the compiler rejects (status 1) is unviable with the compiler's message; the scratch directory is removed; new case
+
+M 100644 inline compile-header-overlay/run
+data 383
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile-header --specs specs.json --item - b.c args b0.o b0.json --item up b.c args b1.o b1.json --item same b.c args bz.o bz.json --item up t.c targs t1.o t1.json --item broken b.c args bx.o bx.json -- ./cc -O0
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline compile-header-stale/case/args
+data 16
+-std=c17
+-Itree
+
+M 100644 inline compile-header-stale/case/b.c
+data 47
+#include "h.h"
+int f(void) { return H_LIMIT; }
+
+M 100644 inline compile-header-stale/case/h.h
+data 46
+enum { H_LIMIT = 40 };
+enum { H_MASK = 0x0 };
+
+M 100644 inline compile-header-stale/case/t.c
+data 46
+#include "h.h"
+int g(void) { return H_MASK; }
+
+M 100644 inline compile-header-stale/case/targs
+data 13
+-std=c17
+-I.
+
+M 100644 inline compile-header-stale/note
+data 129
+header mutants: a header whose text at the span is not the original fails the action, and writes nothing for that item; new case
+
+M 100644 inline compile-header-stale/run
+data 249
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile-header --specs specs.json --item up b.c args b1.o b1.json -- ./cc -O0
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100644 inline compile-header-unknown/case/args
+data 16
+-std=c17
+-Itree
+
+M 100644 inline compile-header-unknown/case/b.c
+data 47
+#include "h.h"
+int f(void) { return H_LIMIT; }
+
+M 100644 inline compile-header-unknown/case/h.h
+data 46
+enum { H_LIMIT = 40 };
+enum { H_MASK = 0x0 };
+
+M 100644 inline compile-header-unknown/case/specs.json
+data 130
+{"mutants": [{"id": "up", "begin": 17, "end": 19, "original": "40", "replacement": "41", "paths": ["h.h", "tree/h.h", "./h.h"]}]}
+
+M 100644 inline compile-header-unknown/case/t.c
+data 46
+#include "h.h"
+int g(void) { return H_MASK; }
+
+M 100644 inline compile-header-unknown/case/targs
+data 13
+-std=c17
+-I.
+
+M 100644 inline compile-header-unknown/note
+data 80
+header mutants: an item whose id is not in the specs fails the action; new case
+
+M 100644 inline compile-header-unknown/run
+data 252
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" compile-header --specs specs.json --item other b.c args b1.o b1.json -- ./cc -O0
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 M 100644 inline compile-huge-negative/case/f.c
 data 15
 int f = 1 + 1;
@@ -4611,8 +4892,8 @@ int s_high(void);
 #define S_TOP HIGH
 
 M 100644 inline header-merge-enum-system/note
-data 300
-header constants: an enumerator is used by an object that names any word of its uses (hi.c names only HIGH, which is LOW + 1); an object that includes the header and names none is not (none.c); a header by an absolute path is not the product's and is not read, though it names HIGH (sys.c); new case
+data 443
+header constants: an enumerator is used by an object that names any word of its uses (hi.c names only HIGH, which is LOW + 1); an object that includes the header and names none is not (none.c); a header by an absolute path is not the product's and is not read, though it names HIGH (sys.c); each user object carries the paths by which it reads the header, and each constant its mutants (n+1, n-1; a zero has only n+1) with their ids; new case
 
 M 100644 inline header-merge-header-unseen/case/args
 data 9
@@ -4812,8 +5093,8 @@ data 47
 int t(void) { return H_LIMIT; }
 
 M 100644 inline header-merge-uses/note
-data 477
-header constants: the merge of a module's lists keeps each constant once (a header tree path and ./h.h are one header), and lists the objects that use it: the name in the source or in another product header, a second use in its own header (an array bound: every includer), or a ## in a product file; a header of another cell (ctest) and a system header are not read; each constant carries uses, the words whose use is a use of it (lists without uses: the name alone); new case
+data 620
+header constants: the merge of a module's lists keeps each constant once (a header tree path and ./h.h are one header), and lists the objects that use it: the name in the source or in another product header, a second use in its own header (an array bound: every includer), or a ## in a product file; a header of another cell (ctest) and a system header are not read; each constant carries uses, the words whose use is a use of it (lists without uses: the name alone); each user object carries the paths by which it reads the header, and each constant its mutants (n+1, n-1; a zero has only n+1) with their ids; new case
 
 M 100644 inline help/run
 data 178
@@ -4821,6 +5102,40 @@ mkdir "$WORK/tmp"
 trap '' PIPE
 exec 5< /dev/null
 env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" --help
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
+M 100755 inline linkrun-batch-swap/case/ld
+data 258
+#!/bin/sh
+# fake linker: OBJECT... -o BIN; the binary fails its test when the mutated test object t_mut.o is linked, else it passes
+picked=./o_pass
+for a in "$@"; do last=$a; [ "$a" = t_mut.o ] && picked=./o_fail; done
+cp "$picked" "$last"; chmod +x "$last"
+
+M 100644 inline linkrun-batch-swap/case/o_mod
+data 7
+module
+
+M 100644 inline linkrun-batch-swap/case/t_base.o
+data 5
+test
+
+M 100644 inline linkrun-batch-swap/case/t_mut.o
+data 13
+mutated test
+
+M 100644 inline linkrun-batch-swap/note
+data 263
+header mutants: --swap ORIGINAL REPLACEMENT after an --item links REPLACEMENT in place of a test object ORIGINAL for that item only (a swap that names no object of the test changes nothing); the baseline and the next item link the test objects as given; new case
+
+M 100644 inline linkrun-batch-swap/run
+data 393
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --stop-on never --baseline 1 ./o_mod --test one 1 t_base.o --item 1 ./swapped.json ./o_mod --swap t_base.o t_mut.o --swap other.o t_mut.o --item 1 ./plain.json ./o_mod -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
 code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
@@ -8619,6 +8934,17 @@ C "batch-id-list/case/cc" compile-float-offset/case/cc
 C "compile-at-the-end/run" compile-float-offset/run
 C "batch-id-list/case/cc" compile-from-the-end/case/cc
 C "compile-at-the-end/run" compile-from-the-end/run
+C "compile-header-baseline-fails/case/cc" compile-header-crash/case/cc
+C "compile-header-baseline-fails/case/tree" compile-header-crash/case/tree
+C "compile-header-baseline-fails/case/cc" compile-header-no-path/case/cc
+C "compile-header-baseline-fails/case/tree" compile-header-no-path/case/tree
+C "compile-header-baseline-fails/case/cc" compile-header-overlay/case/cc
+C "compile-header-baseline-fails/case/tree" compile-header-overlay/case/tree
+C "compile-header-baseline-fails/case/cc" compile-header-stale/case/cc
+C "compile-header-baseline-fails/case/specs.json" compile-header-stale/case/specs.json
+C "compile-header-baseline-fails/case/tree" compile-header-stale/case/tree
+C "compile-header-baseline-fails/case/cc" compile-header-unknown/case/cc
+C "compile-header-baseline-fails/case/tree" compile-header-unknown/case/tree
 C "batch-id-list/case/cc" compile-huge-negative/case/cc
 C "compile-at-the-end/run" compile-huge-negative/run
 C "batch-id-list/case/cc" compile-huge-offsets/case/cc
@@ -8905,6 +9231,8 @@ C "header-merge-compiler-fails/case/lists" header-merge-uses/case/lists
 C "header-merge-compiler-fails/case/spec.json" header-merge-uses/case/spec.json
 C "header-merge-compiler-fails/case/test.d" header-merge-uses/case/test.d
 C "header-merge-compiler-fails/run" header-merge-uses/run
+C "cmd_linkrun-102/case/o_fail" linkrun-batch-swap/case/o_fail
+C "cmd_linkrun-102/case/o_pass" linkrun-batch-swap/case/o_pass
 C "group-baseline-count-0/case/ld" normalise_reason-0/case/ld
 C "group-baseline-count-0/case/ld" normalise_reason-1/case/ld
 C "normalise_reason-0/run" normalise_reason-1/run
@@ -11805,6 +12133,150 @@ M 100644 inline compile-from-the-end/unseen
 data 11
 d work/tmp
 
+M 100644 inline compile-header-baseline-fails/case/b0.o
+data 66
+@args -O0 -c broken.c -o b0.o
+int broken(void) { return BROKEN; }
+
+M 100644 inline compile-header-baseline-fails/exit
+data 2
+1
+
+M 100644 inline compile-header-baseline-fails/stderr
+data 98
+h.h:1:18: error: use of undeclared identifier 'BROKEN'
+tool.py: the compiler failed with status 1
+
+M 100644 inline compile-header-baseline-fails/unseen
+data 11
+d work/tmp
+
+M 100644 inline compile-header-crash/case/b1.o
+data 303
+@args -O0 -ivfsoverlay SCRATCH/overlay.json -c b.c -o b1.o
+{"case-sensitive":"true","roots":[{"external-contents":"SCRATCH/header.h","name":"CWD/h.h","type":"file"}],"use-external-names":false,"version":0}
+
+enum { H_LIMIT = CRASH };
+enum { H_MASK = 0x0 };
+#include "h.h"
+int f(void) { return H_LIMIT; }
+
+M 100644 inline compile-header-crash/exit
+data 2
+1
+
+M 100644 inline compile-header-crash/stderr
+data 66
+the compiler crashed
+tool.py: the compiler failed with status 139
+
+M 100644 inline compile-header-crash/unseen
+data 11
+d work/tmp
+
+M 100644 inline compile-header-no-path/exit
+data 2
+1
+
+M 100644 inline compile-header-no-path/stderr
+data 53
+tool.py: a header mutant names no path of its header
+
+M 100644 inline compile-header-no-path/unseen
+data 11
+d work/tmp
+
+M 100644 inline compile-header-overlay/case/b0.json
+data 90
+{"hash":"62112e502fbba26c8a0c50275cbc9c7a1619d49d672550e0e4127b5055d44933","status":"ok"}
+
+M 100644 inline compile-header-overlay/case/b0.o
+data 72
+@args -O0 -c b.c -o b0.o
+#include "h.h"
+int f(void) { return H_LIMIT; }
+
+M 100644 inline compile-header-overlay/case/b1.json
+data 90
+{"hash":"d6c14302ed3524a65468c6b25e28a00803c5a4e6cdecaedb221a1b8b37a91ca8","status":"ok"}
+
+M 100644 inline compile-header-overlay/case/b1.o
+data 377
+@args -O0 -ivfsoverlay SCRATCH/overlay.json -c b.c -o b1.o
+{"case-sensitive":"true","roots":[{"external-contents":"SCRATCH/header.h","name":"CWD/h.h","type":"file"},{"external-contents":"SCRATCH/header.h","name":"CWD/tree/h.h","type":"file"}],"use-external-names":false,"version":0}
+
+enum { H_LIMIT = 41 };
+enum { H_MASK = 0x0 };
+#include "h.h"
+int f(void) { return H_LIMIT; }
+
+M 100644 inline compile-header-overlay/case/bx.json
+data 100
+{"detail":"h.h:1:18: error: use of undeclared identifier 'BROKEN'\n","hash":"","status":"unviable"}
+
+M 100644 inline compile-header-overlay/case/bx.o
+data 0
+
+M 100644 inline compile-header-overlay/case/bz.json
+data 90
+{"hash":"3c1f7aa6b475eadbebafa8fb96684d83f1b41ef0ef43d582072c0e2d2a67a59a","status":"ok"}
+
+M 100644 inline compile-header-overlay/case/bz.o
+data 300
+@args -O0 -ivfsoverlay SCRATCH/overlay.json -c b.c -o bz.o
+{"case-sensitive":"true","roots":[{"external-contents":"SCRATCH/header.h","name":"CWD/h.h","type":"file"}],"use-external-names":false,"version":0}
+
+enum { H_LIMIT = 40 };
+enum { H_MASK = 0x0 };
+#include "h.h"
+int f(void) { return H_LIMIT; }
+
+M 100644 inline compile-header-overlay/case/t1.json
+data 90
+{"hash":"9aba84a925034e5977055867429c91041227ffbbe43438e3df4b6b17991e0ab2","status":"ok"}
+
+M 100644 inline compile-header-overlay/case/t1.o
+data 377
+@targs -O0 -ivfsoverlay SCRATCH/overlay.json -c t.c -o t1.o
+{"case-sensitive":"true","roots":[{"external-contents":"SCRATCH/header.h","name":"CWD/h.h","type":"file"},{"external-contents":"SCRATCH/header.h","name":"CWD/tree/h.h","type":"file"}],"use-external-names":false,"version":0}
+
+enum { H_LIMIT = 41 };
+enum { H_MASK = 0x0 };
+#include "h.h"
+int g(void) { return H_MASK; }
+
+M 100644 inline compile-header-overlay/exit
+data 2
+0
+
+M 100644 inline compile-header-overlay/unseen
+data 11
+d work/tmp
+
+M 100644 inline compile-header-stale/exit
+data 2
+1
+
+M 100644 inline compile-header-stale/stderr
+data 56
+tool.py: the header no longer matches the header mutant
+
+M 100644 inline compile-header-stale/unseen
+data 11
+d work/tmp
+
+M 100644 inline compile-header-unknown/exit
+data 2
+1
+
+M 100644 inline compile-header-unknown/stderr
+data 45
+tool.py: a header mutant is not in the specs
+
+M 100644 inline compile-header-unknown/unseen
+data 11
+d work/tmp
+
 M 100644 inline compile-huge-negative/case/f.json
 data 90
 {"hash":"d7804c672aba0e9827335391b3d5dad9c776ca9a515468cf4f1b358c757f314f","status":"ok"}
@@ -13872,8 +14344,8 @@ data 11
 d work/tmp
 
 M 100644 inline header-merge-enum-system/case/out.json
-data 231
-{"constants":[{"begin":19,"end":20,"file":"h.h","function":"f","k":2,"literal":"3","name":"LOW","objects":[{"src":"a.c","target":"//m:m"},{"src":"hi.c","target":"//m:t"}],"source":"a.c","uses":["level","LOW","HIGH"]}],"objects":4}
+data 363
+{"constants":[{"begin":19,"end":20,"file":"h.h","function":"f","k":2,"literal":"3","mutants":[{"id":"72e02133335fbe28","replacement":"4"},{"id":"a6adf81fe53f533e","replacement":"2"}],"name":"LOW","objects":[{"paths":["h.h"],"src":"a.c","target":"//m:m"},{"paths":["h.h"],"src":"hi.c","target":"//m:t"}],"source":"a.c","uses":["level","LOW","HIGH"]}],"objects":4}
 
 M 100644 inline header-merge-enum-system/exit
 data 2
@@ -13920,8 +14392,8 @@ data 11
 d work/tmp
 
 M 100644 inline header-merge-uses/case/out.json
-data 731
-{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":3,"literal":"40","name":"H_LIMIT","objects":[{"src":"b.c","target":"//m:m"},{"src":"pasted.c","target":"//m:m"},{"src":"test.c","target":"//m:t"}],"source":"b.c","uses":["H_LIMIT"]},{"begin":49,"end":53,"file":"h.h","function":"f","k":2,"literal":"0x0F","name":"h_mask","objects":[{"src":"b.c","target":"//m:m"},{"src":"pasted.c","target":"//m:m"}],"source":"b.c","uses":["h_mask"]},{"begin":71,"end":72,"file":"h.h","function":"f","k":4,"literal":"8","name":"H_SIZE","objects":[{"src":"b.c","target":"//m:m"},{"src":"other.c","target":"//m:m"},{"src":"pasted.c","target":"//m:m"},{"src":"test.c","target":"//m:t"}],"source":"b.c","uses":["H_SIZE"]}],"objects":4}
+data 1270
+{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":3,"literal":"40","mutants":[{"id":"cf23b6f75ef43ffa","replacement":"41"},{"id":"cac5f7a1bf46291a","replacement":"39"}],"name":"H_LIMIT","objects":[{"paths":["h.h"],"src":"b.c","target":"//m:m"},{"paths":["./h.h"],"src":"pasted.c","target":"//m:m"},{"paths":["buck-out/v2/gen/product/abc/buck-headers/h.h"],"src":"test.c","target":"//m:t"}],"source":"b.c","uses":["H_LIMIT"]},{"begin":49,"end":53,"file":"h.h","function":"f","k":2,"literal":"0x0F","mutants":[{"id":"2194080f9daad5f9","replacement":"0x10"},{"id":"dcaa139d58031387","replacement":"0xe"}],"name":"h_mask","objects":[{"paths":["h.h"],"src":"b.c","target":"//m:m"},{"paths":["./h.h"],"src":"pasted.c","target":"//m:m"}],"source":"b.c","uses":["h_mask"]},{"begin":71,"end":72,"file":"h.h","function":"f","k":4,"literal":"8","mutants":[{"id":"3694d5987978e24b","replacement":"9"},{"id":"eddb882a42f7d986","replacement":"7"}],"name":"H_SIZE","objects":[{"paths":["h.h"],"src":"b.c","target":"//m:m"},{"paths":["h.h"],"src":"other.c","target":"//m:m"},{"paths":["./h.h"],"src":"pasted.c","target":"//m:m"},{"paths":["buck-out/v2/gen/product/abc/buck-headers/h.h"],"src":"test.c","target":"//m:t"}],"source":"b.c","uses":["H_SIZE"]}],"objects":4}
 
 M 100644 inline header-merge-uses/exit
 data 2
@@ -13940,6 +14412,22 @@ data 78
 usage: tool.py {compile|compile-batch|hash|linkrun|linkrun-batch|collect} ...
 
 M 100644 inline help/unseen
+data 11
+d work/tmp
+
+M 100644 inline linkrun-batch-swap/case/plain.json
+data 125
+{"runs":{"one":{"rc":0,"results":"{\"asserts\":1,\"id\":\"t/a\",\"reason\":\"\",\"status\":\"pass\"}\n","timed_out":false}}}
+
+M 100644 inline linkrun-batch-swap/case/swapped.json
+data 166
+{"runs":{"one":{"rc":1,"results":"{\"asserts\":1,\"id\":\"t/a\",\"reason\":\"0 of 0 checks failed; first: (not stored)\",\"status\":\"fail\"}\n","timed_out":false}}}
+
+M 100644 inline linkrun-batch-swap/exit
+data 2
+0
+
+M 100644 inline linkrun-batch-swap/unseen
 data 11
 d work/tmp
 

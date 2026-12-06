@@ -69,6 +69,22 @@ static struct group_item *last_item(const struct reading *reading)
     return reading->group->items.count == 0 ? NULL : &items[reading->group->items.count - 1];
 }
 
+static bool take_swap(struct reading *reading, struct group_item *item)
+{
+    struct object_swap *swap = list_add(reading->work.arena, &item->swaps, sizeof *swap);
+    return take_word(reading, &swap->original) && take_word(reading, &swap->replacement);
+}
+
+static bool take_item_flag(struct reading *reading, const char *flag, struct group_item *item, bool *known)
+{
+    if (item != NULL && strcmp(flag, "--swap") == 0) {
+        *known = true;
+        return take_swap(reading, item);
+    }
+    *known = strcmp(flag, "--prior") == 0 && item != NULL && item->prior == NULL;
+    return *known && take_word(reading, &item->prior);
+}
+
 static bool take_flag(struct reading *reading, const char *flag, bool *known)
 {
     struct group_item *item = last_item(reading);
@@ -86,8 +102,7 @@ static bool take_flag(struct reading *reading, const char *flag, bool *known)
     if (strcmp(flag, "--baseline") == 0 && reading->group->baseline.count == 0) {
         return take_count(reading, 1, &count) && take_objects(reading, count, &reading->group->baseline);
     }
-    *known = strcmp(flag, "--prior") == 0 && item != NULL && item->prior == NULL;
-    return *known && take_word(reading, &item->prior);
+    return take_item_flag(reading, flag, item, known);
 }
 
 static bool refuse_flag(struct work work, const char *flag, bool known)

@@ -801,7 +801,9 @@ tool holds '(.mutants | group_by(.operator) | map({(.[0].operator): (map(.functi
     and .sources[0].hidden == []' "$out/only_lit/lit.json" || fail "$CUR: bad lit report"
 tool holds '.header_constants.objects == 2 and ([.header_constants.constants[] | [.name, .literal, .function, .k]] | sort)
     == [["LIT_ERR_HIGH", "2", "lit_check", 2], ["LIT_ERR_LOW", "1", "lit_check", 2], ["LIT_OK", "0", "lit_check", 2]]
-    and ([.header_constants.constants[].file] | unique) == ["selftest/scratch_mut/m/lit.h"]' "$out/only_lit/lit.json" \
+    and ([.header_constants.constants[].file] | unique) == ["selftest/scratch_mut/m/lit.h"]
+    and ([.header_constants.constants[] | [.name, [.mutants[].replacement]]] | sort) == [["LIT_ERR_HIGH", ["3", "1"]], ["LIT_ERR_LOW", ["2", "0"]], ["LIT_OK", ["1"]]]
+    and all(.header_constants.constants[].objects[]; (.paths | length) > 0)' "$out/only_lit/lit.json" \
   || fail "$CUR: bad header constants of lit: $(tool say .header_constants "$out/only_lit/lit.json")"
 echo "    header constants of lit.h: all three are used by lit.c and lit_test.c (lit_test.c names LIT_OK, a word of the same enum)"
 # (the condition and return-value mutants of `p != NULL` compile to the function-body mutant's object at -O2 but not at -O0)

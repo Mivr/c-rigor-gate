@@ -226,7 +226,7 @@ object is identical (two enumerators of equal value) is `equivalent`.
 If two operators propose the same text change, one mutant is kept. Compile failure (including a warning
 that is an error under the sealed flags) = `unviable`.
 
-### Header constants (measured; their mutants come next)
+### Header constants (listed and compiled; the staged run comes next)
 A `named-constant` mutant edits the source file only. A constant defined in a product header with a literal value
 (an enumerator, or a const object at file scope) and read by a mutated function is listed instead, so that its mutants can
 edit the header. Header mutants recompile every object in the test link that includes the header and uses the constant.
@@ -245,9 +245,19 @@ edit the header. Header mutants recompile every object in the test link that inc
    a macro: every object that includes it uses it), or when any of those files has a `##` (a pasted name cannot be told).
    Anything else compiles to the same bytes with any value.
 4. The report carries `header_constants`: `objects` (how many objects were listed) and `constants`, each with `file`,
-   `begin`, `end`, `literal`, `name`, `function`, `source`, `uses`, `objects` (the `target` and `src` of each user) and `k`
-   (their count). `rigor mutants` checks its shape and adds to the module's summary `header_constants`:
+   `begin`, `end`, `literal`, `name`, `function`, `source`, `uses`, `objects` (the `target` and `src` of each user, and `paths`, every
+   path by which that object reads the header), `k` (their count) and `mutants`: `n+1` and `n-1` of the literal (a zero has
+   only `n+1`), each with its `id`, the first 16 hex digits of sha256 over `header-constant`, the header, the name, the
+   literal and the replacement. `rigor mutants` checks its shape and adds to the module's summary `header_constants`:
    `constants` and `recompiles` (the sum of `k`). The verdict does not change.
+5. `mutate_tool compile-header` compiles an object of a header mutant: the object's source, unchanged, with its own
+   argsfile and `-ivfsoverlay`. The overlay maps every path of the header (as absolute names) to a mutated copy in the
+   item's scratch directory, with `use-external-names` false, so the object names the header as before and an unchanged
+   copy gives the same bytes. The id `-` compiles without an overlay: the object's baseline, which must compile. A header
+   whose text at the span is not the literal, or a mutant without a path, fails the action; a mutant the compiler
+   rejects is `unviable`, as in `compile-batch`.
+6. `mutate_tool linkrun-batch` takes `--swap ORIGINAL REPLACEMENT` after an `--item`: that item links REPLACEMENT in place
+   of the test object ORIGINAL (a test object recompiled for a header mutant). The baseline and other items do not.
 
 ### Ids (B18, T058)
 `id` = first 16 hex digits of sha256 over `file`, `function`, `operator`, `original` (the mutated token's text),

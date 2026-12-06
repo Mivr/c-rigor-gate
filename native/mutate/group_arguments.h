@@ -14,10 +14,16 @@ struct group_test {
     struct object_list objects;
 };
 
+struct object_swap {
+    const char *original;
+    const char *replacement;
+};
+
 struct group_item {
     const char *out;
     const char *prior;
     struct object_list objects;
+    struct list swaps;
 };
 
 struct group_arguments {

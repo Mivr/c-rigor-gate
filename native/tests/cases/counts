@@ -71,7 +71,7 @@ tool/action.cases 42 f727d399c07187b1f1369227bc2783c7a62d315b
 tool/bin2c.cases 133 2df1b98183868babd97ed82af8cd08cb58e19038
 tool/enum2c.cases 132 bc740bdd5aa448b906ae98c356a5ba864e4a92f9
 tool/mutate_gen.cases 226 e69d9280ff23634ceb1b1fcfbdf662a008667743
-tool/mutate_tool.cases 585 254593bed4cd48c9ab20990abaa58359ef619b3d
+tool/mutate_tool.cases 592 70514eb1dde66af9f8372720e998bba2f585aee4
 tool/po2c.cases 430 0f223e03525070f191dcf2336e10844c08db24cc
 tool/random-bin2c.cases 11 55a6bd01ebfc07f0bf757d8593aae292f37bb5f7
 tool/random-enum2c.cases 20 6539ecd5298f697745dd92bf33a8cab62922908b
