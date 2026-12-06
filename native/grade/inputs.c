@@ -11,7 +11,7 @@
 
 #include <string.h>
 
-static const char *const programs[] = {"bin2c", "enum2c", "mutate_gen", "mutate_tool", "po2c", "rigor", "rigor-scan", "sim_merge"};
+static const char *const programs[] = {"bin2c", "enum2c", "fuzz_supervise", "mutate_gen", "mutate_tool", "po2c", "rigor", "rigor-scan", "sim_merge"};
 
 enum { PROGRAM_COUNT = sizeof programs / sizeof programs[0] };
 
