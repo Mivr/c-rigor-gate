@@ -44,6 +44,7 @@ Now `c_mutants` has an attribute `batch` (default 16):
 The records are the same files as before (`obj/.../<id>.json`, `run/.../<id>.json`), one per mutant (and test), so
 `collect` and `rigor mutants` are unchanged; a missing record fails the build (exit 2, never a pass). A batch that fails
 as a whole fails the module's build, which the grading driver reports as `mutants-build-failed`.
+`mutate_tool linkrun-batch` keeps the records of its batch in memory and writes them only after the tests of every mutant of the batch have run (#550), so the test of a later mutant cannot write over the record of an earlier one ([trust.md](trust.md), "Outputs of an action that runs product code"; recorded case `linkrun_batch-records-at-the-end`). A batch that fails writes no record.
 Batches are formed by `_batches` in `rules/mutate.bzl`, deterministically: mutants sorted by (source, function, id), packed
 in that order, a batch may span sources, and a function that fits in a batch is never split. (Sorting by id alone, as the
 T064 contract first said, scatters the mutants of one function over every batch, so an edit to one function would

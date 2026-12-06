@@ -34,6 +34,8 @@ For each size the harness forks a child (so a crash is a record), generates the 
 times, each in its own counter window. Only the `perf_run` call is counted. `perf_run` must be repeatable (a pure
 function of its input; any state it keeps must not change its cost).
 
+The harness keeps the records in memory and creates `--out` only after every child is gone (#550), so no measured code holds it or can write it by its name while it runs ([trust.md](trust.md), "Outputs of an action that runs product code"). The fixture `wfd` of `selftest/perf.sh` writes into every file it holds, and its records stay whole.
+
 ## Record format (`perf.jsonl`, one JSON object per size, in `sizes` order)
 
 ```
