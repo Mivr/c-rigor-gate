@@ -6,6 +6,7 @@
 #include <string.h>
 
 static const char exit_kind[] = "SystemExit";
+static const char farm_kind[] = "FarmExit";
 
 bool tool_exit(struct work work, const struct buffer *message)
 {
@@ -15,6 +16,11 @@ bool tool_exit(struct work work, const struct buffer *message)
 bool tool_exit_literal(struct work work, const char *message)
 {
     return !work.failure->raised && work_fail_literal(work, exit_kind, message);
+}
+
+bool tool_exit_farm(struct work work, const char *message)
+{
+    return !work.failure->raised && work_fail_literal(work, farm_kind, message);
 }
 
 bool tool_exit_status(struct work work, const char *before, int status)
@@ -28,7 +34,8 @@ bool tool_exit_status(struct work work, const char *before, int status)
 
 int tool_error_report(struct arena *arena, const struct failure *failure)
 {
-    if (!failure->raised || strcmp(failure->kind, exit_kind) != 0) {
+    bool farm = failure->raised && strcmp(failure->kind, farm_kind) == 0;
+    if (!failure->raised || (strcmp(failure->kind, exit_kind) != 0 && !farm)) {
         return report_failure(arena, "", failure);
     }
     struct buffer line;
@@ -36,7 +43,7 @@ int tool_error_report(struct arena *arena, const struct failure *failure)
     buffer_add_text(&line, failure->message);
     buffer_add_byte(&line, '\n');
     native_text_print_error(arena, buffer_text(&line));
-    return TOOL_FAILED;
+    return farm ? TOOL_FARM : TOOL_FAILED;
 }
 
 bool tool_split_command(struct arena *arena, struct arguments *arguments, struct list *command)
