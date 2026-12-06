@@ -82,6 +82,9 @@ struct json_value *test_run_record(const struct test_run *run)
     json_put_literal(run->kept, record, "rc", json_integer(run->kept, run->status));
     json_put_literal(run->kept, record, "results", run->results);
     json_put_literal(run->kept, record, "timed_out", json_boolean(run->kept, run->timed_out));
+    if (run->timed_out) {
+        json_put_text(run->kept, record, "limit", text_of(run->limit < test_run_longest ? "adaptive" : "longest"));
+    }
     return record;
 }
 

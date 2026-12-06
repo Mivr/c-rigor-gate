@@ -28,7 +28,7 @@ judge/fuzz.cases 225 a41efaebeca6dceb531621870732ccf364fea0a8
 judge/layering.cases 65 ba210d7b0abe22845c672032c7a771b297914d3a
 judge/manifest.cases 21 744740870bc3844cd0ac351100d9a42c42f9d368
 judge/modes.cases 69 ba7c8da6677eb843e94664992d2ae7bee40015ff
-judge/mutants.cases 465 58e84bc75fd4b57ebf39642f2e84ad977ebcfac0
+judge/mutants.cases 467 9e8763524e3781ac55cb06c725067d2f6f18fef9
 judge/mutantsw.cases 104 606a8a30b4b50f5fd7814f4dca7d5162cb675bda
 judge/oracle.cases 320 79daf06e6ede1dd7bdc1de4f7189c5937e9129fb
 judge/out.cases 5 5c3c29cf1d6e300b43d5b7b61330496532c2fb6d
@@ -71,7 +71,7 @@ tool/action.cases 42 f727d399c07187b1f1369227bc2783c7a62d315b
 tool/bin2c.cases 133 2df1b98183868babd97ed82af8cd08cb58e19038
 tool/enum2c.cases 132 bc740bdd5aa448b906ae98c356a5ba864e4a92f9
 tool/mutate_gen.cases 224 25825ee28985d4785446bb7342da33c25922d6e1
-tool/mutate_tool.cases 579 f81d082d6cc135b3cb43e220e1e1ffe8fda9f3bc
+tool/mutate_tool.cases 579 262b4def25293bffe6343c64f6200b0425ca04ba
 tool/po2c.cases 430 0f223e03525070f191dcf2336e10844c08db24cc
 tool/random-bin2c.cases 11 55a6bd01ebfc07f0bf757d8593aae292f37bb5f7
 tool/random-enum2c.cases 20 6539ecd5298f697745dd92bf33a8cab62922908b

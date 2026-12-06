@@ -3,7 +3,7 @@
 #include "buffer.h"
 #include "pyrepr.h"
 
-static const char *const run_keys[] = {"rc", "timed_out", "results"};
+static const char *const run_keys[] = {"rc", "timed_out", "results", "limit"};
 
 struct report_part mutants_report_part_of(const char *name)
 {
@@ -96,16 +96,9 @@ bool mutants_report_digest(const struct report_reader *reader, const struct json
     return true;
 }
 
-bool mutants_report_run(const struct report_reader *reader, const struct json_value *run, struct report_part part)
+static bool run_values(const struct report_reader *reader, const struct json_value *run, struct report_part part)
 {
     struct text ignored;
-    struct name_list keys = {run_keys, sizeof run_keys / sizeof run_keys[0]};
-    if (run->kind == JSON_OBJECT && run->count == 1 && json_get_literal(run, "killed_by") != NULL) {
-        return mutants_report_text(reader, json_get_literal(run, "killed_by"), part, &ignored);
-    }
-    if (!mutants_report_exact(reader, run, keys, part)) {
-        return false;
-    }
     const struct json_value *timed_out = json_get_literal(run, "timed_out");
     const struct json_value *results = json_get_literal(run, "results");
     if (timed_out->kind != JSON_TRUE && timed_out->kind != JSON_FALSE) {
@@ -115,4 +108,21 @@ bool mutants_report_run(const struct report_reader *reader, const struct json_va
         return false;
     }
     return mutants_report_integer(reader, json_get_literal(run, "rc"), part);
+}
+
+static bool known_limit(const struct report_reader *reader, const struct json_value *limit, struct report_part part)
+{
+    bool known = limit == NULL || json_is_string(limit, "adaptive") || json_is_string(limit, "longest");
+    return known || mutants_report_fail(reader, part, ": limit must be adaptive or longest");
+}
+
+bool mutants_report_run(const struct report_reader *reader, const struct json_value *run, struct report_part part)
+{
+    struct text ignored;
+    const struct json_value *limit = run->kind == JSON_OBJECT ? json_get_literal(run, "limit") : NULL;
+    struct name_list keys = {run_keys, sizeof run_keys / sizeof run_keys[0] - (limit == NULL ? 1 : 0)};
+    if (run->kind == JSON_OBJECT && run->count == 1 && json_get_literal(run, "killed_by") != NULL) {
+        return mutants_report_text(reader, json_get_literal(run, "killed_by"), part, &ignored);
+    }
+    return mutants_report_exact(reader, run, keys, part) && run_values(reader, run, part) && known_limit(reader, limit, part);
 }

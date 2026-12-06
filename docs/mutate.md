@@ -401,6 +401,11 @@ binary and derived from that binary's own unmutated run:
   per-test limit (10 s, in the harness, not set by the tool) is unchanged; with several hanging tests it already
   bounded a binary by 10 s x tests, now also by the limit.
 - A timeout is the same record as before (`timed_out`, rc -9, reason words unchanged), so verdict classes do not change.
+  The record of a run that timed out also says which limit stopped it (#557): `"limit": "adaptive"`, below 180 s, or
+  `"longest"`, the fixed 180 s. It names the limit and not its size, which comes from the baseline's wall time: the
+  record changes only where the verdict could, when the baseline itself takes about 9 s or times out. `rigor mutants`
+  accepts the key and reads nothing from it. `selftest/mutate.sh` requires the hanging mutant's run to say `adaptive`,
+  instead of timing the whole build on a farm whose load it does not know.
   The only run whose record changes is one that took between the new limit and 180 s: it was a pass (or a check
   failure) and is now a timeout. For a deterministic test a run over 20 times its unmutated time is a behaviour change
   of the mutant (a livelock or a runaway loop), which is what `killed-crash` already says for a timeout; it cannot make a

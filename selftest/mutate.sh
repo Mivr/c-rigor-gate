@@ -1261,11 +1261,9 @@ echo "    built in $((SECONDS - t0)) s, executed $(executed "$out/build_hang.log
 p="$(awk -v t="$pkg:hang_mutants" 'index($1, t) {print $2}' "$out/build_hang.log" | tail -1)"
 [ -f "$p" ] || fail "$CUR: no report for hang"
 mkdir -p "$out/only_hang"; cp "$p" "$out/only_hang/hang.json"
-took=$((SECONDS - t0))
-tool holds '([.mutants[] | select(need("function") == "hang_count_down" and need("operator") == "compound-assignment" and need("replacement") == "+=")] | length == 1 and ([.[0].runs[]][0] | .timed_out == true and .rc == -9))
+tool holds '([.mutants[] | select(need("function") == "hang_count_down" and need("operator") == "compound-assignment" and need("replacement") == "+=")] | length == 1 and ([.[0].runs[]][0] | .timed_out == true and .rc == -9 and .limit == "adaptive"))
   and ([.baseline_runs[]][0] | .rc == 0 and .timed_out == false)' "$out/only_hang/hang.json" || fail "$CUR: bad hang report"
-[ "$took" -lt 150 ] || fail "$CUR: the build took $took s: the hang was not stopped by the adaptive limit (180 s)"
-echo "    hanging mutant: timed out (rc -9), whole build in $took s (the fixed limit was 180 s per run)"
+echo "    hanging mutant: timed out (rc -9) at the adaptive limit, below the fixed 180 s (#557: the run records which limit stopped it)"
 printf '[module."%s:hang_mutants"]\n' "$pkg" > "$out/policy.toml"
 gate "$out/only_hang"
 [ "$GATE_CODE" = 0 ] || [ "$GATE_CODE" = 1 ] || fail "$CUR: the gate did not grade the module (exit $GATE_CODE)" "$out/gate.log"

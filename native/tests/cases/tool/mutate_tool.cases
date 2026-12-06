@@ -3265,6 +3265,10 @@ M 100644 inline group-a-hang-ends-at-the-limit-of-the-baseline/case/m
 data 5
 hang
 
+M 100644 inline group-a-hang-ends-at-the-limit-of-the-baseline/note
+data 173
+The run record of a test that timed out gains limit, the limit that stopped it (#557): adaptive here, the 5 s floor of a quick baseline. The gate at 64b6e93 wrote no limit.
+
 M 100644 inline group-a-hang-ends-at-the-limit-of-the-baseline/run
 data 276
 mkdir "$WORK/tmp"
@@ -11913,8 +11917,8 @@ data 11
 d work/tmp
 
 M 100644 inline group-a-hang-ends-at-the-limit-of-the-baseline/case/o.json
-data 57
-{"runs":{"t":{"rc":-9,"results":null,"timed_out":true}}}
+data 76
+{"runs":{"t":{"limit":"adaptive","rc":-9,"results":null,"timed_out":true}}}
 
 M 100644 inline group-a-hang-ends-at-the-limit-of-the-baseline/exit
 data 2
