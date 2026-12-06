@@ -213,6 +213,20 @@ static bool collect_baseline(const struct collecting *collecting, struct json_va
     return paths->kind == JSON_OBJECT || pyaccess_no_attribute(json_access(work), paths, "items");
 }
 
+static bool collect_header_constants(struct work work, const struct json_value *manifest, struct json_value *report)
+{
+    const struct json_value *path = json_get_literal(manifest, "header_constants");
+    struct json_value *merged = NULL;
+    if (path == NULL) {
+        return true;
+    }
+    if (!json_file_read_at(work, path, &merged)) {
+        return false;
+    }
+    json_put_literal(work.arena, report, "header_constants", merged);
+    return true;
+}
+
 bool collect_report(struct work work, const char *manifest_path, const char *out)
 {
     struct collecting collecting = {.work = work, .mutants = json_new(work.arena, JSON_ARRAY)};
@@ -228,5 +242,5 @@ bool collect_report(struct work work, const char *manifest_path, const char *out
     json_put_literal(work.arena, report, "baseline_runs", baseline);
     json_put_literal(work.arena, report, "mutants", collecting.mutants);
     return copy_member(work, collecting.manifest, "label", report) && copy_member(work, collecting.manifest, "tests", report) &&
-           json_file_write(work, out, report);
+           collect_header_constants(work, collecting.manifest, report) && json_file_write(work, out, report);
 }

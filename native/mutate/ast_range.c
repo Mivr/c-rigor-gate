@@ -132,6 +132,19 @@ static void read_location(struct ast_reader *reader, struct ast_node *node)
     keep_origin(reader, node, &point);
 }
 
+static void keep_outside(struct ast_reader *reader, struct ast_node *node, const struct point *first, const struct point *last)
+{
+    const struct ast_place *begin = &first->place;
+    const struct ast_place *end = &last->place;
+    bool plain = first->plain && last->plain && text_equal(begin->file, end->file) && !text_equal(begin->file, reader->main);
+    if (!plain || !begin->has_offset || !end->has_offset || end->length == 0 || end->offset < begin->offset) {
+        return;
+    }
+    struct ast_place *place = arena_allocate(reader->work.arena, sizeof *place);
+    *place = (struct ast_place){begin->file, true, begin->offset, end->offset + end->length - begin->offset};
+    node->outside = place;
+}
+
 static void read_range(struct ast_reader *reader, struct ast_node *node)
 {
     const struct json_value *range = ast_object(reader->work, node->json, "range");
@@ -146,6 +159,9 @@ static void read_range(struct ast_reader *reader, struct ast_node *node)
     read_point(reader, end, ORIGIN_END, &last);
     node->shown = shown_span(reader, &first, &last);
     node->span = plain_span(reader, &first, &last);
+    if (text_is(node->kind, "IntegerLiteral")) {
+        keep_outside(reader, node, &first, &last);
+    }
     keep_origin(reader, node, &first);
     keep_origin(reader, node, &last);
 }

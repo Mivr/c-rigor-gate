@@ -157,11 +157,29 @@ static void add_named(struct generator *generator, const struct function_scope *
     generator_add(generator, function, (struct change){MUTATION_NAMED_CONSTANT, span, written});
 }
 
+static void note_header_read(struct generator *generator, const struct function_scope *function, const struct json_value *place)
+{
+    struct arena *arena = generator->work.arena;
+    if (place == NULL) {
+        return;
+    }
+    struct text name = place->items[3]->string;
+    struct text key = text_concat(arena, text_concat(arena, place->items[2]->string, text_of("\n")), name);
+    if (json_get(generator->header_seen, key) != NULL) {
+        return;
+    }
+    json_put(arena, generator->header_seen, key, json_new(arena, JSON_TRUE));
+    struct header_read *read = list_add(arena, &generator->header_reads, sizeof *read);
+    *read = (struct header_read){place->items[2]->string, (size_t)place->items[0]->integer, (size_t)place->items[1]->integer, name, function->name};
+}
+
 void literals_named_constant(struct generator *generator, const struct function_scope *function, const struct ast_node *node)
 {
     const struct json_value *target = ast_object(generator->work, node->json, "referencedDecl");
-    const struct json_value *place = json_get(generator->declared.constants, ast_text(generator->work, target, "id"));
+    struct text declaration = ast_text(generator->work, target, "id");
+    const struct json_value *place = json_get(generator->declared.constants, declaration);
     struct integer_literal literal;
+    note_header_read(generator, function, json_get(generator->declared.header_constants, declaration));
     if (place == NULL || place->count != 2) {
         return;
     }

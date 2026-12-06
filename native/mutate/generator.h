@@ -58,6 +58,14 @@ struct hidden_code {
     struct text defined_in;
 };
 
+struct header_read {
+    struct text file;
+    size_t begin;
+    size_t end;
+    struct text name;
+    struct text function;
+};
+
 struct pasted_token {
     struct text function;
     struct text macro;
@@ -90,6 +98,8 @@ struct generator {
     struct list skipped;
     struct list hidden;
     struct list pasted;
+    struct list header_reads;
+    struct json_value *header_seen;
     struct json_value *hidden_seen;
     struct json_value *known_system;
     struct definitions claimed;

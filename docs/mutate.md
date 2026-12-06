@@ -31,6 +31,7 @@ headers of its own is an analysis error (`provides neither a library nor headers
 | 3b `mutant_compile_o0` | the same, in batches, for every mutant whose `-O2` object equals the baseline's or an earlier mutant's (the candidates for `equivalent` and `duplicate`), and for each source's unmodified baseline: the same command with `-O0` appended (T051, B15) | RE, cached |
 | 4 `mutant_run` | `dynamic_output` over the compile results: for every mutant that is live (see below) and every test, one action per batch and test relinks, for each mutant of the batch in its own process, the test with the mutated object (the `-O0` one for a mutant the optimiser folded) and runs it with ctest (`--seed 1`) | RE, cached |
 | 4c `mutant_perf` | only with `perf = [...]` (T090, "Perf kills" below): for every mutant that passed all its tests, one action per perf target relinks the perf binary with the mutated object and runs it; one more action per target measures the unmutated module the same way | RE, cached |
+| 4d `mutant_header_merge` | one action per module: the constants of product headers that its functions read, each with the objects of the test links that use it ("Header constants" below) | RE, cached |
 | 5 `mutant_report` | one `report.json` with the raw facts of all of the above | RE |
 
 ### Batched actions (T064, R006 #9)
@@ -245,6 +246,27 @@ leaves a variable unused would otherwise be an error under the sealed `-Werror`,
 Every other warning stays an error, so a mutant that is not valid C (a pointer compared with `1`, a constant that does not fit
 its type) is still `unviable`. The baseline is compiled without those flags, so its object is still checked against
 Buck2's own; they change no byte of an object (`selftest/mutate.sh` module `quiet`).
+
+### Header constants (measured; their mutants come next)
+A `named-constant` mutant edits the source file only. A constant defined in a product header with a literal value
+(an enumerator, or a const object at file scope) and read by a mutated function is listed instead, so that its mutants can
+edit the header. Header mutants recompile every object in the test link that includes the header and uses the constant.
+1. `mutate_gen` writes `header_constants` into the source's list, only when there is one: `file` (as the compiler read
+   it), `begin` and `end` (the literal in the header, outside any macro), `name`, and `function`, the first function of
+   the source that reads it. A header of the toolchain (`--system-root`) is not listed.
+2. `mutate_tool header-merge` (one action per module, `mutant_header_merge`) merges the lists: a constant is kept once,
+   by its header and name; the header is the same whether the compiler read it through a Buck2 header tree (the path after
+   its last `buck-headers/`) or from the product's directories. It runs the compile command of every object of the test
+   links (the module's sources, its tests' sources, the sources of the libraries they link) with `-M`, and reads the
+   product headers each one includes (a header tree of another cell, and an absolute path, are not the product's).
+3. An object uses a constant when it includes the header and the constant's name appears as a word in its source or in
+   another product header it includes, when the name appears more than once in the header itself (an array bound, a
+   macro: every object that includes it uses it), or when any of those files has a `##` (a pasted name cannot be told).
+   Anything else compiles to the same bytes with any value.
+4. The report carries `header_constants`: `objects` (how many objects were listed) and `constants`, each with `file`,
+   `begin`, `end`, `literal`, `name`, `function`, `source`, `objects` (the `target` and `src` of each user) and `k`
+   (their count). `rigor mutants` checks its shape and adds to the module's summary `header_constants`:
+   `constants` and `recompiles` (the sum of `k`). The verdict does not change.
 
 ### Ids (B18, T058)
 `id` = first 16 hex digits of sha256 over `file`, `function`, `operator`, `original` (the mutated token's text),
