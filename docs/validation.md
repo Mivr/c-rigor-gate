@@ -65,6 +65,25 @@ It still compiles against the host's headers and C library, not the farm's glibc
 
 What was right comes from the gate at `64b6e93`, recorded once; a new or changed case is written by a person. The replay and the random changes are perl, like `prove`, and `selftest/files.txt` names them. The same job runs the red tests of the canary pack (`selftest/canary/test`), of `selftest/tool.sh` (`selftest/tool_test`) and of `gate/rigor` (`selftest/rigor_test`). `native/tests/BUCK` has the vector tests, the recorded cases and the checks over them (`command_real_signer`, `command_same_steps`, `changed`) as Buck2 targets, not the others above, and `tools/validate.sh` runs none of them: the CI job is where they run. `selftest/driver/` has the tests of the grade driver that need the farm, by hand.
 
+### Coverage of the C by these tests
+`native/tools/coverage.sh OUT_DIR` builds the programs with clang 19's source coverage (`cc_build.sh release`, unoptimised, the frame
+limit off), runs `native/tools/test.sh` on them without the replay sandbox, and writes `OUT_DIR/report.txt` (per file) and
+`OUT_DIR/directories.tsv` (per directory). The profile path is built into the programs, so a case that clears the environment still
+counts. Expected failures in that run, which come from the instrumentation: two command cases (`approvals` 59, `verdict` 120) cannot
+write their profile under their file-size limit, and `native/tests/oracle/trace_test` sees the profile runtime call `atoi`. Measured on
+55303333 (#448):
+
+| Directory | Lines covered | Branches covered |
+|---|---|---|
+| `src/` | 98.8 % of 32,655 | 94.1 % of 18,650 |
+| `command/` | 96.3 % of 5,908 | 89.5 % of 3,156 |
+| `scan/` | 86.0 % of 9,055 | 80.4 % of 5,610 |
+| `grade/` | 94.3 % of 3,776 | 79.6 % of 2,468 |
+| `mutate/` | 98.0 % of 3,084 | 93.5 % of 1,958 |
+| `generate/` | 99.4 % of 2,527 | 95.9 % of 1,320 |
+
+`native/tools/test.sh` runs every part even when an earlier one failed, so one failing case does not hide the coverage of the rest.
+
 ## `selftest/no_py_image.sh`
 The workers keep `python3` in their image, and `selftest/files.sh` reads text, so it cannot see a call of Python that a rule or a script builds at run time. This selftest runs the gate's actions in the pinned worker image itself, with every `python*` program and every `libpython*` library of the image replaced by one that fails and writes down its caller (a program built in the image that loads such a library and runs Python with it works without the stand-in and fails with it):
 - a private scheduler, store and worker in a container of the image (its own `nativelink`, nothing shared with the farm), and a copy of the gate whose `[buck2_re_client]` names it, so every action runs there and nothing comes from the farm's cache;

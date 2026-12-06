@@ -2,6 +2,7 @@
 # Run every test of a build directory made by native/tools/cc_build.sh:  native/tools/test.sh OUT_DIR
 # or only some, named as native/modules names them (unit:NAME, cases:COLLECTION/NAME or COLLECTION/*, script:NAME):
 #   native/tools/test.sh OUT_DIR --only TEST...     for example --only $(native/tools/modules tests $(native/tools/modules affected -)); docs/modules.md
+# Every part runs even when an earlier one failed (native/tools/coverage.sh needs them all); the exit code is 1 when any failed.
 set -eu
 out="$1"
 shift
@@ -27,8 +28,7 @@ steps=$("$here/tests/command/same_steps" "$here/tests/command/steps" "$here"/tes
 prove -j "${JOBS:-6}" -e "$here/tests/replay $out" $(ls -S "$here"/tests/cases/judge/*.cases "$here"/tests/cases/command/*.cases) || code=1
 wait "$beside" || code=1
 wait "$signer" || code=1
-[ "$code" = 0 ]
-"$here/generate/event_glue_tests/run" "$out" > "$out/event_glue_tests.tap" || { grep -v "^ok" "$out/event_glue_tests.tap"; exit 1; }
+"$here/generate/event_glue_tests/run" "$out" > "$out/event_glue_tests.tap" || { grep -v "^ok" "$out/event_glue_tests.tap"; code=1; }
 tools=$(mktemp)
 trap 'rm -f "$tools"' EXIT
 { # the generators and the scanners beside the programs below, which use one processor
@@ -37,17 +37,17 @@ trap 'rm -f "$tools"' EXIT
     "$here/tests/changed" "$out" "$here"/tests/cases/tool/*.cases "$here"/tests/cases/scan/*.cases
 } > "$tools" 2>&1 &
 beside=$!
-prove "$here/tests/grade_faults" "$here/tests/lane_faults" "$here/tests/grade_choices" "$here/tests/grade_runs" :: "$out"
+prove "$here/tests/grade_faults" "$here/tests/lane_faults" "$here/tests/grade_choices" "$here/tests/grade_runs" :: "$out" || code=1
 wait "$beside" || code=1
 cat "$tools"
-[ "$code" = 0 ]
 if [ -e "$out/opens.so" ]; then # a release build: the sanitizers do not go with it
-  "$here/tests/oracle/trace_test" "$out"
-  prove "$here/tests/grade_looks" "$here/tests/judge_looks" "$here/tests/judge_scale" :: "$out"
+  "$here/tests/oracle/trace_test" "$out" || code=1
+  prove "$here/tests/grade_looks" "$here/tests/judge_looks" "$here/tests/judge_scale" :: "$out" || code=1
 else # a san build: ASan stops a read of what arena_clear took back
   said=$("$out/arena_test" --read-after-clear 2>&1) || true
   case "$said" in
     *use-after-poison*) ;;
-    *) echo "arena_test --read-after-clear: no use-after-poison: $said" && exit 1 ;;
+    *) echo "arena_test --read-after-clear: no use-after-poison: $said" && code=1 ;;
   esac
 fi
+[ "$code" = 0 ]
