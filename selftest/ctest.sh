@@ -188,6 +188,9 @@ cat > "$scratch/fds/t.c" <<'C'
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include "ctest/ctest.h"
 
@@ -209,10 +212,51 @@ static void t_scan_fds(ctest_t *t) {
     }
     CHECK_EQ_I64(t, open_above_stderr, 0);
 }
+static int parent_of(int pid) {
+    char path[64], line[256];
+    int parent = 0;
+    snprintf(path, sizeof path, "/proc/%d/status", pid);
+    FILE *f = fopen(path, "r");
+    while (f != NULL && fgets(line, sizeof line, f) != NULL) {
+        if (strncmp(line, "PPid:", 5) == 0) {
+            parent = atoi(line + 5);
+        }
+    }
+    if (f != NULL) {
+        fclose(f);
+    }
+    return parent;
+}
+
+/* The runner and the shell of the action (#542): neither holds open a file of the action above its standard streams,
+ * such as a script it is still reading. */
+static long action_files_held(int pid, const char *top, size_t top_len) {
+    long held = 0;
+    for (int fd = 3; fd < 256; fd++) {
+        char link[64], target[4096];
+        snprintf(link, sizeof link, "/proc/%d/fd/%d", pid, fd);
+        ssize_t n = readlink(link, target, sizeof target - 1);
+        if (n > 0 && (size_t)n > top_len && strncmp(target, top, top_len) == 0 && target[top_len] == '/') {
+            held++;
+        }
+    }
+    return held;
+}
+
+static void t_ancestors(ctest_t *t) {
+    int runner = parent_of(getpid());
+    int shell = parent_of(runner);
+    char link[64], top[4096];
+    snprintf(link, sizeof link, "/proc/%d/cwd", shell);
+    ssize_t n = readlink(link, top, sizeof top - 1);
+    CHECK(t, n > 0);
+    top[n > 0 ? n : 0] = '\0';
+    CHECK_EQ_I64(t, action_files_held(runner, top, strlen(top)) + action_files_held(shell, top, strlen(top)), 0);
+}
 static void t_fails(ctest_t *t) { CHECK(t, 0); }
 static void t_after(ctest_t *t) { CHECK(t, 1); }
 
-CTEST_SUITE("fds", { "scan_fds", t_scan_fds }, { "fails", t_fails }, { "after", t_after })
+CTEST_SUITE("fds", { "scan_fds", t_scan_fds }, { "ancestors", t_ancestors }, { "fails", t_fails }, { "after", t_after })
 C
 
 # T097: runaway tests. Every loop is bounded by the test itself (1 GiB, 16 x 60 MiB, 1000 opens), so even a
@@ -366,6 +410,7 @@ continues                     fail 3 2 of 3 checks failed; first: .*t\.c:\d+: CH
 EOF
 cat > "$out/fds.expect" <<'EOF'
 scan_fds                      pass 1
+ancestors                     pass 2
 fails                         fail 1 1 of 1 checks failed; first: .*t\.c:\d+: CHECK\(0\)
 after                         pass 1
 EOF
@@ -429,7 +474,7 @@ build_out checks_res release "$pkg/checks:t_results"
 check_suite basic "$basic_res" || fail "$CUR"
 check_suite checks "$checks_res" || fail "$CUR"
 build_out fds_res release "$pkg/fds:t_results"
-check_suite fds "$fds_res" || fail "$CUR: a test altered the results file or leaked a descriptor"
+check_suite fds "$fds_res" || fail "$CUR: a test altered the results file, leaked a descriptor, or found a file of the action open in its runner or shell"
 
 begin "limits (T097): a test that writes forever, floods $TMPDIR, leaks descriptors fails fast in release and san; the limits are set"
 for mode in release san; do

@@ -23,8 +23,7 @@ def _driver_objects(binary: Dependency) -> list[Artifact]:
 def _perf_results_impl(ctx: AnalysisContext) -> list[Provider]:
     binary = ctx.attrs.binary[DefaultInfo].default_outputs[0]
     out = ctx.actions.declare_output("perf.jsonl")
-    script = ctx.actions.write(
-        "run.sh",
+    script = "\n".join(
         [
             "set -u",
             'bin="$1"; out="$2"; name="$3"; seed="$4"; sizes="$5"',
@@ -33,12 +32,13 @@ def _perf_results_impl(ctx: AnalysisContext) -> list[Provider]:
             'if [ "$rc" -ne 0 ]; then echo "perf: harness could not run (status $rc)" >&2; exit 1; fi',
             '[ -s "$out" ] || { echo "perf: no records written" >&2; exit 1; }',
         ],
-        is_executable = True,
     )
     ctx.actions.run(
         cmd_args([
             "/bin/sh",
+            "-c",
             script,
+            "run.sh",
             binary,
             out.as_output(),
             ctx.attrs.perf_name,

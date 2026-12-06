@@ -44,8 +44,7 @@ _FUZZ_ASAN = ":".join([
 ])
 
 def _run_script(ctx: AnalysisContext):
-    return ctx.actions.write(
-        "run.sh",
+    return "\n".join(
         [
             "set -u",
             'bin="$1"; report="$2"; crash="$3"; verdict="$4"; stats="$5"; replayed_out="$6"; sym="$7"; runs="$8"; unnamed="$9"; shift 9',
@@ -124,7 +123,6 @@ def _run_script(ctx: AnalysisContext):
             '} > "$report"',
             'rm -rf "$work"',
         ],
-        is_executable = True,
     )
 
 def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
@@ -136,20 +134,18 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
     replayed = ctx.actions.declare_output("replayed.txt")
     ctx.actions.run(
         cmd_args(
-            ["/bin/sh", _run_script(ctx), binary, report.as_output(), crash.as_output(), verdict.as_output(), stats.as_output(), replayed.as_output(), ctx.attrs._symbolizer[RunInfo], str(ctx.attrs.runs), ctx.actions.write("unnamed_seeds.txt", ctx.attrs.unnamed_seeds)],
+            ["/bin/sh", "-c", _run_script(ctx), "run.sh", binary, report.as_output(), crash.as_output(), verdict.as_output(), stats.as_output(), replayed.as_output(), ctx.attrs._symbolizer[RunInfo], str(ctx.attrs.runs), ctx.actions.write("unnamed_seeds.txt", ctx.attrs.unnamed_seeds)],
             ctx.attrs.corpus,
         ),
         category = "fuzz_run",
     )
-    check = ctx.actions.write(
-        "check.sh",
+    check = "\n".join(
         [
             'v="$(cat "$1")" || exit 1',
             'cat "$2"',
             '[ "$v" = pass ] || { echo "fuzz: FAILED ($v)"; exit 1; }',
             'echo "fuzz: passed"',
         ],
-        is_executable = True,
     )
     return [
         DefaultInfo(
@@ -165,7 +161,7 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
         ),
         ExternalRunnerTestInfo(
             type = "custom",
-            command = ["/bin/sh", check, verdict, report],
+            command = ["/bin/sh", "-c", check, "check.sh", verdict, report],
             labels = ["c_fuzz"],
         ),
     ]
