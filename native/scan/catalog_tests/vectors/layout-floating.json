@@ -1,1 +1,0 @@
-{"entries":[{"chain":null,"external":false,"fields":[],"fixed_size":0,"hash":null,"index":0,"layout":"lf","name":"f.double","ranges":[],"tail":null}],"findings":[{"detail":"double","entry":"f.double","field":"amount","index":0,"rule":"floating"}],"head":null,"length":1,"schema":1,"scope":"test"}

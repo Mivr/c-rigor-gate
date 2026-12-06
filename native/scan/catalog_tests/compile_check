@@ -1,0 +1,26 @@
+#!/bin/sh
+# Compile each check file of the vectors as preprocessed C: it must compile, and each fault planted in vectors/plants must
+# make it fail with the assertion that the plant names
+set -eu
+here="$(cd "$(dirname "$0")" && pwd)"
+compiler="${CC:-cc}"
+command -v "$compiler" > /dev/null || { echo "compile_check: no $compiler: set CC to a C compiler"; exit 1; }
+compile() { "$compiler" -std=c17 -w -fsyntax-only -x cpp-output - 2>&1; }
+plant() { # plant FROM INTO < TEXT: the text with its first FROM made INTO
+  FROM=$1 INTO=$2 awk 'BEGIN { from = ENVIRON["FROM"]; into = ENVIRON["INTO"] } { text = text $0 "\n" }
+    END { at = index(text, from); if (at == 0) { print "compile_check: no " from > "/dev/stderr"; exit 1 }
+      printf "%s", substr(text, 1, at - 1) into substr(text, at + length(from)) }'
+}
+for checked in "$here"/vectors/*.confirm; do
+  compile < "$checked" > /dev/null || { echo "compile_check: $checked does not compile"; exit 1; }
+done
+tab="$(printf '\t')"
+while IFS="$tab" read -r file kind from into; do
+  said="$(plant "$from" "$into" < "$here/vectors/$file" | compile)" &&
+    { echo "compile_check: $kind planted in $file compiles"; exit 1; }
+  case "$said" in
+    *"catalog: $kind "*) ;;
+    *) echo "compile_check: $kind planted in $file fails, but not as $kind: $said"; exit 1 ;;
+  esac
+done < "$here/vectors/plants"
+echo "compile_check: ok"

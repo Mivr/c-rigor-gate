@@ -21,6 +21,7 @@ judge/appl.cases 245 dab9b45d4eb62befc29a102afdf221a75d43c246
 judge/args.cases 10 c99e7c198096e96cf4b450cf082ee9b65a8ebd90
 judge/buckfiles.cases 154 4b214d27c03be20587774ca80b34903f67e93810
 judge/build.cases 41 c91337dd0fe1652fe1c927bc4d3955bf9940401b
+judge/catalog.cases 33 2d588e6b4cf8c97a4d0f7dd7e119d9f3eac021ed
 judge/contract.cases 70 9b0ea311577f7c9748a6f99bca4878c2796b0ac0
 judge/decoupling.cases 302 588d2aed36836969ce4a16937a127fc1926c689d
 judge/facts.cases 87 b74a9e82e2469fe75a1e7fac82553fd673562586
@@ -49,6 +50,7 @@ scan/action-facts_inert.cases 3 27f26b838bd1ec69af28de87d3a979a1cf674815
 scan/action-facts_modes.cases 13 faab4f9f71174a1a8a7a6e857a6f9bf7b920fbaa
 scan/action-structure_scan.cases 30 ebcbfd9e868c76dd601a3effa9811d9be3cc32b8
 scan/action-tp_facts.cases 2 c01fe4fbd915c789b18a4c6a6355bc0edccecf48
+scan/catalog.cases 7 1583e23a87957e98e1552847b8d0c94d8ceee112
 scan/probe.cases 7 2952529ed9824e3ecd58abee3326ac6b83ac4c52
 scan/random-nm.cases 56 afa0dc8044fb1a6f7d2cb164e994e51549851bf2
 scan/random-objects.cases 117 4df61312d3fc54d559f471575b54e30ce555db22

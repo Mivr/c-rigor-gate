@@ -1,0 +1,127 @@
+# 1 "events.h"
+# 1 "/usr/include/stdint.h" 1 3 4
+typedef signed char int8_t;
+typedef short int16_t;
+typedef int int32_t;
+typedef long int64_t;
+typedef unsigned char uint8_t;
+typedef unsigned short uint16_t;
+typedef unsigned int uint32_t;
+typedef unsigned long uint64_t;
+# 2 "events.h" 2
+typedef enum { EV_U8 = 1, EV_U16, EV_U32, EV_U64, EV_I8, EV_I16, EV_I32, EV_I64, EV_CHAR } ev_scalar;
+typedef enum { EV_PLAIN = 0, EV_RESERVED, EV_TAIL_PART, EV_TAIL_COUNT } ev_role;
+typedef enum { EV_INTERNAL = 1, EV_EXTERNAL } ev_border;
+typedef enum { EV_CONSUMED = 1, EV_RECORDED_ONLY } ev_use;
+typedef enum { EV_TAIL_NONE = 0, EV_TAIL_TEXT, EV_TAIL_RECORDS } ev_tail_form;
+typedef struct {
+    const char *name;
+    ev_scalar scalar;
+    ev_role role;
+    uint32_t offset;
+    uint32_t count;
+    _Bool bounded;
+    int64_t low;
+    int64_t high;
+} ev_field;
+typedef struct {
+    const char *name;
+    ev_border border;
+    ev_use use;
+    uint32_t fixed_bytes;
+    const ev_field *fields;
+    uint16_t field_count;
+    ev_tail_form tail;
+    uint32_t tail_max_bytes;
+    uint32_t tail_record_bytes;
+    const ev_field *tail_fields;
+    uint16_t tail_field_count;
+} ev_entry;
+typedef struct ev_catalog ev_catalog;
+struct ev_catalog {
+    const char *name;
+    uint16_t scope;
+    const ev_entry *const *entries;
+    uint16_t entry_count;
+    const ev_catalog *const *libraries;
+    uint16_t library_count;
+};
+# 1 "catalog.c"
+typedef struct {
+    uint32_t code;
+    char words[4];
+} rt_stopped;
+static const ev_field rt_stopped_fields[] = {
+    {"code", EV_U32, EV_PLAIN, __builtin_offsetof(rt_stopped, code), 1, 1, 0, 255},
+    {"words", EV_CHAR, EV_PLAIN, __builtin_offsetof(rt_stopped, words), 4, 0, 0, 0},
+};
+const ev_entry rt_stopped_entry = {"rt.stopped", EV_INTERNAL, EV_RECORDED_ONLY, sizeof(rt_stopped), rt_stopped_fields, 2};
+static const ev_entry *const rt_entries[] = {&rt_stopped_entry};
+const ev_catalog rt_catalog = {"rt", 0, rt_entries, 1, ((void*)0), 0};
+
+_Static_assert(__builtin_offsetof(ev_field, name) == 0, "catalog: member ev_field");
+_Static_assert(__builtin_offsetof(ev_field, scalar) == ((__builtin_offsetof(ev_field, name) + sizeof(((ev_field *)0)->name) + _Alignof(__typeof__(((ev_field *)0)->scalar)) - 1) / _Alignof(__typeof__(((ev_field *)0)->scalar)) * _Alignof(__typeof__(((ev_field *)0)->scalar))), "catalog: member ev_field");
+_Static_assert(__builtin_offsetof(ev_field, role) == ((__builtin_offsetof(ev_field, scalar) + sizeof(((ev_field *)0)->scalar) + _Alignof(__typeof__(((ev_field *)0)->role)) - 1) / _Alignof(__typeof__(((ev_field *)0)->role)) * _Alignof(__typeof__(((ev_field *)0)->role))), "catalog: member ev_field");
+_Static_assert(__builtin_offsetof(ev_field, offset) == ((__builtin_offsetof(ev_field, role) + sizeof(((ev_field *)0)->role) + _Alignof(__typeof__(((ev_field *)0)->offset)) - 1) / _Alignof(__typeof__(((ev_field *)0)->offset)) * _Alignof(__typeof__(((ev_field *)0)->offset))), "catalog: member ev_field");
+_Static_assert(__builtin_offsetof(ev_field, count) == ((__builtin_offsetof(ev_field, offset) + sizeof(((ev_field *)0)->offset) + _Alignof(__typeof__(((ev_field *)0)->count)) - 1) / _Alignof(__typeof__(((ev_field *)0)->count)) * _Alignof(__typeof__(((ev_field *)0)->count))), "catalog: member ev_field");
+_Static_assert(__builtin_offsetof(ev_field, bounded) == ((__builtin_offsetof(ev_field, count) + sizeof(((ev_field *)0)->count) + _Alignof(__typeof__(((ev_field *)0)->bounded)) - 1) / _Alignof(__typeof__(((ev_field *)0)->bounded)) * _Alignof(__typeof__(((ev_field *)0)->bounded))), "catalog: member ev_field");
+_Static_assert(__builtin_offsetof(ev_field, low) == ((__builtin_offsetof(ev_field, bounded) + sizeof(((ev_field *)0)->bounded) + _Alignof(__typeof__(((ev_field *)0)->low)) - 1) / _Alignof(__typeof__(((ev_field *)0)->low)) * _Alignof(__typeof__(((ev_field *)0)->low))), "catalog: member ev_field");
+_Static_assert(__builtin_offsetof(ev_field, high) == ((__builtin_offsetof(ev_field, low) + sizeof(((ev_field *)0)->low) + _Alignof(__typeof__(((ev_field *)0)->high)) - 1) / _Alignof(__typeof__(((ev_field *)0)->high)) * _Alignof(__typeof__(((ev_field *)0)->high))), "catalog: member ev_field");
+_Static_assert(sizeof(ev_field) == ((__builtin_offsetof(ev_field, high) + sizeof(((ev_field *)0)->high) + _Alignof(ev_field) - 1) / _Alignof(ev_field) * _Alignof(ev_field)), "catalog: member ev_field end");
+_Static_assert(__builtin_offsetof(ev_entry, name) == 0, "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, border) == ((__builtin_offsetof(ev_entry, name) + sizeof(((ev_entry *)0)->name) + _Alignof(__typeof__(((ev_entry *)0)->border)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->border)) * _Alignof(__typeof__(((ev_entry *)0)->border))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, use) == ((__builtin_offsetof(ev_entry, border) + sizeof(((ev_entry *)0)->border) + _Alignof(__typeof__(((ev_entry *)0)->use)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->use)) * _Alignof(__typeof__(((ev_entry *)0)->use))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, fixed_bytes) == ((__builtin_offsetof(ev_entry, use) + sizeof(((ev_entry *)0)->use) + _Alignof(__typeof__(((ev_entry *)0)->fixed_bytes)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->fixed_bytes)) * _Alignof(__typeof__(((ev_entry *)0)->fixed_bytes))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, fields) == ((__builtin_offsetof(ev_entry, fixed_bytes) + sizeof(((ev_entry *)0)->fixed_bytes) + _Alignof(__typeof__(((ev_entry *)0)->fields)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->fields)) * _Alignof(__typeof__(((ev_entry *)0)->fields))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, field_count) == ((__builtin_offsetof(ev_entry, fields) + sizeof(((ev_entry *)0)->fields) + _Alignof(__typeof__(((ev_entry *)0)->field_count)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->field_count)) * _Alignof(__typeof__(((ev_entry *)0)->field_count))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, tail) == ((__builtin_offsetof(ev_entry, field_count) + sizeof(((ev_entry *)0)->field_count) + _Alignof(__typeof__(((ev_entry *)0)->tail)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->tail)) * _Alignof(__typeof__(((ev_entry *)0)->tail))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, tail_max_bytes) == ((__builtin_offsetof(ev_entry, tail) + sizeof(((ev_entry *)0)->tail) + _Alignof(__typeof__(((ev_entry *)0)->tail_max_bytes)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->tail_max_bytes)) * _Alignof(__typeof__(((ev_entry *)0)->tail_max_bytes))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, tail_record_bytes) == ((__builtin_offsetof(ev_entry, tail_max_bytes) + sizeof(((ev_entry *)0)->tail_max_bytes) + _Alignof(__typeof__(((ev_entry *)0)->tail_record_bytes)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->tail_record_bytes)) * _Alignof(__typeof__(((ev_entry *)0)->tail_record_bytes))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, tail_fields) == ((__builtin_offsetof(ev_entry, tail_record_bytes) + sizeof(((ev_entry *)0)->tail_record_bytes) + _Alignof(__typeof__(((ev_entry *)0)->tail_fields)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->tail_fields)) * _Alignof(__typeof__(((ev_entry *)0)->tail_fields))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, tail_field_count) == ((__builtin_offsetof(ev_entry, tail_fields) + sizeof(((ev_entry *)0)->tail_fields) + _Alignof(__typeof__(((ev_entry *)0)->tail_field_count)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->tail_field_count)) * _Alignof(__typeof__(((ev_entry *)0)->tail_field_count))), "catalog: member ev_entry");
+_Static_assert(sizeof(ev_entry) == ((__builtin_offsetof(ev_entry, tail_field_count) + sizeof(((ev_entry *)0)->tail_field_count) + _Alignof(ev_entry) - 1) / _Alignof(ev_entry) * _Alignof(ev_entry)), "catalog: member ev_entry end");
+_Static_assert(__builtin_offsetof(ev_catalog, name) == 0, "catalog: member ev_catalog");
+_Static_assert(__builtin_offsetof(ev_catalog, scope) == ((__builtin_offsetof(ev_catalog, name) + sizeof(((ev_catalog *)0)->name) + _Alignof(__typeof__(((ev_catalog *)0)->scope)) - 1) / _Alignof(__typeof__(((ev_catalog *)0)->scope)) * _Alignof(__typeof__(((ev_catalog *)0)->scope))), "catalog: member ev_catalog");
+_Static_assert(__builtin_offsetof(ev_catalog, entries) == ((__builtin_offsetof(ev_catalog, scope) + sizeof(((ev_catalog *)0)->scope) + _Alignof(__typeof__(((ev_catalog *)0)->entries)) - 1) / _Alignof(__typeof__(((ev_catalog *)0)->entries)) * _Alignof(__typeof__(((ev_catalog *)0)->entries))), "catalog: member ev_catalog");
+_Static_assert(__builtin_offsetof(ev_catalog, entry_count) == ((__builtin_offsetof(ev_catalog, entries) + sizeof(((ev_catalog *)0)->entries) + _Alignof(__typeof__(((ev_catalog *)0)->entry_count)) - 1) / _Alignof(__typeof__(((ev_catalog *)0)->entry_count)) * _Alignof(__typeof__(((ev_catalog *)0)->entry_count))), "catalog: member ev_catalog");
+_Static_assert(__builtin_offsetof(ev_catalog, libraries) == ((__builtin_offsetof(ev_catalog, entry_count) + sizeof(((ev_catalog *)0)->entry_count) + _Alignof(__typeof__(((ev_catalog *)0)->libraries)) - 1) / _Alignof(__typeof__(((ev_catalog *)0)->libraries)) * _Alignof(__typeof__(((ev_catalog *)0)->libraries))), "catalog: member ev_catalog");
+_Static_assert(__builtin_offsetof(ev_catalog, library_count) == ((__builtin_offsetof(ev_catalog, libraries) + sizeof(((ev_catalog *)0)->libraries) + _Alignof(__typeof__(((ev_catalog *)0)->library_count)) - 1) / _Alignof(__typeof__(((ev_catalog *)0)->library_count)) * _Alignof(__typeof__(((ev_catalog *)0)->library_count))), "catalog: member ev_catalog");
+_Static_assert(sizeof(ev_catalog) == ((__builtin_offsetof(ev_catalog, library_count) + sizeof(((ev_catalog *)0)->library_count) + _Alignof(ev_catalog) - 1) / _Alignof(ev_catalog) * _Alignof(ev_catalog)), "catalog: member ev_catalog end");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((ev_field *)0)->name), const char *), "catalog: member ev_field.name");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((ev_entry *)0)->name), const char *), "catalog: member ev_entry.name");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((ev_entry *)0)->fields), const ev_field *), "catalog: member ev_entry.fields");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((ev_entry *)0)->tail_fields), const ev_field *), "catalog: member ev_entry.tail_fields");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((ev_catalog *)0)->name), const char *), "catalog: member ev_catalog.name");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((ev_catalog *)0)->entries), const ev_entry *const *), "catalog: member ev_catalog.entries");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((ev_catalog *)0)->libraries), const ev_catalog *const *), "catalog: member ev_catalog.libraries");
+_Static_assert(__builtin_types_compatible_p(__typeof__(rt_catalog), const ev_catalog), "catalog: object rt_catalog");
+_Static_assert((__typeof__(((ev_catalog *)0)->scope))(0) == (__typeof__(((ev_catalog *)0)->scope))(0ULL), "catalog: value rt_catalog.scope");
+_Static_assert((__typeof__(((ev_catalog *)0)->library_count))(0) == (__typeof__(((ev_catalog *)0)->library_count))(0ULL), "catalog: value rt_catalog.library_count");
+_Static_assert(__builtin_types_compatible_p(__typeof__(rt_entries), const ev_entry *const[1]), "catalog: object rt_entries");
+_Static_assert((__typeof__(((ev_catalog *)0)->entry_count))(1) == (__typeof__(((ev_catalog *)0)->entry_count))(1ULL), "catalog: value rt_catalog.entry_count");
+_Static_assert(__builtin_types_compatible_p(__typeof__(rt_stopped_entry), const ev_entry), "catalog: object rt_stopped_entry");
+_Static_assert((__typeof__(((ev_entry *)0)->border))(EV_INTERNAL) == (__typeof__(((ev_entry *)0)->border))(1ULL), "catalog: value rt_stopped_entry.border");
+_Static_assert((__typeof__(((ev_entry *)0)->use))(EV_RECORDED_ONLY) == (__typeof__(((ev_entry *)0)->use))(2ULL), "catalog: value rt_stopped_entry.use");
+_Static_assert((__typeof__(((ev_entry *)0)->fixed_bytes))(sizeof ( rt_stopped )) == (__typeof__(((ev_entry *)0)->fixed_bytes))(8ULL), "catalog: value rt_stopped_entry.fixed_bytes");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U32) == (__typeof__(((ev_field *)0)->scalar))(3ULL), "catalog: value rt_stopped_fields[0].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->role))(EV_PLAIN) == (__typeof__(((ev_field *)0)->role))(0ULL), "catalog: value rt_stopped_fields[0].role");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( rt_stopped , code )) == (__typeof__(((ev_field *)0)->offset))(0ULL), "catalog: value rt_stopped_fields[0].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value rt_stopped_fields[0].count");
+_Static_assert((__typeof__(((ev_field *)0)->bounded))(1) == (__typeof__(((ev_field *)0)->bounded))(1ULL), "catalog: value rt_stopped_fields[0].bounded");
+_Static_assert((__typeof__(((ev_field *)0)->low))(0) == (__typeof__(((ev_field *)0)->low))(0ULL), "catalog: value rt_stopped_fields[0].low");
+_Static_assert((__typeof__(((ev_field *)0)->high))(255) == (__typeof__(((ev_field *)0)->high))(255ULL), "catalog: value rt_stopped_fields[0].high");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_CHAR) == (__typeof__(((ev_field *)0)->scalar))(9ULL), "catalog: value rt_stopped_fields[1].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->role))(EV_PLAIN) == (__typeof__(((ev_field *)0)->role))(0ULL), "catalog: value rt_stopped_fields[1].role");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( rt_stopped , words )) == (__typeof__(((ev_field *)0)->offset))(4ULL), "catalog: value rt_stopped_fields[1].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(4) == (__typeof__(((ev_field *)0)->count))(4ULL), "catalog: value rt_stopped_fields[1].count");
+_Static_assert((__typeof__(((ev_field *)0)->bounded))(0) == (__typeof__(((ev_field *)0)->bounded))(0ULL), "catalog: value rt_stopped_fields[1].bounded");
+_Static_assert((__typeof__(((ev_field *)0)->low))(0) == (__typeof__(((ev_field *)0)->low))(0ULL), "catalog: value rt_stopped_fields[1].low");
+_Static_assert((__typeof__(((ev_field *)0)->high))(0) == (__typeof__(((ev_field *)0)->high))(0ULL), "catalog: value rt_stopped_fields[1].high");
+_Static_assert(__builtin_types_compatible_p(__typeof__(rt_stopped_fields), const ev_field[2]), "catalog: object rt_stopped_fields");
+_Static_assert((__typeof__(((ev_entry *)0)->field_count))(2) == (__typeof__(((ev_entry *)0)->field_count))(2ULL), "catalog: value rt_stopped_entry.field_count");
+_Static_assert(sizeof(rt_stopped) == 8, "catalog: size rt_stopped");
+_Static_assert(_Alignof(rt_stopped) == 4, "catalog: alignment rt_stopped");
+_Static_assert(__builtin_offsetof(rt_stopped, code) == 0, "catalog: offset rt_stopped.code");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((rt_stopped *)0)->code), unsigned int), "catalog: type rt_stopped.code");
+_Static_assert(__builtin_offsetof(rt_stopped, words) == 4, "catalog: offset rt_stopped.words");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((rt_stopped *)0)->words), char[4]), "catalog: type rt_stopped.words");

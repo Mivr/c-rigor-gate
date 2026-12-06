@@ -1,0 +1,555 @@
+# 1 "events.h"
+# 1 "/usr/include/stdint.h" 1 3 4
+typedef signed char int8_t;
+typedef short int16_t;
+typedef int int32_t;
+typedef long int64_t;
+typedef unsigned char uint8_t;
+typedef unsigned short uint16_t;
+typedef unsigned int uint32_t;
+typedef unsigned long uint64_t;
+# 2 "events.h" 2
+typedef enum { EV_U8 = 1, EV_U16, EV_U32, EV_U64, EV_I8, EV_I16, EV_I32, EV_I64, EV_CHAR } ev_scalar;
+typedef enum { EV_PLAIN = 0, EV_RESERVED, EV_TAIL_PART, EV_TAIL_COUNT } ev_role;
+typedef enum { EV_INTERNAL = 1, EV_EXTERNAL } ev_border;
+typedef enum { EV_CONSUMED = 1, EV_RECORDED_ONLY } ev_use;
+typedef enum { EV_TAIL_NONE = 0, EV_TAIL_TEXT, EV_TAIL_RECORDS } ev_tail_form;
+typedef struct {
+    const char *name;
+    ev_scalar scalar;
+    ev_role role;
+    uint32_t offset;
+    uint32_t count;
+    _Bool bounded;
+    int64_t low;
+    int64_t high;
+} ev_field;
+typedef struct {
+    const char *name;
+    ev_border border;
+    ev_use use;
+    uint32_t fixed_bytes;
+    const ev_field *fields;
+    uint16_t field_count;
+    ev_tail_form tail;
+    uint32_t tail_max_bytes;
+    uint32_t tail_record_bytes;
+    const ev_field *tail_fields;
+    uint16_t tail_field_count;
+} ev_entry;
+typedef struct ev_catalog ev_catalog;
+struct ev_catalog {
+    const char *name;
+    uint16_t scope;
+    const ev_entry *const *entries;
+    uint16_t entry_count;
+    const ev_catalog *const *libraries;
+    uint16_t library_count;
+};
+# 1 "catalog.c"
+typedef struct {
+    uint8_t w0;
+    uint8_t w1;
+    uint8_t w2;
+    uint8_t w3;
+    uint8_t w4;
+    uint8_t w5;
+    uint8_t w6;
+    uint8_t w7;
+    uint8_t w8;
+    uint8_t w9;
+    uint8_t w10;
+    uint8_t w11;
+    uint8_t w12;
+    uint8_t w13;
+    uint8_t w14;
+    uint8_t w15;
+    uint8_t w16;
+    uint8_t w17;
+    uint8_t w18;
+    uint8_t w19;
+    uint8_t w20;
+    uint8_t w21;
+    uint8_t w22;
+    uint8_t w23;
+    uint8_t w24;
+    uint8_t w25;
+    uint8_t w26;
+    uint8_t w27;
+    uint8_t w28;
+    uint8_t w29;
+    uint8_t w30;
+    uint8_t w31;
+    uint8_t w32;
+    uint8_t w33;
+    uint8_t w34;
+    uint8_t w35;
+    uint8_t w36;
+    uint8_t w37;
+    uint8_t w38;
+    uint8_t w39;
+    uint8_t w40;
+    uint8_t w41;
+    uint8_t w42;
+    uint8_t w43;
+    uint8_t w44;
+    uint8_t w45;
+    uint8_t w46;
+    uint8_t w47;
+    uint8_t w48;
+    uint8_t w49;
+    uint8_t w50;
+    uint8_t w51;
+    uint8_t w52;
+    uint8_t w53;
+    uint8_t w54;
+    uint8_t w55;
+    uint8_t w56;
+    uint8_t w57;
+    uint8_t w58;
+    uint8_t w59;
+    uint8_t w60;
+    uint8_t w61;
+    uint16_t w62;
+    uint16_t w63;
+} wide;
+static const ev_field wide_fields[] = {
+    {.name = "w0", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w0), .count = 1},
+    {.name = "w1", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w1), .count = 1},
+    {.name = "w2", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w2), .count = 1},
+    {.name = "w3", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w3), .count = 1},
+    {.name = "w4", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w4), .count = 1},
+    {.name = "w5", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w5), .count = 1},
+    {.name = "w6", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w6), .count = 1},
+    {.name = "w7", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w7), .count = 1},
+    {.name = "w8", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w8), .count = 1},
+    {.name = "w9", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w9), .count = 1},
+    {.name = "w10", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w10), .count = 1},
+    {.name = "w11", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w11), .count = 1},
+    {.name = "w12", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w12), .count = 1},
+    {.name = "w13", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w13), .count = 1},
+    {.name = "w14", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w14), .count = 1},
+    {.name = "w15", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w15), .count = 1},
+    {.name = "w16", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w16), .count = 1},
+    {.name = "w17", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w17), .count = 1},
+    {.name = "w18", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w18), .count = 1},
+    {.name = "w19", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w19), .count = 1},
+    {.name = "w20", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w20), .count = 1},
+    {.name = "w21", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w21), .count = 1},
+    {.name = "w22", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w22), .count = 1},
+    {.name = "w23", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w23), .count = 1},
+    {.name = "w24", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w24), .count = 1},
+    {.name = "w25", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w25), .count = 1},
+    {.name = "w26", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w26), .count = 1},
+    {.name = "w27", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w27), .count = 1},
+    {.name = "w28", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w28), .count = 1},
+    {.name = "w29", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w29), .count = 1},
+    {.name = "w30", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w30), .count = 1},
+    {.name = "w31", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w31), .count = 1},
+    {.name = "w32", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w32), .count = 1},
+    {.name = "w33", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w33), .count = 1},
+    {.name = "w34", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w34), .count = 1},
+    {.name = "w35", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w35), .count = 1},
+    {.name = "w36", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w36), .count = 1},
+    {.name = "w37", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w37), .count = 1},
+    {.name = "w38", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w38), .count = 1},
+    {.name = "w39", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w39), .count = 1},
+    {.name = "w40", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w40), .count = 1},
+    {.name = "w41", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w41), .count = 1},
+    {.name = "w42", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w42), .count = 1},
+    {.name = "w43", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w43), .count = 1},
+    {.name = "w44", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w44), .count = 1},
+    {.name = "w45", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w45), .count = 1},
+    {.name = "w46", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w46), .count = 1},
+    {.name = "w47", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w47), .count = 1},
+    {.name = "w48", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w48), .count = 1},
+    {.name = "w49", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w49), .count = 1},
+    {.name = "w50", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w50), .count = 1},
+    {.name = "w51", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w51), .count = 1},
+    {.name = "w52", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w52), .count = 1},
+    {.name = "w53", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w53), .count = 1},
+    {.name = "w54", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w54), .count = 1},
+    {.name = "w55", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w55), .count = 1},
+    {.name = "w56", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w56), .count = 1},
+    {.name = "w57", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w57), .count = 1},
+    {.name = "w58", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w58), .count = 1},
+    {.name = "w59", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w59), .count = 1},
+    {.name = "w60", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w60), .count = 1},
+    {.name = "w61", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w61), .count = 1},
+    {.name = "w62", .scalar = EV_U16, .offset = __builtin_offsetof(wide, w62), .count = 1},
+    {.name = "w63", .scalar = EV_U16, .offset = __builtin_offsetof(wide, w63), .count = 1},
+};
+const ev_entry wide_entry = {
+    .name = "wide.seen", .border = EV_INTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(wide),
+    .fields = wide_fields, .field_count = sizeof wide_fields / sizeof wide_fields[0]};
+static const ev_entry *const wide_entries[] = {&wide_entry};
+const ev_catalog wide_catalog = {
+    .name = "shop.wide", .scope = 4, .entries = wide_entries, .entry_count = sizeof wide_entries / sizeof wide_entries[0]};
+
+_Static_assert(__builtin_offsetof(ev_field, name) == 0, "catalog: member ev_field");
+_Static_assert(__builtin_offsetof(ev_field, scalar) == ((__builtin_offsetof(ev_field, name) + sizeof(((ev_field *)0)->name) + _Alignof(__typeof__(((ev_field *)0)->scalar)) - 1) / _Alignof(__typeof__(((ev_field *)0)->scalar)) * _Alignof(__typeof__(((ev_field *)0)->scalar))), "catalog: member ev_field");
+_Static_assert(__builtin_offsetof(ev_field, role) == ((__builtin_offsetof(ev_field, scalar) + sizeof(((ev_field *)0)->scalar) + _Alignof(__typeof__(((ev_field *)0)->role)) - 1) / _Alignof(__typeof__(((ev_field *)0)->role)) * _Alignof(__typeof__(((ev_field *)0)->role))), "catalog: member ev_field");
+_Static_assert(__builtin_offsetof(ev_field, offset) == ((__builtin_offsetof(ev_field, role) + sizeof(((ev_field *)0)->role) + _Alignof(__typeof__(((ev_field *)0)->offset)) - 1) / _Alignof(__typeof__(((ev_field *)0)->offset)) * _Alignof(__typeof__(((ev_field *)0)->offset))), "catalog: member ev_field");
+_Static_assert(__builtin_offsetof(ev_field, count) == ((__builtin_offsetof(ev_field, offset) + sizeof(((ev_field *)0)->offset) + _Alignof(__typeof__(((ev_field *)0)->count)) - 1) / _Alignof(__typeof__(((ev_field *)0)->count)) * _Alignof(__typeof__(((ev_field *)0)->count))), "catalog: member ev_field");
+_Static_assert(__builtin_offsetof(ev_field, bounded) == ((__builtin_offsetof(ev_field, count) + sizeof(((ev_field *)0)->count) + _Alignof(__typeof__(((ev_field *)0)->bounded)) - 1) / _Alignof(__typeof__(((ev_field *)0)->bounded)) * _Alignof(__typeof__(((ev_field *)0)->bounded))), "catalog: member ev_field");
+_Static_assert(__builtin_offsetof(ev_field, low) == ((__builtin_offsetof(ev_field, bounded) + sizeof(((ev_field *)0)->bounded) + _Alignof(__typeof__(((ev_field *)0)->low)) - 1) / _Alignof(__typeof__(((ev_field *)0)->low)) * _Alignof(__typeof__(((ev_field *)0)->low))), "catalog: member ev_field");
+_Static_assert(__builtin_offsetof(ev_field, high) == ((__builtin_offsetof(ev_field, low) + sizeof(((ev_field *)0)->low) + _Alignof(__typeof__(((ev_field *)0)->high)) - 1) / _Alignof(__typeof__(((ev_field *)0)->high)) * _Alignof(__typeof__(((ev_field *)0)->high))), "catalog: member ev_field");
+_Static_assert(sizeof(ev_field) == ((__builtin_offsetof(ev_field, high) + sizeof(((ev_field *)0)->high) + _Alignof(ev_field) - 1) / _Alignof(ev_field) * _Alignof(ev_field)), "catalog: member ev_field end");
+_Static_assert(__builtin_offsetof(ev_entry, name) == 0, "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, border) == ((__builtin_offsetof(ev_entry, name) + sizeof(((ev_entry *)0)->name) + _Alignof(__typeof__(((ev_entry *)0)->border)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->border)) * _Alignof(__typeof__(((ev_entry *)0)->border))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, use) == ((__builtin_offsetof(ev_entry, border) + sizeof(((ev_entry *)0)->border) + _Alignof(__typeof__(((ev_entry *)0)->use)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->use)) * _Alignof(__typeof__(((ev_entry *)0)->use))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, fixed_bytes) == ((__builtin_offsetof(ev_entry, use) + sizeof(((ev_entry *)0)->use) + _Alignof(__typeof__(((ev_entry *)0)->fixed_bytes)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->fixed_bytes)) * _Alignof(__typeof__(((ev_entry *)0)->fixed_bytes))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, fields) == ((__builtin_offsetof(ev_entry, fixed_bytes) + sizeof(((ev_entry *)0)->fixed_bytes) + _Alignof(__typeof__(((ev_entry *)0)->fields)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->fields)) * _Alignof(__typeof__(((ev_entry *)0)->fields))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, field_count) == ((__builtin_offsetof(ev_entry, fields) + sizeof(((ev_entry *)0)->fields) + _Alignof(__typeof__(((ev_entry *)0)->field_count)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->field_count)) * _Alignof(__typeof__(((ev_entry *)0)->field_count))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, tail) == ((__builtin_offsetof(ev_entry, field_count) + sizeof(((ev_entry *)0)->field_count) + _Alignof(__typeof__(((ev_entry *)0)->tail)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->tail)) * _Alignof(__typeof__(((ev_entry *)0)->tail))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, tail_max_bytes) == ((__builtin_offsetof(ev_entry, tail) + sizeof(((ev_entry *)0)->tail) + _Alignof(__typeof__(((ev_entry *)0)->tail_max_bytes)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->tail_max_bytes)) * _Alignof(__typeof__(((ev_entry *)0)->tail_max_bytes))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, tail_record_bytes) == ((__builtin_offsetof(ev_entry, tail_max_bytes) + sizeof(((ev_entry *)0)->tail_max_bytes) + _Alignof(__typeof__(((ev_entry *)0)->tail_record_bytes)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->tail_record_bytes)) * _Alignof(__typeof__(((ev_entry *)0)->tail_record_bytes))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, tail_fields) == ((__builtin_offsetof(ev_entry, tail_record_bytes) + sizeof(((ev_entry *)0)->tail_record_bytes) + _Alignof(__typeof__(((ev_entry *)0)->tail_fields)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->tail_fields)) * _Alignof(__typeof__(((ev_entry *)0)->tail_fields))), "catalog: member ev_entry");
+_Static_assert(__builtin_offsetof(ev_entry, tail_field_count) == ((__builtin_offsetof(ev_entry, tail_fields) + sizeof(((ev_entry *)0)->tail_fields) + _Alignof(__typeof__(((ev_entry *)0)->tail_field_count)) - 1) / _Alignof(__typeof__(((ev_entry *)0)->tail_field_count)) * _Alignof(__typeof__(((ev_entry *)0)->tail_field_count))), "catalog: member ev_entry");
+_Static_assert(sizeof(ev_entry) == ((__builtin_offsetof(ev_entry, tail_field_count) + sizeof(((ev_entry *)0)->tail_field_count) + _Alignof(ev_entry) - 1) / _Alignof(ev_entry) * _Alignof(ev_entry)), "catalog: member ev_entry end");
+_Static_assert(__builtin_offsetof(ev_catalog, name) == 0, "catalog: member ev_catalog");
+_Static_assert(__builtin_offsetof(ev_catalog, scope) == ((__builtin_offsetof(ev_catalog, name) + sizeof(((ev_catalog *)0)->name) + _Alignof(__typeof__(((ev_catalog *)0)->scope)) - 1) / _Alignof(__typeof__(((ev_catalog *)0)->scope)) * _Alignof(__typeof__(((ev_catalog *)0)->scope))), "catalog: member ev_catalog");
+_Static_assert(__builtin_offsetof(ev_catalog, entries) == ((__builtin_offsetof(ev_catalog, scope) + sizeof(((ev_catalog *)0)->scope) + _Alignof(__typeof__(((ev_catalog *)0)->entries)) - 1) / _Alignof(__typeof__(((ev_catalog *)0)->entries)) * _Alignof(__typeof__(((ev_catalog *)0)->entries))), "catalog: member ev_catalog");
+_Static_assert(__builtin_offsetof(ev_catalog, entry_count) == ((__builtin_offsetof(ev_catalog, entries) + sizeof(((ev_catalog *)0)->entries) + _Alignof(__typeof__(((ev_catalog *)0)->entry_count)) - 1) / _Alignof(__typeof__(((ev_catalog *)0)->entry_count)) * _Alignof(__typeof__(((ev_catalog *)0)->entry_count))), "catalog: member ev_catalog");
+_Static_assert(__builtin_offsetof(ev_catalog, libraries) == ((__builtin_offsetof(ev_catalog, entry_count) + sizeof(((ev_catalog *)0)->entry_count) + _Alignof(__typeof__(((ev_catalog *)0)->libraries)) - 1) / _Alignof(__typeof__(((ev_catalog *)0)->libraries)) * _Alignof(__typeof__(((ev_catalog *)0)->libraries))), "catalog: member ev_catalog");
+_Static_assert(__builtin_offsetof(ev_catalog, library_count) == ((__builtin_offsetof(ev_catalog, libraries) + sizeof(((ev_catalog *)0)->libraries) + _Alignof(__typeof__(((ev_catalog *)0)->library_count)) - 1) / _Alignof(__typeof__(((ev_catalog *)0)->library_count)) * _Alignof(__typeof__(((ev_catalog *)0)->library_count))), "catalog: member ev_catalog");
+_Static_assert(sizeof(ev_catalog) == ((__builtin_offsetof(ev_catalog, library_count) + sizeof(((ev_catalog *)0)->library_count) + _Alignof(ev_catalog) - 1) / _Alignof(ev_catalog) * _Alignof(ev_catalog)), "catalog: member ev_catalog end");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((ev_field *)0)->name), const char *), "catalog: member ev_field.name");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((ev_entry *)0)->name), const char *), "catalog: member ev_entry.name");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((ev_entry *)0)->fields), const ev_field *), "catalog: member ev_entry.fields");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((ev_entry *)0)->tail_fields), const ev_field *), "catalog: member ev_entry.tail_fields");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((ev_catalog *)0)->name), const char *), "catalog: member ev_catalog.name");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((ev_catalog *)0)->entries), const ev_entry *const *), "catalog: member ev_catalog.entries");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((ev_catalog *)0)->libraries), const ev_catalog *const *), "catalog: member ev_catalog.libraries");
+_Static_assert(__builtin_types_compatible_p(__typeof__(wide_catalog), const ev_catalog), "catalog: object wide_catalog");
+_Static_assert((__typeof__(((ev_catalog *)0)->scope))(4) == (__typeof__(((ev_catalog *)0)->scope))(4ULL), "catalog: value wide_catalog.scope");
+_Static_assert(__builtin_types_compatible_p(__typeof__(wide_entries), const ev_entry *const[1]), "catalog: object wide_entries");
+_Static_assert((__typeof__(((ev_catalog *)0)->entry_count))(sizeof wide_entries / sizeof wide_entries [ 0 ]) == (__typeof__(((ev_catalog *)0)->entry_count))(1ULL), "catalog: value wide_catalog.entry_count");
+_Static_assert(__builtin_types_compatible_p(__typeof__(wide_entry), const ev_entry), "catalog: object wide_entry");
+_Static_assert((__typeof__(((ev_entry *)0)->border))(EV_INTERNAL) == (__typeof__(((ev_entry *)0)->border))(1ULL), "catalog: value wide_entry.border");
+_Static_assert((__typeof__(((ev_entry *)0)->use))(EV_CONSUMED) == (__typeof__(((ev_entry *)0)->use))(1ULL), "catalog: value wide_entry.use");
+_Static_assert((__typeof__(((ev_entry *)0)->fixed_bytes))(sizeof ( wide )) == (__typeof__(((ev_entry *)0)->fixed_bytes))(66ULL), "catalog: value wide_entry.fixed_bytes");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[0].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w0 )) == (__typeof__(((ev_field *)0)->offset))(0ULL), "catalog: value wide_fields[0].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[0].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[1].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w1 )) == (__typeof__(((ev_field *)0)->offset))(1ULL), "catalog: value wide_fields[1].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[1].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[2].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w2 )) == (__typeof__(((ev_field *)0)->offset))(2ULL), "catalog: value wide_fields[2].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[2].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[3].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w3 )) == (__typeof__(((ev_field *)0)->offset))(3ULL), "catalog: value wide_fields[3].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[3].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[4].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w4 )) == (__typeof__(((ev_field *)0)->offset))(4ULL), "catalog: value wide_fields[4].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[4].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[5].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w5 )) == (__typeof__(((ev_field *)0)->offset))(5ULL), "catalog: value wide_fields[5].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[5].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[6].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w6 )) == (__typeof__(((ev_field *)0)->offset))(6ULL), "catalog: value wide_fields[6].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[6].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[7].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w7 )) == (__typeof__(((ev_field *)0)->offset))(7ULL), "catalog: value wide_fields[7].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[7].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[8].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w8 )) == (__typeof__(((ev_field *)0)->offset))(8ULL), "catalog: value wide_fields[8].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[8].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[9].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w9 )) == (__typeof__(((ev_field *)0)->offset))(9ULL), "catalog: value wide_fields[9].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[9].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[10].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w10 )) == (__typeof__(((ev_field *)0)->offset))(10ULL), "catalog: value wide_fields[10].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[10].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[11].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w11 )) == (__typeof__(((ev_field *)0)->offset))(11ULL), "catalog: value wide_fields[11].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[11].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[12].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w12 )) == (__typeof__(((ev_field *)0)->offset))(12ULL), "catalog: value wide_fields[12].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[12].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[13].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w13 )) == (__typeof__(((ev_field *)0)->offset))(13ULL), "catalog: value wide_fields[13].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[13].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[14].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w14 )) == (__typeof__(((ev_field *)0)->offset))(14ULL), "catalog: value wide_fields[14].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[14].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[15].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w15 )) == (__typeof__(((ev_field *)0)->offset))(15ULL), "catalog: value wide_fields[15].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[15].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[16].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w16 )) == (__typeof__(((ev_field *)0)->offset))(16ULL), "catalog: value wide_fields[16].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[16].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[17].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w17 )) == (__typeof__(((ev_field *)0)->offset))(17ULL), "catalog: value wide_fields[17].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[17].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[18].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w18 )) == (__typeof__(((ev_field *)0)->offset))(18ULL), "catalog: value wide_fields[18].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[18].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[19].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w19 )) == (__typeof__(((ev_field *)0)->offset))(19ULL), "catalog: value wide_fields[19].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[19].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[20].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w20 )) == (__typeof__(((ev_field *)0)->offset))(20ULL), "catalog: value wide_fields[20].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[20].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[21].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w21 )) == (__typeof__(((ev_field *)0)->offset))(21ULL), "catalog: value wide_fields[21].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[21].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[22].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w22 )) == (__typeof__(((ev_field *)0)->offset))(22ULL), "catalog: value wide_fields[22].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[22].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[23].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w23 )) == (__typeof__(((ev_field *)0)->offset))(23ULL), "catalog: value wide_fields[23].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[23].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[24].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w24 )) == (__typeof__(((ev_field *)0)->offset))(24ULL), "catalog: value wide_fields[24].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[24].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[25].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w25 )) == (__typeof__(((ev_field *)0)->offset))(25ULL), "catalog: value wide_fields[25].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[25].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[26].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w26 )) == (__typeof__(((ev_field *)0)->offset))(26ULL), "catalog: value wide_fields[26].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[26].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[27].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w27 )) == (__typeof__(((ev_field *)0)->offset))(27ULL), "catalog: value wide_fields[27].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[27].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[28].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w28 )) == (__typeof__(((ev_field *)0)->offset))(28ULL), "catalog: value wide_fields[28].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[28].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[29].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w29 )) == (__typeof__(((ev_field *)0)->offset))(29ULL), "catalog: value wide_fields[29].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[29].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[30].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w30 )) == (__typeof__(((ev_field *)0)->offset))(30ULL), "catalog: value wide_fields[30].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[30].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[31].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w31 )) == (__typeof__(((ev_field *)0)->offset))(31ULL), "catalog: value wide_fields[31].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[31].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[32].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w32 )) == (__typeof__(((ev_field *)0)->offset))(32ULL), "catalog: value wide_fields[32].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[32].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[33].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w33 )) == (__typeof__(((ev_field *)0)->offset))(33ULL), "catalog: value wide_fields[33].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[33].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[34].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w34 )) == (__typeof__(((ev_field *)0)->offset))(34ULL), "catalog: value wide_fields[34].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[34].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[35].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w35 )) == (__typeof__(((ev_field *)0)->offset))(35ULL), "catalog: value wide_fields[35].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[35].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[36].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w36 )) == (__typeof__(((ev_field *)0)->offset))(36ULL), "catalog: value wide_fields[36].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[36].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[37].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w37 )) == (__typeof__(((ev_field *)0)->offset))(37ULL), "catalog: value wide_fields[37].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[37].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[38].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w38 )) == (__typeof__(((ev_field *)0)->offset))(38ULL), "catalog: value wide_fields[38].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[38].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[39].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w39 )) == (__typeof__(((ev_field *)0)->offset))(39ULL), "catalog: value wide_fields[39].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[39].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[40].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w40 )) == (__typeof__(((ev_field *)0)->offset))(40ULL), "catalog: value wide_fields[40].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[40].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[41].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w41 )) == (__typeof__(((ev_field *)0)->offset))(41ULL), "catalog: value wide_fields[41].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[41].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[42].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w42 )) == (__typeof__(((ev_field *)0)->offset))(42ULL), "catalog: value wide_fields[42].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[42].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[43].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w43 )) == (__typeof__(((ev_field *)0)->offset))(43ULL), "catalog: value wide_fields[43].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[43].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[44].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w44 )) == (__typeof__(((ev_field *)0)->offset))(44ULL), "catalog: value wide_fields[44].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[44].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[45].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w45 )) == (__typeof__(((ev_field *)0)->offset))(45ULL), "catalog: value wide_fields[45].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[45].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[46].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w46 )) == (__typeof__(((ev_field *)0)->offset))(46ULL), "catalog: value wide_fields[46].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[46].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[47].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w47 )) == (__typeof__(((ev_field *)0)->offset))(47ULL), "catalog: value wide_fields[47].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[47].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[48].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w48 )) == (__typeof__(((ev_field *)0)->offset))(48ULL), "catalog: value wide_fields[48].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[48].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[49].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w49 )) == (__typeof__(((ev_field *)0)->offset))(49ULL), "catalog: value wide_fields[49].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[49].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[50].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w50 )) == (__typeof__(((ev_field *)0)->offset))(50ULL), "catalog: value wide_fields[50].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[50].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[51].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w51 )) == (__typeof__(((ev_field *)0)->offset))(51ULL), "catalog: value wide_fields[51].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[51].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[52].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w52 )) == (__typeof__(((ev_field *)0)->offset))(52ULL), "catalog: value wide_fields[52].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[52].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[53].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w53 )) == (__typeof__(((ev_field *)0)->offset))(53ULL), "catalog: value wide_fields[53].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[53].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[54].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w54 )) == (__typeof__(((ev_field *)0)->offset))(54ULL), "catalog: value wide_fields[54].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[54].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[55].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w55 )) == (__typeof__(((ev_field *)0)->offset))(55ULL), "catalog: value wide_fields[55].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[55].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[56].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w56 )) == (__typeof__(((ev_field *)0)->offset))(56ULL), "catalog: value wide_fields[56].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[56].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[57].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w57 )) == (__typeof__(((ev_field *)0)->offset))(57ULL), "catalog: value wide_fields[57].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[57].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[58].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w58 )) == (__typeof__(((ev_field *)0)->offset))(58ULL), "catalog: value wide_fields[58].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[58].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[59].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w59 )) == (__typeof__(((ev_field *)0)->offset))(59ULL), "catalog: value wide_fields[59].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[59].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[60].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w60 )) == (__typeof__(((ev_field *)0)->offset))(60ULL), "catalog: value wide_fields[60].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[60].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U8) == (__typeof__(((ev_field *)0)->scalar))(1ULL), "catalog: value wide_fields[61].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w61 )) == (__typeof__(((ev_field *)0)->offset))(61ULL), "catalog: value wide_fields[61].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[61].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U16) == (__typeof__(((ev_field *)0)->scalar))(2ULL), "catalog: value wide_fields[62].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w62 )) == (__typeof__(((ev_field *)0)->offset))(62ULL), "catalog: value wide_fields[62].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[62].count");
+_Static_assert((__typeof__(((ev_field *)0)->scalar))(EV_U16) == (__typeof__(((ev_field *)0)->scalar))(2ULL), "catalog: value wide_fields[63].scalar");
+_Static_assert((__typeof__(((ev_field *)0)->offset))(__builtin_offsetof ( wide , w63 )) == (__typeof__(((ev_field *)0)->offset))(64ULL), "catalog: value wide_fields[63].offset");
+_Static_assert((__typeof__(((ev_field *)0)->count))(1) == (__typeof__(((ev_field *)0)->count))(1ULL), "catalog: value wide_fields[63].count");
+_Static_assert(__builtin_types_compatible_p(__typeof__(wide_fields), const ev_field[64]), "catalog: object wide_fields");
+_Static_assert((__typeof__(((ev_entry *)0)->field_count))(sizeof wide_fields / sizeof wide_fields [ 0 ]) == (__typeof__(((ev_entry *)0)->field_count))(64ULL), "catalog: value wide_entry.field_count");
+_Static_assert(sizeof(wide) == 66, "catalog: size wide");
+_Static_assert(_Alignof(wide) == 2, "catalog: alignment wide");
+_Static_assert(__builtin_offsetof(wide, w0) == 0, "catalog: offset wide.w0");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w0), unsigned char), "catalog: type wide.w0");
+_Static_assert(__builtin_offsetof(wide, w1) == 1, "catalog: offset wide.w1");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w1), unsigned char), "catalog: type wide.w1");
+_Static_assert(__builtin_offsetof(wide, w2) == 2, "catalog: offset wide.w2");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w2), unsigned char), "catalog: type wide.w2");
+_Static_assert(__builtin_offsetof(wide, w3) == 3, "catalog: offset wide.w3");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w3), unsigned char), "catalog: type wide.w3");
+_Static_assert(__builtin_offsetof(wide, w4) == 4, "catalog: offset wide.w4");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w4), unsigned char), "catalog: type wide.w4");
+_Static_assert(__builtin_offsetof(wide, w5) == 5, "catalog: offset wide.w5");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w5), unsigned char), "catalog: type wide.w5");
+_Static_assert(__builtin_offsetof(wide, w6) == 6, "catalog: offset wide.w6");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w6), unsigned char), "catalog: type wide.w6");
+_Static_assert(__builtin_offsetof(wide, w7) == 7, "catalog: offset wide.w7");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w7), unsigned char), "catalog: type wide.w7");
+_Static_assert(__builtin_offsetof(wide, w8) == 8, "catalog: offset wide.w8");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w8), unsigned char), "catalog: type wide.w8");
+_Static_assert(__builtin_offsetof(wide, w9) == 9, "catalog: offset wide.w9");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w9), unsigned char), "catalog: type wide.w9");
+_Static_assert(__builtin_offsetof(wide, w10) == 10, "catalog: offset wide.w10");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w10), unsigned char), "catalog: type wide.w10");
+_Static_assert(__builtin_offsetof(wide, w11) == 11, "catalog: offset wide.w11");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w11), unsigned char), "catalog: type wide.w11");
+_Static_assert(__builtin_offsetof(wide, w12) == 12, "catalog: offset wide.w12");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w12), unsigned char), "catalog: type wide.w12");
+_Static_assert(__builtin_offsetof(wide, w13) == 13, "catalog: offset wide.w13");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w13), unsigned char), "catalog: type wide.w13");
+_Static_assert(__builtin_offsetof(wide, w14) == 14, "catalog: offset wide.w14");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w14), unsigned char), "catalog: type wide.w14");
+_Static_assert(__builtin_offsetof(wide, w15) == 15, "catalog: offset wide.w15");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w15), unsigned char), "catalog: type wide.w15");
+_Static_assert(__builtin_offsetof(wide, w16) == 16, "catalog: offset wide.w16");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w16), unsigned char), "catalog: type wide.w16");
+_Static_assert(__builtin_offsetof(wide, w17) == 17, "catalog: offset wide.w17");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w17), unsigned char), "catalog: type wide.w17");
+_Static_assert(__builtin_offsetof(wide, w18) == 18, "catalog: offset wide.w18");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w18), unsigned char), "catalog: type wide.w18");
+_Static_assert(__builtin_offsetof(wide, w19) == 19, "catalog: offset wide.w19");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w19), unsigned char), "catalog: type wide.w19");
+_Static_assert(__builtin_offsetof(wide, w20) == 20, "catalog: offset wide.w20");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w20), unsigned char), "catalog: type wide.w20");
+_Static_assert(__builtin_offsetof(wide, w21) == 21, "catalog: offset wide.w21");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w21), unsigned char), "catalog: type wide.w21");
+_Static_assert(__builtin_offsetof(wide, w22) == 22, "catalog: offset wide.w22");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w22), unsigned char), "catalog: type wide.w22");
+_Static_assert(__builtin_offsetof(wide, w23) == 23, "catalog: offset wide.w23");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w23), unsigned char), "catalog: type wide.w23");
+_Static_assert(__builtin_offsetof(wide, w24) == 24, "catalog: offset wide.w24");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w24), unsigned char), "catalog: type wide.w24");
+_Static_assert(__builtin_offsetof(wide, w25) == 25, "catalog: offset wide.w25");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w25), unsigned char), "catalog: type wide.w25");
+_Static_assert(__builtin_offsetof(wide, w26) == 26, "catalog: offset wide.w26");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w26), unsigned char), "catalog: type wide.w26");
+_Static_assert(__builtin_offsetof(wide, w27) == 27, "catalog: offset wide.w27");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w27), unsigned char), "catalog: type wide.w27");
+_Static_assert(__builtin_offsetof(wide, w28) == 28, "catalog: offset wide.w28");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w28), unsigned char), "catalog: type wide.w28");
+_Static_assert(__builtin_offsetof(wide, w29) == 29, "catalog: offset wide.w29");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w29), unsigned char), "catalog: type wide.w29");
+_Static_assert(__builtin_offsetof(wide, w30) == 30, "catalog: offset wide.w30");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w30), unsigned char), "catalog: type wide.w30");
+_Static_assert(__builtin_offsetof(wide, w31) == 31, "catalog: offset wide.w31");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w31), unsigned char), "catalog: type wide.w31");
+_Static_assert(__builtin_offsetof(wide, w32) == 32, "catalog: offset wide.w32");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w32), unsigned char), "catalog: type wide.w32");
+_Static_assert(__builtin_offsetof(wide, w33) == 33, "catalog: offset wide.w33");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w33), unsigned char), "catalog: type wide.w33");
+_Static_assert(__builtin_offsetof(wide, w34) == 34, "catalog: offset wide.w34");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w34), unsigned char), "catalog: type wide.w34");
+_Static_assert(__builtin_offsetof(wide, w35) == 35, "catalog: offset wide.w35");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w35), unsigned char), "catalog: type wide.w35");
+_Static_assert(__builtin_offsetof(wide, w36) == 36, "catalog: offset wide.w36");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w36), unsigned char), "catalog: type wide.w36");
+_Static_assert(__builtin_offsetof(wide, w37) == 37, "catalog: offset wide.w37");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w37), unsigned char), "catalog: type wide.w37");
+_Static_assert(__builtin_offsetof(wide, w38) == 38, "catalog: offset wide.w38");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w38), unsigned char), "catalog: type wide.w38");
+_Static_assert(__builtin_offsetof(wide, w39) == 39, "catalog: offset wide.w39");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w39), unsigned char), "catalog: type wide.w39");
+_Static_assert(__builtin_offsetof(wide, w40) == 40, "catalog: offset wide.w40");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w40), unsigned char), "catalog: type wide.w40");
+_Static_assert(__builtin_offsetof(wide, w41) == 41, "catalog: offset wide.w41");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w41), unsigned char), "catalog: type wide.w41");
+_Static_assert(__builtin_offsetof(wide, w42) == 42, "catalog: offset wide.w42");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w42), unsigned char), "catalog: type wide.w42");
+_Static_assert(__builtin_offsetof(wide, w43) == 43, "catalog: offset wide.w43");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w43), unsigned char), "catalog: type wide.w43");
+_Static_assert(__builtin_offsetof(wide, w44) == 44, "catalog: offset wide.w44");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w44), unsigned char), "catalog: type wide.w44");
+_Static_assert(__builtin_offsetof(wide, w45) == 45, "catalog: offset wide.w45");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w45), unsigned char), "catalog: type wide.w45");
+_Static_assert(__builtin_offsetof(wide, w46) == 46, "catalog: offset wide.w46");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w46), unsigned char), "catalog: type wide.w46");
+_Static_assert(__builtin_offsetof(wide, w47) == 47, "catalog: offset wide.w47");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w47), unsigned char), "catalog: type wide.w47");
+_Static_assert(__builtin_offsetof(wide, w48) == 48, "catalog: offset wide.w48");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w48), unsigned char), "catalog: type wide.w48");
+_Static_assert(__builtin_offsetof(wide, w49) == 49, "catalog: offset wide.w49");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w49), unsigned char), "catalog: type wide.w49");
+_Static_assert(__builtin_offsetof(wide, w50) == 50, "catalog: offset wide.w50");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w50), unsigned char), "catalog: type wide.w50");
+_Static_assert(__builtin_offsetof(wide, w51) == 51, "catalog: offset wide.w51");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w51), unsigned char), "catalog: type wide.w51");
+_Static_assert(__builtin_offsetof(wide, w52) == 52, "catalog: offset wide.w52");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w52), unsigned char), "catalog: type wide.w52");
+_Static_assert(__builtin_offsetof(wide, w53) == 53, "catalog: offset wide.w53");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w53), unsigned char), "catalog: type wide.w53");
+_Static_assert(__builtin_offsetof(wide, w54) == 54, "catalog: offset wide.w54");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w54), unsigned char), "catalog: type wide.w54");
+_Static_assert(__builtin_offsetof(wide, w55) == 55, "catalog: offset wide.w55");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w55), unsigned char), "catalog: type wide.w55");
+_Static_assert(__builtin_offsetof(wide, w56) == 56, "catalog: offset wide.w56");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w56), unsigned char), "catalog: type wide.w56");
+_Static_assert(__builtin_offsetof(wide, w57) == 57, "catalog: offset wide.w57");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w57), unsigned char), "catalog: type wide.w57");
+_Static_assert(__builtin_offsetof(wide, w58) == 58, "catalog: offset wide.w58");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w58), unsigned char), "catalog: type wide.w58");
+_Static_assert(__builtin_offsetof(wide, w59) == 59, "catalog: offset wide.w59");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w59), unsigned char), "catalog: type wide.w59");
+_Static_assert(__builtin_offsetof(wide, w60) == 60, "catalog: offset wide.w60");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w60), unsigned char), "catalog: type wide.w60");
+_Static_assert(__builtin_offsetof(wide, w61) == 61, "catalog: offset wide.w61");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w61), unsigned char), "catalog: type wide.w61");
+_Static_assert(__builtin_offsetof(wide, w62) == 62, "catalog: offset wide.w62");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w62), unsigned short), "catalog: type wide.w62");
+_Static_assert(__builtin_offsetof(wide, w63) == 64, "catalog: offset wide.w63");
+_Static_assert(__builtin_types_compatible_p(__typeof__(((wide *)0)->w63), unsigned short), "catalog: type wide.w63");

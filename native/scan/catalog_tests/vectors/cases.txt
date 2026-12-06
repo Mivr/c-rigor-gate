@@ -1,29 +1,79 @@
-case descriptor-form
-case descriptor-keys
-case descriptor-layouts
-case descriptor-missing
-case descriptor-names
-case descriptor-ranges
-case descriptor-ranges-form
-case descriptor-twice
-case descriptor-values
-case layout-array-size
-case layout-attribute
-case layout-bit-field
-case layout-declarator-form
-case layout-empty-fixed-part
-case layout-floating
-case layout-implicit-padding
-case layout-nested-type
-case layout-not-fixed-width
-case layout-pointer
-case layout-qualifier
-case layout-tail-maximum
-case layout-tail-not-last
-case layout-too-large
-case layout-union
-case ok-empty
-case ok-reformat-a
-case ok-reformat-b
-case ok-shapes
-same ok-reformat-a ok-reformat-b
+case	ok-basic	shop.orders	ok-basic
+case	ok-timer	timer	ok-timer
+case	ok-desk	shop.desk	ok-desk ok-timer
+case	ok-runtime	rt	ok-runtime
+case	ok-wide	shop.wide	ok-wide
+fault	catalog-missing	shop.orders	ok-basic	.name = "shop.orders",	.name = "shop.order",
+fault	catalog-twice	shop.orders	ok-basic	const ev_catalog orders_catalog = {	const ev_catalog orders_copy = {.name = "shop.orders", .scope = 2, .entries = orders_entries, .entry_count = 2}; const ev_catalog orders_catalog = {
+fault	catalog-scope	shop.orders	ok-basic	.scope = ORDERS_SCOPE,	.scope = 7,
+fault	catalog-name	rt	ok-runtime	{"rt", 0,	{"rt", 2,
+fault	entry-count	rt	ok-runtime	{"rt", 0, rt_entries, 1,	{"rt", 0, ((void*)0), 0,
+fault	library	shop.desk	ok-desk ok-timer	.libraries = desk_libraries, .library_count = sizeof desk_libraries / sizeof desk_libraries[0]	.library_count = 0
+fault	library	timer	ok-timer	.name = "timer.beat",	.name = "tock.beat",
+fault	entry-twice	shop.orders	ok-basic	{&orders_placed_entry, &orders_dropped_entry}	{&orders_placed_entry, &orders_placed_entry}
+fault	entry-name	rt	ok-runtime	"rt.stopped"	"io.stopped"
+fault	entry-name	shop.orders	ok-basic	"orders.dropped"	"orders"
+fault	border	timer	ok-timer	.border = EV_EXTERNAL	.border = EV_INTERNAL
+fault	border	shop.orders	ok-basic	.border = EV_INTERNAL, 	
+fault	fixed-bytes	shop.orders	ok-basic	.fixed_bytes = sizeof(orders_placed)	.fixed_bytes = sizeof(orders_placed) + 8
+fault	record-bytes	timer	ok-timer	.tail_record_bytes = sizeof(timer_lap)	.tail_record_bytes = 16
+fault	fixed-too-large	shop.orders	ok-basic	uint8_t reserved[6];	uint8_t reserved[6]; uint64_t more[32];
+fault	tail	shop.orders	ok-basic	.tail_max_bytes = ORDERS_MEMO_MAX	.tail_max_bytes = 0
+fault	tail	timer	ok-timer	.tail_max_bytes = 4 * sizeof(timer_lap)	.tail_max_bytes = 4 * sizeof(timer_lap) + 1
+fault	too-large	shop.orders	ok-basic	.tail_max_bytes = ORDERS_MEMO_MAX	.tail_max_bytes = 65536
+fault	field-name	shop.orders	ok-basic	{.name = "order",	{.name = "Order",
+fault	field-twice	shop.orders	ok-basic	{"order", EV_U32	{"when", EV_U32
+fault	role	shop.orders	ok-basic	.name = "order", .scalar = EV_U64,	.name = "order", .scalar = EV_U64, .role = EV_TAIL_PART,
+fault	role	timer	ok-timer	.name = "shift", .scalar = EV_I16,	.name = "shift", .scalar = EV_I16, .role = EV_RESERVED,
+fault	row-reserved-range	shop.orders	ok-basic	__builtin_offsetof(orders_placed, place.reserved), .count = 1}	__builtin_offsetof(orders_placed, place.reserved), .count = 1, .bounded = 1, .high = 1}
+fault	range	shop.orders	ok-basic	.low = ORDERS_KIND_FIRST, .high = ORDERS_KIND_LAST	.low = ORDERS_KIND_LAST, .high = ORDERS_KIND_FIRST
+fault	range	shop.orders	ok-basic	.high = ORDERS_KIND_LAST	.high = 256
+fault	range	shop.orders	ok-basic	.scalar = EV_CHAR, .offset = __builtin_offsetof(orders_placed, price.code), .count = 3	.scalar = EV_CHAR, .offset = __builtin_offsetof(orders_placed, price.code), .count = 3, .bounded = 1
+fault	scalar	shop.orders	ok-basic	.offset = __builtin_offsetof(orders_placed, price.code), .count = 3	.offset = __builtin_offsetof(orders_placed, price.code), .count = 0
+fault	alignment	shop.orders	ok-basic	.name = "price.kind", .scalar = EV_U8	.name = "price.kind", .scalar = EV_U64
+fault	rows-struct	shop.orders	ok-basic	__builtin_offsetof(struct orders_dropped, order)	__builtin_offsetof(orders_placed, place.shelf)
+fault	row-type	shop.orders	ok-basic	.name = "place.slot", .scalar = EV_U16	.name = "place.slot", .scalar = EV_I16
+fault	row-name	shop.orders	ok-basic	.name = "place.slot",	.name = "place.spot",
+fault	row-count	shop.orders	ok-basic	__builtin_offsetof(orders_placed, price.code), .count = 3	__builtin_offsetof(orders_placed, price.code), .count = 2
+fault	row-missing	shop.orders	ok-basic	{.name = "place.slot", .scalar = EV_U16, .offset = __builtin_offsetof(orders_placed, place.slot), .count = 1},	
+fault	rows-cover	shop.orders	ok-basic	{"when", EV_I64, EV_PLAIN, __builtin_offsetof(struct orders_dropped, when)	{"order", EV_U32, EV_PLAIN, __builtin_offsetof(struct orders_dropped, order), 1}, {"when", EV_I64, EV_PLAIN, __builtin_offsetof(struct orders_dropped, when)
+fault	value-form	shop.orders	ok-basic	.high = ORDERS_ITEMS_MAX * 4 - 1	.high = ORDERS_ITEMS_MAX / 4
+fault	value-form	shop.orders	ok-basic	.fields = orders_placed_fields,	.fields = &orders_placed_fields[0],
+fault	value-form	shop.orders	ok-basic	.low = -(1000 + 24)	.low = -(1000 + ORDERS_UNKNOWN)
+fault	value-form	shop.orders	ok-basic	.low = -(1000 + 24)	.low = (int)-1024
+fault	value-range	shop.orders	ok-basic	__builtin_offsetof(orders_placed, price.code), .count = 3	__builtin_offsetof(orders_placed, price.code), .count = -3
+fault	value-range	shop.orders	ok-basic	.high = (2147483647)	.high = 9223372036854775807 + 1
+fault	count-mismatch	shop.orders	ok-basic	.field_count = sizeof orders_placed_fields / sizeof orders_placed_fields[0]	.field_count = 8
+fault	value-form	shop.orders	ok-basic	.field_count = sizeof orders_placed_fields / sizeof orders_placed_fields[0]	.field_count = sizeof orders_dropped_fields / sizeof orders_dropped_fields[0]
+fault	initializer-form	shop.orders	ok-basic	{"reserved", EV_U32, EV_RESERVED,	{.name = "reserved", EV_U32, EV_RESERVED,
+fault	initializer-form	shop.orders	ok-basic	.scope = ORDERS_SCOPE,	.scope = ORDERS_SCOPE, .scope = 2,
+fault	offset-form	shop.orders	ok-basic	__builtin_offsetof(orders_placed, order), .count	0, .count
+fault	symbol-not-found	shop.orders	ok-basic	.fields = orders_placed_fields,	.fields = orders_lost_fields,
+fault	symbol-form	shop.orders	ok-basic	const ev_entry orders_placed_entry = {	static const unsigned orders_alias = sizeof orders_placed_fields; const ev_entry orders_placed_entry = {
+fault	symbol-form	shop.desk	ok-desk ok-timer	extern const ev_entry timer_beat_entry;	extern const ev_entry timer_beat_entry[1];
+fault	layout-not-found	shop.orders	ok-basic	__builtin_offsetof(orders_placed, order), .count	__builtin_offsetof(orders_lost, order), .count
+fault	layout-ambiguous	shop.orders	ok-basic	struct orders_dropped {	struct orders_dropped { int8_t other; }; struct orders_dropped {
+fault	type-redefined	shop.orders	ok-basic	enum { ORDERS_SCOPE = 2,	typedef unsigned short uint32_t; enum { ORDERS_SCOPE = 2,
+fault	floating	shop.orders	ok-basic	int32_t amount;	float amount;
+fault	union	shop.orders	ok-basic	    struct {	    union {
+fault	nested-type	shop.orders	ok-basic	uint8_t kind;	enum { ORDERS_K } kind;
+fault	qualifier	shop.orders	ok-basic	uint16_t slot;	const uint16_t slot;
+fault	attribute	shop.orders	ok-basic	uint16_t slot;	__attribute__((aligned(2))) uint16_t slot;
+fault	pointer	shop.orders	ok-basic	uint16_t slot;	uint16_t *slot;
+fault	bit-field	shop.orders	ok-basic	uint16_t slot;	uint16_t slot : 16;
+fault	not-fixed-width	shop.orders	ok-basic	uint16_t slot;	unsigned short slot;
+fault	declarator-form	shop.orders	ok-basic	uint16_t slot;	uint16_t (slot);
+fault	array-size	shop.orders	ok-basic	char code[3];	char code[3][1];
+fault	array-size	shop.orders	ok-basic	uint8_t reserved[6];	uint8_t reserved[];
+fault	array-size	shop.orders	ok-basic	uint8_t reserved[6];	uint8_t reserved[ORDERS_MISSING];
+fault	struct-array	shop.orders	ok-basic	orders_place place;	orders_place place[2];
+fault	implicit-padding	shop.orders	ok-basic	int64_t when;	uint32_t gap; int64_t when;
+fault	implicit-padding	shop.orders	ok-basic	uint16_t memo_bytes;	uint16_t memo_bytes; uint8_t odd;
+fault	empty-struct	shop.orders	ok-basic	orders_place place;	struct { } place;
+fault	too-large	shop.orders	ok-basic	uint8_t reserved[6];	uint8_t reserved[6]; uint8_t big[65536];
+fault	too-many-fields	shop.wide	ok-wide	{.name = "w63", .scalar = EV_U16, .offset = __builtin_offsetof(wide, w63), .count = 1}	{.name = "w63", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w63), .count = 1}, {.name = "w64", .scalar = EV_U8, .offset = __builtin_offsetof(wide, w63) + 1, .count = 1}
+fault	catalog-twice	shop.orders	ok-basic	const ev_catalog orders_catalog = {	const ev_catalog orders_hidden = {.name = "shop.orders", .name = "shop.orders"}; const ev_catalog orders_catalog = {
+fault	value-form	shop.orders	ok-basic	.name = "shop.orders",	.name = "shop" ".orders",
+fault	contract-form	shop.orders	ok-basic	    _Bool bounded;	    _Bool bounded; uint8_t spare;
+fault	contract-form	shop.orders	ok-basic	} ev_entry;	} ev_entry_old; typedef struct { const char *name; } ev_entry;
+fault	contract-form	shop.orders	ok-basic	    uint16_t scope;	    uint32_t scope;

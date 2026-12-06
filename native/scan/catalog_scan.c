@@ -1,200 +1,111 @@
 #include "catalog.h"
 
 #include "arguments.h"
+#include "directory.h"
 #include "file_io.h"
 #include "tool.h"
 
 #include <stdint.h>
 #include <string.h>
 
-enum catalog_option { SCOPE, INPUT, OUTPUT, OPTION_COUNT };
+enum catalog_option { NAME, INPUT, OUTPUT, CONFIRM, OPTION_COUNT };
 
-enum { NAME_LIMIT = 128, SCOPE_LIMIT = 256, FIRST_VISIBLE = 33, LAST_VISIBLE = 126 };
+enum { UNIT_LIMIT = 256 };
 
 static const struct option option_table[OPTION_COUNT] = {
-    [SCOPE] = {"--scope", 1, true, {NULL, 0, 0}},
+    [NAME] = {"--name", 1, true, {NULL, 0, 0}},
     [INPUT] = {"--in", 1, true, {NULL, 0, 0}},
     [OUTPUT] = {"--out", 1, true, {NULL, 0, 0}},
+    [CONFIRM] = {"--confirm", 1, false, {NULL, 0, 0}},
 };
 
-static bool is_name_character(char symbol)
+static bool prepare_unit(struct catalog_scan *scan, size_t unit, struct text bytes)
 {
-    return (symbol >= 'a' && symbol <= 'z') || (symbol >= '0' && symbol <= '9') || symbol == '_' || symbol == '.';
-}
-
-static bool is_name_form(struct text name)
-{
-    bool good = name.length > 0 && name.length <= NAME_LIMIT && name.bytes[0] >= 'a' && name.bytes[0] <= 'z';
-    for (size_t i = 0; good && i < name.length; i++) {
-        good = is_name_character(name.bytes[i]);
-    }
-    return good;
-}
-
-static void check_name(struct catalog_scan *scan, const struct catalog_entry *entry)
-{
-    if (entry->row.name.bytes == NULL) {
-        return;
-    }
-    if (!is_name_form(entry->row.name)) {
-        catalog_finding(scan, "name-form", text_of(""), entry->row.name);
-    }
-    size_t position = text_set_position(&scan->names, entry->row.name);
-    if (position >= scan->names.count) {
-        return;
-    }
-    if (scan->seen[position]) {
-        catalog_finding(scan, "name-twice", text_of(""), entry->row.name);
-    }
-    scan->seen[position] = true;
-}
-
-static void collect_names(struct catalog_scan *scan, const struct list *parts)
-{
-    const struct catalog_span *spans = parts->items;
-    struct text *names = arena_allocate(scan->work.arena, (parts->count + 1) * sizeof *names);
-    for (size_t i = 0; i < parts->count; i++) {
-        names[i] = catalog_row_name(scan, spans[i]);
-    }
-    text_set_build(scan->work.arena, names, parts->count, &scan->names);
-    scan->seen = arena_allocate(scan->work.arena, scan->names.count + 1);
-    memset(scan->seen, 0, scan->names.count + 1);
-}
-
-static void read_layout(struct catalog_scan *scan, struct catalog_entry *entry)
-{
-    const struct catalog_layout *layout = entry->row.layout.bytes == NULL ? NULL : catalog_layout_named(scan, entry->row.layout);
-    if (layout == NULL) {
-        return;
-    }
-    size_t before = scan->findings->count;
-    catalog_fields_read(scan, layout, entry);
-    if (scan->findings->count == before) {
-        catalog_layout_measure(scan, entry);
-    }
-}
-
-static void read_entry(struct catalog_scan *scan, struct catalog_span span, size_t index)
-{
-    struct catalog_entry *entry = list_add(scan->work.arena, &scan->entries, sizeof *entry);
-    size_t before = scan->findings->count;
-    scan->current_index = index;
-    scan->current = (struct text){"", 0};
-    if (!catalog_is_group(&scan->source, span, "{")) {
-        catalog_finding(scan, "descriptor-form", text_of(""), text_of("a row is not a braced list"));
-        return;
-    }
-    catalog_row_read(scan, span, &entry->row);
-    check_name(scan, entry);
-    read_layout(scan, entry);
-    catalog_ranges_check(scan, entry);
-    if (scan->findings->count == before) {
-        entry->hash = catalog_entry_hash(scan->work.arena, entry);
-    }
-}
-
-static size_t find_descriptor(struct catalog_scan *scan)
-{
-    const struct catalog_source *source = &scan->source;
-    size_t found = 0;
-    size_t count = 0;
-    for (size_t i = 0; i + 2 < source->count; i++) {
-        bool array = catalog_token_is(source, i, "catalog_entry") && catalog_token_kind_is(source, i + 1, CATALOG_NAME) &&
-                     catalog_token_is(source, i + 2, "[");
-        size_t close = array ? catalog_matching(source, i + 2) : 0;
-        if (array && catalog_token_is(source, close + 1, "=") && catalog_token_is(source, close + 2, "{")) {
-            found = close + 2;
-            count++;
-        }
-    }
-    if (count != 1) {
-        catalog_finding(scan, count == 0 ? "descriptor-missing" : "descriptor-twice", text_of(""), text_of(""));
-        return 0;
-    }
-    return found;
-}
-
-static bool read_rows(struct catalog_scan *scan)
-{
-    size_t open = find_descriptor(scan);
-    if (open == 0) {
+    struct catalog_unit *found = &scan->units[unit];
+    memset(found, 0, sizeof *found);
+    buffer_start(&found->checks, scan->work.arena);
+    if (!catalog_tokenize(scan->work, bytes, &found->source)) {
         return false;
     }
-    struct list parts = {NULL, 0, 0};
-    catalog_split(scan, (struct catalog_span){open + 1, catalog_matching(&scan->source, open)}, ",", &parts);
-    if (parts.count > CATALOG_INDEX_LIMIT) {
-        catalog_finding(scan, "too-many-entries", text_of(""), text_of(""));
-        return false;
-    }
-    const struct catalog_span *spans = parts.items;
-    collect_names(scan, &parts);
-    for (size_t i = 0; i < parts.count; i++) {
-        read_entry(scan, spans[i], i);
-    }
-    scan->current_index = SIZE_MAX;
-    scan->current = (struct text){"", 0};
+    catalog_layouts_find(scan, unit);
+    catalog_constants_find(scan, unit);
+    catalog_objects_find(scan, unit);
+    catalog_types_check(scan, unit);
     return true;
 }
 
-static struct json_value *chain_entries(struct catalog_scan *scan, struct text scope, bool whole, struct text *head)
+bool catalog_scan_units(struct catalog_scan *scan, struct text name, const struct text *units, size_t count)
 {
-    struct arena *arena = scan->work.arena;
-    struct json_value *array = json_new(arena, JSON_ARRAY);
-    struct catalog_entry *entries = scan->entries.items;
-    struct text link = catalog_chain_start(arena, scope);
-    for (size_t i = 0; i < scan->entries.count; i++) {
-        whole = whole && entries[i].hash.length > 0;
-        link = whole ? catalog_chain_next(arena, link, entries[i].hash) : (struct text){"", 0};
-        entries[i].chain = link;
-        json_append(arena, array, catalog_entry_json(arena, &entries[i], i));
+    scan->units = arena_allocate(scan->work.arena, (count + 1) * sizeof *scan->units);
+    scan->unit_count = count;
+    scan->findings = json_new(scan->work.arena, JSON_ARRAY);
+    scan->current_index = SIZE_MAX;
+    scan->current = (struct text){"", 0};
+    for (size_t unit = 0; unit < count; unit++) {
+        if (!prepare_unit(scan, unit, units[unit])) {
+            return false;
+        }
     }
-    *head = whole ? link : (struct text){"", 0};
-    return array;
+    catalog_book_read(scan, name);
+    return true;
 }
 
-bool catalog_scan_text(struct work work, struct text scope, struct text bytes, struct json_value **document)
+struct text catalog_checked_unit(struct catalog_scan *scan, size_t unit, struct text bytes)
 {
+    struct buffer out;
+    buffer_start(&out, scan->work.arena);
+    buffer_add_text(&out, bytes);
+    buffer_add_string(&out, "\n");
+    buffer_add_text(&out, buffer_text(&scan->units[unit].checks));
+    return buffer_text(&out);
+}
+
+static bool write_confirm(struct catalog_scan *scan, const char *directory, const struct text *units)
+{
+    if (scan->findings->count > 0) {
+        return true;
+    }
+    for (size_t unit = 0; unit < scan->unit_count; unit++) {
+        struct buffer name;
+        buffer_start(&name, scan->work.arena);
+        buffer_add_unsigned(&name, unit);
+        buffer_add_string(&name, ".c");
+        const char *path = directory_join(scan->work.arena, directory, buffer_text(&name));
+        if (!tool_write_output(scan->work, path, catalog_checked_unit(scan, unit, units[unit]))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool read_units(struct work work, const struct option *option, struct text **units)
+{
+    size_t count = option->values.count;
+    if (count > UNIT_LIMIT) {
+        return work_fail_literal(work, "UsageError", "catalog_scan: more than 256 units");
+    }
+    *units = arena_allocate(work.arena, (count + 1) * sizeof **units);
+    for (size_t i = 0; i < count; i++) {
+        struct text path = list_text(&option->values, i);
+        if (!file_read(work.arena, arena_copy(work.arena, path.bytes, path.length), &(*units)[i], work.failure)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool scan_files(struct work work, const struct option *options)
+{
+    struct text name = text_of(option_string(&options[NAME]));
+    struct text *units = NULL;
     struct catalog_scan scan;
     memset(&scan, 0, sizeof scan);
     scan.work = work;
-    scan.findings = json_new(work.arena, JSON_ARRAY);
-    scan.current_index = SIZE_MAX;
-    if (!catalog_tokenize(work, bytes, &scan.source)) {
+    if (!read_units(work, &options[INPUT], &units) || !catalog_scan_units(&scan, name, units, options[INPUT].values.count)) {
         return false;
     }
-    catalog_layouts_find(&scan);
-    bool whole = read_rows(&scan);
-    struct text head = {"", 0};
-    struct json_value *entries = chain_entries(&scan, scope, whole, &head);
-    *document = json_new(work.arena, JSON_OBJECT);
-    json_put_literal(work.arena, *document, "schema", json_integer(work.arena, 1));
-    json_put_literal(work.arena, *document, "scope", json_string(work.arena, scope));
-    json_put_literal(work.arena, *document, "length", json_integer(work.arena, (long long)scan.entries.count));
-    json_put_literal(work.arena, *document, "head", head.length > 0 ? json_string(work.arena, head) : json_new(work.arena, JSON_NULL));
-    json_put_literal(work.arena, *document, "entries", entries);
-    json_put_literal(work.arena, *document, "findings", scan.findings);
-    return true;
-}
-
-static bool is_scope_form(struct text scope)
-{
-    bool good = scope.length > 0 && scope.length <= SCOPE_LIMIT;
-    for (size_t i = 0; good && i < scope.length; i++) {
-        good = scope.bytes[i] >= FIRST_VISIBLE && scope.bytes[i] <= LAST_VISIBLE;
-    }
-    return good;
-}
-
-static bool scan_file(struct work work, const struct option *options)
-{
-    struct text scope = text_of(option_string(&options[SCOPE]));
-    struct text bytes;
-    struct json_value *document = NULL;
-    if (!is_scope_form(scope)) {
-        return work_fail_literal(work, "UsageError", "catalog_scan: the scope is empty, too long, or not visible ASCII");
-    }
-    return file_read(work.arena, option_string(&options[INPUT]), &bytes, work.failure) && catalog_scan_text(work, scope, bytes, &document) &&
-           tool_write_json(work, option_string(&options[OUTPUT]), document);
+    bool confirmed = options[CONFIRM].values.count == 0 || write_confirm(&scan, option_string(&options[CONFIRM]), units);
+    return confirmed && tool_write_json(work, option_string(&options[OUTPUT]), catalog_document(&scan, name));
 }
 
 enum tool_exit catalog_scan_main(struct work work, int argument_count, char **arguments)
@@ -202,6 +113,6 @@ enum tool_exit catalog_scan_main(struct work work, int argument_count, char **ar
     struct option *options = arena_allocate(work.arena, sizeof option_table);
     memcpy(options, option_table, sizeof option_table);
     struct argument_parser parser = {"catalog_scan", options, OPTION_COUNT, NULL, {NULL, 0, 0}, NULL};
-    bool done = arguments_parse(work, &parser, argument_count, arguments) && scan_file(work, options);
+    bool done = arguments_parse(work, &parser, argument_count, arguments) && scan_files(work, options);
     return done ? TOOL_DONE : tool_report(work.failure);
 }
