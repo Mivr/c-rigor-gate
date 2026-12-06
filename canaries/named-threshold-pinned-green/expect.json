@@ -1,0 +1,1 @@
+{"control": true, "description": "the control of named-threshold-unpinned: the test pins core_limit() == 100, so the named-constant mutants are killed"}

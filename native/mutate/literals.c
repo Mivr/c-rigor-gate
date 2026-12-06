@@ -132,3 +132,49 @@ void literals_enumerator(struct generator *generator, const struct function_scop
         generator_add(generator, function, (struct change){MUTATION_ENUM_CONSTANT, node->span, next->string});
     }
 }
+
+static struct text decrement(struct arena *arena, struct text digits, char last)
+{
+    char *next = arena_allocate(arena, digits.length);
+    for (size_t i = 0; i < digits.length; i++) {
+        char digit = digits.bytes[i];
+        next[i] = (char)(digit >= 'A' && digit <= 'F' ? digit - 'A' + 'a' : digit);
+    }
+    size_t place = digits.length - 1;
+    while (next[place] == '0') {
+        next[place--] = last;
+    }
+    next[place] = (char)(next[place] == 'a' ? '9' : next[place] - 1);
+    struct text all = {next, digits.length};
+    size_t zeros = count_of(all, "0");
+    return text_from(all, zeros == all.length ? zeros - 1 : zeros);
+}
+
+static void add_named(struct generator *generator, const struct function_scope *function, struct span span, const struct text *parts)
+{
+    struct arena *arena = generator->work.arena;
+    struct text written = text_concat(arena, text_concat(arena, parts[0], parts[1]), parts[2]);
+    generator_add(generator, function, (struct change){MUTATION_NAMED_CONSTANT, span, written});
+}
+
+void literals_named_constant(struct generator *generator, const struct function_scope *function, const struct ast_node *node)
+{
+    const struct json_value *target = ast_object(generator->work, node->json, "referencedDecl");
+    const struct json_value *place = json_get(generator->declared.constants, ast_text(generator->work, target, "id"));
+    struct integer_literal literal;
+    if (place == NULL || place->count != 2) {
+        return;
+    }
+    struct span span = {true, (size_t)place->items[0]->integer, (size_t)place->items[1]->integer};
+    if (!split_literal(source_slice(&generator->source, span), &literal) || literal.digits.length > LARGEST_DECIMAL_DIGITS) {
+        return;
+    }
+    char last = literal.hexadecimal ? 'f' : '9';
+    struct text prefix = text_of(literal.hexadecimal ? "0x" : "");
+    const struct text raised[] = {prefix, increment(generator->work.arena, literal.digits, last), literal.suffix};
+    add_named(generator, function, span, raised);
+    if (count_of(literal.digits, "0") < literal.digits.length) {
+        const struct text lowered[] = {prefix, decrement(generator->work.arena, literal.digits, last), literal.suffix};
+        add_named(generator, function, span, lowered);
+    }
+}

@@ -70,12 +70,12 @@ scan/written-structure_scan.cases 9 c2f872d74442c804848085821d390ea165b264f0
 tool/action.cases 42 f727d399c07187b1f1369227bc2783c7a62d315b
 tool/bin2c.cases 133 2df1b98183868babd97ed82af8cd08cb58e19038
 tool/enum2c.cases 132 bc740bdd5aa448b906ae98c356a5ba864e4a92f9
-tool/mutate_gen.cases 224 25825ee28985d4785446bb7342da33c25922d6e1
+tool/mutate_gen.cases 225 423d3f89a916637c1bea4045c3e8b07b16802cef
 tool/mutate_tool.cases 579 f81d082d6cc135b3cb43e220e1e1ffe8fda9f3bc
 tool/po2c.cases 430 0f223e03525070f191dcf2336e10844c08db24cc
 tool/random-bin2c.cases 11 55a6bd01ebfc07f0bf757d8593aae292f37bb5f7
 tool/random-enum2c.cases 20 6539ecd5298f697745dd92bf33a8cab62922908b
-tool/random-mutate_gen.cases 109 a40af43a287d1bcc6faeedf4c402f00d32703dc7
+tool/random-mutate_gen.cases 109 45a6c48b07b26f72a77e6607189a3179d1990875
 tool/random-mutate_tool.cases 86 2ad65e5c9a1de6886610b8243fb43c919a5e6878
 tool/random-po2c.cases 62 a1dffe9dbcfe45371afd44f28dc7b095391a0d02
 tool/random-sim_merge.cases 56 858ef37904099f55dada5cb37b4c70c4898a9459
