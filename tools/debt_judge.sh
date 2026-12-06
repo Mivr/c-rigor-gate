@@ -10,7 +10,7 @@
 set -euo pipefail
 export LC_ALL=C
 batch=$1 policy=$2
-cross='["duplicate-definition", "identifier-collision", "recursion", "indirect-cycle-possible", "platform-asserts-missing", "missing-dep-facts"]'
+cross='["duplicate-definition", "identifier-collision", "recursion", "indirect-cycle-possible", "platform-asserts-missing", "missing-dep-facts", "policy-module-without-facts"]'
 trim='.units |= map(del(.declared_types) | if has("names") then .names |= map(select(.linkage == "external")) else . end)'
 mangled() { tr '/:' '__' <<< "$1"; }
 
