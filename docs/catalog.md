@@ -220,7 +220,8 @@ A mode whose scan or compile did not build is in the plan's `failed`, with the f
   read. A `source` that `target` does not compile fails the analysis.
 - **Per mode** the rule runs `rigor-scan catalog_scan --confirm` on those units, then `rules/catalog_compile.sh`, which
   writes `confirm.json`. The wrapper compiles `rules/catalog_endian.c` as plain C, then each check file as preprocessed C
-  (`-x cpp-output`, where a directive is inert), with `-std=c17 -fsyntax-only` and only the flags of its own list: the
+  (`-x cpp-output`), after refusing a check file that holds a directive other than a line marker or a pragma (clang 19 honours
+  a `#define` even in preprocessed C), with `-std=c17 -fsyntax-only` and only the flags of its own list: the
   mode's target (`toolchains//:check-cc`, or `ndk-check-cc` for android) and flags that change a layout. Nothing of a unit's
   command line reaches it. The first failure ends it, and its message is the compiler's first error from `catalog: ` on.
 
