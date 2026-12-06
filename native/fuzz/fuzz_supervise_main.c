@@ -86,6 +86,7 @@ static int supervise(struct fuzz_setup *setup, int count, char **words)
         fprintf(stderr, "fuzz_supervise: cannot prepare %s: %s\n", setup->work, strerror(errno));
         return 1;
     }
+    setup->readable = fuzz_corpus_readable(setup, &corpus);
     setup->code = &code;
     if (!fuzz_code_find(setup->arena, setup->binary_real, &code)) {
         tally.stop = fuzz_stop_symbols;

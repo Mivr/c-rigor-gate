@@ -34,7 +34,7 @@ long fuzz_left_ms(const struct fuzz_setup *setup)
 
 bool fuzz_child_run(const struct fuzz_setup *setup, const char *const *arguments, struct fuzz_outcome *outcome)
 {
-    struct isolate_plan plan = {arguments, setup->environment, setup->scratch, {setup->output_fd, setup->raw_fd, -1}, NULL, true};
+    struct isolate_plan plan = {arguments, setup->environment, setup->scratch, {setup->output_fd, setup->raw_fd, -1}, NULL, true, setup->readable};
     struct isolate_child child;
     memset(outcome, 0, sizeof *outcome);
     if (!isolate_start(&plan, &child) || !isolate_go(&child)) {

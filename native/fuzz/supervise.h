@@ -33,6 +33,7 @@ struct fuzz_setup {
     int raw_fd;
     long deadline_ms;
     long release_ms;
+    const char *const *readable;
 };
 
 struct fuzz_entry {
@@ -77,6 +78,7 @@ void fuzz_sha1_hex(struct text data, char *hex);
 bool fuzz_child_run(const struct fuzz_setup *setup, const char *const *arguments, struct fuzz_outcome *outcome);
 bool fuzz_corpus_load(const struct fuzz_setup *setup, int count, char **paths, struct fuzz_corpus *corpus);
 bool fuzz_unnamed_load(const struct fuzz_setup *setup, const char *path, struct fuzz_corpus *corpus);
+const char *const *fuzz_corpus_readable(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus);
 size_t fuzz_grown_count(const struct fuzz_setup *setup);
 long fuzz_deadline_ms(unsigned long seconds);
 long fuzz_left_ms(const struct fuzz_setup *setup);

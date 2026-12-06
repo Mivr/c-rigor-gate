@@ -372,7 +372,7 @@ bool fuzz_traced_run(const struct fuzz_setup *setup, const char *const *argument
     memset(outcome, 0, sizeof *outcome);
     tracer.hooks = hooks;
     tracer.signals = child_signals(&frame.before);
-    frame.plan = (struct isolate_plan){arguments, setup->environment, setup->scratch, {setup->output_fd, setup->raw_fd, -1}, NULL, true};
+    frame.plan = (struct isolate_plan){arguments, setup->environment, setup->scratch, {setup->output_fd, setup->raw_fd, -1}, NULL, true, setup->readable};
     bool ran = tracer.signals >= 0 && traced_run(setup, &tracer, &frame, outcome);
     ticking(false);
     if (tracer.signals >= 0) {

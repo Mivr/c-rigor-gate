@@ -136,3 +136,15 @@ size_t fuzz_grown_count(const struct fuzz_setup *setup)
     }
     return count;
 }
+
+const char *const *fuzz_corpus_readable(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus)
+{
+    const char **readable = arena_allocate(setup->arena, 3 * sizeof *readable);
+    size_t used = 0;
+    readable[used++] = fuzz_path(setup->arena, setup->work, "seed");
+    if (corpus->seed_list != NULL) {
+        readable[used++] = fuzz_path(setup->arena, setup->work, "seeds");
+    }
+    readable[used] = NULL;
+    return readable;
+}
