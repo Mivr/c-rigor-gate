@@ -2,7 +2,7 @@ load("//native:c.bzl", "rigor_c_binary", "rigor_c_library")
 
 rigor_c_library(
     name = "isolate_cases",
-    srcs = ["isolate_attempts.c", "isolate_attempts_more.c", "isolate_cases.c", "isolate_cases_more.c"],
+    srcs = ["isolate_attempts.c", "isolate_attempts_more.c", "isolate_cases.c", "isolate_cases_more.c", "isolate_cases_watch.c"],
     headers = ["isolate_attempts.h", "isolate_case_run.h", "isolate_cases.h"],
     deps = ["//native/isolate:isolate_lib"],
 )
