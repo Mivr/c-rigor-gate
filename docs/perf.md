@@ -49,7 +49,7 @@ function of its input; any state it keeps must not change its cost).
 | `instructions` | user-mode retired instructions (`exclude_kernel`, `exclude_hv`) of one `perf_run`; `null` when unavailable | within a stated bound (see "Determinism") |
 | `libc_bytes` | sum of `len` over the wrapped libc calls during one `perf_run` | yes |
 | `result` | what `perf_run` returned | yes |
-| `cpu`, `reps` | the CPU model string of the machine, and the 7 per-run instruction counts in run order | **no**: metadata only, nothing reads them for a verdict |
+| `cpu`, `reps`, `glibc`, `glibc_tunables` | the CPU model string of the machine, the 7 per-run instruction counts in run order, the C library's version (`gnu_get_libc_version`) and the `GLIBC_TUNABLES` the harness ran with | **no**: metadata only, nothing reads them for a verdict |
 | `wall_ns_median` | median of the 7 runs, wall clock | **no**: depends on the worker and its load; an informational cross-check only |
 
 When `status` is not `ok` the record carries `input_len` (and `signal`/`exit_code`) and **no counts**: never a zero.
@@ -62,10 +62,51 @@ instructions at most (counter skid, see below), so the median is stable. `selfte
 sources differ in a comment, so compile, link and run all re-execute) and requires identical `n`, `input_len`,
 `libc_bytes` and `result`, and `instructions` by the rule below (the nonce is a string constant in each `.c` file, so the
 binary differs and the perf run really executes again). R011 measured identical ratios across 10 actions on two farm workers.
-Counts are from the same binary; a different CPU model or libc build may shift absolute counts by a small
-constant, never the ratio.
+Counts are from the same binary under the same C library dispatch, which the gate pins (below). A new C library or
+toolchain moves the absolute counts; the selftest's pinned `mmove` count shows when that happens.
 
-**Mixed farm (T130, B35).** Measured 2026-11-10, uncached runs of the selftest fixtures (each run builds a binary
+**The C library's dispatch is pinned (#531).** glibc chooses its `memmove`, `memcpy`, `memset`, `strlen`,
+`strchr` and the other string and memory routines by processor when a program starts (`ifunc`): vector routines of
+different widths, `rep movsb`, and non-temporal stores above a threshold derived from the cache sizes. The routines
+differ in the instructions they retire for the same bytes, and in how that number grows with the length. Measured on
+the farm (#531), `mmove`, same binary, one cold run on each of two processor families:
+
+| | n = 10,000 | n = 40,000 | ratio | class of `instructions` |
+|---|---|---|---|---|
+| family A, glibc's own choice | 484,618 | 1,635,879 | 3.38 | O(n) |
+| family B, glibc's own choice | 3,584,208 | 4,915,474 | 1.37 | O(log n) |
+| both families, pinned | 9,756,223 to 9,756,224 | 151,532,559 to 151,532,568 | 15.53 | none (quadratic) |
+
+`libc_bytes` (50,005,000 and 800,020,000), `result` and `input_len` were equal in every run. Without the pin the
+class of `instructions` depended on the family that ran the action.
+
+Every perf action (`perf_run` in `rules/perf.bzl`, `mutant_perf` in `rules/mutate.bzl`) therefore starts the harness
+with one gate-owned `GLIBC_TUNABLES`, `PERF_GLIBC_TUNABLES` in `rules/perf.bzl`. It turns off the AVX and AVX-512
+routines, `rep movsb` and `rep stosb`, and sets the non-temporal threshold to 256 MiB, so every worker runs glibc's
+SSE2 routines with the same thresholds. The string is part of each action's script, so of its key: a result measured
+under another string is never reused. The harness writes the C library's version and the string it saw into each
+record with counts (`glibc`, `glibc_tunables`).
+
+Measured 2026-12-06 with glibc 2.39, on both families: under the pin, the selftest's fixtures and a check of 16 more
+routines (`strlen`, `strnlen`, `memchr`, `memrchr`, `rawmemchr`, `memcmp`, `memset`, `memcpy`, `strchr`, `strrchr`,
+`strcmp`, `strncmp`, `strstr`, `strcspn`, `strcasecmp` and `stpcpy`, each called on every suffix of a 4,000-byte
+text) retire the same count on both families, within the drift that one family shows from run to run (at most 27
+instructions in 2.5 million). Without the pin, all 16 differ between the families, from 750 instructions in 5.7
+million (`strcspn`) to a factor of 3.3 (`memcpy`). A shorter string, without `-AVX512BW`, `-AVX512DQ`, `-AVX512CD` and
+`Fast_Unaligned_Load`, left `strstr` and `stpcpy` different (`stpcpy` by a factor of 4.2). Routines outside the list
+were not measured, nor were libm's.
+
+glibc ignores a tunable it does not know, without a word, and a worker image could carry a C library that reads none
+of them. Either way the counts move, and only the counts show it. So `selftest/perf.sh` pins the absolute count of
+`mmove` at both sizes (within the bound below): a dropped or misspelled tunable, or an image whose C library ignores
+them, makes it fail. A new C library in the worker image or a new toolchain also moves the count; it is measured
+again and changed in the same change as the image or the toolchain.
+
+What the pin does not cover: code that chooses by processor other than glibc's string and memory routines, such as
+`__builtin_cpu_supports` or `target_clones` in a product, or another library's own dispatch.
+
+**Mixed farm (T130, B35).** Measured 2026-11-10, before the pin above (the `mmove` counts in this and the next table are
+glibc's own choice on one family), uncached runs of the selftest fixtures (each run builds a binary
 that has not run before, so it executes on whichever worker is free). The record carries, as metadata, the
 `cpu` model string of the machine that ran it and `reps`, the instruction count of each of the 7 runs. Every
 execution that reached the measurement reported `Intel(R) Xeon(R) CPU E5-2690 v4 @ 2.60GHz` (the Zen 4 worker was
@@ -128,8 +169,9 @@ ratio. The findings carry no counts (see "Findings of the `perf` gate"), so they
 
 ## libc bulk bytes: the wrap list and its limits
 
-Instruction counts are blind to bulk libc work (a quadratic `memmove` compaction has an instruction ratio of about
-1.4 and a wall ratio of about 24). The rule links with `-Wl,--wrap=` for `memcpy`, `memmove`, `memset`, `memcmp`,
+Instruction counts see bulk libc work only weakly: a vector routine retires few instructions per byte, and
+`rep movsb` copies any length in a few (under glibc's own choice, a quadratic `memmove` compaction had an instruction
+ratio of 1.4 or 3.4 by processor family; under the pinned SSE2 routines it is 15.5). The rule links with `-Wl,--wrap=` for `memcpy`, `memmove`, `memset`, `memcmp`,
 `strlen` and `strnlen`; `ctest/perf.c` defines the `__wrap_` functions, which add `len` (for `strlen`/`strnlen`, the
 returned length) while a counted `perf_run` is active and then call the real function.
 
@@ -147,8 +189,8 @@ Limits, by construction:
 
 `selftest/perf.sh`: an O(n)
 loop (instruction ratio at k=4 in [3.5, 5]), an O(n^2) loop (ratio at least 12), an O(n^2) `memmove` compaction
-(byte ratio at least 12, instruction ratio below 6), plus the failure statuses `gen-overflow`, `run-error` and
-`crash`, and the cold-run identity check. If the worker has no counter the selftest checks the `unavailable`
+(byte ratio and instruction ratio at least 12, and its counts pinned, see "Determinism"), plus the
+failure statuses `gen-overflow`, `run-error` and `crash`, and the cold-run identity check. If the worker has no counter the selftest checks the `unavailable`
 record instead of the ratios.
 
 ## The perf bundle (`--perf DIR`, T080)
@@ -237,7 +279,7 @@ or linear, the same way):
 | `flat` (hash set, 64 lookups) | O(1) | 1473 -> 1573 | 1.068 | 1636 | 3.9 % |
 | `bsearch` (64 binary searches) | O(log n) | 7816 -> 9053 | 1.158 | 11740 | 22.9 % |
 | `lin` (one pass) | O(n) | 11551 -> 46051 | 3.987 | 50840 | 9.4 % |
-| `nlogn` (heapsort) | O(n log n) | 401506 -> 1915509 | 4.771 | 2088849 | 8.3 % |
+| `nlogn` (heapsort) | O(n log n) | 401680 -> 1916246 | 4.771 | 2089754 | 8.3 % |
 | `quad` (all pairs) | none | 606733 -> 9551984 | 15.743 | | outside all four |
 
 The class matrix is exact on these: each fixture is inside the classes at or above its own and outside the ones below
