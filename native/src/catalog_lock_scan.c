@@ -83,20 +83,20 @@ static bool read_scope(struct arena *arena, const struct json_value *scan, struc
 static bool is_clean(const struct json_value *scan)
 {
     const struct json_value *findings = json_get_literal(scan, "findings");
-    return json_number_equals(json_get_literal(scan, "schema"), SCAN_SCHEMA) && findings != NULL && findings->kind == JSON_ARRAY &&
-           findings->count == 0;
+    return findings != NULL && findings->kind == JSON_ARRAY && findings->count == 0;
 }
 
-static bool is_named_list(const struct json_value *scan, const struct json_value *entries, struct catalog_lock *lock)
+static bool is_scan(const struct json_value *scan, const struct json_value *entries, struct catalog_lock *lock)
 {
-    return entries != NULL && entries->kind == JSON_ARRAY && string_of(scan, "name", &lock->name) && catalog_is_name(lock->name);
+    return json_number_equals(json_get_literal(scan, "schema"), SCAN_SCHEMA) && entries != NULL && entries->kind == JSON_ARRAY &&
+           string_of(scan, "name", &lock->name) && catalog_is_name(lock->name);
 }
 
 bool catalog_lock_of_scan(struct arena *arena, const struct json_value *scan, struct catalog_lock *lock, struct text *problem)
 {
     const struct json_value *entries = scan == NULL ? NULL : json_get_literal(scan, "entries");
     *lock = (struct catalog_lock){{NULL, 0}, {NULL, 0}, NULL, 0, {NULL, 0}};
-    if (!is_named_list(scan, entries, lock)) {
+    if (!is_scan(scan, entries, lock)) {
         return refuse(problem, "not a catalog scan");
     }
     if (!is_clean(scan) || !string_of(scan, "head", &lock->head)) {
