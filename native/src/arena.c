@@ -20,10 +20,16 @@ struct arena_block {
 };
 
 static size_t fenced_bytes = 0;
+static size_t fenced_blocks = 0;
 
 size_t arena_fenced_bytes(void)
 {
     return fenced_bytes;
+}
+
+size_t arena_fenced_blocks(void)
+{
+    return fenced_blocks;
 }
 
 static _Noreturn void out_of_memory(void)
@@ -93,6 +99,7 @@ static struct arena_block *new_block(const struct arena *arena, size_t capacity)
         return NULL;
     }
     fenced_bytes += length;
+    fenced_blocks++;
     return mapped;
 }
 
