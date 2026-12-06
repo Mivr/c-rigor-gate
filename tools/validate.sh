@@ -43,7 +43,7 @@ mkdir -p "$logdir" || exit 2
 # Lanes run in parallel with each other. Selftests that build in THIS project root share one Buck2 daemon and read
 # `buck2 log what-ran` (the last command of the root), so they run one after another in lane "root". grade and
 # canaries and tripwires work in their own clones; files does not use Buck2.
-root_lane=(product_checks profiles require ctest perf toolchain android fuzz sim sanmodes structure mutate third_party check_classes)
+root_lane=(product_checks profiles require ctest perf toolchain android fuzz sim sanmodes structure mutate third_party check_classes debt)
 # With --root-lanes 2 these leave the root lane and run, in the same order, from a second worktree of the branch: another project
 # root, so another Buck2 daemon and another `buck2 log what-ran`. Each list takes about half of the root lane's time on the farm.
 second_root=(toolchain android fuzz sim sanmodes structure mutate)
