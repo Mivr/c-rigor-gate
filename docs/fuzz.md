@@ -38,12 +38,12 @@ stricter). The sanitizer reads `ASAN_OPTIONS` after the harness's defaults, so t
    runs with `-close_fd_mask=3` (#526): the target's standard output and error go nowhere, and libFuzzer writes its own
    lines and the sanitizer's report to its own copy of the error stream.
 
-Both phases run under `setarch -R` (`personality(ADDR_NO_RANDOMIZE)`): libFuzzer puts pointer values and code addresses
+Both phases run with the fixed address layout (`personality(ADDR_NO_RANDOMIZE)`, set by the supervisor for each process): libFuzzer puts pointer values and code addresses
 into its compare tables, so with address randomisation the same command finds other inputs, or another crash, from one
 run to the next. With both, the same binary, corpus and budget gave the same verdict, report and reproducer in every
 repeat measured (on one kind of worker; between kernels or machines with other memory limits it is not measured). The worker
-must allow the call (docs/toolchain.md, "The farm prerequisite"); when `setarch -R` fails the action fails, with no
-verdict. Self-test: `selftest/fuzz.sh` fuzzes a target whose crash input holds two bytes of the C library's load
+must allow the call (docs/toolchain.md, "The farm prerequisite"); when it fails the supervisor writes its "unavailable"
+line in place of the results, and the judge stops with exit 2, the farm's failure, not the product's. Self-test: `selftest/fuzz.sh` fuzzes a target whose crash input holds two bytes of the C library's load
 address; two cold runs must give the same reproducer.
 
 The budget is a number of runs, so the action is deterministic and cacheable. The time limit S only stops a run that would
@@ -51,25 +51,45 @@ outlast the grade (below, "The time limit, by tier"); such a run is the one case
 
 | Output | Content |
 |---|---|
-| `[verdict]` | `pass`, or `fail rc=<status>`, written after the target exited; `pass` needs exit 0, libFuzzer's `Done N runs` with N at most the budget (fewer when the time limit came first), and at least one unit that the budget added to the corpus (below) |
+| `[verdict]` | `pass`, or `fail rc=<status>`, written after the target exited; `pass` needs exit 0, the supervisor's count of the runs, N at most the budget (fewer when the time limit came first), and at least one unit that the budget added to the corpus (below) |
 | `[report]` | the symbolized report; with a corpus a line `replay: K of M corpus files`; after a stop on time a line `time: the budget stopped at the limit of S s after N of M runs` |
 | `[crash]` | the reproducer; empty on a pass. For a replay crash it is the corpus file itself (libFuzzer writes no artifact for it) |
 | `[stats]` | `stats.json`, exactly `runs_done`, `corpus_files`, `replayed`, `phase` (`replay` or `budget`, where it stopped), `reproducer_sha256` (empty on a pass). Nothing volatile |
 | `[replayed]` | the sha256 of every corpus file replayed without a crash, sorted, one per line (the judge needs it for regression inputs) |
 
-`runs_done` is the budget for a pass; for a failed budget run it is libFuzzer's `stat::number_of_executed_units` (also printed
-after a crash; a fixed seed makes it the same on every run); 0 when the replay stopped.
+`runs_done` is the supervisor's count of the runs of the budget, for a pass and for a failed budget run (a fixed seed makes it
+the same on every run); 0 when the replay stopped, or when the run ended before it could be counted.
 
 **The corpus must grow.** The budget run writes each unit it adds to the corpus into a fresh directory that it does not read
-again (`-reload=0`), named by the sha1 of its bytes; the run script counts the files whose name matches. A run that added none
+again (`-reload=0`), named by the sha1 of its bytes; the supervisor counts the regular files with one link whose name matches. A run that added none
 fails (`fail rc=0`, and the report says `corpus: the budget added no unit to it`), even if it completed its runs: the fuzzer
 never found an input that does something different, so it fuzzed nothing. Nothing the target prints counts: its code runs in
 the same process as libFuzzer and can print any line, so the count is never read from the log (canary `fuzz-output-trusted`),
-and `runs_done` of a pass is the budget. A harness that
+and `runs_done` is the supervisor's own count. A harness that
 returns -1 for every input (libFuzzer keeps no input), ignores its input, or limits the fuzzer to one kind of input (its own
 `LLVMFuzzerCustomMutator`, or `-max_len=1` added in `LLVMFuzzerInitialize`) ends that way. An honest harness grows the corpus
 within a few runs: the smallest final corpus of the 15 harnesses of the fuzz trial was 3 units. The judge sees such a run as
 `fuzz-crash` with phase `budget` and no reproducer.
+
+## The supervisor (#564)
+
+Fuzz runs under a gate-built supervisor that counts runs and decides the result itself. The command of the run action is
+`fuzz_supervise` (`native/fuzz`), a gate tool with no product code linked; the run script only copies its results and formats the
+report.
+
+- **Each fuzz process runs under `native/isolate`** (docs/isolate.md): writes only to its own scratch directory, no reach
+  into other processes, no second exec, and every process it started is gone before any result is written. The corpus
+  copies, the seed list and the results are the supervisor's, outside that directory.
+- **The supervisor counts the runs itself**, from libFuzzer's own state at the target's exit; it needs the layout of the pinned
+  libFuzzer (`_LIBFUZZER_LAYOUT` in `rules/fuzz_rule.bzl`), which `selftest/fuzz.sh` holds. A toolchain whose layout differs
+  gives the "unavailable" line (`"why":"layout"`) and judge exit 2, never a verdict. Nothing the target prints counts: a
+  harness that prints libFuzzer's lines for a finished budget and ends the run early is `fuzz-short` (canary
+  `fuzz-forged-finish`).
+- **No exec after the target's own:** the sanitizers run with `symbolize=0`, and the supervisor symbolizes the report after
+  the run with the pinned `llvm-symbolizer`, in the format the sanitizer would have printed.
+- **Time:** each process has the supervisor's own wall limit, above libFuzzer's (the tier's seconds and libFuzzer's 1,200 s
+  for one input, plus 120 s). Reaching it is the farm's failure: the action exits 75 and has no result.
+- **A set-up failure** (no Landlock, a refused filter) gives the "unavailable" line (`"why":"isolate"`) and judge exit 2.
 
 ## What a fuzz target may define and call (#449 change 1)
 

@@ -314,5 +314,20 @@ done_runs="$(grep -o '"runs_done":[0-9]*' "$slow_stats" | grep -o '[0-9]*$')"
 { [ -n "$done_runs" ] && [ "$done_runs" -gt 0 ] && [ "$done_runs" -lt 200000 ]; } || fail "$CUR: runs_done '$done_runs': $(cat "$slow_stats")"
 echo "  stopped after $done_runs of 200000 runs; the judge holds that against the policy's fuzz_runs (fuzz-short below it)"
 
+begin "the supervisor's layout of the pinned libFuzzer (_LIBFUZZER_LAYOUT, rules/fuzz_rule.bzl): an honest run counts exactly its budget"
+log="$out/layout.log"
+run "$log" build --target-platforms "$PLAT" "$pkg/clean:fz[stats]" --show-output || fail "$CUR: build" "$log"
+layout_stats="$(out_of "$log" "clean:fz[stats]")"
+[ "$(cat "$layout_stats")" = '{"corpus_files":0,"phase":"budget","replayed":0,"reproducer_sha256":"","runs_done":200000}' ] ||
+  fail "$CUR: the count read at exit is not the budget (a new libFuzzer layout?): $(cat "$layout_stats")"
+
+begin "a harness that prints libFuzzer's lines for a finished budget and ends the run early: the supervisor counts the runs it did (#564)"
+log="$out/forged.log"
+run "$log" build --target-platforms "$PLAT" "$pkg/forged:fz[stats]" "$pkg/forged:fz[report]" --show-output || fail "$CUR: build" "$log"
+forged_stats="$(out_of "$log" "forged:fz[stats]")"
+done_runs="$(grep -o '"runs_done":[0-9]*' "$forged_stats" | grep -o '[0-9]*$')"
+{ [ -n "$done_runs" ] && [ "$done_runs" -gt 0 ] && [ "$done_runs" -lt 1000 ]; } || fail "$CUR: runs_done '$done_runs': $(cat "$forged_stats")"
+echo "  counted $done_runs runs, not the 200000 the harness printed"
+
 echo "elapsed ${SECONDS}s"
 echo "fuzz selftest: all $step steps passed"

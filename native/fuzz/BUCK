@@ -1,0 +1,14 @@
+load("//native:c.bzl", "rigor_c_binary", "rigor_c_library")
+
+rigor_c_library(
+    name = "fuzz_lib",
+    srcs = glob(["*.c"], exclude = ["*_main.c"]),
+    headers = glob(["*.h"]),
+    deps = ["//native/isolate:isolate_lib", "//native/src:rigor_lib"],
+)
+
+rigor_c_binary(
+    name = "fuzz_supervise",
+    srcs = ["fuzz_supervise_main.c"],
+    deps = [":fuzz_lib", "//native/isolate:isolate_lib", "//native/src:rigor_lib"],
+)

@@ -24,7 +24,7 @@ compile() {
   export cc flags sealed here out prefix
   # shellcheck disable=SC2016 # the script of sh has its own variables
   printf '%s\n' "$@" | xargs -P "${JOBS:-6}" -I '{}' sh -c \
-    '"$cc" $flags $sealed -I"$here/src" -I"$here/scan" -I"$here/command" -I"$here/grade" -I"$here/generate" -I"$here/mutate" -I"$here/isolate" -c "$1" -o "$out/obj/$prefix$(basename "$1" .c).o"' sh '{}' ||
+    '"$cc" $flags $sealed -I"$here/src" -I"$here/scan" -I"$here/command" -I"$here/grade" -I"$here/generate" -I"$here/mutate" -I"$here/isolate" -I"$here/fuzz" -c "$1" -o "$out/obj/$prefix$(basename "$1" .c).o"' sh '{}' ||
     { echo "cc_build.sh: compilation failed" >&2; exit 1; }
 }
 compile "" "$here"/src/*.c
@@ -81,6 +81,13 @@ done
 compile "isolate-" "$here"/isolate/*.c "$here"/isolate/test/*.c
 # shellcheck disable=SC2086
 "$cc" $link -o "$out/isolate_test" "$out"/obj/isolate-*.o
+compile "fuzz-" "$here"/fuzz/*.c
+isolate_library=""
+for source in "$here"/isolate/*.c; do
+  isolate_library="$isolate_library $out/obj/isolate-$(basename "$source" .c).o"
+done
+# shellcheck disable=SC2086
+"$cc" $link -o "$out/fuzz_supervise" "$out"/obj/fuzz-*.o $isolate_library $library_objects -lm
 # shellcheck disable=SC2086
 "$cc" $link -o "$out/rigor-scan" $scan_objects $library_objects -lm
 # shellcheck disable=SC2086

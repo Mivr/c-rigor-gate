@@ -8,6 +8,7 @@ The generated `.buckconfig` is the tree's root configuration, so nothing of a pr
 TOOLS = {
     "bin2c": "//native/generate:bin2c",
     "enum2c": "//native/generate:enum2c",
+    "fuzz_supervise": "//native/fuzz:fuzz_supervise",
     "mutate_gen": "//native/mutate:mutate_gen",
     "mutate_tool": "//native/mutate:mutate_tool",
     "po2c": "//native/generate:po2c",
