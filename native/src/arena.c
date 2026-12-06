@@ -19,6 +19,13 @@ struct arena_block {
     _Alignas(ARENA_ALIGNMENT) unsigned char bytes[];
 };
 
+static size_t fenced_bytes = 0;
+
+size_t arena_fenced_bytes(void)
+{
+    return fenced_bytes;
+}
+
 static _Noreturn void out_of_memory(void)
 {
     fputs("rigor: internal error: MemoryError: out of memory\n", stderr);
@@ -43,6 +50,7 @@ static void fence(struct arena_block *block)
     if (mmap(block, length, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == MAP_FAILED) {
         out_of_memory();
     }
+    fenced_bytes -= length;
 }
 
 static void release_newest(struct arena *arena)
@@ -81,7 +89,11 @@ static struct arena_block *new_block(const struct arena *arena, size_t capacity)
         return malloc(length);
     }
     void *mapped = mmap(NULL, length, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    return mapped == MAP_FAILED ? NULL : mapped;
+    if (mapped == MAP_FAILED) {
+        return NULL;
+    }
+    fenced_bytes += length;
+    return mapped;
 }
 
 static struct arena_block *add_block(struct arena *arena, size_t size)

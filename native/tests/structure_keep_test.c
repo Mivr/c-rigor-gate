@@ -181,21 +181,47 @@ static bool walked(struct arena *arena, const char *tests, struct failure *failu
     return true;
 }
 
-int main(int argc, char **argv)
+static bool closed_after(struct arena *arena, const char *tests, const char *tree, bool loads)
 {
-    struct arena arena;
+    struct structure_set set;
+    struct failure failure;
+    failure_clear(&failure);
+    bool loaded = structure_load_directory(arena, directory_join(arena, tests, text_of(tree)), &set, &failure);
+    return loaded == loads && arena_fenced_bytes() == 0;
+}
+
+static int check(const char *name, bool right)
+{
+    printf("%s - %s\n", right ? "ok" : "not ok", name);
+    return right ? 0 : 1;
+}
+
+static bool walks_back(struct arena *arena, const char *tests)
+{
     struct failure failure;
     struct text expected = {"", 0};
     struct text actual = {"", 0};
-    arena_open(&arena);
     failure_clear(&failure);
-    bool loaded = argc == 2 && walked(&arena, argv[1], &failure, &actual) &&
-                  file_read(&arena, directory_join(&arena, argv[1], text_of("structure_keep/walk.txt")), &expected, &failure);
+    bool loaded = walked(arena, tests, &failure, &actual) &&
+                  file_read(arena, directory_join(arena, tests, text_of("structure_keep/walk.txt")), &expected, &failure);
     bool same = loaded && text_equal(actual, expected);
-    printf("%s - every kept structure field reads back after the files' arenas are fenced\n", same ? "ok" : "not ok");
     if (!same) {
         fwrite(failure.raised ? failure.message.bytes : actual.bytes, 1, failure.raised ? failure.message.length : actual.length, stdout);
     }
+    return same;
+}
+
+int main(int argc, char **argv)
+{
+    struct arena arena;
+    int failed = 0;
+    if (argc != 2) {
+        return check("the directory of the tests is the one argument", false);
+    }
+    arena_open(&arena);
+    failed += check("every kept structure field reads back after the files' arenas are fenced", walks_back(&arena, argv[1]));
+    failed += check("no file's arena stays open after a load", closed_after(&arena, argv[1], "structure_keep/tree", true));
+    failed += check("no file's arena stays open after a load that fails", closed_after(&arena, argv[1], "structure_keep/broken", false));
     arena_close(&arena);
-    return same ? 0 : 1;
+    return failed == 0 ? 0 : 1;
 }
