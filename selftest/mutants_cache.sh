@@ -19,8 +19,10 @@ export TMPDIR="${TMPDIR:-/var/tmp}"
 work="$(mktemp -d "$TMPDIR/rigor-mcache.XXXXXX")"
 repo="$work/repo"
 
+chains=()
 cleanup() {
   local t
+  if [ "${#chains[@]}" -gt 0 ]; then wait "${chains[@]}" 2> /dev/null; fi # the grades end before their work dirs go
   for t in "$work"/*/tree; do
     [ -f "$t/gate/tools/buck2" ] && (cd "$t" && bash gate/tools/buck2 kill >/dev/null 2>&1)
   done
@@ -89,9 +91,36 @@ executed_only() {
 
 mutants_findings() { jq -S -c '.findings | sort | .[]' "$work/$1/results/mutants.json"; }  # the mutants gate's findings, canonical
 
+# The heads first: this is the only writing to the product repo, and the grades clone it (`--no-local`) and only read it.
+# (b) a change of the object code, not of a comment: a comment would give the same objects and every action would stay cached
+# (a constant that is new every run, on a path the test does not take: without it a second run of this script would
+# find the head's actions in the cache from the first run). (d) likewise.
+salt=$((RANDOM * 32768 + RANDOM))
+h_extra="$(head_of extra "sed -i 's/return a + a;/return a + a + (a > 1000000 ? $salt : 0);/' core/extra.c")"
+git -C "$repo" diff --quiet "$base" "$h_extra" -- core/extra.c && fail "(b) the edit changed nothing"
+h_weak="$(head_of weak "sed -i '/core_sign(0), 0/d' core/core_test.c")"
+salt=$((RANDOM * 32768 + RANDOM))
+h_util="$(head_of util "sed -i 's/ramp\[i\] = v;/ramp[i] = v + (count > 1000000 ? $salt : 0);/' util/util.c")"
+git -C "$repo" diff --quiet "$base" "$h_util" -- util/util.c && fail "(d) the edit changed nothing"
+
+# a1 fills the cache that a2, b and d are checked against; c2 is checked against c1's. After a1 these four chains are
+# independent, so they run together (#584), each line of output kept in a file and printed in its old place.
+chain_names=(a2 b c d)
+chain_a2() { grade a2 "$base"; }
+chain_b() { grade b "$h_extra"; }
+chain_c() { grade c1 "$h_weak"; grade c2 "$h_weak"; }
+chain_d() { grade d "$h_util"; }
+grade a1 "$base" > "$work/chain-a1.out"
+for name in "${chain_names[@]}"; do
+  ( "chain_$name" ) > "$work/chain-$name.out" 2>&1 &
+  chains+=($!)
+done
+for pid in "${chains[@]}"; do wait "$pid"; done
+chains=()
+
 # (a) same head, two work dirs
 echo "[a] the same head in two work dirs"
-grade a1 "$base"; grade a2 "$base"
+cat "$work/chain-a1.out" "$work/chain-a2.out"
 ran a1; ran a2
 tool holds ".[1] | $CACHED" "$work/a1.ran" "$work/a2.ran" && tool holds 'map(map_values(.[1] | text)) | .[0] == .[1] and (.[0] | length) > 0' "$work/a1.ran" "$work/a2.ran" ||
   fail "(a) a repeat grade re-executed mutant_run actions, or their digests differ"
@@ -99,20 +128,13 @@ echo "  $(jq length "$work/a2.ran") mutant_run actions, 0 executed in the repeat
 
 # (b) one module changes: only its mutant_run actions execute
 echo "[b] a change to the independent module only"
-# a change of the object code, not of a comment: a comment would give the same objects and every action would stay cached
-# (a constant that is new every run, on a path the test does not take: without it a second run of this script would
-# find the head's actions in the cache from the first run)
-salt=$((RANDOM * 32768 + RANDOM))
-h_extra="$(head_of extra "sed -i 's/return a + a;/return a + a + (a > 1000000 ? $salt : 0);/' core/extra.c")"
-git -C "$repo" diff --quiet "$base" "$h_extra" -- core/extra.c && fail "(b) the edit changed nothing"
-grade b "$h_extra"
+cat "$work/chain-b.out"
 ran b
 executed_only "$work/b.ran" _core_extra_ || fail "(b) a mutant_run action of an unchanged module executed, or the changed module's did not"
 
 # (c) a surviving mutant stays a survivor on a cache hit
 echo "[c] a surviving mutant, graded twice"
-h_weak="$(head_of weak "sed -i '/core_sign(0), 0/d' core/core_test.c")"
-grade c1 "$h_weak"; grade c2 "$h_weak"
+cat "$work/chain-c.out"
 ran c1; ran c2
 tool holds "$CACHED" "$work/c2.ran" || fail "(c) the repeat grade executed mutant_run actions"
 echo "  repeat: $(jq length "$work/c2.ran") mutant_run actions, all answered by the cache"
@@ -122,10 +144,7 @@ echo "  $(wc -l <<< "$f1") findings, identical on the cache hit, with survived-m
 
 # (d) util changes: core's mutants do not link it (only //util:core_test, a test of another package, does)
 echo "[d] a change to a module that only another package's test links into core"
-salt=$((RANDOM * 32768 + RANDOM))
-h_util="$(head_of util "sed -i 's/ramp\[i\] = v;/ramp[i] = v + (count > 1000000 ? $salt : 0);/' util/util.c")"
-git -C "$repo" diff --quiet "$base" "$h_util" -- util/util.c && fail "(d) the edit changed nothing"
-grade d "$h_util"
+cat "$work/chain-d.out"
 ran d
 tool holds 'any(keys[]; contains("_core_core_"))' "$work/d.ran" && executed_only "$work/d.ran" _util_util_ ||
   fail "(d) a mutant_run action of core executed after a change to util, or util's did not"
