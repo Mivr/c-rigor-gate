@@ -21,7 +21,7 @@ static char base_path[path_bytes];
 
 static const char *const case_files[] = {"scratch/out", "scratch/err", "scratch/own", "scratch/forked", "scratch/grandchild", "scratch/moved",
                                          "scratch/grandchild.part", "outputs/new", "outputs/existing", "outputs/parent", "outputs/open",
-                                         "outputs/report"};
+                                         "outputs/report", "outputs/link", "outputs/fifo"};
 
 static bool make_case_directory(unsigned index)
 {
@@ -41,6 +41,7 @@ static void remove_case_directory(unsigned index)
         unlink(case_files[i]);
     }
     rmdir("outputs/dir");
+    rmdir("outputs/keep");
     rmdir("scratch");
     rmdir("outputs");
     if (chdir(base_path) == 0) {
