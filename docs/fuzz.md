@@ -104,7 +104,14 @@ than its policy says (`native/src/symbols_fuzz.c`):
     `_unlocked` and `_chk` forms), `perror`, `warn`, `syslog`, `send`, `sendfile`, `splice`, and the objects `stdout` and
     `stderr`;
   - opening or copying a descriptor: `open`, `openat`, `creat`, `fopen`, `freopen`, `fdopen`, `fmemopen`, `opendir`,
-    `tmpfile`, `mkstemp`, `memfd_create`, `pipe`, `socket`, `dup`, `fcntl`, `ioctl`, `mmap`.
+    `tmpfile`, `mkstemp`, `memfd_create`, `pipe`, `socket`, `dup`, `fcntl`, `ioctl`, `mmap`;
+  - looking up a function or the program's layout at run time: `dlsym`, `dlvsym`, `dlopen`, `dlmopen`, `dladdr`, `dlinfo`,
+    `dl_iterate_phdr`, `getauxval`;
+  - making or changing a file by its path: `link`, `symlink`, `rename`, `truncate`, `mkdir`, `mkdtemp`, `mkfifo`,
+    `mknod`, their `at` forms, and `ftruncate`;
+  - changing memory or another process: `mprotect`, `pkey_mprotect`, `mremap`, `madvise`, `posix_madvise`, `ptrace`,
+    `prctl`, `process_vm_readv`, `process_vm_writev`, the `pidfd_` calls, and `getcontext`, `setcontext`, `swapcontext`,
+    `makecontext`.
 
   The corpus is the input: a harness that needs fixed data embeds it in the source or adds it to the corpus. `abort` and a
   failed `assert` stay allowed; they end the run as a crash, which fails it. The exact list is `fixed_denied` in
