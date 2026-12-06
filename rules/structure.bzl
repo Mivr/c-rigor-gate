@@ -28,14 +28,17 @@ load("@gate//rules:grade_packages.bzl", "product_label")
 
 # The source files and headers of one module, exactly as its macro was given them (#362): what `c_structure` scans. `generated`:
 # the names of the sources a gate rule writes into the module (the glue of a `c_event_module`), which it compiles and nobody scans.
-CSources = provider(fields = ["srcs", "headers", "generated"])
+# `contract`: the product-relative paths of the headers of an event contract (docs/events.md, G4d). When it is set, the scanner
+# reports every use of them in the module's own files that the contract does not allow (`raw-contract-call`).
+CSources = provider(fields = ["srcs", "headers", "generated", "contract"])
 
 def _csrc_impl(ctx: AnalysisContext) -> list[Provider]:
-    return [DefaultInfo(), CSources(srcs = ctx.attrs.srcs, headers = ctx.attrs.headers, generated = ctx.attrs.generated)]
+    return [DefaultInfo(), CSources(srcs = ctx.attrs.srcs, headers = ctx.attrs.headers, generated = ctx.attrs.generated, contract = ctx.attrs.contract)]
 
 csrc = rule(
     impl = _csrc_impl,
     attrs = {
+        "contract": attrs.list(attrs.string(), default = []),
         "generated": attrs.list(attrs.string(), default = []),
         "headers": attrs.list(attrs.source(), default = []),
         "srcs": attrs.list(attrs.source(), default = []),
@@ -74,6 +77,16 @@ def _compile_prefix(ctx, headers, toolchain):
         [cmd_args("-iquote", cmd_args(f, parent = 1)) for f in headers],
         hidden = info.other_outputs + headers,
     )
+
+def _contract_options(sources) -> cmd_args:
+    """`--contract` per contract header and `--own` per header of the module, only for a module with a contract."""
+    contract = sources.contract or []
+    options = cmd_args()
+    for path in contract:
+        options.add("--contract", path)
+    for header in (sources.headers if contract else []):
+        options.add("--own", header)
+    return options
 
 def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     sources = ctx.attrs.sources[CSources]
@@ -132,6 +145,7 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
                 # The module's cell directory as Buck2 renders it (#402): the scanner names its sources product-relative.
                 "--product-root",
                 ctx.attrs.module.label.cell_root,
+                _contract_options(sources),
                 "--",
                 prefix,
             ),

@@ -6,13 +6,15 @@ its slots. Today an author writes these tables, the thunks that copy an event ou
 functions by hand, in two glue files of a fixed shape. G4 generates both files from the declared wiring instead. A module that
 emits or reads anything the wiring does not declare then does not compile, because the function it would call does not exist.
 
-This page covers the generator `event_glue` (G4a) and the macro `c_event_module` (G4c). The other steps:
+This page covers the generator `event_glue` (G4a), the macro `c_event_module` (G4c) and what an author may use of the contract
+(G4d). The other steps:
 
 | Step | What | After |
 |---|---|---|
 | G4b | the catalog scanner writes what the generator reads of each entry (below), schema 4 | the catalog form (#507, PR #514) |
 | G4c | `c_event_module` in `rules/c.bzl` (below) | the catalog wiring (#516) |
-| G4d | `raw-contract-call`: the author's sources of a `c_event_module` call no contract function (`ev_reserve`, `ev_commit`, `ev_view_state`, ...) and reach no table of a view or an output themselves, so the generated glue cannot be bypassed | G4c |
+| G4d | `raw-contract-call` (below): the author's files of a `c_event_module` use only what the contract allows, so the generated glue cannot be bypassed | G4c |
+| G4e | slot arrays: the wiring declares an array of slots with its length, and the glue writes bounds-checked `<module>_<array>_bound(view, index)` and `<module>_<array>_emit(..., index)`, and `<module>_<slot>_bound(view)` for a single slot | G4d |
 
 It is not parity work: the gate at `64b6e93` had nothing like it.
 
@@ -96,6 +98,7 @@ c_event_module(
     name = "counter",
     module = "shop.counter",
     srcs = ["counter.c"],
+    contract = ["shop/ev.h"],
     headers = ["counter.h"],
     exported_deps = [":shop"],
     includes = ["shop/ev.h", "shop/shop.h", "shop/counter.h"],
@@ -114,6 +117,8 @@ descriptor's name. The other attributes map to the options of the command above:
 the most per call. Each key of `selectors` is a `--selector` row: the member, the type and the folded entries. Each key of
 `reads` is a `--read` row, in row order. A value that is not of this shape, or a word with a blank, fails the analysis; every
 other fault of the wiring is the generator's refusal, a build error.
+`contract` lists the product-relative paths of the contract's headers; it is required, and the structure facts of the module
+check its use (G4d, below).
 
 `catalogs` names each catalog the module uses as `catalogs.toml` does: the library that compiles it and the source that defines
 it. For each one the macro declares a `c_catalog_unit` ([catalog.md](catalog.md), "The wiring"), and the generator reads its
@@ -130,6 +135,51 @@ gate a grading tree receives.
 wiring and that the structure and mutant inputs hold the author's file only. It then checks two failures: a handler that calls
 an emit the wiring does not declare does not build, and neither does a module whose catalog header gives a struct another field
 when the glue includes it, which is what the scan does not see.
+
+## What an author may use of the contract (G4d)
+
+The glue is the only code of a module that may reach the runtime's tables. With `contract` set, `structure_scan` reads the
+module's own files (its `srcs` and `headers`; the glue, the catalogs and other libraries are not its own) and writes each use of a
+declaration of the contract headers into the facts as `contract_uses`. `rigor structure` reports each as `raw-contract-call`
+(error), with `use` and `name`. The scanner works on clang's AST, so a macro hides nothing, and a member of an author's struct
+that has the name of a contract member is not a use.
+
+What the contract allows:
+
+- the types `ev_head` and `ev_bytes`, and their members;
+- the types `ev_view`, `ev_out` and `ev_view_read`, only behind a pointer;
+- the functions `ev_commit`, `ev_scratch`, `ev_view_tail`, `ev_view_blob`, `ev_view_system`, `ev_view_base` and
+  `ev_time_known`;
+- every enumerator.
+
+What is a `use`, besides those:
+
+| `use` | What |
+|---|---|
+| `call` | a reference to another function of the contract (`ev_reserve`, `ev_view_state`, `ev_view_kind`, ...) |
+| `reference` | a reference to an object of the contract |
+| `redeclaration` | a function or object of the contract declared again |
+| `member` | a member of a contract struct but `ev_head` and `ev_bytes` (`out->commit`, `view->reads`) |
+| `type` | another type of the contract in a declaration, a cast, a compound literal or `sizeof` (`ev_module`, `ev_handler`, `ev_commit_fn`, ...) |
+| `object` | `ev_view`, `ev_out` or `ev_view_read` as an object, a parameter, a member, a return value or a typedef, not behind a pointer |
+| `literal` | a compound literal or an initialiser list of one of them |
+| `size` | `sizeof` or `_Alignof` of one of them |
+| `arithmetic` | `+`, `-`, `+=`, `-=`, `++`, `--` or an index on a pointer to one of them |
+| `cast` | a conversion to a pointer to one of them from a pointer of another type or an integer, explicit or implicit (`ev_out *out = buffer;`); a null pointer constant is not one |
+
+`ev_out` and `ev_view` are complete in the contract, and `ev_commit` is allowed: an author who could make an `ev_out` of their
+own could hand the runtime's commit a table of their choice. So the only `ev_out` and `ev_view` a module sees are those its
+handlers are given.
+
+Measured on a product of 105 modules with hand-written glue (835 author sources; its contract is two headers, the runtime's
+functions and its tables): 204 uses. 120 are `ev_module` in the modules' headers, which the generated glue header declares
+instead. 83 are the runtime's own events (`ev_started`, `ev_step_refused`) and their members, whose types belong in a
+catalog. One is a call of `ev_view_kind`, which slot arrays (G4e) replace.
+
+Tests: the scan cases `contract-uses` (one use of each kind, the allowed uses beside them, a header of the module and one that is
+not) and `contract-uses-own-only` in `native/tests/cases/scan/unit-structure_scan.cases`; the judge cases
+`struct-contract-uses` and `struct-contract-use-kind` in `native/tests/cases/judge/struct.cases`; and steps 2 and 5 of
+`selftest/event_module.sh` (the fixture has no use, and a call of `ev_reserve` is one).
 
 ## What the generated code relies on
 The product owns its contract header (owner decision of 2026-12-02, #451). The glue uses these names of it: `ev_head` (with

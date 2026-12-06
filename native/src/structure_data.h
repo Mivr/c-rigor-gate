@@ -114,6 +114,7 @@ struct structure_unit {
     struct structure_facts int_casts;
     struct structure_facts catalogs;
     struct structure_facts catalog_casts;
+    struct structure_facts contract_uses;
 };
 
 struct structure {

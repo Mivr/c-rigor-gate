@@ -41,6 +41,7 @@ struct node {
     unsigned flags;
     unsigned identity;
     unsigned previous;
+    unsigned member;
     struct text name;
     struct text linked_name;
     struct text tag;

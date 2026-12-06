@@ -12401,13 +12401,14 @@ name = "demo"
 include = ["core/**", "app/**"]
 
 M 100644 inline buckfiles-event-module/case/view/core/BUCK
-data 889
+data 921
 load("@gate//rules:c.bzl", "c_event_module", "c_library")
 c_library(name = "shop", srcs = glob(["src/*.c"]), headers = ["core.h"])
 c_event_module(
     name = "counter",
     module = "shop.counter",
     srcs = ["src/a.c"],
+    contract = ["core/core.h"],
     headers = ["core.h"],
     exported_deps = [":shop"],
     includes = ["core/core.h"],
@@ -12427,7 +12428,7 @@ data 0
 
 M 100644 inline buckfiles-event-module/note
 data 341
-The gate at 64b6e93 had no c_event_module (#573): it would refuse every line of this BUCK file. Line 3 is a whole wiring and has no finding; line 18 has a module, a state and a catalog of the wrong shapes (a catalog is a list, not a tuple), and line 19 a keyword the macro does not take and handles, selectors and reads of the wrong shapes.
+The gate at 64b6e93 had no c_event_module (#573): it would refuse every line of this BUCK file. Line 3 is a whole wiring and has no finding; line 19 has a module, a state and a catalog of the wrong shapes (a catalog is a list, not a tuple), and line 20 a keyword the macro does not take and handles, selectors and reads of the wrong shapes.
 
 M 100644 inline buckfiles-forbidden/case/gitfacts/gitfacts.json
 data 2816
@@ -15547,7 +15548,7 @@ buckfiles FAIL (8 findings)
 
 M 100644 inline buckfiles-event-module/work/out.json
 data 797
-{"findings":[{"line":18,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":18,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":18,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":19,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":19,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":19,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":19,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
+{"findings":[{"line":19,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":19,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":19,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":20,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":20,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":20,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":20,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
 
 M 100644 inline buckfiles-forbidden/exit
 data 2

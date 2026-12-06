@@ -175,6 +175,8 @@ static bool read_link_member(struct ast *ast, struct node *node, const struct js
         node->identity = read_identity(ast, member->value, "id");
     } else if (text_is(member->key, "previousDecl")) {
         node->previous = read_identity(ast, member->value, "previousDecl");
+    } else if (text_is(member->key, "referencedMemberDecl")) {
+        node->member = read_identity(ast, member->value, "referencedMemberDecl");
     } else if (text_is(member->key, "referencedDecl")) {
         node->referenced = read_stub(ast, member->value);
     } else if (text_is(member->key, "cleanup_function")) {

@@ -23,6 +23,8 @@ enum unit_option {
     SCANNER,
     PRODUCT_CELL,
     PRODUCT_ROOT,
+    CONTRACT,
+    OWN,
     OPTION_COUNT
 };
 
@@ -38,6 +40,8 @@ static const struct option option_table[OPTION_COUNT] = {
     [SCANNER] = {"--cscan", 1, true, {NULL, 0, 0}},
     [PRODUCT_CELL] = {"--product-cell", 1, true, {NULL, 0, 0}},
     [PRODUCT_ROOT] = {"--product-root", 1, true, {NULL, 0, 0}},
+    [CONTRACT] = {"--contract", 1, false, {NULL, 0, 0}},
+    [OWN] = {"--own", 1, false, {NULL, 0, 0}},
 };
 
 struct dump {
@@ -120,6 +124,17 @@ static bool read_request(struct work work, const struct option *options, struct 
     return true;
 }
 
+static struct contract_request contract_of(struct work work, const struct option *options, struct text source)
+{
+    struct list *own = arena_allocate(work.arena, sizeof *own);
+    *own = (struct list){NULL, 0, 0};
+    for (size_t i = 0; i < options[OWN].values.count; i++) {
+        list_add_text(work.arena, own, list_text(&options[OWN].values, i));
+    }
+    list_add_text(work.arena, own, source);
+    return (struct contract_request){&options[CONTRACT].values, own};
+}
+
 static bool scan_unit(struct work work, const struct option *options, struct list *command)
 {
     struct unit_scan *scan = arena_allocate(work.arena, sizeof *scan);
@@ -133,6 +148,7 @@ static bool scan_unit(struct work work, const struct option *options, struct lis
     if (!structure_files_open(&files, work, &rules) || !read_request(work, options, command, &request)) {
         return false;
     }
+    request.contract = contract_of(work, options, request.source_path);
     memset(scan, 0, sizeof *scan);
     scan->work = work;
     scan->files = &files;
