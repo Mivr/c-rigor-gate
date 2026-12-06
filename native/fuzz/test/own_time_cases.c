@@ -3,6 +3,7 @@
 #include "supervise.h"
 
 #include <signal.h>
+#include <sys/resource.h>
 #include <sys/syscall.h>
 #include <stdio.h>
 #include <string.h>
@@ -13,7 +14,8 @@
 long syscall(long number, ...);
 int own_time_failures(struct arena *arena, const char *directory);
 
-enum { mask_words = 16, word_bits = 64, hog_count = 7, limit_ms = 2000, quick_window_ms = 8000, starved_window_ms = 6000 };
+enum { mask_words = 16, word_bits = 64, hog_count = 7, limit_ms = 2000, quick_window_ms = 8000, starved_window_ms = 6000, tree_window_ms = 90000,
+       tree_bound_ms = 6000 };
 
 enum { milliseconds = 1000, nanoseconds_per_millisecond = 1000000 };
 
@@ -23,16 +25,24 @@ struct own_case {
     bool pinned;
     bool hogs;
     bool over;
+    long window_ms;
+    long tree_bound_ms;
 };
 
 static const char spin[] = "while :; do :; done";
 static const char own_hogs[] = "for n in 1 2 3 4 5 6 7; do (while :; do :; done) & done; while :; do :; done";
 
 static const struct own_case own_cases[] = {
-    {"a unit that sleeps past the limit is over it on its own time: the time it was blocked counts", {"/bin/sleep", "4", NULL}, false, false, true},
-    {"a unit that ends at once is not over the limit", {"/bin/true", NULL}, false, false, false},
-    {"a unit that spins while seven others share its processor is starved, not over the limit", {"/bin/sh", "-c", spin, NULL}, true, true, false},
-    {"a unit whose processes together use twice the limit of processor time is over it", {"/bin/sh", "-c", own_hogs, NULL}, true, false, true},
+    {"a unit that sleeps past the limit is over it on its own time: the time it was blocked counts",
+     {"/bin/sleep", "4", NULL}, false, false, true, quick_window_ms, 0},
+    {"a unit that ends at once is not over the limit",
+     {"/bin/true", NULL}, false, false, false, quick_window_ms, 0},
+    {"a unit that spins while seven others share its processor is starved, not over the limit",
+     {"/bin/sh", "-c", spin, NULL}, true, true, false, starved_window_ms, 0},
+    {"a unit whose processes together use twice the limit of processor time is over it",
+     {"/bin/sh", "-c", own_hogs, NULL}, true, false, true, tree_window_ms, tree_bound_ms},
+    {"a unit whose processes together use twice the limit is over it while seven others share its processor",
+     {"/bin/sh", "-c", own_hogs, NULL}, true, true, true, tree_window_ms, tree_bound_ms},
 };
 
 static long clock_ms(void)
@@ -84,7 +94,26 @@ static bool one_processor(unsigned long *before)
 struct own_answer {
     bool over;
     long own_ms;
+    long tree_ms;
 };
+
+static long tree_spent_ms(const struct rusage *usage)
+{
+    long seconds = (long)(usage->ru_utime.tv_sec + usage->ru_stime.tv_sec);
+    long micro = (long)(usage->ru_utime.tv_usec + usage->ru_stime.tv_usec);
+    return seconds * milliseconds + micro / milliseconds;
+}
+
+static void own_measured(struct fuzz_setup *setup, const struct own_case *one, struct own_answer *answer)
+{
+    struct fuzz_own own = {limit_ms, 0, false};
+    struct fuzz_outcome outcome;
+    setup->deadline_ms = clock_ms() + one->window_ms;
+    bool ran = fuzz_watched_run(setup, one->arguments, &own, &outcome);
+    answer->over = ran && own.over;
+    answer->own_ms = own.own_ms;
+    answer->tree_ms = tree_spent_ms(&outcome.fate.usage);
+}
 
 static bool runner_answer(struct fuzz_setup *setup, const struct own_case *one, struct own_answer *answer)
 {
@@ -95,8 +124,7 @@ static bool runner_answer(struct fuzz_setup *setup, const struct own_case *one, 
     pid_t runner = fork();
     if (runner == 0) {
         close(ends[0]);
-        setup->deadline_ms = clock_ms() + (one->pinned ? starved_window_ms : quick_window_ms);
-        answer->over = fuzz_own_run(setup, one->arguments, limit_ms, &answer->own_ms);
+        own_measured(setup, one, answer);
         _exit(write(ends[1], answer, sizeof *answer) == (ssize_t)sizeof *answer ? 0 : 1);
     }
     close(ends[1]);
@@ -110,7 +138,7 @@ static bool own_case_holds(struct fuzz_setup *setup, const struct own_case *one)
 {
     pid_t hogs[hog_count];
     unsigned long before[mask_words];
-    struct own_answer answer = {false, 0};
+    struct own_answer answer = {false, 0, 0};
     memset(hogs, 0, sizeof hogs);
     bool placed = !one->pinned || one_processor(before);
     if (one->hogs && placed) {
@@ -121,8 +149,9 @@ static bool own_case_holds(struct fuzz_setup *setup, const struct own_case *one)
     if (one->pinned && placed) {
         syscall(__NR_sched_setaffinity, 0L, (long)sizeof before, before);
     }
-    printf("# %s: own time %ld ms\n", one->arguments[0], answer.own_ms);
-    return answered && answer.over == one->over;
+    printf("# %s: own time %ld ms, the processes together %ld ms\n", one->arguments[0], answer.own_ms, answer.tree_ms);
+    bool bounded = one->tree_bound_ms == 0 || answer.tree_ms <= one->tree_bound_ms;
+    return answered && answer.over == one->over && bounded;
 }
 
 int own_time_failures(struct arena *arena, const char *directory)

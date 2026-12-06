@@ -45,5 +45,6 @@ bool isolate_start(const struct isolate_plan *plan, struct isolate_child *child)
 bool isolate_go(struct isolate_child *child);
 struct isolate_fate isolate_finish(struct isolate_child *child, long time_limit_ms, const struct isolate_watch *watch);
 void isolate_report_unavailable(FILE *stream, int error);
+long isolate_tree_cpu_ms(pid_t session);
 
 #endif

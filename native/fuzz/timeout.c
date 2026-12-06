@@ -78,7 +78,9 @@ static bool own_tick(void *context, pid_t child)
     if (read(clock->timer, &expirations, sizeof expirations) < 0) {
         return true;
     }
-    clock->own_ms = clock_ms() - clock->started_ms - fuzz_longest_wait_ms(child);
+    long waited_own = clock_ms() - clock->started_ms - fuzz_longest_wait_ms(child);
+    long tree_own = isolate_tree_cpu_ms(child) / tree_factor;
+    clock->own_ms = waited_own > tree_own ? waited_own : tree_own;
     if (clock->own_ms >= clock->limit_ms && !clock->over) {
         clock->over = true;
         kill(child, SIGKILL);

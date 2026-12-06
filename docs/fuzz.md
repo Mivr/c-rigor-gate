@@ -131,7 +131,9 @@ report.
   the process with exit 70. A time on the clock can be the farm's load, so the supervisor runs that unit again alone, in a
   fresh isolated process without libFuzzer's timeout, and counts its own time: the time on the clock less the longest time
   any of its threads waited for a processor (`run_delay` in `/proc/<pid>/task/<tid>/schedstat`), so time the unit spends
-  blocked counts. Past 60 s of its own time it is the product's: the run fails, `stats.json` has `"timeout": true`, the report
+  blocked counts. A unit that starts processes of its own can make its first one wait for them, so the processor time of
+  all its processes together counts too, at half: its own time is the larger of the two, read at each tick of the clock
+  while it runs. Past 60 s of its own time it is the product's: the run fails, `stats.json` has `"timeout": true`, the report
   says `timeout: a unit ran past the limit of 60 s; alone it ran N s of its own time`, the unit is the reproducer, and the
   judge reports `fuzz-timeout` (in place of `fuzz-crash`). When the unit ends sooner alone, or the action's wall limit comes
   first because it waited for a processor, it is the farm's: exit 75, nothing kept. The supervisor does not depend on
@@ -139,7 +141,9 @@ report.
   `LLVMFuzzerTestOneInput` that has not returned after 60 s of its own time is the product's at once (`in the budget it ran
   N s`, the unit as the reproducer when it could be read); in a replay, a run past 60 s of its own time is too. `selftest/fuzz.sh` holds both with a
   target that never ends and one that hangs only once; `fuzz_test` holds the own time with a unit that sleeps, one that ends at
-  once and one starved by seven busy loops on its processor.
+  once, one starved by seven busy loops on its processor, and one whose eight busy processes share one processor, with
+  and without seven other busy loops there; that one must be over before its processes together pass three times the
+  limit of processor time, a bound that load cannot move.
 - **A set-up failure** (no Landlock, a refused filter) gives the "unavailable" line (`"why":"isolate"`) and judge exit 2.
 
 ## What a fuzz target may define and call (#449 change 1)
