@@ -19,8 +19,8 @@ data 415
 {"base": null, "changed": [], "frozen": null, "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merge_base": "dddddddddddddddddddddddddddddddddddddddd", "tree": [{"blob": "1111111111111111111111111111111111111111", "kind": "blob", "mode": "100644", "path": "people/catalog.c"}, {"blob": "2222222222222222222222222222222222222222", "kind": "blob", "mode": "100644", "path": "people/catalog.lock"}], "version": 1}
 
 M 100644 inline catalog-append/case/manifest.json
-data 180
-{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":null,"plan":null},"schema":1}
+data 197
+{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":null,"plan":null,"structure":null},"schema":1}
 
 M 100644 inline catalog-append/case/scans/demo.people/release/confirm.json
 data 49
@@ -179,6 +179,41 @@ lock 1 demo.people 2
 1 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
 head 2 a3de105afa85e2592d449eb356b0491d78a9d4bcdec5322035d13bae85dc1474
 
+M 100644 inline catalog-every-definition-listed/case/base_locks.json
+data 24
+{"schema":2,"locks":[]}
+
+M 100644 inline catalog-every-definition-listed/case/gitfacts/gitfacts.json
+data 639
+{"base": null, "changed": [], "frozen": null, "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merge_base": "dddddddddddddddddddddddddddddddddddddddd", "tree": [{"blob": "1111111111111111111111111111111111111111", "kind": "blob", "mode": "100644", "path": "people/catalog.c"}, {"blob": "2222222222222222222222222222222222222222", "kind": "blob", "mode": "100644", "path": "people/catalog.lock"}, {"blob": "3333333333333333333333333333333333333333", "kind": "blob", "mode": "100644", "path": "other/extra.h"}, {"blob": "4444444444444444444444444444444444444444", "kind": "blob", "mode": "100644", "path": "other/use.c"}], "version": 1}
+
+M 100644 inline catalog-every-definition-listed/case/manifest.json
+data 204
+{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":null,"plan":null,"structure":"structure"},"schema":1}
+
+M 100644 inline catalog-every-definition-listed/case/structure/0.json
+data 311
+{"schema":1,"label":"//people:catalog","kind":"c_library","deps":[],"srcs":["people/catalog.c"],"units":[{"src":"people/catalog.c","files":[{"path":"people/catalog.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"people/catalog.c","line":1,"object":"people_catalog"}]}]}
+M 100644 inline catalog-every-definition-listed/case/structure/1.json
+data 232
+{"schema":1,"label":"//other:other","kind":"c_library","deps":[],"srcs":["other/use.c"],"units":[{"src":"other/use.c","files":[{"path":"other/use.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[]}]}
+
+M 100644 inline catalog-every-definition-listed/case/tree/other/extra.h
+data 73
+/* const ev_catalog ignored = { */
+const ev_catalog other_catalog = {
+};
+
+M 100644 inline catalog-every-definition-listed/case/tree/other/use.c
+data 131
+const ev_catalog *first = &other_catalog;
+extern const ev_catalog other_catalog;
+const char *text = "const ev_catalog quoted = {";
+
+M 100644 inline catalog-every-definition-listed/note
+data 250
+#516: catalog-unlisted reads the objects each unit defines that hold an ev_catalog (`catalogs` of the structure files, by the type clang resolved), not the text of the tree. The only definition is the listed catalog in its listed source: no finding.
+
 M 100644 inline catalog-layout-rule/case/scans/demo.people/release/scan.json
 data 644
 {"entries":[{"chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[]},{"chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[]},{"chain":null,"hash":null,"index":2,"name":"people.odd","ranges":[]}],"findings":[{"detail":"missing","entry":"people.odd","field":null,"index":2,"rule":"layout-not-found"}],"head":null,"length":3,"name":"demo.people","schema":3,"scope":2}
@@ -249,6 +284,18 @@ target = "//people:catalog"
 lock = "people/catalog.lock"
 owner = "x"
 
+M 100644 inline catalog-listed-source-defines-one/case/base_locks.json
+data 24
+{"schema":2,"locks":[]}
+
+M 100644 inline catalog-listed-source-defines-one/case/structure/0.json
+data 375
+{"schema":1,"label":"//people:catalog","kind":"c_library","deps":[],"srcs":["people/catalog.c"],"units":[{"src":"people/catalog.c","files":[{"path":"people/catalog.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"people/catalog.c","line":1,"object":"people_catalog"},{"file":"people/catalog.c","line":3,"object":"shadow_catalog"}]}]}
+
+M 100644 inline catalog-listed-source-defines-one/note
+data 223
+#516: catalog-unlisted reads the objects each unit defines that hold an ev_catalog (`catalogs` of the structure files). A listed source defines exactly its catalog: each definition of a listed source with two is a finding.
+
 M 100644 inline catalog-lock-bad-chain/case/base_locks.json
 data 24
 {"schema":2,"locks":[]}
@@ -300,8 +347,8 @@ data 342
 {"schema":2,"locks":[{"name":"demo.people","path":"gone/catalog.lock","text":"lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}]}
 
 M 100644 inline catalog-lock-moved-approved/case/manifest.json
-data 201
-{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":"approvals.resolved.json","plan":null},"schema":1}
+data 218
+{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":"approvals.resolved.json","plan":null,"structure":null},"schema":1}
 
 M 100644 inline catalog-lock-moved-approved/note
 data 163
@@ -333,12 +380,12 @@ data 24
 {"schema":2,"locks":[]}
 
 M 100644 inline catalog-none/case/manifest.json
-data 145
-{"gate":"catalog","inputs":{"catalogs":null,"scans":null,"tree":null,"gitfacts":null,"base_locks":null,"approvals":null,"plan":null},"schema":1}
+data 162
+{"gate":"catalog","inputs":{"catalogs":null,"scans":null,"tree":null,"gitfacts":null,"base_locks":null,"approvals":null,"plan":null,"structure":null},"schema":1}
 
 M 100644 inline catalog-not-built-release/case/manifest.json
-data 187
-{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":null,"plan":"plan.json"},"schema":1}
+data 204
+{"gate":"catalog","inputs":{"catalogs":"catalogs.toml","scans":"scans","tree":"tree","gitfacts":"gitfacts","base_locks":"base_locks.json","approvals":null,"plan":"plan.json","structure":null},"schema":1}
 
 M 100644 inline catalog-not-built-release/case/plan.json
 data 44
@@ -504,6 +551,26 @@ M 100644 inline catalog-scans-unknown-mode/case/base_locks.json
 data 24
 {"schema":2,"locks":[]}
 
+M 100644 inline catalog-structure-empty/case/base_locks.json
+data 24
+{"schema":2,"locks":[]}
+
+M 100644 inline catalog-structure-empty/note
+data 271
+#516: catalog-unlisted reads the objects each unit defines that hold an ev_catalog (`catalogs` of the structure files, by the type clang resolved), not the text of the tree. A product with no module of sources has an empty structure directory: no definition, no finding.
+
+M 100644 inline catalog-structure-malformed/case/base_locks.json
+data 24
+{"schema":2,"locks":[]}
+
+M 100644 inline catalog-structure-malformed/case/structure/0.json
+data 286
+{"schema":1,"label":"//people:catalog","kind":"c_library","deps":[],"srcs":["people/catalog.c"],"units":[{"src":"people/catalog.c","files":[{"path":"people/catalog.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"people/catalog.c","line":1}]}]}
+
+M 100644 inline catalog-structure-malformed/note
+data 276
+#516: catalog-unlisted reads the objects each unit defines that hold an ev_catalog (`catalogs` of the structure files, by the type clang resolved), not the text of the tree. A catalog definition without its object is a malformed structure file: an internal error, not a pass.
+
 M 100644 inline catalog-unlisted-outside/case/gitfacts/gitfacts.json
 data 489
 {"base":null,"changed":[],"frozen":null,"head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","merge_base":"dddddddddddddddddddddddddddddddddddddddd","tree":[{"blob":"1111111111111111111111111111111111111111","kind":"blob","mode":"100644","path":"people/catalog.c"},{"blob":"2222222222222222222222222222222222222222","kind":"blob","mode":"100644","path":"people/catalog.lock"},{"blob":"5555555555555555555555555555555555555555","kind":"blob","mode":"100644","path":"docs/old.c"}],"version":1}
@@ -516,21 +583,13 @@ M 100644 inline catalog-unlisted/case/base_locks.json
 data 24
 {"schema":2,"locks":[]}
 
-M 100644 inline catalog-unlisted/case/gitfacts/gitfacts.json
-data 639
-{"base": null, "changed": [], "frozen": null, "head": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "merge_base": "dddddddddddddddddddddddddddddddddddddddd", "tree": [{"blob": "1111111111111111111111111111111111111111", "kind": "blob", "mode": "100644", "path": "people/catalog.c"}, {"blob": "2222222222222222222222222222222222222222", "kind": "blob", "mode": "100644", "path": "people/catalog.lock"}, {"blob": "3333333333333333333333333333333333333333", "kind": "blob", "mode": "100644", "path": "other/extra.h"}, {"blob": "4444444444444444444444444444444444444444", "kind": "blob", "mode": "100644", "path": "other/use.c"}], "version": 1}
+M 100644 inline catalog-unlisted/case/structure/1.json
+data 498
+{"schema":1,"label":"//other:other","kind":"c_library","deps":[],"srcs":["other/more.c","other/use.c"],"units":[{"src":"other/more.c","files":[{"path":"other/more.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"other/extra.h","line":1,"object":"other_catalog"}]},{"src":"other/use.c","files":[{"path":"other/use.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"other/extra.h","line":1,"object":"other_catalog"}]}]}
 
-M 100644 inline catalog-unlisted/case/tree/other/extra.h
-data 73
-/* const ev_catalog ignored = { */
-const ev_catalog other_catalog = {
-};
-
-M 100644 inline catalog-unlisted/case/tree/other/use.c
-data 131
-const ev_catalog *first = &other_catalog;
-extern const ev_catalog other_catalog;
-const char *text = "const ev_catalog quoted = {";
+M 100644 inline catalog-unlisted/note
+data 322
+#516: catalog-unlisted reads the objects each unit defines that hold an ev_catalog (`catalogs` of the structure files, by the type clang resolved), not the text of the tree. A catalog defined in other/extra.h, which no catalog lists, is a finding with its path and object, once, though two units of other read the header.
 
 C "catalog-append/case/scans/demo.people/release" catalog-append/case/scans/demo.people/san
 C "catalog-append/case/catalogs.toml" catalog-base-locks-missing/case/catalogs.toml
@@ -605,6 +664,10 @@ C "catalog-entry-reordered/case/scans/demo.people/release" catalog-entry-reorder
 C "catalog-append/note" catalog-entry-reordered/note
 C "catalog-append/run" catalog-entry-reordered/run
 C "catalog-append/work" catalog-entry-reordered/work
+C "catalog-append/case/catalogs.toml" catalog-every-definition-listed/case/catalogs.toml
+C "catalog-base-locks-missing/case/scans" catalog-every-definition-listed/case/scans
+C "catalog-base-locks-missing/case/tree/people" catalog-every-definition-listed/case/tree/people
+C "catalog-append/run" catalog-every-definition-listed/run
 C "catalog-append/case/base_locks.json" catalog-layout-rule/case/base_locks.json
 C "catalog-append/case/catalogs.toml" catalog-layout-rule/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-layout-rule/case/gitfacts
@@ -649,6 +712,12 @@ C "catalog-base-locks-missing/case/tree" catalog-list-unknown-key/case/tree
 C "catalog-append/note" catalog-list-unknown-key/note
 C "catalog-append/run" catalog-list-unknown-key/run
 C "catalog-append/work" catalog-list-unknown-key/work
+C "catalog-append/case/catalogs.toml" catalog-listed-source-defines-one/case/catalogs.toml
+C "catalog-every-definition-listed/case/gitfacts" catalog-listed-source-defines-one/case/gitfacts
+C "catalog-every-definition-listed/case/manifest.json" catalog-listed-source-defines-one/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-listed-source-defines-one/case/scans
+C "catalog-every-definition-listed/case/tree" catalog-listed-source-defines-one/case/tree
+C "catalog-append/run" catalog-listed-source-defines-one/run
 C "catalog-append/case/catalogs.toml" catalog-lock-bad-chain/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-lock-bad-chain/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-lock-bad-chain/case/manifest.json
@@ -885,6 +954,18 @@ C "catalog-base-locks-missing/case/tree" catalog-scans-unknown-mode/case/tree
 C "catalog-append/note" catalog-scans-unknown-mode/note
 C "catalog-append/run" catalog-scans-unknown-mode/run
 C "catalog-append/work" catalog-scans-unknown-mode/work
+C "catalog-append/case/catalogs.toml" catalog-structure-empty/case/catalogs.toml
+C "catalog-every-definition-listed/case/gitfacts" catalog-structure-empty/case/gitfacts
+C "catalog-every-definition-listed/case/manifest.json" catalog-structure-empty/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-structure-empty/case/scans
+C "catalog-every-definition-listed/case/tree" catalog-structure-empty/case/tree
+C "catalog-append/run" catalog-structure-empty/run
+C "catalog-append/case/catalogs.toml" catalog-structure-malformed/case/catalogs.toml
+C "catalog-every-definition-listed/case/gitfacts" catalog-structure-malformed/case/gitfacts
+C "catalog-every-definition-listed/case/manifest.json" catalog-structure-malformed/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-structure-malformed/case/scans
+C "catalog-every-definition-listed/case/tree" catalog-structure-malformed/case/tree
+C "catalog-append/run" catalog-structure-malformed/run
 C "catalog-append/case/base_locks.json" catalog-unlisted-outside/case/base_locks.json
 C "catalog-append/case/catalogs.toml" catalog-unlisted-outside/case/catalogs.toml
 C "catalog-append/case/manifest.json" catalog-unlisted-outside/case/manifest.json
@@ -892,10 +973,11 @@ C "catalog-base-locks-missing/case/scans" catalog-unlisted-outside/case/scans
 C "catalog-base-locks-missing/case/tree" catalog-unlisted-outside/case/tree
 C "catalog-append/run" catalog-unlisted-outside/run
 C "catalog-append/case/catalogs.toml" catalog-unlisted/case/catalogs.toml
-C "catalog-append/case/manifest.json" catalog-unlisted/case/manifest.json
+C "catalog-every-definition-listed/case/gitfacts" catalog-unlisted/case/gitfacts
+C "catalog-every-definition-listed/case/manifest.json" catalog-unlisted/case/manifest.json
 C "catalog-base-locks-missing/case/scans" catalog-unlisted/case/scans
-C "catalog-base-locks-missing/case/tree/people" catalog-unlisted/case/tree/people
-C "catalog-append/note" catalog-unlisted/note
+C "catalog-every-definition-listed/case/structure/0.json" catalog-unlisted/case/structure/0.json
+C "catalog-every-definition-listed/case/tree" catalog-unlisted/case/tree
 C "catalog-append/run" catalog-unlisted/run
 C "catalog-append/work" catalog-unlisted/work
 commit refs/heads/after
@@ -1022,6 +1104,18 @@ M 100644 inline catalog-entry-reordered/work/out.json
 data 479
 {"findings":[{"base_length":2,"catalog":"demo.people","detail":"an entry of the base is not the same","lock":"people/catalog.lock","rule":"lock-not-extending-base","severity":"error"},{"catalog":"demo.people","entry":"people.added","index":0,"moved_to":1,"rule":"entry-reordered","severity":"error"},{"catalog":"demo.people","entry":"people.removed","index":1,"moved_to":0,"rule":"entry-reordered","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
 
+M 100644 inline catalog-every-definition-listed/exit
+data 2
+0
+
+M 100644 inline catalog-every-definition-listed/stdout
+data 26
+catalog PASS (0 findings)
+
+M 100644 inline catalog-every-definition-listed/work/out.json
+data 75
+{"findings":[],"gate":"catalog","metadata":{"catalogs":1},"status":"PASS"}
+
 M 100644 inline catalog-layout-rule/exit
 data 2
 1
@@ -1093,6 +1187,18 @@ rigor: internal error: InternalError: catalog: unknown key owner
 M 100644 inline catalog-list-unknown-key/work/out.json
 data 158
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: unknown key owner"},"status":"FAIL"}
+
+M 100644 inline catalog-listed-source-defines-one/exit
+data 2
+1
+
+M 100644 inline catalog-listed-source-defines-one/stdout
+data 26
+catalog FAIL (2 findings)
+
+M 100644 inline catalog-listed-source-defines-one/work/out.json
+data 272
+{"findings":[{"object":"people_catalog","path":"people/catalog.c","rule":"catalog-unlisted","severity":"error"},{"object":"shadow_catalog","path":"people/catalog.c","rule":"catalog-unlisted","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
 
 M 100644 inline catalog-lock-bad-chain/exit
 data 2
@@ -1454,6 +1560,30 @@ M 100644 inline catalog-scans-unknown-mode/work/out.json
 data 177
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: not a build mode of the scans: debug"},"status":"FAIL"}
 
+M 100644 inline catalog-structure-empty/exit
+data 2
+0
+
+M 100644 inline catalog-structure-empty/stdout
+data 26
+catalog PASS (0 findings)
+
+M 100644 inline catalog-structure-empty/work/out.json
+data 75
+{"findings":[],"gate":"catalog","metadata":{"catalogs":1},"status":"PASS"}
+
+M 100644 inline catalog-structure-malformed/exit
+data 2
+2
+
+M 100644 inline catalog-structure-malformed/stderr
+data 149
+rigor: internal error: InternalError: @CASE@/structure/0.json: catalog definition must be an object with exactly the keys ['file', 'line', 'object']
+
+M 100644 inline catalog-structure-malformed/work/out.json
+data 242
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: @CASE@/structure/0.json: catalog definition must be an object with exactly the keys ['file', 'line', 'object']"},"status":"FAIL"}
+
 M 100644 inline catalog-unlisted-outside/exit
 data 2
 0
@@ -1475,7 +1605,7 @@ data 26
 catalog FAIL (1 findings)
 
 M 100644 inline catalog-unlisted/work/out.json
-data 144
-{"findings":[{"path":"other/extra.h","rule":"catalog-unlisted","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+data 169
+{"findings":[{"object":"other_catalog","path":"other/extra.h","rule":"catalog-unlisted","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
 
 done

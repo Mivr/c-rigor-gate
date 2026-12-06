@@ -112,6 +112,7 @@ struct structure_unit {
     struct text *gate_files;
     size_t gate_file_count;
     struct structure_facts int_casts;
+    struct structure_facts catalogs;
 };
 
 struct structure {

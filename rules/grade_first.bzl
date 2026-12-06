@@ -16,8 +16,10 @@ STARTUP = "personality\\(.*\\) *!= *\\(?\\(?-1|memory layout is incompatible"
 
 # `--only` (docs/grade.md): the plan names the gates the driver grades, and a stage builds only what those read. The gates that read the
 # tests of release and san, and those that read the facts. A gate of `modes` runs only once the tests built clean, so it reads them too.
-TESTED = ["build", "tests-release", "tests-san", "tests-stub", "structure", "applicability", "mode-divergence", "tests-msan", "tests-tsan"]
-FACTS = ["semantic-suppressions", "symbols", "layering", "decoupling", "applicability", "mode-divergence"]
+TESTED = ["build", "tests-release", "tests-san", "tests-stub", "structure", "applicability", "mode-divergence", "tests-msan", "tests-tsan", "catalog"]
+# The gates that read the structure facts: `catalog` reads them to find the catalogs each unit defines.
+STRUCTURE_READERS = ["structure", "applicability", "catalog"]
+FACTS =["semantic-suppressions", "symbols", "layering", "decoupling", "applicability", "mode-divergence"]
 
 def wants(grade, gates):
     """Whether the driver grades one of `gates`: every gate without `--only`."""
@@ -87,7 +89,7 @@ def _wanted_first(grade, targets):
 def _wanted_modes(grade, targets):
     """What `modes` builds beside that: the tests in msan and tsan, the structure, and the facts of the twins in every sanitizer mode."""
     wanted = [("linux_" + mode, label, "") for mode in ["msan", "tsan"] if wants(grade, ["tests-" + mode]) for label in targets.chosen[mode]]
-    if wants(grade, ["structure", "applicability"]):
+    if wants(grade, STRUCTURE_READERS):
         wanted += [(RELEASE, label, "") for label in targets.structure] + [(ANDROID, label, "") for label in targets.structure_android]
     if wants(grade, ["mode-divergence"]):
         wanted += [(RELEASE, label, "calls") for label in targets.facts]
@@ -205,7 +207,7 @@ def _header_only(grade, label):
     entry = {"headers": [[header.short_path, path] for header, path in zip(headers, paths)], "label": module_label(product, label)}
     return entry, dict(zip(paths, headers))
 
-def _judge_structure(grade, targets, found, facts):
+def _judge_structure(grade, targets, found, facts, judged):
     product = grade.product
     every, modules, header_only = [], [], []
     for label, node in sorted(product.kinds.get("c_facts", {}).items() + product.kinds.get("c_android_facts", {}).items()):
@@ -227,6 +229,8 @@ def _judge_structure(grade, targets, found, facts):
     names = sorted([module_label(product, module) for module in modules])
     plan = {"built": built, "every": sorted([module_label(product, module) for module in every]), "header_only": entries, "modules": names}
     made = directory(grade, "structure", files) if modules else None
+    if not judged:
+        return made
     if modules:
         keys = [(RELEASE, label, "") for label in targets.structure] + [(ANDROID, label, "") for label in targets.structure_android]
         code = 0 if len(built) == len(modules) else 3
@@ -236,6 +240,7 @@ def _judge_structure(grade, targets, found, facts):
     if facts:
         sourced = document(grade, "applicability", {"sourced": names})
         grade.judge(grade, "applicability", {"facts": facts, "plan": sourced, "policy": policy, "structure": made, "third_party": grade.third_party}, "table")
+    return made
 
 def _side_counts(found, mode, labels, built):
     keys = [("linux_" + mode, label, sub) for label in labels for sub in ["", "calls"]]
@@ -284,8 +289,10 @@ def _catalog_modes(targets):
 def _wanted_catalogs(targets, catalogs):
     return [(platform, label, part) for _, platform in _catalog_modes(targets) for label in catalogs.values() for part in CATALOG_PARTS]
 
-def _judge_catalogs(grade, targets, found, catalogs):
-    """`catalog`: each catalog's scan and compile result in every graded mode; a mode that did not build is in the plan's `failed`."""
+def _judge_catalogs(grade, targets, found, catalogs, structure):
+    """`catalog`: each catalog's scan and compile result in every graded mode; a mode that did not build is in the plan's `failed`.
+    `structure` is the directory of the modules' structure files (`_judge_structure`): each unit's `catalogs` lists the objects
+    it defines that hold an `ev_catalog`, which `catalog-unlisted` compares with the listed sources."""
     listed = given(grade, "catalogs.toml")
     files, failed, modes = {}, [], _catalog_modes(targets)
     for name, label in sorted(catalogs.items()):
@@ -305,6 +312,7 @@ def _judge_catalogs(grade, targets, found, catalogs):
         "gitfacts": unpacked(grade, "gitfacts"),
         "plan": document(grade, "catalog", {"failed": failed, "modes": [mode for mode, _ in modes]}),
         "scans": directory(grade, "catalog-scans", files),
+        "structure": structure,
         "tree": unpacked(grade, "product"),
     }
     grade.judge(grade, "catalog", {role: value if listed else None for role, value in roles.items()})
@@ -351,9 +359,10 @@ def judge_modes(grade):
     for mode in ["msan", "tsan"]:
         if wants(grade, ["tests-" + mode]):
             _judge_sanitizer(grade, targets, found, mode, _common(grade) | {"release": release})
-    if wants(grade, ["structure", "applicability"]):
-        _judge_structure(grade, targets, found, facts)
+    structure = None
+    if wants(grade, STRUCTURE_READERS):
+        structure = _judge_structure(grade, targets, found, facts, wants(grade, ["structure", "applicability"]))
     if wants(grade, ["mode-divergence"]):
         _judge_modes(grade, targets, found)
     if wants(grade, ["catalog"]):
-        _judge_catalogs(grade, targets, found, catalogs)
+        _judge_catalogs(grade, targets, found, catalogs, structure)

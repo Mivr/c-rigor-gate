@@ -179,8 +179,9 @@ Its roles are all optional; without `catalogs` the result is PASS with the info 
 |---|---|
 | `catalogs` | the file above |
 | `scans` | for each catalog name, a directory per graded build mode (`release`, required, `san`, `msan`, `tsan`, `android`): `NAME/MODE/scan.json`, and for a scan without findings `NAME/MODE/confirm.json` (`{"schema": 1, "compiled": BOOL, "message": TEXT or null}`). The judge reads the release scan and compares the others with it byte for byte |
-| `tree` | the product as the grade assembled it: the files of its layout. `catalog-unlisted` reads each `.c` and `.h` file of the head tree that is there |
-| `gitfacts` | the git facts of the grade; the judge reads the listing of the head tree |
+| `tree` | the product as the grade assembled it: the files of its layout. The judge reads the locks there |
+| `gitfacts` | the git facts of the grade. The judge loads them, and no rule reads them since `catalog-unlisted` reads `structure` |
+| `structure` | the directory of the modules' structure files (docs/structure.md), as the `structure` judge gets it. `catalog-unlisted` reads each unit's `catalogs`: the objects it defines that hold an `ev_catalog`, by the type clang resolved after preprocessing. Without the role, or with an empty directory (a product with no module of sources), no object is defined |
 | `base_locks` | `{"schema": 2, "locks": [{"name": NAME, "path": PATH, "text": TEXT}]}`: every lock at the merge base, by its catalog name |
 | `approvals` | the resolved approvals of the grade; a `catalog-removal` or `catalog-move` approval names a catalog |
 | `plan` | `{"modes": [MODE, ...], "failed": [{"catalog": NAME, "mode": MODE, "message": TEXT}]}`: the graded modes, `release` first, and the builds that failed. Each catalog needs a directory in `scans` for every mode; without `plan` the judge reads the modes that are there |
@@ -195,7 +196,7 @@ Findings, for each catalog in the order of the names; all are errors but an appr
 | `range-tightened` | an entry of the base has a range now that it had not, a higher low or a lower high (`part`, `field`, `low`, `high`). A range may widen or go |
 | `lock-stale` | the lock is not the lock of the scan byte for byte, is missing, or is not in the form |
 | `lock-not-extending-base` | the lock does not start with the base's lock: another first line, fewer entries, or another entry line. The head of a lock is the chain of its entries, so the same entries give the base's chain. Range lines are judged by `range-tightened` |
-| `catalog-unlisted` | a `.h` or `.c` file of the head tree defines an `ev_catalog` and is not a listed source (`path`) |
+| `catalog-unlisted` | an object that holds an `ev_catalog` (`structure`) is defined in a file that is not a listed source, or in a listed source that defines more than one (`path`, `object`). Each listed source defines exactly its catalog. Every unit the structure judge reads is read, listed sources included; a module whose structure did not build is `structure-build-failed` of the `structure` judge |
 | `lock-moved` | a lock of the base has the catalog's name and another path (`lock`, `base_lock`). The base is matched by catalog name, so the head lock is judged against it at its old path. Moving a lock needs an approval of kind `catalog-move` whose scope is the catalog's name; with one the finding is info |
 | `catalog-removed` | a lock of the base whose catalog name no catalog has (`lock`). Removing a catalog needs an approval of kind `catalog-removal` whose scope is its name; with one the finding is info |
 | `catalog-not-built` | a mode of the plan has no scans for the catalog (`mode`, `message`: what Buck2 said, or null). Without the release scans nothing else of the catalog is judged |

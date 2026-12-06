@@ -1,6 +1,7 @@
 #include "catalog_judge.h"
 
 #include "catalog_run.h"
+#include "directory.h"
 
 static bool is_name_of_list(const struct catalog_list *list, struct text name)
 {
@@ -79,6 +80,23 @@ static bool load_base(struct judge_context *context, struct catalog_run *run)
            load_approvals(context, run) && catalog_plan_load(context, run);
 }
 
+static bool load_structures(struct judge_context *context, struct catalog_run *run)
+{
+    const struct json_value *given = json_get_literal(context->manifest->inputs, "structure");
+    const char *path = NULL;
+    struct directory_listing listing;
+    if (given == NULL || given->kind == JSON_NULL) {
+        return true;
+    }
+    if (!judge_path(context, "structure", &path) || !directory_exists(path)) {
+        return path != NULL;
+    }
+    if (!directory_list(context->arena, path, &listing, context->failure)) {
+        return false;
+    }
+    return listing.count == 0 || structure_load_directory(context->arena, path, &run->structures, context->failure);
+}
+
 static bool load_run(struct judge_context *context, struct catalog_run *run)
 {
     const char *list_path = NULL;
@@ -89,7 +107,7 @@ static bool load_run(struct judge_context *context, struct catalog_run *run)
         !judge_path(context, "gitfacts", &facts_path) || !gitfacts_load(context->arena, facts_path, &run->facts, context->failure)) {
         return false;
     }
-    return load_base(context, run);
+    return load_structures(context, run) && load_base(context, run);
 }
 
 bool catalog_judge(struct judge_context *context)

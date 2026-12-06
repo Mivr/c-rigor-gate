@@ -48,5 +48,6 @@ struct list c_type_members(struct c_types *types, const struct node *record);
 struct type_set c_type_member_functions(struct c_types *types, const struct type_member *member);
 struct type_set type_set_join(struct c_types *types, const struct type_set *left, const struct type_set *right);
 bool type_tokens_equal(const struct type_tokens *left, const struct type_tokens *right);
+bool c_type_holds_record(struct c_types *types, struct text type, struct text record);
 
 #endif
