@@ -8,7 +8,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-static const char *const report_keys[] = {"schema", "label", "tests", "sources", "baseline_runs", "mutants"};
+static const char *const report_keys[] = {"schema", "label", "tests", "sources", "baseline_runs", "mutants", "header_constants"};
+static const char *const header_keys[] = {"objects", "constants"};
+
+enum { HEADER_KEY_COUNT = 1 };
 
 static bool is_json_file(const char *path, struct text name)
 {
@@ -85,11 +88,31 @@ static bool read_tests(const struct report_reader *reader, const struct json_val
     return true;
 }
 
+static bool read_header_constants(const struct report_reader *reader, const struct json_value *document)
+{
+    const struct json_value *header = json_get_literal(document, "header_constants");
+    struct name_list keys = {header_keys, sizeof header_keys / sizeof header_keys[0]};
+    reader->report->header_constants = NULL;
+    if (header == NULL) {
+        return true;
+    }
+    if (!mutants_report_exact(reader, header, keys, mutants_report_part_of("header_constants"))) {
+        return false;
+    }
+    const struct json_value *constants = json_get_literal(header, "constants");
+    if (!json_is_integer(json_get_literal(header, "objects")) || constants->kind != JSON_ARRAY) {
+        return mutants_report_refuse(reader, "header_constants must give objects as a number and constants as a list");
+    }
+    reader->report->header_constants = constants;
+    return true;
+}
+
 static bool read_report(const struct report_reader *reader, const struct json_value *document)
 {
-    struct name_list keys = {report_keys, sizeof report_keys / sizeof report_keys[0]};
+    bool header = json_get_literal(document, "header_constants") != NULL;
+    struct name_list keys = {report_keys, sizeof report_keys / sizeof report_keys[0] - (header ? 0 : HEADER_KEY_COUNT)};
     if (!mutants_report_exact(reader, document, keys, mutants_report_part_of("report")) || !read_label(reader, document) ||
-        !read_tests(reader, document)) {
+        !read_tests(reader, document) || !read_header_constants(reader, document)) {
         return false;
     }
     const struct json_value *sources = json_get_literal(document, "sources");

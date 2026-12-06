@@ -100,6 +100,37 @@ static bool render_hidden(struct generator *generator, const struct file_names *
     return true;
 }
 
+static bool render_header_reads(const struct generator *generator, const struct file_names *names, struct json_value *rendered)
+{
+    struct arena *arena = generator->work.arena;
+    const struct header_read *reads = generator->header_reads.items;
+    for (size_t i = 0; i < generator->header_reads.count; i++) {
+        struct text file;
+        bool outside = roots_hold(names->system_roots, reads[i].file) || text_starts_with(reads[i].file, text_of("<"));
+        if (outside) {
+            continue;
+        }
+        if (!file_names_show(generator->work, names, reads[i].file, &file)) {
+            return false;
+        }
+        struct json_value *object = json_new(arena, JSON_OBJECT);
+        put_text(arena, object, "file", file);
+        put_size(arena, object, "begin", reads[i].begin);
+        put_size(arena, object, "end", reads[i].end);
+        put_text(arena, object, "name", reads[i].name);
+        put_text(arena, object, "function", reads[i].function);
+        json_append(arena, rendered, object);
+    }
+    return true;
+}
+
+static void put_header_reads(struct arena *arena, struct json_value *report, struct json_value *header_reads)
+{
+    if (header_reads->count > 0) {
+        json_put_literal(arena, report, "header_constants", header_reads);
+    }
+}
+
 static struct json_value *report_head(const struct generator *generator, struct text file)
 {
     struct arena *arena = generator->work.arena;
@@ -119,9 +150,11 @@ bool gen_report_render(struct generator *generator, const struct file_names *nam
     struct json_value *mutants = json_new(arena, JSON_ARRAY);
     struct json_value *skipped = json_new(arena, JSON_ARRAY);
     struct json_value *hidden = json_new(arena, JSON_ARRAY);
+    struct json_value *header_reads = json_new(arena, JSON_ARRAY);
     struct text file;
     if (!file_names_show(generator->work, names, generator->main, &file) || !mutant_ids_render(generator, file, mutants) ||
-        !render_skipped(generator, names, skipped) || !render_hidden(generator, names, hidden)) {
+        !render_skipped(generator, names, skipped) || !render_hidden(generator, names, hidden) ||
+        !render_header_reads(generator, names, header_reads)) {
         return false;
     }
     struct json_value *report = report_head(generator, file);
@@ -130,5 +163,6 @@ bool gen_report_render(struct generator *generator, const struct file_names *nam
     json_put_literal(arena, report, "skipped", skipped);
     json_put_literal(arena, report, "hidden", hidden);
     json_put_literal(arena, report, "mutants", mutants);
+    put_header_reads(arena, report, header_reads);
     return json_canonical_bytes(arena, report, contents, NULL);
 }

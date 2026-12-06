@@ -29,6 +29,7 @@ struct ast_node {
     struct span span;
     struct span shown;
     const struct text *file;
+    const struct ast_place *outside;
     bool name_in_macro;
     bool value_last;
     enum ast_constant constant;
