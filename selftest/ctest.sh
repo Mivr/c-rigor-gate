@@ -230,12 +230,16 @@ static int parent_of(int pid) {
 
 /* The runner and the shell of the action (#542): neither holds open a file of the action above its standard streams,
  * such as a script it is still reading. */
+static char g_target[4096];
+static char g_top[4096];
+
 static long action_files_held(int pid, const char *top, size_t top_len) {
     long held = 0;
+    char *target = g_target;
     for (int fd = 3; fd < 256; fd++) {
-        char link[64], target[4096];
+        char link[64];
         snprintf(link, sizeof link, "/proc/%d/fd/%d", pid, fd);
-        ssize_t n = readlink(link, target, sizeof target - 1);
+        ssize_t n = readlink(link, target, sizeof g_target - 1);
         if (n > 0 && (size_t)n > top_len && strncmp(target, top, top_len) == 0 && target[top_len] == '/') {
             held++;
         }
@@ -246,9 +250,10 @@ static long action_files_held(int pid, const char *top, size_t top_len) {
 static void t_ancestors(ctest_t *t) {
     int runner = parent_of(getpid());
     int shell = parent_of(runner);
-    char link[64], top[4096];
+    char link[64];
+    char *top = g_top;
     snprintf(link, sizeof link, "/proc/%d/cwd", shell);
-    ssize_t n = readlink(link, top, sizeof top - 1);
+    ssize_t n = readlink(link, top, sizeof g_top - 1);
     CHECK(t, n > 0);
     top[n > 0 ? n : 0] = '\0';
     CHECK_EQ_I64(t, action_files_held(runner, top, strlen(top)) + action_files_held(shell, top, strlen(top)), 0);
