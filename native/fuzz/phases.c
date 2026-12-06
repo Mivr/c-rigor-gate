@@ -109,6 +109,36 @@ static void budget_arguments(const struct fuzz_setup *setup, const struct fuzz_c
     arguments[used] = NULL;
 }
 
+static bool replay_traced(const struct fuzz_setup *setup, const char *input, struct fuzz_tally *tally)
+{
+    static struct fuzz_entries entries;
+    static struct fuzz_trace_hooks hooks;
+    static struct fuzz_outcome outcome;
+    const char *arguments[] = {setup->binary, "-runs=0", "-rss_limit_mb=0", artifact_prefix(setup), input, NULL};
+    memset(&entries, 0, sizeof entries);
+    entries.setup = setup;
+    entries.code = setup->code;
+    fuzz_entries_hooks(&entries, &hooks);
+    bool ran = fuzz_traced_run(setup, arguments, &hooks, &outcome) && !entries.failed;
+    if (!settle(tally, ran, &outcome)) {
+        return false;
+    }
+    fuzz_exit_settle(&entries, tally);
+    tally->tampered = entries.tampered || entries.counted == 0;
+    tally->code = tally->tampered && tally->code == 0 ? tamper_exit : tally->code;
+    return true;
+}
+
+static void alone_merged(const char *kept, const struct fuzz_tally *alone, struct fuzz_tally *tally)
+{
+    tally->tampered = tally->tampered || alone->tampered;
+    tally->unchecked = tally->unchecked || alone->unchecked;
+    if (alone->code != 0) {
+        tally->unit = kept;
+        tally->code = tally->code != 0 ? tally->code : alone->code;
+    }
+}
+
 static void leak_replayed(const struct fuzz_setup *setup, const char *kept, size_t index, struct fuzz_tally *tally)
 {
     struct text unit = {"", 0};
@@ -121,15 +151,12 @@ static void leak_replayed(const struct fuzz_setup *setup, const char *kept, size
         tally->stop = fuzz_stop_unavailable;
         return;
     }
-    if (!replay_one(setup, copy, &alone)) {
+    if (!replay_traced(setup, copy, &alone)) {
         tally->stop = alone.stop;
         tally->error = alone.error;
         return;
     }
-    if (alone.code != 0) {
-        tally->unit = kept;
-        tally->code = tally->code != 0 ? tally->code : alone.code;
-    }
+    alone_merged(kept, &alone, tally);
 }
 
 static void leaks(const struct fuzz_setup *setup, const struct fuzz_entries *entries, struct fuzz_tally *tally)
@@ -141,9 +168,12 @@ static void leaks(const struct fuzz_setup *setup, const struct fuzz_entries *ent
 
 static void budget_counted(const struct fuzz_entries *entries, struct fuzz_tally *tally)
 {
+    fuzz_exit_settle(entries, tally);
     tally->released = entries->released;
     tally->lingered = entries->lingered;
     tally->count = (struct fuzz_count){entries->released && !entries->lingered, entries->counted};
+    tally->tampered = entries->tampered;
+    tally->code = entries->tampered && tally->code == 0 ? tamper_exit : tally->code;
 }
 
 static void budget(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally)
@@ -163,8 +193,6 @@ static void budget(const struct fuzz_setup *setup, const struct fuzz_corpus *cor
     tally->budget_ms = now_ms() - started;
     if (settle(tally, ran, &outcome)) {
         budget_counted(&entries, tally);
-        tally->tampered = entries.tampered;
-        tally->code = entries.tampered && tally->code == 0 ? tamper_exit : tally->code;
         tally->grown = fuzz_grown_count(setup);
         leaks(setup, &entries, tally);
     }

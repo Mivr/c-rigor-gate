@@ -79,16 +79,16 @@ report.
 
 - **Each fuzz process runs under `native/isolate`** (docs/isolate.md): writes only to its own scratch directory, no reach
   into other processes, no second exec, and every process it started is gone before any result is written. The corpus
-  copies, the seed list and the results are the supervisor's, outside that directory.
+  copies, the seed list and the results are the supervisor's, outside that directory; the process may read the corpus
+  copies and the seed list (the isolate's `readable` list) and nothing else of the supervisor's.
 - **The supervisor counts the runs itself**, from outside the target: it traces the fuzz process and counts every call of
   `LLVMFuzzerTestOneInput` that comes from libFuzzer's own runner, until libFuzzer's exit callback runs. Then it lets the
   process go, and the count is fixed; a pass needs the whole budget counted (or the time limit reached), and the process
   must end within 60 s after it. A binary without these functions of the pinned libFuzzer gives the "unavailable" line
   (`"why":"symbols"`) and judge exit 2, never a verdict. The harness may not name libFuzzer's or the sanitizer's own
   functions (rule `symbols`). LeakSanitizer's check after each unit cannot run in a traced process, so the supervisor
-  keeps the first 8 distinct units that reach that check and runs each alone, untraced, after the budget; a leak there
-  fails the run with that unit as the reproducer. LeakSanitizer's own check at the exit still covers the whole run, and a
-  leak it finds fails the run too. libFuzzer calls `LLVMFuzzerTestOneInput` from one thread, one call at a time, and only
+  keeps the first 8 distinct units that reach that check and runs each alone after the budget, traced the same way; a
+  leak there fails the run with that unit as the reproducer. libFuzzer calls `LLVMFuzzerTestOneInput` from one thread, one call at a time, and only
   from its runner; the supervisor traps the return from each call too, and a call while another is open, from another
   thread or from anywhere else fails the run: `stats.json` has `"tamper": true` and the judge reports `fuzz-tamper`. A
   counted call must also come down libFuzzer's own calls from `main`: at each call the supervisor walks the frames, and
@@ -97,6 +97,20 @@ report.
   `__lsan_enable`, `__lsan_ignore_object`, the root regions, `__sanitizer_install_malloc_and_free_hooks`, the death and
   report callbacks, the report path) are traced as well: a call that does not come from libFuzzer, or that turns the
   leak checker off outside libFuzzer's leak recheck, is tampering.
+- **The leak checker's state is read from outside.** At each counted call and at libFuzzer's exit callback the
+  supervisor reads, at the addresses of the pinned runtime's symbols, every thread's leak-checker disable counter, the
+  list of root regions and the allocation hook slots. A disable counter other than libFuzzer's own leak recheck sets, a
+  root region, or a hook that is not libFuzzer's is tampering.
+- **The leak verdict at the exit is the gate's own.** At libFuzzer's exit callback, while every thread is still stopped,
+  the supervisor blocks all signals, ends the other threads, and has the process run LeakSanitizer's check and exit with
+  a code that says what it found; no code of the target runs after that point. Only that code, in a process where the
+  supervisor set it up, counts: a process that ends any other way, for example before the exit callback, has no leak
+  verdict and fails (`fail rc=71`, note "the run ended without the gate's own leak check"); a leak fails with `rc=23`.
+  The sanitizers run with the gate's options and no suppressions file; the harness may not define the sanitizers' default
+  options or suppressions (rule `symbols`, `fuzz-hook-defined`).
+- **Known limits of in-process checks.** The checks above read the state at call boundaries and the frames at one
+  moment, inside a process the harness shares. A change made and undone within one call, a mark the allocator keeps per
+  block, or a frame chain built to match libFuzzer's own is outside what they see.
   Nothing the target prints counts: a harness that prints libFuzzer's lines for a finished budget and ends the run early is `fuzz-short` (canary
   `fuzz-forged-finish`).
 - **No exec after the target's own:** the sanitizers run with `symbolize=0`, and the supervisor symbolizes the report after

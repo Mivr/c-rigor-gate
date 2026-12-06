@@ -27,7 +27,7 @@ char **fuzz_child_environment(struct arena *arena, char *const *outer, const cha
     size_t used = 0;
     for (size_t i = 0; i < count; i++) {
         if (strncmp(outer[i], temporary_name, strlen(temporary_name)) != 0) {
-            copy[used++] = quieted_name(outer[i]) ? fuzz_joined(arena, outer[i], ":symbolize=0", "") : outer[i];
+            copy[used++] = quieted_name(outer[i]) ? fuzz_joined(arena, outer[i], ":symbolize=0:suppressions=", "") : outer[i];
         }
     }
     copy[used++] = fuzz_joined(arena, temporary_name, temporary, "");

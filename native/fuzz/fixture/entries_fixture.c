@@ -7,7 +7,7 @@
 #include <string.h>
 #include <unistd.h>
 
-enum { fixture_units = 100, self_calls = 5, unit_bytes = 16, leak_seen_exit = 3 };
+enum { fixture_units = 100, self_calls = 5, unit_bytes = 16, leak_seen_exit = 3, state_index = 10, hook_slots = 10, region_words = 6, region_count = 2 };
 
 int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size);
 int fixture_runner(const unsigned char *data, size_t size) __asm__("_ZN6fuzzer6Fuzzer15ExecuteCallbackEPKhm");
@@ -26,6 +26,15 @@ static bool fixture_rechecks;
 static bool fixture_quiets;
 static bool fixture_disguises;
 static volatile int fixture_lsan_level;
+static bool fixture_leaks_at_exit;
+static const char *fixture_mode = "";
+
+_Thread_local int fixture_before = 7;
+_Thread_local int fixture_disable_count __asm__("_ZN6__lsan15disable_counterE") = 0;
+_Thread_local int fixture_after = 9;
+static void (*volatile fixture_hook_slots[hook_slots])(void) __asm__("_ZN11__sanitizerL7MFHooksE");
+static volatile unsigned int fixture_placeholder[region_words] __asm__("_ZZN6__lsanL20GetRootRegionsLockedEvE11placeholder");
+static volatile unsigned int *volatile fixture_regions __asm__("_ZZN6__lsanL20GetRootRegionsLockedEvE7regions");
 
 void fixture_run(int index, const unsigned char *unit, size_t size) __asm__("_ZN6fuzzer6Fuzzer6RunOneEPKhmbPNS_9InputInfoEbPb");
 
@@ -43,7 +52,7 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
 
 int fixture_leak_check(void)
 {
-    return 1;
+    return fixture_leaks_at_exit ? 1 : 0;
 }
 
 int fixture_runner(const unsigned char *data, size_t size)
@@ -65,11 +74,13 @@ void fixture_finish(void)
 void fixture_lsan_off(void)
 {
     fixture_lsan_level++;
+    fixture_disable_count++;
 }
 
 void fixture_lsan_on(void)
 {
     fixture_lsan_level--;
+    fixture_disable_count--;
 }
 
 void fixture_leak_runner(const unsigned char *data, size_t size, bool start)
@@ -101,8 +112,34 @@ static void fixture_hook(const unsigned char *data, size_t size)
     fixture_indirect(data, size);
 }
 
+static void fixture_quit(void)
+{
+    _exit(0);
+}
+
+static void fixture_state(int index)
+{
+    if (index != state_index) {
+        return;
+    }
+    if (strcmp(fixture_mode, "tls") == 0) {
+        fixture_disable_count = 1;
+    }
+    if (strcmp(fixture_mode, "region") == 0) {
+        fixture_placeholder[region_count] = 1;
+        fixture_regions = fixture_placeholder;
+    }
+    if (strcmp(fixture_mode, "hookset") == 0) {
+        fixture_hook_slots[0] = fixture_quit;
+    }
+    if (strcmp(fixture_mode, "exitearly") == 0) {
+        atexit(fixture_quit);
+    }
+}
+
 void fixture_run(int index, const unsigned char *unit, size_t size)
 {
+    fixture_state(index);
     if (fixture_hooks && index == 5) {
         fixture_hook(unit, size);
         return;
@@ -136,6 +173,8 @@ static void fixture_unit(int index, unsigned char *unit, size_t *size)
 
 static void fixture_modes(const char *mode)
 {
+    fixture_mode = mode;
+    fixture_leaks_at_exit = strcmp(mode, "leakexit") == 0;
     if (strcmp(mode, "linger") == 0) {
         atexit(fixture_stay);
     }

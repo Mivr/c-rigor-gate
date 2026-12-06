@@ -157,7 +157,7 @@ static bool foreign_entry(struct fuzz_entries *entries, pid_t thread, const stru
         return true;
     }
     bool chained = fuzz_chain_holds(entries, thread, (unsigned long)registers->rbp);
-    return !chained || !fuzz_controls_quiet(entries, entries->runner_caller);
+    return !chained || !fuzz_controls_quiet(entries, entries->runner_caller) || !fuzz_lsan_quiet(entries, thread);
 }
 
 static enum fuzz_trap on_entry(struct fuzz_entries *entries, pid_t thread, unsigned long address, struct user_regs_struct *registers)
@@ -194,11 +194,14 @@ static enum fuzz_trap on_return(struct fuzz_entries *entries, pid_t thread, unsi
     return fuzz_trap_step;
 }
 
-static enum fuzz_trap on_finish(struct fuzz_entries *entries, pid_t thread)
+static enum fuzz_trap on_finish(struct fuzz_entries *entries, pid_t thread, struct user_regs_struct *registers)
 {
+    registers->rip = entries->base + entries->code->finish.address;
     bool all = restored(thread, &entries->entry) && restored(thread, &entries->finish) && restored(thread, &entries->leak_check);
     all = all && (!entries->back_planted || restored(thread, &entries->back_site));
     all = all && fuzz_controls_restored(entries, thread);
+    entries->tampered = entries->tampered || !fuzz_lsan_quiet(entries, thread);
+    entries->injected = all && fuzz_exit_injected(entries, thread, registers);
     entries->failed = !all || entries->failed;
     entries->released = true;
     entries->released_ms = clock_ms();
@@ -261,7 +264,7 @@ static enum fuzz_trap entries_trapped(void *context, pid_t thread, struct user_r
         return on_return(entries, thread, address, registers);
     }
     if (address == entries->base + entries->code->finish.address) {
-        return rewound(address, registers, entries->released ? fuzz_trap_resume : on_finish(entries, thread));
+        return entries->released ? rewound(address, registers, fuzz_trap_resume) : on_finish(entries, thread, registers);
     }
     if (address != entries->base + entries->code->leak_check.address) {
         return fuzz_control_trapped(entries, thread, address, registers);
@@ -299,4 +302,7 @@ void fuzz_entries_hooks(struct fuzz_entries *entries, struct fuzz_trace_hooks *h
     hooks->trapped = entries_trapped;
     hooks->stepped = entries_stepped;
     hooks->ticked = entries_ticked;
+    hooks->seen = fuzz_lsan_seen;
+    hooks->gone = fuzz_lsan_gone;
+    hooks->parting = fuzz_exit_parting;
 }

@@ -64,7 +64,12 @@ bool fuzz_elf_named(const struct fuzz_elf *elf, const char *name, Elf64_Shdr *se
     return found == 1;
 }
 
-static bool symbols_scan(const struct fuzz_elf *elf, const Elf64_Shdr *table, const char *name, struct fuzz_span *span)
+struct symbol_wanted {
+    const char *name;
+    unsigned type;
+};
+
+static bool symbols_scan(const struct fuzz_elf *elf, const Elf64_Shdr *table, struct symbol_wanted wanted, struct fuzz_span *span)
 {
     Elf64_Shdr names;
     if (table->sh_entsize != sizeof(Elf64_Sym) || !fuzz_elf_section(elf, table->sh_link, &names)) {
@@ -76,7 +81,7 @@ static bool symbols_scan(const struct fuzz_elf *elf, const Elf64_Shdr *table, co
         if (!fuzz_elf_copy(elf, (size_t)table->sh_offset + i * sizeof symbol, sizeof symbol, &symbol)) {
             return false;
         }
-        if (ELF64_ST_TYPE(symbol.st_info) == STT_FUNC && name_is(elf, &names, symbol.st_name, name)) {
+        if (ELF64_ST_TYPE(symbol.st_info) == wanted.type && name_is(elf, &names, symbol.st_name, wanted.name)) {
             *span = (struct fuzz_span){(unsigned long)symbol.st_value, (unsigned long)symbol.st_size};
             found++;
         }
@@ -84,7 +89,7 @@ static bool symbols_scan(const struct fuzz_elf *elf, const Elf64_Shdr *table, co
     return found == 1 && span->size > 0;
 }
 
-bool fuzz_elf_symbol(const struct fuzz_elf *elf, const char *name, struct fuzz_span *span)
+bool fuzz_elf_object(const struct fuzz_elf *elf, const char *name, unsigned type, struct fuzz_span *span)
 {
     size_t tables = 0;
     bool found = false;
@@ -92,10 +97,15 @@ bool fuzz_elf_symbol(const struct fuzz_elf *elf, const char *name, struct fuzz_s
         Elf64_Shdr section;
         if (fuzz_elf_section(elf, i, &section) && section.sh_type == SHT_SYMTAB) {
             tables++;
-            found = symbols_scan(elf, &section, name, span);
+            found = symbols_scan(elf, &section, (struct symbol_wanted){name, type}, span);
         }
     }
     return tables == 1 && found;
+}
+
+bool fuzz_elf_symbol(const struct fuzz_elf *elf, const char *name, struct fuzz_span *span)
+{
+    return fuzz_elf_object(elf, name, STT_FUNC, span);
 }
 
 unsigned long fuzz_elf_load_floor(const struct fuzz_elf *elf)
@@ -122,6 +132,6 @@ bool fuzz_code_find(struct arena *arena, const char *binary, struct fuzz_code *c
     code->elf = elf;
     fuzz_controls_find(&elf, code);
     bool found = fuzz_functions_read(arena, &elf, code) && fuzz_elf_symbol(&elf, entry_symbol, &code->entry);
-    found = found && fuzz_elf_symbol(&elf, caller_symbol, &code->caller);
+    found = found && fuzz_elf_symbol(&elf, caller_symbol, &code->caller) && fuzz_lsan_find(&elf, code);
     return found && fuzz_elf_symbol(&elf, finish_symbol, &code->finish) && fuzz_elf_symbol(&elf, leak_check_symbol, &code->leak_check);
 }

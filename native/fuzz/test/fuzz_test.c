@@ -247,9 +247,9 @@ static void environment_holds(struct test_place *place)
 {
     char *outer[] = {"PATH=/usr/bin", "TMPDIR=/elsewhere", "ASAN_OPTIONS=detect_leaks=1", NULL};
     char **inner = fuzz_child_environment(place->arena, outer, "/work/scratch/tmp");
-    bool same = strcmp(inner[0], "PATH=/usr/bin") == 0 && strcmp(inner[1], "ASAN_OPTIONS=detect_leaks=1:symbolize=0") == 0;
+    bool same = strcmp(inner[0], "PATH=/usr/bin") == 0 && strcmp(inner[1], "ASAN_OPTIONS=detect_leaks=1:symbolize=0:suppressions=") == 0;
     same = same && strcmp(inner[2], "TMPDIR=/work/scratch/tmp") == 0 && inner[3] == NULL;
-    report(place, same, "a fuzz process gets TMPDIR inside its scratch directory, in place of the outer one");
+    report(place, same, "a fuzz process gets TMPDIR inside its scratch directory, in place of the outer one, and no suppressions file");
 }
 
 static char *fixture_path(struct test_place *place)
@@ -320,12 +320,21 @@ static void fixture_cleared(struct test_place *place, const char *mode, const st
     rmdir(work);
 }
 
+static struct fuzz_tally settled(const struct fuzz_entries *entries, const struct fuzz_outcome *outcome)
+{
+    struct fuzz_tally tally;
+    memset(&tally, 0, sizeof tally);
+    tally.code = outcome->fate.kind == isolate_exited ? outcome->fate.code : -1;
+    fuzz_exit_settle(entries, &tally);
+    return tally;
+}
+
 static void plain_holds(struct test_place *place)
 {
     static struct fuzz_entries entries;
     struct fuzz_outcome outcome;
     bool ran = fixture_traced(place, "plain", &entries, &outcome);
-    bool clean = ran && outcome.fate.kind == isolate_exited && outcome.fate.code == 0;
+    bool clean = ran && entries.injected && settled(&entries, &outcome).code == 0;
     const char *counted = "the tracer counts each call of the entry point from libFuzzer's runner";
     report(place, ran && entries.counted == fixture_units, counted);
     report(place, clean && entries.released && !entries.lingered, "the run is let go at libFuzzer's exit callback, and ends");
@@ -339,8 +348,8 @@ static void linger_holds(struct test_place *place)
     static struct fuzz_entries entries;
     struct fuzz_outcome outcome;
     bool ran = fixture_traced(place, "linger", &entries, &outcome);
-    bool stopped = ran && entries.released && entries.lingered && outcome.fate.kind == isolate_signalled;
-    report(place, stopped, "a target that goes on after the exit callback is stopped, and its runs do not count");
+    bool ended = ran && entries.released && entries.injected && !entries.lingered && settled(&entries, &outcome).code == 0;
+    report(place, ended, "code set to run after libFuzzer's exit callback does not run: the gate's own leak check ends the process");
     fixture_cleared(place, "linger", &entries);
 }
 
@@ -363,6 +372,17 @@ static void recheck_holds(struct test_place *place)
     fixture_cleared(place, "recheck", &entries);
 }
 
+static void exit_holds(struct test_place *place, const char *mode, bool injected, const char *what)
+{
+    static struct fuzz_entries entries;
+    struct fuzz_outcome outcome;
+    bool ran = fixture_traced(place, mode, &entries, &outcome);
+    struct fuzz_tally tally = settled(&entries, &outcome);
+    bool failed = tally.code != 0 && tally.unchecked != injected && entries.injected == injected;
+    report(place, ran && !entries.tampered && failed, what);
+    fixture_cleared(place, mode, &entries);
+}
+
 static void traced_hold(struct test_place *place)
 {
     plain_holds(place);
@@ -373,6 +393,11 @@ static void traced_hold(struct test_place *place)
     tamper_holds(place, "disguised", "a call from a function of a C file that has a name of libFuzzer is tampering");
     tamper_holds(place, "quiet", "a call of a sanitizer control that libFuzzer did not make is tampering");
     recheck_holds(place);
+    tamper_holds(place, "tls", "a leak checker turned off in a thread's own state, without its control, is tampering");
+    tamper_holds(place, "region", "a root region the leak checker scans, added without its control, is tampering");
+    tamper_holds(place, "hookset", "an allocation hook that is not libFuzzer's, set without its control, is tampering");
+    exit_holds(place, "leakexit", true, "the gate's own leak check at libFuzzer's exit finds a leak, and the run fails");
+    exit_holds(place, "exitearly", false, "a process that ends before libFuzzer's exit callback has no leak verdict, and fails");
 }
 
 static bool place_open

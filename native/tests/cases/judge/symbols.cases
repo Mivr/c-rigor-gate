@@ -727,8 +727,8 @@ data 322
 #526: the hook rule holds every product target linked into a fuzz binary. The library //core:core, linked by the c_fuzz target //core:fz, defines LLVMFuzzerCustomMutator and __asan_default_options and its policy exports both; each is fuzz-hook-defined. The gate before this change checked hooks only in the c_fuzz target.
 
 M 100644 inline symbols-fuzz-hooks/case/facts/001.json
-data 449
-{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput", "LLVMFuzzerInitialize", "LLVMFuzzerCustomMutator", "__asan_default_options", "__xsan_unmet_hook"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add"], "weak": []}]}
+data 506
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput", "LLVMFuzzerInitialize", "LLVMFuzzerCustomMutator", "__asan_default_options", "__lsan_default_options", "__lsan_default_suppressions", "__xsan_unmet_hook"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add"], "weak": []}]}
 
 M 100644 inline symbols-fuzz-hooks/case/libc.symbols
 data 51
@@ -2377,11 +2377,11 @@ data 2
 
 M 100644 inline symbols-fuzz-hooks/stdout
 data 26
-symbols FAIL (4 findings)
+symbols FAIL (6 findings)
 
 M 100644 inline symbols-fuzz-hooks/work/out.json
-data 596
-{"findings":[{"rule":"fuzz-hook-defined","severity":"error","symbol":"LLVMFuzzerCustomMutator","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"LLVMFuzzerInitialize","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"__asan_default_options","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"__xsan_unmet_hook","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+data 849
+{"findings":[{"rule":"fuzz-hook-defined","severity":"error","symbol":"LLVMFuzzerCustomMutator","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"LLVMFuzzerInitialize","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"__asan_default_options","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"__lsan_default_options","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"__lsan_default_suppressions","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"__xsan_unmet_hook","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
 
 M 100644 inline symbols-fuzz-linked/exit
 data 2

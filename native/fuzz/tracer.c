@@ -40,6 +40,7 @@ struct tracee {
     bool running;
     bool waiting;
     bool stepping;
+    bool based;
     int status;
     unsigned long step_from;
 };
@@ -67,7 +68,7 @@ static long tracing(long request, pid_t thread, long address, long data)
 static void tracee_add(struct tracer *tracer, pid_t thread, pid_t process)
 {
     if (tracer->count < tracee_capacity) {
-        tracer->tracees[tracer->count++] = (struct tracee){thread, process, true, false, false, 0, 0};
+        tracer->tracees[tracer->count++] = (struct tracee){thread, process, true, false, false, false, 0, 0};
     } else {
         tracer->failed = true;
     }
@@ -102,7 +103,18 @@ static void resume(struct tracer *tracer, size_t index, int signal)
     tracee->running = tracing(request, tracee->thread, 0, signal) == 0;
 }
 
-static void detach_stopped(struct tracer *tracer, struct tracee *tracee)
+static void part_thread(struct tracer *tracer, const struct tracee *tracee, bool trapped)
+{
+    struct user_regs_struct registers;
+    unsigned long blocked = ~0UL;
+    tracing(PTRACE_SETSIGMASK, tracee->thread, sizeof blocked, (long)&blocked);
+    if (!trapped && tracing(PTRACE_GETREGS, tracee->thread, 0, (long)&registers) == 0) {
+        tracer->hooks->parting(tracer->hooks->context, tracee->thread, &registers);
+        tracing(PTRACE_SETREGS, tracee->thread, 0, (long)&registers);
+    }
+}
+
+static void detach_stopped(struct tracer *tracer, struct tracee *tracee, bool trapped)
 {
     struct user_regs_struct registers;
     int signal = WIFSTOPPED(tracee->status) && (tracee->status >> 16) == 0 ? WSTOPSIG(tracee->status) : 0;
@@ -112,6 +124,10 @@ static void detach_stopped(struct tracer *tracer, struct tracee *tracee)
         tracing(PTRACE_SETREGS, tracee->thread, 0, (long)&registers);
     }
     signal = signal == SIGTRAP && tracee->stepping ? 0 : signal;
+    if (tracee->process == tracer->main) {
+        signal = 0;
+        part_thread(tracer, tracee, trapped);
+    }
     tracing(PTRACE_DETACH, tracee->thread, 0, signal);
 }
 
@@ -128,7 +144,7 @@ static void release_all(struct tracer *tracer, size_t trapped)
             tracee->status = 0;
             tracee->stepping = false;
         }
-        detach_stopped(tracer, tracee);
+        detach_stopped(tracer, tracee, i == trapped);
     }
     tracer->count = 0;
 }
@@ -141,11 +157,23 @@ static void begin_step(struct tracer *tracer, size_t index, const struct user_re
     resume(tracer, index, 0);
 }
 
+static bool trap_registers(struct tracer *tracer, size_t index, struct user_regs_struct *registers)
+{
+    pid_t thread = tracer->tracees[index].thread;
+    if (tracing(PTRACE_GETREGS, thread, 0, (long)registers) != 0) {
+        return false;
+    }
+    if (tracer->tracees[index].process == tracer->main) {
+        tracer->hooks->seen(tracer->hooks->context, thread, (unsigned long)registers->fs_base);
+    }
+    return true;
+}
+
 static void on_trap(struct tracer *tracer, size_t index)
 {
-    struct user_regs_struct registers;
+    static struct user_regs_struct registers;
     pid_t thread = tracer->tracees[index].thread;
-    if (tracing(PTRACE_GETREGS, thread, 0, (long)&registers) != 0) {
+    if (!trap_registers(tracer, index, &registers)) {
         resume(tracer, index, SIGTRAP);
         return;
     }
@@ -191,6 +219,7 @@ static void on_new_tracee(struct tracer *tracer, size_t index)
 static void on_exit_event(struct tracer *tracer, size_t index)
 {
     if (tracer->tracees[index].thread != tracer->main) {
+        tracer->hooks->gone(tracer->hooks->context, tracer->tracees[index].thread);
         resume(tracer, index, 0);
         return;
     }
@@ -213,12 +242,26 @@ static void on_event(struct tracer *tracer, size_t index, int event)
     }
 }
 
+static void note_base(struct tracer *tracer, size_t index)
+{
+    struct tracee *tracee = &tracer->tracees[index];
+    static struct user_regs_struct registers;
+    tracee->based = true;
+    if (tracee->process == tracer->main && tracing(PTRACE_GETREGS, tracee->thread, 0, (long)&registers) == 0) {
+        tracer->hooks->seen(tracer->hooks->context, tracee->thread, (unsigned long)registers.fs_base);
+    }
+}
+
 static void on_status(struct tracer *tracer, size_t index, int status)
 {
     tracer->tracees[index].running = false;
     if (WIFEXITED(status) || WIFSIGNALED(status)) {
+        tracer->hooks->gone(tracer->hooks->context, tracer->tracees[index].thread);
         tracee_remove(tracer, index);
         return;
+    }
+    if (!tracer->tracees[index].based) {
+        note_base(tracer, index);
     }
     int event = (status >> 16) & 0xff;
     int signal = WSTOPSIG(status);

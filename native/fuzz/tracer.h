@@ -6,7 +6,7 @@
 #include <elf.h>
 #include <sys/user.h>
 
-enum { fuzz_leak_units = 8, fuzz_control_most = 12 };
+enum { fuzz_leak_units = 8, fuzz_control_most = 12, fuzz_thread_most = 64 };
 
 enum fuzz_owner { fuzz_owner_fuzzer = 1, fuzz_owner_runtime = 2, fuzz_owner_main = 4 };
 
@@ -20,6 +20,19 @@ struct fuzz_elf {
 struct fuzz_span {
     unsigned long address;
     unsigned long size;
+};
+
+struct fuzz_lsan {
+    struct fuzz_span counter;
+    unsigned long tls_block;
+    struct fuzz_span hooks;
+    struct fuzz_span regions;
+    struct fuzz_span placeholder;
+};
+
+struct fuzz_thread_base {
+    pid_t thread;
+    unsigned long base;
 };
 
 struct fuzz_function {
@@ -43,6 +56,7 @@ struct fuzz_code {
     struct fuzz_span controls[fuzz_control_most];
     enum fuzz_control_kind control_kinds[fuzz_control_most];
     size_t control_count;
+    struct fuzz_lsan lsan;
 };
 
 enum fuzz_trap { fuzz_trap_foreign, fuzz_trap_resume, fuzz_trap_step, fuzz_trap_release };
@@ -55,6 +69,9 @@ struct fuzz_trace_hooks {
     enum fuzz_trap (*trapped)(void *context, pid_t thread, struct user_regs_struct *registers);
     void (*stepped)(void *context, pid_t thread, const struct user_regs_struct *registers, bool executed);
     bool (*ticked)(void *context, pid_t child);
+    void (*seen)(void *context, pid_t thread, unsigned long thread_base);
+    void (*gone)(void *context, pid_t thread);
+    void (*parting)(void *context, pid_t thread, struct user_regs_struct *registers);
 };
 
 struct fuzz_planted {
@@ -90,6 +107,9 @@ struct fuzz_entries {
     struct fuzz_planted controls[fuzz_control_most];
     enum fuzz_entry_form control_forms[fuzz_control_most];
     long lsan_depth;
+    struct fuzz_thread_base bases[fuzz_thread_most];
+    size_t base_count;
+    bool injected;
     unsigned long counted;
     char *unit;
     size_t unit_capacity;
@@ -109,6 +129,7 @@ bool fuzz_elf_copy(const struct fuzz_elf *elf, size_t offset, size_t size, void 
 bool fuzz_elf_section(const struct fuzz_elf *elf, size_t index, Elf64_Shdr *section);
 bool fuzz_elf_named(const struct fuzz_elf *elf, const char *name, Elf64_Shdr *section);
 bool fuzz_elf_symbol(const struct fuzz_elf *elf, const char *name, struct fuzz_span *span);
+bool fuzz_elf_object(const struct fuzz_elf *elf, const char *name, unsigned type, struct fuzz_span *span);
 unsigned long fuzz_elf_load_floor(const struct fuzz_elf *elf);
 unsigned long fuzz_elf_load_ceiling(const struct fuzz_elf *elf);
 bool fuzz_elf_code(const struct fuzz_elf *elf, unsigned long address, size_t size, void *into);
@@ -129,6 +150,13 @@ bool fuzz_controls_restored(const struct fuzz_entries *entries, pid_t thread);
 enum fuzz_trap fuzz_control_trapped(struct fuzz_entries *entries, pid_t thread, unsigned long address, struct user_regs_struct *registers);
 bool fuzz_controls_quiet(const struct fuzz_entries *entries, unsigned long runner_caller);
 bool fuzz_chain_holds(struct fuzz_entries *entries, pid_t thread, unsigned long frame);
+bool fuzz_lsan_find(const struct fuzz_elf *elf, struct fuzz_code *code);
+void fuzz_lsan_seen(void *context, pid_t thread, unsigned long thread_base);
+void fuzz_lsan_gone(void *context, pid_t thread);
+bool fuzz_lsan_quiet(const struct fuzz_entries *entries, pid_t thread);
+bool fuzz_exit_injected(struct fuzz_entries *entries, pid_t thread, struct user_regs_struct *registers);
+void fuzz_exit_parting(void *context, pid_t thread, struct user_regs_struct *registers);
+void fuzz_exit_settle(const struct fuzz_entries *entries, struct fuzz_tally *tally);
 void fuzz_entries_hooks(struct fuzz_entries *entries, struct fuzz_trace_hooks *hooks);
 
 #endif

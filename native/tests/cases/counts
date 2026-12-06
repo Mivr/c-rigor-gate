@@ -40,7 +40,7 @@ judge/sim.cases 416 3bcfa454e1165b14ae30b401ce2d847d8bb4eccf
 judge/struct.cases 181 4fbc1915b78f9b92e5ea31065f96297e66827a76
 judge/stub.cases 38 27084f9d7c762b88ed19f070f7be5d3a0d2375b9
 judge/suppressions.cases 48 d90909030e78969b17837c2c3a12a5d6685cd2ba
-judge/symbols.cases 71 fba3438918d813b964838cd73330c84809dad808
+judge/symbols.cases 71 b84ace2fbf179e64246993702a3de5e3f302563f
 judge/tests.cases 127 38f7cf627eecb487c61c7474f5ce5a49db3a540b
 judge/third.cases 15 2fbffd0235b6aea6d6fcbbb746fdf2bd8f77333b
 judge/witness.cases 239 d4b4dc3a3175868925b35182505e9da977ebd539

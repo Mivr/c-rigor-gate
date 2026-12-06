@@ -171,8 +171,10 @@ static struct text notes_text(const struct fuzz_setup *setup, const struct fuzz_
     seeds_line(setup, corpus, &notes);
     add_line(&notes, budget_clean && tally->grown == 0, "corpus: the budget added no unit to it; a pass needs at least one");
     add_line(&notes, budget_clean && !tally->released, "runs: the run did not end through libFuzzer's exit, so its runs were not counted to the end");
-    const char *tamper = "tamper: libFuzzer's entry point or a sanitizer control was called other than through libFuzzer's own calls";
+    const char *tamper = "tamper: libFuzzer's entry point or a sanitizer control was called other than through libFuzzer's own calls,"
+                         " or the leak checker's state was changed";
     add_line(&notes, tally->tampered, tamper);
+    add_line(&notes, tally->unchecked, "leak: the run ended without the gate's own leak check at libFuzzer's exit, so it has no leak verdict");
     add_line(&notes, tally->lingered, "runs: the target went on after libFuzzer's exit; the supervisor stopped it, and its runs do not count");
     add_line(&notes, tally->unit != NULL && tally->budget_ran, "leak: a unit of the budget leaks memory when it runs alone");
     return buffer_text(&notes);
