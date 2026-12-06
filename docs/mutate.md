@@ -194,7 +194,8 @@ The invariant is checked twice, by code that shares nothing:
 Asm labels (`int f(void) __asm__("x")`) and the `used`/`section` attributes are refused upstream (`inline-asm`,
 `forbidden-attribute`); the generator accounts for them regardless (`selftest/mutate.sh`, on `selftest/mutate/attributes.c`).
 
-No mutation is made under `case` labels, enumerator values, bit-field widths, `_Static_assert` or `sizeof`.
+No mutation is made under `case` labels, enumerator values, bit-field widths, `_Static_assert` or `sizeof`, except the
+`named-constant` mutants below, which change the value where it is written.
 
 | Operator | Replacement |
 |---|---|
@@ -210,6 +211,7 @@ No mutation is made under `case` labels, enumerator values, bit-field widths, `_
 | `statement-deletion` | an expression statement that is a call -> `(void)0;` |
 | `function-body` | body of a scalar function -> `{ (void)p; ... return 0; }`, void -> `{ (void)p; ... }`, struct or union -> `{ (void)p; ... return (T){0}; }` (pseudo-tested function check) |
 | `enum-constant` | an enumerator used as a value (return, assignment, argument, comparison operand) -> the next enumerator of the same enum in declaration order, wrapping; none when the enum has one value |
+| `named-constant` | a named constant that a mutated function reads (a `DeclRefExpr` in its body): an enumerator with a value written as an integer literal, or a const-qualified object at file scope initialised by one (`static const int limit = 100;`, `-5` included), both in the source file itself. The literal where the constant is defined becomes `n+1` and `n-1` (only `n+1` for `0`); notation (hex) and suffix kept. One-value enums included. Each mutant belongs to the first function that reads the constant. |
 | `string-literal` | a non-empty `"..."` -> `""`; and its first byte incremented (second mutant; none when the byte is an escape start, non-ASCII, or the next byte would be `"` or `\\`) |
 | `char-literal` | `'c'` -> `('c' + 1)`, any spelling (`'\\n'`, `L'x'`) |
 
