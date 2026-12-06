@@ -5,11 +5,13 @@
 struct owned {
     const struct node *node;
     const struct node *owner;
+    bool in_catalog;
 };
 
 struct catalog_walk {
     struct unit_scan *scan;
     struct fact_rows rows;
+    struct catalog_uses uses;
     struct list stack;
 };
 
@@ -50,35 +52,46 @@ static void add_owner(struct catalog_walk *walk, const struct node *owner)
     fact_rows_add(&walk->rows, &key, fact);
 }
 
-static void push(struct catalog_walk *walk, const struct node *node, const struct node *owner)
+static void push(struct catalog_walk *walk, const struct node *node, struct owned parent)
 {
     struct owned *slot = list_add(walk->rows.arena, &walk->stack, sizeof *slot);
+    *slot = parent;
     slot->node = node;
-    slot->owner = owner;
 }
 
 static void visit(struct catalog_walk *walk, struct owned seen)
 {
     const struct node *node = seen.node;
     bool defined = is_definition(node);
-    const struct node *owner = defined || node->kind == KIND_FUNCTION ? node : seen.owner;
-    if ((defined || node->kind == KIND_INIT_LIST) && holds_catalog(walk->scan, node)) {
-        add_owner(walk, owner);
+    bool held = (defined || node->kind == KIND_INIT_LIST) && holds_catalog(walk->scan, node);
+    struct owned inner = seen;
+    if (defined || node->kind == KIND_FUNCTION) {
+        inner.owner = node;
+        inner.in_catalog = defined && held;
     }
+    if (held) {
+        add_owner(walk, inner.owner);
+    }
+    catalog_uses_note(&walk->uses, node, inner.in_catalog);
     for (size_t i = 0; i < node->inner_count; i++) {
         if (node->inner[i] != NULL) {
-            push(walk, node->inner[i], owner);
+            push(walk, node->inner[i], inner);
         }
     }
 }
 
-struct json_value *defined_catalogs(struct unit_scan *scan)
+struct catalog_facts defined_catalogs(struct unit_scan *scan)
 {
-    struct catalog_walk walk = {scan, {scan->work.arena, {NULL, 0, 0}}, {NULL, 0, 0}};
-    push(&walk, scan->ast.root, NULL);
+    struct arena *arena = scan->work.arena;
+    struct catalog_walk walk = {scan, {arena, {NULL, 0, 0}}, {scan, {arena, {NULL, 0, 0}}}, {NULL, 0, 0}};
+    struct owned root = {scan->ast.root, NULL, false};
+    struct catalog_facts facts;
+    push(&walk, scan->ast.root, root);
     while (walk.stack.count > 0) {
         const struct owned *items = walk.stack.items;
         visit(&walk, items[--walk.stack.count]);
     }
-    return fact_rows_unique_json(&walk.rows);
+    facts.catalogs = fact_rows_unique_json(&walk.rows);
+    facts.casts = fact_rows_unique_json(&walk.uses.rows);
+    return facts;
 }

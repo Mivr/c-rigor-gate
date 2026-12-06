@@ -44,6 +44,7 @@ enum node_kind {
     KIND_ENUM,
     KIND_ENUMERATOR,
     KIND_INIT_LIST,
+    KIND_TYPE_TRAIT,
     NODE_KIND_COUNT
 };
 

@@ -1522,8 +1522,8 @@ M 100644 inline appl-structure-unit-extra/case/structure/000.json
 data 579
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}, {"path": "core/core.h", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "core_add", "key": "core_add", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": [], "zz": 1}]}
 M 100644 inline appl-structure-unit-extra/note
-data 98
-#516: the unit keys a structure file may have now include `catalogs`, and the message lists them.
+data 136
+#516: the unit keys a structure file may have now include `catalogs`, and the message lists them. The keys now include `catalog_casts`.
 
 M 100644 inline appl-structure-unit-file-bytes-true/case/plan.json
 data 48
@@ -5742,12 +5742,12 @@ data 2
 2
 
 M 100644 inline appl-structure-unit-extra/stderr
-data 259
-rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['catalogs', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
+data 276
+rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['catalog_casts', 'catalogs', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
 
 M 100644 inline appl-structure-unit-extra/work/out.json
-data 358
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['catalogs', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
+data 375
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['catalog_casts', 'catalogs', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
 
 M 100644 inline appl-structure-unit-file-bytes-true/exit
 data 2
@@ -5922,24 +5922,24 @@ data 2
 2
 
 M 100644 inline appl-structure-unit-list/stderr
-data 259
-rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['catalogs', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
+data 276
+rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['catalog_casts', 'catalogs', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
 
 M 100644 inline appl-structure-unit-list/work/out.json
-data 358
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['catalogs', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
+data 375
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['catalog_casts', 'catalogs', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
 
 M 100644 inline appl-structure-unit-missing-refs/exit
 data 2
 2
 
 M 100644 inline appl-structure-unit-missing-refs/stderr
-data 259
-rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['catalogs', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
+data 276
+rigor: internal error: InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['catalog_casts', 'catalogs', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']
 
 M 100644 inline appl-structure-unit-missing-refs/work/out.json
-data 358
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['catalogs', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
+data 375
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"applicability","metadata":{"error":"InternalError: @CASE@/structure/000.json: unit must be an object with the keys ['files', 'functions', 'refs', 'src'] and maybe ['catalog_casts', 'catalogs', 'conversions', 'declared_types', 'gate_files', 'int_casts', 'names', 'pointer_casts', 'unions']"},"status":"FAIL"}
 
 M 100644 inline appl-structure-unit-name-defined/exit
 data 2

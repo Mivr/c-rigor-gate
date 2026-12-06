@@ -22,19 +22,19 @@ static unsigned ends_with(struct text spelling, const char *ending, unsigned fla
     return text_ends_with(spelling, text_of(ending)) ? flags : 0;
 }
 
-static void read_type(struct work work, struct node *node, const struct json_value *value)
+static void read_type(struct work work, const struct json_value *value, struct text *type, struct text *desugared)
 {
     if (value->kind != JSON_OBJECT) {
         fail_shape(work, "type");
         return;
     }
-    const struct json_value *type = last_member(value, "qualType");
-    const struct json_value *desugared = last_member(value, "desugaredQualType");
-    if (type != NULL) {
-        read_text(work, type, "qualType", &node->type);
+    const struct json_value *written = last_member(value, "qualType");
+    const struct json_value *plain = last_member(value, "desugaredQualType");
+    if (written != NULL) {
+        read_text(work, written, "qualType", type);
     }
-    if (desugared != NULL) {
-        read_text(work, desugared, "desugaredQualType", &node->desugared_type);
+    if (plain != NULL) {
+        read_text(work, plain, "desugaredQualType", desugared);
     }
 }
 
@@ -169,24 +169,34 @@ static struct node *read_stub(struct ast *ast, const struct json_value *value)
     return node;
 }
 
+static bool read_link_member(struct ast *ast, struct node *node, const struct json_member *member)
+{
+    if (text_is(member->key, "id")) {
+        node->identity = read_identity(ast, member->value, "id");
+    } else if (text_is(member->key, "previousDecl")) {
+        node->previous = read_identity(ast, member->value, "previousDecl");
+    } else if (text_is(member->key, "referencedDecl")) {
+        node->referenced = read_stub(ast, member->value);
+    } else if (text_is(member->key, "cleanup_function")) {
+        node->cleanup = read_stub(ast, member->value);
+    } else {
+        return false;
+    }
+    return true;
+}
+
 static void read_members(struct ast *ast, struct node *node, const struct json_value *object)
 {
     struct work work = ast->files->work;
     for (size_t i = 0; i < object->count; i++) {
         const struct json_member *member = &object->members[i];
-        if (text_is(member->key, "id")) {
-            node->identity = read_identity(ast, member->value, "id");
-        } else if (text_is(member->key, "previousDecl")) {
-            node->previous = read_identity(ast, member->value, "previousDecl");
-        } else if (text_is(member->key, "type")) {
-            read_type(work, node, member->value);
+        if (text_is(member->key, "type")) {
+            read_type(work, member->value, &node->type, &node->desugared_type);
+        } else if (text_is(member->key, "argType")) {
+            read_type(work, member->value, &node->argument_type, &node->argument_desugared);
         } else if (text_is(member->key, "value")) {
             read_value(work, node, member->value);
-        } else if (text_is(member->key, "referencedDecl")) {
-            node->referenced = read_stub(ast, member->value);
-        } else if (text_is(member->key, "cleanup_function")) {
-            node->cleanup = read_stub(ast, member->value);
-        } else if (!read_plain_member(work, node, member)) {
+        } else if (!read_link_member(ast, node, member) && !read_plain_member(work, node, member)) {
             read_word_member(work, node, member);
         }
     }

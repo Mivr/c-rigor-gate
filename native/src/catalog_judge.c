@@ -85,16 +85,23 @@ static bool load_structures(struct judge_context *context, struct catalog_run *r
     const struct json_value *given = json_get_literal(context->manifest->inputs, "structure");
     const char *path = NULL;
     struct directory_listing listing;
+    bool listed = run->list.count > 0;
     if (given == NULL || given->kind == JSON_NULL) {
-        return true;
+        return !listed || judge_internal_error(context, text_of("catalog: structure is null, but catalogs.toml lists a catalog"));
     }
-    if (!judge_path(context, "structure", &path) || !directory_exists(path)) {
-        return path != NULL;
+    if (!judge_path(context, "structure", &path)) {
+        return false;
+    }
+    if (!directory_exists(path)) {
+        return judge_internal_error(context, text_of("catalog: structure names no directory"));
     }
     if (!directory_list(context->arena, path, &listing, context->failure)) {
         return false;
     }
-    return listing.count == 0 || structure_load_directory(context->arena, path, &run->structures, context->failure);
+    if (listing.count == 0) {
+        return !listed || judge_internal_error(context, text_of("catalog: structure is empty, but catalogs.toml lists a catalog"));
+    }
+    return structure_load_directory(context->arena, path, &run->structures, context->failure);
 }
 
 static bool load_run(struct judge_context *context, struct catalog_run *run)
@@ -127,5 +134,5 @@ bool catalog_judge(struct judge_context *context)
         }
     }
     json_put_literal(context->arena, context->result->metadata, "catalogs", json_integer(context->arena, (long long)run.list.count));
-    return catalog_unlisted(&run) && catalog_removed(&run);
+    return catalog_unlisted(&run) && catalog_casts(&run) && catalog_removed(&run);
 }
