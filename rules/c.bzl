@@ -9,9 +9,11 @@ platform's mode constraint; the sealed warning profile is appended last.
 load("@gate//rules:android.bzl", "android_so", "android_version_script")
 load("@gate//rules:apk.bzl", "apk", "apk_check")
 load("@gate//rules:catalog.bzl", "c_catalog_gen")
+load("@gate//rules:catalog_lock.bzl", "c_catalog_unit")
 load("@gate//rules:cov.bzl", "cov_report")
 load("@gate//rules:embed.bzl", "c_embed_gen")
 load("@gate//rules:enum.bzl", "c_enum_gen")
+load("@gate//rules:event_module.bzl", "event_glue_gen")
 load("@gate//rules:ctest.bzl", "MSAN_ENV_LINES", "TSAN_ENV_LINES", "ctest_results")
 load("@gate//rules:facts.bzl", "c_android_facts", "c_facts", "c_msan_facts", "c_san_facts", "c_tsan_facts")
 load("@gate//rules:fuzz.bzl", "fuzz_corpus", "fuzz_run", "fuzz_runs")
@@ -463,6 +465,105 @@ def c_enum(name, symbol, values, visibility = []):
     _facts(name, "c_library", [], [], generated = [name + ".c"])
     _sources(name, [])
     mutsrc(name = name + "_mutsrc", srcs = [], headers = [], visibility = ["PUBLIC"])
+
+def _event_word(attr, word):
+    if type(word) != "string" or word == "" or len(word.split()) != 1 or word.strip() != word:
+        fail("c_event_module: `{}` must hold single words, got {!r}".format(attr, word))
+    return word
+
+def _event_words(attr, words):
+    if type(words) != "list":
+        fail("c_event_module: `{}` must be a list, got {}".format(attr, type(words)))
+    return [_event_word(attr, word) for word in words]
+
+def _event_dict(attr, value):
+    if type(value) != "dict":
+        fail("c_event_module: `{}` must be a dict, got {}".format(attr, type(value)))
+    return value.items()
+
+def _event_tuple(attr, key, value, size):
+    if type(value) != "tuple" or len(value) != size:
+        fail("c_event_module: `{}[{}]` must be a tuple of {}, got {!r}".format(attr, key, size, value))
+    return value
+
+def _event_handles(handles):
+    rows = []
+    for entry, emits in _event_dict("handles", handles):
+        words = [_event_word("handles", entry)]
+        for emit, most in _event_dict("handles[{}]".format(entry), emits):
+            if type(most) != "int":
+                fail("c_event_module: `handles[{}][{}]` must be the most emits per call, an int, got {!r}".format(entry, emit, most))
+            words.append("{}:{}".format(_event_word("handles", emit), most))
+        rows.append(" ".join(words))
+    return rows
+
+def _event_selectors(selectors):
+    rows = []
+    for selector, value in _event_dict("selectors", selectors):
+        member, kind, folds = _event_tuple("selectors", selector, value, 3)
+        rows.append(" ".join([_event_word("selectors", selector), _event_word("selectors", member), _event_word("selectors", kind)] + _event_words("selectors", folds)))
+    return rows
+
+def _event_reads(reads):
+    rows = []
+    for selector, value in _event_dict("reads", reads):
+        kind, word = _event_tuple("reads", selector, value, 2)
+        rows.append(" ".join([_event_word("reads", selector), _event_word("reads", kind), _event_word("reads", word)]))
+    return rows
+
+def _event_scans(name, catalogs):
+    scans = []
+    for catalog, value in _event_dict("catalogs", catalogs):
+        target, source = _event_tuple("catalogs", catalog, value, 2)
+        unit = "{}__catalog_{}".format(name, _event_word("catalogs", catalog).replace(".", "_"))
+        c_catalog_unit(name = unit, catalog = catalog, source = source, target = target)
+        scans.append(":{}[scan]".format(unit))
+    return scans
+
+def c_event_module(name, module, srcs, headers = [], deps = [], includes = [], catalogs = {}, state = None, scratch = None, slots = [], handles = {}, selectors = {}, reads = {}, visibility = []):
+    """A module of a product built on events (docs/events.md): a `c_library` `name` of the author's `srcs` and `headers` and of its
+    glue, `<package>/<name>_glue.h` and `<name>_glue.c`, which `native/generate/event_glue.c` writes from the wiring at build time.
+
+    `module`: the descriptor's dotted name; `name` is the C prefix of the glue. `includes`: the headers the glue header includes, in
+    order: the contract, the catalogs, the module's own header. `catalogs`: {catalog name: (`//package:library`, the source that
+    defines it)}, as `catalogs.toml` names one; each is scanned in the mode of the build. The wiring: `state` and `scratch` (type
+    names), `slots` (entries, or `*NAME` for an open slot), `handles` ({entry: {emitted entry or `*NAME`: most per call}}),
+    `selectors` ({name: (member, type, [folded entries])}) and `reads` ({selector: (type, word)}, in row order).
+    The glue is compiled and scanned like `srcs`, but it is no file of the package: neither `rigor structure` nor the mutants see it.
+    """
+    _check("c_event_module", srcs, headers)
+    glue = name + "_glue.h"
+    if glue in headers:
+        fail("c_event_module: {} is the name of the generated header; name the module's header otherwise".format(glue))
+    package = native.package_name()
+    event_glue_gen(
+        name = name + "__glue",
+        stem = name,
+        module = _event_word("module", module),
+        header = (package + "/" if package else "") + glue,
+        includes = _event_words("includes", includes),
+        scans = _event_scans(name, catalogs),
+        state = _event_word("state", state) if state != None else "",
+        scratch = _event_word("scratch", scratch) if scratch != None else "",
+        slots = _event_words("slots", slots),
+        handles = _event_handles(handles),
+        selectors = _event_selectors(selectors),
+        reads = _event_reads(reads),
+    )
+    exported = {header: header for header in headers}
+    exported[glue] = ":" + name + "__glue[h]"
+    native.cxx_library(
+        name = name,
+        srcs = srcs + [":" + name + "__glue[c]"],
+        exported_headers = exported,
+        deps = deps,
+        visibility = visibility + grade_visibility(visibility),
+        compiler_flags = _compile_flags(),
+        link_style = "static",
+    )
+    _facts(name, "c_library", srcs, deps, generated = [name + "_glue.c"])
+    _sources(name, srcs, headers)
+    mutsrc(name = name + "_mutsrc", srcs = srcs, headers = headers, visibility = ["PUBLIC"])
 
 def c_binary(name, srcs = [], deps = []):
     _check("c_binary", srcs, [])

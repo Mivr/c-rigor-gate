@@ -6,12 +6,12 @@ its slots. Today an author writes these tables, the thunks that copy an event ou
 functions by hand, in two glue files of a fixed shape. G4 generates both files from the declared wiring instead. A module that
 emits or reads anything the wiring does not declare then does not compile, because the function it would call does not exist.
 
-This page covers the generator `event_glue` (G4a). These steps come after it:
+This page covers the generator `event_glue` (G4a) and the macro `c_event_module` (G4c). The other steps:
 
 | Step | What | After |
 |---|---|---|
 | G4b | the catalog scanner writes what the generator reads of each entry (below), schema 4 | the catalog form (#507, PR #514) |
-| G4c | `c_event_module` in `rules/c.bzl`: the wiring as attributes, one action per module, the author's sources and the glue in one library, the glue not graded as the product's text | the catalog wiring (#516) |
+| G4c | `c_event_module` in `rules/c.bzl` (below) | the catalog wiring (#516) |
 | G4d | `raw-contract-call`: the author's sources of a `c_event_module` call no contract function (`ev_reserve`, `ev_commit`, `ev_view_state`, ...) and reach no table of a view or an output themselves, so the generated glue cannot be bypassed | G4c |
 
 It is not parity work: the gate at `64b6e93` had nothing like it.
@@ -52,8 +52,8 @@ parse is exit 2.
 The generator reads the JSON of `rigor-scan catalog_scan` ([catalog.md](catalog.md)): `schema` (4), `scope`, `head`, `findings`,
 and for each entry `index`, `name`, and the four fields schema 4 adds: `object` (the C name of its `ev_entry`), `layout` (the
 struct of its fixed part, a typedef name or `struct NAME`), `fixed_bytes` and `tail` (`none`, `text` or `records`). A scan with
-findings, or without a head, is refused: glue is generated only for a catalog that scans. Until G4b the scanner writes
-schema 3, and the generator's tests use scans written by hand.
+findings, or without a head, is refused: glue is generated only for a catalog that scans. The generator's tests use scans
+written by hand; `selftest/event_module.sh` uses the scanner's own.
 
 The scope of a catalog that gives its entries kinds is 0 (the runtime), 1 to 5 (a subsystem) or 15 (foreign); 16 is a library
 catalog. Any other scope is refused: 14 is the scope of the slots, and a catalog of that scope would give its entries the kinds of
@@ -88,6 +88,48 @@ in one module are refused.
 
 The output is a pure function of the arguments and the scans. It names no path but `--header` and `--include`, and it has no
 comments.
+
+## The macro `c_event_module` (G4c)
+
+```starlark
+c_event_module(
+    name = "counter",
+    module = "shop.counter",
+    srcs = ["counter.c"],
+    headers = ["counter.h"],
+    deps = [":shop"],
+    includes = ["shop/ev.h", "shop/shop.h", "shop/counter.h"],
+    catalogs = {"shop.orders": ("//shop:shop", "shop/shop.c")},
+    state = "counter_state",
+    handles = {"orders.placed": {"orders.taken": 1}},
+    selectors = {"shop.seen": ("seen", "counter_seen", ["orders.placed"])},
+    reads = {"shop.seen": ("counter_seen", "seen")},
+)
+```
+
+It makes one library, `name`, of the author's `srcs` and `headers` and of the glue `<package>/<name>_glue.h` and `<name>_glue.c`.
+One action per module and mode runs `event_glue` with the wiring of the attributes: `name` is the prefix and `module` the
+descriptor's name. The other attributes map to the options of the command above: `includes` to `--include`, `state` and
+`scratch` to `--state` and `--scratch`, and `slots` to `--slot`. Each key of `handles` is a `--handle` row, with its emits and
+the most per call. Each key of `selectors` is a `--selector` row: the member, the type and the folded entries. Each key of
+`reads` is a `--read` row, in row order. A value that is not of this shape, or a word with a blank, fails the analysis; every
+other fault of the wiring is the generator's refusal, a build error.
+
+`catalogs` names each catalog the module uses as `catalogs.toml` does: the library that compiles it and the source that defines
+it. For each one the macro declares a `c_catalog_unit` ([catalog.md](catalog.md), "The wiring"), and the generator reads its
+`scan.json` of the same mode. The scan therefore reads the units as that mode compiles them, and the glue is generated anew
+when a catalog changes. The `_Static_assert`s of the glue still catch a module that sees another layout than the catalog's own
+units do.
+
+The glue is compiled with the author's sources under the sealed flags, and the facts scan it as they scan `srcs` (as for
+`c_catalog`). It is not a file of the package: neither `rigor structure` nor the mutants see it, since `<name>_csrc` and
+`<name>_mutsrc` list the author's files only. The program comes from `gate//native:event_glue`, one of the programs of the
+gate a grading tree receives.
+
+`selftest/event_module.sh` builds a module of its own in release and san. It checks that the glue declares the emit of the
+wiring and that the structure and mutant inputs hold the author's file only. It then checks two failures: a handler that calls
+an emit the wiring does not declare does not build, and neither does a module whose catalog header gives a struct another field
+when the glue includes it, which is what the scan does not see.
 
 ## What the generated code relies on
 The product owns its contract header (owner decision of 2026-12-02, #451). The glue uses these names of it: `ev_head` (with
