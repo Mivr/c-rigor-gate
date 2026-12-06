@@ -5,7 +5,7 @@
 #include "glue_words.h"
 #include "json_read.h"
 
-enum { SCAN_SCHEMA = 4, MAX_SCOPE = 15, MAX_INDEX = 4094, MAX_FIXED_BYTES = 256 };
+enum { SCAN_SCHEMA = 4, LAST_SUBSYSTEM_SCOPE = 5, FOREIGN_SCOPE = 15, LIBRARY_SCOPE = 16, MAX_INDEX = 65535, MAX_FIXED_BYTES = 256 };
 
 struct catalog_read {
     struct glue_module *module;
@@ -34,6 +34,21 @@ static bool identifier_in(const struct json_value *entry, const char *key, struc
     return true;
 }
 
+static bool layout_in(const struct json_value *entry, struct text *out)
+{
+    static const char tag[] = "struct ";
+    const struct json_value *value = json_get_literal(entry, "layout");
+    if (value == NULL || value->kind != JSON_STRING) {
+        return false;
+    }
+    struct text name = value->string;
+    if (text_starts_with(name, text_of(tag))) {
+        name = (struct text){name.bytes + sizeof tag - 1, name.length - (sizeof tag - 1)};
+    }
+    *out = value->string;
+    return c_name_is_identifier(name) && !c_name_is_keyword(name);
+}
+
 static bool tail_in(const struct json_value *entry, enum glue_tail *tail)
 {
     const struct json_value *value = json_get_literal(entry, "tail");
@@ -56,7 +71,7 @@ static bool entry_of(const struct catalog_read *read, const struct json_value *i
         !integer_in(fixed, 1, MAX_FIXED_BYTES)) {
         return refuse_scan(read, "has an entry without a dotted name, an index or a fixed size");
     }
-    if (!identifier_in(item, "object", &entry->object) || !identifier_in(item, "layout", &entry->layout) || !tail_in(item, &entry->tail)) {
+    if (!identifier_in(item, "object", &entry->object) || !layout_in(item, &entry->layout) || !tail_in(item, &entry->tail)) {
         return refuse_scan(read, "has an entry without its object, layout or tail form");
     }
     *entry = (struct glue_entry){name->string, entry->object, entry->layout, fixed->integer, entry->tail, read->has_kind, read->scope, index->integer};
@@ -117,11 +132,12 @@ static bool header_of(struct catalog_read *read, const struct json_value *root)
     if (!scans_clean(root)) {
         return refuse_scan(read, "has findings: the catalog does not scan");
     }
-    if (scope == NULL || (scope->kind != JSON_NULL && !integer_in(scope, 0, MAX_SCOPE))) {
-        return refuse_scan(read, "has no scope of 0 to 15 or null");
+    bool kinds = integer_in(scope, 0, LAST_SUBSYSTEM_SCOPE) || integer_in(scope, FOREIGN_SCOPE, FOREIGN_SCOPE);
+    if (!kinds && !integer_in(scope, LIBRARY_SCOPE, LIBRARY_SCOPE)) {
+        return refuse_scan(read, "has a scope other than 0 to 5, 15 or 16 (a catalog of scope 14 would take the kinds of the slots)");
     }
-    read->has_kind = scope->kind != JSON_NULL;
-    read->scope = read->has_kind ? scope->integer : 0;
+    read->has_kind = kinds;
+    read->scope = scope->integer;
     return true;
 }
 

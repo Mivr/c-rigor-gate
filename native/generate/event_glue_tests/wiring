@@ -1,4 +1,4 @@
 --state	counter_state	--scratch	counter_scratch	--slot	roll.present	--slot	*answer
 --handle	counts.add counts.added:1 counts.refused:2 roll.present:1 *answer:3	--handle	rt.started
---selector	counts.totals totals counter_totals counts.added counts.add	--selector	counts.book book counter_book
---read	counts.totals counter_totals totals	--read	counts.book counter_book book
+--selector	counts.totals totals counter_totals counts.added counts.add	--selector	counts.book book counter_book	--selector	counts.spare spare counter_book
+--read	counts.spare counter_book spare	--read	counts.totals counter_totals totals	--read	counts.book counter_book book

@@ -52,9 +52,9 @@ static bool handler_rows(void)
 static bool descriptor(void)
 {
     bool sizes = counter_module.state_bytes == sizeof(counter_state) && counter_module.scratch_bytes == sizeof(counter_scratch);
-    bool counts = counter_module.read_count == 2 && counter_module.selector_count == 2 && counter_module.slot_count == 2;
+    bool counts = counter_module.read_count == 3 && counter_module.selector_count == 3 && counter_module.slot_count == 2;
     bool slots = counter_module.slots[0] == &roll_present_entry && counter_module.slots[1] == NULL;
-    bool selector = counter_module.selectors[1].offset == offsetof(counter_state, book) && counter_module.selectors[1].fold_count == 0;
+    bool selector = counter_module.selectors[2].offset == offsetof(counter_state, spare) && counter_module.selectors[2].fold_count == 0;
     return sizes && counts && slots && selector && strcmp(counter_module.name, "counts.counter") == 0;
 }
 
@@ -62,8 +62,9 @@ static bool handler_call(void)
 {
     fake_out fake;
     counter_totals totals = {.total = {40}};
-    ev_view_read reads[] = {{.state = &totals, .bytes = sizeof totals}};
-    ev_view view = {.reads = reads, .read_count = 1};
+    counter_book spare = {.seen = 0};
+    ev_view_read reads[] = {{.state = &spare, .bytes = sizeof spare}, {.state = &totals, .bytes = sizeof totals}};
+    ev_view view = {.reads = reads, .read_count = 2};
     counts_add event = {.ticket = 9, .counter = 3, .amount = 2};
     counts_added added;
     unsigned char payload[sizeof event];
@@ -114,22 +115,32 @@ static bool emit_open_slot(void)
     fake_out fake;
     uint16_t slots[] = {EV_SCOPE_KINDS, ANSWER_KIND};
     ev_view view = {.slots = slots, .slot_count = 2};
+    ev_view short_view = {.slots = slots, .slot_count = 1};
     fake_start(&fake);
-    unsigned char *payload = counter_emit_slot(&fake.out, &view, 1, TAIL_BYTES);
+    unsigned char *payload = counter_emit_answer(&fake.out, &view, TAIL_BYTES);
     bool answer = payload == fake.area && fake.kind == ANSWER_KIND && fake.length == TAIL_BYTES;
-    (void)counter_emit_slot(&fake.out, &view, 2, TAIL_BYTES);
+    (void)counter_emit_answer(&fake.out, &short_view, TAIL_BYTES);
     return answer && fake.kind == EV_NO_KIND;
 }
 
-static bool reads(void)
+static bool read_rows(void)
 {
     counter_book book = {.seen = 4};
+    counter_book spare = {.seen = 5};
     counter_totals totals = {.changes = 1};
-    ev_view_read rows[] = {{.state = &totals, .bytes = sizeof totals}, {.state = &book, .bytes = sizeof book}};
+    ev_view_read rows[] = {{.state = &spare, .bytes = sizeof spare}, {.state = &totals, .bytes = sizeof totals}, {.state = &book, .bytes = sizeof book}};
+    ev_view view = {.reads = rows, .read_count = 3};
+    bool found = counter_read_spare(&view) == &spare && counter_read_totals(&view) == &totals && counter_read_book(&view) == &book;
+    bool named = strcmp(counter_module.reads[0].selector, "counts.spare") == 0 && strcmp(counter_module.reads[2].selector, "counts.book") == 0;
+    return found && named;
+}
+
+static bool read_sizes(void)
+{
+    counter_book book = {.seen = 4};
+    ev_view_read rows[] = {{.state = &book, .bytes = sizeof book}, {.state = &book, .bytes = sizeof book}};
     ev_view view = {.reads = rows, .read_count = 2};
-    ev_view wrong = {.reads = rows + 1, .read_count = 1};
-    bool found = counter_read_totals(&view) == &totals && counter_read_book(&view) == &book;
-    return found && counter_read_totals(&wrong) == NULL && counter_read_book(&wrong) == NULL;
+    return counter_read_totals(&view) == NULL && counter_read_book(&view) == NULL && counter_read_spare(&view) == &book;
 }
 
 static bool started(void)
@@ -152,8 +163,8 @@ int main(void)
 {
     static const harness_case cases[] = {
         {"handler-rows", handler_rows}, {"descriptor", descriptor}, {"handler-call", handler_call}, {"fold-tail", fold_tail},
-        {"emit-tail", emit_tail},       {"emit-plain", emit_plain}, {"emit-open-slot", emit_open_slot}, {"reads", reads},
-        {"started", started},
+        {"emit-tail", emit_tail},       {"emit-plain", emit_plain}, {"emit-open-slot", emit_open_slot}, {"read-rows", read_rows},
+        {"read-sizes", read_sizes}, {"started", started},
     };
     size_t count = sizeof cases / sizeof cases[0];
     int failed = 0;

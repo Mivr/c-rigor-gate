@@ -79,24 +79,20 @@ static void add_use_once(struct arena *arena, struct list *uses, const struct gl
 {
     const struct glue_use *const *known = uses->items;
     for (size_t i = 0; i < uses->count; i++) {
-        if (known[i]->entry == use->entry) {
+        if (known[i]->entry == use->entry && (use->entry != NULL || known[i]->slot == use->slot)) {
             return;
         }
     }
     *(const struct glue_use **)list_add(arena, uses, sizeof use) = use;
 }
 
-void glue_emitted(const struct glue_module *module, struct list *uses, bool *open)
+void glue_emitted(const struct glue_module *module, struct list *uses)
 {
     const struct glue_handler *handlers = module->handlers.items;
-    *open = false;
     for (size_t i = 0; i < module->handlers.count; i++) {
         const struct glue_emit *emits = handlers[i].emits.items;
         for (size_t j = 0; j < handlers[i].emits.count; j++) {
-            *open = *open || emits[j].use.entry == NULL;
-            if (emits[j].use.entry != NULL) {
-                add_use_once(module->work.arena, uses, &emits[j].use);
-            }
+            add_use_once(module->work.arena, uses, &emits[j].use);
         }
     }
 }
