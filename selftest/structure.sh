@@ -318,6 +318,17 @@ done
 tool holds '.units | length == 1 and .[0].generated == true and (.[0].functions | length) == 0 and (.[0].files | length) == 0
   and ([.[0].linked[] | select(.defined) | [.name, .type]] == [["linked_blob", "const unsigned char [37]"], ["linked_blob_len", "const unsigned long"]])' \
   "$out/facts/linked_blob.json" || fail "$CUR: the generated unit of the c_embed does not hold only its definitions"
+run "$out/gen.log" build "$lpkg:blob__gen[c]" --show-full-output || fail "$CUR: the generated source of the c_embed did not build" "$out/gen.log"
+gen="$(awk -v t="$lpkg:blob__gen[c]" 'index($1, t) {print $2}' "$out/gen.log" | tail -1)"
+[ -f "$gen" ] || fail "$CUR: no generated source: '$gen'" "$out/gen.log"
+# branch <1|0>: the generated source as the scan (RIGOR_SCAN_TYPES defined) or the build sees it, the definitions only
+branch() {
+  awk -v scan="$1" '/^#ifdef RIGOR_SCAN_TYPES$/ { inside = 1; keep = scan; next } inside && /^#else$/ { keep = !scan; next }
+    inside && /^#endif$/ { inside = 0; next } !inside || keep' "$gen" | grep '^const '
+}
+[ "$(branch 1)" = "$(branch 0)" ] && [ "$(branch 0)" = $'const unsigned char linked_blob[37] = {\nconst size_t linked_blob_len = 37;' ] ||
+  fail "$CUR: the scan and the build do not define the same: '$(branch 1)' / '$(branch 0)'"
+echo "    the scan and the build of blob.c define the same: $(branch 0 | head -1) and linked_blob_len"
 linked_gate() {
   rm -rf "$out/case"; mkdir -p "$out/case"
   : > "$out/policy.toml"
