@@ -9,6 +9,8 @@
 #include <time.h>
 
 enum {
+    tree_after_ms = 1000,
+    tree_factor = 2,
     trap_byte = 0xcc,
     byte_bits = 8,
     word_bytes = 8,
@@ -299,6 +301,18 @@ static void entries_stepped(void *context, pid_t thread, const struct user_regs_
     (void)registers;
 }
 
+static long hang_tree_own(struct fuzz_entries *entries, pid_t child, long open_ms)
+{
+    if (open_ms < tree_after_ms) {
+        return 0;
+    }
+    long tree = isolate_tree_cpu_ms(child);
+    if (entries->hang_tree_ms < 0) {
+        entries->hang_tree_ms = tree;
+    }
+    return (tree - entries->hang_tree_ms) / tree_factor;
+}
+
 static void hang_watch(struct fuzz_entries *entries, pid_t child)
 {
     long now = clock_ms();
@@ -307,9 +321,12 @@ static void hang_watch(struct fuzz_entries *entries, pid_t child)
         entries->hang_counted = entries->counted;
         entries->hang_since_ms = now;
         entries->hang_wait_ms = waited;
+        entries->hang_tree_ms = -1;
         return;
     }
-    entries->hang_own_ms = now - entries->hang_since_ms - (waited - entries->hang_wait_ms);
+    long waited_own = now - entries->hang_since_ms - (waited - entries->hang_wait_ms);
+    long tree_own = hang_tree_own(entries, child, now - entries->hang_since_ms);
+    entries->hang_own_ms = waited_own > tree_own ? waited_own : tree_own;
     entries->hung = entries->hang_limit_ms > 0 && entries->hang_own_ms >= entries->hang_limit_ms;
 }
 

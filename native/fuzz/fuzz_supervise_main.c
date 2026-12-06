@@ -70,8 +70,9 @@ static int finish(const struct fuzz_setup *setup, const struct fuzz_corpus *corp
     if (tally->stop == fuzz_stop_farm) {
         return farm_failure("the run outlasted the supervisor's own limit");
     }
-    if (tally->stop == fuzz_stop_unconfirmed) {
-        return farm_failure("a unit timed out, and alone it ran under the limit or waited for a processor");
+    if (tally->stop == fuzz_stop_internal) {
+        fprintf(stderr, "fuzz_supervise: libFuzzer reported a timeout of its own, which the gate sets past the run's wall limit\n");
+        return usage_exit;
     }
     if (tally->stop != fuzz_stop_none) {
         bool symbols = tally->stop == fuzz_stop_symbols;

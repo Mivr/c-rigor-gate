@@ -13,9 +13,10 @@
 
 long syscall(long number, ...);
 int own_time_failures(struct arena *arena, const char *directory);
+long processor_starved(bool starving);
 
 enum { mask_words = 16, word_bits = 64, hog_count = 7, limit_ms = 2000, quick_window_ms = 8000, starved_window_ms = 6000, tree_window_ms = 90000,
-       tree_bound_ms = 6000 };
+       tree_bound_ms = 6000, starved_wall_ms = 6000 };
 
 enum { milliseconds = 1000, nanoseconds_per_millisecond = 1000000 };
 
@@ -152,6 +153,56 @@ static bool own_case_holds(struct fuzz_setup *setup, const struct own_case *one)
     printf("# %s: own time %ld ms, the processes together %ld ms\n", one->arguments[0], answer.own_ms, answer.tree_ms);
     bool bounded = one->tree_bound_ms == 0 || answer.tree_ms <= one->tree_bound_ms;
     return answered && answer.over == one->over && bounded;
+}
+
+static pid_t starved_keeper;
+static unsigned long starved_mask[mask_words];
+
+static void keeper_run(void)
+{
+    setpgid(0, 0);
+    for (int index = 1; index < hog_count; index++) {
+        if (fork() == 0) {
+            break;
+        }
+    }
+    for (;;) {
+        continue;
+    }
+}
+
+static bool starved_begin(void)
+{
+    if (!one_processor(starved_mask)) {
+        return false;
+    }
+    starved_keeper = fork();
+    if (starved_keeper == 0) {
+        keeper_run();
+    }
+    return starved_keeper > 0;
+}
+
+static void starved_end(void)
+{
+    if (starved_keeper > 0) {
+        kill(-starved_keeper, SIGKILL);
+        kill(starved_keeper, SIGKILL);
+        while (waitpid(-starved_keeper, NULL, 0) > 0) {
+            continue;
+        }
+    }
+    syscall(__NR_sched_setaffinity, 0L, (long)sizeof starved_mask, starved_mask);
+    starved_keeper = 0;
+}
+
+long processor_starved(bool starving)
+{
+    if (!starving) {
+        starved_end();
+        return 0;
+    }
+    return starved_begin() ? clock_ms() + starved_wall_ms : 0;
 }
 
 int own_time_failures(struct arena *arena, const char *directory)

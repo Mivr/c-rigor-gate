@@ -2,18 +2,13 @@
 
 #include "supervise.h"
 
-#include "file_io.h"
-#include "sha256.h"
-
 #include <dirent.h>
 #include <fcntl.h>
-#include <glob.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <sys/timerfd.h>
 #include <time.h>
 #include <unistd.h>
@@ -99,18 +94,6 @@ static int tick_timer(void)
     return timer;
 }
 
-const char *fuzz_timeout_artifact(const struct fuzz_setup *setup)
-{
-    glob_t matches;
-    const char *found = NULL;
-    memset(&matches, 0, sizeof matches);
-    if (glob(fuzz_path(setup->arena, setup->scratch, "timeout-*"), 0, NULL, &matches) == 0) {
-        found = fuzz_joined(setup->arena, matches.gl_pathv[0], "", "");
-    }
-    globfree(&matches);
-    return found;
-}
-
 static long tree_used_ms(const struct rusage *usage)
 {
     long seconds = (long)(usage->ru_utime.tv_sec + usage->ru_stime.tv_sec);
@@ -157,46 +140,9 @@ bool fuzz_own_run(const struct fuzz_setup *setup, const char *const *arguments, 
     return ran && own.over;
 }
 
-static const char *staged_unit(const struct fuzz_setup *setup, const char *unit)
+void fuzz_timeout_settle(struct fuzz_tally *tally)
 {
-    struct stat before;
-    struct text contents;
-    char *seeds = fuzz_path(setup->arena, setup->work, "seed");
-    if (stat(seeds, &before) != 0 || file_try_read(setup->arena, unit, &contents) != 0) {
-        return NULL;
+    if (tally->stop == fuzz_stop_none && tally->code == fuzz_timeout_exit && !tally->unit_timeout) {
+        tally->stop = fuzz_stop_internal;
     }
-    struct text sha = sha256_text(setup->arena, contents);
-    char *copy = fuzz_path(setup->arena, seeds, arena_copy(setup->arena, sha.bytes, sha.length));
-    if (access(copy, F_OK) == 0) {
-        return copy;
-    }
-    struct timespec times[] = {before.st_atim, before.st_mtim};
-    bool staged = fuzz_write(copy, contents) && utimensat(AT_FDCWD, copy, times, 0) == 0;
-    return staged && utimensat(AT_FDCWD, seeds, times, 0) == 0 ? copy : NULL;
-}
-
-static bool scratch_fresh(const struct fuzz_setup *setup, const char *aside)
-{
-    return rename(setup->scratch, aside) == 0 && mkdir(setup->scratch, 0755) == 0 && mkdir(fuzz_path(setup->arena, setup->scratch, "grown"), 0755) == 0;
-}
-
-static void scratch_back(const struct fuzz_setup *setup, const char *aside)
-{
-    rename(setup->scratch, fuzz_path(setup->arena, setup->work, "scratch.confirm"));
-    rename(aside, setup->scratch);
-}
-
-bool fuzz_timeout_confirmed(const struct fuzz_setup *setup, const char *unit, long *own_ms)
-{
-    const char *arguments[fuzz_replay_words];
-    const char *copy = staged_unit(setup, unit);
-    const char *aside = fuzz_path(setup->arena, setup->work, "scratch.budget");
-    *own_ms = 0;
-    if (copy == NULL || !scratch_fresh(setup, aside)) {
-        return false;
-    }
-    fuzz_replay_arguments(setup, copy, arguments);
-    bool over = fuzz_own_run(setup, arguments, (long)fuzz_unit_seconds * milliseconds, own_ms);
-    scratch_back(setup, aside);
-    return over;
 }

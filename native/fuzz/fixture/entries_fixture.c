@@ -12,6 +12,8 @@
 
 enum { fixture_units = 100, self_calls = 5, unit_bytes = 16, leak_seen_exit = 3, state_index = 10, hook_slots = 10, region_words = 6, region_count = 2 };
 
+enum { libfuzzer_timeout_exit = 70 };
+
 enum { chunk_count = 3, chunk_bytes = 32, header_bytes = 16, chunk_allocated = 2, chunk_quarantined = 3, ignored_bits = 0x0c, reachable_bits = 0x09 };
 
 enum { fuzzer_words = 32, fuzzer_runs_word = 5, fuzzer_option_word = 26, more_runs = 7 };
@@ -58,12 +60,22 @@ static volatile unsigned int *volatile fixture_regions __asm__("_ZZN6__lsanL20Ge
 
 void fixture_run(int index, const unsigned char *unit, size_t size) __asm__("_ZN6fuzzer6Fuzzer6RunOneEPKhmbPNS_9InputInfoEbPb");
 static bool fixture_hangs;
+static bool fixture_times_out;
+
+static void fixture_tenth(const unsigned char *data, size_t size)
+{
+    bool tenth = size == 6 && memcmp(data, "unit10", 6) == 0;
+    if (fixture_times_out && tenth) {
+        _exit(libfuzzer_timeout_exit);
+    }
+    while (fixture_hangs && tenth) {
+        fixture_total++;
+    }
+}
 
 int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
 {
-    while (fixture_hangs && size == 6 && memcmp(data, "unit10", 6) == 0) {
-        fixture_total++;
-    }
+    fixture_tenth(data, size);
     if (fixture_nests && !fixture_nested && size == 5 && memcmp(data, "unit5", 5) == 0) {
         fixture_nested = true;
         fixture_runner(data, size);
@@ -317,7 +329,10 @@ static void fixture_modes(const char *mode)
         atexit(fixture_stay);
     }
     fixture_nests = strcmp(mode, "nested") == 0;
-    fixture_hangs = strcmp(mode, "hang") == 0;
+    fixture_hangs = strcmp(mode, "hang") == 0 || strcmp(mode, "starved") == 0;
+    if (strcmp(mode, "timeout") == 0) {
+        fixture_times_out = true;
+    }
     fixture_hooks = strcmp(mode, "hooked") == 0;
     fixture_rechecks = strcmp(mode, "recheck") == 0;
     fixture_quiets = strcmp(mode, "quiet") == 0;

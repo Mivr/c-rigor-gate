@@ -73,9 +73,14 @@ static const char *artifact_prefix(const struct fuzz_setup *setup)
     return fuzz_joined(setup->arena, "-artifact_prefix=", setup->scratch, "/");
 }
 
+static const char *libfuzzer_timeout(const struct fuzz_setup *setup)
+{
+    return flag(setup->arena, "-timeout", setup->seconds + margin_seconds + fuzz_unit_seconds);
+}
+
 void fuzz_replay_arguments(const struct fuzz_setup *setup, const char *input, const char **arguments)
 {
-    const char *timeout = flag(setup->arena, "-timeout", fuzz_unit_seconds);
+    const char *timeout = libfuzzer_timeout(setup);
     const char *fixed[] = {setup->binary, "-runs=0", "-rss_limit_mb=0", timeout, artifact_prefix(setup), input, NULL};
     memcpy(arguments, fixed, sizeof fixed);
 }
@@ -115,7 +120,7 @@ static void budget_arguments(const struct fuzz_setup *setup, const struct fuzz_c
 {
     const char *fixed[] = {setup->binary, "-seed=1", flag(setup->arena, "-runs", setup->runs), flag(setup->arena, "-max_total_time", setup->seconds),
                            "-close_fd_mask=3", "-reload=0", "-print_final_stats=1",
-                           flag(setup->arena, "-timeout", fuzz_unit_seconds), artifact_prefix(setup)};
+                           libfuzzer_timeout(setup), artifact_prefix(setup)};
     size_t used = sizeof fixed / sizeof fixed[0];
     memcpy(arguments, fixed, sizeof fixed);
     if (corpus->seed_list != NULL) {
@@ -257,26 +262,6 @@ static void budget(const struct fuzz_setup *setup, const struct fuzz_corpus *cor
     }
 }
 
-static const char *timed_out_input(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, const struct fuzz_tally *tally)
-{
-    if (tally->stop != fuzz_stop_none || tally->code != fuzz_timeout_exit || tally->unit_timeout) {
-        return NULL;
-    }
-    return tally->replay_phase ? corpus->entries[tally->failed].copy : fuzz_timeout_artifact(setup);
-}
-
-static void timeout_check(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally)
-{
-    const char *artifact = timed_out_input(setup, corpus, tally);
-    if (artifact == NULL) {
-        return;
-    }
-    tally->unit_timeout = true;
-    if (!fuzz_timeout_confirmed(setup, artifact, &tally->unit_own_ms)) {
-        tally->stop = fuzz_stop_unconfirmed;
-    }
-}
-
 long fuzz_deadline_ms(unsigned long seconds)
 {
     return now_ms() + (long)((seconds + margin_seconds) * milliseconds);
@@ -289,5 +274,5 @@ void fuzz_phases_run(const struct fuzz_setup *setup, const struct fuzz_corpus *c
     if (tally->stop == fuzz_stop_none && !tally->replay_phase && corpus->unnamed == 0) {
         budget(setup, corpus, tally);
     }
-    timeout_check(setup, corpus, tally);
+    fuzz_timeout_settle(tally);
 }

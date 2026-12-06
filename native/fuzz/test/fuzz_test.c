@@ -16,6 +16,7 @@
 char *mkdtemp(char *pattern);
 int own_time_failures(struct arena *arena, const char *directory);
 int elf_case_failures(struct arena *arena, const char *directory);
+long processor_starved(bool starving);
 
 enum {
     path_bytes = 512,
@@ -28,7 +29,8 @@ enum {
     fixture_release_ms = 20000,
     replay_files = 3,
     hang_test_ms = 500,
-    hang_counted = 11
+    hang_counted = 11,
+    starved_limit_ms = 2000
 };
 
 struct digest_case {
@@ -195,6 +197,8 @@ static bool kept_unit(struct test_place *place, const struct fuzz_entries *entri
     return read && unit.length == strlen(expected) && memcmp(unit.bytes, expected, unit.length) == 0;
 }
 
+static long starved_until;
+
 static bool fixture_traced(struct test_place *place, const char *mode, struct fuzz_entries *entries, struct fuzz_outcome *outcome)
 {
     static struct fuzz_setup setup;
@@ -207,7 +211,8 @@ static bool fixture_traced(struct test_place *place, const char *mode, struct fu
     memset(entries, 0, sizeof *entries);
     entries->setup = &setup;
     entries->code = setup.code;
-    entries->hang_limit_ms = strcmp(mode, "hang") == 0 ? hang_test_ms : 0;
+    entries->hang_limit_ms = strcmp(mode, "hang") == 0 ? hang_test_ms : strcmp(mode, "starved") == 0 ? starved_limit_ms : 0;
+    setup.deadline_ms = strcmp(mode, "starved") == 0 ? starved_until : setup.deadline_ms;
     fuzz_entries_hooks(entries, &hooks);
     bool ran = fuzz_traced_run(&setup, arguments, &hooks, outcome);
     close(setup.output_fd);
@@ -315,6 +320,30 @@ static void hang_holds(struct test_place *place)
     fixture_cleared(place, "hang", &entries);
 }
 
+static void starved_holds(struct test_place *place)
+{
+    static struct fuzz_entries entries;
+    struct fuzz_outcome outcome;
+    starved_until = processor_starved(true);
+    bool ran = starved_until > 0 && fixture_traced(place, "starved", &entries, &outcome);
+    processor_starved(false);
+    bool walled = ran && !entries.hung && outcome.fate.kind == isolate_timed_out;
+    report(place, walled, "a call that waits for a processor is not a hang: the run ends at its wall limit, the farm's failure");
+    fixture_cleared(place, "starved", &entries);
+}
+
+static void own_timeout_holds(struct test_place *place)
+{
+    static struct fuzz_entries entries;
+    struct fuzz_outcome outcome;
+    bool ran = fixture_traced(place, "timeout", &entries, &outcome);
+    struct fuzz_tally tally = settled(&entries, &outcome);
+    fuzz_timeout_settle(&tally);
+    bool internal = ran && tally.code == fuzz_timeout_exit && tally.stop == fuzz_stop_internal;
+    report(place, internal, "libFuzzer's own timeout exit, which the gate's limits never let it reach, is the gate's internal fault");
+    fixture_cleared(place, "timeout", &entries);
+}
+
 static void traced_hold(struct test_place *place)
 {
     plain_holds(place);
@@ -334,6 +363,8 @@ static void traced_hold(struct test_place *place)
     exit_repeated(place, "held", 0, "at the exit every other thread is stopped before the check, and stays, still, with its stack (50 runs)");
     exit_repeated(place, "racer", gate_leak_exit, "a thread that marks a block to be skipped is stopped before the marks are cleared (50 runs)");
     hang_holds(place);
+    starved_holds(place);
+    own_timeout_holds(place);
 }
 
 static void count_holds(struct test_place *place, const char *mode, long runs, const char *what)

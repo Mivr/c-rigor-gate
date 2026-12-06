@@ -155,7 +155,7 @@ static void time_line(const struct fuzz_setup *setup, const struct fuzz_tally *t
 
 static void timeout_line(const struct fuzz_setup *setup, const struct fuzz_tally *tally, struct buffer *notes)
 {
-    const char *where = tally->budget_hang ? " s; in the budget it ran " : " s; alone it ran ";
+    const char *where = tally->budget_hang ? " s; in the budget it ran " : " s; in a replay it ran ";
     const char *own = joined(setup, "timeout: a unit ran past the limit of ", number(setup, fuzz_unit_seconds), where);
     const char *seconds = number(setup, (unsigned long)tally->unit_own_ms / milliseconds);
     const char *line = joined(setup, own, seconds, " s of its own time (the clock less its waits for a processor)");

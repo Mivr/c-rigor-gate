@@ -54,7 +54,7 @@ outlast the grade (below, "The time limit, by tier"); such a run is the one case
 | `[verdict]` | `pass`, or `fail rc=<status>`, written after the target exited; `pass` needs exit 0, the supervisor's count of the runs, N at most the budget (fewer when the time limit came first), and at least one unit that the budget added to the corpus (below) |
 | `[report]` | the symbolized report; with a corpus a line `replay: K of M corpus files`; after a stop on time a line `time: the budget stopped at the limit of S s after N of M runs` |
 | `[crash]` | the reproducer; empty on a pass. For a replay crash it is the corpus file itself (libFuzzer writes no artifact for it) |
-| `[stats]` | `stats.json`, exactly `runs_done`, `corpus_files`, `replayed`, `phase` (`replay` or `budget`, where it stopped), `reproducer_sha256` (empty on a pass), and `timeout` (only `true`, only when a unit timed out alone too, #566). Nothing volatile |
+| `[stats]` | `stats.json`, exactly `runs_done`, `corpus_files`, `replayed`, `phase` (`replay` or `budget`, where it stopped), `reproducer_sha256` (empty on a pass), and `timeout` (only `true`, only when a unit ran past 60 s of its own time, #566). Nothing volatile |
 | `[replayed]` | the sha256 of every corpus file replayed without a crash, sorted, one per line (the judge needs it for regression inputs) |
 
 `runs_done` is the supervisor's count of the runs of the budget, for a pass and for a failed budget run (a fixed seed makes it
@@ -127,23 +127,26 @@ report.
 - **Time:** the whole action, replay and budget, has one wall limit of the supervisor: the tier's seconds plus 240 s (840 s at
   merge, 2,940 s at nightly), under the quiet limit of a grade (900 s and 3,600 s). Reaching it is the farm's failure: the
   action exits 75 and has no result, never a grade internal-error.
-- **A unit that runs too long** (#566): every fuzz process gets libFuzzer's `-timeout=60`, so a unit that runs past 60 s ends
-  the process with exit 70. A time on the clock can be the farm's load, so the supervisor runs that unit again alone, in a
-  fresh isolated process without libFuzzer's timeout, and counts its own time: the time on the clock less the longest time
-  any of its threads waited for a processor (`run_delay` in `/proc/<pid>/task/<tid>/schedstat`), so time the unit spends
-  blocked counts. A unit that starts processes of its own can make its first one wait for them, so the processor time of
-  all its processes together counts too, at half: its own time is the larger of the two, read at each tick of the clock
-  while it runs. Past 60 s of its own time it is the product's: the run fails, `stats.json` has `"timeout": true`, the report
-  says `timeout: a unit ran past the limit of 60 s; alone it ran N s of its own time`, the unit is the reproducer, and the
-  judge reports `fuzz-timeout` (in place of `fuzz-crash`). When the unit ends sooner alone, or the action's wall limit comes
-  first because it waited for a processor, it is the farm's: exit 75, nothing kept. The supervisor does not depend on
-  libFuzzer's timer, which the harness could block: it keeps its own time of every run. In the budget, a call of
-  `LLVMFuzzerTestOneInput` that has not returned after 60 s of its own time is the product's at once (`in the budget it ran
-  N s`, the unit as the reproducer when it could be read); in a replay, a run past 60 s of its own time is too. `selftest/fuzz.sh` holds both with a
-  target that never ends and one that hangs only once; `fuzz_test` holds the own time with a unit that sleeps, one that ends at
-  once, one starved by seven busy loops on its processor, and one whose eight busy processes share one processor, with
-  and without seven other busy loops there; that one must be over before its processes together pass three times the
-  limit of processor time, a bound that load cannot move.
+- **A unit that runs too long** (#566): the supervisor's own-time watch is the only unit timeout. It counts a unit's own
+  time: the time on the clock less the longest time any of its threads waited for a processor (`run_delay` in
+  `/proc/<pid>/task/<tid>/schedstat`), so time the unit spends blocked counts and time it spends waiting for the farm
+  does not. A unit that starts processes of its own can make its first one wait for them, so the processor time of all its
+  processes together counts too, at half: its own time is the larger of the two, read at each tick while it runs. In the
+  budget, a call of `LLVMFuzzerTestOneInput` that has not returned after 60 s of its own time is the product's at once:
+  the run fails, `stats.json` has `"timeout": true`, the report says `timeout: a unit ran past the limit of 60 s; in the
+  budget it ran N s of its own time`, the unit is the reproducer when it could be read, and the judge reports
+  `fuzz-timeout` (in place of `fuzz-crash`). In a replay, a run past 60 s of its own time is the same (`in a replay it
+  ran N s`). A unit that only waits for a processor never reaches 60 s of its own time: the action's wall limit ends
+  it, the farm's failure (exit 75, nothing kept).
+  libFuzzer's own timer is set past the action's wall limit (`-timeout` of the tier's seconds plus 300 s), in the budget
+  and in replays, so it never fires: it measures time on the clock, which load stretches, and it runs on a 31 s period,
+  so two timers at 60 s raced and the verdict of a unit that blocked depended on which came first. With one timer it
+  does not. An exit with libFuzzer's timeout code that the watch did not cause is the gate's internal fault (exit 2).
+  `selftest/fuzz.sh` holds the watch with a target that never ends and one that blocks once; `fuzz_test` holds the own
+  time with a unit that sleeps, one that ends at once, one starved by seven busy loops on its processor (not over, and in
+  the budget it runs to the wall limit), libFuzzer's timeout exit (internal fault), and one whose eight busy processes
+  share one processor, with and without seven other busy loops there; that one must be over before its processes
+  together pass three times the limit of processor time, a bound that load cannot move.
 - **A set-up failure** (no Landlock, a refused filter) gives the "unavailable" line (`"why":"isolate"`) and judge exit 2.
 
 ## What a fuzz target may define and call (#449 change 1)
@@ -234,7 +237,7 @@ These are the outputs of the run action; `rigor grade` collects them.
 | `fuzz-missing` (`module`) | error | a module that must be fuzzed (its table row holds `fuzz`, or `fuzz = true`, or a declared `parser`) that no `c_fuzz` target lists in `deps` |
 | `fuzz-harness-no-call` (`target`, `module`) | error | the harness references no symbol that the module defines (symbol facts, as the `symbols` gate reads them) |
 | `fuzz-crash` (`target`, `phase`, `reproducer_sha256`, `top_frame`, and `frame_refused` when set) | error | the run did not pass; `top_frame` is the first symbolized frame of the report (`function file:line:col`, a file of the product's cell by its path in the cell, #402), or empty. A frame whose path begins with the cell's directory but that the gate refuses (it leaves the cell, is empty or starts in `buck-out`; the product can write it with `#line`) is kept as written and `frame_refused` gives the reason (#411) |
-| `fuzz-timeout` (the keys of `fuzz-crash`) | error | the run failed on a unit that ran past 60 s, also alone on its own time (`"timeout": true` in `stats.json`, #566); the unit is the reproducer |
+| `fuzz-timeout` (the keys of `fuzz-crash`) | error | the run failed on a unit that ran past 60 s of its own time (`"timeout": true` in `stats.json`, #566); the unit is the reproducer |
 | `fuzz-not-run` (`target`) | error | a required target without results |
 | `fuzz-short` (`target`) | error | a passing run with fewer `runs_done` than its budget |
 | `fuzz-regression-missing` (`target`, `sha256`) | error | an input of `R.json` that is not among the replayed files (also for a target that is gone). Not reported while the replay of that target stopped at a crash: that is `fuzz-crash` already |

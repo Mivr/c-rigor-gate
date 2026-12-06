@@ -61,7 +61,7 @@ struct fuzz_own {
     bool over;
 };
 
-enum fuzz_stop { fuzz_stop_none, fuzz_stop_unavailable, fuzz_stop_symbols, fuzz_stop_farm, fuzz_stop_unconfirmed };
+enum fuzz_stop { fuzz_stop_none, fuzz_stop_unavailable, fuzz_stop_symbols, fuzz_stop_farm, fuzz_stop_internal };
 
 struct fuzz_tally {
     int code;
@@ -95,11 +95,10 @@ long fuzz_left_ms(const struct fuzz_setup *setup);
 char **fuzz_child_environment(struct arena *arena, char *const *outer, const char *temporary);
 void fuzz_replay(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally);
 void fuzz_replay_arguments(const struct fuzz_setup *setup, const char *input, const char **arguments);
-const char *fuzz_timeout_artifact(const struct fuzz_setup *setup);
 bool fuzz_own_run(const struct fuzz_setup *setup, const char *const *arguments, long limit_ms, long *own_ms);
 bool fuzz_watched_run(const struct fuzz_setup *setup, const char *const *arguments, struct fuzz_own *own, struct fuzz_outcome *outcome);
 long fuzz_longest_wait_ms(pid_t child);
-bool fuzz_timeout_confirmed(const struct fuzz_setup *setup, const char *artifact, long *own_ms);
+void fuzz_timeout_settle(struct fuzz_tally *tally);
 void fuzz_phases_run(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally);
 bool fuzz_results_write(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, const struct fuzz_tally *tally);
 bool fuzz_results_unavailable(const struct fuzz_setup *setup, const char *why, int error);
