@@ -2,12 +2,25 @@
 
 #include "directives.h"
 #include "lexer.h"
+#include "macro_calls.h"
 #include "names.h"
 #include "pytext.h"
 
-enum { MACRO_DEPTH = 16 };
+enum { MACRO_DEPTH = 256 };
 
 static const char *const counting_macros[] = {"__LINE__", "__COUNTER__", "__INCLUDE_LEVEL__"};
+
+struct macro_body {
+    struct text text;
+    unsigned next;
+};
+
+struct macro_walk {
+    struct unit_files *files;
+    const struct macro_table *table;
+    struct id_map seen;
+    const struct node *literal;
+};
 
 bool point_in_product(const struct point *point)
 {
@@ -15,32 +28,29 @@ bool point_in_product(const struct point *point)
     return file != NULL && !file->gate && !file->system && file->vendor_library.length == 0;
 }
 
-static bool is_word_byte(char byte)
+static void add_definition(struct unit_files *files, struct macro_table *table, const struct definition *definition)
 {
-    bool letter = (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z');
-    return letter || (byte >= '0' && byte <= '9') || byte == '_';
-}
-
-static size_t word_end(struct text source, size_t start)
-{
-    size_t end = start;
-    while (end < source.length && is_word_byte(source.bytes[end])) {
-        end++;
+    struct arena *arena = files->work.arena;
+    unsigned key = names_add(files->names, definition->name);
+    struct macro_body *body = list_add(arena, &table->bodies, sizeof *body);
+    unsigned index = (unsigned)table->bodies.count;
+    unsigned *first = id_map_value(&table->by_name, key);
+    body->text = definition->rest;
+    body->next = first != NULL ? *first : 0;
+    if (first != NULL) {
+        *first = index;
+    } else {
+        id_map_add(arena, &table->by_name, key, index);
     }
-    return end;
 }
 
 static void add_definitions(struct unit_files *files, struct macro_table *table, const struct list *lines)
 {
-    struct arena *arena = files->work.arena;
     const struct logical_line *items = lines->items;
     for (size_t i = 0; i < lines->count; i++) {
         struct definition definition;
-        if (!directive_definition(items[i].text, &definition) || definition.undefines || definition.name.length == 0) {
-            continue;
-        }
-        if (id_map_add(arena, &table->by_name, names_add(files->names, definition.name), (unsigned)table->bodies.count)) {
-            list_add_text(arena, &table->bodies, definition.rest);
+        if (directive_definition(items[i].text, &definition) && !definition.undefines && definition.name.length > 0) {
+            add_definition(files, table, &definition);
         }
     }
 }
@@ -68,18 +78,51 @@ static bool is_counting_macro(struct text name)
     return false;
 }
 
-static bool name_makes_number(const struct unit_files *files, const struct macro_table *table, struct text name, int depth);
+static bool text_makes_number(struct macro_walk *walk, struct text text, int depth);
 
-static bool body_makes_number(const struct unit_files *files, const struct macro_table *table, struct text body, int depth)
+static bool definitions_make_number(struct macro_walk *walk, unsigned index, int depth)
 {
-    if (text_contains(body, "##")) {
+    const struct macro_body *bodies = walk->table->bodies.items;
+    for (; index != 0; index = bodies[index - 1].next) {
+        if (text_makes_number(walk, bodies[index - 1].text, depth)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool name_makes_number(struct macro_walk *walk, struct text name, int depth)
+{
+    unsigned key = names_find(walk->files->names, name);
+    unsigned *first = key != NAME_NONE ? id_map_value(&walk->table->by_name, key) : NULL;
+    if (first == NULL || id_map_has(&walk->seen, key)) {
+        return false;
+    }
+    if (depth == 0) {
+        return true;
+    }
+    unsigned index = *first;
+    id_map_add(walk->files->work.arena, &walk->seen, key, 0);
+    return definitions_make_number(walk, index, depth - 1);
+}
+
+static bool word_makes_number(struct macro_walk *walk, struct text word, int depth)
+{
+    if (word.bytes[0] >= '0' && word.bytes[0] <= '9') {
+        return number_word_matches(word, walk->literal);
+    }
+    return is_counting_macro(word) || name_makes_number(walk, word, depth);
+}
+
+static bool text_makes_number(struct macro_walk *walk, struct text text, int depth)
+{
+    if (text_contains(text, "##")) {
         return true;
     }
     size_t start = 0;
-    while (start < body.length) {
-        size_t end = word_end(body, start);
-        bool word = end > start && !(body.bytes[start] >= '0' && body.bytes[start] <= '9');
-        if (word && name_makes_number(files, table, text_slice(body, start, end), depth)) {
+    while (start < text.length) {
+        size_t end = macro_word_end(text, start);
+        if (end > start && word_makes_number(walk, text_slice(text, start, end), depth)) {
             return true;
         }
         start = end > start ? end : start + 1;
@@ -87,24 +130,16 @@ static bool body_makes_number(const struct unit_files *files, const struct macro
     return false;
 }
 
-static bool name_makes_number(const struct unit_files *files, const struct macro_table *table, struct text name, int depth)
+bool macro_makes_number(struct unit_files *files, const struct macro_table *table, const struct node *literal)
 {
-    if (is_counting_macro(name)) {
-        return true;
-    }
-    unsigned key = names_find(files->names, name);
-    unsigned *index = depth > 0 && key != NAME_NONE ? id_map_value(&table->by_name, key) : NULL;
-    return index != NULL && body_makes_number(files, table, list_text(&table->bodies, *index), depth - 1);
-}
-
-bool macro_makes_number(struct unit_files *files, const struct macro_table *table, const struct point *expansion)
-{
-    struct unit_file *file = expansion->file;
-    if (!point_in_product(expansion) || !unit_files_read(files, file) || expansion->offset < 0) {
+    const struct point *expansion = &literal->begin.expansion;
+    if (!point_in_product(expansion)) {
         return false;
     }
-    struct text source = file->source.data;
-    size_t start = (size_t)expansion->offset;
-    size_t end = start < source.length ? word_end(source, start) : start;
-    return end > start && name_makes_number(files, table, text_slice(source, start, end), MACRO_DEPTH);
+    if (!unit_files_read(files, expansion->file) || expansion->offset < 0) {
+        return true;
+    }
+    struct text call = macro_call_text(expansion->file->source.data, (size_t)expansion->offset);
+    struct macro_walk walk = {files, table, {{NULL, 0, 0}, NULL, 0}, literal};
+    return call.length == 0 || text_makes_number(&walk, call, MACRO_DEPTH);
 }

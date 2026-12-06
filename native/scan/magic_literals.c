@@ -126,7 +126,7 @@ static const struct point *reported_point(struct literal_scan *scan, const struc
     if (!scan->macros.built) {
         macro_table_build(scan->files, scan->paths, &scan->macros);
     }
-    return macro_makes_number(scan->files, &scan->macros, &begin->expansion) ? &begin->expansion : NULL;
+    return macro_makes_number(scan->files, &scan->macros, node) ? &begin->expansion : NULL;
 }
 
 static void add_literal(struct literal_scan *scan, const struct node *node, const struct point *point)
