@@ -6,7 +6,7 @@
 #   native/tests/replay names CASES                         the names of its cases
 #   native/tests/replay open CASES DIR [CASE...]            write the two commits to DIR/before and DIR/after, or only these cases
 #   native/tests/replay accept OUT_DIR DIR CASE...          what these cases leave now becomes their DIR/after
-#   native/tests/replay close DIR CASES                     write DIR as CASES, and its line in `counts`
+#   native/tests/replay close DIR CASES                     write DIR as CASES, and CASES.pin: the number of its cases and its id
 #   native/tests/replay sandbox                             `bwrap` when each case runs in a sandbox of its own, `none` when bwrap cannot run here
 # A run takes such a DIR for CASES too. In the sandbox (bubblewrap) a case can write only to its `case`, `work` and `programs` (tests/cases/stand_in),
 # and everything else is read-only; it has its own network (loopback only), IPC and /dev/shm. REPLAY_SANDBOX=bwrap makes a run without it a bail out, REPLAY_SANDBOX=none runs without it.
@@ -59,8 +59,16 @@ check_out() { # check_out COMMIT DIRECTORY: the chosen cases
   chosen_of "$1" > root
   store --work-tree="$2" read-tree --reset -u "$(< root)"
 }
-line_in_counts() { # line_in_counts CASES: the name of the file, the number of its cases, and its id as `git ls-files -s` has it
-  echo "$(basename "$(dirname "$1")")/$(basename "$1") $(wc -l < names) $(store hash-object --stdin < "$1")"
+pin_of() { echo "$(wc -l < names) $(store hash-object --stdin < "$1")"; } # pin_of CASES: the number of its cases, and its id as `git ls-files -s` has it
+named() { echo "$(basename "$(dirname "$1")")/$(basename "$1")"; } # named CASES: COLLECTION/NAME.cases
+pinned() { # pinned CASES: its pin says what it holds, and each pin of the collections has its file
+  local line pin
+  line=$(pin_of "$1")
+  [ -f "$1.pin" ] || stop "$(named "$1") has no pin"
+  [ "$(< "$1.pin")" = "$line" ] || stop "$(named "$1").pin does not say: $line"
+  for pin in "$(dirname "$1")"/../*/*.pin; do
+    [[ "$pin" == *.cases.pin && -s "${pin%.pin}" ]] || stop "$(named "$pin") is a pin of no file of cases"
+  done
 }
 
 blobs() { store cat-file --batch='M %(rest)'$'\n''data %(objectsize)'; } # for lines of OBJECT MODE `inline` NAME
@@ -217,16 +225,13 @@ choose_from() { # choose_from CASE...
   ! grep -vxFf names chosen || stop "there is no such case"
 }
 choose() { # choose CASES [CASE...]: load them, and write the names of the cases to run to `chosen`
-  local cases=$1 line name
+  local cases=$1
   load "$cases"
   shift
   if [ "$#" -gt 0 ]; then choose_from "$@"; return; fi
   cp names chosen
   [ ! -d "$cases" ] || return 0
-  line=$(line_in_counts "$cases")
-  cp "$(dirname "$cases")/../counts" counts
-  grep -qxF -- "$line" counts || stop "counts does not say: $line"
-  while read -r name _ || [ -n "$name" ]; do [ -s "$(dirname "$cases")/../$name" ] || stop "$name is in counts and not there"; done < counts
+  pinned "$cases"
 }
 
 action=run
@@ -288,13 +293,12 @@ case $action in
   close)
     load "$first"
     written > stream
-    name=$(basename "$(dirname "$second")")/$(basename "$second")
-    counts=$(dirname "$second")/../counts
-    touch "$counts"
+    [[ "$second" == *.cases ]] || stop "$second is not a file of cases: its name ends in .cases"
+    [ -d "$(dirname "$second")" ] || stop "$(dirname "$second") is not a collection of cases"
     cat stream > "$second.$$" # a stream is never cut where it lies: it is replaced whole
     mv -f -- "$second.$$" "$second"
-    { awk -v name="$name" '$1 != name' "$counts"; line_in_counts "$second"; } | sort > "$counts.$$"
-    mv -f -- "$counts.$$" "$counts"
+    pin_of "$second" > "$second.pin.$$"
+    mv -f -- "$second.pin.$$" "$second.pin"
     ;;
 esac
 exit

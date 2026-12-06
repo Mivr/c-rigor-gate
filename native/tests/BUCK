@@ -37,7 +37,7 @@ COMMANDS = {"command-probe": "//native/tests/command:command-probe", "rigor": "/
         script = "replay",
         programs = programs,
         args = [cases],
-        data = ["cases/counts"] + glob(["cases/*/*.cases"]),
+        data = glob(["cases/*/*.cases", "cases/*/*.cases.pin"]),
     )
     for collection, programs in {"command": COMMANDS, "judge": {"rigor": "//native/src:rigor"}, "scan": SCANNERS, "tool": TOOLS}.items()
     for cases in glob(["cases/{}/*.cases".format(collection)])
@@ -63,5 +63,5 @@ script_check(
     script = "changed",
     programs = {name: target for programs in [TOOLS, SCANNERS] for name, target in programs.items()},
     args = glob(["cases/tool/*.cases", "cases/scan/*.cases"]),
-    data = ["replay", "cases/counts"],
+    data = ["replay"] + glob(["cases/tool/*.cases.pin", "cases/scan/*.cases.pin"]),
 )

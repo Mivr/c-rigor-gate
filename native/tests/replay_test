@@ -60,13 +60,19 @@ with_cases() { # with_cases COMMAND...: the command changes the stream on its st
   cp "$box/kept" "$cases"
   return "$code"
 }
-with_counts() { # with_counts LINE...
+with_pins() { # with_pins COMMAND...: the command changes the files of cases and their pins
   local code=0
-  cp "$box/cases/counts" "$box/kept"
-  printf '%s\n' "$@" > "$box/cases/counts"
+  rm -rf -- "${box:?}/pins" && cp -a "$box/cases" "$box/pins"
+  (cd "$box/cases" && "$@")
   replay || code=$?
-  cp "$box/kept" "$box/cases/counts"
+  rm -rf -- "${box:?}/cases" && mv "$box/pins" "$box/cases"
   return "$code"
+}
+dropped() { # the stream of the cases without the case three, closed as it should be
+  rm -rf -- "${box:?}/drop" && mkdir -p "$box/drop/small"
+  "$here/replay" open "$box/kept" "$box/drop/tree" one two
+  "$here/replay" close "$box/drop/tree" "$box/drop/small/few.cases"
+  cat "$box/drop/small/few.cases"
 }
 with_tree() { # with_tree COMMAND...: the command changes before and after, and the number of cases is right
   rm -rf -- "${box:?}/tree"
@@ -158,13 +164,16 @@ check 'a stream that is not one' 2 'git cannot import' with_cases echo hello
 check 'a stream without its last line' 2 'git cannot import' with_cases sed '$d'
 check 'half a stream' 2 'git cannot import' with_cases head -c 900
 check 'a stream without what comes after' 2 'has no run in after' with_cases sed '/^commit refs.heads.after$/,/^from /d'
-line=$(cat "$box/cases/counts") id=${line##* }
-check 'another number of cases' 2 "counts does not say: $line" with_counts "small/few.cases 4 $id"
-check 'a file of cases is not in counts' 2 "counts does not say: $line" with_counts "small/other.cases 3 $id"
-check 'a file of cases is missing' 2 'small/more.cases is in counts and not there' with_counts "$line" "small/more.cases 2 $id"
-check 'a stream that somebody changed' 2 'counts does not say: small/few.cases 3 ' with_cases sed '1a # a comment'
-check 'one case twice, and the last one counts' 2 'counts does not say: small/few.cases 3 ' with_cases sed '/^commit refs.heads.after$/i M 100644 inline one/run\ndata 5\ntrue'
-check 'something behind the end' 2 'counts does not say: small/few.cases 3 ' with_cases sed '$a more'
+line=$(cat "$cases.pin") id=${line##* }
+check 'another number of cases' 2 "small/few.cases.pin does not say: $line" with_pins sh -c "echo '4 $id' > small/few.cases.pin"
+check 'a file of cases without its pin' 2 'small/few.cases has no pin' with_pins rm small/few.cases.pin
+check 'a file of cases is missing' 2 'small/more.cases.pin is a pin of no file of cases' with_pins cp small/few.cases.pin small/more.cases.pin
+check 'a file of another collection is missing' 2 'other/gone.cases.pin is a pin of no file of cases' with_pins sh -c 'mkdir other && cp small/few.cases.pin other/gone.cases.pin'
+check 'a pin of a file that is not of cases' 2 'small/notes.pin is a pin of no file of cases' with_pins sh -c 'echo notes > small/notes && cp small/few.cases.pin small/notes.pin'
+check 'a dropped case' 2 'small/few.cases.pin does not say: 2 ' with_cases dropped
+check 'a stream that somebody changed' 2 'small/few.cases.pin does not say: 3 ' with_cases sed '1a # a comment'
+check 'one case twice, and the last one counts' 2 'small/few.cases.pin does not say: 3 ' with_cases sed '/^commit refs.heads.after$/i M 100644 inline one/run\ndata 5\ntrue'
+check 'something behind the end' 2 'small/few.cases.pin does not say: 3 ' with_cases sed '$a more'
 check 'a case that cannot run' 2 'has no run in before' with_tree rm before/one/run
 check 'a case without an exit code' 2 'has no exit in after' with_tree rm after/one/exit
 check 'a case that has its answer' 2 'has its answer before it runs' with_tree cp after/one/exit before/one/exit
@@ -183,7 +192,7 @@ lies() { # git finds no difference, and there is one
   PATH=$box/git:$PATH with_tool 'exit 3'
 }
 check 'git does not say what differs' 2 'as recorded in no case' lies
-check 'git hash-object fails' 2 'counts does not say' with_git hash-object
+check 'git hash-object fails' 2 'few.cases.pin does not say' with_git hash-object
 check 'git fast-import fails' 2 'git cannot import' with_git fast-import
 for action in init ls-tree mktree read-tree ls-files add diff-index; do check "git $action fails" 1 '' with_git "$action"; done
 
@@ -196,7 +205,10 @@ check 'open a case that is not there' 2 'there is no such case' "$here/replay" o
 check 'the names' 0 $'one\nthree\ntwo' "$here/replay" names "$cases"
 check 'the stream is the same then' 0 '' cmp "$cases" "$box/cases/small/again.cases"
 check 'and so are the trees, without the empty directories' 0 '' eval 'find "$box/first" -type d -empty -delete; diff -r --no-dereference "$box/first" "$box/again"'
-check 'counts has both' 0 "small/again.cases 3 $id"$'\n'"small/few.cases 3 $id" cat "$box/cases/counts"
+check 'each has its pin' 0 "3 $id"$'\n'"3 $id" cat "$box/cases/small/again.cases.pin" "$cases.pin"
+check 'close to a name that is not of cases' 2 'is not a file of cases' "$here/replay" close "$box/again" "$box/cases/small/again.case"
+check 'close to a collection that is not there' 2 'is not a collection of cases' "$here/replay" close "$box/again" "$box/cases/none/again.cases"
+check 'and neither has a pin' 0 '' eval '[ ! -e "$box/cases/small/again.case.pin" ] && [ ! -e "$box/cases/none" ]'
 cp -a "$box/again/before/one" "$box/again/before/four"
 cp -a "$box/again/after/one" "$box/again/after/four"
 echo '"$BIN/tool" four "$WORK/made"' > "$box/again/before/four/run"
