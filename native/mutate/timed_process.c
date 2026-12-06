@@ -4,11 +4,13 @@
 
 #include "file_io.h"
 #include "process.h"
+#include "process_tree.h"
 
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <stdlib.h>
+#include <sys/personality.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -16,6 +18,8 @@
 extern char **environ;
 
 static const double nanoseconds = 1e9;
+static const double starved_factor = 10;
+static const double recheck_seconds = 0.25;
 
 static double now(void)
 {
@@ -41,6 +45,12 @@ static bool redirect(void)
     return redirected;
 }
 
+static bool fixed_layout(void)
+{
+    int current = personality(0xffffffffUL);
+    return current >= 0 && personality((unsigned long)current | ADDR_NO_RANDOMIZE) >= 0;
+}
+
 static void become(const char *const *arguments, const sigset_t *mask, int pipe_end)
 {
     union {
@@ -49,7 +59,7 @@ static void become(const char *const *arguments, const sigset_t *mask, int pipe_
     } words = {arguments};
     int report = fcntl(pipe_end, F_DUPFD_CLOEXEC, STDERR_FILENO + 1);
     setsid();
-    if (redirect() && sigprocmask(SIG_SETMASK, mask, NULL) == 0) {
+    if (fixed_layout() && redirect() && sigprocmask(SIG_SETMASK, mask, NULL) == 0) {
         execve(arguments[0], words.writable, environ);
     }
     int problem = errno;
@@ -85,22 +95,41 @@ static bool has_ended(pid_t process, int *status)
     return ended == process || (ended < 0 && errno == ECHILD);
 }
 
+static bool past_limit(pid_t process, struct timed_process *timed, double elapsed, double *allowance)
+{
+    double waited = process_tree_waited(process);
+    if (elapsed - waited >= timed->limit) {
+        return true;
+    }
+    timed->starved = elapsed >= timed->limit * starved_factor;
+    *allowance = waited + recheck_seconds;
+    return timed->starved;
+}
+
+static void stop_tree(pid_t process, struct timed_process *timed, int *status)
+{
+    timed->timed_out = true;
+    process_tree_kill(process);
+    waitpid(process, status, 0);
+}
+
 static void wait_until(pid_t process, const sigset_t *child, struct timed_process *timed)
 {
     double started = now();
+    double allowance = 0;
     int status = 0;
     while (!has_ended(process, &status)) {
-        double left = timed->limit - (now() - started);
-        if (left <= 0) {
-            timed->timed_out = true;
-            kill(-process, SIGKILL);
-            waitpid(process, &status, 0);
+        double elapsed = now() - started;
+        double left = timed->limit + allowance - elapsed;
+        if (left <= 0 && past_limit(process, timed, elapsed, &allowance)) {
+            stop_tree(process, timed, &status);
             break;
         }
-        struct timespec longest = duration(left);
+        struct timespec longest = duration(left > 0 ? left : recheck_seconds);
         sigtimedwait(child, NULL, &longest);
     }
     timed->wall = now() - started;
+    process_tree_end(process);
     timed->status = WIFSIGNALED(status) ? -WTERMSIG(status) : WEXITSTATUS(status);
 }
 
@@ -112,6 +141,7 @@ bool timed_process_run(struct work work, const char *const *arguments, struct ti
     sigaddset(&ended, SIGCHLD);
     sigprocmask(SIG_BLOCK, &ended, &before);
     pid_t child = 0;
+    process_tree_adopt();
     int problem = start(arguments, &before, &child);
     if (problem == 0) {
         wait_until(child, &ended, process);

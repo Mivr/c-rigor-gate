@@ -7,6 +7,7 @@ struct timed_process {
     double limit;
     int status;
     bool timed_out;
+    bool starved;
     double wall;
 };
 

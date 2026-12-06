@@ -1,5 +1,6 @@
 #include "test_run.h"
 
+#include "buffer.h"
 #include "file_io.h"
 #include "look.h"
 #include "normalise.h"
@@ -63,11 +64,29 @@ static bool read_results(struct work work, const char *path, struct test_run *ru
     return true;
 }
 
+static bool refuse_starved(struct work work, const struct timed_process *process)
+{
+    struct buffer message;
+    buffer_start(&message, work.arena);
+    buffer_add_string(&message, "tool.py: a test ran ");
+    buffer_add_signed(&message, (long long)process->wall);
+    buffer_add_string(&message, " s against a limit of ");
+    buffer_add_signed(&message, (long long)process->limit);
+    buffer_add_string(&message, " s and spent most of it waiting for a processor: the worker is too busy for a result, and none is written");
+    return tool_exit(work, &message);
+}
+
 static bool run_binary(struct work work, const struct run_files *files, struct test_run *run)
 {
     const char *const arguments[] = {files->binary, "--seed", "1", "--out", files->results, NULL};
     struct timed_process process = {.limit = run->limit};
-    if (!timed_process_run(work, arguments, &process) || !read_results(work, files->results, run)) {
+    if (!timed_process_run(work, arguments, &process)) {
+        return false;
+    }
+    if (process.starved) {
+        return refuse_starved(work, &process);
+    }
+    if (!read_results(work, files->results, run)) {
         return false;
     }
     run->wall = process.wall;
