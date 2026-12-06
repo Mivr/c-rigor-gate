@@ -57,7 +57,7 @@ static struct isolate_fate reap(struct isolate_child *child, enum isolate_kind k
         fate.kind = WIFEXITED(status) ? isolate_exited : isolate_signalled;
         fate.code = WIFEXITED(status) ? WEXITSTATUS(status) : WTERMSIG(status);
     }
-    isolate_tree_end(child->pid);
+    isolate_tree_end(child->pid, &fate.usage);
     close_child(child);
     return fate;
 }
