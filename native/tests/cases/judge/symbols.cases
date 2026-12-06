@@ -481,15 +481,12 @@ setjmp
 pthread_create
 open
 
-M 100644 inline symbols-mutable-data-64/case/manifest.json
-data 197
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-mutable-data-64/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
 M 100644 inline symbols-mutable-data-64/note
-data 139
-symbols-mutable-data with its sizes below 2^63. A data object listed twice is reported once (#421); the gate at 64b6e93 reported it twice.
+data 186
+symbols-mutable-data with its sizes below 2^63. A data object listed twice is reported once (#421); the gate at 64b6e93 reported it twice. The manifest names the role ram_budget (#432).
 
 M 100644 inline symbols-mutable-data-allowed/case/facts/000.json
 data 374
@@ -644,6 +641,9 @@ setjmp
 pthread_create
 open
 
+M 100644 inline symbols-ram-64/case/manifest.json
+data 237
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": "policy/ram-budget.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-ram-64/case/policy/ram-budget.toml
 data 126
 [binary."//app:small"]
@@ -657,21 +657,9 @@ M 100644 inline symbols-ram-64/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
 M 100644 inline symbols-ram-64/note
-data 129
-symbols-ram with its sizes below 2^63: the sum of the sizes still goes beyond 64 bits, and the result is the same as at 64b6e93.
+data 176
+symbols-ram with its sizes below 2^63: the sum of the sizes still goes beyond 64 bits, and the result is the same as at 64b6e93. The manifest names the role ram_budget (#432).
 
-M 100644 inline symbols-ram-budget-elsewhere/case/budget/ram.toml
-data 128
-[binary."//app:small"]
-max_bytes = 9
-[binary."//app:free"]
-max_bytes = 0
-[binary."//app:app"]
-max_bytes = 100000000000000000005
-
-M 100644 inline symbols-ram-budget-elsewhere/case/facts/001.json
-data 431
-{"deps": ["//core:core", "//lib:lib", "gate//third_party/peer:peer"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "x", "size": 100000000000000000000, "section": "bss", "local": true}], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "a.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
 M 100644 inline symbols-ram-budget-elsewhere/case/libc.symbols
 data 51
 memcpy
@@ -689,8 +677,8 @@ M 100644 inline symbols-ram-budget-elsewhere/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
 M 100644 inline symbols-ram-budget-elsewhere/note
-data 114
-The budget is where the role ram_budget says, not beside the policy (#432). The gate at 64b6e93 had no such role.
+data 180
+The budget is where the role ram_budget says, not beside the policy (#432). The gate at 64b6e93 had no such role. Its sizes are below 2^63, as a facts file must write them (#421).
 
 M 100644 inline symbols-ram-budget-named-missing/case/facts/001.json
 data 310
@@ -705,9 +693,6 @@ setjmp
 pthread_create
 open
 
-M 100644 inline symbols-ram-budget-named-missing/case/manifest.json
-data 237
-{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "ram_budget": "policy/ram-budget.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
 M 100644 inline symbols-ram-budget-named-missing/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
@@ -746,8 +731,8 @@ M 100644 inline symbols-ram-budget-unnamed/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
 M 100644 inline symbols-ram-budget-unnamed/note
-data 162
-ram_budget is null, so the judge reads no budget, not even the ram-budget.toml beside the policy (#432). The gate at 64b6e93 had no such role and read that file.
+data 228
+ram_budget is null, so the judge reads no budget, not even the ram-budget.toml beside the policy (#432). The gate at 64b6e93 had no such role and read that file. Its sizes are below 2^63, as a facts file must write them (#421).
 
 M 100644 inline symbols-ram-no-budget/case/libc.symbols
 data 51
@@ -762,6 +747,9 @@ open
 M 100644 inline symbols-ram-no-budget/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
+M 100644 inline symbols-ram-role-missing/case/facts/001.json
+data 431
+{"deps": ["//core:core", "//lib:lib", "gate//third_party/peer:peer"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [{"name": "x", "size": 100000000000000000000, "section": "bss", "local": true}], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "a.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
 M 100644 inline symbols-ram-role-missing/case/libc.symbols
 data 51
 memcpy
@@ -771,6 +759,18 @@ kill
 setjmp
 pthread_create
 open
+
+M 100644 inline symbols-ram-role-missing/case/manifest.json
+data 197
+{"gate": "symbols", "inputs": {"facts": "facts", "libc": "libc.symbols", "libc_android": null, "policy": "policy/policy.toml", "third_party": "third_party", "threads": "threads.json"}, "schema": 1}
+M 100644 inline symbols-ram-role-missing/case/policy/ram-budget.toml
+data 128
+[binary."//app:small"]
+max_bytes = 9
+[binary."//app:free"]
+max_bytes = 0
+[binary."//app:app"]
+max_bytes = 100000000000000000005
 
 M 100644 inline symbols-ram-role-missing/case/threads.json
 data 41
@@ -1362,6 +1362,7 @@ C "symbols-android-missing/run" symbols-lifetime/run
 C "symbols-android-missing/work" symbols-lifetime/work
 C "symbols-android-missing/case/facts/001.json" symbols-mutable-data-64/case/facts/001.json
 C "symbols-android-missing/case/facts/002.json" symbols-mutable-data-64/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-mutable-data-64/case/manifest.json
 C "symbols-collisions-with-libs/case/policy" symbols-mutable-data-64/case/policy
 C "symbols-android-missing/case/third_party" symbols-mutable-data-64/case/third_party
 C "symbols-android-missing/run" symbols-mutable-data-64/run
@@ -1409,19 +1410,12 @@ C "symbols-collisions-with-libs/case/facts/003.json" symbols-ram-64/case/facts/0
 C "symbols-collisions-with-libs/case/facts/004.json" symbols-ram-64/case/facts/006.json
 C "symbols-android-missing/case/facts/001.json" symbols-ram-64/case/facts/007.json
 C "symbols-android-missing/case/facts/002.json" symbols-ram-64/case/facts/008.json
-C "symbols-mutable-data-64/case/manifest.json" symbols-ram-64/case/manifest.json
 C "symbols-collisions-with-libs/case/policy/policy.toml" symbols-ram-64/case/policy/policy.toml
 C "symbols-android-missing/case/third_party" symbols-ram-64/case/third_party
 C "symbols-android-missing/run" symbols-ram-64/run
 C "symbols-android-missing/work" symbols-ram-64/work
-C "symbols-ram-64/case/facts/000.json" symbols-ram-budget-elsewhere/case/facts/000.json
-C "symbols-ram-64/case/facts/002.json" symbols-ram-budget-elsewhere/case/facts/002.json
-C "symbols-ram-64/case/facts/003.json" symbols-ram-budget-elsewhere/case/facts/003.json
-C "symbols-ram-64/case/facts/004.json" symbols-ram-budget-elsewhere/case/facts/004.json
-C "symbols-collisions-with-libs/case/facts/003.json" symbols-ram-budget-elsewhere/case/facts/005.json
-C "symbols-collisions-with-libs/case/facts/004.json" symbols-ram-budget-elsewhere/case/facts/006.json
-C "symbols-android-missing/case/facts/001.json" symbols-ram-budget-elsewhere/case/facts/007.json
-C "symbols-android-missing/case/facts/002.json" symbols-ram-budget-elsewhere/case/facts/008.json
+C "symbols-ram-64/case/policy/ram-budget.toml" symbols-ram-budget-elsewhere/case/budget/ram.toml
+C "symbols-ram-64/case/facts" symbols-ram-budget-elsewhere/case/facts
 C "symbols-collisions-with-libs/case/policy" symbols-ram-budget-elsewhere/case/policy
 C "symbols-android-missing/case/third_party" symbols-ram-budget-elsewhere/case/third_party
 C "symbols-android-missing/run" symbols-ram-budget-elsewhere/run
@@ -1430,21 +1424,21 @@ C "symbols-android-missing/case/facts/000.json" symbols-ram-budget-named-missing
 C "symbols-android-missing/case/facts/001.json" symbols-ram-budget-named-missing/case/facts/002.json
 C "symbols-android-missing/case/facts/002.json" symbols-ram-budget-named-missing/case/facts/003.json
 C "symbols-collisions-with-libs/case/facts/004.json" symbols-ram-budget-named-missing/case/facts/004.json
+C "symbols-ram-64/case/manifest.json" symbols-ram-budget-named-missing/case/manifest.json
 C "symbols-android-missing/case/policy" symbols-ram-budget-named-missing/case/policy
 C "symbols-android-missing/case/third_party" symbols-ram-budget-named-missing/case/third_party
 C "symbols-android-missing/run" symbols-ram-budget-named-missing/run
 C "symbols-android-missing/work" symbols-ram-budget-named-missing/work
 C "symbols-android-missing/case/facts" symbols-ram-budget-strings-493/case/facts
-C "symbols-ram-budget-named-missing/case/manifest.json" symbols-ram-budget-strings-493/case/manifest.json
+C "symbols-ram-64/case/manifest.json" symbols-ram-budget-strings-493/case/manifest.json
 C "symbols-android-missing/case/policy/policy.toml" symbols-ram-budget-strings-493/case/policy/policy.toml
 C "symbols-android-missing/case/third_party" symbols-ram-budget-strings-493/case/third_party
 C "symbols-android-missing/note" symbols-ram-budget-strings-493/note
 C "symbols-android-missing/run" symbols-ram-budget-strings-493/run
 C "symbols-android-missing/work" symbols-ram-budget-strings-493/work
-C "symbols-ram-budget-elsewhere/case/facts" symbols-ram-budget-unnamed/case/facts
+C "symbols-ram-64/case/facts" symbols-ram-budget-unnamed/case/facts
 C "symbols-android-without-list/case/manifest.json" symbols-ram-budget-unnamed/case/manifest.json
-C "symbols-collisions-with-libs/case/policy/policy.toml" symbols-ram-budget-unnamed/case/policy/policy.toml
-C "symbols-ram-budget-elsewhere/case/budget/ram.toml" symbols-ram-budget-unnamed/case/policy/ram-budget.toml
+C "symbols-ram-64/case/policy" symbols-ram-budget-unnamed/case/policy
 C "symbols-android-missing/case/third_party" symbols-ram-budget-unnamed/case/third_party
 C "symbols-android-missing/run" symbols-ram-budget-unnamed/run
 C "symbols-android-missing/work" symbols-ram-budget-unnamed/work
@@ -1455,15 +1449,21 @@ C "symbols-android-missing/case/third_party" symbols-ram-no-budget/case/third_pa
 C "symbols-android-missing/note" symbols-ram-no-budget/note
 C "symbols-android-missing/run" symbols-ram-no-budget/run
 C "symbols-android-missing/work" symbols-ram-no-budget/work
-C "symbols-ram-budget-elsewhere/case/facts" symbols-ram-role-missing/case/facts
-C "symbols-mutable-data-64/case/manifest.json" symbols-ram-role-missing/case/manifest.json
-C "symbols-ram-budget-unnamed/case/policy" symbols-ram-role-missing/case/policy
+C "symbols-ram-64/case/facts/000.json" symbols-ram-role-missing/case/facts/000.json
+C "symbols-ram-64/case/facts/002.json" symbols-ram-role-missing/case/facts/002.json
+C "symbols-ram-64/case/facts/003.json" symbols-ram-role-missing/case/facts/003.json
+C "symbols-ram-64/case/facts/004.json" symbols-ram-role-missing/case/facts/004.json
+C "symbols-collisions-with-libs/case/facts/003.json" symbols-ram-role-missing/case/facts/005.json
+C "symbols-collisions-with-libs/case/facts/004.json" symbols-ram-role-missing/case/facts/006.json
+C "symbols-android-missing/case/facts/001.json" symbols-ram-role-missing/case/facts/007.json
+C "symbols-android-missing/case/facts/002.json" symbols-ram-role-missing/case/facts/008.json
+C "symbols-collisions-with-libs/case/policy/policy.toml" symbols-ram-role-missing/case/policy/policy.toml
 C "symbols-android-missing/case/third_party" symbols-ram-role-missing/case/third_party
 C "symbols-android-missing/run" symbols-ram-role-missing/run
 C "symbols-android-missing/work" symbols-ram-role-missing/work
-C "symbols-ram-budget-elsewhere/case/facts" symbols-ram/case/facts
-C "symbols-ram-budget-named-missing/case/manifest.json" symbols-ram/case/manifest.json
-C "symbols-ram-budget-unnamed/case/policy" symbols-ram/case/policy
+C "symbols-ram-role-missing/case/facts" symbols-ram/case/facts
+C "symbols-ram-64/case/manifest.json" symbols-ram/case/manifest.json
+C "symbols-ram-role-missing/case/policy" symbols-ram/case/policy
 C "symbols-android-missing/case/third_party" symbols-ram/case/third_party
 C "symbols-mutable-data/note" symbols-ram/note
 C "symbols-android-missing/run" symbols-ram/run
@@ -1995,8 +1995,8 @@ data 27
 symbols FAIL (13 findings)
 
 M 100644 inline symbols-ram-budget-elsewhere/work/out.json
-data 1766
-{"findings":[{"bytes":100000000000000000019,"max_bytes":100000000000000000005,"rule":"ram-over-budget","severity":"error","target":"//app:app"},{"bytes":14,"max_bytes":9,"rule":"ram-over-budget","severity":"error","target":"//app:small"},{"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//core:core"},{"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//app:app"},{"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//app:app"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":5,"symbol":"t","target":"//lib:lib","unit":"l.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":100000000000000000000,"symbol":"x","target":"//app:app","unit":"a.o"},{"local":true,"rule":"mutable-data","section":"data","severity":"error","size":10,"symbol":"d","target":"//core:core","unit":"core.c.o"},{"rule":"module-not-in-policy","severity":"error","target":"//app:app"},{"rule":"module-not-in-policy","severity":"error","target":"//app:free"},{"rule":"module-not-in-policy","severity":"error","target":"//app:small"},{"rule":"module-not-in-policy","severity":"error","target":"//lib:lib"}],"gate":"symbols","metadata":{"libraries":2,"ram":{"//app:app":{"product":100000000000000000015,"third_party":4,"total":100000000000000000019,"unmeasured":["gate//third_party/peer:peer"]},"//app:free":{"product":0,"third_party":0,"total":0,"unmeasured":[]},"//app:small":{"product":10,"third_party":4,"total":14,"unmeasured":[]}},"targets":7,"units":6},"status":"FAIL"}
+data 1756
+{"findings":[{"bytes":14,"max_bytes":9,"rule":"ram-over-budget","severity":"error","target":"//app:small"},{"bytes":9223372036854775826,"max_bytes":9223372036854775812,"rule":"ram-over-budget","severity":"error","target":"//app:app"},{"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//core:core"},{"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//app:app"},{"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//app:app"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":5,"symbol":"t","target":"//lib:lib","unit":"l.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":9223372036854775807,"symbol":"x","target":"//app:app","unit":"a.o"},{"local":true,"rule":"mutable-data","section":"data","severity":"error","size":10,"symbol":"d","target":"//core:core","unit":"core.c.o"},{"rule":"module-not-in-policy","severity":"error","target":"//app:app"},{"rule":"module-not-in-policy","severity":"error","target":"//app:free"},{"rule":"module-not-in-policy","severity":"error","target":"//app:small"},{"rule":"module-not-in-policy","severity":"error","target":"//lib:lib"}],"gate":"symbols","metadata":{"libraries":2,"ram":{"//app:app":{"product":9223372036854775822,"third_party":4,"total":9223372036854775826,"unmeasured":["gate//third_party/peer:peer"]},"//app:free":{"product":0,"third_party":0,"total":0,"unmeasured":[]},"//app:small":{"product":10,"third_party":4,"total":14,"unmeasured":[]}},"targets":7,"units":6},"status":"FAIL"}
 
 M 100644 inline symbols-ram-budget-named-missing/exit
 data 2
@@ -2031,8 +2031,8 @@ data 27
 symbols FAIL (11 findings)
 
 M 100644 inline symbols-ram-budget-unnamed/work/out.json
-data 1541
-{"findings":[{"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//core:core"},{"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//app:app"},{"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//app:app"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":5,"symbol":"t","target":"//lib:lib","unit":"l.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":100000000000000000000,"symbol":"x","target":"//app:app","unit":"a.o"},{"local":true,"rule":"mutable-data","section":"data","severity":"error","size":10,"symbol":"d","target":"//core:core","unit":"core.c.o"},{"rule":"module-not-in-policy","severity":"error","target":"//app:app"},{"rule":"module-not-in-policy","severity":"error","target":"//app:free"},{"rule":"module-not-in-policy","severity":"error","target":"//app:small"},{"rule":"module-not-in-policy","severity":"error","target":"//lib:lib"}],"gate":"symbols","metadata":{"libraries":2,"ram":{"//app:app":{"product":100000000000000000015,"third_party":4,"total":100000000000000000019,"unmeasured":["gate//third_party/peer:peer"]},"//app:free":{"product":0,"third_party":0,"total":0,"unmeasured":[]},"//app:small":{"product":10,"third_party":4,"total":14,"unmeasured":[]}},"targets":7,"units":6},"status":"FAIL"}
+data 1535
+{"findings":[{"dep":"gate//third_party/lvgl:lvgl","rule":"third-party-not-permitted","severity":"error","target":"//core:core"},{"dep":"gate//third_party/peer:peer","rule":"test-only-dep","severity":"error","target":"//app:app"},{"dep":"gate//third_party/peer:peer","rule":"third-party-not-permitted","severity":"error","target":"//app:app"},{"list":"allow","reason":"not referenced","rule":"unused-allow","severity":"info","symbol":"memcpy","target":"//core:core"},{"local":false,"rule":"mutable-data","section":"tls","severity":"error","size":5,"symbol":"t","target":"//lib:lib","unit":"l.o"},{"local":true,"rule":"mutable-data","section":"bss","severity":"error","size":9223372036854775807,"symbol":"x","target":"//app:app","unit":"a.o"},{"local":true,"rule":"mutable-data","section":"data","severity":"error","size":10,"symbol":"d","target":"//core:core","unit":"core.c.o"},{"rule":"module-not-in-policy","severity":"error","target":"//app:app"},{"rule":"module-not-in-policy","severity":"error","target":"//app:free"},{"rule":"module-not-in-policy","severity":"error","target":"//app:small"},{"rule":"module-not-in-policy","severity":"error","target":"//lib:lib"}],"gate":"symbols","metadata":{"libraries":2,"ram":{"//app:app":{"product":9223372036854775822,"third_party":4,"total":9223372036854775826,"unmeasured":["gate//third_party/peer:peer"]},"//app:free":{"product":0,"third_party":0,"total":0,"unmeasured":[]},"//app:small":{"product":10,"third_party":4,"total":14,"unmeasured":[]}},"targets":7,"units":6},"status":"FAIL"}
 
 M 100644 inline symbols-ram-no-budget/exit
 data 2
