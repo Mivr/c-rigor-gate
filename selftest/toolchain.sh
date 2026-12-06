@@ -387,5 +387,26 @@ printf 'load("@gate//rules:c.bzl", "c_library", "c_wasm")\nc_library(name = "w",
 must_fail_with "a wasm32 module links none" build //selftest/scratch:m
 rm -rf "$scratch"
 
+begin "native/c.bzl (#460): two libraries with a source of one file name, built at once, each archive their own object; a part writes into its own output only"
+mkdir -p "$scratch/one" "$scratch/two"
+printf 'int one_answer(void);\nint one_answer(void) { return 1; }\n' > "$scratch/one/same.c"
+printf 'int two_answer(void);\nint two_answer(void) { return 2; }\n' > "$scratch/two/same.c"
+printf 'load("//native:c.bzl", "rigor_c_library")\nrigor_c_library(name = "one", srcs = ["one/same.c"])\nrigor_c_library(name = "two", srcs = ["two/same.c"])\n' > "$scratch/BUCK"
+log="$out/$step.log"
+run "$log" build //selftest/scratch:one_archive //selftest/scratch:two_archive --show-output || fail "$CUR: build failed" "$log"
+for name in one two; do
+  other=one; [ "$name" = one ] && other=two
+  archive="$(awk -v t="//selftest/scratch:${name}_archive" '$1 == t || $1 == "root" t {print $2}' "$log" | tail -1)"
+  [ -f "$archive" ] || fail "$CUR: no archive of $name" "$log"
+  grep -aq "${name}_answer" "$archive" || fail "$CUR: lib$name.a lacks ${name}_answer"
+  ! grep -aq "${other}_answer" "$archive" || fail "$CUR: lib$name.a holds ${other}_answer, the object of the other library"
+done
+"${B[@]}" aquery 'deps(//selftest/scratch:one_archive)' --output-attribute=cmd 2>/dev/null | jq -r '.[].cmd // empty' > "$out/parts.txt" \
+  || fail "$CUR: aquery failed"
+grep -q 'same\.c' "$out/parts.txt" || fail "$CUR: no part action found" "$out/parts.txt"
+grep 'same\.c' "$out/parts.txt" | grep -qF -- '-c "$source" -o "$out/${name%.c}.o"' || fail "$CUR: a part does not name each object with -o in its own output" "$out/parts.txt"
+! grep -qF './*.o' "$out/parts.txt" || fail "$CUR: a part takes objects from the working directory" "$out/parts.txt"
+rm -rf "$scratch"
+
 echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"
