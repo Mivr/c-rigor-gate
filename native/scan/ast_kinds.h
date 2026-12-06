@@ -48,6 +48,7 @@ enum node_kind {
     KIND_INIT_LIST,
     KIND_TYPE_TRAIT,
     KIND_OFFSET_OF,
+    KIND_IMPLICIT_VALUE,
     NODE_KIND_COUNT
 };
 

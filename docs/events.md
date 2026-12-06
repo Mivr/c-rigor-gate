@@ -173,7 +173,7 @@ What is a `use`, besides those:
 | `cast` | a conversion, explicit or implicit, of a handle pointer to any type but the same handle pointer (qualifiers aside, and a cast to `void` apart): to `void *` (also for `memcpy` and the builtins), to an integer, to an author's struct pointer, to another handle; or a conversion to a handle pointer from a pointer of another type or an integer (`ev_out *out = buffer;`); a null pointer constant is not one |
 | `indirection` | a pointer to a handle pointer (`ev_out **`, `&out`, `const ev_view_read *const *`) |
 | `union` | a member of a union whose type names a handle |
-| `field` | a handle pointer as a member of a struct or a union |
+| `field` | a handle pointer as a member of a struct or a union, but in a work record (below) |
 | `global` | a handle pointer as an object of file scope, a `static` or an `extern` one |
 | `array` | an array of handle pointers |
 | `typeof` | `typeof`, `__typeof__` or `typeof_unqual` in any spelling, whatever it names |
@@ -188,6 +188,16 @@ judged file declares `f(ev_out *)` and calls it, and another unit defines `f(str
 `declaration-type-mismatch` (docs/structure.md) closes it for every declaration of the product, as the mismatch is undefined
 behaviour in any case.
 
+A work record is a struct type with a handle pointer among its members, named by a tag or a typedef, whose every use in the
+unit keeps the handle where the handler's frame keeps it: its objects are automatic locals only (no `static`, no file scope, no
+array, no member of another struct or union, no compound literal); it is never copied by value (no assignment, no
+initialisation from another object, no parameter or return value of the type); a pointer to it is only the address of a local
+of the type, given as it is to a parameter of the same pointer type (no conversion to or from another pointer, no arithmetic,
+no index, no pointer kept in a variable, no pointer to a pointer); and its handle members are written only from a handle
+parameter or local, a null pointer or a member left out of an initialiser. The handle members of a work record are not
+`field`; every other struct keeps the `field` use. A typedef of a struct with no tag is read by its typedef names; a struct with
+neither is never a work record.
+
 Measured on a product of 105 modules with hand-written glue (835 author sources; its contract is two headers, the runtime's
 functions and its tables), every file of its units judged: 100 uses. 83 are the runtime's own events (`ev_started`,
 `ev_step_refused`) and their members, whose types belong in a catalog. 16 are a handle kept in an author's struct (`field`). One
@@ -195,8 +205,8 @@ is a call of `ev_view_kind`, which slot arrays (G4e) replace. The 345 declaratio
 catalogs' headers, and the 120 of `ev_module` in the modules' headers, are the allowed declarations.
 
 Tests: the scan cases `contract-uses` (every kind of use, the allowed uses beside them, a header of the module and one of a
-dependency) and `contract-uses-glue` (the glue header is not judged) in `native/tests/cases/scan/unit-structure_scan.cases`; the
-judge cases
+dependency), `contract-work-records` (the work records, and a struct broken in each way) and `contract-uses-glue` (the glue
+header is not judged) in `native/tests/cases/scan/unit-structure_scan.cases`; the judge cases
 `struct-contract-uses` and `struct-contract-use-kind` in `native/tests/cases/judge/struct.cases`; and steps 2 and 5 of
 `selftest/event_module.sh` (the fixture has no use, and a call of `ev_reserve` is one).
 

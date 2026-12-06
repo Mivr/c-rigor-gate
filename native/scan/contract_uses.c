@@ -1,6 +1,7 @@
 #include "contract_uses.h"
 
-#include "contract_types.h"
+#include "contract_records.h"
+#include "contract_scan.h"
 #include "expressions.h"
 #include "pytext.h"
 #include "sites.h"
@@ -8,20 +9,6 @@
 #include <string.h>
 
 enum contract_group { GROUP_NONE, GROUP_FUNCTION, GROUP_ENUMERATOR, GROUP_OTHER };
-
-struct contract_scan {
-    struct unit_scan *scan;
-    struct text_set contract_files;
-    struct text_set glue_files;
-    struct id_map declared;
-    struct id_map file_scope;
-    struct list typedefs;
-    struct list tags;
-    struct contract_names names;
-    struct fact_rows found;
-};
-
-typedef void contract_visit(struct contract_scan *contract, const struct node *node);
 
 static const char *const allowed_functions[] = {"ev_commit",      "ev_scratch",   "ev_view_tail", "ev_view_blob",
                                                 "ev_view_system", "ev_view_base", "ev_time_known"};
@@ -230,7 +217,7 @@ static void judge_types(struct contract_scan *contract, const struct node *node)
     }
 }
 
-static struct text handle_of(const struct contract_scan *contract, const struct node *node)
+struct text contract_handle_of(const struct contract_scan *contract, const struct node *node)
 {
     struct text handle = contract_type_handle(&contract->names, node->type);
     return handle.length > 0 ? handle : contract_type_handle(&contract->names, node->desugared_type);
@@ -238,7 +225,7 @@ static struct text handle_of(const struct contract_scan *contract, const struct 
 
 static bool is_handle_node(const struct contract_scan *contract, const struct node *node)
 {
-    return handle_of(contract, node).length > 0;
+    return contract_handle_of(contract, node).length > 0;
 }
 
 static void judge_arithmetic(struct contract_scan *contract, const struct node *node)
@@ -258,8 +245,8 @@ static void judge_arithmetic(struct contract_scan *contract, const struct node *
 
 static bool cast_escapes(const struct contract_scan *contract, const struct node *node, const struct node *operand)
 {
-    struct text from = handle_of(contract, operand);
-    struct text into = handle_of(contract, node);
+    struct text from = contract_handle_of(contract, operand);
+    struct text into = contract_handle_of(contract, node);
     if (from.length > 0) {
         return !text_equal(from, into) && !text_is(node->type, "void");
     }
@@ -282,18 +269,23 @@ static enum contract_holding holding_of(const struct contract_scan *contract, co
     return holding != CONTRACT_HOLDS_NONE ? holding : contract_type_holding(&contract->names, node->desugared_type);
 }
 
+static void judge_handle(struct contract_scan *contract, const struct node *node)
+{
+    bool lasting = node_is(node, NODE_STATIC) || node_is(node, NODE_EXTERN) || id_map_has(&contract->file_scope, node->identity);
+    if (node->kind == KIND_FIELD && !contract_records_allow(contract, node)) {
+        add_use(contract, node, "field", node->type);
+    } else if (node->kind == KIND_VARIABLE && lasting) {
+        add_use(contract, node, "global", node->type);
+    }
+}
+
 static void judge_holding(struct contract_scan *contract, const struct node *node)
 {
     enum contract_holding holding = is_typed(node) ? holding_of(contract, node) : CONTRACT_HOLDS_NONE;
     if (holding == CONTRACT_HOLDS_ARRAY) {
         add_use(contract, node, "array", node->type);
-        return;
-    }
-    bool lasting = node_is(node, NODE_STATIC) || node_is(node, NODE_EXTERN) || id_map_has(&contract->file_scope, node->identity);
-    if (holding == CONTRACT_HOLDS_HANDLE && node->kind == KIND_FIELD) {
-        add_use(contract, node, "field", node->type);
-    } else if (holding == CONTRACT_HOLDS_HANDLE && node->kind == KIND_VARIABLE && lasting) {
-        add_use(contract, node, "global", node->type);
+    } else if (holding == CONTRACT_HOLDS_HANDLE) {
+        judge_handle(contract, node);
     }
 }
 
@@ -394,7 +386,7 @@ static void judge(struct contract_scan *contract, const struct node *node)
     judge_holding(contract, node);
 }
 
-static void walk(struct contract_scan *contract, contract_visit *visit)
+void contract_walk(struct contract_scan *contract, contract_visit *visit)
 {
     struct arena *arena = contract->found.arena;
     struct list stack = {NULL, 0, 0};
@@ -440,10 +432,11 @@ bool contract_uses_put(struct unit_scan *scan, const struct contract_request *re
     contract->contract_files = set_of(arena, request->contract);
     contract->glue_files = set_of(arena, request->glue);
     learn_scope(contract);
-    walk(contract, learn);
+    contract_walk(contract, learn);
     contract->names.typedefs = set_of(arena, &contract->typedefs);
     contract->names.tags = set_of(arena, &contract->tags);
-    walk(contract, judge);
+    contract_records_find(contract);
+    contract_walk(contract, judge);
     json_put_literal(arena, facts, "contract_uses", fact_rows_unique_json(&contract->found));
     return !scan->work.failure->raised;
 }

@@ -2,6 +2,7 @@
 #define RIGOR_SCAN_CONTRACT_TYPES_H
 
 #include "text_set.h"
+#include "work.h"
 
 enum contract_type_use { CONTRACT_TYPE_FINE, CONTRACT_TYPE_OFF_LIST, CONTRACT_TYPE_NOT_POINTER };
 
@@ -17,6 +18,15 @@ struct contract_type_verdict {
 
 struct contract_type_verdict contract_type_judge(const struct contract_names *names, struct text type);
 enum contract_holding { CONTRACT_HOLDS_NONE, CONTRACT_HOLDS_HANDLE, CONTRACT_HOLDS_ARRAY };
+
+enum contract_shape { CONTRACT_SHAPE_NONE, CONTRACT_SHAPE_EXACT, CONTRACT_SHAPE_POINTER, CONTRACT_SHAPE_OTHER };
+
+struct contract_record_names {
+    struct text tag;
+    const struct list *aliases;
+};
+
+enum contract_shape contract_type_shape(const struct contract_record_names *names, struct text type);
 
 struct text contract_type_handle(const struct contract_names *names, struct text type);
 enum contract_holding contract_type_holding(const struct contract_names *names, struct text type);
