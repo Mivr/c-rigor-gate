@@ -10,6 +10,7 @@
 #include <string.h>
 
 static const char *const stats_keys[] = {"runs_done", "corpus_files", "replayed", "phase", "reproducer_sha256"};
+static const char *const flag_keys[] = {"tamper"};
 static const char *const counted[] = {"runs_done", "corpus_files", "replayed"};
 static const char *const suffixes[] = {".stats.json", ".verdict", ".report", ".replayed", ".crash"};
 
@@ -35,13 +36,32 @@ static bool stats_counts(struct fuzz_run *run, const char *path, const struct js
     return true;
 }
 
+static bool flag_set(const struct json_value *stats, const char *name)
+{
+    const struct json_value *flag = stats->kind == JSON_OBJECT ? json_get_literal(stats, name) : NULL;
+    return flag != NULL && flag->kind == JSON_TRUE;
+}
+
+static struct name_list expected_keys(const struct json_value *document)
+{
+    static const char *names[sizeof stats_keys / sizeof stats_keys[0] + sizeof flag_keys / sizeof flag_keys[0]];
+    size_t count = sizeof stats_keys / sizeof stats_keys[0];
+    memcpy(names, stats_keys, sizeof stats_keys);
+    for (size_t i = 0; i < sizeof flag_keys / sizeof flag_keys[0]; i++) {
+        if (flag_set(document, flag_keys[i])) {
+            names[count++] = flag_keys[i];
+        }
+    }
+    return (struct name_list){names, count};
+}
+
 static bool load_stats(struct fuzz_run *run, const char *path, const struct json_value **stats)
 {
     struct json_value *document = NULL;
-    struct name_list keys = {stats_keys, sizeof stats_keys / sizeof stats_keys[0]};
     if (!results_json(run->context, path, true, &document)) {
         return false;
     }
+    struct name_list keys = expected_keys(document);
     if (document->kind != JSON_OBJECT || document->count != keys.count || !pycheck_exact_keys(document, keys)) {
         return fuzz_fail(run->context, text_of(path),
                          "must be an object with exactly the keys ['corpus_files', 'phase', 'replayed', 'reproducer_sha256', 'runs_done']");
@@ -85,6 +105,9 @@ static const char *inconsistency(const struct fuzz_result *result, const struct 
 {
     bool full = json_integer_compare(json_get_literal(stats, "replayed"), result->corpus_files) == 0;
     bool budget = text_is(result->phase, "budget");
+    if (result->passed && result->tamper) {
+        return "a passing verdict with a tamper";
+    }
     if (result->passed && (result->reproducer.length > 0 || !budget || !full)) {
         return "a passing verdict with a reproducer, a replay stop or a partial replay";
     }
@@ -157,6 +180,7 @@ static void take_stats(struct fuzz_result *result, const struct json_value *stat
     result->corpus_files = json_get_literal(stats, "corpus_files");
     result->phase = json_get_literal(stats, "phase")->string;
     result->reproducer = json_get_literal(stats, "reproducer_sha256")->string;
+    result->tamper = flag_set(stats, "tamper");
 }
 
 static bool load_result(struct fuzz_run *run, const char *directory, const struct results_entry *entry, struct fuzz_result *result)

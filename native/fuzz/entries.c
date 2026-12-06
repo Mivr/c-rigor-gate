@@ -8,9 +8,19 @@
 #include <string.h>
 #include <time.h>
 
-enum { trap_byte = 0xcc, byte_bits = 8, word_bytes = 8, mark_bytes = 4, milliseconds = 1000, nanoseconds_per_millisecond = 1000000, name_bytes = 32 };
+enum {
+    trap_byte = 0xcc,
+    byte_bits = 8,
+    word_bytes = 8,
+    mark_bytes = 4,
+    move_bytes = 3,
+    milliseconds = 1000,
+    nanoseconds_per_millisecond = 1000000,
+    name_bytes = 32
+};
 
 static const size_t unit_most = 16777216;
+static const unsigned long long low_word = 0xffffffffULL;
 
 static long clock_ms(void)
 {
@@ -106,22 +116,77 @@ static enum fuzz_trap past_entry(struct fuzz_entries *entries, pid_t thread, uns
         registers->rip = address + mark_bytes;
         return fuzz_trap_resume;
     }
+    entries->stepping = &entries->entry;
     entries->failed = !restored(thread, &entries->entry) || entries->failed;
     return fuzz_trap_step;
 }
 
+static bool keeps_result(pid_t thread, unsigned long address)
+{
+    static const unsigned char move_to_r13[] = {0x41, 0x89, 0xc5};
+    unsigned char first[sizeof move_to_r13];
+    return fuzz_bytes_read(thread, address, first, sizeof first) && memcmp(first, move_to_r13, sizeof first) == 0;
+}
+
+static bool return_site_planted(struct fuzz_entries *entries, pid_t thread, const struct user_regs_struct *registers)
+{
+    unsigned long back = 0;
+    if (!fuzz_word_read(thread, (unsigned long)registers->rsp, &back)) {
+        return false;
+    }
+    if (entries->back_planted) {
+        return back == entries->back_site_address;
+    }
+    entries->back_site_address = back;
+    entries->back_moves = keeps_result(thread, back);
+    entries->back_planted = plant(thread, back, &entries->back_site);
+    return entries->back_planted;
+}
+
+static bool foreign_entry(const struct fuzz_entries *entries, pid_t thread, const struct user_regs_struct *registers)
+{
+    bool other_thread = entries->fuzz_thread != 0 && thread != entries->fuzz_thread;
+    return entries->open || other_thread || !called_by_runner(entries, thread, registers);
+}
+
 static enum fuzz_trap on_entry(struct fuzz_entries *entries, pid_t thread, unsigned long address, struct user_regs_struct *registers)
 {
-    if (!entries->released && called_by_runner(entries, thread, registers)) {
-        entries->counted++;
-        copy_unit(entries, thread, registers);
+    if (entries->released) {
+        return past_entry(entries, thread, address, registers);
     }
+    if (foreign_entry(entries, thread, registers)) {
+        entries->tampered = true;
+        return past_entry(entries, thread, address, registers);
+    }
+    entries->failed = !return_site_planted(entries, thread, registers) || entries->failed;
+    entries->fuzz_thread = thread;
+    entries->open = true;
+    entries->counted++;
+    copy_unit(entries, thread, registers);
     return past_entry(entries, thread, address, registers);
+}
+
+static enum fuzz_trap on_return(struct fuzz_entries *entries, pid_t thread, unsigned long address, struct user_regs_struct *registers)
+{
+    registers->rip = address;
+    if (entries->released) {
+        return fuzz_trap_resume;
+    }
+    entries->open = entries->open && thread != entries->fuzz_thread;
+    if (entries->back_moves) {
+        registers->r13 = registers->rax & low_word;
+        registers->rip = address + move_bytes;
+        return fuzz_trap_resume;
+    }
+    entries->stepping = &entries->back_site;
+    entries->failed = !restored(thread, &entries->back_site) || entries->failed;
+    return fuzz_trap_step;
 }
 
 static enum fuzz_trap on_finish(struct fuzz_entries *entries, pid_t thread)
 {
     bool all = restored(thread, &entries->entry) && restored(thread, &entries->finish) && restored(thread, &entries->leak_check);
+    all = all && (!entries->back_planted || restored(thread, &entries->back_site));
     entries->failed = !all || entries->failed;
     entries->released = true;
     entries->released_ms = clock_ms();
@@ -180,6 +245,9 @@ static enum fuzz_trap entries_trapped(void *context, pid_t thread, struct user_r
     if (address == entries->base + entries->code->entry.address) {
         return on_entry(entries, thread, address, registers);
     }
+    if (entries->back_planted && address == entries->back_site_address) {
+        return on_return(entries, thread, address, registers);
+    }
     if (address == entries->base + entries->code->finish.address) {
         return rewound(address, registers, entries->released ? fuzz_trap_resume : on_finish(entries, thread));
     }
@@ -195,10 +263,13 @@ static void entries_stepped(void *context, pid_t thread, const struct user_regs_
     if (entries->released) {
         return;
     }
-    entries->failed = !fuzz_word_write(thread, entries->entry.address, entries->entry.trapped) || entries->failed;
-    if (!executed && called_by_runner(entries, thread, registers) && entries->counted > 0) {
+    const struct fuzz_planted *planted = entries->stepping != NULL ? entries->stepping : &entries->entry;
+    entries->failed = !fuzz_word_write(thread, planted->address, planted->trapped) || entries->failed;
+    if (!executed && planted == &entries->entry && thread == entries->fuzz_thread && entries->open && entries->counted > 0) {
         entries->counted--;
+        entries->open = false;
     }
+    (void)registers;
 }
 
 static bool entries_ticked(void *context, pid_t child)
@@ -206,7 +277,7 @@ static bool entries_ticked(void *context, pid_t child)
     struct fuzz_entries *entries = context;
     (void)child;
     entries->lingered = entries->released && clock_ms() - entries->released_ms > entries->setup->release_ms;
-    return !entries->lingered;
+    return !entries->lingered && !entries->tampered;
 }
 
 void fuzz_entries_hooks(struct fuzz_entries *entries, struct fuzz_trace_hooks *hooks)

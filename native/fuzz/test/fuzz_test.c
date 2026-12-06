@@ -326,7 +326,7 @@ static void plain_holds(struct test_place *place)
     struct fuzz_outcome outcome;
     bool ran = fixture_traced(place, "plain", &entries, &outcome);
     bool clean = ran && outcome.fate.kind == isolate_exited && outcome.fate.code == 0;
-    const char *counted = "the tracer counts each call of the entry point from the runner, and no call of the target to itself";
+    const char *counted = "the tracer counts each call of the entry point from libFuzzer's runner";
     report(place, ran && entries.counted == fixture_units, counted);
     report(place, clean && entries.released && !entries.lingered, "the run is let go at libFuzzer's exit callback, and ends");
     bool kept = entries.leaks == 2 && kept_unit(place, &entries, 0, "LEAK7") && kept_unit(place, &entries, 1, "LEAK40");
@@ -344,7 +344,17 @@ static void linger_holds(struct test_place *place)
     fixture_cleared(place, "linger", &entries);
 }
 
-static bool place_open(struct test_place *place)
+static void tamper_holds(struct test_place *place, const char *mode, const char *what)
+{
+    static struct fuzz_entries entries;
+    struct fuzz_outcome outcome;
+    bool ran = fixture_traced(place, mode, &entries, &outcome);
+    report(place, ran && entries.tampered, what);
+    fixture_cleared(place, mode, &entries);
+}
+
+static bool place_open
+(struct test_place *place)
 {
     const char *base = getenv("TMPDIR");
     snprintf(place->directory, sizeof place->directory, "%s/fuzz_test.XXXXXX", base != NULL && base[0] != '\0' ? base : "/tmp");
@@ -367,6 +377,8 @@ int main(void)
     environment_holds(&place);
     plain_holds(&place);
     linger_holds(&place);
+    tamper_holds(&place, "nested", "a call of the entry point through libFuzzer's runner while a call is open is tampering");
+    tamper_holds(&place, "selfcall", "a call of the entry point that is not libFuzzer's runner's is tampering");
     rmdir(place.directory);
     printf("Result: %s\n", place.failures == 0 ? "PASS" : "FAIL");
     arena_close(&arena);

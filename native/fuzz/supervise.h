@@ -66,6 +66,7 @@ struct fuzz_tally {
     struct fuzz_count count;
     bool released;
     bool lingered;
+    bool tampered;
     long budget_ms;
     const char *unit;
     enum fuzz_stop stop;

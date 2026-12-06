@@ -52,6 +52,14 @@ struct fuzz_entries {
     struct fuzz_planted entry;
     struct fuzz_planted finish;
     struct fuzz_planted leak_check;
+    struct fuzz_planted back_site;
+    unsigned long back_site_address;
+    bool back_planted;
+    bool back_moves;
+    const struct fuzz_planted *stepping;
+    pid_t fuzz_thread;
+    bool open;
+    bool tampered;
     unsigned long counted;
     char *unit;
     size_t unit_capacity;

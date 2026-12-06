@@ -41,6 +41,7 @@ struct fuzz_result {
     struct text_set replayed;
     struct text top_frame;
     struct text frame_refused;
+    bool tamper;
 };
 
 struct fuzz_results {

@@ -124,7 +124,7 @@ static void run_findings(struct fuzz_run *run, const struct fuzz_result *result,
 {
     struct arena *arena = run->context->arena;
     if (!result->passed) {
-        struct json_value *finding = target_finding(run, "fuzz-crash", SEVERITY_ERROR, result->label);
+        struct json_value *finding = target_finding(run, result->tamper ? "fuzz-tamper" : "fuzz-crash", SEVERITY_ERROR, result->label);
         json_put_literal(arena, finding, "phase", json_string(arena, result->phase));
         json_put_literal(arena, finding, "reproducer_sha256", json_string(arena, result->reproducer));
         json_put_literal(arena, finding, "top_frame", json_string(arena, result->top_frame));

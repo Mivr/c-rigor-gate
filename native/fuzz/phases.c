@@ -8,7 +8,16 @@
 #include <string.h>
 #include <time.h>
 
-enum { margin_seconds = 240, milliseconds = 1000, nanoseconds_per_millisecond = 1000000, least_ms = 1, signal_base = 128, flag_bytes = 64, budget_words = 12 };
+enum {
+    margin_seconds = 240,
+    milliseconds = 1000,
+    nanoseconds_per_millisecond = 1000000,
+    least_ms = 1,
+    signal_base = 128,
+    flag_bytes = 64,
+    budget_words = 12,
+    tamper_exit = 137
+};
 
 static long now_ms(void)
 {
@@ -154,6 +163,8 @@ static void budget(const struct fuzz_setup *setup, const struct fuzz_corpus *cor
     tally->budget_ms = now_ms() - started;
     if (settle(tally, ran, &outcome)) {
         budget_counted(&entries, tally);
+        tally->tampered = entries.tampered;
+        tally->code = entries.tampered && tally->code == 0 ? tamper_exit : tally->code;
         tally->grown = fuzz_grown_count(setup);
         leaks(setup, &entries, tally);
     }

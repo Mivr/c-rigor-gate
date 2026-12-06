@@ -34,7 +34,7 @@ static bool timed_out(const struct fuzz_setup *setup, const struct fuzz_tally *t
 
 static bool passed(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, const struct fuzz_tally *tally)
 {
-    bool clean = tally->budget_ran && !tally->replay_phase && tally->code == 0 && corpus->unnamed == 0;
+    bool clean = tally->budget_ran && !tally->replay_phase && tally->code == 0 && corpus->unnamed == 0 && !tally->tampered;
     bool done = tally->count.read && (tally->count.runs >= setup->runs || timed_out(setup, tally));
     return clean && tally->grown > 0 && done;
 }
@@ -104,7 +104,7 @@ static struct text stats_line(const struct fuzz_setup *setup, const struct fuzz_
     }
     buffer_add_string(&line, "\",\"runs_done\":");
     buffer_add_unsigned(&line, runs_done(tally));
-    buffer_add_string(&line, "}\n");
+    buffer_add_string(&line, tally->tampered ? ",\"tamper\":true}\n" : "}\n");
     return buffer_text(&line);
 }
 
@@ -171,6 +171,8 @@ static struct text notes_text(const struct fuzz_setup *setup, const struct fuzz_
     seeds_line(setup, corpus, &notes);
     add_line(&notes, budget_clean && tally->grown == 0, "corpus: the budget added no unit to it; a pass needs at least one");
     add_line(&notes, budget_clean && !tally->released, "runs: the run did not end through libFuzzer's exit, so its runs were not counted to the end");
+    const char *tamper = "tamper: libFuzzer's entry point was called while a call of it was open, from another thread or not by its runner";
+    add_line(&notes, tally->tampered, tamper);
     add_line(&notes, tally->lingered, "runs: the target went on after libFuzzer's exit; the supervisor stopped it, and its runs do not count");
     add_line(&notes, tally->unit != NULL && tally->budget_ran, "leak: a unit of the budget leaks memory when it runs alone");
     return buffer_text(&notes);

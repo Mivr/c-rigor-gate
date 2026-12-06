@@ -88,8 +88,10 @@ report.
   functions (rule `symbols`). LeakSanitizer's check after each unit cannot run in a traced process, so the supervisor
   keeps the first 8 distinct units that reach that check and runs each alone, untraced, after the budget; a leak there
   fails the run with that unit as the reproducer. LeakSanitizer's own check at the exit still covers the whole run, and a
-  leak it finds fails the run too. Nothing the target prints counts: a Nothing the target prints counts: a
-  harness that prints libFuzzer's lines for a finished budget and ends the run early is `fuzz-short` (canary
+  leak it finds fails the run too. libFuzzer calls `LLVMFuzzerTestOneInput` from one thread, one call at a time, and only
+  from its runner; the supervisor traps the return from each call too, and a call while another is open, from another
+  thread or from anywhere else fails the run: `stats.json` has `"tamper": true` and the judge reports `fuzz-tamper`.
+  Nothing the target prints counts: a harness that prints libFuzzer's lines for a finished budget and ends the run early is `fuzz-short` (canary
   `fuzz-forged-finish`).
 - **No exec after the target's own:** the sanitizers run with `symbolize=0`, and the supervisor symbolizes the report after
   the run with the pinned `llvm-symbolizer`, in the format the sanitizer would have printed.
