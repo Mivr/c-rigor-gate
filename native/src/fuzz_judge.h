@@ -11,6 +11,7 @@ struct fuzz_inputs {
     const char *regressions;
     const char *product_cell;
     const char *product_root;
+    const char *architecture;
 };
 
 bool fuzz_report(struct judge_context *context, const struct fuzz_inputs *inputs);

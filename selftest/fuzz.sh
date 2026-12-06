@@ -424,5 +424,62 @@ state_report="$(out_of "$log" "state:fz[report]")"; state_verdict="$(out_of "$lo
 grep -q '^corpus: no unit the budget added reaches code of the product that an empty input does not' "$state_report" || fail "$CUR: the report does not say so" "$state_report"
 echo "  $(grep '^corpus:' "$state_report")"
 
+begin "a harness whose grown units reach new code only in a fixture library under tests/: the run lists that file alone as reached (#572)"
+mkdir -p "$scratch/kitgrow/tests"
+cat > "$scratch/kitgrow/tests/kit.h" <<'KITH'
+#ifndef KITGROW_KIT_H
+#define KITGROW_KIT_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+uint32_t kit_scan(const uint8_t *data, size_t size);
+
+#endif
+KITH
+cat > "$scratch/kitgrow/tests/kit.c" <<'KITC'
+#include "selftest/scratch_fuzz/kitgrow/tests/kit.h"
+
+uint32_t kit_scan(const uint8_t *data, size_t size) {
+    uint32_t depth = 0;
+    if (size > 0 && data[0] == 'K') {
+        depth = 1;
+        if (size > 1 && data[1] == 'I') {
+            depth = 2;
+            if (size > 2 && data[2] == 'T') {
+                depth = 3;
+            }
+        }
+    }
+    return depth;
+}
+KITC
+cat > "$scratch/kitgrow/fz_fuzz.c" <<'KITF'
+#include <stddef.h>
+#include <stdint.h>
+
+#include "selftest/scratch_fuzz/kitgrow/tests/kit.h"
+#include "selftest/scratch_fuzz/tick/tick.h"
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
+
+static volatile uint32_t g_sink;
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    g_sink = kit_scan(data, size) + tick_next();
+    return 0;
+}
+KITF
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz", "c_library")' '' \
+  'c_library(name = "kit", srcs = ["tests/kit.c"], headers = ["tests/kit.h"])' \
+  'c_fuzz(name = "fz", srcs = ["fz_fuzz.c"], deps = [":kit", "//selftest/scratch_fuzz/tick:tick"])' > "$scratch/kitgrow/BUCK"
+log="$out/kitgrow.log"
+run "$log" build --target-platforms "$PLAT" "$pkg/kitgrow:fz[report]" "$pkg/kitgrow:fz[verdict]" "$pkg/kitgrow:fz[reached]" --show-output || fail "$CUR: build" "$log"
+kit_report="$(out_of "$log" "kitgrow:fz[report]")"; kit_verdict="$(out_of "$log" "kitgrow:fz[verdict]")"; kit_reached="$(out_of "$log" "kitgrow:fz[reached]")"
+[ "$(cat "$kit_verdict")" = "pass" ] || fail "$CUR: verdict $(cat "$kit_verdict")" "$kit_report"
+grep -q 'kitgrow/tests/kit\.c$' "$kit_reached" || fail "$CUR: the fixture's file is not reached" "$kit_reached"
+[ "$(grep -cv 'kitgrow/tests/kit\.c$' "$kit_reached")" = 0 ] || fail "$CUR: a file other than the fixture's is reached" "$kit_reached"
+echo "  reached: $(tr '\n' ' ' < "$kit_reached")"
+
 echo "elapsed ${SECONDS}s"
 echo "fuzz selftest: all $step steps passed"

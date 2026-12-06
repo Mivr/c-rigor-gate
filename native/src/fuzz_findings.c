@@ -145,6 +145,7 @@ static void run_findings(struct fuzz_run *run, const struct fuzz_result *result,
     if (json_number_equals(result->corpus_files, 0)) {
         target_finding(run, "fuzz-empty-corpus", SEVERITY_INFO, result->label);
     }
+    fuzz_growth_findings(run, result);
 }
 
 static void target_findings(struct fuzz_run *run, const struct facts *facts, bool *fuzzed)

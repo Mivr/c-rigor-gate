@@ -28,7 +28,7 @@ static bool run(struct command *command, int *exit_code)
     const struct fuzz_inputs inputs = {command_option(command, POLICY),        command_option(command, FACTS),
                                        command_option(command, RESULTS),       command_option(command, APPLICABILITY),
                                        command_option(command, REGRESSIONS),   given_or(command, PRODUCT_CELL, "product"),
-                                       given_or(command, PRODUCT_ROOT, ".")};
+                                       given_or(command, PRODUCT_ROOT, "."),        NULL};
     gate_report_start(command, "fuzz", command_option(command, OUT));
     return fuzz_report(&command->context, &inputs) && gate_report_finish(command, exit_code);
 }

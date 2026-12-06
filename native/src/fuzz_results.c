@@ -12,7 +12,7 @@
 static const char *const stats_keys[] = {"runs_done", "corpus_files", "replayed", "phase", "reproducer_sha256"};
 static const char *const flag_keys[] = {"tamper", "timeout"};
 static const char *const counted[] = {"runs_done", "corpus_files", "replayed"};
-static const char *const suffixes[] = {".stats.json", ".verdict", ".report", ".replayed", ".crash"};
+static const char *const suffixes[] = {".stats.json", ".verdict", ".report", ".replayed", ".crash", ".reached"};
 
 static bool stats_counts(struct fuzz_run *run, const char *path, const struct json_value *stats)
 {
@@ -193,6 +193,13 @@ static void take_stats(struct fuzz_result *result, const struct json_value *stat
     result->timeout = flag_set(stats, "timeout");
 }
 
+static bool report_read(struct fuzz_run *run, const char *directory, const struct results_entry *entry, struct fuzz_result *result)
+{
+    struct text report;
+    const char *path = results_path(run->context->arena, directory, entry->ident, ".report");
+    return result->passed || (results_text(run->context, path, &report) && fuzz_top_frame(run, report, result));
+}
+
 static bool load_result(struct fuzz_run *run, const char *directory, const struct results_entry *entry, struct fuzz_result *result)
 {
     const struct json_value *stats = NULL;
@@ -205,15 +212,11 @@ static bool load_result(struct fuzz_run *run, const char *directory, const struc
     }
     take_stats(result, stats);
     char *crash = results_path(arena, directory, entry->ident, ".crash");
-    struct text report;
-    if (!check_consistent(run, result, stats, path_lexists(crash) ? crash : NULL)) {
+    if (!check_consistent(run, result, stats, path_lexists(crash) ? crash : NULL) || !report_read(run, directory, entry, result)) {
         return false;
     }
-    if (!result->passed && (!results_text(run->context, results_path(arena, directory, entry->ident, ".report"), &report) ||
-                            !fuzz_top_frame(run, report, result))) {
-        return false;
-    }
-    return load_replayed(run, results_path(arena, directory, entry->ident, ".replayed"), json_get_literal(stats, "replayed"),
+    return fuzz_reached_load(run, results_path(arena, directory, entry->ident, ".reached"), result) &&
+           load_replayed(run, results_path(arena, directory, entry->ident, ".replayed"), json_get_literal(stats, "replayed"),
                          &result->replayed);
 }
 

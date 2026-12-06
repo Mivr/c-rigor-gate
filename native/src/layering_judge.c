@@ -4,6 +4,7 @@
 #include "layering_run.h"
 #include "pycheck.h"
 #include "policy.h"
+#include "test_only.h"
 
 struct layering_inputs {
     struct architecture architecture;
@@ -29,7 +30,7 @@ static bool load_inputs(struct judge_context *context, struct layering_inputs *i
 
 static bool is_test_only(const struct layering_run *run, const struct facts *module)
 {
-    return text_is(module->kind, "c_test") || layering_any(&run->architecture->testkit, module->label);
+    return test_only_module(module, &run->architecture->testkit);
 }
 
 static bool layer_of(const struct layering_run *run, struct text label, struct text *layer, bool *found)

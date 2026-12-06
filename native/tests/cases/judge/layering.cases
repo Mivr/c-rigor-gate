@@ -376,6 +376,24 @@ kind = "pure"
 M 100644 inline layering-facts-null/case/manifest.json
 data 159
 {"gate": "layering", "inputs": {"architecture": "architecture.toml", "facts": null, "policy": "policy/policy.toml", "third_party": "third_party"}, "schema": 1}
+M 100644 inline layering-fixture-dep/case/facts/001.json
+data 323
+{"deps": ["//core:core", "//fix:fix"], "kind": "c_binary", "label": "//app:app", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "pragmas": [], "system_includes": [], "undefined": [], "weak": [], "name": "a.o"}]}
+M 100644 inline layering-fixture-dep/case/facts/002.json
+data 321
+{"deps": ["//core:core"], "kind": "c_library", "label": "//fix:fix", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "pragmas": [], "system_includes": [], "undefined": [], "weak": [], "name": "tests/fix.c.o"}]}
+M 100644 inline layering-fixture-dep/case/facts/003.json
+data 338
+{"deps": ["//core:core", "//fix:fix"], "kind": "c_fuzz", "label": "//core:core_fuzz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": [], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "pragmas": [], "system_includes": [], "undefined": [], "weak": [], "name": "core_fuzz.c.o"}]}
+M 100644 inline layering-fixture-dep/case/policy/policy.toml
+data 124
+[global]
+deny = ["kill", "setjmp", "longjmp"]
+trusted = []
+[module."//core:core"]
+allow = ["memcpy"]
+exports = ["core_add"]
+
 M 100644 inline layering-layer-extra/case/architecture.toml
 data 52
 [layers]
@@ -853,6 +871,12 @@ C "layering-architecture-missing/case/policy" layering-facts-null/case/policy
 C "layering-architecture-missing/case/third_party" layering-facts-null/case/third_party
 C "layering-architecture-missing/run" layering-facts-null/run
 C "layering-architecture-missing/work" layering-facts-null/work
+C "layering-architecture-missing/case/architecture.toml" layering-fixture-dep/case/architecture.toml
+C "layering-architecture-missing/case/facts/000.json" layering-fixture-dep/case/facts/000.json
+C "layering-bad-toml/case/manifest.json" layering-fixture-dep/case/manifest.json
+C "layering-architecture-missing/case/third_party" layering-fixture-dep/case/third_party
+C "layering-architecture-missing/run" layering-fixture-dep/run
+C "layering-architecture-missing/work" layering-fixture-dep/work
 C "layering-architecture-missing/case/facts" layering-layer-extra/case/facts
 C "layering-bad-toml/case/manifest.json" layering-layer-extra/case/manifest.json
 C "layering-architecture-missing/case/policy" layering-layer-extra/case/policy
@@ -1416,6 +1440,18 @@ rigor: internal error: InternalError: layering: the manifest leaves 'facts' null
 M 100644 inline layering-facts-null/work/out.json
 data 175
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"layering","metadata":{"error":"InternalError: layering: the manifest leaves 'facts' null"},"status":"FAIL"}
+
+M 100644 inline layering-fixture-dep/exit
+data 2
+1
+
+M 100644 inline layering-fixture-dep/stdout
+data 27
+layering FAIL (1 findings)
+
+M 100644 inline layering-fixture-dep/work/out.json
+data 210
+{"findings":[{"dep":"//fix:fix","from_layer":"high","rule":"undeclared-edge","severity":"error","target":"//app:app","to_layer":"testkit"}],"gate":"layering","metadata":{"edges":2,"modules":2},"status":"FAIL"}
 
 M 100644 inline layering-layer-extra/exit
 data 2

@@ -51,7 +51,7 @@ def _run_script(ctx: AnalysisContext):
         "run.sh",
         [
             "set -u",
-            'sup="$1"; bin="$2"; report="$3"; crash="$4"; verdict="$5"; stats="$6"; replayed_out="$7"; sym="$8"; runs="$9"; seconds="${10}"; unnamed="${11}"; harness="${12}"; shift 12',
+            'sup="$1"; bin="$2"; report="$3"; crash="$4"; verdict="$5"; stats="$6"; replayed_out="$7"; sym="$8"; runs="$9"; seconds="${10}"; unnamed="${11}"; harness="${12}"; reached_out="${13}"; shift 13',
             'here="$(cd "$(dirname "$report")" && pwd)"',
             'sym="$(cd "$(dirname "$sym")" && pwd)/$(basename "$sym")"',
             'cwd="$(pwd)"; work="$here/work"',
@@ -63,6 +63,7 @@ def _run_script(ctx: AnalysisContext):
             # is the farm's; any other failure of the supervisor fails the action.
             '"$sup" "$bin" "$sym" "$work" "$runs" "$seconds" "$unnamed" "$harness" "$@" || exit $?',
             'cp "$work/verdict" "$verdict" && cp "$work/stats.json" "$stats" && cp "$work/crash" "$crash" && cp "$work/replayed.txt" "$replayed_out" || exit 1',
+            'if [ -e "$work/reached.txt" ]; then cp "$work/reached.txt" "$reached_out" || exit 1; else : > "$reached_out" || exit 1; fi',
             "{",
             '  cat "$work/notes.txt"',
             '  [ -f "$work/report.txt" ] && grep -E \'' + _KEEP + '\' "$work/report.txt" | grep -Ev \'' + _DROP + '\' | sed -E "s|$cwd/||g; s|$here/||g; s/^==[0-9]+==/==PID==/; s/0x[0-9a-fA-F]{6,}/0xADDR/g"',
@@ -79,9 +80,10 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
     verdict = ctx.actions.declare_output("verdict")
     stats = ctx.actions.declare_output("stats.json")
     replayed = ctx.actions.declare_output("replayed.txt")
+    reached = ctx.actions.declare_output("reached.txt")
     ctx.actions.run(
         cmd_args(
-            ["/bin/sh", _run_script(ctx), ctx.attrs._supervisor[RunInfo], binary, report.as_output(), crash.as_output(), verdict.as_output(), stats.as_output(), replayed.as_output(), ctx.attrs._symbolizer[RunInfo], str(ctx.attrs.runs), str(ctx.attrs.seconds), ctx.actions.write("unnamed_seeds.txt", ctx.attrs.unnamed_seeds), ctx.actions.write("harness_srcs.txt", ctx.attrs.harness)],
+            ["/bin/sh", _run_script(ctx), ctx.attrs._supervisor[RunInfo], binary, report.as_output(), crash.as_output(), verdict.as_output(), stats.as_output(), replayed.as_output(), ctx.attrs._symbolizer[RunInfo], str(ctx.attrs.runs), str(ctx.attrs.seconds), ctx.actions.write("unnamed_seeds.txt", ctx.attrs.unnamed_seeds), ctx.actions.write("harness_srcs.txt", ctx.attrs.harness), reached.as_output()],
             ctx.attrs.corpus,
         ),
         category = "fuzz_run",
@@ -99,9 +101,10 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
     return [
         DefaultInfo(
             default_output = report,
-            other_outputs = [crash, verdict, stats, replayed],
+            other_outputs = [crash, verdict, stats, replayed, reached],
             sub_targets = {
                 "crash": [DefaultInfo(default_output = crash)],
+                "reached": [DefaultInfo(default_output = reached)],
                 "replayed": [DefaultInfo(default_output = replayed)],
                 "report": [DefaultInfo(default_output = report)],
                 "stats": [DefaultInfo(default_output = stats)],

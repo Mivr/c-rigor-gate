@@ -60,7 +60,7 @@ When several edges allow one dependency, the most permissive satisfied one wins.
 | rule | meaning |
 |---|---|
 | `ungoverned-module` | a graded module that no layer lists (`target`). Its edges are not judged. |
-| `undeclared-edge` | a direct dep that no edge allows (`target`, `dep`, `from_layer`, `to_layer`). A production module that depends on a `c_test` or `[testkit]` target is one (`to_layer = testkit`). Edges inside one layer must be declared too. |
+| `undeclared-edge` | a direct dep that no edge allows (`target`, `dep`, `from_layer`, `to_layer`). A production module that depends on a test-only target (a `c_test` or `c_fuzz` target, a `[testkit]` module, or a fixture library: a `c_library` whose units are all under a `tests/` directory) is one (`to_layer = testkit`). Edges inside one layer must be declared too. |
 | `upward-edge` | a dep on a higher layer, declared or not. A layer-to-layer upward edge in the contract is exit 2 at load; an upward edge written between module labels is found here. |
 | `edge-kind-violation` | a `data` or `port` edge whose source references a target symbol outside the edge's list (`symbol`, `unit`), or a `composition` edge from a module not in `[composition]` (`reason = composition-not-permitted`). |
 | `contract-stale` | a module label or glob (layers, testkit, composition, edge endpoints) that matches no module (`entry`, `where`). |
@@ -71,7 +71,7 @@ A product can carry the violations it has today in a shrink-only baseline (`base
 with the count of its findings ([baselines.md](baselines.md)). `ungoverned-module` and `contract-stale` are fixed in
 `architecture.toml`, not baselined.
 
-Exempt: `c_test` targets and `[testkit]` modules as sources of edges (they may depend on anything); the policy's
+Exempt: test-only targets (as above) as sources of edges (they may depend on anything); the policy's
 `trusted` modules and gate-owned third-party libraries are outside the contract (`symbols` judges them). Only direct
 `deps` are edges; a reference to a symbol of a transitive dep is the `symbols` gate's `undeclared-symbol`.
 

@@ -1,1 +1,1 @@
-{"gate":"fuzz","inputs":{"applicability":"applicability.json","facts":null,"plan":"judges/fuzz.plan.json","policy":"inputs/product/policy.toml","regressions":null,"results":null,"task":"inputs/TASK.toml"},"schema":1}
+{"gate":"fuzz","inputs":{"architecture":null,"applicability":"applicability.json","facts":null,"plan":"judges/fuzz.plan.json","policy":"inputs/product/policy.toml","regressions":null,"results":null,"task":"inputs/TASK.toml"},"schema":1}

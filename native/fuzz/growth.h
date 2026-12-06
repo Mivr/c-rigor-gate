@@ -7,6 +7,7 @@ struct fuzz_blocks {
     unsigned long *addresses;
     size_t count;
     unsigned long load_floor;
+    const char **files;
 };
 
 struct fuzz_hits {

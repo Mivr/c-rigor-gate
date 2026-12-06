@@ -8,7 +8,7 @@ load("@gate//rules:grade_product.bzl", "labels_of", "load_product", "module_labe
 
 FUZZ = "linux_fuzz"
 SAN = "linux_san"
-FUZZ_OUTPUTS = {"crash": ".crash", "replayed": ".replayed", "report": ".report", "stats": ".stats.json", "verdict": ".verdict"}
+FUZZ_OUTPUTS = {"crash": ".crash", "reached": ".reached", "replayed": ".replayed", "report": ".report", "stats": ".stats.json", "verdict": ".verdict"}
 SIM_OUTPUTS = {"hashes": ".hashes", "report": ".report", "stats": ".stats.json", "verdict": ".verdict"}
 CHUNK = 12   # modules per entry of the plan's `chunks`, as the judge counts them (mutants_plan)
 
@@ -40,6 +40,7 @@ def _fuzz(grade):
         grade.driver["fuzz"] = {"actions": [FUZZ] if labels else [], "exit_code": 3 if failed else 0} | stderr_tail(found, wanted)
         grade.judge(grade, "fuzz", {
             "applicability": given(grade, "applicability.json"),
+            "architecture": given(grade, "architecture.toml"),
             "facts": facts,
             "plan": document(grade, "fuzz", plan),
             "policy": required(grade, "policy.toml"),

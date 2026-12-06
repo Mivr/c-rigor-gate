@@ -2,6 +2,8 @@
 
 #include "growth.h"
 
+#include "buffer.h"
+
 #include <dirent.h>
 #include <stdlib.h>
 #include <string.h>
@@ -99,14 +101,37 @@ static bool batch_run(struct growth_run *run, const struct unit_list *units, siz
     return fuzz_trace_run(&run->traced, arguments, &run->blocks, hits);
 }
 
-static bool reached_new(const struct growth_run *run)
+static int by_text(const void *left, const void *right)
 {
+    return strcmp(*(const char *const *)left, *(const char *const *)right);
+}
+
+static size_t new_files(const struct growth_run *run, const char **files)
+{
+    size_t count = 0;
     for (size_t i = 0; i < run->blocks.count; i++) {
         if (run->grown.reached[i] != 0 && run->empty.reached[i] == 0) {
-            return true;
+            files[count++] = run->blocks.files[i];
         }
     }
-    return false;
+    qsort(files, count, sizeof *files, by_text);
+    return count;
+}
+
+static bool reached_written(const struct fuzz_setup *setup, const struct growth_run *run, size_t *found)
+{
+    const char **files = arena_allocate(setup->arena, (run->blocks.count + 1) * sizeof *files);
+    size_t count = new_files(run, files);
+    struct buffer list;
+    buffer_start(&list, setup->arena);
+    for (size_t i = 0; i < count; i++) {
+        if (i == 0 || strcmp(files[i], files[i - 1]) != 0) {
+            buffer_add_string(&list, files[i]);
+            buffer_add_byte(&list, '\n');
+        }
+    }
+    *found = count;
+    return fuzz_write(fuzz_path(setup->arena, setup->work, "reached.txt"), buffer_text(&list));
 }
 
 static struct unit_list empty_batch(const struct fuzz_setup *setup, const char *path)
@@ -139,9 +164,10 @@ enum fuzz_growth fuzz_growth_check(const struct fuzz_setup *setup)
         if (!batch_run(run, &grown, first, &run->grown)) {
             return failed(setup);
         }
-        if (reached_new(run)) {
-            return fuzz_growth_new;
-        }
     }
-    return fuzz_growth_none;
+    size_t found = 0;
+    if (!reached_written(setup, run, &found)) {
+        return fuzz_growth_unavailable;
+    }
+    return found > 0 ? fuzz_growth_new : fuzz_growth_none;
 }

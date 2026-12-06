@@ -97,8 +97,11 @@ bool fuzz_blocks_keep(const struct fuzz_setup *setup, const char *const *own_fil
     }
     size_t cursor = 0;
     size_t kept = 0;
+    blocks->files = arena_allocate(setup->arena, (blocks->count + 1) * sizeof *blocks->files);
     for (size_t i = 0; i < blocks->count; i++) {
-        if (counted_file(first_file(answers, &cursor), own_files)) {
+        struct text file = first_file(answers, &cursor);
+        if (counted_file(file, own_files)) {
+            blocks->files[kept] = arena_copy(setup->arena, file.bytes, file.length);
             blocks->addresses[kept++] = blocks->addresses[i];
         }
     }

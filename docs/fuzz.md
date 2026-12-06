@@ -78,12 +78,19 @@ input's too) and then the grown units, in batches of 256 per process, each proce
 instrumented blocks from the binary file (the compiler's PC table, `__sancov_pcs`), keeps those inside the binary's code,
 drops those the pinned `llvm-symbolizer` places in the harness's own source files (the `srcs` of the `c_fuzz`), and places a
 one-shot breakpoint at each; a process the target forks and a thread it starts are traced as well. The run passes only if
-some grown unit reaches a block the empty input did not; the replay stops at the first batch that does. Otherwise it fails
+some grown unit reaches a block the empty input did not. Every batch runs, and the action's `reached` output lists, one per
+line, the source files of the blocks that grown units reach and the empty input does not. With none it fails
 (`fail rc=0`, and the report says `corpus: no unit the budget added reaches code of the product that an empty input does
 not`), which the judge sees as `fuzz-crash` with no reproducer: a harness whose own code grows the corpus while it hands the
 product the same input every time ends that way (canary `fuzz-growth-in-harness`). The replay shares the action's wall limit
 (below); a tracer that cannot attach gives the "unavailable" line. `fuzz_test` holds each rule with a fixture: a PC entry
 outside the code, one at the harness's code, a block reached only in a forked process and one reached only by a thread.
+
+The judge reads that list (#572). If no file in it belongs to a product module, the run grew only through test code and
+the judge reports `fuzz-growth-test-only`. A file belongs to a module when it is the package path of one of the module's
+units. A module is test code by the same rule `layering` and `symbols` use: a `c_test` or `c_fuzz` target, a module of the
+contract's `[testkit]`, or a fixture library (a `c_library` whose units are all under a `tests/` directory). A file that
+no module owns, such as a header, counts as product code.
 
 ## The supervisor (#564)
 
@@ -254,6 +261,7 @@ These are the outputs of the run action; `rigor grade` collects them.
 | `fuzz-timeout` (the keys of `fuzz-crash`) | error | the run failed on a unit that ran past 60 s of its own time (`"timeout": true` in `stats.json`, #566); the unit is the reproducer |
 | `fuzz-not-run` (`target`) | error | a required target without results |
 | `fuzz-short` (`target`) | error | a passing run with fewer `runs_done` than its budget |
+| `fuzz-growth-test-only` (`target`, `files`) | error | a passing run whose grown units reach new code only in test modules (`files`: the reached list) |
 | `fuzz-regression-missing` (`target`, `sha256`) | error | an input of `R.json` that is not among the replayed files (also for a target that is gone). Not reported while the replay of that target stopped at a crash: that is `fuzz-crash` already |
 | `fuzz-empty-corpus` (`target`) | info | the target has no corpus |
 

@@ -66,11 +66,19 @@ static bool read_root(struct fuzz_run *run, const struct fuzz_inputs *inputs)
     return run->cell_is_root || named || refuse_root(run, inputs);
 }
 
+static bool architecture_load(struct fuzz_run *run, const char *path)
+{
+    run->has_architecture = path != NULL;
+    struct layering_file contract = {path, 1};
+    return path == NULL || layering_load(run->context->arena, contract, &run->architecture, run->context->failure);
+}
+
 static bool run_gate(struct fuzz_run *run, const struct fuzz_inputs *inputs, size_t policy_frames)
 {
     run->required.count = 0;
     if (!fuzz_load_policy(run, inputs->policy, policy_frames) ||
         !facts_load_directory(run->context->arena, inputs->facts, &run->facts, run->context->failure) || !read_root(run, inputs) ||
+        !architecture_load(run, inputs->architecture) ||
         !fuzz_load_results(run, inputs->results) || !fuzz_load_regressions(run, inputs->regressions) ||
         !fuzz_judge_results(run)) {
         return false;
@@ -82,6 +90,7 @@ static bool run_gate(struct fuzz_run *run, const struct fuzz_inputs *inputs, siz
 static bool gate_paths(struct judge_context *context, struct fuzz_inputs *inputs)
 {
     inputs->regressions = judge_optional_path(context, "regressions");
+    inputs->architecture = judge_optional_path(context, "architecture");
     return judge_path(context, "policy", &inputs->policy) && judge_path(context, "facts", &inputs->facts) &&
            judge_path(context, "results", &inputs->results);
 }
@@ -131,12 +140,12 @@ static bool judge_plan(struct fuzz_run *run, const struct json_value *plan)
 
 bool fuzz_report(struct judge_context *context, const struct fuzz_inputs *inputs)
 {
-    struct fuzz_run run;
-    memset(&run, 0, sizeof run);
-    run.context = context;
-    return compile_patterns(context->arena, &run.patterns) &&
-           (inputs->applicability == NULL || applicability_table_load(context, inputs->applicability, &run.table)) &&
-           run_gate(&run, inputs, REPORT_FRAMES);
+    struct fuzz_run *run = arena_allocate(context->arena, sizeof *run);
+    memset(run, 0, sizeof *run);
+    run->context = context;
+    return compile_patterns(context->arena, &run->patterns) &&
+           (inputs->applicability == NULL || applicability_table_load(context, inputs->applicability, &run->table)) &&
+           run_gate(run, inputs, REPORT_FRAMES);
 }
 
 bool fuzz_judge(struct judge_context *context)
@@ -157,8 +166,8 @@ bool fuzz_judge(struct judge_context *context)
         judge_finding(context, "query-failed", SEVERITY_ERROR);
         return true;
     }
-    struct fuzz_run run;
-    memset(&run, 0, sizeof run);
-    run.context = context;
-    return judge_plan(&run, plan);
+    struct fuzz_run *run = arena_allocate(context->arena, sizeof *run);
+    memset(run, 0, sizeof *run);
+    run->context = context;
+    return judge_plan(run, plan);
 }

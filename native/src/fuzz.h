@@ -3,6 +3,7 @@
 
 #include "facts.h"
 #include "judge.h"
+#include "layering.h"
 #include "regex.h"
 #include "regressions.h"
 #include "results_dir.h"
@@ -41,6 +42,7 @@ struct fuzz_result {
     struct text_set replayed;
     struct text top_frame;
     struct text frame_refused;
+    struct text_list reached;
     bool tamper;
     bool timeout;
 };
@@ -61,6 +63,8 @@ struct fuzz_run {
     bool cell_is_root;
     struct fuzz_results results;
     struct regressions regressions;
+    struct architecture architecture;
+    bool has_architecture;
 };
 
 bool fuzz_fail(struct judge_context *context, struct text where, const char *why);
@@ -72,5 +76,7 @@ bool fuzz_top_frame(struct fuzz_run *run, struct text report, struct fuzz_result
 bool fuzz_judge_results(struct fuzz_run *run);
 const struct fuzz_module *fuzz_module_find(const struct fuzz_required *required, struct text label);
 struct text fuzz_prefix(struct text value, size_t characters);
+bool fuzz_reached_load(struct fuzz_run *run, const char *path, struct fuzz_result *result);
+void fuzz_growth_findings(struct fuzz_run *run, const struct fuzz_result *result);
 
 #endif
