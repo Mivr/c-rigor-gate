@@ -142,7 +142,7 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 | `missing-dep-facts` | a declared dep has no facts file |
 | `unexpected-export` | defines an external symbol that is not in the module's `exports` list (T033) |
 | `exports-missing` | the module is not a test or fuzz target and has no `exports` key (T033) |
-| `module-imports-outside-allowlist`, `module-has-state`, `library-has-state`, `module-called-directly`, `driver-reached-from-module`, `host-only-reached`, `sim-only-reached` | the module kinds of the scope file (#483; "Module kinds" below) |
+| `module-imports-outside-allowlist`, `module-has-state`, `library-has-state`, `module-called-directly`, `driver-reached-from-module`, `host-only-reached`, `sim-only-reached`, `system-reaches-other-system`, `generic-module-reaches-outside`, `test-only-reached` | the module kinds of the scope file (#483; "Module kinds" below) |
 | `fuzz-hook-defined` | a `c_fuzz` target, or a product target linked into it, defines a function whose name starts with `LLVMFuzzer` (other than `LLVMFuzzerTestOneInput`) or with `__`, listed in `exports` or not (#449 change 1, #526; below) |
 | `unused-allow` | info only (T085): an `allow` or `deny_exempt` entry that no object of the module references (a module with no objects reports every entry; fields `list`, `symbol`, `reason = "not referenced"`), or an `allow` entry that a direct dep's exports already cover (`reason = "covered by <dep>"`). Never changes PASS/FAIL; such an entry only widens what a later change may use without review, so remove it |
 | `mutable-global-export` | defines an external object in a writable data/bss section, listed or not (T033) |
@@ -260,14 +260,16 @@ those of the policy and removes none; without the file (`null`) nothing below ap
   `allow_mutable_data` says. `module-called-directly` (`symbol`, `module`): a target that is not the host core references a
   symbol a `module` target defines, but a system part of its own system. `driver-reached-from-module` (`dep`): a `module`, `library` or `data` target has a direct
   dep on a driver. `host-only-reached` (`dep`): a `module`, `data` or other `library` target has a direct dep on a
-  `host_only` library. `sim-only-reached` (`dep`): any target with a kind has a direct dep on a `sim_only` package.
+  `host_only` library. `sim-only-reached` (`dep`): any target with a kind has a direct dep on a `sim_only` package. `test-only-reached`
+  (`dep`): a product target (any target but the exempt ones below and `sim_only` packages, with a kind or not) has a
+  direct dep on a fixture library. A product target may not depend on a test-only library.
 * **Exempt:** `c_test`, `c_fuzz` and `c_sim` targets; fixture libraries (a `c_library` whose sources all lie under a `tests/`
   directory, such as a test kit or a bench); `sim_only` packages; trusted libraries; and targets whose package has no
   scope (`scopes` reports those). An exempt target may reach any package: a module's test may use a `host_only` test kit.
 * **The file's defects** are internal errors (exit 2), as in `scopes`, plus those of `[kinds]`: a pattern that matches no
   package, `data` on a driver or the host core, `host_only` on a package that is not a library, a package in two lists; those of
   `[[generic_module]]` are `scopes`'s.
-* All nine are baselinable (docs/baselines.md). Cases: the `symbols-kinds-*` cases of the symbols stream.
+* All but `test-only-reached` are baselinable (docs/baselines.md). Cases: the `symbols-kinds-*` cases of the symbols stream.
 
 ### Exports policy (T033, R003 G7, backlog B32)
 `exports` is the gate-owned allowed set of **defined external symbols** of a module, all units together (a test or

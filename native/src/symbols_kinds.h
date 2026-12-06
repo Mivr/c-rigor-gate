@@ -16,6 +16,8 @@ struct kind_entry {
     bool in_generic;
     bool catalog;
     bool part;
+    bool fixture;
+    bool exempt;
     size_t owner;
 };
 

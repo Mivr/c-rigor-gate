@@ -61,7 +61,7 @@ static int entry_compare(const void *left, const void *right)
 
 const struct kind_entry *symbols_kinds_find(const struct kind_map *map, struct text label)
 {
-    struct kind_entry key = {label, NULL, KIND_NONE, false, false, false, false, false, false, 0};
+    struct kind_entry key = {label, NULL, KIND_NONE, false, false, false, false, false, false, false, false, 0};
     return map->count == 0 ? NULL : bsearch(&key, map->items, map->count, sizeof key, entry_compare);
 }
 
@@ -178,7 +178,9 @@ static void exempt_targets(struct kind_map *map)
 {
     for (size_t index = 0; index < map->count; index++) {
         struct kind_entry *entry = &map->items[index];
-        if (fixture_library(entry->facts) || exempt_kind(entry->facts->kind)) {
+        entry->fixture = fixture_library(entry->facts);
+        entry->exempt = entry->fixture || exempt_kind(entry->facts->kind);
+        if (entry->exempt) {
             clear_kind(entry);
         }
     }

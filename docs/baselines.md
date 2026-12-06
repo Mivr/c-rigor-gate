@@ -71,6 +71,7 @@ Not baselinable, on purpose:
   `system-lib-not-declared`, `third-party-not-permitted`, `ram-over-budget`, `ram-unbudgeted`,
   `threads-undeclared` and `threads-vacuous` of `symbols`;
 - a fact the gate could not read: `missing-dep-facts`;
+- `test-only-reached` of `symbols` (#483): no product had one when it landed, so none may start;
 - a finding with no stable key: `stack-address-escape` has no symbol, and its `callee` is empty for `return` and
   `store`.
 
