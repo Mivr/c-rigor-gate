@@ -3,7 +3,7 @@
 #include "buffer.h"
 #include "catalog_chain.h"
 
-enum { SCAN_SCHEMA = 3, LIBRARY_SCOPE = 16, SCOPE_LIMIT = 65535 };
+enum { SCAN_SCHEMA = 4, LIBRARY_SCOPE = 16, SCOPE_LIMIT = 65535 };
 
 static bool refuse(struct text *problem, const char *why)
 {
