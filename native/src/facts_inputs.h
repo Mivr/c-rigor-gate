@@ -8,6 +8,7 @@ struct facts_inputs {
     struct facts_set facts;
     struct policy policy;
     struct third_party third;
+    struct json_value *scopes;
 };
 
 #endif

@@ -49,6 +49,8 @@ are the path, the symbol and the measure:
 | `layering` | `os-header-outside-adapter` | `target` | `header` | count |
 | `symbols` | `denied-symbol`, `undeclared-symbol`, `symbol-collision`, `weak-symbol`, `unexpected-export`, `mutable-global-export`, `mutable-data`, `third-party-lifetime-call`, `third-party-pointer-stored` | `target` | `symbol` | count |
 | `symbols` | `test-only-dep` | `target` | `dep` | count |
+| `symbols` | `module-imports-outside-allowlist`, `module-has-state`, `library-has-state`, `module-called-directly` (#483) | `target` | `symbol` | count |
+| `symbols` | `driver-reached-from-module`, `host-only-reached`, `sim-only-reached`, `system-reaches-other-system`, `generic-module-reaches-outside` (#483) | `target` | `dep` | count |
 
 A check that lands with a baseline adds its row here and there; no gate reads a baseline by itself.
 

@@ -1,0 +1,11 @@
+[application]
+name = "canary"
+binary = "//app:app"            # symbols reads only the form of the label; the canary product has no c_binary
+
+[[driver]]
+name = "core"
+paths = ["core"]
+
+[[library]]
+name = "util"
+paths = ["util"]
