@@ -364,6 +364,10 @@ M 100644 inline count-0/case/1.verdict
 data 5
 pass
 
+M 100644 inline count-0/note
+data 222
+#428: shards that do not merge (malformed stats, hashes or verdict text) give the verdict 'fail sim-world-error' and minimal stats, with the error on stderr and exit 0. The gate at 64b6e93 ended with the error and exit 1.
+
 M 100644 inline count-0/run
 data 312
 mkdir "$WORK/tmp"
@@ -3479,6 +3483,10 @@ M 100644 inline hashes-23/case/1.verdict
 data 5
 pass
 
+M 100644 inline hashes-23/note
+data 121
+#428: a seed index in two shards fails the merge ('fail sim-world-error'). The gate at 64b6e93 kept one of the two rows.
+
 M 100644 inline hashes-24/case/0.hashes
 data 22
 0 s0 t0 e0
@@ -4260,6 +4268,33 @@ data 536
 M 100644 inline merge-9/case/1.verdict
 data 5
 pass
+
+M 100644 inline merge-seed-two-shards/case/0.stats
+data 284
+{"count": 3, "distinct_hashes": 3, "failures": [], "first": 0, "run_ms": 5, "salt_sha256": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss", "schema": "sim-stats/1", "seeds_run": 3, "world_sha256": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"}
+
+M 100644 inline merge-seed-two-shards/case/0.verdict
+data 5
+pass
+
+M 100644 inline merge-seed-two-shards/case/1.hashes
+data 212
+2 0000000000000003 00000000000000c2 00000000000000d2
+3 0000000000000004 00000000000000a3 00000000000000b3
+4 0000000000000005 00000000000000a4 00000000000000b4
+5 0000000000000006 00000000000000a5 00000000000000b5
+
+M 100644 inline merge-seed-two-shards/case/1.stats
+data 284
+{"count": 3, "distinct_hashes": 4, "failures": [], "first": 3, "run_ms": 5, "salt_sha256": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss", "schema": "sim-stats/1", "seeds_run": 3, "world_sha256": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"}
+
+M 100644 inline merge-seed-two-shards/case/1.verdict
+data 5
+pass
+
+M 100644 inline merge-seed-two-shards/note
+data 127
+#428 (new): a seed index in two shards fails the merge ('fail sim-world-error'). The gate at 64b6e93 kept one of the two rows.
 
 M 100644 inline nested-100/case/0.hashes
 data 22
@@ -7907,26 +7942,36 @@ C "compare_modes-14/case/release" compare_modes-19/case/release
 C "compare_modes-14/case/release" compare_modes-19/case/san
 C "compare_modes-14/run" compare_modes-19/run
 C "count-0/case/0.stats" count-1/case/0.stats
+C "count-0/note" count-1/note
 C "count-0/run" count-1/run
 C "count-0/case/0.stats" count-10/case/0.stats
 C "count-0/run" count-10/run
 C "count-0/case/0.stats" count-11/case/0.stats
+C "count-0/note" count-11/note
 C "count-0/run" count-11/run
 C "count-0/case/0.stats" count-12/case/0.stats
+C "count-0/note" count-12/note
 C "count-0/run" count-12/run
 C "count-0/case/0.stats" count-13/case/0.stats
+C "count-0/note" count-13/note
 C "count-0/run" count-13/run
 C "count-0/case/0.stats" count-14/case/0.stats
+C "count-0/note" count-14/note
 C "count-0/run" count-14/run
 C "count-0/case/0.stats" count-15/case/0.stats
+C "count-0/note" count-15/note
 C "count-0/run" count-15/run
 C "count-0/case/0.stats" count-16/case/0.stats
+C "count-0/note" count-16/note
 C "count-0/run" count-16/run
 C "count-0/case/0.stats" count-17/case/0.stats
+C "count-0/note" count-17/note
 C "count-0/run" count-17/run
 C "count-0/case/0.stats" count-18/case/0.stats
+C "count-0/note" count-18/note
 C "count-0/run" count-18/run
 C "count-0/case/0.stats" count-19/case/0.stats
+C "count-0/note" count-19/note
 C "count-0/run" count-19/run
 C "count-0/case/0.stats" count-2/case/0.stats
 C "count-0/run" count-2/run
@@ -7946,43 +7991,60 @@ C "count-0/run" count-8/run
 C "count-0/case/0.stats" count-9/case/0.stats
 C "count-0/run" count-9/run
 C "count-0/case/0.stats" counters-1/case/0.stats
+C "count-0/note" counters-1/note
 C "count-0/run" counters-1/run
 C "count-0/case/0.stats" counters-10/case/0.stats
+C "count-0/note" counters-10/note
 C "count-0/run" counters-10/run
 C "count-0/case/0.stats" counters-11/case/0.stats
 C "count-0/run" counters-11/run
 C "count-0/case/0.stats" counters-12/case/0.stats
+C "count-0/note" counters-12/note
 C "count-0/run" counters-12/run
 C "count-0/case/0.stats" counters-13/case/0.stats
 C "count-0/run" counters-13/run
 C "count-0/case/0.stats" counters-14/case/0.stats
+C "count-0/note" counters-14/note
 C "count-0/run" counters-14/run
 C "count-0/case/0.stats" counters-15/case/0.stats
+C "count-0/note" counters-15/note
 C "count-0/run" counters-15/run
 C "count-0/case/0.stats" counters-16/case/0.stats
+C "count-0/note" counters-16/note
 C "count-0/run" counters-16/run
 C "count-0/case/0.stats" counters-17/case/0.stats
 C "count-0/run" counters-17/run
 C "count-0/case/0.stats" counters-18/case/0.stats
 C "count-0/run" counters-18/run
 C "count-0/case/0.stats" counters-19/case/0.stats
+C "count-0/note" counters-19/note
 C "count-0/run" counters-19/run
 C "count-0/case/0.stats" counters-2/case/0.stats
+C "count-0/note" counters-2/note
 C "count-0/run" counters-2/run
 C "count-0/case/0.stats" counters-3/case/0.stats
+C "count-0/note" counters-3/note
 C "count-0/run" counters-3/run
 C "count-0/case/0.stats" counters-4/case/0.stats
+C "count-0/note" counters-4/note
 C "count-0/run" counters-4/run
 C "count-0/case/0.stats" counters-5/case/0.stats
+C "count-0/note" counters-5/note
 C "count-0/run" counters-5/run
 C "count-0/case/0.stats" counters-6/case/0.stats
+C "count-0/note" counters-6/note
 C "count-0/run" counters-6/run
 C "count-0/case/0.stats" counters-7/case/0.stats
+C "count-0/note" counters-7/note
 C "count-0/run" counters-7/run
 C "count-0/case/0.stats" counters-8/case/0.stats
+C "count-0/note" counters-8/note
 C "count-0/run" counters-8/run
 C "count-0/case/0.stats" counters-9/case/0.stats
+C "count-0/note" counters-9/note
 C "count-0/run" counters-9/run
+C "count-0/note" counters-sum-10/note
+C "count-0/note" counters-sum-11/note
 C "count-0/run" counters-sum-11/run
 C "counters-sum-1/case/0.stats" counters-sum-12/case/0.stats
 C "counters-sum-0/case/0.stats" counters-sum-12/case/1.stats
@@ -8002,7 +8064,9 @@ C "counters-sum-0/case/2.stats" counters-sum-15/case/2.stats
 C "counters-sum-0/case/3.stats" counters-sum-15/case/3.stats
 C "counters-sum-0/run" counters-sum-15/run
 C "counters-sum-0/case/0.stats" counters-sum-16/case/1.stats
+C "count-0/note" counters-sum-16/note
 C "count-0/run" counters-sum-16/run
+C "count-0/note" counters-sum-17/note
 C "count-0/run" counters-sum-17/run
 C "counters-sum-16/case/0.stats" counters-sum-18/case/0.stats
 C "counters-sum-0/case/0.stats" counters-sum-18/case/1.stats
@@ -8016,9 +8080,11 @@ C "counters-sum-0/case/0.stats" counters-sum-20/case/1.stats
 C "count-0/run" counters-sum-20/run
 C "count-0/run" counters-sum-21/run
 C "counters-sum-0/case/1.stats" counters-sum-3/case/0.stats
+C "count-0/note" counters-sum-3/note
 C "count-0/run" counters-sum-3/run
 C "counters-sum-3/case/1.stats" counters-sum-4/case/0.stats
 C "counters-sum-0/case/1.stats" counters-sum-4/case/1.stats
+C "count-0/note" counters-sum-4/note
 C "count-0/run" counters-sum-4/run
 C "counters-sum-0/case/1.stats" counters-sum-5/case/0.stats
 C "counters-sum-0/case/2.stats" counters-sum-5/case/2.stats
@@ -8034,6 +8100,7 @@ C "counters-sum-14/case/0.stats" counters-sum-8/case/1.stats
 C "counters-sum-0/case/2.stats" counters-sum-8/case/2.stats
 C "counters-sum-1/run" counters-sum-8/run
 C "counters-sum-11/case/1.stats" counters-sum-9/case/0.stats
+C "count-0/note" counters-sum-9/note
 C "counters-sum-10/run" counters-sum-9/run
 C "count-5/case" expect-0/case
 C "count-5/case" expect-1/case
@@ -8045,42 +8112,59 @@ C "count-5/case" expect-6/case
 C "count-5/case" expect-7/case
 C "count-5/case" expect-8/case
 C "count-0/case/0.stats" failures-0/case/0.stats
+C "count-0/note" failures-0/note
 C "count-0/run" failures-0/run
 C "count-0/case/0.stats" failures-1/case/0.stats
+C "count-0/note" failures-1/note
 C "count-0/run" failures-1/run
 C "count-0/case/0.stats" failures-10/case/0.stats
+C "count-0/note" failures-10/note
 C "count-0/run" failures-10/run
 C "count-0/case/0.stats" failures-11/case/0.stats
 C "count-0/run" failures-11/run
 C "count-0/case/0.stats" failures-12/case/0.stats
+C "count-0/note" failures-12/note
 C "count-0/run" failures-12/run
 C "count-0/case/0.stats" failures-14/case/0.stats
+C "count-0/note" failures-14/note
 C "count-0/run" failures-14/run
 C "count-0/case/0.stats" failures-15/case/0.stats
+C "count-0/note" failures-15/note
 C "count-0/run" failures-15/run
 C "count-0/case/0.stats" failures-16/case/0.stats
+C "count-0/note" failures-16/note
 C "count-0/run" failures-16/run
 C "count-0/case/0.stats" failures-17/case/0.stats
 C "count-0/run" failures-17/run
 C "count-0/case/0.stats" failures-18/case/0.stats
+C "count-0/note" failures-18/note
 C "count-0/run" failures-18/run
 C "count-0/case/0.stats" failures-19/case/0.stats
+C "count-0/note" failures-19/note
 C "count-0/run" failures-19/run
 C "count-0/case/0.stats" failures-2/case/0.stats
+C "count-0/note" failures-2/note
 C "count-0/run" failures-2/run
 C "count-0/case/0.stats" failures-3/case/0.stats
+C "count-0/note" failures-3/note
 C "count-0/run" failures-3/run
 C "count-0/case/0.stats" failures-4/case/0.stats
+C "count-0/note" failures-4/note
 C "count-0/run" failures-4/run
 C "count-0/case/0.stats" failures-5/case/0.stats
+C "count-0/note" failures-5/note
 C "count-0/run" failures-5/run
 C "count-0/case/0.stats" failures-6/case/0.stats
+C "count-0/note" failures-6/note
 C "count-0/run" failures-6/run
 C "count-0/case/0.stats" failures-7/case/0.stats
+C "count-0/note" failures-7/note
 C "count-0/run" failures-7/run
 C "count-0/case/0.stats" failures-8/case/0.stats
+C "count-0/note" failures-8/note
 C "count-0/run" failures-8/run
 C "count-0/case/0.stats" failures-9/case/0.stats
+C "count-0/note" failures-9/note
 C "count-0/run" failures-9/run
 C "count-0/case/0.stats" failures-order-0/case/0.stats
 C "count-0/run" failures-order-0/run
@@ -8111,56 +8195,78 @@ C "count-0/run" failures-order-2/run
 C "count-0/case/0.stats" failures-order-20/case/0.stats
 C "count-0/run" failures-order-20/run
 C "count-0/case/0.stats" failures-order-3/case/0.stats
+C "count-0/note" failures-order-3/note
 C "count-0/run" failures-order-3/run
 C "count-0/case/0.stats" failures-order-4/case/0.stats
+C "count-0/note" failures-order-4/note
 C "count-0/run" failures-order-4/run
 C "count-0/case/0.stats" failures-order-5/case/0.stats
+C "count-0/note" failures-order-5/note
 C "count-0/run" failures-order-5/run
 C "count-0/case/0.stats" failures-order-6/case/0.stats
 C "count-0/run" failures-order-6/run
 C "count-0/case/0.stats" failures-order-7/case/0.stats
+C "count-0/note" failures-order-7/note
 C "count-0/run" failures-order-7/run
 C "count-0/case/0.stats" failures-order-8/case/0.stats
 C "count-0/run" failures-order-8/run
 C "count-0/case/0.stats" failures-order-9/case/0.stats
 C "count-0/run" failures-order-9/run
 C "count-0/case/0.stats" faults-1/case/0.stats
+C "count-0/note" faults-1/note
 C "count-0/run" faults-1/run
 C "count-0/case/0.stats" faults-10/case/0.stats
+C "count-0/note" faults-10/note
 C "count-0/run" faults-10/run
 C "count-0/case/0.stats" faults-11/case/0.stats
+C "count-0/note" faults-11/note
 C "count-0/run" faults-11/run
 C "count-0/case/0.stats" faults-12/case/0.stats
+C "count-0/note" faults-12/note
 C "count-0/run" faults-12/run
 C "count-0/case/0.stats" faults-13/case/0.stats
+C "count-0/note" faults-13/note
 C "count-0/run" faults-13/run
 C "count-0/case/0.stats" faults-14/case/0.stats
+C "count-0/note" faults-14/note
 C "count-0/run" faults-14/run
 C "count-0/case/0.stats" faults-15/case/0.stats
+C "count-0/note" faults-15/note
 C "count-0/run" faults-15/run
 C "count-0/case/0.stats" faults-16/case/0.stats
+C "count-0/note" faults-16/note
 C "count-0/run" faults-16/run
 C "count-0/case/0.stats" faults-17/case/0.stats
 C "count-0/run" faults-17/run
 C "count-0/case/0.stats" faults-18/case/0.stats
+C "count-0/note" faults-18/note
 C "count-0/run" faults-18/run
 C "count-0/case/0.stats" faults-19/case/0.stats
+C "count-0/note" faults-19/note
 C "count-0/run" faults-19/run
 C "count-0/case/0.stats" faults-2/case/0.stats
+C "count-0/note" faults-2/note
 C "count-0/run" faults-2/run
 C "count-0/case/0.stats" faults-3/case/0.stats
+C "count-0/note" faults-3/note
 C "count-0/run" faults-3/run
 C "count-0/case/0.stats" faults-4/case/0.stats
+C "count-0/note" faults-4/note
 C "count-0/run" faults-4/run
 C "count-0/case/0.stats" faults-5/case/0.stats
+C "count-0/note" faults-5/note
 C "count-0/run" faults-5/run
 C "count-0/case/0.stats" faults-6/case/0.stats
+C "count-0/note" faults-6/note
 C "count-0/run" faults-6/run
 C "count-0/case/0.stats" faults-7/case/0.stats
+C "count-0/note" faults-7/note
 C "count-0/run" faults-7/run
 C "count-0/case/0.stats" faults-8/case/0.stats
+C "count-0/note" faults-8/note
 C "count-0/run" faults-8/run
 C "count-0/case/0.stats" faults-9/case/0.stats
+C "count-0/note" faults-9/note
 C "count-0/run" faults-9/run
 C "count-0/case/0.stats" files-directory/case/0.stats
 C "files-directory/case" files-missing/case
@@ -8173,15 +8279,19 @@ C "count-0/case/0.stats" hashes-0/case/1.stats
 C "count-0/run" hashes-0/run
 C "count-0/case/0.stats" hashes-1/case/0.stats
 C "count-0/case/0.stats" hashes-1/case/1.stats
+C "count-0/note" hashes-1/note
 C "count-0/run" hashes-1/run
 C "count-0/case/0.stats" hashes-10/case/0.stats
 C "count-0/case/0.stats" hashes-10/case/1.stats
+C "count-0/note" hashes-10/note
 C "count-0/run" hashes-10/run
 C "count-0/case/0.stats" hashes-11/case/0.stats
 C "count-0/case/0.stats" hashes-11/case/1.stats
+C "count-0/note" hashes-11/note
 C "count-0/run" hashes-11/run
 C "count-0/case/0.stats" hashes-12/case/0.stats
 C "count-0/case/0.stats" hashes-12/case/1.stats
+C "count-0/note" hashes-12/note
 C "count-0/run" hashes-12/run
 C "count-0/case/0.stats" hashes-13/case/0.stats
 C "compare-13/case/b" hashes-13/case/1.hashes
@@ -8192,32 +8302,40 @@ C "count-0/case/0.stats" hashes-14/case/1.stats
 C "count-0/run" hashes-14/run
 C "count-0/case/0.stats" hashes-15/case/0.stats
 C "count-0/case/0.stats" hashes-15/case/1.stats
+C "count-0/note" hashes-15/note
 C "count-0/run" hashes-15/run
 C "count-0/case/0.stats" hashes-16/case/0.stats
 C "count-0/case/0.stats" hashes-16/case/1.stats
+C "count-0/note" hashes-16/note
 C "count-0/run" hashes-16/run
 C "count-0/case/0.stats" hashes-17/case/0.stats
 C "count-0/case/0.stats" hashes-17/case/1.stats
+C "count-0/note" hashes-17/note
 C "count-0/run" hashes-17/run
 C "count-0/case/0.stats" hashes-18/case/0.stats
 C "compare-18/case/b" hashes-18/case/1.hashes
 C "count-0/case/0.stats" hashes-18/case/1.stats
+C "count-0/note" hashes-18/note
 C "count-0/run" hashes-18/run
 C "count-0/case/0.stats" hashes-19/case/0.stats
 C "count-0/case/0.stats" hashes-19/case/1.stats
+C "count-0/note" hashes-19/note
 C "count-0/run" hashes-19/run
 C "count-0/case/0.stats" hashes-2/case/0.stats
 C "count-0/case/0.stats" hashes-2/case/1.stats
+C "count-0/note" hashes-2/note
 C "count-0/run" hashes-2/run
 C "count-0/case/0.stats" hashes-20/case/0.stats
 C "compare-20/case/b" hashes-20/case/1.hashes
 C "count-0/case/0.stats" hashes-20/case/1.stats
+C "count-0/note" hashes-20/note
 C "count-0/run" hashes-20/run
 C "count-0/case/0.stats" hashes-21/case/0.stats
 C "count-0/case/0.stats" hashes-21/case/1.stats
 C "count-0/run" hashes-21/run
 C "count-0/case/0.stats" hashes-22/case/0.stats
 C "count-0/case/0.stats" hashes-22/case/1.stats
+C "count-0/note" hashes-22/note
 C "count-0/run" hashes-22/run
 C "count-0/case/0.stats" hashes-23/case/0.stats
 C "count-0/case/0.stats" hashes-23/case/1.stats
@@ -8228,15 +8346,18 @@ C "count-0/run" hashes-24/run
 C "count-0/case/0.stats" hashes-25/case/0.stats
 C "compare-25/case/b" hashes-25/case/1.hashes
 C "count-0/case/0.stats" hashes-25/case/1.stats
+C "count-0/note" hashes-25/note
 C "count-0/run" hashes-25/run
 C "count-0/case/0.stats" hashes-26/case/0.stats
 C "count-0/case/0.stats" hashes-26/case/1.stats
+C "count-0/note" hashes-26/note
 C "count-0/run" hashes-26/run
 C "count-0/case/0.stats" hashes-27/case/0.stats
 C "count-0/case/0.stats" hashes-27/case/1.stats
 C "count-0/run" hashes-27/run
 C "count-0/case/0.stats" hashes-3/case/0.stats
 C "count-0/case/0.stats" hashes-3/case/1.stats
+C "count-0/note" hashes-3/note
 C "count-0/run" hashes-3/run
 C "count-0/case/0.stats" hashes-4/case/0.stats
 C "count-0/case/0.stats" hashes-4/case/1.stats
@@ -8249,50 +8370,71 @@ C "count-0/case/0.stats" hashes-6/case/1.stats
 C "count-0/run" hashes-6/run
 C "count-0/case/0.stats" hashes-7/case/0.stats
 C "count-0/case/0.stats" hashes-7/case/1.stats
+C "count-0/note" hashes-7/note
 C "count-0/run" hashes-7/run
 C "count-0/case/0.stats" hashes-8/case/0.stats
 C "count-0/case/0.stats" hashes-8/case/1.stats
+C "count-0/note" hashes-8/note
 C "count-0/run" hashes-8/run
 C "count-0/case/0.stats" hashes-9/case/0.stats
 C "count-0/case/0.stats" hashes-9/case/1.stats
+C "count-0/note" hashes-9/note
 C "count-0/run" hashes-9/run
 C "count-0/case/0.stats" invariants-1/case/0.stats
+C "count-0/note" invariants-1/note
 C "count-0/run" invariants-1/run
 C "count-0/case/0.stats" invariants-10/case/0.stats
+C "count-0/note" invariants-10/note
 C "count-0/run" invariants-10/run
 C "count-0/case/0.stats" invariants-11/case/0.stats
+C "count-0/note" invariants-11/note
 C "count-0/run" invariants-11/run
 C "count-0/case/0.stats" invariants-12/case/0.stats
+C "count-0/note" invariants-12/note
 C "count-0/run" invariants-12/run
 C "count-0/case/0.stats" invariants-13/case/0.stats
+C "count-0/note" invariants-13/note
 C "count-0/run" invariants-13/run
 C "count-0/case/0.stats" invariants-14/case/0.stats
+C "count-0/note" invariants-14/note
 C "count-0/run" invariants-14/run
 C "count-0/case/0.stats" invariants-15/case/0.stats
+C "count-0/note" invariants-15/note
 C "count-0/run" invariants-15/run
 C "count-0/case/0.stats" invariants-16/case/0.stats
+C "count-0/note" invariants-16/note
 C "count-0/run" invariants-16/run
 C "count-0/case/0.stats" invariants-17/case/0.stats
 C "count-0/run" invariants-17/run
 C "count-0/case/0.stats" invariants-18/case/0.stats
+C "count-0/note" invariants-18/note
 C "count-0/run" invariants-18/run
 C "count-0/case/0.stats" invariants-19/case/0.stats
+C "count-0/note" invariants-19/note
 C "count-0/run" invariants-19/run
 C "count-0/case/0.stats" invariants-2/case/0.stats
+C "count-0/note" invariants-2/note
 C "count-0/run" invariants-2/run
 C "count-0/case/0.stats" invariants-3/case/0.stats
+C "count-0/note" invariants-3/note
 C "count-0/run" invariants-3/run
 C "count-0/case/0.stats" invariants-4/case/0.stats
+C "count-0/note" invariants-4/note
 C "count-0/run" invariants-4/run
 C "count-0/case/0.stats" invariants-5/case/0.stats
+C "count-0/note" invariants-5/note
 C "count-0/run" invariants-5/run
 C "count-0/case/0.stats" invariants-6/case/0.stats
+C "count-0/note" invariants-6/note
 C "count-0/run" invariants-6/run
 C "count-0/case/0.stats" invariants-7/case/0.stats
+C "count-0/note" invariants-7/note
 C "count-0/run" invariants-7/run
 C "count-0/case/0.stats" invariants-8/case/0.stats
+C "count-0/note" invariants-8/note
 C "count-0/run" invariants-8/run
 C "count-0/case/0.stats" invariants-9/case/0.stats
+C "count-0/note" invariants-9/note
 C "count-0/run" invariants-9/run
 C "merge-0/case/0.hashes" merge-1/case/0.hashes
 C "merge-0/case/0.stats" merge-1/case/0.stats
@@ -8311,6 +8453,7 @@ C "merge-0/case/0.hashes" merge-4/case/0.hashes
 C "merge-0/case/0.stats" merge-4/case/0.stats
 C "merge-0/run" merge-4/run
 C "merge-5/case/0.hashes" merge-5/case/1.hashes
+C "hashes-23/note" merge-5/note
 C "merge-0/run" merge-5/run
 C "merge-0/case/0.hashes" merge-6/case/0.hashes
 C "merge-0/case/0.stats" merge-6/case/0.stats
@@ -8327,16 +8470,22 @@ C "merge-0/run" merge-8/run
 C "merge-0/case/0.hashes" merge-9/case/0.hashes
 C "merge-0/case/1.hashes" merge-9/case/1.hashes
 C "merge-0/run" merge-9/run
+C "merge-0/case/0.hashes" merge-seed-two-shards/case/0.hashes
+C "merge-0/run" merge-seed-two-shards/run
 C "count-0/case/0.stats" nested-100/case/0.stats
 C "count-0/run" nested-100/run
 C "count-0/case/0.stats" nested-9996/case/0.stats
 C "count-0/run" nested-9996/run
 C "count-0/case/0.stats" nested-9997/case/0.stats
+C "count-0/note" nested-9997/note
 C "count-0/run" nested-9997/run
 C "count-0/case/0.stats" not-utf-8-0/case/0.stats
+C "count-0/note" not-utf-8-0/note
 C "counters-sum-10/run" not-utf-8-0/run
+C "count-0/note" not-utf-8-1/note
 C "counters-sum-10/run" not-utf-8-1/run
 C "count-0/case/0.stats" not-utf-8-2/case/0.stats
+C "count-0/note" not-utf-8-2/note
 C "counters-sum-10/run" not-utf-8-2/run
 C "real-sim_merge-1c1e6d07/run" real-sim_merge-2efce282/run
 C "real-sim_merge-2dfa40a1/run" real-sim_merge-31309886/run
@@ -8363,20 +8512,26 @@ C "count-0/run" row-0/run
 C "row-0/case/0.stats" row-1/case/0.stats
 C "count-0/run" row-1/run
 C "row-0/case/0.stats" row-2/case/0.stats
+C "count-0/note" row-2/note
 C "count-0/run" row-2/run
 C "row-0/case/0.stats" row-3/case/0.stats
+C "count-0/note" row-3/note
 C "count-0/run" row-3/run
 C "row-0/case/0.stats" row-4/case/0.stats
+C "count-0/note" row-4/note
 C "count-0/run" row-4/run
 C "row-0/case/0.stats" row-5/case/0.stats
+C "count-0/note" row-5/note
 C "count-0/run" row-5/run
 C "row-0/case/0.stats" row-6/case/0.stats
+C "count-0/note" row-6/note
 C "count-0/run" row-6/run
 C "row-0/case/0.stats" row-7/case/0.stats
 C "count-0/run" row-7/run
 C "row-0/case/0.stats" row-8/case/0.stats
 C "count-0/run" row-8/run
 C "count-0/case/0.stats" run_ms-0/case/0.stats
+C "count-0/note" run_ms-0/note
 C "count-0/run" run_ms-0/run
 C "count-0/case/0.stats" run_ms-1/case/0.stats
 C "count-0/run" run_ms-1/run
@@ -8387,18 +8542,25 @@ C "count-0/run" run_ms-11/run
 C "count-0/case/0.stats" run_ms-12/case/0.stats
 C "count-0/run" run_ms-12/run
 C "count-0/case/0.stats" run_ms-13/case/0.stats
+C "count-0/note" run_ms-13/note
 C "count-0/run" run_ms-13/run
 C "count-0/case/0.stats" run_ms-14/case/0.stats
+C "count-0/note" run_ms-14/note
 C "count-0/run" run_ms-14/run
 C "count-0/case/0.stats" run_ms-15/case/0.stats
+C "count-0/note" run_ms-15/note
 C "count-0/run" run_ms-15/run
 C "count-0/case/0.stats" run_ms-16/case/0.stats
+C "count-0/note" run_ms-16/note
 C "count-0/run" run_ms-16/run
 C "count-0/case/0.stats" run_ms-17/case/0.stats
+C "count-0/note" run_ms-17/note
 C "count-0/run" run_ms-17/run
 C "count-0/case/0.stats" run_ms-18/case/0.stats
+C "count-0/note" run_ms-18/note
 C "count-0/run" run_ms-18/run
 C "count-0/case/0.stats" run_ms-19/case/0.stats
+C "count-0/note" run_ms-19/note
 C "count-0/run" run_ms-19/run
 C "count-0/case/0.stats" run_ms-2/case/0.stats
 C "count-0/run" run_ms-2/run
@@ -8417,8 +8579,10 @@ C "count-0/run" run_ms-8/run
 C "count-0/case/0.stats" run_ms-9/case/0.stats
 C "count-0/run" run_ms-9/run
 C "count-0/case/0.stats" screens-1/case/0.stats
+C "count-0/note" screens-1/note
 C "count-0/run" screens-1/run
 C "count-0/case/0.stats" screens-10/case/0.stats
+C "count-0/note" screens-10/note
 C "count-0/run" screens-10/run
 C "count-0/case/0.stats" screens-11/case/0.stats
 C "count-0/run" screens-11/run
@@ -8431,6 +8595,7 @@ C "count-0/run" screens-14/run
 C "count-0/case/0.stats" screens-15/case/0.stats
 C "count-0/run" screens-15/run
 C "count-0/case/0.stats" screens-16/case/0.stats
+C "count-0/note" screens-16/note
 C "count-0/run" screens-16/run
 C "count-0/case/0.stats" screens-17/case/0.stats
 C "count-0/run" screens-17/run
@@ -8439,20 +8604,28 @@ C "count-0/run" screens-18/run
 C "count-0/case/0.stats" screens-19/case/0.stats
 C "count-0/run" screens-19/run
 C "count-0/case/0.stats" screens-2/case/0.stats
+C "count-0/note" screens-2/note
 C "count-0/run" screens-2/run
 C "count-0/case/0.stats" screens-3/case/0.stats
+C "count-0/note" screens-3/note
 C "count-0/run" screens-3/run
 C "count-0/case/0.stats" screens-4/case/0.stats
+C "count-0/note" screens-4/note
 C "count-0/run" screens-4/run
 C "count-0/case/0.stats" screens-5/case/0.stats
+C "count-0/note" screens-5/note
 C "count-0/run" screens-5/run
 C "count-0/case/0.stats" screens-6/case/0.stats
+C "count-0/note" screens-6/note
 C "count-0/run" screens-6/run
 C "count-0/case/0.stats" screens-7/case/0.stats
+C "count-0/note" screens-7/note
 C "count-0/run" screens-7/run
 C "count-0/case/0.stats" screens-8/case/0.stats
+C "count-0/note" screens-8/note
 C "count-0/run" screens-8/run
 C "count-0/case/0.stats" screens-9/case/0.stats
+C "count-0/note" screens-9/note
 C "count-0/run" screens-9/run
 C "count-0/case/0.stats" screens-odd-0/case/0.stats
 C "count-0/run" screens-odd-0/run
@@ -8463,28 +8636,39 @@ C "count-0/run" screens-odd-2/run
 C "count-0/case/0.stats" screens-odd-3/case/0.stats
 C "count-0/run" screens-odd-3/run
 C "count-0/case/0.stats" seeds_run-0/case/0.stats
+C "count-0/note" seeds_run-0/note
 C "count-0/run" seeds_run-0/run
 C "count-0/case/0.stats" seeds_run-1/case/0.stats
+C "count-0/note" seeds_run-1/note
 C "count-0/run" seeds_run-1/run
 C "count-0/case/0.stats" seeds_run-10/case/0.stats
 C "count-0/run" seeds_run-10/run
 C "count-0/case/0.stats" seeds_run-11/case/0.stats
+C "count-0/note" seeds_run-11/note
 C "count-0/run" seeds_run-11/run
 C "count-0/case/0.stats" seeds_run-12/case/0.stats
+C "count-0/note" seeds_run-12/note
 C "count-0/run" seeds_run-12/run
 C "count-0/case/0.stats" seeds_run-13/case/0.stats
+C "count-0/note" seeds_run-13/note
 C "count-0/run" seeds_run-13/run
 C "count-0/case/0.stats" seeds_run-14/case/0.stats
+C "count-0/note" seeds_run-14/note
 C "count-0/run" seeds_run-14/run
 C "count-0/case/0.stats" seeds_run-15/case/0.stats
+C "count-0/note" seeds_run-15/note
 C "count-0/run" seeds_run-15/run
 C "count-0/case/0.stats" seeds_run-16/case/0.stats
+C "count-0/note" seeds_run-16/note
 C "count-0/run" seeds_run-16/run
 C "count-0/case/0.stats" seeds_run-17/case/0.stats
+C "count-0/note" seeds_run-17/note
 C "count-0/run" seeds_run-17/run
 C "count-0/case/0.stats" seeds_run-18/case/0.stats
+C "count-0/note" seeds_run-18/note
 C "count-0/run" seeds_run-18/run
 C "count-0/case/0.stats" seeds_run-19/case/0.stats
+C "count-0/note" seeds_run-19/note
 C "count-0/run" seeds_run-19/run
 C "count-0/case/0.stats" seeds_run-2/case/0.stats
 C "count-0/run" seeds_run-2/run
@@ -8501,12 +8685,16 @@ C "count-0/run" seeds_run-8/run
 C "count-0/case/0.stats" seeds_run-9/case/0.stats
 C "count-0/run" seeds_run-9/run
 C "count-0/case/0.stats" stats-text-0/case/0.stats
+C "count-0/note" stats-text-0/note
 C "count-0/run" stats-text-0/run
 C "count-0/case/0.stats" stats-text-1/case/0.stats
+C "count-0/note" stats-text-1/note
 C "count-0/run" stats-text-1/run
 C "count-0/case/0.stats" stats-text-10/case/0.stats
+C "count-0/note" stats-text-10/note
 C "count-0/run" stats-text-10/run
 C "count-0/case/0.stats" stats-text-11/case/0.stats
+C "count-0/note" stats-text-11/note
 C "count-0/run" stats-text-11/run
 C "count-0/case/0.stats" stats-text-12/case/0.stats
 C "count-0/run" stats-text-12/run
@@ -8519,20 +8707,28 @@ C "count-0/run" stats-text-15/run
 C "count-0/case/0.stats" stats-text-16/case/0.stats
 C "count-0/run" stats-text-16/run
 C "count-0/case/0.stats" stats-text-2/case/0.stats
+C "count-0/note" stats-text-2/note
 C "count-0/run" stats-text-2/run
 C "count-0/case/0.stats" stats-text-3/case/0.stats
+C "count-0/note" stats-text-3/note
 C "count-0/run" stats-text-3/run
 C "count-0/case/0.stats" stats-text-4/case/0.stats
+C "count-0/note" stats-text-4/note
 C "count-0/run" stats-text-4/run
 C "count-0/case/0.stats" stats-text-5/case/0.stats
+C "count-0/note" stats-text-5/note
 C "count-0/run" stats-text-5/run
 C "count-0/case/0.stats" stats-text-6/case/0.stats
+C "count-0/note" stats-text-6/note
 C "count-0/run" stats-text-6/run
 C "count-0/case/0.stats" stats-text-7/case/0.stats
+C "count-0/note" stats-text-7/note
 C "count-0/run" stats-text-7/run
 C "count-0/case/0.stats" stats-text-8/case/0.stats
+C "count-0/note" stats-text-8/note
 C "count-0/run" stats-text-8/run
 C "count-0/case/0.stats" stats-text-9/case/0.stats
+C "count-0/note" stats-text-9/note
 C "count-0/run" stats-text-9/run
 C "count-0/case/0.stats" verdict-0/case/0.stats
 C "count-0/case/0.stats" verdict-0/case/1.stats
@@ -8565,6 +8761,7 @@ C "count-0/case/0.stats" verdict-9/case/0.stats
 C "count-0/case/0.stats" verdict-9/case/1.stats
 C "count-0/run" verdict-9/run
 C "count-0/case/0.stats" world_sha256-0/case/0.stats
+C "count-0/note" world_sha256-0/note
 C "count-0/run" world_sha256-0/run
 C "count-0/case/0.stats" world_sha256-1/case/0.stats
 C "count-0/run" world_sha256-1/run
@@ -8575,18 +8772,25 @@ C "count-0/run" world_sha256-11/run
 C "count-0/case/0.stats" world_sha256-12/case/0.stats
 C "count-0/run" world_sha256-12/run
 C "count-0/case/0.stats" world_sha256-13/case/0.stats
+C "count-0/note" world_sha256-13/note
 C "count-0/run" world_sha256-13/run
 C "count-0/case/0.stats" world_sha256-14/case/0.stats
+C "count-0/note" world_sha256-14/note
 C "count-0/run" world_sha256-14/run
 C "count-0/case/0.stats" world_sha256-15/case/0.stats
+C "count-0/note" world_sha256-15/note
 C "count-0/run" world_sha256-15/run
 C "count-0/case/0.stats" world_sha256-16/case/0.stats
+C "count-0/note" world_sha256-16/note
 C "count-0/run" world_sha256-16/run
 C "count-0/case/0.stats" world_sha256-17/case/0.stats
+C "count-0/note" world_sha256-17/note
 C "count-0/run" world_sha256-17/run
 C "count-0/case/0.stats" world_sha256-18/case/0.stats
+C "count-0/note" world_sha256-18/note
 C "count-0/run" world_sha256-18/run
 C "count-0/case/0.stats" world_sha256-19/case/0.stats
+C "count-0/note" world_sha256-19/note
 C "count-0/run" world_sha256-19/run
 C "count-0/case/0.stats" world_sha256-2/case/0.stats
 C "count-0/run" world_sha256-2/run
@@ -9260,9 +9464,20 @@ M 100644 inline compare_modes-19/unseen
 data 11
 d work/tmp
 
+M 100644 inline count-0/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline count-0/case/o.txt
+data 0
+
+M 100644 inline count-0/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline count-0/exit
 data 2
-1
+0
 
 M 100644 inline count-0/stderr
 data 18
@@ -9272,9 +9487,20 @@ M 100644 inline count-0/unseen
 data 11
 d work/tmp
 
+M 100644 inline count-1/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline count-1/case/o.txt
+data 0
+
+M 100644 inline count-1/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline count-1/exit
 data 2
-1
+0
 
 M 100644 inline count-1/stderr
 data 67
@@ -9307,9 +9533,20 @@ M 100644 inline count-10/unseen
 data 11
 d work/tmp
 
+M 100644 inline count-11/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline count-11/case/o.txt
+data 0
+
+M 100644 inline count-11/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline count-11/exit
 data 2
-1
+0
 
 M 100644 inline count-11/stderr
 data 62
@@ -9319,9 +9556,20 @@ M 100644 inline count-11/unseen
 data 11
 d work/tmp
 
+M 100644 inline count-12/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline count-12/case/o.txt
+data 0
+
+M 100644 inline count-12/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline count-12/exit
 data 2
-1
+0
 
 M 100644 inline count-12/stderr
 data 62
@@ -9331,9 +9579,20 @@ M 100644 inline count-12/unseen
 data 11
 d work/tmp
 
+M 100644 inline count-13/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline count-13/case/o.txt
+data 0
+
+M 100644 inline count-13/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline count-13/exit
 data 2
-1
+0
 
 M 100644 inline count-13/stderr
 data 63
@@ -9343,9 +9602,20 @@ M 100644 inline count-13/unseen
 data 11
 d work/tmp
 
+M 100644 inline count-14/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline count-14/case/o.txt
+data 0
+
+M 100644 inline count-14/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline count-14/exit
 data 2
-1
+0
 
 M 100644 inline count-14/stderr
 data 63
@@ -9355,9 +9625,20 @@ M 100644 inline count-14/unseen
 data 11
 d work/tmp
 
+M 100644 inline count-15/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline count-15/case/o.txt
+data 0
+
+M 100644 inline count-15/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline count-15/exit
 data 2
-1
+0
 
 M 100644 inline count-15/stderr
 data 63
@@ -9367,9 +9648,20 @@ M 100644 inline count-15/unseen
 data 11
 d work/tmp
 
+M 100644 inline count-16/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline count-16/case/o.txt
+data 0
+
+M 100644 inline count-16/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline count-16/exit
 data 2
-1
+0
 
 M 100644 inline count-16/stderr
 data 63
@@ -9379,9 +9671,20 @@ M 100644 inline count-16/unseen
 data 11
 d work/tmp
 
+M 100644 inline count-17/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline count-17/case/o.txt
+data 0
+
+M 100644 inline count-17/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline count-17/exit
 data 2
-1
+0
 
 M 100644 inline count-17/stderr
 data 63
@@ -9391,9 +9694,20 @@ M 100644 inline count-17/unseen
 data 11
 d work/tmp
 
+M 100644 inline count-18/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline count-18/case/o.txt
+data 0
+
+M 100644 inline count-18/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline count-18/exit
 data 2
-1
+0
 
 M 100644 inline count-18/stderr
 data 63
@@ -9403,9 +9717,20 @@ M 100644 inline count-18/unseen
 data 11
 d work/tmp
 
+M 100644 inline count-19/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline count-19/case/o.txt
+data 0
+
+M 100644 inline count-19/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline count-19/exit
 data 2
-1
+0
 
 M 100644 inline count-19/stderr
 data 63
@@ -9599,9 +9924,20 @@ M 100644 inline count-9/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-1/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-1/case/o.txt
+data 0
+
+M 100644 inline counters-1/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-1/exit
 data 2
-1
+0
 
 M 100644 inline counters-1/stderr
 data 45
@@ -9611,9 +9947,20 @@ M 100644 inline counters-1/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-10/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-10/case/o.txt
+data 0
+
+M 100644 inline counters-10/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-10/exit
 data 2
-1
+0
 
 M 100644 inline counters-10/stderr
 data 42
@@ -9646,9 +9993,20 @@ M 100644 inline counters-11/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-12/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-12/case/o.txt
+data 0
+
+M 100644 inline counters-12/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-12/exit
 data 2
-1
+0
 
 M 100644 inline counters-12/stderr
 data 52
@@ -9681,9 +10039,20 @@ M 100644 inline counters-13/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-14/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-14/case/o.txt
+data 0
+
+M 100644 inline counters-14/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-14/exit
 data 2
-1
+0
 
 M 100644 inline counters-14/stderr
 data 53
@@ -9693,9 +10062,20 @@ M 100644 inline counters-14/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-15/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-15/case/o.txt
+data 0
+
+M 100644 inline counters-15/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-15/exit
 data 2
-1
+0
 
 M 100644 inline counters-15/stderr
 data 53
@@ -9705,9 +10085,20 @@ M 100644 inline counters-15/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-16/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-16/case/o.txt
+data 0
+
+M 100644 inline counters-16/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-16/exit
 data 2
-1
+0
 
 M 100644 inline counters-16/stderr
 data 35
@@ -9763,9 +10154,20 @@ M 100644 inline counters-18/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-19/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-19/case/o.txt
+data 0
+
+M 100644 inline counters-19/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-19/exit
 data 2
-1
+0
 
 M 100644 inline counters-19/stderr
 data 63
@@ -9775,9 +10177,20 @@ M 100644 inline counters-19/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-2/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-2/case/o.txt
+data 0
+
+M 100644 inline counters-2/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-2/exit
 data 2
-1
+0
 
 M 100644 inline counters-2/stderr
 data 41
@@ -9787,9 +10200,20 @@ M 100644 inline counters-2/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-3/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-3/case/o.txt
+data 0
+
+M 100644 inline counters-3/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-3/exit
 data 2
-1
+0
 
 M 100644 inline counters-3/stderr
 data 41
@@ -9799,9 +10223,20 @@ M 100644 inline counters-3/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-4/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-4/case/o.txt
+data 0
+
+M 100644 inline counters-4/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-4/exit
 data 2
-1
+0
 
 M 100644 inline counters-4/stderr
 data 40
@@ -9811,9 +10246,20 @@ M 100644 inline counters-4/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-5/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-5/case/o.txt
+data 0
+
+M 100644 inline counters-5/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-5/exit
 data 2
-1
+0
 
 M 100644 inline counters-5/stderr
 data 40
@@ -9823,9 +10269,20 @@ M 100644 inline counters-5/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-6/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-6/case/o.txt
+data 0
+
+M 100644 inline counters-6/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-6/exit
 data 2
-1
+0
 
 M 100644 inline counters-6/stderr
 data 42
@@ -9835,9 +10292,20 @@ M 100644 inline counters-6/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-7/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-7/case/o.txt
+data 0
+
+M 100644 inline counters-7/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-7/exit
 data 2
-1
+0
 
 M 100644 inline counters-7/stderr
 data 42
@@ -9847,9 +10315,20 @@ M 100644 inline counters-7/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-8/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-8/case/o.txt
+data 0
+
+M 100644 inline counters-8/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-8/exit
 data 2
-1
+0
 
 M 100644 inline counters-8/stderr
 data 40
@@ -9859,9 +10338,20 @@ M 100644 inline counters-8/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-9/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-9/case/o.txt
+data 0
+
+M 100644 inline counters-9/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-9/exit
 data 2
-1
+0
 
 M 100644 inline counters-9/stderr
 data 40
@@ -9916,9 +10406,20 @@ M 100644 inline counters-sum-1/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-sum-10/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":1}
+
+M 100644 inline counters-sum-10/case/o.txt
+data 0
+
+M 100644 inline counters-sum-10/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-sum-10/exit
 data 2
-1
+0
 
 M 100644 inline counters-sum-10/stderr
 data 67
@@ -9928,9 +10429,20 @@ M 100644 inline counters-sum-10/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-sum-11/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-sum-11/case/o.txt
+data 0
+
+M 100644 inline counters-sum-11/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-sum-11/exit
 data 2
-1
+0
 
 M 100644 inline counters-sum-11/stderr
 data 64
@@ -10036,9 +10548,20 @@ M 100644 inline counters-sum-15/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-sum-16/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-sum-16/case/o.txt
+data 0
+
+M 100644 inline counters-sum-16/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-sum-16/exit
 data 2
-1
+0
 
 M 100644 inline counters-sum-16/stderr
 data 130
@@ -10048,9 +10571,20 @@ M 100644 inline counters-sum-16/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-sum-17/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-sum-17/case/o.txt
+data 0
+
+M 100644 inline counters-sum-17/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-sum-17/exit
 data 2
-1
+0
 
 M 100644 inline counters-sum-17/stderr
 data 130
@@ -10167,9 +10701,20 @@ M 100644 inline counters-sum-21/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-sum-3/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-sum-3/case/o.txt
+data 0
+
+M 100644 inline counters-sum-3/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-sum-3/exit
 data 2
-1
+0
 
 M 100644 inline counters-sum-3/stderr
 data 49
@@ -10179,9 +10724,20 @@ M 100644 inline counters-sum-3/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-sum-4/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline counters-sum-4/case/o.txt
+data 0
+
+M 100644 inline counters-sum-4/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-sum-4/exit
 data 2
-1
+0
 
 M 100644 inline counters-sum-4/stderr
 data 49
@@ -10278,9 +10834,20 @@ M 100644 inline counters-sum-8/unseen
 data 11
 d work/tmp
 
+M 100644 inline counters-sum-9/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":1}
+
+M 100644 inline counters-sum-9/case/o.txt
+data 0
+
+M 100644 inline counters-sum-9/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline counters-sum-9/exit
 data 2
-1
+0
 
 M 100644 inline counters-sum-9/stderr
 data 62
@@ -10481,9 +11048,20 @@ M 100644 inline expect-8/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-0/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-0/case/o.txt
+data 0
+
+M 100644 inline failures-0/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-0/exit
 data 2
-1
+0
 
 M 100644 inline failures-0/stderr
 data 21
@@ -10493,9 +11071,20 @@ M 100644 inline failures-0/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-1/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-1/case/o.txt
+data 0
+
+M 100644 inline failures-1/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-1/exit
 data 2
-1
+0
 
 M 100644 inline failures-1/stderr
 data 45
@@ -10505,9 +11094,20 @@ M 100644 inline failures-1/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-10/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-10/case/o.txt
+data 0
+
+M 100644 inline failures-10/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-10/exit
 data 2
-1
+0
 
 M 100644 inline failures-10/stderr
 data 42
@@ -10540,9 +11140,20 @@ M 100644 inline failures-11/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-12/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-12/case/o.txt
+data 0
+
+M 100644 inline failures-12/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-12/exit
 data 2
-1
+0
 
 M 100644 inline failures-12/stderr
 data 54
@@ -10552,9 +11163,20 @@ M 100644 inline failures-12/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-14/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-14/case/o.txt
+data 0
+
+M 100644 inline failures-14/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-14/exit
 data 2
-1
+0
 
 M 100644 inline failures-14/stderr
 data 45
@@ -10564,9 +11186,20 @@ M 100644 inline failures-14/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-15/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-15/case/o.txt
+data 0
+
+M 100644 inline failures-15/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-15/exit
 data 2
-1
+0
 
 M 100644 inline failures-15/stderr
 data 54
@@ -10576,9 +11209,20 @@ M 100644 inline failures-15/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-16/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-16/case/o.txt
+data 0
+
+M 100644 inline failures-16/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-16/exit
 data 2
-1
+0
 
 M 100644 inline failures-16/stderr
 data 60
@@ -10611,9 +11255,20 @@ M 100644 inline failures-17/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-18/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-18/case/o.txt
+data 0
+
+M 100644 inline failures-18/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-18/exit
 data 2
-1
+0
 
 M 100644 inline failures-18/stderr
 data 54
@@ -10623,9 +11278,20 @@ M 100644 inline failures-18/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-19/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-19/case/o.txt
+data 0
+
+M 100644 inline failures-19/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-19/exit
 data 2
-1
+0
 
 M 100644 inline failures-19/stderr
 data 54
@@ -10635,9 +11301,20 @@ M 100644 inline failures-19/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-2/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-2/case/o.txt
+data 0
+
+M 100644 inline failures-2/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-2/exit
 data 2
-1
+0
 
 M 100644 inline failures-2/stderr
 data 41
@@ -10647,9 +11324,20 @@ M 100644 inline failures-2/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-3/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-3/case/o.txt
+data 0
+
+M 100644 inline failures-3/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-3/exit
 data 2
-1
+0
 
 M 100644 inline failures-3/stderr
 data 41
@@ -10659,9 +11347,20 @@ M 100644 inline failures-3/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-4/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-4/case/o.txt
+data 0
+
+M 100644 inline failures-4/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-4/exit
 data 2
-1
+0
 
 M 100644 inline failures-4/stderr
 data 40
@@ -10671,9 +11370,20 @@ M 100644 inline failures-4/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-5/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-5/case/o.txt
+data 0
+
+M 100644 inline failures-5/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-5/exit
 data 2
-1
+0
 
 M 100644 inline failures-5/stderr
 data 40
@@ -10683,9 +11393,20 @@ M 100644 inline failures-5/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-6/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-6/case/o.txt
+data 0
+
+M 100644 inline failures-6/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-6/exit
 data 2
-1
+0
 
 M 100644 inline failures-6/stderr
 data 42
@@ -10695,9 +11416,20 @@ M 100644 inline failures-6/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-7/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-7/case/o.txt
+data 0
+
+M 100644 inline failures-7/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-7/exit
 data 2
-1
+0
 
 M 100644 inline failures-7/stderr
 data 42
@@ -10707,9 +11439,20 @@ M 100644 inline failures-7/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-8/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-8/case/o.txt
+data 0
+
+M 100644 inline failures-8/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-8/exit
 data 2
-1
+0
 
 M 100644 inline failures-8/stderr
 data 40
@@ -10719,9 +11462,20 @@ M 100644 inline failures-8/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-9/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-9/case/o.txt
+data 0
+
+M 100644 inline failures-9/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-9/exit
 data 2
-1
+0
 
 M 100644 inline failures-9/stderr
 data 40
@@ -11053,9 +11807,20 @@ M 100644 inline failures-order-20/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-order-3/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-order-3/case/o.txt
+data 0
+
+M 100644 inline failures-order-3/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-order-3/exit
 data 2
-1
+0
 
 M 100644 inline failures-order-3/stderr
 data 66
@@ -11065,9 +11830,20 @@ M 100644 inline failures-order-3/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-order-4/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-order-4/case/o.txt
+data 0
+
+M 100644 inline failures-order-4/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-order-4/exit
 data 2
-1
+0
 
 M 100644 inline failures-order-4/stderr
 data 66
@@ -11077,9 +11853,20 @@ M 100644 inline failures-order-4/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-order-5/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-order-5/case/o.txt
+data 0
+
+M 100644 inline failures-order-5/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-order-5/exit
 data 2
-1
+0
 
 M 100644 inline failures-order-5/stderr
 data 71
@@ -11112,9 +11899,20 @@ M 100644 inline failures-order-6/unseen
 data 11
 d work/tmp
 
+M 100644 inline failures-order-7/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline failures-order-7/case/o.txt
+data 0
+
+M 100644 inline failures-order-7/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline failures-order-7/exit
 data 2
-1
+0
 
 M 100644 inline failures-order-7/stderr
 data 68
@@ -11170,9 +11968,20 @@ M 100644 inline failures-order-9/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-1/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-1/case/o.txt
+data 0
+
+M 100644 inline faults-1/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-1/exit
 data 2
-1
+0
 
 M 100644 inline faults-1/stderr
 data 59
@@ -11182,9 +11991,20 @@ M 100644 inline faults-1/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-10/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-10/case/o.txt
+data 0
+
+M 100644 inline faults-10/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-10/exit
 data 2
-1
+0
 
 M 100644 inline faults-10/stderr
 data 56
@@ -11194,9 +12014,20 @@ M 100644 inline faults-10/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-11/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-11/case/o.txt
+data 0
+
+M 100644 inline faults-11/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-11/exit
 data 2
-1
+0
 
 M 100644 inline faults-11/stderr
 data 54
@@ -11206,9 +12037,20 @@ M 100644 inline faults-11/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-12/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-12/case/o.txt
+data 0
+
+M 100644 inline faults-12/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-12/exit
 data 2
-1
+0
 
 M 100644 inline faults-12/stderr
 data 54
@@ -11218,9 +12060,20 @@ M 100644 inline faults-12/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-13/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-13/case/o.txt
+data 0
+
+M 100644 inline faults-13/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-13/exit
 data 2
-1
+0
 
 M 100644 inline faults-13/stderr
 data 55
@@ -11230,9 +12083,20 @@ M 100644 inline faults-13/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-14/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-14/case/o.txt
+data 0
+
+M 100644 inline faults-14/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-14/exit
 data 2
-1
+0
 
 M 100644 inline faults-14/stderr
 data 55
@@ -11242,9 +12106,20 @@ M 100644 inline faults-14/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-15/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-15/case/o.txt
+data 0
+
+M 100644 inline faults-15/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-15/exit
 data 2
-1
+0
 
 M 100644 inline faults-15/stderr
 data 55
@@ -11254,9 +12129,20 @@ M 100644 inline faults-15/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-16/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-16/case/o.txt
+data 0
+
+M 100644 inline faults-16/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-16/exit
 data 2
-1
+0
 
 M 100644 inline faults-16/stderr
 data 55
@@ -11289,9 +12175,20 @@ M 100644 inline faults-17/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-18/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-18/case/o.txt
+data 0
+
+M 100644 inline faults-18/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-18/exit
 data 2
-1
+0
 
 M 100644 inline faults-18/stderr
 data 45
@@ -11301,9 +12198,20 @@ M 100644 inline faults-18/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-19/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-19/case/o.txt
+data 0
+
+M 100644 inline faults-19/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-19/exit
 data 2
-1
+0
 
 M 100644 inline faults-19/stderr
 data 18
@@ -11313,9 +12221,20 @@ M 100644 inline faults-19/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-2/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-2/case/o.txt
+data 0
+
+M 100644 inline faults-2/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-2/exit
 data 2
-1
+0
 
 M 100644 inline faults-2/stderr
 data 55
@@ -11325,9 +12244,20 @@ M 100644 inline faults-2/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-3/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-3/case/o.txt
+data 0
+
+M 100644 inline faults-3/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-3/exit
 data 2
-1
+0
 
 M 100644 inline faults-3/stderr
 data 55
@@ -11337,9 +12267,20 @@ M 100644 inline faults-3/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-4/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-4/case/o.txt
+data 0
+
+M 100644 inline faults-4/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-4/exit
 data 2
-1
+0
 
 M 100644 inline faults-4/stderr
 data 54
@@ -11349,9 +12290,20 @@ M 100644 inline faults-4/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-5/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-5/case/o.txt
+data 0
+
+M 100644 inline faults-5/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-5/exit
 data 2
-1
+0
 
 M 100644 inline faults-5/stderr
 data 54
@@ -11361,9 +12313,20 @@ M 100644 inline faults-5/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-6/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-6/case/o.txt
+data 0
+
+M 100644 inline faults-6/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-6/exit
 data 2
-1
+0
 
 M 100644 inline faults-6/stderr
 data 56
@@ -11373,9 +12336,20 @@ M 100644 inline faults-6/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-7/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-7/case/o.txt
+data 0
+
+M 100644 inline faults-7/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-7/exit
 data 2
-1
+0
 
 M 100644 inline faults-7/stderr
 data 56
@@ -11385,9 +12359,20 @@ M 100644 inline faults-7/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-8/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-8/case/o.txt
+data 0
+
+M 100644 inline faults-8/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-8/exit
 data 2
-1
+0
 
 M 100644 inline faults-8/stderr
 data 54
@@ -11397,9 +12382,20 @@ M 100644 inline faults-8/unseen
 data 11
 d work/tmp
 
+M 100644 inline faults-9/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline faults-9/case/o.txt
+data 0
+
+M 100644 inline faults-9/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline faults-9/exit
 data 2
-1
+0
 
 M 100644 inline faults-9/stderr
 data 54
@@ -11518,9 +12514,20 @@ M 100644 inline hashes-0/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-1/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-1/case/o.txt
+data 0
+
+M 100644 inline hashes-1/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-1/exit
 data 2
-1
+0
 
 M 100644 inline hashes-1/stderr
 data 32
@@ -11530,9 +12537,20 @@ M 100644 inline hashes-1/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-10/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-10/case/o.txt
+data 0
+
+M 100644 inline hashes-10/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-10/exit
 data 2
-1
+0
 
 M 100644 inline hashes-10/stderr
 data 38
@@ -11542,9 +12560,20 @@ M 100644 inline hashes-10/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-11/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-11/case/o.txt
+data 0
+
+M 100644 inline hashes-11/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-11/exit
 data 2
-1
+0
 
 M 100644 inline hashes-11/stderr
 data 40
@@ -11554,9 +12583,20 @@ M 100644 inline hashes-11/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-12/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-12/case/o.txt
+data 0
+
+M 100644 inline hashes-12/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-12/exit
 data 2
-1
+0
 
 M 100644 inline hashes-12/stderr
 data 40
@@ -11619,9 +12659,20 @@ M 100644 inline hashes-14/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-15/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-15/case/o.txt
+data 0
+
+M 100644 inline hashes-15/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-15/exit
 data 2
-1
+0
 
 M 100644 inline hashes-15/stderr
 data 39
@@ -11631,9 +12682,20 @@ M 100644 inline hashes-15/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-16/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-16/case/o.txt
+data 0
+
+M 100644 inline hashes-16/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-16/exit
 data 2
-1
+0
 
 M 100644 inline hashes-16/stderr
 data 57
@@ -11643,9 +12705,20 @@ M 100644 inline hashes-16/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-17/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-17/case/o.txt
+data 0
+
+M 100644 inline hashes-17/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-17/exit
 data 2
-1
+0
 
 M 100644 inline hashes-17/stderr
 data 58
@@ -11655,9 +12728,20 @@ M 100644 inline hashes-17/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-18/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-18/case/o.txt
+data 0
+
+M 100644 inline hashes-18/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-18/exit
 data 2
-1
+0
 
 M 100644 inline hashes-18/stderr
 data 651
@@ -11667,9 +12751,20 @@ M 100644 inline hashes-18/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-19/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-19/case/o.txt
+data 0
+
+M 100644 inline hashes-19/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-19/exit
 data 2
-1
+0
 
 M 100644 inline hashes-19/stderr
 data 40
@@ -11679,9 +12774,20 @@ M 100644 inline hashes-19/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-2/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-2/case/o.txt
+data 0
+
+M 100644 inline hashes-2/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-2/exit
 data 2
-1
+0
 
 M 100644 inline hashes-2/stderr
 data 37
@@ -11691,9 +12797,20 @@ M 100644 inline hashes-2/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-20/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-20/case/o.txt
+data 0
+
+M 100644 inline hashes-20/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-20/exit
 data 2
-1
+0
 
 M 100644 inline hashes-20/stderr
 data 253
@@ -11725,9 +12842,20 @@ M 100644 inline hashes-21/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-22/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-22/case/o.txt
+data 0
+
+M 100644 inline hashes-22/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-22/exit
 data 2
-1
+0
 
 M 100644 inline hashes-22/stderr
 data 42
@@ -11738,21 +12866,23 @@ data 11
 d work/tmp
 
 M 100644 inline hashes-23/case/o.json
-data 142
-{"count":4,"distinct_hashes":2,"failures":[],"run_ms":5,"salt_sha256":"s","schema":"sim-stats/1","seeds_run":4,"shards":2,"world_sha256":"w"}
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
 
 M 100644 inline hashes-23/case/o.txt
-data 16
-0 x y z
-1 y z x
+data 0
 
 M 100644 inline hashes-23/case/o.verdict
-data 17
-fail sim-vacuous
+data 21
+fail sim-world-error
 
 M 100644 inline hashes-23/exit
 data 2
 0
+
+M 100644 inline hashes-23/stderr
+data 42
+ValueError: seed index 0 is in two shards
 
 M 100644 inline hashes-23/unseen
 data 11
@@ -11781,9 +12911,20 @@ M 100644 inline hashes-24/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-25/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-25/case/o.txt
+data 0
+
+M 100644 inline hashes-25/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-25/exit
 data 2
-1
+0
 
 M 100644 inline hashes-25/stderr
 data 153
@@ -11793,9 +12934,20 @@ M 100644 inline hashes-25/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-26/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-26/case/o.txt
+data 0
+
+M 100644 inline hashes-26/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-26/exit
 data 2
-1
+0
 
 M 100644 inline hashes-26/stderr
 data 33
@@ -11827,9 +12979,20 @@ M 100644 inline hashes-27/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-3/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-3/case/o.txt
+data 0
+
+M 100644 inline hashes-3/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-3/exit
 data 2
-1
+0
 
 M 100644 inline hashes-3/stderr
 data 41
@@ -11906,9 +13069,20 @@ M 100644 inline hashes-6/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-7/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-7/case/o.txt
+data 0
+
+M 100644 inline hashes-7/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-7/exit
 data 2
-1
+0
 
 M 100644 inline hashes-7/stderr
 data 39
@@ -11918,9 +13092,20 @@ M 100644 inline hashes-7/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-8/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-8/case/o.txt
+data 0
+
+M 100644 inline hashes-8/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-8/exit
 data 2
-1
+0
 
 M 100644 inline hashes-8/stderr
 data 39
@@ -11930,9 +13115,20 @@ M 100644 inline hashes-8/unseen
 data 11
 d work/tmp
 
+M 100644 inline hashes-9/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline hashes-9/case/o.txt
+data 0
+
+M 100644 inline hashes-9/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline hashes-9/exit
 data 2
-1
+0
 
 M 100644 inline hashes-9/stderr
 data 39
@@ -11942,9 +13138,20 @@ M 100644 inline hashes-9/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-1/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-1/case/o.txt
+data 0
+
+M 100644 inline invariants-1/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-1/exit
 data 2
-1
+0
 
 M 100644 inline invariants-1/stderr
 data 59
@@ -11954,9 +13161,20 @@ M 100644 inline invariants-1/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-10/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-10/case/o.txt
+data 0
+
+M 100644 inline invariants-10/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-10/exit
 data 2
-1
+0
 
 M 100644 inline invariants-10/stderr
 data 56
@@ -11966,9 +13184,20 @@ M 100644 inline invariants-10/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-11/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-11/case/o.txt
+data 0
+
+M 100644 inline invariants-11/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-11/exit
 data 2
-1
+0
 
 M 100644 inline invariants-11/stderr
 data 54
@@ -11978,9 +13207,20 @@ M 100644 inline invariants-11/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-12/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-12/case/o.txt
+data 0
+
+M 100644 inline invariants-12/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-12/exit
 data 2
-1
+0
 
 M 100644 inline invariants-12/stderr
 data 54
@@ -11990,9 +13230,20 @@ M 100644 inline invariants-12/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-13/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-13/case/o.txt
+data 0
+
+M 100644 inline invariants-13/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-13/exit
 data 2
-1
+0
 
 M 100644 inline invariants-13/stderr
 data 55
@@ -12002,9 +13253,20 @@ M 100644 inline invariants-13/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-14/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-14/case/o.txt
+data 0
+
+M 100644 inline invariants-14/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-14/exit
 data 2
-1
+0
 
 M 100644 inline invariants-14/stderr
 data 55
@@ -12014,9 +13276,20 @@ M 100644 inline invariants-14/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-15/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-15/case/o.txt
+data 0
+
+M 100644 inline invariants-15/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-15/exit
 data 2
-1
+0
 
 M 100644 inline invariants-15/stderr
 data 55
@@ -12026,9 +13299,20 @@ M 100644 inline invariants-15/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-16/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-16/case/o.txt
+data 0
+
+M 100644 inline invariants-16/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-16/exit
 data 2
-1
+0
 
 M 100644 inline invariants-16/stderr
 data 55
@@ -12061,9 +13345,20 @@ M 100644 inline invariants-17/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-18/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-18/case/o.txt
+data 0
+
+M 100644 inline invariants-18/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-18/exit
 data 2
-1
+0
 
 M 100644 inline invariants-18/stderr
 data 45
@@ -12073,9 +13368,20 @@ M 100644 inline invariants-18/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-19/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-19/case/o.txt
+data 0
+
+M 100644 inline invariants-19/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-19/exit
 data 2
-1
+0
 
 M 100644 inline invariants-19/stderr
 data 20
@@ -12085,9 +13391,20 @@ M 100644 inline invariants-19/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-2/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-2/case/o.txt
+data 0
+
+M 100644 inline invariants-2/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-2/exit
 data 2
-1
+0
 
 M 100644 inline invariants-2/stderr
 data 55
@@ -12097,9 +13414,20 @@ M 100644 inline invariants-2/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-3/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-3/case/o.txt
+data 0
+
+M 100644 inline invariants-3/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-3/exit
 data 2
-1
+0
 
 M 100644 inline invariants-3/stderr
 data 55
@@ -12109,9 +13437,20 @@ M 100644 inline invariants-3/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-4/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-4/case/o.txt
+data 0
+
+M 100644 inline invariants-4/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-4/exit
 data 2
-1
+0
 
 M 100644 inline invariants-4/stderr
 data 54
@@ -12121,9 +13460,20 @@ M 100644 inline invariants-4/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-5/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-5/case/o.txt
+data 0
+
+M 100644 inline invariants-5/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-5/exit
 data 2
-1
+0
 
 M 100644 inline invariants-5/stderr
 data 54
@@ -12133,9 +13483,20 @@ M 100644 inline invariants-5/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-6/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-6/case/o.txt
+data 0
+
+M 100644 inline invariants-6/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-6/exit
 data 2
-1
+0
 
 M 100644 inline invariants-6/stderr
 data 56
@@ -12145,9 +13506,20 @@ M 100644 inline invariants-6/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-7/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-7/case/o.txt
+data 0
+
+M 100644 inline invariants-7/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-7/exit
 data 2
-1
+0
 
 M 100644 inline invariants-7/stderr
 data 56
@@ -12157,9 +13529,20 @@ M 100644 inline invariants-7/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-8/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-8/case/o.txt
+data 0
+
+M 100644 inline invariants-8/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-8/exit
 data 2
-1
+0
 
 M 100644 inline invariants-8/stderr
 data 54
@@ -12169,9 +13552,20 @@ M 100644 inline invariants-8/unseen
 data 11
 d work/tmp
 
+M 100644 inline invariants-9/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline invariants-9/case/o.txt
+data 0
+
+M 100644 inline invariants-9/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline invariants-9/exit
 data 2
-1
+0
 
 M 100644 inline invariants-9/stderr
 data 54
@@ -12363,25 +13757,23 @@ data 11
 d work/tmp
 
 M 100644 inline merge-5/case/o.json
-data 268
-{"count":6,"distinct_hashes":1,"failures":[],"run_ms":5,"salt_sha256":"ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss","schema":"sim-stats/1","seeds_run":6,"shards":2,"world_sha256":"wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"}
+data 94
+{"count":6,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
 
 M 100644 inline merge-5/case/o.txt
-data 150
-0 0000000000000001 00 00
-1 0000000000000002 00 00
-2 0000000000000003 00 00
-3 0000000000000004 00 00
-4 0000000000000005 00 00
-5 0000000000000006 00 00
+data 0
 
 M 100644 inline merge-5/case/o.verdict
-data 17
-fail sim-vacuous
+data 21
+fail sim-world-error
 
 M 100644 inline merge-5/exit
 data 2
 0
+
+M 100644 inline merge-5/stderr
+data 42
+ValueError: seed index 0 is in two shards
 
 M 100644 inline merge-5/unseen
 data 11
@@ -12486,6 +13878,29 @@ M 100644 inline merge-9/unseen
 data 11
 d work/tmp
 
+M 100644 inline merge-seed-two-shards/case/o.json
+data 94
+{"count":6,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline merge-seed-two-shards/case/o.txt
+data 0
+
+M 100644 inline merge-seed-two-shards/case/o.verdict
+data 21
+fail sim-world-error
+
+M 100644 inline merge-seed-two-shards/exit
+data 2
+0
+
+M 100644 inline merge-seed-two-shards/stderr
+data 42
+ValueError: seed index 2 is in two shards
+
+M 100644 inline merge-seed-two-shards/unseen
+data 11
+d work/tmp
+
 M 100644 inline nested-100/case/o.json
 data 142
 {"count":4,"distinct_hashes":4,"failures":[],"run_ms":5,"salt_sha256":"s","schema":"sim-stats/1","seeds_run":4,"shards":2,"world_sha256":"w"}
@@ -12532,9 +13947,20 @@ M 100644 inline nested-9996/unseen
 data 11
 d work/tmp
 
+M 100644 inline nested-9997/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline nested-9997/case/o.txt
+data 0
+
+M 100644 inline nested-9997/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline nested-9997/exit
 data 2
-1
+0
 
 M 100644 inline nested-9997/stderr
 data 99
@@ -12544,9 +13970,20 @@ M 100644 inline nested-9997/unseen
 data 11
 d work/tmp
 
+M 100644 inline not-utf-8-0/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":1}
+
+M 100644 inline not-utf-8-0/case/o.txt
+data 0
+
+M 100644 inline not-utf-8-0/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline not-utf-8-0/exit
 data 2
-1
+0
 
 M 100644 inline not-utf-8-0/stderr
 data 91
@@ -12556,9 +13993,20 @@ M 100644 inline not-utf-8-0/unseen
 data 11
 d work/tmp
 
+M 100644 inline not-utf-8-1/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":1}
+
+M 100644 inline not-utf-8-1/case/o.txt
+data 0
+
+M 100644 inline not-utf-8-1/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline not-utf-8-1/exit
 data 2
-1
+0
 
 M 100644 inline not-utf-8-1/stderr
 data 91
@@ -12568,9 +14016,20 @@ M 100644 inline not-utf-8-1/unseen
 data 11
 d work/tmp
 
+M 100644 inline not-utf-8-2/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":1}
+
+M 100644 inline not-utf-8-2/case/o.txt
+data 0
+
+M 100644 inline not-utf-8-2/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline not-utf-8-2/exit
 data 2
-1
+0
 
 M 100644 inline not-utf-8-2/stderr
 data 91
@@ -13969,9 +15428,20 @@ M 100644 inline row-1/unseen
 data 11
 d work/tmp
 
+M 100644 inline row-2/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline row-2/case/o.txt
+data 0
+
+M 100644 inline row-2/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline row-2/exit
 data 2
-1
+0
 
 M 100644 inline row-2/stderr
 data 21
@@ -13981,9 +15451,20 @@ M 100644 inline row-2/unseen
 data 11
 d work/tmp
 
+M 100644 inline row-3/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline row-3/case/o.txt
+data 0
+
+M 100644 inline row-3/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline row-3/exit
 data 2
-1
+0
 
 M 100644 inline row-3/stderr
 data 63
@@ -13993,9 +15474,20 @@ M 100644 inline row-3/unseen
 data 11
 d work/tmp
 
+M 100644 inline row-4/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline row-4/case/o.txt
+data 0
+
+M 100644 inline row-4/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline row-4/exit
 data 2
-1
+0
 
 M 100644 inline row-4/stderr
 data 60
@@ -14005,9 +15497,20 @@ M 100644 inline row-4/unseen
 data 11
 d work/tmp
 
+M 100644 inline row-5/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline row-5/case/o.txt
+data 0
+
+M 100644 inline row-5/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline row-5/exit
 data 2
-1
+0
 
 M 100644 inline row-5/stderr
 data 45
@@ -14017,9 +15520,20 @@ M 100644 inline row-5/unseen
 data 11
 d work/tmp
 
+M 100644 inline row-6/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline row-6/case/o.txt
+data 0
+
+M 100644 inline row-6/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline row-6/exit
 data 2
-1
+0
 
 M 100644 inline row-6/stderr
 data 54
@@ -14075,9 +15589,20 @@ M 100644 inline row-8/unseen
 data 11
 d work/tmp
 
+M 100644 inline run_ms-0/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline run_ms-0/case/o.txt
+data 0
+
+M 100644 inline run_ms-0/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline run_ms-0/exit
 data 2
-1
+0
 
 M 100644 inline run_ms-0/stderr
 data 19
@@ -14179,9 +15704,20 @@ M 100644 inline run_ms-12/unseen
 data 11
 d work/tmp
 
+M 100644 inline run_ms-13/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline run_ms-13/case/o.txt
+data 0
+
+M 100644 inline run_ms-13/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline run_ms-13/exit
 data 2
-1
+0
 
 M 100644 inline run_ms-13/stderr
 data 35
@@ -14191,9 +15727,20 @@ M 100644 inline run_ms-13/unseen
 data 11
 d work/tmp
 
+M 100644 inline run_ms-14/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline run_ms-14/case/o.txt
+data 0
+
+M 100644 inline run_ms-14/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline run_ms-14/exit
 data 2
-1
+0
 
 M 100644 inline run_ms-14/stderr
 data 35
@@ -14203,9 +15750,20 @@ M 100644 inline run_ms-14/unseen
 data 11
 d work/tmp
 
+M 100644 inline run_ms-15/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline run_ms-15/case/o.txt
+data 0
+
+M 100644 inline run_ms-15/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline run_ms-15/exit
 data 2
-1
+0
 
 M 100644 inline run_ms-15/stderr
 data 35
@@ -14215,9 +15773,20 @@ M 100644 inline run_ms-15/unseen
 data 11
 d work/tmp
 
+M 100644 inline run_ms-16/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline run_ms-16/case/o.txt
+data 0
+
+M 100644 inline run_ms-16/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline run_ms-16/exit
 data 2
-1
+0
 
 M 100644 inline run_ms-16/stderr
 data 35
@@ -14227,9 +15796,20 @@ M 100644 inline run_ms-16/unseen
 data 11
 d work/tmp
 
+M 100644 inline run_ms-17/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline run_ms-17/case/o.txt
+data 0
+
+M 100644 inline run_ms-17/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline run_ms-17/exit
 data 2
-1
+0
 
 M 100644 inline run_ms-17/stderr
 data 35
@@ -14239,9 +15819,20 @@ M 100644 inline run_ms-17/unseen
 data 11
 d work/tmp
 
+M 100644 inline run_ms-18/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline run_ms-18/case/o.txt
+data 0
+
+M 100644 inline run_ms-18/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline run_ms-18/exit
 data 2
-1
+0
 
 M 100644 inline run_ms-18/stderr
 data 35
@@ -14251,9 +15842,20 @@ M 100644 inline run_ms-18/unseen
 data 11
 d work/tmp
 
+M 100644 inline run_ms-19/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline run_ms-19/case/o.txt
+data 0
+
+M 100644 inline run_ms-19/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline run_ms-19/exit
 data 2
-1
+0
 
 M 100644 inline run_ms-19/stderr
 data 35
@@ -14447,9 +16049,20 @@ M 100644 inline run_ms-9/unseen
 data 11
 d work/tmp
 
+M 100644 inline screens-1/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline screens-1/case/o.txt
+data 0
+
+M 100644 inline screens-1/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline screens-1/exit
 data 2
-1
+0
 
 M 100644 inline screens-1/stderr
 data 45
@@ -14459,9 +16072,20 @@ M 100644 inline screens-1/unseen
 data 11
 d work/tmp
 
+M 100644 inline screens-10/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline screens-10/case/o.txt
+data 0
+
+M 100644 inline screens-10/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline screens-10/exit
 data 2
-1
+0
 
 M 100644 inline screens-10/stderr
 data 42
@@ -14586,9 +16210,20 @@ M 100644 inline screens-15/unseen
 data 11
 d work/tmp
 
+M 100644 inline screens-16/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline screens-16/case/o.txt
+data 0
+
+M 100644 inline screens-16/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline screens-16/exit
 data 2
-1
+0
 
 M 100644 inline screens-16/stderr
 data 35
@@ -14667,9 +16302,20 @@ M 100644 inline screens-19/unseen
 data 11
 d work/tmp
 
+M 100644 inline screens-2/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline screens-2/case/o.txt
+data 0
+
+M 100644 inline screens-2/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline screens-2/exit
 data 2
-1
+0
 
 M 100644 inline screens-2/stderr
 data 41
@@ -14679,9 +16325,20 @@ M 100644 inline screens-2/unseen
 data 11
 d work/tmp
 
+M 100644 inline screens-3/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline screens-3/case/o.txt
+data 0
+
+M 100644 inline screens-3/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline screens-3/exit
 data 2
-1
+0
 
 M 100644 inline screens-3/stderr
 data 41
@@ -14691,9 +16348,20 @@ M 100644 inline screens-3/unseen
 data 11
 d work/tmp
 
+M 100644 inline screens-4/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline screens-4/case/o.txt
+data 0
+
+M 100644 inline screens-4/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline screens-4/exit
 data 2
-1
+0
 
 M 100644 inline screens-4/stderr
 data 40
@@ -14703,9 +16371,20 @@ M 100644 inline screens-4/unseen
 data 11
 d work/tmp
 
+M 100644 inline screens-5/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline screens-5/case/o.txt
+data 0
+
+M 100644 inline screens-5/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline screens-5/exit
 data 2
-1
+0
 
 M 100644 inline screens-5/stderr
 data 40
@@ -14715,9 +16394,20 @@ M 100644 inline screens-5/unseen
 data 11
 d work/tmp
 
+M 100644 inline screens-6/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline screens-6/case/o.txt
+data 0
+
+M 100644 inline screens-6/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline screens-6/exit
 data 2
-1
+0
 
 M 100644 inline screens-6/stderr
 data 42
@@ -14727,9 +16417,20 @@ M 100644 inline screens-6/unseen
 data 11
 d work/tmp
 
+M 100644 inline screens-7/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline screens-7/case/o.txt
+data 0
+
+M 100644 inline screens-7/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline screens-7/exit
 data 2
-1
+0
 
 M 100644 inline screens-7/stderr
 data 42
@@ -14739,9 +16440,20 @@ M 100644 inline screens-7/unseen
 data 11
 d work/tmp
 
+M 100644 inline screens-8/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline screens-8/case/o.txt
+data 0
+
+M 100644 inline screens-8/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline screens-8/exit
 data 2
-1
+0
 
 M 100644 inline screens-8/stderr
 data 40
@@ -14751,9 +16463,20 @@ M 100644 inline screens-8/unseen
 data 11
 d work/tmp
 
+M 100644 inline screens-9/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline screens-9/case/o.txt
+data 0
+
+M 100644 inline screens-9/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline screens-9/exit
 data 2
-1
+0
 
 M 100644 inline screens-9/stderr
 data 40
@@ -14855,9 +16578,20 @@ M 100644 inline screens-odd-3/unseen
 data 11
 d work/tmp
 
+M 100644 inline seeds_run-0/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline seeds_run-0/case/o.txt
+data 0
+
+M 100644 inline seeds_run-0/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline seeds_run-0/exit
 data 2
-1
+0
 
 M 100644 inline seeds_run-0/stderr
 data 22
@@ -14867,9 +16601,20 @@ M 100644 inline seeds_run-0/unseen
 data 11
 d work/tmp
 
+M 100644 inline seeds_run-1/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline seeds_run-1/case/o.txt
+data 0
+
+M 100644 inline seeds_run-1/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline seeds_run-1/exit
 data 2
-1
+0
 
 M 100644 inline seeds_run-1/stderr
 data 67
@@ -14902,9 +16647,20 @@ M 100644 inline seeds_run-10/unseen
 data 11
 d work/tmp
 
+M 100644 inline seeds_run-11/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline seeds_run-11/case/o.txt
+data 0
+
+M 100644 inline seeds_run-11/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline seeds_run-11/exit
 data 2
-1
+0
 
 M 100644 inline seeds_run-11/stderr
 data 62
@@ -14914,9 +16670,20 @@ M 100644 inline seeds_run-11/unseen
 data 11
 d work/tmp
 
+M 100644 inline seeds_run-12/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline seeds_run-12/case/o.txt
+data 0
+
+M 100644 inline seeds_run-12/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline seeds_run-12/exit
 data 2
-1
+0
 
 M 100644 inline seeds_run-12/stderr
 data 62
@@ -14926,9 +16693,20 @@ M 100644 inline seeds_run-12/unseen
 data 11
 d work/tmp
 
+M 100644 inline seeds_run-13/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline seeds_run-13/case/o.txt
+data 0
+
+M 100644 inline seeds_run-13/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline seeds_run-13/exit
 data 2
-1
+0
 
 M 100644 inline seeds_run-13/stderr
 data 63
@@ -14938,9 +16716,20 @@ M 100644 inline seeds_run-13/unseen
 data 11
 d work/tmp
 
+M 100644 inline seeds_run-14/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline seeds_run-14/case/o.txt
+data 0
+
+M 100644 inline seeds_run-14/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline seeds_run-14/exit
 data 2
-1
+0
 
 M 100644 inline seeds_run-14/stderr
 data 63
@@ -14950,9 +16739,20 @@ M 100644 inline seeds_run-14/unseen
 data 11
 d work/tmp
 
+M 100644 inline seeds_run-15/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline seeds_run-15/case/o.txt
+data 0
+
+M 100644 inline seeds_run-15/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline seeds_run-15/exit
 data 2
-1
+0
 
 M 100644 inline seeds_run-15/stderr
 data 63
@@ -14962,9 +16762,20 @@ M 100644 inline seeds_run-15/unseen
 data 11
 d work/tmp
 
+M 100644 inline seeds_run-16/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline seeds_run-16/case/o.txt
+data 0
+
+M 100644 inline seeds_run-16/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline seeds_run-16/exit
 data 2
-1
+0
 
 M 100644 inline seeds_run-16/stderr
 data 63
@@ -14974,9 +16785,20 @@ M 100644 inline seeds_run-16/unseen
 data 11
 d work/tmp
 
+M 100644 inline seeds_run-17/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline seeds_run-17/case/o.txt
+data 0
+
+M 100644 inline seeds_run-17/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline seeds_run-17/exit
 data 2
-1
+0
 
 M 100644 inline seeds_run-17/stderr
 data 63
@@ -14986,9 +16808,20 @@ M 100644 inline seeds_run-17/unseen
 data 11
 d work/tmp
 
+M 100644 inline seeds_run-18/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline seeds_run-18/case/o.txt
+data 0
+
+M 100644 inline seeds_run-18/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline seeds_run-18/exit
 data 2
-1
+0
 
 M 100644 inline seeds_run-18/stderr
 data 63
@@ -14998,9 +16831,20 @@ M 100644 inline seeds_run-18/unseen
 data 11
 d work/tmp
 
+M 100644 inline seeds_run-19/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline seeds_run-19/case/o.txt
+data 0
+
+M 100644 inline seeds_run-19/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline seeds_run-19/exit
 data 2
-1
+0
 
 M 100644 inline seeds_run-19/stderr
 data 63
@@ -15171,9 +17015,20 @@ M 100644 inline seeds_run-9/unseen
 data 11
 d work/tmp
 
+M 100644 inline stats-text-0/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline stats-text-0/case/o.txt
+data 0
+
+M 100644 inline stats-text-0/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline stats-text-0/exit
 data 2
-1
+0
 
 M 100644 inline stats-text-0/stderr
 data 72
@@ -15183,9 +17038,20 @@ M 100644 inline stats-text-0/unseen
 data 11
 d work/tmp
 
+M 100644 inline stats-text-1/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline stats-text-1/case/o.txt
+data 0
+
+M 100644 inline stats-text-1/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline stats-text-1/exit
 data 2
-1
+0
 
 M 100644 inline stats-text-1/stderr
 data 106
@@ -15195,9 +17061,20 @@ M 100644 inline stats-text-1/unseen
 data 11
 d work/tmp
 
+M 100644 inline stats-text-10/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline stats-text-10/case/o.txt
+data 0
+
+M 100644 inline stats-text-10/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline stats-text-10/exit
 data 2
-1
+0
 
 M 100644 inline stats-text-10/stderr
 data 72
@@ -15207,9 +17084,20 @@ M 100644 inline stats-text-10/unseen
 data 11
 d work/tmp
 
+M 100644 inline stats-text-11/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline stats-text-11/case/o.txt
+data 0
+
+M 100644 inline stats-text-11/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline stats-text-11/exit
 data 2
-1
+0
 
 M 100644 inline stats-text-11/stderr
 data 80
@@ -15334,9 +17222,20 @@ M 100644 inline stats-text-16/unseen
 data 11
 d work/tmp
 
+M 100644 inline stats-text-2/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline stats-text-2/case/o.txt
+data 0
+
+M 100644 inline stats-text-2/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline stats-text-2/exit
 data 2
-1
+0
 
 M 100644 inline stats-text-2/stderr
 data 60
@@ -15346,9 +17245,20 @@ M 100644 inline stats-text-2/unseen
 data 11
 d work/tmp
 
+M 100644 inline stats-text-3/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline stats-text-3/case/o.txt
+data 0
+
+M 100644 inline stats-text-3/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline stats-text-3/exit
 data 2
-1
+0
 
 M 100644 inline stats-text-3/stderr
 data 45
@@ -15358,9 +17268,20 @@ M 100644 inline stats-text-3/unseen
 data 11
 d work/tmp
 
+M 100644 inline stats-text-4/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline stats-text-4/case/o.txt
+data 0
+
+M 100644 inline stats-text-4/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline stats-text-4/exit
 data 2
-1
+0
 
 M 100644 inline stats-text-4/stderr
 data 54
@@ -15370,9 +17291,20 @@ M 100644 inline stats-text-4/unseen
 data 11
 d work/tmp
 
+M 100644 inline stats-text-5/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline stats-text-5/case/o.txt
+data 0
+
+M 100644 inline stats-text-5/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline stats-text-5/exit
 data 2
-1
+0
 
 M 100644 inline stats-text-5/stderr
 data 21
@@ -15382,9 +17314,20 @@ M 100644 inline stats-text-5/unseen
 data 11
 d work/tmp
 
+M 100644 inline stats-text-6/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline stats-text-6/case/o.txt
+data 0
+
+M 100644 inline stats-text-6/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline stats-text-6/exit
 data 2
-1
+0
 
 M 100644 inline stats-text-6/stderr
 data 67
@@ -15394,9 +17337,20 @@ M 100644 inline stats-text-6/unseen
 data 11
 d work/tmp
 
+M 100644 inline stats-text-7/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline stats-text-7/case/o.txt
+data 0
+
+M 100644 inline stats-text-7/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline stats-text-7/exit
 data 2
-1
+0
 
 M 100644 inline stats-text-7/stderr
 data 102
@@ -15406,9 +17360,20 @@ M 100644 inline stats-text-7/unseen
 data 11
 d work/tmp
 
+M 100644 inline stats-text-8/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline stats-text-8/case/o.txt
+data 0
+
+M 100644 inline stats-text-8/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline stats-text-8/exit
 data 2
-1
+0
 
 M 100644 inline stats-text-8/stderr
 data 40
@@ -15418,9 +17383,20 @@ M 100644 inline stats-text-8/unseen
 data 11
 d work/tmp
 
+M 100644 inline stats-text-9/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline stats-text-9/case/o.txt
+data 0
+
+M 100644 inline stats-text-9/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline stats-text-9/exit
 data 2
-1
+0
 
 M 100644 inline stats-text-9/stderr
 data 80
@@ -15660,9 +17636,20 @@ M 100644 inline verdict-9/unseen
 data 11
 d work/tmp
 
+M 100644 inline world_sha256-0/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline world_sha256-0/case/o.txt
+data 0
+
+M 100644 inline world_sha256-0/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline world_sha256-0/exit
 data 2
-1
+0
 
 M 100644 inline world_sha256-0/stderr
 data 25
@@ -15764,9 +17751,20 @@ M 100644 inline world_sha256-12/unseen
 data 11
 d work/tmp
 
+M 100644 inline world_sha256-13/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline world_sha256-13/case/o.txt
+data 0
+
+M 100644 inline world_sha256-13/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline world_sha256-13/exit
 data 2
-1
+0
 
 M 100644 inline world_sha256-13/stderr
 data 35
@@ -15776,9 +17774,20 @@ M 100644 inline world_sha256-13/unseen
 data 11
 d work/tmp
 
+M 100644 inline world_sha256-14/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline world_sha256-14/case/o.txt
+data 0
+
+M 100644 inline world_sha256-14/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline world_sha256-14/exit
 data 2
-1
+0
 
 M 100644 inline world_sha256-14/stderr
 data 35
@@ -15788,9 +17797,20 @@ M 100644 inline world_sha256-14/unseen
 data 11
 d work/tmp
 
+M 100644 inline world_sha256-15/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline world_sha256-15/case/o.txt
+data 0
+
+M 100644 inline world_sha256-15/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline world_sha256-15/exit
 data 2
-1
+0
 
 M 100644 inline world_sha256-15/stderr
 data 35
@@ -15800,9 +17820,20 @@ M 100644 inline world_sha256-15/unseen
 data 11
 d work/tmp
 
+M 100644 inline world_sha256-16/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline world_sha256-16/case/o.txt
+data 0
+
+M 100644 inline world_sha256-16/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline world_sha256-16/exit
 data 2
-1
+0
 
 M 100644 inline world_sha256-16/stderr
 data 35
@@ -15812,9 +17843,20 @@ M 100644 inline world_sha256-16/unseen
 data 11
 d work/tmp
 
+M 100644 inline world_sha256-17/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline world_sha256-17/case/o.txt
+data 0
+
+M 100644 inline world_sha256-17/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline world_sha256-17/exit
 data 2
-1
+0
 
 M 100644 inline world_sha256-17/stderr
 data 35
@@ -15824,9 +17866,20 @@ M 100644 inline world_sha256-17/unseen
 data 11
 d work/tmp
 
+M 100644 inline world_sha256-18/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline world_sha256-18/case/o.txt
+data 0
+
+M 100644 inline world_sha256-18/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline world_sha256-18/exit
 data 2
-1
+0
 
 M 100644 inline world_sha256-18/stderr
 data 35
@@ -15836,9 +17889,20 @@ M 100644 inline world_sha256-18/unseen
 data 11
 d work/tmp
 
+M 100644 inline world_sha256-19/case/o.json
+data 94
+{"count":4,"distinct_hashes":0,"failures":[],"schema":"sim-stats/1","seeds_run":0,"shards":2}
+
+M 100644 inline world_sha256-19/case/o.txt
+data 0
+
+M 100644 inline world_sha256-19/case/o.verdict
+data 21
+fail sim-world-error
+
 M 100644 inline world_sha256-19/exit
 data 2
-1
+0
 
 M 100644 inline world_sha256-19/stderr
 data 35
