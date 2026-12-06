@@ -56,7 +56,7 @@ static struct text_set referenced(struct arena *arena, const struct facts_unit *
 static void reference_finding(const struct symbols_target *target, const struct facts_unit *unit, struct text symbol)
 {
     const struct policy_module *module = target->module;
-    bool fixed = symbols_fuzz_target(target->facts->kind) && symbols_fuzz_denied(symbol);
+    bool fixed = target->fuzz_linked && symbols_fuzz_denied(symbol);
     bool exempt = text_set_has(&module->deny_exempt, symbol) && !fixed;
     if ((text_set_has(&target->policy->deny, symbol) || fixed) && !exempt) {
         unit_finding(target, "denied-symbol", unit, symbol);
@@ -127,7 +127,7 @@ static void unused_allow_findings(const struct symbols_target *target)
 
 static void defined_findings(const struct symbols_target *target, const struct facts_unit *unit, const struct text_set *exports)
 {
-    bool fuzz = symbols_fuzz_target(target->facts->kind);
+    bool fuzz = symbols_fuzz_target(target->facts->kind) || target->fuzz_linked;
     struct text_set unexpected = text_set_minus(target->context->arena, &unit->defined, exports);
     for (size_t j = 0; j < unit->defined.count; j++) {
         if (fuzz && symbols_fuzz_hook(unit->defined.items[j])) {

@@ -25,6 +25,7 @@ struct symbols_target {
     struct symbol_owners allowed;
     struct text_set own;
     const struct text_set *reserved;
+    bool fuzz_linked;
 };
 
 const struct symbol_owner *symbol_owner_find(const struct symbol_owners *owners, struct text symbol);

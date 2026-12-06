@@ -5,6 +5,7 @@
 #include "pycheck.h"
 #include "pyrepr.h"
 #include "symbols.h"
+#include "symbols_fuzz.h"
 
 #include <string.h>
 
@@ -14,6 +15,7 @@ struct symbols_inputs {
     struct facts_split split;
     struct text_set reserved;
     struct text_set reserved_android;
+    const bool *fuzz_linked;
 };
 
 static bool policy_problem(struct judge_context *context, struct text label, const char *why, const struct text_set *outside)
@@ -142,6 +144,32 @@ static void test_only_findings(struct judge_context *context, const struct symbo
     }
 }
 
+static void walk_from_fuzz(struct label_walk *walk, const struct symbols_inputs *inputs)
+{
+    while (walk->depth > 0) {
+        const struct facts *next = facts_list_find(&inputs->split.products, walk->stack[--walk->depth]);
+        if (next != NULL && !walk->expanded[next - inputs->given->facts.items]) {
+            walk->expanded[next - inputs->given->facts.items] = true;
+            push_deps(walk, &next->deps);
+        }
+    }
+}
+
+static const bool *fuzz_linked(struct arena *arena, const struct symbols_inputs *inputs)
+{
+    struct label_walk walk = start_walk(arena, inputs);
+    memset(walk.expanded, 0, (inputs->given->facts.count + 1) * sizeof *walk.expanded);
+    for (size_t i = 0; i < inputs->split.products.count; i++) {
+        const struct facts *item = inputs->split.products.items[i];
+        if (symbols_fuzz_target(item->kind)) {
+            walk.expanded[item - inputs->given->facts.items] = true;
+            push_deps(&walk, &item->deps);
+        }
+    }
+    walk_from_fuzz(&walk, inputs);
+    return walk.expanded;
+}
+
 static void reserve(struct arena *arena, struct symbols_inputs *inputs)
 {
     struct text_set reserved = {NULL, 0};
@@ -218,7 +246,8 @@ static long long target_rules(struct judge_context *context, const struct symbol
     struct symbols_target *target = arena_allocate(context->arena, sizeof *target);
     struct symbols_target first = {context, item, module != NULL ? module : &unlisted, &inputs->given->policy, &inputs->given->third,
                                    {NULL, 0}, facts_exports(context->arena, item),
-                                   android ? &inputs->reserved_android : &inputs->reserved};
+                                   android ? &inputs->reserved_android : &inputs->reserved,
+                                   inputs->fuzz_linked[item - inputs->given->facts.items]};
     *target = first;
     dep_exports(context, inputs, target);
     symbols_target_findings(target);
@@ -237,6 +266,7 @@ static bool judge_products(struct judge_context *context, struct symbols_inputs 
     obsolete_findings(context, &inputs->given->policy);
     test_only_findings(context, inputs);
     reserve(context->arena, inputs);
+    inputs->fuzz_linked = fuzz_linked(context->arena, inputs);
     for (size_t i = 0; i < inputs->split.products.count; i++) {
         const struct facts *item = inputs->split.products.items[i];
         if (!text_set_has(&inputs->given->policy.trusted, item->label)) {

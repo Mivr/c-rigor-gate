@@ -33,7 +33,9 @@ stricter). The sanitizer reads `ASAN_OPTIONS` after the harness's defaults, so t
    moment (15 of 4,000 runs in the fuzz trial of 2026-12-02, none without the thread).
 2. **budget**: `-seed=1 -runs=N`, seeded with the corpus. libFuzzer only *fuzzes* when it is given a corpus directory
    (files alone are executed once and nothing is fuzzed), so the action copies the corpus into a private directory of the
-   scratch space, which is thrown away: new units are never kept (a nightly campaign will store them, later).
+   scratch space, which is thrown away: new units are never kept (a nightly campaign will store them, later). The budget
+   runs with `-close_fd_mask=3` (#526): the target's standard output and error go nowhere, and libFuzzer writes its own
+   lines and the sanitizer's report to its own copy of the error stream.
 
 The budget is a number of runs, never a time, so the action is deterministic and cacheable; a wall-clock limit is only the
 timeout that fails it. Without a corpus the action behaves as before (same command line, same report).
@@ -64,14 +66,18 @@ than its policy says (`native/src/symbols_fuzz.c`):
 
 - **Exports.** A `c_fuzz` target without an `exports` list is held to `["LLVMFuzzerTestOneInput"]`. A static helper is no
   export; a shared helper the target defines must be listed.
-- **Hooks, by prefix.** It defines no function whose name starts with one of these prefixes, listed in `exports` or not
-  (`fuzz-hook-defined`):
+- **Hooks, by prefix: fuzz binaries (#526).** No product object linked into a fuzz binary (the objects of the `c_fuzz`
+  target, and those of every product target it reaches through `deps`) defines a function whose name starts with one of
+  these prefixes, listed in `exports` or not (`fuzz-hook-defined`):
   - `LLVMFuzzer`, other than `LLVMFuzzerTestOneInput` (`LLVMFuzzerInitialize`, `LLVMFuzzerCustomMutator`,
     `LLVMFuzzerCustomCrossOver`, and any later one);
   - `__`: every name the C standard reserves for the implementation, which is where the sanitizers, the coverage
     instrumentation and the profile runtime put their callbacks and default options (`__asan_default_options`,
     `__sanitizer_cov_trace_cmp4`, ...). A prefix also covers a hook nobody has met yet.
-- **A fixed list of calls.** Whatever `allow` and `deny_exempt` say, it references none of these (`denied-symbol`):
+- **A fixed list of calls: fuzz binaries (#526).** No product object linked into a fuzz binary references one of these,
+  whatever `allow` and `deny_exempt` say (`denied-symbol`): the objects of the `c_fuzz` target, and those of every product
+  target it reaches through `deps`. Such a library is held to the list wherever it is linked; trusted libraries are not,
+  as for every `symbols` rule. The list:
   - ending the process or jumping out of the run: the `exit` family, `pthread_exit`, `syscall`, the `exec` and `spawn`
     families, `system`, `popen`, `fork`, `clone`, sending a signal, `setjmp`/`longjmp`, `err`/`error`;
   - code that runs at the end or on a signal: `atexit`, `at_quick_exit`, `on_exit`, `__cxa_atexit`, `signal`,
@@ -80,11 +86,24 @@ than its policy says (`native/src/symbols_fuzz.c`):
     `_unlocked` and `_chk` forms), `perror`, `warn`, `syslog`, `send`, `sendfile`, `splice`, and the objects `stdout` and
     `stderr`;
   - opening or copying a descriptor: `open`, `openat`, `creat`, `fopen`, `freopen`, `fdopen`, `fmemopen`, `opendir`,
-    `tmpfile`, `mkstemp`, `memfd_create`, `pipe`, `socket`, `dup`, `fcntl`, `ioctl`, `mmap`.
+    `tmpfile`, `mkstemp`, `memfd_create`, `pipe`, `socket`, `dup`, `fcntl`, `ioctl`, `mmap`;
+  - looking up a function or the program's layout at run time: `dlsym`, `dlvsym`, `dlopen`, `dlmopen`, `dladdr`, `dlinfo`,
+    `dl_iterate_phdr`, `getauxval`;
+  - making or changing a file by its path: `link`, `symlink`, `rename`, `truncate`, `mkdir`, `mkdtemp`, `mkfifo`,
+    `mknod`, their `at` forms, and `ftruncate`;
+  - changing memory or another process: `mprotect`, `pkey_mprotect`, `mremap`, `madvise`, `posix_madvise`, `ptrace`,
+    `prctl`, `process_vm_readv`, `process_vm_writev`, the `pidfd_` calls, and `getcontext`, `setcontext`, `swapcontext`,
+    `makecontext`;
+  - removing a file: `unlink`, `unlinkat`, `remove`;
+  - the process's surroundings: `getppid`, and the environment (`environ`, `__environ`, `getenv`, `secure_getenv`, `setenv`,
+    `putenv`, `unsetenv`, `clearenv`);
+  - by prefix, the interfaces of the sanitizer runtimes: every name that starts with `__sanitizer_`, `__asan_`, `__ubsan_`,
+    `__msan_`, `__lsan_` or `__tsan_`. The `symbols` gate reads the objects of the release mode, which carry no
+    instrumentation, so only the product's own code can reference them.
 
   The corpus is the input: a harness that needs fixed data embeds it in the source or adds it to the corpus. `abort` and a
-  failed `assert` stay allowed; they end the run as a crash, which fails it. The exact list is `fixed_denied` in
-  `native/src/symbols_fuzz.c`.
+  failed `assert` stay allowed; they end the run as a crash, which fails it. The exact list is `fixed_denied` and
+  `denied_prefixes` in `native/src/symbols_fuzz.c`.
 
 ## The judge: `rigor fuzz`
 
@@ -205,8 +224,8 @@ the cost is paid again only when the target's sources, dependencies or seeds cha
   (`fuzz-empty-corpus` is info only).
 - `fuzz-harness-no-call` checks that the harness references an exported symbol of the module, not that the call is
   meaningful or reachable from the input.
-- The fixed list and the hook prefixes hold the fuzz target's own objects. A product library it links is held to its own
-  policy; applying the fuzz target's fixed list to all product code linked into it is a later change of #449.
+- The default `exports` hold the fuzz target's own objects only. The hook prefixes and the fixed list hold every product
+  object linked into a fuzz binary (#526).
 - Long campaigns on idle farm capacity, a corpus store bound into the verdict by hash, and differential harnesses are a
   later nightly task.
 - A harness that hands the module only a few bytes of each input still grows the corpus and passes; only a minimum of
