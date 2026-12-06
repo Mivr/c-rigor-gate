@@ -109,6 +109,15 @@ static bool reached_new(const struct growth_run *run)
     return false;
 }
 
+static struct unit_list empty_batch(const struct fuzz_setup *setup, const char *path)
+{
+    const char **paths = arena_allocate(setup->arena, batch_units * sizeof *paths);
+    for (size_t i = 0; i < batch_units; i++) {
+        paths[i] = path;
+    }
+    return (struct unit_list){paths, batch_units};
+}
+
 static enum fuzz_growth failed(const struct fuzz_setup *setup)
 {
     return fuzz_left_ms(setup) <= 1 ? fuzz_growth_late : fuzz_growth_unavailable;
@@ -118,8 +127,7 @@ enum fuzz_growth fuzz_growth_check(const struct fuzz_setup *setup)
 {
     struct growth_run *run = arena_allocate(setup->arena, sizeof *run);
     const char *empty_path = fuzz_path(setup->arena, setup->work, "growth-empty");
-    const char *empty_paths[] = {empty_path};
-    struct unit_list empty = {empty_paths, 1};
+    struct unit_list empty = empty_batch(setup, empty_path);
     if (!growth_prepare(setup, run) || !fuzz_write(empty_path, (struct text){"", 0})) {
         return fuzz_growth_unavailable;
     }

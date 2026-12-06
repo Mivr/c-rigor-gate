@@ -395,5 +395,34 @@ alone_report="$(out_of "$log" "alone:fz[report]")"; alone_verdict="$(out_of "$lo
 grep -q '^corpus: no unit the budget added reaches code of the product that an empty input does not' "$alone_report" || fail "$CUR: the report does not say so" "$alone_report"
 echo "  $(grep '^corpus:' "$alone_report")"
 
+begin "a product counter that takes a new branch on its second call: the empty input, run as often as a batch, reaches it too, and the run fails (#572)"
+mkdir -p "$scratch/state"
+cat > "$scratch/state/fz_fuzz.c" <<'STATE'
+#include <stddef.h>
+#include <stdint.h>
+
+#include "selftest/scratch_fuzz/tick/tick.h"
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
+
+static volatile uint32_t g_sink;
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    uint32_t seen = 0;
+    for (size_t i = 0; i < size; i++) {
+        seen += data[i] > 0x80U ? 1U : 0U;
+    }
+    g_sink = seen + tick_next();
+    return 0;
+}
+STATE
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz")' '' 'c_fuzz(name = "fz", srcs = ["fz_fuzz.c"], deps = ["//selftest/scratch_fuzz/tick:tick"])' > "$scratch/state/BUCK"
+log="$out/state.log"
+run "$log" build --target-platforms "$PLAT" "$pkg/state:fz[report]" "$pkg/state:fz[verdict]" --show-output || fail "$CUR: build" "$log"
+state_report="$(out_of "$log" "state:fz[report]")"; state_verdict="$(out_of "$log" "state:fz[verdict]")"
+[ "$(cat "$state_verdict")" = "fail rc=0" ] || fail "$CUR: verdict $(cat "$state_verdict")" "$state_report"
+grep -q '^corpus: no unit the budget added reaches code of the product that an empty input does not' "$state_report" || fail "$CUR: the report does not say so" "$state_report"
+echo "  $(grep '^corpus:' "$state_report")"
+
 echo "elapsed ${SECONDS}s"
 echo "fuzz selftest: all $step steps passed"

@@ -72,8 +72,9 @@ within a few runs: the smallest final corpus of the 15 harnesses of the fuzz tri
 `fuzz-crash` with phase `budget` and no reproducer.
 
 **A grown unit must reach the product's code (#572).** Growth alone is not enough: a unit counts only if it reaches code of the
-product that an empty input does not. After a clean budget, the supervisor replays an empty input and then the grown units,
-in batches of 256 per process, each process under `native/isolate` with the supervisor as its tracer. It reads the
+product that an empty input does not. After a clean budget, the supervisor replays an empty input 256 times in one process
+(as often as a batch, so that code a process reaches by repetition alone, such as a counter's second branch, is the empty
+input's too) and then the grown units, in batches of 256 per process, each process under `native/isolate` with the supervisor as its tracer. It reads the
 instrumented blocks from the binary file (the compiler's PC table, `__sancov_pcs`), keeps those inside the binary's code,
 drops those the pinned `llvm-symbolizer` places in the harness's own source files (the `srcs` of the `c_fuzz`), and places a
 one-shot breakpoint at each; a process the target forks and a thread it starts are traced as well. The run passes only if
