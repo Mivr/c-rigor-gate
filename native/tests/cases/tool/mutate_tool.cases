@@ -3367,7 +3367,7 @@ data 1
 M 100755 inline group-a-starved-test-is-not-cut-at-the-limit/case/bin
 data 117
 #!/bin/sh
-if grep -q '^hang$' "$0"; then (ulimit -t 2; while :; do :; done) 2> /dev/null; fi
+if grep -q '^hang$' "$0"; then (ulimit -t 1; while :; do :; done) 2> /dev/null; fi
 echo '{}' > "$4"
 exit 0
 
@@ -3381,21 +3381,21 @@ data 5
 hang
 
 M 100644 inline group-a-starved-test-is-not-cut-at-the-limit/cpu
-data 68
-12 three busy loops share one processor with the test for about 8 s
+data 92
+12 seven busy loops share one processor with the test, which needs 1 s of it, for about 8 s
 
 M 100644 inline group-a-starved-test-is-not-cut-at-the-limit/note
 data 143
 #406: the gate at 64b6e93 cut a test at its limit on the clock, also when it spent most of it waiting for a processor, and recorded a timeout.
 
 M 100644 inline group-a-starved-test-is-not-cut-at-the-limit/run
-data 458
+data 466
 mkdir "$WORK/tmp"
 trap '' PIPE
 exec 5< /dev/null
 cpu=$(taskset -pc $$ | sed 's/.*: //; s/[,-].*//')
 hogs=""
-for n in 1 2 3; do taskset -c "$cpu" sh -c 'while :; do :; done' & hogs="$hogs $!"; done
+for n in 1 2 3 4 5 6 7; do taskset -c "$cpu" sh -c 'while :; do :; done' & hogs="$hogs $!"; done
 env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp taskset -c "$cpu" "$BIN/mutate_tool" linkrun-batch --baseline 1 base --test t 1 bin --item 1 o.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
 code=$?
 kill $hogs
