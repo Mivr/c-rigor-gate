@@ -433,6 +433,117 @@ M 100644 inline symbols-fuzz-fixed-deny/note
 data 368
 #449 change 1: a c_fuzz target may not reference the gate's fixed list (ending the process, exit and signal handlers, output, opening files), whatever its policy allows. Since #526 the library it links, //core:core, is held to the same list: fwrite and stderr, which its policy allows, are denied-symbol too. The gate at 64b6e93 let allow and deny_exempt permit them.
 
+M 100644 inline symbols-fuzz-fixed-lookup/case/facts/000.json
+data 323
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["dlsym"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-lookup/case/facts/001.json
+data 454
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add", "dl_iterate_phdr", "dladdr", "dladdr1", "dlinfo", "dlmopen", "dlopen", "dlsym", "dlvsym", "getauxval"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-lookup/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-fuzz-fixed-lookup/case/policy/policy.toml
+data 309
+[global]
+deny = ["exit", "kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["dlsym"]
+exports = ["core_add"]
+[module."//core:fz"]
+allow = ["dl_iterate_phdr", "dladdr", "dladdr1", "dlinfo", "dlmopen", "dlopen", "dlsym", "dlvsym", "getauxval"]
+exports = ["LLVMFuzzerTestOneInput"]
+
+M 100644 inline symbols-fuzz-fixed-lookup/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-fixed-lookup/note
+data 318
+#526: the gate's fixed list for fuzz binaries also holds run-time lookup of a function or of the program layout. The c_fuzz target //core:fz references each of them and the library it links, //core:core, references dlsym; both policies allow them, and each is denied-symbol. The gate at 64b6e93 let allow permit them.
+
+M 100644 inline symbols-fuzz-fixed-memory/case/facts/000.json
+data 326
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["mprotect"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-memory/case/facts/001.json
+data 586
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add", "getcontext", "madvise", "makecontext", "mprotect", "mremap", "pidfd_getfd", "pidfd_open", "pidfd_send_signal", "pkey_mprotect", "posix_madvise", "prctl", "process_vm_readv", "process_vm_writev", "ptrace", "setcontext", "swapcontext"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-memory/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-fuzz-fixed-memory/case/policy/policy.toml
+data 444
+[global]
+deny = ["exit", "kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["mprotect"]
+exports = ["core_add"]
+[module."//core:fz"]
+allow = ["getcontext", "madvise", "makecontext", "mprotect", "mremap", "pidfd_getfd", "pidfd_open", "pidfd_send_signal", "pkey_mprotect", "posix_madvise", "prctl", "process_vm_readv", "process_vm_writev", "ptrace", "setcontext", "swapcontext"]
+exports = ["LLVMFuzzerTestOneInput"]
+
+M 100644 inline symbols-fuzz-fixed-memory/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-fixed-memory/note
+data 301
+#526: the gate's fixed list for fuzz binaries also holds changing memory or another process. The c_fuzz target //core:fz references each of them and the library it links, //core:core, references mprotect; both policies allow them, and each is denied-symbol. The gate at 64b6e93 let allow permit them.
+
+M 100644 inline symbols-fuzz-fixed-paths/case/facts/000.json
+data 324
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["rename"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-paths/case/facts/001.json
+data 555
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add", "ftruncate", "ftruncate64", "link", "linkat", "mkdir", "mkdirat", "mkdtemp", "mkfifo", "mkfifoat", "mknod", "mknodat", "rename", "renameat", "renameat2", "symlink", "symlinkat", "truncate", "truncate64"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-paths/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-fuzz-fixed-paths/case/policy/policy.toml
+data 411
+[global]
+deny = ["exit", "kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["rename"]
+exports = ["core_add"]
+[module."//core:fz"]
+allow = ["ftruncate", "ftruncate64", "link", "linkat", "mkdir", "mkdirat", "mkdtemp", "mkfifo", "mkfifoat", "mknod", "mknodat", "rename", "renameat", "renameat2", "symlink", "symlinkat", "truncate", "truncate64"]
+exports = ["LLVMFuzzerTestOneInput"]
+
+M 100644 inline symbols-fuzz-fixed-paths/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-fixed-paths/note
+data 302
+#526: the gate's fixed list for fuzz binaries also holds making or changing a file by its path. The c_fuzz target //core:fz references each of them and the library it links, //core:core, references rename; both policies allow them, and each is denied-symbol. The gate at 64b6e93 let allow permit them.
+
 M 100644 inline symbols-fuzz-hooks/case/facts/001.json
 data 449
 {"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput", "LLVMFuzzerInitialize", "LLVMFuzzerCustomMutator", "__asan_default_options", "__xsan_unmet_hook"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add"], "weak": []}]}
@@ -1438,6 +1549,18 @@ C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-deny/case/fac
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-deny/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-deny/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-deny/run
+C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-lookup/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-lookup/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-lookup/case/third_party
+C "symbols-android-missing/run" symbols-fuzz-fixed-lookup/run
+C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-memory/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-memory/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-memory/case/third_party
+C "symbols-android-missing/run" symbols-fuzz-fixed-memory/run
+C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-paths/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-paths/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-paths/case/third_party
+C "symbols-android-missing/run" symbols-fuzz-fixed-paths/run
 C "symbols-exports-test-listed/case/facts/000.json" symbols-fuzz-hooks/case/facts/000.json
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-hooks/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-hooks/case/manifest.json
@@ -1949,6 +2072,42 @@ symbols FAIL (8 findings)
 M 100644 inline symbols-fuzz-fixed-deny/work/out.json
 data 932
 {"findings":[{"rule":"denied-symbol","severity":"error","symbol":"_exit","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"atexit","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"exit","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fopen","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fwrite","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"fwrite","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"stderr","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"stderr","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-fuzz-fixed-lookup/exit
+data 2
+1
+
+M 100644 inline symbols-fuzz-fixed-lookup/stdout
+data 27
+symbols FAIL (10 findings)
+
+M 100644 inline symbols-fuzz-fixed-lookup/work/out.json
+data 1157
+{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"dl_iterate_phdr","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"dladdr","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"dladdr1","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"dlinfo","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"dlmopen","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"dlopen","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"dlsym","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"dlsym","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"dlvsym","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"getauxval","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-fuzz-fixed-memory/exit
+data 2
+1
+
+M 100644 inline symbols-fuzz-fixed-memory/stdout
+data 27
+symbols FAIL (17 findings)
+
+M 100644 inline symbols-fuzz-fixed-memory/work/out.json
+data 1950
+{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"getcontext","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"madvise","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"makecontext","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mprotect","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mprotect","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mremap","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"pidfd_getfd","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"pidfd_open","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"pidfd_send_signal","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"pkey_mprotect","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"posix_madvise","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"prctl","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"process_vm_readv","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"process_vm_writev","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"ptrace","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"setcontext","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"swapcontext","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-fuzz-fixed-paths/exit
+data 2
+1
+
+M 100644 inline symbols-fuzz-fixed-paths/stdout
+data 27
+symbols FAIL (19 findings)
+
+M 100644 inline symbols-fuzz-fixed-paths/work/out.json
+data 2105
+{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"ftruncate","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"ftruncate64","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"link","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"linkat","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mkdir","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mkdirat","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mkdtemp","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mkfifo","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mkfifoat","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mknod","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"mknodat","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"rename","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"rename","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"renameat","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"renameat2","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"symlink","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"symlinkat","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"truncate","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"truncate64","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
 
 M 100644 inline symbols-fuzz-hooks/exit
 data 2

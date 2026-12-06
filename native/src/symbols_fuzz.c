@@ -25,6 +25,12 @@ static const char *const fixed_denied[] = {
     "name_to_handle_at", "open_by_handle_at", "opendir", "fdopendir", "tmpfile", "tmpfile64", "mkstemp", "mkstemp64",
     "mkostemp", "mkostemp64", "mkstemps", "mkostemps", "memfd_create", "pipe", "pipe2", "socket", "socketpair", "mmap",
     "mmap64",
+    "dlsym", "dlvsym", "dlopen", "dlmopen", "dl_iterate_phdr", "getauxval", "dladdr", "dladdr1", "dlinfo",
+    "link", "linkat", "symlink", "symlinkat", "rename", "renameat", "renameat2", "truncate", "truncate64", "ftruncate",
+    "ftruncate64", "mkdir", "mkdirat", "mkdtemp", "mkfifo", "mkfifoat", "mknod", "mknodat",
+    "mprotect", "pkey_mprotect", "mremap", "madvise", "posix_madvise", "ptrace", "prctl", "process_vm_writev",
+    "process_vm_readv", "pidfd_open", "pidfd_send_signal", "pidfd_getfd", "getcontext", "setcontext", "swapcontext",
+    "makecontext",
 };
 
 bool symbols_fuzz_target(struct text kind)
