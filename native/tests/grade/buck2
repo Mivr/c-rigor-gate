@@ -106,6 +106,8 @@ write_log() { # write_log TRIES: the event log of a command of grade.bxl
       {command_kind: {command: {RemoteCommand: {cache_hit: (($ARGS.positional | index("--no-remote-cache")) == null or twisted("cached-anyway"))}}}}}]}
       + if $platform == null then {} else {key: {owner: {TargetLabel: {configuration: {full_name: "toolchains//:\($platform)#1"}}}}} end);
     def action($status; $failed): action($status; $failed; "linux_release");
+    def timed($category): span(2; "ActionExecution"; {name: {category: $category}, failed: true, commands: [{status: {Timeout: {duration: {secs: 900, nanos: 0}}},
+      details: {command_kind: {command: {RemoteCommand: {cache_hit: false}}}}}]});
     def judge($status): span(2; "ActionExecution"; {name: {category: "judge"}, failed: false, commands: [{status: $status, details: {command_kind: {command:
       {RemoteCommand: {cache_hit: (($ARGS.positional | index("--no-remote-cache")) == null)}}}}}], key: {owner: {BxlKey: {label: {name: $stage}}}}});
     [{command_line_args: $ARGS.positional, expanded_command_line_args: $ARGS.positional, start_time: 1, trace_id: "t", working_dir: "."}]
@@ -115,6 +117,8 @@ write_log() { # write_log TRIES: the event log of a command of grade.bxl
     + if $stage | startswith("lane_") then [] else judge({Success: {}}) + action({Success: {}}; false; "android") end
     + if twisted("program-failed") then action({Failure: {}}; true; null) else [] end
     + if twisted("farm-failed") or ((twisted("farm-failed-once") or twisted("farm-failed-once:" + $stage)) and $tries == 1) then action({Error: {stage: "execute"}}; true) else [] end
+    + ([$twist | split(" ")[] | select(startswith("timed-out:")) | .[10:] | timed(.)] | add // [])
+    + if twisted("timed-out-once:" + $stage) and $tries == 1 then timed("judge") else [] end
     + if twisted("no-output") then action({Success: {}}; true) else [] end
     + if twisted("no-command") then span(3; "ActionExecution"; {name: {}, failed: true, commands: []}) else [] end
     + if twisted("not-fetched") then span(3; "Materialization"; {path: "buck-out/x", success: false}) else [] end

@@ -1,0 +1,6 @@
+cxx_binary(
+    name = "perf_probe",
+    srcs = ["perf_probe.c"],
+    compiler_flags = ["-std=c17", "-O2", "-Wall", "-Wextra", "-Werror"],
+    visibility = ["PUBLIC"],
+)

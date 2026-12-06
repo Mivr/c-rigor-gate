@@ -137,13 +137,16 @@ static bool judge_target(struct judge_context *context, const struct perf_target
     const struct json_value *name = json_get(outputs, target->label);
     const char *path = NULL;
     struct text data;
-    struct target_records judged = {target, {NULL, 0}, PERF_RECORD_BAD, NULL};
+    struct target_records judged = {target, {NULL, 0, NULL}, PERF_RECORD_BAD, NULL};
     if (name == NULL || name->kind == JSON_NULL) {
         finding_at(context, "perf-build-failed", target);
         return true;
     }
     if (!records_path(context, name, &path) || !file_read(context->arena, path, &data, context->failure) ||
         !perf_parse_records(judge_access(context), target->label, data, &judged.records) || !target_metadata(context, &judged)) {
+        return false;
+    }
+    if (judged.usable == PERF_UNAVAILABLE && !perf_worker_counts(judge_access(context), &judged.records)) {
         return false;
     }
     target_findings(context, &judged);

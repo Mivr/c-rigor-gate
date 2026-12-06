@@ -2,7 +2,9 @@
 
 The binary is run on RE with the sizes and the seed taken from rule attributes. The action
 succeeds whenever the harness ran and wrote its records (statuses and an unavailable counter are
-records, not action failures); it fails only when the harness could not run at all.
+records, not action failures); it fails only when the harness could not run at all. Before the harness, a gate
+program with no product code (`gate//ctest/probe:perf_probe`) counts a fixed loop on the same worker; its line comes first in
+`perf.jsonl`, so a judge can tell a worker that cannot count from a product whose own process lost the counter (#533).
 """
 
 # The libc functions whose `len` is summed. Must match the __wrap_ definitions in ctest/perf.c.
@@ -27,11 +29,15 @@ def _perf_results_impl(ctx: AnalysisContext) -> list[Provider]:
         "run.sh",
         [
             "set -u",
-            'bin="$1"; out="$2"; name="$3"; seed="$4"; sizes="$5"',
+            'bin="$1"; out="$2"; name="$3"; seed="$4"; sizes="$5"; probe="$6"',
+            'scratch="$(mktemp -d)" || exit 1',
+            'trap \'rm -rf "$scratch"\' EXIT',
+            '"$probe" > "$scratch/probe" || { echo "perf: the probe of the counter could not run" >&2; exit 1; }',
             "rc=0",
-            '"$bin" --name "$name" --seed "$seed" --sizes "$sizes" --out "$out" || rc=$?',
+            '"$bin" --name "$name" --seed "$seed" --sizes "$sizes" --out "$scratch/records" || rc=$?',
             'if [ "$rc" -ne 0 ]; then echo "perf: harness could not run (status $rc)" >&2; exit 1; fi',
-            '[ -s "$out" ] || { echo "perf: no records written" >&2; exit 1; }',
+            '[ -s "$scratch/records" ] || { echo "perf: no records written" >&2; exit 1; }',
+            'cat "$scratch/probe" "$scratch/records" > "$out"',
         ],
         is_executable = True,
     )
@@ -44,6 +50,7 @@ def _perf_results_impl(ctx: AnalysisContext) -> list[Provider]:
             ctx.attrs.perf_name,
             str(ctx.attrs.seed),
             ",".join([str(n) for n in ctx.attrs.sizes]),
+            ctx.attrs._probe[RunInfo],
         ]),
         category = "perf_run",
     )
@@ -62,5 +69,6 @@ perf_results = rule(
         "perf_name": attrs.string(),
         "seed": attrs.int(),
         "sizes": attrs.list(attrs.int()),
+        "_probe": attrs.dep(default = "gate//ctest/probe:perf_probe"),
     },
 )

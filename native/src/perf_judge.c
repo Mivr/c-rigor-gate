@@ -3,6 +3,7 @@
 #include "buffer.h"
 #include "json_read.h"
 #include "json_read_number.h"
+#include "json_write.h"
 #include "pycheck.h"
 #include "pyint.h"
 
@@ -68,9 +69,30 @@ bool perf_parse_records(struct pyaccess access, struct text path, struct text da
         }
         start = end + 1;
     }
-    records->items = (struct json_value **)(void *)found.bytes;
-    records->count = found.length / sizeof *records->items;
+    *records = perf_records_of((struct json_value **)(void *)found.bytes, found.length / sizeof(struct json_value *));
     return true;
+}
+
+struct perf_records perf_records_of(struct json_value **items, size_t count)
+{
+    bool probed = count > 0 && json_get_literal(items[0], "probe") != NULL;
+    struct perf_records records = {probed ? items + 1 : items, probed ? count - 1 : count, probed ? items[0] : NULL};
+    return records;
+}
+
+bool perf_worker_counts(struct pyaccess access, const struct perf_records *records)
+{
+    const struct json_value *probe = records->probe;
+    struct buffer message;
+    if (probe == NULL || json_is_string(json_get_literal(probe, "probe"), "perf_event_open")) {
+        return true;
+    }
+    buffer_start(&message, access.arena);
+    buffer_add_string(&message, "the worker cannot count instructions: the gate's probe, which runs no product code, says ");
+    if (!json_write_canonical(&message, probe, access.failure)) {
+        return false;
+    }
+    return pyaccess_raise(access, "InternalError", buffer_text(&message));
 }
 
 static bool positive_integer(const struct json_value *value)
