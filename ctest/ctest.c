@@ -3,6 +3,7 @@
 #include "ctest.h"
 #include "sanlog.h"
 #include "traps.h"
+#include "waits.h"
 
 #include <errno.h>
 #include <ftw.h>
@@ -10,6 +11,7 @@
 #include <inttypes.h>
 #include <poll.h>
 #include <sys/mman.h>
+#include <sys/prctl.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,7 +30,12 @@ enum {
     OUT_CAP = 1 << 20, /* all result lines; overflow is a framework error */
     MAX_TESTS = 512,
     NAME_CAP = 64,
-    TIMEOUT_S = 10, /* fixed; deliberately not configurable by a test file */
+    TIMEOUT_S = 10, /* own time: wall time less the time the test waited for a CPU; not configurable by a test file */
+    FARM_TEST_S = 120,   /* wall time of one test past which a test still within its own time was starved by the farm */
+    BINARY_OWN_S = 900,   /* own time of all the binary's tests together; past it the rest fail (a product limit) */
+    FARM_BINARY_S = 1800, /* wall time of the whole binary past which, still within BINARY_OWN_S, the farm is at fault */
+    WAIT_POLL_MS = 20,   /* how often the parent reads how long the test has waited for a CPU */
+    FARM_WHY_CAP = 512,
     SAN_TEXT_CAP = 1 << 16, /* one test's sanitizer log; longer logs are cut */
     SAN_REPORT_CAP = 1 << 20,
     SAN_SUM_CAP = 200,
@@ -83,6 +90,14 @@ static char g_san_out[SAN_REPORT_CAP];
 static size_t g_san_out_len;
 static char g_scratch[SCRATCH_PATH_CAP]; /* this test's private $TMPDIR; empty = none */
 static uint64_t g_scratch_bytes;
+static int g_waits;             /* 1 when the kernel reports how long a thread waited for a CPU */
+static int64_t g_binary_start;  /* ms, when the first test started */
+static int64_t g_binary_waited; /* ms, the waits for a CPU of the tests that have ended */
+static int g_binary_over;       /* 1 once the tests have used BINARY_OWN_S of own time together */
+static pid_t g_runner;          /* this process: a subreaper, so every process a test starts stays under it */
+static int64_t g_reaped_cpu;    /* ms, CPU of the current test's orphans that the runner reaped */
+static char g_farm_why[FARM_WHY_CAP]; /* why the farm, not the test, ran out of time */
+static char g_own_why[REASON_CAP];    /* why a test that the farm did not starve is out of time */
 static uint64_t g_scratch_entries;
 
 /* ------------------------------------------------------------------ checks (run in the child) */
@@ -418,32 +433,152 @@ static void child_main(const ctest_case_t *c) {
     exit(0); /* not _exit: runs atexit, so the leak sanitizer can still fail the test */
 }
 
-/* Waits for the child to be reaped until the deadline. 0 = reaped, 1 = timeout, 2 = scratch quota exceeded, -1 = error. */
-static int wait_child(pid_t pid, int64_t deadline, int *status) {
-    int64_t next_scratch = 0;
+/* The time of one test (docs/ctest.md "Time limits"): its own time is the wall time less the longest time any of
+ * its threads waited for a CPU, so farm load does not use it up. */
+typedef struct {
+    int64_t start;  /* ms, at the fork */
+    int64_t waited; /* the longest wait for a CPU seen so far, ms */
+} test_clock_t;
+
+/* At a farm bound: 1 = the test's own processes used the CPU it waited for (its own failure), 3 = the farm starved
+ * it, -1 = error. Its processes are every descendant of the runner, wherever they moved (group, session), and those
+ * that ended: their CPU is in their parents' reaped-children times, or in g_reaped_cpu. */
+static int farm_or_own(test_clock_t *k, int64_t now) {
+    int64_t waited = 0, cpu = 0;
+    if (ctest_tree_usage(g_runner, &waited, &cpu) != 0) {
+        return -1;
+    }
+    cpu += g_reaped_cpu;
+    if (cpu >= (int64_t)LIM_CPU_CHILD_S * 1000) {
+        (void)snprintf(g_own_why, sizeof g_own_why, "timeout: its own processes used %" PRId64 " s of CPU while it waited for one",
+                       cpu / 1000);
+        return 1;
+    }
+    if (now - g_binary_start >= (int64_t)FARM_BINARY_S * 1000) {
+        (void)snprintf(g_farm_why, sizeof g_farm_why, "the binary's tests waited %" PRId64 " s for a CPU in %" PRId64 " s of wall time",
+                       (g_binary_waited + k->waited) / 1000, (now - g_binary_start) / 1000);
+        return 3;
+    }
+    (void)snprintf(g_farm_why, sizeof g_farm_why, "waited %" PRId64 " s for a CPU in %" PRId64 " s of wall time",
+                   (waited > k->waited ? waited : k->waited) / 1000, (now - k->start) / 1000);
+    return 3;
+}
+
+/* 1 when the test's own time is up: its wall time less the longest wait of any of its processes' threads. */
+static int own_time_up(test_clock_t *k, int64_t now) {
+    int64_t tree_waited = 0, cpu = 0;
+    if (now - k->start - k->waited < (int64_t)TIMEOUT_S * 1000) {
+        return 0;
+    }
+    if (ctest_tree_usage(g_runner, &tree_waited, &cpu) != 0) {
+        return -1;
+    }
+    k->waited = tree_waited > k->waited ? tree_waited : k->waited;
+    return now - k->start - k->waited >= (int64_t)TIMEOUT_S * 1000;
+}
+
+/* 1 when the binary's tests have used BINARY_OWN_S of own time together: its wall time less every test's wait. */
+static int binary_time_up(const test_clock_t *k, int64_t now) {
+    if (now - g_binary_start - g_binary_waited - k->waited < (int64_t)BINARY_OWN_S * 1000) {
+        return 0;
+    }
+    g_binary_over = 1;
+    (void)snprintf(g_own_why, sizeof g_own_why, "timeout: the binary's tests used %d s of own time together", BINARY_OWN_S);
+    return 1;
+}
+
+/* 0 = within its time, 1 = its own time (or the binary's) is up, 3 = the farm's bound came first (g_farm_why),
+ * -1 = error. */
+static int over_time(pid_t pid, test_clock_t *k, int64_t now) {
+    int64_t waited = g_waits ? ctest_waited_ms(pid) : 0;
+    int up;
+    k->waited = waited > k->waited ? waited : k->waited;
+    if (!g_waits && (now - k->start >= (int64_t)TIMEOUT_S * 1000 || now - g_binary_start >= (int64_t)BINARY_OWN_S * 1000)) {
+        (void)snprintf(g_farm_why, sizeof g_farm_why, "ran out of time on a worker that does not say how long a test waits for a CPU");
+        return 3;
+    }
+    up = own_time_up(k, now);
+    if (up != 0) {
+        (void)snprintf(g_own_why, sizeof g_own_why, "timeout after %d s", TIMEOUT_S);
+        return up;
+    }
+    if (binary_time_up(k, now)) {
+        return 1;
+    }
+    if (now - k->start >= (int64_t)FARM_TEST_S * 1000 || now - g_binary_start >= (int64_t)FARM_BINARY_S * 1000) {
+        return farm_or_own(k, now);
+    }
+    return 0;
+}
+
+/* Reaps what has ended without blocking: the test (status, returns 1) or an orphan of it (its CPU joins g_reaped_cpu).
+ * 0 = nothing more now, -1 = error. */
+static int reap(pid_t pid, int *status) {
     for (;;) {
-        pid_t r = waitpid(pid, status, WNOHANG);
-        int64_t now;
+        struct rusage usage;
+        int st = 0;
+        pid_t r = wait4(-1, &st, WNOHANG, &usage);
         if (r == pid) {
-            return 0;
+            *status = st;
+            return 1;
         }
-        if (r < 0 && errno != EINTR) {
-            return -1;
+        if (r > 0) {
+            g_reaped_cpu += (int64_t)(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) * 1000 +
+                            (int64_t)(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1000;
+            continue;
+        }
+        if (r < 0 && errno == EINTR) {
+            continue;
+        }
+        return r == 0 ? 0 : -1;
+    }
+}
+
+/* Waits for the child to be reaped. 0 = reaped, 1 = its time is up, 2 = scratch quota exceeded, 3 = the farm's
+ * bound (g_farm_why), -1 = error. */
+static int wait_child(pid_t pid, test_clock_t *k, int *status) {
+    int64_t next_poll = 0;
+    for (;;) {
+        int r = reap(pid, status);
+        int64_t now;
+        if (r != 0) {
+            return r > 0 ? 0 : -1;
         }
         now = now_ms();
         if (now < 0) {
             return -1;
         }
-        if (now >= deadline) {
-            return 1;
-        }
-        if (now >= next_scratch) {
-            next_scratch = now + SCRATCH_POLL_MS;
+        if (now >= next_poll) {
+            int over;
+            next_poll = now + (SCRATCH_POLL_MS < WAIT_POLL_MS ? SCRATCH_POLL_MS : WAIT_POLL_MS);
             if (scratch_over()) {
                 return 2;
             }
+            over = over_time(pid, k, now);
+            if (over != 0) {
+                return over;
+            }
         }
         (void)poll(NULL, 0, 1); /* bounded 1 ms wait between reaping attempts */
+    }
+}
+
+/* Ends every process the test left, wherever it moved: the runner is their subreaper, so they all descend from it.
+ * Returns once it has no child left. */
+static void end_tree(void) {
+    for (;;) {
+        struct rusage usage;
+        int killed = ctest_tree_kill(g_runner);
+        pid_t r = wait4(-1, NULL, WNOHANG, &usage);
+        if (killed < 0) {
+            abort();
+        }
+        if (r < 0 && errno == ECHILD) {
+            return;
+        }
+        if (r == 0) {
+            (void)poll(NULL, 0, 1);
+        }
     }
 }
 
@@ -500,7 +635,13 @@ static void classify(int status, result_t *res) {
 static void timed_out(result_t *res) {
     memset(res, 0, sizeof *res);
     fail_with(res, 0);
-    (void)snprintf(res->reason, sizeof res->reason, "timeout after %d s", TIMEOUT_S);
+    (void)snprintf(res->reason, sizeof res->reason, "%s", g_own_why);
+}
+
+static void not_run(result_t *res) {
+    memset(res, 0, sizeof *res);
+    fail_with(res, 0);
+    (void)snprintf(res->reason, sizeof res->reason, "not run: the binary's tests used %d s of own time together", BINARY_OWN_S);
 }
 
 static void over_quota(result_t *res) {
@@ -544,12 +685,17 @@ static void apply_san(const char *suite, const char *name, pid_t pid, result_t *
     (void)snprintf(res->reason + used, sizeof res->reason - used, "; %s", g_san_sum);
 }
 
-/* 0 = result filled in, -1 = framework error. The child inherits no descriptor of ours. */
+/* 0 = result filled in, -1 = framework error, -2 = the farm starved the test (g_farm_why). The child inherits no descriptor of ours. */
 static int run_one(const char *suite, const ctest_case_t *c, result_t *res) {
     int status = 0;
     int wt;
     pid_t pid;
-    int64_t deadline = now_ms() + (int64_t)TIMEOUT_S * 1000;
+    test_clock_t timing = {0, 0};
+    if (g_binary_over) {
+        not_run(res);
+        return 0;
+    }
+    g_reaped_cpu = 0;
     memset(g_rep, 0, sizeof *g_rep);
     scratch_make();
     scrub_stack(SCRUB_FRAMES);
@@ -561,7 +707,8 @@ static int run_one(const char *suite, const ctest_case_t *c, result_t *res) {
     if (pid == 0) {
         child_main(c);
     }
-    wt = wait_child(pid, deadline, &status);
+    timing.start = now_ms();
+    wt = wait_child(pid, &timing, &status);
     if (wt != 0) {
         kill_tree(pid);
         while (waitpid(pid, &status, 0) != pid) {
@@ -570,10 +717,15 @@ static int run_one(const char *suite, const ctest_case_t *c, result_t *res) {
             }
         }
     }
-    kill_tree(pid); /* stragglers the test left in its process group */
+    kill_tree(pid);
+    end_tree(); /* stragglers the test left, in its process group or out of it */
+    g_binary_waited += timing.waited;
     scratch_drop();
     if (wt < 0) {
         return -1;
+    }
+    if (wt == 3) {
+        return -2;
     }
     if (wt == 1) {
         timed_out(res);
@@ -693,7 +845,13 @@ static int run_all(const char *suite, const ctest_case_t *cases, size_t n, size_
     *passed = 0;
     for (size_t i = 0; i < n; i++) {
         const ctest_case_t *c = &cases[g_order[i]];
-        if (run_one(suite, c, &g_res) != 0 || emit_result(suite, c->name, &g_res) != 0) {
+        int one = run_one(suite, c, &g_res);
+        if (one == -2) {
+            (void)fprintf(stderr, "ctest: farm: %s/%s %s; no result is written, so the build does not keep this run\n", suite, c->name,
+                          g_farm_why);
+            return -2;
+        }
+        if (one != 0 || emit_result(suite, c->name, &g_res) != 0) {
             return -1;
         }
         *passed += g_res.pass ? 1U : 0U;
@@ -728,7 +886,17 @@ int ctest_run(int argc, char **argv, const char *suite, const ctest_case_t *case
     ctest_traps_set_san_log(o.san_log);
     g_san_report = o.san_report;
     shuffle(n, o.seed);
+    g_runner = getpid();
+    if (prctl(PR_SET_CHILD_SUBREAPER, 1L, 0L, 0L, 0L) != 0) {
+        (void)fputs("ctest: cannot become the subreaper of the tests\n", stderr);
+        return 2;
+    }
+    g_waits = ctest_waits_available();
+    g_binary_start = now_ms();
     rc = run_all(suite, cases, n, &passed);
+    if (rc == -2) {
+        return 3; /* the farm starved a test: no results, so the action fails and is not cached (rules/ctest.bzl) */
+    }
     if (rc == 0) {
         rc = write_out(o.out);
     }

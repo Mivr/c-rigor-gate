@@ -4,7 +4,7 @@
 #include "failure.h"
 #include "buffer.h"
 
-enum tool_exit { TOOL_DONE = 0, TOOL_FAILED = 1, TOOL_USAGE = 2 };
+enum tool_exit { TOOL_DONE = 0, TOOL_FAILED = 1, TOOL_USAGE = 2, TOOL_FARM = 75 };
 
 bool report_as_refusal(struct failure *failure);
 bool report_refuse(struct failure *failure, const struct buffer *message);

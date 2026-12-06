@@ -14,6 +14,7 @@
 const double test_run_longest = 180;
 static const double baseline_factor = 20;
 static const double shortest_limit = 5;
+static const int ctest_farm_status = 3;
 
 struct run_files {
     const char *binary;
@@ -67,7 +68,13 @@ static bool run_binary(struct work work, const struct run_files *files, struct t
 {
     const char *const arguments[] = {files->binary, "--seed", "1", "--out", files->results, NULL};
     struct timed_process process = {.limit = run->limit};
-    if (!timed_process_run(work, arguments, &process) || !read_results(work, files->results, run)) {
+    if (!timed_process_run(work, arguments, &process)) {
+        return false;
+    }
+    if (!process.timed_out && process.status == ctest_farm_status) {
+        return tool_exit_farm(work, "ctest: the farm starved a test of this run; nothing of it is kept");
+    }
+    if (!read_results(work, files->results, run)) {
         return false;
     }
     run->wall = process.wall;
