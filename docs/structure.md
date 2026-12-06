@@ -77,7 +77,11 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
 * `calls[].fp_args`: the call passes a function, or a value of function-pointer type, along.
 * `indirect[].source` and `callback_slots` (#263, both optional for older facts): where a called function pointer comes from.
   `{"kind":"const-table"}`: a field or element of an object defined const, or a const function-pointer variable, with static storage
-  (file scope or `static`, defined in this unit: an `extern` declaration is not, its definition may not be const). The
+  (file scope or `static`, defined in this unit: an `extern` declaration is not, its definition may not be const;
+  `_Thread_local` is not, as each thread's copy is writable memory, so it is `mutable`). A subscript is looked through
+  only on an array itself, not on a pointer: `static const handler *const view = (const handler *)slots; view[0]()` reads
+  the writable `slots`, so it is `mutable`. The index is not bounded here: an index past the table is the bounds check's
+  job in the sanitizer build. The
   variable itself must be const: a `const` field of an object that is not (`static struct held { handler const f; } h;`)
   is `mutable`, as the whole object can still be written. A field reached through a union member on the way is `other`:
   a union holds what its other members wrote.
@@ -90,7 +94,8 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
   `static handler *const holder = &slot; (*holder)()` reads the mutable `slot`, so it is `other`, not `const-table`.
   `callback_slots`, present when a unit has any: the names a module may declare as callbacks,
   `tag.field` for each function-pointer field of a tagged struct or union the product defines, `function:parameter` for each
-  function-pointer parameter of a function it defines. A record named by a typedef has slots under the typedef's name too
+  function-pointer parameter of a function it defines (by the function's name only: two `static` functions of one name in
+  different units of a module share the slot). A record named by a typedef has slots under the typedef's name too
   (`typedef struct { ... } clock_port;` gives `clock_port.now`), as a port reached through `const clock_port *` is
   named. A record with neither a tag nor a typedef has no slots: calls through it cannot be declared. Records of the gate, of the system and of vendored
   libraries have no slots.

@@ -21,7 +21,8 @@ enum node_flag {
     NODE_CALLED = 1 << 12,
     NODE_TAGGED = 1 << 13,
     NODE_TEXT_VALUE = 1 << 14,
-    NODE_ARROW = 1 << 15
+    NODE_ARROW = 1 << 15,
+    NODE_THREAD = 1 << 16
 };
 
 struct point {
