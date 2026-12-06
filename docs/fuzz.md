@@ -66,8 +66,9 @@ than its policy says (`native/src/symbols_fuzz.c`):
 
 - **Exports.** A `c_fuzz` target without an `exports` list is held to `["LLVMFuzzerTestOneInput"]`. A static helper is no
   export; a shared helper the target defines must be listed.
-- **Hooks, by prefix.** It defines no function whose name starts with one of these prefixes, listed in `exports` or not
-  (`fuzz-hook-defined`):
+- **Hooks, by prefix: fuzz binaries (#526).** No product object linked into a fuzz binary (the objects of the `c_fuzz`
+  target, and those of every product target it reaches through `deps`) defines a function whose name starts with one of
+  these prefixes, listed in `exports` or not (`fuzz-hook-defined`):
   - `LLVMFuzzer`, other than `LLVMFuzzerTestOneInput` (`LLVMFuzzerInitialize`, `LLVMFuzzerCustomMutator`,
     `LLVMFuzzerCustomCrossOver`, and any later one);
   - `__`: every name the C standard reserves for the implementation, which is where the sanitizers, the coverage
@@ -223,7 +224,7 @@ the cost is paid again only when the target's sources, dependencies or seeds cha
   (`fuzz-empty-corpus` is info only).
 - `fuzz-harness-no-call` checks that the harness references an exported symbol of the module, not that the call is
   meaningful or reachable from the input.
-- The hook prefixes and the default `exports` hold the fuzz target's own objects only. The fixed list holds every product
+- The default `exports` hold the fuzz target's own objects only. The hook prefixes and the fixed list hold every product
   object linked into a fuzz binary (#526).
 - Long campaigns on idle farm capacity, a corpus store bound into the verdict by hash, and differential harnesses are a
   later nightly task.

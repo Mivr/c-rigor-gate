@@ -655,6 +655,40 @@ M 100644 inline symbols-fuzz-fixed-sanitizer/note
 data 467
 #526: the gate's fixed list for fuzz binaries also holds, by prefix, the interfaces of the sanitizer runtimes: __sanitizer_, __asan_, __ubsan_, __msan_, __lsan_ and __tsan_. The c_fuzz target //core:fz references one of each and the library it links, //core:core, references __sanitizer_print_stack_trace; both policies allow them, and each is denied-symbol. __errno_location, allowed too, starts with __ and is no finding. The gate at 64b6e93 let allow permit them.
 
+M 100644 inline symbols-fuzz-hooks-linked/case/facts/000.json
+data 376
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerCustomMutator", "__asan_default_options", "core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["memcpy"], "weak": []}]}
+M 100644 inline symbols-fuzz-hooks-linked/case/facts/001.json
+data 350
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add"], "weak": []}]}
+M 100644 inline symbols-fuzz-hooks-linked/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-fuzz-hooks-linked/case/policy/policy.toml
+data 251
+[global]
+deny = ["exit", "kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["memcpy"]
+exports = ["LLVMFuzzerCustomMutator", "__asan_default_options", "core_add"]
+[module."//core:fz"]
+exports = ["LLVMFuzzerTestOneInput"]
+
+M 100644 inline symbols-fuzz-hooks-linked/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-hooks-linked/note
+data 322
+#526: the hook rule holds every product target linked into a fuzz binary. The library //core:core, linked by the c_fuzz target //core:fz, defines LLVMFuzzerCustomMutator and __asan_default_options and its policy exports both; each is fuzz-hook-defined. The gate before this change checked hooks only in the c_fuzz target.
+
 M 100644 inline symbols-fuzz-hooks/case/facts/001.json
 data 449
 {"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput", "LLVMFuzzerInitialize", "LLVMFuzzerCustomMutator", "__asan_default_options", "__xsan_unmet_hook"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add"], "weak": []}]}
@@ -1684,6 +1718,10 @@ C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-sanitizer/cas
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-sanitizer/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-sanitizer/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-sanitizer/run
+C "symbols-android-missing/case/facts/002.json" symbols-fuzz-hooks-linked/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-hooks-linked/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-fuzz-hooks-linked/case/third_party
+C "symbols-android-missing/run" symbols-fuzz-hooks-linked/run
 C "symbols-exports-test-listed/case/facts/000.json" symbols-fuzz-hooks/case/facts/000.json
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-hooks/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-hooks/case/manifest.json
@@ -2267,6 +2305,18 @@ symbols FAIL (7 findings)
 M 100644 inline symbols-fuzz-fixed-sanitizer/work/out.json
 data 942
 {"findings":[{"rule":"denied-symbol","severity":"error","symbol":"__asan_poison_memory_region","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__lsan_disable","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__msan_unpoison","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__sanitizer_print_stack_trace","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__sanitizer_set_report_fd","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__tsan_acquire","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__ubsan_handle_add_overflow","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-fuzz-hooks-linked/exit
+data 2
+1
+
+M 100644 inline symbols-fuzz-hooks-linked/stdout
+data 26
+symbols FAIL (2 findings)
+
+M 100644 inline symbols-fuzz-hooks-linked/work/out.json
+data 353
+{"findings":[{"rule":"fuzz-hook-defined","severity":"error","symbol":"LLVMFuzzerCustomMutator","target":"//core:core","unit":"core.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"__asan_default_options","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
 
 M 100644 inline symbols-fuzz-hooks/exit
 data 2

@@ -142,7 +142,7 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 | `missing-dep-facts` | a declared dep has no facts file |
 | `unexpected-export` | defines an external symbol that is not in the module's `exports` list (T033) |
 | `exports-missing` | the module is not a test or fuzz target and has no `exports` key (T033) |
-| `fuzz-hook-defined` | a `c_fuzz` target defines a function whose name starts with `LLVMFuzzer` (other than `LLVMFuzzerTestOneInput`) or with `__`, listed in `exports` or not (#449 change 1; below) |
+| `fuzz-hook-defined` | a `c_fuzz` target, or a product target linked into it, defines a function whose name starts with `LLVMFuzzer` (other than `LLVMFuzzerTestOneInput`) or with `__`, listed in `exports` or not (#449 change 1, #526; below) |
 | `unused-allow` | info only (T085): an `allow` or `deny_exempt` entry that no object of the module references (a module with no objects reports every entry; fields `list`, `symbol`, `reason = "not referenced"`), or an `allow` entry that a direct dep's exports already cover (`reason = "covered by <dep>"`). Never changes PASS/FAIL; such an entry only widens what a later change may use without review, so remove it |
 | `mutable-global-export` | defines an external object in a writable data/bss section, listed or not (T033) |
 | `system-lib-not-allowed` | a `c_library` declares `system_libs = [..]` and its policy entry does not list the library (T095; field `lib`) |
