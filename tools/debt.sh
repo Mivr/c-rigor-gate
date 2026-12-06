@@ -9,7 +9,7 @@
 #   --info RULE            count and list the info findings of RULE too (errors are always counted); may be repeated
 #   --without RULE         leave out the findings of RULE; may be repeated
 #   --policy FILE          the gate's policy.toml of the product (default: an empty policy)
-#   --batch N              targets per judge run (default 40); a rule across targets sees only the targets of its run
+#   --batch N              targets per judge run of the rules of one target (default 40); the rules across targets see every target
 #   --jobs N               scans at a time (default 3)
 #   --cell NAME            the product's cell name (default: the name of the product's directory)
 #   --work DIR             keep the scans in DIR (default: a new directory under TMPDIR, removed at the end)
