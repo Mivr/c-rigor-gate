@@ -29,7 +29,7 @@ load("@prelude//cxx:cxx_toolchain_types.bzl", "CxxToolchainInfo")
 load("@prelude//cxx:preprocessor.bzl", "CPreprocessorInfo")
 load("@prelude//linking:link_info.bzl", "LinkStrategy", "MergedLinkInfo")
 load("@gate//rules:grade_packages.bzl", "label_text")
-load("@gate//rules:perf.bzl", "PERF_WRAPS", "PerfInfo")
+load("@gate//rules:perf.bzl", "PERF_GLIBC_TUNABLES", "PERF_WRAPS", "PerfInfo")
 
 MutSources = provider(fields = ["srcs", "headers"])
 
@@ -456,7 +456,7 @@ _PERF_SCRIPT = [
     '"$probe" > "$scratch/probe" || { echo "perf: the probe of the counter could not run" >&2; exit 1; }',
     'if ! "$@" -o "$scratch/bin" 2> "$scratch/link.err"; then printf \'{"marker":"link-failed"}\\n\' > "$out"; exit 0; fi',
     'rc=0',
-    '"$scratch/bin" --name "$name" --seed "$seed" --sizes "$sizes" --out "$scratch/records" > /dev/null 2>&1 || rc=$?',
+    "GLIBC_TUNABLES='{}' ".format(PERF_GLIBC_TUNABLES) + '"$scratch/bin" --name "$name" --seed "$seed" --sizes "$sizes" --out "$scratch/records" > /dev/null 2>&1 || rc=$?',
     'if [ "$rc" -ne 0 ] || [ ! -s "$scratch/records" ]; then printf \'{"marker":"harness-failed","rc":%s}\\n\' "$rc" > "$out"; exit 0; fi',
     'cat "$scratch/probe" "$scratch/records" > "$out"',
     "exit 0",
