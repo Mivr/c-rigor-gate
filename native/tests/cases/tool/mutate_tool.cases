@@ -1622,6 +1622,50 @@ data 49
 M 100644 inline collect-good/case/run.json
 data 9
 {"rc": 0}
+M 100644 inline collect-header-base-elsewhere/case/bad.json
+data 49
+{"status": "unviable", "hash": "", "detail": "e"}
+M 100644 inline collect-header-base-elsewhere/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline collect-header-base-elsewhere/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline collect-header-base-elsewhere/case/gen.json
+data 133
+{"file": "a.c", "sha256": "s", "definitions": 1, "functions": [{"name": "f", "line": 3}], "skipped": [], "hidden": [], "mutants": []}
+M 100644 inline collect-header-base-elsewhere/case/hc.json
+data 246
+{"objects": 2, "constants": [{"file": "h.h", "begin": 17, "end": 19, "literal": "40", "name": "H_LIMIT", "function": "f", "source": "a.c", "k": 2, "objects": [], "mutants": [{"id": "h1", "replacement": "41"}, {"id": "h2", "replacement": "39"}]}]}
+M 100644 inline collect-header-base-elsewhere/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline collect-header-base-elsewhere/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline collect-header-base-elsewhere/case/manifest
+data 547
+{"label":"//a:a","tests":["t"],"baseline_runs":{"t":"run.json"},"sources":[{"gen":"gen.json","baseline":"info.json","baseline_o0":"info.json","original":"info.json","rel":"a.c"}],"mutants":{},"header_constants":"hc.json","header_mutants":{"h1":{"objects":[{"base":"obj1.json","info":"obj2.json"},{"base":"obj3.json","info":"bad.json"}],"runs":[]},"h2":{"objects":[{"base":"obj1.json","info":"obj1.json","o0":"obj2.json","base_o0":"obj2.json"},{"info":"obj3.json","o0":"obj4.json","base_o0":"obj4.json"},{"base":"obj3.json"}],"runs":["g0.json"]}}}
+
+M 100644 inline collect-header-base-elsewhere/case/obj1.json
+data 92
+{"status": "ok", "hash": "1111111111111111111111111111111111111111111111111111111111111111"}
+M 100644 inline collect-header-base-elsewhere/case/obj2.json
+data 92
+{"status": "ok", "hash": "2222222222222222222222222222222222222222222222222222222222222222"}
+M 100644 inline collect-header-base-elsewhere/case/obj3.json
+data 92
+{"status": "ok", "hash": "3333333333333333333333333333333333333333333333333333333333333333"}
+M 100644 inline collect-header-base-elsewhere/case/obj4.json
+data 92
+{"status": "ok", "hash": "4444444444444444444444444444444444444444444444444444444444444444"}
+M 100644 inline collect-header-base-elsewhere/case/run.json
+data 9
+{"rc": 0}
+M 100644 inline collect-header-base-elsewhere/note
+data 143
+collect: a header mutant whose baseline record is on another object entry than its compiled object (the counts agree) fails (exit 1); new case
+
 M 100644 inline collect-header-no-base-o0/case/bad.json
 data 49
 {"status": "unviable", "hash": "", "detail": "e"}
@@ -1631,12 +1675,6 @@ data 42
 M 100644 inline collect-header-no-base-o0/case/g1.json
 data 26
 {"runs": {"t": {"rc": 2}}}
-M 100644 inline collect-header-no-base-o0/case/gen.json
-data 133
-{"file": "a.c", "sha256": "s", "definitions": 1, "functions": [{"name": "f", "line": 3}], "skipped": [], "hidden": [], "mutants": []}
-M 100644 inline collect-header-no-base-o0/case/hc.json
-data 246
-{"objects": 2, "constants": [{"file": "h.h", "begin": 17, "end": 19, "literal": "40", "name": "H_LIMIT", "function": "f", "source": "a.c", "k": 2, "objects": [], "mutants": [{"id": "h1", "replacement": "41"}, {"id": "h2", "replacement": "39"}]}]}
 M 100644 inline collect-header-no-base-o0/case/info.json
 data 29
 {"status": "ok", "hash": "h"}
@@ -1647,18 +1685,6 @@ M 100644 inline collect-header-no-base-o0/case/manifest
 data 523
 {"label":"//a:a","tests":["t"],"baseline_runs":{"t":"run.json"},"sources":[{"gen":"gen.json","baseline":"info.json","baseline_o0":"info.json","original":"info.json","rel":"a.c"}],"mutants":{},"header_constants":"hc.json","header_mutants":{"h1":{"objects":[{"base":"obj1.json","info":"obj2.json"},{"base":"obj3.json","info":"bad.json"}],"runs":[]},"h2":{"objects":[{"base":"obj1.json","info":"obj1.json","o0":"obj2.json","base_o0":"obj2.json"},{"base":"obj3.json","info":"obj3.json","o0":"obj4.json"}],"runs":["g0.json"]}}}
 
-M 100644 inline collect-header-no-base-o0/case/obj1.json
-data 92
-{"status": "ok", "hash": "1111111111111111111111111111111111111111111111111111111111111111"}
-M 100644 inline collect-header-no-base-o0/case/obj2.json
-data 92
-{"status": "ok", "hash": "2222222222222222222222222222222222222222222222222222222222222222"}
-M 100644 inline collect-header-no-base-o0/case/obj3.json
-data 92
-{"status": "ok", "hash": "3333333333333333333333333333333333333333333333333333333333333333"}
-M 100644 inline collect-header-no-base-o0/case/obj4.json
-data 92
-{"status": "ok", "hash": "4444444444444444444444444444444444444444444444444444444444444444"}
 M 100644 inline collect-header-no-base-o0/case/run.json
 data 9
 {"rc": 0}
@@ -9074,41 +9100,48 @@ C "collect-all-mutants-0/run" collect-entry-unknown/run
 C "collect-all-mutants-0/case/gen.json" collect-good/case/gen.json
 C "collect-compiled-0/case/manifest" collect-good/case/manifest
 C "collect-all-mutants-0/run" collect-good/run
+C "collect-all-mutants-0/run" collect-header-base-elsewhere/run
+C "collect-header-base-elsewhere/case/gen.json" collect-header-no-base-o0/case/gen.json
+C "collect-header-base-elsewhere/case/hc.json" collect-header-no-base-o0/case/hc.json
+C "collect-header-base-elsewhere/case/obj1.json" collect-header-no-base-o0/case/obj1.json
+C "collect-header-base-elsewhere/case/obj2.json" collect-header-no-base-o0/case/obj2.json
+C "collect-header-base-elsewhere/case/obj3.json" collect-header-no-base-o0/case/obj3.json
+C "collect-header-base-elsewhere/case/obj4.json" collect-header-no-base-o0/case/obj4.json
 C "collect-all-mutants-0/run" collect-header-no-base-o0/run
-C "collect-header-no-base-o0/case/gen.json" collect-header-no-base/case/gen.json
-C "collect-header-no-base-o0/case/hc.json" collect-header-no-base/case/hc.json
-C "collect-header-no-base-o0/case/obj1.json" collect-header-no-base/case/obj1.json
-C "collect-header-no-base-o0/case/obj2.json" collect-header-no-base/case/obj2.json
-C "collect-header-no-base-o0/case/obj3.json" collect-header-no-base/case/obj3.json
-C "collect-header-no-base-o0/case/obj4.json" collect-header-no-base/case/obj4.json
+C "collect-header-base-elsewhere/case/gen.json" collect-header-no-base/case/gen.json
+C "collect-header-base-elsewhere/case/hc.json" collect-header-no-base/case/hc.json
+C "collect-header-base-elsewhere/case/obj1.json" collect-header-no-base/case/obj1.json
+C "collect-header-base-elsewhere/case/obj2.json" collect-header-no-base/case/obj2.json
+C "collect-header-base-elsewhere/case/obj3.json" collect-header-no-base/case/obj3.json
+C "collect-header-base-elsewhere/case/obj4.json" collect-header-no-base/case/obj4.json
 C "collect-all-mutants-0/run" collect-header-no-base/run
-C "collect-header-no-base-o0/case/gen.json" collect-header-no-entry/case/gen.json
-C "collect-header-no-base-o0/case/hc.json" collect-header-no-entry/case/hc.json
-C "collect-header-no-base-o0/case/obj1.json" collect-header-no-entry/case/obj1.json
-C "collect-header-no-base-o0/case/obj2.json" collect-header-no-entry/case/obj2.json
-C "collect-header-no-base-o0/case/obj3.json" collect-header-no-entry/case/obj3.json
-C "collect-header-no-base-o0/case/obj4.json" collect-header-no-entry/case/obj4.json
+C "collect-header-base-elsewhere/case/gen.json" collect-header-no-entry/case/gen.json
+C "collect-header-base-elsewhere/case/hc.json" collect-header-no-entry/case/hc.json
+C "collect-header-base-elsewhere/case/obj1.json" collect-header-no-entry/case/obj1.json
+C "collect-header-base-elsewhere/case/obj2.json" collect-header-no-entry/case/obj2.json
+C "collect-header-base-elsewhere/case/obj3.json" collect-header-no-entry/case/obj3.json
+C "collect-header-base-elsewhere/case/obj4.json" collect-header-no-entry/case/obj4.json
 C "collect-all-mutants-0/run" collect-header-no-entry/run
-C "collect-header-no-base-o0/case/gen.json" collect-header-no-objects/case/gen.json
-C "collect-header-no-base-o0/case/hc.json" collect-header-no-objects/case/hc.json
-C "collect-header-no-base-o0/case/obj1.json" collect-header-no-objects/case/obj1.json
-C "collect-header-no-base-o0/case/obj2.json" collect-header-no-objects/case/obj2.json
-C "collect-header-no-base-o0/case/obj3.json" collect-header-no-objects/case/obj3.json
-C "collect-header-no-base-o0/case/obj4.json" collect-header-no-objects/case/obj4.json
+C "collect-header-base-elsewhere/case/gen.json" collect-header-no-objects/case/gen.json
+C "collect-header-base-elsewhere/case/hc.json" collect-header-no-objects/case/hc.json
+C "collect-header-base-elsewhere/case/obj1.json" collect-header-no-objects/case/obj1.json
+C "collect-header-base-elsewhere/case/obj2.json" collect-header-no-objects/case/obj2.json
+C "collect-header-base-elsewhere/case/obj3.json" collect-header-no-objects/case/obj3.json
+C "collect-header-base-elsewhere/case/obj4.json" collect-header-no-objects/case/obj4.json
 C "collect-all-mutants-0/run" collect-header-no-objects/run
-C "collect-header-no-base-o0/case/gen.json" collect-header-partial-o0/case/gen.json
-C "collect-header-no-base-o0/case/hc.json" collect-header-partial-o0/case/hc.json
-C "collect-header-no-base-o0/case/obj1.json" collect-header-partial-o0/case/obj1.json
-C "collect-header-no-base-o0/case/obj2.json" collect-header-partial-o0/case/obj2.json
-C "collect-header-no-base-o0/case/obj3.json" collect-header-partial-o0/case/obj3.json
-C "collect-header-no-base-o0/case/obj4.json" collect-header-partial-o0/case/obj4.json
+C "collect-header-base-elsewhere/case/gen.json" collect-header-partial-o0/case/gen.json
+C "collect-header-base-elsewhere/case/hc.json" collect-header-partial-o0/case/hc.json
+C "collect-header-base-elsewhere/case/obj1.json" collect-header-partial-o0/case/obj1.json
+C "collect-header-base-elsewhere/case/obj2.json" collect-header-partial-o0/case/obj2.json
+C "collect-header-base-elsewhere/case/obj3.json" collect-header-partial-o0/case/obj3.json
+C "collect-header-base-elsewhere/case/obj4.json" collect-header-partial-o0/case/obj4.json
 C "collect-all-mutants-0/run" collect-header-partial-o0/run
-C "collect-header-no-base-o0/case/gen.json" collect-header/case/gen.json
-C "collect-header-no-base-o0/case/hc.json" collect-header/case/hc.json
-C "collect-header-no-base-o0/case/obj1.json" collect-header/case/obj1.json
-C "collect-header-no-base-o0/case/obj2.json" collect-header/case/obj2.json
-C "collect-header-no-base-o0/case/obj3.json" collect-header/case/obj3.json
-C "collect-header-no-base-o0/case/obj4.json" collect-header/case/obj4.json
+C "collect-header-base-elsewhere/case/gen.json" collect-header/case/gen.json
+C "collect-header-base-elsewhere/case/hc.json" collect-header/case/hc.json
+C "collect-header-base-elsewhere/case/obj1.json" collect-header/case/obj1.json
+C "collect-header-base-elsewhere/case/obj2.json" collect-header/case/obj2.json
+C "collect-header-base-elsewhere/case/obj3.json" collect-header/case/obj3.json
+C "collect-header-base-elsewhere/case/obj4.json" collect-header/case/obj4.json
 C "collect-all-mutants-0/run" collect-header/run
 C "collect-compiled-0/case/manifest" collect-id-0/case/manifest
 C "collect-all-mutants-0/run" collect-id-0/run
@@ -11418,6 +11451,18 @@ data 2
 0
 
 M 100644 inline collect-good/unseen
+data 11
+d work/tmp
+
+M 100644 inline collect-header-base-elsewhere/exit
+data 2
+1
+
+M 100644 inline collect-header-base-elsewhere/stderr
+data 75
+tool.py: an object of a header mutant lacks its baseline or its -O0 record
+
+M 100644 inline collect-header-base-elsewhere/unseen
 data 11
 d work/tmp
 

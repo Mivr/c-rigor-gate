@@ -45,11 +45,21 @@ static bool objects_complete(struct work work, const struct header_objects *read
     return true;
 }
 
+static bool object_paired(const struct json_value *entry)
+{
+    bool own = json_get_literal(entry, "info") != NULL;
+    bool low = json_get_literal(entry, "o0") != NULL;
+    return own == (json_get_literal(entry, "base") != NULL) && low == (json_get_literal(entry, "base_o0") != NULL);
+}
+
 static bool read_objects(struct work work, const struct json_value *objects, struct header_objects *read)
 {
     const char *const keys[] = {"info", "base", "o0", "base_o0"};
     struct json_value *lists[] = {read->own, read->base, read->low, read->base_low};
     for (size_t i = 0; objects != NULL && objects->kind == JSON_ARRAY && i < objects->count; i++) {
+        if (!object_paired(objects->items[i])) {
+            return tool_exit_literal(work, "tool.py: an object of a header mutant lacks its baseline or its -O0 record");
+        }
         for (size_t key = 0; key < sizeof keys / sizeof keys[0]; key++) {
             if (!read_record(work, objects->items[i], keys[key], lists[key])) {
                 return false;
