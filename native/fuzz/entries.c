@@ -1,0 +1,219 @@
+#define _POSIX_C_SOURCE 200809L
+
+#include "tracer.h"
+
+#include "file_io.h"
+
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+
+enum { trap_byte = 0xcc, byte_bits = 8, word_bytes = 8, mark_bytes = 4, milliseconds = 1000, nanoseconds_per_millisecond = 1000000, name_bytes = 32 };
+
+static const size_t unit_most = 16777216;
+
+static long clock_ms(void)
+{
+    struct timespec time;
+    clock_gettime(CLOCK_MONOTONIC, &time);
+    return (long)time.tv_sec * milliseconds + time.tv_nsec / nanoseconds_per_millisecond;
+}
+
+static bool plant(pid_t process, unsigned long address, struct fuzz_planted *planted)
+{
+    unsigned long word_at = address & ~(unsigned long)(word_bytes - 1);
+    unsigned shift = (unsigned)(address - word_at) * byte_bits;
+    planted->address = word_at;
+    if (!fuzz_word_read(process, word_at, &planted->original)) {
+        return false;
+    }
+    planted->trapped = (planted->original & ~(0xffUL << shift)) | ((unsigned long)trap_byte << shift);
+    return fuzz_word_write(process, word_at, planted->trapped);
+}
+
+static enum fuzz_entry_form entry_form(pid_t process, unsigned long address)
+{
+    static const unsigned char frame_push = 0x55;
+    static const unsigned char branch_mark[] = {0xf3, 0x0f, 0x1e, 0xfa};
+    unsigned char first[sizeof branch_mark];
+    if (!fuzz_bytes_read(process, address, first, sizeof first)) {
+        return fuzz_entry_step;
+    }
+    if (first[0] == frame_push) {
+        return fuzz_entry_frame;
+    }
+    return memcmp(first, branch_mark, sizeof branch_mark) == 0 ? fuzz_entry_mark : fuzz_entry_step;
+}
+
+static bool entries_placed(void *context, pid_t process)
+{
+    struct fuzz_entries *entries = context;
+    unsigned long start = fuzz_mapped_start(process, entries->setup->binary_real);
+    entries->base = start - entries->code->floor;
+    entries->form = start != 0 ? entry_form(process, entries->base + entries->code->entry.address) : fuzz_entry_step;
+    bool planted = start != 0 && plant(process, entries->base + entries->code->entry.address, &entries->entry);
+    planted = planted && plant(process, entries->base + entries->code->finish.address, &entries->finish);
+    return planted && plant(process, entries->base + entries->code->leak_check.address, &entries->leak_check);
+}
+
+static bool inside(const struct fuzz_entries *entries, const struct fuzz_span *span, unsigned long address)
+{
+    unsigned long start = entries->base + span->address;
+    return address >= start && address - start < span->size;
+}
+
+static bool called_by_runner(const struct fuzz_entries *entries, pid_t thread, const struct user_regs_struct *registers)
+{
+    unsigned long back = 0;
+    return fuzz_word_read(thread, (unsigned long)registers->rsp, &back) && inside(entries, &entries->code->caller, back);
+}
+
+static bool restored(pid_t thread, const struct fuzz_planted *planted)
+{
+    return fuzz_word_write(thread, planted->address, planted->original);
+}
+
+static void copy_unit(struct fuzz_entries *entries, pid_t thread, const struct user_regs_struct *registers)
+{
+    size_t size = (size_t)registers->rsi;
+    entries->unit_ms = clock_ms();
+    entries->unit_known = false;
+    if (size > unit_most) {
+        return;
+    }
+    if (size > entries->unit_capacity) {
+        entries->unit_capacity = size * 2;
+        entries->unit = arena_allocate(entries->setup->arena, entries->unit_capacity);
+    }
+    entries->unit_known = fuzz_bytes_read(thread, (unsigned long)registers->rdi, entries->unit, size);
+    entries->unit_length = size;
+}
+
+static enum fuzz_trap past_entry(struct fuzz_entries *entries, pid_t thread, unsigned long address, struct user_regs_struct *registers)
+{
+    registers->rip = address;
+    if (entries->released) {
+        return fuzz_trap_resume;
+    }
+    if (entries->form == fuzz_entry_frame) {
+        unsigned long top = (unsigned long)registers->rsp - word_bytes;
+        entries->failed = !fuzz_word_write(thread, top, (unsigned long)registers->rbp) || entries->failed;
+        registers->rsp = top;
+        registers->rip = address + 1;
+        return fuzz_trap_resume;
+    }
+    if (entries->form == fuzz_entry_mark) {
+        registers->rip = address + mark_bytes;
+        return fuzz_trap_resume;
+    }
+    entries->failed = !restored(thread, &entries->entry) || entries->failed;
+    return fuzz_trap_step;
+}
+
+static enum fuzz_trap on_entry(struct fuzz_entries *entries, pid_t thread, unsigned long address, struct user_regs_struct *registers)
+{
+    if (!entries->released && called_by_runner(entries, thread, registers)) {
+        entries->counted++;
+        copy_unit(entries, thread, registers);
+    }
+    return past_entry(entries, thread, address, registers);
+}
+
+static enum fuzz_trap on_finish(struct fuzz_entries *entries, pid_t thread)
+{
+    bool all = restored(thread, &entries->entry) && restored(thread, &entries->finish) && restored(thread, &entries->leak_check);
+    entries->failed = !all || entries->failed;
+    entries->released = true;
+    entries->released_ms = clock_ms();
+    return fuzz_trap_release;
+}
+
+static bool same_as_kept(const struct fuzz_entries *entries)
+{
+    for (size_t i = 0; i < entries->leaks; i++) {
+        struct text kept = {"", 0};
+        bool read = file_try_read(entries->setup->arena, entries->leak_paths[i], &kept) == 0;
+        if (read && kept.length == entries->unit_length && memcmp(kept.bytes, entries->unit, kept.length) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void keep_leak_unit(struct fuzz_entries *entries)
+{
+    if (!entries->unit_known || entries->leaks >= fuzz_leak_units || same_as_kept(entries)) {
+        return;
+    }
+    char name[name_bytes];
+    snprintf(name, sizeof name, "leak-unit-%zu", entries->leaks);
+    const char *path = fuzz_path(entries->setup->arena, entries->setup->work, name);
+    if (fuzz_write(path, (struct text){entries->unit, entries->unit_length})) {
+        entries->leak_paths[entries->leaks++] = path;
+    }
+}
+
+static enum fuzz_trap on_leak_check(struct fuzz_entries *entries, pid_t thread, struct user_regs_struct *registers)
+{
+    unsigned long back = 0;
+    if (!fuzz_word_read(thread, (unsigned long)registers->rsp, &back)) {
+        entries->failed = true;
+        return fuzz_trap_foreign;
+    }
+    keep_leak_unit(entries);
+    registers->rax = 0;
+    registers->rip = back;
+    registers->rsp += word_bytes;
+    return fuzz_trap_resume;
+}
+
+static enum fuzz_trap rewound(unsigned long address, struct user_regs_struct *registers, enum fuzz_trap action)
+{
+    registers->rip = address;
+    return action;
+}
+
+static enum fuzz_trap entries_trapped(void *context, pid_t thread, struct user_regs_struct *registers)
+{
+    struct fuzz_entries *entries = context;
+    unsigned long address = (unsigned long)registers->rip - 1;
+    if (address == entries->base + entries->code->entry.address) {
+        return on_entry(entries, thread, address, registers);
+    }
+    if (address == entries->base + entries->code->finish.address) {
+        return rewound(address, registers, entries->released ? fuzz_trap_resume : on_finish(entries, thread));
+    }
+    if (address != entries->base + entries->code->leak_check.address) {
+        return fuzz_trap_foreign;
+    }
+    return entries->released ? rewound(address, registers, fuzz_trap_resume) : on_leak_check(entries, thread, registers);
+}
+
+static void entries_stepped(void *context, pid_t thread, const struct user_regs_struct *registers, bool executed)
+{
+    struct fuzz_entries *entries = context;
+    if (entries->released) {
+        return;
+    }
+    entries->failed = !fuzz_word_write(thread, entries->entry.address, entries->entry.trapped) || entries->failed;
+    if (!executed && called_by_runner(entries, thread, registers) && entries->counted > 0) {
+        entries->counted--;
+    }
+}
+
+static bool entries_ticked(void *context, pid_t child)
+{
+    struct fuzz_entries *entries = context;
+    (void)child;
+    entries->lingered = entries->released && clock_ms() - entries->released_ms > entries->setup->release_ms;
+    return !entries->lingered;
+}
+
+void fuzz_entries_hooks(struct fuzz_entries *entries, struct fuzz_trace_hooks *hooks)
+{
+    hooks->context = entries;
+    hooks->placed = entries_placed;
+    hooks->trapped = entries_trapped;
+    hooks->stepped = entries_stepped;
+    hooks->ticked = entries_ticked;
+}

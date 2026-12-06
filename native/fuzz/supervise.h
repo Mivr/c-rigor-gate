@@ -11,20 +11,16 @@
 
 enum { fuzz_hex_bytes = 65, fuzz_sha1_bytes = 41 };
 
-struct fuzz_layout {
-    unsigned long symbol;
-    unsigned long counter;
-    unsigned long option;
-};
-
 struct fuzz_count {
     bool read;
     unsigned long runs;
-    unsigned long option;
 };
+
+struct fuzz_code;
 
 struct fuzz_setup {
     struct arena *arena;
+    const struct fuzz_code *code;
     const char *binary;
     const char *binary_real;
     const char *symbolizer;
@@ -32,11 +28,11 @@ struct fuzz_setup {
     const char *scratch;
     unsigned long runs;
     unsigned long seconds;
-    struct fuzz_layout layout;
     char **environment;
     int output_fd;
     int raw_fd;
     long deadline_ms;
+    long release_ms;
 };
 
 struct fuzz_entry {
@@ -53,20 +49,12 @@ struct fuzz_corpus {
     const char *first_unnamed;
 };
 
-struct fuzz_exit_watch {
-    int listener;
-    const char *binary;
-    const struct fuzz_layout *layout;
-    struct fuzz_count *count;
-};
-
 struct fuzz_outcome {
     struct isolate_fate fate;
-    struct fuzz_count count;
     int error;
 };
 
-enum fuzz_stop { fuzz_stop_none, fuzz_stop_unavailable, fuzz_stop_layout, fuzz_stop_farm };
+enum fuzz_stop { fuzz_stop_none, fuzz_stop_unavailable, fuzz_stop_symbols, fuzz_stop_farm };
 
 struct fuzz_tally {
     int code;
@@ -76,20 +64,22 @@ struct fuzz_tally {
     size_t failed;
     size_t grown;
     struct fuzz_count count;
+    bool released;
+    bool lingered;
+    long budget_ms;
+    const char *unit;
     enum fuzz_stop stop;
     int error;
 };
 
-bool fuzz_symbol_find(struct arena *arena, const char *binary, unsigned long *address);
 void fuzz_sha1_hex(struct text data, char *hex);
-const struct sock_fprog *fuzz_exit_filter(void);
-bool fuzz_exit_ready(void *context, pid_t child);
-bool fuzz_exit_sizes_fit(void);
-bool fuzz_child_run(const struct fuzz_setup *setup, const char *const *arguments, bool counted, struct fuzz_outcome *outcome);
+bool fuzz_child_run(const struct fuzz_setup *setup, const char *const *arguments, struct fuzz_outcome *outcome);
 bool fuzz_corpus_load(const struct fuzz_setup *setup, int count, char **paths, struct fuzz_corpus *corpus);
 bool fuzz_unnamed_load(const struct fuzz_setup *setup, const char *path, struct fuzz_corpus *corpus);
 size_t fuzz_grown_count(const struct fuzz_setup *setup);
 long fuzz_deadline_ms(unsigned long seconds);
+long fuzz_left_ms(const struct fuzz_setup *setup);
+char **fuzz_child_environment(struct arena *arena, char *const *outer, const char *temporary);
 void fuzz_phases_run(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally);
 bool fuzz_results_write(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, const struct fuzz_tally *tally);
 bool fuzz_results_unavailable(const struct fuzz_setup *setup, const char *why, int error);

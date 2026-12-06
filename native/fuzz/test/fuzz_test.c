@@ -1,12 +1,13 @@
 #define _POSIX_C_SOURCE 200809L
 
-#include "supervise.h"
+#include "tracer.h"
 
 #include "arena.h"
 #include "buffer.h"
 #include "file_io.h"
 
 #include <elf.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,7 +16,17 @@
 
 char *mkdtemp(char *pattern);
 
-enum { path_bytes = 512, long_input = 1000000, symbol_value = 0x1234, symbol_slots = 4, plain_size = 8 };
+enum {
+    path_bytes = 512,
+    long_input = 1000000,
+    symbol_value = 0x1234,
+    symbol_slots = 4,
+    plain_size = 8,
+    fixture_units = 100,
+    fixture_seconds = 30,
+    linger_ms = 300,
+    fixture_release_ms = 20000
+};
 
 struct digest_case {
     const char *input;
@@ -41,7 +52,7 @@ struct test_place {
 };
 
 static const char quick_brown[] = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
-static const char symbol_names[] = "\0_ZN6fuzzerL1FE\0_ZN6fuzzerL1FEx\0";
+static const char symbol_names[] = "\0LLVMFuzzerTestOneInput\0LLVMFuzzerTestOneInputx\0";
 
 static const struct digest_case digests[] = {
     {"", 0, "da39a3ee5e6b4b0d3255bfef95601890afd80709"},
@@ -56,10 +67,10 @@ static const struct digest_case digests[] = {
 };
 
 static const struct elf_plan elf_plans[] = {
-    {"one symbol of a pointer's size", 1, plain_size, sizeof(Elf64_Sym), 0, 0, false, true},
+    {"one function symbol", 1, plain_size, sizeof(Elf64_Sym), 0, 0, false, true},
     {"no symbol", 0, plain_size, sizeof(Elf64_Sym), 0, 0, false, false},
     {"two symbols", 2, plain_size, sizeof(Elf64_Sym), 0, 0, false, false},
-    {"a symbol of another size", 1, 4, sizeof(Elf64_Sym), 0, 0, false, false},
+    {"a function symbol of size 0", 1, 0, sizeof(Elf64_Sym), 0, 0, false, false},
     {"a symbol table of another entry size", 1, plain_size, sizeof(Elf64_Sym) + 8, 0, 0, false, false},
     {"a file cut inside the symbol table", 1, plain_size, sizeof(Elf64_Sym), 40, 0, false, false},
     {"no ELF magic", 1, plain_size, sizeof(Elf64_Sym), 0, 0, true, false},
@@ -129,6 +140,7 @@ static size_t elf_symbols(const struct elf_plan *plan, Elf64_Sym *symbols)
     for (size_t i = 0; i < plan->matching; i++) {
         symbols[count].st_name = 1;
         symbols[count].st_value = symbol_value;
+        symbols[count].st_info = ELF64_ST_INFO(STB_GLOBAL, STT_FUNC);
         symbols[count++].st_size = plan->size;
     }
     symbols[count++].st_name = (uint32_t)strlen(symbol_names + 1) + 2;
@@ -162,11 +174,12 @@ static void elf_plans_hold(struct test_place *place)
     char *path = fuzz_path(place->arena, place->directory, "image.elf");
     for (size_t i = 0; i < sizeof elf_plans / sizeof elf_plans[0]; i++) {
         const struct elf_plan *plan = &elf_plans[i];
-        unsigned long address = 0;
-        bool written = fuzz_write(path, elf_image(place->arena, plan));
-        bool found = written && fuzz_symbol_find(place->arena, path, &address);
-        bool right = written && found == plan->found && (!found || address == symbol_value);
-        snprintf(description, sizeof description, "the runner's symbol in an ELF file with %s is %s", plan->name, plan->found ? "found" : "refused");
+        struct fuzz_elf elf;
+        struct fuzz_span span = {0, 0};
+        bool written = fuzz_write(path, elf_image(place->arena, plan)) && fuzz_elf_open(place->arena, path, &elf);
+        bool found = written && fuzz_elf_symbol(&elf, "LLVMFuzzerTestOneInput", &span);
+        bool right = found == plan->found && (!found || span.address == symbol_value);
+        snprintf(description, sizeof description, "the entry symbol in an ELF file with %s is %s", plan->name, plan->found ? "found" : "refused");
         report(place, right, description);
     }
     unlink(path);
@@ -230,6 +243,107 @@ static void rendering_holds(struct test_place *place)
     }
 }
 
+static void environment_holds(struct test_place *place)
+{
+    char *outer[] = {"PATH=/usr/bin", "TMPDIR=/elsewhere", "ASAN_OPTIONS=detect_leaks=1", NULL};
+    char **inner = fuzz_child_environment(place->arena, outer, "/work/scratch/tmp");
+    bool same = strcmp(inner[0], "PATH=/usr/bin") == 0 && strcmp(inner[1], "ASAN_OPTIONS=detect_leaks=1:symbolize=0") == 0;
+    same = same && strcmp(inner[2], "TMPDIR=/work/scratch/tmp") == 0 && inner[3] == NULL;
+    report(place, same, "a fuzz process gets TMPDIR inside its scratch directory, in place of the outer one");
+}
+
+static char *fixture_path(struct test_place *place)
+{
+    static char own[path_bytes];
+    ssize_t length = readlink("/proc/self/exe", own, sizeof own - 1);
+    if (length <= 0) {
+        return NULL;
+    }
+    own[length] = '\0';
+    char *slash = strrchr(own, '/');
+    *slash = '\0';
+    return fuzz_path(place->arena, own, "entries_fixture");
+}
+
+static bool fixture_setup(struct test_place *place, const char *mode, struct fuzz_setup *setup)
+{
+    static struct fuzz_code code;
+    static char *environment[] = {"PATH=/usr/bin:/bin", NULL};
+    memset(setup, 0, sizeof *setup);
+    setup->arena = place->arena;
+    setup->binary = fixture_path(place);
+    setup->binary_real = setup->binary;
+    setup->work = fuzz_path(place->arena, place->directory, mode);
+    setup->scratch = fuzz_path(place->arena, setup->work, "scratch");
+    setup->environment = environment;
+    setup->deadline_ms = fuzz_deadline_ms(fixture_seconds);
+    setup->release_ms = strcmp(mode, "linger") == 0 ? linger_ms : fixture_release_ms;
+    setup->code = &code;
+    bool made = setup->binary != NULL && access(setup->binary, X_OK) == 0 && mkdir(setup->work, 0700) == 0 && mkdir(setup->scratch, 0700) == 0;
+    setup->output_fd = made ? open("/dev/null", O_WRONLY | O_CLOEXEC) : -1;
+    setup->raw_fd = setup->output_fd;
+    return made && setup->output_fd >= 0 && fuzz_code_find(place->arena, setup->binary, &code);
+}
+
+static bool kept_unit(struct test_place *place, const struct fuzz_entries *entries, size_t index, const char *expected)
+{
+    struct text unit = {"", 0};
+    bool read = index < entries->leaks && file_try_read(place->arena, entries->leak_paths[index], &unit) == 0;
+    return read && unit.length == strlen(expected) && memcmp(unit.bytes, expected, unit.length) == 0;
+}
+
+static bool fixture_traced(struct test_place *place, const char *mode, struct fuzz_entries *entries, struct fuzz_outcome *outcome)
+{
+    static struct fuzz_setup setup;
+    struct fuzz_trace_hooks hooks;
+    const char *arguments[] = {NULL, mode, NULL};
+    if (!fixture_setup(place, mode, &setup)) {
+        return false;
+    }
+    arguments[0] = setup.binary;
+    memset(entries, 0, sizeof *entries);
+    entries->setup = &setup;
+    entries->code = setup.code;
+    fuzz_entries_hooks(entries, &hooks);
+    bool ran = fuzz_traced_run(&setup, arguments, &hooks, outcome);
+    close(setup.output_fd);
+    return ran && !entries->failed;
+}
+
+static void fixture_cleared(struct test_place *place, const char *mode, const struct fuzz_entries *entries)
+{
+    const char *work = fuzz_path(place->arena, place->directory, mode);
+    for (size_t i = 0; i < entries->leaks; i++) {
+        unlink(entries->leak_paths[i]);
+    }
+    rmdir(fuzz_path(place->arena, work, "scratch"));
+    rmdir(work);
+}
+
+static void plain_holds(struct test_place *place)
+{
+    static struct fuzz_entries entries;
+    struct fuzz_outcome outcome;
+    bool ran = fixture_traced(place, "plain", &entries, &outcome);
+    bool clean = ran && outcome.fate.kind == isolate_exited && outcome.fate.code == 0;
+    const char *counted = "the tracer counts each call of the entry point from the runner, and no call of the target to itself";
+    report(place, ran && entries.counted == fixture_units, counted);
+    report(place, clean && entries.released && !entries.lingered, "the run is let go at libFuzzer's exit callback, and ends");
+    bool kept = entries.leaks == 2 && kept_unit(place, &entries, 0, "LEAK7") && kept_unit(place, &entries, 1, "LEAK40");
+    report(place, clean && kept, "a leak check in the traced run answers no leak, and its unit is kept once for the replay alone");
+    fixture_cleared(place, "plain", &entries);
+}
+
+static void linger_holds(struct test_place *place)
+{
+    static struct fuzz_entries entries;
+    struct fuzz_outcome outcome;
+    bool ran = fixture_traced(place, "linger", &entries, &outcome);
+    bool stopped = ran && entries.released && entries.lingered && outcome.fate.kind == isolate_signalled;
+    report(place, stopped, "a target that goes on after the exit callback is stopped, and its runs do not count");
+    fixture_cleared(place, "linger", &entries);
+}
+
 static bool place_open(struct test_place *place)
 {
     const char *base = getenv("TMPDIR");
@@ -250,6 +364,9 @@ int main(void)
     digests_hold(&place);
     elf_plans_hold(&place);
     rendering_holds(&place);
+    environment_holds(&place);
+    plain_holds(&place);
+    linger_holds(&place);
     rmdir(place.directory);
     printf("Result: %s\n", place.failures == 0 ? "PASS" : "FAIL");
     arena_close(&arena);

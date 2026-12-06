@@ -2,11 +2,11 @@
 
 static const char fuzz_kind[] = "c_fuzz";
 static const char entry_point[] = "LLVMFuzzerTestOneInput";
-static const char *const hook_prefixes[] = {"LLVMFuzzer", "__"};
-static const char *const denied_prefixes[] = {"__sanitizer_", "__asan_", "__ubsan_", "__msan_", "__lsan_", "__tsan_"};
+static const char *const hook_prefixes[] = {"LLVMFuzzer", "__", "_ZN6fuzzer"};
+static const char *const denied_prefixes[] = {"__sanitizer_", "__asan_", "__ubsan_", "__msan_", "__lsan_", "__tsan_", "_ZN6fuzzer"};
 
 static const char *const fixed_denied[] = {
-    "exit", "_exit", "_Exit", "quick_exit", "pthread_exit", "thrd_exit", "syscall", "execl", "execle", "execlp", "execv",
+    "LLVMFuzzerRunDriver", "exit", "_exit", "_Exit", "quick_exit", "pthread_exit", "thrd_exit", "syscall", "execl", "execle", "execlp", "execv",
     "execve", "execvp", "execvpe", "fexecve", "system", "popen", "posix_spawn", "posix_spawnp", "fork", "vfork", "clone",
     "kill", "killpg", "raise", "tgkill", "tkill", "sigqueue", "pthread_kill", "setjmp", "_setjmp", "sigsetjmp", "longjmp",
     "_longjmp", "siglongjmp", "__longjmp_chk", "error", "error_at_line", "err", "errx", "verr", "verrx",

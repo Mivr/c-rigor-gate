@@ -27,10 +27,16 @@ static bool write_named(const struct fuzz_setup *setup, const char *name, struct
     return descriptor >= 0 && close(descriptor) == 0 && written;
 }
 
+static bool timed_out(const struct fuzz_setup *setup, const struct fuzz_tally *tally)
+{
+    return tally->budget_ms >= (long)setup->seconds * 1000L;
+}
+
 static bool passed(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, const struct fuzz_tally *tally)
 {
     bool clean = tally->budget_ran && !tally->replay_phase && tally->code == 0 && corpus->unnamed == 0;
-    return clean && tally->grown > 0 && tally->count.read && tally->count.runs <= setup->runs;
+    bool done = tally->count.read && (tally->count.runs >= setup->runs || timed_out(setup, tally));
+    return clean && tally->grown > 0 && done;
 }
 
 static bool first_artifact(const struct fuzz_setup *setup, struct reproducer *found)
@@ -49,11 +55,27 @@ static bool first_artifact(const struct fuzz_setup *setup, struct reproducer *fo
     return any;
 }
 
+static void unit_reproducer(const struct fuzz_setup *setup, const char *unit, struct reproducer *found)
+{
+    found->name = fuzz_joined(setup->arena, "unit-", strrchr(unit, '/') + 1, "");
+    if (file_try_read(setup->arena, unit, &found->contents) != 0) {
+        found->contents = (struct text){"", 0};
+    }
+}
+
 static void find_reproducer(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, const struct fuzz_tally *tally, struct reproducer *found)
 {
     found->name = NULL;
     found->contents = (struct text){"", 0};
-    if (first_artifact(setup, found) || !tally->replay_phase) {
+    bool artifact = first_artifact(setup, found);
+    if (artifact && (found->contents.length > 0 || tally->unit == NULL)) {
+        return;
+    }
+    if (tally->unit != NULL) {
+        unit_reproducer(setup, tally->unit, found);
+        return;
+    }
+    if (!tally->replay_phase) {
         return;
     }
     const struct fuzz_entry *entry = &corpus->entries[tally->failed];
@@ -119,11 +141,15 @@ static const char *joined(const struct fuzz_setup *setup, const char *first, con
     return fuzz_joined(setup->arena, first, second, third);
 }
 
-static void time_line(const struct fuzz_setup *setup, const struct fuzz_tally *tally, bool pass, struct buffer *notes)
+static void time_line(const struct fuzz_setup *setup, const struct fuzz_tally *tally, bool budget_clean, struct buffer *notes)
 {
+    bool short_run = budget_clean && tally->count.read && tally->count.runs < setup->runs;
+    const char *out_of = joined(setup, " of ", number(setup, setup->runs), " runs");
     const char *after = joined(setup, number(setup, setup->seconds), " s after ", number(setup, tally->count.runs));
-    const char *line = joined(setup, "time: the budget stopped at the limit of ", after, joined(setup, " of ", number(setup, setup->runs), " runs"));
-    add_line(notes, pass && tally->count.runs < setup->runs, line);
+    add_line(notes, short_run && timed_out(setup, tally), joined(setup, "time: the budget stopped at the limit of ", after, out_of));
+    const char *before = joined(setup, "runs: the budget ended after ", number(setup, tally->count.runs), out_of);
+    const char *line = joined(setup, before, ", before its time limit of ", joined(setup, number(setup, setup->seconds), " s; a pass needs all of them", ""));
+    add_line(notes, short_run && !timed_out(setup, tally), line);
 }
 
 static void seeds_line(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct buffer *notes)
@@ -137,15 +163,16 @@ static struct text notes_text(const struct fuzz_setup *setup, const struct fuzz_
 {
     struct buffer notes;
     buffer_start(&notes, setup->arena);
-    bool pass = strcmp(verdict, "pass") == 0;
     bool budget_clean = tally->budget_ran && tally->code == 0;
     add_line(&notes, true, joined(setup, joined(setup, "fuzz: -seed=1 -runs=", number(setup, setup->runs), " verdict: "), verdict, ""));
     const char *files = joined(setup, " of ", number(setup, corpus->count), " corpus files");
     add_line(&notes, corpus->count > 0, joined(setup, "replay: ", number(setup, tally->replayed), files));
-    time_line(setup, tally, pass, &notes);
+    time_line(setup, tally, budget_clean, &notes);
     seeds_line(setup, corpus, &notes);
     add_line(&notes, budget_clean && tally->grown == 0, "corpus: the budget added no unit to it; a pass needs at least one");
-    add_line(&notes, budget_clean && !tally->count.read, "runs: the run ended before the supervisor could count its runs");
+    add_line(&notes, budget_clean && !tally->released, "runs: the run did not end through libFuzzer's exit, so its runs were not counted to the end");
+    add_line(&notes, tally->lingered, "runs: the target went on after libFuzzer's exit; the supervisor stopped it, and its runs do not count");
+    add_line(&notes, tally->unit != NULL && tally->budget_ran, "leak: a unit of the budget leaks memory when it runs alone");
     return buffer_text(&notes);
 }
 

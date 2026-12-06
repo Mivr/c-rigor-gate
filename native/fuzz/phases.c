@@ -1,6 +1,8 @@
 #define _POSIX_C_SOURCE 200809L
 
-#include "supervise.h"
+#include "tracer.h"
+
+#include "file_io.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -15,25 +17,22 @@ static long now_ms(void)
     return (long)time.tv_sec * milliseconds + time.tv_nsec / nanoseconds_per_millisecond;
 }
 
-static long limit_ms(const struct fuzz_setup *setup)
+long fuzz_left_ms(const struct fuzz_setup *setup)
 {
     long left = setup->deadline_ms - now_ms();
     return left > least_ms ? left : least_ms;
 }
 
-bool fuzz_child_run(const struct fuzz_setup *setup, const char *const *arguments, bool counted, struct fuzz_outcome *outcome)
+bool fuzz_child_run(const struct fuzz_setup *setup, const char *const *arguments, struct fuzz_outcome *outcome)
 {
     struct isolate_plan plan = {arguments, setup->environment, setup->scratch, {setup->output_fd, setup->raw_fd, -1}, NULL, true};
     struct isolate_child child;
     memset(outcome, 0, sizeof *outcome);
-    plan.filter = counted ? fuzz_exit_filter() : NULL;
     if (!isolate_start(&plan, &child) || !isolate_go(&child)) {
         outcome->error = child.error;
         return false;
     }
-    struct fuzz_exit_watch watch = {child.listener, setup->binary_real, &setup->layout, &outcome->count};
-    struct isolate_watch looking = {child.listener, fuzz_exit_ready, &watch};
-    outcome->fate = isolate_finish(&child, limit_ms(setup), counted ? &looking : NULL);
+    outcome->fate = isolate_finish(&child, fuzz_left_ms(setup), NULL);
     outcome->error = child.error;
     return outcome->fate.kind != isolate_failed;
 }
@@ -65,14 +64,18 @@ static const char *artifact_prefix(const struct fuzz_setup *setup)
     return fuzz_joined(setup->arena, "-artifact_prefix=", setup->scratch, "/");
 }
 
+static bool replay_one(const struct fuzz_setup *setup, const char *input, struct fuzz_tally *tally)
+{
+    const char *arguments[] = {setup->binary, "-runs=0", "-rss_limit_mb=0", artifact_prefix(setup), input, NULL};
+    struct fuzz_outcome outcome;
+    bool ran = fuzz_child_run(setup, arguments, &outcome);
+    return settle(tally, ran, &outcome);
+}
+
 static void replay(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally)
 {
-    const char *prefix = artifact_prefix(setup);
     for (size_t i = 0; i < corpus->count; i++) {
-        const char *arguments[] = {setup->binary, "-runs=0", "-rss_limit_mb=0", prefix, corpus->entries[i].copy, NULL};
-        struct fuzz_outcome outcome;
-        bool ran = fuzz_child_run(setup, arguments, false, &outcome);
-        if (!settle(tally, ran, &outcome)) {
+        if (!replay_one(setup, corpus->entries[i].copy, tally)) {
             return;
         }
         if (tally->code != 0) {
@@ -97,21 +100,63 @@ static void budget_arguments(const struct fuzz_setup *setup, const struct fuzz_c
     arguments[used] = NULL;
 }
 
-static void budget(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally)
+static void leak_replayed(const struct fuzz_setup *setup, const char *kept, size_t index, struct fuzz_tally *tally)
 {
-    const char *arguments[budget_words];
-    struct fuzz_outcome outcome;
-    budget_arguments(setup, corpus, arguments);
-    tally->budget_ran = true;
-    bool ran = fuzz_child_run(setup, arguments, true, &outcome);
-    if (!settle(tally, ran, &outcome)) {
+    struct text unit = {"", 0};
+    struct fuzz_tally alone;
+    char name[flag_bytes];
+    snprintf(name, sizeof name, "leak-unit-%zu", index);
+    const char *copy = fuzz_path(setup->arena, setup->scratch, name);
+    memset(&alone, 0, sizeof alone);
+    if (file_try_read(setup->arena, kept, &unit) != 0 || !fuzz_write(copy, unit)) {
+        tally->stop = fuzz_stop_unavailable;
         return;
     }
-    tally->count = outcome.count;
-    if (outcome.count.read && outcome.count.option != setup->runs) {
-        tally->stop = fuzz_stop_layout;
+    if (!replay_one(setup, copy, &alone)) {
+        tally->stop = alone.stop;
+        tally->error = alone.error;
+        return;
     }
-    tally->grown = fuzz_grown_count(setup);
+    if (alone.code != 0) {
+        tally->unit = kept;
+        tally->code = tally->code != 0 ? tally->code : alone.code;
+    }
+}
+
+static void leaks(const struct fuzz_setup *setup, const struct fuzz_entries *entries, struct fuzz_tally *tally)
+{
+    for (size_t i = 0; i < entries->leaks && tally->unit == NULL && tally->stop == fuzz_stop_none; i++) {
+        leak_replayed(setup, entries->leak_paths[i], i, tally);
+    }
+}
+
+static void budget_counted(const struct fuzz_entries *entries, struct fuzz_tally *tally)
+{
+    tally->released = entries->released;
+    tally->lingered = entries->lingered;
+    tally->count = (struct fuzz_count){entries->released && !entries->lingered, entries->counted};
+}
+
+static void budget(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally)
+{
+    static struct fuzz_entries entries;
+    static const char *arguments[budget_words];
+    static struct fuzz_outcome outcome;
+    static struct fuzz_trace_hooks hooks;
+    memset(&entries, 0, sizeof entries);
+    entries.setup = setup;
+    entries.code = setup->code;
+    fuzz_entries_hooks(&entries, &hooks);
+    budget_arguments(setup, corpus, arguments);
+    tally->budget_ran = true;
+    long started = now_ms();
+    bool ran = fuzz_traced_run(setup, arguments, &hooks, &outcome) && !entries.failed;
+    tally->budget_ms = now_ms() - started;
+    if (settle(tally, ran, &outcome)) {
+        budget_counted(&entries, tally);
+        tally->grown = fuzz_grown_count(setup);
+        leaks(setup, &entries, tally);
+    }
 }
 
 long fuzz_deadline_ms(unsigned long seconds)

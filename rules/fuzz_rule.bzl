@@ -13,11 +13,6 @@ settings are `sanitizer_env_lines` of rules/ctest.bzl, never weakened. See docs/
 
 load("@gate//rules:ctest.bzl", "sanitizer_env_lines")
 
-# Where the pinned LLVM's libFuzzer (docs/toolchain.md) keeps, in its `fuzzer::Fuzzer` object, the number of runs done and
-# the `-runs` it was given, in bytes. `fuzz_supervise` reads both at the target's exit; selftest/fuzz.sh holds them. A
-# toolchain whose layout differs gives the supervisor's "layout" line and judge exit 2, never a verdict.
-_LIBFUZZER_LAYOUT = "40,208"
-
 # Lines of the raw libFuzzer/sanitizer log that go into the report; everything else (progress
 # lines with timings and RSS, module addresses, seeds of the mutation engine) varies or is noise.
 _KEEP = "^==[0-9]+==ERROR|^ERROR: libFuzzer|^SUMMARY:|runtime error|^ +#[0-9]+ |^(READ|WRITE) of size|is located|^(allocated|freed) by|^0x[0-9a-f][0-9a-f],|^Base64:"
@@ -66,7 +61,7 @@ def _run_script(ctx: AnalysisContext):
             # The supervisor writes the verdict, the stats, the reproducer, the replayed list and the head of the report into
             # its work directory after every fuzz process is gone. Its exit 75 (the run outlasted the supervisor's own limit)
             # is the farm's; any other failure of the supervisor fails the action.
-            '"$sup" "$bin" "$sym" "$work" "$runs" "$seconds" "' + _LIBFUZZER_LAYOUT + '" "$unnamed" "$@" || exit $?',
+            '"$sup" "$bin" "$sym" "$work" "$runs" "$seconds" "$unnamed" "$@" || exit $?',
             'cp "$work/verdict" "$verdict" && cp "$work/stats.json" "$stats" && cp "$work/crash" "$crash" && cp "$work/replayed.txt" "$replayed_out" || exit 1',
             "{",
             '  cat "$work/notes.txt"',

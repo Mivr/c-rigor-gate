@@ -80,9 +80,15 @@ report.
 - **Each fuzz process runs under `native/isolate`** (docs/isolate.md): writes only to its own scratch directory, no reach
   into other processes, no second exec, and every process it started is gone before any result is written. The corpus
   copies, the seed list and the results are the supervisor's, outside that directory.
-- **The supervisor counts the runs itself**, from libFuzzer's own state at the target's exit; it needs the layout of the pinned
-  libFuzzer (`_LIBFUZZER_LAYOUT` in `rules/fuzz_rule.bzl`), which `selftest/fuzz.sh` holds. A toolchain whose layout differs
-  gives the "unavailable" line (`"why":"layout"`) and judge exit 2, never a verdict. Nothing the target prints counts: a
+- **The supervisor counts the runs itself**, from outside the target: it traces the fuzz process and counts every call of
+  `LLVMFuzzerTestOneInput` that comes from libFuzzer's own runner, until libFuzzer's exit callback runs. Then it lets the
+  process go, and the count is fixed; a pass needs the whole budget counted (or the time limit reached), and the process
+  must end within 60 s after it. A binary without these functions of the pinned libFuzzer gives the "unavailable" line
+  (`"why":"symbols"`) and judge exit 2, never a verdict. The harness may not name libFuzzer's or the sanitizer's own
+  functions (rule `symbols`). LeakSanitizer's check after each unit cannot run in a traced process, so the supervisor
+  keeps the first 8 distinct units that reach that check and runs each alone, untraced, after the budget; a leak there
+  fails the run with that unit as the reproducer. LeakSanitizer's own check at the exit still covers the whole run, and a
+  leak it finds fails the run too. Nothing the target prints counts: a Nothing the target prints counts: a
   harness that prints libFuzzer's lines for a finished budget and ends the run early is `fuzz-short` (canary
   `fuzz-forged-finish`).
 - **No exec after the target's own:** the sanitizers run with `symbolize=0`, and the supervisor symbolizes the report after
@@ -106,7 +112,8 @@ than its policy says (`native/src/symbols_fuzz.c`):
     `LLVMFuzzerCustomCrossOver`, and any later one);
   - `__`: every name the C standard reserves for the implementation, which is where the sanitizers, the coverage
     instrumentation and the profile runtime put their callbacks and default options (`__asan_default_options`,
-    `__sanitizer_cov_trace_cmp4`, ...). A prefix also covers a hook nobody has met yet.
+    `__sanitizer_cov_trace_cmp4`, ...). A prefix also covers a hook nobody has met yet;
+  - `_ZN6fuzzer`: libFuzzer's own functions and data (its namespace `fuzzer`), which the supervisor traces (#564).
 - **A fixed list of calls: fuzz binaries (#526).** No product object linked into a fuzz binary references one of these,
   whatever `allow` and `deny_exempt` say (`denied-symbol`): the objects of the `c_fuzz` target, and those of every product
   target it reaches through `deps`. Such a library is held to the list wherever it is linked; trusted libraries are not,
@@ -132,7 +139,10 @@ than its policy says (`native/src/symbols_fuzz.c`):
     `putenv`, `unsetenv`, `clearenv`);
   - by prefix, the interfaces of the sanitizer runtimes: every name that starts with `__sanitizer_`, `__asan_`, `__ubsan_`,
     `__msan_`, `__lsan_` or `__tsan_`. The `symbols` gate reads the objects of the release mode, which carry no
-    instrumentation, so only the product's own code can reference them.
+    instrumentation, so only the product's own code can reference them;
+  - libFuzzer itself: `LLVMFuzzerRunDriver`, and by prefix every name in its namespace `fuzzer` (`_ZN6fuzzer`). The
+    supervisor counts the runs at libFuzzer's call of the entry point and stops at its exit callback (#564), so the
+    product may not reach into them.
 
   The corpus is the input: a harness that needs fixed data embeds it in the source or adds it to the corpus. `abort` and a
   failed `assert` stay allowed; they end the run as a crash, which fails it. The exact list is `fixed_denied` and

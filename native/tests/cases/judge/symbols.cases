@@ -618,6 +618,43 @@ M 100644 inline symbols-fuzz-fixed-removal/note
 data 280
 #526: the gate's fixed list for fuzz binaries also holds removing a file. The c_fuzz target //core:fz references each of them and the library it links, //core:core, references unlink; both policies allow them, and each is denied-symbol. The gate at 64b6e93 let allow permit them.
 
+M 100644 inline symbols-fuzz-fixed-runner/case/facts/000.json
+data 350
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["_ZN6fuzzerL1FE", "__lsan_disable"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-runner/case/facts/001.json
+data 619
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput", "_ZN6fuzzer6Fuzzer18StaticExitCallbackEv"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["LLVMFuzzerRunDriver", "__lsan_do_recoverable_leak_check", "__lsan_ignore_object", "__sanitizer_install_malloc_and_free_hooks", "__sanitizer_set_death_callback", "_ZN6fuzzer6Fuzzer15ExecuteCallbackEPKhm", "__errno_location", "core_add"], "weak": []}]}
+
+M 100644 inline symbols-fuzz-fixed-runner/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-fuzz-fixed-runner/case/policy/policy.toml
+data 458
+[global]
+deny = ["exit", "kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+allow = ["_ZN6fuzzerL1FE", "__lsan_disable"]
+exports = ["core_add"]
+[module."//core:fz"]
+allow = ["LLVMFuzzerRunDriver", "__lsan_do_recoverable_leak_check", "__lsan_ignore_object", "__sanitizer_install_malloc_and_free_hooks", "__sanitizer_set_death_callback", "_ZN6fuzzer6Fuzzer15ExecuteCallbackEPKhm", "__errno_location"]
+exports = ["LLVMFuzzerTestOneInput"]
+
+M 100644 inline symbols-fuzz-fixed-runner/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-fuzz-fixed-runner/note
+data 944
+#564: the fuzz supervisor counts the runs from outside the target, at libFuzzer's own call of the entry point and at its exit callback, so the gate's fixed list for fuzz binaries also holds libFuzzer's own functions and data, by the prefix _ZN6fuzzer (the namespace fuzzer), and LLVMFuzzerRunDriver, which runs libFuzzer from a main of the product's own. The c_fuzz target //core:fz references the runner's callback, LLVMFuzzerRunDriver and the leak and death controls of the sanitizer runtime (__lsan_do_recoverable_leak_check, __lsan_ignore_object, __sanitizer_set_death_callback, __sanitizer_install_malloc_and_free_hooks) and defines a function of libFuzzer's namespace, and the library it links, //core:core, references libFuzzer's object and __lsan_disable; both policies allow them, and each reference is denied-symbol. LLVMFuzzerTestOneInput, defined, is the entry point and no finding. The gate at 64b6e93 did not know the supervisor.
+
 M 100644 inline symbols-fuzz-fixed-sanitizer/case/facts/000.json
 data 347
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": ["__sanitizer_print_stack_trace"], "weak": []}]}
@@ -1714,6 +1751,10 @@ C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-removal/case/
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-removal/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-removal/case/third_party
 C "symbols-android-missing/run" symbols-fuzz-fixed-removal/run
+C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-runner/case/facts/002.json
+C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-runner/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-runner/case/third_party
+C "symbols-android-missing/run" symbols-fuzz-fixed-runner/run
 C "symbols-android-missing/case/facts/002.json" symbols-fuzz-fixed-sanitizer/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-fuzz-fixed-sanitizer/case/manifest.json
 C "symbols-android-missing/case/third_party" symbols-fuzz-fixed-sanitizer/case/third_party
@@ -2293,6 +2334,18 @@ symbols FAIL (4 findings)
 M 100644 inline symbols-fuzz-fixed-removal/work/out.json
 data 523
 {"findings":[{"rule":"denied-symbol","severity":"error","symbol":"remove","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"unlink","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"unlink","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"unlinkat","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-fuzz-fixed-runner/exit
+data 2
+1
+
+M 100644 inline symbols-fuzz-fixed-runner/stdout
+data 26
+symbols FAIL (9 findings)
+
+M 100644 inline symbols-fuzz-fixed-runner/work/out.json
+data 1238
+{"findings":[{"rule":"denied-symbol","severity":"error","symbol":"LLVMFuzzerRunDriver","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"_ZN6fuzzer6Fuzzer15ExecuteCallbackEPKhm","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"_ZN6fuzzerL1FE","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__lsan_disable","target":"//core:core","unit":"core.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__lsan_do_recoverable_leak_check","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__lsan_ignore_object","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__sanitizer_install_malloc_and_free_hooks","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"denied-symbol","severity":"error","symbol":"__sanitizer_set_death_callback","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"fuzz-hook-defined","severity":"error","symbol":"_ZN6fuzzer6Fuzzer18StaticExitCallbackEv","target":"//core:fz","unit":"fz_fuzz.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
 
 M 100644 inline symbols-fuzz-fixed-sanitizer/exit
 data 2

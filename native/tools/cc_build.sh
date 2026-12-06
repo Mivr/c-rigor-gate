@@ -96,6 +96,8 @@ done
 # shellcheck disable=SC2086
 "$cc" $link -o "$out/fuzz_test" "$out"/obj/fuzztest-*.o $fuzz_library $isolate_library $library_objects -lm
 # shellcheck disable=SC2086
+"$cc" $sealed -O0 -fno-inline -o "$out/entries_fixture" "$here/fuzz/fixture/entries_fixture.c"
+# shellcheck disable=SC2086
 "$cc" $link -o "$out/rigor-scan" $scan_objects $library_objects -lm
 # shellcheck disable=SC2086
 "$cc" $flags $sealed $link -I"$here/src" -I"$here/scan" -o "$out/scan-probe" "$here/tests/scan/probe.c" $scan_library_objects $library_objects -lm
