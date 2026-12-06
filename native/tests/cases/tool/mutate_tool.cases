@@ -1622,6 +1622,101 @@ data 49
 M 100644 inline collect-good/case/run.json
 data 9
 {"rc": 0}
+M 100644 inline collect-header-no-entry/case/bad.json
+data 49
+{"status": "unviable", "hash": "", "detail": "e"}
+M 100644 inline collect-header-no-entry/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline collect-header-no-entry/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline collect-header-no-entry/case/gen.json
+data 133
+{"file": "a.c", "sha256": "s", "definitions": 1, "functions": [{"name": "f", "line": 3}], "skipped": [], "hidden": [], "mutants": []}
+M 100644 inline collect-header-no-entry/case/hc.json
+data 246
+{"objects": 2, "constants": [{"file": "h.h", "begin": 17, "end": 19, "literal": "40", "name": "H_LIMIT", "function": "f", "source": "a.c", "k": 2, "objects": [], "mutants": [{"id": "h1", "replacement": "41"}, {"id": "h2", "replacement": "39"}]}]}
+M 100644 inline collect-header-no-entry/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline collect-header-no-entry/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline collect-header-no-entry/case/manifest
+data 349
+{"label":"//a:a","tests":["t"],"baseline_runs":{"t":"run.json"},"sources":[{"gen":"gen.json","baseline":"info.json","baseline_o0":"info.json","original":"info.json","rel":"a.c"}],"mutants":{},"header_constants":"hc.json","header_mutants":{"h1":{"objects":[{"base":"obj1.json","info":"obj2.json"},{"base":"obj3.json","info":"bad.json"}],"runs":[]}}}
+
+M 100644 inline collect-header-no-entry/case/obj1.json
+data 92
+{"status": "ok", "hash": "1111111111111111111111111111111111111111111111111111111111111111"}
+M 100644 inline collect-header-no-entry/case/obj2.json
+data 92
+{"status": "ok", "hash": "2222222222222222222222222222222222222222222222222222222222222222"}
+M 100644 inline collect-header-no-entry/case/obj3.json
+data 92
+{"status": "ok", "hash": "3333333333333333333333333333333333333333333333333333333333333333"}
+M 100644 inline collect-header-no-entry/case/obj4.json
+data 92
+{"status": "ok", "hash": "4444444444444444444444444444444444444444444444444444444444444444"}
+M 100644 inline collect-header-no-entry/case/run.json
+data 9
+{"rc": 0}
+M 100644 inline collect-header-no-entry/note
+data 97
+collect: a mutant of the header constants with no entry in the manifest fails (exit 1); new case
+
+M 100644 inline collect-header-no-objects/case/bad.json
+data 49
+{"status": "unviable", "hash": "", "detail": "e"}
+M 100644 inline collect-header-no-objects/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline collect-header-no-objects/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline collect-header-no-objects/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline collect-header-no-objects/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline collect-header-no-objects/case/manifest
+data 467
+{"label":"//a:a","tests":["t"],"baseline_runs":{"t":"run.json"},"sources":[{"gen":"gen.json","baseline":"info.json","baseline_o0":"info.json","original":"info.json","rel":"a.c"}],"mutants":{},"header_constants":"hc.json","header_mutants":{"h1":{"objects":[],"runs":[]},"h2":{"objects":[{"base":"obj1.json","info":"obj1.json","o0":"obj2.json","base_o0":"obj2.json"},{"base":"obj3.json","info":"obj3.json","o0":"obj4.json","base_o0":"obj4.json"}],"runs":["g0.json"]}}}
+
+M 100644 inline collect-header-no-objects/case/run.json
+data 9
+{"rc": 0}
+M 100644 inline collect-header-no-objects/note
+data 88
+collect: a header mutant whose entry lists no compiled objects fails (exit 1); new case
+
+M 100644 inline collect-header/case/bad.json
+data 49
+{"status": "unviable", "hash": "", "detail": "e"}
+M 100644 inline collect-header/case/g0.json
+data 42
+{"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
+M 100644 inline collect-header/case/g1.json
+data 26
+{"runs": {"t": {"rc": 2}}}
+M 100644 inline collect-header/case/info.json
+data 29
+{"status": "ok", "hash": "h"}
+M 100644 inline collect-header/case/low.json
+data 49
+{"status": "unviable", "hash": "", "detail": "d"}
+M 100644 inline collect-header/case/manifest
+data 598
+{"label": "//a:a", "tests": ["t"], "baseline_runs": {"t": "run.json"}, "sources": [{"gen": "gen.json", "baseline": "info.json", "baseline_o0": "info.json", "original": "info.json", "rel": "a.c"}], "mutants": {}, "header_constants": "hc.json", "header_mutants": {"h1": {"objects": [{"base": "obj1.json", "info": "obj2.json"}, {"base": "obj3.json", "info": "bad.json"}], "runs": []}, "h2": {"objects": [{"base": "obj1.json", "info": "obj1.json", "o0": "obj2.json", "base_o0": "obj2.json"}, {"base": "obj3.json", "info": "obj3.json", "o0": "obj4.json", "base_o0": "obj4.json"}], "runs": ["g0.json"]}}}
+M 100644 inline collect-header/case/run.json
+data 9
+{"rc": 0}
+M 100644 inline collect-header/note
+data 257
+collect: the mutants of the header constants join the flat list with their objects' records combined (a failed object makes the mutant fail with its status; the hashes of all objects make one) and the baselines of those objects in a header record; new case
+
 M 100644 inline collect-id-0/case/g0.json
 data 42
 {"runs": {"t": {"rc": 0}, "u": {"rc": 1}}}
@@ -5046,8 +5141,8 @@ int s_high(void);
 #define S_TOP HIGH
 
 M 100644 inline header-merge-enum-system/note
-data 443
-header constants: an enumerator is used by an object that names any word of its uses (hi.c names only HIGH, which is LOW + 1); an object that includes the header and names none is not (none.c); a header by an absolute path is not the product's and is not read, though it names HIGH (sys.c); each user object carries the paths by which it reads the header, and each constant its mutants (n+1, n-1; a zero has only n+1) with their ids; new case
+data 469
+header constants: an enumerator is used by an object that names any word of its uses (hi.c names only HIGH, which is LOW + 1); an object that includes the header and names none is not (none.c); a header by an absolute path is not the product's and is not read, though it names HIGH (sys.c); each user object carries its index in the spec and the paths by which it reads the header, and each constant its mutants (n+1, n-1; a zero has only n+1) with their ids; new case
 
 M 100644 inline header-merge-header-unseen/case/args
 data 9
@@ -5247,8 +5342,8 @@ data 47
 int t(void) { return H_LIMIT; }
 
 M 100644 inline header-merge-uses/note
-data 620
-header constants: the merge of a module's lists keeps each constant once (a header tree path and ./h.h are one header), and lists the objects that use it: the name in the source or in another product header, a second use in its own header (an array bound: every includer), or a ## in a product file; a header of another cell (ctest) and a system header are not read; each constant carries uses, the words whose use is a use of it (lists without uses: the name alone); each user object carries the paths by which it reads the header, and each constant its mutants (n+1, n-1; a zero has only n+1) with their ids; new case
+data 646
+header constants: the merge of a module's lists keeps each constant once (a header tree path and ./h.h are one header), and lists the objects that use it: the name in the source or in another product header, a second use in its own header (an array bound: every includer), or a ## in a product file; a header of another cell (ctest) and a system header are not read; each constant carries uses, the words whose use is a use of it (lists without uses: the name alone); each user object carries its index in the spec and the paths by which it reads the header, and each constant its mutants (n+1, n-1; a zero has only n+1) with their ids; new case
 
 M 100644 inline help/run
 data 178
@@ -8901,6 +8996,21 @@ C "collect-all-mutants-0/run" collect-entry-unknown/run
 C "collect-all-mutants-0/case/gen.json" collect-good/case/gen.json
 C "collect-compiled-0/case/manifest" collect-good/case/manifest
 C "collect-all-mutants-0/run" collect-good/run
+C "collect-all-mutants-0/run" collect-header-no-entry/run
+C "collect-header-no-entry/case/gen.json" collect-header-no-objects/case/gen.json
+C "collect-header-no-entry/case/hc.json" collect-header-no-objects/case/hc.json
+C "collect-header-no-entry/case/obj1.json" collect-header-no-objects/case/obj1.json
+C "collect-header-no-entry/case/obj2.json" collect-header-no-objects/case/obj2.json
+C "collect-header-no-entry/case/obj3.json" collect-header-no-objects/case/obj3.json
+C "collect-header-no-entry/case/obj4.json" collect-header-no-objects/case/obj4.json
+C "collect-all-mutants-0/run" collect-header-no-objects/run
+C "collect-header-no-entry/case/gen.json" collect-header/case/gen.json
+C "collect-header-no-entry/case/hc.json" collect-header/case/hc.json
+C "collect-header-no-entry/case/obj1.json" collect-header/case/obj1.json
+C "collect-header-no-entry/case/obj2.json" collect-header/case/obj2.json
+C "collect-header-no-entry/case/obj3.json" collect-header/case/obj3.json
+C "collect-header-no-entry/case/obj4.json" collect-header/case/obj4.json
+C "collect-all-mutants-0/run" collect-header/run
 C "collect-compiled-0/case/manifest" collect-id-0/case/manifest
 C "collect-all-mutants-0/run" collect-id-0/run
 C "collect-compiled-0/case/manifest" collect-id-1/case/manifest
@@ -11209,6 +11319,42 @@ data 2
 0
 
 M 100644 inline collect-good/unseen
+data 11
+d work/tmp
+
+M 100644 inline collect-header-no-entry/exit
+data 2
+1
+
+M 100644 inline collect-header-no-entry/stderr
+data 78
+tool.py: a header mutant of the merged constants has no entry in the manifest
+
+M 100644 inline collect-header-no-entry/unseen
+data 11
+d work/tmp
+
+M 100644 inline collect-header-no-objects/exit
+data 2
+1
+
+M 100644 inline collect-header-no-objects/stderr
+data 49
+tool.py: a header mutant has no compiled objects
+
+M 100644 inline collect-header-no-objects/unseen
+data 11
+d work/tmp
+
+M 100644 inline collect-header/case/o.json
+data 1494
+{"baseline_runs":{"t":{"rc":0}},"header_constants":{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":2,"literal":"40","mutants":[{"id":"h1","replacement":"41"},{"id":"h2","replacement":"39"}],"name":"H_LIMIT","objects":[],"source":"a.c"}],"objects":2},"label":"//a:a","mutants":[{"begin_offset":17,"compile":{"detail":"e","hash":"","status":"unviable"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h1","line":3,"operator":"header-constant","original":"40","replacement":"41","runs":{}},{"begin_offset":17,"compile":{"hash":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","o0":{"hash":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","status":"ok"},"status":"ok"},"end_offset":19,"file":"a.c","function":"f","header":{"baseline":"214b58fc32b3e1d40c1cf2b4c39852c8609aef46ad619717b86fbea1bc7f3851","baseline_o0":"1419b7d56018d5790d2768b2336b660dbc8210913405569664f65f49a5e3a4f0","file":"h.h","k":2,"name":"H_LIMIT"},"id":"h2","line":3,"operator":"header-constant","original":"40","replacement":"39","runs":{"t":{"rc":0},"u":{"rc":1}}}],"schema":1,"sources":[{"baseline":{"hash":"h","status":"ok"},"baseline_o0":{"hash":"h","status":"ok"},"definitions":1,"file":"a.c","functions":[{"line":3,"name":"f"}],"hidden":[],"original":{"hash":"h","status":"ok"},"sha256":"s","skipped":[]}],"tests":["t"]}
+
+M 100644 inline collect-header/exit
+data 2
+0
+
+M 100644 inline collect-header/unseen
 data 11
 d work/tmp
 
@@ -14561,8 +14707,8 @@ data 11
 d work/tmp
 
 M 100644 inline header-merge-enum-system/case/out.json
-data 363
-{"constants":[{"begin":19,"end":20,"file":"h.h","function":"f","k":2,"literal":"3","mutants":[{"id":"72e02133335fbe28","replacement":"4"},{"id":"a6adf81fe53f533e","replacement":"2"}],"name":"LOW","objects":[{"paths":["h.h"],"src":"a.c","target":"//m:m"},{"paths":["h.h"],"src":"hi.c","target":"//m:t"}],"source":"a.c","uses":["level","LOW","HIGH"]}],"objects":4}
+data 385
+{"constants":[{"begin":19,"end":20,"file":"h.h","function":"f","k":2,"literal":"3","mutants":[{"id":"72e02133335fbe28","replacement":"4"},{"id":"a6adf81fe53f533e","replacement":"2"}],"name":"LOW","objects":[{"object":0,"paths":["h.h"],"src":"a.c","target":"//m:m"},{"object":1,"paths":["h.h"],"src":"hi.c","target":"//m:t"}],"source":"a.c","uses":["level","LOW","HIGH"]}],"objects":4}
 
 M 100644 inline header-merge-enum-system/exit
 data 2
@@ -14609,8 +14755,8 @@ data 11
 d work/tmp
 
 M 100644 inline header-merge-uses/case/out.json
-data 1270
-{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":3,"literal":"40","mutants":[{"id":"cf23b6f75ef43ffa","replacement":"41"},{"id":"cac5f7a1bf46291a","replacement":"39"}],"name":"H_LIMIT","objects":[{"paths":["h.h"],"src":"b.c","target":"//m:m"},{"paths":["./h.h"],"src":"pasted.c","target":"//m:m"},{"paths":["buck-out/v2/gen/product/abc/buck-headers/h.h"],"src":"test.c","target":"//m:t"}],"source":"b.c","uses":["H_LIMIT"]},{"begin":49,"end":53,"file":"h.h","function":"f","k":2,"literal":"0x0F","mutants":[{"id":"2194080f9daad5f9","replacement":"0x10"},{"id":"dcaa139d58031387","replacement":"0xe"}],"name":"h_mask","objects":[{"paths":["h.h"],"src":"b.c","target":"//m:m"},{"paths":["./h.h"],"src":"pasted.c","target":"//m:m"}],"source":"b.c","uses":["h_mask"]},{"begin":71,"end":72,"file":"h.h","function":"f","k":4,"literal":"8","mutants":[{"id":"3694d5987978e24b","replacement":"9"},{"id":"eddb882a42f7d986","replacement":"7"}],"name":"H_SIZE","objects":[{"paths":["h.h"],"src":"b.c","target":"//m:m"},{"paths":["h.h"],"src":"other.c","target":"//m:m"},{"paths":["./h.h"],"src":"pasted.c","target":"//m:m"},{"paths":["buck-out/v2/gen/product/abc/buck-headers/h.h"],"src":"test.c","target":"//m:t"}],"source":"b.c","uses":["H_SIZE"]}],"objects":4}
+data 1369
+{"constants":[{"begin":17,"end":19,"file":"h.h","function":"f","k":3,"literal":"40","mutants":[{"id":"cf23b6f75ef43ffa","replacement":"41"},{"id":"cac5f7a1bf46291a","replacement":"39"}],"name":"H_LIMIT","objects":[{"object":0,"paths":["h.h"],"src":"b.c","target":"//m:m"},{"object":2,"paths":["./h.h"],"src":"pasted.c","target":"//m:m"},{"object":3,"paths":["buck-out/v2/gen/product/abc/buck-headers/h.h"],"src":"test.c","target":"//m:t"}],"source":"b.c","uses":["H_LIMIT"]},{"begin":49,"end":53,"file":"h.h","function":"f","k":2,"literal":"0x0F","mutants":[{"id":"2194080f9daad5f9","replacement":"0x10"},{"id":"dcaa139d58031387","replacement":"0xe"}],"name":"h_mask","objects":[{"object":0,"paths":["h.h"],"src":"b.c","target":"//m:m"},{"object":2,"paths":["./h.h"],"src":"pasted.c","target":"//m:m"}],"source":"b.c","uses":["h_mask"]},{"begin":71,"end":72,"file":"h.h","function":"f","k":4,"literal":"8","mutants":[{"id":"3694d5987978e24b","replacement":"9"},{"id":"eddb882a42f7d986","replacement":"7"}],"name":"H_SIZE","objects":[{"object":0,"paths":["h.h"],"src":"b.c","target":"//m:m"},{"object":1,"paths":["h.h"],"src":"other.c","target":"//m:m"},{"object":2,"paths":["./h.h"],"src":"pasted.c","target":"//m:m"},{"object":3,"paths":["buck-out/v2/gen/product/abc/buck-headers/h.h"],"src":"test.c","target":"//m:t"}],"source":"b.c","uses":["H_SIZE"]}],"objects":4}
 
 M 100644 inline header-merge-uses/exit
 data 2

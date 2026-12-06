@@ -895,6 +895,9 @@ gate "$out/only_lit"
 got="$(json '[.findings[] | select(need("rule") == "survived-mutant") | .function + "|" + .operator + "|" + (.line | tostring) + "|" + .replacement] | sort | join("\n")')"
 want="$(cat <<'EOF'
 lit_check|enum-constant|17|LIT_ERR_HIGH
+lit_check|header-constant|14|1
+lit_check|header-constant|14|2
+lit_check|header-constant|14|3
 lit_get|condition|8|!(p != NULL)
 lit_get|function-body|6|{ (void)p; return 0; }
 lit_get|integer-literal|7|1
@@ -912,9 +915,13 @@ tool holds '.header_constants.objects == 2 and ([.header_constants.constants[] |
     == [["LIT_ERR_HIGH", "2", "lit_check", 2], ["LIT_ERR_LOW", "1", "lit_check", 2], ["LIT_OK", "0", "lit_check", 2]]
     and ([.header_constants.constants[].file] | unique) == ["selftest/scratch_mut/m/lit.h"]
     and ([.header_constants.constants[] | [.name, [.mutants[].replacement]]] | sort) == [["LIT_ERR_HIGH", ["3", "1"]], ["LIT_ERR_LOW", ["2", "0"]], ["LIT_OK", ["1"]]]
-    and all(.header_constants.constants[].objects[]; (.paths | length) > 0)' "$out/only_lit/lit.json" \
+    and all(.header_constants.constants[].objects[]; (.paths | length) > 0)
+    and ([.mutants[] | select(.operator == "header-constant") | [.header.name, .replacement, ([.runs[].rc] | any(. != 0))]] | sort)
+      == [["LIT_ERR_HIGH", "1", false], ["LIT_ERR_HIGH", "3", false], ["LIT_ERR_LOW", "0", true], ["LIT_ERR_LOW", "2", false], ["LIT_OK", "1", true]]' "$out/only_lit/lit.json" \
   || fail "$CUR: bad header constants of lit: $(tool say .header_constants "$out/only_lit/lit.json")"
-echo "    header constants of lit.h: all three are used by lit.c and lit_test.c (lit_test.c names LIT_OK, a word of the same enum)"
+echo "    header constants of lit.h: all three are used by lit.c and lit_test.c (lit_test.c names LIT_OK, a word of the same enum); of their 5 mutants 3 survive, 2 are killed"
+# the header mutants of lit.h: LIT_ERR_HIGH 2 -> 3 and 2 -> 1 and LIT_ERR_LOW 1 -> 2 survive (the test compares with the names, and no
+# other value meets), LIT_OK 0 -> 1 and LIT_ERR_LOW 1 -> 0 are killed (two statuses become equal)
 # (the condition and return-value mutants of `p != NULL` compile to the function-body mutant's object at -O2 but not at -O0)
 echo "    survivors exactly as expected: $(printf '%s\n' "$got" | wc -l)"
 printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"
@@ -1608,6 +1615,70 @@ for name in thread outer; do
     and ([.mutants[].runs[]] | length > 0 and all(.results != null) and any(.rc | number != 0))' "$report" || fail "$CUR: report of $name"
   tool say --arg name "$name" '[.mutants[].runs[]] | "    \($name): baseline passes, \(length) mutant runs, \(map(select(.rc != 0)) | length) killed, every one linked"' "$report"
 done
+
+begin "header mutants: a constant of a library's header is recompiled into the module, the library and the test, and run"
+hdpkg="//selftest/scratch_mut/hd"
+mkdir -p "$scratch/hd"
+cat > "$scratch/hd/BUCK" <<'EOF'
+load("@gate//rules:c.bzl", "c_library", "c_mutants", "c_test")
+
+c_library(name = "unit", srcs = ["unit.c"], headers = ["unit.h"])
+c_library(name = "scale", srcs = ["scale.c"], headers = ["scale.h"], deps = [":unit"])
+c_test(name = "scale_test", srcs = ["scale_test.c"], deps = [":scale", ":unit"])
+c_mutants(name = "scale_mutants", module = ":scale", tests = [":scale_test"], deps = [":unit"])
+EOF
+cat > "$scratch/hd/unit.h" <<'EOF'
+#ifndef UNIT_H
+#define UNIT_H
+enum { UNIT_STEP = 3 };
+int unit_next(int v);
+#endif
+EOF
+cat > "$scratch/hd/unit.c" <<'EOF'
+#include "unit.h"
+
+int unit_next(int v) { return v + UNIT_STEP; }
+EOF
+cat > "$scratch/hd/scale.h" <<'EOF'
+#ifndef SCALE_H
+#define SCALE_H
+int scale_jump(int v);
+#endif
+EOF
+cat > "$scratch/hd/scale.c" <<'EOF'
+#include "scale.h"
+#include "unit.h"
+
+int scale_jump(int v) { return unit_next(v) * UNIT_STEP; }
+EOF
+cat > "$scratch/hd/scale_test.c" <<'EOF'
+#include "ctest/ctest.h"
+#include "scale.h"
+#include "unit.h"
+
+static void t_jump(ctest_t *t)
+{
+    CHECK_EQ_I64(t, scale_jump(1), (1 + UNIT_STEP) * UNIT_STEP);
+    CHECK(t, scale_jump(1) > 10);
+}
+
+CTEST_SUITE("scale", { "jump", t_jump })
+EOF
+run "$out/build_hd.log" build "$hdpkg:scale_mutants" --show-full-output || fail "$CUR: buck2 build failed" "$out/build_hd.log"
+p="$(awk -v t="$hdpkg:scale_mutants" 'index($1, t) {print $2}' "$out/build_hd.log" | tail -1)"
+[ -f "$p" ] || fail "$CUR: no report for scale"
+mkdir -p "$out/only_hd"; cp "$p" "$out/only_hd/scale.json"
+tool holds '[.header_constants.constants[] | [.name, .k, ([.objects[].src | split("/") | last] | sort)]] == [["UNIT_STEP", 3, ["scale.c", "scale_test.c", "unit.c"]]]
+  and ([.mutants[] | select(.operator == "header-constant") | [.replacement, .compile.status, .header.name, (.runs | length)]] | sort)
+    == [["2", "ok", "UNIT_STEP", 1], ["4", "ok", "UNIT_STEP", 1]]' "$out/only_hd/scale.json" \
+  || fail "$CUR: bad header mutants of scale: $(tool say '[.header_constants, [.mutants[] | select(.operator == "header-constant")]]' "$out/only_hd/scale.json")"
+printf '[module."%s:scale_mutants"]\n' "$hdpkg" > "$out/policy.toml"
+gate "$out/only_hd"
+[ "$GATE_CODE" = 1 ] || fail "$CUR: expected exit 1, got $GATE_CODE" "$out/gate.log"
+got="$(json '[.findings[] | select(need("rule") == "survived-mutant") | .function + "|" + .operator + "|" + .replacement] | sort | join(" ")')"
+[ "$got" = "scale_jump|header-constant|4" ] || fail "$CUR: survivors: $got" "$out/gate.log"
+echo "    UNIT_STEP 3 -> 4 survives only because unit.c, scale.c and scale_test.c all see 4; 3 -> 2 is killed; $(verdicts)"
+printf '[module."%s:pinned_mutants"]\n' "$pkg" > "$out/policy.toml"
 
 echo "elapsed ${SECONDS}s"
 echo "selftest/mutate.sh: all checks passed in $SECONDS s"

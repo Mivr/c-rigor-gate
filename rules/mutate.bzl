@@ -29,6 +29,7 @@ load("@prelude//cxx:cxx_toolchain_types.bzl", "CxxToolchainInfo")
 load("@prelude//cxx:preprocessor.bzl", "CPreprocessorInfo")
 load("@prelude//linking:link_info.bzl", "LinkStrategy", "MergedLinkInfo")
 load("@gate//rules:grade_packages.bzl", "label_text")
+load("@gate//rules:mutate_header.bzl", "header_compile", "header_decide", "header_entry", "header_infos", "header_manifest", "header_mutants")
 load("@gate//rules:perf.bzl", "PERF_WRAPS", "PerfInfo")
 load("@gate//rules:structure.bzl", "CSources")
 
@@ -149,27 +150,36 @@ def _compile_prefix(ctx, headers, toolchain):
         hidden = needed + headers.srcs + headers.headers,
     )
 
-def _header_objects(ctx, target: Dependency, srcs: list) -> tuple:
-    """The objects of TARGET for the header merge: each C source with the target's argsfile; and what the argsfile needs."""
+def _header_objects(ctx, target: Dependency, srcs: list, kind: str) -> tuple:
+    """The objects of TARGET for the header merge: each C source with the target's argsfile; and the same objects for the
+    header mutants (`rules/mutate_header.bzl`): what the argsfile needs, and the object Buck2 linked for a test's source."""
     sources = [s for s in srcs if s.short_path.endswith(".c")]
     if not sources:
         return [], []
     argsfile, needed = _argsfile(target)
     label = _label_text(ctx, target.label)
-    return [{"argsfile": argsfile, "src": s, "target": label} for s in sources], [needed]
+    real = _objects(target) if kind == "test" else {}
+    entries = []
+    for s in sources:
+        if kind == "test" and s.short_path + ".o" not in real:
+            fail("{}: no Buck2 object for {}".format(label, s.short_path))
+        entries.append(struct(src = s, argsfile = argsfile, needed = [needed], kind = kind, rel = s.short_path, real = real.get(s.short_path + ".o")))
+    return [{"argsfile": argsfile, "src": s, "target": label} for s in sources], entries
 
-def _header_merge(ctx, toolchain, gens: list, module_srcs: list) -> Artifact:
+def _header_merge(ctx, toolchain, gens: list, module_srcs: list) -> tuple:
     """One action per module (docs/mutate.md, "Header constants"): the constants of product headers that the module's functions read,
     each with the objects of the test links (the module, its tests, the libraries they link) that use it."""
     sources = {str(s.label.raw_target()).removesuffix("_csrc"): s[CSources].srcs for s in ctx.attrs.test_sources + ctx.attrs.dep_sources}
-    pairs = [(ctx.attrs.module, module_srcs)]
-    pairs += [(t, sources.get(str(t.label.raw_target()), [])) for t in ctx.attrs.test_targets + ctx.attrs.deps]
+    pairs = [(ctx.attrs.module, module_srcs, "module")]
+    pairs += [(t, sources.get(str(t.label.raw_target()), []), "test") for t in ctx.attrs.test_targets]
+    pairs += [(d, sources.get(str(d.label.raw_target()), []), "dep") for d in ctx.attrs.deps]
     objects = []
-    hidden = []
-    for target, srcs in pairs:
-        found, needed = _header_objects(ctx, target, srcs)
+    entries = []
+    for target, srcs, kind in pairs:
+        found, made = _header_objects(ctx, target, srcs, kind)
         objects += found
-        hidden += needed
+        entries += made
+    hidden = [e.needed for e in entries]
     label = ctx.attrs.module.label
     spec = ctx.actions.write_json("header/spec.json", {"lists": gens, "objects": objects}, with_inputs = True)
     out = ctx.actions.declare_output("header/constants.json")
@@ -177,7 +187,7 @@ def _header_merge(ctx, toolchain, gens: list, module_srcs: list) -> Artifact:
         cmd_args(ctx.attrs._tool[RunInfo], "header-merge", "--spec", spec, "--out", out.as_output(), "--product-cell", label.cell, "--product-root", label.cell_root, "--", toolchain.c_compiler_info.compiler, hidden = hidden),
         category = "mutant_header_merge",
     )
-    return out
+    return out, entries
 
 _DEFAULT_BATCH = 16
 
@@ -314,7 +324,7 @@ def _link_run(cfg, actions, objects, test, ident):
     )
     return out
 
-def _link_run_batch(cfg, actions, batch, run_objs, group, priors, ident):
+def _link_run_batch(cfg, actions, batch, run_objs, group, priors, ident, links = None):
     """One action links and runs every mutant of BATCH against the tests of GROUP, in that order, each run in its
     own process; returns {(rel, id): record file}. A record holds {"runs": {test: run}}. `priors` (item -> the record
     of the group before, or None) lets the tool skip a mutant that an earlier group already killed (T121); inside the
@@ -325,12 +335,14 @@ def _link_run_batch(cfg, actions, batch, run_objs, group, priors, ident):
     for item in batch:
         out = actions.declare_output("run/{}/{}.json".format(ident, item[1]))
         outs[item] = out
+        objects, swaps = links[item] if links != None else ([run_objs[item] if r == item[0] else cfg.base_obj[r] for r in cfg.rels], [])
         items.append(cmd_args(
             "--item",
-            str(len(cfg.rels)),
+            str(len(objects)),
             out.as_output(),
-            [run_objs[item] if r == item[0] else cfg.base_obj[r] for r in cfg.rels],
+            objects,
             cmd_args("--prior", priors[item]) if priors[item] != None else [],
+            [cmd_args("--swap", original, replacement) for original, replacement in swaps],
         ))
     tests = [cmd_args("--test", t, str(len(cfg.test_objects[t])), [o for _, o in cfg.test_objects[t]]) for t in group]
     actions.run(
@@ -358,7 +370,7 @@ def _declared(cfg, outputs):
     """The outputs every dynamic step of the chain declares: the report, and the perf records if there are any."""
     return [outputs[o].as_output() for o in cfg.outs]
 
-def _stage2(dctx, artifacts, outputs, cfg, compiled, ordered, specs, function_of):
+def _stage2(dctx, artifacts, outputs, cfg, compiled, ordered, specs, function_of, header):
     """Decide from the -O2 objects; every mutant that would be equivalent or a duplicate is compiled
     again at -O0 (and only those), then `_stage3` decides with both."""
     actions = dctx.actions
@@ -378,15 +390,42 @@ def _stage2(dctx, artifacts, outputs, cfg, compiled, ordered, specs, function_of
     ]
     for batch in _batches(_batch_order(candidates, function_of), function_of, cfg.batch):
         o0.update(_compile_batch(cfg, actions, batch, specs, "o0/mutant/{}/{}".format(batch[0][0], batch[0][1]), ["-O0"]))
-    watched = [info for _, info in o0.values()] + [cfg.base_info_o0[r] for r in sorted(cfg.base_info_o0.keys())]
+    states, _ = header_decide(artifacts, header.mutants, header.compiled)
+    same = [m for m in header.mutants if states[m.id] == "same"]
+    header = struct(mutants = header.mutants, compiled = header.compiled, states = states, same = same, low = header_compile(cfg, actions, same, ["-O0"], "header_o0"))
+    watched = [info for _, info in o0.values()] + [cfg.base_info_o0[r] for r in sorted(cfg.base_info_o0.keys())] + header_infos(header.low)
     actions.dynamic_output(
         dynamic = watched,
         inputs = [],
         outputs = _declared(cfg, outputs),
-        f = lambda d, a, o: _stage3(d, a, o, cfg, compiled, ordered, results, baseline_hash, o0, function_of),
+        f = lambda d, a, o: _stage3(d, a, o, cfg, compiled, ordered, results, baseline_hash, o0, function_of, header),
     )
 
-def _stage3(dctx, artifacts, outputs, cfg, compiled, ordered, results, baseline_hash, o0, function_of):
+def _header_runs(cfg, actions, artifacts, header):
+    """The runs of the header mutants that are live at -O2, or folded at -O2 and live at -O0 (with their -O0 objects).
+    Returns the manifest entries of every header mutant (`rules/mutate_header.bzl`)."""
+    low_states, _ = header_decide(artifacts, header.same, header.low)
+    live = {}
+    for m in header.mutants:
+        state = header.states[m.id]
+        if state == "live":
+            live[m.id] = (m, {i: header.compiled[(m.id, i)][0] for i in m.users})
+        elif state == "same" and low_states[m.id] == "live":
+            live[m.id] = (m, {i: header.low[(m.id, i)][0] for i in m.users})
+    entries = {m.id: header_manifest(m, header.compiled, header.low, []) for m in header.mutants}
+    ids = sorted(live.keys())
+    for start in range(0, len(ids), cfg.batch):
+        batch = [("header", mid) for mid in ids[start:start + cfg.batch]]
+        links = {item: header_entry(cfg, live[item[1]][0], live[item[1]][1]) for item in batch}
+        priors = {item: None for item in batch}
+        for number, group in enumerate(cfg.test_groups):
+            outs = _link_run_batch(cfg, actions, batch, None, group, priors, "header/{}/g{}".format(batch[0][1], number), links)
+            for item in batch:
+                entries[item[1]]["runs"].append(outs[item])
+                priors[item] = outs[item]
+    return entries
+
+def _stage3(dctx, artifacts, outputs, cfg, compiled, ordered, results, baseline_hash, o0, function_of, header):
     """The verdict-relevant runs. A candidate (same -O2 object as the baseline or as an earlier mutant)
     is equivalent / a duplicate only if its -O0 object matches too (the baseline's, or that of the
     earlier mutant with the same -O2 object); otherwise it is live and its -O0 object is run.
@@ -430,6 +469,7 @@ def _stage3(dctx, artifacts, outputs, cfg, compiled, ordered, results, baseline_
             for item in batch:
                 manifest_mutants[item[0]][item[1]]["runs"].append(outs[item])
                 priors[item] = outs[item]
+    header_entries = _header_runs(cfg, actions, artifacts, header)
     manifest = actions.write_json("manifest.json", {
         "label": cfg.label,
         "tests": cfg.test_names,
@@ -440,6 +480,7 @@ def _stage3(dctx, artifacts, outputs, cfg, compiled, ordered, results, baseline_
         ],
         "baseline_runs": cfg.baseline_runs,
         "header_constants": cfg.header,
+        "header_mutants": header_entries,
         "mutants": manifest_mutants,
     }, with_inputs = True)
     actions.run(
@@ -550,12 +591,14 @@ def _stage1(dctx, artifacts, outputs, cfg):
     for batch in _batches(_batch_order(ordered, function_of), function_of, cfg.batch):
         for item, pair in _compile_batch(cfg, actions, batch, specs, "mutant/{}/{}".format(batch[0][0], batch[0][1])).items():
             compiled[item[0]][item[1]] = pair
-    infos = [compiled[rel][mid][1] for rel, mid in ordered] + [cfg.base_info[r] for r in sorted(cfg.base_info.keys())]
+    header = struct(mutants = header_mutants(artifacts[cfg.header].read_json()))
+    header = struct(mutants = header.mutants, compiled = header_compile(cfg, actions, header.mutants, [], "header"))
+    infos = [compiled[rel][mid][1] for rel, mid in ordered] + [cfg.base_info[r] for r in sorted(cfg.base_info.keys())] + header_infos(header.compiled)
     actions.dynamic_output(
         dynamic = infos,
         inputs = [],
         outputs = _declared(cfg, outputs),
-        f = lambda d, a, o: _stage2(d, a, o, cfg, compiled, ordered, specs, function_of),
+        f = lambda d, a, o: _stage2(d, a, o, cfg, compiled, ordered, specs, function_of, header),
     )
 
 def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
@@ -595,6 +638,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
         "base_info_o0": {},
         "base_obj": {},
         "batch": ctx.attrs.batch,
+        "compiler": toolchain.c_compiler_info.compiler,
         "gens": {},
         "label": _label_text(ctx, ctx.label),
         "libs": _link_inputs(ctx.label, ctx.attrs.deps + [ctx.attrs._ctest]) + _system_lib_flags(ctx.label, [ctx.attrs.module] + ctx.attrs.deps),
@@ -679,13 +723,13 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
             identifier = rel,
         )
         cfg.original[rel] = hashed
-    cfg_pieces["header"] = _header_merge(ctx, toolchain, [cfg.gens[r] for r in rels], srcs)
+    cfg_pieces["header"], cfg_pieces["header_objects"] = _header_merge(ctx, toolchain, [cfg.gens[r] for r in rels], srcs)
     baseline_objects = [cfg.base_obj[r] for r in rels]
     cfg_runs = {t: _link_run(cfg, ctx.actions, baseline_objects, t, "baseline/" + t) for t in test_names}
     cfg = struct(baseline_runs = cfg_runs, **cfg_pieces)
 
     ctx.actions.dynamic_output(
-        dynamic = cfg.gens.values(),
+        dynamic = cfg.gens.values() + [cfg.header],
         inputs = [],
         outputs = [o.as_output() for o in cfg.outs],
         f = lambda d, a, o: _stage1(d, a, o, cfg),
