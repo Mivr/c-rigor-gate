@@ -24,7 +24,7 @@ compile() {
   export cc flags sealed here out prefix
   # shellcheck disable=SC2016 # the script of sh has its own variables
   printf '%s\n' "$@" | xargs -P "${JOBS:-6}" -I '{}' sh -c \
-    '"$cc" $flags $sealed -I"$here/src" -I"$here/scan" -I"$here/command" -I"$here/grade" -I"$here/generate" -I"$here/mutate" -c "$1" -o "$out/obj/$prefix$(basename "$1" .c).o"' sh '{}' ||
+    '"$cc" $flags $sealed -I"$here/src" -I"$here/scan" -I"$here/command" -I"$here/grade" -I"$here/generate" -I"$here/mutate" -I"$here/isolate" -c "$1" -o "$out/obj/$prefix$(basename "$1" .c).o"' sh '{}' ||
     { echo "cc_build.sh: compilation failed" >&2; exit 1; }
 }
 compile "" "$here"/src/*.c
@@ -78,6 +78,9 @@ for main_object in $tool_mains; do
   # shellcheck disable=SC2086
   "$cc" $link -o "$out/${name#*-}" "$main_object" $tool_objects $scan_library_objects $library_objects -lm
 done
+compile "isolate-" "$here"/isolate/*.c "$here"/isolate/test/*.c
+# shellcheck disable=SC2086
+"$cc" $link -o "$out/isolate_test" "$out"/obj/isolate-*.o
 # shellcheck disable=SC2086
 "$cc" $link -o "$out/rigor-scan" $scan_objects $library_objects -lm
 # shellcheck disable=SC2086

@@ -1,0 +1,14 @@
+load("//native:c.bzl", "rigor_c_binary", "rigor_c_library")
+
+rigor_c_library(
+    name = "isolate_cases",
+    srcs = ["isolate_attempts.c", "isolate_cases.c"],
+    headers = ["isolate_attempts.h", "isolate_cases.h"],
+    deps = ["//native/isolate:isolate_lib"],
+)
+
+rigor_c_binary(
+    name = "isolate_test",
+    srcs = ["isolate_test.c"],
+    deps = [":isolate_cases"],
+)

@@ -1,0 +1,75 @@
+# native/isolate: a product process confined to its scratch directory (#551)
+
+`native/isolate` is a gate library that runs a product process with its writes confined to its scratch directory and no
+access to other processes. The gate's own programs that run product code (fuzz targets, tests, perf runs, simulations) use
+it to start that code; this change adds the library and its tests, and each user moves to it in a change of its own.
+
+It uses what every worker of the farm allows inside an action: Landlock, seccomp and a subreaper. It needs no namespace and
+no privilege.
+
+## What the child may do
+
+- **Write** only below the scratch directory the caller names, and to `/dev/null`. Making, removing, renaming, linking or
+  truncating anything elsewhere is refused (Landlock). Reading is not restricted.
+- **Other processes:** no ptrace-mode access to any process outside its own tree, so no `/proc/<pid>/fd`, `/proc/<pid>/mem`,
+  `pidfd_getfd`, `process_vm_readv` or `ptrace` on them (Landlock).
+- **Signals** only to itself and to its own process group: `kill` of 0, of its own pid or of its own group, `tgkill`,
+  `tkill` and the queued forms within its own pid. `pidfd_send_signal`, `F_SETOWN` and the socket owner `ioctl`s are refused.
+  Where the kernel's Landlock has the signal scope (ABI 6 and later) it is set as well.
+- **No `AF_UNIX` socket or socket pair, no System V IPC, no `io_uring`, no TCP bind or connect.** An `AF_INET` socket can
+  be made. Where Landlock has the abstract-socket scope it is set as well.
+- **One program:** the one the caller names is the child's first exec and its only one. The core execs nothing before it,
+  and every later `execve` or `execveat`, by the child or anything it forks, is refused. A sanitizer that would start its
+  symbolizer must be told not to (`symbolize=0` in its options); otherwise its report ends early.
+- A process of another CPU architecture's system call table is ended at its first call.
+
+The restrictions on signals, sockets, IPC and exec are the core's seccomp layer, built in the child after the fork, so it
+knows its own pid. The caller can add a filter of its own, installed after the core's; it can only restrict further. The
+listener of the caller's filter (seccomp user notification) comes back to the caller.
+
+## The calls (`native/isolate/isolate.h`)
+
+1. `isolate_start(plan, child)` forks. The child starts a session of its own, dies with the caller (`PR_SET_PDEATHSIG`),
+   gets `/dev/null` as fd 0, `child_fds[0]` and `[1]` as fds 1 and 2 (`/dev/null` for -1) and `child_fds[2]` as fd 3
+   (closed for -1), closes every other descriptor, sets the fixed address layout when asked, restricts itself with
+   Landlock and `no_new_privs`, and waits. When the call returns the child is restricted and has run nothing of the
+   product. The caller may now act on the child (perf opens its counter here).
+2. `isolate_go(child)` lets it go on: the child installs the core's layer and the caller's filter and execs the program.
+   The call returns once the exec has happened.
+3. `isolate_finish(child, time_limit_ms, watch)` waits for the child's exit on its pidfd (never on `SIGCHLD`), calls
+   `watch->ready` when the watched descriptor is readable, and ends the child's session at the time limit. Before it
+   returns, every process the child started is killed and reaped, those that left its session included. The fate is
+   `isolate_exited` with the exit code, `isolate_signalled` with the signal, `isolate_timed_out`, or `isolate_failed`, each
+   with the child's resource usage (`struct rusage`).
+
+`fd 3` may be the write end of a pipe the caller reads: a status channel that a product's ordinary output cannot reach.
+
+### What the caller must do
+
+- Keep its own descriptors close-on-exec. The child closes them anyway; a caller that starts many children in a row must
+  not hold an earlier child's descriptors open longer than it needs them.
+- Have no other child process while one runs: the caller is the subreaper, and `isolate_finish` reaps until it has no child
+  left.
+- **A failure to set up is the gate's, never the product's.** When `isolate_start` or `isolate_go` returns false
+  (`child->error` is the errno: a kernel without Landlock ABI 4, a refused filter, a failed fork), the caller writes
+  `isolate_report_unavailable`'s line, `{"probe":"unavailable","errno":N,"why":"isolate"}`, in place of its result and
+  exits 0. The judge that reads the line stops with exit 2, an internal error, so the grade does not blame the product.
+
+## Requirements
+
+Linux with Landlock ABI 4 or later (Linux 6.7), seccomp filters with user notification, `pidfd_open` and `close_range`.
+The farm's workers have ABI 4 and ABI 8 (`docs/toolchain.md`). The gate declares the Landlock values it uses itself: the
+pinned sysroot's headers predate ABI 3.
+
+## Tests
+
+The test program `//native/isolate/test:isolate_test` (`native/isolate/test/`) runs each case in a supervisor process of its own, with the test program itself as the
+child (`isolate_test attempt NAME ...`). Each restriction above has a case that is red when the restriction is taken out;
+the others cover the time limit, a grandchild that left the session, a double fork, the exit code and the resource usage,
+the status descriptor, the closed descriptors, a caller filter that denies fork, the unavailable line, and, in a sanitized
+build, LeakSanitizer's report from inside the child. Where two layers hold the same line (the signal scope of Landlock and
+the core's layer), each case is red only without both.
+
+- `native/tools/test.sh` runs it with the other tests (CI: gcc release and clang with the sanitizers).
+- `selftest/isolate.sh` runs it as remote actions on the farm, so that each worker's kernel answers for itself
+  (`selftest/product_checks.sh`).
