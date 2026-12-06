@@ -414,7 +414,9 @@ def _perf_run(cfg, actions, script, target, objects, ident):
     actions.run(
         cmd_args(
             "/bin/sh",
+            "-c",
             script,
+            "run.sh",
             out.as_output(),
             target.name,
             str(target.seed),
@@ -458,7 +460,7 @@ def _stage4(dctx, artifacts, outputs, cfg, run_objs, runs):
                     passed = False
         if passed:
             candidates.append(item)
-    script = actions.write("perf/run.sh", _PERF_SCRIPT, is_executable = True)
+    script = "\n".join(_PERF_SCRIPT)
     entries = {}
     for index, target in enumerate(cfg.perf):
         baseline = _perf_run(cfg, actions, script, target, [cfg.base_obj[r] for r in cfg.rels], "{}/baseline".format(index))

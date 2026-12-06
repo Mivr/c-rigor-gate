@@ -55,6 +55,9 @@ No file descriptor owned by the parent reaches a test: there is no pipe (the rep
 the results file is **not opened until every child has finished**; the lines are kept in a fixed 1 MiB
 buffer (overflow is a framework error, exit 2) and written once with `O_CLOEXEC`. A test that
 `write`/`pwrite`s into every fd 0..255 cannot alter the results (selftest case `fds`).
+The actions pass their scripts to the shell as text (`/bin/sh -c TEXT NAME ARGS...`), so no product process can reach them: neither the
+runner nor the action's shell holds a file of the action open while a test runs (#542; selftest case `fds/ancestors`, and `selftest/files.sh`
+for every rule).
 
 ## Output (JSON Lines, one object per test in run order, then the summary)
 ```
