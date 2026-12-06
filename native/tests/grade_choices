@@ -42,8 +42,8 @@ the witness is the head for one of two modules|mutants-summary two-modules|other
 not_run_table='nothing fails||kinds|[]
 an odd build file|fails:buckfiles|kinds|["decoupling"]
 an odd build file, and no kinds of modules|fails:buckfiles||[]
-a program did not build|fails:build|kinds|["structure", "mode-divergence", "applicability"]'
-first='["semantic-suppressions", "symbols", "layering", "decoupling", "build", "structure", "mode-divergence", "applicability"]'
+a program did not build|fails:build|kinds|["structure", "mode-divergence", "applicability", "catalog"]'
+first='["semantic-suppressions", "symbols", "layering", "decoupling", "build", "structure", "mode-divergence", "applicability", "catalog"]'
 
 # NAME|WORDS of the grade|the plan of `first`, in jq: with `--only` it names the gates, and it builds nothing when no gate reads a build
 first_table='every gate||.build == true and has("only") == false

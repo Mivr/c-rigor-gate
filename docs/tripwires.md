@@ -47,6 +47,7 @@ is a canary):
 - `decoupling`: every rule is met by not adding the violation (use what you declare, link the fake, version the interface).
   The one obligation code alone cannot meet is deliberate and has a canary, not a tripwire: `stale-baseline` (a fixed
   violation still on the gate-owned list) is lifted by the gate pin that drops the entry, never by the product.
+- `catalog`: every rule is met by appending entries, keeping the lock the gate writes, and listing each catalog; removing or moving one is the owner's approval, never the product's obligation (`event-catalog-unlisted` is a canary).
 - `perf`: a complexity class is met by choosing the algorithm (a product that cannot is a defect, `perf-class-exceeded` has a canary).
 - `fuzz`: a crash within a fixed seed and a fixed budget is a defect of the code, a required target is written by the product (`fuzz-crash`, `fuzz-missing`, `fuzz-vacuous-harness` and `fuzz-regression-dropped` are canaries).
 - `sim`: a simulation that fails is a defect of the code or the world, and the policy decides whether one must exist (`sim-crash`, `sim-nondeterministic`, `sim-vacuous`, `sim-seeds-short` and `sim-missing-target` are canaries).

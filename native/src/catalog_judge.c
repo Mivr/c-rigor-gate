@@ -32,6 +32,9 @@ static bool judge_item(struct catalog_run *run, const struct catalog_item *item)
 {
     struct catalog_sides sides;
     bool trusted = false;
+    if (!catalog_built(run, item)) {
+        return true;
+    }
     if (!catalog_read_scan(run, item, &sides) || !catalog_read_locks(run, &sides)) {
         return false;
     }
@@ -73,7 +76,7 @@ static bool load_base(struct judge_context *context, struct catalog_run *run)
         shaped = is_base_lock(run->base_locks->items[i]);
     }
     return (shaped || judge_internal_error(context, text_of("catalog: base_locks is not {schema 2, locks: [{name, path, text}]}"))) &&
-           load_approvals(context, run);
+           load_approvals(context, run) && catalog_plan_load(context, run);
 }
 
 static bool load_run(struct judge_context *context, struct catalog_run *run)

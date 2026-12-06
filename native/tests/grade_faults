@@ -266,7 +266,7 @@ case_modes_after_first() { # `first` judges up to the tests in release and san; 
   expect PASS
   if [ "$(tries first)" != 1 ] || [ "$(tries modes)" != 1 ]; then fail "first ran $(tries first) times and modes $(tries modes) times"; fi
   jq -e '.judged | has("tests-stub") and (has("structure") | not)' "$w/work/commands/first.out" > /dev/null || fail "first judged the modes"
-  jq -e '.judged | keys == ["applicability", "mode-divergence", "structure", "tests-msan", "tests-tsan"]' "$w/work/commands/modes.out" > /dev/null ||
+  jq -e '.judged | keys == ["applicability", "catalog", "mode-divergence", "structure", "tests-msan", "tests-tsan"]' "$w/work/commands/modes.out" > /dev/null ||
     fail "modes judged $(jq -c '.judged | keys' "$w/work/commands/modes.out")"
 }
 
@@ -275,7 +275,7 @@ case_no_modes_when_build_fails() { # a product whose tests do not build has no s
   grade
   expect FAIL
   [ "$(tries modes)" = 0 ] || fail "modes ran"
-  jq -e '[.core.gates[] | select(.id | IN("structure", "mode-divergence", "applicability", "tests-msan", "tests-tsan")) | .status] == [range(5) | "NOT_RUN"]' \
+  jq -e '[.core.gates[] | select(.id | IN("structure", "mode-divergence", "applicability", "catalog", "tests-msan", "tests-tsan")) | .status] == [range(6) | "NOT_RUN"]' \
     "$w/verdict.json" > /dev/null || fail "the gates of modes ran: $(jq -c '.core.gates' "$w/verdict.json")"
 }
 

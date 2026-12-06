@@ -75,7 +75,7 @@ check_verdict() {
   tool holds --arg expected "$expected" --argjson code "$code" '
     ([$expected | splits(",") | select(. != "") | split(":")[0]] | unique) as $red
     | ([if any($red[]; . == "build") then "tests-release", "tests-san", "tests-msan", "tests-tsan", "semantic-suppressions", "symbols", "structure",
-          "mode-divergence", "applicability" else empty end,
+          "mode-divergence", "catalog", "applicability" else empty end,
         if any($red[]; IN("assemble", "buckfiles", "build", "tests-release", "tests-san")) then "mutants", "fuzz", "sim", "oracle" else empty end] | sort) as $not_run
     | {code: (if $red == [] then 0 else 1 end), red: $red, not_run: $not_run, pass: ($red == [])} as $want
     | .core | [.gates | list[]] as $gates
@@ -651,7 +651,7 @@ echo "  exit $code, $(elapsed "$started")s, flipped: $flipped"
 say_gates "$work/toolchain-mismatch.verdict.json" \
   && [ "$code" = 1 ] && tool holds '.core | (.gates | list | INDEX(.id) | map_values(.status)) as $gates | need("overall") == "FAIL" and .uncached == true
     and ([$gates | to_entries[] | select(.value == "FAIL") | .key] == ["toolchain"])
-    and ([$gates | to_entries[] | select(.value == "NOT_RUN") | .key] | sort) == (["semantic-suppressions", "symbols", "build", "structure", "mode-divergence",
+    and ([$gates | to_entries[] | select(.value == "NOT_RUN") | .key] | sort) == (["semantic-suppressions", "symbols", "build", "structure", "mode-divergence", "catalog",
       "tests-release", "tests-san", "tests-msan", "tests-tsan", "fuzz", "sim", "oracle", "mutants", "witness-tests", "mutants-witness", "applicability"] | sort)' \
     "$work/toolchain-mismatch.verdict.json" \
   && tool errors '[.rule, .step, .manifest, .first_difference, (.verifier_exit_code | tostring), (.exit_code | type)] | join(" ")' "$work/toolchain-mismatch/results/toolchain.json" \

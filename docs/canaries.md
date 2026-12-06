@@ -665,3 +665,12 @@ Tests and fuzz targets are limited at 30 body lines and 30 statements, with the 
 |---|---|---|---|
 | `test-function-long` | adds `t_long` to `//core:core_test`: a body of 44 lines and 42 statements | `structure`: function-length, statement-count | none |
 | `test-function-limit-green` | control: the same test function with a body of exactly 30 lines and 28 statements | none (PASS) | none |
+
+## Canary added by #516 (event catalogs in a grade)
+
+The gate's `catalogs.toml` beside `product.toml` lists the event catalogs of a product ([catalog.md](catalog.md)). The
+canary's file lists none.
+
+| canary | what the head does | fails | NOT_RUN |
+|---|---|---|---|
+| `event-catalog-unlisted` | adds `t_events` to `//core:core_test`, which reads `static const ev_catalog core_events = {...}`, a catalog the gate does not list | `catalog`: catalog-unlisted | none |
