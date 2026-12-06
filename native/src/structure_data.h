@@ -130,6 +130,18 @@ struct structure_set {
     size_t count;
 };
 
+struct structure_keeper {
+    struct arena *arena;
+    const struct text **slots;
+    size_t capacity;
+    size_t count;
+    struct json_value **numbers;
+};
+
+void structure_keeper_open(struct structure_keeper *keeper, struct arena *arena);
+void structure_keep(struct structure_keeper *keeper, const struct structure *parsed, struct structure *kept);
+void structure_keep_failure(struct structure_keeper *keeper, struct failure *failure);
+
 bool structure_load_directory(struct arena *arena, const char *directory, struct structure_set *set, struct failure *failure);
 const struct structure *structure_find(const struct structure_set *set, struct text label);
 bool structure_is_exempt(const struct structure *structure);

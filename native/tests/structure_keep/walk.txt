@@ -1,0 +1,193 @@
+structure //p:a
+  kind c_library
+  dep //p:b
+  dep //q:c
+  src p/a.c
+unit p/a.c
+file p/a.c
+  lines 12
+  bytes 300
+  longest_line 70
+file p/a.h
+  lines 70000
+  bytes 123456789012345678901234567890
+  longest_line 9
+function run
+  key p/a.c:run
+  file p/a.c
+  line 3
+  end_line 9
+  body_lines 5
+  split false
+  macro false
+  params 2
+  nesting 1
+  cyclomatic 3
+  statements 4
+  type int ( int , char * )
+call helper
+  fp_args false
+call qsort
+  fp_args true
+vendor qsort
+  lib libc
+  pass compare
+  pass order
+  opaque true
+  line 5
+indirect 
+  file p/a.c
+  line 6
+  type int ( int )
+ref table
+  file p/a.c
+  line 7
+  type null
+conversions true
+  file p/a.c
+  line 8
+  kind cast
+  typed true
+  type int ( void )
+  type void ( int )
+pointer_cast p/a.c
+  line 8
+  kind byte-to-object
+  name 
+  from char *
+  target int *
+  scope 
+  linkage 
+  flag false
+int_cast p/a.c
+  line 8
+  kind narrowing
+  name 
+  from long
+  target int
+  scope 
+  linkage 
+  flag false
+union p/a.c
+  line 8
+  kind 
+  name 
+  from 
+  target 
+  scope 
+  linkage 
+  flag true
+side_effect p/a.c
+  line 8
+  kind multiple
+  name 
+  from 
+  target 
+  scope 
+  linkage 
+  flag false
+plain_char p/a.c
+  line 8
+  kind index
+  name 
+  from 
+  target 
+  scope 
+  linkage 
+  flag false
+function big
+  key p/a.c:big
+  file p/a.c
+  line 10
+  end_line 11
+  body_lines null
+  split true
+  macro true
+  params 0
+  nesting 0
+  cyclomatic 1
+  statements 1
+  type null
+conversions false
+unit ref other
+  file p/a.c
+  line 11
+  type int ( void )
+unit conversions true
+  file p/a.c
+  line 11
+  kind copy
+  typed false
+unit pointer_cast p/a.c
+  line 11
+  kind unknown-pointer
+  name 
+  from void *
+  target long
+  scope 
+  linkage 
+  flag false
+unit union p/a.h
+  line 4
+  kind 
+  name 
+  from 
+  target 
+  scope 
+  linkage 
+  flag false
+name p/a.h
+  line 2
+  kind function
+  name run
+  from 
+  target 
+  scope file
+  linkage external
+  flag true
+name p/a.h
+  line 65536
+  kind object
+  name count
+  from 
+  target 
+  scope block
+  linkage none
+  flag false
+declared_type p/a.h
+  line 2
+  kind return
+  name run
+  from 
+  target int
+  scope 
+  linkage 
+  flag false
+gate_file p/gate.txt
+unit int_cast p/a.c
+  line 11
+  kind to-bool
+  name 
+  from int
+  target _Bool
+  scope 
+  linkage 
+  flag false
+structure //p:b
+  kind c_test
+  src p/b.c
+unit p/b.c
+file p/b.c
+  lines 1
+  bytes 20
+  longest_line 19
+unit conversions false
+name p/a.h
+  line 2
+  kind function
+  name run
+  from 
+  target 
+  scope file
+  linkage external
+  flag true

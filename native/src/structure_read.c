@@ -142,18 +142,37 @@ struct loaded {
     size_t failed_at;
 };
 
+static bool load_entry(struct facts_reader *reader, struct structure_keeper *keeper, struct structure *kept)
+{
+    struct arena scratch;
+    struct text bytes;
+    struct structure parsed;
+    memset(&parsed, 0, sizeof parsed);
+    arena_open_fenced(&scratch);
+    reader->arena = &scratch;
+    bool read = file_read(&scratch, reader->path, &bytes, reader->failure) && parse_structure(reader, bytes, &parsed);
+    reader->arena = keeper->arena;
+    if (read) {
+        structure_keep(keeper, &parsed, kept);
+    } else {
+        structure_keep_failure(keeper, reader->failure);
+    }
+    arena_close(&scratch);
+    return read;
+}
+
 static bool load_entries(struct facts_reader *reader, const char *directory, const struct directory_listing *listing, struct loaded *loaded)
 {
+    struct structure_keeper keeper;
+    structure_keeper_open(&keeper, reader->arena);
     for (size_t i = 0; i < listing->count; i++) {
-        struct text bytes;
         reader->path = directory_join(reader->arena, directory, listing->names[i]);
         loaded->paths[i] = reader->path;
         loaded->failed_at = i;
         if (!text_ends_with(listing->names[i], text_of(".json")) || !file_is_regular(reader->path) || path_is_link(reader->path)) {
             return facts_fail_path(reader, "", ": not a structure file (only regular *.json files belong here)");
         }
-        if (!file_read(reader->arena, reader->path, &bytes, reader->failure) ||
-            !parse_structure(reader, bytes, &loaded->set->items[i])) {
+        if (!load_entry(reader, &keeper, &loaded->set->items[i])) {
             return false;
         }
         loaded->set->items[i].position = i;

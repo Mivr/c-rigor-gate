@@ -388,7 +388,7 @@ static bool run_from_start(const struct regex *regex, struct text input, bool wh
 {
     size_t starts[16];
     size_t ends[16];
-    struct regex_run run = {input, whole, starts, ends, 0, NULL, {NULL}};
+    struct regex_run run = {input, whole, starts, ends, 0, NULL, {NULL, false}};
     arena_open(&run.scratch);
     bool matched = regex->group_count <= 16 && run_from(&run, regex, 0);
     arena_close(&run.scratch);
@@ -457,7 +457,7 @@ bool regex_search(struct arena *arena, const struct regex *regex, struct text in
     bool given = found->starts != NULL && slots <= 16;
     size_t *starts = given ? found->starts : arena_allocate(arena, slots * sizeof(size_t));
     size_t *ends = given ? found->ends : arena_allocate(arena, slots * sizeof(size_t));
-    struct regex_run run = {input, false, starts, ends, 0, NULL, {NULL}};
+    struct regex_run run = {input, false, starts, ends, 0, NULL, {NULL, false}};
     arena_open(&run.scratch);
     bool matched = search_from(&run, regex, found);
     arena_close(&run.scratch);
