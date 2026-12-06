@@ -211,6 +211,22 @@ tool holds "$AGREE"'def run($cpu; $i1; $i2): [{n: 1000, instructions: $i1}, {n: 
 records() { jq -s -c . "$out/a.$1.jsonl" > "$out/a.json" && jq -s -c . "$out/b.$1.jsonl" > "$out/b.json" && jq -s -c . "$out/a.json" "$out/b.json" > "$out/$1.json"; }
 # of NAME FILTER: FILTER holds for the two records of the first run
 of() { tool holds ".[0] | $2" "$out/$1.json" || fail "$1 is not as it should be"; }
+# The dispatch pin (docs/perf.md, "Determinism"). Every perf action runs with the gate's GLIBC_TUNABLES (rules/perf.bzl), so glibc
+# picks the same memmove on every worker and `mmove` retires the same count on every processor family. These are those counts,
+# measured with glibc 2.39 and the gate's toolchain. A worker whose glibc ignores the tunables, or a tunable that glibc does not
+# know (it ignores such names silently), runs another memmove, whose counts are far outside the bound. A new glibc in the worker
+# image or a new toolchain moves these counts too: measure them again and change them here, in the same change.
+MMOVE_PINNED='{"10000": 9756223, "40000": 151532561}'
+records mmove || fail "mmove: records"
+tool holds 'flatten | all(.status == "ok" and (.glibc | text) != "" and (.glibc_tunables | text) != "")' "$out/mmove.json" ||
+  fail "mmove: a record without the glibc version or its tunables" "$out/mmove.json"
+if tool holds 'flatten | all(.counter == "perf_event_open")' "$out/mmove.json" > /dev/null 2>&1; then
+  tool holds --argjson pin "$MMOVE_PINNED" "$AGREE"'flatten | map(.n | tostring) == ($pin | keys) + ($pin | keys)
+    and all(counts_agree(.instructions; $pin[.n | tostring]))' "$out/mmove.json" ||
+    fail "mmove: the count is not the pinned one, so glibc's dispatch is not pinned on this worker" "$out/mmove.json"
+  echo "dispatch pin: mmove $(jq -r '[flatten[] | "\(.instructions) (\(.glibc))"] | join(", ")' "$out/mmove.json")"
+fi
+
 unavailable=0
 for f in $fixtures; do
   n="${f%%:*}"
@@ -231,7 +247,7 @@ else
   ratio='(.[1].instructions / .[0].instructions)' bytes='(.[1].libc_bytes / .[0].libc_bytes)'
   of lin "$ratio >= 3.5 and $ratio <= 5"
   of quad "$ratio >= 12 and all(.libc_bytes == 0)"
-  of mmove "$bytes >= 12 and $ratio < 6"
+  of mmove "$bytes >= 12 and $ratio >= 12"
   echo "ratios: $(for n in lin quad mmove; do echo "$n instr $(jq ".[0] | $ratio * 1000 | round / 1000" "$out/$n.json");"; done) mmove bytes $(jq ".[0] | $bytes * 1000 | round / 1000" "$out/mmove.json")"
 fi
 of ovf 'map(.status) == ["gen-overflow", "gen-overflow"]'

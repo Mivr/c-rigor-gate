@@ -8,6 +8,25 @@ records, not action failures); it fails only when the harness could not run at a
 # The libc functions whose `len` is summed. Must match the __wrap_ definitions in ctest/perf.c.
 PERF_WRAPS = ["memcpy", "memmove", "memset", "memcmp", "strlen", "strnlen"]
 
+# glibc picks its memmove, memset, strlen and the other bulk routines by processor when a program starts. Every perf
+# run starts with this GLIBC_TUNABLES, so the same routines (SSE2, no AVX, no `rep movsb`, no non-temporal stores below
+# 256 MiB) run on every worker and the counts do not depend on the processor family (docs/perf.md, "Determinism").
+# It is part of each perf action's script, so of its key. selftest/perf.sh pins the count of `mmove` under it.
+PERF_GLIBC_TUNABLES = "glibc.cpu.hwcaps=" + ",".join([
+    "-AVX512F",
+    "-AVX512VL",
+    "-AVX512BW",
+    "-AVX512DQ",
+    "-AVX512CD",
+    "-AVX2",
+    "-AVX_Fast_Unaligned_Load",
+    "-ERMS",
+    "-Prefer_ERMS",
+    "-Prefer_FSRM",
+    "Fast_Unaligned_Load",
+    "Fast_Unaligned_Copy",
+]) + ":glibc.cpu.x86_non_temporal_threshold=0x10000000"
+
 # What a mutation run (rules/mutate.bzl, `perf = [...]`) needs to rebuild this perf binary with a mutated module:
 # the objects of the driver sources, the harness arguments (name, seed, sizes). T090.
 PerfInfo = provider(fields = ["name", "seed", "sizes", "objects"])
@@ -29,7 +48,7 @@ def _perf_results_impl(ctx: AnalysisContext) -> list[Provider]:
             "set -u",
             'bin="$1"; out="$2"; name="$3"; seed="$4"; sizes="$5"',
             "rc=0",
-            '"$bin" --name "$name" --seed "$seed" --sizes "$sizes" --out "$out" || rc=$?',
+            "GLIBC_TUNABLES='{}' ".format(PERF_GLIBC_TUNABLES) + '"$bin" --name "$name" --seed "$seed" --sizes "$sizes" --out "$out" || rc=$?',
             'if [ "$rc" -ne 0 ]; then echo "perf: harness could not run (status $rc)" >&2; exit 1; fi',
             '[ -s "$out" ] || { echo "perf: no records written" >&2; exit 1; }',
         ],
