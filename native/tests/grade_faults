@@ -197,7 +197,7 @@ case_long_first() { # a command that makes progress for longer than the hard lim
   local rigor=$out/rigor-quick
   world long-first
   grade
-  expect STOP 'timed out after 12 seconds'
+  expect STOP 'ran longer than 12 seconds'
 }
 
 many_modules() { # many_modules TWIST: a world whose product has 40 modules, so 4 parts of mutants of at most 12 modules
