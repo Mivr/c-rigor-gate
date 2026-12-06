@@ -5,5 +5,6 @@ enum attempt_exit { attempt_held = 0, attempt_allowed = 10, attempt_denied = 11,
 
 int isolate_attempt(int count, char **words);
 int isolate_attempt_more(int count, char **words);
+int isolate_attempt_read(int count, char **words);
 
 #endif

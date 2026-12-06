@@ -261,6 +261,5 @@ int isolate_attempt_more(int count, char **words)
             return attempts[i].run(words + 1);
         }
     }
-    fprintf(stderr, "isolate_test: no such attempt\n");
-    return attempt_usage;
+    return isolate_attempt_read(count, words);
 }

@@ -12,6 +12,7 @@ struct attempt_run {
     const struct sock_fprog *filter;
     int status_fd;
     char *const *environment;
+    const char *const *readable;
 };
 
 struct isolate_fate case_run_attempt(const struct case_world *world, const struct attempt_run *run);
@@ -34,5 +35,12 @@ bool isolate_case_signal_state(const struct case_world *world);
 bool isolate_case_caller_end(const struct case_world *world);
 bool isolate_case_watch_hang_up(const struct case_world *world);
 bool isolate_case_watch_notices(const struct case_world *world);
+bool isolate_case_reads_outside(const struct case_world *world);
+bool isolate_case_reads_declared(const struct case_world *world);
+bool isolate_case_proc_in_fork(const struct case_world *world);
+bool isolate_case_temporary(const struct case_world *world);
+bool isolate_case_missing_input(const struct case_world *world);
+
+extern const char *const case_outputs_readable[];
 
 #endif

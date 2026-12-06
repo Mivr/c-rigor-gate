@@ -6,6 +6,7 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/syscall.h>
@@ -90,23 +91,33 @@ static bool expect(struct isolate_child *child, bool end, int *descriptor)
     return message.ended == end && (end || message.code == 0);
 }
 
-bool isolate_start(const struct isolate_plan *plan, struct isolate_child *child)
+static bool spawn(const struct isolate_plan *plan, char *const *environment, struct isolate_child *child)
 {
     int pair[2];
     pid_t parent = getpid();
-    *child = (struct isolate_child){-1, -1, -1, -1, 0};
-    isolate_tree_adopt();
     if (socketpair(AF_UNIX, SOCK_STREAM, 0, pair) != 0 || fcntl(pair[0], F_SETFD, FD_CLOEXEC) != 0 || fcntl(pair[1], F_SETFD, FD_CLOEXEC) != 0) {
-        return abandon(child);
+        return false;
     }
     child->pid = fork();
     if (child->pid == 0) {
         close(pair[0]);
-        isolate_child_run(plan, pair[1], parent);
+        isolate_child_run(plan, environment, pair[1], parent);
     }
     close(pair[1]);
     child->channel = pair[0];
-    if (child->pid < 0) {
+    return child->pid > 0;
+}
+
+bool isolate_start(const struct isolate_plan *plan, struct isolate_child *child)
+{
+    *child = (struct isolate_child){-1, -1, -1, -1, 0};
+    isolate_tree_adopt();
+    char **environment = isolate_environment_make(plan);
+    bool spawned = environment != NULL && spawn(plan, environment, child);
+    int saved = errno;
+    free(environment);
+    errno = saved;
+    if (!spawned) {
         return abandon(child);
     }
     child->pidfd = (int)isolate_call(__NR_pidfd_open, (long)child->pid, 0L, 0L);
