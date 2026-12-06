@@ -12,11 +12,24 @@
 #include <sys/syscall.h>
 #include <sys/utsname.h>
 
-enum rule_kind { deny_always, deny_listed, deny_masked, unknown_call, allow_self, allow_self_or_group, allow_secret };
+enum rule_kind {
+    deny_always,
+    deny_listed,
+    deny_listed_next,
+    deny_type_next,
+    allow_listed,
+    deny_masked,
+    unknown_call,
+    allow_self,
+    allow_self_or_group,
+    allow_zero_or_self,
+    allow_own_form,
+    allow_secret
+};
 
 enum {
     listed_capacity = 3,
-    filter_capacity = 160,
+    filter_capacity = 400,
     secret_halves = 6,
     foreign_numbers = 0x40000000,
     number_offset = 0,
@@ -24,6 +37,17 @@ enum {
     set_owner_extended = 15,
     socket_set_owner = 0x8901,
     socket_set_group = 0x8902,
+    set_lease = 1024,
+    socket_type_bits = 0xf,
+    sequenced_packets = 5,
+    tcp_protocol = 6,
+    udp_protocol = 17,
+    who_process = 0,
+    io_who_process = 1,
+    trace_me = 0,
+    number_fchmodat2 = 452,
+    number_setxattrat = 463,
+    number_removexattrat = 466,
 };
 
 struct rule {
@@ -41,9 +65,11 @@ static const struct rule core_rules[] = {
     {__NR_rt_sigqueueinfo, allow_self, 0, 0, {0}},
     {__NR_rt_tgsigqueueinfo, allow_self, 0, 0, {0}},
     {__NR_pidfd_send_signal, deny_always, 0, 0, {0}},
-    {__NR_fcntl, deny_listed, 1, 2, {F_SETOWN, set_owner_extended}},
+    {__NR_fcntl, deny_listed, 1, 3, {F_SETOWN, set_owner_extended, set_lease}},
     {__NR_ioctl, deny_listed, 1, 2, {socket_set_owner, socket_set_group}},
-    {__NR_socket, deny_listed, 0, 1, {AF_UNIX}},
+    {__NR_socket, deny_listed_next, 0, 1, {AF_UNIX}},
+    {__NR_socket, deny_type_next, 1, 1, {sequenced_packets}},
+    {__NR_socket, allow_listed, 2, 3, {0, tcp_protocol, udp_protocol}},
     {__NR_socketpair, deny_listed, 0, 1, {AF_UNIX}},
     {__NR_shmget, deny_always, 0, 0, {0}},
     {__NR_shmat, deny_always, 0, 0, {0}},
@@ -64,6 +90,39 @@ static const struct rule core_rules[] = {
     {__NR_clone, deny_masked, 0, 1, {namespace_flags}},
     {__NR_clone3, unknown_call, 0, 0, {0}},
     {__NR_execveat, deny_always, 0, 0, {0}},
+    {__NR_prlimit64, allow_zero_or_self, 0, 0, {0}},
+    {__NR_sched_setaffinity, allow_zero_or_self, 0, 0, {0}},
+    {__NR_sched_setscheduler, allow_zero_or_self, 0, 0, {0}},
+    {__NR_sched_setparam, allow_zero_or_self, 0, 0, {0}},
+    {__NR_sched_setattr, allow_zero_or_self, 0, 0, {0}},
+    {__NR_setpriority, allow_own_form, 1, 1, {who_process}},
+    {__NR_ioprio_set, allow_own_form, 1, 1, {io_who_process}},
+    {__NR_ptrace, deny_listed, 0, 1, {trace_me}},
+    {__NR_chmod, deny_always, 0, 0, {0}},
+    {__NR_fchmod, deny_always, 0, 0, {0}},
+    {__NR_fchmodat, deny_always, 0, 0, {0}},
+    {number_fchmodat2, deny_always, 0, 0, {0}},
+    {__NR_chown, deny_always, 0, 0, {0}},
+    {__NR_fchown, deny_always, 0, 0, {0}},
+    {__NR_lchown, deny_always, 0, 0, {0}},
+    {__NR_fchownat, deny_always, 0, 0, {0}},
+    {__NR_utime, deny_always, 0, 0, {0}},
+    {__NR_utimes, deny_always, 0, 0, {0}},
+    {__NR_futimesat, deny_always, 0, 0, {0}},
+    {__NR_utimensat, deny_always, 0, 0, {0}},
+    {__NR_setxattr, deny_always, 0, 0, {0}},
+    {__NR_lsetxattr, deny_always, 0, 0, {0}},
+    {__NR_fsetxattr, deny_always, 0, 0, {0}},
+    {__NR_removexattr, deny_always, 0, 0, {0}},
+    {__NR_lremovexattr, deny_always, 0, 0, {0}},
+    {__NR_fremovexattr, deny_always, 0, 0, {0}},
+    {number_setxattrat, deny_always, 0, 0, {0}},
+    {number_removexattrat, deny_always, 0, 0, {0}},
+    {__NR_add_key, deny_always, 0, 0, {0}},
+    {__NR_request_key, deny_always, 0, 0, {0}},
+    {__NR_keyctl, deny_always, 0, 0, {0}},
+    {__NR_mq_open, deny_always, 0, 0, {0}},
+    {__NR_mq_unlink, deny_always, 0, 0, {0}},
     {__NR_execve, allow_secret, 0, 0, {0}},
 };
 
@@ -95,13 +154,20 @@ static uint32_t argument_offset(unsigned argument, unsigned half)
 
 static unsigned body_length(const struct rule *rule)
 {
-    if (rule->kind == deny_always || rule->kind == unknown_call) {
+    switch (rule->kind) {
+    case deny_always:
+    case unknown_call:
         return 1;
-    }
-    if (rule->kind == deny_masked) {
+    case deny_masked:
+    case deny_type_next:
         return 4;
+    case allow_own_form:
+        return 7;
+    case allow_secret:
+        return secret_halves * 2 + 2;
+    default:
+        return rule->count + 3;
     }
-    return rule->kind == allow_secret ? secret_halves * 2 + 2 : rule->count + 3;
 }
 
 static void emit_listed(const struct rule *rule, uint32_t when_listed, uint32_t otherwise)
@@ -112,6 +178,35 @@ static void emit_listed(const struct rule *rule, uint32_t when_listed, uint32_t 
     }
     give(otherwise);
     give(when_listed);
+}
+
+static void emit_listed_next(const struct rule *rule)
+{
+    load(argument_offset(rule->argument, 0));
+    for (unsigned i = 0; i < rule->count; i++) {
+        emit(BPF_JMP | BPF_JEQ | BPF_K, rule->listed[i], rule->count - i, 0);
+    }
+    emit(BPF_JMP | BPF_JA | BPF_K, 1, 0, 0);
+    give(SECCOMP_RET_ERRNO | EPERM);
+}
+
+static void emit_type_next(const struct rule *rule)
+{
+    load(argument_offset(rule->argument, 0));
+    emit(BPF_ALU | BPF_AND | BPF_K, socket_type_bits, 0, 0);
+    emit(BPF_JMP | BPF_JEQ | BPF_K, rule->listed[0], 0, 1);
+    give(SECCOMP_RET_ERRNO | EPERM);
+}
+
+static void emit_own_form(const struct rule *rule)
+{
+    load(argument_offset(0, 0));
+    emit(BPF_JMP | BPF_JEQ | BPF_K, rule->listed[0], 0, 3);
+    load(argument_offset(rule->argument, 0));
+    emit(BPF_JMP | BPF_JEQ | BPF_K, 0, 2, 0);
+    emit(BPF_JMP | BPF_JEQ | BPF_K, rule->listed[1], 1, 0);
+    give(SECCOMP_RET_ERRNO | EPERM);
+    give(SECCOMP_RET_ALLOW);
 }
 
 static void emit_secret(const uint64_t *secret)
@@ -135,30 +230,62 @@ static void emit_masked(const struct rule *rule)
 static struct rule with_self(const struct rule *rule, pid_t self)
 {
     struct rule own = *rule;
-    own.listed[0] = (uint32_t)self;
+    uint32_t pid = (uint32_t)self;
+    if (rule->kind == allow_own_form) {
+        own.listed[1] = pid;
+        return own;
+    }
+    own.listed[0] = pid;
     own.listed[1] = 0;
     own.listed[2] = (uint32_t)-self;
-    own.count = rule->kind == allow_self ? 1 : 3;
+    own.count = rule->kind == allow_self ? 1 : rule->kind == allow_zero_or_self ? 2 : 3;
     return own;
+}
+
+static bool names_self(enum rule_kind kind)
+{
+    return kind == allow_self || kind == allow_self_or_group || kind == allow_zero_or_self || kind == allow_own_form;
+}
+
+static bool emit_shaped(const struct rule *own)
+{
+    switch (own->kind) {
+    case deny_masked:
+        emit_masked(own);
+        return true;
+    case deny_type_next:
+        emit_type_next(own);
+        return true;
+    case deny_listed_next:
+        emit_listed_next(own);
+        return true;
+    case allow_own_form:
+        emit_own_form(own);
+        return true;
+    default:
+        return false;
+    }
+}
+
+static void emit_body(const struct rule *own, const uint64_t *secret)
+{
+    if (own->kind == deny_always || own->kind == unknown_call) {
+        give(SECCOMP_RET_ERRNO | (own->kind == deny_always ? EPERM : ENOSYS));
+    } else if (own->kind == allow_secret) {
+        emit_secret(secret);
+    } else if (own->kind == deny_listed) {
+        emit_listed(own, SECCOMP_RET_ERRNO | EPERM, SECCOMP_RET_ALLOW);
+    } else if (!emit_shaped(own)) {
+        emit_listed(own, SECCOMP_RET_ALLOW, SECCOMP_RET_ERRNO | EPERM);
+    }
 }
 
 static void emit_rule(const struct rule *rule, pid_t self, const uint64_t *secret)
 {
-    bool own_pid = rule->kind == allow_self || rule->kind == allow_self_or_group;
-    struct rule own = own_pid ? with_self(rule, self) : *rule;
+    struct rule own = names_self(rule->kind) ? with_self(rule, self) : *rule;
     load(number_offset);
     emit(BPF_JMP | BPF_JEQ | BPF_K, (uint32_t)own.number, 0, body_length(&own));
-    if (own.kind == deny_always || own.kind == unknown_call) {
-        give(SECCOMP_RET_ERRNO | (own.kind == deny_always ? EPERM : ENOSYS));
-    } else if (own.kind == deny_masked) {
-        emit_masked(&own);
-    } else if (own.kind == allow_secret) {
-        emit_secret(secret);
-    } else if (own_pid) {
-        emit_listed(&own, SECCOMP_RET_ALLOW, SECCOMP_RET_ERRNO | EPERM);
-    } else {
-        emit_listed(&own, SECCOMP_RET_ERRNO | EPERM, SECCOMP_RET_ALLOW);
-    }
+    emit_body(&own, secret);
 }
 
 static uint32_t native_architecture(void)

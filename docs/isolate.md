@@ -16,8 +16,15 @@ no privilege.
 - **Signals** only to itself and to its own process group: `kill` of 0, of its own pid or of its own group, `tgkill`,
   `tkill` and the queued forms within its own pid. `pidfd_send_signal`, `F_SETOWN` and the socket owner `ioctl`s are refused.
   Where the kernel's Landlock has the signal scope (ABI 6 and later) it is set as well.
-- **No `AF_UNIX` socket or socket pair, no System V IPC, no `io_uring`, no TCP bind or connect.** An `AF_INET` socket can
-  be made. Where Landlock has the abstract-socket scope it is set as well.
+  The layer knows only the first process's pid, so in a process the product forks, `raise`, `abort` and `pthread_kill`
+  are refused too: `abort` there ends with SIGSEGV, not SIGABRT.
+- **Limits, priorities and CPU placement** only of itself: `prlimit64`, `sched_setaffinity`, `sched_setscheduler`,
+  `sched_setparam` and `sched_setattr` of pid 0 or its own pid; `setpriority` and `ioprio_set` only in their per-process
+  form, of pid 0 or its own pid.
+- **No change of a file's mode, owner, times or extended attributes**, in any form (`chmod`, `chown`, `utimensat`,
+  `setxattr`, `removexattr` and the rest), no `F_SETLEASE`, no `PTRACE_TRACEME`, no key in a keyring and no POSIX
+  message queue.- **No `AF_UNIX` socket or socket pair, no System V IPC, no `io_uring`, no TCP bind or connect.** An `AF_INET` socket can
+  be made, with protocol 0, TCP or UDP only, and not of type `SOCK_SEQPACKET`; UDP and ICMP to any address still work. Where Landlock has the abstract-socket scope it is set as well.
 - **No new namespace:** `unshare` and `setns` are refused, and so is `clone` with a namespace flag. `clone3`, whose flags a
   filter cannot read, answers `ENOSYS`, and the C library falls back to `clone`. The farm's workers refuse namespaces in an
   action already; the layer makes a local run answer the same.
@@ -35,7 +42,8 @@ listener of the caller's filter (seccomp user notification) comes back to the ca
 1. `isolate_start(plan, child)` forks. The child starts a session of its own, dies with the caller (`PR_SET_PDEATHSIG`),
    gets `/dev/null` as fd 0, `child_fds[0]` and `[1]` as fds 1 and 2 (`/dev/null` for -1) and `child_fds[2]` as fd 3
    (closed for -1), closes every other descriptor, sets the fixed address layout when asked, restricts itself with
-   Landlock and `no_new_privs`, and waits. When the call returns the child is restricted and has run nothing of the
+   Landlock and `no_new_privs`, and waits. It starts with no blocked and no ignored signal, whatever the caller's
+   are; its working directory is the caller's. When the call returns the child is restricted and has run nothing of the
    product. The caller may now act on the child (perf opens its counter here).
 2. `isolate_go(child)` lets it go on: the child installs the core's layer and the caller's filter and execs the program.
    The call returns once the exec has happened.
@@ -68,7 +76,8 @@ listener of the caller's filter (seccomp user notification) comes back to the ca
   (`child->error` is the errno: a kernel without Landlock ABI 4, a refused filter, a failed fork), the caller writes
   `isolate_report_unavailable`'s line, `{"probe":"unavailable","errno":N,"why":"isolate"}`, in place of its result and
   exits 0. The judge that reads the line stops with exit 2, an internal error, so the grade does not blame the product.
-
+  The same holds for the fate `isolate_failed` from `isolate_finish` (its wait failed). The line goes to a file of the
+  caller's own, never to a stream that the product writes.
 ## Requirements
 
 Linux with Landlock ABI 4 or later (Linux 6.7), seccomp filters with user notification, `pidfd_open` and `close_range`.
@@ -81,7 +90,8 @@ The test program `//native/isolate/test:isolate_test` (`native/isolate/test/`) r
 child (`isolate_test attempt NAME ...`). Each restriction above has a case that is red when the restriction is taken out;
 the others cover the time limit, a grandchild that left the session, a double fork, the exit code and the resource usage
 (the processor time of a process that left the child's tree counts),
-the status descriptor, the closed descriptors, a caller filter that denies fork, the unavailable line, and, in a sanitized
+the status descriptor, the closed descriptors, a caller filter that denies fork, the reset signal state, the child's end
+when its caller ends, a 32-bit system call, the unavailable line, and, in a sanitized
 build, LeakSanitizer's report from inside the child. Where two layers hold the same line (the signal scope of Landlock and
 the core's layer), each case is red only without both.
 

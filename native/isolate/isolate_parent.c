@@ -47,6 +47,7 @@ static struct isolate_fate reap(struct isolate_child *child, enum isolate_kind k
     int status = 0;
     memset(&fate, 0, sizeof fate);
     fate.kind = isolate_failed;
+    kill(-child->pid, SIGKILL);
     long reaped = -1;
     do {
         reaped = syscall(__NR_wait4, (long)child->pid, &status, 0L, &fate.usage);

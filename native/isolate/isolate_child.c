@@ -6,6 +6,7 @@
 #include <fcntl.h>
 #include <linux/seccomp.h>
 #include <signal.h>
+#include <string.h>
 #include <sys/personality.h>
 #include <sys/prctl.h>
 #include <sys/syscall.h>
@@ -14,7 +15,7 @@
 long syscall(long number, ...);
 extern char **environ;
 
-enum { held_floor = 64, channel_slot = 4, first_closed = 5, setup_failed = 127, last_descriptor = 0x7fffffff };
+enum { held_floor = 64, channel_slot = 4, first_closed = 5, setup_failed = 127, last_descriptor = 0x7fffffff, signal_limit = 65 };
 
 struct held_descriptors {
     int null;
@@ -97,9 +98,31 @@ _Noreturn static void install_and_exec(const struct isolate_plan *plan, int chan
     give_up(channel);
 }
 
+static sigset_t no_signals;
+static struct sigaction default_action;
+static struct sigaction current_action;
+
+static bool reset_signals(void)
+{
+    sigset_t *none = &no_signals;
+    struct sigaction *fallback = &default_action;
+    memset(fallback, 0, sizeof *fallback);
+    fallback->sa_handler = SIG_DFL;
+    bool reset = sigemptyset(none) == 0 && sigprocmask(SIG_SETMASK, none, NULL) == 0;
+    for (int number = 1; number < signal_limit; number++) {
+        if (sigaction(number, NULL, &current_action) == 0 && current_action.sa_handler == SIG_IGN) {
+            reset = sigaction(number, fallback, NULL) == 0 && reset;
+        }
+    }
+    return reset;
+}
+
 _Noreturn void isolate_child_run(const struct isolate_plan *plan, int channel, pid_t parent)
 {
     char byte = 0;
+    if (!reset_signals()) {
+        give_up(channel);
+    }
     if (setsid() < 0 || prctl(PR_SET_PDEATHSIG, SIGKILL, 0L, 0L, 0L) != 0 || getppid() != parent) {
         give_up(channel);
     }
