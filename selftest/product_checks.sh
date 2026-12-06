@@ -1019,6 +1019,10 @@ for m in san cov fuzz; do
   grep -q "is incompatible with" "$out/inc.log" || fail "$CUR: $m failed for the wrong reason" "$out/inc.log"
 done
 
+begin "native/isolate confines a product process on every worker (#551): selftest/isolate.sh"
+"$root/selftest/isolate.sh" > "$out/isolate.log" 2>&1 || fail "$CUR" "$out/isolate.log"
+sed 's/^/  /' "$out/isolate.log"
+
 begin "the worker image in every judge and evidence action key (#363): selftest/worker_image.sh"
 "$root/selftest/worker_image.sh" > "$out/worker_image.log" 2>&1 || fail "$CUR" "$out/worker_image.log"
 sed 's/^/  /' "$out/worker_image.log"
