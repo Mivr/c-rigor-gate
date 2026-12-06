@@ -65,3 +65,9 @@ script_check(
     args = glob(["cases/tool/*.cases", "cases/scan/*.cases"]),
     data = ["replay", "cases/counts"],
 )
+
+script_check(
+    name = "regex_limits",
+    script = "regex_limits",
+    programs = {"regex_test": ":regex_test"},
+)

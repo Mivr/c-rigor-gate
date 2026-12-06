@@ -24,3 +24,22 @@ c_third_party(
 export_file(name = "gate_mbedtls_config.h", visibility = ["//third_party/..."])
 
 export_file(name = "gate_platform.c", visibility = ["//third_party/..."])
+
+# The SHA-256 of the gate's own programs (native/src/sha256.c): two files of the same tarball, with a configuration of
+# their own. It is not for products: third_party/ALLOWED_LABELS does not name it.
+c_third_party(
+    name = "mbedtls_sha256",
+    url = "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.7/mbedtls-3.6.7.tar.bz2",
+    sha256 = "a7e8bcbec0e6f761b4af24f25677626b35f762f68eef79c08677a363212d11f6",
+    size_bytes = 5473689,
+    top = "mbedtls-3.6.7",
+    dirs = ["include", "library"],
+    files = MBEDTLS_FILES,
+    srcs = ["library/sha256.c", "library/platform_util.c"],
+    own_srcs = [],
+    private_headers = [f for f in MBEDTLS_FILES if f.startswith("library/") and f.endswith(".h")],
+    public_headers = [f for f in MBEDTLS_FILES if f.startswith("include/")],
+    config_header = "gate_sha256_config.h",
+    config_macro = "MBEDTLS_CONFIG_FILE",
+    gate_tool = True,
+)

@@ -26,17 +26,15 @@ struct regex_node {
     size_t minimum;
     size_t maximum;
     size_t group;
-    const struct regex_first *first;
-    const struct regex_first *after;
 };
 
-struct regex_first {
-    unsigned char bits[32];
-    bool other;
-    bool nullable;
+struct regex_syntax {
+    size_t group_count;
+    const char *const *group_names;
+    const char *on_empty;
 };
 
-bool regex_class_has(const struct regex_node *node, unsigned long code_point);
+bool regex_check(struct arena *arena, const char *pattern, struct regex_syntax *syntax);
 bool regex_is_word(unsigned long code_point);
 
 #endif
