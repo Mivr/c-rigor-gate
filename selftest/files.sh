@@ -137,6 +137,19 @@ for text in 'cmd.add("--inert", name, _inert_run(ctx, name, preprocessed, comman
   grep -qF -- "$text" rules/facts.bzl || fail "rules/facts.bzl has no $text"
 done
 
+begin "each kind of action in rules/ either runs only the gate's programs or may run the product, and the driver knows which (#533)"
+# A Timeout of an action of the first list is the farm's failure (native/grade/event_log.c); of every other kind, the product's. These may run a compiler,
+# a linker or the product, so the product can make them slow:
+product_kinds='android_so_check apk_align apk_check apk_java apk_lab apk_link apk_pack apk_res apk_sign c_inert cov_report c_structure_unit ctest_results fuzz_run
+mutant_compile_o0 mutant_perf mutant_run perf_run sim_run sim_soak wasm_compile wasm_link'
+sed -n '/gate_only_kinds\[\] = {/,/};/p' native/grade/event_log.c | strings | sort > "$out/gate-kinds"
+tr ' ' '\n' <<< "$product_kinds" | grep . | sort > "$out/product-kinds"
+comm -12 "$out/gate-kinds" "$out/product-kinds" > "$out/left"
+none
+sort -m "$out/gate-kinds" "$out/product-kinds" > "$out/listed-kinds"
+git grep -hoE 'category = "[a-z_0-9]+"' -- rules | strings | sort -u > "$out/used-kinds"
+same "$out/used-kinds" "$out/listed-kinds"
+
 begin "sim/inv/wire_consts.h has the constants of policy/sim_constants.toml"
 awk '/^\[[A-Z0-9_]+\]$/ { name = substr($0, 2, length($0) - 2) } /^value = / { print name, $3 }' policy/sim_constants.toml | sort > "$out/policy"
 sed -nE 's/^    WIRE_([A-Z_0-9]+) = (0x[0-9A-Fa-f]+|[0-9]+),$/\1 \2/p' sim/inv/wire_consts.h | sort > "$out/header"

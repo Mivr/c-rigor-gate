@@ -178,7 +178,9 @@ for c in a b; do
     n="${f%%:*}"
     p="$(awk -v t="scratch_perf/$c:${n}_p_perf" 'index($1, t) && /buck-out/ {print $2}' "$log" | tail -1)"
     [ -f "$p" ] || fail "no perf.jsonl for $c/$n: '$p'" "$log"
-    cp "$p" "$out/$c.$n.jsonl"
+    if ! { head -n 1 "$p" > "$out/$c.$n.probe" && tail -n +2 "$p" > "$out/$c.$n.jsonl"; }; then fail "$c/$n: cannot split $p"; fi
+    tool holds '(.probe == "perf_event_open" or .probe == "unavailable") and (.errno | type) == "number"' "$out/$c.$n.probe" ||
+      fail "$c/$n: perf.jsonl does not start with the line of the counter's probe (#533)" "$p"
   done
 done
 
@@ -238,7 +240,9 @@ done
 if [ "$unavailable" = 1 ]; then
   echo "perf: counter unavailable here (recorded, not a failure of the rule)"
   of lin 'all(.counter == "unavailable" and ((.errno | number) != 0 or one_of(.why) != "") and .instructions == null)'
+  tool holds '.probe == "unavailable"' "$out/a.lin.probe" || fail "lin could not count, and the probe on the same worker could"
 else
+  tool holds '.probe == "perf_event_open"' "$out/a.lin.probe" || fail "lin counted, and the probe on the same worker could not"
   ratio='(.[1].instructions / .[0].instructions)' bytes='(.[1].libc_bytes / .[0].libc_bytes)'
   of lin "$ratio >= 3.5 and $ratio <= 5"
   of quad "$ratio >= 12 and all(.libc_bytes == 0)"
@@ -535,11 +539,11 @@ matrix() {
   for entry in flat:0 bsearch:1 lin:2 nlogn:3 quad:4; do
     n="${entry%:*}"
     cp "$out/judge/$n.jsonl" "$out/matrix/records/$n.jsonl"
-    jq -s -c . "$out/judge/$n.jsonl" > "$out/matrix/$n.json" && tool holds 'length == 2 and all(.status == "ok" and (.n | number) >= 1)' "$out/matrix/$n.json" ||
+    jq -s -c 'map(select(has("probe") | not))' "$out/judge/$n.jsonl" > "$out/matrix/$n.json" && tool holds 'length == 2 and all(.status == "ok" and (.n | number) >= 1)' "$out/matrix/$n.json" ||
       fail "judge fixtures: records of $n" "$out/judge/$n.jsonl"
     for i in 0 1 2 3; do
       printf '[module."//selftest:matrix".perf.%s_%s]\nclass = "%s"\nsizes = [%s]\nseed = 1\nsrcs = { "x.c" = "int x;" }\n' "$n" "$i" "${classes[$i]}" \
-        "$(jq -s -r 'map(.n) | join(", ")' "$out/judge/$n.jsonl")" >> "$out/matrix/policy.toml"
+        "$(jq -s -r 'map(select(has("probe") | not) | .n) | join(", ")' "$out/judge/$n.jsonl")" >> "$out/matrix/policy.toml"
       plan="$(jq -c --arg label "//gate-perf:${n}_${i}_perf" --arg file "$n.jsonl" '.[$label] = $file' <<< "$plan")"
       [ "$i" -ge "${entry#*:}" ] || expected+=("perf-class-exceeded //gate-perf:${n}_${i}_perf ${classes[$i]}")
     done

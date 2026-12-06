@@ -2483,6 +2483,60 @@ int main(void) { return 0; }
 '''
 x = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = {a = 1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
 
+M 100644 inline perf-probe-cannot-count-counted/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline perf-probe-cannot-count-counted/case/plan.json
+data 51
+{"outputs": {"//gate-perf:walk_perf": "000.jsonl"}}
+M 100644 inline perf-probe-cannot-count-counted/case/results/000.jsonl
+data 401
+{"probe": "unavailable", "errno": 0, "why": "multiplexed"}
+{"name": "walk", "seed": 1, "n": 200, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 200, "instructions": 1000, "libc_bytes": 0, "cpu": "Model X"}
+{"name": "walk", "seed": 1, "n": 800, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 800, "instructions": 4416, "libc_bytes": 0, "cpu": "Model X"}
+
+M 100644 inline perf-probe-cannot-count-counted/note
+data 127
+#533: no probe line at 64b6e93. The product's records counted, so a failed probe changes nothing: the result of perf-at-limit.
+
+M 100644 inline perf-probe-cannot-count/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline perf-probe-cannot-count/case/plan.json
+data 51
+{"outputs": {"//gate-perf:walk_perf": "000.jsonl"}}
+M 100644 inline perf-probe-cannot-count/case/results/000.jsonl
+data 353
+{"probe": "unavailable", "errno": 13}
+{"name": "walk", "seed": 1, "n": 200, "status": "ok", "counter": "none", "errno": 13, "input_len": 200, "instructions": 0, "libc_bytes": 0, "cpu": "Model X"}
+{"name": "walk", "seed": 1, "n": 800, "status": "ok", "counter": "none", "errno": 0, "input_len": 800, "instructions": 0, "libc_bytes": 0, "cpu": "Model X"}
+
+M 100644 inline perf-probe-cannot-count/note
+data 199
+#533: no probe line at 64b6e93. The gate's probe, which runs no product code, could not count on the worker either: the worker cannot count, so the judge stops (exit 2) and names no product finding.
+
+M 100644 inline perf-probe-counts/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline perf-probe-counts/case/plan.json
+data 51
+{"outputs": {"//gate-perf:walk_perf": "000.jsonl"}}
+M 100644 inline perf-probe-counts/case/results/000.jsonl
+data 356
+{"probe": "perf_event_open", "errno": 0}
+{"name": "walk", "seed": 1, "n": 200, "status": "ok", "counter": "none", "errno": 13, "input_len": 200, "instructions": 0, "libc_bytes": 0, "cpu": "Model X"}
+{"name": "walk", "seed": 1, "n": 800, "status": "ok", "counter": "none", "errno": 0, "input_len": 800, "instructions": 0, "libc_bytes": 0, "cpu": "Model X"}
+
+M 100644 inline perf-probe-counts/note
+data 156
+#533: no probe line at 64b6e93. The probe counted on the same worker, so the product's own process lost the counter: the finding of perf-unavailable stays.
+
 M 100644 inline perf-ratio-exact-verdict/case/TASK.toml
 data 26
 id = "c"
@@ -3800,6 +3854,18 @@ C "perf-at-limit/case/manifest.json" perf-policy-tables-328/case/manifest.json
 C "perf-audit/case/results" perf-policy-tables-328/case/results
 C "perf-at-limit/run" perf-policy-tables-328/run
 C "perf-at-limit/work" perf-policy-tables-328/work
+C "perf-at-limit/case/manifest.json" perf-probe-cannot-count-counted/case/manifest.json
+C "perf-at-limit/case/policy.toml" perf-probe-cannot-count-counted/case/policy.toml
+C "perf-at-limit/run" perf-probe-cannot-count-counted/run
+C "perf-at-limit/work" perf-probe-cannot-count-counted/work
+C "perf-at-limit/case/manifest.json" perf-probe-cannot-count/case/manifest.json
+C "perf-at-limit/case/policy.toml" perf-probe-cannot-count/case/policy.toml
+C "perf-at-limit/run" perf-probe-cannot-count/run
+C "perf-at-limit/work" perf-probe-cannot-count/work
+C "perf-at-limit/case/manifest.json" perf-probe-counts/case/manifest.json
+C "perf-at-limit/case/policy.toml" perf-probe-counts/case/policy.toml
+C "perf-at-limit/run" perf-probe-counts/run
+C "perf-at-limit/work" perf-probe-counts/work
 C "perf-at-limit/case/manifest.json" perf-ratio-exact-verdict/case/manifest.json
 C "perf-nlogn-n1-one/case/policy.toml" perf-ratio-exact-verdict/case/policy.toml
 C "perf-at-limit/run" perf-ratio-exact-verdict/run
@@ -5948,6 +6014,42 @@ rigor: internal error: RecursionError: maximum recursion depth exceeded
 M 100644 inline perf-policy-tables-328/work/out.json
 data 162
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"perf","metadata":{"error":"RecursionError: maximum recursion depth exceeded"},"status":"FAIL"}
+
+M 100644 inline perf-probe-cannot-count-counted/exit
+data 2
+0
+
+M 100644 inline perf-probe-cannot-count-counted/stdout
+data 23
+perf PASS (0 findings)
+
+M 100644 inline perf-probe-cannot-count-counted/work/out.json
+data 272
+{"findings":[],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n)","cpu":"Model X","exceeded":[],"records":[{"instructions":1000,"libc_bytes":0,"n":200,"status":"ok"},{"instructions":4416,"libc_bytes":0,"n":800,"status":"ok"}]}}},"status":"PASS"}
+
+M 100644 inline perf-probe-cannot-count/exit
+data 2
+2
+
+M 100644 inline perf-probe-cannot-count/stderr
+data 162
+rigor: internal error: InternalError: the worker cannot count instructions: the gate's probe, which runs no product code, says {"errno":13,"probe":"unavailable"}
+
+M 100644 inline perf-probe-cannot-count/work/out.json
+data 258
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"perf","metadata":{"error":"InternalError: the worker cannot count instructions: the gate's probe, which runs no product code, says {\"errno\":13,\"probe\":\"unavailable\"}"},"status":"FAIL"}
+
+M 100644 inline perf-probe-counts/exit
+data 2
+1
+
+M 100644 inline perf-probe-counts/stdout
+data 23
+perf FAIL (1 findings)
+
+M 100644 inline perf-probe-counts/work/out.json
+data 419
+{"findings":[{"class":"O(n)","counter":"none","errno":13,"module":"//core:core","rule":"perf-counter-unavailable","severity":"error","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n)","cpu":"Model X","exceeded":[],"records":[{"instructions":0,"libc_bytes":0,"n":200,"status":"ok"},{"instructions":0,"libc_bytes":0,"n":800,"status":"ok"}]}}},"status":"FAIL"}
 
 M 100644 inline perf-ratio-exact-verdict/exit
 data 2
