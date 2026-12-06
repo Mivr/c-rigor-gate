@@ -372,8 +372,9 @@ It uses `BUCK.done`, `done.c`, `done.h` and `fz_done.c` in `canaries/_fuzz/files
 Its `expect.json` has `verify` instead of `fail`: `require_tier` is the tier that must be refused, `refused` the text of the
 refusal; the runner grades at the other tier, whatever `--tier` says.
 
-**The tier `merge` pass.** `selftest/canaries.sh --jobs 8 --tier merge` grades every canary at tier `merge` against the same
-`expect.json`: a canary that is red on `mutants` must be red there at merge, in the same gate and rule. No module is
+**The two tiers.** The pack grades every canary at tier `merge` unless it is given `--tier nightly` (#472): a nightly grade fuzzes
+ten times longer, so the farm runs the merge pass. `selftest/canaries.sh --jobs 8 --tier nightly` grades every canary at tier `nightly`
+against the same `expect.json`: a canary that is red on `mutants` must be red there at nightly too, in the same gate and rule. No module is
 deferred at merge since #31, so every expectation, `contains` included, holds in both passes; the pass is a second run of
 the same pack, not a second pack.
 

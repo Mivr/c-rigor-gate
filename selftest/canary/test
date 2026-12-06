@@ -240,6 +240,9 @@ check 'a pending canary is counted as one' 0 'SUMMARY: 6 canaries (5 live, 1 pen
 forget later
 options() { : > "$GRADES"; "$pack" "$@" > /dev/null; cat "$GRADES"; }
 check 'the options reach the grade' 0 '--product-cell=cn_x --tier merge' options --only weak-test --tier merge --product-cell cn_x
+check 'merge when no tier is given' 0 '--tier merge' options --only weak-test
+check 'a nightly pass' 0 '--tier nightly' options --only weak-test --tier nightly
+check 'a tier that is not one' 2 '--tier wants merge or nightly' "$pack" --tier weekly
 check 'an unknown option' 2 'what is --onyl?' "$pack" --onyl control
 
 # what a canary brings with it reaches the grade, and what it does not bring comes from the shared directories
@@ -251,9 +254,9 @@ echo 'echo 2 > edited.c' > "$own/edit.sh"
 canary history '{"fail": {"tests": ["x"]}}'
 touch "$GATE/canaries/history/oracle-policy.toml"
 echo 'echo 3 > "$CANARY_SCRATCH/made"; git commit -q --allow-empty -m mine; echo noise; echo "$BASE $(git rev-parse HEAD)"' > "$GATE/canaries/history/history.sh"
-check 'its own witness, oracle and approvals' 0 "--witness $own/witness --oracle $own/oracle --approvals $own/approvals --work" options --only own
-check 'the shared witness and oracle' 0 "--witness $GATE/canaries/_base/witness --oracle $GATE/canaries/_oracle/bundle --work" options --only history
-check 'no oracle and no approvals' 0 "--witness $GATE/canaries/_base/witness --work" options --only not-built
+check 'its own witness, oracle and approvals' 0 "--witness $own/witness --oracle $own/oracle --approvals $own/approvals --tier merge --work" options --only own
+check 'the shared witness and oracle' 0 "--witness $GATE/canaries/_base/witness --oracle $GATE/canaries/_oracle/bundle --tier merge --work" options --only history
+check 'no oracle and no approvals' 0 "--witness $GATE/canaries/_base/witness --tier merge --work" options --only not-built
 "$pack" --keep --only own --only history --only weak-test > /dev/null
 made=$(echo "$TMPDIR"/rigor-canaries.*)
 check 'its own product with its edit' 0 $'edited.c\nown.c' git -C "$made/own/repo" ls-tree --name-only HEAD
@@ -367,7 +370,7 @@ changed 'another file of the gate in the manifests' 0 'equal: 27 files' 'sed -i 
 changed 'another file of the product in the manifest' 1 'the packs differ' 'sed -i "s/a\.c\",\"2\"/a.c\",\"3\"/" control/grade/results/assemble.json'
 changed 'another file of the product in the manifest of the verdict' 1 'the packs differ' 'sed -i "s/a\.c\",\"2\"/a.c\",\"3\"/" control/verdict.json'
 changed 'a changed result of the control' 1 'the packs differ' 'sed -i "s/PASS/FAIL/" control/control/results/tests.json'
-changed 'a changed verdict of the control' 1 'the packs differ' 'sed -i "s/nightly/merge/" control/control.json'
+changed 'a changed verdict of the control' 1 'the packs differ' 'sed -i "s/merge/nightly/" control/control.json'
 changed 'a changed overall' 1 'the packs differ' 'sed -i "s/\"overall\":\"FAIL\"/\"overall\":\"PASS\"/" weak-test/verdict.json'
 changed 'something new in the core of a verdict' 1 'the packs differ' 'sed -i "s/\"uncached\":true/&,\"unused_approvals\":[]/" weak-test/verdict.json'
 changed 'a time in a finding' 1 'the packs differ' 'sed -i "s/\"severity\":/\"seconds\":1,\"severity\":/" weak-test/grade/results/tests.json'
