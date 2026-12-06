@@ -219,14 +219,14 @@ third-party code, so a test that links mbedTLS is instrumented throughout. The r
 and `.syms`) are members of the pinned LLVM 19.1.7 archive and of `llvm.manifest`. Only `<name>_results` is produced
 in them, with the sealed environment of `san` plus `MSAN_OPTIONS` / `TSAN_OPTIONS` (`rules/ctest.bzl`:
 `halt_on_error=1`, exit codes 77 / 66, the hermetic `external_symbolizer_path`, `log_path`; for TSan also
-`stack_trace_format`, so frames read `#N 0x.. in <func> <file>:<line>` like the other sanitizers). `ctest` forks one
+`stack_trace_format`, so frames read `#N 0x.. in <func> <file>:<line>` like the other sanitizers), and each check they rely on named at its default (#583: `_MSAN_KEPT`, `_TSAN_KEPT`). `ctest` forks one
 process per test; nothing more than `log_path` was needed for that. On a failing exit the action prints the sanitizer
 log to stderr, so a runtime that died at start-up names its reason.
 
 - **Which tests.** The gates `tests-msan` and `tests-tsan` of `rigor grade` (`docs/grade.md`) judge exactly these sets: `tests-tsan` the tests declared `threads = True`
   (and the `symbols` gate checks the declaration against thread creation in the test and its link closure: `threads-undeclared`, `threads-vacuous`), `tests-msan` every test but
   those with no msan target (info `msan-not-applicable`, naming the library). `c_test(threads = True)` has a tsan results target; `threads = False` (the default) has none. Every
-  `c_test` has an msan results target, except one whose link closure has a sysroot library beyond libc and pthread
+  `c_test` has an msan results target, except a `real_stack` one (`docs/ctest.md`) and one whose link closure has a sysroot library beyond libc and pthread
   (MSan needs every linked object instrumented; today only X11): such a `c_library` is incompatible with the msan mode,
   and so is everything that depends on it.
 - **No frame limit in msan.** In the msan mode only, `-Wframe-larger-than=512` is not passed (every other sealed

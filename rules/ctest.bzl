@@ -16,10 +16,46 @@ def sanitizer_env_lines(log_path = None):
     return [
         "export ASAN_SYMBOLIZER_PATH=\"$sym\" LLVM_SYMBOLIZER_PATH=\"$sym\"",
         'common="symbolize=1:fast_unwind_on_malloc=0:strip_path_prefix=$(pwd)/' + log + '"',
-        'export ASAN_OPTIONS="$common:halt_on_error=1:abort_on_error=0:detect_leaks=1:handle_abort=1:handle_sigill=1:handle_sigbus=1:handle_sigfpe=1"',
-        'export UBSAN_OPTIONS="$common:halt_on_error=1:abort_on_error=0:print_stacktrace=1"',
-        'export LSAN_OPTIONS="$common"',
+        'export ASAN_OPTIONS="$common:halt_on_error=1:abort_on_error=0:detect_leaks=1:handle_abort=1:handle_sigill=1:handle_sigbus=1:handle_sigfpe=1:' +
+        _ASAN_KEPT + '"',
+        'export UBSAN_OPTIONS="$common:halt_on_error=1:abort_on_error=0:print_stacktrace=1:exitcode=1"',
+        'export LSAN_OPTIONS="$common:' + _LSAN_KEPT + '"',
     ]
+
+# #583: every check the gate relies on is set here, at the value the pinned runtime defaults to, because the environment is
+# read after a binary's own `__asan_default_options` (and the like) and so always wins over it. A product that defines such a
+# hook is also the `symbols` finding `sanitizer-hook-defined`. `real_stack` tests turn detect_stack_use_after_return off
+# after these lines (rules/c.bzl).
+_ASAN_KEPT = ":".join([
+    "detect_stack_use_after_return=1",
+    "detect_stack_use_after_scope=1",
+    "detect_odr_violation=2",
+    "detect_container_overflow=1",
+    "alloc_dealloc_mismatch=1",
+    "allocator_may_return_null=0",
+    "poison_heap=1",
+    "poison_partial=1",
+    "poison_array_cookie=1",
+    "replace_str=1",
+    "replace_intrin=1",
+    "report_globals=1",
+    "allow_user_poisoning=1",
+    "start_deactivated=0",
+    "leak_check_at_exit=1",
+    "exitcode=1",
+])
+_LSAN_KEPT = "use_globals=1:use_stacks=1:use_registers=1:use_tls=1:exitcode=23"
+_MSAN_KEPT = "poison_in_malloc=1:poison_in_free=1:poison_in_dtor=1:poison_heap_with_zeroes=0:poison_stack_with_zeroes=0:report_umrs=1:keep_going=0"
+_TSAN_KEPT = ":".join([
+    "report_bugs=1",
+    "report_thread_leaks=1",
+    "report_destroy_locked=1",
+    "report_mutex_bugs=1",
+    "report_atomic_races=1",
+    "ignore_noninstrumented_modules=0",
+    "ignore_interceptors_accesses=0",
+    "force_seq_cst_atomics=0",
+])
 
 # Extra sealed options of the msan and tsan modes (`ctest_results` only; the san and release scripts are unchanged). `ctest`
 # forks one process per test and the sanitizer log is read per pid, so `log_path` (in `$common`) is all the fork
@@ -33,12 +69,12 @@ _SHOW_LOG_ON_FAILURE = 'trap \'st=$?; [ "$st" -eq 0 ] || cat "$log".* 2>/dev/nul
 
 MSAN_ENV_LINES = [
     _SHOW_LOG_ON_FAILURE,
-    'export MSAN_OPTIONS="$common:external_symbolizer_path=$sym:halt_on_error=1:exitcode=77:abort_on_error=0:handle_abort=1:handle_sigill=1:handle_sigbus=1:handle_sigfpe=1:print_stats=0"',
+    'export MSAN_OPTIONS="$common:external_symbolizer_path=$sym:halt_on_error=1:exitcode=77:abort_on_error=0:handle_abort=1:handle_sigill=1:handle_sigbus=1:handle_sigfpe=1:print_stats=0:' + _MSAN_KEPT + '"',
 ]
 
 TSAN_ENV_LINES = [
     _SHOW_LOG_ON_FAILURE,
-    'export TSAN_OPTIONS="$common:external_symbolizer_path=$sym:halt_on_error=1:exitcode=66:abort_on_error=0:handle_abort=1:handle_sigill=1:handle_sigbus=1:handle_sigfpe=1:report_signal_unsafe=1:stack_trace_format=\'    #%n %p %F %L\'"',
+    'export TSAN_OPTIONS="$common:external_symbolizer_path=$sym:halt_on_error=1:exitcode=66:abort_on_error=0:handle_abort=1:handle_sigill=1:handle_sigbus=1:handle_sigfpe=1:report_signal_unsafe=1:stack_trace_format=\'    #%n %p %F %L\':' + _TSAN_KEPT + '"',
 ]
 
 def _ctest_results_impl(ctx: AnalysisContext) -> list[Provider]:
@@ -85,6 +121,8 @@ ctest_results = rule(
         "env_lines": attrs.list(attrs.string(), default = []),
         # The `threads` declaration of the `c_test` (T138): `rigor grade` reads it to know which tests have a tsan result.
         "threads": attrs.bool(default = False),
+        # The `real_stack` declaration of the `c_test` (#583): `rigor grade` lists such a test and gives it no msan result.
+        "real_stack": attrs.bool(default = False),
         "_symbolizer": attrs.exec_dep(default = "toolchains//:llvm-symbolizer", providers = [RunInfo]),
     },
 )

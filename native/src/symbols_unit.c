@@ -3,6 +3,7 @@
 #include "buffer.h"
 #include "pycheck.h"
 #include "symbols_fuzz.h"
+#include "symbols_hooks.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -294,4 +295,5 @@ void symbols_target_findings(const struct symbols_target *target)
     system_lib_side(target, "system-lib-not-declared", &target->module->system_libs, &target->facts->system_libs);
     per_unit_rules(target);
     symbols_kind_findings(target);
+    symbols_hook_findings(target);
 }

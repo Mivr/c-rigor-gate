@@ -13,10 +13,14 @@
 #include <string.h>
 
 static const char prerequisite[] = "the RE worker must allow personality(ADDR_NO_RANDOMIZE) (docs/toolchain.md, The farm prerequisite)";
+static const char real_stack_release[] = "own srcs: -ftrivial-auto-var-init=uninitialized";
+static const char real_stack_san[] = "detect_stack_use_after_return=0";
+static const char real_stack_msan[] = "skipped (real_stack)";
 
 enum attribute_position {
     ATTRIBUTE_MODULE,
-    ATTRIBUTE_THREADS
+    ATTRIBUTE_THREADS,
+    ATTRIBUTE_REAL_STACK
 };
 
 struct sanitizer_plan {
@@ -28,6 +32,7 @@ struct sanitizer_plan {
     size_t count;
     struct text_set *ids;
     bool *chosen;
+    struct json_value *real_stack;
 };
 
 static bool refuse_labels(struct judge_context *context, const struct json_value *items)
@@ -140,6 +145,25 @@ static bool attribute(struct judge_context *context, const struct sanitizer_plan
            pyaccess_index(access, pair, plan->threads ? ATTRIBUTE_THREADS : ATTRIBUTE_MODULE, value);
 }
 
+static bool real_stack_of(const struct sanitizer_plan *plan, size_t index)
+{
+    const struct json_value *entry = json_get(plan->attributes, plan->labels[index]);
+    bool listed = entry != NULL && entry->kind == JSON_ARRAY && entry->count > ATTRIBUTE_REAL_STACK;
+    return listed && json_is_truthy(entry->items[ATTRIBUTE_REAL_STACK]);
+}
+
+static void note_real_stack(struct judge_context *context, struct sanitizer_plan *plan, size_t index)
+{
+    struct arena *arena = context->arena;
+    struct json_value *entry = json_new(arena, JSON_OBJECT);
+    json_put_literal(arena, entry, "target", json_string(arena, plan->labels[index]));
+    json_put_literal(arena, entry, "release", json_literal(arena, real_stack_release));
+    json_put_literal(arena, entry, "san", json_literal(arena, real_stack_san));
+    json_put_literal(arena, entry, "msan", json_literal(arena, real_stack_msan));
+    json_append(arena, plan->real_stack, entry);
+    plan->chosen[index] = false;
+}
+
 static bool msan_scope(struct judge_context *context, struct sanitizer_plan *plan, const struct json_value *blockers, size_t index)
 {
     struct json_value *module = NULL;
@@ -162,21 +186,32 @@ static bool msan_scope(struct judge_context *context, struct sanitizer_plan *pla
     return true;
 }
 
+static bool scope_one(struct judge_context *context, struct sanitizer_plan *plan, const struct json_value *blockers, size_t index)
+{
+    struct json_value *threads = NULL;
+    if (plan->threads && !attribute(context, plan, index, &threads)) {
+        return false;
+    }
+    if (plan->threads) {
+        plan->chosen[index] = json_is_truthy(threads);
+    } else if (real_stack_of(plan, index)) {
+        note_real_stack(context, plan, index);
+    } else {
+        return msan_scope(context, plan, blockers, index);
+    }
+    return true;
+}
+
 static bool scope(struct judge_context *context, struct sanitizer_plan *plan, size_t *chosen)
 {
     struct json_value *blockers = NULL;
+    plan->real_stack = json_new(context->arena, JSON_ARRAY);
     if (!pyaccess_key(judge_access(context), plan->document, "blockers", &blockers)) {
         return false;
     }
     *chosen = 0;
     for (size_t i = 0; i < plan->count; i++) {
-        struct json_value *threads = NULL;
-        if (plan->threads && !attribute(context, plan, i, &threads)) {
-            return false;
-        }
-        if (plan->threads) {
-            plan->chosen[i] = json_is_truthy(threads);
-        } else if (!msan_scope(context, plan, blockers, i)) {
+        if (!scope_one(context, plan, blockers, i)) {
             return false;
         }
         *chosen += plan->chosen[i] ? 1 : 0;
@@ -237,6 +272,9 @@ static void put_targets(struct judge_context *context, const struct sanitizer_pl
     }
     json_put_literal(arena, context->result->metadata, "mode", json_literal(arena, plan->mode));
     json_put_literal(arena, context->result->metadata, "targets", targets);
+    if (plan->real_stack->count > 0) {
+        json_put_literal(arena, context->result->metadata, "real_stack", plan->real_stack);
+    }
 }
 
 static bool judge_results(struct judge_context *context, const struct text_set *wanted)

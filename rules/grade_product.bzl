@@ -4,7 +4,7 @@ LIBRARY_KINDS = ["cxx_library", "prebuilt_cxx_library"]
 MODULE_KINDS = ["cxx_library", "cxx_binary", "cxx_test", "mutsrc"]
 LINKS = ["deps", "exported_deps"]
 READ_KINDS = MODULE_KINDS + ["c_android_facts", "c_facts", "ctest_results", "fuzz_run", "sim_run"]
-READ = LINKS + ["binary", "facts_deps", "facts_name", "srcs", "system_libs", "test", "threads"]
+READ = LINKS + ["binary", "facts_deps", "facts_name", "srcs", "real_stack", "system_libs", "test", "threads"]
 
 def attribute(node, name, default = None):
     value = node.get_attr(name) if node.has_attr(name) else None

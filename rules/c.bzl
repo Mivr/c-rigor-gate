@@ -204,6 +204,37 @@ _RESULTS_THREADED = select({
     "DEFAULT": ["toolchains//:never"],
 })
 
+# `real_stack = True` (#583): a test that reads the stack a call left behind. MemorySanitizer reports every such read of
+# stack the test never wrote, so the test has no msan `_results`; the grade lists it as skipped (real_stack).
+_RESULTS_REAL_STACK = select({
+    "toolchains//:release": [],
+    "toolchains//:san": [],
+    "DEFAULT": ["toolchains//:never"],
+})
+
+_RESULTS_REAL_STACK_THREADED = select({
+    "toolchains//:release": [],
+    "toolchains//:san": [],
+    "toolchains//:tsan": [],
+    "DEFAULT": ["toolchains//:never"],
+})
+
+# A `real_stack` test's own sources are compiled with uninitialized locals in release, where the hardened profile zeroes
+# them (`-ftrivial-auto-var-init=zero`): a probe of the stack must see what a call left there. Its deps and the product are
+# compiled as always. The other modes do not initialise locals.
+_REAL_STACK_COMPILE = select({
+    "toolchains//:release": ["-ftrivial-auto-var-init=uninitialized"],
+    "DEFAULT": [],
+})
+
+# Under AddressSanitizer a `real_stack` test runs with its frames on the real stack: the fake stack would move them to the heap.
+_REAL_STACK_ENV = ['export ASAN_OPTIONS="$ASAN_OPTIONS:detect_stack_use_after_return=0"']
+
+def _results_modes(threads, real_stack):
+    if real_stack:
+        return _RESULTS_REAL_STACK_THREADED if threads else _RESULTS_REAL_STACK
+    return _RESULTS_THREADED if threads else _RESULTS_EVERY_MODE
+
 def _sources(name, srcs, headers = []):
     """`<name>_csrc` (#362): the module's own sources and headers, as given, for its `c_structure` in a generated package of
     the grade (rules/structure.bzl), which alone may see it."""
@@ -481,16 +512,21 @@ def c_binary(name, srcs = [], deps = []):
 # `<name>_results` is built in release and san (cov and fuzz do not produce verdicts), and in msan unless the link
 # closure has a system library beyond libc and pthread, and in tsan only for `threads = True`.
 
-def c_test(name, srcs = [], deps = [], threads = False):
-    """A ctest binary and its `<name>_results`. `threads = True`: the test starts threads, so it also has a tsan result."""
+def c_test(name, srcs = [], deps = [], threads = False, real_stack = False):
+    """A ctest binary and its `<name>_results`. `threads = True`: the test starts threads, so it also has a tsan result.
+
+    `real_stack = True` (#583): the test reads the stack a call left behind. Its own `srcs` keep uninitialized locals in release,
+    it runs with AddressSanitizer's fake stack off, and it has no msan result; the grade lists it."""
     _check("c_test", srcs, [])
     if type(threads) != "bool":
         fail("c_test: `threads` must be True or False, got {!r}".format(threads))
+    if type(real_stack) != "bool":
+        fail("c_test: `real_stack` must be True or False, got {!r}".format(real_stack))
     native.cxx_test(
         name = name,
         srcs = srcs,
         deps = deps + ["gate//ctest:ctest"],
-        compiler_flags = _compile_flags(),
+        compiler_flags = _compile_flags() + (_REAL_STACK_COMPILE if real_stack else []),
         linker_flags = _link_flags(),
         target_compatible_with = _HOST_ONLY,
         visibility = grade_visibility(),
@@ -504,13 +540,14 @@ def c_test(name, srcs = [], deps = [], threads = False):
         name = name + "_results",
         test = ":" + name,
         threads = threads,
-        target_compatible_with = _RESULTS_THREADED if threads else _RESULTS_EVERY_MODE,
+        real_stack = real_stack,
+        target_compatible_with = _results_modes(threads, real_stack),
         visibility = grade_visibility([]),
         env_lines = select({
             "toolchains//:msan": MSAN_ENV_LINES,
             "toolchains//:tsan": TSAN_ENV_LINES,
             "DEFAULT": [],
-        }),
+        }) + (_REAL_STACK_ENV if real_stack else []),
     )
 
     # `<name>_coverage` renders the line/branch/MC-DC report; only built in the cov mode.

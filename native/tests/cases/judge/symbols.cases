@@ -2573,6 +2573,51 @@ allow = []
 M 100644 inline symbols-references/case/threads.json
 data 41
 {"declared": {"//core:core_test": false}}
+M 100644 inline symbols-sanitizer-hook/case/facts/000.json
+data 337
+{"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["core_add", "__ubsan_on_report"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline symbols-sanitizer-hook/case/facts/001.json
+data 420
+{"deps": ["//core:core", "gate//ctest:ctest"], "kind": "c_test", "label": "//core:core_test", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["__asan_default_options", "__asanish", "__llvm_profile_runtime"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core_test.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add"], "weak": []}]}
+
+M 100644 inline symbols-sanitizer-hook/case/facts/002.json
+data 377
+{"deps": ["//core:core"], "kind": "c_fuzz", "label": "//core:fz", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["LLVMFuzzerTestOneInput", "__msan_default_options"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "fz_fuzz.c.o", "pragmas": [], "system_includes": [], "undefined": ["core_add"], "weak": []}]}
+
+M 100644 inline symbols-sanitizer-hook/case/facts/003.json
+data 319
+{"deps": [], "kind": "c_library", "label": "gate//ctest:ctest", "schema": 1, "system_libs": [], "units": [{"attributes": [], "data": [], "defined": ["main"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "ctest.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
+
+M 100644 inline symbols-sanitizer-hook/case/libc.symbols
+data 51
+memcpy
+free
+malloc
+kill
+setjmp
+pthread_create
+open
+
+M 100644 inline symbols-sanitizer-hook/case/policy/policy.toml
+data 296
+[global]
+deny = ["kill", "setjmp"]
+trusted = ["gate//ctest:ctest"]
+[module."//core:core"]
+exports = ["core_add", "__ubsan_on_report"]
+[module."//core:core_test"]
+exports = ["__asan_default_options", "__asanish", "__llvm_profile_runtime"]
+[module."//core:fz"]
+exports = ["LLVMFuzzerTestOneInput"]
+
+M 100644 inline symbols-sanitizer-hook/case/threads.json
+data 41
+{"declared": {"//core:core_test": false}}
+M 100644 inline symbols-sanitizer-hook/note
+data 468
+#583: a target other than a c_fuzz that defines a function of a sanitizer or coverage runtime's hook family (__asan_, __ubsan_, __lsan_, __msan_, __tsan_, __hwasan_, __dfsan_, __sanitizer_, __sancov_, __llvm_profile_) is the error sanitizer-hook-defined, listed in its exports or not, in a c_test too (real_stack = True changes nothing here: it is not in the facts). __asanish is no hook. A c_fuzz is left to its own rule (#449). The gate at 64b6e93 did not check it.
+
 M 100644 inline symbols-system-libs/case/facts/000.json
 data 331
 {"deps": [], "kind": "c_library", "label": "//core:core", "schema": 1, "system_libs": ["pthread", "log"], "units": [{"attributes": [], "data": [], "defined": ["core_add"], "guards": [], "identifiers": [], "line_directives": [], "mutable": [], "name": "core.c.o", "pragmas": [], "system_includes": [], "undefined": [], "weak": []}]}
@@ -3525,6 +3570,9 @@ C "symbols-android-missing/case/third_party" symbols-references/case/third_party
 C "symbols-android-missing/note" symbols-references/note
 C "symbols-android-missing/run" symbols-references/run
 C "symbols-android-missing/work" symbols-references/work
+C "symbols-android-without-list/case/manifest.json" symbols-sanitizer-hook/case/manifest.json
+C "symbols-android-missing/case/third_party" symbols-sanitizer-hook/case/third_party
+C "symbols-android-missing/run" symbols-sanitizer-hook/run
 C "symbols-android-missing/case/facts/001.json" symbols-system-libs/case/facts/001.json
 C "symbols-android-missing/case/facts/002.json" symbols-system-libs/case/facts/002.json
 C "symbols-android-without-list/case/manifest.json" symbols-system-libs/case/manifest.json
@@ -4552,6 +4600,18 @@ symbols FAIL (3 findings)
 M 100644 inline symbols-references/work/out.json
 data 420
 {"findings":[{"rule":"denied-symbol","severity":"error","symbol":"kill","target":"//core:core","unit":"core.c.o"},{"rule":"undeclared-symbol","severity":"error","symbol":"fopen","target":"//core:core","unit":"core.c.o"},{"rule":"undeclared-symbol","severity":"error","symbol":"printf","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":3,"units":2},"status":"FAIL"}
+
+M 100644 inline symbols-sanitizer-hook/exit
+data 2
+1
+
+M 100644 inline symbols-sanitizer-hook/stdout
+data 26
+symbols FAIL (4 findings)
+
+M 100644 inline symbols-sanitizer-hook/work/out.json
+data 629
+{"findings":[{"rule":"fuzz-hook-defined","severity":"error","symbol":"__msan_default_options","target":"//core:fz","unit":"fz_fuzz.c.o"},{"rule":"sanitizer-hook-defined","severity":"error","symbol":"__asan_default_options","target":"//core:core_test","unit":"core_test.c.o"},{"rule":"sanitizer-hook-defined","severity":"error","symbol":"__llvm_profile_runtime","target":"//core:core_test","unit":"core_test.c.o"},{"rule":"sanitizer-hook-defined","severity":"error","symbol":"__ubsan_on_report","target":"//core:core","unit":"core.c.o"}],"gate":"symbols","metadata":{"libraries":0,"ram":{},"targets":4,"units":3},"status":"FAIL"}
 
 M 100644 inline symbols-system-libs/exit
 data 2
