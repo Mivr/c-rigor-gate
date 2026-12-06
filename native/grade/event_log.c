@@ -24,6 +24,9 @@ static const char *const known_ends[] = {
 static const char *const gate_only_kinds[] = {"bin2c", "c_calls", "c_facts", "c_structure", "enum2c", "judge", "mutant_list", "mutant_perf_report",
                                              "mutant_report", "original_hash", "po2c", "sim_merge", "sim_report", "third_party_symbols", "third_party_tree"};
 
+static const char *const starved_kinds[] = {"ctest_results", "mutant_run"};
+static const long long starved_exit = 75;
+
 enum { KNOWN_ENDS = sizeof known_ends / sizeof known_ends[0], VERIFICATIONS = 16 };
 
 struct log_reader {
@@ -74,21 +77,42 @@ static bool is_cache_hit(const struct json_value *command)
     return hit != NULL && hit->kind == JSON_TRUE;
 }
 
-static bool is_gate_only(const struct json_value *action)
+static const struct json_value *member_at(const struct json_value *value, const char *const *way, size_t count)
+{
+    for (size_t i = 0; i < count; i++) {
+        value = value == NULL || value->kind != JSON_OBJECT ? NULL : json_get_literal(value, way[i]);
+    }
+    return value;
+}
+
+static bool is_kind_of(const struct json_value *action, const char *const *kinds, size_t count)
 {
     const struct json_value *name = json_get_literal(action, "name");
     const struct json_value *kind = name == NULL || name->kind != JSON_OBJECT ? NULL : json_get_literal(name, "category");
-    bool gate_only = false;
-    for (size_t i = 0; kind != NULL && kind->kind == JSON_STRING && i < sizeof gate_only_kinds / sizeof gate_only_kinds[0]; i++) {
-        gate_only = gate_only || text_is(kind->string, gate_only_kinds[i]);
+    bool found = false;
+    for (size_t i = 0; kind != NULL && kind->kind == JSON_STRING && i < count; i++) {
+        found = found || text_is(kind->string, kinds[i]);
     }
-    return gate_only;
+    return found;
+}
+
+static bool is_gate_only(const struct json_value *action)
+{
+    return is_kind_of(action, gate_only_kinds, sizeof gate_only_kinds / sizeof gate_only_kinds[0]);
+}
+
+static bool is_starved(const struct json_value *action, const struct json_value *command)
+{
+    static const char *const exit_code[] = {"details", "signed_exit_code"};
+    const struct json_value *code = member_at(command, exit_code, sizeof exit_code / sizeof exit_code[0]);
+    bool starved = code != NULL && code->kind == JSON_INTEGER && code->integer == starved_exit;
+    return starved && is_kind_of(action, starved_kinds, sizeof starved_kinds / sizeof starved_kinds[0]);
 }
 
 static bool is_programs_failure(const struct json_value *action, const struct json_value *command)
 {
     const struct json_member *status = command == NULL ? NULL : only_member(json_get_literal(command, "status"));
-    return status != NULL && (text_is(status->key, "Failure") || (text_is(status->key, "Timeout") && !is_gate_only(action)));
+    return status != NULL && !is_starved(action, command) && (text_is(status->key, "Failure") || (text_is(status->key, "Timeout") && !is_gate_only(action)));
 }
 
 static bool note_farm_failure(struct log_reader *reader, const struct json_value *action, const struct json_value *command)
@@ -115,14 +139,6 @@ static bool note_farm_failure(struct log_reader *reader, const struct json_value
 static bool is_boolean(const struct json_value *value)
 {
     return value != NULL && (value->kind == JSON_TRUE || value->kind == JSON_FALSE);
-}
-
-static const struct json_value *member_at(const struct json_value *value, const char *const *way, size_t count)
-{
-    for (size_t i = 0; i < count; i++) {
-        value = value == NULL || value->kind != JSON_OBJECT ? NULL : json_get_literal(value, way[i]);
-    }
-    return value;
 }
 
 static bool is_string(const struct json_value *value)

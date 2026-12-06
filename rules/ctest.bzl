@@ -60,6 +60,8 @@ def _ctest_results_impl(ctx: AnalysisContext) -> list[Provider]:
         ] + sanitizer_env_lines('"$log"') + ctx.attrs.env_lines + [
             "rc=0",
             '"$bin" --seed 1 --out "$out" --san-log "$log" --san-report "$report" || rc=$?',
+            # Exit 3: the farm starved a test (ctest.c, docs/ctest.md "Time limits"). No results; 75 tells the grade it is the farm's.
+            'if [ "$rc" -eq 3 ]; then echo "ctest: the farm starved a test; this run is not kept" >&2; exit 75; fi',
             'if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then',
             '  echo "ctest: test binary could not run (status $rc)" >&2; exit 1',
             "fi",
