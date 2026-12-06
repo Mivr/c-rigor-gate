@@ -44,7 +44,7 @@ _ASAN_KEPT = ":".join([
     "leak_check_at_exit=1",
     "exitcode=1",
 ])
-_LSAN_KEPT = "use_globals=1:use_stacks=1:use_registers=1:use_tls=1:exitcode=23"
+_LSAN_KEPT = "use_globals=1:use_stacks=1:use_registers=1:use_tls=1"
 _MSAN_KEPT = "poison_in_malloc=1:poison_in_free=1:poison_in_dtor=1:poison_heap_with_zeroes=0:poison_stack_with_zeroes=0:report_umrs=1:keep_going=0"
 _TSAN_KEPT = ":".join([
     "report_bugs=1",

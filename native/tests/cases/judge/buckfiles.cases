@@ -12787,7 +12787,7 @@ name = "demo"
 include = ["core/**", "app/**"]
 
 M 100644 inline buckfiles-macro-values/case/view/core/BUCK
-data 1214
+data 1291
 load("@gate//rules:c.bzl", "c_library", "c_binary", "c_test", "c_sim", "c_apk", "c_android_so", "c_catalog")
 c_embed(name = "e", src = "a.bin", symbol = "blob", max_bytes = 10, nul = True)
 c_embed(name = "f", src = ["a.bin"], symbol = 1, max_bytes = True, nul = 1)
@@ -12796,6 +12796,8 @@ c_fuzz(name = "z", runs = 10, corpus = ["c/a"])
 c_fuzz(name = "y", runs = "10", corpus = glob(["src/*.c"]))
 c_test(name = "t", threads = True)
 c_test(name = "u", threads = "yes", system_libs = ["m"])
+c_test(name = "v", real_stack = True)
+c_test(name = "w", real_stack = "yes")
 c_sim(name = "s", seeds = 4, run_ms = 10, shards = 2)
 c_sim(name = "r", seeds = 4.0, run_ms = 1j, shards = None)
 c_enum(name = "n", symbol = "color", values = {"RED": 1, "GREEN": 2})
@@ -15765,11 +15767,11 @@ data 2
 
 M 100644 inline buckfiles-macro-values/stdout
 data 29
-buckfiles FAIL (25 findings)
+buckfiles FAIL (26 findings)
 
 M 100644 inline buckfiles-macro-values/work/out.json
-data 2264
-{"findings":[{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":12,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":12,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":13,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":14,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":16,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":16,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":16,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":18,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-target"},{"line":19,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":19,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":6,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":6,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
+data 2350
+{"findings":[{"line":10,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":12,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":12,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":12,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":14,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":14,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":15,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":16,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":18,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":18,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":18,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":20,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"test-target"},{"line":21,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":21,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":3,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":6,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":6,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"keyword"},{"line":8,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
 
 M 100644 inline buckfiles-missing-view/exit
 data 2

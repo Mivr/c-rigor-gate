@@ -164,6 +164,62 @@ static void note_real_stack(struct judge_context *context, struct sanitizer_plan
     plan->chosen[index] = false;
 }
 
+static struct text package_of(struct text label)
+{
+    size_t length = label.length;
+    while (length > 0 && label.bytes[length - 1] != ':') {
+        length--;
+    }
+    return (struct text){label.bytes, length > 0 ? length - 1 : label.length};
+}
+
+static const struct json_value *test_of(const struct sanitizer_plan *plan, size_t index)
+{
+    const struct json_value *entry = json_get(plan->attributes, plan->labels[index]);
+    bool listed = entry != NULL && entry->kind == JSON_ARRAY && entry->count > ATTRIBUTE_MODULE;
+    return listed && entry->items[ATTRIBUTE_MODULE]->kind == JSON_STRING ? entry->items[ATTRIBUTE_MODULE] : NULL;
+}
+
+static bool same_package(const struct sanitizer_plan *plan, size_t left, size_t right)
+{
+    const struct json_value *first = test_of(plan, left);
+    const struct json_value *second = test_of(plan, right);
+    return first != NULL && second != NULL && text_equal(package_of(first->string), package_of(second->string));
+}
+
+static bool only_real_stack(const struct sanitizer_plan *plan, size_t index)
+{
+    for (size_t other = 0; other < plan->count; other++) {
+        bool earlier = other < index && real_stack_of(plan, other);
+        if (same_package(plan, index, other) && (earlier || !real_stack_of(plan, other))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static void real_stack_test(struct judge_context *context, const struct sanitizer_plan *plan, size_t index)
+{
+    struct arena *arena = context->arena;
+    struct text label = test_of(plan, index)->string;
+    struct json_value *finding = judge_finding(context, "real-stack-test", SEVERITY_INFO);
+    json_put_literal(arena, finding, "target", json_string(arena, label));
+    json_put_literal(arena, finding, "module", json_string(arena, package_of(label)));
+    if (only_real_stack(plan, index)) {
+        finding = judge_finding(context, "real-stack-only", SEVERITY_ERROR);
+        json_put_literal(arena, finding, "module", json_string(arena, package_of(label)));
+    }
+}
+
+static void real_stack_findings(struct judge_context *context, const struct sanitizer_plan *plan)
+{
+    for (size_t i = 0; !plan->threads && i < plan->count; i++) {
+        if (test_of(plan, i) != NULL && real_stack_of(plan, i)) {
+            real_stack_test(context, plan, i);
+        }
+    }
+}
+
 static bool msan_scope(struct judge_context *context, struct sanitizer_plan *plan, const struct json_value *blockers, size_t index)
 {
     struct json_value *module = NULL;
@@ -319,6 +375,7 @@ bool sanitizer_tests_judge(struct judge_context *context)
         return false;
     }
     put_targets(context, &plan);
+    real_stack_findings(context, &plan);
     if (chosen == 0) {
         judge_finding(context, plan.threads ? "no-threaded-tests" : "no-msan-targets", SEVERITY_INFO);
         return true;
