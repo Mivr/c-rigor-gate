@@ -173,17 +173,41 @@ grep -x '[a-z_0-9]*' "$out/kinds" | sort -u > "$out/used-kinds"
 same "$out/used-kinds" "$out/listed-kinds"
 
 begin "the rules pass their scripts to the shell as text, so no product process can reach them (#542)"
-# A shell started on a script file holds it open while the commands it starts run. Only these start one, on a script of this
-# repository, in actions that run no product code: the checks of an Android library and an APK, the unpacking of a third-party
-# archive, and the judges.
-printf '%s\n' 'rules/android.bzl bash ctx.attrs._check' 'rules/apk.bzl bash ctx.attrs._check' 'rules/apk.bzl bash ctx.attrs._java' \
-  'rules/apk.bzl bash ctx.attrs._lab' 'rules/apk.bzl bash ctx.attrs._pack' 'rules/grade_open.bzl /bin/sh grade.wrapper' \
-  'rules/third_party.bzl bash ctx.attrs._unpack' > "$out/shell-files"
+# A shell started on a script file holds it open while the commands it starts run. Every string of rules/ and native/ that names a
+# shell (a path ending in /sh, /bash, /dash or /env, or one of those names), wherever it stands, is listed below with the two words
+# after it. The ones with "-c" get their script as text. The others start a shell on a script of this repository, in actions that
+# run no product code: the checks of an Android library and an APK, the unpacking of a third-party archive, and the judges. Files
+# outside rules/ and native/ (toolchains/, third_party/) run no product code and are not read here.
+cat > "$out/shell-files" <<'EOF'
+native/check.bzl "/bin/sh", "-c", script
+native/check.bzl "/bin/sh", "-c", script
+rules/android.bzl "bash", ctx.attrs._check, ctx.attrs._readelf
+rules/apk.bzl "bash", ctx.attrs._check, "--lib"
+rules/apk.bzl "bash", ctx.attrs._java, _as_command
+rules/apk.bzl "bash", ctx.attrs._lab, "--apk"
+rules/apk.bzl "bash", ctx.attrs._pack, _as_command
+rules/cov.bzl "/bin/sh", "-c", script
+rules/ctest.bzl "/bin/sh", "-c", script
+rules/fuzz_rule.bzl "/bin/sh", "-c", _run_script
+rules/fuzz_rule.bzl "/bin/sh", "-c", check
+rules/grade_open.bzl "/bin/sh", grade.wrapper, out.as_output
+rules/mutate.bzl "/bin/sh", "-c", script
+rules/perf.bzl "/bin/sh", "-c", script
+rules/sim.bzl "/bin/sh", "-c", 'echo
+rules/sim.bzl "/bin/sh", "-c", _run_script
+rules/sim.bzl "/bin/sh", "-c", _soak_script
+rules/sim.bzl "/bin/sh", "-c", cat
+rules/sim.bzl "/bin/sh", "-c", check
+rules/third_party.bzl "bash", ctx.attrs._unpack, archive
+EOF
+shell="[\"']((/[^\"' ]*)?/((ba|da)?sh|env)|(ba|da)?sh|env)[\"']"
 for file in $(git ls-files 'rules/*.bzl' 'native/*.bzl'); do
-  tr '\n' ' ' < "$file" | grep -oE '"(/bin/)?(ba)?sh",[[:space:]]*[^],)[:space:]]+' | grep -vE ',[[:space:]]*"-c"$' | sed -E "s|^\"([^\"]+)\",[[:space:]]*|$file \1 |"
+  tr '\n' ' ' < "$file" | tr -s ' ' | grep -oE "$shell([][(),+ ]+[^][(),+ ]+){0,2}" | sed "s|^|$file |"
 done | sort > "$out/shells"
 same "$out/shell-files" "$out/shells"
-git grep -n 'is_executable = True' -- 'rules/*.bzl' 'native/*.bzl' > "$out/left"
+# No action makes a written file executable, and no script text sources or runs a file (`. "$0"`, `source`, `exec`, `sh "$1"`).
+git grep -nE 'is_executable[[:space:]]*=' -- 'rules/*.bzl' 'native/*.bzl' > "$out/left"
+git grep -nE "(^|[^[:alnum:]_./-])(\.|source|exec|(ba|da)?sh) +\\\\?[\"']?(\\$|/|\./)" -- 'rules/*.bzl' 'native/*.bzl' >> "$out/left"
 none
 
 begin "sim/inv/wire_consts.h has the constants of policy/sim_constants.toml"
