@@ -58,8 +58,7 @@ _KEEP = "^==[0-9]+==ERROR|^SUMMARY:|runtime error|^ +#[0-9]+ |^(READ|WRITE) of s
 _DROP = "llvm-project/|/lib/x86_64-linux-gnu/|in __libc_start_main|in _start "
 
 def _run_script(ctx: AnalysisContext):
-    return ctx.actions.write(
-        "run.sh",
+    return "\n".join(
         [
             "set -u",
             'bin="$1"; stats="$2"; hashes="$3"; verdict="$4"; report="$5"; sym="$6"; first="$7"; count="$8"; run_ms="$9"; steps="${10}"; real="${11}"; salt="${12}"; shift 12',
@@ -83,7 +82,6 @@ def _run_script(ctx: AnalysisContext):
             '} > "$report"',
             'rm -rf "$work"',
         ],
-        is_executable = True,
     )
 
 def _sim_run_impl(ctx: AnalysisContext) -> list[Provider]:
@@ -96,7 +94,9 @@ def _sim_run_impl(ctx: AnalysisContext) -> list[Provider]:
         cmd_args(
             [
                 "/bin/sh",
+                "-c",
                 _run_script(ctx),
+                "run.sh",
                 binary,
                 stats.as_output(),
                 hashes.as_output(),
@@ -165,20 +165,14 @@ def _sim_merge_impl(ctx: AnalysisContext) -> list[Provider]:
         )
         reports.append(subs["report"][DefaultInfo].default_outputs[0])
     ctx.actions.run(cmd, category = "sim_merge")
-    cat = ctx.actions.write(
-        "report.sh",
-        ['out="$1"; shift', 'cat "$@" > "$out"'],
-        is_executable = True,
-    )
-    ctx.actions.run(cmd_args(["/bin/sh", cat, report.as_output()] + reports), category = "sim_report")
-    check = ctx.actions.write(
-        "check.sh",
+    cat = "\n".join(['out="$1"; shift', 'cat "$@" > "$out"'])
+    ctx.actions.run(cmd_args(["/bin/sh", "-c", cat, "report.sh", report.as_output()] + reports), category = "sim_report")
+    check = "\n".join(
         [
             'v="$(cat "$1")" || exit 1',
             'cat "$2"',
             'case "$v" in pass) echo "sim: passed";; *) echo "sim: FAILED ($v)"; exit 1;; esac',
         ],
-        is_executable = True,
     )
     return [
         DefaultInfo(
@@ -194,7 +188,7 @@ def _sim_merge_impl(ctx: AnalysisContext) -> list[Provider]:
         ),
         ExternalRunnerTestInfo(
             type = "custom",
-            command = ["/bin/sh", check, verdict, report],
+            command = ["/bin/sh", "-c", check, "check.sh", verdict, report],
             labels = ["c_sim"],
         ),
     ]
@@ -210,8 +204,7 @@ sim_merge = rule(
 )
 
 def _soak_script(ctx: AnalysisContext):
-    return ctx.actions.write(
-        "soak.sh",
+    return "\n".join(
         [
             "set -u",
             'bin="$1"; out="$2"; sym="$3"; days="$4"; steps="$5"; real="$6"; salt="$7"; shift 7',
@@ -228,7 +221,6 @@ def _soak_script(ctx: AnalysisContext):
             'if [ "$rc" -ne 0 ] || [ ! -f "$out" ]; then echo "sim: the soak runner could not run (status $rc)" >&2; cat "$work/stderr.txt" >&2; exit 1; fi',
             'rm -rf "$work"',
         ],
-        is_executable = True,
     )
 
 def _sim_soak_impl(ctx: AnalysisContext) -> list[Provider]:
@@ -245,7 +237,9 @@ def _sim_soak_impl(ctx: AnalysisContext) -> list[Provider]:
             cmd_args(
                 [
                     "/bin/sh",
+                    "-c",
                     _soak_script(ctx),
+                    "soak.sh",
                     binary,
                     out.as_output(),
                     ctx.attrs._symbolizer[RunInfo],
