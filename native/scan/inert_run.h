@@ -12,5 +12,6 @@ struct inert_plan {
 };
 
 bool inert_run(struct work work, const struct inert_plan *plan);
+bool inert_first_run(struct work work, const struct list *command, const char *output);
 
 #endif
