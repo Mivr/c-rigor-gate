@@ -1,5 +1,6 @@
 #!/bin/sh
 # Run every test of a build directory made by native/tools/cc_build.sh:  native/tools/test.sh OUT_DIR
+# Every part runs even when an earlier one failed (native/tools/coverage.sh needs them all); the exit code is 1 when any failed.
 set -eu
 out="$1"
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -18,7 +19,6 @@ steps=$("$here/tests/command/same_steps" "$here/tests/command/steps" "$here"/tes
 prove -j "${JOBS:-6}" -e "$here/tests/replay $out" $(ls -S "$here"/tests/cases/judge/*.cases "$here"/tests/cases/command/*.cases) || code=1
 wait "$beside" || code=1
 wait "$signer" || code=1
-[ "$code" = 0 ]
 tools=$(mktemp)
 trap 'rm -f "$tools"' EXIT
 { # the generators and the scanners beside the programs below, which use one processor
@@ -27,11 +27,11 @@ trap 'rm -f "$tools"' EXIT
     "$here/tests/changed" "$out" "$here"/tests/cases/tool/*.cases "$here"/tests/cases/scan/*.cases
 } > "$tools" 2>&1 &
 beside=$!
-prove "$here/tests/grade_faults" "$here/tests/lane_faults" "$here/tests/grade_choices" "$here/tests/grade_runs" :: "$out"
+prove "$here/tests/grade_faults" "$here/tests/lane_faults" "$here/tests/grade_choices" "$here/tests/grade_runs" :: "$out" || code=1
 wait "$beside" || code=1
 cat "$tools"
-[ "$code" = 0 ]
 if [ -e "$out/opens.so" ]; then # a release build: the sanitizers do not go with it
-  "$here/tests/oracle/trace_test" "$out"
-  prove "$here/tests/grade_looks" "$here/tests/judge_looks" :: "$out"
+  "$here/tests/oracle/trace_test" "$out" || code=1
+  prove "$here/tests/grade_looks" "$here/tests/judge_looks" :: "$out" || code=1
 fi
+[ "$code" = 0 ]
