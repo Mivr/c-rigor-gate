@@ -176,8 +176,9 @@ bool fuzz_symbolizer_run(const struct fuzz_setup *setup, const char *queries, co
         int quiet = open("/dev/null", O_WRONLY);
         bool placed = dup2(input, STDIN_FILENO) >= 0 && dup2(output, STDOUT_FILENO) >= 0 && dup2(quiet, STDERR_FILENO) >= 0;
         char *const words[] = {(char *)(uintptr_t)setup->symbolizer, "--inlines", "--default-arch=x86_64", NULL};
+        char *const nothing[] = {NULL};
         if (placed) {
-            execv(setup->symbolizer, words);
+            execve(setup->symbolizer, words, nothing);
         }
         _exit(127);
     }
