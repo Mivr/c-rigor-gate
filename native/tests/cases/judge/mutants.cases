@@ -2650,6 +2650,46 @@ data 23
 M 100644 inline mutants-mutant-run-keys/case/reports/000.json
 data 1248
 {"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "0000000000000000000000000000000000000000000000000000000000000001"}, "runs": {"core__core_test": {}}}]}
+M 100644 inline mutants-mutant-run-limit-unknown/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-mutant-run-limit-unknown/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-mutant-run-limit-unknown/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-mutant-run-limit-unknown/case/reports/000.json
+data 1230
+{"schema":1,"label":"//gate-mutants:m_core_core_e8c011ea","tests":["core__core_test"],"sources":[{"file":"core/core.c","sha256":"0000000000000000000000000000000000000000000000000000000000000000","definitions":1,"functions":[{"name":"add","line":1}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"baseline_o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"original":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"baseline_runs":{"core__core_test":{"rc":0,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":1,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"runs":{"core__core_test":{"rc":-9,"timed_out":true,"results":null,"limit":5000}}}]}
+
+M 100644 inline mutants-mutant-run-limit-unknown/note
+data 129
+limit (#557) is adaptive or longest; anything else is refused. The gate at 64b6e93 refused the key itself, with another message.
+
+M 100644 inline mutants-mutant-run-limit/case/TASK.toml
+data 26
+id = "c"
+allowed = ["**"]
+
+M 100644 inline mutants-mutant-run-limit/case/approvals.resolved.json
+data 44
+{"error": null, "problems": [], "valid": []}
+M 100644 inline mutants-mutant-run-limit/case/policy.toml
+data 23
+[module."//core:core"]
+
+M 100644 inline mutants-mutant-run-limit/case/reports/000.json
+data 1236
+{"schema":1,"label":"//gate-mutants:m_core_core_e8c011ea","tests":["core__core_test"],"sources":[{"file":"core/core.c","sha256":"0000000000000000000000000000000000000000000000000000000000000000","definitions":1,"functions":[{"name":"add","line":1}],"skipped":[],"hidden":[],"baseline":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},"baseline_o0":{"status":"ok","hash":"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"},"original":{"status":"ok","hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}],"baseline_runs":{"core__core_test":{"rc":0,"timed_out":false,"results":"{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}},"mutants":[{"id":"0000000000000001","file":"core/core.c","begin_offset":1,"end_offset":2,"original":"a + b","replacement":"a - b","operator":"arithmetic","function":"add","line":1,"compile":{"status":"ok","hash":"0000000000000000000000000000000000000000000000000000000000000001"},"runs":{"core__core_test":{"rc":-9,"timed_out":true,"results":null,"limit":"adaptive"}}}]}
+
+M 100644 inline mutants-mutant-run-limit/note
+data 164
+A timed-out run may carry limit, adaptive or longest, the limit that stopped it (#557). The verdict is the same as without it. The gate at 64b6e93 refused the key.
+
 M 100644 inline mutants-mutant-runs-list/case/TASK.toml
 data 26
 id = "c"
@@ -7090,6 +7130,14 @@ C "mutants-account-all/case/manifest.json" mutants-mutant-run-keys/case/manifest
 C "mutants-account-all/case/plan.json" mutants-mutant-run-keys/case/plan.json
 C "mutants-account-all/run" mutants-mutant-run-keys/run
 C "mutants-account-all/work" mutants-mutant-run-keys/work
+C "mutants-account-all/case/manifest.json" mutants-mutant-run-limit-unknown/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-mutant-run-limit-unknown/case/plan.json
+C "mutants-account-all/run" mutants-mutant-run-limit-unknown/run
+C "mutants-account-all/work" mutants-mutant-run-limit-unknown/work
+C "mutants-account-all/case/manifest.json" mutants-mutant-run-limit/case/manifest.json
+C "mutants-account-all/case/plan.json" mutants-mutant-run-limit/case/plan.json
+C "mutants-account-all/run" mutants-mutant-run-limit/run
+C "mutants-account-all/work" mutants-mutant-run-limit/work
 C "mutants-account-all/case/manifest.json" mutants-mutant-runs-list/case/manifest.json
 C "mutants-account-all/case/plan.json" mutants-mutant-runs-list/case/plan.json
 C "mutants-account-all/run" mutants-mutant-runs-list/run
@@ -10807,6 +10855,30 @@ rigor: internal error: InternalError: @CASE@/reports/000.json: mutant 0000000000
 M 100644 inline mutants-mutant-run-keys/work/out.json
 data 255
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: mutant 0000000000000001 run must be an object with exactly the keys ['rc', 'results', 'timed_out']"},"status":"FAIL"}
+
+M 100644 inline mutants-mutant-run-limit-unknown/exit
+data 2
+2
+
+M 100644 inline mutants-mutant-run-limit-unknown/stderr
+data 126
+rigor: internal error: InternalError: @CASE@/reports/000.json: mutant 0000000000000001 run: limit must be adaptive or longest
+
+M 100644 inline mutants-mutant-run-limit-unknown/work/out.json
+data 219
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: mutant 0000000000000001 run: limit must be adaptive or longest"},"status":"FAIL"}
+
+M 100644 inline mutants-mutant-run-limit/exit
+data 2
+1
+
+M 100644 inline mutants-mutant-run-limit/stdout
+data 26
+mutants FAIL (1 findings)
+
+M 100644 inline mutants-mutant-run-limit/work/out.json
+data 525
+{"findings":[{"file":"core/core.c","function":"add","module":"//core:core","rule":"crash-only-function","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":1},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":0,"killed-crash":1,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
 
 M 100644 inline mutants-mutant-runs-list/exit
 data 2
