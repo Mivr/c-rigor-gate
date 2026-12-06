@@ -1,21 +1,77 @@
 #!/bin/sh
 # Build rigor-c with a plain compiler, without Buck2 (CI, or a host without the farm):
 #   native/tools/cc_build.sh [release|san] [OUT_DIR]
-# The flags are those of native/c.bzl; keep the two in step. The modules come from native/modules (docs/modules.md): each module but
+# The modules come from native/modules (docs/modules.md): each module but
 # those of kind tests is compiled with its own directory and those of its deps on the include path, as Buck2 does, and becomes the archive
 # OUT_DIR/lib/NAME.a. Every program links its entry (main.c, or NAME_main.c for the program NAME) and the archives, users before deps.
+# The flags are read from native/c.bzl, the file the Buck2 build uses, so the two cannot drift (#559).
+#   native/tools/cc_build.sh flags|link [release|san]    print the compile or the link flags it would use, and nothing else
+# Without CC it uses the clang of the pinned toolchain (toolchains/BUCK) when that major version is installed, else cc:
+# another compiler or major version gives other warnings (clang 19 refuses a file without a final newline, 22 does not).
 set -eu
+here="$(cd "$(dirname "$0")/.." && pwd)"
+rules="$here/c.bzl"
+# Each block of native/c.bzl that it reads must have exactly the form below, line by line, or it refuses to build (exit 2):
+#   SEALED_HEAD = [  /  "FLAG",  /  ]        _SAN = "FLAG"        _COMPILE_BY_MODE = {  /  "MODE": [ITEM, ...],  /  }
+# where ITEM is "FLAG" or _SAN; the same for _LINK_BY_MODE. A comment, a blank line or a `] + [...]` is another form.
+refuse() { echo "cc_build.sh: $1 of $rules does not have the form that cc_build.sh reads" >&2; exit 2; }
+# sealed_flags: the flags of SEALED_HEAD, one line
+sealed_flags() {
+  awk '$0 == "SEALED_HEAD = [" { on = 1; next }
+    on && $0 == "]" { done = 1; exit }
+    on && /^    "[^" #]+",$/ { gsub(/^    "|",$/, ""); printf "%s ", $0; next }
+    on { exit }
+    END { exit done ? 0 : 2 }' "$rules"
+}
+# sanitizer_flag: the value of _SAN
+sanitizer_flag() {
+  awk '/^_SAN[ =]/ { count++; if ($0 !~ /^_SAN = "[^" #]+"$/) count = 2; value = $0 }
+    END { if (count != 1) exit 2; gsub(/^_SAN = "|"$/, "", value); print value }' "$rules"
+}
+# mode_flags BLOCK MODE: the flags of MODE in the dictionary BLOCK, with _SAN written out, one line
+mode_flags() {
+  awk -v block="$1" -v mode="$2" -v san="$sanitizers" '$0 == block " = {" { on = 1; next }
+    on && $0 == "}" { done = 1; exit }
+    on && /^    "[^" #]+": \[(("[^" #]+"|_SAN)(, ("[^" #]+"|_SAN))*)\],$/ {
+      line = $0; sub(/^    "/, "", line); key = substr(line, 1, index(line, "\"") - 1)
+      sub(/^[^[]*\[/, "", line); sub(/\],$/, "", line); gsub(/"/, "", line); gsub(/, /, " ", line); gsub(/_SAN/, san, line)
+      if (key == mode) { found++; print line }
+      next }
+    on { exit }
+    END { exit done && found == 1 ? 0 : 2 }' "$rules"
+}
+sealed="$(sealed_flags)" || refuse SEALED_HEAD
+sanitizers="$(sanitizer_flag)" || refuse _SAN
+release_flags="$(mode_flags _COMPILE_BY_MODE DEFAULT)" || refuse _COMPILE_BY_MODE
+san_flags="$(mode_flags _COMPILE_BY_MODE toolchains//:san)" || refuse _COMPILE_BY_MODE
+release_link="$(mode_flags _LINK_BY_MODE DEFAULT)" || refuse _LINK_BY_MODE
+san_link="$(mode_flags _LINK_BY_MODE toolchains//:san)" || refuse _LINK_BY_MODE
+case " $sealed" in *" -Werror "*) ;; *) refuse "SEALED_HEAD (it has no -Werror)" ;; esac
+if [ "${1:-}" = flags ] || [ "${1:-}" = link ]; then
+  # shellcheck disable=SC2086 # one line of words
+  case "$1 ${2:-release}" in
+    "flags release") echo $release_flags $sealed ;;
+    "flags san") echo $san_flags $sealed ;;
+    "link release") echo $release_link ;;
+    "link san") echo $san_link ;;
+    *) exit 2 ;;
+  esac
+  exit 0
+fi
 mode="${1:-release}"
 out="${2:-out/$mode}"
-cc="${CC:-cc}"
-here="$(cd "$(dirname "$0")/.." && pwd)"
-sealed="-std=c17 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wcast-qual -Wcast-align
- -Wcast-function-type -Wvla -Wexpansion-to-defined -Wframe-larger-than=512 -Wformat=2 -Wnull-dereference
- -Wimplicit-fallthrough"
+pinned="$(grep -o '"bin/clang-[0-9]*"' "$here/../toolchains/BUCK" | head -n 1 | tr -d '"' | sed 's|^bin/||')"
+if [ -n "${CC:-}" ]; then
+  cc="$CC"
+elif command -v "$pinned" > /dev/null 2>&1; then
+  cc="$pinned"
+else
+  cc=cc
+  echo "cc_build.sh: $pinned (the pinned toolchain's) is not installed, so cc builds; some warnings differ from the farm's" >&2
+fi
 case "$mode" in
-  release) flags="-O2 -ftrivial-auto-var-init=zero -fstrict-flex-arrays=3"; link="" ;;
-  san) flags="-O1 -g -fsanitize=address,undefined,leak -fno-sanitize-recover=all -fno-omit-frame-pointer"
-       link="-fsanitize=address,undefined,leak" ;;
+  release) flags="$release_flags"; link="$release_link" ;;
+  san) flags="$san_flags"; link="$san_link" ;;
   *) echo "cc_build.sh: mode must be release or san" >&2; exit 2 ;;
 esac
 mkdir -p "$out/obj" "$out/lib"
@@ -65,13 +121,13 @@ program() { # program NAME OBJECT...: OBJECT... and every archive
   name="$1"
   shift
   # shellcheck disable=SC2086
-  "$cc" $link -o "$out/$name" "$@" $archives -lm
+  "$cc" -o "$out/$name" "$@" $archives $link
 }
 test_program() { # test_program NAME SOURCE [FLAG...]: a test of native/tests with every module on the include path
   name="$1" source="$2"
   shift 2
   # shellcheck disable=SC2086
-  "$cc" $flags $sealed $link "$@" $all_includes -I"$here/tests" -o "$out/$name" "$source" $helpers $archives -lm
+  "$cc" $flags $sealed "$@" $all_includes -I"$here/tests" -o "$out/$name" "$source" $helpers $archives $link
 }
 
 program rigor "$out/obj/rigor-main.o"
@@ -118,5 +174,5 @@ for source in "$here"/isolate/test/*.c; do
   cases="$cases $object"
 done
 # shellcheck disable=SC2086
-"$cc" $link -o "$out/isolate_test" $cases $archives
+"$cc" -o "$out/isolate_test" $cases $archives $link
 echo "$out/rigor"
