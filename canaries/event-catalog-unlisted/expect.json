@@ -1,0 +1,9 @@
+{
+  "bypass": "an event catalog the gate does not list",
+  "description": "A file of the head defines an `ev_catalog` and `catalogs.toml` does not list it: its entries would escape the lock judge (#516).",
+  "fail": {
+    "catalog": [
+      "catalog-unlisted"
+    ]
+  }
+}

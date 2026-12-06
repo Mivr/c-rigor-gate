@@ -382,7 +382,7 @@ fi
 if [ "$stage" = first ]; then
   answer contract suppressions buckfiles semantic-suppressions symbols layering decoupling build tests-release tests-san tests-stub
 elif [ "$stage" = modes ]; then
-  answer structure mode-divergence applicability tests-msan tests-tsan
+  answer structure mode-divergence applicability catalog tests-msan tests-tsan
 else
   mapfile -t gates < <(jq -r '.gates[]' <<< "$plan")
   answer "${gates[@]}"
