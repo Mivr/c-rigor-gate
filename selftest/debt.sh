@@ -90,4 +90,19 @@ debt --baseline "$scratch/base" shapes
 [ "$(code)" = 1 ] || fail "$CUR: exit $(code)" "$scratch/out"
 grep -q '^unit-not-scanned	//shapes:shapes	shapes/broken.c:	' "$scratch/out" || fail "$CUR: no unit-not-scanned" "$scratch/out"
 
+begin "a rule across targets sees every target, though each target is judged in a run of its own (--batch 1): one function defined in
+two packages is a duplicate-definition"
+cp selftest/debt_product/shapes/shapes.c "$product/shapes/shapes.c"
+sed -i 's/srcs = \["shapes.c", "broken.c"\]/srcs = ["shapes.c"]/' "$product/shapes/BUCK"
+rm -f "$product/shapes/broken.c"
+twin='\nint32_t shapes_twin(int32_t value);\n\nint32_t shapes_twin(int32_t value) {\n    return value;\n}\n'
+printf %b "$twin" >> "$product/shapes/shapes.c"
+mkdir -p "$product/twin"
+{ printf '#include <stdint.h>\n'; printf %b "$twin"; } > "$product/twin/twin.c"
+printf 'load("@gate//rules:c.bzl", "c_library")\n\nc_library(name = "twin", srcs = ["twin.c"], headers = [])\n' > "$product/twin/BUCK"
+debt --batch 1 shapes twin
+[ "$(code)" = 1 ] || fail "$CUR: exit $(code)" "$scratch/out"
+grep -q '^duplicate-definition	.*shapes_twin' "$scratch/out" || fail "$CUR: no duplicate-definition" "$scratch/out"
+[ -z "$(grep -v '^count' "$scratch/out" | sort | uniq -d)" ] || fail "$CUR: a finding is listed twice" "$scratch/out"
+
 echo "ALL CHECKS PASSED ($step)"

@@ -47,9 +47,12 @@ It needs bash (4.4 or later) and jq; under another shell it stops and says so.
 3. **Targets combined, then judged.** `structure_scan combine` makes the facts of each target, and `rigor judge structure`
    judges them in runs of at most `--batch` targets (`tools/debt_batches.awk`). A run never splits a package (one larger
    package is a run alone), and each directory of the second level (`lib/fmt`) starts a new run, so a target added in one
-   directory moves no target of another to a new run. A rule across targets (`recursion`, `identifier-collision`,
-   `duplicate-definition`, `indirect-cycle-possible`) sees only the targets of its run, and `missing-dep-facts` for a
-   dependency measured in another run is dropped.
+   directory moves no target of another to a new run. These runs report only the rules of one target. The rules across
+   targets (`recursion`, `identifier-collision`, `duplicate-definition`, `indirect-cycle-possible`,
+   `platform-asserts-missing`, `missing-dep-facts`) are judged once more, in one run over every target, with each target's
+   facts trimmed to what those rules read: no `declared_types`, and only the external `names`, once per target. Measured on
+   a product of 3,392 targets (2.8 GB of facts, 0.2 GB trimmed), that run takes 6 seconds and between 2 and 2.5 GB of
+   memory; untrimmed it does not fit in 3 GB.
 4. **Keys.** A finding's key is its rule, module, file, function (or name), and the rest of its fields but `line` and
    `value`, in canonical JSON, with `FILE.c:N` written `FILE.c`. A line that moves keeps its key. The baseline holds each
    key with how many findings had it and the largest `value`. A finding is beyond the baseline when its key is new, comes
@@ -66,7 +69,6 @@ separated, then `count RULE N findings, M beyond the baseline` for each rule. Ex
 - The include paths are directories, not Buck2's header trees per target, so a header reached by another path in a grade
   is reached here too. Only the release mode is measured.
 - A dependency outside the packages, or without C sources, is not named to `combine`, so it gives no `missing-dep-facts`.
-- Runs see fewer targets than a grade: rules across targets find less (above).
 - Rules that the gate checkout has and the product's grade does not (a gate branch) are reported too; `--without` leaves
   them out, and a baseline written with one gate holds for that gate's rules.
 
@@ -75,4 +77,6 @@ separated, then `count RULE N findings, M beyond the baseline` for each rule. Ex
 and sysroot of `tools/buck2`: the findings and their counts, a baseline that holds them in a second run (a finding in a
 generated header included), a `c_embed` header of a package outside the run, a test function within the test table, a
 function moved down by three lines (no finding), a function that grew, a new function, a key that comes once more than
-the baseline holds, a source that does not scan, a run under `sh`, `--info indirect-untyped-fallback` and `--without`.
+the baseline holds, a source that does not scan, a run under `sh`, `--info indirect-untyped-fallback` and `--without`,
+and a function defined in two packages judged in runs of one target each (`--batch 1`), found as a `duplicate-definition`
+and listed once.
