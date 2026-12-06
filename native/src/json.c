@@ -153,6 +153,9 @@ bool json_is_string(const struct json_value *value, const char *literal)
 
 bool json_number_equals(const struct json_value *value, long long number)
 {
+    if (value == NULL) {
+        return false;
+    }
     switch (value->kind) {
     case JSON_FALSE:
         return number == 0;
@@ -169,6 +172,9 @@ bool json_number_equals(const struct json_value *value, long long number)
 
 bool json_is_truthy(const struct json_value *value)
 {
+    if (value == NULL) {
+        return false;
+    }
     switch (value->kind) {
     case JSON_NULL:
     case JSON_FALSE:
@@ -189,12 +195,12 @@ bool json_is_truthy(const struct json_value *value)
 
 bool json_is_integer(const struct json_value *value)
 {
-    return value->kind == JSON_INTEGER;
+    return value != NULL && value->kind == JSON_INTEGER;
 }
 
 bool json_is_string_list(const struct json_value *value)
 {
-    if (value->kind != JSON_ARRAY) {
+    if (value == NULL || value->kind != JSON_ARRAY) {
         return false;
     }
     for (size_t i = 0; i < value->count; i++) {
