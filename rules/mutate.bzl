@@ -419,6 +419,7 @@ def _perf_run(cfg, actions, script, target, objects, ident):
             target.name,
             str(target.seed),
             ",".join([str(n) for n in target.sizes]),
+            cfg.perf_probe,
             "--",
             cfg.linker,
             cfg.link_flags,
@@ -434,13 +435,15 @@ def _perf_run(cfg, actions, script, target, objects, ident):
 
 _PERF_SCRIPT = [
     "set -u",
-    'out="$1"; name="$2"; seed="$3"; sizes="$4"; shift 5',
+    'out="$1"; name="$2"; seed="$3"; sizes="$4"; probe="$5"; shift 6',
     'scratch="$(mktemp -d)" || exit 1',
     'trap \'rm -rf "$scratch"\' EXIT',
+    '"$probe" > "$scratch/probe" || { echo "perf: the probe of the counter could not run" >&2; exit 1; }',
     'if ! "$@" -o "$scratch/bin" 2> "$scratch/link.err"; then printf \'{"marker":"link-failed"}\\n\' > "$out"; exit 0; fi',
     'rc=0',
-    '"$scratch/bin" --name "$name" --seed "$seed" --sizes "$sizes" --out "$out" > /dev/null 2>&1 || rc=$?',
-    'if [ "$rc" -ne 0 ] || [ ! -s "$out" ]; then printf \'{"marker":"harness-failed","rc":%s}\\n\' "$rc" > "$out"; fi',
+    '"$scratch/bin" --name "$name" --seed "$seed" --sizes "$sizes" --out "$scratch/records" > /dev/null 2>&1 || rc=$?',
+    'if [ "$rc" -ne 0 ] || [ ! -s "$scratch/records" ]; then printf \'{"marker":"harness-failed","rc":%s}\\n\' "$rc" > "$out"; exit 0; fi',
+    'cat "$scratch/probe" "$scratch/records" > "$out"',
     "exit 0",
 ]
 
@@ -553,6 +556,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
         "perf": perf,
         "perf_libs": perf_libs,
         "perf_out": perf_out,
+        "perf_probe": ctx.attrs._perf_probe[RunInfo],
         "prefix": _compile_prefix(ctx, sources, toolchain),
         "rels": rels,
         "report": report,
@@ -653,6 +657,7 @@ c_mutants_rule = rule(
         "test_targets": attrs.list(attrs.dep()),
         "_ctest": attrs.dep(default = "gate//ctest:ctest"),
         "_perfkit": attrs.dep(default = "gate//ctest:perf"),
+        "_perf_probe": attrs.dep(default = "gate//ctest/probe:perf_probe"),
         "_gen": attrs.exec_dep(default = "gate//native:mutate_gen", providers = [RunInfo]),
         "_toolchain": attrs.toolchain_dep(default = "toolchains//:cxx", providers = [CxxToolchainInfo]),
         "_roots": attrs.exec_dep(default = "toolchains//:system-roots", providers = [RunInfo]),

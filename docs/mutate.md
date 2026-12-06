@@ -313,6 +313,7 @@ leaves the map correct and makes every operation O(n). The module's complexity i
   behaviour the tests missed, not a complexity change. The baseline is measured through the same link; if it is not
   ok or is itself outside the class, nothing is judged against it (`perf-baseline-bad`), and an unreadable counter gives
   `perf-counter-unavailable`. Both only when there is a survivor to judge; errors.
+  When the gate's probe on the same worker could not count either (`docs/perf.md`, "The probe of the counter"), the judge stops with exit 2 instead.
   `perf-evidence-missing` (always an error) means a survivor has no record: the rule and the verdicts disagree.
 - **Accounting.** `killed-perf` counts as killed: it is not a survivor, needs no approval, and a function whose mutants are
   killed by checks or by perf is not `no-assert-kill-function`. `crash-kill-ratio` counts only `killed-assert` and
