@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Self-test of tools/debt.sh (docs/debt.md) on selftest/debt_product, with the gate's programs and its pinned clang and sysroot from
-# tools/buck2: the findings and their counts, a baseline that holds them, a line that moves, a finding that grows, a new one, --info and
-# --without. Needs bash, jq and tools/buck2.
+# tools/buck2 (the cases are in docs/debt.md, "Tests"). Needs bash, jq and tools/buck2.
 set -uo pipefail
 export LC_ALL=C
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -26,13 +25,21 @@ debt() { (cd "$product" && "$root/tools/debt.sh" "$@") > "$scratch/out" 2>&1; ec
 lines() { grep -v '^count' "$scratch/out" | cut -f1,2,4 | sort | paste -sd'|' -; } # rule, module and name of each finding
 code() { cat "$scratch/code"; }
 
-begin "without a baseline every error finding is listed, counted, and the exit is 1; the baseline is written"
+begin "without a baseline every error finding is listed, counted, and the exit is 1; the baseline is written. The c_embed header of a
+package outside the run is made (no unit-not-scanned), and a test function of 26 lines is within the test table (no finding)"
 debt --write-baseline "$scratch/base" shapes
 [ "$(code)" = 1 ] || fail "$CUR: exit $(code)" "$scratch/out"
 [ "$(lines)" = "$(printf '%s\t//shapes:shapes\t%s|' function-length shapes_total identifier-collision shapes_banner_of_the_shapes_lib \
-  identifier-collision shapes_banner_of_the_shapes_lib_len statement-count shapes_total | sed 's/|$//')" ] || fail "$CUR: $(lines)" "$scratch/out"
+  identifier-collision shapes_banner_of_the_shapes_lib_len statement-count shapes_total unchecked-narrowing-cast '' |
+  sed 's/|$//')" ] || fail "$CUR: $(lines)" "$scratch/out"
 grep -qxF "count	function-length	1 findings, 1 beyond the baseline" "$scratch/out" || fail "$CUR: no count" "$scratch/out"
-[ "$(wc -l < "$scratch/base")" = 4 ] || fail "$CUR: the baseline has $(wc -l < "$scratch/base") keys" "$scratch/base"
+[ "$(wc -l < "$scratch/base")" = 5 ] || fail "$CUR: the baseline has $(wc -l < "$scratch/base") keys" "$scratch/base"
+
+begin "under sh it stops and says to run it with bash"
+(cd "$product" && sh "$root/tools/debt.sh" shapes) > "$scratch/out" 2>&1
+echo $? > "$scratch/code"
+[ "$(code)" = 2 ] || fail "$CUR: exit $(code)" "$scratch/out"
+grep -q 'run it with bash' "$scratch/out" || fail "$CUR: no word of bash" "$scratch/out"
 
 begin "with the baseline nothing is beyond it, in a new work directory (a generated header keeps its key)"
 debt --baseline "$scratch/base" shapes
@@ -66,5 +73,21 @@ grep -q '^indirect-untyped-fallback		shapes/shapes.c:[0-9]*	shapes_any	{"reason"
   fail "$CUR: no untyped call" "$scratch/out"
 grep -qxF "count	indirect-untyped-fallback	1 findings, 1 beyond the baseline" "$scratch/out" || fail "$CUR: no count" "$scratch/out"
 ! grep -q 'statement-count' "$scratch/out" || fail "$CUR: statement-count is there" "$scratch/out"
+
+begin "a key that comes more times than the baseline holds is beyond it: a second cast of the same kind in the same file"
+cp selftest/debt_product/shapes/shapes.c "$product/shapes/shapes.c"
+printf '\nuint8_t shapes_low_too(int32_t value);\n\nuint8_t shapes_low_too(int32_t value) {\n    return (uint8_t)value;\n}\n' >> "$product/shapes/shapes.c"
+debt --baseline "$scratch/base" shapes
+[ "$(code)" = 1 ] || fail "$CUR: exit $(code)" "$scratch/out"
+[ "$(lines)" = "$(printf 'unchecked-narrowing-cast\t//shapes:shapes\t')" ] || fail "$CUR: $(lines)" "$scratch/out"
+grep -qxF "count	unchecked-narrowing-cast	2 findings, 1 beyond the baseline" "$scratch/out" || fail "$CUR: no count" "$scratch/out"
+
+begin "a source that does not scan is the error unit-not-scanned"
+cp selftest/debt_product/shapes/shapes.c "$product/shapes/shapes.c"
+printf 'int shapes_broken(void) {\n    return\n}\n' > "$product/shapes/broken.c"
+sed -i 's/srcs = \["shapes.c"\]/srcs = ["shapes.c", "broken.c"]/' "$product/shapes/BUCK"
+debt --baseline "$scratch/base" shapes
+[ "$(code)" = 1 ] || fail "$CUR: exit $(code)" "$scratch/out"
+grep -q '^unit-not-scanned	//shapes:shapes	shapes/broken.c:	' "$scratch/out" || fail "$CUR: no unit-not-scanned" "$scratch/out"
 
 echo "ALL CHECKS PASSED ($step)"
