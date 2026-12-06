@@ -26,7 +26,7 @@ static struct text next_token(struct type_cursor *cursor)
     }
     size_t start = cursor->offset;
     if (start >= type.length) {
-        return (struct text){type.bytes + start, 0};
+        return text_of("");
     }
     size_t end = start + 1;
     while (is_word_byte(type.bytes[start]) && end < type.length && is_word_byte(type.bytes[end])) {

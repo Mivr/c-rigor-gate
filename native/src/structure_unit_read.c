@@ -58,7 +58,8 @@ static bool unit_source(const struct facts_reader *reader, const struct json_val
     if (!structure_text(reader, json_get_literal(entry, "src"), "unit src", &unit->src)) {
         return false;
     }
-    if (lists_source(unit)) {
+    unit->generated = json_get_literal(entry, "generated") != NULL && json_get_literal(entry, "generated")->kind == JSON_TRUE;
+    if (unit->generated || lists_source(unit)) {
         return true;
     }
     struct buffer message;
@@ -121,7 +122,7 @@ static bool unit_facts(const struct facts_reader *reader, const struct json_valu
 
 static bool is_newer_key(struct text key)
 {
-    return text_is(key, "contract_uses") || text_is(key, "linked");
+    return text_is(key, "contract_uses") || text_is(key, "linked") || text_is(key, "generated");
 }
 
 static const struct json_value *without_newer(struct arena *arena, const struct json_value *entry)

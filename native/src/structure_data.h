@@ -116,6 +116,7 @@ struct structure_unit {
     struct structure_facts catalog_casts;
     struct structure_facts contract_uses;
     struct structure_facts linked;
+    bool generated;
 };
 
 struct structure {

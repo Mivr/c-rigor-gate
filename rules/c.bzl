@@ -206,12 +206,12 @@ _RESULTS_THREADED = select({
     "DEFAULT": ["toolchains//:never"],
 })
 
-def _sources(name, srcs, headers = [], generated = [], contract = [], glue = []):
+def _sources(name, srcs, headers = [], generated = [], contract = [], glue = [], scanned = []):
     """`<name>_csrc` (#362): the module's own sources and headers, as given, for its `c_structure` in a generated package of
     the grade (rules/structure.bzl), which alone may see it."""
-    csrc(name = name + "_csrc", srcs = srcs, headers = headers, generated = generated, contract = contract, glue = glue, visibility = ["//..."] + grade_visibility([]))
+    csrc(name = name + "_csrc", srcs = srcs, headers = headers, generated = generated, contract = contract, glue = glue, scanned = scanned, visibility = ["//..."] + grade_visibility([]))
 
-def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []):
+def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = [], scanned = False):
     # A twin per mode the gate compares with release (T138): san, msan and tsan. A module with a sysroot library beyond
     # libc and pthread in its closure has no msan twin (its unit is incompatible with the msan mode).
     for suffix, mode, rule in (
@@ -233,7 +233,7 @@ def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []
             target_compatible_with = mode,
             visibility = grade_visibility([]),
         )
-    if srcs:
+    if srcs or scanned:
         c_structure_rule(
             name = name + "_structure",
             module = unit if unit else ":" + name,
@@ -371,8 +371,8 @@ def c_catalog(name, pots, po, langs, source_lang, symbol, runtime, deps = [], na
         compiler_flags = _compile_flags(),
         link_style = "static",
     )
-    _facts(name, "c_library", [], [runtime] + deps, generated = [name + ".c"])
-    _sources(name, [])
+    _facts(name, "c_library", [], [runtime] + deps, generated = [name + ".c"], scanned = True)
+    _sources(name, [], generated = [name + ".c"], scanned = [":" + name + "__gen[c]"])
     mutsrc(name = name + "_mutsrc", srcs = [], headers = [], visibility = ["PUBLIC"])
 
 _EMBED_MAX = 16 * 1024 * 1024
@@ -421,8 +421,8 @@ def c_embed(name, src, symbol, max_bytes = 1048576, nul = False, visibility = []
         compiler_flags = _compile_flags(),
         link_style = "static",
     )
-    _facts(name, "c_library", [], [], generated = [name + ".c"])
-    _sources(name, [])
+    _facts(name, "c_library", [], [], generated = [name + ".c"], scanned = True)
+    _sources(name, [], generated = [name + ".c"], scanned = [":" + name + "__gen[c]"])
     mutsrc(name = name + "_mutsrc", srcs = [], headers = [], visibility = ["PUBLIC"])
 
 def c_enum(name, symbol, values, visibility = []):
@@ -462,8 +462,8 @@ def c_enum(name, symbol, values, visibility = []):
         compiler_flags = _compile_flags(),
         link_style = "static",
     )
-    _facts(name, "c_library", [], [], generated = [name + ".c"])
-    _sources(name, [])
+    _facts(name, "c_library", [], [], generated = [name + ".c"], scanned = True)
+    _sources(name, [], generated = [name + ".c"], scanned = [":" + name + "__gen[c]"])
     mutsrc(name = name + "_mutsrc", srcs = [], headers = [], visibility = ["PUBLIC"])
 
 def _event_word(attr, word):
@@ -570,7 +570,7 @@ def c_event_module(name, module, srcs, contract, headers = [], deps = [], export
         link_style = "static",
     )
     _facts(name, "c_library", srcs, deps + exported_deps, generated = [name + "_glue.c"])
-    _sources(name, srcs, headers, generated = [name + "_glue.c"], contract = contract, glue = [(package + "/" if package else "") + glue])
+    _sources(name, srcs, headers, generated = [name + "_glue.c"], contract = contract, glue = [(package + "/" if package else "") + glue], scanned = [":" + name + "__glue[c]"])
     mutsrc(name = name + "_mutsrc", srcs = srcs, headers = headers, generated = [name + "_glue.c"], visibility = ["PUBLIC"])
 
 def c_binary(name, srcs = [], deps = []):

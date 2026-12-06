@@ -213,7 +213,7 @@ def _judge_structure(grade, targets, found, facts, judged):
     for label, node in sorted(product.kinds.get("c_facts", {}).items() + product.kinds.get("c_android_facts", {}).items()):
         module = label.rpartition(":")[0] + ":" + node.get_attr("facts_name")
         every.append(module)
-        (modules if attribute(node, "srcs", []) else header_only).append(module)
+        (modules if attribute(node, "srcs", []) or attribute(node, "generated", []) else header_only).append(module)
     entries, tree = [], {}
     for module in sorted(header_only):
         entry, headers = _header_only(grade, module)

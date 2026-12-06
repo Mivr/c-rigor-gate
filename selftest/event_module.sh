@@ -47,7 +47,9 @@ for target in counter_structure counter_mutants counter_test_results; do
   run "$out/$target.log" build --target-platforms "${PLAT}release" "$pkg:$target" || fail "$CUR: $target does not build" "$out/$target.log"
 done
 run "$out/facts.log" build --target-platforms "${PLAT}release" "$pkg:counter_structure" --out "$out/structure.json" || fail "$CUR: no facts" "$out/facts.log"
-jq -e '[.units[].contract_uses] == [[]]' "$out/structure.json" > /dev/null || fail "$CUR: the module uses the contract otherwise than it allows: $(cat "$out/structure.json")"
+jq -e '[.units[] | select(.generated != true) | .contract_uses] == [[]]' "$out/structure.json" > /dev/null || fail "$CUR: the module uses the contract otherwise than it allows: $(cat "$out/structure.json")"
+jq -e '[.units[] | select(.generated == true) | (.src | endswith("counter_glue.c")) and (.functions | length) == 0 and any(.linked[]; .defined)] == [true]' \
+  "$out/structure.json" > /dev/null || fail "$CUR: the glue is not a generated unit of the module with its definitions: $(cat "$out/structure.json")"
 
 begin "an emit that the wiring does not declare does not build"
 printf '\nvoid counter_more(ev_out *out, const shop_placed *event);\nvoid counter_more(ev_out *out, const shop_placed *event)\n{\n    (void)counter_emit_orders_placed(out, event);\n}\n' >> "$scratch/counter.c"
@@ -63,7 +65,7 @@ fresh
 begin "a raw call of the contract is a fact of the structure"
 printf '\nvoid counter_raw(ev_out *out);\nvoid counter_raw(ev_out *out)\n{\n    (void)ev_reserve(out, 1, 4);\n}\n' >> "$scratch/counter.c"
 run "$out/raw.log" build --target-platforms "${PLAT}release" "$pkg:counter_structure" --out "$out/raw.json" || fail "$CUR: no facts" "$out/raw.log"
-jq -e '[.units[].contract_uses[] | select(.kind == "call" and .name == "ev_reserve")] | length == 1' "$out/raw.json" > /dev/null ||
+jq -e '[.units[] | select(.generated != true) | .contract_uses[] | select(.kind == "call" and .name == "ev_reserve")] | length == 1' "$out/raw.json" > /dev/null ||
   fail "$CUR: no use of ev_reserve: $(cat "$out/raw.json")"
 
 fresh

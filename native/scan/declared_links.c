@@ -2,6 +2,7 @@
 
 #include "buffer.h"
 #include "declarations.h"
+#include "linked_types.h"
 #include "sites.h"
 
 #include <string.h>
@@ -20,34 +21,23 @@ static bool is_linked(const struct declared_child *child)
     return placed && named && strcmp(declared_linkage(child), "external") == 0;
 }
 
-static struct text plain_bool(struct arena *arena, struct text type)
+static struct text canonical_type(struct linked_types *types, const struct node *node)
 {
-    struct buffer plain;
-    buffer_start(&plain, arena);
-    for (size_t start = 0, end = 0; start < type.length; start = end + 1) {
-        end = start;
-        while (end < type.length && type.bytes[end] != ' ') {
-            end++;
-        }
-        struct text token = {type.bytes + start, end - start};
-        buffer_add_text(&plain, text_is(token, "bool") ? text_of("_Bool") : token);
-        buffer_add_string(&plain, end < type.length ? " " : "");
-    }
-    return buffer_text(&plain);
+    return linked_type_text(types, node_type(node));
 }
 
-static struct text canonical_type(struct unit_scan *scan, const struct node *node)
-{
-    struct type_tokens tokens = c_type_tokens(&scan->types, node_type(node));
-    struct arena *arena = scan->work.arena;
-    return tokens.known ? plain_bool(arena, tokens_joined(&scan->types.vocabulary, arena, &tokens)) : text_of("");
-}
+struct link_walk {
+    struct unit_scan *scan;
+    struct linked_types types;
+    struct fact_rows facts;
+    struct list stack;
+};
 
-static void add_link(struct unit_scan *scan, struct fact_rows *facts, const struct node *node)
+static void add_link(struct link_walk *walk, const struct node *node)
 {
-    struct arena *arena = facts->arena;
-    struct text type = canonical_type(scan, node);
-    struct site site = site_of_point(scan->files, &node->location.expansion);
+    struct arena *arena = walk->facts.arena;
+    struct text type = canonical_type(&walk->types, node);
+    struct site site = site_of_point(walk->scan->files, &node->location.expansion);
     struct json_value *fact = site_json(arena, &site);
     struct row_key key;
     json_put_literal(arena, fact, "name", json_string(arena, node->name));
@@ -58,34 +48,41 @@ static void add_link(struct unit_scan *scan, struct fact_rows *facts, const stru
     row_key_text(&key, node->name);
     row_key_order_ends(&key);
     row_key_text(&key, type);
-    fact_rows_add(facts, &key, fact);
+    fact_rows_add(&walk->facts, &key, fact);
 }
 
-static void push(struct arena *arena, struct list *stack, struct link_visit visit)
+static void push(struct link_walk *walk, struct link_visit visit)
 {
-    struct link_visit *slot = list_add(arena, stack, sizeof *slot);
+    struct link_visit *slot = list_add(walk->facts.arena, &walk->stack, sizeof *slot);
     *slot = visit;
+}
+
+static void visit_child(struct link_walk *walk, struct link_visit visit, const struct node *node)
+{
+    if (node == NULL) {
+        return;
+    }
+    struct declared_child child = {node, declared_scope(visit.node, node, visit.scope)};
+    push(walk, (struct link_visit){node, child.scope});
+    if (is_linked(&child)) {
+        add_link(walk, node);
+    }
 }
 
 struct json_value *declared_links(struct unit_scan *scan)
 {
-    struct fact_rows facts = {scan->work.arena, {NULL, 0, 0}};
-    struct list stack = {NULL, 0, 0};
-    push(facts.arena, &stack, (struct link_visit){scan->ast.root, SCOPE_FILE});
-    while (stack.count > 0) {
-        const struct link_visit *visits = stack.items;
-        struct link_visit visit = visits[--stack.count];
+    struct link_walk *walk = arena_allocate(scan->work.arena, sizeof *walk);
+    memset(walk, 0, sizeof *walk);
+    walk->scan = scan;
+    walk->facts.arena = scan->work.arena;
+    linked_types_open(&walk->types, scan->work.arena, scan->ast.root);
+    push(walk, (struct link_visit){scan->ast.root, SCOPE_FILE});
+    while (walk->stack.count > 0) {
+        const struct link_visit *visits = walk->stack.items;
+        struct link_visit visit = visits[--walk->stack.count];
         for (size_t i = 0; i < visit.node->inner_count; i++) {
-            const struct node *node = visit.node->inner[i];
-            struct declared_child child = {node, node == NULL ? SCOPE_BLOCK : declared_scope(visit.node, node, visit.scope)};
-            if (node == NULL) {
-                continue;
-            }
-            push(facts.arena, &stack, (struct link_visit){node, child.scope});
-            if (is_linked(&child)) {
-                add_link(scan, &facts, node);
-            }
+            visit_child(walk, visit, visit.node->inner[i]);
         }
     }
-    return fact_rows_unique_json(&facts);
+    return fact_rows_unique_json(&walk->facts);
 }

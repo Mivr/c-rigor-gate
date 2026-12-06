@@ -100,8 +100,8 @@ committer cases <cases@localhost> 0 +0000
 data 0
 from refs/heads/before
 M 100644 inline blocks-3/case/buck-out/v2/gen/root/0123456789abcdef/p/__facts__/u.json
-data 816
-{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"f","type":"int","where":"return"}],"files":[{"bytes":30,"lines":4,"longest_line":13,"path":"p/a.c"}],"functions":[{"body_lines":4,"calls":[],"conversions":[],"cyclomatic":1,"end_line":4,"file":"p/a.c","indirect":[],"int_casts":[],"key":"f","line":1,"macro":false,"name":"f","nesting":2,"params":0,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":2,"static":false,"type":"int ( void )","unions":[]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"f","type":"int ( void )"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"f","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
+data 814
+{"conversions":[],"declared_types":[{"file":"p/a.c","line":1,"name":"f","type":"int","where":"return"}],"files":[{"bytes":30,"lines":4,"longest_line":13,"path":"p/a.c"}],"functions":[{"body_lines":4,"calls":[],"conversions":[],"cyclomatic":1,"end_line":4,"file":"p/a.c","indirect":[],"int_casts":[],"key":"f","line":1,"macro":false,"name":"f","nesting":2,"params":0,"plain_chars":[],"pointer_casts":[],"refs":[],"side_effects":[],"split":false,"statements":2,"static":false,"type":"int ( void )","unions":[]}],"gate_files":[],"int_casts":[],"linked":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"name":"f","type":"int (void)"}],"names":[{"defined":true,"file":"p/a.c","kind":"function","line":1,"linkage":"external","name":"f","scope":"file"}],"pointer_casts":[],"refs":[],"src":"p/a.c","unions":[]}
 
 M 100644 inline blocks-3/exit
 data 2

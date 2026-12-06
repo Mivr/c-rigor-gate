@@ -197,9 +197,9 @@ static struct text render_source(const struct embed *embed)
     buffer_add_text(&out, embed->symbol);
     buffer_add_byte(&out, '[');
     buffer_add_unsigned(&out, data.length);
-    buffer_add_string(&out, "] = {\n");
+    buffer_add_string(&out, "] = {\n#ifdef RIGOR_SCAN_TYPES\n    0,\n#else\n");
     add_array(&out, data);
-    buffer_add_string(&out, "};\n\nconst size_t ");
+    buffer_add_string(&out, "#endif\n};\n\nconst size_t ");
     buffer_add_text(&out, embed->symbol);
     buffer_add_string(&out, "_len = ");
     buffer_add_unsigned(&out, embed->data.length);

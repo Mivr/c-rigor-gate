@@ -300,6 +300,41 @@ tool holds '.units[0] | (.src | endswith("wrapper/wrap.c")) and (.functions | IN
   and any(.files[]; .lines == 2 and (.path | endswith("wrap.c")))' "$wpath" || fail "$CUR: the wrapper's functions are not reported under the header"
 echo "    wrap.c (2 lines) is listed; wrap_sum and wrap_twice are reported under wrapimpl.h"
 
+begin "a generated library's definitions are facts: its header agrees with them, a product's own extern of another type does not"
+lpkg="$pkg/linked"
+run "$out/linked.log" build "$lpkg:blob_structure" "$lpkg:mode_structure" "$lpkg:user_structure" "$lpkg:hand_structure" --show-full-output ||
+  fail "$CUR: buck2 build failed" "$out/linked.log"
+for name in blob mode user hand; do
+  path="$(awk -v t="$lpkg:${name}_structure" 'index($1, t) {print $2}' "$out/linked.log" | tail -1)"
+  [ -f "$path" ] || fail "$CUR: no facts for $name: '$path'" "$out/linked.log"
+  cp "$path" "$out/facts/linked_$name.json"
+done
+tool holds '.units | length == 1 and .[0].generated == true and (.[0].functions | length) == 0 and (.[0].files | length) == 0
+  and ([.[0].linked[] | select(.defined) | [.name, .type]] == [["linked_blob", "const unsigned char [37]"], ["linked_blob_len", "const unsigned long"]])' \
+  "$out/facts/linked_blob.json" || fail "$CUR: the generated unit of the c_embed does not hold only its definitions"
+linked_gate() {
+  rm -rf "$out/case"; mkdir -p "$out/case"
+  : > "$out/policy.toml"
+  local n
+  for n in "$@"; do
+    cp "$out/facts/linked_$n.json" "$out/case/$n.json"
+    printf '[module."%s:%s"]\n' "$lpkg" "$n" >> "$out/policy.toml"
+  done
+  "${RIGOR[@]}" structure --facts "$out/case" --policy "$out/policy.toml" --out "$out/result.json" > "$out/gate.log" 2>&1
+  GATE_CODE=$?
+}
+tool holds '[.units[0].linked[] | select(.defined) | [.name, .type]] == [["mode_decode", "_Bool (unsigned int, enum mode *)"]]' \
+  "$out/facts/linked_mode.json" || fail "$CUR: the generated unit of the c_enum does not hold its decoder"
+linked_gate blob mode user
+[ "$GATE_CODE" = 0 ] && [ "$(nfind)" = 0 ] || fail "$CUR: the generated headers' declarations do not agree (exit $GATE_CODE)" "$out/gate.log"
+echo "    blob.h and mode.h declare what the generated blob.c and mode.c define; no finding"
+linked_gate blob hand
+[ "$GATE_CODE" = 1 ] && [ "$(rules)" = '["declaration-type-mismatch"]' ] && [ "$(nfind)" = 1 ] ||
+  fail "$CUR: the hand-written extern gave $(rules) (exit $GATE_CODE)" "$out/gate.log"
+tool holds '.findings[0] | .name == "linked_blob_len" and .why == "type" and .type == "const unsigned int" and .definition_type == "const unsigned long"' \
+  "$out/result.json" || fail "$CUR: not the finding of the hand-written extern"
+echo "    hand.c: extern const uint32_t linked_blob_len -> declaration-type-mismatch (type), the definition is const unsigned long"
+
 begin "WARM: an unchanged tree executes no action"
 build_all "$out/build2.log" || fail "$CUR: buck2 build failed" "$out/build2.log"
 WARM="$(executed "$out/build2.log")"

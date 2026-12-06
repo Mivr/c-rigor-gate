@@ -1,0 +1,8 @@
+load("@gate//rules:c.bzl", "c_embed", "c_enum", "c_library")
+
+# A generated library's definitions are scanned (#573): `user` declares them through the generated headers and agrees,
+# `hand` declares one by hand with another type.
+c_embed(name = "blob", src = "blob.bin", symbol = "linked_blob")
+c_enum(name = "mode", symbol = "mode", values = {"MODE_OFF": 0, "MODE_ON": 1})
+c_library(name = "user", srcs = ["user.c"], deps = [":blob", ":mode"])
+c_library(name = "hand", srcs = ["hand.c"], deps = [":blob"])

@@ -31,10 +31,10 @@ load("@gate//rules:grade_packages.bzl", "product_label")
 # `contract`: the product-relative paths of the headers of an event contract (docs/events.md, G4d). When it is set, the scanner
 # reports every use of them that the contract does not allow (`raw-contract-call`), in every file of the module's units but the
 # contract's, the toolchain's, the gate's and `glue`: the product-relative path of the glue header the gate writes.
-CSources = provider(fields = ["srcs", "headers", "generated", "contract", "glue"])
+CSources = provider(fields = ["srcs", "headers", "generated", "contract", "glue", "scanned"])
 
 def _csrc_impl(ctx: AnalysisContext) -> list[Provider]:
-    return [DefaultInfo(), CSources(srcs = ctx.attrs.srcs, headers = ctx.attrs.headers, generated = ctx.attrs.generated, contract = ctx.attrs.contract, glue = ctx.attrs.glue)]
+    return [DefaultInfo(), CSources(srcs = ctx.attrs.srcs, headers = ctx.attrs.headers, generated = ctx.attrs.generated, contract = ctx.attrs.contract, glue = ctx.attrs.glue, scanned = ctx.attrs.scanned)]
 
 csrc = rule(
     impl = _csrc_impl,
@@ -43,6 +43,7 @@ csrc = rule(
         "generated": attrs.list(attrs.string(), default = []),
         "glue": attrs.list(attrs.string(), default = []),
         "headers": attrs.list(attrs.source(), default = []),
+        "scanned": attrs.list(attrs.source(), default = []),
         "srcs": attrs.list(attrs.source(), default = []),
     },
 )
@@ -63,7 +64,7 @@ def _objects(dep: Dependency, pic: bool = False) -> dict[str, Artifact]:
     return {name: unit[DefaultInfo].default_outputs[0] for name, unit in every.items() if not name.endswith(".pic.o")}
 
 def _without_sources(ctx) -> dict[str, bool]:
-    return {str(dep.label.raw_target()).removesuffix("_csrc"): True for dep in ctx.attrs.dep_sources if not dep[CSources].srcs}
+    return {str(dep.label.raw_target()).removesuffix("_csrc"): True for dep in ctx.attrs.dep_sources if not dep[CSources].srcs and not dep[CSources].scanned}
 
 def _compile_prefix(ctx, headers, toolchain):
     info = ctx.attrs.module[DefaultInfo].sub_targets["argsfiles"][DefaultInfo]
@@ -93,7 +94,8 @@ def _contract_options(sources) -> cmd_args:
 def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     sources = ctx.attrs.sources[CSources]
     srcs = sorted(sources.srcs, key = lambda s: s.short_path)
-    if len(srcs) == 0:
+    scanned = list(sources.scanned or [])
+    if len(srcs) == 0 and len(scanned) == 0:
         fail("{}: the module has no sources".format(ctx.label))
     generated = [name + ".o" for name in (sources.generated or [])]
     objects = {name: unit for name, unit in _objects(ctx.attrs.module, ctx.attrs.pic).items() if name not in generated}
@@ -118,7 +120,7 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
         "/{}/{}/__{}__/".format(conv.cell, conv.package, conv.name),
     ]
     units = []
-    for src in srcs:
+    for src, generated_unit in [(src, False) for src in srcs] + [(src, True) for src in scanned]:
         out = ctx.actions.declare_output("unit/{}.json".format(src.short_path))
         ctx.actions.run(
             cmd_args(
@@ -147,9 +149,10 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
                 # The module's cell directory as Buck2 renders it (#402): the scanner names its sources product-relative.
                 "--product-root",
                 ctx.attrs.module.label.cell_root,
-                _contract_options(sources),
+                cmd_args("--only-facts", "linked") if generated_unit else _contract_options(sources),
                 "--",
                 prefix,
+                cmd_args("-DRIGOR_SCAN_TYPES") if generated_unit else cmd_args(),
             ),
             category = "c_structure_unit",
             identifier = src.short_path,
@@ -183,9 +186,9 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
         if str(dep.label.raw_target()) in empty or dep.label.cell not in [product_cell, ctx.attrs._ctest.label.cell]:
             continue
         join.add("--dep", _label_text(dep.label, product_cell))
-    for src in srcs:
+    for src in srcs + scanned:
         join.add("--src", src)
-    for declared in srcs + sources.headers:
+    for declared in srcs + sources.headers + scanned:
         join.add("--declared", declared)
     join.add(units)
     ctx.actions.run(join, category = "c_structure")

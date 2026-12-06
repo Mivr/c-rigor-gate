@@ -323,7 +323,7 @@ c_catalog(name = "catalog", pots = ["lockers.pot", "kit.pot"], po = {"bg": ["loc
 c_embed(name = "font", src = "NotoSans-Regular.ttf", symbol = "ui_font_ttf", max_bytes = 524288, visibility = ["PUBLIC"])
 ```
 - `src`: one checked-in file of the package. `symbol`: a C identifier of at most 63 characters. `max_bytes`: 1 to 16777216, by default 1048576. `nul`: see below.
-- The macro makes a `c_library` with the header `<package>/<name>.h`, which declares `extern const unsigned char ui_font_ttf[];` and `extern const size_t ui_font_ttf_len;`, and one generated `.c` that defines both as read-only data. The array holds exactly the bytes of the file.
+- The macro makes a `c_library` with the header `<package>/<name>.h`, which declares `extern const unsigned char ui_font_ttf[];` and `extern const size_t ui_font_ttf_len;`, and one generated `.c` that defines both as read-only data. The array holds exactly the bytes of the file. The bytes sit in the `#else` of `#ifdef RIGOR_SCAN_TYPES`, which only the structure scan defines, so that the scan reads the definitions without the bytes (docs/structure.md, `linked`).
 - `nul = True` appends one zero byte after the data, so that the array is a C string. The length still leaves it out.
 - `rules/embed.bzl` runs the program `bin2c`. An empty file, one over `max_bytes` and one that is not a regular file are build errors.
 - The other gates see it as a `c_catalog`. Its policy table lists both symbols.
