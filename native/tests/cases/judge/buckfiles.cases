@@ -12627,6 +12627,35 @@ c_library(name = "core", srcs = glob(["src/*.c"]), headers = ["core.h"], deps = 
 c_library(name = "x", srcs = ["ÿ.txt"])
 # "â‚.dat"
 
+M 100644 inline buckfiles-layout-none-cell/case/gitfacts/gitfacts.json
+data 875
+{"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/BUCK"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/src/a.c"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "none/BUCK"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "none/x.c"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "None/y.h"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "lib/none/z.c"}], "version": 1}
+M 100644 inline buckfiles-layout-none-cell/case/plan.json
+data 48
+{"product_paths": ["core/BUCK", "core/src/a.c"]}
+M 100644 inline buckfiles-layout-none-cell/case/product.toml
+data 77
+name = "demo"
+[layout]
+include = ["core/**", "none/**", "None/**", "lib/**"]
+
+M 100644 inline buckfiles-layout-none-cell/case/view/core/BUCK
+data 85
+load("@gate//rules:c.bzl", "c_library")
+c_library(name = "core", srcs = ["src/a.c"])
+
+M 100644 inline buckfiles-layout-none-cell/case/view/none/BUCK
+data 78
+load("@gate//rules:c.bzl", "c_library")
+c_library(name = "x", srcs = ["x.c"])
+
+M 100644 inline buckfiles-layout-none-cell/case/view/none/x.c
+data 0
+
+M 100644 inline buckfiles-layout-none-cell/note
+data 214
+#392: none/** is the path of the none cell (fbcode, fbsource and buck point to it in a product own .buckconfig): code there is ignored-code, in any letter case; lib/none/ is an ordinary product directory; new case
+
 M 100644 inline buckfiles-layout-normpath/case/gitfacts/gitfacts.json
 data 981
 {"base": "1111111111111111111111111111111111111111", "changed": [], "frozen": null, "head": "2222222222222222222222222222222222222222", "merge_base": "3333333333333333333333333333333333333333", "tree": [{"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/BUCK"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/src/a.c"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/a/b.txt"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "x.txt"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/x/y.txt"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core"}, {"blob": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "kind": "blob", "mode": "100644", "path": "core/k.txt"}], "version": 1}
@@ -14382,6 +14411,11 @@ C "buckfiles-apk-other-file/case/third_party" buckfiles-layout-named-replace/cas
 C "buckfiles-apk/case/view/core/src" buckfiles-layout-named-replace/case/view/core/src
 C "buckfiles-apk-other-file/run" buckfiles-layout-named-replace/run
 C "buckfiles-apk-other-file/work" buckfiles-layout-named-replace/work
+C "buckfiles-apk-other-file/case/manifest.json" buckfiles-layout-none-cell/case/manifest.json
+C "buckfiles-apk-other-file/case/third_party" buckfiles-layout-none-cell/case/third_party
+C "buckfiles-apk/case/view/core/src" buckfiles-layout-none-cell/case/view/core/src
+C "buckfiles-apk-other-file/run" buckfiles-layout-none-cell/run
+C "buckfiles-apk-other-file/work" buckfiles-layout-none-cell/work
 C "buckfiles-apk-other-file/case/manifest.json" buckfiles-layout-normpath/case/manifest.json
 C "buckfiles-apk-other-file/case/third_party" buckfiles-layout-normpath/case/third_party
 C "buckfiles-apk/case/view/core/src" buckfiles-layout-normpath/case/view/core/src
@@ -15614,6 +15648,18 @@ buckfiles FAIL (2 findings)
 M 100644 inline buckfiles-layout-named-replace/work/out.json
 data 254
 {"findings":[{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"},{"path":"core/BUCK","rule":"parse-error","severity":"error"}],"gate":"buckfiles","metadata":{"files":2},"status":"FAIL"}
+
+M 100644 inline buckfiles-layout-none-cell/exit
+data 2
+1
+
+M 100644 inline buckfiles-layout-none-cell/stdout
+data 28
+buckfiles FAIL (3 findings)
+
+M 100644 inline buckfiles-layout-none-cell/work/out.json
+data 422
+{"findings":[{"path":"None/y.h","reason":"code inside a path the gate always excludes","rule":"ignored-code","severity":"error"},{"path":"none/BUCK","reason":"code inside a path the gate always excludes","rule":"ignored-code","severity":"error"},{"path":"none/x.c","reason":"code inside a path the gate always excludes","rule":"ignored-code","severity":"error"}],"gate":"buckfiles","metadata":{"files":2},"status":"FAIL"}
 
 M 100644 inline buckfiles-layout-normpath/exit
 data 2
