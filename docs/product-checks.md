@@ -261,9 +261,11 @@ those of the policy and removes none; without the file (`null`) nothing below ap
   symbol a `module` target defines, but a system part of its own system. `driver-reached-from-module` (`dep`): a `module`, `library` or `data` target has a direct
   dep on a driver. `host-only-reached` (`dep`): a `module`, `data` or other `library` target has a direct dep on a
   `host_only` library. `sim-only-reached` (`dep`): any target with a kind has a direct dep on a `sim_only` package. `test-only-reached`
-  (`dep`): a product target (any target but the exempt ones below and `sim_only` packages, with a kind or not) has a
-  direct dep on a fixture library. A product target may not depend on a test-only library.
-* **Exempt:** `c_test`, `c_fuzz` and `c_sim` targets; fixture libraries (a `c_library` whose sources all lie under a `tests/`
+  (`dep`, the fixture): a product target (any target with a unit but `c_test`, `c_fuzz`, `c_sim` and fixture libraries; with a
+  kind or not, `sim_only` packages included, and with no scope file too) reaches a fixture library through any path of deps:
+  directly, or through `sim_only`, unscoped or trusted libraries. A product target may not depend on a test-only library. A
+  header-only library (no unit) is walked through but not reported itself; a product that reaches a fixture through it is.
+* **Exempt** (from the rules above; `test-only-reached` names its own exemptions): `c_test`, `c_fuzz` and `c_sim` targets; fixture libraries (a `c_library` whose sources all lie under a `tests/`
   directory, such as a test kit or a bench); `sim_only` packages; trusted libraries; and targets whose package has no
   scope (`scopes` reports those). An exempt target may reach any package: a module's test may use a `host_only` test kit.
 * **The file's defects** are internal errors (exit 2), as in `scopes`, plus those of `[kinds]`: a pattern that matches no

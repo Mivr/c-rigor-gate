@@ -3,6 +3,7 @@
 #include "scopes.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 static const char *const pure_set[] = {
     "memcpy", "memmove", "memset", "memcmp", "bcmp",
@@ -186,6 +187,21 @@ static void exempt_targets(struct kind_map *map)
     }
 }
 
+static bool place_unscoped(const struct facts_list *products, struct kind_map *map)
+{
+    for (size_t index = 0; index < products->count; index++) {
+        struct kind_entry *entry = &map->items[map->count++];
+        memset(entry, 0, sizeof *entry);
+        entry->label = products->items[index]->label;
+        entry->facts = products->items[index];
+    }
+    if (map->count > 0) {
+        qsort(map->items, map->count, sizeof *map->items, entry_compare);
+        exempt_targets(map);
+    }
+    return true;
+}
+
 bool symbols_kinds_build(struct judge_context *context, const struct json_value *scopes, const struct facts_list *products,
                          struct kind_map *map)
 {
@@ -193,7 +209,7 @@ bool symbols_kinds_build(struct judge_context *context, const struct json_value 
     map->items = arena_allocate(context->arena, (products->count + 1) * sizeof *map->items);
     map->count = 0;
     if (scopes == NULL) {
-        return true;
+        return place_unscoped(products, map);
     }
     bool good = scopes_read_file(context, scopes, file) && patterns_used(context, file, products);
     for (size_t index = 0; good && index < products->count; index++) {

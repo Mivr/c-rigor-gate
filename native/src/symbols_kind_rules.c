@@ -1,5 +1,7 @@
 #include "symbols.h"
 
+#include <string.h>
+
 static struct json_value *kind_finding(const struct symbols_target *target, const char *rule, const char *key, struct text value)
 {
     struct json_value *finding = symbols_finding(target->context, rule, target->facts->label);
@@ -113,13 +115,41 @@ static void dep_findings(const struct symbols_target *target, const struct kind_
     }
 }
 
+struct reach_walk {
+    const struct kind_map *kinds;
+    bool *seen;
+    size_t *stack;
+    size_t depth;
+};
+
+static void push_deps(struct reach_walk *walk, const struct text_set *deps)
+{
+    for (size_t index = 0; index < deps->count; index++) {
+        const struct kind_entry *dep = symbols_kinds_find(walk->kinds, deps->items[index]);
+        size_t slot = dep == NULL ? 0 : (size_t)(dep - walk->kinds->items);
+        if (dep != NULL && !walk->seen[slot]) {
+            walk->seen[slot] = true;
+            walk->stack[walk->depth++] = slot;
+        }
+    }
+}
+
 static void fixture_findings(const struct symbols_target *target)
 {
-    const struct text_set *deps = &target->facts->deps;
-    for (size_t index = 0; index < deps->count; index++) {
-        const struct kind_entry *dep = symbols_kinds_find(target->kinds, deps->items[index]);
-        if (dep != NULL && dep->fixture) {
-            kind_finding(target, "test-only-reached", "dep", deps->items[index]);
+    struct arena *arena = target->context->arena;
+    size_t count = target->kinds->count;
+    struct reach_walk walk = {target->kinds, arena_allocate(arena, count + 1), arena_allocate(arena, (count + 1) * sizeof(size_t)), 0};
+    memset(walk.seen, 0, count + 1);
+    push_deps(&walk, &target->facts->deps);
+    while (walk.depth > 0) {
+        const struct kind_entry *entry = &target->kinds->items[walk.stack[--walk.depth]];
+        if (!entry->fixture) {
+            push_deps(&walk, &entry->facts->deps);
+        }
+    }
+    for (size_t index = 0; index < count; index++) {
+        if (walk.seen[index] && target->kinds->items[index].fixture) {
+            kind_finding(target, "test-only-reached", "dep", target->kinds->items[index].label);
         }
     }
 }
@@ -127,7 +157,7 @@ static void fixture_findings(const struct symbols_target *target)
 void symbols_kind_findings(const struct symbols_target *target)
 {
     const struct kind_entry *entry = symbols_kinds_find(target->kinds, target->facts->label);
-    if (entry != NULL && !entry->exempt && !entry->sim_only) {
+    if (entry != NULL && !entry->exempt && entry->facts->unit_count > 0) {
         fixture_findings(target);
     }
     if (entry == NULL || entry->kind == KIND_NONE) {
