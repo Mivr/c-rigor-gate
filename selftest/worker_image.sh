@@ -100,17 +100,30 @@ in_proj kill > /dev/null 2>&1
 begin "pinned to an image no worker runs ($OTHER): the first actions get a third digest and never run"
 sed "s/$pin/$OTHER/" .buckconfig > "$proj/.buckconfig"
 [ "$(tool pin "$proj/.buckconfig")" = "$OTHER" ] || fail "$CUR: the copy does not pin $OTHER"
-# 15 s: from the command's start the action reaches the RE queue in under 1 s with a cold daemon (measured), so the
-# wait is about 20 times that; the build must still be running when the time limit stops it (exit 124).
-(cd "$proj" && timeout 15 "${B[@]}" build "$pkg:lib") 2>&1 | strip_ansi > "$out/other.log"
-code="${PIPESTATUS[0]}"
-[ "$code" = 124 ] || fail "$CUR: the build ended by itself (exit $code), it did not wait on the queue" "$out/other.log"
-# A queued action has no command in `what-ran`; its digest is in the event log, on the RE queue stage.
-(cd "$proj" && "${B[@]}" log show > "$out/other.events" 2> "$out/ran.err") || fail "$CUR: log show" "$out/ran.err"
+# The build runs in the background with an event log of its own, and the step waits for the event that puts an action on the RE queue,
+# however long a cold daemon on a loaded host takes to get there (#557); QUEUE_WAIT only stops a step that hangs. Load can slow the build
+# but cannot end it, so the build must then still be running, and still be running STILL_WAIT seconds later: it waits on the queue.
+QUEUE_WAIT=600 STILL_WAIT=10
+(cd "$proj" && exec "${B[@]}" build --event-log "$out/other.json-lines" "$pkg:lib") > "$out/other.log" 2>&1 &
+build_pid=$!
+queued_digests() { [ -f "$out/other.json-lines" ] && jq -R -c 'fromjson? | .. | objects | .ExecutorStage?.stage?.Re?.stage?.Queue? | objects | .action_digest | select(. != null and . != "")' "$out/other.json-lines" | sort -u | jq -s .; }
+waited=0
+while [ "$waited" -lt "$QUEUE_WAIT" ] && kill -0 "$build_pid" 2> /dev/null; do
+  queued_digests > "$out/queued.json" 2> /dev/null && [ "$(jq length "$out/queued.json")" -gt 0 ] && break
+  sleep 1
+  waited=$((waited + 1))
+done
+kill -0 "$build_pid" 2> /dev/null || { wait "$build_pid"; fail "$CUR: the build ended by itself (exit $?), it did not wait on the queue" "$out/other.log"; }
+[ "$waited" -lt "$QUEUE_WAIT" ] || { kill "$build_pid"; wait "$build_pid"; fail "$CUR: no action reached the RE queue in $QUEUE_WAIT s" "$out/other.log"; }
+echo "  an action was on the RE queue about $waited s after the build started"
+sleep "$STILL_WAIT"
+kill -0 "$build_pid" 2> /dev/null || { wait "$build_pid"; fail "$CUR: the build ended by itself (exit $?) after its action was queued" "$out/other.log"; }
+kill "$build_pid"
+wait "$build_pid"
+queued_digests > "$out/queued.json" || fail "$CUR: the event log" "$out/other.log"
 in_proj kill > /dev/null 2>&1
-jq -c '.. | objects | .ExecutorStage?.stage?.Re?.stage?.Queue? | objects | .action_digest | select(. != null and . != "")' "$out/other.events" | sort -u | jq -s . > "$out/queued.json" || fail "$CUR: the event log"
 tool holds '.[2] as $queued | $queued != [] and all(.[0, 1]; . != [] and $queued - map(.digest | text) == $queued)' "$out/pinned.json" "$out/unpinned.json" "$out/queued.json" || fail "$CUR"
-tool say '"  queued, and never run in the 15 s the build waited: \(join(", "))"' "$out/queued.json"
+tool say '"  queued, and never run while the build waited on the queue: \(join(", "))"' "$out/queued.json"
 
 echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"

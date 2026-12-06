@@ -10,6 +10,9 @@ cd "$root"
 B=(tools/buck2)
 PLAT=toolchains//:linux_
 scratch="selftest/scratch_ctest"
+# The most CPU time (user and system, ms) the local run of the `limits` suite may use. Measured: 140 to 640 ms with the limits (the
+# most on the first run of a fresh binary); 5,213 ms with a harness that has neither RLIMIT_FSIZE nor the scratch quota.
+LIMITS_CPU_MS=2500
 pkg="//selftest/scratch_ctest"
 out="$(mktemp -d)"
 cleanup() { rm -rf "$scratch" "$out"; }
@@ -439,15 +442,19 @@ for mode in release san; do
   check_suite limits "$lim_res" || fail "$CUR: $mode"
   grep -o '"id":"limits/[a-z_]*","status":"[a-z]*"' "$lim_res" | sed 's/^/    /'
 done
-# a quota overrun ends within seconds even from a cold run of the binary (wall time of the hostile tests alone)
+# A quota overrun ends within seconds even from a cold run of the binary. The bound is on the CPU time of the run and of every process
+# it waited for (bash's `time`: user and system time from getrusage), not on wall time, which a loaded grading host stretches (#557).
 run "$out/bin.log" build --target-platforms ${PLAT}release "$pkg/limits:t" --show-output || fail "$CUR" "$out/bin.log"
 lim_bin="$root/$(out_of "$out/bin.log" t)"
 limdir="$(mktemp -d)"
 t0=$(date +%s%N)
-( cd "$limdir" && "$lim_bin" --seed 1 --out "$out/lim.local.jsonl" >/dev/null 2>&1 )
+cpu="$( { LC_ALL=C TIMEFORMAT='%3U %3S'; time ( cd "$limdir" && "$lim_bin" --seed 1 --out "$out/lim.local.jsonl" >/dev/null 2>&1 ); } 2>&1 )"
 took=$(( $(date +%s%N) - t0 ))
-echo "  local run of the whole limits suite (all seven tests): $((took / 1000000)) ms"
-[ "$took" -lt 20000000000 ] || fail "$CUR: the limits suite took 20 s or more"
+cpu_ms="$(awk 'NF == 2 && $1 ~ /^[0-9]+\.[0-9]+$/ && $2 ~ /^[0-9]+\.[0-9]+$/ { printf "%d", ($1 + $2) * 1000 }' <<< "$cpu")"
+[ -n "$cpu_ms" ] || fail "$CUR: no CPU time for the local run of the limits suite ('$cpu')"
+echo "  local run of the whole limits suite (all seven tests): ${cpu_ms} ms of CPU, $((took / 1000000)) ms of wall time"
+[ "$cpu_ms" -lt "$LIMITS_CPU_MS" ] || fail "$CUR: the limits suite used $cpu_ms ms of CPU, $LIMITS_CPU_MS or more"
+check_suite limits "$out/lim.local.jsonl" || fail "$CUR: the local run of the limits suite"
 leftover="$(ls -A "${TMPDIR:-/tmp}" | grep -c '^ctest\.' || true)"
 [ "$leftover" = 0 ] || fail "$CUR: $leftover ctest.* scratch directories left in ${TMPDIR:-/tmp}"
 rm -rf "$limdir"
