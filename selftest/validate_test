@@ -41,12 +41,15 @@ cat > "$repo/selftest/stand-in.sh" <<'EOF'
 #!/bin/bash
 echo "$$" >> "$WORK/started"
 if [ "$(basename "$0")" = "$DAEMON_OF" ]; then
-  sleep 300 &
+  setsid sleep 300 &
   echo "$!" > daemon.pid
   echo "$!" >> "$WORK/daemons"
   touch "$WORK/root2-busy"
 fi
-exec sleep "$NAP"
+sleep "$NAP" &
+nap=$!
+echo "$nap" >> "$WORK/started"
+wait "$nap"
 EOF
 names=$(sed -nE 's/^(root_lane|other_lanes)=\((.*)\)$/\2/p' "$repo/tools/validate.sh")
 for name in $names; do cp "$repo/selftest/stand-in.sh" "$repo/selftest/$name.sh"; done
