@@ -18,7 +18,7 @@ order, from a second worktree of the branch at `$TMPDIR/validate/root2`. That is
 `buck2 log what-ran`. The two lists take about the same time on the farm, and together they were the whole wall time of a run (#504). The default is one
 root lane; the farm chooses. Each lane is a job of its own, so a process group of its own. The worktree and its daemon are removed at the end, and
 also when the script gets TERM or INT: it then ends the process group of every lane first (the lane, its selftest and that selftest's children, such as
-a Buck2 client), and exits with 143 or 130. `selftest/validate_test` shows this with stand-in selftests (CI runs it).
+a Buck2 client), and exits with 143 or 130. `selftest/validate_test` shows this with stand-in selftests; run it by hand until CI runs it (#504's workflow PR).
 
 `selftest/<name>.sh` can be run alone. A script that is a step of another one:
 

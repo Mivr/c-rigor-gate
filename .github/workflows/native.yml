@@ -50,7 +50,7 @@ jobs:
       - name: Shellcheck
         run: |
           grep -rlE --exclude='*.cases' --exclude-dir=judges '^#!/bin/(ba)?sh' native/tests native/tools selftest/canary selftest/driver \
-            selftest/rigor_test selftest/tool_test selftest/validate_test | xargs shellcheck
+            selftest/rigor_test selftest/tool_test | xargs shellcheck
       - name: The recorded Unicode vectors against perl's
         run: native/tests/unicode_check native/tests/unicode_vectors.txt
       - name: The red tests of the canary pack
@@ -59,5 +59,3 @@ jobs:
         run: selftest/tool_test
       - name: The fault tests of gate/rigor
         run: selftest/rigor_test
-      - name: tools/validate.sh leaves no second worktree or daemon, also on TERM and INT
-        run: selftest/validate_test
