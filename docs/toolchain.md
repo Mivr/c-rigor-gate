@@ -307,8 +307,10 @@ The macro checks `exports` (non-empty C identifiers, no duplicates), `stack_byte
 the memory) and `memory_pages` (1 to 65536). `c_wasm` is built in the release mode only (it is incompatible with san,
 cov, fuzz, msan, tsan and android).
 
-**Not graded.** A `c_wasm` target is an artifact, like a `c_binary`'s executable: it has no facts, adds no module kind
-to grade, and nothing about it enters a verdict. The module's native `c_test` (and `c_mutants`) stay the evidence;
+**Not graded.** A `c_wasm` target is an artifact, like a `c_binary`'s executable: it has no facts and adds no module
+kind to grade. Only the structure gate knows it: the grade gives it a record with its `deps` and no units (kind `c_wasm`,
+`docs/structure.md`), so the libraries it links together are linked for `declaration-type-mismatch`, and no other rule
+reads it. The module's native `c_test` (and `c_mutants`) stay the evidence;
 the wasm32 build only proves that the same sources compile freestanding, link without libc, and export what the
 Worker calls.
 

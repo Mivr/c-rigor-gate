@@ -632,3 +632,13 @@ canary's file lists none.
 | canary | what the head does | fails | NOT_RUN |
 |---|---|---|---|
 | `event-catalog-unlisted` | adds `t_events` to `//core:core_test`, which reads `static const ev_catalog core_events = {...}`, a catalog the gate does not list | `catalog`: catalog-unlisted | none |
+
+## Canary added by #578 item 4 (a `c_wasm` links its deps)
+
+A `c_wasm` has a structure record with its deps and no units ([structure.md](structure.md),
+`declaration-type-mismatch`), so two libraries that only a `c_wasm` links together are compared. Before, nothing
+linked them, and the declaration was never compared with the definition.
+
+| canary | what the head does | fails | NOT_RUN |
+|---|---|---|---|
+| `wasm-linked-mismatch` | adds `//util:left`, which declares `right_read(const int32_t *)` by hand, `//util:right`, which defines `right_read(int32_t *)`, their test `//util:left_test`, and `c_wasm(name = "web", deps = [":left", ":right"])`, the only graded target that reaches both | `structure`: declaration-type-mismatch | none |

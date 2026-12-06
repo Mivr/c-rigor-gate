@@ -812,7 +812,8 @@ def c_wasm(name, deps, exports, stack_bytes = 65536, memory_pages = 32, visibili
     The gate's toolchains/wasm/rt/fsl.c (memcpy, memmove, memset, memcmp, memchr, strlen, strcmp, strncmp, strchr) is linked
     in, then `lld -flavor wasm --no-entry --export=<each of exports> -z stack-size=<stack_bytes>
     --initial-memory=<memory_pages * 64 KiB> --max-memory=<the same> --strip-debug`. An undefined symbol is a link error.
-    The module is an artifact, like a `c_binary`'s executable: it is not graded and has no facts of its own; the
+    The module is an artifact, like a `c_binary`'s executable: it is not graded and has no facts of its own (the structure
+    gate only links its deps, docs/toolchain.md); the
     module's `c_test` and `c_mutants` stay the evidence. Built in the release mode only.
     """
     _symbol_names("c_wasm", "exports", exports)
