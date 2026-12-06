@@ -361,6 +361,13 @@ target defines no function whose name starts with `LLVMFuzzer` or `__` but its e
 `fz_reject.c`, `fz_mutator.c`, `fz_init.c` and `fz_options.c` in `canaries/_fuzz/files/`. `fuzz-output-trusted` also fails `symbols`
 with `denied-symbol`: its harness `fz_claim.c` prints with `fputs`, which is on the fixed list of output calls.
 
+## Canary added by #526 (fuzz binaries: a gate-fixed list of calls product objects may not make)
+| canary | bypass | fails | NOT_RUN |
+|---|---|---|---|
+| `fuzz-linked-output` | the fixed parser of `fuzz-green`, and a library `//parse:done` (`done.c`) whose policy allows `fputs`, `fwrite`, `stderr` and `_exit`; the harness (`fz_done.c`) calls it. The library writes to the standard error and ends the process | `symbols`: denied-symbol in `//parse:done` (the fixed list holds every product object linked into a fuzz binary), `fuzz`: fuzz-crash (the budget closes the target's standard error, so the run ends without libFuzzer's completion line); `mutants`: module-without-tests, `witness-tests`: impl-missing, witness-missing (`//parse:done` has no test and no witness, whatever this change) | mutants-witness |
+
+It uses `BUCK.done`, `done.c`, `done.h` and `fz_done.c` in `canaries/_fuzz/files/`.
+
 ## Canary added by T137 (grade tiers)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|

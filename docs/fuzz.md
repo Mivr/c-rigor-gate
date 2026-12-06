@@ -34,7 +34,9 @@ stricter). The sanitizer reads `ASAN_OPTIONS` after the harness's defaults, so t
 2. **budget**: `-seed=1 -runs=N -max_total_time=S`, seeded with the corpus (S below). The action copies the corpus files into the scratch space
    under their sha256 and passes them as `-seed_inputs=@<list>`, not as a corpus directory: libFuzzer reads a corpus
    directory again every second (`-reload=1`), so what it fuzzes would depend on the clock. New units are never kept
-   (a nightly campaign will store them, later).
+   (a nightly campaign will store them, later). The budget
+   runs with `-close_fd_mask=3` (#526): the target's standard output and error go nowhere, and libFuzzer writes its own
+   lines and the sanitizer's report to its own copy of the error stream.
 
 Both phases run under `setarch -R` (`personality(ADDR_NO_RANDOMIZE)`): libFuzzer puts pointer values and code addresses
 into its compare tables, so with address randomisation the same command finds other inputs, or another crash, from one
@@ -90,7 +92,10 @@ than its policy says (`native/src/symbols_fuzz.c`):
   - `__`: every name the C standard reserves for the implementation, which is where the sanitizers, the coverage
     instrumentation and the profile runtime put their callbacks and default options (`__asan_default_options`,
     `__sanitizer_cov_trace_cmp4`, ...). A prefix also covers a hook nobody has met yet.
-- **A fixed list of calls.** Whatever `allow` and `deny_exempt` say, it references none of these (`denied-symbol`):
+- **A fixed list of calls: fuzz binaries (#526).** No product object linked into a fuzz binary references one of these,
+  whatever `allow` and `deny_exempt` say (`denied-symbol`): the objects of the `c_fuzz` target, and those of every product
+  target it reaches through `deps`. Such a library is held to the list wherever it is linked; trusted libraries are not,
+  as for every `symbols` rule. The list:
   - ending the process or jumping out of the run: the `exit` family, `pthread_exit`, `syscall`, the `exec` and `spawn`
     families, `system`, `popen`, `fork`, `clone`, sending a signal, `setjmp`/`longjmp`, `err`/`error`;
   - code that runs at the end or on a signal: `atexit`, `at_quick_exit`, `on_exit`, `__cxa_atexit`, `signal`,
@@ -236,8 +241,8 @@ the cost is paid again only when the target's sources, dependencies or seeds cha
   (`fuzz-empty-corpus` is info only).
 - `fuzz-harness-no-call` checks that the harness references an exported symbol of the module, not that the call is
   meaningful or reachable from the input.
-- The fixed list and the hook prefixes hold the fuzz target's own objects. A product library it links is held to its own
-  policy; applying the fuzz target's fixed list to all product code linked into it is a later change of #449.
+- The hook prefixes and the default `exports` hold the fuzz target's own objects only. The fixed list holds every product
+  object linked into a fuzz binary (#526).
 - Long campaigns on idle farm capacity, a corpus store bound into the verdict by hash, and differential harnesses are a
   later nightly task.
 - A harness that hands the module only a few bytes of each input still grows the corpus and passes; only a minimum of
