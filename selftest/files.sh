@@ -104,7 +104,7 @@ grep '^_SYSTEM_LIBS = \[' rules/c.bzl | strings > "$out/rule"
 grep '^const char \*const facts_system_libs\[\]' native/src/facts.c | strings > "$out/c"
 same "$out/rule" "$out/c"
 
-begin "native/tools/cc_build.sh builds with the flags of native/c.bzl, read from it, and refuses a form it does not read (#559)"
+begin "native/tools/cc_build.sh builds with the flags of native/c.bzl, read from it, and refuses a form it does not read; native/ sets flags nowhere else (#559)"
 {
   awk '$0 == "def _compile_flags():" { on = 1 } on && $0 == "" { exit } on' native/c.bzl
   for block in _COMPILE_BY_MODE _LINK_BY_MODE; do
@@ -137,6 +137,28 @@ for plant in 's/(\n    "-Wall",\n)/$1    # "-w",\n/' 's/(\n    "-Wimplicit-fallt
 done > "$out/drift/results"
 printf 'refused (exit 2)\n%.0s' 1 2 3 4 5 6 > "$out/known"
 same "$out/drift/results" "$out/known"
+# flag_uses C_BZL: every flags attribute of the build files of native/ (its fixture products aside), C_BZL read as native/c.bzl
+flag_uses() {
+  git ls-files native | grep -E '(^|/)(BUCK|TARGETS)$|\.bzl$' | grep -v '^native/tests/oracle/' | grep -vxF native/c.bzl > "$out/build_files"
+  { grep -E 'flags[[:space:]]*=|flags"' "$1" | sed 's|^|native/c.bzl: |'; xargs grep -HE 'flags[[:space:]]*=|flags"' < "$out/build_files"; } || true
+}
+flag_uses native/c.bzl > "$out/uses"
+printf 'native/c.bzl:         %s\n' 'compiler_flags = _compile_flags(),' 'compiler_flags = _compile_flags(),' 'linker_flags = select(_LINK_BY_MODE),' > "$out/known"
+same "$out/uses" "$out/known"
+for plant in 's/compiler_flags = _compile_flags\(\),/compiler_flags = _compile_flags() + ["-Wundef"],/' \
+  's/linker_flags = select\(_LINK_BY_MODE\),/linker_flags = select(_LINK_BY_MODE) + ["-Wl,-z,defs"],/' \
+  's/(        header_namespace = "",\n)/$1        preprocessor_flags = ["-DNDEBUG"],\n/' 's/(        header_namespace = "",\n)/$1        exported_linker_flags = ["-lpthread"],\n/'; do
+  perl -0pe "$plant" native/c.bzl > "$out/drift/uses.bzl"
+  if cmp -s native/c.bzl "$out/drift/uses.bzl"; then
+    echo "not planted: $plant"
+  elif flag_uses "$out/drift/uses.bzl" | cmp -s - "$out/known"; then
+    echo "missed: $plant"
+  else
+    echo refused
+  fi
+done > "$out/drift/uses"
+printf 'refused\n%.0s' 1 2 3 4 > "$out/known"
+same "$out/drift/uses" "$out/known"
 
 begin "the budgets of rules/fuzz.bzl are those of the C: what the policy demands by default, and the maximum"
 numbers rules/fuzz.bzl FUZZ_POLICY_RUNS FUZZ_MAX_RUNS | sed "s/^FUZZ_POLICY_RUNS /FUZZ_DEFAULT_RUNS /" > "$out/rule"
