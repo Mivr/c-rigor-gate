@@ -206,8 +206,15 @@ static int try_unix_sockets(char **words)
     (void)words;
     int pair[2] = {-1, -1};
     bool held = denied(make_socket(AF_UNIX, SOCK_STREAM), "socket AF_UNIX");
-    held = denied(socketpair(AF_UNIX, SOCK_STREAM, 0, pair), "socketpair AF_UNIX") && held;
     bool fine = allowed(make_socket(AF_INET, SOCK_STREAM), "socket AF_INET");
+    long inet6 = make_socket(AF_INET6, SOCK_STREAM);
+    bool absent = inet6 < 0 && errno == EAFNOSUPPORT;
+    fine = (allowed(inet6, "socket AF_INET6") || absent) && fine;
+    fine = allowed(socketpair(AF_UNIX, SOCK_STREAM, 0, pair), "socketpair AF_UNIX") && fine;
+    if (pair[0] >= 0) {
+        close(pair[0]);
+        close(pair[1]);
+    }
     return !fine ? attempt_denied : held ? attempt_held : attempt_allowed;
 }
 
