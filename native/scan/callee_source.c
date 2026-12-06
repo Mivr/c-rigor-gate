@@ -128,9 +128,33 @@ static bool object_const(struct text type)
     return read_stars(&cursor) && skip_bounds(&cursor) && cursor.offset == type.length && cursor.is_const;
 }
 
+static size_t last_close(struct text type)
+{
+    size_t close = type.length;
+    for (size_t i = 0; i < type.length; i++) {
+        close = type.bytes[i] == ')' ? i : close;
+    }
+    return close;
+}
+
+static bool unnamed_record_const(struct text type, size_t open)
+{
+    struct text rest = text_from(type, open);
+    bool unnamed = text_starts_with(rest, text_of("(unnamed ")) || text_starts_with(rest, text_of("(anonymous "));
+    if (!unnamed || text_find(type, text_of("("), open + 1) != type.length || last_close(type) == type.length) {
+        return false;
+    }
+    struct cursor cursor = {type, last_close(type) + 1, false};
+    return skip_bounds(&cursor) && cursor.offset == type.length && text_starts_with(type, text_of("const "));
+}
+
 static bool const_at_top(struct text type)
 {
-    return text_contains(type, "(") ? declarator_const(type) : object_const(type);
+    size_t open = text_find(type, text_of("("), 0);
+    if (open == type.length) {
+        return object_const(type);
+    }
+    return declarator_const(type) || unnamed_record_const(type, open);
 }
 
 static bool is_const(const struct node *node)
