@@ -1079,6 +1079,10 @@ data 23
 M 100644 inline mutants-duplicate-id-in-other-file/case/reports/000.json
 data 2940
 {"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "tests": ["core__core_test"], "sources": [{"file": "core/core.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 2, "functions": [{"name": "add", "line": 1}, {"name": "sub", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}, {"file": "core/b.c", "sha256": "0000000000000000000000000000000000000000000000000000000000000000", "definitions": 1, "functions": [{"name": "add", "line": 1}], "skipped": [], "hidden": [], "baseline": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "baseline_o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}, "original": {"status": "ok", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}], "baseline_runs": {"core__core_test": {"rc": 0, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 2}}\n"}}, "mutants": [{"id": "0000000000000001", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}}, "runs": {"core__core_test": {"rc": 1, "timed_out": false, "results": "{\"id\": \"core/add\", \"status\": \"fail\", \"asserts\": 2, \"reason\": \"1 of 2 checks failed; first: x\"}\n{\"id\": \"core/sign\", \"status\": \"pass\", \"asserts\": 2, \"reason\": \"\"}\n{\"summary\": {\"total\": 2, \"passed\": 1}}\n"}}}, {"id": "0000000000000002", "file": "core/core.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "sub", "line": 2, "compile": {"status": "ok", "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "o0": {"status": "ok", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"}}, "runs": {}}, {"id": "0000000000000001", "file": "core/b.c", "begin_offset": 1, "end_offset": 2, "original": "a + b", "replacement": "a - b", "operator": "arithmetic", "function": "add", "line": 1, "compile": {"status": "ok", "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}, "runs": {"core__core_test": {"rc": -11, "timed_out": false, "results": null}}}]}
+M 100644 inline mutants-duplicate-id-in-other-file/note
+data 191
+Two mutants of one report with the same id are refused as duplicate mutant ids (#421). The gate at 64b6e93 allowed them in different files, and then looked their verdicts up by the id alone.
+
 M 100644 inline mutants-duplicate-id-of-duplicate/case/TASK.toml
 data 26
 id = "c"
@@ -2874,6 +2878,10 @@ data 44
 M 100644 inline mutants-perf-baseline-overflow-no-survivor/case/perf/000.json
 data 1231
 {"schema": 1, "label": "//gate-mutants:m_core_core_e8c011ea", "targets": {"//gate-perf:walk_perf": {"baseline": [{"name": "walk", "seed": 1, "n": 1, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 1, "instructions": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, "libc_bytes": 0, "cpu": "Model X"}, {"name": "walk", "seed": 1, "n": 800, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 800, "instructions": 1, "libc_bytes": 0, "cpu": "Model X"}], "mutants": {"0000000000000003": [{"name": "walk", "seed": 1, "n": 200, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 200, "instructions": 1000, "libc_bytes": 64, "cpu": "Model X"}, {"name": "walk", "seed": 1, "n": 800, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 800, "instructions": 9000, "libc_bytes": 256, "cpu": "Model X"}]}}}}
+M 100644 inline mutants-perf-baseline-overflow-no-survivor/note
+data 171
+A perf record whose n or counter does not fit in 64 bits cannot be used (#421), so it kills no mutant. The gate at 64b6e93 computed with it and ended in an OverflowError.
+
 M 100644 inline mutants-perf-baseline-unavailable/case/TASK.toml
 data 26
 id = "c"
@@ -6562,6 +6570,7 @@ C "mutants-account-all/run" mutants-duplicate-id-in-other-file/run
 C "mutants-account-all/work" mutants-duplicate-id-in-other-file/work
 C "mutants-account-all/case/manifest.json" mutants-duplicate-id-of-duplicate/case/manifest.json
 C "mutants-account-all/case/plan.json" mutants-duplicate-id-of-duplicate/case/plan.json
+C "mutants-duplicate-id-in-other-file/note" mutants-duplicate-id-of-duplicate/note
 C "mutants-account-all/run" mutants-duplicate-id-of-duplicate/run
 C "mutants-account-all/work" mutants-duplicate-id-of-duplicate/work
 C "mutants-account-all/case/manifest.json" mutants-duplicate-no-o0-first/case/manifest.json
@@ -7148,6 +7157,7 @@ C "mutants-account-all/run" mutants-mutant-runs-unknown/run
 C "mutants-account-all/work" mutants-mutant-runs-unknown/work
 C "mutants-account-all/case/manifest.json" mutants-mutant-same-id-two-files/case/manifest.json
 C "mutants-account-all/case/plan.json" mutants-mutant-same-id-two-files/case/plan.json
+C "mutants-duplicate-id-in-other-file/note" mutants-mutant-same-id-two-files/note
 C "mutants-account-all/run" mutants-mutant-same-id-two-files/run
 C "mutants-account-all/work" mutants-mutant-same-id-two-files/work
 C "mutants-account-all/case/manifest.json" mutants-no-functions/case/manifest.json
@@ -7341,18 +7351,21 @@ C "mutants-account-all/case/manifest.json" mutants-perf-overflow/case/manifest.j
 C "mutants-evidence-bad-utf8/case/plan.json" mutants-perf-overflow/case/plan.json
 C "mutants-evidence-bad-utf8/case/policy.toml" mutants-perf-overflow/case/policy.toml
 C "mutants-evidence-bad-utf8/case/reports" mutants-perf-overflow/case/reports
+C "mutants-perf-baseline-overflow-no-survivor/note" mutants-perf-overflow/note
 C "mutants-account-all/run" mutants-perf-overflow/run
 C "mutants-account-all/work" mutants-perf-overflow/work
 C "mutants-account-all/case/manifest.json" mutants-perf-same-id-killed/case/manifest.json
 C "mutants-perf-approved/case/perf" mutants-perf-same-id-killed/case/perf
 C "mutants-evidence-bad-utf8/case/plan.json" mutants-perf-same-id-killed/case/plan.json
 C "mutants-evidence-bad-utf8/case/policy.toml" mutants-perf-same-id-killed/case/policy.toml
+C "mutants-duplicate-id-in-other-file/note" mutants-perf-same-id-killed/note
 C "mutants-account-all/run" mutants-perf-same-id-killed/run
 C "mutants-account-all/work" mutants-perf-same-id-killed/work
 C "mutants-account-all/case/manifest.json" mutants-perf-same-id/case/manifest.json
 C "mutants-perf-approved/case/perf" mutants-perf-same-id/case/perf
 C "mutants-evidence-bad-utf8/case/plan.json" mutants-perf-same-id/case/plan.json
 C "mutants-evidence-bad-utf8/case/policy.toml" mutants-perf-same-id/case/policy.toml
+C "mutants-duplicate-id-in-other-file/note" mutants-perf-same-id/note
 C "mutants-account-all/run" mutants-perf-same-id/run
 C "mutants-account-all/work" mutants-perf-same-id/work
 C "mutants-account-all/case/manifest.json" mutants-perf-target-unknown-unresolved/case/manifest.json
@@ -9394,27 +9407,27 @@ data 594
 
 M 100644 inline mutants-duplicate-id-in-other-file/exit
 data 2
-1
+2
 
-M 100644 inline mutants-duplicate-id-in-other-file/stdout
-data 26
-mutants FAIL (2 findings)
+M 100644 inline mutants-duplicate-id-in-other-file/stderr
+data 84
+rigor: internal error: InternalError: @CASE@/reports/000.json: duplicate mutant ids
 
 M 100644 inline mutants-duplicate-id-in-other-file/work/out.json
-data 633
-{"findings":[{"file":"core/b.c","function":"add","module":"//core:core","rule":"crash-only-function","severity":"error"},{"file":"core/core.c","function":"sub","module":"//core:core","rule":"crash-only-function","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":3},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":3,"verdicts":{"duplicate":1,"equivalent":0,"killed-assert":1,"killed-crash":1,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
+data 177
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: duplicate mutant ids"},"status":"FAIL"}
 
 M 100644 inline mutants-duplicate-id-of-duplicate/exit
 data 2
-1
+2
 
-M 100644 inline mutants-duplicate-id-of-duplicate/stdout
-data 26
-mutants FAIL (1 findings)
+M 100644 inline mutants-duplicate-id-of-duplicate/stderr
+data 84
+rigor: internal error: InternalError: @CASE@/reports/000.json: duplicate mutant ids
 
 M 100644 inline mutants-duplicate-id-of-duplicate/work/out.json
-data 529
-{"findings":[{"file":"core/core.c","function":"sub","module":"//core:core","rule":"no-assert-kill-function","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":4},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":4,"verdicts":{"duplicate":2,"equivalent":0,"killed-assert":2,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
+data 177
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: duplicate mutant ids"},"status":"FAIL"}
 
 M 100644 inline mutants-duplicate-no-o0-first/exit
 data 2
@@ -10906,15 +10919,15 @@ data 205
 
 M 100644 inline mutants-mutant-same-id-two-files/exit
 data 2
-1
+2
 
-M 100644 inline mutants-mutant-same-id-two-files/stdout
-data 26
-mutants FAIL (1 findings)
+M 100644 inline mutants-mutant-same-id-two-files/stderr
+data 84
+rigor: internal error: InternalError: @CASE@/reports/000.json: duplicate mutant ids
 
 M 100644 inline mutants-mutant-same-id-two-files/work/out.json
-data 705
-{"findings":[{"file":"core/b.c","function":"add","id":"0000000000000001","line":1,"module":"//core:core","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":2},"survivors":[{"at":"core/b.c:1","id":"0000000000000001","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
+data 177
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: duplicate mutant ids"},"status":"FAIL"}
 
 M 100644 inline mutants-no-functions/exit
 data 2
@@ -11050,15 +11063,15 @@ data 926
 
 M 100644 inline mutants-perf-baseline-overflow-no-survivor/exit
 data 2
-2
+0
 
-M 100644 inline mutants-perf-baseline-overflow-no-survivor/stderr
-data 72
-rigor: internal error: OverflowError: int too large to convert to float
+M 100644 inline mutants-perf-baseline-overflow-no-survivor/stdout
+data 26
+mutants PASS (0 findings)
 
 M 100644 inline mutants-perf-baseline-overflow-no-survivor/work/out.json
-data 165
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"OverflowError: int too large to convert to float"},"status":"FAIL"}
+data 487
+{"findings":[],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":1},"perf":{"candidates":0,"killed":[],"targets":["//gate-perf:walk_perf"]},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":1,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"PASS"}
 
 M 100644 inline mutants-perf-baseline-unavailable/exit
 data 2
@@ -11314,39 +11327,39 @@ data 681
 
 M 100644 inline mutants-perf-overflow/exit
 data 2
-2
+1
 
-M 100644 inline mutants-perf-overflow/stderr
-data 72
-rigor: internal error: OverflowError: int too large to convert to float
+M 100644 inline mutants-perf-overflow/stdout
+data 26
+mutants FAIL (1 findings)
 
 M 100644 inline mutants-perf-overflow/work/out.json
-data 165
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"OverflowError: int too large to convert to float"},"status":"FAIL"}
+data 783
+{"findings":[{"file":"core/core.c","function":"add","id":"0000000000000003","line":3,"module":"//core:core","operator":"arithmetic","original":"a + b","replacement":"a - b","rule":"survived-mutant","severity":"error"}],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":2},"perf":{"candidates":1,"killed":[],"targets":["//gate-perf:walk_perf"]},"survivors":[{"at":"core/core.c:3","id":"0000000000000003","operator":"arithmetic","replacement":"a - b"}],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":0,"survived":1,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"FAIL"}
 
 M 100644 inline mutants-perf-same-id-killed/exit
 data 2
-0
+2
 
-M 100644 inline mutants-perf-same-id-killed/stdout
-data 26
-mutants PASS (0 findings)
+M 100644 inline mutants-perf-same-id-killed/stderr
+data 84
+rigor: internal error: InternalError: @CASE@/reports/000.json: duplicate mutant ids
 
 M 100644 inline mutants-perf-same-id-killed/work/out.json
-data 681
-{"findings":[],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":2},"perf":{"candidates":1,"killed":[{"at":"core/core.c:3","class":"O(n)","count1":1000,"count2":9000,"counter":"instructions","id":"0000000000000003","limit":4416,"n1":200,"n2":800,"ratio":"9.000","target":"//gate-perf:walk_perf"}],"targets":["//gate-perf:walk_perf"]},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":1,"killed-crash":0,"killed-perf":1,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"PASS"}
+data 177
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: duplicate mutant ids"},"status":"FAIL"}
 
 M 100644 inline mutants-perf-same-id/exit
 data 2
-0
+2
 
-M 100644 inline mutants-perf-same-id/stdout
-data 26
-mutants PASS (0 findings)
+M 100644 inline mutants-perf-same-id/stderr
+data 84
+rigor: internal error: InternalError: @CASE@/reports/000.json: duplicate mutant ids
 
 M 100644 inline mutants-perf-same-id/work/out.json
-data 873
-{"findings":[],"gate":"mutants","metadata":{"approvals_used":[],"modules":{"//core:core":{"operators":{"arithmetic":2},"perf":{"candidates":2,"killed":[{"at":"core/core.c:3","class":"O(n)","count1":1000,"count2":9000,"counter":"instructions","id":"0000000000000003","limit":4416,"n1":200,"n2":800,"ratio":"9.000","target":"//gate-perf:walk_perf"},{"at":"core/b.c:9","class":"O(n)","count1":1000,"count2":9000,"counter":"instructions","id":"0000000000000003","limit":4416,"n1":200,"n2":800,"ratio":"9.000","target":"//gate-perf:walk_perf"}],"targets":["//gate-perf:walk_perf"]},"survivors":[],"tce":{"equivalent_o0":0,"equivalent_o2":0},"total":2,"verdicts":{"duplicate":0,"equivalent":0,"killed-assert":0,"killed-crash":0,"killed-perf":2,"survived":0,"unrun":0,"unviable":0}}},"targets":{"//core:core":"//gate-mutants:m_core_core_e8c011ea"},"tier":"full"},"status":"PASS"}
+data 177
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: @CASE@/reports/000.json: duplicate mutant ids"},"status":"FAIL"}
 
 M 100644 inline mutants-perf-target-unknown-unresolved/exit
 data 2

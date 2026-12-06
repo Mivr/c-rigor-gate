@@ -185,7 +185,7 @@ static bool load_result(struct fuzz_run *run, const char *directory, const struc
 
 bool fuzz_load_results(struct fuzz_run *run, const char *directory)
 {
-    struct results_spec spec = {"fuzz", suffixes, sizeof suffixes / sizeof suffixes[0], 0, true, true};
+    struct results_spec spec = {"fuzz", suffixes, sizeof suffixes / sizeof suffixes[0], 0, true};
     struct results_index index;
     if (!results_dir_load(run->context, &spec, directory, &index)) {
         return false;

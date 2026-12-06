@@ -73,9 +73,14 @@ bool perf_parse_records(struct pyaccess access, struct text path, struct text da
     return true;
 }
 
+static bool natural_in_64_bits(const struct json_value *value)
+{
+    return value != NULL && json_is_natural(value) && value->digits.length == 0;
+}
+
 static bool positive_integer(const struct json_value *value)
 {
-    return value != NULL && json_is_natural(value) && !json_number_equals(value, 0);
+    return natural_in_64_bits(value) && value->integer > 0;
 }
 
 static bool sized_ok(const struct json_value *record)
@@ -88,7 +93,7 @@ static bool counted(const struct json_value *record)
 {
     for (size_t i = 0; i < COUNTER_COUNT; i++) {
         const struct json_value *count = json_get_literal(record, counters[i]);
-        if (count == NULL || !json_is_natural(count)) {
+        if (!natural_in_64_bits(count)) {
             return false;
         }
     }

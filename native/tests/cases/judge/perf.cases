@@ -65,6 +65,10 @@ data 397
 {"name": "walk", "seed": 1, "n": 200, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 200, "instructions": 1000000000000000000000000000000, "libc_bytes": 0, "cpu": "Model X"}
 {"name": "walk", "seed": 1, "n": 800, "status": "ok", "counter": "perf_event_open", "errno": 0, "input_len": 800, "instructions": 10000000000000000000000000000000, "libc_bytes": 0, "cpu": "Model X"}
 
+M 100644 inline perf-big-counts/note
+data 172
+A record whose n or counter does not fit in 64 bits is perf-record-bad (#421). The gate at 64b6e93 computed with it, and could end in an OverflowError or a NaN ValueError.
+
 M 100644 inline perf-big-log/case/TASK.toml
 data 26
 id = "c"
@@ -1208,6 +1212,10 @@ data 51
 {"outputs": {"//gate-perf:walk_perf": "000.jsonl"}}
 M 100644 inline perf-empty-file/case/results/000.jsonl
 data 0
+
+M 100644 inline perf-empty-file/note
+data 136
+A results file without records is perf-record-bad with 0 records and cpu null (#421), where the gate at 64b6e93 ended in an IndexError.
 
 M 100644 inline perf-exceeded-both/case/TASK.toml
 data 26
@@ -3009,14 +3017,17 @@ C "perf-at-limit/case/policy.toml" perf-big-counts/case/policy.toml
 C "perf-at-limit/run" perf-big-counts/run
 C "perf-at-limit/work" perf-big-counts/work
 C "perf-at-limit/case/manifest.json" perf-big-log/case/manifest.json
+C "perf-big-counts/note" perf-big-log/note
 C "perf-at-limit/run" perf-big-log/run
 C "perf-at-limit/work" perf-big-log/work
 C "perf-at-limit/case/manifest.json" perf-big-ok/case/manifest.json
 C "perf-at-limit/case/policy.toml" perf-big-ok/case/policy.toml
+C "perf-big-counts/note" perf-big-ok/note
 C "perf-at-limit/run" perf-big-ok/run
 C "perf-at-limit/work" perf-big-ok/work
 C "perf-at-limit/case/manifest.json" perf-big-uneven/case/manifest.json
 C "perf-at-limit/case/policy.toml" perf-big-uneven/case/policy.toml
+C "perf-big-counts/note" perf-big-uneven/note
 C "perf-at-limit/run" perf-big-uneven/run
 C "perf-at-limit/work" perf-big-uneven/work
 C "perf-at-limit/case/manifest.json" perf-blank-lines/case/manifest.json
@@ -3398,6 +3409,7 @@ C "perf-at-limit/run" perf-count-float/run
 C "perf-at-limit/work" perf-count-float/work
 C "perf-at-limit/case/manifest.json" perf-count-inf-product/case/manifest.json
 C "perf-at-limit/case/policy.toml" perf-count-inf-product/case/policy.toml
+C "perf-big-counts/note" perf-count-inf-product/note
 C "perf-at-limit/run" perf-count-inf-product/run
 C "perf-at-limit/work" perf-count-inf-product/work
 C "perf-at-limit/case/manifest.json" perf-count-missing/case/manifest.json
@@ -3410,6 +3422,7 @@ C "perf-at-limit/run" perf-count-negative/run
 C "perf-at-limit/work" perf-count-negative/work
 C "perf-at-limit/case/manifest.json" perf-count-too-big/case/manifest.json
 C "perf-at-limit/case/policy.toml" perf-count-too-big/case/policy.toml
+C "perf-big-counts/note" perf-count-too-big/note
 C "perf-at-limit/run" perf-count-too-big/run
 C "perf-at-limit/work" perf-count-too-big/work
 C "perf-at-limit/case/manifest.json" perf-count-unavailable-first/case/manifest.json
@@ -3537,6 +3550,7 @@ C "perf-at-limit/work" perf-one-record/work
 C "perf-at-limit/case/manifest.json" perf-output-absolute/case/manifest.json
 C "perf-at-limit/case/policy.toml" perf-output-absolute/case/policy.toml
 C "perf-audit/case/results" perf-output-absolute/case/results
+C "perf-empty-file/note" perf-output-absolute/note
 C "perf-at-limit/run" perf-output-absolute/run
 C "perf-at-limit/work" perf-output-absolute/work
 C "perf-at-limit/case/manifest.json" perf-output-empty/case/manifest.json
@@ -3802,10 +3816,12 @@ C "perf-at-limit/run" perf-policy-tables-328/run
 C "perf-at-limit/work" perf-policy-tables-328/work
 C "perf-at-limit/case/manifest.json" perf-ratio-exact-verdict/case/manifest.json
 C "perf-nlogn-n1-one/case/policy.toml" perf-ratio-exact-verdict/case/policy.toml
+C "perf-big-counts/note" perf-ratio-exact-verdict/note
 C "perf-at-limit/run" perf-ratio-exact-verdict/run
 C "perf-at-limit/work" perf-ratio-exact-verdict/work
 C "perf-at-limit/case/manifest.json" perf-ratio-exact/case/manifest.json
 C "perf-at-limit/case/policy.toml" perf-ratio-exact/case/policy.toml
+C "perf-big-counts/note" perf-ratio-exact/note
 C "perf-at-limit/run" perf-ratio-exact/run
 C "perf-at-limit/work" perf-ratio-exact/work
 C "perf-at-limit/case/manifest.json" perf-ratio-half/case/manifest.json
@@ -3814,10 +3830,12 @@ C "perf-at-limit/run" perf-ratio-half/run
 C "perf-at-limit/work" perf-ratio-half/work
 C "perf-at-limit/case/manifest.json" perf-ratio-nan/case/manifest.json
 C "perf-at-limit/case/policy.toml" perf-ratio-nan/case/policy.toml
+C "perf-big-counts/note" perf-ratio-nan/note
 C "perf-at-limit/run" perf-ratio-nan/run
 C "perf-at-limit/work" perf-ratio-nan/work
 C "perf-at-limit/case/manifest.json" perf-ratio-overflow/case/manifest.json
 C "perf-constant-ok/case/policy.toml" perf-ratio-overflow/case/policy.toml
+C "perf-big-counts/note" perf-ratio-overflow/note
 C "perf-at-limit/run" perf-ratio-overflow/run
 C "perf-at-limit/work" perf-ratio-overflow/work
 C "perf-at-limit/case/manifest.json" perf-ratio-rounding/case/manifest.json
@@ -3871,18 +3889,22 @@ C "perf-at-limit/run" perf-results-null/run
 C "perf-at-limit/work" perf-results-null/work
 C "perf-at-limit/case/manifest.json" perf-sizes-beyond-float/case/manifest.json
 C "perf-nlogn-n1-one/case/policy.toml" perf-sizes-beyond-float/case/policy.toml
+C "perf-big-counts/note" perf-sizes-beyond-float/note
 C "perf-at-limit/run" perf-sizes-beyond-float/run
 C "perf-at-limit/work" perf-sizes-beyond-float/work
 C "perf-at-limit/case/manifest.json" perf-sizes-big/case/manifest.json
 C "perf-nlogn-n1-one/case/policy.toml" perf-sizes-big/case/policy.toml
+C "perf-big-counts/note" perf-sizes-big/note
 C "perf-at-limit/run" perf-sizes-big/run
 C "perf-at-limit/work" perf-sizes-big/work
 C "perf-at-limit/case/manifest.json" perf-sizes-huge/case/manifest.json
 C "perf-nlogn-n1-one/case/policy.toml" perf-sizes-huge/case/policy.toml
+C "perf-big-counts/note" perf-sizes-huge/note
 C "perf-at-limit/run" perf-sizes-huge/run
 C "perf-at-limit/work" perf-sizes-huge/work
 C "perf-at-limit/case/manifest.json" perf-sizes-overflow/case/manifest.json
 C "perf-constant-ok/case/policy.toml" perf-sizes-overflow/case/policy.toml
+C "perf-big-counts/note" perf-sizes-overflow/note
 C "perf-at-limit/run" perf-sizes-overflow/run
 C "perf-at-limit/work" perf-sizes-overflow/work
 C "perf-at-limit/case/manifest.json" perf-status-all-ok-bad-n/case/manifest.json
@@ -4018,8 +4040,8 @@ data 23
 perf FAIL (1 findings)
 
 M 100644 inline perf-big-counts/work/out.json
-data 674
-{"findings":[{"class":"O(n)","counter":"instructions","module":"//core:core","n1":200,"n2":800,"rule":"perf-class-exceeded","severity":"error","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n)","cpu":"Model X","exceeded":[{"count1":1000000000000000000000000000000,"count2":10000000000000000000000000000000,"counter":"instructions","limit":4400000000000000537852312027152,"n1":200,"n2":800,"ratio":"10.000"}],"records":[{"instructions":1000000000000000000000000000000,"libc_bytes":0,"n":200,"status":"ok"},{"instructions":10000000000000000000000000000000,"libc_bytes":0,"n":800,"status":"ok"}]}}},"status":"FAIL"}
+data 476
+{"findings":[{"class":"O(n)","module":"//core:core","records":2,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n)","cpu":"Model X","exceeded":[],"records":[{"instructions":1000000000000000000000000000000,"libc_bytes":0,"n":200,"status":"ok"},{"instructions":10000000000000000000000000000000,"libc_bytes":0,"n":800,"status":"ok"}]}}},"status":"FAIL"}
 
 M 100644 inline perf-big-log/exit
 data 2
@@ -4030,20 +4052,20 @@ data 23
 perf FAIL (1 findings)
 
 M 100644 inline perf-big-log/work/out.json
-data 639
-{"findings":[{"class":"O(log n)","counter":"instructions","module":"//core:core","n1":200,"n2":800,"rule":"perf-class-exceeded","severity":"error","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(log n)","cpu":"Model X","exceeded":[{"count1":10000000000000000000000,"count2":20000000000000000000000,"counter":"instructions","limit":15000000000000000000016,"n1":200,"n2":800,"ratio":"2.000"}],"records":[{"instructions":10000000000000000000000,"libc_bytes":0,"n":200,"status":"ok"},{"instructions":20000000000000000000000,"libc_bytes":0,"n":800,"status":"ok"}]}}},"status":"FAIL"}
+data 467
+{"findings":[{"class":"O(log n)","module":"//core:core","records":2,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(log n)","cpu":"Model X","exceeded":[],"records":[{"instructions":10000000000000000000000,"libc_bytes":0,"n":200,"status":"ok"},{"instructions":20000000000000000000000,"libc_bytes":0,"n":800,"status":"ok"}]}}},"status":"FAIL"}
 
 M 100644 inline perf-big-ok/exit
 data 2
-0
+1
 
 M 100644 inline perf-big-ok/stdout
 data 23
-perf PASS (0 findings)
+perf FAIL (1 findings)
 
 M 100644 inline perf-big-ok/work/out.json
-data 326
-{"findings":[],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n)","cpu":"Model X","exceeded":[],"records":[{"instructions":1000000000000000000000000000000,"libc_bytes":0,"n":200,"status":"ok"},{"instructions":4000000000000000000000000000000,"libc_bytes":0,"n":800,"status":"ok"}]}}},"status":"PASS"}
+data 475
+{"findings":[{"class":"O(n)","module":"//core:core","records":2,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n)","cpu":"Model X","exceeded":[],"records":[{"instructions":1000000000000000000000000000000,"libc_bytes":0,"n":200,"status":"ok"},{"instructions":4000000000000000000000000000000,"libc_bytes":0,"n":800,"status":"ok"}]}}},"status":"FAIL"}
 
 M 100644 inline perf-big-uneven/exit
 data 2
@@ -4054,8 +4076,8 @@ data 23
 perf FAIL (1 findings)
 
 M 100644 inline perf-big-uneven/work/out.json
-data 652
-{"findings":[{"class":"O(n)","counter":"instructions","module":"//core:core","n1":200,"n2":800,"rule":"perf-class-exceeded","severity":"error","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n)","cpu":"Model X","exceeded":[{"count1":30000000000000000000000007,"count2":1000000000000000000000000001,"counter":"instructions","limit":132000000000000021407727632,"n1":200,"n2":800,"ratio":"33.333"}],"records":[{"instructions":30000000000000000000000007,"libc_bytes":0,"n":200,"status":"ok"},{"instructions":1000000000000000000000000001,"libc_bytes":0,"n":800,"status":"ok"}]}}},"status":"FAIL"}
+data 467
+{"findings":[{"class":"O(n)","module":"//core:core","records":2,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n)","cpu":"Model X","exceeded":[],"records":[{"instructions":30000000000000000000000007,"libc_bytes":0,"n":200,"status":"ok"},{"instructions":1000000000000000000000000001,"libc_bytes":0,"n":800,"status":"ok"}]}}},"status":"FAIL"}
 
 M 100644 inline perf-blank-lines/exit
 data 2
@@ -4787,15 +4809,15 @@ data 423
 
 M 100644 inline perf-count-inf-product/exit
 data 2
-2
+1
 
-M 100644 inline perf-count-inf-product/stderr
-data 79
-rigor: internal error: OverflowError: cannot convert float infinity to integer
+M 100644 inline perf-count-inf-product/stdout
+data 23
+perf FAIL (1 findings)
 
 M 100644 inline perf-count-inf-product/work/out.json
-data 169
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"perf","metadata":{"error":"OverflowError: cannot convert float infinity to integer"},"status":"FAIL"}
+data 1031
+{"findings":[{"class":"O(n)","module":"//core:core","records":2,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n)","cpu":"Model X","exceeded":[],"records":[{"instructions":100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"libc_bytes":0,"n":200,"status":"ok"},{"instructions":100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"libc_bytes":0,"n":800,"status":"ok"}]}}},"status":"FAIL"}
 
 M 100644 inline perf-count-missing/exit
 data 2
@@ -4823,15 +4845,15 @@ data 419
 
 M 100644 inline perf-count-too-big/exit
 data 2
-2
+1
 
-M 100644 inline perf-count-too-big/stderr
-data 72
-rigor: internal error: OverflowError: int too large to convert to float
+M 100644 inline perf-count-too-big/stdout
+data 23
+perf FAIL (1 findings)
 
 M 100644 inline perf-count-too-big/work/out.json
-data 162
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"perf","metadata":{"error":"OverflowError: int too large to convert to float"},"status":"FAIL"}
+data 1216
+{"findings":[{"class":"O(n)","module":"//core:core","records":2,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n)","cpu":"Model X","exceeded":[],"records":[{"instructions":10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"libc_bytes":0,"n":200,"status":"ok"},{"instructions":100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"libc_bytes":0,"n":800,"status":"ok"}]}}},"status":"FAIL"}
 
 M 100644 inline perf-count-unavailable-first/exit
 data 2
@@ -4895,15 +4917,15 @@ data 191
 
 M 100644 inline perf-empty-file/exit
 data 2
-2
+1
 
-M 100644 inline perf-empty-file/stderr
-data 59
-rigor: internal error: IndexError: list index out of range
+M 100644 inline perf-empty-file/stdout
+data 23
+perf FAIL (1 findings)
 
 M 100644 inline perf-empty-file/work/out.json
-data 149
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"perf","metadata":{"error":"IndexError: list index out of range"},"status":"FAIL"}
+data 299
+{"findings":[{"class":"O(n)","module":"//core:core","records":0,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n)","cpu":null,"exceeded":[],"records":[]}}},"status":"FAIL"}
 
 M 100644 inline perf-exceeded-both/exit
 data 2
@@ -5207,15 +5229,15 @@ data 362
 
 M 100644 inline perf-output-absolute/exit
 data 2
-2
+1
 
-M 100644 inline perf-output-absolute/stderr
-data 59
-rigor: internal error: IndexError: list index out of range
+M 100644 inline perf-output-absolute/stdout
+data 23
+perf FAIL (1 findings)
 
 M 100644 inline perf-output-absolute/work/out.json
-data 149
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"perf","metadata":{"error":"IndexError: list index out of range"},"status":"FAIL"}
+data 299
+{"findings":[{"class":"O(n)","module":"//core:core","records":0,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n)","cpu":null,"exceeded":[],"records":[]}}},"status":"FAIL"}
 
 M 100644 inline perf-output-empty/exit
 data 2
@@ -5958,8 +5980,8 @@ data 23
 perf FAIL (1 findings)
 
 M 100644 inline perf-ratio-exact-verdict/work/out.json
-data 1491
-{"findings":[{"class":"O(n log n)","counter":"instructions","module":"//core:core","n1":127469682997509,"n2":190536410541747572716161940294993060653600960856016305594430966774009505543198585212421026798308836130360530463953040948208494609331560382463,"rule":"perf-class-exceeded","severity":"error","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n log n)","cpu":"Model X","exceeded":[{"count1":1,"count2":16352111088499305668082477396786986302707695358459514180456401393287387925199186611613187875055662848669032390414371561708453905,"counter":"instructions","limit":16352111088499305668082477396786986302707695358459514180456401393287387925199186611613187875055662848669032390414371561708453904,"n1":127469682997509,"n2":190536410541747572716161940294993060653600960856016305594430966774009505543198585212421026798308836130360530463953040948208494609331560382463,"ratio":"16352111088499305668082477396786986302707695358459514180456401393287387925199186611613187875055662848669032390414371561708453888.000"}],"records":[{"instructions":1,"libc_bytes":0,"n":127469682997509,"status":"ok"},{"instructions":16352111088499305668082477396786986302707695358459514180456401393287387925199186611613187875055662848669032390414371561708453905,"libc_bytes":0,"n":190536410541747572716161940294993060653600960856016305594430966774009505543198585212421026798308836130360530463953040948208494609331560382463,"status":"ok"}]}}},"status":"FAIL"}
+data 704
+{"findings":[{"class":"O(n log n)","module":"//core:core","records":2,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n log n)","cpu":"Model X","exceeded":[],"records":[{"instructions":1,"libc_bytes":0,"n":127469682997509,"status":"ok"},{"instructions":16352111088499305668082477396786986302707695358459514180456401393287387925199186611613187875055662848669032390414371561708453905,"libc_bytes":0,"n":190536410541747572716161940294993060653600960856016305594430966774009505543198585212421026798308836130360530463953040948208494609331560382463,"status":"ok"}]}}},"status":"FAIL"}
 
 M 100644 inline perf-ratio-exact/exit
 data 2
@@ -5970,8 +5992,8 @@ data 23
 perf FAIL (1 findings)
 
 M 100644 inline perf-ratio-exact/work/out.json
-data 716
-{"findings":[{"class":"O(n)","counter":"instructions","module":"//core:core","n1":48,"n2":2228940458989940079758097709,"rule":"perf-class-exceeded","severity":"error","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n)","cpu":"Model X","exceeded":[{"count1":30060,"count2":1535461358686695087895471980562,"counter":"instructions","limit":1535461358686695087895471980560,"n1":48,"n2":2228940458989940079758097709,"ratio":"51079885518519468296241152.000"}],"records":[{"instructions":30060,"libc_bytes":0,"n":48,"status":"ok"},{"instructions":1535461358686695087895471980562,"libc_bytes":0,"n":2228940458989940079758097709,"status":"ok"}]}}},"status":"FAIL"}
+data 473
+{"findings":[{"class":"O(n)","module":"//core:core","records":2,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n)","cpu":"Model X","exceeded":[],"records":[{"instructions":30060,"libc_bytes":0,"n":48,"status":"ok"},{"instructions":1535461358686695087895471980562,"libc_bytes":0,"n":2228940458989940079758097709,"status":"ok"}]}}},"status":"FAIL"}
 
 M 100644 inline perf-ratio-half/exit
 data 2
@@ -5987,27 +6009,27 @@ data 536
 
 M 100644 inline perf-ratio-nan/exit
 data 2
-2
+1
 
-M 100644 inline perf-ratio-nan/stderr
-data 71
-rigor: internal error: ValueError: cannot convert float NaN to integer
+M 100644 inline perf-ratio-nan/stdout
+data 23
+perf FAIL (1 findings)
 
 M 100644 inline perf-ratio-nan/work/out.json
-data 161
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"perf","metadata":{"error":"ValueError: cannot convert float NaN to integer"},"status":"FAIL"}
+data 719
+{"findings":[{"class":"O(n)","module":"//core:core","records":2,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n)","cpu":"Model X","exceeded":[],"records":[{"instructions":0,"libc_bytes":0,"n":1,"status":"ok"},{"instructions":0,"libc_bytes":0,"n":170000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"status":"ok"}]}}},"status":"FAIL"}
 
 M 100644 inline perf-ratio-overflow/exit
 data 2
-2
+1
 
-M 100644 inline perf-ratio-overflow/stderr
-data 84
-rigor: internal error: OverflowError: integer division result too large for a float
+M 100644 inline perf-ratio-overflow/stdout
+data 23
+perf FAIL (1 findings)
 
 M 100644 inline perf-ratio-overflow/work/out.json
-data 174
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"perf","metadata":{"error":"OverflowError: integer division result too large for a float"},"status":"FAIL"}
+data 815
+{"findings":[{"class":"O(1)","module":"//core:core","records":2,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(1)","cpu":"Model X","exceeded":[],"records":[{"instructions":3,"libc_bytes":0,"n":200,"status":"ok"},{"instructions":10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"libc_bytes":0,"n":800,"status":"ok"}]}}},"status":"FAIL"}
 
 M 100644 inline perf-ratio-rounding/exit
 data 2
@@ -6162,8 +6184,8 @@ data 23
 perf FAIL (1 findings)
 
 M 100644 inline perf-sizes-beyond-float/work/out.json
-data 2649
-{"findings":[{"class":"O(n log n)","counter":"instructions","module":"//core:core","n1":109450060433611308542425445648666217529975487335970618633541940751543906316349209002147856846968715280739995373528253861552495710170702637728891720852868384710440066743972862761169960663579079291058878933088274875698178024977088223396398265555596916473536792437134632739719389969690630523317113111727683195819839003492006097994729312240001,"n2":3830752115176395798984890597703317613549142056758971652173967926304036721072222315075174989643905034825899838073488885154337349855974592320511210229850393464865402336039050196640948623225267775187060762658089620649436230874198087818873939294445892076573787735299712145890178648939172068316098958910468911853694365122220213429815525928400035,"rule":"perf-class-exceeded","severity":"error","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n log n)","cpu":"Model X","exceeded":[{"count1":1000,"count2":1000000000000000000000000000000,"counter":"instructions","limit":38691,"n1":109450060433611308542425445648666217529975487335970618633541940751543906316349209002147856846968715280739995373528253861552495710170702637728891720852868384710440066743972862761169960663579079291058878933088274875698178024977088223396398265555596916473536792437134632739719389969690630523317113111727683195819839003492006097994729312240001,"n2":3830752115176395798984890597703317613549142056758971652173967926304036721072222315075174989643905034825899838073488885154337349855974592320511210229850393464865402336039050196640948623225267775187060762658089620649436230874198087818873939294445892076573787735299712145890178648939172068316098958910468911853694365122220213429815525928400035,"ratio":"1000000000000000013287555072.000"}],"records":[{"instructions":1000,"libc_bytes":0,"n":109450060433611308542425445648666217529975487335970618633541940751543906316349209002147856846968715280739995373528253861552495710170702637728891720852868384710440066743972862761169960663579079291058878933088274875698178024977088223396398265555596916473536792437134632739719389969690630523317113111727683195819839003492006097994729312240001,"status":"ok"},{"instructions":1000000000000000000000000000000,"libc_bytes":0,"n":3830752115176395798984890597703317613549142056758971652173967926304036721072222315075174989643905034825899838073488885154337349855974592320511210229850393464865402336039050196640948623225267775187060762658089620649436230874198087818873939294445892076573787735299712145890178648939172068316098958910468911853694365122220213429815525928400035,"status":"ok"}]}}},"status":"FAIL"}
+data 1133
+{"findings":[{"class":"O(n log n)","module":"//core:core","records":2,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n log n)","cpu":"Model X","exceeded":[],"records":[{"instructions":1000,"libc_bytes":0,"n":109450060433611308542425445648666217529975487335970618633541940751543906316349209002147856846968715280739995373528253861552495710170702637728891720852868384710440066743972862761169960663579079291058878933088274875698178024977088223396398265555596916473536792437134632739719389969690630523317113111727683195819839003492006097994729312240001,"status":"ok"},{"instructions":1000000000000000000000000000000,"libc_bytes":0,"n":3830752115176395798984890597703317613549142056758971652173967926304036721072222315075174989643905034825899838073488885154337349855974592320511210229850393464865402336039050196640948623225267775187060762658089620649436230874198087818873939294445892076573787735299712145890178648939172068316098958910468911853694365122220213429815525928400035,"status":"ok"}]}}},"status":"FAIL"}
 
 M 100644 inline perf-sizes-big/exit
 data 2
@@ -6174,8 +6196,8 @@ data 23
 perf FAIL (1 findings)
 
 M 100644 inline perf-sizes-big/work/out.json
-data 656
-{"findings":[{"class":"O(n log n)","counter":"instructions","module":"//core:core","n1":100000000000000000000,"n2":400000000000000000000,"rule":"perf-class-exceeded","severity":"error","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n log n)","cpu":"Model X","exceeded":[{"count1":1000,"count2":9000,"counter":"instructions","limit":4548,"n1":100000000000000000000,"n2":400000000000000000000,"ratio":"9.000"}],"records":[{"instructions":1000,"libc_bytes":0,"n":100000000000000000000,"status":"ok"},{"instructions":9000,"libc_bytes":0,"n":400000000000000000000,"status":"ok"}]}}},"status":"FAIL"}
+data 469
+{"findings":[{"class":"O(n log n)","module":"//core:core","records":2,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n log n)","cpu":"Model X","exceeded":[],"records":[{"instructions":1000,"libc_bytes":0,"n":100000000000000000000,"status":"ok"},{"instructions":9000,"libc_bytes":0,"n":400000000000000000000,"status":"ok"}]}}},"status":"FAIL"}
 
 M 100644 inline perf-sizes-huge/exit
 data 2
@@ -6186,20 +6208,20 @@ data 23
 perf FAIL (1 findings)
 
 M 100644 inline perf-sizes-huge/work/out.json
-data 2456
-{"findings":[{"class":"O(n log n)","counter":"instructions","module":"//core:core","n1":100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"n2":400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"rule":"perf-class-exceeded","severity":"error","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n log n)","cpu":"Model X","exceeded":[{"count1":1000,"count2":9000,"counter":"instructions","limit":4424,"n1":100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"n2":400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"ratio":"9.000"}],"records":[{"instructions":1000,"libc_bytes":0,"n":100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"status":"ok"},{"instructions":9000,"libc_bytes":0,"n":400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"status":"ok"}]}}},"status":"FAIL"}
+data 1069
+{"findings":[{"class":"O(n log n)","module":"//core:core","records":2,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(n log n)","cpu":"Model X","exceeded":[],"records":[{"instructions":1000,"libc_bytes":0,"n":100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"status":"ok"},{"instructions":9000,"libc_bytes":0,"n":400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"status":"ok"}]}}},"status":"FAIL"}
 
 M 100644 inline perf-sizes-overflow/exit
 data 2
-2
+1
 
-M 100644 inline perf-sizes-overflow/stderr
-data 84
-rigor: internal error: OverflowError: integer division result too large for a float
+M 100644 inline perf-sizes-overflow/stdout
+data 23
+perf FAIL (1 findings)
 
 M 100644 inline perf-sizes-overflow/work/out.json
-data 174
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"perf","metadata":{"error":"OverflowError: integer division result too large for a float"},"status":"FAIL"}
+data 813
+{"findings":[{"class":"O(1)","module":"//core:core","records":2,"rule":"perf-record-bad","severity":"error","status":"malformed","target":"//gate-perf:walk_perf"}],"gate":"perf","metadata":{"targets":{"//gate-perf:walk_perf":{"class":"O(1)","cpu":"Model X","exceeded":[],"records":[{"instructions":10,"libc_bytes":0,"n":1,"status":"ok"},{"instructions":10,"libc_bytes":0,"n":10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,"status":"ok"}]}}},"status":"FAIL"}
 
 M 100644 inline perf-status-all-ok-bad-n/exit
 data 2

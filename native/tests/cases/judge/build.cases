@@ -21,12 +21,20 @@ data 4320
 M 100644 inline build-big-numbers/case/status.json
 data 202
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 123456789012345678901234567890, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": -0.0, "outcomes": [["//a:t", "built"]]}}}
+M 100644 inline build-big-numbers/note
+data 155
+The C refuses an exit_code, a list of outcomes, an outcome or a label of the wrong JSON type by name (#421), where the gate at 64b6e93 took any JSON type.
+
 M 100644 inline build-duplicate-key/case/status.json
 data 34
 {"query": "ok", "query": "failed"}
 M 100644 inline build-duplicate-unprintable-key/case/status.json
 data 48
 {"query":"ok","\u0378\u1680":1,"\u0378\u1680":2}
+M 100644 inline build-exit-false/case/status.json
+data 175
+{"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": false, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": 0, "outcomes": [["//a:t", "built"]]}}}
+
 M 100644 inline build-exit-float-zero/case/status.json
 data 176
 {"query": "ok", "targets": ["//a:t"], "modes": {"release": {"exit_code": 0.0, "outcomes": [["//a:t", "built"]]}, "san": {"exit_code": false, "outcomes": [["//a:t", "built"]]}}}
@@ -154,10 +162,16 @@ C "build-bad-utf8/work" build-duplicate-key/work
 C "build-bad-utf8/case/manifest.json" build-duplicate-unprintable-key/case/manifest.json
 C "build-bad-utf8/run" build-duplicate-unprintable-key/run
 C "build-bad-utf8/work" build-duplicate-unprintable-key/work
+C "build-bad-utf8/case/manifest.json" build-exit-false/case/manifest.json
+C "build-big-numbers/note" build-exit-false/note
+C "build-bad-utf8/run" build-exit-false/run
+C "build-bad-utf8/work" build-exit-false/work
 C "build-bad-utf8/case/manifest.json" build-exit-float-zero/case/manifest.json
+C "build-big-numbers/note" build-exit-float-zero/note
 C "build-bad-utf8/run" build-exit-float-zero/run
 C "build-bad-utf8/work" build-exit-float-zero/work
 C "build-bad-utf8/case/manifest.json" build-exit-float/case/manifest.json
+C "build-big-numbers/note" build-exit-float/note
 C "build-bad-utf8/run" build-exit-float/run
 C "build-bad-utf8/work" build-exit-float/work
 C "build-bad-utf8/case/manifest.json" build-exit-missing/case/manifest.json
@@ -167,6 +181,7 @@ C "build-bad-utf8/case/manifest.json" build-exit-nonzero-all-built/case/manifest
 C "build-bad-utf8/run" build-exit-nonzero-all-built/run
 C "build-bad-utf8/work" build-exit-nonzero-all-built/work
 C "build-bad-utf8/case/manifest.json" build-exit-string-zero/case/manifest.json
+C "build-big-numbers/note" build-exit-string-zero/note
 C "build-bad-utf8/run" build-exit-string-zero/run
 C "build-bad-utf8/work" build-exit-string-zero/work
 C "build-bad-utf8/case/manifest.json" build-failed-and-missing/case/manifest.json
@@ -193,6 +208,7 @@ C "build-bad-utf8/work" build-no-san/work
 C "build-bad-utf8/case/manifest.json" build-no-working-directory/case/manifest.json
 C "build-bad-utf8/work" build-no-working-directory/work
 C "build-bad-utf8/case/manifest.json" build-odd-outcome-types/case/manifest.json
+C "build-big-numbers/note" build-odd-outcome-types/note
 C "build-bad-utf8/run" build-odd-outcome-types/run
 C "build-bad-utf8/work" build-odd-outcome-types/work
 C "build-bad-utf8/case/manifest.json" build-odd-outcome/case/manifest.json
@@ -202,27 +218,34 @@ C "build-no-working-directory/case" build-ok/case
 C "build-bad-utf8/run" build-ok/run
 C "build-bad-utf8/work" build-ok/work
 C "build-bad-utf8/case/manifest.json" build-outcome-int/case/manifest.json
+C "build-big-numbers/note" build-outcome-int/note
 C "build-bad-utf8/run" build-outcome-int/run
 C "build-bad-utf8/work" build-outcome-int/work
 C "build-bad-utf8/case/manifest.json" build-outcome-single/case/manifest.json
+C "build-big-numbers/note" build-outcome-single/note
 C "build-bad-utf8/run" build-outcome-single/run
 C "build-bad-utf8/work" build-outcome-single/work
 C "build-bad-utf8/case/manifest.json" build-outcome-triple/case/manifest.json
+C "build-big-numbers/note" build-outcome-triple/note
 C "build-bad-utf8/run" build-outcome-triple/run
 C "build-bad-utf8/work" build-outcome-triple/work
 C "build-bad-utf8/case/manifest.json" build-outcome-two-chars/case/manifest.json
+C "build-big-numbers/note" build-outcome-two-chars/note
 C "build-bad-utf8/run" build-outcome-two-chars/run
 C "build-bad-utf8/work" build-outcome-two-chars/work
 C "build-bad-utf8/case/manifest.json" build-outcome-unprintable-label/case/manifest.json
 C "build-bad-utf8/run" build-outcome-unprintable-label/run
 C "build-bad-utf8/work" build-outcome-unprintable-label/work
 C "build-bad-utf8/case/manifest.json" build-outcomes-dict/case/manifest.json
+C "build-big-numbers/note" build-outcomes-dict/note
 C "build-bad-utf8/run" build-outcomes-dict/run
 C "build-bad-utf8/work" build-outcomes-dict/work
 C "build-bad-utf8/case/manifest.json" build-outcomes-number/case/manifest.json
+C "build-big-numbers/note" build-outcomes-number/note
 C "build-bad-utf8/run" build-outcomes-number/run
 C "build-bad-utf8/work" build-outcomes-number/work
 C "build-bad-utf8/case/manifest.json" build-outcomes-string/case/manifest.json
+C "build-big-numbers/note" build-outcomes-string/note
 C "build-bad-utf8/run" build-outcomes-string/run
 C "build-bad-utf8/work" build-outcomes-string/work
 C "build-bad-utf8/case/manifest.json" build-query-failed/case/manifest.json
@@ -289,15 +312,15 @@ data 267
 
 M 100644 inline build-big-numbers/exit
 data 2
-1
+2
 
-M 100644 inline build-big-numbers/stdout
-data 24
-build FAIL (1 findings)
+M 100644 inline build-big-numbers/stderr
+data 102
+rigor: internal error: InternalError: build status: exit_code must be an integer in san, got a number
 
 M 100644 inline build-big-numbers/work/out.json
-data 232
-{"findings":[{"mode":"release","rule":"build-failed","severity":"error","target":"*"}],"gate":"build","metadata":{"release":{"exit_code":123456789012345678901234567890},"san":{"exit_code":-0.0},"targets":["//a:t"]},"status":"FAIL"}
+data 193
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build status: exit_code must be an integer in san, got a number"},"status":"FAIL"}
 
 M 100644 inline build-duplicate-key/exit
 data 2
@@ -323,29 +346,41 @@ M 100644 inline build-duplicate-unprintable-key/work/out.json
 data 163
 {"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: duplicate JSON key: '\\u0378\\u1680'"},"status":"FAIL"}
 
+M 100644 inline build-exit-false/exit
+data 2
+2
+
+M 100644 inline build-exit-false/stderr
+data 107
+rigor: internal error: InternalError: build status: exit_code must be an integer in release, got a boolean
+
+M 100644 inline build-exit-false/work/out.json
+data 198
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build status: exit_code must be an integer in release, got a boolean"},"status":"FAIL"}
+
 M 100644 inline build-exit-float-zero/exit
 data 2
-0
+2
 
-M 100644 inline build-exit-float-zero/stdout
-data 24
-build PASS (0 findings)
+M 100644 inline build-exit-float-zero/stderr
+data 106
+rigor: internal error: InternalError: build status: exit_code must be an integer in release, got a number
 
 M 100644 inline build-exit-float-zero/work/out.json
-data 134
-{"findings":[],"gate":"build","metadata":{"release":{"exit_code":0.0},"san":{"exit_code":false},"targets":["//a:t"]},"status":"PASS"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build status: exit_code must be an integer in release, got a number"},"status":"FAIL"}
 
 M 100644 inline build-exit-float/exit
 data 2
-1
+2
 
-M 100644 inline build-exit-float/stdout
-data 24
-build FAIL (2 findings)
+M 100644 inline build-exit-float/stderr
+data 106
+rigor: internal error: InternalError: build status: exit_code must be an integer in release, got a number
 
 M 100644 inline build-exit-float/work/out.json
-data 279
-{"findings":[{"mode":"release","rule":"build-failed","severity":"error","target":"*"},{"mode":"san","rule":"build-failed","severity":"error","target":"*"}],"gate":"build","metadata":{"release":{"exit_code":1.5e-07},"san":{"exit_code":1e+16},"targets":["//a:t"]},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build status: exit_code must be an integer in release, got a number"},"status":"FAIL"}
 
 M 100644 inline build-exit-missing/exit
 data 2
@@ -373,15 +408,15 @@ data 196
 
 M 100644 inline build-exit-string-zero/exit
 data 2
-1
+2
 
-M 100644 inline build-exit-string-zero/stdout
-data 24
-build FAIL (1 findings)
+M 100644 inline build-exit-string-zero/stderr
+data 106
+rigor: internal error: InternalError: build status: exit_code must be an integer in release, got a string
 
 M 100644 inline build-exit-string-zero/work/out.json
-data 202
-{"findings":[{"mode":"release","rule":"build-failed","severity":"error","target":"*"}],"gate":"build","metadata":{"release":{"exit_code":"0"},"san":{"exit_code":0},"targets":["//a:t"]},"status":"FAIL"}
+data 197
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build status: exit_code must be an integer in release, got a string"},"status":"FAIL"}
 
 M 100644 inline build-failed-and-missing/exit
 data 2
@@ -484,12 +519,12 @@ data 2
 2
 
 M 100644 inline build-odd-outcome-types/stderr
-data 82
-rigor: internal error: InternalError: odd build outcome for ['l', 1]: {'o': None}
+data 108
+rigor: internal error: InternalError: build status: each label must be a string in release, got a list of 2
 
 M 100644 inline build-odd-outcome-types/work/out.json
-data 173
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd build outcome for ['l', 1]: {'o': None}"},"status":"FAIL"}
+data 199
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build status: each label must be a string in release, got a list of 2"},"status":"FAIL"}
 
 M 100644 inline build-odd-outcome/exit
 data 2
@@ -520,48 +555,48 @@ data 2
 2
 
 M 100644 inline build-outcome-int/stderr
-data 72
-rigor: internal error: TypeError: cannot unpack non-iterable int object
+data 133
+rigor: internal error: InternalError: build status: each outcome must be a list of a label and an outcome in release, got an integer
 
 M 100644 inline build-outcome-int/work/out.json
-data 163
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"TypeError: cannot unpack non-iterable int object"},"status":"FAIL"}
+data 224
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build status: each outcome must be a list of a label and an outcome in release, got an integer"},"status":"FAIL"}
 
 M 100644 inline build-outcome-single/exit
 data 2
 2
 
 M 100644 inline build-outcome-single/stderr
-data 83
-rigor: internal error: ValueError: not enough values to unpack (expected 2, got 1)
+data 134
+rigor: internal error: InternalError: build status: each outcome must be a list of a label and an outcome in release, got a list of 1
 
 M 100644 inline build-outcome-single/work/out.json
-data 174
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: not enough values to unpack (expected 2, got 1)"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build status: each outcome must be a list of a label and an outcome in release, got a list of 1"},"status":"FAIL"}
 
 M 100644 inline build-outcome-triple/exit
 data 2
 2
 
 M 100644 inline build-outcome-triple/stderr
-data 74
-rigor: internal error: ValueError: too many values to unpack (expected 2)
+data 134
+rigor: internal error: InternalError: build status: each outcome must be a list of a label and an outcome in release, got a list of 3
 
 M 100644 inline build-outcome-triple/work/out.json
-data 165
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: too many values to unpack (expected 2)"},"status":"FAIL"}
+data 225
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build status: each outcome must be a list of a label and an outcome in release, got a list of 3"},"status":"FAIL"}
 
 M 100644 inline build-outcome-two-chars/exit
 data 2
 2
 
 M 100644 inline build-outcome-two-chars/stderr
-data 67
-rigor: internal error: InternalError: odd build outcome for x: 'y'
+data 131
+rigor: internal error: InternalError: build status: each outcome must be a list of a label and an outcome in release, got a string
 
 M 100644 inline build-outcome-two-chars/work/out.json
-data 158
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd build outcome for x: 'y'"},"status":"FAIL"}
+data 222
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build status: each outcome must be a list of a label and an outcome in release, got a string"},"status":"FAIL"}
 
 M 100644 inline build-outcome-unprintable-label/exit
 data 2
@@ -580,36 +615,36 @@ data 2
 2
 
 M 100644 inline build-outcomes-dict/stderr
-data 67
-rigor: internal error: InternalError: odd build outcome for a: 'b'
+data 102
+rigor: internal error: InternalError: build status: outcomes must be a list in release, got an object
 
 M 100644 inline build-outcomes-dict/work/out.json
-data 158
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: odd build outcome for a: 'b'"},"status":"FAIL"}
+data 193
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build status: outcomes must be a list in release, got an object"},"status":"FAIL"}
 
 M 100644 inline build-outcomes-number/exit
 data 2
 2
 
 M 100644 inline build-outcomes-number/stderr
-data 63
-rigor: internal error: TypeError: 'int' object is not iterable
+data 103
+rigor: internal error: InternalError: build status: outcomes must be a list in release, got an integer
 
 M 100644 inline build-outcomes-number/work/out.json
-data 154
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"TypeError: 'int' object is not iterable"},"status":"FAIL"}
+data 194
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build status: outcomes must be a list in release, got an integer"},"status":"FAIL"}
 
 M 100644 inline build-outcomes-string/exit
 data 2
 2
 
 M 100644 inline build-outcomes-string/stderr
-data 83
-rigor: internal error: ValueError: not enough values to unpack (expected 2, got 1)
+data 101
+rigor: internal error: InternalError: build status: outcomes must be a list in release, got a string
 
 M 100644 inline build-outcomes-string/work/out.json
-data 174
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"ValueError: not enough values to unpack (expected 2, got 1)"},"status":"FAIL"}
+data 192
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"build","metadata":{"error":"InternalError: build status: outcomes must be a list in release, got a string"},"status":"FAIL"}
 
 M 100644 inline build-query-failed/exit
 data 2
