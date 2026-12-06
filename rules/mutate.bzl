@@ -30,6 +30,7 @@ load("@prelude//cxx:preprocessor.bzl", "CPreprocessorInfo")
 load("@prelude//linking:link_info.bzl", "LinkStrategy", "MergedLinkInfo")
 load("@gate//rules:grade_packages.bzl", "label_text")
 load("@gate//rules:perf.bzl", "PERF_WRAPS", "PerfInfo")
+load("@gate//rules:structure.bzl", "CSources")
 
 MutSources = provider(fields = ["srcs", "headers"])
 
@@ -130,21 +131,53 @@ def _system_lib_flags(label: Label, deps: list[Dependency]) -> list:
                     flags.append(flag)
     return flags
 
-def _compile_prefix(ctx, headers, toolchain):
-    """The module's exact compile command up to the source: toolchain clang, then its argsfile."""
-    info = ctx.attrs.module[DefaultInfo].sub_targets["argsfiles"][DefaultInfo]
-    argsfile = None
+def _argsfile(target: Dependency):
+    """The target's own C compile argsfile (not the PIC one) and what it needs (its `cmd_form`, the header trees)."""
+    info = target[DefaultInfo].sub_targets["argsfiles"][DefaultInfo]
     for item in info.other_outputs:
         if type(item) == "Artifact" and item.basename.endswith(".cxx_compile_argsfile") and ".pic." not in item.basename:
-            argsfile = item
-    if argsfile == None:
-        fail("{}: no compile argsfile found".format(ctx.attrs.module.label))
+            return item, info.other_outputs
+    fail("{}: no compile argsfile found".format(target.label))
+
+def _compile_prefix(ctx, headers, toolchain):
+    """The module's exact compile command up to the source: toolchain clang, then its argsfile."""
+    argsfile, needed = _argsfile(ctx.attrs.module)
     return cmd_args(
         toolchain.c_compiler_info.compiler,
         cmd_args(argsfile, format = "@{}"),
         [cmd_args("-iquote", cmd_args(f, parent = 1)) for f in headers.srcs + headers.headers],
-        hidden = info.other_outputs + headers.srcs + headers.headers,
+        hidden = needed + headers.srcs + headers.headers,
     )
+
+def _header_objects(ctx, target: Dependency, srcs: list) -> tuple:
+    """The objects of TARGET for the header merge: each C source with the target's argsfile; and what the argsfile needs."""
+    sources = [s for s in srcs if s.short_path.endswith(".c")]
+    if not sources:
+        return [], []
+    argsfile, needed = _argsfile(target)
+    label = _label_text(ctx, target.label)
+    return [{"argsfile": argsfile, "src": s, "target": label} for s in sources], [needed]
+
+def _header_merge(ctx, toolchain, gens: list, module_srcs: list) -> Artifact:
+    """One action per module (docs/mutate.md, "Header constants"): the constants of product headers that the module's functions read,
+    each with the objects of the test links (the module, its tests, the libraries they link) that use it."""
+    sources = {str(s.label.raw_target()).removesuffix("_csrc"): s[CSources].srcs for s in ctx.attrs.test_sources + ctx.attrs.dep_sources}
+    pairs = [(ctx.attrs.module, module_srcs)]
+    pairs += [(t, sources.get(str(t.label.raw_target()), [])) for t in ctx.attrs.test_targets + ctx.attrs.deps]
+    objects = []
+    hidden = []
+    for target, srcs in pairs:
+        found, needed = _header_objects(ctx, target, srcs)
+        objects += found
+        hidden += needed
+    label = ctx.attrs.module.label
+    spec = ctx.actions.write_json("header/spec.json", {"lists": gens, "objects": objects}, with_inputs = True)
+    out = ctx.actions.declare_output("header/constants.json")
+    ctx.actions.run(
+        cmd_args(ctx.attrs._tool[RunInfo], "header-merge", "--spec", spec, "--out", out.as_output(), "--product-cell", label.cell, "--product-root", label.cell_root, "--", toolchain.c_compiler_info.compiler, hidden = hidden),
+        category = "mutant_header_merge",
+    )
+    return out
 
 _DEFAULT_BATCH = 16
 
@@ -391,6 +424,7 @@ def _stage3(dctx, artifacts, outputs, cfg, compiled, ordered, results, baseline_
             for r in sorted(cfg.gens.keys())
         ],
         "baseline_runs": cfg.baseline_runs,
+        "header_constants": cfg.header,
         "mutants": manifest_mutants,
     }, with_inputs = True)
     actions.run(
@@ -626,6 +660,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
             identifier = rel,
         )
         cfg.original[rel] = hashed
+    cfg_pieces["header"] = _header_merge(ctx, toolchain, [cfg.gens[r] for r in rels], srcs)
     baseline_objects = [cfg.base_obj[r] for r in rels]
     cfg_runs = {t: _link_run(cfg, ctx.actions, baseline_objects, t, "baseline/" + t) for t in test_names}
     cfg = struct(baseline_runs = cfg_runs, **cfg_pieces)
@@ -643,6 +678,7 @@ c_mutants_rule = rule(
     impl = _mutants_impl,
     attrs = {
         "batch": attrs.int(default = _DEFAULT_BATCH),
+        "dep_sources": attrs.list(attrs.dep(providers = [CSources]), default = []),
         "deps": attrs.list(attrs.dep(), default = []),
         # `rigor.grade_root` as the macro read it (rules/grade_packages.bzl): how the report names a generated target.
         "grade_root": attrs.string(default = ""),
@@ -650,6 +686,7 @@ c_mutants_rule = rule(
         "module": attrs.dep(),
         "module_src": attrs.dep(providers = [MutSources]),
         "perf": attrs.list(attrs.dep(providers = [PerfInfo]), default = []),
+        "test_sources": attrs.list(attrs.dep(providers = [CSources]), default = []),
         "test_targets": attrs.list(attrs.dep()),
         "_ctest": attrs.dep(default = "gate//ctest:ctest"),
         "_perfkit": attrs.dep(default = "gate//ctest:perf"),
