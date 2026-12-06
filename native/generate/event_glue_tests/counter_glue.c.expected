@@ -19,6 +19,12 @@
 #ifdef COUNTER_SLOT_ANSWER
 #error "COUNTER_SLOT_ANSWER is a macro, and the glue spells it"
 #endif
+#ifdef COUNTER_SLOT_LAST
+#error "COUNTER_SLOT_LAST is a macro, and the glue spells it"
+#endif
+#ifdef COUNTER_SLOT_PEERS
+#error "COUNTER_SLOT_PEERS is a macro, and the glue spells it"
+#endif
 #ifdef COUNTER_SLOT_ROLL_PRESENT
 #error "COUNTER_SLOT_ROLL_PRESENT is a macro, and the glue spells it"
 #endif
@@ -40,6 +46,9 @@
 #ifdef counter_add_emits
 #error "counter_add_emits is a macro, and the glue spells it"
 #endif
+#ifdef counter_answer_bound
+#error "counter_answer_bound is a macro, and the glue spells it"
+#endif
 #ifdef counter_book
 #error "counter_book is a macro, and the glue spells it"
 #endif
@@ -58,6 +67,9 @@
 #ifdef counter_handlers
 #error "counter_handlers is a macro, and the glue spells it"
 #endif
+#ifdef counter_last_bound
+#error "counter_last_bound is a macro, and the glue spells it"
+#endif
 #ifdef counter_module
 #error "counter_module is a macro, and the glue spells it"
 #endif
@@ -66,6 +78,12 @@
 #endif
 #ifdef counter_on_started
 #error "counter_on_started is a macro, and the glue spells it"
+#endif
+#ifdef counter_peers_bound
+#error "counter_peers_bound is a macro, and the glue spells it"
+#endif
+#ifdef counter_peers_emit
+#error "counter_peers_emit is a macro, and the glue spells it"
 #endif
 #ifdef counter_read_book
 #error "counter_read_book is a macro, and the glue spells it"
@@ -78,6 +96,9 @@
 #endif
 #ifdef counter_reads
 #error "counter_reads is a macro, and the glue spells it"
+#endif
+#ifdef counter_roll_present_bound
+#error "counter_roll_present_bound is a macro, and the glue spells it"
 #endif
 #ifdef counter_scratch
 #error "counter_scratch is a macro, and the glue spells it"
@@ -220,6 +241,9 @@
 #ifdef head
 #error "head is a macro, and the glue spells it"
 #endif
+#ifdef index
+#error "index is a macro, and the glue spells it"
+#endif
 #ifdef kind
 #error "kind is a macro, and the glue spells it"
 #endif
@@ -295,6 +319,9 @@
 #ifdef totals
 #error "totals is a macro, and the glue spells it"
 #endif
+#ifdef uint16_t
+#error "uint16_t is a macro, and the glue spells it"
+#endif
 #ifdef uint32_t
 #error "uint32_t is a macro, and the glue spells it"
 #endif
@@ -326,7 +353,7 @@ _Static_assert(1 != EV_SCOPE_SLOT, "counts.refused: its scope is not that of the
 _Static_assert(2 < EV_SCOPE_KINDS, "counts.refused: its index is within its scope");
 _Static_assert(1 * EV_SCOPE_KINDS + 2 < EV_NO_KIND, "counts.refused: its kind is below EV_NO_KIND");
 _Static_assert(sizeof(roll_present) == 16, "roll.present: the fixed part is 16 bytes");
-_Static_assert(EV_SCOPE_SLOT * EV_SCOPE_KINDS + 1 < EV_NO_KIND && 2 <= EV_SCOPE_KINDS, "the slots have kinds of their own");
+_Static_assert(EV_SCOPE_SLOT * EV_SCOPE_KINDS + 5 < EV_NO_KIND && 6 <= EV_SCOPE_KINDS, "the slots have kinds of their own");
 
 static void counter_thunk_add(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     counts_add event;
@@ -354,13 +381,16 @@ static void counter_totals_thunk_add(void *state, const ev_head *head, const uns
     counter_totals_on_add(state, head, &event, tail);
 }
 
-static const ev_entry *const counter_slots[] = {&roll_present_entry, NULL};
+static const ev_entry *const counter_slots[] = {&roll_present_entry, NULL, NULL, NULL, NULL, NULL};
 
 static const ev_emit counter_add_emits[] = {
     {.kind = COUNTER_KIND_ADDED, .most = 1, .entry = &counts_added_entry},
     {.kind = COUNTER_KIND_REFUSED, .most = 2, .entry = &counts_refused_entry},
     {.kind = COUNTER_SLOT_ROLL_PRESENT, .most = 1, .entry = &roll_present_entry},
     {.kind = COUNTER_SLOT_ANSWER, .most = 3, .entry = NULL},
+    {.kind = COUNTER_SLOT_PEERS, .most = 2, .entry = NULL},
+    {.kind = COUNTER_SLOT_PEERS + 1, .most = 2, .entry = NULL},
+    {.kind = COUNTER_SLOT_PEERS + 2, .most = 2, .entry = NULL},
 };
 
 static const ev_handler counter_handlers[] = {
@@ -413,6 +443,23 @@ const counter_book *counter_read_book(const ev_view *view) {
     return ev_view_state(view, 2, sizeof(counter_book));
 }
 
+bool counter_roll_present_bound(const ev_view *view) {
+    return ev_view_kind(view, 0) != EV_NO_KIND;
+}
+
+bool counter_answer_bound(const ev_view *view) {
+    return ev_view_kind(view, 1) != EV_NO_KIND;
+}
+
+bool counter_peers_bound(const ev_view *view, uint32_t index) {
+    if (index >= 3u) return false;
+    return ev_view_kind(view, (uint16_t)(2u + index)) != EV_NO_KIND;
+}
+
+bool counter_last_bound(const ev_view *view) {
+    return ev_view_kind(view, 5) != EV_NO_KIND;
+}
+
 bool counter_emit_added(ev_out *out, const counts_added *event) {
     unsigned char *payload = ev_reserve(out, COUNTER_KIND_ADDED, sizeof *event);
     if (payload == NULL) return false;
@@ -438,4 +485,9 @@ unsigned char *counter_emit_roll_present(ev_out *out, const roll_present *event,
 
 unsigned char *counter_emit_answer(ev_out *out, const ev_view *view, uint32_t bytes) {
     return ev_reserve(out, ev_view_kind(view, 1), bytes);
+}
+
+unsigned char *counter_peers_emit(ev_out *out, const ev_view *view, uint32_t index, uint32_t bytes) {
+    if (index >= 3u) return NULL;
+    return ev_reserve(out, ev_view_kind(view, (uint16_t)(2u + index)), bytes);
 }

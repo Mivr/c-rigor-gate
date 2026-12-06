@@ -39,9 +39,10 @@ event_glue --module counts.counter --prefix counter --header counts/counter_glue
   subsystem catalog lists, if they agree on it.
 - `--state`, `--scratch`: the module's state and scratch types, for `.state_bytes` and `.scratch_bytes`; left out, the fields
   are 0.
-- `--slot`, in slot order: an entry, or `*NAME` for an open slot, whose entry the system binds.
+- `--slot`, in slot order: an entry, `*NAME` for an open slot, whose entry the system binds, or `*NAME[LENGTH]` for an array of
+  LENGTH open slots (1 to 4,096), which takes LENGTH slot positions in a row.
 - `--handle ENTRY [EMIT:MOST ...]`: a kind the module handles and each kind its handler may emit, with the most per call (1 to
-  65,535). An emit is an entry or `*NAME` of an open slot.
+  65,535). An emit is an entry or `*NAME` of an open slot; `*NAME` of an array gives every slot of the array that most.
 - `--selector NAME MEMBER TYPE [ENTRY ...]`: a selector of the state: its name, the member of the state type it is, the
   member's type, and the entries folded into it. With no entry the selector is constant.
 - `--read SELECTOR TYPE WORD`: a selector the module reads, its type, and the word of its accessor.
@@ -82,6 +83,11 @@ handlers and folds the author writes. The source holds, in this order:
   An open slot that an emit row names gets `<prefix>_emit_<NAME>(out, view, bytes)`, which reserves `bytes` of the kind the
   system bound to that slot, for the author to fill and commit. A slot that no emit row names has no function. Which handler may
   emit which kind is in each handler's emits table, and the runtime checks it on every reserve, as it does for hand-written glue.
+- one `<prefix>_<NAME>_bound(view)` per slot, which says whether the system bound a kind to it, and for an array
+  `<prefix>_<NAME>_bound(view, index)` and, when an emit row names it, `<prefix>_<NAME>_emit(out, view, index, bytes)`. Both
+  check `index` against the array's length first: out of range, `_bound` is false and `_emit` returns `NULL` without a call of
+  the contract. In range, they read the slot `position + index` as the single slot does. A module that routes to one of several
+  slots chosen at run time, possibly unbound, so needs no contract function such as `ev_view_kind` (G4e).
 
 The names of the generated functions use the word of an entry. That word is its name without the first word when the first
 word is that of the module or `rt`, and otherwise the whole name, with dots made underscores. So `counts.added` in the module
@@ -221,10 +227,14 @@ its own, `counts.counter`:
 - the glue builds under `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wcast-qual` and the other flags of the script,
   with `-Werror`, linked with the author's handlers (`counts/counter_on.c`) and `harness.c`. The harness checks the rows of every
   table, a handler and a fold with a tail called through the tables, every kind of emit function (the tail at `UINT32_MAX`
-  included, and an open slot), and the accessors. The reads are listed in another order than the selectors, and two of them have
+  included, and an open slot), the `_bound` of each slot (bound, unbound, and a view with fewer slots), the array `peers[3]`'s
+  `_bound` and `_emit` (a bound index, an unbound one, and 3 and `UINT32_MAX` out of range, refused with no call of the contract
+  though the view has a kind there), and the accessors. The open slot `last` follows the array, so a slot placed by its row
+  instead of its position is caught. The reads are listed in another order than the selectors, and two of them have
   one type, so an accessor that reads the wrong row is caught even where the size check of `ev_view_state` cannot see it;
 - each assertion fails the build when it should: a struct changed behind the scan, a contract whose `EV_SCOPE_SLOT` is the
-  scope of a catalog, an index of 5,000 with 4,096 kinds per scope, and the kind 15 * 4,096 + 4,095, which is `EV_NO_KIND`;
+  scope of a catalog, an index of 5,000 with 4,096 kinds per scope, the kind 15 * 4,096 + 4,095, which is `EV_NO_KIND`, and an
+  array that makes the slots 4,097 (4,096 builds);
 - a handler that calls an emit function the wiring does not declare fails the build, and so does one that calls the function
   of an open slot that no emit row names;
 - an author's header that defines a name the glue spells as a macro (an entry, a catalog type, `ev_commit` as a function-like

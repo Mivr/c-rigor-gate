@@ -33,7 +33,7 @@ static void add_slot_enum(struct glue_text text)
         buffer_add_string(text.out, "    ");
         glue_add_kind(text, &use);
         buffer_add_string(text.out, " = EV_SCOPE_SLOT * EV_SCOPE_KINDS + ");
-        buffer_add_unsigned(text.out, i);
+        buffer_add_unsigned(text.out, slots[i].position);
         buffer_add_string(text.out, i + 1 < text.module->slots.count ? ",\n" : "\n");
     }
     buffer_add_string(text.out, "};\n");
@@ -51,6 +51,12 @@ static void add_reads(struct glue_text text)
 
 static void add_emit(struct glue_text text, const struct glue_use *use)
 {
+    if (use->entry == NULL && use->slot->length > 0) {
+        buffer_add_string(text.out, "unsigned char *");
+        glue_add_prefix(text, "_");
+        glue_add_line(text, "", use->slot->name, "_emit(ev_out *out, const ev_view *view, uint32_t index, uint32_t bytes);\n");
+        return;
+    }
     if (use->entry == NULL) {
         buffer_add_string(text.out, "unsigned char *");
         glue_add_prefix(text, "_emit_");
@@ -70,6 +76,16 @@ static void add_emits(struct glue_text text)
     glue_emitted(text.module, &uses);
     for (size_t i = 0; i < uses.count; i++) {
         add_emit(text, ((const struct glue_use *const *)uses.items)[i]);
+    }
+}
+
+static void add_bounds(struct glue_text text)
+{
+    const struct glue_slot *slots = text.module->slots.items;
+    for (size_t i = 0; i < text.module->slots.count; i++) {
+        buffer_add_string(text.out, "bool ");
+        glue_add_prefix(text, "_");
+        glue_add_line(text, "", slots[i].name, slots[i].length > 0 ? "_bound(const ev_view *view, uint32_t index);\n" : "_bound(const ev_view *view);\n");
     }
 }
 
@@ -104,6 +120,7 @@ static void add_body(struct glue_text text)
     add_slot_enum(text);
     glue_add_line(text, "\nextern const ev_module ", text.module->prefix, "_module;\n\n");
     add_reads(text);
+    add_bounds(text);
     add_emits(text);
     buffer_add_byte(text.out, '\n');
     add_handlers(text);

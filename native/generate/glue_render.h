@@ -17,5 +17,7 @@ void glue_emitted(const struct glue_module *module, struct list *uses);
 struct text glue_render_header(const struct glue_module *module);
 struct text glue_render_source(const struct glue_module *module);
 void glue_render_tables(struct glue_text text);
+void glue_render_bounds(struct glue_text text);
+void glue_render_open_emit(struct glue_text text, const struct glue_use *use);
 
 #endif
