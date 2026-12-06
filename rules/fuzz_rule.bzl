@@ -84,6 +84,7 @@ def _run_script(ctx: AnalysisContext):
             # The run repeats: `setarch -R` turns address randomisation off (libFuzzer keeps pointer values and code
             # addresses in its compare tables), and the corpus is given as `-seed_inputs=@<list>`, not as a directory that
             # libFuzzer would read again every second. The list names copies called by their sha256, in that order.
+            # -close_fd_mask=3: the target's standard output and error go nowhere; libFuzzer writes its report to its own copy.
             "set --",
             'if [ "$ncorp" -gt 0 ]; then',
             '  mkdir -p "$work/seed"',
@@ -95,7 +96,7 @@ def _run_script(ctx: AnalysisContext):
             # (-reload=0), each named by the sha1 of its bytes.
             'mkdir "$work/grown"',
             'if [ "$phase" = budget ] && [ "$nunnamed" -eq 0 ]; then',
-            '  setarch -R "$bin" -seed=1 -runs="$runs" -max_total_time="$seconds" -reload=0 -print_final_stats=1 -artifact_prefix="$work/" "$@" "$work/grown" >>"$work/stdout.txt" 2>>"$raw" || rc=$?',
+            '  setarch -R "$bin" -seed=1 -runs="$runs" -max_total_time="$seconds" -reload=0 -close_fd_mask=3 -print_final_stats=1 -artifact_prefix="$work/" "$@" "$work/grown" >>"$work/stdout.txt" 2>>"$raw" || rc=$?',
             "fi",
             # The verdict is written here, after the target exited. The target's own output is not evidence: its code runs
             # in the same process as libFuzzer and can print any line. A clean run needs exit 0 and at least one unit that

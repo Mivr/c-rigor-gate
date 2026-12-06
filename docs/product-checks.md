@@ -134,7 +134,7 @@ dependency, be in `allow` or in `deny_exempt`. Findings:
 
 | Rule | When |
 |---|---|
-| `denied-symbol` | references a `global.deny` symbol without `deny_exempt` (wins over `allow`); a `c_fuzz` target also any symbol of the gate's fixed list for fuzz targets, whatever `allow` and `deny_exempt` say (below) |
+| `denied-symbol` | references a `global.deny` symbol without `deny_exempt` (wins over `allow`); a `c_fuzz` target, and every product target linked into it, also any symbol of the gate's fixed list for fuzz binaries, whatever `allow` and `deny_exempt` say (#449 change 1, #526; docs/fuzz.md) |
 | `undeclared-symbol` | references anything else not defined by a direct dep or allowed |
 | `symbol-collision` | defines a symbol the C library or a trusted module exports (interposition) |
 | `weak-symbol` | defines a weak, indirect or unique symbol |
