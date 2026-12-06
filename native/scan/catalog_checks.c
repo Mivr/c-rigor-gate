@@ -31,10 +31,33 @@ static bool is_pointer_part(const struct catalog_source *source, size_t index)
            catalog_token_is(source, index, "restrict");
 }
 
+static bool is_record_word(const struct catalog_source *source, size_t index)
+{
+    return catalog_token_is(source, index, "struct") || catalog_token_is(source, index, "union") || catalog_token_is(source, index, "enum");
+}
+
+static bool closes_record(const struct catalog_source *source, size_t index)
+{
+    size_t depth = 0;
+    while (index > 0) {
+        depth += catalog_token_is(source, index, "}") ? 1 : 0;
+        depth -= catalog_token_is(source, index, "{") ? 1 : 0;
+        if (depth == 0) {
+            break;
+        }
+        index--;
+    }
+    if (depth != 0 || index == 0) {
+        return false;
+    }
+    bool tagged = catalog_token_kind_is(source, index - 1, CATALOG_NAME) && index > 1 && is_record_word(source, index - 2);
+    return is_record_word(source, index - 1) || tagged;
+}
+
 static bool ends_specifiers(const struct catalog_source *source, size_t index)
 {
     if (catalog_token_is(source, index, "}")) {
-        return true;
+        return closes_record(source, index);
     }
     if (!catalog_token_kind_is(source, index, CATALOG_NAME)) {
         return false;
