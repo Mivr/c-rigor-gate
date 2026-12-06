@@ -1,0 +1,9 @@
+load("@gate//rules:c.bzl", "c_embed", "c_library", "c_test")
+
+c_embed(name = "banner", src = "banner.txt", symbol = "shapes_banner_of_the_shapes_lib")
+
+c_library(name = "shapes", srcs = ["shapes.c"], headers = ["shapes.h"], deps = [":banner", "//other:text"])
+
+c_library(name = "steps", srcs = [], headers = ["steps.h"], exported_deps = [":shapes"])
+
+c_test(name = "shapes_test", srcs = ["shapes_test.c"], deps = [":steps", ":shapes", "//shapes"])
