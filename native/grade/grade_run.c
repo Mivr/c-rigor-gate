@@ -56,9 +56,10 @@ static bool run_first(struct grade *grade)
     const struct grading *grading = grade->grading;
     struct json_value *plan = json_new(grading->arena, JSON_OBJECT);
     bool is_buildable = result_passes(&grade->early[EARLY_ASSEMBLE]) && grade->is_early_done[EARLY_TOOLCHAIN] &&
-                        result_passes(&grade->early[EARLY_TOOLCHAIN]);
+                        result_passes(&grade->early[EARLY_TOOLCHAIN]) && grade_needs_build(grade);
     sim_settings_read(grading, &grade->sim);
     json_put_literal(grading->arena, plan, "build", json_boolean(grading->arena, is_buildable));
+    grade_put_selection(grade, plan);
     const struct stage stage = {"first", "tree", plan, grade->sim.words, grade->sim.count};
     if (!inputs_write(grading, &grade->head) || !later_write_perf(grade) || !stage_run(grading, &stage, &grade->answers[STAGE_FIRST])) {
         return false;

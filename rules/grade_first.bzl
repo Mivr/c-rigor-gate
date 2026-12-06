@@ -14,6 +14,16 @@ LIBC = "toolchains//:libc_symbols"
 LIBC_ANDROID = "toolchains//:libc_symbols_android"
 STARTUP = "personality\\(.*\\) *!= *\\(?\\(?-1|memory layout is incompatible"
 
+# `--only` (docs/grade.md): the plan names the gates the driver grades, and a stage builds only what those read. The gates that read the
+# tests of release and san, and those that read the facts. A gate of `modes` runs only once the tests built clean, so it reads them too.
+TESTED = ["build", "tests-release", "tests-san", "tests-stub", "structure", "applicability", "mode-divergence", "tests-msan", "tests-tsan"]
+FACTS = ["semantic-suppressions", "symbols", "layering", "decoupling", "applicability", "mode-divergence"]
+
+def wants(grade, gates):
+    """Whether the driver grades one of `gates`: every gate without `--only`."""
+    only = grade.plan.get("only")
+    return only == None or any([gate in only for gate in gates])
+
 def _blockers(product):
     """{module: the first system library beyond pthread in its link closure, or None}: no msan target exists for such a module."""
     own, edges = {}, {}
@@ -64,21 +74,25 @@ def _targets(grade):
         symbols = facts + sorted([label + "_symbols" for label in trusted]) + [CTEST],
     )
 
-def _wanted_first(targets):
+def _wanted_first(grade, targets):
     """What `first` builds: the tests in release and san, the facts in release, and the android facts and libraries."""
-    wanted = [("linux_" + mode, label, "") for mode in ["release", "san"] for label in targets.results]
+    wanted = [] if not wants(grade, TESTED) else [("linux_" + mode, label, "") for mode in ["release", "san"] for label in targets.results]
+    if not wants(grade, FACTS):
+        return wanted
     wanted += [(RELEASE, label, "") for label in targets.symbols + [LIBC]]
     if targets.android:
         wanted += [(ANDROID, label, "") for label in targets.android + targets.shared + targets.checks + [LIBC_ANDROID]]
     return wanted
 
-def _wanted_modes(targets):
+def _wanted_modes(grade, targets):
     """What `modes` builds beside that: the tests in msan and tsan, the structure, and the facts of the twins in every sanitizer mode."""
-    wanted = [("linux_" + mode, label, "") for mode in ["msan", "tsan"] for label in targets.chosen[mode]]
-    wanted += [(RELEASE, label, "") for label in targets.structure]
-    wanted += [(RELEASE, label, "calls") for label in targets.facts]
-    wanted += [("linux_" + mode, label, sub) for mode in SANITIZERS for label in targets.twins[mode] for sub in ["", "calls"]]
-    return wanted + [(ANDROID, label, "") for label in targets.structure_android]
+    wanted = [("linux_" + mode, label, "") for mode in ["msan", "tsan"] if wants(grade, ["tests-" + mode]) for label in targets.chosen[mode]]
+    if wants(grade, ["structure", "applicability"]):
+        wanted += [(RELEASE, label, "") for label in targets.structure] + [(ANDROID, label, "") for label in targets.structure_android]
+    if wants(grade, ["mode-divergence"]):
+        wanted += [(RELEASE, label, "calls") for label in targets.facts]
+        wanted += [("linux_" + mode, label, sub) for mode in SANITIZERS for label in targets.twins[mode] for sub in ["", "calls"]]
+    return wanted
 
 def _facts(grade, targets, found):
     """The facts directory of the fact gates, or None: one missing fact and none of them can judge."""
@@ -269,10 +283,13 @@ def judge_first(grade):
         _judge_tests(grade, None, {}, [])
         return []
     targets = _targets(grade)
-    found = build_evidence(grade.ctx, _wanted_first(targets))
+    found = build_evidence(grade.ctx, _wanted_first(grade, targets))
     _judge_sources(grade)
-    facts = _facts(grade, targets, found)
+    facts = _facts(grade, targets, found) if wants(grade, FACTS) else None
     _judge_facts(grade, targets, found, facts)
+    if not wants(grade, TESTED):
+        _judge_tests(grade, None, {}, [])
+        return []
     status = _status(found, targets)
     grade.judge(grade, "build", {"status": judge_build(grade, status, targets.results)})
     grade.driver["build"] = build_counts(grade, found, targets.results)
@@ -284,13 +301,16 @@ def judge_modes(grade):
     """`structure`, `mode-divergence`, `applicability`, `tests-msan` and `tests-tsan`: only when the tests built clean in release and san, as
     `first` found. The evidence of `first` is built already in this daemon, so it is read again here, not built."""
     targets = _targets(grade)
-    found = build_evidence(grade.ctx, _wanted_first(targets))
+    found = build_evidence(grade.ctx, _wanted_first(grade, targets))
     if len(_clean(grade, targets, _status(found, targets))) != 2:
         return
-    found.update(build_evidence(grade.ctx, _wanted_modes(targets)))
-    facts = _facts(grade, targets, found)
+    found.update(build_evidence(grade.ctx, _wanted_modes(grade, targets)))
+    facts = _facts(grade, targets, found) if wants(grade, FACTS) else None
     release = _results(grade, targets, found, "release")
     for mode in ["msan", "tsan"]:
-        _judge_sanitizer(grade, targets, found, mode, _common(grade) | {"release": release})
-    _judge_structure(grade, targets, found, facts)
-    _judge_modes(grade, targets, found)
+        if wants(grade, ["tests-" + mode]):
+            _judge_sanitizer(grade, targets, found, mode, _common(grade) | {"release": release})
+    if wants(grade, ["structure", "applicability"]):
+        _judge_structure(grade, targets, found, facts)
+    if wants(grade, ["mode-divergence"]):
+        _judge_modes(grade, targets, found)

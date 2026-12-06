@@ -178,6 +178,7 @@ static bool run_modes(struct grade *grade)
     const struct stage stage = {"modes", "tree", plan, grade->sim.words, grade->sim.count};
     grade->is_modes_done = true;
     json_put_literal(grading->arena, plan, "build", json_boolean(grading->arena, true));
+    grade_put_selection(grade, plan);
     return !grading_passed(grading, "build") || stage_run(grading, &stage, &grade->answers[STAGE_MODES]);
 }
 

@@ -101,6 +101,10 @@ Every result passes through the baselines of its gate, if the product has any ([
 `baselined`, and the gate is BASELINED instead of PASS. Then the verdict is made from the results, in the order of `gate/order.txt`.
 
 `--only GATE,...` runs the named gates and what they need. A verdict of such a grade is never a PASS.
+Its plans name those gates (`only`), and `first` and `modes` build only what they read. `contract`, `suppressions` and `buckfiles` build nothing,
+so with only those `first` does not load the product. The tests of release and san are built for `build`, the `tests-*` gates and the gates of
+`modes`. The facts are built for `semantic-suppressions`, `symbols`, `layering`, `decoupling`, `applicability` and `mode-divergence`.
+In `modes`, the tests of msan and tsan are built for their own gates, the structure for `structure` and `applicability`, and the twins for `mode-divergence`.
 
 ## The grading tree
 `<work>/tree/` is built from nothing and contains only:
