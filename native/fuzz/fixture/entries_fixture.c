@@ -57,9 +57,13 @@ static volatile unsigned int fixture_placeholder[region_words] __asm__("_ZZN6__l
 static volatile unsigned int *volatile fixture_regions __asm__("_ZZN6__lsanL20GetRootRegionsLockedEvE7regions");
 
 void fixture_run(int index, const unsigned char *unit, size_t size) __asm__("_ZN6fuzzer6Fuzzer6RunOneEPKhmbPNS_9InputInfoEbPb");
+static bool fixture_hangs;
 
 int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size)
 {
+    while (fixture_hangs && size == 6 && memcmp(data, "unit10", 6) == 0) {
+        fixture_total++;
+    }
     if (fixture_nests && !fixture_nested && size == 5 && memcmp(data, "unit5", 5) == 0) {
         fixture_nested = true;
         fixture_runner(data, size);
@@ -313,6 +317,7 @@ static void fixture_modes(const char *mode)
         atexit(fixture_stay);
     }
     fixture_nests = strcmp(mode, "nested") == 0;
+    fixture_hangs = strcmp(mode, "hang") == 0;
     fixture_hooks = strcmp(mode, "hooked") == 0;
     fixture_rechecks = strcmp(mode, "recheck") == 0;
     fixture_quiets = strcmp(mode, "quiet") == 0;

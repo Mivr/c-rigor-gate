@@ -120,11 +120,19 @@ static long long target_budget(const struct fuzz_target *target)
     return budget;
 }
 
+static const char *failure_rule(const struct fuzz_result *result)
+{
+    if (result->tamper) {
+        return "fuzz-tamper";
+    }
+    return result->timeout ? "fuzz-timeout" : "fuzz-crash";
+}
+
 static void run_findings(struct fuzz_run *run, const struct fuzz_result *result, long long budget)
 {
     struct arena *arena = run->context->arena;
     if (!result->passed) {
-        struct json_value *finding = target_finding(run, result->tamper ? "fuzz-tamper" : "fuzz-crash", SEVERITY_ERROR, result->label);
+        struct json_value *finding = target_finding(run, failure_rule(result), SEVERITY_ERROR, result->label);
         json_put_literal(arena, finding, "phase", json_string(arena, result->phase));
         json_put_literal(arena, finding, "reproducer_sha256", json_string(arena, result->reproducer));
         json_put_literal(arena, finding, "top_frame", json_string(arena, result->top_frame));

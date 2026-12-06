@@ -10,7 +10,7 @@
 #include <string.h>
 
 static const char *const stats_keys[] = {"runs_done", "corpus_files", "replayed", "phase", "reproducer_sha256"};
-static const char *const flag_keys[] = {"tamper"};
+static const char *const flag_keys[] = {"tamper", "timeout"};
 static const char *const counted[] = {"runs_done", "corpus_files", "replayed"};
 static const char *const suffixes[] = {".stats.json", ".verdict", ".report", ".replayed", ".crash"};
 
@@ -101,15 +101,24 @@ static bool crash_matches(struct fuzz_run *run, const char *crash, struct text e
     return true;
 }
 
+static const char *passing_inconsistency(const struct fuzz_result *result, bool budget, bool full)
+{
+    if (result->tamper) {
+        return "a passing verdict with a tamper";
+    }
+    if (result->timeout) {
+        return "a passing verdict with a timeout";
+    }
+    bool odd = result->reproducer.length > 0 || !budget || !full;
+    return odd ? "a passing verdict with a reproducer, a replay stop or a partial replay" : NULL;
+}
+
 static const char *inconsistency(const struct fuzz_result *result, const struct json_value *stats)
 {
     bool full = json_integer_compare(json_get_literal(stats, "replayed"), result->corpus_files) == 0;
     bool budget = text_is(result->phase, "budget");
-    if (result->passed && result->tamper) {
-        return "a passing verdict with a tamper";
-    }
-    if (result->passed && (result->reproducer.length > 0 || !budget || !full)) {
-        return "a passing verdict with a reproducer, a replay stop or a partial replay";
+    if (result->passed) {
+        return passing_inconsistency(result, budget, full);
     }
     return !result->passed && budget && !full ? "a budget-phase stop with a partial replay" : NULL;
 }
@@ -181,6 +190,7 @@ static void take_stats(struct fuzz_result *result, const struct json_value *stat
     result->phase = json_get_literal(stats, "phase")->string;
     result->reproducer = json_get_literal(stats, "reproducer_sha256")->string;
     result->tamper = flag_set(stats, "tamper");
+    result->timeout = flag_set(stats, "timeout");
 }
 
 static bool load_result(struct fuzz_run *run, const char *directory, const struct results_entry *entry, struct fuzz_result *result)

@@ -24,7 +24,7 @@ judge/build.cases 41 c91337dd0fe1652fe1c927bc4d3955bf9940401b
 judge/contract.cases 70 9b0ea311577f7c9748a6f99bca4878c2796b0ac0
 judge/decoupling.cases 302 588d2aed36836969ce4a16937a127fc1926c689d
 judge/facts.cases 87 b74a9e82e2469fe75a1e7fac82553fd673562586
-judge/fuzz.cases 227 ac0b7063f134aadcb78333e9a21353c0566c8419
+judge/fuzz.cases 230 8a4ad671028251c782c39083d6c75e88e6401b9a
 judge/layering.cases 65 ba210d7b0abe22845c672032c7a771b297914d3a
 judge/manifest.cases 21 744740870bc3844cd0ac351100d9a42c42f9d368
 judge/modes.cases 69 ba7c8da6677eb843e94664992d2ae7bee40015ff

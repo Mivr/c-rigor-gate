@@ -128,6 +128,12 @@ struct fuzz_entries {
     bool released;
     long released_ms;
     bool lingered;
+    long hang_limit_ms;
+    unsigned long hang_counted;
+    long hang_since_ms;
+    long hang_wait_ms;
+    long hang_own_ms;
+    bool hung;
     size_t leaks;
     const char *leak_paths[fuzz_leak_units];
     bool failed;

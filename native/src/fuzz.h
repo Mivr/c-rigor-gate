@@ -42,6 +42,7 @@ struct fuzz_result {
     struct text top_frame;
     struct text frame_refused;
     bool tamper;
+    bool timeout;
 };
 
 struct fuzz_results {

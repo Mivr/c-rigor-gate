@@ -2,6 +2,6 @@ load("//native:c.bzl", "rigor_c_binary")
 
 rigor_c_binary(
     name = "fuzz_test",
-    srcs = ["fuzz_test.c"],
+    srcs = ["elf_cases.c", "fuzz_test.c", "own_time_cases.c"],
     deps = ["//native/fuzz:fuzz_lib", "//native/isolate:isolate_lib", "//native/src:rigor_lib"],
 )

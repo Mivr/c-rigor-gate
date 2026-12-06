@@ -299,12 +299,28 @@ static void entries_stepped(void *context, pid_t thread, const struct user_regs_
     (void)registers;
 }
 
+static void hang_watch(struct fuzz_entries *entries, pid_t child)
+{
+    long now = clock_ms();
+    long waited = fuzz_longest_wait_ms(child);
+    if (!entries->open || entries->counted != entries->hang_counted || entries->hang_since_ms == 0) {
+        entries->hang_counted = entries->counted;
+        entries->hang_since_ms = now;
+        entries->hang_wait_ms = waited;
+        return;
+    }
+    entries->hang_own_ms = now - entries->hang_since_ms - (waited - entries->hang_wait_ms);
+    entries->hung = entries->hang_limit_ms > 0 && entries->hang_own_ms >= entries->hang_limit_ms;
+}
+
 static bool entries_ticked(void *context, pid_t child)
 {
     struct fuzz_entries *entries = context;
-    (void)child;
+    if (!entries->released) {
+        hang_watch(entries, child);
+    }
     entries->lingered = entries->released && clock_ms() - entries->released_ms > entries->setup->release_ms;
-    return !entries->lingered && !entries->tampered;
+    return !entries->lingered && !entries->tampered && !entries->hung;
 }
 
 struct fuzz_count fuzz_entries_count(const struct fuzz_entries *entries)

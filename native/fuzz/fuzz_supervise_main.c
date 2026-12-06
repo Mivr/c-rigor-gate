@@ -57,13 +57,21 @@ static bool parse(int count, char **words, struct fuzz_setup *setup)
     return parse_number(words[4], &setup->runs) && parse_number(words[5], &setup->seconds);
 }
 
+static int farm_failure(const char *why)
+{
+    fprintf(stderr, "fuzz_supervise: %s: the farm's failure, not the product's\n", why);
+    return farm_exit;
+}
+
 static int finish(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, const struct fuzz_tally *tally)
 {
     close(setup->output_fd);
     close(setup->raw_fd);
     if (tally->stop == fuzz_stop_farm) {
-        fprintf(stderr, "fuzz_supervise: the run outlasted the supervisor's own limit: the farm's failure, not the product's\n");
-        return farm_exit;
+        return farm_failure("the run outlasted the supervisor's own limit");
+    }
+    if (tally->stop == fuzz_stop_unconfirmed) {
+        return farm_failure("a unit timed out, and alone it ran under the limit or waited for a processor");
     }
     if (tally->stop != fuzz_stop_none) {
         bool symbols = tally->stop == fuzz_stop_symbols;

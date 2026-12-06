@@ -329,7 +329,7 @@ done_runs="$(grep -o '"runs_done":[0-9]*' "$forged_stats" | grep -o '[0-9]*$')"
 { [ -n "$done_runs" ] && [ "$done_runs" -gt 0 ] && [ "$done_runs" -lt 1000 ]; } || fail "$CUR: runs_done '$done_runs': $(cat "$forged_stats")"
 echo "  counted $done_runs runs, not the 200000 the harness printed"
 
-begin "a target that never ends: the supervisor stops it at the tier's seconds plus 240 s and the action exits 75, the farm's failure (#564)"
+begin "a target that never ends: its unit times out at 60 s, times out again alone on its own time, and the run fails with timeout in stats.json (#566)"
 mkdir -p "$scratch/stuck"
 cat > "$scratch/stuck/fz_fuzz.c" <<'STUCK'
 #include <stddef.h>
@@ -347,13 +347,20 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
 STUCK
 printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz")' '' 'c_fuzz(name = "fz", srcs = ["fz_fuzz.c"])' > "$scratch/stuck/BUCK"
 log="$out/stuck.log"
-started=$SECONDS
-run "$log" build --target-platforms "$PLAT" -c rigor.fuzz_tier=merge -c rigor.fuzz_seconds=1 "$pkg/stuck:fz[stats]" && fail "$CUR: a target that never ends built" "$log"
-took=$((SECONDS - started))
-grep -q "outlasted the supervisor's own limit" "$log" || fail "$CUR: the action did not end on the supervisor's limit" "$log"
+run "$log" build --target-platforms "$PLAT" -c rigor.fuzz_tier=merge -c rigor.fuzz_seconds=1 "$pkg/stuck:fz[stats]" "$pkg/stuck:fz[report]" "$pkg/stuck:fz[verdict]" --show-output ||
+  fail "$CUR: build" "$log"
+stuck_stats="$(out_of "$log" "stuck:fz[stats]")"; stuck_report="$(out_of "$log" "stuck:fz[report]")"; stuck_verdict="$(out_of "$log" "stuck:fz[verdict]")"
+[ "$(cat "$stuck_verdict")" = "fail rc=70" ] || fail "$CUR: verdict $(cat "$stuck_verdict")" "$stuck_report"
+grep -q '"timeout":true' "$stuck_stats" || fail "$CUR: stats.json has no timeout: $(cat "$stuck_stats")"
+grep -Eq '^timeout: a unit ran past the limit of 60 s; (alone|in the budget) it ran [0-9]+ s of its own time' "$stuck_report" || fail "$CUR: the report does not say so" "$stuck_report"
+echo "  $(grep '^timeout:' "$stuck_report")"
+
+begin "a unit that times out once and not when it runs alone: the action exits 75, the farm's failure, and nothing is kept (#566)"
+log="$out/once.log"
+run "$log" build --target-platforms "$PLAT" -c rigor.fuzz_tier=merge -c rigor.fuzz_seconds=1 "$pkg/once:fz[stats]" && fail "$CUR: the run was kept" "$log"
+grep -q "a unit timed out, and alone it ran under the limit or waited for a processor" "$log" || fail "$CUR: the action did not say why" "$log"
 grep -Eq "exit(ed with)? code:? 75|code 75" "$log" || fail "$CUR: the action did not exit 75" "$log"
-[ "$took" -lt 600 ] || fail "$CUR: $took s, past the supervisor's limit of 241 s" "$log"
-echo "  stopped after $took s (limit 241 s) with exit 75"
+echo "  exit 75: the timeout did not repeat alone"
 
 echo "elapsed ${SECONDS}s"
 echo "fuzz selftest: all $step steps passed"

@@ -11,7 +11,7 @@
 #include <string.h>
 #include <unistd.h>
 
-enum { verdict_bytes = 32 };
+enum { verdict_bytes = 32, milliseconds = 1000 };
 
 struct reproducer {
     const char *name;
@@ -104,7 +104,8 @@ static struct text stats_line(const struct fuzz_setup *setup, const struct fuzz_
     }
     buffer_add_string(&line, "\",\"runs_done\":");
     buffer_add_unsigned(&line, runs_done(tally));
-    buffer_add_string(&line, tally->tampered ? ",\"tamper\":true}\n" : "}\n");
+    buffer_add_string(&line, tally->tampered ? ",\"tamper\":true" : "");
+    buffer_add_string(&line, tally->unit_timeout ? ",\"timeout\":true}\n" : "}\n");
     return buffer_text(&line);
 }
 
@@ -152,6 +153,16 @@ static void time_line(const struct fuzz_setup *setup, const struct fuzz_tally *t
     add_line(notes, short_run && !timed_out(setup, tally), line);
 }
 
+static void timeout_line(const struct fuzz_setup *setup, const struct fuzz_tally *tally, struct buffer *notes)
+{
+    const char *where = tally->budget_hang ? " s; in the budget it ran " : " s; alone it ran ";
+    const char *own = joined(setup, "timeout: a unit ran past the limit of ", number(setup, fuzz_unit_seconds), where);
+    const char *seconds = number(setup, (unsigned long)tally->unit_own_ms / milliseconds);
+    const char *line = joined(setup, own, seconds, " s of its own time (the clock less its waits for a processor)");
+    add_line(notes, tally->unit_timeout, line);
+    add_line(notes, tally->budget_hang && tally->unit == NULL, "timeout: the unit that hung could not be read; the run has no reproducer");
+}
+
 static void seeds_line(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct buffer *notes)
 {
     const char *example = joined(setup, " file(s) of a seed directory of this package are not in corpus, for example ", corpus->first_unnamed, "");
@@ -169,6 +180,7 @@ static struct text notes_text(const struct fuzz_setup *setup, const struct fuzz_
     add_line(&notes, corpus->count > 0, joined(setup, "replay: ", number(setup, tally->replayed), files));
     time_line(setup, tally, budget_clean, &notes);
     seeds_line(setup, corpus, &notes);
+    timeout_line(setup, tally, &notes);
     add_line(&notes, budget_clean && tally->grown == 0, "corpus: the budget added no unit to it; a pass needs at least one");
     add_line(&notes, budget_clean && !tally->released, "runs: the run did not end through libFuzzer's exit, so its runs were not counted to the end");
     const char *tamper = "tamper: libFuzzer's entry point or a sanitizer control was called other than through libFuzzer's own calls,"
@@ -176,7 +188,7 @@ static struct text notes_text(const struct fuzz_setup *setup, const struct fuzz_
     add_line(&notes, tally->tampered, tamper);
     add_line(&notes, tally->unchecked, "leak: the run ended without the gate's own leak check at libFuzzer's exit, so it has no leak verdict");
     add_line(&notes, tally->lingered, "runs: the target went on after libFuzzer's exit; the supervisor stopped it, and its runs do not count");
-    add_line(&notes, tally->unit != NULL && tally->budget_ran, "leak: a unit of the budget leaks memory when it runs alone");
+    add_line(&notes, tally->unit != NULL && tally->budget_ran && !tally->unit_timeout, "leak: a unit of the budget leaks memory when it runs alone");
     return buffer_text(&notes);
 }
 

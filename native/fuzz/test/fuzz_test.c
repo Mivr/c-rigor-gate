@@ -6,7 +6,6 @@
 #include "buffer.h"
 #include "file_io.h"
 
-#include <elf.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,37 +14,27 @@
 #include <unistd.h>
 
 char *mkdtemp(char *pattern);
+int own_time_failures(struct arena *arena, const char *directory);
+int elf_case_failures(struct arena *arena, const char *directory);
 
 enum {
     path_bytes = 512,
     gate_leak_exit = 23,
     exit_rounds = 50,
     long_input = 1000000,
-    symbol_value = 0x1234,
-    symbol_slots = 4,
-    plain_size = 8,
     fixture_units = 100,
     fixture_seconds = 30,
     linger_ms = 300,
     fixture_release_ms = 20000,
-    replay_files = 3
+    replay_files = 3,
+    hang_test_ms = 500,
+    hang_counted = 11
 };
 
 struct digest_case {
     const char *input;
     size_t repeat;
     const char *expected;
-};
-
-struct elf_plan {
-    const char *name;
-    size_t matching;
-    unsigned long size;
-    size_t entry_size;
-    size_t cut;
-    size_t overrun;
-    bool broken_magic;
-    bool found;
 };
 
 struct test_place {
@@ -55,7 +44,6 @@ struct test_place {
 };
 
 static const char quick_brown[] = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
-static const char symbol_names[] = "\0LLVMFuzzerTestOneInput\0LLVMFuzzerTestOneInputx\0";
 
 static const struct digest_case digests[] = {
     {"", 0, "da39a3ee5e6b4b0d3255bfef95601890afd80709"},
@@ -67,17 +55,6 @@ static const struct digest_case digests[] = {
     {"a", 64, "0098ba824b5c16427bd7a1122a5a442a25ec644d"},
     {"a", 65, "11655326c708d70319be2610e8a57d9a5b959d3b"},
     {"a", long_input, "34aa973cd4c4daa4f61eeb2bdbad27316534016f"},
-};
-
-static const struct elf_plan elf_plans[] = {
-    {"one function symbol", 1, plain_size, sizeof(Elf64_Sym), 0, 0, false, true},
-    {"no symbol", 0, plain_size, sizeof(Elf64_Sym), 0, 0, false, false},
-    {"two symbols", 2, plain_size, sizeof(Elf64_Sym), 0, 0, false, false},
-    {"a function symbol of size 0", 1, 0, sizeof(Elf64_Sym), 0, 0, false, false},
-    {"a symbol table of another entry size", 1, plain_size, sizeof(Elf64_Sym) + 8, 0, 0, false, false},
-    {"a file cut inside the symbol table", 1, plain_size, sizeof(Elf64_Sym), 40, 0, false, false},
-    {"no ELF magic", 1, plain_size, sizeof(Elf64_Sym), 0, 0, true, false},
-    {"a symbol table that runs past the end of the file", 1, plain_size, sizeof(Elf64_Sym), 0, 64, false, false},
 };
 
 static char description[path_bytes];
@@ -108,84 +85,6 @@ static void digests_hold(struct test_place *place)
         snprintf(description, sizeof description, "SHA-1 of %zu bytes is %s", input.length, digests[i].expected);
         report(place, strcmp(hex, digests[i].expected) == 0, description);
     }
-}
-
-static Elf64_Ehdr elf_header(const struct elf_plan *plan, size_t sections_at)
-{
-    Elf64_Ehdr header;
-    memset(&header, 0, sizeof header);
-    memcpy(header.e_ident, ELFMAG, SELFMAG);
-    header.e_ident[EI_CLASS] = ELFCLASS64;
-    header.e_ident[EI_DATA] = ELFDATA2LSB;
-    header.e_ident[EI_MAG1] = plan->broken_magic ? 'X' : ELFMAG1;
-    header.e_shoff = sections_at;
-    header.e_shentsize = sizeof(Elf64_Shdr);
-    header.e_shnum = 3;
-    return header;
-}
-
-static Elf64_Shdr elf_section(unsigned type, size_t offset, size_t size, size_t entry_size)
-{
-    Elf64_Shdr section;
-    memset(&section, 0, sizeof section);
-    section.sh_type = type;
-    section.sh_offset = offset;
-    section.sh_size = size;
-    section.sh_entsize = entry_size;
-    section.sh_link = type == SHT_SYMTAB ? 2 : 0;
-    return section;
-}
-
-static size_t elf_symbols(const struct elf_plan *plan, Elf64_Sym *symbols)
-{
-    memset(symbols, 0, symbol_slots * sizeof *symbols);
-    size_t count = 1;
-    for (size_t i = 0; i < plan->matching; i++) {
-        symbols[count].st_name = 1;
-        symbols[count].st_value = symbol_value;
-        symbols[count].st_info = ELF64_ST_INFO(STB_GLOBAL, STT_FUNC);
-        symbols[count++].st_size = plan->size;
-    }
-    symbols[count++].st_name = (uint32_t)strlen(symbol_names + 1) + 2;
-    return count;
-}
-
-static struct text elf_image(struct arena *arena, const struct elf_plan *plan)
-{
-    Elf64_Sym symbols[symbol_slots];
-    size_t table_size = elf_symbols(plan, symbols) * plan->entry_size;
-    size_t names_at = sizeof(Elf64_Ehdr) + table_size;
-    size_t sections_at = names_at + sizeof symbol_names;
-    Elf64_Ehdr header = elf_header(plan, sections_at);
-    size_t claimed = table_size + plan->overrun * plan->entry_size;
-    Elf64_Shdr sections[3] = {elf_section(SHT_NULL, 0, 0, 0), elf_section(SHT_SYMTAB, sizeof header, claimed, plan->entry_size),
-                              elf_section(SHT_STRTAB, names_at, sizeof symbol_names, 0)};
-    char *image = arena_allocate(arena, sections_at + sizeof sections);
-    memset(image, 0, sections_at + sizeof sections);
-    memcpy(image, &header, sizeof header);
-    for (size_t i = 0; i * plan->entry_size < table_size; i++) {
-        memcpy(image + sizeof header + i * plan->entry_size, &symbols[i], sizeof symbols[i]);
-    }
-    memcpy(image + names_at, symbol_names, sizeof symbol_names);
-    memcpy(image + sections_at, sections, sizeof sections);
-    size_t length = plan->cut > 0 ? sizeof header + plan->cut : sections_at + sizeof sections;
-    return (struct text){image, length};
-}
-
-static void elf_plans_hold(struct test_place *place)
-{
-    char *path = fuzz_path(place->arena, place->directory, "image.elf");
-    for (size_t i = 0; i < sizeof elf_plans / sizeof elf_plans[0]; i++) {
-        const struct elf_plan *plan = &elf_plans[i];
-        struct fuzz_elf elf;
-        struct fuzz_span span = {0, 0};
-        bool written = fuzz_write(path, elf_image(place->arena, plan)) && fuzz_elf_open(place->arena, path, &elf);
-        bool found = written && fuzz_elf_symbol(&elf, "LLVMFuzzerTestOneInput", &span);
-        bool right = found == plan->found && (!found || span.address == symbol_value);
-        snprintf(description, sizeof description, "the entry symbol in an ELF file with %s is %s", plan->name, plan->found ? "found" : "refused");
-        report(place, right, description);
-    }
-    unlink(path);
 }
 
 static const char stand_in_text[] =
@@ -308,6 +207,7 @@ static bool fixture_traced(struct test_place *place, const char *mode, struct fu
     memset(entries, 0, sizeof *entries);
     entries->setup = &setup;
     entries->code = setup.code;
+    entries->hang_limit_ms = strcmp(mode, "hang") == 0 ? hang_test_ms : 0;
     fuzz_entries_hooks(entries, &hooks);
     bool ran = fuzz_traced_run(&setup, arguments, &hooks, outcome);
     close(setup.output_fd);
@@ -404,6 +304,17 @@ static void exit_repeated(struct test_place *place, const char *mode, int code, 
     report(place, held == exit_rounds, what);
 }
 
+static void hang_holds(struct test_place *place)
+{
+    static struct fuzz_entries entries;
+    struct fuzz_outcome outcome;
+    bool ran = fixture_traced(place, "hang", &entries, &outcome);
+    bool unit = entries.unit_known && entries.unit_length == strlen("unit10") && memcmp(entries.unit, "unit10", entries.unit_length) == 0;
+    bool hung = ran && entries.hung && !entries.released && entries.counted == hang_counted;
+    report(place, hung && unit, "a call of the entry point that runs past its own time limit is a hang, and its unit is known");
+    fixture_cleared(place, "hang", &entries);
+}
+
 static void traced_hold(struct test_place *place)
 {
     plain_holds(place);
@@ -422,6 +333,7 @@ static void traced_hold(struct test_place *place)
     exit_holds(place, "window", true, "a block the leak checker was told to skip while a call ran is checked at the exit, and the run fails");
     exit_repeated(place, "held", 0, "at the exit every other thread is stopped before the check, and stays, still, with its stack (50 runs)");
     exit_repeated(place, "racer", gate_leak_exit, "a thread that marks a block to be skipped is stopped before the marks are cleared (50 runs)");
+    hang_holds(place);
 }
 
 static void count_holds(struct test_place *place, const char *mode, long runs, const char *what)
@@ -486,11 +398,12 @@ int main(void)
         return 2;
     }
     digests_hold(&place);
-    elf_plans_hold(&place);
+    place.failures += elf_case_failures(&arena, place.directory);
     rendering_holds(&place);
     environment_holds(&place);
     traced_hold(&place);
     counts_hold(&place);
+    place.failures += own_time_failures(&arena, place.directory);
     rmdir(place.directory);
     printf("Result: %s\n", place.failures == 0 ? "PASS" : "FAIL");
     arena_close(&arena);

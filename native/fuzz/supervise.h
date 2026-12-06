@@ -9,7 +9,7 @@
 #include <stddef.h>
 #include <sys/types.h>
 
-enum { fuzz_hex_bytes = 65, fuzz_sha1_bytes = 41 };
+enum { fuzz_hex_bytes = 65, fuzz_sha1_bytes = 41, fuzz_unit_seconds = 60, fuzz_timeout_exit = 70, fuzz_replay_words = 7 };
 
 struct fuzz_count {
     bool read;
@@ -55,7 +55,13 @@ struct fuzz_outcome {
     int error;
 };
 
-enum fuzz_stop { fuzz_stop_none, fuzz_stop_unavailable, fuzz_stop_symbols, fuzz_stop_farm };
+struct fuzz_own {
+    long limit_ms;
+    long own_ms;
+    bool over;
+};
+
+enum fuzz_stop { fuzz_stop_none, fuzz_stop_unavailable, fuzz_stop_symbols, fuzz_stop_farm, fuzz_stop_unconfirmed };
 
 struct fuzz_tally {
     int code;
@@ -73,6 +79,9 @@ struct fuzz_tally {
     const char *unit;
     enum fuzz_stop stop;
     int error;
+    bool unit_timeout;
+    bool budget_hang;
+    long unit_own_ms;
 };
 
 void fuzz_sha1_hex(struct text data, char *hex);
@@ -85,6 +94,12 @@ long fuzz_deadline_ms(unsigned long seconds);
 long fuzz_left_ms(const struct fuzz_setup *setup);
 char **fuzz_child_environment(struct arena *arena, char *const *outer, const char *temporary);
 void fuzz_replay(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally);
+void fuzz_replay_arguments(const struct fuzz_setup *setup, const char *input, const char **arguments);
+const char *fuzz_timeout_artifact(const struct fuzz_setup *setup);
+bool fuzz_own_run(const struct fuzz_setup *setup, const char *const *arguments, long limit_ms, long *own_ms);
+bool fuzz_watched_run(const struct fuzz_setup *setup, const char *const *arguments, struct fuzz_own *own, struct fuzz_outcome *outcome);
+long fuzz_longest_wait_ms(pid_t child);
+bool fuzz_timeout_confirmed(const struct fuzz_setup *setup, const char *artifact, long *own_ms);
 void fuzz_phases_run(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally);
 bool fuzz_results_write(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, const struct fuzz_tally *tally);
 bool fuzz_results_unavailable(const struct fuzz_setup *setup, const char *why, int error);
