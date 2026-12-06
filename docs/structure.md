@@ -76,11 +76,14 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
   `statements`: statements in the body, nested ones included (an unbraced `if (x) f();` counts both).
 * `calls[].fp_args`: the call passes a function, or a value of function-pointer type, along.
 * `indirect[].source` and `callback_slots` (#263, both optional for older facts): where a called function pointer comes from.
-  `{"kind":"const-table"}`: a field or element of a const object, or a const function-pointer variable, with static storage
-  (file scope or `static`, defined in this unit: an `extern` declaration is not, its definition may not be const).
+  `{"kind":"const-table"}`: a field or element of an object defined const, or a const function-pointer variable, with static storage
+  (file scope or `static`, defined in this unit: an `extern` declaration is not, its definition may not be const). The
+  variable itself must be const: a `const` field of an object that is not (`static struct held { handler const f; } h;`)
+  is `mutable`, as the whole object can still be written. A field reached through a union member on the way is `other`:
+  a union holds what its other members wrote.
   `{"kind":"port","tag","field"}`: a field read through a pointer to const (`const struct clock_port *p; p->now()`), `tag`
   the struct tag of the pointer's target (typedefs resolved). `{"kind":"parameter","name"}`: a parameter of the calling
-  function. `{"kind":"mutable"}`: a field of a non-const object, a non-const variable, or a const object without static
+  function that the function only reads; one it assigns or whose address it takes is `mutable`. `{"kind":"mutable"}`: a field of a non-const object, a non-const variable, or a const object without static
   storage (`const struct ops o = {.f = fp}; o.f()`: its initialiser runs on every call). `{"kind":"other"}`: anything else
   (a call result, a conditional, any explicit cast, `*` of a pointer to a function pointer). Only parentheses, the
   implicit load and function-to-pointer conversions, and `*` of a function pointer (`(*cb)(x)`) are looked through:

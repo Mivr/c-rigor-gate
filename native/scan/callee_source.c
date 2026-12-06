@@ -16,6 +16,28 @@ static void note_lasting(struct unit_scan *scan, const struct node *node, bool f
     }
 }
 
+static bool reads_inner(const struct node *node, bool read)
+{
+    if (node->kind == KIND_PARENTHESES) {
+        return read;
+    }
+    return node->kind == KIND_IMPLICIT_CAST && node->cast == CAST_LVALUE_TO_RVALUE;
+}
+
+static void note_written(struct unit_scan *scan, const struct node *node, bool read)
+{
+    const struct node *declaration = node->kind == KIND_DECLARATION_REFERENCE ? node->referenced : NULL;
+    if (declaration != NULL && declaration->kind == KIND_PARAMETER && !read) {
+        id_map_add(scan->work.arena, &scan->written, declaration->identity, 0);
+    }
+    bool inner_read = reads_inner(node, read);
+    for (size_t i = 0; i < node->inner_count; i++) {
+        if (node->inner[i] != NULL) {
+            note_written(scan, node->inner[i], inner_read);
+        }
+    }
+}
+
 void lasting_open(struct unit_scan *scan)
 {
     const struct node *root = scan->ast.root;
@@ -23,6 +45,9 @@ void lasting_open(struct unit_scan *scan)
         if (root->inner[i] != NULL) {
             note_lasting(scan, root->inner[i], true);
         }
+    }
+    if (root != NULL) {
+        note_written(scan, root, false);
     }
 }
 
@@ -113,27 +138,40 @@ static bool is_const(const struct node *node)
     return const_at_top(node->type) || const_at_top(node->desugared_type);
 }
 
-static bool has_lasting_root(const struct unit_scan *scan, struct node *node)
+static struct text drop_word(struct text type, const char *word)
+{
+    return text_starts_with(type, text_of(word)) ? text_from(type, text_of(word).length) : type;
+}
+
+static bool is_union(const struct node *node)
+{
+    struct text type = node->desugared_type.length > 0 ? node->desugared_type : node->type;
+    type = drop_word(drop_word(type, "const "), "volatile ");
+    return text_starts_with(type, text_of("union "));
+}
+
+static bool is_constant_variable(const struct unit_scan *scan, const struct node *reference)
+{
+    const struct node *variable = reference->referenced;
+    bool lasting = variable != NULL && variable->kind == KIND_VARIABLE && id_map_has(&scan->lasting, variable->identity);
+    return lasting && is_const(reference);
+}
+
+static bool has_constant_root(const struct unit_scan *scan, struct node *node)
 {
     node = peel_casts(node);
     struct node *base = node_first_child(node);
     if (node->kind == KIND_DECLARATION_REFERENCE) {
-        const struct node *variable = node->referenced;
-        return variable != NULL && variable->kind == KIND_VARIABLE && id_map_has(&scan->lasting, variable->identity);
+        return is_constant_variable(scan, node);
     }
     if (base == NULL) {
         return false;
     }
     if (node->kind == KIND_MEMBER && !node_is(node, NODE_ARROW)) {
-        return has_lasting_root(scan, base);
+        return has_constant_root(scan, base);
     }
     bool decayed = base->kind == KIND_IMPLICIT_CAST && base->cast == CAST_ARRAY_TO_POINTER;
-    return node->kind == KIND_SUBSCRIPT && decayed && has_lasting_root(scan, base);
-}
-
-static struct text drop_word(struct text type, const char *word)
-{
-    return text_starts_with(type, text_of(word)) ? text_from(type, text_of(word).length) : type;
+    return node->kind == KIND_SUBSCRIPT && decayed && has_constant_root(scan, base);
 }
 
 static struct text record_tag(const struct node *pointer)
@@ -170,13 +208,23 @@ static struct json_value *port_source(struct unit_scan *scan, const struct node 
 static struct json_value *reference_source(struct unit_scan *scan, struct node *reference)
 {
     const struct node *declaration = reference->referenced;
-    if (declaration != NULL && declaration->kind == KIND_PARAMETER) {
+    bool parameter = declaration != NULL && declaration->kind == KIND_PARAMETER;
+    if (parameter && !id_map_has(&scan->written, declaration->identity)) {
         struct json_value *source = source_kind(scan, "parameter");
         json_put_literal(scan->work.arena, source, "name", json_string(scan->work.arena, declaration->name));
         return source;
     }
-    bool constant = declaration != NULL && declaration->kind == KIND_VARIABLE && is_const(reference);
-    return source_kind(scan, constant && has_lasting_root(scan, reference) ? "const-table" : "mutable");
+    return source_kind(scan, has_constant_root(scan, reference) ? "const-table" : "mutable");
+}
+
+static bool has_union_step(struct node *node)
+{
+    node = peel_casts(node);
+    struct node *base = node_first_child(node);
+    if (base == NULL || (node->kind != KIND_MEMBER && node->kind != KIND_SUBSCRIPT)) {
+        return false;
+    }
+    return (node->kind == KIND_MEMBER && is_union(base)) || has_union_step(base);
 }
 
 static bool is_function_type(const struct node *node)
@@ -215,8 +263,10 @@ struct json_value *callee_source(struct unit_scan *scan, struct node *callee)
         return port_source(scan, source);
     }
     if (source->kind == KIND_MEMBER || source->kind == KIND_SUBSCRIPT) {
-        bool constant = is_const(source) && has_lasting_root(scan, source);
-        return source_kind(scan, constant ? "const-table" : "mutable");
+        if (has_union_step(source)) {
+            return source_kind(scan, "other");
+        }
+        return source_kind(scan, is_const(source) && has_constant_root(scan, source) ? "const-table" : "mutable");
     }
     return source_kind(scan, "other");
 }

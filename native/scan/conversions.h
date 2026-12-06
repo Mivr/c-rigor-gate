@@ -12,6 +12,7 @@ struct unit_scan {
     struct function_keys keys;
     struct c_types types;
     struct id_map lasting;
+    struct id_map written;
 };
 
 struct conversions {
