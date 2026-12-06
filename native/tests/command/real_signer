@@ -53,13 +53,22 @@ real_keys() { # the keys of the case become real ones: `signers` lists them, `pu
     echo "$name ssh-ed25519 $stand_in" >> "$work/publics"
   done
 }
+stand_in_lines() { # the four lines of a stand-in signature, bare or in armour
+  if [ "$(head -n 1 "$1")" = "-----BEGIN SSH SIGNATURE-----" ]; then sed "1d;\$d" "$1" | base64 -d 2> /dev/null | tr -d "\\0" || true; else cat "$1"; fi
+}
+stand_in_armour() { # what the stand-in signs with key $1 in namespace $2 over bytes of sha256 $3
+  printf -- "-----BEGIN SSH SIGNATURE-----\n"
+  printf "STAND-IN SIGNATURE\n%s\n%s\n%s\n" "$1" "$2" "$3" | base64 -w 70
+  printf -- "-----END SSH SIGNATURE-----\n"
+}
 owner_of() { awk -v key="$1" '$2 " " $3 == key { print $1; exit }' "$work/publics"; } # the name of a stand-in's public key
 sign_again() { # each signature of the stand-in becomes a real one by the same key in the same namespace
-  local signature data key space digest name saved
+  local signature data key space digest name saved lines
   find "$case" -name .git-saved -prune -o -type f -exec sha256sum {} + > "$work/digests"
   while IFS= read -r -d '' signature; do
-    if [ "$(head -n 1 "$signature")" != 'STAND-IN SIGNATURE' ] || [ "$(wc -l < "$signature")" != 4 ]; then continue; fi
-    { read -r _; read -r key; read -r space; read -r digest; } < "$signature"
+    lines=$(stand_in_lines "$signature")
+    if [ "$(head -n 1 <<< "$lines")" != 'STAND-IN SIGNATURE' ] || [ "$(wc -l <<< "$lines")" != 4 ]; then continue; fi
+    { read -r _; read -r key; read -r space; read -r digest; } <<< "$lines"
     name=$(owner_of "$key")
     [ -n "$name" ] || continue
     data=$(grep -m 1 "^$digest " "$work/digests" | cut -c67- || true)
@@ -89,8 +98,7 @@ stand_in_again() { # every real signature becomes what the stand-in writes for t
     [ -n "$name" ] || continue
     for space in "${spaces[@]}"; do
       if ssh-keygen -Y verify -f "$work/signers" -I "$name" -n "$space" -s "$signature" < "$data" > /dev/null 2>&1; then
-        printf 'STAND-IN SIGNATURE\n%s\n%s\n%s\n' "$(grep "^$name " "$work/publics" | cut -d' ' -f2-)" "$space" \
-          "$(sha256sum < "$data" | cut -c1-64)" > "$signature"
+        stand_in_armour "$(grep "^$name " "$work/publics" | cut -d' ' -f2-)" "$space" "$(sha256sum < "$data" | cut -c1-64)" > "$signature"
         break
       fi
     done

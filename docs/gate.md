@@ -163,12 +163,15 @@ manifest it judged under `<work>/judges/`, so a gate can be judged again from th
 
 ### `approve --kind K --scope S --reason TEXT --repo-sha SHA --key KEYFILE --out DIR`
 Writes `DIR/<sha256>.json` (canonical JSON of kind, scope, reason, repo_sha; named by the hash of
-its bytes) and `DIR/<sha256>.json.sig` made with `ssh-keygen -Y sign -n c-rigor-gate`.
+its bytes) and `DIR/<sha256>.json.sig` made with `ssh-keygen -Y sign -n c-rigor-gate` over those bytes, given on standard
+input: the file is not read again to sign it (#450). What ssh-keygen prints must be one `-----BEGIN SSH SIGNATURE-----`
+block and nothing else; otherwise `approve` writes no signature, removes the approval and exits 2.
 
 ### `countersign --approval DIR/<sha256>.json --key KEYFILE`
 Writes `DIR/<sha256>.json.human.sig`, the human countersignature (#270): `ssh-keygen -Y sign -n c-rigor-gate-human`
 over the approval's exact bytes. Run by the owner with the key listed in `gate/human_signers`. It refuses a file that is
-not named by the sha256 of its bytes (exit 2) and writes nothing when ssh-keygen fails.
+not named by the sha256 of its bytes (exit 2) and writes nothing when ssh-keygen fails or prints anything but one
+`-----BEGIN SSH SIGNATURE-----` block (#450).
 
 ## Approvals
 Kinds: `suppression`, `test-removal`, `ratchet`, `equivalent-mutant`, `witness-equivalent-mutant`; each loosens a check,
