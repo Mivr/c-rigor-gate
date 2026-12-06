@@ -104,7 +104,7 @@ grep '^_SYSTEM_LIBS = \[' rules/c.bzl | strings > "$out/rule"
 grep '^const char \*const facts_system_libs\[\]' native/src/facts.c | strings > "$out/c"
 same "$out/rule" "$out/c"
 
-begin "native/tools/cc_build.sh builds with the flags of native/c.bzl, read from it (#559)"
+begin "native/tools/cc_build.sh builds with the flags of native/c.bzl, read from it, and refuses a form it does not read (#559)"
 {
   awk '$0 == "def _compile_flags():" { on = 1 } on && $0 == "" { exit } on' native/c.bzl
   for block in _COMPILE_BY_MODE _LINK_BY_MODE; do
@@ -122,6 +122,21 @@ done > "$out/flags"
 printf '%s\n' '-Werror -Wframe-larger-than=512 -lm -std=c17 ' \
   '-Werror -Wframe-larger-than=512 -fsanitize=address,undefined,leak -fsanitize=address,undefined,leak -lm -std=c17 ' > "$out/known"
 same "$out/flags" "$out/known"
+mkdir -p "$out/drift/tools"
+cp native/tools/cc_build.sh "$out/drift/tools/cc_build.sh"
+for plant in 's/(\n    "-Wall",\n)/$1    # "-w",\n/' 's/(\n    "-Wimplicit-fallthrough",\n)\]\n/$1] + ["-Wundef"]\n/' 's/(\n    "-Wall",)\n/$1  # all\n/' \
+  's/("DEFAULT": \["-O2")/$1, "-w"] + ["-w"/' 's/(\n_LINK_BY_MODE = \{\n)/$1    # "DEFAULT": ["-w"],\n/' 's/(\n_SAN = "[^"]*")\n/$1 + ",thread"\n/'; do
+  perl -0pe "$plant" native/c.bzl > "$out/drift/c.bzl"
+  if cmp -s native/c.bzl "$out/drift/c.bzl"; then
+    echo "not planted: $plant"
+  elif sh "$out/drift/tools/cc_build.sh" flags release > /dev/null 2>&1; then
+    echo "read: $plant"
+  else
+    echo "refused (exit $?)"
+  fi
+done > "$out/drift/results"
+printf 'refused (exit 2)\n%.0s' 1 2 3 4 5 6 > "$out/known"
+same "$out/drift/results" "$out/known"
 
 begin "the budgets of rules/fuzz.bzl are those of the C: what the policy demands by default, and the maximum"
 numbers rules/fuzz.bzl FUZZ_POLICY_RUNS FUZZ_MAX_RUNS | sed "s/^FUZZ_POLICY_RUNS /FUZZ_DEFAULT_RUNS /" > "$out/rule"
