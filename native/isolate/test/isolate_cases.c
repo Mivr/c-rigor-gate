@@ -287,6 +287,16 @@ static bool code_and_usage(const struct case_world *world)
     return fate_is(fate, isolate_exited, spin_code) && used_ms(&fate.usage) >= least_used_ms;
 }
 
+static bool tree_usage_counted(const struct case_world *world)
+{
+    char spin[number_bytes];
+    snprintf(spin, sizeof spin, "%d", spin_ms);
+    struct attempt_run run = {{"orphan-spin", "scratch", spin}, 0, NULL, -1, NULL};
+    struct isolate_fate fate = run_attempt(world, &run);
+    printf("# processor time of the tree: %ld ms\n", used_ms(&fate.usage));
+    return fate_is(fate, isolate_exited, attempt_held) && used_ms(&fate.usage) >= least_used_ms;
+}
+
 static bool status_byte_arrives(const struct case_world *world)
 {
     int pipe_ends[2];
@@ -370,6 +380,7 @@ const struct isolate_case isolate_cases[] = {
     {"a grandchild that left the session is gone when the call returns", session_leaver_ends, false, false},
     {"a double-forked grandchild is gone when the call returns", double_fork_ends, false, false},
     {"the exit code and the processor time come back", code_and_usage, false, false},
+    {"the processor time of a process that left the child's tree is counted", tree_usage_counted, false, false},
     {"a status byte on descriptor 3 reaches the caller", status_byte_arrives, false, false},
     {"descriptors the caller left open are closed in the child", other_fds_closed, false, false},
     {"a refused set-up is reported as unavailable, not as the product's failure", unavailable_is_reported, false, false},

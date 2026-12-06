@@ -43,7 +43,8 @@ listener of the caller's filter (seccomp user notification) comes back to the ca
    `watch->ready` when the watched descriptor is readable, and ends the child's session at the time limit. Before it
    returns, every process the child started is killed and reaped, those that left its session included. The fate is
    `isolate_exited` with the exit code, `isolate_signalled` with the signal, `isolate_timed_out`, or `isolate_failed`, each
-   with the child's resource usage (`struct rusage`).
+   with the resource usage (`struct rusage`) of the whole tree: the child, every process it waited for, and every process
+   that came back to the caller and was reaped there, those killed at the end included.
 
 `fd 3` may be the write end of a pipe the caller reads: a status channel that a product's ordinary output cannot reach.
 
@@ -53,6 +54,16 @@ listener of the caller's filter (seccomp user notification) comes back to the ca
   not hold an earlier child's descriptors open longer than it needs them.
 - Have no other child process while one runs: the caller is the subreaper, and `isolate_finish` reaps until it has no child
   left.
+- **The time limit is wall time, and it is the outermost bound.** Wall time measures the worker's load as much as the
+  product, so the caller sets it above every limit of its own that decides the product's result, and its own accounting
+  decides first. For example, a runner of a test binary whose own bound for the whole binary is 900 s gives the binary
+  960 s here.
+- **`isolate_timed_out` is the farm's, never the product's.** A caller that runs product code exits 75 at a time-out, so
+  the action fails without a cached result and the grade counts it as the farm's failure (#539). The one exception is a
+  product whose own processes used the time: the fate's `usage` covers the whole tree, so a caller may compare its
+  processor time with a limit of its own and blame the product when the tree used at least that much. This keeps a
+  product that starves itself, with busy processes forked onto one CPU to reach the bound, from turning its time-out
+  into the farm's.
 - **A failure to set up is the gate's, never the product's.** When `isolate_start` or `isolate_go` returns false
   (`child->error` is the errno: a kernel without Landlock ABI 4, a refused filter, a failed fork), the caller writes
   `isolate_report_unavailable`'s line, `{"probe":"unavailable","errno":N,"why":"isolate"}`, in place of its result and
@@ -68,7 +79,8 @@ pinned sysroot's headers predate ABI 3.
 
 The test program `//native/isolate/test:isolate_test` (`native/isolate/test/`) runs each case in a supervisor process of its own, with the test program itself as the
 child (`isolate_test attempt NAME ...`). Each restriction above has a case that is red when the restriction is taken out;
-the others cover the time limit, a grandchild that left the session, a double fork, the exit code and the resource usage,
+the others cover the time limit, a grandchild that left the session, a double fork, the exit code and the resource usage
+(the processor time of a process that left the child's tree counts),
 the status descriptor, the closed descriptors, a caller filter that denies fork, the unavailable line, and, in a sanitized
 build, LeakSanitizer's report from inside the child. Where two layers hold the same line (the signal scope of Landlock and
 the core's layer), each case is red only without both.

@@ -10,10 +10,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/prctl.h>
+#include <sys/syscall.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
-enum { line_bytes = 128, path_bytes = 32 };
+long syscall(long number, ...);
+
+enum { line_bytes = 128, path_bytes = 32, microseconds = 1000000 };
 
 struct process_entry {
     pid_t process;
@@ -83,18 +86,52 @@ void isolate_tree_adopt(void)
     prctl(PR_SET_CHILD_SUBREAPER, 1L, 0L, 0L, 0L);
 }
 
-void isolate_tree_end(pid_t session)
+static void add_time(struct timeval *total, struct timeval more)
+{
+    total->tv_sec += more.tv_sec;
+    total->tv_usec += more.tv_usec;
+    if (total->tv_usec >= microseconds) {
+        total->tv_sec += 1;
+        total->tv_usec -= microseconds;
+    }
+}
+
+static void add_usage(struct rusage *total, const struct rusage *more)
+{
+    add_time(&total->ru_utime, more->ru_utime);
+    add_time(&total->ru_stime, more->ru_stime);
+    total->ru_maxrss = more->ru_maxrss > total->ru_maxrss ? more->ru_maxrss : total->ru_maxrss;
+    total->ru_minflt += more->ru_minflt;
+    total->ru_majflt += more->ru_majflt;
+    total->ru_inblock += more->ru_inblock;
+    total->ru_oublock += more->ru_oublock;
+    total->ru_nvcsw += more->ru_nvcsw;
+    total->ru_nivcsw += more->ru_nivcsw;
+}
+
+static pid_t reap_one(int options, struct rusage *usage)
+{
+    struct rusage one;
+    memset(&one, 0, sizeof one);
+    long reaped = syscall(__NR_wait4, -1L, NULL, (long)options, &one);
+    if (reaped > 0) {
+        add_usage(usage, &one);
+    }
+    return (pid_t)reaped;
+}
+
+void isolate_tree_end(pid_t session, struct rusage *usage)
 {
     pid_t self = getpid();
     kill(-session, SIGKILL);
     for (;;) {
-        pid_t reaped = waitpid(-1, NULL, WNOHANG);
+        pid_t reaped = reap_one(WNOHANG, usage);
         if (reaped < 0 && errno != EINTR) {
             return;
         }
         if (reaped == 0) {
             kill_members(session, self);
-            waitpid(-1, NULL, 0);
+            reap_one(0, usage);
         }
     }
 }

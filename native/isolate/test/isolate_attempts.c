@@ -26,7 +26,7 @@ long syscall(long number, ...);
 
 enum { new_user_namespace = 0x10000000, new_network_namespace = 0x40000000, clone_arguments_words = 8, clone_signal_word = 4 };
 
-enum { path_bytes = 128, seize_request = 0x4206, last_checked_fd = 1024, leaked_bytes = 64, spin_check = 1000 };
+enum { path_bytes = 128, seize_request = 0x4206, last_checked_fd = 1024, leaked_bytes = 64, spin_check = 1000, orphan_rounds = 15 };
 
 struct attempt {
     const char *name;
@@ -398,6 +398,27 @@ static int try_spin(char **words)
     return (int)strtol(words[1], NULL, 10);
 }
 
+static int try_orphan_spin(char **words)
+{
+    pid_t middle = fork();
+    if (middle == 0) {
+        if (fork() == 0) {
+            char *spin[] = {words[1], attempt_word};
+            try_spin(spin);
+            write_own_pid(words[0], "grandchild");
+            _exit(0);
+        }
+        _exit(0);
+    }
+    int status = 0;
+    waitpid(middle, &status, 0);
+    bool spun = false;
+    for (int round = 0; round < orphan_rounds && !spun; round++) {
+        spun = wait_for_file(words[0], "grandchild");
+    }
+    return middle > 0 && spun ? attempt_held : attempt_denied;
+}
+
 static int try_status_byte(char **words)
 {
     (void)words;
@@ -440,6 +461,7 @@ static const struct attempt attempts[] = {
     {"double-fork", 1, try_double_fork},
     {"hang", 1, try_hang},
     {"spin", 2, try_spin},
+    {"orphan-spin", 2, try_orphan_spin},
     {"status-byte", 0, try_status_byte},
     {"closed", 0, try_closed},
     {"leak", 0, try_leak},
