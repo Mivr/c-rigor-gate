@@ -94,21 +94,30 @@ rather than `killed by signal N`. In `release` there is no sanitizer, so a signa
 ## Time limits (#563)
 A test has 10 s of **own time**: the wall time since its fork, less the time it waited for a CPU. Linux keeps that wait per
 thread (`run_delay`, the second field of `/proc/<pid>/task/<tid>/schedstat`); every 20 ms the runner takes the longest
-wait of the test's threads, and before it calls a test out of time it also looks at every process of the test's group. A
+wait of the test's threads, and before it calls a test out of time it also looks at every process the test started. A
 test that a loaded worker keeps waiting does not use its time up; a test that computes, sleeps, blocks or deadlocks does, on
 every run, and its "timeout after 10 s" is a cached failure like any other. `RLIMIT_CPU` (20 s per test process, below)
 bounds the processor time.
 
-Two **farm bounds** in wall time end a run the farm, not the product, is to blame for: 120 s for one test, 900 s for the
-whole binary. At one of them the runner sums the processor time of the test's process group (with the children they
-reaped):
+The binary's tests have **900 s of own time together**: the binary's wall time since its first test, less every test's
+wait. The test that uses it up fails ("timeout: the binary's tests used 900 s of own time together"), the tests after it
+fail without running ("not run: ..."), and the results of the tests before it are kept: a slow suite is the product's
+failure, cached like any other.
+
+**The processes of a test** are every process it starts, whatever group or session they move to: the runner is their
+subreaper (`PR_SET_CHILD_SUBREAPER`), so a process whose parent ends stays under the runner, which reaps it and keeps its
+processor time. After each test the runner kills every process left under it.
+
+Two **farm bounds** in wall time end a run the farm, not the product, is to blame for: 120 s for one test, and 1800 s for
+the whole binary while its tests are still within their 900 s. At one of them the runner sums the processor time of the
+test's processes (live ones, the children they reaped, and those the runner reaped):
 - 20 s or more: the test kept itself waiting, for example with busy processes forked onto one CPU, and it fails as its own
   ("timeout: its own processes used N s of CPU while it waited for one");
 - less: the farm starved it. The runner writes no results, prints
   `ctest: farm: SUITE/TEST waited N s for a CPU in M s of wall time; ...` and exits 3, so the build keeps nothing of the run.
 
 On a worker that does not report the wait (no `schedstat`), the runner cannot tell waiting from working: any test that
-reaches 10 s there is the farm's (exit 3).
+reaches 10 s there, and a binary that reaches 900 s, is the farm's (exit 3).
 
 Not covered: time blocked on I/O counts as the test's own, so heavy disk use on a contended disk still depends on load;
 processor time itself grows a little on a loaded worker, so a test close to the 20 s `RLIMIT_CPU` can come out either way;
