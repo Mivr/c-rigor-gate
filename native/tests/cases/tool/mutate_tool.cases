@@ -4703,6 +4703,29 @@ code=$?
 ls -A "$WORK/tmp" >&2
 exit "$code"
 
+M 100755 inline linkrun_batch-records-at-the-end/case/bin
+data 51
+#!/bin/sh
+echo "written by a test" > 0.json
+exit 0
+
+M 100644 inline linkrun_batch-records-at-the-end/case/m
+data 0
+
+M 100644 inline linkrun_batch-records-at-the-end/note
+data 332
+Each test writes over 0.json, the record of the first mutant, while it runs. The records of a batch are written only after the tests of every mutant have run (#550), so 0.json is the first mutant's record. The gate at 64b6e93 wrote each record as soon as its mutant's tests had run, and the test of the second mutant wrote over it.
+
+M 100644 inline linkrun_batch-records-at-the-end/run
+data 292
+mkdir "$WORK/tmp"
+trap '' PIPE
+exec 5< /dev/null
+env -i PATH=/usr/bin:/bin LC_ALL=C.UTF-8 TMPDIR="$WORK"/tmp "$BIN/mutate_tool" linkrun-batch --stop-on never --test x 1 bin --item 1 0.json m --item 1 1.json m -- ./ld @TEST_OBJECTS@ @MUTANT_OBJECTS@
+code=$?
+ls -A "$WORK/tmp" >&2
+exit "$code"
+
 M 100644 inline no-command/run
 data 171
 mkdir "$WORK/tmp"
@@ -8757,6 +8780,7 @@ C "group-baseline-count-0/case" group-unknown/case
 C "hash-empty/run" hash-missing/run
 C "hash-empty/case" hash-separator/case
 C "hash-empty/run" hash/run
+C "group-baseline-count-0/case/ld" linkrun_batch-records-at-the-end/case/ld
 C "group-baseline-count-0/case/ld" normalise_reason-0/case/ld
 C "group-baseline-count-0/case/ld" normalise_reason-1/case/ld
 C "normalise_reason-0/run" normalise_reason-1/run
@@ -13803,6 +13827,22 @@ data 78
 usage: tool.py {compile|compile-batch|hash|linkrun|linkrun-batch|collect} ...
 
 M 100644 inline help/unseen
+data 11
+d work/tmp
+
+M 100644 inline linkrun_batch-records-at-the-end/case/0.json
+data 57
+{"runs":{"x":{"rc":0,"results":null,"timed_out":false}}}
+
+M 100644 inline linkrun_batch-records-at-the-end/case/1.json
+data 57
+{"runs":{"x":{"rc":0,"results":null,"timed_out":false}}}
+
+M 100644 inline linkrun_batch-records-at-the-end/exit
+data 2
+0
+
+M 100644 inline linkrun_batch-records-at-the-end/unseen
 data 11
 d work/tmp
 

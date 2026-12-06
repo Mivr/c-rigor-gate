@@ -427,6 +427,10 @@ M 100644 inline 1521/case/results
 data 26
 {"a":1,"a\u00e9\2}
 N\u00e9
+M 100644 inline 1521/note
+data 222
+A batch writes its records only after the tests of every mutant have run (#550). This one fails at the second mutant, so it leaves no record. The gate at 64b6e93 had already written 0.json, the record of the first mutant.
+
 M 100644 inline 1521/run
 data 305
 mkdir "$WORK/tmp"
@@ -2750,10 +2754,6 @@ data 2
 M 100644 inline 1497/unseen
 data 11
 d work/tmp
-
-M 100644 inline 1521/case/0.json
-data 111
-{"runs":{"y":{"rc":1,"results":"!\n!\n","timed_out":false},"z":{"rc":1,"results":"!\n!\n","timed_out":false}}}
 
 M 100644 inline 1521/exit
 data 2
