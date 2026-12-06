@@ -1,19 +1,42 @@
 #!/bin/sh
 # Build rigor-c with a plain compiler, without Buck2 (CI, or a host without the farm):
 #   native/tools/cc_build.sh [release|san] [OUT_DIR]
-# The flags are those of native/c.bzl; keep the two in step.
+# The flags are read from native/c.bzl, the file the Buck2 build uses, so the two cannot drift (#559).
+#   native/tools/cc_build.sh flags [release|san]    print the compile flags it would use, and nothing else
+# Without CC it uses the clang of the pinned toolchain (toolchains/BUCK) when that major version is installed, else cc:
+# another compiler or major version gives other warnings (clang 19 refuses a file without a final newline, 22 does not).
 set -eu
+here="$(cd "$(dirname "$0")/.." && pwd)"
+rules="$here/c.bzl"
+# strings LINE: the quoted strings of a line, one per line
+strings() { printf '%s\n' "$1" | grep -o '"[^"]*"' | tr -d '"'; }
+sealed="$(strings "$(awk '/^SEALED_HEAD = \[/ { on = 1; next } on && /^\]/ { exit } on' "$rules")" | tr '\n' ' ')"
+sanitizers="$(strings "$(grep '^_SAN = ' "$rules")")"
+# mode KEY: the compile flags of KEY in _COMPILE_BY_MODE, with _SAN written out
+mode_flags() { strings "$(grep -o "\"$1\": \\[[^]]*\\]" "$rules" | head -n 1 | sed "s/^\"[^\"]*\": //; s/_SAN/\"$sanitizers\"/")" | tr '\n' ' '; }
+release_flags="$(mode_flags DEFAULT)"
+san_flags="$(mode_flags toolchains//:san)"
+case " $sealed" in *" -Werror "*) ;; *) echo "cc_build.sh: no -Werror in SEALED_HEAD of $rules; its format changed" >&2; exit 2 ;; esac
+case "$release_flags $sanitizers $san_flags" in *-O2*-fsanitize=*-O1*) ;; *) echo "cc_build.sh: the modes of $rules could not be read" >&2; exit 2 ;; esac
+if [ "${1:-}" = flags ]; then
+  # shellcheck disable=SC2086 # one line of words
+  case "${2:-release}" in release) echo $release_flags $sealed ;; san) echo $san_flags $sealed ;; *) exit 2 ;; esac
+  exit 0
+fi
 mode="${1:-release}"
 out="${2:-out/$mode}"
-cc="${CC:-cc}"
-here="$(cd "$(dirname "$0")/.." && pwd)"
-sealed="-std=c17 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wcast-qual -Wcast-align
- -Wcast-function-type -Wvla -Wexpansion-to-defined -Wframe-larger-than=512 -Wformat=2 -Wnull-dereference
- -Wimplicit-fallthrough"
+pinned="$(grep -o '"bin/clang-[0-9]*"' "$here/../toolchains/BUCK" | head -n 1 | tr -d '"' | sed 's|^bin/||')"
+if [ -n "${CC:-}" ]; then
+  cc="$CC"
+elif command -v "$pinned" > /dev/null 2>&1; then
+  cc="$pinned"
+else
+  cc=cc
+  echo "cc_build.sh: $pinned (the pinned toolchain's) is not installed, so cc builds; some warnings differ from the farm's" >&2
+fi
 case "$mode" in
-  release) flags="-O2 -ftrivial-auto-var-init=zero -fstrict-flex-arrays=3"; link="" ;;
-  san) flags="-O1 -g -fsanitize=address,undefined,leak -fno-sanitize-recover=all -fno-omit-frame-pointer"
-       link="-fsanitize=address,undefined,leak" ;;
+  release) flags="$release_flags"; link="" ;;
+  san) flags="$san_flags"; link="$sanitizers" ;;
   *) echo "cc_build.sh: mode must be release or san" >&2; exit 2 ;;
 esac
 mkdir -p "$out/obj"
