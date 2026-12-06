@@ -3,6 +3,8 @@ case	ok-timer	timer	ok-timer
 case	ok-desk	shop.desk	ok-desk ok-timer
 case	ok-runtime	rt	ok-runtime
 case	ok-wide	shop.wide	ok-wide
+case	ok-after-function	shop.orders	ok-basic ok-after-function
+case	ok-after-block	shop.orders	ok-basic ok-after-block
 fault	catalog-missing	shop.orders	ok-basic	.name = "shop.orders",	.name = "shop.order",
 fault	catalog-twice	shop.orders	ok-basic	const ev_catalog orders_catalog = {	const ev_catalog orders_copy = {.name = "shop.orders", .scope = 2, .entries = orders_entries, .entry_count = 2}; const ev_catalog orders_catalog = {
 fault	catalog-scope	shop.orders	ok-basic	.scope = ORDERS_SCOPE,	.scope = 7,
@@ -54,6 +56,9 @@ fault	symbol-form	shop.desk	ok-desk ok-timer	extern const ev_entry timer_beat_en
 fault	layout-not-found	shop.orders	ok-basic	__builtin_offsetof(orders_placed, order), .count	__builtin_offsetof(orders_lost, order), .count
 fault	layout-ambiguous	shop.orders	ok-basic	struct orders_dropped {	struct orders_dropped { int8_t other; }; struct orders_dropped {
 fault	type-redefined	shop.orders	ok-basic	enum { ORDERS_SCOPE = 2,	typedef unsigned short uint32_t; enum { ORDERS_SCOPE = 2,
+fault	type-redefined	shop.orders	ok-basic	enum { ORDERS_SCOPE = 2,	typedef struct { int pad; } uint16_t; enum { ORDERS_SCOPE = 2,
+fault	type-redefined	shop.orders	ok-basic	enum { ORDERS_SCOPE = 2,	struct orders_pad { int pad; } uint16_t; enum { ORDERS_SCOPE = 2,
+fault	type-redefined	shop.orders	ok-basic	enum { ORDERS_SCOPE = 2,	typedef enum { ORDERS_PAD } uint8_t; enum { ORDERS_SCOPE = 2,
 fault	floating	shop.orders	ok-basic	int32_t amount;	float amount;
 fault	union	shop.orders	ok-basic	    struct {	    union {
 fault	nested-type	shop.orders	ok-basic	uint8_t kind;	enum { ORDERS_K } kind;
