@@ -86,7 +86,10 @@ The keys marked `?` (T063; `lib`, `passes`, `opaque` T106) are optional so that 
   is `mutable`, as the whole object can still be written. A field reached through a union member on the way is `other`:
   a union holds what its other members wrote.
   `{"kind":"port","tag","field"}`: a field read through a pointer to const (`const struct clock_port *p; p->now()`), `tag`
-  the struct tag of the pointer's target (typedefs resolved). `{"kind":"parameter","name"}`: a parameter of the calling
+  the struct tag of the pointer's target (typedefs resolved). A port may sit one or more members deeper, reached by `.`
+  only after the `->` (`const struct tls *o; o->cfg.wall.now()`): `tag` is then the record that holds the field
+  (`wall`'s struct tag), so it is declared like a direct port. A subscript or a union member on the way does not make a
+  port. `{"kind":"parameter","name"}`: a parameter of the calling
   function that the function only reads; one it assigns or whose address it takes is `mutable`. `{"kind":"mutable"}`: a field of a non-const object, a non-const variable, or a const object without static
   storage (`const struct ops o = {.f = fp}; o.f()`: its initialiser runs on every call). `{"kind":"other"}`: anything else
   (a call result, a conditional, any explicit cast, `*` of a pointer to a function pointer). Only parentheses, the

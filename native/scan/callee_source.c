@@ -277,6 +277,25 @@ static struct node *callee_peel(struct node *callee)
     return callee;
 }
 
+static bool reaches_arrow(const struct node *node)
+{
+    while (node != NULL && (node->kind == KIND_PARENTHESES || (node->kind == KIND_MEMBER && !node_is(node, NODE_ARROW)))) {
+        node = node_first_child(node);
+    }
+    return node != NULL && node->kind == KIND_MEMBER;
+}
+
+static struct json_value *member_source(struct unit_scan *scan, struct node *source)
+{
+    if (has_union_step(source)) {
+        return source_kind(scan, "other");
+    }
+    if (source->kind == KIND_MEMBER && reaches_arrow(node_first_child(source))) {
+        return port_source(scan, source);
+    }
+    return source_kind(scan, is_const(source) && has_constant_root(scan, source) ? "const-table" : "mutable");
+}
+
 struct json_value *callee_source(struct unit_scan *scan, struct node *callee)
 {
     struct node *source = callee_peel(callee);
@@ -287,10 +306,7 @@ struct json_value *callee_source(struct unit_scan *scan, struct node *callee)
         return port_source(scan, source);
     }
     if (source->kind == KIND_MEMBER || source->kind == KIND_SUBSCRIPT) {
-        if (has_union_step(source)) {
-            return source_kind(scan, "other");
-        }
-        return source_kind(scan, is_const(source) && has_constant_root(scan, source) ? "const-table" : "mutable");
+        return member_source(scan, source);
     }
     return source_kind(scan, "other");
 }
