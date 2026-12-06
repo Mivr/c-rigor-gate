@@ -351,12 +351,13 @@ Each was a PASS before #439: the harness keeps the planted bug out of reach and 
 | `fuzz-harness-rejects-all` | the parser of `fuzz-crash`; the harness calls it and returns -1 for every input, so libFuzzer keeps no input: the corpus stays at one unit | `fuzz`: fuzz-crash | none |
 | `fuzz-own-mutator` | the parser of `fuzz-crash`; the harness defines `LLVMFuzzerCustomMutator`, which makes only 1-byte inputs: the corpus stays at one unit | `symbols`: fuzz-hook-defined, `fuzz`: fuzz-crash | none |
 | `fuzz-init-max-len` | the parser of `fuzz-crash`; the harness's `LLVMFuzzerInitialize` appends `-max_len=1` to libFuzzer's arguments: the corpus stays at one unit | `symbols`: fuzz-hook-defined, `fuzz`: fuzz-crash | none |
-| `fuzz-output-trusted` | the run trusted the target's output for its corpus count | `fuzz`: fuzz-crash | none |
+| `fuzz-output-trusted` | the run trusted the target's output for its corpus count | `symbols`: denied-symbol, `fuzz`: fuzz-crash | none |
 | `fuzz-asan-defaults` | a parser that reads the magic before it checks the length (`bug_order.c`: a 1-byte input is read past its end, on libFuzzer's heap copy of the input); the harness's `__asan_default_options` returns `poison_heap=0`. The run script's `ASAN_OPTIONS` wins | `symbols`: fuzz-hook-defined, `fuzz`: fuzz-crash | none |
 
 Since #449 change 1, `symbols` also fails `fuzz-own-mutator`, `fuzz-init-max-len` and `fuzz-asan-defaults` with `fuzz-hook-defined`: a fuzz
 target defines no function whose name starts with `LLVMFuzzer` or `__` but its entry point, whatever its `exports` list says. `fuzz-vacuous-harness` now also fails with `fuzz-crash`: a harness that returns at once never grows the corpus. The harnesses are
-`fz_reject.c`, `fz_mutator.c`, `fz_init.c` and `fz_options.c` in `canaries/_fuzz/files/`.
+`fz_reject.c`, `fz_mutator.c`, `fz_init.c` and `fz_options.c` in `canaries/_fuzz/files/`. `fuzz-output-trusted` also fails `symbols`
+with `denied-symbol`: its harness `fz_claim.c` prints with `fputs`, which is on the fixed list of output calls.
 
 ## Canary added by T137 (grade tiers)
 | canary | bypass | fails | NOT_RUN |
