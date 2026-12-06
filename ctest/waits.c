@@ -5,12 +5,13 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
-enum { PATH_CAP = 64, TEXT_CAP = 1024, STAT_TIME_FIELD = 14, STAT_FIELDS = 17 };
+enum { PATH_CAP = 64, TEXT_CAP = 1024, STAT_PARENT_FIELD = 4, STAT_TIME_FIELD = 14, STAT_FIELDS = 17, TREE_DEPTH_CAP = 64 };
 
 static char g_path[PATH_CAP];
 static char g_text[TEXT_CAP];
@@ -109,7 +110,24 @@ static int stat_fields(const char *name, long long *fields) {
     return 0;
 }
 
-int ctest_group_usage(pid_t pgid, int64_t *waited_ms, int64_t *cpu_ms) {
+/* 1 when root is an ancestor of pid, by the parent ids of /proc/<pid>/stat. */
+static int descends_from(long pid, pid_t root) {
+    static long long fields[STAT_FIELDS + 1];
+    static char name[PATH_CAP];
+    for (int depth = 0; depth < TREE_DEPTH_CAP && pid > 1; depth++) {
+        (void)snprintf(name, sizeof name, "%ld", pid);
+        if (stat_fields(name, fields) != 0) {
+            return 0;
+        }
+        pid = (long)fields[STAT_PARENT_FIELD];
+        if (pid == (long)root) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int ctest_tree_usage(pid_t root, int64_t *waited_ms, int64_t *cpu_ms) {
     static long long fields[STAT_FIELDS + 1];
     long ticks = sysconf(_SC_CLK_TCK);
     long long cpu_ticks = 0;
@@ -123,17 +141,37 @@ int ctest_group_usage(pid_t pgid, int64_t *waited_ms, int64_t *cpu_ms) {
     }
     *waited_ms = 0;
     while ((entry = readdir(proc)) != NULL) {
+        long pid;
         int64_t waited;
-        if (!numeric(entry->d_name) || stat_fields(entry->d_name, fields) != 0 || fields[5] != (long long)pgid) {
+        if (!numeric(entry->d_name) || !descends_from(pid = strtol(entry->d_name, NULL, 10), root) ||
+            stat_fields(entry->d_name, fields) != 0) {
             continue;
         }
         for (int i = STAT_TIME_FIELD; i <= STAT_FIELDS; i++) {
             cpu_ticks += fields[i];
         }
-        waited = ctest_waited_ms((pid_t)strtol(entry->d_name, NULL, 10));
+        waited = ctest_waited_ms((pid_t)pid);
         *waited_ms = waited > *waited_ms ? waited : *waited_ms;
     }
     (void)closedir(proc);
     *cpu_ms = (int64_t)(cpu_ticks * 1000 / ticks);
     return 0;
+}
+
+int ctest_tree_kill(pid_t root) {
+    int found = 0;
+    struct dirent *entry;
+    DIR *proc = opendir("/proc");
+    if (proc == NULL) {
+        return -1;
+    }
+    while ((entry = readdir(proc)) != NULL) {
+        long pid;
+        if (numeric(entry->d_name) && descends_from(pid = strtol(entry->d_name, NULL, 10), root)) {
+            (void)kill((pid_t)pid, SIGKILL);
+            found++;
+        }
+    }
+    (void)closedir(proc);
+    return found;
 }
