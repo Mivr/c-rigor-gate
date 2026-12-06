@@ -411,8 +411,7 @@ static void counts_hold(struct test_place *place)
     replay_holds(place);
 }
 
-static bool place_open
-(struct test_place *place)
+static bool place_open(struct test_place *place)
 {
     const char *base = getenv("TMPDIR");
     snprintf(place->directory, sizeof place->directory, "%s/fuzz_test.XXXXXX", base != NULL && base[0] != '\0' ? base : "/tmp");
@@ -435,8 +434,7 @@ int main(void)
     environment_holds(&place);
     traced_hold(&place);
     counts_hold(&place);
-    place.failures += own_time_failures(&arena, place.directory);
-    place.failures += growth_failures(&arena, place.directory);
+    place.failures += own_time_failures(&arena, place.directory) + growth_failures(&arena, place.directory);
     rmdir(place.directory);
     printf("Result: %s\n", place.failures == 0 ? "PASS" : "FAIL");
     arena_close(&arena);

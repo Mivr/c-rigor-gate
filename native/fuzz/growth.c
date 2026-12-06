@@ -72,11 +72,27 @@ static void hits_start(struct arena *arena, size_t count, struct fuzz_hits *hits
     memset(hits->reached, 0, count + 1);
 }
 
+static const char *const *growth_readable(const struct fuzz_setup *setup)
+{
+    size_t count = 0;
+    while (setup->readable != NULL && setup->readable[count] != NULL) {
+        count++;
+    }
+    const char **readable = arena_allocate(setup->arena, (count + 2) * sizeof *readable);
+    for (size_t i = 0; i < count; i++) {
+        readable[i] = setup->readable[i];
+    }
+    readable[count] = fuzz_path(setup->arena, setup->work, "growth-empty");
+    readable[count + 1] = NULL;
+    return readable;
+}
+
 static bool growth_prepare(const struct fuzz_setup *setup, struct growth_run *run)
 {
     run->traced = *setup;
     run->traced.environment = traced_environment(setup->arena, setup->environment);
-    run->prefix = fuzz_joined(setup->arena, "-artifact_prefix=", setup->work, "/growth-");
+    run->prefix = fuzz_joined(setup->arena, "-artifact_prefix=", setup->scratch, "/growth-");
+    run->traced.readable = growth_readable(setup);
     run->arguments = arena_allocate(setup->arena, (batch_units + fixed_words + 1) * sizeof *run->arguments);
     if (!fuzz_blocks_read(setup->arena, setup->binary_real, &run->blocks) || !fuzz_blocks_keep(setup, setup->harness_files, &run->blocks)) {
         return false;
@@ -153,7 +169,7 @@ enum fuzz_growth fuzz_growth_check(const struct fuzz_setup *setup)
     struct growth_run *run = arena_allocate(setup->arena, sizeof *run);
     const char *empty_path = fuzz_path(setup->arena, setup->work, "growth-empty");
     struct unit_list empty = empty_batch(setup, empty_path);
-    if (!growth_prepare(setup, run) || !fuzz_write(empty_path, (struct text){"", 0})) {
+    if (!fuzz_write(empty_path, (struct text){"", 0}) || !growth_prepare(setup, run)) {
         return fuzz_growth_unavailable;
     }
     if (!batch_run(run, &empty, 0, &run->empty)) {

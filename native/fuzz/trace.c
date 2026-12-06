@@ -322,7 +322,7 @@ bool fuzz_trace_run(const struct fuzz_setup *setup, const char *const *arguments
     trace.blocks = blocks;
     trace.hits = hits;
     trace.signals = child_signals(&frame.before);
-    frame.plan = (struct isolate_plan){arguments, setup->environment, setup->scratch, {setup->output_fd, setup->raw_fd, -1}, NULL, true};
+    frame.plan = (struct isolate_plan){arguments, setup->environment, setup->scratch, {setup->output_fd, setup->raw_fd, -1}, NULL, true, setup->readable};
     bool ran = trace.signals >= 0 && traced_run(&trace, &frame);
     if (trace.signals >= 0) {
         close(trace.signals);
