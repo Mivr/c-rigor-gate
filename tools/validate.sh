@@ -69,17 +69,25 @@ if [ "$dry" = 1 ]; then
   exit 0
 fi
 
-rm -f "$logdir"/*.log "$logdir"/*.result "$logdir"/*.pid
+rm -f "$logdir"/*.log "$logdir"/*.result
 
-run_one() { # run_one NAME [DIR]: the selftest NAME, from the project root DIR (this one by default); its PID is in NAME.pid while it runs
+run_one() { # run_one NAME [DIR]: the selftest NAME, from the project root DIR (this one by default)
   local name="$1" start=$SECONDS code command
   read -ra command <<< "$(command_of "$name")"
-  (cd "${2:-$root}" && exec "${command[@]}") > "$logdir/$name.log" 2>&1 &
-  echo "$!" > "$logdir/$name.pid"
-  wait "$!"
+  (cd "${2:-$root}" && exec "${command[@]}") > "$logdir/$name.log" 2>&1 < /dev/null
   code=$?
-  rm -f "$logdir/$name.pid"
   echo "$code $((SECONDS - start))" > "$logdir/$name.result"
+}
+run_lane() { # run_lane DIR NAME...: the selftests NAME one after the other, from the project root DIR
+  local dir=$1 n
+  shift
+  for n; do run_one "$n" "$dir"; done
+}
+start_lane() { # start_lane DIR NAME...: run_lane as a job, so in a process group of its own, which stop() ends with all that runs in it
+  set -m
+  run_lane "$@" &
+  pids+=($!)
+  set +m
 }
 
 drop_root2() { # the second worktree and its Buck2 daemon go, however this script ends
@@ -90,25 +98,22 @@ drop_root2() { # the second worktree and its Buck2 daemon go, however this scrip
   git worktree prune
 }
 # shellcheck disable=SC2317 # stop runs from the traps below
-stop() { # stop SIGNAL_NUMBER: end the lanes and then their selftests, by PID, and exit as killed by that signal
+stop() { # stop SIGNAL_NUMBER: end every lane's process group (the lane, its selftest and their children), and exit as killed by that signal
   local p
   trap - INT TERM
-  for p in "${pids[@]}"; do kill "$p" 2> /dev/null; done
-  for p in "$logdir"/*.pid; do [ ! -r "$p" ] || kill "$(< "$p")" 2> /dev/null; done
+  for p in "${pids[@]}"; do kill -- "-$p" 2> /dev/null; done
   exit $((128 + $1))
 }
 pids=()
 trap drop_root2 EXIT
 trap "stop 2" INT
 trap "stop 15" TERM
-for n in "${other_lanes[@]}"; do run_one "$n" & pids+=($!); done
-( for n in "${first_root[@]}"; do run_one "$n"; done ) &
-pids+=($!)
+for n in "${other_lanes[@]}"; do start_lane "$root" "$n"; done
+start_lane "$root" "${first_root[@]}"
 if [ "$root_lanes" = 2 ]; then
   rm -rf "$root2" && git worktree prune
   if git worktree add -q --detach "$root2" "$head" > "$logdir/root2.setup" 2>&1; then
-    ( for n in "${second_root[@]}"; do run_one "$n" "$root2"; done ) &
-    pids+=($!)
+    start_lane "$root2" "${second_root[@]}"
   else
     for n in "${second_root[@]}"; do cp "$logdir/root2.setup" "$logdir/$n.log"; echo "2 0" > "$logdir/$n.result"; done
   fi
