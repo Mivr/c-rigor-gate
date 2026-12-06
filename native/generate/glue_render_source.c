@@ -1,5 +1,6 @@
 #include "glue_render.h"
 
+#include "glue_guards.h"
 #include "glue_words.h"
 
 static bool is_slotted(const struct glue_module *module, const struct glue_entry *entry)
@@ -191,15 +192,13 @@ static void add_emits(struct glue_text text)
     }
 }
 
-struct text glue_render_source(const struct glue_module *module)
+static struct text render_body(const struct glue_module *module)
 {
     struct buffer out;
     struct list entries = {0};
     buffer_start(&out, module->work.arena);
     struct glue_text text = {&out, module};
     glue_used_entries(module, &entries);
-    buffer_add_string(&out, "#include <stddef.h>\n#include <stdint.h>\n#include <string.h>\n\n");
-    glue_add_line(text, "#include \"", module->header, "\"\n");
     add_kinds(text, &entries);
     add_asserts(text, &entries);
     add_handler_thunks(text);
@@ -207,5 +206,17 @@ struct text glue_render_source(const struct glue_module *module)
     glue_render_tables(text);
     add_accessors(text);
     add_emits(text);
+    return buffer_text(&out);
+}
+
+struct text glue_render_source(const struct glue_module *module)
+{
+    struct buffer out;
+    buffer_start(&out, module->work.arena);
+    struct text body = render_body(module);
+    buffer_add_string(&out, "#include <stddef.h>\n#include <stdint.h>\n#include <string.h>\n\n");
+    glue_add_line((struct glue_text){&out, module}, "#include \"", module->header, "\"\n");
+    glue_add_guards(&out, glue_render_header(module), body);
+    buffer_add_text(&out, body);
     return buffer_text(&out);
 }

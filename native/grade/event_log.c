@@ -21,8 +21,8 @@ static const char *const known_ends[] = {
     "LoadPackage", "MatchDepFiles", "Materialization", "ReUpload",
     "ResolveQueries", "SpanCancelled"};
 
-static const char *const gate_only_kinds[] = {"bin2c", "c_calls", "c_facts", "c_structure", "catalog_scan", "enum2c", "judge", "mutant_list",
-                                             "mutant_perf_report", "mutant_report", "original_hash", "po2c", "sim_merge", "sim_report",
+static const char *const gate_only_kinds[] = {"bin2c", "c_calls", "c_facts", "c_structure", "catalog_scan", "enum2c", "event_glue", "judge",
+                                             "mutant_list", "mutant_perf_report", "mutant_report", "original_hash", "po2c", "sim_merge", "sim_report",
                                              "third_party_symbols", "third_party_tree"};
 
 enum { KNOWN_ENDS = sizeof known_ends / sizeof known_ends[0], VERIFICATIONS = 16 };

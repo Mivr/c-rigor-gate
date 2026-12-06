@@ -1133,6 +1133,7 @@ C "catalog-append/case/catalogs.toml" catalog-scan-schema-3/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-scan-schema-3/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-scan-schema-3/case/manifest.json
 C "catalog-scan-schema-3/case/scans/demo.people/release" catalog-scan-schema-3/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-scan-schema-3/case/structure
 C "catalog-append/case/tree" catalog-scan-schema-3/case/tree
 C "catalog-append/run" catalog-scan-schema-3/run
 C "catalog-append/work" catalog-scan-schema-3/work

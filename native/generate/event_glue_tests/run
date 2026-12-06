@@ -41,10 +41,12 @@ wired() { # wired TREE [ARG...]: glue with the wiring of the file `wiring`, one 
   glue "$@"
 }
 
-build() { # build TREE: the glue, the catalog, the handlers and the harness, linked
+build() { # build TREE: the glue, the catalog, the handlers and the harness, linked; each file includes the glue of TREE
+  mkdir -p "$1/counts"
+  cp "$here/harness.c" "$1/harness.c"
+  cp "$here/counts/counts_catalog.c" "$here/counts/counter_on.c" "$1/counts/"
   # shellcheck disable=SC2086 # the flags are words
-  "$compiler" $flags -I"$1" -I"$here" -o "$1/harness" "$1/counter_glue.c" "$here/counts/counts_catalog.c" "$here/counts/counter_on.c" \
-    "$here/harness.c" 2>&1
+  "$compiler" $flags -I"$1" -I"$here" -o "$1/harness" "$1/counter_glue.c" "$1/counts/counts_catalog.c" "$1/counts/counter_on.c" "$1/harness.c" 2>&1
 }
 
 wired "$work/good"
@@ -69,6 +71,20 @@ sed 's/    int64_t total;/    int64_t total;\n    uint64_t extra;/' "$here/count
 cmp -s "$work/struct/counts/counts_catalog.h" "$here/counts/counts_catalog.h" && fail "the struct plant changed nothing"
 wired "$work/struct"
 asserted "$work/struct" "counts.added: the fixed part is 24 bytes"
+
+renamed() { # renamed NAME DEFINITION: the author's header defines the macro NAME, and the glue does not build, on its guard
+  mkdir -p "$work/macro-$1/counts"
+  sed "\$i #define $1$2" "$here/counts/counter.h" > "$work/macro-$1/counts/counter.h"
+  cmp -s "$work/macro-$1/counts/counter.h" "$here/counts/counter.h" && fail "the macro plant of $1 changed nothing"
+  wired "$work/macro-$1"
+  asserted "$work/macro-$1" "$1 is a macro, and the glue spells it"
+}
+renamed counts_refused_entry " counts_added_entry"
+renamed counts_add " counts_added"
+renamed ev_commit "(out) ((void)(out))"
+renamed memcpy "(to, from, bytes) (to)"
+renamed counter_module " counter_other_module"
+renamed counter_totals " counter_book"
 
 mkdir -p "$work/slots/ev"
 sed 's/EV_SCOPE_SLOT = 14/EV_SCOPE_SLOT = 1/' "$here/ev/ev_contract.h" > "$work/slots/ev/ev_contract.h"

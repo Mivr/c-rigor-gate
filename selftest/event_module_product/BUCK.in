@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_event_module", "c_library")
+load("@gate//rules:c.bzl", "c_event_module", "c_library", "c_mutants", "c_test")
 
 c_library(name = "shop", srcs = ["shop.c"], headers = ["ev.h", "shop.h"])
 
@@ -7,11 +7,15 @@ c_event_module(
     module = "shop.counter",
     srcs = ["counter.c"],
     headers = ["counter.h"],
-    deps = [":shop"],
+    exported_deps = [":shop"],
     includes = ["selftest/scratch_events/ev.h", "selftest/scratch_events/shop.h", "selftest/scratch_events/counter.h"],
-    catalogs = {"shop.orders": ("//selftest/scratch_events:shop", "selftest/scratch_events/shop.c")},
+    catalogs = {"shop.orders": ["//selftest/scratch_events:shop", "selftest/scratch_events/shop.c"]},
     state = "counter_state",
     handles = {"orders.placed": {"orders.taken": 1}},
-    selectors = {"shop.seen": ("seen", "counter_seen", ["orders.placed"])},
-    reads = {"shop.seen": ("counter_seen", "seen")},
+    selectors = {"shop.seen": ["seen", "counter_seen", "orders.placed"]},
+    reads = {"shop.seen": ["counter_seen", "seen"]},
 )
+
+c_test(name = "counter_test", srcs = ["counter_test.c"], deps = [":counter"])
+
+c_mutants(name = "counter_mutants", module = ":counter", tests = [":counter_test"], deps = [":shop"])

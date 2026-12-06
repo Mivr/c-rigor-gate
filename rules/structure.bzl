@@ -26,15 +26,17 @@ targets into a generated package of the scaffold cell (rules/grade_packages.bzl)
 load("@prelude//cxx:cxx_toolchain_types.bzl", "CxxToolchainInfo")
 load("@gate//rules:grade_packages.bzl", "product_label")
 
-# The source files and headers of one module, exactly as its macro was given them (#362): what `c_structure` scans.
-CSources = provider(fields = ["srcs", "headers"])
+# The source files and headers of one module, exactly as its macro was given them (#362): what `c_structure` scans. `generated`:
+# the names of the sources a gate rule writes into the module (the glue of a `c_event_module`), which it compiles and nobody scans.
+CSources = provider(fields = ["srcs", "headers", "generated"])
 
 def _csrc_impl(ctx: AnalysisContext) -> list[Provider]:
-    return [DefaultInfo(), CSources(srcs = ctx.attrs.srcs, headers = ctx.attrs.headers)]
+    return [DefaultInfo(), CSources(srcs = ctx.attrs.srcs, headers = ctx.attrs.headers, generated = ctx.attrs.generated)]
 
 csrc = rule(
     impl = _csrc_impl,
     attrs = {
+        "generated": attrs.list(attrs.string(), default = []),
         "headers": attrs.list(attrs.source(), default = []),
         "srcs": attrs.list(attrs.source(), default = []),
     },
@@ -78,7 +80,8 @@ def _structure_impl(ctx: AnalysisContext) -> list[Provider]:
     srcs = sorted(sources.srcs, key = lambda s: s.short_path)
     if len(srcs) == 0:
         fail("{}: the module has no sources".format(ctx.label))
-    objects = _objects(ctx.attrs.module, ctx.attrs.pic)
+    generated = [name + ".o" for name in (sources.generated or [])]
+    objects = {name: unit for name, unit in _objects(ctx.attrs.module, ctx.attrs.pic).items() if name not in generated}
     wanted = sorted([s.short_path + ".o" for s in srcs])
     if sorted(objects.keys()) != wanted:
         fail("{}: srcs {} do not match the objects the module compiles {}".format(ctx.label, wanted, sorted(objects.keys())))

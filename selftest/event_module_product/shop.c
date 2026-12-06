@@ -9,9 +9,11 @@ static const ev_field shop_taken_fields[] = {
     {"order", EV_U64, EV_PLAIN, offsetof(shop_taken, order), 1, 0, 0, 0},
 };
 
-const ev_entry shop_placed_entry = {"orders.placed", EV_EXTERNAL, EV_CONSUMED, sizeof(shop_placed), shop_placed_fields, 2};
+const ev_entry shop_placed_entry = {"orders.placed", EV_EXTERNAL, EV_CONSUMED, sizeof(shop_placed),
+                                     shop_placed_fields, 2, EV_TAIL_NONE, 0, 0, NULL, 0};
 
-const ev_entry shop_taken_entry = {"orders.taken", EV_INTERNAL, EV_CONSUMED, sizeof(shop_taken), shop_taken_fields, 1};
+const ev_entry shop_taken_entry = {"orders.taken", EV_INTERNAL, EV_CONSUMED, sizeof(shop_taken),
+                                    shop_taken_fields, 1, EV_TAIL_NONE, 0, 0, NULL, 0};
 
 static const ev_entry *const shop_entries[] = {&shop_placed_entry, &shop_taken_entry};
 

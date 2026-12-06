@@ -31,14 +31,15 @@ load("@prelude//linking:link_info.bzl", "LinkStrategy", "MergedLinkInfo")
 load("@gate//rules:grade_packages.bzl", "label_text")
 load("@gate//rules:perf.bzl", "PERF_WRAPS", "PerfInfo")
 
-MutSources = provider(fields = ["srcs", "headers"])
+MutSources = provider(fields = ["srcs", "headers", "generated"])
 
 def _mutsrc_impl(ctx: AnalysisContext) -> list[Provider]:
-    return [DefaultInfo(), MutSources(srcs = ctx.attrs.srcs, headers = ctx.attrs.headers)]
+    return [DefaultInfo(), MutSources(srcs = ctx.attrs.srcs, headers = ctx.attrs.headers, generated = ctx.attrs.generated)]
 
 mutsrc = rule(
     impl = _mutsrc_impl,
     attrs = {
+        "generated": attrs.list(attrs.string(), default = []),
         "headers": attrs.list(attrs.source(), default = []),
         "srcs": attrs.list(attrs.source(), default = []),
     },
@@ -531,7 +532,8 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
     srcs = sorted(sources.srcs, key = lambda s: s.short_path)
     rels = [s.short_path for s in srcs]
     toolchain = ctx.attrs._toolchain[CxxToolchainInfo]
-    real_objects = _objects(ctx.attrs.module)
+    generated = [real for name, real in _objects(ctx.attrs.module).items() if name.removesuffix(".o") in (sources.generated or [])]
+    real_objects = {name: real for name, real in _objects(ctx.attrs.module).items() if name.removesuffix(".o") not in (sources.generated or [])}
     tests = {_test_key(t.label): t for t in ctx.attrs.test_targets}
     if len(tests) != len(ctx.attrs.test_targets) or len(tests) == 0:
         fail("{}: tests must be a non-empty list of distinct targets".format(ctx.label))
@@ -555,7 +557,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
     if len(set([t.label for t in perf])) != len(perf):
         fail("{}: perf targets must be distinct".format(ctx.label))
     # The perf binary links the driver, the module and the libraries of its own deps, never ctest (which has a main of its own).
-    perf_libs = _link_inputs(ctx.label, ctx.attrs.deps) + [ctx.attrs._perfkit[DefaultInfo].default_outputs[0]] + _system_lib_flags(ctx.label, [ctx.attrs.module] + ctx.attrs.deps) if perf else []
+    perf_libs = generated + _link_inputs(ctx.label, ctx.attrs.deps) + [ctx.attrs._perfkit[DefaultInfo].default_outputs[0]] + _system_lib_flags(ctx.label, [ctx.attrs.module] + ctx.attrs.deps) if perf else []
     cfg_pieces = {
         "base_info": {},
         "base_info_o0": {},
@@ -563,7 +565,7 @@ def _mutants_impl(ctx: AnalysisContext) -> list[Provider]:
         "batch": ctx.attrs.batch,
         "gens": {},
         "label": _label_text(ctx, ctx.label),
-        "libs": _link_inputs(ctx.label, ctx.attrs.deps + [ctx.attrs._ctest]) + _system_lib_flags(ctx.label, [ctx.attrs.module] + ctx.attrs.deps),
+        "libs": generated + _link_inputs(ctx.label, ctx.attrs.deps + [ctx.attrs._ctest]) + _system_lib_flags(ctx.label, [ctx.attrs.module] + ctx.attrs.deps),
         "link_flags": ctx.attrs.link_flags,
         "linker": toolchain.linker_info.linker,
         "original": {},

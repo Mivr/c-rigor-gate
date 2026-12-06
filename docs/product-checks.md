@@ -355,7 +355,7 @@ the call sites and judges the declared guard budget. See docs/require.md.
 
 ## 3. `rigor buckfiles --root DIR [--out F]` (gate `buckfiles`)
 Each `BUCK` is parsed (never executed) with `ast`. Allowed: `load("@gate//rules:c.bzl", ...)` naming only
-`c_library`, `c_binary`, `c_test`, `c_fuzz`, `c_catalog`, `c_embed` (T112: `name`, `visibility`, `src` and `symbol` strings, `max_bytes` one int literal; docs/grade.md, "`c_embed`"), and top-level calls to those with keyword arguments
+`c_library`, `c_binary`, `c_test`, `c_fuzz`, `c_catalog`, `c_embed` (T112: `name`, `visibility`, `src` and `symbol` strings, `max_bytes` one int literal; docs/grade.md, "`c_embed`"), `c_event_module` (docs/events.md: `module`, `state` and `scratch` strings, `catalogs`, `selectors` and `reads` dicts of string lists, `handles` a dict of dicts of int literals), and top-level calls to those with keyword arguments
 (`name`, `srcs`, `headers`, `deps`, `visibility`; `c_library` also `system_libs` and `exported_deps`, T110, a `deps`-like list) whose values are string literals or lists of string
 literals. Rules: `bad-load`, `extra-load` (a second `load`), `bad-call` (`native.`, other rules, wrappers),
 `bad-argument` (positional, `**`, unknown keyword, non-literal value, a `deps` entry that is not a same-cell label `:name` or `//pkg:name` (why=`dep`: no cell prefix, so no raw rules or prelude targets; the macros add `gate//ctest:ctest` themselves), `glob`, `select`, concatenation,

@@ -206,10 +206,10 @@ _RESULTS_THREADED = select({
     "DEFAULT": ["toolchains//:never"],
 })
 
-def _sources(name, srcs, headers = []):
+def _sources(name, srcs, headers = [], generated = []):
     """`<name>_csrc` (#362): the module's own sources and headers, as given, for its `c_structure` in a generated package of
     the grade (rules/structure.bzl), which alone may see it."""
-    csrc(name = name + "_csrc", srcs = srcs, headers = headers, visibility = ["//..."] + grade_visibility([]))
+    csrc(name = name + "_csrc", srcs = srcs, headers = headers, generated = generated, visibility = ["//..."] + grade_visibility([]))
 
 def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []):
     # A twin per mode the gate compares with release (T138): san, msan and tsan. A module with a sysroot library beyond
@@ -481,10 +481,10 @@ def _event_dict(attr, value):
         fail("c_event_module: `{}` must be a dict, got {}".format(attr, type(value)))
     return value.items()
 
-def _event_tuple(attr, key, value, size):
-    if type(value) != "tuple" or len(value) != size:
-        fail("c_event_module: `{}[{}]` must be a tuple of {}, got {!r}".format(attr, key, size, value))
-    return value
+def _event_list(attr, key, value, least, most):
+    if type(value) != "list" or len(value) < least or len(value) > most:
+        fail("c_event_module: `{}[{}]` must be a list of {} to {} words, got {!r}".format(attr, key, least, most, value))
+    return [_event_word(attr, word) for word in value]
 
 def _event_handles(handles):
     rows = []
@@ -497,41 +497,35 @@ def _event_handles(handles):
         rows.append(" ".join(words))
     return rows
 
-def _event_selectors(selectors):
-    rows = []
-    for selector, value in _event_dict("selectors", selectors):
-        member, kind, folds = _event_tuple("selectors", selector, value, 3)
-        rows.append(" ".join([_event_word("selectors", selector), _event_word("selectors", member), _event_word("selectors", kind)] + _event_words("selectors", folds)))
-    return rows
-
-def _event_reads(reads):
-    rows = []
-    for selector, value in _event_dict("reads", reads):
-        kind, word = _event_tuple("reads", selector, value, 2)
-        rows.append(" ".join([_event_word("reads", selector), _event_word("reads", kind), _event_word("reads", word)]))
-    return rows
+def _event_rows(attr, rows, least, most):
+    return [" ".join([_event_word(attr, key)] + _event_list(attr, key, value, least, most)) for key, value in _event_dict(attr, rows)]
 
 def _event_scans(name, catalogs):
     scans = []
     for catalog, value in _event_dict("catalogs", catalogs):
-        target, source = _event_tuple("catalogs", catalog, value, 2)
+        target, source = _event_list("catalogs", catalog, value, 2, 2)
         unit = "{}__catalog_{}".format(name, _event_word("catalogs", catalog).replace(".", "_"))
         c_catalog_unit(name = unit, catalog = catalog, source = source, target = target)
         scans.append(":{}[scan]".format(unit))
     return scans
 
-def c_event_module(name, module, srcs, headers = [], deps = [], includes = [], catalogs = {}, state = None, scratch = None, slots = [], handles = {}, selectors = {}, reads = {}, visibility = []):
+def c_event_module(name, module, srcs, headers = [], deps = [], exported_deps = [], includes = [], catalogs = {}, state = None, scratch = None, slots = [], handles = {}, selectors = {}, reads = {}, visibility = []):
     """A module of a product built on events (docs/events.md): a `c_library` `name` of the author's `srcs` and `headers` and of its
     glue, `<package>/<name>_glue.h` and `<name>_glue.c`, which `native/generate/event_glue.c` writes from the wiring at build time.
 
     `module`: the descriptor's dotted name; `name` is the C prefix of the glue. `includes`: the headers the glue header includes, in
-    order: the contract, the catalogs, the module's own header. `catalogs`: {catalog name: (`//package:library`, the source that
-    defines it)}, as `catalogs.toml` names one; each is scanned in the mode of the build. The wiring: `state` and `scratch` (type
+    order: the contract, the catalogs, the module's own header. `catalogs`: {catalog name: [`//package:library`, the source that
+    defines it]}, as `catalogs.toml` names one; each is scanned in the mode of the build. The wiring: `state` and `scratch` (type
     names), `slots` (entries, or `*NAME` for an open slot), `handles` ({entry: {emitted entry or `*NAME`: most per call}}),
-    `selectors` ({name: (member, type, [folded entries])}) and `reads` ({selector: (type, word)}, in row order).
+    `selectors` ({name: [member, type, folded entry...]}) and `reads` ({selector: [type, word]}, in row order).
+    `exported_deps`: the libraries whose headers the glue header or the module's headers include (the contract, the catalogs), as
+    for `c_library`: a dependent of the module gets their headers.
     The glue is compiled and scanned like `srcs`, but it is no file of the package: neither `rigor structure` nor the mutants see it.
     """
     _check("c_event_module", srcs, headers)
+    if name + "_glue.c" in srcs:
+        fail("c_event_module: {} is the name of the generated source; name the module's source otherwise".format(name + "_glue.c"))
+    _exported_deps(deps, exported_deps)
     glue = name + "_glue.h"
     if glue in headers:
         fail("c_event_module: {} is the name of the generated header; name the module's header otherwise".format(glue))
@@ -547,8 +541,8 @@ def c_event_module(name, module, srcs, headers = [], deps = [], includes = [], c
         scratch = _event_word("scratch", scratch) if scratch != None else "",
         slots = _event_words("slots", slots),
         handles = _event_handles(handles),
-        selectors = _event_selectors(selectors),
-        reads = _event_reads(reads),
+        selectors = _event_rows("selectors", selectors, 2, 1000),
+        reads = _event_rows("reads", reads, 2, 2),
     )
     exported = {header: header for header in headers}
     exported[glue] = ":" + name + "__glue[h]"
@@ -557,13 +551,14 @@ def c_event_module(name, module, srcs, headers = [], deps = [], includes = [], c
         srcs = srcs + [":" + name + "__glue[c]"],
         exported_headers = exported,
         deps = deps,
+        exported_deps = exported_deps,
         visibility = visibility + grade_visibility(visibility),
         compiler_flags = _compile_flags(),
         link_style = "static",
     )
-    _facts(name, "c_library", srcs, deps, generated = [name + "_glue.c"])
-    _sources(name, srcs, headers)
-    mutsrc(name = name + "_mutsrc", srcs = srcs, headers = headers, visibility = ["PUBLIC"])
+    _facts(name, "c_library", srcs, deps + exported_deps, generated = [name + "_glue.c"])
+    _sources(name, srcs, headers, generated = [name + "_glue.c"])
+    mutsrc(name = name + "_mutsrc", srcs = srcs, headers = headers, generated = [name + "_glue.c"], visibility = ["PUBLIC"])
 
 def c_binary(name, srcs = [], deps = []):
     _check("c_binary", srcs, [])

@@ -4,6 +4,304 @@
 
 #include "counts/counter_glue.h"
 
+#ifdef COUNTER_KIND_ADD
+#error "COUNTER_KIND_ADD is a macro, and the glue spells it"
+#endif
+#ifdef COUNTER_KIND_ADDED
+#error "COUNTER_KIND_ADDED is a macro, and the glue spells it"
+#endif
+#ifdef COUNTER_KIND_REFUSED
+#error "COUNTER_KIND_REFUSED is a macro, and the glue spells it"
+#endif
+#ifdef COUNTER_KIND_STARTED
+#error "COUNTER_KIND_STARTED is a macro, and the glue spells it"
+#endif
+#ifdef COUNTER_SLOT_ANSWER
+#error "COUNTER_SLOT_ANSWER is a macro, and the glue spells it"
+#endif
+#ifdef COUNTER_SLOT_ROLL_PRESENT
+#error "COUNTER_SLOT_ROLL_PRESENT is a macro, and the glue spells it"
+#endif
+#ifdef EV_NO_KIND
+#error "EV_NO_KIND is a macro, and the glue spells it"
+#endif
+#ifdef EV_SCOPE_KINDS
+#error "EV_SCOPE_KINDS is a macro, and the glue spells it"
+#endif
+#ifdef EV_SCOPE_SLOT
+#error "EV_SCOPE_SLOT is a macro, and the glue spells it"
+#endif
+#ifdef book
+#error "book is a macro, and the glue spells it"
+#endif
+#ifdef bytes
+#error "bytes is a macro, and the glue spells it"
+#endif
+#ifdef counter_add_emits
+#error "counter_add_emits is a macro, and the glue spells it"
+#endif
+#ifdef counter_book
+#error "counter_book is a macro, and the glue spells it"
+#endif
+#ifdef counter_emit_added
+#error "counter_emit_added is a macro, and the glue spells it"
+#endif
+#ifdef counter_emit_answer
+#error "counter_emit_answer is a macro, and the glue spells it"
+#endif
+#ifdef counter_emit_refused
+#error "counter_emit_refused is a macro, and the glue spells it"
+#endif
+#ifdef counter_emit_roll_present
+#error "counter_emit_roll_present is a macro, and the glue spells it"
+#endif
+#ifdef counter_handlers
+#error "counter_handlers is a macro, and the glue spells it"
+#endif
+#ifdef counter_module
+#error "counter_module is a macro, and the glue spells it"
+#endif
+#ifdef counter_on_add
+#error "counter_on_add is a macro, and the glue spells it"
+#endif
+#ifdef counter_on_started
+#error "counter_on_started is a macro, and the glue spells it"
+#endif
+#ifdef counter_read_book
+#error "counter_read_book is a macro, and the glue spells it"
+#endif
+#ifdef counter_read_spare
+#error "counter_read_spare is a macro, and the glue spells it"
+#endif
+#ifdef counter_read_totals
+#error "counter_read_totals is a macro, and the glue spells it"
+#endif
+#ifdef counter_reads
+#error "counter_reads is a macro, and the glue spells it"
+#endif
+#ifdef counter_scratch
+#error "counter_scratch is a macro, and the glue spells it"
+#endif
+#ifdef counter_selectors
+#error "counter_selectors is a macro, and the glue spells it"
+#endif
+#ifdef counter_slots
+#error "counter_slots is a macro, and the glue spells it"
+#endif
+#ifdef counter_state
+#error "counter_state is a macro, and the glue spells it"
+#endif
+#ifdef counter_thunk_add
+#error "counter_thunk_add is a macro, and the glue spells it"
+#endif
+#ifdef counter_thunk_started
+#error "counter_thunk_started is a macro, and the glue spells it"
+#endif
+#ifdef counter_totals
+#error "counter_totals is a macro, and the glue spells it"
+#endif
+#ifdef counter_totals_folds
+#error "counter_totals_folds is a macro, and the glue spells it"
+#endif
+#ifdef counter_totals_on_add
+#error "counter_totals_on_add is a macro, and the glue spells it"
+#endif
+#ifdef counter_totals_on_added
+#error "counter_totals_on_added is a macro, and the glue spells it"
+#endif
+#ifdef counter_totals_thunk_add
+#error "counter_totals_thunk_add is a macro, and the glue spells it"
+#endif
+#ifdef counter_totals_thunk_added
+#error "counter_totals_thunk_added is a macro, and the glue spells it"
+#endif
+#ifdef counts_add
+#error "counts_add is a macro, and the glue spells it"
+#endif
+#ifdef counts_add_entry
+#error "counts_add_entry is a macro, and the glue spells it"
+#endif
+#ifdef counts_added
+#error "counts_added is a macro, and the glue spells it"
+#endif
+#ifdef counts_added_entry
+#error "counts_added_entry is a macro, and the glue spells it"
+#endif
+#ifdef counts_refused
+#error "counts_refused is a macro, and the glue spells it"
+#endif
+#ifdef counts_refused_entry
+#error "counts_refused_entry is a macro, and the glue spells it"
+#endif
+#ifdef emit_count
+#error "emit_count is a macro, and the glue spells it"
+#endif
+#ifdef emits
+#error "emits is a macro, and the glue spells it"
+#endif
+#ifdef entry
+#error "entry is a macro, and the glue spells it"
+#endif
+#ifdef ev_bytes
+#error "ev_bytes is a macro, and the glue spells it"
+#endif
+#ifdef ev_commit
+#error "ev_commit is a macro, and the glue spells it"
+#endif
+#ifdef ev_emit
+#error "ev_emit is a macro, and the glue spells it"
+#endif
+#ifdef ev_entry
+#error "ev_entry is a macro, and the glue spells it"
+#endif
+#ifdef ev_fold
+#error "ev_fold is a macro, and the glue spells it"
+#endif
+#ifdef ev_handler
+#error "ev_handler is a macro, and the glue spells it"
+#endif
+#ifdef ev_head
+#error "ev_head is a macro, and the glue spells it"
+#endif
+#ifdef ev_module
+#error "ev_module is a macro, and the glue spells it"
+#endif
+#ifdef ev_out
+#error "ev_out is a macro, and the glue spells it"
+#endif
+#ifdef ev_read
+#error "ev_read is a macro, and the glue spells it"
+#endif
+#ifdef ev_reserve
+#error "ev_reserve is a macro, and the glue spells it"
+#endif
+#ifdef ev_rt_started_entry
+#error "ev_rt_started_entry is a macro, and the glue spells it"
+#endif
+#ifdef ev_selector
+#error "ev_selector is a macro, and the glue spells it"
+#endif
+#ifdef ev_started
+#error "ev_started is a macro, and the glue spells it"
+#endif
+#ifdef ev_view
+#error "ev_view is a macro, and the glue spells it"
+#endif
+#ifdef ev_view_kind
+#error "ev_view_kind is a macro, and the glue spells it"
+#endif
+#ifdef ev_view_state
+#error "ev_view_state is a macro, and the glue spells it"
+#endif
+#ifdef event
+#error "event is a macro, and the glue spells it"
+#endif
+#ifdef fixed
+#error "fixed is a macro, and the glue spells it"
+#endif
+#ifdef fold
+#error "fold is a macro, and the glue spells it"
+#endif
+#ifdef fold_count
+#error "fold_count is a macro, and the glue spells it"
+#endif
+#ifdef folds
+#error "folds is a macro, and the glue spells it"
+#endif
+#ifdef handle
+#error "handle is a macro, and the glue spells it"
+#endif
+#ifdef handler_count
+#error "handler_count is a macro, and the glue spells it"
+#endif
+#ifdef handlers
+#error "handlers is a macro, and the glue spells it"
+#endif
+#ifdef head
+#error "head is a macro, and the glue spells it"
+#endif
+#ifdef kind
+#error "kind is a macro, and the glue spells it"
+#endif
+#ifdef least
+#error "least is a macro, and the glue spells it"
+#endif
+#ifdef len
+#error "len is a macro, and the glue spells it"
+#endif
+#ifdef memcpy
+#error "memcpy is a macro, and the glue spells it"
+#endif
+#ifdef most
+#error "most is a macro, and the glue spells it"
+#endif
+#ifdef name
+#error "name is a macro, and the glue spells it"
+#endif
+#ifdef offset
+#error "offset is a macro, and the glue spells it"
+#endif
+#ifdef out
+#error "out is a macro, and the glue spells it"
+#endif
+#ifdef payload
+#error "payload is a macro, and the glue spells it"
+#endif
+#ifdef read_count
+#error "read_count is a macro, and the glue spells it"
+#endif
+#ifdef reads
+#error "reads is a macro, and the glue spells it"
+#endif
+#ifdef roll_present
+#error "roll_present is a macro, and the glue spells it"
+#endif
+#ifdef roll_present_entry
+#error "roll_present_entry is a macro, and the glue spells it"
+#endif
+#ifdef scratch_bytes
+#error "scratch_bytes is a macro, and the glue spells it"
+#endif
+#ifdef selector
+#error "selector is a macro, and the glue spells it"
+#endif
+#ifdef selector_count
+#error "selector_count is a macro, and the glue spells it"
+#endif
+#ifdef selectors
+#error "selectors is a macro, and the glue spells it"
+#endif
+#ifdef slot_count
+#error "slot_count is a macro, and the glue spells it"
+#endif
+#ifdef slots
+#error "slots is a macro, and the glue spells it"
+#endif
+#ifdef spare
+#error "spare is a macro, and the glue spells it"
+#endif
+#ifdef state
+#error "state is a macro, and the glue spells it"
+#endif
+#ifdef state_bytes
+#error "state_bytes is a macro, and the glue spells it"
+#endif
+#ifdef tail
+#error "tail is a macro, and the glue spells it"
+#endif
+#ifdef tail_bytes
+#error "tail_bytes is a macro, and the glue spells it"
+#endif
+#ifdef totals
+#error "totals is a macro, and the glue spells it"
+#endif
+#ifdef uint32_t
+#error "uint32_t is a macro, and the glue spells it"
+#endif
+#ifdef view
+#error "view is a macro, and the glue spells it"
+#endif
+
 enum {
     COUNTER_KIND_ADD = 1 * EV_SCOPE_KINDS + 0,
     COUNTER_KIND_STARTED = 0 * EV_SCOPE_KINDS + 1,

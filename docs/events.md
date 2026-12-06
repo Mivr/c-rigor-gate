@@ -97,13 +97,13 @@ c_event_module(
     module = "shop.counter",
     srcs = ["counter.c"],
     headers = ["counter.h"],
-    deps = [":shop"],
+    exported_deps = [":shop"],
     includes = ["shop/ev.h", "shop/shop.h", "shop/counter.h"],
-    catalogs = {"shop.orders": ("//shop:shop", "shop/shop.c")},
+    catalogs = {"shop.orders": ["//shop:shop", "shop/shop.c"]},
     state = "counter_state",
     handles = {"orders.placed": {"orders.taken": 1}},
-    selectors = {"shop.seen": ("seen", "counter_seen", ["orders.placed"])},
-    reads = {"shop.seen": ("counter_seen", "seen")},
+    selectors = {"shop.seen": ["seen", "counter_seen", "orders.placed"]},
+    reads = {"shop.seen": ["counter_seen", "seen"]},
 )
 ```
 
@@ -138,6 +138,12 @@ The product owns its contract header (owner decision of 2026-12-02, #451). The g
 `ev_view_kind`, `EV_SCOPE_KINDS` and `EV_SCOPE_SLOT`. A contract header without one of them fails the module's build, not the
 generator.
 
+The glue header includes the author's headers, so a macro there could change what the glue means: `#define
+counts_refused_entry counts_added_entry` would route one entry to another, and a function-like `ev_commit` could call
+something else. The source therefore follows its includes with an `#ifdef NAME` / `#error` pair for every identifier that the
+glue's header or source spells, except C's keywords and the standard names `_Static_assert`, `_Bool`, `UINT32_MAX` and
+`offsetof`: a module whose headers define one of them as a macro does not build (`native/generate/glue_guards.c`).
+
 ## Tests
 `native/generate/event_glue_tests/run OUT_DIR` (from `native/tools/test.sh`) runs `event_glue` of `OUT_DIR` on a module of
 its own, `counts.counter`:
@@ -152,6 +158,8 @@ its own, `counts.counter`:
   scope of a catalog, an index of 5,000 with 4,096 kinds per scope, and the kind 15 * 4,096 + 4,095, which is `EV_NO_KIND`;
 - a handler that calls an emit function the wiring does not declare fails the build, and so does one that calls the function
   of an open slot that no emit row names;
+- an author's header that defines a name the glue spells as a macro (an entry, a catalog type, `ev_commit` as a function-like
+  macro, `memcpy`, the descriptor, a selector type) fails the build on its guard;
 - every line of `refusals` is refused with its message.
 
 The contract header of the tests (`ev/ev_contract.h`) is the gate's own copy of the shapes, not a product's file.

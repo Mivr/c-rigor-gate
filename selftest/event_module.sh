@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Self-test of c_event_module (rules/c.bzl, rules/event_module.bzl): the glue of a module is generated from its wiring and the
 # scan of its catalog, and compiles with the author's sources in one library in release and san; neither the structure gate nor
-# the mutants see the glue; an emit the wiring does not declare does not build; a struct changed behind the scanner's back does
-# not build. Needs bash and tools/buck2.
+# the mutants see the glue, and both build with the module's tests; an emit the wiring does not declare does not build; a struct
+# changed behind the scanner's back does not build; a source named as the glue is refused. Needs bash and tools/buck2.
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -42,6 +42,9 @@ for target in counter_csrc counter_mutsrc; do
   run "$out/$target.log" uquery "$pkg:$target" --output-attribute srcs || fail "$CUR: $target" "$out/$target.log"
   grep -qF 'counter.c' "$out/$target.log" && ! grep -q 'glue' "$out/$target.log" || fail "$CUR: $target" "$out/$target.log"
 done
+for target in counter_structure counter_mutants counter_test_results; do
+  run "$out/$target.log" build --target-platforms "${PLAT}release" "$pkg:$target" || fail "$CUR: $target does not build" "$out/$target.log"
+done
 
 begin "an emit that the wiring does not declare does not build"
 printf '\nvoid counter_more(ev_out *out, const shop_placed *event);\nvoid counter_more(ev_out *out, const shop_placed *event)\n{\n    (void)counter_emit_orders_placed(out, event);\n}\n' >> "$scratch/counter.c"
@@ -52,5 +55,11 @@ begin "a struct changed behind the scanner's back does not build"
 sed -i 's/^    int64_t total;$/    int64_t total;\n#ifdef SELFTEST_SCRATCH_EVENTS_COUNTER_GLUE_H\n    uint64_t more;\n#endif/' "$scratch/shop.h"
 grep -q 'uint64_t more;' "$scratch/shop.h" || fail "$CUR: the struct did not change"
 refused behind "orders.placed: the fixed part is 16 bytes"
+
+fresh
+begin "a source named as the glue is refused"
+sed -i "s/srcs = \[\"counter.c\"\]/srcs = [\"counter.c\", \"counter_glue.c\"]/" "$scratch/BUCK"
+grep -q "counter_glue.c" "$scratch/BUCK" || fail "$CUR: the BUCK file did not change"
+refused named "counter_glue.c is the name of the generated source"
 
 echo "ALL CHECKS PASSED ($step)"
