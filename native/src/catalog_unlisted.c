@@ -56,7 +56,7 @@ static size_t every_definition(const struct catalog_run *run, struct definition 
     *items = arena_allocate(run->context->arena, (definition_count(&run->structures) + 1) * sizeof **items);
     for (size_t i = 0; i < run->structures.count; i++) {
         const struct structure *module = &run->structures.items[i];
-        for (size_t j = 0; !structure_is_test_only(module) && j < module->unit_count; j++) {
+        for (size_t j = 0; !run->test_only[i] && j < module->unit_count; j++) {
             count = add_unit(*items, count, &module->units[j]);
         }
     }

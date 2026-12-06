@@ -114,7 +114,11 @@ static bool load_run(struct judge_context *context, struct catalog_run *run)
         !judge_path(context, "gitfacts", &facts_path) || !gitfacts_load(context->arena, facts_path, &run->facts, context->failure)) {
         return false;
     }
-    return load_structures(context, run) && load_base(context, run);
+    if (!load_structures(context, run)) {
+        return false;
+    }
+    run->test_only = catalog_test_only(context->arena, &run->structures);
+    return load_base(context, run);
 }
 
 bool catalog_judge(struct judge_context *context)

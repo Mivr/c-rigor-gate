@@ -16,11 +16,11 @@ static bool unit_has(const struct structure_unit *unit, const struct structure_f
     return false;
 }
 
-static bool seen_before(const struct structure_set *structures, size_t module, size_t unit, const struct structure_fact *use)
+static bool seen_before(const struct catalog_run *run, size_t module, size_t unit, const struct structure_fact *use)
 {
     for (size_t i = 0; i <= module; i++) {
-        const struct structure *earlier = &structures->items[i];
-        size_t units = structure_is_test_only(earlier) ? 0 : i == module ? unit : earlier->unit_count;
+        const struct structure *earlier = &run->structures.items[i];
+        size_t units = run->test_only[i] ? 0 : i == module ? unit : earlier->unit_count;
         for (size_t j = 0; j < units; j++) {
             if (unit_has(&earlier->units[j], use)) {
                 return true;
@@ -44,7 +44,7 @@ static void report_unit(struct catalog_run *run, size_t module, size_t unit)
 {
     const struct structure_facts *uses = &run->structures.items[module].units[unit].catalog_casts;
     for (size_t i = 0; i < uses->count; i++) {
-        if (!seen_before(&run->structures, module, unit, &uses->items[i])) {
+        if (!seen_before(run, module, unit, &uses->items[i])) {
             report(run, &uses->items[i]);
         }
     }
@@ -54,7 +54,7 @@ bool catalog_casts(struct catalog_run *run)
 {
     for (size_t i = 0; i < run->structures.count; i++) {
         const struct structure *module = &run->structures.items[i];
-        for (size_t j = 0; !structure_is_test_only(module) && j < module->unit_count; j++) {
+        for (size_t j = 0; !run->test_only[i] && j < module->unit_count; j++) {
             report_unit(run, i, j);
         }
     }
