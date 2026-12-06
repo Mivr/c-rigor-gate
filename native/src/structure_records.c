@@ -43,7 +43,8 @@ static const char *const name_linkages[] = {"external", "internal", "none"};
 static const char *const type_wheres[] = {"member", "object", "param", "return", "typedef"};
 static const char *const char_contexts[] = {"arithmetic", "comparison", "shift", "index", "conversion"};
 static const char *const catalog_cast_kinds[] = {"cast", "size"};
-static const char *const use_kinds[] = {"arithmetic", "call", "cast", "literal", "member", "object", "redeclaration", "reference", "size", "type"};
+static const char *const use_kinds[] = {"arithmetic", "array",  "call", "cast",          "field",     "global", "indirection", "literal", "member",
+                                        "object",     "offset", "redeclaration", "reference", "size",   "type",        "typeof",  "union"};
 
 static const struct record_step pointer_steps[] = {
     {STEP_CHOICE_REPR, "kind", "bad pointer cast kind ", FIELD_KIND, pointer_kinds, 6}, {STEP_TEXT, "file", "pointer cast file", FIELD_FILE, NULL, 0},
@@ -82,7 +83,7 @@ static const struct record_step catalog_cast_steps[] = {
     {STEP_TEXT, "type", "catalog cast type", FIELD_TARGET, NULL, 0}};
 
 static const struct record_step use_steps[] = {
-    {STEP_CHOICE_LIST, "kind", "contract use kind", FIELD_KIND, use_kinds, 10}, {STEP_TEXT, "file", "contract use file", FIELD_FILE, NULL, 0},
+    {STEP_CHOICE_LIST, "kind", "contract use kind", FIELD_KIND, use_kinds, 17}, {STEP_TEXT, "file", "contract use file", FIELD_FILE, NULL, 0},
     {STEP_LINE, "line", "line", FIELD_NONE, NULL, 0}, {STEP_TEXT, "name", "contract use name", FIELD_NAME, NULL, 0}};
 
 static const struct record_spec specs[] = {

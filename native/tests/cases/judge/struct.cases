@@ -118,11 +118,12 @@ data 23
 [module."//core:core"]
 
 M 100644 inline struct-contract-uses/case/structure/000.json
-data 793
-{"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "f", "key": "f", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": [], "contract_uses": [{"file": "core/core.c", "line": 4, "kind": "call", "name": "ev_reserve"}, {"file": "core/core.c", "line": 2, "kind": "object", "name": "ev_out"}, {"file": "core/core.c", "line": 4, "kind": "call", "name": "ev_reserve"}, {"file": "core/core.h", "line": 7, "kind": "member", "name": "host"}]}]}
+data 1175
+{"schema":1,"label":"//core:core","kind":"c_library","deps":[],"srcs":["core/core.c"],"units":[{"src":"core/core.c","files":[{"path":"core/core.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"f","key":"f","static":false,"file":"core/core.c","line":3,"end_line":5,"body_lines":3,"split":false,"macro":false,"params":2,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"contract_uses":[{"file":"core/core.c","line":4,"kind":"call","name":"ev_reserve"},{"file":"core/core.c","line":2,"kind":"object","name":"ev_out"},{"file":"core/core.c","line":4,"kind":"call","name":"ev_reserve"},{"file":"core/core.h","line":7,"kind":"member","name":"host"},{"file":"core/core.c","line":5,"kind":"indirection","name":"ev_out **"},{"file":"core/core.c","line":6,"kind":"offset","name":"ev_out"},{"file":"core/core.c","line":7,"kind":"typeof","name":"typeof (out)"},{"file":"core/core.h","line":8,"kind":"union","name":"ev_out *"},{"file":"core/core.c","line":8,"kind":"array","name":"ev_out *[2]"},{"file":"core/core.h","line":9,"kind":"field","name":"ev_out *"},{"file":"core/core.c","line":9,"kind":"global","name":"ev_out *"}]}]}
+
 M 100644 inline struct-contract-uses/note
-data 136
-rigor-c only (#573, G4d): the gate at 64b6e93 had no contract_uses. raw-contract-call per use of a unit, two equal uses as one finding.
+data 237
+rigor-c only (#573, G4d): the gate at 64b6e93 had no contract_uses. raw-contract-call per use of a unit, two equal uses as one finding; the kinds of the G4d fixes (array, field, global, indirection, offset, typeof, union) as the others.
 
 M 100644 inline struct-duplicate-across-modules/case/policy.toml
 data 23
@@ -2866,32 +2867,32 @@ data 2
 2
 
 M 100644 inline struct-contract-use-kind/stderr
-data 184
-rigor: internal error: InternalError: @CASE@/structure/000.json: contract use kind must be one of arithmetic, call, cast, literal, member, object, redeclaration, reference, size, type
+data 242
+rigor: internal error: InternalError: @CASE@/structure/000.json: contract use kind must be one of arithmetic, array, call, cast, field, global, indirection, literal, member, object, offset, redeclaration, reference, size, type, typeof, union
 
 M 100644 inline struct-contract-use-kind/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-contract-use-kind/work/out.json
-data 279
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: contract use kind must be one of arithmetic, call, cast, literal, member, object, redeclaration, reference, size, type"},"status":"FAIL"}
+data 337
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/000.json: contract use kind must be one of arithmetic, array, call, cast, field, global, indirection, literal, member, object, offset, redeclaration, reference, size, type, typeof, union"},"status":"FAIL"}
 
 M 100644 inline struct-contract-uses/exit
 data 2
 1
 
 M 100644 inline struct-contract-uses/stdout
-data 28
-structure FAIL (3 findings)
+data 29
+structure FAIL (10 findings)
 
 M 100644 inline struct-contract-uses/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-contract-uses/work/out.json
-data 795
-{"findings":[{"file":"core/core.c","line":2,"module":"//core:core","name":"ev_out","rule":"raw-contract-call","severity":"error","use":"object"},{"file":"core/core.c","line":4,"module":"//core:core","name":"ev_reserve","rule":"raw-contract-call","severity":"error","use":"call"},{"file":"core/core.h","line":7,"module":"//core:core","name":"host","rule":"raw-contract-call","severity":"error","use":"member"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+data 1741
+{"findings":[{"file":"core/core.c","line":2,"module":"//core:core","name":"ev_out","rule":"raw-contract-call","severity":"error","use":"object"},{"file":"core/core.c","line":4,"module":"//core:core","name":"ev_reserve","rule":"raw-contract-call","severity":"error","use":"call"},{"file":"core/core.c","line":5,"module":"//core:core","name":"ev_out **","rule":"raw-contract-call","severity":"error","use":"indirection"},{"file":"core/core.c","line":6,"module":"//core:core","name":"ev_out","rule":"raw-contract-call","severity":"error","use":"offset"},{"file":"core/core.c","line":7,"module":"//core:core","name":"typeof (out)","rule":"raw-contract-call","severity":"error","use":"typeof"},{"file":"core/core.c","line":8,"module":"//core:core","name":"ev_out *[2]","rule":"raw-contract-call","severity":"error","use":"array"},{"file":"core/core.c","line":9,"module":"//core:core","name":"ev_out *","rule":"raw-contract-call","severity":"error","use":"global"},{"file":"core/core.h","line":7,"module":"//core:core","name":"host","rule":"raw-contract-call","severity":"error","use":"member"},{"file":"core/core.h","line":8,"module":"//core:core","name":"ev_out *","rule":"raw-contract-call","severity":"error","use":"union"},{"file":"core/core.h","line":9,"module":"//core:core","name":"ev_out *","rule":"raw-contract-call","severity":"error","use":"field"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-duplicate-across-modules/exit
 data 2

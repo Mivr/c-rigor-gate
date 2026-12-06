@@ -29,17 +29,19 @@ load("@gate//rules:grade_packages.bzl", "product_label")
 # The source files and headers of one module, exactly as its macro was given them (#362): what `c_structure` scans. `generated`:
 # the names of the sources a gate rule writes into the module (the glue of a `c_event_module`), which it compiles and nobody scans.
 # `contract`: the product-relative paths of the headers of an event contract (docs/events.md, G4d). When it is set, the scanner
-# reports every use of them in the module's own files that the contract does not allow (`raw-contract-call`).
-CSources = provider(fields = ["srcs", "headers", "generated", "contract"])
+# reports every use of them that the contract does not allow (`raw-contract-call`), in every file of the module's units but the
+# contract's, the toolchain's, the gate's and `glue`: the product-relative path of the glue header the gate writes.
+CSources = provider(fields = ["srcs", "headers", "generated", "contract", "glue"])
 
 def _csrc_impl(ctx: AnalysisContext) -> list[Provider]:
-    return [DefaultInfo(), CSources(srcs = ctx.attrs.srcs, headers = ctx.attrs.headers, generated = ctx.attrs.generated, contract = ctx.attrs.contract)]
+    return [DefaultInfo(), CSources(srcs = ctx.attrs.srcs, headers = ctx.attrs.headers, generated = ctx.attrs.generated, contract = ctx.attrs.contract, glue = ctx.attrs.glue)]
 
 csrc = rule(
     impl = _csrc_impl,
     attrs = {
         "contract": attrs.list(attrs.string(), default = []),
         "generated": attrs.list(attrs.string(), default = []),
+        "glue": attrs.list(attrs.string(), default = []),
         "headers": attrs.list(attrs.source(), default = []),
         "srcs": attrs.list(attrs.source(), default = []),
     },
@@ -79,13 +81,13 @@ def _compile_prefix(ctx, headers, toolchain):
     )
 
 def _contract_options(sources) -> cmd_args:
-    """`--contract` per contract header and `--own` per header of the module, only for a module with a contract."""
+    """`--contract` per contract header and `--glue` per glue header, only for a module with a contract."""
     contract = sources.contract or []
     options = cmd_args()
     for path in contract:
         options.add("--contract", path)
-    for header in (sources.headers if contract else []):
-        options.add("--own", header)
+    for header in ((sources.glue or []) if contract else []):
+        options.add("--glue", header)
     return options
 
 def _structure_impl(ctx: AnalysisContext) -> list[Provider]:

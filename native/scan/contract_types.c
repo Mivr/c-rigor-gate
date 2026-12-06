@@ -13,10 +13,15 @@ static bool is_word_byte(char byte)
     return byte == '_' || (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') || (byte >= '0' && byte <= '9');
 }
 
+static bool is_blank(char byte)
+{
+    return byte == ' ' || byte == '\n' || byte == '\t' || byte == '\r';
+}
+
 static struct text next_token(struct type_cursor *cursor)
 {
     struct text type = cursor->type;
-    while (cursor->offset < type.length && type.bytes[cursor->offset] == ' ') {
+    while (cursor->offset < type.length && is_blank(type.bytes[cursor->offset])) {
         cursor->offset++;
     }
     size_t start = cursor->offset;
@@ -91,7 +96,42 @@ struct contract_type_verdict contract_type_judge(const struct contract_names *na
     return verdict;
 }
 
-bool contract_type_is_handle_pointer(const struct contract_names *names, struct text type)
+static bool is_handle_name(const struct contract_names *names, struct text token, bool tagged)
+{
+    return is_contract_name(names, token, tagged) && in_list(token, handle_types, sizeof handle_types / sizeof handle_types[0]);
+}
+
+struct text contract_type_handle(const struct contract_names *names, struct text type)
+{
+    struct type_cursor cursor = {type, 0};
+    struct text none = {"", 0};
+    struct text token = next_meaningful(&cursor);
+    bool tagged = is_tag_keyword(token);
+    if (tagged) {
+        token = next_token(&cursor);
+    }
+    if (!is_handle_name(names, token, tagged) || !text_is(next_meaningful(&cursor), "*")) {
+        return none;
+    }
+    return next_meaningful(&cursor).length == 0 ? token : none;
+}
+
+static bool only_bounds(struct type_cursor *cursor, struct text token)
+{
+    while (text_is(token, "[")) {
+        token = next_token(cursor);
+        while (token.length > 0 && !text_is(token, "]")) {
+            token = next_token(cursor);
+        }
+        if (token.length == 0) {
+            return false;
+        }
+        token = next_meaningful(cursor);
+    }
+    return token.length == 0;
+}
+
+enum contract_holding contract_type_holding(const struct contract_names *names, struct text type)
 {
     struct type_cursor cursor = {type, 0};
     struct text token = next_meaningful(&cursor);
@@ -99,10 +139,73 @@ bool contract_type_is_handle_pointer(const struct contract_names *names, struct 
     if (tagged) {
         token = next_token(&cursor);
     }
-    if (!is_contract_name(names, token, tagged) || !in_list(token, handle_types, sizeof handle_types / sizeof handle_types[0])) {
-        return false;
+    if (!is_handle_name(names, token, tagged) || !text_is(next_meaningful(&cursor), "*")) {
+        return CONTRACT_HOLDS_NONE;
     }
-    return text_is(next_meaningful(&cursor), "*") && next_meaningful(&cursor).length == 0;
+    token = next_meaningful(&cursor);
+    if (token.length == 0) {
+        return CONTRACT_HOLDS_HANDLE;
+    }
+    return only_bounds(&cursor, token) ? CONTRACT_HOLDS_ARRAY : CONTRACT_HOLDS_NONE;
+}
+
+static bool points_on(struct type_cursor *cursor)
+{
+    struct text token = next_meaningful(cursor);
+    if (text_is(token, "(")) {
+        token = next_meaningful(cursor);
+    }
+    return text_is(token, "*");
+}
+
+bool contract_type_reaches_handle(const struct contract_names *names, struct text type)
+{
+    struct type_cursor cursor = {type, 0};
+    bool tagged = false;
+    for (struct text token = next_token(&cursor); token.length > 0; token = next_token(&cursor)) {
+        struct type_cursor after = cursor;
+        if (is_handle_name(names, token, tagged) && text_is(next_meaningful(&after), "*") && points_on(&after)) {
+            return true;
+        }
+        tagged = is_tag_keyword(token);
+    }
+    return false;
+}
+
+bool contract_type_mentions_handle(const struct contract_names *names, struct text type)
+{
+    struct type_cursor cursor = {type, 0};
+    bool tagged = false;
+    for (struct text token = next_token(&cursor); token.length > 0; token = next_token(&cursor)) {
+        if (is_handle_name(names, token, tagged)) {
+            return true;
+        }
+        tagged = is_tag_keyword(token);
+    }
+    return false;
+}
+
+bool contract_type_has_typeof(struct text type)
+{
+    static const char *const spellings[] = {"typeof", "__typeof", "__typeof__", "typeof_unqual", "__typeof_unqual", "__typeof_unqual__"};
+    struct type_cursor cursor = {type, 0};
+    for (struct text token = next_token(&cursor); token.length > 0; token = next_token(&cursor)) {
+        if (in_list(token, spellings, sizeof spellings / sizeof spellings[0])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+struct text contract_code_name(const struct contract_names *names, struct text code)
+{
+    struct type_cursor cursor = {code, 0};
+    for (struct text token = next_token(&cursor); token.length > 0; token = next_token(&cursor)) {
+        if (is_contract_name(names, token, false) || is_contract_name(names, token, true)) {
+            return token;
+        }
+    }
+    return (struct text){"", 0};
 }
 
 bool contract_type_is_open(const struct contract_names *names, struct text type)

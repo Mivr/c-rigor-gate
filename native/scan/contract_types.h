@@ -16,7 +16,14 @@ struct contract_type_verdict {
 };
 
 struct contract_type_verdict contract_type_judge(const struct contract_names *names, struct text type);
-bool contract_type_is_handle_pointer(const struct contract_names *names, struct text type);
+enum contract_holding { CONTRACT_HOLDS_NONE, CONTRACT_HOLDS_HANDLE, CONTRACT_HOLDS_ARRAY };
+
+struct text contract_type_handle(const struct contract_names *names, struct text type);
+enum contract_holding contract_type_holding(const struct contract_names *names, struct text type);
+bool contract_type_reaches_handle(const struct contract_names *names, struct text type);
+bool contract_type_mentions_handle(const struct contract_names *names, struct text type);
+bool contract_type_has_typeof(struct text type);
+struct text contract_code_name(const struct contract_names *names, struct text code);
 bool contract_type_is_open(const struct contract_names *names, struct text type);
 
 #endif

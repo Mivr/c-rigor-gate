@@ -206,10 +206,10 @@ _RESULTS_THREADED = select({
     "DEFAULT": ["toolchains//:never"],
 })
 
-def _sources(name, srcs, headers = [], generated = [], contract = []):
+def _sources(name, srcs, headers = [], generated = [], contract = [], glue = []):
     """`<name>_csrc` (#362): the module's own sources and headers, as given, for its `c_structure` in a generated package of
     the grade (rules/structure.bzl), which alone may see it."""
-    csrc(name = name + "_csrc", srcs = srcs, headers = headers, generated = generated, contract = contract, visibility = ["//..."] + grade_visibility([]))
+    csrc(name = name + "_csrc", srcs = srcs, headers = headers, generated = generated, contract = contract, glue = glue, visibility = ["//..."] + grade_visibility([]))
 
 def _facts(name, kind, srcs, deps, unit = None, system_libs = [], generated = []):
     # A twin per mode the gate compares with release (T138): san, msan and tsan. A module with a sysroot library beyond
@@ -529,8 +529,9 @@ def c_event_module(name, module, srcs, contract, headers = [], deps = [], export
     `selectors` ({name: [member, type, folded entry...]}) and `reads` ({selector: [type, word]}, in row order).
     `exported_deps`: the libraries whose headers the glue header or the module's headers include (the contract, the catalogs), as
     for `c_library`: a dependent of the module gets their headers.
-    `contract`: the product-relative paths of the contract's headers. In the module's own files, `rigor structure` reports every use
-    of them that the contract does not allow (`raw-contract-call`, docs/events.md, G4d).
+    `contract`: the product-relative paths of the contract's headers. In every file of the module's units but the contract's, the
+    toolchain's, the gate's and the glue header, `rigor structure` reports every use of them that the contract does not allow
+    (`raw-contract-call`, docs/events.md, G4d).
     The glue is compiled and scanned like `srcs`, but it is no file of the package: neither `rigor structure` nor the mutants see it.
     """
     _check("c_event_module", srcs, headers)
@@ -569,7 +570,7 @@ def c_event_module(name, module, srcs, contract, headers = [], deps = [], export
         link_style = "static",
     )
     _facts(name, "c_library", srcs, deps + exported_deps, generated = [name + "_glue.c"])
-    _sources(name, srcs, headers, generated = [name + "_glue.c"], contract = contract)
+    _sources(name, srcs, headers, generated = [name + "_glue.c"], contract = contract, glue = [(package + "/" if package else "") + glue])
     mutsrc(name = name + "_mutsrc", srcs = srcs, headers = headers, generated = [name + "_glue.c"], visibility = ["PUBLIC"])
 
 def c_binary(name, srcs = [], deps = []):

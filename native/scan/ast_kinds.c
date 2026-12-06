@@ -44,6 +44,7 @@ static const char *const node_spellings[NODE_KIND_COUNT] = {
     [KIND_COMPOUND_LITERAL] = "CompoundLiteralExpr",
     [KIND_INIT_LIST] = "InitListExpr",
     [KIND_TYPE_TRAIT] = "UnaryExprOrTypeTraitExpr",
+    [KIND_OFFSET_OF] = "OffsetOfExpr",
 };
 
 static const char *const cast_spellings[CAST_KIND_COUNT] = {

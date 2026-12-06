@@ -138,19 +138,24 @@ when the glue includes it, which is what the scan does not see.
 
 ## What an author may use of the contract (G4d)
 
-The glue is the only code of a module that may reach the runtime's tables. With `contract` set, `structure_scan` reads the
-module's own files (its `srcs` and `headers`; the glue, the catalogs and other libraries are not its own) and writes each use of a
-declaration of the contract headers into the facts as `contract_uses`. `rigor structure` reports each as `raw-contract-call`
-(error), with `use` and `name`. The scanner works on clang's AST, so a macro hides nothing, and a member of an author's struct
-that has the name of a contract member is not a use.
+The glue is the only code of a module that may reach the runtime's tables. With `contract` set, `structure_scan` judges every
+file of each unit of the module by where clang expands it: the sources, their headers, and the headers of other libraries they
+include. A wrapper in a dependency's header is judged where it lives. Only the contract's headers, the toolchain's, the gate's
+and the generated glue header (`--glue`, which the macro passes) are not judged. The scanner writes each use of a declaration of
+the contract headers into the facts as `contract_uses`. `rigor structure` reports each as `raw-contract-call` (error), with
+`use` and `name`. The scanner works on clang's AST, so a macro hides nothing, and a member of an author's struct that has the
+name of a contract member is not a use.
 
 What the contract allows:
 
 - the types `ev_head` and `ev_bytes`, and their members;
-- the types `ev_view`, `ev_out` and `ev_view_read`, only behind a pointer;
+- the types `ev_view`, `ev_out` and `ev_view_read` as handles: a pointer to one, held in a parameter or an automatic local and
+  passed on unchanged, to the glue or to an allowed function;
 - the functions `ev_commit`, `ev_scratch`, `ev_view_tail`, `ev_view_blob`, `ev_view_system`, `ev_view_base` and
   `ev_time_known`;
-- every enumerator.
+- every enumerator;
+- the declarations a catalog's header needs, `extern const ev_entry NAME;`, `extern const ev_catalog NAME;` and
+  `extern const ev_module NAME;`, at file scope and without an initializer. Nothing else of those types is allowed.
 
 What is a `use`, besides those:
 
@@ -165,19 +170,29 @@ What is a `use`, besides those:
 | `literal` | a compound literal or an initialiser list of one of them |
 | `size` | `sizeof` or `_Alignof` of one of them |
 | `arithmetic` | `+`, `-`, `+=`, `-=`, `++`, `--` or an index on a pointer to one of them |
-| `cast` | a conversion to a pointer to one of them from a pointer of another type or an integer, explicit or implicit (`ev_out *out = buffer;`); a null pointer constant is not one |
+| `cast` | a conversion, explicit or implicit, of a handle pointer to any type but the same handle pointer (qualifiers aside, and a cast to `void` apart): to `void *` (also for `memcpy` and the builtins), to an integer, to an author's struct pointer, to another handle; or a conversion to a handle pointer from a pointer of another type or an integer (`ev_out *out = buffer;`); a null pointer constant is not one |
+| `indirection` | a pointer to a handle pointer (`ev_out **`, `&out`, `const ev_view_read *const *`) |
+| `union` | a member of a union whose type names a handle |
+| `field` | a handle pointer as a member of a struct or a union |
+| `global` | a handle pointer as an object of file scope, a `static` or an `extern` one |
+| `array` | an array of handle pointers |
+| `typeof` | `typeof`, `__typeof__` or `typeof_unqual` in any spelling, whatever it names |
+| `offset` | `offsetof` of a contract type, read where it is written; an `offsetof` the scanner cannot read there (a macro of the author's around it) is one too |
 
 `ev_out` and `ev_view` are complete in the contract, and `ev_commit` is allowed: an author who could make an `ev_out` of their
 own could hand the runtime's commit a table of their choice. So the only `ev_out` and `ev_view` a module sees are those its
-handlers are given.
+handlers are given. A handle is a token: whatever turns it into bytes, an integer or another type would let an author read its
+table and call the runtime past the glue, and a handle kept in a struct could be copied out as bytes without converting it.
 
 Measured on a product of 105 modules with hand-written glue (835 author sources; its contract is two headers, the runtime's
-functions and its tables): 204 uses. 120 are `ev_module` in the modules' headers, which the generated glue header declares
-instead. 83 are the runtime's own events (`ev_started`, `ev_step_refused`) and their members, whose types belong in a
-catalog. One is a call of `ev_view_kind`, which slot arrays (G4e) replace.
+functions and its tables), every file of its units judged: 100 uses. 83 are the runtime's own events (`ev_started`,
+`ev_step_refused`) and their members, whose types belong in a catalog. 16 are a handle kept in an author's struct (`field`). One
+is a call of `ev_view_kind`, which slot arrays (G4e) replace. The 345 declarations of catalog entries and catalogs in the
+catalogs' headers, and the 120 of `ev_module` in the modules' headers, are the allowed declarations.
 
-Tests: the scan cases `contract-uses` (one use of each kind, the allowed uses beside them, a header of the module and one that is
-not) and `contract-uses-own-only` in `native/tests/cases/scan/unit-structure_scan.cases`; the judge cases
+Tests: the scan cases `contract-uses` (every kind of use, the allowed uses beside them, a header of the module and one of a
+dependency) and `contract-uses-glue` (the glue header is not judged) in `native/tests/cases/scan/unit-structure_scan.cases`; the
+judge cases
 `struct-contract-uses` and `struct-contract-use-kind` in `native/tests/cases/judge/struct.cases`; and steps 2 and 5 of
 `selftest/event_module.sh` (the fixture has no use, and a call of `ev_reserve` is one).
 

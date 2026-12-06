@@ -47,6 +47,7 @@ enum node_kind {
     KIND_COMPOUND_LITERAL,
     KIND_INIT_LIST,
     KIND_TYPE_TRAIT,
+    KIND_OFFSET_OF,
     NODE_KIND_COUNT
 };
 

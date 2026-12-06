@@ -26,6 +26,8 @@ enum node_flag {
 struct point {
     struct unit_file *file;
     long long line;
+    size_t offset;
+    size_t length;
 };
 
 struct spot {
