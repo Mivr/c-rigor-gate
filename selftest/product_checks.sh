@@ -1023,5 +1023,9 @@ begin "the worker image in every judge and evidence action key (#363): selftest/
 "$root/selftest/worker_image.sh" > "$out/worker_image.log" 2>&1 || fail "$CUR" "$out/worker_image.log"
 sed 's/^/  /' "$out/worker_image.log"
 
+begin "the workers allow what the supervisor that isolates a product program needs (#540): selftest/isolate_probe.sh"
+"$root/selftest/isolate_probe.sh" > "$out/isolate_probe.log" 2>&1 || fail "$CUR" "$out/isolate_probe.log"
+sed 's/^/  /' "$out/isolate_probe.log"
+
 echo "elapsed ${SECONDS}s"
 echo "ALL CHECKS PASSED ($step)"

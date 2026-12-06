@@ -239,6 +239,30 @@ log to stderr, so a runtime that died at start-up names its reason.
   (with the pids, hex numbers and BuildIds it already scrubbed), so a report is byte-identical across runs.
 - Self-test: `selftest/sanmodes.sh`.
 
+## What an action may do on the workers (#540)
+
+Fuzz runs are moving under a gate-built supervisor that counts runs and decides the result itself, and perf runs will follow. It isolates the
+product's program from inside the action, so it needs these facts about the workers. `selftest/isolate_probe.sh` measures them on every
+farm validation (a step of `selftest/product_checks.sh`). It builds `selftest/isolate_probe/probe.c` as 20 remote actions with fresh salts.
+It prints, for each worker (named by the sha256 of its host name), what each call answered, and fails unless every run has:
+
+- Landlock (an ABI version of 1 or more). A child that Landlock lets write only its scratch directory cannot write the outputs,
+  and cannot reach its parent's descriptors (`/proc/<ppid>/fd`, `pidfd_getfd`) or memory (`/proc/<ppid>/mem`,
+  `process_vm_readv`), and cannot `ptrace` it;
+- a seccomp listener on `exit_group`, so that the parent reads the notified child's memory and then lets it exit;
+- `personality(ADDR_NO_RANDOMIZE)`.
+
+It reports, and does not require: the namespace calls, a signal to the parent, the same child without Landlock, Yama's
+`ptrace_scope`, and `perf_event_open`.
+
+Measured on 2026-12-06 (20 runs, two workers: kernel 7.0 with Landlock ABI 8, and kernel 6.8 with ABI 4; Yama `ptrace_scope` 1 on both):
+- every namespace call is refused: `unshare` and `clone` with the user, pid, mount, ipc or net flag with EPERM, and `clone3`
+  with ENOSYS. The workers run Docker's default seccomp profile, which allows them only with CAP_SYS_ADMIN;
+- a child without Landlock can open its parent's descriptors through `/proc/<ppid>/fd`. With Landlock it cannot, on both kernels;
+- a signal to the parent is allowed from the Landlocked child on both kernels. The probe's rules leave out the signal scope, which needs
+  ABI 6, and the 6.8 worker does not have it. So the supervisor limits signals with seccomp;
+- the user-space instruction counter of `perf_event_open` counts a child on both workers.
+
 ## Sealed flags
 
 `rules/c.bzl` appends `-std=c17 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow
