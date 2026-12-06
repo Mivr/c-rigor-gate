@@ -621,8 +621,8 @@ data 597
 {"schema":1,"label":"//people/tests:fixture","kind":"c_library","deps":[],"srcs":["people/tests/fixture.c","tests/shared.c"],"units":[{"src":"people/tests/fixture.c","files":[{"path":"people/tests/fixture.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"people/tests/fixture.c","line":1,"object":"fixture_catalog"}],"catalog_casts":[]},{"src":"tests/shared.c","files":[{"path":"tests/shared.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"tests/shared.c","line":1,"object":"shared_catalog"}],"catalog_casts":[]}]}
 
 M 100644 inline catalog-unlisted-fixture-library/note
-data 399
-#516: test code may define its own catalogs: catalog-unlisted and catalog-cast skip the units of a c_test, a c_fuzz, and a c_library whose units are all under a tests/ directory (a fixture library), as the kind rules decide it. Product code cannot reach such modules. A c_library whose units are all under a tests/ directory, at the top or deeper, is a fixture library: its catalogs are no finding.
+data 457
+#516: test code may define its own catalogs: catalog-unlisted and catalog-cast skip the units of a c_test, a c_fuzz, and a c_library whose units are all under a tests/ directory (a fixture library), as the kind rules decide it, but only when no other target reaches the module through deps. No other target reaches them here. A c_library whose units are all under a tests/ directory, at the top or deeper, is a fixture library: its catalogs are no finding.
 
 M 100644 inline catalog-unlisted-fuzz-module/case/base_locks.json
 data 24
@@ -633,8 +633,8 @@ data 451
 {"schema":1,"label":"//people:people_fuzz","kind":"c_fuzz","deps":[],"srcs":["people/fuzz/people_fuzz.c"],"units":[{"src":"people/fuzz/people_fuzz.c","files":[{"path":"people/fuzz/people_fuzz.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"people/fuzz/people_fuzz.c","line":1,"object":"fuzz_catalog"}],"catalog_casts":[{"file":"people/fuzz/people_fuzz.c","kind":"cast","line":4,"type":"const ev_entry *"}]}]}
 
 M 100644 inline catalog-unlisted-fuzz-module/note
-data 344
-#516: test code may define its own catalogs: catalog-unlisted and catalog-cast skip the units of a c_test, a c_fuzz, and a c_library whose units are all under a tests/ directory (a fixture library), as the kind rules decide it. Product code cannot reach such modules. A c_fuzz that defines a catalog and casts bytes to an ev_entry: no finding.
+data 402
+#516: test code may define its own catalogs: catalog-unlisted and catalog-cast skip the units of a c_test, a c_fuzz, and a c_library whose units are all under a tests/ directory (a fixture library), as the kind rules decide it, but only when no other target reaches the module through deps. No other target reaches them here. A c_fuzz that defines a catalog and casts bytes to an ev_entry: no finding.
 
 M 100644 inline catalog-unlisted-outside/case/gitfacts/gitfacts.json
 data 489
@@ -657,8 +657,40 @@ data 578
 {"schema":1,"label":"//other:other","kind":"c_library","deps":[],"srcs":["other/more.c","other/tests/helper.c"],"units":[{"src":"other/more.c","files":[{"path":"other/more.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"other/extra.h","line":1,"object":"other_catalog"}],"catalog_casts":[{"file":"other/raw.h","kind":"cast","line":3,"type":"const ev_catalog *"}]},{"src":"other/tests/helper.c","files":[{"path":"other/tests/helper.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[],"catalog_casts":[]}]}
 
 M 100644 inline catalog-unlisted-product-beside-tests/note
-data 432
-#516: test code may define its own catalogs: catalog-unlisted and catalog-cast skip the units of a c_test, a c_fuzz, and a c_library whose units are all under a tests/ directory (a fixture library), as the kind rules decide it. Product code cannot reach such modules. A c_library with one unit under tests/ and one outside is product code. Its unlisted catalog and its cast are findings, though a c_test read the same header first.
+data 490
+#516: test code may define its own catalogs: catalog-unlisted and catalog-cast skip the units of a c_test, a c_fuzz, and a c_library whose units are all under a tests/ directory (a fixture library), as the kind rules decide it, but only when no other target reaches the module through deps. No other target reaches them here. A c_library with one unit under tests/ and one outside is product code. Its unlisted catalog and its cast are findings, though a c_test read the same header first.
+
+M 100644 inline catalog-unlisted-reached-fixture/case/base_locks.json
+data 24
+{"schema":2,"locks":[]}
+
+M 100644 inline catalog-unlisted-reached-fixture/case/structure/1.json
+data 264
+{"schema":1,"label":"//app:app","kind":"c_binary","deps":["//sim/tests:support"],"srcs":["app/main.c"],"units":[{"src":"app/main.c","files":[{"path":"app/main.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[],"catalog_casts":[]}]}
+
+M 100644 inline catalog-unlisted-reached-fixture/case/structure/2.json
+data 302
+{"schema":1,"label":"//sim/tests:support","kind":"c_library","deps":["//sim/tests:fixture"],"srcs":["sim/tests/support.c"],"units":[{"src":"sim/tests/support.c","files":[{"path":"sim/tests/support.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[],"catalog_casts":[]}]}
+
+M 100644 inline catalog-unlisted-reached-fixture/case/structure/3.json
+data 428
+{"schema":1,"label":"//sim/tests:fixture","kind":"c_library","deps":[],"srcs":["sim/tests/fixture.c"],"units":[{"src":"sim/tests/fixture.c","files":[{"path":"sim/tests/fixture.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"sim/tests/fixture.c","line":1,"object":"fixture_catalog"}],"catalog_casts":[{"file":"sim/tests/fixture.c","kind":"cast","line":4,"type":"const ev_catalog *"}]}]}
+
+M 100644 inline catalog-unlisted-reached-fixture/note
+data 411
+#516: test code may define its own catalogs. catalog-unlisted and catalog-cast skip the units of a c_test, a c_fuzz, and a c_library whose units are all under a tests/ directory (a fixture library), as the kind rules decide it, but only when no other target reaches the module through deps. A c_binary reaches the fixture library through another fixture library: its unlisted catalog and its cast are findings.
+
+M 100644 inline catalog-unlisted-sim-reached-fixture/case/base_locks.json
+data 24
+{"schema":2,"locks":[]}
+
+M 100644 inline catalog-unlisted-sim-reached-fixture/case/structure/1.json
+data 274
+{"schema":1,"label":"//sim:sim_run","kind":"c_sim","deps":["//sim/tests:fixture"],"srcs":["sim/sim_run.c"],"units":[{"src":"sim/sim_run.c","files":[{"path":"sim/sim_run.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[],"catalog_casts":[]}]}
+
+M 100644 inline catalog-unlisted-sim-reached-fixture/note
+data 410
+#516: test code may define its own catalogs. catalog-unlisted and catalog-cast skip the units of a c_test, a c_fuzz, and a c_library whose units are all under a tests/ directory (a fixture library), as the kind rules decide it, but only when no other target reaches the module through deps. A c_sim is no test target: a fixture library it reaches is checked, so its unlisted catalog and its cast are findings.
 
 M 100644 inline catalog-unlisted-test-module/case/base_locks.json
 data 24
@@ -669,8 +701,20 @@ data 370
 {"schema":1,"label":"//people:people_test","kind":"c_test","deps":[],"srcs":["people/tests/people_test.c"],"units":[{"src":"people/tests/people_test.c","files":[{"path":"people/tests/people_test.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[{"file":"people/tests/people_test.c","line":1,"object":"test_catalog"}],"catalog_casts":[]}]}
 
 M 100644 inline catalog-unlisted-test-module/note
-data 336
-#516: test code may define its own catalogs: catalog-unlisted and catalog-cast skip the units of a c_test, a c_fuzz, and a c_library whose units are all under a tests/ directory (a fixture library), as the kind rules decide it. Product code cannot reach such modules. A c_test that defines a catalog no catalogs.toml lists: no finding.
+data 394
+#516: test code may define its own catalogs: catalog-unlisted and catalog-cast skip the units of a c_test, a c_fuzz, and a c_library whose units are all under a tests/ directory (a fixture library), as the kind rules decide it, but only when no other target reaches the module through deps. No other target reaches them here. A c_test that defines a catalog no catalogs.toml lists: no finding.
+
+M 100644 inline catalog-unlisted-test-reached-fixture/case/base_locks.json
+data 24
+{"schema":2,"locks":[]}
+
+M 100644 inline catalog-unlisted-test-reached-fixture/case/structure/1.json
+data 297
+{"schema":1,"label":"//sim:sim_test","kind":"c_test","deps":["//sim/tests:support"],"srcs":["sim/tests/sim_test.c"],"units":[{"src":"sim/tests/sim_test.c","files":[{"path":"sim/tests/sim_test.c","lines":2,"bytes":40,"longest_line":30}],"functions":[],"refs":[],"catalogs":[],"catalog_casts":[]}]}
+
+M 100644 inline catalog-unlisted-test-reached-fixture/note
+data 379
+#516: test code may define its own catalogs. catalog-unlisted and catalog-cast skip the units of a c_test, a c_fuzz, and a c_library whose units are all under a tests/ directory (a fixture library), as the kind rules decide it, but only when no other target reaches the module through deps. Only a c_test reaches the fixture library, through another fixture library: no finding.
 
 M 100644 inline catalog-unlisted/case/base_locks.json
 data 24
@@ -1140,6 +1184,21 @@ C "catalog-base-locks-missing/case/scans" catalog-unlisted-product-beside-tests/
 C "catalog-cast/case/structure/0.json" catalog-unlisted-product-beside-tests/case/structure/0.json
 C "catalog-cast/case/tree" catalog-unlisted-product-beside-tests/case/tree
 C "catalog-append/run" catalog-unlisted-product-beside-tests/run
+C "catalog-append/case/catalogs.toml" catalog-unlisted-reached-fixture/case/catalogs.toml
+C "catalog-cast/case/gitfacts" catalog-unlisted-reached-fixture/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-unlisted-reached-fixture/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-unlisted-reached-fixture/case/scans
+C "catalog-cast/case/structure/0.json" catalog-unlisted-reached-fixture/case/structure/0.json
+C "catalog-cast/case/tree" catalog-unlisted-reached-fixture/case/tree
+C "catalog-append/run" catalog-unlisted-reached-fixture/run
+C "catalog-append/case/catalogs.toml" catalog-unlisted-sim-reached-fixture/case/catalogs.toml
+C "catalog-cast/case/gitfacts" catalog-unlisted-sim-reached-fixture/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-unlisted-sim-reached-fixture/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-unlisted-sim-reached-fixture/case/scans
+C "catalog-cast/case/structure/0.json" catalog-unlisted-sim-reached-fixture/case/structure/0.json
+C "catalog-unlisted-reached-fixture/case/structure/3.json" catalog-unlisted-sim-reached-fixture/case/structure/2.json
+C "catalog-cast/case/tree" catalog-unlisted-sim-reached-fixture/case/tree
+C "catalog-append/run" catalog-unlisted-sim-reached-fixture/run
 C "catalog-append/case/catalogs.toml" catalog-unlisted-test-module/case/catalogs.toml
 C "catalog-cast/case/gitfacts" catalog-unlisted-test-module/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-unlisted-test-module/case/manifest.json
@@ -1147,6 +1206,15 @@ C "catalog-base-locks-missing/case/scans" catalog-unlisted-test-module/case/scan
 C "catalog-cast/case/structure/0.json" catalog-unlisted-test-module/case/structure/0.json
 C "catalog-cast/case/tree" catalog-unlisted-test-module/case/tree
 C "catalog-append/run" catalog-unlisted-test-module/run
+C "catalog-append/case/catalogs.toml" catalog-unlisted-test-reached-fixture/case/catalogs.toml
+C "catalog-cast/case/gitfacts" catalog-unlisted-test-reached-fixture/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-unlisted-test-reached-fixture/case/manifest.json
+C "catalog-base-locks-missing/case/scans" catalog-unlisted-test-reached-fixture/case/scans
+C "catalog-cast/case/structure/0.json" catalog-unlisted-test-reached-fixture/case/structure/0.json
+C "catalog-unlisted-reached-fixture/case/structure/2.json" catalog-unlisted-test-reached-fixture/case/structure/2.json
+C "catalog-unlisted-reached-fixture/case/structure/3.json" catalog-unlisted-test-reached-fixture/case/structure/3.json
+C "catalog-cast/case/tree" catalog-unlisted-test-reached-fixture/case/tree
+C "catalog-append/run" catalog-unlisted-test-reached-fixture/run
 C "catalog-append/case/catalogs.toml" catalog-unlisted/case/catalogs.toml
 C "catalog-cast/case/gitfacts" catalog-unlisted/case/gitfacts
 C "catalog-append/case/manifest.json" catalog-unlisted/case/manifest.json
@@ -1847,6 +1915,30 @@ M 100644 inline catalog-unlisted-product-beside-tests/work/out.json
 data 284
 {"findings":[{"kind":"cast","line":3,"path":"other/raw.h","rule":"catalog-cast","severity":"error","type":"const ev_catalog *"},{"object":"other_catalog","path":"other/extra.h","rule":"catalog-unlisted","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
 
+M 100644 inline catalog-unlisted-reached-fixture/exit
+data 2
+1
+
+M 100644 inline catalog-unlisted-reached-fixture/stdout
+data 26
+catalog FAIL (2 findings)
+
+M 100644 inline catalog-unlisted-reached-fixture/work/out.json
+data 300
+{"findings":[{"kind":"cast","line":4,"path":"sim/tests/fixture.c","rule":"catalog-cast","severity":"error","type":"const ev_catalog *"},{"object":"fixture_catalog","path":"sim/tests/fixture.c","rule":"catalog-unlisted","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+
+M 100644 inline catalog-unlisted-sim-reached-fixture/exit
+data 2
+1
+
+M 100644 inline catalog-unlisted-sim-reached-fixture/stdout
+data 26
+catalog FAIL (2 findings)
+
+M 100644 inline catalog-unlisted-sim-reached-fixture/work/out.json
+data 300
+{"findings":[{"kind":"cast","line":4,"path":"sim/tests/fixture.c","rule":"catalog-cast","severity":"error","type":"const ev_catalog *"},{"object":"fixture_catalog","path":"sim/tests/fixture.c","rule":"catalog-unlisted","severity":"error"}],"gate":"catalog","metadata":{"catalogs":1},"status":"FAIL"}
+
 M 100644 inline catalog-unlisted-test-module/exit
 data 2
 0
@@ -1856,6 +1948,18 @@ data 26
 catalog PASS (0 findings)
 
 M 100644 inline catalog-unlisted-test-module/work/out.json
+data 75
+{"findings":[],"gate":"catalog","metadata":{"catalogs":1},"status":"PASS"}
+
+M 100644 inline catalog-unlisted-test-reached-fixture/exit
+data 2
+0
+
+M 100644 inline catalog-unlisted-test-reached-fixture/stdout
+data 26
+catalog PASS (0 findings)
+
+M 100644 inline catalog-unlisted-test-reached-fixture/work/out.json
 data 75
 {"findings":[],"gate":"catalog","metadata":{"catalogs":1},"status":"PASS"}
 

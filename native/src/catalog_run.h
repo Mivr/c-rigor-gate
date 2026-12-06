@@ -42,6 +42,7 @@ struct catalog_run {
     const struct json_value *base_locks;
     struct approval_set approvals;
     const struct json_value *plan;
+    const bool *test_only;
 };
 
 bool catalog_refuse(struct judge_context *context, const char *why, struct text what);
@@ -59,5 +60,6 @@ bool catalog_casts(struct catalog_run *run);
 bool catalog_removed(struct catalog_run *run);
 bool catalog_plan_load(struct judge_context *context, struct catalog_run *run);
 bool catalog_built(struct catalog_run *run, const struct catalog_item *item);
+const bool *catalog_test_only(struct arena *arena, const struct structure_set *set);
 
 #endif
