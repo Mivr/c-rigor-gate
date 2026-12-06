@@ -103,6 +103,7 @@ void fuzz_phases_run(const struct fuzz_setup *setup, const struct fuzz_corpus *c
 bool fuzz_results_write(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, const struct fuzz_tally *tally);
 bool fuzz_results_unavailable(const struct fuzz_setup *setup, const char *why, int error);
 bool fuzz_symbolize(const struct fuzz_setup *setup, const char *raw, const char *out);
+bool fuzz_symbolizer_run(const struct fuzz_setup *setup, const char *queries, const char *answers);
 char *fuzz_joined(struct arena *arena, const char *first, const char *second, const char *third);
 bool fuzz_write(const char *path, struct text contents);
 char *fuzz_path(struct arena *arena, const char *directory, const char *name);

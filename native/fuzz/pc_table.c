@@ -7,6 +7,8 @@
 
 enum { entry_bytes = 16, range_capacity = 16 };
 
+static const unsigned long page_bytes = 4096;
+
 struct code_ranges {
     unsigned long first[range_capacity];
     unsigned long end[range_capacity];
@@ -67,6 +69,19 @@ static bool table_values(const struct fuzz_elf *elf, const Elf64_Shdr *table, un
     return true;
 }
 
+static unsigned long load_floor(const struct fuzz_elf *elf)
+{
+    unsigned long floor = ~0UL;
+    for (size_t i = 0; i < elf->header.e_phnum; i++) {
+        Elf64_Phdr segment;
+        bool read = fuzz_elf_copy(elf, (size_t)elf->header.e_phoff + i * sizeof segment, sizeof segment, &segment);
+        if (read && segment.p_type == PT_LOAD && segment.p_vaddr < floor) {
+            floor = (unsigned long)segment.p_vaddr;
+        }
+    }
+    return floor == ~0UL ? 0 : floor & ~(page_bytes - 1);
+}
+
 static int address_order(const void *left, const void *right)
 {
     unsigned long first = *(const unsigned long *)left;
@@ -105,6 +120,7 @@ bool fuzz_blocks_read(struct arena *arena, const char *binary, struct fuzz_block
     if (!table_values(&elf, &table, blocks->addresses, blocks->count)) {
         return false;
     }
+    blocks->load_floor = load_floor(&elf);
     code_ranges_read(&elf, &ranges);
     kept_in_code(&ranges, blocks);
     return blocks->count > 0;

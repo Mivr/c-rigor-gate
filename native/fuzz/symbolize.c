@@ -167,7 +167,7 @@ static struct text queries_text(struct arena *arena, const struct raw_line *line
     return buffer_text(&out);
 }
 
-static bool run_symbolizer(const struct fuzz_setup *setup, const char *queries, const char *answers)
+bool fuzz_symbolizer_run(const struct fuzz_setup *setup, const char *queries, const char *answers)
 {
     int input = open(queries, O_RDONLY | O_CLOEXEC);
     int output = open(answers, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
@@ -344,7 +344,7 @@ static struct text ask(const struct fuzz_setup *setup, struct text queries)
     struct text answers = {"", 0};
     const char *query_path = fuzz_path(setup->arena, setup->work, "queries.txt");
     const char *answer_path = fuzz_path(setup->arena, setup->work, "answers.txt");
-    bool answered = queries.length > 0 && fuzz_write(query_path, queries) && run_symbolizer(setup, query_path, answer_path);
+    bool answered = queries.length > 0 && fuzz_write(query_path, queries) && fuzz_symbolizer_run(setup, query_path, answer_path);
     if (!answered || file_try_read(setup->arena, answer_path, &answers) != 0) {
         answers = (struct text){"", 0};
     }

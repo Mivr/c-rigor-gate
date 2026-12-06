@@ -6,6 +6,7 @@
 struct fuzz_blocks {
     unsigned long *addresses;
     size_t count;
+    unsigned long load_floor;
 };
 
 struct fuzz_hits {
@@ -16,5 +17,6 @@ struct fuzz_hits {
 bool fuzz_blocks_read(struct arena *arena, const char *binary, struct fuzz_blocks *blocks);
 size_t fuzz_blocks_index(const struct fuzz_blocks *blocks, unsigned long address);
 bool fuzz_blocks_keep(const struct fuzz_setup *setup, const char *const *own_files, struct fuzz_blocks *blocks);
+bool fuzz_trace_run(const struct fuzz_setup *setup, const char *const *arguments, const struct fuzz_blocks *blocks, struct fuzz_hits *hits);
 
 #endif
