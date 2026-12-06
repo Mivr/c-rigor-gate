@@ -58,7 +58,7 @@ scan/random-text.cases 117 fba011ad3bd86898c077bcab577578cb626c68bf
 scan/random-trees.cases 176 6006b3f02c52ad8a6ca14a7f51ac5a638ba50c16
 scan/refused-structure_scan.cases 3 5d5e0d6813026f8aee5ffd8491accaff37a60806
 scan/unit-cscan.cases 338 4041b739c8d28395c1efd7735d9455a9352cd572
-scan/unit-facts_inert.cases 11 ef4b33f278044fb1b532542b2ad4715c12cddb17
+scan/unit-facts_inert.cases 14 d9c5d405960de987cd562f95b3d893393b558397
 scan/unit-facts_modes.cases 2 c644146e9e8d5ef3c1d384e313c419e5f0a6b535
 scan/unit-structure_scan.cases 75 4dd66a8bb385caf7dbd9becf53208ebbe8ebab7b
 scan/unit-tp_facts.cases 5 1bb21b10549ec16abe6d48223b6d93e52643772a
