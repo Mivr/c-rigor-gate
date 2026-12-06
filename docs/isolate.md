@@ -23,8 +23,10 @@ no privilege.
   form, of pid 0 or its own pid.
 - **No change of a file's mode, owner, times or extended attributes**, in any form (`chmod`, `chown`, `utimensat`,
   `setxattr`, `removexattr` and the rest), no `F_SETLEASE`, no `PTRACE_TRACEME`, no key in a keyring and no POSIX
-  message queue.- **No `AF_UNIX` socket or socket pair, no System V IPC, no `io_uring`, no TCP bind or connect.** An `AF_INET` socket can
-  be made, with protocol 0, TCP or UDP only, and not of type `SOCK_SEQPACKET`; UDP and ICMP to any address still work. Where Landlock has the abstract-socket scope it is set as well.
+  message queue.
+- **No `AF_UNIX` socket or socket pair, no System V IPC, no `io_uring`, no TCP bind or connect.** An `AF_INET` socket can
+  be made, with protocol 0, TCP or UDP only, and not of type `SOCK_SEQPACKET`; UDP and ICMP to any address still work.
+  Where Landlock has the abstract-socket scope it is set as well.
 - **No new namespace:** `unshare` and `setns` are refused, and so is `clone` with a namespace flag. `clone3`, whose flags a
   filter cannot read, answers `ENOSYS`, and the C library falls back to `clone`. The farm's workers refuse namespaces in an
   action already; the layer makes a local run answer the same.
@@ -33,7 +35,8 @@ no privilege.
   symbolizer must be told not to (`symbolize=0` in its options); otherwise its report ends early.
 - A process of another CPU architecture's system call table is ended at its first call.
 
-The restrictions on signals, sockets, IPC, namespaces and exec are the core's seccomp layer, built in the child after the fork, so it
+The restrictions on signals, limits, sockets, metadata, IPC, namespaces and exec are the core's seccomp layer, built in
+the child after the fork, so it
 knows its own pid. The caller can add a filter of its own, installed after the core's; it can only restrict further. The
 listener of the caller's filter (seccomp user notification) comes back to the caller.
 
@@ -78,6 +81,7 @@ listener of the caller's filter (seccomp user notification) comes back to the ca
   exits 0. The judge that reads the line stops with exit 2, an internal error, so the grade does not blame the product.
   The same holds for the fate `isolate_failed` from `isolate_finish` (its wait failed). The line goes to a file of the
   caller's own, never to a stream that the product writes.
+
 ## Requirements
 
 Linux with Landlock ABI 4 or later (Linux 6.7), seccomp filters with user notification, `pidfd_open` and `close_range`.
@@ -86,8 +90,9 @@ pinned sysroot's headers predate ABI 3.
 
 ## Tests
 
-The test program `//native/isolate/test:isolate_test` (`native/isolate/test/`) runs each case in a supervisor process of its own, with the test program itself as the
-child (`isolate_test attempt NAME ...`). Each restriction above has a case that is red when the restriction is taken out;
+The test program `//native/isolate/test:isolate_test` (`native/isolate/test/`) runs each case in a supervisor process of
+its own, with the test program itself as the child (`isolate_test attempt NAME ...`). Each restriction above has a case
+that is red when the restriction is taken out;
 the others cover the time limit, a grandchild that left the session, a double fork, the exit code and the resource usage
 (the processor time of a process that left the child's tree counts),
 the status descriptor, the closed descriptors, a caller filter that denies fork, the reset signal state, the child's end
