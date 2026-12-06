@@ -10,7 +10,7 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 printf '%s\n' "$out"/*_test | xargs -P "${JOBS:-6}" -I '{}' sh -c 'code=0; said="$("$1" "$2" 2>&1)" || code=$?; echo "== $(basename "$1")
 $said"; exit "$code"' sh '{}' "$here/tests"
 "$out/scopes_cases" "$here/scopes_test/cases"
-prove "$here/tests/judge_archives"
+prove "$here/tests/judge_archives" "$here/tests/catalog_compile"
 prove -j 2 "$here/tests/replay_test" "$here/tests/oracle/run" :: "$out" &
 beside=$! code=0
 prove -j 2 -e "$here/tests/command/real_signer $out" "$here"/tests/cases/command/*.cases &

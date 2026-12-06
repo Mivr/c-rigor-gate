@@ -4,7 +4,9 @@
 #include "json_read.h"
 #include "pycheck.h"
 
-static const char *const kinds[] = {"suppression", "test-removal", "ratchet", "equivalent-mutant", "witness-equivalent-mutant"};
+static const char *const kinds[] = {
+    "suppression", "test-removal", "ratchet", "equivalent-mutant", "witness-equivalent-mutant", "catalog-removal", "catalog-move",
+};
 static const char *const document_keys[] = {"kind", "scope", "reason", "repo_sha"};
 
 bool approval_document_is_kind(const struct json_value *value)

@@ -4,8 +4,7 @@ A product built on events keeps the layout of every event kind in an append-only
 added, and a catalog only grows. `rigor-scan catalog_scan` reads the C definition of one catalog and computes, without
 the compiler, every entry's layout, its hash, its ranges and the chain head, and writes a check file that lets the
 compiler confirm each value it read. The judge `catalog` checks the scan against the compiler, the product's lock file
-and the merge base. The judge is registered but not part of a grade yet: `gate/order.txt` and `rules/grade.bxl` do not
-name it, and the actions that give it its inputs come with the wiring.
+and the merge base. The stage `modes` of a grade runs it ("The wiring" below).
 
 The form (#507) is the small common one: the catalog is the product's own runtime data, `ev_field`, `ev_entry` and
 `ev_catalog` objects, and the gate reads them under spelling rules of its own. The entry hash (version 3) and the lock
@@ -171,7 +170,8 @@ lock = "shop/orders/catalog.lock"
 ```
 
 A key other than these four, two catalogs with one name, source or lock, a name outside the form, a source that is not a
-`.c` file, or a path outside the product is an internal error (exit 2).
+`.c` file, a lock that is not a `.lock` file, a source or lock in a directory named `tests`, or a path outside the product is
+an internal error (exit 2).
 
 Its roles are all optional; without `catalogs` the result is PASS with the info finding `not-applicable`.
 
@@ -179,11 +179,13 @@ Its roles are all optional; without `catalogs` the result is PASS with the info 
 |---|---|
 | `catalogs` | the file above |
 | `scans` | for each catalog name, a directory per graded build mode (`release`, required, `san`, `msan`, `tsan`, `android`): `NAME/MODE/scan.json`, and for a scan without findings `NAME/MODE/confirm.json` (`{"schema": 1, "compiled": BOOL, "message": TEXT or null}`). The judge reads the release scan and compares the others with it byte for byte |
-| `tree` | the head checkout of the product |
+| `tree` | the product as the grade assembled it: the files of its layout. `catalog-unlisted` reads each `.c` and `.h` file of the head tree that is there |
 | `gitfacts` | the git facts of the grade; the judge reads the listing of the head tree |
-| `base_locks` | `{"schema": 1, "locks": {LOCK: TEXT or null}}`: each lock at the merge base, or null |
+| `base_locks` | `{"schema": 2, "locks": [{"name": NAME, "path": PATH, "text": TEXT}]}`: every lock at the merge base, by its catalog name |
+| `approvals` | the resolved approvals of the grade; a `catalog-removal` or `catalog-move` approval names a catalog |
+| `plan` | `{"modes": [MODE, ...], "failed": [{"catalog": NAME, "mode": MODE, "message": TEXT}]}`: the graded modes, `release` first, and the builds that failed. Each catalog needs a directory in `scans` for every mode; without `plan` the judge reads the modes that are there |
 
-Findings, for each catalog in the order of the names; all are errors but `catalog-removed`:
+Findings, for each catalog in the order of the names; all are errors but an approved `catalog-removed`:
 
 | Rule | When |
 |---|---|
@@ -194,9 +196,34 @@ Findings, for each catalog in the order of the names; all are errors but `catalo
 | `lock-stale` | the lock is not the lock of the scan byte for byte, is missing, or is not in the form |
 | `lock-not-extending-base` | the lock does not start with the base's lock: another first line, fewer entries, or another entry line. The head of a lock is the chain of its entries, so the same entries give the base's chain. Range lines are judged by `range-tightened` |
 | `catalog-unlisted` | a `.h` or `.c` file of the head tree defines an `ev_catalog` and is not a listed source (`path`) |
-| `catalog-removed` (info) | a lock of the base whose path no catalog names |
+| `lock-moved` | a lock of the base has the catalog's name and another path (`lock`, `base_lock`). The base is matched by catalog name, so the head lock is judged against it at its old path. Moving a lock needs an approval of kind `catalog-move` whose scope is the catalog's name; with one the finding is info |
+| `catalog-removed` | a lock of the base whose catalog name no catalog has (`lock`). Removing a catalog needs an approval of kind `catalog-removal` whose scope is its name; with one the finding is info |
+| `catalog-not-built` | a mode of the plan has no scans for the catalog (`mode`, `message`: what Buck2 said, or null). Without the release scans nothing else of the catalog is judged |
 
 Appending entries, and widening ranges, are the only changes of a catalog that pass. No `catalog` finding can be baselined.
+
+## The wiring
+The stage `modes` (`rules/grade_first.bzl`) declares the judge once the tests built clean in release and san, after
+`applicability` in `gate/order.txt`. It needs `toolchain`, `assemble` and `build`; when those did not pass it is NOT_RUN.
+The graded modes of a catalog are release, san, msan and tsan, and android when the product has an android library.
+A mode whose scan or compile did not build is in the plan's `failed`, with the first lines of what Buck2 said.
+
+- **`catalogs.toml`** lies beside `product.toml`, in the gate, like `architecture.toml`. The driver copies it into the
+  grade's inputs, and a grade without it reads nothing of git for catalogs.
+- **The merge-base locks:** right after it reads the history, the driver writes `base_locks.json` into the grade's inputs:
+  every regular `.lock` file of the merge base outside a directory named `tests` whose text starts with `lock 1 `, with
+  the catalog name of that line, its path and its text. A git command that fails stops the grade.
+- **The units:** the driver writes the generated package `gate-catalogs` with one target per catalog,
+  `c_catalog_unit(name, catalog, source, target)` (`rules/catalog_lock.bzl`). The rule preprocesses every `.c` unit of
+  `target` and of each C library of the product that it depends on, with each unit's own compile command of the mode
+  (its compilation database). The product never lists units, and a unit that the target does not depend on is never
+  read. A `source` that `target` does not compile fails the analysis.
+- **Per mode** the rule runs `rigor-scan catalog_scan --confirm` on those units, then `rules/catalog_compile.sh`, which
+  writes `confirm.json`. The wrapper compiles `rules/catalog_endian.c` as plain C, then each check file as preprocessed C
+  (`-x cpp-output`), after refusing a check file that holds a directive other than a line marker or a pragma (clang 19 honours
+  a `#define` even in preprocessed C), with `-std=c17 -fsyntax-only` and only the flags of its own list: the
+  mode's target (`toolchains//:check-cc`, or `ndk-check-cc` for android) and flags that change a layout. Nothing of a unit's
+  command line reaches it. The first failure ends it, and its message is the compiler's first error from `catalog: ` on.
 
 ## Tests
 - `native/scan/catalog_tests/catalog_test.c` (`catalog_cases`, run by `native/tools/test.sh`) reads
@@ -208,3 +235,7 @@ Appending entries, and widening ranges, are the only changes of a catalog that p
   one must fail with the assertion of its kind. It needs a compiler (`CC`, else `cc`) and fails without one.
 - `native/tests/cases/judge/catalog.cases`: the judge, a case per finding, the green cases and the defects of its inputs.
 - `native/tests/cases/scan/catalog.cases`: `rigor-scan catalog_lock`.
+- `native/tests/catalog_compile`: the wrapper, with a stand-in compiler and, where `clang` is on the PATH, the real one.
+- `native/tests/grade_faults` (`base locks`, `base locks of odd catalogs`): `base_locks.json` and
+  the generated package.
+- `selftest/catalog.sh`: `c_catalog_unit` in the release and san modes on `selftest/catalog_product`.

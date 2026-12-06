@@ -134,7 +134,7 @@ static bool check_file(struct catalog_run *run, const struct git_tree_entry *ent
     struct arena *arena = run->context->arena;
     struct text bytes;
     const char *path = directory_join(arena, run->tree, entry->path);
-    if (path_is_link(path)) {
+    if (!path_lexists(path) || path_is_link(path)) {
         return true;
     }
     if (!file_read(arena, path, &bytes, run->context->failure)) {

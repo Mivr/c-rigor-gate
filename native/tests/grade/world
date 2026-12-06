@@ -6,7 +6,7 @@ set -euo pipefail
 shopt -s inherit_errexit nullglob
 grade_dir=$(dirname "${BASH_SOURCE[0]}")
 order=(clone contract suppressions assemble toolchain buckfiles semantic-suppressions symbols layering decoupling build structure mode-divergence
-  applicability tests-release tests-san tests-msan tests-tsan tests-stub fuzz sim oracle perf mutants witness-tests mutants-witness)
+  applicability catalog tests-release tests-san tests-msan tests-tsan tests-stub fuzz sim oracle perf mutants witness-tests mutants-witness)
 mapfile -t programs < <(echo rigor; sed -n 's|^    "\([^"]*\)": "//native/.*|\1|p' "$grade_dir/../../tools.bzl")
 a64=$(printf 'a%.0s' {1..64})
 policy=$'[global]\ndeny = []\ntrusted = []\n'

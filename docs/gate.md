@@ -171,7 +171,7 @@ over the approval's exact bytes. Run by the owner with the key listed in `gate/h
 not named by the sha256 of its bytes (exit 2) and writes nothing when ssh-keygen fails.
 
 ## Approvals
-Kinds: `suppression`, `test-removal`, `ratchet`, `equivalent-mutant`, `witness-equivalent-mutant`; each loosens a check,
+Kinds: `suppression`, `test-removal`, `ratchet`, `equivalent-mutant`, `witness-equivalent-mutant`, `catalog-removal`, `catalog-move`; each loosens a check,
 so each also needs a human countersignature (below). Approvals live in a directory outside the
 product repo (`--approvals`); `--allowed-signers` defaults to `gate/allowed_signers`, which the
 owner fills with `<principal> namespaces="c-rigor-gate" <public key>` lines. The driver must never
@@ -196,7 +196,7 @@ without them. Existence of ssh-keygen is only required when the approvals direct
 An approval of a kind that loosens a check needs, besides its signature, a **human countersignature**
 `<sha256>.json.human.sig`: an SSH signature over the same bytes in the namespace `c-rigor-gate-human` by a principal of
 the human signers file. Every kind that exists loosens a check (`suppression`, `test-removal`, `ratchet`,
-`equivalent-mutant`, `witness-equivalent-mutant`), and a kind added later needs a human too. Agent roles (the principals of
+`equivalent-mutant`, `witness-equivalent-mutant`, `catalog-removal`, `catalog-move`), and a kind added later needs a human too. Agent roles (the principals of
 `allowed_signers`) sign tightening only. The rule is always on, in every gate that reads approvals and in `rigor grade`.
 
 The file has the `allowed_signers` format, one human per line, `<principal> namespaces="c-rigor-gate-human" ssh-ed25519

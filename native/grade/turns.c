@@ -36,6 +36,7 @@ static const struct gate_rule rules[] = {
     {"structure", STAGE_MODES, false, {"toolchain", "assemble", "build"}},
     {"mode-divergence", STAGE_MODES, false, {"toolchain", "assemble", "build"}},
     {"applicability", STAGE_MODES, true, {NULL}},
+    {"catalog", STAGE_MODES, false, {"toolchain", "assemble", "build"}},
     {"tests-release", STAGE_FIRST, true, {NULL}},
     {"tests-san", STAGE_FIRST, true, {NULL}},
     {"tests-msan", STAGE_MODES, true, {"toolchain"}},

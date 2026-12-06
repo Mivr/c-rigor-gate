@@ -40,8 +40,8 @@ the witness is the head for one of two modules|mutants-summary two-modules|other
 not_run_table='nothing fails||kinds|[]
 an odd build file|fails:buckfiles|kinds|["decoupling"]
 an odd build file, and no kinds of modules|fails:buckfiles||[]
-a program did not build|fails:build|kinds|["structure", "mode-divergence", "applicability"]'
-first='["semantic-suppressions", "symbols", "layering", "decoupling", "build", "structure", "mode-divergence", "applicability"]'
+a program did not build|fails:build|kinds|["structure", "mode-divergence", "applicability", "catalog"]'
+first='["semantic-suppressions", "symbols", "layering", "decoupling", "build", "structure", "mode-divergence", "applicability", "catalog"]'
 
 not_run() { # not_run NAME: a line of $not_run_table
   local twist else want got

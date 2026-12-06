@@ -348,3 +348,19 @@ wasm_ld = rule(
         "llvm": attrs.dep(),
     },
 )
+
+def _check_cc_impl(ctx: AnalysisContext) -> list[Provider]:
+    """One clang binary and the mode's target, nothing else: the compiler of the catalog judge's check files
+    (rules/catalog_compile.sh), which takes no other flag of a toolchain. The triple is the one of the mode's own compiler."""
+    clang = _tree(ctx.attrs.llvm).project(ctx.attrs.bin)
+    triple = _ndk_triple(ctx.attrs.api) if ctx.attrs.api else _TRIPLE
+    return [DefaultInfo(), RunInfo(args = cmd_args(clang, "--target=" + triple))]
+
+check_cc = rule(
+    impl = _check_cc_impl,
+    attrs = {
+        "api": attrs.string(default = ""),
+        "bin": attrs.string(),
+        "llvm": attrs.dep(),
+    },
+)
