@@ -1,0 +1,20 @@
+#ifndef RIGOR_FUZZ_GROWTH_H
+#define RIGOR_FUZZ_GROWTH_H
+
+#include "tracer.h"
+
+struct fuzz_blocks {
+    unsigned long *addresses;
+    size_t count;
+};
+
+struct fuzz_hits {
+    unsigned char *reached;
+    size_t count;
+};
+
+bool fuzz_blocks_read(struct arena *arena, const char *binary, struct fuzz_blocks *blocks);
+size_t fuzz_blocks_index(const struct fuzz_blocks *blocks, unsigned long address);
+bool fuzz_blocks_keep(const struct fuzz_setup *setup, const char *const *own_files, struct fuzz_blocks *blocks);
+
+#endif
