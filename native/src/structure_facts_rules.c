@@ -78,13 +78,23 @@ static bool under_tests(struct text path)
     return false;
 }
 
-static const struct structure_facts *unit_facts(const struct structure_unit *unit, enum fact_group group)
+static bool is_fixture(const struct structure *structure)
+{
+    for (size_t i = 0; i < structure->unit_count; i++) {
+        if (!under_tests(structure->units[i].src)) {
+            return false;
+        }
+    }
+    return structure->unit_count > 0;
+}
+
+static const struct structure_facts *unit_facts(const struct structure_unit *unit, const struct structure *structure, enum fact_group group)
 {
     if (group == GROUP_POINTER) {
         return &unit->pointer_casts;
     }
     if (group == GROUP_LITERAL) {
-        return under_tests(unit->src) ? NULL : &unit->magic_literals;
+        return is_fixture(structure) ? NULL : &unit->magic_literals;
     }
     return group == GROUP_INTEGER ? &unit->int_casts : group == GROUP_UNION ? &unit->unions : NULL;
 }
@@ -108,7 +118,7 @@ static void collect(struct structure_model *model, struct fact_rows *rows)
     for (size_t i = 0; i < model->unit_count; i++) {
         const struct structure_unit *unit = model->units[i].unit;
         const struct structure *structure = model->graded[model->units[i].module];
-        add_facts(rows, model->units[i].module, structure, unit_facts(unit, rows->group));
+        add_facts(rows, model->units[i].module, structure, unit_facts(unit, structure, rows->group));
         for (size_t j = 0; j < unit->function_count; j++) {
             add_facts(rows, model->units[i].module, structure, function_facts(&unit->functions[j], rows->group));
         }

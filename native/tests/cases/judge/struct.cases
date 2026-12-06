@@ -796,14 +796,16 @@ M 100644 inline struct-limits-over/case/structure/000.json
 data 487
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 501, "bytes": 9, "longest_line": 161}], "functions": [{"name": "f", "key": "f", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 21, "split": false, "macro": false, "params": 5, "nesting": 4, "cyclomatic": 11, "statements": 21, "calls": [], "indirect": [], "refs": []}], "refs": []}]}
 M 100644 inline struct-magic-literal-tests-exempt/case/plan.json
-data 142
-{"every": ["//core:core", "//core:kit"], "header_only": [], "modules": ["//core:core", "//core:kit"], "built": ["//core:core", "//core:kit"]}
+data 190
+{"every": ["//core:core", "//core:kit", "//core:mixed"], "header_only": [], "modules": ["//core:core", "//core:kit", "//core:mixed"], "built": ["//core:core", "//core:kit", "//core:mixed"]}
 
 M 100644 inline struct-magic-literal-tests-exempt/case/policy.toml
-data 46
+data 71
 [module."//core:core"]
 
 [module."//core:kit"]
+
+[module."//core:mixed"]
 
 M 100644 inline struct-magic-literal-tests-exempt/case/structure/000.json
 data 1093
@@ -813,9 +815,13 @@ M 100644 inline struct-magic-literal-tests-exempt/case/structure/001.json
 data 654
 {"schema": 1, "label": "//core:kit", "kind": "c_library", "deps": [], "srcs": ["core/tests/kit.c"], "units": [{"src": "core/tests/kit.c", "files": [{"path": "core/tests/kit.c", "lines": 40, "bytes": 800, "longest_line": 40}], "functions": [{"name": "kit_make", "key": "kit_make", "static": false, "file": "core/tests/kit.c", "line": 4, "end_line": 26, "body_lines": 23, "split": false, "macro": false, "params": 1, "nesting": 0, "cyclomatic": 1, "statements": 5, "calls": [], "indirect": [], "refs": []}], "refs": [], "magic_literals": [{"file": "core/tests/kit.c", "line": 6, "value": "42"}, {"file": "core/tests/kit.c", "line": 9, "value": "1000"}]}]}
 
+M 100644 inline struct-magic-literal-tests-exempt/case/structure/002.json
+data 1024
+{"schema": 1, "label": "//core:mixed", "kind": "c_library", "deps": [], "srcs": ["core/mixed.c", "core/tests/extra.c"], "units": [{"src": "core/mixed.c", "files": [{"path": "core/mixed.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "mixed_get", "key": "mixed_get", "static": false, "file": "core/mixed.c", "line": 2, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 1, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": []}, {"src": "core/tests/extra.c", "files": [{"path": "core/tests/extra.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "mixed_extra", "key": "mixed_extra", "static": false, "file": "core/tests/extra.c", "line": 2, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 1, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": []}], "refs": [], "magic_literals": [{"file": "core/tests/extra.c", "line": 3, "value": "5"}]}]}
+
 M 100644 inline struct-magic-literal-tests-exempt/note
-data 245
-#269 owner decision 2026-12-06: a unit under a tests/ directory (a test kit library) is not judged for magic-literal, but its function over the length limit is still reported; real code and a near-miss directory (contests/) are judged; new case
+data 317
+#269 owner decision 2026-12-06: a module whose every unit is under a tests/ directory (a test kit library) is not judged for magic-literal, but its function over the length limit is still reported; real code, a near-miss directory (contests/) and a module that mixes a tests/ unit with real code are judged; new case
 
 M 100644 inline struct-magic-literal/case/plan.json
 data 192
@@ -4246,15 +4252,15 @@ data 2
 
 M 100644 inline struct-magic-literal-tests-exempt/stdout
 data 28
-structure FAIL (3 findings)
+structure FAIL (4 findings)
 
 M 100644 inline struct-magic-literal-tests-exempt/unseen
 data 12
 d case/tree
 
 M 100644 inline struct-magic-literal-tests-exempt/work/out.json
-data 772
-{"findings":[{"file":"core/contests/near.c","line":3,"module":"//core:core","rule":"magic-literal","severity":"error","value":"9"},{"file":"core/core.c","line":3,"module":"//core:core","rule":"magic-literal","severity":"error","value":"7"},{"file":"core/tests/kit.c","function":"kit_make","limit":20,"line":4,"module":"//core:kit","rule":"function-length","severity":"error","value":23}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":3,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2},"//core:kit":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+data 920
+{"findings":[{"file":"core/contests/near.c","line":3,"module":"//core:core","rule":"magic-literal","severity":"error","value":"9"},{"file":"core/core.c","line":3,"module":"//core:core","rule":"magic-literal","severity":"error","value":"7"},{"file":"core/tests/extra.c","line":3,"module":"//core:mixed","rule":"magic-literal","severity":"error","value":"5"},{"file":"core/tests/kit.c","function":"kit_make","limit":20,"line":4,"module":"//core:kit","rule":"function-length","severity":"error","value":23}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":5,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":2},"//core:kit":{"functions":1},"//core:mixed":{"functions":2}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-magic-literal/exit
 data 2
