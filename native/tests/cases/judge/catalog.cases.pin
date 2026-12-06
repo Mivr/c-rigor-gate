@@ -1,1 +1,5 @@
+<<<<<<< HEAD
 62 5a2bedb09c025f71010edfaacb55b1d606889724
+=======
+38 f8f8b29eef8ff9e8bd3052a1cf0c7c063ff68049
+>>>>>>> c4d46ca2 (573: the catalog scan names each entry's object, layout, fixed bytes and tail (G4b))
