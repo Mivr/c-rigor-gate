@@ -82,12 +82,19 @@ compile "isolate-" "$here"/isolate/*.c "$here"/isolate/test/*.c
 # shellcheck disable=SC2086
 "$cc" $link -o "$out/isolate_test" "$out"/obj/isolate-*.o
 compile "fuzz-" "$here"/fuzz/*.c
+compile "fuzztest-" "$here"/fuzz/test/*.c
 isolate_library=""
 for source in "$here"/isolate/*.c; do
   isolate_library="$isolate_library $out/obj/isolate-$(basename "$source" .c).o"
 done
 # shellcheck disable=SC2086
 "$cc" $link -o "$out/fuzz_supervise" "$out"/obj/fuzz-*.o $isolate_library $library_objects -lm
+fuzz_library=""
+for source in "$here"/fuzz/*.c; do
+  case "$source" in *_main.c) ;; *) fuzz_library="$fuzz_library $out/obj/fuzz-$(basename "$source" .c).o" ;; esac
+done
+# shellcheck disable=SC2086
+"$cc" $link -o "$out/fuzz_test" "$out"/obj/fuzztest-*.o $fuzz_library $isolate_library $library_objects -lm
 # shellcheck disable=SC2086
 "$cc" $link -o "$out/rigor-scan" $scan_objects $library_objects -lm
 # shellcheck disable=SC2086

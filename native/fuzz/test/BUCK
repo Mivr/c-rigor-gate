@@ -1,0 +1,7 @@
+load("//native:c.bzl", "rigor_c_binary")
+
+rigor_c_binary(
+    name = "fuzz_test",
+    srcs = ["fuzz_test.c"],
+    deps = ["//native/fuzz:fuzz_lib", "//native/isolate:isolate_lib", "//native/src:rigor_lib"],
+)

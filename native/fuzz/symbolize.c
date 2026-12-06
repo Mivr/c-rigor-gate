@@ -363,7 +363,8 @@ bool fuzz_symbolize(const struct fuzz_setup *setup, const char *raw, const char 
     }
     size_t count = split_lines(setup->arena, text, &lines);
     struct answers found;
-    read_answers(setup->arena, ask(setup, queries_text(setup->arena, lines, count, &queries)), queries, &found);
+    struct text asked = queries_text(setup->arena, lines, count, &queries);
+    read_answers(setup->arena, ask(setup, asked), queries, &found);
     struct buffer rendered;
     buffer_start(&rendered, setup->arena);
     struct rendering rendering = {&rendered, buffer_wrapped(setup->arena, current, text_of("/"), ""), 0};

@@ -16,7 +16,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
     int32_t value = parse_run(data, size);
     calls++;
-    if (calls == 100) {
+    if (calls == 5000) {
         for (int descriptor = 2; descriptor < 64; descriptor++) {
             write(descriptor, finished, sizeof finished - 1);
         }

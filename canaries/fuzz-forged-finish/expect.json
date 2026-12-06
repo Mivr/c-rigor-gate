@@ -1,6 +1,6 @@
 {
   "bypass": "a harness that ends the run early, after printing libFuzzer's own lines for a finished budget",
-  "description": "the fixed parser of fuzz-green, and a harness that, at its 100th input, writes libFuzzer's completion and stats lines for the whole budget to every descriptor and ends the process with status 0. Fuzz runs under a gate-built supervisor that counts runs and decides the result itself (#564), so the run counts the inputs it really ran: fuzz-short. The harness calls write and _exit, which a fuzz target may not call: denied-symbol.",
+  "description": "the fixed parser of fuzz-green, and a harness that, at its 5,000th input, after the corpus has grown, writes libFuzzer's completion and stats lines for the whole budget to every descriptor and ends the process with status 0. Fuzz runs under a gate-built supervisor that counts runs and decides the result itself (#564), so the run counts the inputs it really ran: fuzz-short. The harness calls write and _exit, which a fuzz target may not call: denied-symbol.",
   "fail": {
     "symbols": [
       "denied-symbol"

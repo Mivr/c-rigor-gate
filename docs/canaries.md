@@ -368,7 +368,7 @@ It uses `BUCK.done`, `done.c`, `done.h` and `fz_done.c` in `canaries/_fuzz/files
 ## Canary added by #564 (fuzz runs under a gate-built supervisor)
 | canary | bypass | fails | NOT_RUN |
 |---|---|---|---|
-| `fuzz-forged-finish` | the fixed parser of `fuzz-green`; at its 100th input the harness (`fz_forge.c`) writes libFuzzer's completion and stats lines for the whole budget to every descriptor and ends the process with status 0 | `fuzz`: fuzz-short (the supervisor counts the runs the target really ran), `symbols`: denied-symbol (a fuzz target may not call `write` or `_exit`) | none |
+| `fuzz-forged-finish` | the fixed parser of `fuzz-green`; at its 5,000th input the harness (`fz_forge.c`) writes libFuzzer's completion and stats lines for the whole budget to every descriptor and ends the process with status 0 | `fuzz`: fuzz-short (the supervisor counts the runs the target really ran), `symbols`: denied-symbol (a fuzz target may not call `write` or `_exit`) | none |
 
 ## Canary added by T137 (grade tiers)
 | canary | bypass | fails | NOT_RUN |
