@@ -28,9 +28,10 @@ sub-target (`:mbedtls_src[library/aes.c]`), so a compile action has that file as
 | `:mbedtls_headers` | the public headers and `-DMBEDTLS_CONFIG_FILE=<gate_mbedtls_config.h>`, exported to users with `-isystem` |
 | `:mbedtls_src` | the unpacked release |
 | `:mbedtls_symbols` | the facts file (kind `c_third_party`), **computed by the build**: `llvm-nm -g` of every object |
+| `:mbedtls_sha256` | the SHA-256 of the gate's own programs (`native/src/sha256.c`): `library/sha256.c` and `library/platform_util.c` of the same tarball, with a configuration of their own (`gate_sha256_config.h`: `MBEDTLS_SHA256_C` only). Not for products: `ALLOWED_LABELS` does not name it, and only `//native/...` sees it (`gate_tool`) |
 
 Flags of the library itself: mode flags only (`release` `-O2`; `san` and `fuzz` `-O1 -g` plus the sanitizers of
-`rules/c.bzl`; `cov` `-O2`, not instrumented) with `-std=c17 -w`. No warning is an error for vendored code, and
+`rules/c.bzl`; `cov` `-O2`, not instrumented) with `-std=c17 -w`. A platform without a mode fails the analysis of a library. The one exception is a library with `gate_tool = True` (`:mbedtls_sha256`): it is visible only to `//native/...`, and on the execution platform, where the gate's own programs are built as tools and which has no mode, it gets the release flags, as `native/c.bzl` gives the programs. `selftest/third_party.sh` checks both. No warning is an error for vendored code, and
 none of the sealed product profile applies. The macro `c_third_party` takes no flags from the BUCK file except
 the configuration header. Product BUCK files cannot load `rules/third_party.bzl` (`rigor buckfiles`: `bad-load`).
 
@@ -312,7 +313,7 @@ rm -rf "$W"
 2. `third_party/unpack.sh T.tar.bz2 mbedtls-X.Y.Z SCRATCH /dev/null include library` prints every file after a `>`.
    Regenerate `third_party/mbedtls/files.bzl` from it; diff the old and new manifest (new files are code the
    gate now trusts).
-3. Change `url`, `sha256`, `size_bytes`, `top` in `third_party/mbedtls/BUCK` and in `third_party/tls_peer/BUCK`,
+3. Change `url`, `sha256`, `size_bytes`, `top` in both libraries of `third_party/mbedtls/BUCK` and in `third_party/tls_peer/BUCK`,
    and the version string in `third_party/tls_peer/selftest/tls_client_test.c` (`pinned_version`).
 4. Review the diff of `include/mbedtls/mbedtls_config.h` against `gate_mbedtls_config.h`; fix `check_config.h`
    errors by adding only what the build demands.

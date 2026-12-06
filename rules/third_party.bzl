@@ -93,6 +93,8 @@ _TSAN = "-fsanitize=thread"
 
 # The vendored code's own flags. No warning is an error here; nothing of the sealed product
 # profile applies. The sanitizer modes instrument it, cov does not (vendor lines are not ours).
+# No DEFAULT: a platform without a mode fails the analysis ("None of N conditions matched"). Only a library for the gate's own
+# programs (`gate_tool`) adds one, for the execution platform (see c_third_party).
 _MODE_FLAGS = {
     "toolchains//:release": ["-O2"],
     "toolchains//:san": ["-O1", "-g", _SAN, "-fno-sanitize-recover=all", "-fno-omit-frame-pointer"],
@@ -136,7 +138,8 @@ def c_third_party(
         instrument = True,
         public_header_map = None,
         tree_input = False,
-        no_sanitize = []):
+        no_sanitize = [],
+        gate_tool = False):
     """A static library from a pinned tarball.
 
     `files`: the manifest (every `.c`/`.h` below `dirs`). `srcs`, `private_headers`, `public_headers`:
@@ -154,6 +157,9 @@ def c_third_party(
     every other check stays on for the library, and the flags never reach a user (they are not exported).
     `config_header`: the gate-owned configuration file in this package, exported as its own name and
     forced through `-D<config_macro>=<name>` on the library and on every user.
+    `gate_tool`: a library only for the gate's own programs: only `//native/...` sees it. They are built as tools, for the
+    execution platform, which has no mode, so the library takes the release flags there (a `DEFAULT` branch). Every other library
+    has no `DEFAULT`, and a platform without a mode fails its analysis.
     """
     for path in srcs + private_headers + public_headers:
         if path not in files:
@@ -175,6 +181,9 @@ def c_third_party(
     exported.update(extra_headers)
     flags = ["-D{}=<{}>".format(config_macro, config_header)] + defines
     mode_flags = _MODE_FLAGS if instrument else _MODE_FLAGS_PLAIN
+    if gate_tool:
+        mode_flags = mode_flags | {"DEFAULT": mode_flags["toolchains//:release"]}
+    users = ["//native/..."] if gate_tool else ["PUBLIC"]
     if no_sanitize:
         off = ["-fno-sanitize={}".format(c) for c in no_sanitize]
         mode_flags = {m: f + off if m in _SAN_MODES and instrument else f for m, f in mode_flags.items()}
@@ -186,7 +195,7 @@ def c_third_party(
         header_namespace = "",
         exported_header_style = "system",
         exported_preprocessor_flags = flags,
-        visibility = ["PUBLIC"],
+        visibility = users,
     )
     native.cxx_library(
         name = name,
@@ -196,7 +205,7 @@ def c_third_party(
         compiler_flags = select(mode_flags) + ["-std=c17", "-w"] +
                          (["-I$(location :{})".format(src)] if tree_input else []),
         link_style = "static",
-        visibility = ["PUBLIC"],
+        visibility = users,
     )
     third_party_symbols(
         name = name + "_symbols",
