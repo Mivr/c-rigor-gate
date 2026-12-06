@@ -220,3 +220,37 @@ bool type_tokens_equal(const struct type_tokens *left, const struct type_tokens 
     bool same = left->known == right->known && left->count == right->count;
     return same && (left->count == 0 || memcmp(left->items, right->items, left->count * sizeof *left->items) == 0);
 }
+
+static bool holds_in(struct c_types *types, struct record_walk *walk, unsigned type, unsigned record)
+{
+    const struct type_facts *facts = c_type_shape(types, type);
+    if (facts->shape != SHAPE_RECORD) {
+        return false;
+    }
+    if (facts->shape_name == record) {
+        return true;
+    }
+    const unsigned *index = id_map_value(&types->record_index, facts->shape_name);
+    if (index != NULL && id_map_add(types->work.arena, &walk->seen, *index, 0)) {
+        const struct record_types *records = types->records.items;
+        add_types(types->work.arena, &walk->pending, &records[*index].types);
+    }
+    return false;
+}
+
+bool c_type_holds_record(struct c_types *types, struct text type, struct text record)
+{
+    struct record_walk walk = {{NULL, 0, 0}, {NULL, 0, 0}, {{NULL, 0, 0}, NULL, 0}};
+    unsigned wanted = type_name(types, record);
+    if (type.length == 0) {
+        return false;
+    }
+    add_type(types->work.arena, &walk.pending, type_name(types, type));
+    for (size_t i = 0; i < walk.pending.count; i++) {
+        const unsigned *pending = walk.pending.items;
+        if (holds_in(types, &walk, pending[i], wanted)) {
+            return true;
+        }
+    }
+    return false;
+}

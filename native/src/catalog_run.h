@@ -5,6 +5,7 @@
 #include "catalog_lock.h"
 #include "gitfacts.h"
 #include "judge.h"
+#include "structure_data.h"
 
 struct catalog_item {
     struct text name;
@@ -37,6 +38,7 @@ struct catalog_run {
     const char *scans;
     const char *tree;
     struct gitfacts facts;
+    struct structure_set structures;
     const struct json_value *base_locks;
     struct approval_set approvals;
     const struct json_value *plan;
