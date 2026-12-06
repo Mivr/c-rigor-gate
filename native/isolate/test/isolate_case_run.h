@@ -28,5 +28,7 @@ bool isolate_case_directories(const struct case_world *world);
 bool isolate_case_foreign_call(const struct case_world *world);
 bool isolate_case_signal_state(const struct case_world *world);
 bool isolate_case_caller_end(const struct case_world *world);
+bool isolate_case_watch_hang_up(const struct case_world *world);
+bool isolate_case_watch_notices(const struct case_world *world);
 
 #endif

@@ -387,6 +387,8 @@ const struct isolate_case isolate_cases[] = {
     {"a 32-bit system call ends the child with SIGSYS", isolate_case_foreign_call, false, false},
     {"the caller's blocked and ignored signals are reset in the child", isolate_case_signal_state, false, false},
     {"the child ends when its caller ends", isolate_case_caller_end, false, false},
+    {"a watched descriptor that hangs up without data ends the watch without a call", isolate_case_watch_hang_up, false, false},
+    {"every exit notice is answered and the child exits, with nothing pending at its end", isolate_case_watch_notices, false, false},
     {"LeakSanitizer still reports a leak in the child", leak_is_reported, false, true},
 };
 

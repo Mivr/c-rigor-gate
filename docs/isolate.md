@@ -51,7 +51,9 @@ listener of the caller's filter (seccomp user notification) comes back to the ca
 2. `isolate_go(child)` lets it go on: the child installs the core's layer and the caller's filter and execs the program.
    The call returns once the exec has happened.
 3. `isolate_finish(child, time_limit_ms, watch)` waits for the child's exit on its pidfd (never on `SIGCHLD`), calls
-   `watch->ready` when the watched descriptor is readable, and ends the child's session at the time limit. Before it
+   `watch->ready` only when the watched descriptor is readable (`POLLIN`): a hang-up or an error without data ends the watch
+   with no call, because on some kernels a seccomp listener hangs up before the pidfd shows the exit and a receive on it then
+   blocks for ever (case 35; case 36 holds exit notices to the end). It ends the child's session at the time limit. Before it
    returns, every process the child started is killed and reaped, those that left its session included. The fate is
    `isolate_exited` with the exit code, `isolate_signalled` with the signal, `isolate_timed_out`, or `isolate_failed`, each
    with the resource usage (`struct rusage`) of the whole tree: the child, every process it waited for, and every process

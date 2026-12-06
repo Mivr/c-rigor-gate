@@ -125,11 +125,12 @@ bool isolate_go(struct isolate_child *child)
 
 static bool watch_ready(const struct isolate_watch *watch, struct pollfd *ready, pid_t child)
 {
-    if ((ready->revents & (POLLIN | POLLERR | POLLHUP)) == 0) {
-        return true;
-    }
+    short seen = ready->revents;
     ready->revents = 0;
-    return watch->ready(watch->context, child);
+    if ((seen & POLLIN) != 0) {
+        return watch->ready(watch->context, child);
+    }
+    return (seen & (POLLERR | POLLHUP | POLLNVAL)) == 0;
 }
 
 static enum await_end await_once(struct pollfd *ready, long ends_ms)
