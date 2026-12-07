@@ -40,8 +40,8 @@ build_out() {
 # --------------------------------------------------------------------------------------
 # Test sources. Each package is one c_test with one suite.
 # --------------------------------------------------------------------------------------
-mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,limits,timing_sleep,timing_work,timing_self,timing_farm,timing_escape,timing_orphans}
-for d in basic checks order badname dup san fds limits timing_sleep timing_work timing_self timing_farm timing_escape timing_orphans; do
+mkdir -p "$scratch"/{basic,checks,order,badname,dup,san,fds,limits,timing_sleep,timing_work,timing_self,timing_farm,timing_escape,timing_orphans,timing_waits}
+for d in basic checks order badname dup san fds limits timing_sleep timing_work timing_self timing_farm timing_escape timing_orphans timing_waits; do
   printf 'load("@gate//rules:c.bzl", "c_test")\nc_test(name = "t", srcs = ["t.c"])\n' > "$scratch/$d/BUCK"
 done
 
@@ -514,6 +514,29 @@ static void t_orphans(ctest_t *t) {
 
 CTEST_SUITE("timing_orphans", { "orphans", t_orphans })
 C
+cat > "$scratch/timing_waits/t.c" <<'C'
+#include <sys/wait.h>
+#include <unistd.h>
+#include "ctest/ctest.h"
+
+static volatile unsigned long g_spin;
+
+static void t_waits_on_children(ctest_t *t) {
+    CHECK(t, 1);
+    for (int i = 0; i < 7; i++) {
+        if (fork() == 0) {
+            for (;;) {
+                g_spin = g_spin + 1;
+            }
+        }
+    }
+    for (;;) {
+        (void)wait(NULL);
+    }
+}
+
+CTEST_SUITE("timing_waits", { "waits_on_children", t_waits_on_children })
+C
 # A copy of ctest with the binary's limits scaled down (30 s of own time, 60 s of wall time), and two binaries on it: a suite
 # whose tests sleep 9 s each, and a suite whose tests need 1 s of CPU each.
 mkdir -p "$scratch/timing_scaled/ctest"
@@ -705,7 +728,7 @@ jq -e -s '.[0] | .id == "timing_sleep/sleeps" and .status == "fail" and .reason 
   fail "$CUR: a test that sleeps does not time out after 10 s" "$sleep_res"
 must_fail_with 'the farm starved a test; this run is not kept' build --target-platforms "${PLAT}release" "$pkg/timing_farm:t_results"
 grep -Eiq 'exit code:? *75\b' "$out/$step.log" || fail "$CUR: the results action did not exit 75" "$out/$step.log"
-for name in work self escape orphans; do
+for name in work self escape orphans waits; do
   run "$out/bin.log" build --target-platforms "${PLAT}release" "$pkg/timing_$name:t" --show-output || fail "$CUR: timing_$name" "$out/bin.log"
   printf -v "${name}_bin" '%s' "$root/$(out_of "$out/bin.log" t)"
 done
@@ -772,7 +795,19 @@ done
 [ "$(cat "$out/suite_starved.rc")" = 3 ] && [ ! -s "$out/suite_starved.jsonl" ] &&
   grep -Eq "^ctest: farm: starved/[a-z]+ the binary's tests waited [0-9]+ s for a CPU in 6[0-9] s of wall time" "$out/suite_starved.err" ||
   fail "$CUR: a starved suite is not the farm's at the binary's bound" "$out/suite_starved.err"
+# A test that only waits for its 7 busy children, all on one CPU: each of its processes waits about 7/8 of the time, so its
+# wall time less the longest wait grows at about 1/8 of the wall time, but half the CPU its processes used is its own time
+# too (#563). It is its own failure once they used about 20 s of CPU, not at the farm's 120 s. The bound is on CPU time,
+# which load does not stretch: ctest and everything it reaped used at most three times the 10 s (bash's `time`).
+waits_dir="$(mktemp -d)"
+waits_cpu="$( { LC_ALL=C TIMEFORMAT='%3U %3S'; time ( cd "$waits_dir" && taskset -c "$last" "$waits_bin" --out "$out/waits.jsonl" > /dev/null 2> "$out/waits.err"; echo $? > "$out/waits.rc" ); } 2>&1 )"
+rm -rf "$waits_dir"
+waits_ms="$(awk 'NF == 2 { printf "%d", ($1 + $2) * 1000 }' <<< "$waits_cpu")"
+[ "$(cat "$out/waits.rc")" = 1 ] && [ -n "$waits_ms" ] && [ "$waits_ms" -le 30000 ] &&
+  jq -e -s --arg re "$own_reason" '.[0].status == "fail" and (.[0].reason | test($re))' "$out/waits.jsonl" > /dev/null ||
+  fail "$CUR: a test that waits on its own busy children is not its own failure within 30 s of CPU (${waits_ms:-?} ms)" "$out/waits.err"
 echo "  loaded: pass; starved: $(cut -c1-120 "$out/starved.err"); itself: $(jq -r -s '.[0].reason' "$out/itself.jsonl")"
+echo "  waits on its children: $(jq -r -s '.[0].reason' "$out/waits.jsonl"), ${waits_ms} ms of CPU"
 echo "  escape: $(jq -r -s ".[0].reason" "$out/escape.jsonl"); orphans: $(jq -r -s ".[0].reason" "$out/orphans.jsonl"); suite: $(cut -c1-100 "$out/suite_starved.err")"
 
 begin "san: heap overflow, use-after-free, UBSan overflow, leak and SIGSEGV are fails naming file:line function (RE, hermetic llvm-symbolizer)"
