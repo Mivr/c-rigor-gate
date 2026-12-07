@@ -129,7 +129,7 @@ static void wait_until(pid_t process, const sigset_t *child, struct timed_proces
         sigtimedwait(child, NULL, &longest);
     }
     timed->wall = now() - started;
-    process_tree_end(process);
+    process_tree_end(process, NULL);
     timed->status = WIFSIGNALED(status) ? -WTERMSIG(status) : WEXITSTATUS(status);
 }
 

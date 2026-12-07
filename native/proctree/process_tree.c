@@ -10,10 +10,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/prctl.h>
+#include <sys/syscall.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
-enum { LINE_BYTES = 256, PATH_BYTES = 64 };
+long syscall(long number, ...);
+
+enum { LINE_BYTES = 256, PATH_BYTES = 64, MICROSECONDS = 1000000 };
 
 static const double nanoseconds = 1e9;
 
@@ -68,11 +71,11 @@ static bool read_entry(pid_t process, struct process_entry *entry)
     return true;
 }
 
-static void each_process(void (*visit)(const struct process_entry *, struct tree_visit *), struct tree_visit *context)
+static bool each_process(void (*visit)(const struct process_entry *, struct tree_visit *), struct tree_visit *context)
 {
     DIR *stream = opendir("/proc");
     if (stream == NULL) {
-        return;
+        return false;
     }
     struct dirent *found = NULL;
     while ((found = readdir(stream)) != NULL) {
@@ -83,6 +86,7 @@ static void each_process(void (*visit)(const struct process_entry *, struct tree
         }
     }
     closedir(stream);
+    return true;
 }
 
 static double task_waited(pid_t process, pid_t task)
@@ -117,15 +121,15 @@ static void add_waited(const struct process_entry *entry, struct tree_visit *con
 
 static void kill_member(const struct process_entry *entry, struct tree_visit *context)
 {
-    bool member = entry->session == context->session || entry->parent == context->self;
+    bool member = (context->session > 0 && entry->session == context->session) || entry->parent == context->self;
     if (member && entry->process != context->self) {
         kill(entry->process, SIGKILL);
     }
 }
 
-void process_tree_adopt(void)
+bool process_tree_adopt(void)
 {
-    prctl(PR_SET_CHILD_SUBREAPER, 1L, 0L, 0L, 0L);
+    return prctl(PR_SET_CHILD_SUBREAPER, 1L, 0L, 0L, 0L) == 0;
 }
 
 double process_tree_waited(pid_t session)
@@ -135,23 +139,64 @@ double process_tree_waited(pid_t session)
     return context.waited;
 }
 
-void process_tree_kill(pid_t session)
+bool process_tree_kill(pid_t session)
 {
     struct tree_visit context = {session, getpid(), 0};
-    kill(-session, SIGKILL);
-    each_process(kill_member, &context);
+    if (session > 0) {
+        kill(-session, SIGKILL);
+    }
+    return each_process(kill_member, &context);
 }
 
-void process_tree_end(pid_t session)
+static void add_time(struct timeval *total, struct timeval more)
 {
+    total->tv_sec += more.tv_sec;
+    total->tv_usec += more.tv_usec;
+    if (total->tv_usec >= MICROSECONDS) {
+        total->tv_sec += 1;
+        total->tv_usec -= MICROSECONDS;
+    }
+}
+
+static void add_usage(struct rusage *total, const struct rusage *more)
+{
+    add_time(&total->ru_utime, more->ru_utime);
+    add_time(&total->ru_stime, more->ru_stime);
+    total->ru_maxrss = more->ru_maxrss > total->ru_maxrss ? more->ru_maxrss : total->ru_maxrss;
+    total->ru_minflt += more->ru_minflt;
+    total->ru_majflt += more->ru_majflt;
+    total->ru_inblock += more->ru_inblock;
+    total->ru_oublock += more->ru_oublock;
+    total->ru_nvcsw += more->ru_nvcsw;
+    total->ru_nivcsw += more->ru_nivcsw;
+}
+
+static pid_t reap_one(int options, struct rusage *usage)
+{
+    struct rusage one;
+    memset(&one, 0, sizeof one);
+    long reaped = syscall(__NR_wait4, -1L, NULL, (long)options, &one);
+    if (reaped > 0 && usage != NULL) {
+        add_usage(usage, &one);
+    }
+    return (pid_t)reaped;
+}
+
+bool process_tree_end(pid_t session, struct rusage *usage)
+{
+    if (session > 0) {
+        kill(-session, SIGKILL);
+    }
     for (;;) {
-        pid_t reaped = waitpid(-1, NULL, WNOHANG);
+        pid_t reaped = reap_one(WNOHANG, usage);
         if (reaped < 0 && errno != EINTR) {
-            return;
+            return errno == ECHILD;
+        }
+        if (reaped == 0 && !process_tree_kill(session)) {
+            return false;
         }
         if (reaped == 0) {
-            process_tree_kill(session);
-            waitpid(-1, NULL, 0);
+            reap_one(0, usage);
         }
     }
 }

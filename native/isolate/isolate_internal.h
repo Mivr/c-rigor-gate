@@ -18,8 +18,6 @@ bool isolate_landlock_restrict(const char *scratch);
 bool isolate_filter_install(pid_t self, const uint64_t *secret);
 bool isolate_channel_send(int channel, int code, int descriptor);
 bool isolate_channel_receive(int channel, long time_limit_ms, struct isolate_message *message);
-void isolate_tree_adopt(void);
-void isolate_tree_end(pid_t session, struct rusage *usage);
 long isolate_call(long number, long first, long second, long third);
 
 #endif

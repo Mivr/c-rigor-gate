@@ -339,28 +339,103 @@ case_earlier_work() {
   [ ! -e "$w/work/tree/locked" ] || fail "a directory without permissions stays"
 }
 
-case_earlier_daemon_that_stays() { # a process of an earlier grade that `buck2 kill` does not end stops the next grade before it removes anything
+case_earlier_daemon_that_stays() { # a process that `buck2 kill` does not end: the grade ends it itself (#613), and one it did not start stops the next grade
   world daemon-stays
   grade
   expect LATE 'still running in'
-  [ -n "$(left)" ] || fail "the first grade left no process to find"
+  no_process_left
+  stays_in_tree
   put work/tree/earlier ''
   retwist ''
   grade
+  end_holder
   expect LATE "still running in $w/work/tree after"
   [ -e "$w/work/tree/earlier" ] || fail "the next grade removed the earlier tree with a process still in it"
 }
-
 case_earlier_daemon_without_buck2() { # the earlier tree's buck2 is gone, so nothing asks its daemon to stop, and its process is still counted
   world daemon-stays
   grade
   expect LATE 'still running in'
+  no_process_left
+  stays_in_tree
   mv "$w/work/tree/gate/tools/buck2" "$w/buck2-moved"
   put work/tree/earlier ''
   retwist ''
   grade
+  end_holder
   expect LATE "still running in $w/work/tree after"
   [ -e "$w/work/tree/earlier" ] || fail "the next grade removed the earlier tree with a process still in it"
+}
+
+stays_in_tree() { # a process in a session of its own whose directory is the tree, which no grade started; its pid in $holder
+  local here
+  here=$(cd "$w/work/tree" && pwd -P)
+  (cd "$w/work/tree" && exec setsid sleep 60 < /dev/null > /dev/null 2>&1) &
+  holder=$!
+  until [ "$(readlink "/proc/$holder/cwd")" = "$here" ]; do sleep 0.02; done
+}
+
+escaped() { # escaped TWIST: the stand-in for Buck2 leaves writers behind; the grade ends them before it ends, and only then marks its clean end (#613)
+  local process
+  world "$1"
+  grade
+  expect PASS
+  [ -s "$w/escaped" ] || fail "the stand-in left no writer, so this tests nothing"
+  while read -r process; do
+    if kill -0 "$process" 2> /dev/null; then
+      kill -KILL "$process"
+      fail "a writer of $1 still runs after the grade"
+    fi
+  done < "$w/escaped"
+  [ -e "$w/work/grade.ended" ] || fail "the grade did not mark its clean end"
+}
+case_escaped_writer() { escaped escaped-writer; } # a double fork into a session of its own
+case_double_fork() { escaped double-fork; }
+case_leave_session() { escaped leave-session; }
+
+case_marks_of_a_grade() { # a grade marks its start with the boot and its clean end
+  world ''
+  grade
+  expect PASS
+  [ "$(cat "$w/work/grade.started")" = "$(cat /proc/sys/kernel/random/boot_id)" ] || fail "the start mark does not name this boot"
+  [ -e "$w/work/grade.ended" ] || fail "the grade did not mark its clean end"
+}
+
+case_earlier_grade_without_its_end() { # an earlier grade of this boot that has no clean end stops the next one before it touches anything (#613)
+  world ''
+  grade
+  expect PASS
+  rm "$w/work/grade.ended"
+  put work/tree/earlier ''
+  grade
+  expect LATE "an earlier grade in $w/work started in this boot and has no clean end"
+  [ -e "$w/work/tree/earlier" ] || fail "the next grade removed the earlier tree"
+  [ ! -e "$w/work/grade.ended" ] || fail "the refused grade marked a clean end it does not have"
+  rm "$w/work/grade.started"
+  grade
+  expect PASS
+}
+
+case_earlier_grade_of_another_boot() { # none of the processes of a grade of another boot can still run
+  world ''
+  grade
+  expect PASS
+  rm "$w/work/grade.ended"
+  put work/grade.started '00000000-0000-0000-0000-000000000000'$'\n'
+  grade
+  expect PASS
+}
+
+case_no_subreaper() { # a driver that cannot become the subreaper of its processes does not grade (#613)
+  local filter
+  world ''
+  grade_call
+  filter=$w/no-subreaper.bpf
+  printf '\x20\x00\x00\x00\x00\x00\x00\x00\x15\x00\x00\x03\x9d\x00\x00\x00\x20\x00\x00\x00\x10\x00\x00\x00\x15\x00\x00\x01\x24\x00\x00\x00\x06\x00\x00\x00\x01\x00\x05\x00\x06\x00\x00\x00\x00\x00\xff\x7f' > "$filter"
+  code=0 && bwrap --dev-bind / / --seccomp 9 -- "${call[@]}" 9< "$filter" > "$w/said" 2>&1 < /dev/null || code=$?
+  heard
+  expect LATE "cannot become the subreaper of the grade's processes"
+  [ ! -e "$w/work/grade.started" ] || fail "a grade that cannot end its processes marked its start"
 }
 
 held_in_tree() { # held_in_tree FILE: a process whose directory is / and which holds FILE in the earlier tree open; its pid in $holder

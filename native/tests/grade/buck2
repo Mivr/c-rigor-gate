@@ -56,6 +56,20 @@ daemon() { # what Buck2 leaves behind: a process in the tree, which only `kill` 
   fi
 }
 
+escape() { # escape double|session|both: a writer the stand-in leaves behind by a double fork, in a session of its own, or both; its pid in ../../escaped
+  local pids=$tree/../../escaped count
+  local -a lead=()
+  [ "$1" = double ] || lead=(setsid)
+  count=$(wc -l < "$pids" 2> /dev/null || echo 0)
+  if [ "$1" = session ]; then
+    (cd / && exec "${lead[@]}" bash -c "$writer" writer "$pids" < /dev/null > /dev/null 2>&1) &
+  else
+    ( (cd / && exec "${lead[@]}" bash -c "$writer" writer "$pids" < /dev/null > /dev/null 2>&1) & )
+  fi
+  until [ "$(wc -l < "$pids" 2> /dev/null || echo 0)" -gt "$count" ]; do sleep 0.01; done
+}
+writer='echo $$ >> "$1"; while :; do printf x >> "$1.out"; sleep 0.05; done'
+
 wait_here() { # until the test goes on
   local waits=$tree/../../waits
   : > "$waits"
@@ -372,6 +386,9 @@ if [ "$stage" = first ] || [ "$stage" = lane_layout ]; then
   if twisted archive-changed && [ "$stage" = first ]; then change_archive; fi
   if twisted daemon-stays; then (cd "$tree" && exec < /dev/null > /dev/null 2>&1 && exec sleep 90) & fi
   if twisted daemon-stays-below; then (cd "$tree/product" && exec < /dev/null > /dev/null 2>&1 && exec sleep 90) & fi
+  if twisted double-fork; then escape double; fi
+  if twisted leave-session; then escape session; fi
+  if twisted escaped-writer; then escape both; fi
 fi
 if twisted log-of-first-try && [ "$stage" = later ] && [ "${#marks}" = 1 ]; then exit 2; fi
 for word in "${twists[@]}"; do
