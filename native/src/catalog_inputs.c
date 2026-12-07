@@ -3,7 +3,7 @@
 #include "catalog_chain.h"
 #include "directory.h"
 
-enum { SCAN_SCHEMA = 4 };
+enum { SCAN_SCHEMA = 5 };
 
 struct json_value *catalog_judge_finding(struct catalog_run *run, const char *rule, enum severity severity, struct text scope)
 {

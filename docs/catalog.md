@@ -131,13 +131,15 @@ The chain is `h(0) = SHA-256(catalog name)` and `h(n) = SHA-256(h(n-1) || entry 
 ```sh
 rigor-scan catalog_scan --name shop.orders --in orders.i [--in more.i ...] --out orders.json [--confirm DIR]
 ```
-One JSON document: `schema` (4), `name`, `scope` (the number, or null), `length`, `head`, `entries` and `findings`. An
+One JSON document: `schema` (5), `name`, `scope` (the number, or null), `length`, `head`, `entries` and `findings`. An
 entry has `index`, `name`, `hash`, `chain`, `ranges` (`part`: `field` or `record`, `field`, `low`, `high`, as decimal
 strings), and, for the generated glue of a module (#573), `object` (the name of the `ev_entry` object), `layout`
 (the type of its fixed part, as the unit spells it: `orders_placed` or `struct orders_placed`), `fixed_bytes` and `tail`
-(`none`, `text` or `records`); each is null when the entry has a finding. A finding has `rule`, `index`, `entry`, `field`
-and `detail` (null where it does not apply). A scan of schema 3 or without one is not read: the lock tool refuses it and the
-judge reports an internal error. The document names no path, so the scans of one catalog
+(`none`, `text` or `records`), and `border` (`internal` or `external`), `use` (`consumed` or `recorded-only`) and
+`tail_max_bytes` (0 for no tail); each is null when the entry has a finding. An entry a library lists by pointer has the
+library's values. A finding has `rule`, `index`, `entry`, `field` and `detail` (null where it does not apply). The lock
+tool and the glue generator read schema 4 or 5; the judge reads schema 5. Any other scan, or one without a schema, is not
+read: the tools refuse it and the judge reports an internal error. The document names no path, so the scans of one catalog
 in two build modes are the same bytes when the compiler agrees.
 
 **Fail closed.** An entry with a finding has no hash; from there on there is no chain value, and `head` is null if there is
@@ -186,6 +188,7 @@ Its roles are all optional; without `catalogs` the result is PASS with the info 
 | `tree` | the head checkout of the product |
 | `gitfacts` | the git facts of the grade; the judge reads the listing of the head tree |
 | `base_locks` | `{"schema": 1, "locks": {LOCK: TEXT or null}}`: each lock at the merge base, or null |
+| `base_scans` | for each catalog whose lock at the merge base is a text, `NAME/scan.json`: the release scan of the catalog at the merge base (schema 5, the same name, an entry for each entry of that lock, of the same name, with a `border` and a `use`); anything else is an internal error |
 
 Findings, for each catalog in the order of the names; all are errors but `catalog-removed`:
 
@@ -193,7 +196,7 @@ Findings, for each catalog in the order of the names; all are errors but `catalo
 |---|---|
 | `entry-layout-rule` | a finding of the scan |
 | `layout-not-confirmed` | a mode's scan is not the release one (`check` `scan-mode`), or the check file did not compile (`check` is the failed fact: `size`, `alignment`, `offset`, `type`, `value`, `object`, `member`, `byte-order`, or `compile`). The scan is then not trusted |
-| `entry-changed`, `entry-reordered`, `entry-removed` | an entry of the base has another hash, moved, or is gone |
+| `entry-changed`, `entry-reordered`, `entry-removed` | an entry of the base has another hash, moved, or is gone; `entry-changed` with `field` (`border` or `use`), `base_value` and `value` when its hash is the same and its border or use is not. All the semantic fields of an entry are locked |
 | `range-tightened` | an entry of the base has a range now that it had not, a higher low or a lower high (`part`, `field`, `low`, `high`). A range may widen or go |
 | `lock-stale` | the lock is not the lock of the scan byte for byte, is missing, or is not in the form |
 | `lock-not-extending-base` | the lock does not start with the base's lock: another first line, fewer entries, or another entry line. The head of a lock is the chain of its entries, so the same entries give the base's chain. Range lines are judged by `range-tightened` |

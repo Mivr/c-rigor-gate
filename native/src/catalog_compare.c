@@ -56,12 +56,31 @@ static struct json_value *entry_finding(struct comparing *comparing, const char 
     return finding;
 }
 
+static void compare_kinds(struct comparing *comparing, size_t index, struct text name)
+{
+    static const char *const kinds[] = {"border", "use"};
+    struct arena *arena = comparing->run->context->arena;
+    const struct json_value *base = comparing->sides->base_entries->items[index];
+    for (size_t i = 0; i < sizeof kinds / sizeof *kinds; i++) {
+        struct text before = entry_text(base, kinds[i]);
+        struct text now = entry_text(comparing->entries->items[index], kinds[i]);
+        if (text_equal(before, now)) {
+            continue;
+        }
+        struct json_value *finding = entry_finding(comparing, "entry-changed", index, name);
+        json_put_literal(arena, finding, "field", json_literal(arena, kinds[i]));
+        json_put_literal(arena, finding, "base_value", json_string(arena, before));
+        json_put_literal(arena, finding, "value", json_string(arena, now));
+    }
+}
+
 static void compare_same_entry(struct comparing *comparing, size_t index, struct text name)
 {
     struct arena *arena = comparing->run->context->arena;
     const struct catalog_lock_entry *base = &comparing->sides->base.entries[index];
     struct text hash = entry_text(comparing->entries->items[index], "hash");
     if (text_equal(hash, base->hash)) {
+        compare_kinds(comparing, index, name);
         catalog_ranges_compare(comparing->run, comparing->sides, index);
         return;
     }

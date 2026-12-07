@@ -49,7 +49,7 @@ nothing is written: see `native/generate/event_glue_tests/refusals` for each ref
 parse is exit 2.
 
 ## What it reads of a catalog scan
-The generator reads the JSON of `rigor-scan catalog_scan` ([catalog.md](catalog.md)): `schema` (4), `scope`, `head`, `findings`,
+The generator reads the JSON of `rigor-scan catalog_scan` ([catalog.md](catalog.md)): `schema` (4 or 5), `scope`, `head`, `findings`,
 and for each entry `index`, `name`, and the four fields schema 4 adds: `object` (the C name of its `ev_entry`), `layout` (the
 struct of its fixed part, a typedef name or `struct NAME`), `fixed_bytes` and `tail` (`none`, `text` or `records`). A scan with
 findings, or without a head, is refused: glue is generated only for a catalog that scans. Until G4b the scanner writes

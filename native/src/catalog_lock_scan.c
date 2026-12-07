@@ -3,7 +3,7 @@
 #include "buffer.h"
 #include "catalog_chain.h"
 
-enum { SCAN_SCHEMA = 4, LIBRARY_SCOPE = 16, SCOPE_LIMIT = 65535 };
+enum { SCAN_SCHEMA_FIRST = 4, SCAN_SCHEMA_LAST = 5, LIBRARY_SCOPE = 16, SCOPE_LIMIT = 65535 };
 
 static bool refuse(struct text *problem, const char *why)
 {
@@ -86,9 +86,14 @@ static bool is_clean(const struct json_value *scan)
     return findings != NULL && findings->kind == JSON_ARRAY && findings->count == 0;
 }
 
+static bool is_scan_schema(const struct json_value *schema)
+{
+    return json_number_equals(schema, SCAN_SCHEMA_FIRST) || json_number_equals(schema, SCAN_SCHEMA_LAST);
+}
+
 static bool is_scan(const struct json_value *scan, const struct json_value *entries, struct catalog_lock *lock)
 {
-    return json_number_equals(json_get_literal(scan, "schema"), SCAN_SCHEMA) && entries != NULL && entries->kind == JSON_ARRAY &&
+    return is_scan_schema(json_get_literal(scan, "schema")) && entries != NULL && entries->kind == JSON_ARRAY &&
            string_of(scan, "name", &lock->name) && catalog_is_name(lock->name);
 }
 

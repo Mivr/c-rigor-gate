@@ -52,6 +52,14 @@ M 100644 inline catalog-lock-schema-3/note
 data 174
 A scan of schema 3, from before the scanner wrote the four facts of each entry that event_glue reads (#573), is not a catalog scan. What is right here is in docs/catalog.md.
 
+M 100644 inline catalog-lock-schema-5/case/scan.json
+data 659
+{"entries":[{"border":"internal","chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[],"tail_max_bytes":0,"use":"consumed"},{"border":"internal","chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[],"tail_max_bytes":0,"use":"consumed"}],"findings":[],"head":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","length":2,"name":"demo.people","schema":5,"scope":2}
+
+M 100644 inline catalog-lock-schema-6/case/scan.json
+data 659
+{"entries":[{"border":"internal","chain":"e625ba0d231cf4e5f3f374bdb28941b1d95c72838b2a19759580a9c27ff3a6d5","hash":"e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159","index":0,"name":"people.added","ranges":[],"tail_max_bytes":0,"use":"consumed"},{"border":"internal","chain":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","hash":"37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f","index":1,"name":"people.removed","ranges":[],"tail_max_bytes":0,"use":"consumed"}],"findings":[],"head":"15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b","length":2,"name":"demo.people","schema":6,"scope":2}
+
 C "catalog-lock-clean/note" catalog-lock-entry-no-index/note
 C "catalog-lock-clean/run" catalog-lock-entry-no-index/run
 C "catalog-lock-clean/note" catalog-lock-findings/note
@@ -68,6 +76,10 @@ C "catalog-lock-clean/run" catalog-lock-not-json/run
 C "catalog-lock-clean/note" catalog-lock-ranges/note
 C "catalog-lock-clean/run" catalog-lock-ranges/run
 C "catalog-lock-clean/run" catalog-lock-schema-3/run
+C "catalog-lock-clean/note" catalog-lock-schema-5/note
+C "catalog-lock-clean/run" catalog-lock-schema-5/run
+C "catalog-lock-clean/note" catalog-lock-schema-6/note
+C "catalog-lock-clean/run" catalog-lock-schema-6/run
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
@@ -158,6 +170,25 @@ data 2
 1
 
 M 100644 inline catalog-lock-schema-3/stderr
+data 44
+ScanError: catalog_lock: not a catalog scan
+
+M 100644 inline catalog-lock-schema-5/case/catalog.lock
+data 255
+lock 1 demo.people 2
+0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159
+1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f
+head 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b
+
+M 100644 inline catalog-lock-schema-5/exit
+data 2
+0
+
+M 100644 inline catalog-lock-schema-6/exit
+data 2
+1
+
+M 100644 inline catalog-lock-schema-6/stderr
 data 44
 ScanError: catalog_lock: not a catalog scan
 

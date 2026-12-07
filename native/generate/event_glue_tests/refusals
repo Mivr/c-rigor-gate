@@ -24,7 +24,8 @@ nothing	module 'counts.counter' handles nothing and has no selector	--read	count
 same-word	entry 'add.now' has the same word in this module as another entry	--catalog	@tally	--handle	counts.add_now add.now:1
 two-kinds	entry 'counts.add' has two kinds in the catalog scans	--catalog	@other	--handle	rt.started
 two-forms	entry 'counts.added' is written differently in two catalog scans	--catalog	@forms	--handle	rt.started
-schema	catalog scan '@old' is not a catalog scan of schema 4	--catalog	@old	--handle	rt.started
+schema	catalog scan '@old' is not a catalog scan of schema 4 or 5	--catalog	@old	--handle	rt.started
+schema-new	catalog scan '@new' is not a catalog scan of schema 4 or 5	--catalog	@new	--handle	rt.started
 findings	catalog scan '@findings' has findings: the catalog does not scan	--catalog	@findings	--handle	rt.started
 state-type	state 'counter state' is not a C identifier	--state	counter state	--handle	rt.started
 scope-slots	catalog scan '@slots' has a scope other than 0 to 5, 15 or 16 (a catalog of scope 14 would take the kinds of the slots)	--catalog	@slots	--handle	rt.started

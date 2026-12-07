@@ -5,7 +5,8 @@
 #include "glue_words.h"
 #include "json_read.h"
 
-enum { SCAN_SCHEMA = 4, LAST_SUBSYSTEM_SCOPE = 5, FOREIGN_SCOPE = 15, LIBRARY_SCOPE = 16, MAX_INDEX = 65535, MAX_FIXED_BYTES = 256 };
+enum { SCAN_SCHEMA_FIRST = 4, SCAN_SCHEMA_LAST = 5 };
+enum { LAST_SUBSYSTEM_SCOPE = 5, FOREIGN_SCOPE = 15, LIBRARY_SCOPE = 16, MAX_INDEX = 65535, MAX_FIXED_BYTES = 256 };
 
 struct catalog_read {
     struct glue_module *module;
@@ -126,8 +127,8 @@ static bool scans_clean(const struct json_value *root)
 static bool header_of(struct catalog_read *read, const struct json_value *root)
 {
     const struct json_value *scope = json_get_literal(root, "scope");
-    if (!integer_in(json_get_literal(root, "schema"), SCAN_SCHEMA, SCAN_SCHEMA)) {
-        return refuse_scan(read, "is not a catalog scan of schema 4");
+    if (!integer_in(json_get_literal(root, "schema"), SCAN_SCHEMA_FIRST, SCAN_SCHEMA_LAST)) {
+        return refuse_scan(read, "is not a catalog scan of schema 4 or 5");
     }
     if (!scans_clean(root)) {
         return refuse_scan(read, "has findings: the catalog does not scan");
