@@ -1,0 +1,7 @@
+load("//native:c.bzl", "rigor_c_binary")
+
+rigor_c_binary(
+    name = "wiring_test",
+    srcs = ["wiring_test.c"],
+    deps = ["//native/scan:scan_lib", "//native/src:rigor_lib"],
+)

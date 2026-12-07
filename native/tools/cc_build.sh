@@ -108,4 +108,6 @@ done
 "$cc" $flags $sealed $link -I"$here/src" -o "$out/scopes_cases" "$here/scopes_test/scopes_test.c" $library_objects -lm
 # shellcheck disable=SC2086
 "$cc" $flags $sealed $link -I"$here/src" -I"$here/scan" -o "$out/catalog_cases" "$here/scan/catalog_tests/catalog_test.c" $scan_library_objects $library_objects -lm
+# shellcheck disable=SC2086
+"$cc" $flags $sealed $link -I"$here/src" -I"$here/scan" -o "$out/wiring_cases" "$here/scan/wiring_tests/wiring_test.c" $scan_library_objects $library_objects -lm
 echo "$out/rigor"

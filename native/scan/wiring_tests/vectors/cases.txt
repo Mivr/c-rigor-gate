@@ -1,0 +1,47 @@
+case	green	shop bank
+fault	initializer-form	shop bank	.step_bytes = 3 * 128,	.step_bytes = 3 * 128, .step_bytes = 1,
+fault	initializer-form	shop bank	.scratch_bytes = 64,	.scratch = 64,
+fault	mixed-initializer	shop bank	{SHOP_FOREIGN_CHARGE, 1, &shop_charge_entry}	{SHOP_FOREIGN_CHARGE, .most = 1, .entry = &shop_charge_entry}
+fault	member-count	shop bank	{SHOP_FOREIGN_CHARGE, 1, &shop_charge_entry}	{SHOP_FOREIGN_CHARGE, 1}
+fault	member-count	shop bank	{AUDIT_SLOT_PRICED, sizeof(till_priced), ((void*)0), audit_fold}	{AUDIT_SLOT_PRICED, sizeof(till_priced), ((void*)0), audit_fold, 0}
+fault	row-form	shop bank	{{.selector = "audit.count", .bytes = sizeof(audit_view)}}	{till_read}
+fault	value-form	shop bank	.most = 2,	.most = till_most(),
+fault	value-form	shop bank	.name = "till.till",	.name = till_name,
+fault	value-form	shop bank	{.kind = TILL_PRICED, .most = 2	{.kind = 65536, .most = 2
+fault	value-form	shop bank	.step_bytes = 3 * 128,	.step_bytes = -1,
+fault	value-form	shop bank	{.module = &till_module},	{.module = till_module},
+fault	value-form	shop bank	{.module = &till_module},	{.module = *till_module},
+fault	value-form	shop bank	.emit_count = sizeof till_scan_emits / sizeof till_scan_emits[0]},	.emit_count = sizeof till_priced_emits / sizeof till_priced_emits[0]},
+fault	symbol-not-found	shop bank	{.module = &till_module},	{.module = &till_modul},
+fault	symbol-not-found	shop bank	.systems = shop_systems,	.systems = shop_system_list,
+fault	symbol-not-found	shop bank	{.module = &till_module},	{.module = &shop_system},
+fault	symbol-not-found	shop bank-static	# 1 "shop.c"	# 1 "shop.c"
+fault	symbol-not-found	shop bank	.catalog = &shop_till_catalog	.catalog = &shop_till_catalo
+fault	symbol-not-found	shop bank	.foreign = &shop_foreign_catalog,	.foreign = &till_scan_entry,
+fault	symbol-not-found	shop bank	{&till_priced_entry, ((void*)0)}	{&till_priced_entr, ((void*)0)}
+fault	symbol-not-found	shop bank	{&till_priced_entry, ((void*)0)}	{&till_entries, ((void*)0)}
+fault	count-mismatch	shop bank	.emit_count = 1},	.emit_count = 2},
+fault	count-mismatch	shop bank	sizeof audit_slots / sizeof audit_slots[0],	3,
+fault	value-form	shop bank	.handlers = till_handlers,	.handlers = ((void*)0),
+fault	count-mismatch	shop bank	{.kind = SHOP_FOREIGN_CHARGED, .least = sizeof(till_priced), .entry = &shop_charged_entry, .handle = till_handle}	{.kind = SHOP_FOREIGN_CHARGED, .least = sizeof(till_priced), .entry = &shop_charged_entry, .handle = till_handle, .emit_count = 1}
+fault	declaration-form	shop bank	static audit_view audit_state;	static audit_view audit_state; const ev_module *const extra_modules[] = {&till_module};
+fault	declaration-form	shop bank	const ev_application shop_application = {	const ev_application shop_application = (ev_application){
+fault	declaration-form	shop bank	    (void)view;	    static const ev_application hidden_application = {"hidden", ((void*)0), 0, ((void*)0), 0}; (void)view;
+fault	declaration-form	shop bank	static audit_view audit_state;	static audit_view audit_state; ev_application loose_application = {"loose", ((void*)0), 0, ((void*)0), 0};
+fault	declaration-form	shop bank	static audit_view audit_state;	static audit_view audit_state; ev_application blank_application;
+fault	declaration-form	shop bank	static audit_view audit_state;	static audit_view audit_state; struct ev_application tagged_application = {"tagged", ((void*)0), 0, ((void*)0), 0};
+fault	declaration-form	shop bank	static audit_view audit_state;	static audit_view audit_state; typedef ev_application application_alias;
+fault	declaration-form	shop bank	static void audit_fold(	static const ev_application *make_application(void); static void audit_fold(
+fault	declaration-form	shop bank	    (void)view;	    ev_application local_application = {"local", ((void*)0), 0, ((void*)0), 0}; (void)view;
+fault	declaration-form	shop bank	    (void)view;	    ev_application *built = (ev_application *)out; (void)view;
+fault	declaration-form	shop bank	    (void)view;	    const ev_application *built = (const ev_application *)out; (void)view;
+fault	declaration-form	shop bank	    (void)view;	    const ev_application *built = &(const ev_application){"built", ((void*)0), 0, ((void*)0), 0}; (void)view;
+fault	declaration-form	shop bank	    (void)view;	    (void)sizeof(ev_application); (void)view;
+fault	declaration-form	shop bank	    (void)view;	    __typeof__(shop_application) copy = shop_application; (void)copy; (void)view;
+fault	declaration-form	shop bank	    (void)view;	    __auto_type copy = shop_application; (void)copy; (void)view;
+fault	declaration-form	shop bank	static audit_view audit_state;	static audit_view audit_state; static const ev_application blank_const;
+fault	declaration-form	shop bank	    (void)view;	    for (const ev_application *walk = ((void*)0); walk; ) { (void)walk; } (void)view;
+fault	declaration-form	shop bank	    (void)view;	    const ev_application *slot; slot = out; (void)slot; (void)view;
+fault	contract-form	shop bank	    uint16_t most;	    uint16_t least_most;
+fault	contract-form	shop bank	    uint32_t inbox_inputs;	    uint32_t inbox_inputs; uint32_t spare;
+fault	module-name-twice	shop bank-twice	# 1 "shop.c"	# 1 "shop.c"
