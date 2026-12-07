@@ -55,6 +55,7 @@ struct fuzz_code {
     struct fuzz_span entry;
     struct fuzz_span caller;
     struct fuzz_span finish;
+    struct fuzz_span fuzzer;
     struct fuzz_span leak_check;
     struct fuzz_span leak_runner;
     struct fuzz_span controls[fuzz_control_most];
@@ -117,6 +118,8 @@ struct fuzz_entries {
     size_t base_count;
     bool injected;
     unsigned long counted;
+    unsigned long fuzzer_runs;
+    bool fuzzer_read;
     char *unit;
     size_t unit_capacity;
     size_t unit_length;
@@ -166,5 +169,6 @@ void fuzz_exit_parting(void *context, pid_t thread, struct user_regs_struct *reg
 void fuzz_exit_releasing(void *context, pid_t thread, struct user_regs_struct *registers);
 void fuzz_exit_settle(const struct fuzz_entries *entries, struct fuzz_tally *tally);
 void fuzz_entries_hooks(struct fuzz_entries *entries, struct fuzz_trace_hooks *hooks);
+struct fuzz_count fuzz_entries_count(const struct fuzz_entries *entries);
 
 #endif

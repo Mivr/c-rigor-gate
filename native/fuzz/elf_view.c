@@ -11,6 +11,7 @@ enum { page_bytes = 4096 };
 static const char entry_symbol[] = "LLVMFuzzerTestOneInput";
 static const char caller_symbol[] = "_ZN6fuzzer6Fuzzer15ExecuteCallbackEPKhm";
 static const char finish_symbol[] = "_ZN6fuzzer6Fuzzer18StaticExitCallbackEv";
+static const char fuzzer_symbol[] = "_ZN6fuzzerL1FE";
 static const char leak_check_symbol[] = "__lsan_do_recoverable_leak_check";
 
 bool fuzz_elf_copy(const struct fuzz_elf *elf, size_t offset, size_t size, void *into)
@@ -133,5 +134,6 @@ bool fuzz_code_find(struct arena *arena, const char *binary, struct fuzz_code *c
     fuzz_controls_find(&elf, code);
     bool found = fuzz_functions_read(arena, &elf, code) && fuzz_elf_symbol(&elf, entry_symbol, &code->entry);
     found = found && fuzz_elf_symbol(&elf, caller_symbol, &code->caller) && fuzz_lsan_find(&elf, code);
+    found = found && fuzz_elf_object(&elf, fuzzer_symbol, STT_OBJECT, &code->fuzzer);
     return found && fuzz_elf_symbol(&elf, finish_symbol, &code->finish) && fuzz_elf_symbol(&elf, leak_check_symbol, &code->leak_check);
 }

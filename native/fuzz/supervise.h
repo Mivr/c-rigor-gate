@@ -84,6 +84,7 @@ size_t fuzz_grown_count(const struct fuzz_setup *setup);
 long fuzz_deadline_ms(unsigned long seconds);
 long fuzz_left_ms(const struct fuzz_setup *setup);
 char **fuzz_child_environment(struct arena *arena, char *const *outer, const char *temporary);
+void fuzz_replay(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally);
 void fuzz_phases_run(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally);
 bool fuzz_results_write(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, const struct fuzz_tally *tally);
 bool fuzz_results_unavailable(const struct fuzz_setup *setup, const char *why, int error);

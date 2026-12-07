@@ -27,7 +27,8 @@ enum {
     fixture_units = 100,
     fixture_seconds = 30,
     linger_ms = 300,
-    fixture_release_ms = 20000
+    fixture_release_ms = 20000,
+    replay_files = 3
 };
 
 struct digest_case {
@@ -280,6 +281,7 @@ static bool fixture_setup(struct test_place *place, const char *mode, struct fuz
     setup->environment = environment;
     setup->deadline_ms = fuzz_deadline_ms(fixture_seconds);
     setup->release_ms = strcmp(mode, "linger") == 0 ? linger_ms : fixture_release_ms;
+    setup->runs = fixture_units;
     setup->code = &code;
     bool made = setup->binary != NULL && access(setup->binary, X_OK) == 0 && mkdir(setup->work, 0700) == 0 && mkdir(setup->scratch, 0700) == 0;
     setup->output_fd = made ? open("/dev/null", O_WRONLY | O_CLOEXEC) : -1;
@@ -422,6 +424,49 @@ static void traced_hold(struct test_place *place)
     exit_repeated(place, "racer", gate_leak_exit, "a thread that marks a block to be skipped is stopped before the marks are cleared (50 runs)");
 }
 
+static void count_holds(struct test_place *place, const char *mode, long runs, const char *what)
+{
+    static struct fuzz_entries entries;
+    struct fuzz_outcome outcome;
+    bool ran = fixture_traced(place, mode, &entries, &outcome);
+    struct fuzz_count count = fuzz_entries_count(&entries);
+    bool expected = runs < 0 ? !count.read : count.read && count.runs == (unsigned long)runs;
+    report(place, ran && expected, what);
+    fixture_cleared(place, mode, &entries);
+}
+
+static void replay_holds(struct test_place *place)
+{
+    static struct fuzz_entry kept[replay_files];
+    static const char *const names[] = {"seed-a", "seed-b", "seed-c"};
+    static struct fuzz_entries none;
+    struct fuzz_setup setup;
+    struct fuzz_tally tally;
+    struct fuzz_corpus corpus = {kept, replay_files, NULL, 0, NULL};
+    memset(&tally, 0, sizeof tally);
+    bool made = fixture_setup(place, "replay", &setup);
+    for (size_t i = 0; made && i < replay_files; i++) {
+        kept[i].copy = fuzz_path(place->arena, setup.scratch, names[i]);
+        made = stand_in_written(kept[i].copy);
+    }
+    fuzz_replay(&setup, &corpus, &tally);
+    close(setup.output_fd);
+    report(place, made && tally.replayed == replay_files && !tally.replay_phase, "the count of replayed seeds is the supervisor's, whatever the run prints");
+    for (size_t i = 0; i < replay_files; i++) {
+        unlink(kept[i].copy);
+    }
+    fixture_cleared(place, "replay", &none);
+}
+
+static void counts_hold(struct test_place *place)
+{
+    count_holds(place, "plain", fixture_units, "libFuzzer's own count, read at its exit callback, agrees with the tracer's");
+    count_holds(place, "fewer", fixture_units - 1, "where libFuzzer's own count is lower than the tracer's, the lower one counts");
+    count_holds(place, "more", fixture_units, "where libFuzzer's own count is higher than the tracer's, the tracer's counts");
+    count_holds(place, "layout", 0, "without libFuzzer's own count (its budget option is not the budget) a clean run counts 0 runs");
+    replay_holds(place);
+}
+
 static bool place_open
 (struct test_place *place)
 {
@@ -445,6 +490,7 @@ int main(void)
     rendering_holds(&place);
     environment_holds(&place);
     traced_hold(&place);
+    counts_hold(&place);
     rmdir(place.directory);
     printf("Result: %s\n", place.failures == 0 ? "PASS" : "FAIL");
     arena_close(&arena);

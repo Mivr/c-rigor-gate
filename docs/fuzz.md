@@ -83,8 +83,12 @@ report.
   copies and the seed list (the isolate's `readable` list) and nothing else of the supervisor's.
 - **The supervisor counts the runs itself**, from outside the target: it traces the fuzz process and counts every call of
   `LLVMFuzzerTestOneInput` that comes from libFuzzer's own runner, until libFuzzer's exit callback runs. Then it lets the
-  process go, and the count is fixed; a pass needs the whole budget counted (or the time limit reached), and the process
-  must end within 60 s after it. A binary without these functions of the pinned libFuzzer gives the "unavailable" line
+  process go, and the count is fixed; at that point it also reads libFuzzer's own count of runs, and `runs_done` is the lower of
+  the two (without that reading, as when libFuzzer's budget option is not the budget, a run that did not crash counts 0 runs, so it
+  is short of its budget). `replayed` is the number of seeds the
+  supervisor itself replayed, one process each; nothing the run prints changes either number. A pass needs the whole
+  budget counted (or the time limit reached), and the process must end within 60 s after it.
+  A binary without these functions of the pinned libFuzzer gives the "unavailable" line
   (`"why":"symbols"`) and judge exit 2, never a verdict. The harness may not name libFuzzer's or the sanitizer's own
   functions (rule `symbols`). LeakSanitizer's check after each unit cannot run in a traced process, so the supervisor
   keeps the first 8 distinct units that reach that check and runs each alone after the budget, traced the same way; a

@@ -16,7 +16,9 @@ enum {
     move_bytes = 3,
     milliseconds = 1000,
     nanoseconds_per_millisecond = 1000000,
-    name_bytes = 32
+    name_bytes = 32,
+    fuzzer_runs_word = 5,
+    fuzzer_option_word = 26
 };
 
 static const size_t unit_most = 16777216;
@@ -194,9 +196,20 @@ static enum fuzz_trap on_return(struct fuzz_entries *entries, pid_t thread, unsi
     return fuzz_trap_step;
 }
 
+static bool fuzzer_counted(struct fuzz_entries *entries, pid_t thread)
+{
+    unsigned long fuzzer = 0;
+    unsigned long option = 0;
+    bool read = fuzz_word_read(thread, entries->base + entries->code->fuzzer.address, &fuzzer) && fuzzer != 0;
+    read = read && fuzz_word_read(thread, fuzzer + fuzzer_runs_word * word_bytes, &entries->fuzzer_runs);
+    read = read && fuzz_word_read(thread, fuzzer + fuzzer_option_word * word_bytes, &option);
+    return read && option == entries->setup->runs;
+}
+
 static enum fuzz_trap on_finish(struct fuzz_entries *entries, pid_t thread, struct user_regs_struct *registers)
 {
     registers->rip = entries->base + entries->code->finish.address;
+    entries->fuzzer_read = fuzzer_counted(entries, thread);
     bool all = restored(thread, &entries->entry) && restored(thread, &entries->finish) && restored(thread, &entries->leak_check);
     all = all && (!entries->back_planted || restored(thread, &entries->back_site));
     all = all && fuzz_controls_restored(entries, thread);
@@ -292,6 +305,12 @@ static bool entries_ticked(void *context, pid_t child)
     (void)child;
     entries->lingered = entries->released && clock_ms() - entries->released_ms > entries->setup->release_ms;
     return !entries->lingered && !entries->tampered;
+}
+
+struct fuzz_count fuzz_entries_count(const struct fuzz_entries *entries)
+{
+    unsigned long lower = entries->fuzzer_runs < entries->counted ? entries->fuzzer_runs : entries->counted;
+    return (struct fuzz_count){entries->released && !entries->lingered, entries->fuzzer_read ? lower : 0};
 }
 
 void fuzz_entries_hooks(struct fuzz_entries *entries, struct fuzz_trace_hooks *hooks)

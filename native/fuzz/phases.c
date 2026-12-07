@@ -81,7 +81,7 @@ static bool replay_one(const struct fuzz_setup *setup, const char *input, struct
     return settle(tally, ran, &outcome);
 }
 
-static void replay(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally)
+void fuzz_replay(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally)
 {
     for (size_t i = 0; i < corpus->count; i++) {
         if (!replay_one(setup, corpus->entries[i].copy, tally)) {
@@ -171,7 +171,8 @@ static void budget_counted(const struct fuzz_entries *entries, struct fuzz_tally
     fuzz_exit_settle(entries, tally);
     tally->released = entries->released;
     tally->lingered = entries->lingered;
-    tally->count = (struct fuzz_count){entries->released && !entries->lingered, entries->counted};
+    tally->count = fuzz_entries_count(entries);
+    tally->count.runs = tally->code != 0 ? entries->counted : tally->count.runs;
     tally->tampered = entries->tampered;
     tally->code = entries->tampered && tally->code == 0 ? tamper_exit : tally->code;
 }
@@ -206,7 +207,7 @@ long fuzz_deadline_ms(unsigned long seconds)
 void fuzz_phases_run(const struct fuzz_setup *setup, const struct fuzz_corpus *corpus, struct fuzz_tally *tally)
 {
     memset(tally, 0, sizeof *tally);
-    replay(setup, corpus, tally);
+    fuzz_replay(setup, corpus, tally);
     if (tally->stop == fuzz_stop_none && !tally->replay_phase && corpus->unnamed == 0) {
         budget(setup, corpus, tally);
     }

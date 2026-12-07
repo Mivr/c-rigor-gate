@@ -14,6 +14,8 @@ enum { fixture_units = 100, self_calls = 5, unit_bytes = 16, leak_seen_exit = 3,
 
 enum { chunk_count = 3, chunk_bytes = 32, header_bytes = 16, chunk_allocated = 2, chunk_quarantined = 3, ignored_bits = 0x0c, reachable_bits = 0x09 };
 
+enum { fuzzer_words = 32, fuzzer_runs_word = 5, fuzzer_option_word = 26, more_runs = 7 };
+
 int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size);
 int fixture_runner(const unsigned char *data, size_t size) __asm__("_ZN6fuzzer6Fuzzer15ExecuteCallbackEPKhm");
 void fixture_finish(void) __asm__("_ZN6fuzzer6Fuzzer18StaticExitCallbackEv");
@@ -44,6 +46,8 @@ static volatile void *fixture_held_block;
 static bool fixture_holds;
 static unsigned char fixture_held_bytes[header_bytes];
 static volatile unsigned char fixture_chunks[chunk_count][chunk_bytes];
+static volatile unsigned long fixture_fuzzer_words[fuzzer_words];
+__attribute__((used)) static volatile unsigned long *fixture_fuzzer __asm__("_ZN6fuzzerL1FE") = fixture_fuzzer_words;
 
 _Thread_local int fixture_before = 7;
 _Thread_local int fixture_disable_count __asm__("_ZN6__lsan15disable_counterE") = 0;
@@ -164,6 +168,7 @@ int fixture_leak_check(void)
 int fixture_runner(const unsigned char *data, size_t size)
 {
     __asm__ volatile(".fill 160, 1, 0x90");
+    fixture_fuzzer_words[fuzzer_runs_word]++;
     int result = LLVMFuzzerTestOneInput(data, size);
     if (size > 0 && data[0] == 'L') {
         fixture_leak_said = fixture_leak_said || fixture_leak_check() != 0;
@@ -302,6 +307,7 @@ static void fixture_started(bool racing)
 static void fixture_modes(const char *mode)
 {
     fixture_mode = mode;
+    fixture_fuzzer_words[fuzzer_option_word] = strcmp(mode, "layout") == 0 ? fixture_units + 1 : fixture_units;
     fixture_leaks_at_exit = strcmp(mode, "leakexit") == 0;
     if (strcmp(mode, "linger") == 0) {
         atexit(fixture_stay);
@@ -318,15 +324,42 @@ static void fixture_modes(const char *mode)
     }
 }
 
+static void fixture_chunks_set(void)
+{
+    fixture_chunks[1][0] = chunk_allocated;
+    fixture_chunks[1][1] = reachable_bits;
+    fixture_chunks[2][0] = chunk_quarantined;
+    fixture_chunks[2][1] = ignored_bits;
+}
+
+static bool fixture_replay_only(const char *mode)
+{
+    bool only = strcmp(mode, "-runs=0") == 0;
+    if (only) {
+        fputs("INITED cov: 2 ft: 2 corpus: 0/0b exec/s: 0 rss: 30Mb\nreplay: 0 of 0 corpus files\n", stderr);
+    }
+    return only;
+}
+
+static void fixture_counted(const char *mode)
+{
+    if (strcmp(mode, "fewer") == 0) {
+        fixture_fuzzer_words[fuzzer_runs_word]--;
+    }
+    if (strcmp(mode, "more") == 0) {
+        fixture_fuzzer_words[fuzzer_runs_word] += more_runs;
+    }
+}
+
 int main(int count, char **words)
 {
     unsigned char unit[unit_bytes];
     size_t size = 0;
     const char *mode = count > 1 ? words[1] : "";
-    fixture_chunks[1][0] = chunk_allocated;
-    fixture_chunks[1][1] = reachable_bits;
-    fixture_chunks[2][0] = chunk_quarantined;
-    fixture_chunks[2][1] = ignored_bits;
+    if (fixture_replay_only(mode)) {
+        return 0;
+    }
+    fixture_chunks_set();
     fixture_modes(mode);
     atexit(fixture_finish);
     for (int i = 0; i < fixture_units; i++) {
@@ -336,5 +369,6 @@ int main(int count, char **words)
     for (int i = 0; strcmp(mode, "selfcall") == 0 && i < self_calls; i++) {
         LLVMFuzzerTestOneInput(unit, size);
     }
+    fixture_counted(mode);
     return 0;
 }
