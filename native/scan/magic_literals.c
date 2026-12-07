@@ -81,6 +81,16 @@ static bool is_word_byte(char byte)
     return (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') || (byte >= '0' && byte <= '9') || byte == '_';
 }
 
+static bool is_outside_parentheses(struct text type, size_t offset)
+{
+    size_t depth = 0;
+    for (size_t i = 0; i < offset; i++) {
+        depth += type.bytes[i] == '(';
+        depth -= type.bytes[i] == ')' && depth > 0;
+    }
+    return depth == 0;
+}
+
 static bool has_const_word(struct text qualifiers)
 {
     struct text word = text_of("const");
@@ -88,7 +98,7 @@ static bool has_const_word(struct text qualifiers)
     while (offset < qualifiers.length) {
         size_t end = offset + word.length;
         bool alone = (offset == 0 || !is_word_byte(qualifiers.bytes[offset - 1])) && (end == qualifiers.length || !is_word_byte(qualifiers.bytes[end]));
-        if (alone) {
+        if (alone && is_outside_parentheses(qualifiers, offset)) {
             return true;
         }
         offset = text_find(qualifiers, word, offset + 1);
