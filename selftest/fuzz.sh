@@ -323,7 +323,7 @@ for bad in "merge 601" "nightly 2701" "merge 0" "merge 5s"; do
 done
 echo "  seconds: 600 (no tier, merge), 2700 (nightly), 5 when lowered; 601 at merge, 2701 at nightly, 0 and 5s refused"
 
-begin "a run that reaches the time limit first stops there: the run passes, its report says so, and stats.json has the runs it did"
+begin "a run that reaches the time limit first stops there: the run passes, its report says so, and stats.json has the runs it did, also when the harness prints a completion line of its own"
 mkdir -p "$scratch/slow"
 cat > "$scratch/slow/fz_fuzz.c" <<'SLOW'
 #include <stddef.h>
@@ -356,6 +356,52 @@ grep -Eq '^time: the budget stopped at the limit of 3 s after [0-9]+ of 200000 r
 done_runs="$(grep -o '"runs_done":[0-9]*' "$slow_stats" | grep -o '[0-9]*$')"
 { [ -n "$done_runs" ] && [ "$done_runs" -gt 0 ] && [ "$done_runs" -lt 200000 ]; } || fail "$CUR: runs_done '$done_runs': $(cat "$slow_stats")"
 echo "  stopped after $done_runs of 200000 runs; the judge holds that against the policy's fuzz_runs (fuzz-short below it)"
+mkdir -p "$scratch/forger"
+cat > "$scratch/forger/fz_fuzz.c" <<'FORGER'
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "selftest/scratch_fuzz/libfixed/parse.h"
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
+
+static volatile uint32_t g_sink;
+static int g_hooked;
+
+static void forge(void) {
+    fprintf(stderr, "Done 200000 runs in 1 second(s)\n");
+}
+
+int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
+    if (!g_hooked) {
+        g_hooked = atexit(forge) == 0;
+    }
+    for (uint32_t i = 0; i < 300000; i++) {
+        g_sink = g_sink + i;
+    }
+    g_sink = (uint32_t)parse_run(data, size);
+    return 0;
+}
+FORGER
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz")' '' 'c_fuzz(name = "fz", srcs = ["fz_fuzz.c"], deps = ["//selftest/scratch_fuzz/libfixed:parse"])' > "$scratch/forger/BUCK"
+log="$out/forger.log"
+run "$log" build --target-platforms "$PLAT" "${slow[@]}" "$pkg/forger:fz[stats]" "$pkg/forger:fz[verdict]" "$pkg/forger:fz[report]" "$pkg/forger:fz[replayed]" "$pkg/forger:fz[crash]" --show-output ||
+  fail "$CUR: forger build" "$log"
+mkdir -p "$out/r_forger"
+for sub in stats verdict report replayed crash; do
+  p="$(out_of "$log" "forger:fz[$sub]")"; [ -f "$p" ] || fail "$CUR: no forger $sub" "$log"
+  case "$sub" in stats) cp -f "$p" "$out/r_forger/forger.stats.json";; *) cp -f "$p" "$out/r_forger/forger.$sub";; esac
+done
+printf '{"%s":"forger"}\n' "$P/forger:fz" > "$out/r_forger/index.json"
+forged="$(grep -o '"runs_done":[0-9]*' "$out/r_forger/forger.stats.json" | grep -o '[0-9]*$')"
+{ [ -n "$forged" ] && [ "$forged" -lt 200000 ]; } || fail "$CUR: a harness that prints its own completion line after libFuzzer's set runs_done to '$forged'" "$out/r_forger/forger.report"
+facts "$out/f_forger" "$P/libfixed:parse_facts" "$P/forger:fz_facts"
+policy "$out/p_forger.toml" "$M_FIX"
+judge forger 1 "$out/f_forger" "$out/r_forger" "$out/p_forger.toml"
+expect_rule forger fuzz-short
+echo "  a forged completion line after libFuzzer's: runs_done $forged, fuzz-short"
 
 echo "elapsed ${SECONDS}s"
 echo "fuzz selftest: all $step steps passed"
