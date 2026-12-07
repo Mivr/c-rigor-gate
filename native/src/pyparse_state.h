@@ -36,9 +36,10 @@ struct py_parser {
     bool failed;
     bool undecided;
     long depth;
-    struct py_memo *memo;
+    struct py_memo **memo_chunks;
+    size_t memo_chunk_count;
+    size_t memo_chunk_slots;
     size_t memo_base;
-    size_t memo_rows;
     size_t memo_used;
 };
 
