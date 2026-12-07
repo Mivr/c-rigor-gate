@@ -1,0 +1,9 @@
+{
+  "bypass": "declaration against another type across a c_wasm link",
+  "description": "util/left.c declares right_read(const int32_t *) by hand; util/right.c defines right_read(int32_t *). Only the c_wasm //util:web links the two libraries, so only its structure record makes them linked (#578 item 4).",
+  "fail": {
+    "structure": [
+      "declaration-type-mismatch"
+    ]
+  }
+}

@@ -10,14 +10,14 @@
 #include <string.h>
 
 static const char *const document_keys[] = {"schema", "label", "kind", "deps", "srcs", "units"};
-static const char *const structure_kinds[] = {"c_library", "c_binary", "c_test", "c_fuzz", "c_sim", "c_android_so"};
+static const char *const structure_kinds[] = {"c_library", "c_binary", "c_test", "c_fuzz", "c_sim", "c_android_so", "c_wasm"};
 
 static bool identity(const struct facts_reader *reader, const struct json_value *document, struct structure *parsed)
 {
     const struct json_value *schema = json_get_literal(document, "schema");
     const struct json_value *label = json_get_literal(document, "label");
     const struct json_value *kind = json_get_literal(document, "kind");
-    struct name_list kinds = {structure_kinds, 6};
+    struct name_list kinds = {structure_kinds, 7};
     if (schema->kind != JSON_INTEGER || !json_number_equals(schema, 1)) {
         return facts_fail(reader, "unsupported schema");
     }
@@ -103,8 +103,18 @@ static bool sortable(const struct facts_reader *reader, const struct json_value 
     return pyvalue_sort(access, items, srcs->count);
 }
 
+static bool links_only(const struct facts_reader *reader, const struct json_value *srcs, struct structure *parsed)
+{
+    parsed->src_count = 0;
+    parsed->srcs = arena_allocate(reader->arena, sizeof *parsed->srcs);
+    return (srcs->count == 0 && parsed->unit_count == 0) || facts_fail(reader, "a c_wasm only links its deps: it has no srcs and no units");
+}
+
 static bool parse_sources(const struct facts_reader *reader, const struct json_value *srcs, struct structure *parsed)
 {
+    if (text_is(parsed->kind, "c_wasm")) {
+        return links_only(reader, srcs, parsed);
+    }
     if (parsed->unit_count == 0) {
         return facts_fail(reader, "srcs and units disagree (a source without a unit, or the reverse)");
     }

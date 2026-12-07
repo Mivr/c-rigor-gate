@@ -125,6 +125,33 @@ M 100644 inline struct-contract-uses/note
 data 237
 rigor-c only (#573, G4d): the gate at 64b6e93 had no contract_uses. raw-contract-call per use of a unit, two equal uses as one finding; the kinds of the G4d fixes (array, field, global, indirection, offset, typeof, union) as the others.
 
+M 100644 inline struct-declaration-type-mismatch-wasm/case/plan.json
+data 222
+{"every": ["//left:left", "//right:right", "//side:side"], "header_only": [], "modules": ["//left:left", "//right:right", "//side:side", "//web:web"], "built": ["//left:left", "//right:right", "//side:side", "//web:web"]}
+
+M 100644 inline struct-declaration-type-mismatch-wasm/case/policy.toml
+data 0
+
+M 100644 inline struct-declaration-type-mismatch-wasm/case/structure/000.json
+data 671
+{"schema":1,"label":"//left:left","kind":"c_library","deps":[],"srcs":["left/left.c"],"units":[{"src":"left/left.c","files":[{"path":"left/left.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"left_get","key":"left_get","static":false,"file":"left/left.c","line":4,"end_line":6,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"linked":[{"file":"left/left.c","line":2,"name":"right_read","kind":"function","defined":false,"type":"int (const int *)"},{"file":"left/left.c","line":4,"name":"left_get","kind":"function","defined":true,"type":"int (int *)"}]}]}
+
+M 100644 inline struct-declaration-type-mismatch-wasm/case/structure/001.json
+data 670
+{"schema":1,"label":"//right:right","kind":"c_library","deps":[],"srcs":["right/right.c"],"units":[{"src":"right/right.c","files":[{"path":"right/right.c","lines":10,"bytes":100,"longest_line":40}],"functions":[{"name":"right_read","key":"right_read","static":false,"file":"right/right.c","line":2,"end_line":4,"body_lines":3,"split":false,"macro":false,"params":1,"nesting":0,"cyclomatic":1,"statements":1,"calls":[],"indirect":[],"refs":[]}],"refs":[],"linked":[{"file":"right/right.c","line":2,"name":"right_read","kind":"function","defined":true,"type":"int (int *)"},{"file":"right/right.c","line":6,"name":"apart","kind":"object","defined":true,"type":"long"}]}]}
+
+M 100644 inline struct-declaration-type-mismatch-wasm/case/structure/002.json
+data 321
+{"schema":1,"label":"//side:side","kind":"c_library","deps":[],"srcs":["side/side.c"],"units":[{"src":"side/side.c","files":[{"path":"side/side.c","lines":10,"bytes":100,"longest_line":40}],"functions":[],"refs":[],"linked":[{"file":"side/side.c","line":2,"name":"apart","kind":"object","defined":false,"type":"int"}]}]}
+
+M 100644 inline struct-declaration-type-mismatch-wasm/case/structure/003.json
+data 109
+{"schema":1,"label":"//web:web","kind":"c_wasm","deps":["//left:left","//right:right"],"srcs":[],"units":[]}
+
+M 100644 inline struct-declaration-type-mismatch-wasm/note
+data 365
+#578 item 4: a c_wasm has a structure record with its deps and no units, so the libraries it links are linked: left declares right_read with const on the pointee and right defines it without, and only the c_wasm //web:web reaches both (why type); side declares apart, which right defines with another type, and nothing reaches both, so it is not compared; new case
+
 M 100644 inline struct-declaration-type-mismatch/case/plan.json
 data 183
 {"every":["//core:core","//util:util","//alone:alone"],"header_only":[],"modules":["//core:core","//util:util","//alone:alone"],"built":["//core:core","//util:util","//alone:alone"]}
@@ -1999,6 +2026,17 @@ data 23
 M 100644 inline struct-variadic/case/structure/000.json
 data 1594
 {"schema": 1, "label": "//core:core", "kind": "c_library", "deps": [], "srcs": ["core/core.c"], "units": [{"src": "core/core.c", "files": [{"path": "core/core.c", "lines": 10, "bytes": 100, "longest_line": 40}], "functions": [{"name": "v", "key": "v", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "int ( const char * , ... )"}, {"name": "w", "key": "w", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "int ( ... )"}, {"name": "x", "key": "x", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "int ( void )"}, {"name": "y", "key": "y", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "int ( )"}, {"name": "z", "key": "z", "static": false, "file": "core/core.c", "line": 3, "end_line": 5, "body_lines": 3, "split": false, "macro": false, "params": 2, "nesting": 0, "cyclomatic": 1, "statements": 1, "calls": [], "indirect": [], "refs": [], "type": "int ( int , ...x )"}], "refs": []}]}
+M 100644 inline struct-wasm-with-units/case/policy.toml
+data 0
+
+M 100644 inline struct-wasm-with-units/case/structure/003.json
+data 223
+{"schema":1,"label":"//web:web","kind":"c_wasm","deps":["//left:left"],"srcs":["web/glue.c"],"units":[{"src":"web/glue.c","files":[{"path":"web/glue.c","lines":10,"bytes":100,"longest_line":40}],"functions":[],"refs":[]}]}
+
+M 100644 inline struct-wasm-with-units/note
+data 114
+#578 item 4: a c_wasm record only links its deps; one with a source and a unit is refused (fail closed); new case
+
 C "struct-binary-same-main/case/manifest.json" struct-build-failed-all/case/manifest.json
 C "struct-binary-same-main/run" struct-build-failed-all/run
 C "struct-binary-same-main/work" struct-build-failed-all/work
@@ -2037,6 +2075,8 @@ C "struct-contract-use-kind/case/plan.json" struct-contract-uses/case/plan.json
 C "struct-consistency/case/structure/001.json" struct-contract-uses/case/structure/001.json
 C "struct-binary-same-main/run" struct-contract-uses/run
 C "struct-binary-same-main/work" struct-contract-uses/work
+C "struct-binary-same-main/case/manifest.json" struct-declaration-type-mismatch-wasm/case/manifest.json
+C "struct-binary-same-main/run" struct-declaration-type-mismatch-wasm/run
 C "struct-binary-same-main/case/manifest.json" struct-declaration-type-mismatch/case/manifest.json
 C "struct-binary-same-main/run" struct-declaration-type-mismatch/run
 C "struct-binary-same-main/work" struct-declaration-type-mismatch/work
@@ -2741,6 +2781,12 @@ C "struct-binary-same-main/case/manifest.json" struct-variadic/case/manifest.jso
 C "struct-consistency/case/plan.json" struct-variadic/case/plan.json
 C "struct-binary-same-main/run" struct-variadic/run
 C "struct-binary-same-main/work" struct-variadic/work
+C "struct-binary-same-main/case/manifest.json" struct-wasm-with-units/case/manifest.json
+C "struct-declaration-type-mismatch-wasm/case/plan.json" struct-wasm-with-units/case/plan.json
+C "struct-declaration-type-mismatch-wasm/case/structure/000.json" struct-wasm-with-units/case/structure/000.json
+C "struct-declaration-type-mismatch-wasm/case/structure/001.json" struct-wasm-with-units/case/structure/001.json
+C "struct-declaration-type-mismatch-wasm/case/structure/002.json" struct-wasm-with-units/case/structure/002.json
+C "struct-binary-same-main/run" struct-wasm-with-units/run
 commit refs/heads/after
 committer cases <cases@localhost> 0 +0000
 data 0
@@ -2920,6 +2966,22 @@ d case/tree
 M 100644 inline struct-contract-uses/work/out.json
 data 1741
 {"findings":[{"file":"core/core.c","line":2,"module":"//core:core","name":"ev_out","rule":"raw-contract-call","severity":"error","use":"object"},{"file":"core/core.c","line":4,"module":"//core:core","name":"ev_reserve","rule":"raw-contract-call","severity":"error","use":"call"},{"file":"core/core.c","line":5,"module":"//core:core","name":"ev_out **","rule":"raw-contract-call","severity":"error","use":"indirection"},{"file":"core/core.c","line":6,"module":"//core:core","name":"ev_out","rule":"raw-contract-call","severity":"error","use":"offset"},{"file":"core/core.c","line":7,"module":"//core:core","name":"typeof (out)","rule":"raw-contract-call","severity":"error","use":"typeof"},{"file":"core/core.c","line":8,"module":"//core:core","name":"ev_out *[2]","rule":"raw-contract-call","severity":"error","use":"array"},{"file":"core/core.c","line":9,"module":"//core:core","name":"ev_out *","rule":"raw-contract-call","severity":"error","use":"global"},{"file":"core/core.h","line":7,"module":"//core:core","name":"host","rule":"raw-contract-call","severity":"error","use":"member"},{"file":"core/core.h","line":8,"module":"//core:core","name":"ev_out *","rule":"raw-contract-call","severity":"error","use":"union"},{"file":"core/core.h","line":9,"module":"//core:core","name":"ev_out *","rule":"raw-contract-call","severity":"error","use":"field"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":1},"//util:util":{"functions":1}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-declaration-type-mismatch-wasm/exit
+data 2
+1
+
+M 100644 inline struct-declaration-type-mismatch-wasm/stdout
+data 28
+structure FAIL (1 findings)
+
+M 100644 inline struct-declaration-type-mismatch-wasm/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-declaration-type-mismatch-wasm/work/out.json
+data 761
+{"findings":[{"definition_file":"right/right.c","definition_kind":"function","definition_line":2,"definition_type":"int (int *)","file":"left/left.c","kind":"function","line":2,"module":"//left:left","name":"right_read","rule":"declaration-type-mismatch","severity":"error","type":"int (const int *)","why":"type"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":2,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//left:left":{"functions":1},"//right:right":{"functions":1},"//side:side":{"functions":0},"//web:web":{"functions":0}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
 
 M 100644 inline struct-declaration-type-mismatch/exit
 data 2
@@ -5592,5 +5654,21 @@ d case/tree
 M 100644 inline struct-variadic/work/out.json
 data 662
 {"findings":[{"file":"core/core.c","function":"v","line":3,"module":"//core:core","rule":"variadic-definition","severity":"error","type":"int ( const char * , ... )"},{"file":"core/core.c","function":"w","line":3,"module":"//core:core","rule":"variadic-definition","severity":"error","type":"int ( ... )"}],"gate":"structure","metadata":{"address_taken":[],"calls":0,"functions":5,"indirect_sites":{},"library_callbacks":{},"limits":{"cyclomatic":10,"file_lines":500,"function_lines":20,"line_length":160,"nesting":3,"params":4,"statements":20},"modules":{"//core:core":{"functions":5}},"typing":{"converted":[],"enabled":false,"untyped":null}},"status":"FAIL"}
+
+M 100644 inline struct-wasm-with-units/exit
+data 2
+2
+
+M 100644 inline struct-wasm-with-units/stderr
+data 123
+rigor: internal error: InternalError: @CASE@/structure/003.json: a c_wasm only links its deps: it has no srcs and no units
+
+M 100644 inline struct-wasm-with-units/unseen
+data 12
+d case/tree
+
+M 100644 inline struct-wasm-with-units/work/out.json
+data 218
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"structure","metadata":{"error":"InternalError: @CASE@/structure/003.json: a c_wasm only links its deps: it has no srcs and no units"},"status":"FAIL"}
 
 done

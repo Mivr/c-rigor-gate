@@ -207,6 +207,17 @@ def _header_only(grade, label):
     entry = {"headers": [[header.short_path, path] for header, path in zip(headers, paths)], "label": module_label(product, label)}
     return entry, dict(zip(paths, headers))
 
+def _wasm_records(grade, names):
+    """{label: structure file} of each `c_wasm` (#578): its deps that have structure facts and no units, so that the structure judge
+    links the libraries it links (`declaration-type-mismatch`). It is built by no action of the grade: its deps are its own text."""
+    product, known, records = grade.product, {name: True for name in names}, {}
+    for number, (label, node) in enumerate(sorted(product.kinds.get("wasm_module", {}).items())):
+        deps = sorted({module_label(product, str(dep)): True for dep in attribute(node, "deps", [])}.keys())
+        module = module_label(product, label)
+        record = {"deps": [dep for dep in deps if dep in known], "kind": "c_wasm", "label": module, "schema": 1, "srcs": [], "units": []}
+        records[module] = document(grade, "structure-wasm-" + index_text(number), record)
+    return records
+
 def _judge_structure(grade, targets, found, facts, judged):
     product = grade.product
     every, modules, header_only = [], [], []
@@ -227,13 +238,17 @@ def _judge_structure(grade, targets, found, facts, judged):
             built.append(module_label(product, module))
             files[index_text(number) + ".json"] = found[key]
     names = sorted([module_label(product, module) for module in modules])
-    plan = {"built": built, "every": sorted([module_label(product, module) for module in every]), "header_only": entries, "modules": names}
+    wasm = _wasm_records(grade, names) if modules else {}
+    for number, module in enumerate(sorted(wasm.keys())):
+        files["wasm-" + index_text(number) + ".json"] = wasm[module]
+    built += sorted(wasm.keys())
+    plan = {"built": built, "every": sorted([module_label(product, module) for module in every]), "header_only": entries, "modules": sorted(names + wasm.keys())}
     made = directory(grade, "structure", files) if modules else None
     if not judged:
         return made
     if modules:
         keys = [(RELEASE, label, "") for label in targets.structure] + [(ANDROID, label, "") for label in targets.structure_android]
-        code = 0 if len(built) == len(modules) else 3
+        code = 0 if len(built) == len(modules) + len(wasm) else 3
         grade.driver["structure"] = {"actions": {platform: True for platform, _, _ in keys}.keys(), "exit_code": code} | stderr_tail(found, keys)
     policy = required(grade, "policy.toml")
     grade.judge(grade, "structure", {"plan": document(grade, "structure", plan), "policy": policy, "structure": made, "tree": directory(grade, "headers", tree)})
