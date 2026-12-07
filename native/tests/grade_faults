@@ -87,18 +87,18 @@ a special file added to the product|product-special|LATE|/work/tree/product: cor
 
 # An uncached grade: TWIST|END|TEXT, and what the one finding of the `toolchain` result has, as a JSON object. A wrong tree says this:
 differs='"rule": "toolchain-mismatch", "step": "verify", "exit_code": 3, "verifier_exit_code": 1, "first_difference": "lib/a b.so"'
-toolchain_table='a toolchain tree that differs|differs:jdk_verified|FAIL|toolchain      FAIL|{"manifest": "toolchains/jdk.manifest", '$differs'}
-two toolchain trees that differ|differs:ndk_verified differs:jdk_verified|FAIL||{"manifest": "toolchains/ndk.manifest", '$differs'}
-an archive that is not what its manifest says|unpacked-differently:ndk|FAIL|toolchain      FAIL|{"manifest": "toolchains/ndk.manifest", '$differs'}
-two archives, and one cannot be unpacked|not-unpacked:llvm unpacked-differently:jdk|FAIL||{"manifest": "toolchains/jdk.manifest", '$differs'}
+toolchain_table='a toolchain tree that differs|android differs:jdk_verified|FAIL|toolchain      FAIL|{"manifest": "toolchains/jdk.manifest", '$differs'}
+two toolchain trees that differ|android differs:ndk_verified differs:jdk_verified|FAIL||{"manifest": "toolchains/ndk.manifest", '$differs'}
+an archive that is not what its manifest says|android unpacked-differently:ndk|FAIL|toolchain      FAIL|{"manifest": "toolchains/ndk.manifest", '$differs'}
+two archives, and one cannot be unpacked|android not-unpacked:llvm unpacked-differently:jdk|FAIL||{"manifest": "toolchains/jdk.manifest", '$differs'}
 an archive that cannot be unpacked|not-unpacked:llvm|FAIL|toolchain      FAIL|{"step": "fetch", "exit_code": 3, "manifest": null, "first_difference": null, "verifier_exit_code": null}
 a verification from the cache|from-cache:llvm_verified|FAIL|toolchain      FAIL|{"step": "verify-served-from-cache", "exit_code": 0}
 a toolchain that cannot be fetched|fetch-fails|FAIL|toolchain      FAIL|{"step": "fetch", "exit_code": 3, "manifest": null}
 a verification that did not run|unverified:sysroot_verified|STOP|did not say that it verified the toolchain tree sysroot|
 a verification that is there twice|twice:sysroot_verified|STOP|did not say that it verified the toolchain tree sysroot|
-a tree that differs although Buck2 ends well|differs-and-says-nothing:ndk_verified|STOP|did not say that it verified the toolchain tree ndk|
-a verification without its messages|odd-verification:ndk_verified|STOP|an odd verification of a tree|
-a verification that is there too often|often:ndk_verified|STOP|an odd verification of a tree|
+a tree that differs although Buck2 ends well|android differs-and-says-nothing:ndk_verified|STOP|did not say that it verified the toolchain tree ndk|
+a verification without its messages|android odd-verification:ndk_verified|STOP|an odd verification of a tree|
+a verification that is there too often|android often:ndk_verified|STOP|an odd verification of a tree|
 the farm fails while the toolchain is verified|lost-farm:llvm_verified|STOP|the farm failed while the toolchain was verified|
 actions from the cache|cached-anyway|STOP|`first` of an uncached grade took actions from the cache|
 a cut log of the fetch|cut-fetch-log|STOP|cannot trust the Buck2 event log|
@@ -106,10 +106,10 @@ a cut log of the verification|cut-verify-log|STOP|cannot trust the Buck2 event l
 
 # A grade that builds the witness tree, in a daemon of its own, uncached: TWIST|END|TEXT
 witness_table='a witness tree|daemon|PASS|
-a toolchain tree that differs in the daemon of the witness|witness-differs:jdk_verified|STOP|re-check failed after the toolchain gate
-an archive that is not what its manifest says, in the daemon of the witness|witness-unpacked-differently:jdk|STOP|re-check failed
-a verification from the cache in the daemon of the witness|witness-from-cache:jdk_verified|STOP|re-check failed after the toolchain gate
-a verification that did not run in the daemon of the witness|witness-unverified:jdk_verified|STOP|did not say that it verified'
+a toolchain tree that differs in the daemon of the witness|android witness-differs:jdk_verified|STOP|re-check failed after the toolchain gate
+an archive that is not what its manifest says, in the daemon of the witness|android witness-unpacked-differently:jdk|STOP|re-check failed
+a verification from the cache in the daemon of the witness|android witness-from-cache:jdk_verified|STOP|re-check failed after the toolchain gate
+a verification that did not run in the daemon of the witness|android witness-unverified:jdk_verified|STOP|did not say that it verified'
 
 witness_files() { # witness_files [FILE TEXT]...: a witness for //core:core in given/witness, and a task and a policy that allow it
   put given/witness/witness.toml $'product = "fake"\n\n[module."//core:core"]\norigin = "t"\nwritten_against = "'"$zeros"$'"\n'
@@ -878,13 +878,39 @@ case_own_rules() {
     fail "Buck2 builds a tree that is not the product's"
 }
 
-case_verified_toolchain() {
+verified_trees() { # verified_trees COUNT LAST: the toolchain result lists COUNT manifests, the last one of LAST, and the trees left out
+  jq -e --arg sum "$(sha256sum < "$w/work/tree/gate/toolchains/$2.manifest" | cut -d ' ' -f 1)" --arg last "$2" --argjson count "$1" '.metadata.verified == true and
+    .findings[0].rule == "toolchain-verified" and (.findings[0].manifests | length == $count and .[-1] == {path: "toolchains/\($last).manifest", sha256: $sum})
+    and (.metadata.trees | length == $count and .[-1] == $last) and (.metadata.trees + .metadata.trees_not_needed | length == 6)' \
+    "$w/work/results/toolchain.json" > /dev/null || fail "$(cat "$w/work/results/toolchain.json")"
+}
+
+case_verified_toolchain() { # a product without a target of an Android kind needs llvm and sysroot only
   world ''
   grade --uncached
   expect PASS
-  jq -e --arg sum "$(sha256sum < "$w/work/tree/gate/toolchains/jdk.manifest" | cut -d ' ' -f 1)" '.metadata.verified == true and
-    .findings[0].rule == "toolchain-verified" and (.findings[0].manifests | length == 6 and .[5] == {path: "toolchains/jdk.manifest", sha256: $sum})' \
-    "$w/work/results/toolchain.json" > /dev/null || fail "$(cat "$w/work/results/toolchain.json")"
+  verified_trees 2 sysroot
+}
+
+case_verified_android_toolchain() { # a product with a target of an Android kind needs all six trees
+  world 'android'
+  grade --uncached
+  expect PASS
+  verified_trees 6 jdk
+}
+
+case_toolchain_when_the_kinds_are_unknown() { # a query of the kinds that fails verifies all six trees
+  world 'uquery-fails'
+  grade --uncached
+  expect PASS
+  verified_trees 6 jdk
+}
+
+case_android_tree_of_a_linux_product() { # a product without an Android kind does not verify the jdk tree, so a jdk tree that differs is not seen here
+  world 'differs:jdk_verified'
+  grade --uncached
+  expect PASS
+  verified_trees 2 sysroot
 }
 
 case_bad_path() { # a file whose name the gate does not write is not graded, so the product fails

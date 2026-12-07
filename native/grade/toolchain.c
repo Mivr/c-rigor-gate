@@ -12,13 +12,16 @@ enum { STDERR_TAIL = 3000, STEP_WORDS = 8 };
 
 static const char *const trees[] = {"llvm", "sysroot", "ndk", "android_build_tools", "android_platform", "jdk"};
 
-enum { TREE_COUNT = sizeof trees / sizeof trees[0] };
+static const char android_kinds[] = "kind('^(android_so|android_version_script|apk|apk_check|apk_lab|c_android_facts|c_android_structure_rule)$', ";
+
+enum { TREE_COUNT = sizeof trees / sizeof trees[0], LINUX_TREES = 2 };
 
 struct step {
     const struct grading *grading;
     const char *tree;
     const char *name;
     const char *suffix;
+    size_t count;
     int code;
     struct text errors;
     struct event_summary events;
@@ -51,7 +54,7 @@ static bool call_step(struct step *step, const char *log)
     if (text_is(text_of(step->name), "verify")) {
         words[buck.count++] = text_of("--no-remote-cache");
     }
-    for (size_t i = 0; i < TREE_COUNT; i++) {
+    for (size_t i = 0; i < step->count; i++) {
         words[buck.count++] = buffer_wrapped(arena, "toolchains//:", text_of(trees[i]), step->suffix);
     }
     if (!tree_buck_run(step->grading, &buck, &result)) {
@@ -133,7 +136,7 @@ static void keep_first_failure(const struct step *step, struct mismatch *mismatc
 static bool check_verifications(const struct step *step, struct mismatch *mismatch)
 {
     struct arena *arena = step->grading->arena;
-    for (size_t i = 0; i < TREE_COUNT; i++) {
+    for (size_t i = 0; i < step->count; i++) {
         const struct verification *verification = verification_of(step, buffer_wrapped(arena, "", text_of(trees[i]), step->suffix));
         if (verification == NULL || verification->has_failed) {
             return grading_refuse(step->grading, "Buck2 did not say that it verified the toolchain tree ", text_of(trees[i]));
@@ -145,10 +148,36 @@ static bool check_verifications(const struct step *step, struct mismatch *mismat
     return true;
 }
 
-static bool verify(const struct grading *grading, const char *tree, struct mismatch *mismatch)
+static bool has_line(struct text output)
 {
-    struct step fetch = {.grading = grading, .tree = tree, .name = "fetch", .suffix = "_ref"};
-    struct step check = {.grading = grading, .tree = tree, .name = "verify", .suffix = "_verified"};
+    bool found = false;
+    for (size_t i = 0; i < output.length; i++) {
+        found = found || (output.bytes[i] != '\n' && output.bytes[i] != ' ');
+    }
+    return found;
+}
+
+static bool count_needed(const struct grading *grading, const char *tree, size_t *count)
+{
+    struct buffer query;
+    struct child_result result;
+    buffer_start(&query, grading->arena);
+    buffer_add_string(&query, android_kinds);
+    buffer_add_text(&query, grading->options.cell);
+    buffer_add_string(&query, "//...)");
+    const struct text words[] = {text_of("uquery"), buffer_text(&query)};
+    const struct buck_call buck = {tree, words, sizeof words / sizeof words[0]};
+    if (!tree_buck_run(grading, &buck, &result)) {
+        return false;
+    }
+    *count = result.code != 0 || has_line(result.output) ? TREE_COUNT : LINUX_TREES;
+    return true;
+}
+
+static bool verify(const struct grading *grading, const char *tree, size_t count, struct mismatch *mismatch)
+{
+    struct step fetch = {.grading = grading, .tree = tree, .name = "fetch", .suffix = "_ref", .count = count};
+    struct step check = {.grading = grading, .tree = tree, .name = "verify", .suffix = "_verified", .count = count};
     *mismatch = (struct mismatch){.step = NULL};
     if (!run_step(&fetch)) {
         return false;
@@ -198,11 +227,23 @@ static void add_mismatch(const struct grading *grading, const struct mismatch *m
     json_put_text(arena, result->metadata, "stderr_tail", message_of(grading, mismatch));
 }
 
-static bool add_manifests(const struct grading *grading, struct gate_result *result)
+static void add_trees(const struct grading *grading, size_t count, struct gate_result *result)
+{
+    struct arena *arena = grading->arena;
+    struct json_value *verified = json_new(arena, JSON_ARRAY);
+    struct json_value *skipped = json_new(arena, JSON_ARRAY);
+    for (size_t i = 0; i < TREE_COUNT; i++) {
+        json_append(arena, i < count ? verified : skipped, json_literal(arena, trees[i]));
+    }
+    json_put_literal(arena, result->metadata, "trees", verified);
+    json_put_literal(arena, result->metadata, "trees_not_needed", skipped);
+}
+
+static bool add_manifests(const struct grading *grading, size_t count, struct gate_result *result)
 {
     struct arena *arena = grading->arena;
     struct json_value *manifests = json_new(arena, JSON_ARRAY);
-    for (size_t i = 0; i < TREE_COUNT; i++) {
+    for (size_t i = 0; i < count; i++) {
         struct text name = buffer_wrapped(arena, "toolchains/", text_of(trees[i]), ".manifest");
         struct json_value *manifest = json_new(arena, JSON_OBJECT);
         struct text data;
@@ -227,24 +268,27 @@ bool toolchain_gate_run(const struct grading *grading, struct gate_result *resul
         json_put_literal(arena, result->metadata, "verified", json_boolean(arena, false));
         return true;
     }
-    if (!verify(grading, "tree", &mismatch)) {
+    size_t count = TREE_COUNT;
+    if (!count_needed(grading, "tree", &count) || !verify(grading, "tree", count, &mismatch)) {
         return false;
     }
     json_put_literal(arena, result->metadata, "verified", json_boolean(arena, mismatch.step == NULL));
+    add_trees(grading, count, result);
     if (mismatch.step != NULL) {
         add_mismatch(grading, &mismatch, result);
         return true;
     }
-    return add_manifests(grading, result);
+    return add_manifests(grading, count, result);
 }
 
 bool toolchain_require_verified(const struct grading *grading, const char *tree)
 {
     struct mismatch mismatch;
+    size_t count = TREE_COUNT;
     if (!grading->options.uncached) {
         return true;
     }
-    if (!verify(grading, tree, &mismatch)) {
+    if (!count_needed(grading, tree, &count) || !verify(grading, tree, count, &mismatch)) {
         return false;
     }
     return mismatch.step == NULL || grading_refuse(grading, "toolchain re-check failed after the toolchain gate: ", message_of(grading, &mismatch));

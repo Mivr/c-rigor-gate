@@ -68,7 +68,8 @@ misfit() { # what Buck2 said of a tree that is not the one of its manifest: the 
 }
 
 verify() { # the toolchain trees may come from the cache, for this daemon, when workers compared every byte with the manifests, and did it now
-  local tree trees=(llvm sysroot ndk android_build_tools android_platform jdk) base=(build --target-platforms toolchains//:linux_release --materializations none) ran refs checks
+  # The programs need llvm and sysroot. The build is uncached, so any other tree it took would be unpacked on a worker and compared there.
+  local tree trees=(llvm sysroot) base=(build --target-platforms toolchains//:linux_release --materializations none) ran refs checks
   refs=("${trees[@]/%/_ref}") checks=("${trees[@]/%/_verified}")
   refs=("${refs[@]/#/toolchains//:}") checks=("${checks[@]/#/toolchains//:}")
   buck2 "${base[@]}" "${refs[@]}" || failed "cannot fetch the toolchain$(misfit)"

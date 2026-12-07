@@ -362,6 +362,10 @@ if twisted daemon; then daemon "$1"; fi
 case $1 in
   kill) exit 0 ;;
   build) build "$@"; exit ;;
+  uquery) # the product's targets of an Android kind: none, one with the twist `android`, or no answer
+    if twisted uquery-fails; then echo "Error evaluating expression" >&2; exit 3; fi
+    if twisted android; then echo "product//app:app_so"; fi
+    exit 0 ;;
 esac
 if twisted "wait-$stage"; then wait_here; fi
 inputs=$tree/grade/inputs

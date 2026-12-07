@@ -20,7 +20,7 @@ an odd layout|odd-layout||2|Buck2 answered without a layout
 an answer to another plan|stale-plan-lane||2|read another plan
 a cut event log|cut-log||2|cut short
 the farm fails|farm-failed||2|lost the farm
-a toolchain tree that differs|differs:jdk_verified|--uncached|2|re-check failed after the toolchain gate
+a toolchain tree that differs|android differs:jdk_verified|--uncached|2|re-check failed after the toolchain gate
 a verified toolchain||--uncached|0|PASS
 a product file changed|product-changed||2|wrote into the product'"'"'s directory
 an entry added to a directory of the product and removed|product-transient||2|/work/tree/product: core'
