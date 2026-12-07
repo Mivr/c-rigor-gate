@@ -70,8 +70,8 @@ data 757
 ①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①① a b c
 
 M 100644 inline compare-18/note
-data 147
-#426: a value over 512 bytes that a message echoes is shown as its first 120 characters and its size in bytes; the gate at 64b6e93 echoed it whole
+data 164
+#426: an echo over 512 bytes is shown as its first 120 characters, its size in bytes and the first 16 hex digits of its sha256; the gate at 64b6e93 echoed it whole
 
 M 100644 inline compare-19/case/b
 data 9
@@ -8780,8 +8780,8 @@ data 2
 2
 
 M 100644 inline compare-18/stderr
-data 425
-sim_merge: invalid literal for int() with base 10: '①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①… (752 bytes)
+data 450
+sim_merge: invalid literal for int() with base 10: '①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①… (752 bytes, sha256 9a230e4fd1ce8b3b)
 
 M 100644 inline compare-18/unseen
 data 11
@@ -8816,8 +8816,8 @@ data 2
 2
 
 M 100644 inline compare-20/stderr
-data 188
-sim_merge: invalid literal for int() with base 10: '99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999… (4305 bytes)
+data 213
+sim_merge: invalid literal for int() with base 10: '99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999… (4305 bytes, sha256 f23d6559dd6d4f63)
 
 M 100644 inline compare-20/unseen
 data 11
@@ -11667,8 +11667,8 @@ data 2
 1
 
 M 100644 inline hashes-18/stderr
-data 426
-ValueError: invalid literal for int() with base 10: '①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①… (752 bytes)
+data 451
+ValueError: invalid literal for int() with base 10: '①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①①… (752 bytes, sha256 9a230e4fd1ce8b3b)
 
 M 100644 inline hashes-18/unseen
 data 11
@@ -11703,8 +11703,8 @@ data 2
 1
 
 M 100644 inline hashes-20/stderr
-data 189
-ValueError: invalid literal for int() with base 10: '99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999… (4305 bytes)
+data 214
+ValueError: invalid literal for int() with base 10: '99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999… (4305 bytes, sha256 f23d6559dd6d4f63)
 
 M 100644 inline hashes-20/unseen
 data 11

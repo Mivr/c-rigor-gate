@@ -2183,8 +2183,8 @@ M 100644 inline mutants-modules-deep/case/plan.json
 data 1057
 {"layout": {"libs": ["//core:core", "//util:util"], "binaries": [], "tests": ["//core:core_test", "//util:util_test"], "deps": {"//core:core": [], "//core:core_test": ["//core:core"], "//util:util": ["//core:core"], "//util:util_test": ["//util:util"]}, "external": ["gate//ctest:ctest"], "links": null, "apart": [], "sourceless": []}, "tier": {"tier": "full"}, "product_cell": "product", "modules": [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]], "chunks": [[0, 1]], "built": [0, 1], "perf_failed": []}
 M 100644 inline mutants-modules-deep/note
-data 147
-#426: a value over 512 bytes that a message echoes is shown as its first 120 characters and its size in bytes; the gate at 64b6e93 echoed it whole
+data 164
+#426: an echo over 512 bytes is shown as its first 120 characters, its size in bytes and the first 16 hex digits of its sha256; the gate at 64b6e93 echoed it whole
 
 M 100644 inline mutants-modules-missing/case/TASK.toml
 data 26
@@ -10535,12 +10535,12 @@ data 2
 2
 
 M 100644 inline mutants-modules-deep/stderr
-data 251
-rigor: internal error: InternalError: mutants: the planner built [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[… (600 bytes), the judge mutates ['//core:core', '//util:util']
+data 276
+rigor: internal error: InternalError: mutants: the planner built [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[… (600 bytes, sha256 cea96afb5b4afbeb), the judge mutates ['//core:core', '//util:util']
 
 M 100644 inline mutants-modules-deep/work/out.json
-data 347
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: mutants: the planner built [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[\u2026 (600 bytes), the judge mutates ['//core:core', '//util:util']"},"status":"FAIL"}
+data 372
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"mutants","metadata":{"error":"InternalError: mutants: the planner built [[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[\u2026 (600 bytes, sha256 cea96afb5b4afbeb), the judge mutates ['//core:core', '//util:util']"},"status":"FAIL"}
 
 M 100644 inline mutants-modules-missing/exit
 data 2

@@ -2,10 +2,11 @@
 
 #include "float_format.h"
 #include "json_write.h"
+#include "sha256.h"
 #include "unicode_printable.h"
 #include "utf8.h"
 
-enum { ECHO_LIMIT = 512, ECHO_PREFIX = 120, CONTINUATION_MASK = 0xC0, CONTINUATION = 0x80 };
+enum { ECHO_LIMIT = 512, ECHO_PREFIX = 120, ECHO_DIGEST = 16, CONTINUATION_MASK = 0xC0, CONTINUATION = 0x80 };
 
 static bool contains_byte(struct text value, char wanted)
 {
@@ -169,10 +170,13 @@ static void cap_echo(struct buffer *out, size_t start)
     if (whole <= ECHO_LIMIT) {
         return;
     }
+    struct text digest = sha256_text(out->arena, (struct text){out->bytes + start, whole});
     out->length = prefix_end(out, start);
     buffer_add_string(out, "\xe2\x80\xa6 (");
     buffer_add_unsigned(out, whole);
-    buffer_add_string(out, " bytes)");
+    buffer_add_string(out, " bytes, sha256 ");
+    buffer_add(out, digest.bytes, ECHO_DIGEST);
+    buffer_add_byte(out, ')');
 }
 
 void pyrepr_text(struct buffer *out, struct text value)
