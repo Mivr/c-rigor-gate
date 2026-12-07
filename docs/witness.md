@@ -145,7 +145,7 @@ What role `test-author` changes in `rigor grade` (T041):
   A product's BUCK files are test surface and are not replaced, so a witness that chooses its own file names
   (`src/dump.c` where the head has `src/scene_dump.c`) would be built against an explicit `srcs` list naming files
   that do not exist. That is why `buckfiles` accepts the package-local source glob (`srcs = glob(["src/*.c"])`,
-  `headers = ["fp.h"] + glob(["src/*.h"])`, exact forms in `docs/grade.md`): the BUCK file stays
+  `headers = ["fp.h"] + glob(["src/*.h"])`, exact forms in `docs/product-checks.md`, section 3): the BUCK file stays
   witness-agnostic, and the impl globs of `policy.toml` cover whatever the witness writes under `src/`. The
   structure, mutants and witness steps read sources with `uquery` (which expands the glob), not from BUCK text.
 - **test surface** of module m (owner decision 2026-11-11, with the own-package rule of `docs/grade.md` "Tests"):
