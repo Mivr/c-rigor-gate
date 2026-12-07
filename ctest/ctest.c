@@ -35,6 +35,7 @@ enum {
     BINARY_OWN_S = 900,   /* own time of all the binary's tests together; past it the rest fail (a product limit) */
     FARM_BINARY_S = 1800, /* wall time of the whole binary past which, still within BINARY_OWN_S, the farm is at fault */
     WAIT_POLL_MS = 20,   /* how often the parent reads how long the test has waited for a CPU */
+    TREE_POLL_MS = 1000, /* how often it reads the CPU and the waits of all the test's processes (a walk of /proc) */
     FARM_WHY_CAP = 512,
     SAN_TEXT_CAP = 1 << 16, /* one test's sanitizer log; longer logs are cut */
     SAN_REPORT_CAP = 1 << 20,
@@ -93,6 +94,7 @@ static uint64_t g_scratch_bytes;
 static int g_waits;             /* 1 when the kernel reports how long a thread waited for a CPU */
 static int64_t g_binary_start;  /* ms, when the first test started */
 static int64_t g_binary_waited; /* ms, the waits for a CPU of the tests that have ended */
+static int64_t g_binary_own;    /* ms, the own time of the tests that have ended */
 static int g_binary_over;       /* 1 once the tests have used BINARY_OWN_S of own time together */
 static pid_t g_runner;          /* this process: a subreaper, so every process a test starts stays under it */
 static int64_t g_reaped_cpu;    /* ms, CPU of the current test's orphans that the runner reaped */
@@ -434,11 +436,35 @@ static void child_main(const ctest_case_t *c) {
 }
 
 /* The time of one test (docs/ctest.md "Time limits"): its own time is the wall time less the longest time any of
- * its threads waited for a CPU, so farm load does not use it up. */
+ * its threads waited for a CPU, so farm load does not use it up, but never less than half the CPU its processes used:
+ * a test whose processes wait for each other's CPU (a parent pinned beside its busy children) still uses its time up. */
 typedef struct {
-    int64_t start;  /* ms, at the fork */
-    int64_t waited; /* the longest wait for a CPU seen so far, ms */
+    int64_t start;   /* ms, at the fork */
+    int64_t waited;  /* the longest wait for a CPU seen so far, ms */
+    int64_t cpu;     /* ms, the CPU of the test's processes when they were last read */
+    int64_t read_at; /* ms, when they were last read; 0 = never */
 } test_clock_t;
+
+/* Reads the test's processes (their longest wait and their CPU) at most every TREE_POLL_MS, or now when forced. */
+static int read_tree(test_clock_t *k, int64_t now, int forced) {
+    int64_t waited = 0, cpu = 0;
+    if (!forced && k->read_at != 0 && now - k->read_at < TREE_POLL_MS) {
+        return 0;
+    }
+    if (ctest_tree_usage(g_runner, &waited, &cpu) != 0) {
+        return -1;
+    }
+    k->read_at = now;
+    k->cpu = cpu + g_reaped_cpu;
+    k->waited = waited > k->waited ? waited : k->waited;
+    return 0;
+}
+
+/* The test's own time, ms: its wall time less its longest wait, and at least half the CPU of its processes. */
+static int64_t own_ms(const test_clock_t *k, int64_t now) {
+    int64_t own = now - k->start - k->waited;
+    return own > k->cpu / 2 ? own : k->cpu / 2;
+}
 
 /* At a farm bound: 1 = the test's own processes used the CPU it waited for (its own failure), 3 = the farm starved
  * it, -1 = error. Its processes are every descendant of the runner, wherever they moved (group, session), and those
@@ -464,22 +490,24 @@ static int farm_or_own(test_clock_t *k, int64_t now) {
     return 3;
 }
 
-/* 1 when the test's own time is up: its wall time less the longest wait of any of its processes' threads. */
+/* 1 when the test's own time is up (own_ms), confirmed by a fresh read of all its processes. */
 static int own_time_up(test_clock_t *k, int64_t now) {
-    int64_t tree_waited = 0, cpu = 0;
-    if (now - k->start - k->waited < (int64_t)TIMEOUT_S * 1000) {
-        return 0;
-    }
-    if (ctest_tree_usage(g_runner, &tree_waited, &cpu) != 0) {
+    if (read_tree(k, now, 0) != 0) {
         return -1;
     }
-    k->waited = tree_waited > k->waited ? tree_waited : k->waited;
-    return now - k->start - k->waited >= (int64_t)TIMEOUT_S * 1000;
+    if (own_ms(k, now) < (int64_t)TIMEOUT_S * 1000) {
+        return 0;
+    }
+    if (read_tree(k, now, 1) != 0) {
+        return -1;
+    }
+    return own_ms(k, now) >= (int64_t)TIMEOUT_S * 1000;
 }
 
-/* 1 when the binary's tests have used BINARY_OWN_S of own time together: its wall time less every test's wait. */
+/* 1 when the binary's tests have used BINARY_OWN_S of own time together: the own time of the tests that ended, and this
+ * one's. */
 static int binary_time_up(const test_clock_t *k, int64_t now) {
-    if (now - g_binary_start - g_binary_waited - k->waited < (int64_t)BINARY_OWN_S * 1000) {
+    if (g_binary_own + own_ms(k, now) < (int64_t)BINARY_OWN_S * 1000) {
         return 0;
     }
     g_binary_over = 1;
@@ -498,6 +526,11 @@ static int over_time(pid_t pid, test_clock_t *k, int64_t now) {
         return 3;
     }
     up = own_time_up(k, now);
+    if (up != 0 && k->cpu / 2 > now - k->start - k->waited) {
+        (void)snprintf(g_own_why, sizeof g_own_why, "timeout: its own processes used %" PRId64 " s of CPU while it waited for one",
+                       k->cpu / 1000);
+        return up;
+    }
     if (up != 0) {
         (void)snprintf(g_own_why, sizeof g_own_why, "timeout after %d s", TIMEOUT_S);
         return up;
@@ -690,7 +723,7 @@ static int run_one(const char *suite, const ctest_case_t *c, result_t *res) {
     int status = 0;
     int wt;
     pid_t pid;
-    test_clock_t timing = {0, 0};
+    test_clock_t timing = {0, 0, 0, 0};
     if (g_binary_over) {
         not_run(res);
         return 0;
@@ -720,6 +753,7 @@ static int run_one(const char *suite, const ctest_case_t *c, result_t *res) {
     kill_tree(pid);
     end_tree(); /* stragglers the test left, in its process group or out of it */
     g_binary_waited += timing.waited;
+    g_binary_own += own_ms(&timing, now_ms());
     scratch_drop();
     if (wt < 0) {
         return -1;
