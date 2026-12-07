@@ -4,6 +4,7 @@
 #include "unicode_normal.h"
 #include "utf8.h"
 
+#include <stddef.h>
 #include <string.h>
 
 static const char *const qualifier_names[] = {"const", "volatile", "restrict", "__restrict", "__restrict__", "_Atomic"};
@@ -82,81 +83,114 @@ static bool after_word(struct text spelled, size_t offset)
     return code_point == '_' || unicode_is_alnum(code_point);
 }
 
-static size_t atomic_open(struct text spelled, size_t offset)
+enum { NO_PARTNER = -1 };
+
+struct atomic_rewrite {
+    struct text spelled;
+    ptrdiff_t *partner;
+    bool *removed;
+    char *out;
+    size_t out_length;
+    size_t *pending;
+    size_t pending_count;
+    bool changed;
+};
+
+static void pair_parentheses(struct atomic_rewrite *rewrite, size_t *stack)
+{
+    size_t depth = 0;
+    for (size_t offset = 0; offset < rewrite->spelled.length; offset++) {
+        char byte = rewrite->spelled.bytes[offset];
+        rewrite->partner[offset] = NO_PARTNER;
+        if (byte == '(') {
+            stack[depth++] = offset;
+        } else if (byte == ')' && depth > 0) {
+            size_t opening = stack[--depth];
+            rewrite->partner[opening] = (ptrdiff_t)offset;
+            rewrite->partner[offset] = (ptrdiff_t)opening;
+        }
+    }
+}
+
+static bool atomic_keyword(const struct atomic_rewrite *rewrite, size_t offset)
 {
     static const char keyword[] = "_Atomic";
-    if (spelled.length - offset < 7 || memcmp(spelled.bytes + offset, keyword, 7) != 0 || after_word(spelled, offset)) {
-        return 0;
+    struct text written = {rewrite->out, rewrite->out_length};
+    return rewrite->spelled.length - offset >= 7 && memcmp(rewrite->spelled.bytes + offset, keyword, 7) == 0
+        && !after_word(written, rewrite->out_length);
+}
+
+static void copy_bytes(struct atomic_rewrite *rewrite, size_t offset, size_t length)
+{
+    memcpy(rewrite->out + rewrite->out_length, rewrite->spelled.bytes + offset, length);
+    rewrite->out_length += length;
+}
+
+static size_t open_atomic(struct atomic_rewrite *rewrite, size_t offset)
+{
+    if (rewrite->partner[offset] == NO_PARTNER) {
+        copy_bytes(rewrite, offset, rewrite->spelled.length - offset);
+        return rewrite->spelled.length;
     }
-    size_t end = offset + 7;
+    rewrite->out_length = rewrite->pending[--rewrite->pending_count];
+    rewrite->out[rewrite->out_length++] = ' ';
+    rewrite->removed[offset] = true;
+    rewrite->changed = true;
+    return offset + 1;
+}
+
+static bool closes_atomic(const struct atomic_rewrite *rewrite, size_t offset)
+{
+    ptrdiff_t opening = rewrite->partner[offset];
+    return rewrite->spelled.bytes[offset] == ')' && opening != NO_PARTNER && rewrite->removed[opening];
+}
+
+static size_t rewrite_step(struct atomic_rewrite *rewrite, size_t offset)
+{
+    if (rewrite->spelled.bytes[offset] == '(' && rewrite->pending_count > 0) {
+        return open_atomic(rewrite, offset);
+    }
+    if (closes_atomic(rewrite, offset)) {
+        rewrite->out[rewrite->out_length++] = ' ';
+        return offset + 1;
+    }
+    if (atomic_keyword(rewrite, offset)) {
+        rewrite->pending[rewrite->pending_count++] = rewrite->out_length;
+        copy_bytes(rewrite, offset, 7);
+        return offset + 7;
+    }
     size_t length = 1;
-    while (end < spelled.length && unicode_is_space(utf8_decode(spelled, end, &length))) {
-        end += length;
-    }
-    return end < spelled.length && spelled.bytes[end] == '(' ? end + 1 : 0;
+    unsigned long code_point = utf8_decode(rewrite->spelled, offset, &length);
+    rewrite->pending_count = unicode_is_space(code_point) ? rewrite->pending_count : 0;
+    copy_bytes(rewrite, offset, length);
+    return offset + length;
 }
 
-static size_t atomic_close(struct text spelled, size_t end)
+static bool mentions_atomic(struct text spelled)
 {
-    size_t depth = 1;
-    while (end < spelled.length && depth > 0) {
-        depth += spelled.bytes[end] == '(' ? 1 : 0;
-        depth -= spelled.bytes[end] == ')' ? 1 : 0;
-        end++;
-    }
-    return depth > 0 ? 0 : end;
-}
-
-static bool next_atomic(struct text spelled, size_t *start, size_t *open)
-{
-    while (*start < spelled.length) {
-        *open = atomic_open(spelled, *start);
-        if (*open != 0) {
+    for (size_t offset = 0; offset + 7 <= spelled.length; offset++) {
+        if (spelled.bytes[offset] == '_' && memcmp(spelled.bytes + offset, "_Atomic", 7) == 0) {
             return true;
         }
-        *start += 1;
     }
     return false;
 }
 
-static size_t drop_parentheses(char *bytes, struct text spelled, size_t start, size_t open)
-{
-    size_t end = atomic_close(spelled, open);
-    if (end == 0) {
-        return 0;
-    }
-    size_t inside = end - 1 - open;
-    bytes[start] = ' ';
-    memmove(bytes + start + 1, bytes + open, inside);
-    bytes[start + 1 + inside] = ' ';
-    memmove(bytes + start + 2 + inside, bytes + end, spelled.length - end);
-    return start + 2 + inside + spelled.length - end;
-}
-
-static size_t keyword_before(const char *bytes, size_t start)
-{
-    size_t offset = start;
-    while (offset > 0 && bytes[offset] != '_') {
-        offset--;
-    }
-    return bytes[offset] == '_' ? offset : start;
-}
-
 struct text spelling_without_atomic(struct arena *arena, struct text spelled)
 {
-    size_t start = 0;
-    size_t open = 0;
-    char *bytes = NULL;
-    while (next_atomic(spelled, &start, &open)) {
-        bytes = bytes == NULL ? arena_copy(arena, spelled.bytes, spelled.length) : bytes;
-        size_t length = drop_parentheses(bytes, spelled, start, open);
-        if (length == 0) {
-            break;
-        }
-        spelled = (struct text){bytes, length};
-        start = keyword_before(bytes, start);
+    if (!mentions_atomic(spelled)) {
+        return spelled;
     }
-    return spelled;
+    size_t length = spelled.length;
+    struct atomic_rewrite rewrite = {spelled, arena_allocate(arena, length * sizeof(ptrdiff_t)), arena_allocate(arena, length),
+                                     arena_allocate(arena, length), 0, arena_allocate(arena, length * sizeof(size_t)), 0, false};
+    memset(rewrite.removed, 0, length);
+    pair_parentheses(&rewrite, rewrite.pending);
+    size_t offset = 0;
+    while (offset < length) {
+        offset = rewrite_step(&rewrite, offset);
+    }
+    return rewrite.changed ? (struct text){rewrite.out, rewrite.out_length} : spelled;
 }
 
 bool spelling_has(struct text spelled, char byte)
