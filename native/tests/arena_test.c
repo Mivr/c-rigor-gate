@@ -53,8 +53,24 @@ static bool is_empty_cleared(void)
     return bytes != NULL;
 }
 
-int main(void)
+static int read_after_clear(void)
 {
+    struct arena arena;
+    arena_open(&arena);
+    volatile char *bytes = arena_allocate(&arena, SMALL);
+    bytes[0] = 1;
+    arena_clear(&arena);
+    char seen = bytes[0];
+    arena_close(&arena);
+    printf("a read after arena_clear was not stopped: %d\n", seen);
+    return 1;
+}
+
+int main(int argument_count, char **arguments)
+{
+    if (argument_count > 1 && strcmp(arguments[1], "--read-after-clear") == 0) {
+        return read_after_clear();
+    }
     check("a cleared arena gives its oldest block again", is_reused());
     check("a block cleared many times is whole each time, and grows in place", is_whole_after_clear());
     check("an empty arena can be cleared", is_empty_cleared());
