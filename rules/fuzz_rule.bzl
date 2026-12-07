@@ -103,9 +103,10 @@ def _run_script(ctx: AnalysisContext):
             # that keeps every input out of the corpus, or lets the fuzzer make only one kind of input, never adds one.
             # libFuzzer's completion line is required too, but is not enough on its own. It names the runs it did: the budget,
             # or fewer when it reached the time limit first. Fewer is a pass of the run, and the judge holds the runs done
-            # (stats.json) against what the policy demands.
+            # (stats.json) against what the policy demands. The smallest completion line counts: the target can print a
+            # line of its own after libFuzzer's (an exit handler runs after it), so a forged line can only lower the count.
             'v="fail rc=$rc"',
-            "ran=\"$(sed -n 's/^Done \\([0-9][0-9]*\\) runs in .*/\\1/p' \"$raw\" | tail -n 1)\"",
+            "ran=\"$(sed -n 's/^Done \\([0-9][0-9]*\\) runs in .*/\\1/p' \"$raw\" | sort -n | head -n 1)\"",
             "grown=\"$(cd \"$work/grown\" && find . -maxdepth 1 -type f -exec sha1sum {} + | awk '{ n = $2; sub(\"^[.]/\", \"\", n); if ($1 == n) c++ } END { print c + 0 }')\" || exit 1",
             'if [ "$rc" -eq 0 ] && [ "$nunnamed" -eq 0 ] && [ "$grown" -gt 0 ] && [ -n "$ran" ] && [ "$ran" -le "$runs" ]; then v=pass; fi',
             'echo "$v" > "$verdict"',
