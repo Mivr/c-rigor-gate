@@ -91,13 +91,16 @@ rather than `killed by signal N`. In `release` there is no sanitizer, so a signa
 ## Time limits (#563)
 A test has 10 s of **own time**: the wall time since its fork, less the time it waited for a CPU. Linux keeps that wait per
 thread (`run_delay`, the second field of `/proc/<pid>/task/<tid>/schedstat`); every 20 ms the runner takes the longest
-wait of the test's threads, and before it calls a test out of time it also looks at every process the test started. A
-test that a loaded worker keeps waiting does not use its time up; a test that computes, sleeps, blocks or deadlocks does, on
-every run, and its "timeout after 10 s" is a cached failure like any other. `RLIMIT_CPU` (20 s per test process, below)
-bounds the processor time.
+wait of the test's threads, and every second (and before it calls a test out of time) it also reads every process the test
+started: their longest wait and the processor time they used. Own time is never less than **half that processor time**:
+a test whose processes keep each other waiting, such as a parent that waits beside its busy children on one CPU, has a
+long wait in every process, and only their processor time shows that it is busy. A test that a loaded worker keeps
+waiting does not use its time up; a test that computes, sleeps, blocks or deadlocks does, on every run, and its "timeout
+after 10 s" (or "timeout: its own processes used N s of CPU while it waited for one", when half their processor time is
+what reached 10 s) is a cached failure like any other. `RLIMIT_CPU` (20 s per test process, below) bounds the processor
+time of each process.
 
-The binary's tests have **900 s of own time together**: the binary's wall time since its first test, less every test's
-wait. The test that uses it up fails ("timeout: the binary's tests used 900 s of own time together"), the tests after it
+The binary's tests have **900 s of own time together**: the sum of the own time of its tests. The test that uses it up fails ("timeout: the binary's tests used 900 s of own time together"), the tests after it
 fail without running ("not run: ..."), and the results of the tests before it are kept: a slow suite is the product's
 failure, cached like any other.
 
@@ -109,7 +112,8 @@ Two **farm bounds** in wall time end a run the farm, not the product, is to blam
 the whole binary while its tests are still within their 900 s. At one of them the runner sums the processor time of the
 test's processes (live ones, the children they reaped, and those the runner reaped):
 - 20 s or more: the test kept itself waiting, for example with busy processes forked onto one CPU, and it fails as its own
-  ("timeout: its own processes used N s of CPU while it waited for one");
+  ("timeout: its own processes used N s of CPU while it waited for one"); the floor of its own time above normally ends
+  such a test long before;
 - less: the farm starved it. The runner writes no results, prints
   `ctest: farm: SUITE/TEST waited N s for a CPU in M s of wall time; ...` and exits 3, so the build keeps nothing of the run.
 
