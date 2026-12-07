@@ -88,12 +88,8 @@ data 163
 The gate at 64b6e93 had no catalog judge. What is right here is in docs/catalog.md: the base is matched by catalog name, and removing a catalog needs an approval.
 
 M 100644 inline catalog-base-locks-no-schema/case/base_locks.json
-data 298
-{"locks": {"people/catalog.lock": "lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
-
-M 100644 inline catalog-base-locks-no-schema/case/manifest.json
-data 165
-{"gate": "catalog", "inputs": {"catalogs": "catalogs.toml", "scans": "scans", "tree": "tree", "gitfacts": "gitfacts", "base_locks": "base_locks.json"}, "schema": 1}
+data 333
+{"locks":[{"name":"demo.people","path":"people/catalog.lock","text":"lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}]}
 
 M 100644 inline catalog-byte-order/case/base_locks.json
 data 24
@@ -142,10 +138,6 @@ data 24
 M 100644 inline catalog-confirm-malformed/case/scans/demo.people/san/confirm.json
 data 50
 {"schema": 1, "compiled": "yes", "message": null}
-
-M 100644 inline catalog-confirm-no-schema/case/base_locks.json
-data 311
-{"schema": 1, "locks": {"people/catalog.lock": "lock 1 demo.people 2\n0 people.added e033efada3e526d3e4bf36ba97e69149034ff47d51dc1d7282417addee671159\n1 people.removed 37e15f22d4d4c2d99e04f552be20fcbaba624616bdbe78b2d96093b939552c0f\nhead 2 15a6e5f6fe06f32d886fbe82811161e08281d2180b305aee8a33e94cf237929b\n"}}
 
 M 100644 inline catalog-confirm-no-schema/case/scans/demo.people/san/confirm.json
 data 36
@@ -738,7 +730,9 @@ C "catalog-append/run" catalog-base-locks-missing/run
 C "catalog-append/work" catalog-base-locks-missing/work
 C "catalog-append/case/catalogs.toml" catalog-base-locks-no-schema/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-base-locks-no-schema/case/gitfacts
+C "catalog-append/case/manifest.json" catalog-base-locks-no-schema/case/manifest.json
 C "catalog-append/case/scans" catalog-base-locks-no-schema/case/scans
+C "catalog-append/case/structure" catalog-base-locks-no-schema/case/structure
 C "catalog-append/case/tree" catalog-base-locks-no-schema/case/tree
 C "catalog-append/note" catalog-base-locks-no-schema/note
 C "catalog-append/run" catalog-base-locks-no-schema/run
@@ -768,11 +762,13 @@ C "catalog-base-locks-missing/case/tree" catalog-confirm-malformed/case/tree
 C "catalog-append/note" catalog-confirm-malformed/note
 C "catalog-append/run" catalog-confirm-malformed/run
 C "catalog-append/work" catalog-confirm-malformed/work
+C "catalog-append/case/base_locks.json" catalog-confirm-no-schema/case/base_locks.json
 C "catalog-append/case/catalogs.toml" catalog-confirm-no-schema/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-confirm-no-schema/case/gitfacts
-C "catalog-base-locks-no-schema/case/manifest.json" catalog-confirm-no-schema/case/manifest.json
+C "catalog-append/case/manifest.json" catalog-confirm-no-schema/case/manifest.json
 C "catalog-append/case/scans/demo.people/release" catalog-confirm-no-schema/case/scans/demo.people/release
 C "catalog-append/case/scans/demo.people/release/scan.json" catalog-confirm-no-schema/case/scans/demo.people/san/scan.json
+C "catalog-append/case/structure" catalog-confirm-no-schema/case/structure
 C "catalog-append/case/tree" catalog-confirm-no-schema/case/tree
 C "catalog-append/note" catalog-confirm-no-schema/note
 C "catalog-append/run" catalog-confirm-no-schema/run
@@ -1091,20 +1087,22 @@ C "catalog-base-locks-missing/case/tree" catalog-same/case/tree
 C "catalog-append/note" catalog-same/note
 C "catalog-append/run" catalog-same/run
 C "catalog-append/work" catalog-same/work
-C "catalog-confirm-no-schema/case/base_locks.json" catalog-scan-entry-no-index/case/base_locks.json
+C "catalog-append/case/base_locks.json" catalog-scan-entry-no-index/case/base_locks.json
 C "catalog-append/case/catalogs.toml" catalog-scan-entry-no-index/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-scan-entry-no-index/case/gitfacts
-C "catalog-base-locks-no-schema/case/manifest.json" catalog-scan-entry-no-index/case/manifest.json
+C "catalog-append/case/manifest.json" catalog-scan-entry-no-index/case/manifest.json
 C "catalog-scan-entry-no-index/case/scans/demo.people/release" catalog-scan-entry-no-index/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-scan-entry-no-index/case/structure
 C "catalog-append/case/tree" catalog-scan-entry-no-index/case/tree
 C "catalog-append/note" catalog-scan-entry-no-index/note
 C "catalog-append/run" catalog-scan-entry-no-index/run
 C "catalog-append/work" catalog-scan-entry-no-index/work
-C "catalog-confirm-no-schema/case/base_locks.json" catalog-scan-no-schema/case/base_locks.json
+C "catalog-append/case/base_locks.json" catalog-scan-no-schema/case/base_locks.json
 C "catalog-append/case/catalogs.toml" catalog-scan-no-schema/case/catalogs.toml
 C "catalog-append/case/gitfacts" catalog-scan-no-schema/case/gitfacts
-C "catalog-base-locks-no-schema/case/manifest.json" catalog-scan-no-schema/case/manifest.json
+C "catalog-append/case/manifest.json" catalog-scan-no-schema/case/manifest.json
 C "catalog-scan-no-schema/case/scans/demo.people/release" catalog-scan-no-schema/case/scans/demo.people/san
+C "catalog-append/case/structure" catalog-scan-no-schema/case/structure
 C "catalog-append/case/tree" catalog-scan-no-schema/case/tree
 C "catalog-append/note" catalog-scan-no-schema/note
 C "catalog-append/run" catalog-scan-no-schema/run
@@ -1256,12 +1254,12 @@ data 2
 2
 
 M 100644 inline catalog-base-locks-no-schema/stderr
-data 83
-rigor: internal error: InternalError: catalog: base_locks is not {schema 1, locks}
+data 105
+rigor: internal error: InternalError: catalog: base_locks is not {schema 2, locks: [{name, path, text}]}
 
 M 100644 inline catalog-base-locks-no-schema/work/out.json
-data 176
-{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: base_locks is not {schema 1, locks}"},"status":"FAIL"}
+data 198
+{"findings":[{"rule":"internal-error","severity":"error"}],"gate":"catalog","metadata":{"error":"InternalError: catalog: base_locks is not {schema 2, locks: [{name, path, text}]}"},"status":"FAIL"}
 
 M 100644 inline catalog-byte-order/exit
 data 2
