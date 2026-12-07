@@ -12472,6 +12472,24 @@ data 0
 M 100644 inline buckfiles-forbidden/case/view/core/x.bxl
 data 0
 
+M 100644 inline buckfiles-fuzz-runs-literal/case/product.toml
+data 55
+name = "demo"
+[layout]
+include = ["core/**", "app/**"]
+
+M 100644 inline buckfiles-fuzz-runs-literal/case/view/core/BUCK
+data 255
+load("@gate//rules:c.bzl", "c_fuzz")
+RUNS = 10000
+c_fuzz(name = "a", srcs = ["a.c"], runs = 10000)
+c_fuzz(name = "b", srcs = ["b.c"], runs = 5000 * 2)
+c_fuzz(name = "c", srcs = ["c.c"], runs = RUNS)
+c_fuzz(name = "d", srcs = ["d.c"], runs = int("10000"))
+
+M 100644 inline buckfiles-fuzz-runs-literal/case/view/core/core.h
+data 0
+
 M 100644 inline buckfiles-gitfacts-bad/case/gitfacts/gitfacts.json
 data 14
 {"version": 1}
@@ -14330,6 +14348,13 @@ C "buckfiles-apk-other-file/case/third_party" buckfiles-forbidden/case/third_par
 C "buckfiles-buck-error-before-product/case/view/core/BUCK" buckfiles-forbidden/case/view/core/BUCK
 C "buckfiles-apk-other-file/run" buckfiles-forbidden/run
 C "buckfiles-apk-other-file/work" buckfiles-forbidden/work
+C "buckfiles-apk/case/gitfacts" buckfiles-fuzz-runs-literal/case/gitfacts
+C "buckfiles-apk-other-file/case/manifest.json" buckfiles-fuzz-runs-literal/case/manifest.json
+C "buckfiles-apk/case/plan.json" buckfiles-fuzz-runs-literal/case/plan.json
+C "buckfiles-apk-other-file/case/third_party" buckfiles-fuzz-runs-literal/case/third_party
+C "buckfiles-apk/case/view/core/src" buckfiles-fuzz-runs-literal/case/view/core/src
+C "buckfiles-apk-other-file/run" buckfiles-fuzz-runs-literal/run
+C "buckfiles-apk-other-file/work" buckfiles-fuzz-runs-literal/work
 C "buckfiles-apk-other-file/case/manifest.json" buckfiles-gitfacts-bad/case/manifest.json
 C "buckfiles-apk/case/plan.json" buckfiles-gitfacts-bad/case/plan.json
 C "buckfiles-apk-other-file/case/third_party" buckfiles-gitfacts-bad/case/third_party
@@ -15506,6 +15531,18 @@ buckfiles FAIL (26 findings)
 M 100644 inline buckfiles-forbidden/work/out.json
 data 2318
 {"findings":[{"path":".buckconfig","rule":"forbidden-file","severity":"error"},{"path":".buckconfig.d/a","rule":"forbidden-file","severity":"error"},{"path":".buckconfig.local","rule":"forbidden-file","severity":"error"},{"path":".buckignore","rule":"forbidden-file","severity":"error"},{"path":".buckjavaversion","rule":"forbidden-file","severity":"error"},{"path":".buckroot","rule":"forbidden-file","severity":"error"},{"path":"a/.buckconfig.d/b/c","rule":"forbidden-file","severity":"error"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"},{"path":"core/.buckconfig2","rule":"forbidden-file","severity":"error"},{"path":"core/BUCK","reason":"differs only in letter case or Unicode form from another path","rule":"case-collision","severity":"error"},{"path":"core/BUCK.","rule":"forbidden-file","severity":"error"},{"path":"core/BUCK.v2","rule":"forbidden-file","severity":"error"},{"path":"core/BUC\u212a","reason":"differs only in letter case or Unicode form from another path","rule":"case-collision","severity":"error"},{"path":"core/BUC\u212a","rule":"forbidden-file","severity":"error"},{"path":"core/Buck","reason":"differs only in letter case or Unicode form from another path","rule":"case-collision","severity":"error"},{"path":"core/Buck","rule":"forbidden-file","severity":"error"},{"path":"core/PACKAGE","rule":"forbidden-file","severity":"error"},{"path":"core/PACKAGE.v2","rule":"forbidden-file","severity":"error"},{"path":"core/TARGETS","reason":"differs only in letter case or Unicode form from another path","rule":"case-collision","severity":"error"},{"path":"core/TARGETS","rule":"forbidden-file","severity":"error"},{"path":"core/TARGETS.x","rule":"forbidden-file","severity":"error"},{"path":"core/buck","reason":"differs only in letter case or Unicode form from another path","rule":"case-collision","severity":"error"},{"path":"core/buck","rule":"forbidden-file","severity":"error"},{"path":"core/rules.bzl","rule":"forbidden-file","severity":"error"},{"path":"core/targets","reason":"differs only in letter case or Unicode form from another path","rule":"case-collision","severity":"error"},{"path":"core/x.bxl","rule":"forbidden-file","severity":"error"}],"gate":"buckfiles","metadata":{"files":23},"status":"FAIL"}
+
+M 100644 inline buckfiles-fuzz-runs-literal/exit
+data 2
+1
+
+M 100644 inline buckfiles-fuzz-runs-literal/stdout
+data 28
+buckfiles FAIL (5 findings)
+
+M 100644 inline buckfiles-fuzz-runs-literal/work/out.json
+data 536
+{"findings":[{"kind":"Assign","line":2,"path":"core/BUCK","rule":"bad-statement","severity":"error"},{"line":4,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":5,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"line":6,"path":"core/BUCK","rule":"bad-argument","severity":"error","why":"value"},{"path":"app/**","reason":"no file at the product head matches this include","rule":"stale-include","severity":"error"}],"gate":"buckfiles","metadata":{"files":3},"status":"FAIL"}
 
 M 100644 inline buckfiles-gitfacts-bad/exit
 data 2

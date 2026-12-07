@@ -11,14 +11,14 @@ c_fuzz(
     srcs = ["fz_fuzz.c"],
     deps = ["//parser:parse"],          # the module(s) the harness calls, by their public header
     corpus = ["corpus/seed", "corpus/crash-1"],   # files of the product; default: none
-    runs = 500000,                      # optional budget in runs; default 200000 at merge, 2000000 at nightly (rules/fuzz.bzl)
+    runs = 500000,                      # optional budget in runs, at least 10000; default 200000 at merge, 2000000 at nightly (rules/fuzz.bzl)
 )
 ```
 
 `corpus` is a list of plain relative file paths of the package (never a label, never `..`). In a graded product the build file
 is checked by `rigor buckfiles` (T135): `corpus` takes exactly the form `srcs` takes on a `c_fuzz`, a list of string literals (no
-`glob`: list every file), and `runs` is an integer literal; anything else is `bad-argument`. `runs` above the sealed
-maximum, or not an integer, is a loading error. A seed directory of the package that `corpus` does not name in full fails
+`glob`: list every file), and `runs` is an integer literal; anything else is `bad-argument` (`runs = 5000 * 2` too). `runs` below
+10,000 (`FUZZ_FLOOR_RUNS`) or above the sealed maximum, or not an integer, is a loading error. A seed directory of the package that `corpus` does not name in full fails
 the run (below). The macro `fuzz_run` with the defaults and the argument checks lives in `rules/fuzz.bzl`, the rule (the
 action) in `rules/fuzz_rule.bzl`; `c_fuzz` in `rules/c.bzl` only forwards.
 
@@ -59,18 +59,18 @@ library, another library base, a write byte 8 apart, one more byte or another by
 the body comparison on planted reports made from the first one: with the three lines of the moved input in place of its own it is
 equal, and it differs with a Base64 line of other bytes in place of the own one, or with one more byte line of other bytes.
 
-The budget is a number of runs, so the action is deterministic and cacheable. The time limit S only stops a run that would
-outlast the grade (below, "The time limit, by tier"); such a run is the one case where the result depends on the worker's speed.
+The budget is a number of runs, so the action is deterministic and cacheable. The time limit S is a hang guard, not a budget: a
+run that reaches it is short of its budget and fails (below, "The hang guard, by tier").
 
 | Output | Content |
 |---|---|
-| `[verdict]` | `pass`, or `fail rc=<status>`, written after the target exited; `pass` needs exit 0, libFuzzer's `Done N runs` with N at most the budget (fewer when the time limit came first), and at least one unit that the budget added to the corpus (below) |
-| `[report]` | the symbolized report; with a corpus a line `replay: K of M corpus files`; after a stop on time a line `time: the budget stopped at the limit of S s after N of M runs` |
+| `[verdict]` | `pass`, or `fail rc=<status>`, written after the target exited; `pass` needs exit 0, libFuzzer's `Done N runs` with N at most the budget (fewer when the hang guard came first; the smallest such line counts), and at least one unit that the budget added to the corpus (below) |
+| `[report]` | the symbolized report; with a corpus a line `replay: K of M corpus files`; after a stop at the hang guard a line `time: the run reached the hang guard of S s after N of M runs: short of its budget (fuzz-budget-short)` |
 | `[crash]` | the reproducer; empty on a pass. For a replay crash it is the corpus file itself (libFuzzer writes no artifact for it) |
-| `[stats]` | `stats.json`, exactly `runs_done`, `corpus_files`, `replayed`, `phase` (`replay` or `budget`, where it stopped), `reproducer_sha256` (empty on a pass). Nothing volatile |
+| `[stats]` | `stats.json`, exactly `runs_done`, `corpus_files`, `replayed`, `phase` (`replay` or `budget`, where it stopped), `reproducer_sha256` (empty on a pass), `budget` (the runs of this run) and `tier_budget` (the tier's, which `runs` lowers). Nothing volatile |
 | `[replayed]` | the sha256 of every corpus file replayed without a crash, sorted, one per line (the judge needs it for regression inputs) |
 
-`runs_done` is the budget for a pass; for a failed budget run it is libFuzzer's `stat::number_of_executed_units` (also printed
+`runs_done` is the budget for a pass that finished it, fewer for one that reached the hang guard; for a failed budget run it is libFuzzer's `stat::number_of_executed_units` (also printed
 after a crash; a fixed seed makes it the same on every run); 0 when the replay stopped.
 
 **The corpus must grow.** The budget run writes each unit it adds to the corpus into a fresh directory that it does not read
@@ -169,13 +169,16 @@ These are the outputs of the run action; `rigor grade` collects them.
 | `fuzz-harness-no-call` (`target`, `module`) | error | the harness references no symbol that the module defines (symbol facts, as the `symbols` gate reads them) |
 | `fuzz-crash` (`target`, `phase`, `reproducer_sha256`, `top_frame`, and `frame_refused` when set) | error | the run did not pass; `top_frame` is the first symbolized frame of the report (`function file:line:col`, a file of the product's cell by its path in the cell, #402), or empty. A frame whose path begins with the cell's directory but that the gate refuses (it leaves the cell, is empty or starts in `buck-out`; the product can write it with `#line`) is kept as written and `frame_refused` gives the reason (#411) |
 | `fuzz-not-run` (`target`) | error | a required target without results |
-| `fuzz-short` (`target`) | error | a passing run with fewer `runs_done` than its budget |
+| `fuzz-budget-short` (`target`, `budget`, `runs_done`) | error | a passing run with fewer `runs_done` than its `budget`: it reached the hang guard first (#617). The test of the target fails too |
+| `fuzz-short` (`target`) | error | a passing run with fewer `runs_done` than the module's `fuzz_runs`, when the policy sets one |
+| `fuzz-budget-declared` (`target`, `budget`) | info | the target's `runs` lowers its budget below the tier's |
 | `fuzz-regression-missing` (`target`, `sha256`) | error | an input of `R.json` that is not among the replayed files (also for a target that is gone). Not reported while the replay of that target stopped at a crash: that is `fuzz-crash` already |
 | `fuzz-empty-corpus` (`target`) | info | the target has no corpus |
 
 Findings are sorted and byte-identical on rerun; counts (`runs_done`, `corpus_files`, `replayed`) go to `metadata` only.
-`FUZZ_DEFAULT_RUNS` (`FUZZ_POLICY_RUNS` in the rules) and `FUZZ_MAX_RUNS` are in `native/src/fuzz.h` and in `rules/fuzz.bzl`; `selftest/files.sh` compares the
-two files.
+A `stats.json` whose `budget` is below 10,000 or above its `tier_budget`, whose `tier_budget` is above 2,000,000, or whose passing
+`runs_done` is above its `budget`, is refused (internal error). `FUZZ_FLOOR_RUNS` and `FUZZ_MAX_RUNS` are in `native/src/fuzz.h`
+and in `rules/fuzz.bzl`; `selftest/files.sh` compares the two files.
 
 ## What stops a crashing input from being deleted
 
@@ -213,22 +216,24 @@ deletion, so the entry is part of the fix.
   A merge grade stays cheap (table below); only a nightly verdict releases, and it fuzzes ten times longer. Any other value of
   `rigor.fuzz_tier` is a loading error. `rigor grade --tier TIER` (`nightly` when not given) passes `-c rigor.fuzz_tier=TIER` to every
   Buck2 command of the grade, as it passes the soak days of `sim`, and the verdict holds the tier in `inputs.tier`, which is hashed
-  (#472). `runs` is meant for a slow target (table below). The policy's budget still
-  decides: what the judge demands is `fuzz_runs` of the module, 200,000 when the policy sets none (`FUZZ_POLICY_RUNS` in
-  `rules/fuzz.bzl`, `FUZZ_DEFAULT_RUNS` in `native/src/fuzz.h`), so a policy that demands more than 200,000 fails merge grades
-  with `fuzz-short`. A target with `runs` below the demand passes the run and is `fuzz-short` (canary `fuzz-budget-lowered`).
-  `selftest/fuzz.sh` checks the budgets of both tiers.
-- **The time limit, by tier** (#472). The budget run gets libFuzzer's `-max_total_time`: 600 s at merge (`FUZZ_MERGE_SECONDS`),
-  2,700 s at nightly (`FUZZ_NIGHTLY_SECONDS`). That is well under the quiet limit of a Buck2 command in a grade, 900 s at merge and
-  3,600 s at nightly ([grade.md](grade.md)): an action that runs alone for longer stops the grade with exit 2, and a fuzz run is
-  often the last action left. A run that reaches the limit before its budget ends there: libFuzzer prints `Done N runs` with N below
-  the budget, the run passes if nothing else failed, its report says `time: the budget stopped at the limit of S s after N of M runs`,
-  and `stats.json` holds the runs it did. The judge holds those against what the policy demands, as for a target that declares
-  fewer `runs`: at or above the module's `fuzz_runs` (200,000 when unset) the target passes, below it is `fuzz-short`. At merge the
-  budget, 200,000 runs, is also the default demand, so a merge run that stops on time is `fuzz-short`; a nightly run that stops after 200,000 runs passes.
-  Only a run that stops on time depends on the speed of the worker; a run that finishes its budget is as before.
-  `-c rigor.fuzz_seconds=N` lowers the limit and cannot raise it (a loading error above the tier's, for the selftests). `selftest/fuzz.sh`
-  checks the limits of both tiers and a slow target that stops on time.
+  (#472). The budget is runs, not time (#617): a run that does fewer runs than its budget is `fuzz-budget-short`, never a pass.
+  `runs` is for a slow target that cannot do the tier's runs inside the hang guard (below): a literal from 10,000 up
+  (`FUZZ_FLOOR_RUNS`; below it, or an expression, is refused), and a budget it lowers below the tier's is the info finding
+  `fuzz-budget-declared`, so a lowered budget is always in sight. A policy may still demand runs of a module with `fuzz_runs`:
+  a target with fewer `runs_done` is `fuzz-short` (canary `fuzz-budget-lowered`), so a policy that demands more than 200,000 fails
+  merge grades. Without `fuzz_runs` the policy demands nothing beyond the budget. `selftest/fuzz.sh` checks the budgets of both
+  tiers, the floor and the cases below.
+- **The hang guard, by tier** (#472, #617). The budget run gets libFuzzer's `-max_total_time`: 600 s at merge (`FUZZ_MERGE_SECONDS`),
+  3,300 s at nightly (`FUZZ_NIGHTLY_SECONDS`). It is a hang guard, not a budget. With 300 s for the replay and the start
+  (`FUZZ_START_SECONDS`) it stays within the quiet limit of a Buck2 command in a grade, 900 s at merge and 3,600 s at nightly
+  ([grade.md](grade.md)): an action that runs alone for longer stops the grade with exit 2, and a fuzz run is often the last action
+  left. `selftest/files.sh` checks both sums against `native/grade/tree_limits.c`, so the two cannot drift apart. A run that reaches
+  the guard before its budget ends there: libFuzzer prints `Done N runs` with N below the budget, its report says `time: the run
+  reached the hang guard of S s after N of M runs`, `stats.json` holds the runs it did, and the target is `fuzz-budget-short` (its
+  test fails too). It must get faster or declare `runs`. Only such a run depends on the speed of the worker.
+  `-c rigor.fuzz_seconds=N` lowers the guard and cannot raise it (a loading error above the tier's, for the selftests). `selftest/fuzz.sh`
+  checks the guards of both tiers, a slow target that is short, the same with `runs = 10000` (passes, with `fuzz-budget-declared`),
+  `runs = 9999` and a `runs` that is not a literal (both refused).
 - **The regression list.** The gate owner appends the sha256 of a crashing input to `fuzz-regressions.json` (beside `policy.toml`)
   and the product commits the input into the corpus of the target. As long as the file is listed in `corpus`, it is replayed
   (`replayed` in the gate's metadata); if it is crashing code, the replay stops at it (`fuzz-crash`, phase `replay`, canary
@@ -248,9 +253,23 @@ load on the host), the 15 `c_fuzz` targets of one graded product with the seed d
 
 2,000,000 runs cost about ten times 200,000. The other targets need 16-283 CPU s for them; with seed files a run is dearer per
 execution (longer inputs, more coverage). One target needed 699-742 CPU s, which made it the critical path of a nightly fuzz
-gate (about 12 minutes of one core): such a target declares fewer `runs`, down to the policy's budget. A merge grade costs
+gate (about 12 minutes of one core): such a target declares fewer `runs`, down to 10,000. A merge grade costs
 about 135-143 CPU s, a third more than before #440 because seed files make a run dearer. A run is a cached action, so
 the cost is paid again only when the target's sources, dependencies or seeds change. Peak memory was 199-510 MB.
+
+## Time of the budget on one larger product (measured 2026-12-07)
+
+The 220 `c_fuzz` targets of one graded product, each run for up to 60 s with the gate's fuzz flags, one core per run, the rate taken from the runs done;
+the time a target needs for its budget is the budget over its rate:
+
+| | median | 90 % of the targets within | slowest | targets over |
+|---|---|---|---|---|
+| runs per second | 4,326 | (10 % below 876) | 227 | |
+| 200,000 runs (merge) | 46 s | 228 s | about 880 s | 60 s: 97, 300 s: 12, 600 s: 2 |
+| 2,000,000 runs (nightly) | 462 s | 2,283 s | about 8,800 s | 1,800 s: 33, 3,300 s: 10 |
+
+All 220 together need 5.5 CPU-hours for the merge budget. With the guards above, 2 targets are short at merge and 10 at
+nightly; each of them must get faster or declare `runs`, and the declaration shows as `fuzz-budget-declared`.
 
 ## Limits
 

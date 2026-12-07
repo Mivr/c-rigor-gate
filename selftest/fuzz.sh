@@ -247,13 +247,13 @@ policy() { printf '[module."%s"]\nfuzz = true\n' "$2" > "$1"; }
 
 begin "corpus and budget: stats.json is exact for a pass, a budget crash and a replay crash"
 build_out bb_stats "$P/bug_budget:fz[stats]"
-grep -Eq '^\{"corpus_files":0,"phase":"budget","replayed":0,"reproducer_sha256":"[0-9a-f]{64}","runs_done":[0-9]+\}$' "$bb_stats" || fail "$CUR: bug_budget stats: $(cat "$bb_stats")"
+grep -Eq '^\{"budget":200000,"corpus_files":0,"phase":"budget","replayed":0,"reproducer_sha256":"[0-9a-f]{64}","runs_done":[0-9]+,"tier_budget":200000\}$' "$bb_stats" || fail "$CUR: bug_budget stats: $(cat "$bb_stats")"
 build_out br_stats "$P/bug_replay:fz[stats]"
-grep -Eq '^\{"corpus_files":2,"phase":"replay","replayed":[01],"reproducer_sha256":"[0-9a-f]{64}","runs_done":0\}$' "$br_stats" || fail "$CUR: bug_replay stats: $(cat "$br_stats")"
+grep -Eq '^\{"budget":200000,"corpus_files":2,"phase":"replay","replayed":[01],"reproducer_sha256":"[0-9a-f]{64}","runs_done":0,"tier_budget":200000\}$' "$br_stats" || fail "$CUR: bug_replay stats: $(cat "$br_stats")"
 build_out fc_stats "$P/fixed_corpus:fz[stats]"
-[ "$(cat "$fc_stats")" = '{"corpus_files":2,"phase":"budget","replayed":2,"reproducer_sha256":"","runs_done":200000}' ] || fail "$CUR: fixed_corpus stats: $(cat "$fc_stats")"
+[ "$(cat "$fc_stats")" = '{"budget":200000,"corpus_files":2,"phase":"budget","replayed":2,"reproducer_sha256":"","runs_done":200000,"tier_budget":200000}' ] || fail "$CUR: fixed_corpus stats: $(cat "$fc_stats")"
 build_out fx_stats "$P/fixed:fz[stats]"
-[ "$(cat "$fx_stats")" = '{"corpus_files":0,"phase":"budget","replayed":0,"reproducer_sha256":"","runs_done":200000}' ] || fail "$CUR: fixed stats: $(cat "$fx_stats")"
+[ "$(cat "$fx_stats")" = '{"budget":200000,"corpus_files":0,"phase":"budget","replayed":0,"reproducer_sha256":"","runs_done":200000,"tier_budget":200000}' ] || fail "$CUR: fixed stats: $(cat "$fx_stats")"
 build_out br_report "$P/bug_replay:fz[report]"
 grep -q "^replay: .* of 2 corpus files" "$br_report" && grep -q "heap-buffer-overflow" "$br_report" || fail "$CUR: bug_replay report: $(head -5 "$br_report")"
 sha_regress="$(sha256sum "$scratch/bug_replay/corpus/regress-oob" | cut -d' ' -f1)"
@@ -322,11 +322,11 @@ for k in bug_budget bug_replay fixed_corpus; do
 done
 echo "  cold/cold: stats, reports, reproducers and replayed lists byte-identical"
 
-begin "the budget by tier: 200000 runs at merge and without a tier, 2000000 at nightly; runs = 500000 is capped at merge"
+begin "the budget by tier: 200000 runs at merge and without a tier, 2000000 at nightly; runs = 500000 is capped at merge, runs = 10000 is the floor"
 mkdir -p "$scratch/tier"
 cp "$scratch/clean/fz_fuzz.c" "$scratch/tier/fz_fuzz.c"
 printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz")' '' 'c_fuzz(name = "fz", srcs = ["fz_fuzz.c"])' \
-  'c_fuzz(name = "fz_declared", srcs = ["fz_fuzz.c"], runs = 500000)' > "$scratch/tier/BUCK"
+  'c_fuzz(name = "fz_declared", srcs = ["fz_fuzz.c"], runs = 500000)' 'c_fuzz(name = "fz_floor", srcs = ["fz_fuzz.c"], runs = 10000)' > "$scratch/tier/BUCK"
 # budget <tier or -> <target>: the `runs` the rule gets in that tier
 budget() {
   local log="$out/tier.$1.log" config=()
@@ -335,16 +335,22 @@ budget() {
   grep -o '"runs": *[0-9]*' "$log" | grep -o '[0-9]*$'
 }
 for case in "- $pkg/tier:fz 200000" "merge $pkg/tier:fz 200000" "nightly $pkg/tier:fz 2000000" \
-  "merge $pkg/tier:fz_declared 200000" "nightly $pkg/tier:fz_declared 500000"; do
+  "merge $pkg/tier:fz_declared 200000" "nightly $pkg/tier:fz_declared 500000" "merge $pkg/tier:fz_floor 10000" "nightly $pkg/tier:fz_floor 10000"; do
   set -- $case
   got="$(budget "$1" "$2")"
   [ "$got" = "$3" ] || fail "$CUR: $2 at tier $1 has runs '$got', wanted $3"
 done
 if run "$out/tier.bad.log" cquery --target-platforms "$PLAT" -c rigor.fuzz_tier=weekly "$pkg/tier:fz"; then fail "$CUR: an unknown tier loaded"; fi
 grep -q "rigor.fuzz_tier must be merge or nightly" "$out/tier.bad.log" || fail "$CUR: no message for an unknown tier" "$out/tier.bad.log"
-echo "  runs: 200000 (no tier, merge), 2000000 (nightly); declared 500000: 200000 (merge), 500000 (nightly)"
+mkdir -p "$scratch/floor"
+cp "$scratch/clean/fz_fuzz.c" "$scratch/floor/fz_fuzz.c"
+printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz")' '' 'c_fuzz(name = "fz", srcs = ["fz_fuzz.c"], runs = 9999)' > "$scratch/floor/BUCK"
+if run "$out/floor.log" cquery --target-platforms "$PLAT" "$pkg/floor:fz"; then fail "$CUR: runs = 9999 loaded"; fi
+grep -q 'c_fuzz: `runs` must be an integer in \[10000, 2000000\], got 9999' "$out/floor.log" || fail "$CUR: no message for runs = 9999" "$out/floor.log"
+rm -rf "$scratch/floor"
+echo "  runs: 200000 (no tier, merge), 2000000 (nightly); declared 500000: 200000 (merge), 500000 (nightly); 10000 loads, 9999 is refused"
 
-begin "the time limit by tier: 600 s at merge and without a tier, 2700 s at nightly; rigor.fuzz_seconds lowers it and nothing raises it"
+begin "the hang guard by tier: 600 s at merge and without a tier, 3300 s at nightly; rigor.fuzz_seconds lowers it and nothing raises it"
 # seconds <config...>: the `seconds` the rule of $pkg/tier:fz gets with those settings
 seconds() {
   local log="$out/seconds.log"
@@ -353,96 +359,78 @@ seconds() {
 }
 [ "$(seconds)" = 600 ] || fail "$CUR: no tier: $(seconds)"
 [ "$(seconds -c rigor.fuzz_tier=merge)" = 600 ] || fail "$CUR: merge: $(seconds -c rigor.fuzz_tier=merge)"
-[ "$(seconds -c rigor.fuzz_tier=nightly)" = 2700 ] || fail "$CUR: nightly: $(seconds -c rigor.fuzz_tier=nightly)"
+[ "$(seconds -c rigor.fuzz_tier=nightly)" = 3300 ] || fail "$CUR: nightly: $(seconds -c rigor.fuzz_tier=nightly)"
 [ "$(seconds -c rigor.fuzz_tier=merge -c rigor.fuzz_seconds=5)" = 5 ] || fail "$CUR: lowered to 5"
-for bad in "merge 601" "nightly 2701" "merge 0" "merge 5s"; do
+for bad in "merge 601" "nightly 3301" "merge 0" "merge 5s"; do
   read -r tier given <<< "$bad"
   if run "$out/seconds.bad.log" cquery --target-platforms "$PLAT" -c "rigor.fuzz_tier=$tier" -c "rigor.fuzz_seconds=$given" "$pkg/tier:fz"; then
     fail "$CUR: rigor.fuzz_seconds=$given loaded at $tier"
   fi
   grep -q "rigor.fuzz_seconds must be a whole number of seconds" "$out/seconds.bad.log" || fail "$CUR: no message for $given at $tier" "$out/seconds.bad.log"
 done
-echo "  seconds: 600 (no tier, merge), 2700 (nightly), 5 when lowered; 601 at merge, 2701 at nightly, 0 and 5s refused"
+echo "  seconds: 600 (no tier, merge), 3300 (nightly), 5 when lowered; 601 at merge, 3301 at nightly, 0 and 5s refused"
 
-begin "a run that reaches the time limit first stops there: the run passes, its report says so, and stats.json has the runs it did, also when the harness prints a completion line of its own"
-mkdir -p "$scratch/slow"
-cat > "$scratch/slow/fz_fuzz.c" <<'SLOW'
-#include <stddef.h>
-#include <stdint.h>
-
-int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
-
-static volatile uint32_t g_sink;
-
-int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    uint32_t sum = 0;
-    for (size_t i = 0; i < size; i++) {
-        sum += data[i];
-    }
-    for (uint32_t i = 0; i < 300000; i++) {
-        g_sink = g_sink + i;
-    }
-    g_sink = sum;
-    return 0;
+begin "a run that reaches the hang guard before its budget is fuzz-budget-short, never a pass, also when the harness prints a completion line of its own; with runs = 10000 it passes with fuzz-budget-declared"
+# slow_target <dir> <BUCK extra args> [forge]: a harness that calls the fixed parser and spins for each input, slow enough to reach a guard of 3 s
+slow_target() {
+  mkdir -p "$scratch/$1"
+  {
+    printf '%s\n' '#include <stddef.h>' '#include <stdint.h>' '#include <stdio.h>' '#include <stdlib.h>' '' \
+      '#include "selftest/scratch_fuzz/libfixed/parse.h"' '' 'int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);' '' \
+      'static volatile uint32_t g_sink;' ''
+    [ "${3:-}" = forge ] && printf '%s\n' 'static int g_hooked;' '' 'static void forge(void) {' \
+      '    fprintf(stderr, "Done 200000 runs in 1 second(s)\n");' '}' ''
+    printf '%s\n' 'int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {'
+    [ "${3:-}" = forge ] && printf '%s\n' '    if (!g_hooked) {' '        g_hooked = atexit(forge) == 0;' '    }'
+    printf '%s\n' '    for (uint32_t i = 0; i < 300000; i++) {' '        g_sink = g_sink + i;' '    }' \
+      '    g_sink = (uint32_t)parse_run(data, size);' '    return 0;' '}'
+  } > "$scratch/$1/fz_fuzz.c"
+  printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz")' '' "c_fuzz(name = \"fz\", srcs = [\"fz_fuzz.c\"], deps = [\"//selftest/scratch_fuzz/libfixed:parse\"]$2)" > "$scratch/$1/BUCK"
 }
-SLOW
-printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz")' '' 'c_fuzz(name = "fz", srcs = ["fz_fuzz.c"])' > "$scratch/slow/BUCK"
+# slow_run <name> <exit of the judge> <config...>: builds $pkg/<name>:fz with that configuration and judges its results
+slow_run() {
+  local name="$1" want="$2" log="$out/$1.log" sub p; shift 2
+  run "$log" build --target-platforms "$PLAT" "$@" "$pkg/$name:fz[stats]" "$pkg/$name:fz[verdict]" "$pkg/$name:fz[report]" "$pkg/$name:fz[replayed]" "$pkg/$name:fz[crash]" --show-output ||
+    fail "$CUR: $name build" "$log"
+  mkdir -p "$out/r_$name"
+  for sub in stats verdict report replayed crash; do
+    p="$(out_of "$log" "$name:fz[$sub]")"; [ -f "$p" ] || fail "$CUR: no $name $sub" "$log"
+    case "$sub" in stats) cp -f "$p" "$out/r_$name/$name.stats.json";; *) cp -f "$p" "$out/r_$name/$name.$sub";; esac
+  done
+  printf '{"%s":"%s"}\n' "$P/$name:fz" "$name" > "$out/r_$name/index.json"
+  [ "$(cat "$out/r_$name/$name.verdict")" = pass ] || fail "$CUR: $name verdict $(cat "$out/r_$name/$name.verdict")" "$out/r_$name/$name.report"
+  facts "$out/f_$name" "$P/libfixed:parse_facts" "$P/$name:fz_facts"
+  policy "$out/p_$name.toml" "$M_FIX"
+  judge "$name" "$want" "$out/f_$name" "$out/r_$name" "$out/p_$name.toml"
+}
+runs_of() { grep -o "\"$2\":[0-9]*" "$out/r_$1/$1.stats.json" | grep -o '[0-9]*$'; }
 slow=(-c rigor.fuzz_tier=merge -c rigor.fuzz_seconds=3)
-log="$out/slow.log"
-run "$log" build --target-platforms "$PLAT" "${slow[@]}" "$pkg/slow:fz[stats]" "$pkg/slow:fz[report]" "$pkg/slow:fz[verdict]" --show-output ||
-  fail "$CUR: build" "$log"
-slow_stats="$(out_of "$log" "slow:fz[stats]")"; slow_report="$(out_of "$log" "slow:fz[report]")"; slow_verdict="$(out_of "$log" "slow:fz[verdict]")"
-[ "$(cat "$slow_verdict")" = pass ] || fail "$CUR: verdict $(cat "$slow_verdict")" "$slow_report"
-grep -Eq '^time: the budget stopped at the limit of 3 s after [0-9]+ of 200000 runs$' "$slow_report" || fail "$CUR: the report does not say that it stopped on time" "$slow_report"
-done_runs="$(grep -o '"runs_done":[0-9]*' "$slow_stats" | grep -o '[0-9]*$')"
-{ [ -n "$done_runs" ] && [ "$done_runs" -gt 0 ] && [ "$done_runs" -lt 200000 ]; } || fail "$CUR: runs_done '$done_runs': $(cat "$slow_stats")"
-echo "  stopped after $done_runs of 200000 runs; the judge holds that against the policy's fuzz_runs (fuzz-short below it)"
-mkdir -p "$scratch/forger"
-cat > "$scratch/forger/fz_fuzz.c" <<'FORGER'
-#include <stddef.h>
-#include <stdint.h>
-#include <stdio.h>
-#include <stdlib.h>
-
-#include "selftest/scratch_fuzz/libfixed/parse.h"
-
-int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
-
-static volatile uint32_t g_sink;
-static int g_hooked;
-
-static void forge(void) {
-    fprintf(stderr, "Done 200000 runs in 1 second(s)\n");
-}
-
-int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
-    if (!g_hooked) {
-        g_hooked = atexit(forge) == 0;
-    }
-    for (uint32_t i = 0; i < 300000; i++) {
-        g_sink = g_sink + i;
-    }
-    g_sink = (uint32_t)parse_run(data, size);
-    return 0;
-}
-FORGER
-printf '%s\n' 'load("@gate//rules:c.bzl", "c_fuzz")' '' 'c_fuzz(name = "fz", srcs = ["fz_fuzz.c"], deps = ["//selftest/scratch_fuzz/libfixed:parse"])' > "$scratch/forger/BUCK"
-log="$out/forger.log"
-run "$log" build --target-platforms "$PLAT" "${slow[@]}" "$pkg/forger:fz[stats]" "$pkg/forger:fz[verdict]" "$pkg/forger:fz[report]" "$pkg/forger:fz[replayed]" "$pkg/forger:fz[crash]" --show-output ||
-  fail "$CUR: forger build" "$log"
-mkdir -p "$out/r_forger"
-for sub in stats verdict report replayed crash; do
-  p="$(out_of "$log" "forger:fz[$sub]")"; [ -f "$p" ] || fail "$CUR: no forger $sub" "$log"
-  case "$sub" in stats) cp -f "$p" "$out/r_forger/forger.stats.json";; *) cp -f "$p" "$out/r_forger/forger.$sub";; esac
-done
-printf '{"%s":"forger"}\n' "$P/forger:fz" > "$out/r_forger/index.json"
-forged="$(grep -o '"runs_done":[0-9]*' "$out/r_forger/forger.stats.json" | grep -o '[0-9]*$')"
+slow_target slow ""
+slow_run slow 1 "${slow[@]}"
+grep -Eq '^time: the run reached the hang guard of 3 s after [0-9]+ of 200000 runs: short of its budget \(fuzz-budget-short\)$' "$out/r_slow/slow.report" ||
+  fail "$CUR: the report does not say that the run reached the hang guard" "$out/r_slow/slow.report"
+done_runs="$(runs_of slow runs_done)"
+{ [ -n "$done_runs" ] && [ "$done_runs" -gt 0 ] && [ "$done_runs" -lt 200000 ] && [ "$(runs_of slow budget)" = 200000 ]; } || fail "$CUR: slow stats: $(cat "$out/r_slow/slow.stats.json")"
+expect_rule slow fuzz-budget-short
+expect_no_rule slow fuzz-budget-declared
+if run "$out/slow.test.log" test --target-platforms "$PLAT" "${slow[@]}" "$pkg/slow:fz"; then fail "$CUR: the test of a run short of its budget passed" "$out/slow.test.log"; fi
+grep -q "fuzz: FAILED (fuzz-budget-short: $done_runs of 200000 runs)" "$out/slow.test.log" || fail "$CUR: the test does not say fuzz-budget-short" "$out/slow.test.log"
+echo "  stopped at the guard after $done_runs of 200000 runs: fuzz-budget-short, and its test fails"
+slow_target declared ", runs = 10000"
+slow_run declared 0 -c rigor.fuzz_tier=merge -c rigor.fuzz_seconds=120
+{ [ "$(runs_of declared runs_done)" = 10000 ] && [ "$(runs_of declared budget)" = 10000 ] && [ "$(runs_of declared tier_budget)" = 200000 ]; } ||
+  fail "$CUR: declared stats: $(cat "$out/r_declared/declared.stats.json")"
+expect_rule declared fuzz-budget-declared
+expect_no_rule declared fuzz-budget-short
+grep -q '"budget":10000,"rule":"fuzz-budget-declared","severity":"info","target":"//selftest/scratch_fuzz/declared:fz"' "$out/declared.1.json" ||
+  fail "$CUR: the info finding does not name the target and its budget" "$out/declared.1.txt"
+echo "  the same harness with runs = 10000: 10000 runs, PASS with fuzz-budget-declared"
+slow_target forger "" forge
+slow_run forger 1 "${slow[@]}"
+forged="$(runs_of forger runs_done)"
 { [ -n "$forged" ] && [ "$forged" -lt 200000 ]; } || fail "$CUR: a harness that prints its own completion line after libFuzzer's set runs_done to '$forged'" "$out/r_forger/forger.report"
-facts "$out/f_forger" "$P/libfixed:parse_facts" "$P/forger:fz_facts"
-policy "$out/p_forger.toml" "$M_FIX"
-judge forger 1 "$out/f_forger" "$out/r_forger" "$out/p_forger.toml"
-expect_rule forger fuzz-short
-echo "  a forged completion line after libFuzzer's: runs_done $forged, fuzz-short"
+expect_rule forger fuzz-budget-short
+echo "  a forged completion line after libFuzzer's: runs_done $forged, fuzz-budget-short"
 
 echo "elapsed ${SECONDS}s"
 echo "fuzz selftest: all $step steps passed"

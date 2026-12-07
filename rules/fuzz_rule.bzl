@@ -4,7 +4,7 @@ verdict. `fuzz_run` of rules/fuzz.bzl is the macro in front of it; the rule keep
 The action does, in this order: (1) *replay* of every corpus file of the product, one process per file, in the order of
 their sha256 (a crash here is a regression); (2) the *budget*: `-seed=1 -runs=N` seeded with the corpus. N is a number of
 runs, never a time, and both phases run under `setarch -R`, so the action repeats and stays cacheable; `-max_total_time` of
-the tier (rules/fuzz.bzl) only stops a run that would outlast the grade's quiet limit, and then the judge counts the runs it did.
+the tier (rules/fuzz.bzl) is a hang guard: a run that reaches it is short of its budget, and the test and the judge say so.
 Outputs: `report`, `crash` (the reproducer),
 `verdict`, `stats.json` (`rigor fuzz` reads it) and `replayed` (the sha256 of every corpus file that was replayed).
 The sanitizer settings are `sanitizer_env_lines` of rules/ctest.bzl, never weakened. See docs/fuzz.md.
@@ -49,7 +49,7 @@ def _run_script(ctx: AnalysisContext):
     return "\n".join(
         [
             "set -u",
-            'bin="$1"; report="$2"; crash="$3"; verdict="$4"; stats="$5"; replayed_out="$6"; sym="$7"; runs="$8"; seconds="$9"; unnamed="${10}"; shift 10',
+            'bin="$1"; report="$2"; crash="$3"; verdict="$4"; stats="$5"; replayed_out="$6"; sym="$7"; runs="$8"; tier_runs="$9"; seconds="${10}"; unnamed="${11}"; shift 11',
             'here="$(cd "$(dirname "$report")" && pwd)"',
             'sym="$(cd "$(dirname "$sym")" && pwd)/$(basename "$sym")"',
             'cwd="$(pwd)"; work="$here/work"; raw="$work/raw.txt"',
@@ -102,9 +102,10 @@ def _run_script(ctx: AnalysisContext):
             # the budget added to the corpus, counted in `grown` (files whose name is the sha1 of their bytes): a harness
             # that keeps every input out of the corpus, or lets the fuzzer make only one kind of input, never adds one.
             # libFuzzer's completion line is required too, but is not enough on its own. It names the runs it did: the budget,
-            # or fewer when it reached the time limit first. Fewer is a pass of the run, and the judge holds the runs done
-            # (stats.json) against what the policy demands. The smallest completion line counts: the target can print a
-            # line of its own after libFuzzer's (an exit handler runs after it), so a forged line can only lower the count.
+            # or fewer when it reached the hang guard first. Fewer is a pass of the run (nothing crashed), but not of the
+            # target: the test and the judge hold the runs done (stats.json) against the budget (`fuzz-budget-short`). The
+            # smallest completion line counts: the target can print a line of its own after libFuzzer's (an exit handler
+            # runs after it), so a forged line can only lower the count.
             'v="fail rc=$rc"',
             "ran=\"$(sed -n 's/^Done \\([0-9][0-9]*\\) runs in .*/\\1/p' \"$raw\" | sort -n | head -n 1)\"",
             "grown=\"$(cd \"$work/grown\" && find . -maxdepth 1 -type f -exec sha1sum {} + | awk '{ n = $2; n = substr(n, 3); if ($1 == n) c += 1 } END { print c + 0 }')\" || exit 1",
@@ -121,7 +122,7 @@ def _run_script(ctx: AnalysisContext):
             '  [ "$phase" = replay ] && [ -z "$rname" ] && { cp "${failed#* }" "$crash"; rname="corpus-${failed%% *}"; }',
             '  [ -n "$rname" ] && { h="$(sha256sum "$crash")" || exit 1; rsha="${h%% *}"; }',
             "fi",
-            # runs_done: for a pass, the runs of libFuzzer's completion line (the budget, or fewer at the time limit); for a
+            # runs_done: for a pass, the runs of libFuzzer's completion line (the budget, or fewer at the hang guard); for a
             # failed budget the executed units libFuzzer printed (the verdict is fail whatever they say); 0 for a crash in the
             # replay.
             'done_runs=0',
@@ -131,11 +132,11 @@ def _run_script(ctx: AnalysisContext):
             "  n=\"$(sed -n 's/^stat::number_of_executed_units: *//p' \"$raw\" | tail -n 1)\"",
             '  [ -n "$n" ] && done_runs=$((n + 0))',
             "fi",
-            'printf \'{"corpus_files":%s,"phase":"%s","replayed":%s,"reproducer_sha256":"%s","runs_done":%s}\\n\' "$ncorp" "$phase" "$replayed" "$rsha" "$done_runs" > "$stats"',
+            'printf \'{"budget":%s,"corpus_files":%s,"phase":"%s","replayed":%s,"reproducer_sha256":"%s","runs_done":%s,"tier_budget":%s}\\n\' "$runs" "$ncorp" "$phase" "$replayed" "$rsha" "$done_runs" "$tier_runs" > "$stats"',
             "{",
             '  echo "fuzz: -seed=1 -runs=$runs verdict: $v"',
             '  [ "$ncorp" -gt 0 ] && echo "replay: $replayed of $ncorp corpus files"',
-            '  [ "$v" = pass ] && [ "$ran" -lt "$runs" ] && echo "time: the budget stopped at the limit of $seconds s after $ran of $runs runs"',
+            '  [ "$v" = pass ] && [ "$ran" -lt "$runs" ] && echo "time: the run reached the hang guard of $seconds s after $ran of $runs runs: short of its budget (fuzz-budget-short)"',
             '  [ "$nunnamed" -gt 0 ] && echo "seeds: $nunnamed file(s) of a seed directory of this package are not in corpus, for example $(head -n 1 "$unnamed"): the budget did not run; list every one (docs/fuzz.md)"',
             '  [ "$rc" -eq 0 ] && [ "$nunnamed" -eq 0 ] && [ "$grown" -eq 0 ] && [ "$phase" = budget ] && echo "corpus: the budget added no unit to it; a pass needs at least one"',
             '  [ -n "$rname" ] && echo "reproducer: $rname (the crash output; feed it to the fuzz binary to replay)"',
@@ -154,7 +155,7 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
     replayed = ctx.actions.declare_output("replayed.txt")
     ctx.actions.run(
         cmd_args(
-            ["/bin/sh", "-c", _run_script(ctx), "run.sh", binary, report.as_output(), crash.as_output(), verdict.as_output(), stats.as_output(), replayed.as_output(), ctx.attrs._symbolizer[RunInfo], str(ctx.attrs.runs), str(ctx.attrs.seconds), ctx.actions.write("unnamed_seeds.txt", ctx.attrs.unnamed_seeds)],
+            ["/bin/sh", "-c", _run_script(ctx), "run.sh", binary, report.as_output(), crash.as_output(), verdict.as_output(), stats.as_output(), replayed.as_output(), ctx.attrs._symbolizer[RunInfo], str(ctx.attrs.runs), str(ctx.attrs.tier_runs), str(ctx.attrs.seconds), ctx.actions.write("unnamed_seeds.txt", ctx.attrs.unnamed_seeds)],
             ctx.attrs.corpus,
         ),
         category = "fuzz_run",
@@ -164,6 +165,8 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
             'v="$(cat "$1")" || exit 1',
             'cat "$2"',
             '[ "$v" = pass ] || { echo "fuzz: FAILED ($v)"; exit 1; }',
+            "budget=\"$(sed -n 's/.*\"budget\":\\([0-9]*\\).*/\\1/p' \"$3\")\"; ran=\"$(sed -n 's/.*\"runs_done\":\\([0-9]*\\).*/\\1/p' \"$3\")\"",
+            '[ -n "$budget" ] && [ -n "$ran" ] && [ "$ran" -ge "$budget" ] || { echo "fuzz: FAILED (fuzz-budget-short: $ran of $budget runs)"; exit 1; }',
             'echo "fuzz: passed"',
         ],
     )
@@ -181,7 +184,7 @@ def _fuzz_run_impl(ctx: AnalysisContext) -> list[Provider]:
         ),
         ExternalRunnerTestInfo(
             type = "custom",
-            command = ["/bin/sh", "-c", check, "check.sh", verdict, report],
+            command = ["/bin/sh", "-c", check, "check.sh", verdict, report, stats],
             labels = ["c_fuzz"],
         ),
     ]
@@ -192,6 +195,8 @@ fuzz_run = rule(
         "binary": attrs.dep(),
         "corpus": attrs.list(attrs.source(), default = []),
         "runs": attrs.int(),
+        # The budget of the grade's tier, which a target's `runs` lowers (stats.json `tier_budget`, docs/fuzz.md).
+        "tier_runs": attrs.int(),
         # The longest the budget fuzzes, in seconds (`-max_total_time`): the tier's, from the macro `fuzz_run`.
         "seconds": attrs.int(),
         # The files of the package's seed directories that `corpus` leaves out (the macro `fuzz_run`): the run fails while there are any.

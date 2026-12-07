@@ -111,28 +111,50 @@ static void harness_findings(struct fuzz_run *run, const struct fuzz_target *tar
     }
 }
 
-static long long target_budget(const struct fuzz_target *target)
+static long long target_demand(const struct fuzz_target *target)
 {
-    long long budget = target->dep_count == 0 ? FUZZ_DEFAULT_RUNS : 0;
+    long long demand = 0;
     for (size_t i = 0; i < target->dep_count; i++) {
-        budget = target->deps[i]->runs > budget ? target->deps[i]->runs : budget;
+        demand = target->deps[i]->runs > demand ? target->deps[i]->runs : demand;
     }
-    return budget;
+    return demand;
 }
 
-static void run_findings(struct fuzz_run *run, const struct fuzz_result *result, long long budget)
+static void crash_finding(struct fuzz_run *run, const struct fuzz_result *result)
 {
     struct arena *arena = run->context->arena;
-    if (!result->passed) {
-        struct json_value *finding = target_finding(run, "fuzz-crash", SEVERITY_ERROR, result->label);
-        json_put_literal(arena, finding, "phase", json_string(arena, result->phase));
-        json_put_literal(arena, finding, "reproducer_sha256", json_string(arena, result->reproducer));
-        json_put_literal(arena, finding, "top_frame", json_string(arena, result->top_frame));
-        if (result->frame_refused.length > 0) {
-            json_put_literal(arena, finding, "frame_refused", json_string(arena, result->frame_refused));
-        }
-    } else if (json_natural_below(result->runs_done, budget)) {
+    struct json_value *finding = target_finding(run, "fuzz-crash", SEVERITY_ERROR, result->label);
+    json_put_literal(arena, finding, "phase", json_string(arena, result->phase));
+    json_put_literal(arena, finding, "reproducer_sha256", json_string(arena, result->reproducer));
+    json_put_literal(arena, finding, "top_frame", json_string(arena, result->top_frame));
+    if (result->frame_refused.length > 0) {
+        json_put_literal(arena, finding, "frame_refused", json_string(arena, result->frame_refused));
+    }
+}
+
+static void budget_findings(struct fuzz_run *run, const struct fuzz_result *result, long long demand)
+{
+    struct arena *arena = run->context->arena;
+    if (json_integer_compare(result->runs_done, result->budget) < 0) {
+        struct json_value *finding = target_finding(run, "fuzz-budget-short", SEVERITY_ERROR, result->label);
+        json_put_literal(arena, finding, "budget", result->budget);
+        json_put_literal(arena, finding, "runs_done", result->runs_done);
+    }
+    if (json_natural_below(result->runs_done, demand)) {
         target_finding(run, "fuzz-short", SEVERITY_ERROR, result->label);
+    }
+}
+
+static void run_findings(struct fuzz_run *run, const struct fuzz_result *result, long long demand)
+{
+    if (!result->passed) {
+        crash_finding(run, result);
+    } else {
+        budget_findings(run, result, demand);
+    }
+    if (json_integer_compare(result->budget, result->tier_budget) < 0) {
+        struct json_value *finding = target_finding(run, "fuzz-budget-declared", SEVERITY_INFO, result->label);
+        json_put_literal(run->context->arena, finding, "budget", result->budget);
     }
     if (json_number_equals(result->corpus_files, 0)) {
         target_finding(run, "fuzz-empty-corpus", SEVERITY_INFO, result->label);
@@ -146,7 +168,7 @@ static void target_findings(struct fuzz_run *run, const struct facts *facts, boo
     harness_findings(run, &target, fuzzed);
     const struct fuzz_result *result = result_find(run, facts->label);
     if (result != NULL) {
-        run_findings(run, result, target_budget(&target));
+        run_findings(run, result, target_demand(&target));
     } else if (target.dep_count > 0) {
         target_finding(run, "fuzz-not-run", SEVERITY_ERROR, facts->label);
     }

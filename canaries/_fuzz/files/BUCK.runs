@@ -11,7 +11,7 @@ c_fuzz(
     name = "fz",
     srcs = ["fz_fuzz.c"],
     deps = [":parse"],
-    runs = 1000,
+    runs = 10000,
 )
 
 c_test(name = "parse_test", srcs = ["parse_test.c"], deps = [":parse"])

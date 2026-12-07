@@ -119,7 +119,7 @@ static bool add_module(struct fuzz_run *run, struct text label, const struct jso
         return odd_label(run, label);
     }
     if (must) {
-        require(run, label, runs == NULL ? FUZZ_DEFAULT_RUNS : runs->integer);
+        require(run, label, runs == NULL ? 0 : runs->integer);
     }
     return true;
 }
@@ -130,7 +130,7 @@ static void add_from_facts(struct fuzz_run *run, size_t declared)
     struct fuzz_required listed = {run->required.items, declared};
     for (size_t i = 0; i < run->from_facts.count; i++) {
         if (fuzz_module_find(&listed, run->from_facts.items[i]) == NULL) {
-            require(run, run->from_facts.items[i], FUZZ_DEFAULT_RUNS);
+            require(run, run->from_facts.items[i], 0);
         }
     }
     qsort(run->required.items, run->required.count, sizeof *run->required.items, compare_modules);

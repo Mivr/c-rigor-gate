@@ -1015,8 +1015,8 @@ M 100644 inline fuzz-1016/case/results/t0.report
 data 1
 #
 M 100644 inline fuzz-1016/case/results/t0.stats.json
-data 99
-{"corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "", "runs_done": 200000}
+data 140
+{"budget": 200000, "corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "", "runs_done": 200000, "tier_budget": 200000}
 M 100644 inline fuzz-1016/case/results/t0.verdict
 data 5
 pass
@@ -1100,8 +1100,8 @@ data 161
     #1 0x55d2 in LLVMFuzzerTestOneInput product/p/fz.c:11:3
 
 M 100644 inline fuzz-1044/case/results/t0.stats.json
-data 163
-{"corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "f28fa07ded3733132595efb29d80dab00b546fb1929926f5b11db199cb28e910", "runs_done": 200000}
+data 204
+{"budget": 200000, "corpus_files": 2, "phase": "budget", "replayed": 2, "reproducer_sha256": "f28fa07ded3733132595efb29d80dab00b546fb1929926f5b11db199cb28e910", "runs_done": 200000, "tier_budget": 200000}
 M 100644 inline fuzz-1044/case/results/t0.verdict
 data 14
 fail rc=#1â€m¨
