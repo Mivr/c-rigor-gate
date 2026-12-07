@@ -1,7 +1,7 @@
 #include "unit_structure.h"
 
-#include "buffer.h"
 #include "declarations.h"
+#include "declared_tags.h"
 #include "linked_types.h"
 #include "pytext.h"
 #include "sites.h"
@@ -33,12 +33,10 @@ static bool is_linked(const struct declared_child *child)
     return is_placed(node) && named && strcmp(declared_linkage(child), "external") == 0;
 }
 
-static bool is_record(const struct declared_child *child)
+static bool is_tag(const struct declared_child *child)
 {
     const struct node *node = child->node;
-    bool tagged = node_is(node, NODE_STRUCT) || node_is(node, NODE_UNION);
-    bool complete = node->kind == KIND_RECORD && node_is(node, NODE_COMPLETE) && tagged;
-    return complete && child->scope != SCOPE_BLOCK && is_placed(node);
+    return declared_tag_defined(node) && child->scope != SCOPE_BLOCK && is_placed(node);
 }
 
 static struct text canonical_type(struct linked_types *types, const struct node *node)
@@ -96,7 +94,7 @@ static void add_link(struct link_walk *walk, const struct node *node)
     list_add_text(walk->facts.arena, &walk->reached, row.type);
 }
 
-static bool names_record(const struct node *node, struct text keyword)
+static bool names_tag(const struct node *node, struct text keyword)
 {
     struct text type = node->type;
     if (type.length != keyword.length + node->name.length || !text_starts_with(type, keyword)) {
@@ -105,94 +103,34 @@ static bool names_record(const struct node *node, struct text keyword)
     return memcmp(type.bytes + keyword.length, node->name.bytes, node->name.length) == 0;
 }
 
-static struct text record_name(const struct node *parent, size_t index)
+static struct text typedef_name(const struct node *parent, size_t index)
 {
-    const struct node *record = parent->inner[index];
-    struct text keyword = text_of(node_is(record, NODE_UNION) ? "union " : "struct ");
-    for (size_t i = index + 1; record->name.length == 0 && i < parent->inner_count; i++) {
+    struct text keyword = declared_tag_keyword(parent->inner[index]);
+    for (size_t i = index + 1; i < parent->inner_count; i++) {
         const struct node *next = parent->inner[i];
         if (next == NULL || next->kind != KIND_TYPEDEF) {
             break;
         }
-        if (names_record(next, keyword)) {
+        if (names_tag(next, keyword)) {
             return next->name;
         }
     }
-    return record->name;
+    return text_of("");
 }
 
-static void add_member(struct buffer *out, const struct node *field, struct text type)
+static void add_tag(struct link_walk *walk, const struct node *parent, size_t index)
 {
-    const struct node *width = node_first_child(field);
-    buffer_add_text(out, type);
-    if (field->name.length > 0) {
-        buffer_add_byte(out, ' ');
-        buffer_add_text(out, field->name);
+    const struct node *tag = parent->inner[index];
+    struct link_row row = {tag->name, declared_tag_kind(tag), true, {"", 0}};
+    if (row.name.length == 0) {
+        row.name = typedef_name(parent, index);
+        row.kind = "typedef";
     }
-    if (width != NULL && width->value.length > 0) {
-        buffer_add_string(out, " : ");
-        buffer_add_text(out, width->value);
-    }
-    buffer_add_string(out, "; ");
-}
-
-static struct text plain_type(struct link_walk *walk, const struct node *field)
-{
-    struct text type = canonical_type(&walk->types, field);
-    return type.length > 0 ? type : node_type(field);
-}
-
-static void open_record(struct buffer *out, struct arena *arena, const struct node *record)
-{
-    buffer_start(out, arena);
-    buffer_add_string(out, node_is(record, NODE_UNION) ? "union { " : "struct { ");
-}
-
-static struct text inner_members(struct link_walk *walk, const struct node *record)
-{
-    struct buffer out;
-    open_record(&out, walk->facts.arena, record);
-    for (size_t i = 0; i < record->inner_count; i++) {
-        const struct node *field = record->inner[i];
-        if (field != NULL && field->kind == KIND_FIELD) {
-            add_member(&out, field, plain_type(walk, field));
-        }
-    }
-    buffer_add_byte(&out, '}');
-    return buffer_text(&out);
-}
-
-static struct text member_type(struct link_walk *walk, const struct node *field, const struct node *nested)
-{
-    struct text raw = node_type(field);
-    bool unnamed = nested != NULL && text_find(raw, text_of("(unnamed "), 0) < raw.length;
-    return unnamed ? inner_members(walk, nested) : plain_type(walk, field);
-}
-
-static struct text record_members(struct link_walk *walk, const struct node *record)
-{
-    struct buffer out;
-    const struct node *nested = NULL;
-    open_record(&out, walk->facts.arena, record);
-    for (size_t i = 0; i < record->inner_count; i++) {
-        const struct node *child = record->inner[i];
-        nested = child != NULL && child->kind == KIND_RECORD ? child : nested;
-        if (child != NULL && child->kind == KIND_FIELD) {
-            add_member(&out, child, member_type(walk, child, nested));
-        }
-    }
-    buffer_add_byte(&out, '}');
-    return buffer_text(&out);
-}
-
-static void add_record(struct link_walk *walk, const struct node *parent, size_t index)
-{
-    const struct node *record = parent->inner[index];
-    struct link_row row = {record_name(parent, index), node_is(record, NODE_UNION) ? "union" : "struct", true, {"", 0}};
     if (row.name.length > 0) {
-        row.type = record_members(walk, record);
+        struct tag_source source = {&walk->types, walk->scan->files};
+        row.type = declared_tag_text(&source, tag);
         struct pending_record *pending = list_add(walk->facts.arena, &walk->records, sizeof *pending);
-        *pending = (struct pending_record){record, row, false};
+        *pending = (struct pending_record){tag, row, false};
     }
 }
 
@@ -213,14 +151,19 @@ static void visit_child(struct link_walk *walk, struct link_visit visit, size_t 
     if (is_linked(&child)) {
         add_link(walk, node);
     }
-    if (is_record(&child)) {
-        add_record(walk, visit.node, index);
+    if (is_tag(&child)) {
+        add_tag(walk, visit.node, index);
     }
 }
 
 static bool is_word_byte(char byte)
 {
     return byte == '_' || (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') || (byte >= '0' && byte <= '9');
+}
+
+static bool is_tag_word(struct text word)
+{
+    return text_is(word, "struct") || text_is(word, "union") || text_is(word, "enum");
 }
 
 static void mark_named(struct link_walk *walk, struct text name)
@@ -244,7 +187,7 @@ static void mark_tags(struct link_walk *walk, struct text type)
             end++;
         }
         struct text word = {type.bytes + begin, end - begin};
-        if (word.length > 0 && (text_is(previous, "struct") || text_is(previous, "union"))) {
+        if (word.length > 0 && is_tag_word(previous)) {
             mark_named(walk, word);
         }
         previous = word.length > 0 ? word : previous;

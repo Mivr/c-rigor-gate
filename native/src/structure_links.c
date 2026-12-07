@@ -53,7 +53,7 @@ static int compare_found(const void *left, const void *right)
 
 static bool is_tag(const struct structure_fact *fact)
 {
-    return text_is(fact->kind, "struct") || text_is(fact->kind, "union");
+    return text_is(fact->kind, "struct") || text_is(fact->kind, "union") || text_is(fact->kind, "enum") || text_is(fact->kind, "typedef");
 }
 
 static struct link_rows collect(struct structure_model *model, bool tags)
