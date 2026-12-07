@@ -43,12 +43,13 @@ repeat measured (on one kind of worker; between kernels or machines with other m
 must allow the call (docs/toolchain.md, "The farm prerequisite"); when `setarch -R` fails the action fails, with no
 verdict. Self-test: `selftest/fuzz.sh` fuzzes a target whose crash input holds two bytes of the page of a C library function
 and two bytes of the page the library is loaded at, and that crashes only with randomisation off in its own process (a run
-without `setarch -R` never finds it). Two cold runs must give the same report and the same reproducer relative to the
-library: the function's page minus the library's page, and the rest of the input. The comparison is relative because the
+without `setarch -R` never finds it). Two cold runs must give the same report, and the same reproducer: byte for byte when both runs had
+the library at the same page, and otherwise relative to the library: the function's page minus the library's page, and
+every other byte of the input exactly. The comparison is relative because the
 two runs may land on two kinds of worker whose fixed layouts place the library a few pages apart (seen: 2 pages); on each
 worker the run repeats byte for byte, and what must not change is where the crash is inside the library. The step also
 checks its own comparison: the whole library moved by 2 pages gives the same signature, while one page of shift inside the
-library, or another library base, gives another.
+library, another library base, a write byte 8 apart, one more byte or another byte after it gives another.
 
 The budget is a number of runs, never a time, so the action is deterministic and cacheable; a wall-clock limit is only the
 timeout that fails it. Without a corpus the action behaves as before (same command line, same report).
