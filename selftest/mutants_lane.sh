@@ -79,8 +79,10 @@ tool() { bash selftest/tool.sh "$@"; }
 ran() { tool ran "$work/$1/tree" > "$work/$1.ran" || fail "what ran in the grading $1?"; }
 
 salt=$((RANDOM * 32768 + RANDOM + 1))
+git -C "$repo" show "$base:core/extra.c" > "$work/extra.base" || fail "no core/extra.c in the base"
 h_extra="$(head_of extra "sed -i 's/return a + a;/return (a - $salt) + a + $salt;/' core/extra.c")"
-git -C "$repo" diff --quiet "$base" "$h_extra" -- core/extra.c && fail "the edit changed nothing"
+cmp -s "$work/extra.base" "$repo/core/extra.c" && fail "the edit changed nothing"
+git -C "$repo" rev-parse -q --verify "$h_extra^{commit}" > /dev/null || fail "the edited head is not a commit: $h_extra"
 git -C "$repo" checkout -q -f "$h_extra"
 
 echo "[a] the lane command on //core:extra"
