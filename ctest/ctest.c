@@ -893,10 +893,124 @@ static int run_all(const char *suite, const ctest_case_t *cases, size_t n, size_
     return emit_summary(n, *passed);
 }
 
+/* ------------------------------------------------------------------ one test per process (--list, --one) */
+
+/* --list [--seed N]: the suite, then the name of each test in the order a whole run with that seed runs them. */
+static int list_mode(int argc, char **argv, const char *suite, const ctest_case_t *cases, size_t n) {
+    uint64_t seed = 1;
+    int seeded = argc == 4 && strcmp(argv[2], "--seed") == 0 && parse_u64(argv[3], &seed) == 0;
+    if ((argc != 2 && !seeded) || validate(suite, cases, n) != 0) {
+        (void)fputs("ctest: usage: <binary> --list [--seed N]; or invalid suite\n", stderr);
+        return 2;
+    }
+    shuffle(n, seed);
+    if (printf("%s\n", suite) < 0) {
+        return 2;
+    }
+    for (size_t i = 0; i < n; i++) {
+        if (printf("%s\n", cases[g_order[i]].name) < 0) {
+            return 2;
+        }
+    }
+    return fflush(stdout) == 0 ? 0 : 2;
+}
+
+typedef struct {
+    const char *name;
+    const char *report;
+    const char *nonce;
+    const char *san_log;
+} one_opts_t;
+
+/* --one NAME --report PATH --nonce N [--san-log PREFIX], the options in any order, each once. */
+static int one_args(int argc, char **argv, one_opts_t *o) {
+    memset(o, 0, sizeof *o);
+    if (argc < 3 || argc % 2 == 0) {
+        return -1;
+    }
+    o->name = argv[2];
+    for (int i = 3; i + 1 < argc; i += 2) {
+        const char **slot = strcmp(argv[i], "--report") == 0    ? &o->report
+                            : strcmp(argv[i], "--nonce") == 0   ? &o->nonce
+                            : strcmp(argv[i], "--san-log") == 0 ? &o->san_log
+                                                                : NULL;
+        if (slot == NULL || *slot != NULL) {
+            return -1;
+        }
+        *slot = argv[i + 1];
+    }
+    return o->report != NULL && o->nonce != NULL ? 0 : -1;
+}
+
+static void put_le(unsigned char *p, uint64_t v, size_t bytes) {
+    for (size_t i = 0; i < bytes; i++) {
+        p[i] = (unsigned char)(v >> (8 * i));
+    }
+}
+
+enum { ONE_REPORT_SIZE = 4 + 8 + 8 + 8 + MSG_CAP };
+static unsigned char g_one_report[ONE_REPORT_SIZE];
+
+/* The report of --one (docs/ctest.md): magic, nonce, asserts, failed, msg; little-endian, no padding. Descriptors the test
+ * left open stay open (a sanitizer runtime may hold one for its log at exit): a test that leaves none free cannot report. */
+static int write_one_report(const char *path, uint64_t nonce) {
+    int fd;
+    int rc;
+    put_le(g_one_report, REPORT_MAGIC, 4);
+    put_le(g_one_report + 4, nonce, 8);
+    put_le(g_one_report + 12, g_t.asserts, 8);
+    put_le(g_one_report + 20, g_t.failed, 8);
+    memset(g_one_report + 28, 0, MSG_CAP);
+    memcpy(g_one_report + 28, g_t.msg, strnlen(g_t.msg, MSG_CAP - 1));
+    fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+    if (fd < 0) {
+        return -1;
+    }
+    rc = write_all(fd, g_one_report, sizeof g_one_report);
+    if (close(fd) != 0) {
+        rc = -1;
+    }
+    return rc;
+}
+
+/* --one: one test in this process, with the limits each test process has in a whole run, then its report and exit(0) (not
+ * _exit: the leak sanitizer still runs at exit). The caller forks, times, kills and judges it; any setup failure is _exit(4),
+ * as in a whole run's child. */
+static int one_mode(int argc, char **argv, const char *suite, const ctest_case_t *cases, size_t n) {
+    one_opts_t o;
+    uint64_t nonce = 0;
+    const ctest_case_t *c = NULL;
+    if (one_args(argc, argv, &o) != 0 || parse_u64(o.nonce, &nonce) != 0 || validate(suite, cases, n) != 0) {
+        _exit(4);
+    }
+    for (size_t i = 0; i < n; i++) {
+        if (strcmp(cases[i].name, o.name) == 0) {
+            c = &cases[i];
+        }
+    }
+    if (c == NULL || signal(SIGXFSZ, SIG_IGN) == SIG_ERR || set_limit(RLIMIT_FSIZE, LIM_FSIZE) != 0 ||
+        set_limit(RLIMIT_NOFILE, LIM_NOFILE) != 0 || set_limit(RLIMIT_CORE, 0) != 0 || set_limit(RLIMIT_CPU, LIM_CPU_CHILD_S) != 0) {
+        _exit(4);
+    }
+    ctest_traps_set_san_log(o.san_log);
+    scrub_stack(SCRUB_FRAMES);
+    c->fn(&g_t); /* a test that exits or crashes never reaches the report below */
+    if (write_one_report(o.report, nonce) != 0) {
+        _exit(4);
+    }
+    exit(0);
+}
+
 int ctest_run(int argc, char **argv, const char *suite, const ctest_case_t *cases, size_t n) {
     opts_t o;
     int rc;
     size_t passed = 0;
+    if (argc > 1 && strcmp(argv[1], "--list") == 0) {
+        return list_mode(argc, argv, suite, cases, n);
+    }
+    if (argc > 1 && strcmp(argv[1], "--one") == 0) {
+        return one_mode(argc, argv, suite, cases, n);
+    }
     if (parse_args(argc, argv, &o) != 0 || validate(suite, cases, n) != 0) {
         (void)fputs("ctest: usage: <binary> [--seed N] [--out FILE] [--san-log PREFIX --san-report FILE]; or invalid suite\n", stderr);
         return 2;

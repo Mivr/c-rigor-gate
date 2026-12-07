@@ -994,6 +994,92 @@ hello_bin="$(run "$out/h.log" build //examples/hello:hello_test --show-output &&
 [ "$rc" = 0 ] || fail "$CUR: hello_test (all pass) exited $rc"
 grep -q '^{"summary":{"total":1,"passed":1}}$' "$out/hello.out" || fail "$CUR: no summary on stdout" "$out/hello.out"
 
+begin "one test per process (--list, --one): each test run alone is judged exactly as in a whole run of the binary"
+# json_text: stdin as the inside of a JSON string, escaped as put_esc in ctest/ctest.c does (bytes from 0x7f up as \u00XX).
+json_text() {
+  od -An -v -tu1 | LC_ALL=C awk '{ for (i = 1; i <= NF; i++) { c = $i
+    if (c == 34) printf "\\\""; else if (c == 92) printf "\\\\"; else if (c == 10) printf "\\n"; else if (c == 13) printf "\\r"
+    else if (c == 9) printf "\\t"; else if (c < 32 || c >= 127) printf "\\u%04x", c; else printf "%c", c } }'
+}
+# one_line SUITE NAME RC REPORT: the result line of one --one run, judged from its exit code (bash's: 128 + N for signal N) and its
+# report as classify() in ctest/ctest.c judges a test.
+one_line() {
+  local suite=$1 name=$2 rc=$3 report=$4 magic nonce asserts=0 failed status=fail
+  : > "$out/one.reason"
+  if [ "$rc" -gt 128 ]; then
+    printf 'killed by signal %d' $((rc - 128)) > "$out/one.reason"
+  elif [ ! -e "$report" ] && [ "$rc" = 0 ]; then
+    printf 'exited without reporting (exit() or _exit() before the test returned)' > "$out/one.reason"
+  elif [ ! -e "$report" ]; then
+    printf 'exited with status %d before reporting' "$rc" > "$out/one.reason"
+  else
+    magic=$(od -An -v -tu4 -N4 "$report" | tr -d ' ')
+    read -r nonce asserts failed < <(od -An -v -tu8 -j4 -N24 "$report" | tr -s ' \n' '   ')
+    if [ "$(wc -c < "$report")" != 284 ] || [ "$magic" != 1129596209 ] || [ "$nonce" != 7 ]; then
+      asserts=0
+      printf 'invalid report from the test process' > "$out/one.reason"
+    elif [ "$rc" != 0 ]; then
+      printf 'exited with status %d after reporting' "$rc" > "$out/one.reason"
+    elif [ "$failed" -gt 0 ]; then
+      { printf '%s of %s checks failed; first: ' "$failed" "$asserts"; dd if="$report" bs=1 skip=28 count=256 2> /dev/null | tr -d '\0'; } > "$out/one.reason"
+    elif [ "$asserts" = 0 ]; then
+      printf 'no checks executed' > "$out/one.reason"
+    else
+      status=pass
+    fi
+  fi
+  printf '{"id":"%s/%s","status":"%s","asserts":%s,"reason":"%s"}\n' "$suite" "$name" "$status" "$asserts" "$(json_text < "$out/one.reason")"
+}
+# one_compare PACKAGE: the whole binary run locally with seed 1, then each test of its --list run alone with --one, in one working
+# directory as the whole run uses one (the order suite depends on it), each with a private $TMPDIR named as a whole run names it,
+# stdin /dev/null and stdout to stderr. Every result line but the time limits' and the quota's must be byte-identical.
+one_compare() {
+  local package=$1 bin work name rc scratch_dir
+  run "$out/bin.log" build --target-platforms ${PLAT}release "$pkg/$package:t" --show-output || fail "$CUR: $package build" "$out/bin.log"
+  bin="$root/$(out_of "$out/bin.log" t)"
+  work="$(mktemp -d)"
+  mkdir "$work/whole" "$work/one" "$work/reports"
+  ( cd "$work/whole" && "$bin" --seed 1 --out "$work/whole.jsonl" > /dev/null 2>&1 )
+  "$bin" --list --seed 1 > "$work/list" || fail "$CUR: $package --list exited $?"
+  [ "$(jq -r '.id // empty' "$work/whole.jsonl")" = "$(tail -n +2 "$work/list" | sed "s|^|$(head -n 1 "$work/list")/|")" ] ||
+    fail "$CUR: $package: --list is not the order of the whole run"
+  grep -v '"reason":"timeout\|"reason":"scratch quota\|^{"summary"' "$work/whole.jsonl" > "$work/whole.kept"
+  : > "$work/one.jsonl"
+  tail -n +2 "$work/list" > "$work/names"
+  while read -r name; do
+    grep -q "\"id\":\"$(head -n 1 "$work/list")/$name\"" "$work/whole.kept" || continue
+    scratch_dir="$(mktemp -d "$work/ctest.XXXXXX")"
+    # In a group whose stderr is /dev/null, bash's note of a test that died by a signal goes there too; $? is 128 + N.
+    { ( cd "$work/one" && TMPDIR="$scratch_dir" exec "$bin" --one "$name" --report "$work/reports/$name" --nonce 7 < /dev/null 1>&2 ); } 2> /dev/null
+    rc=$?
+    rm -rf "$scratch_dir"
+    one_line "$(head -n 1 "$work/list")" "$name" "$rc" "$work/reports/$name" >> "$work/one.jsonl"
+  done < "$work/names"
+  cmp -s "$work/whole.kept" "$work/one.jsonl" || { diff "$work/whole.kept" "$work/one.jsonl" | head -n 20 >&2; fail "$CUR: $package: --one differs from the whole run"; }
+  echo "  $package: $(wc -l < "$work/one.jsonl") of $(($(wc -l < "$work/whole.jsonl") - 1)) tests byte-identical alone (the rest end by the time limits or the quota)"
+  rm -rf "$work"
+}
+for package in basic checks fds limits order; do one_compare "$package"; done
+run "$out/bin.log" build --target-platforms ${PLAT}release "$pkg/basic:t" --show-output || fail "$CUR" "$out/bin.log"
+b="$root/$(out_of "$out/bin.log" t)"
+for args in "--list --seed" "--list --seed x" "--list extra" "--list --out x"; do
+  "$b" $args > "$out/list.bad" 2>/dev/null; rc=$?
+  [ "$rc" = 2 ] && [ ! -s "$out/list.bad" ] || fail "$CUR: '$args' exited $rc, wanted 2 with nothing on stdout"
+done
+d="$(mktemp -d)"
+for args in "--one" "--one pass_two" "--one pass_two --report $d/r" "--one no_such --report $d/r --nonce 7" "--one pass_two --report $d/r --nonce x" \
+  "--one pass_two --report $d/r --nonce 7 --report $d/s" "--one pass_two --report $d/r --nonce 7 --bogus 1"; do
+  ( cd "$d" && exec "$b" $args < /dev/null > /dev/null 2>&1 ); rc=$?
+  [ "$rc" = 4 ] && [ ! -e "$d/r" ] || fail "$CUR: '$args' exited $rc, wanted 4 and no report"
+done
+touch "$d/r"
+( cd "$d" && exec "$b" --one pass_two --report "$d/r" --nonce 7 < /dev/null > /dev/null 2>&1 ); rc=$?
+[ "$rc" = 4 ] && [ ! -s "$d/r" ] || fail "$CUR: a report path that exists: exit $rc, wanted 4 and the file untouched"
+rm -rf "$d"
+run "$out/bin.log" build --target-platforms ${PLAT}release "$pkg/badname:t" --show-output || fail "$CUR" "$out/bin.log"
+"$root/$(out_of "$out/bin.log" t)" --list > "$out/list.bad" 2>/dev/null; rc=$?
+[ "$rc" = 2 ] && [ ! -s "$out/list.bad" ] || fail "$CUR: --list of an invalid suite exited $rc, wanted 2 with nothing on stdout"
+
 begin "buck2 test on a ctest c_test still works (hello), and its results artifact exists"
 must_pass test //examples/hello/...
 build_out hello_res release //examples/hello:hello_test_results
